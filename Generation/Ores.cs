@@ -14,6 +14,13 @@ public static class Ores
         (LapisOre, DeepslateLapisOre, 22, 320, 1.0, 5, false),
         (DiamondOre, DeepslateDiamondOre, 70, 700, 0.9, 4, false),
         (EmeraldOre, DeepslateEmeraldOre, 3, 70, 1.6, 2, true),     // mountains only
+        // added later (after the others, so the older ores stay where they were): one kind of rock in stone and deepslate
+        (TinOre, TinOre, 10, 150, 1.2, 6, false),         // cassiterite
+        (LeadOre, LeadOre, 15, 200, 1.0, 6, false),       // galena (with some silver)
+        (ZincOre, ZincOre, 15, 200, 1.2, 6, false),       // sphalerite
+        (NickelOre, NickelOre, 60, 400, 0.8, 5, false),   // pentlandite, deep
+        (IlmeniteOre, IlmeniteOre, 20, 300, 0.9, 6, false),
+        (Bauxite, Bauxite, 1, 14, 1.5, 10, false),        // aluminium ore: weathered rock just under the soil, in big patches
     };
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static void ApplyOres(Chunk ch, ushort[] d, Col c, double r0, int f)
     {

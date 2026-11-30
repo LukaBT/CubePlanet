@@ -4169,6 +4169,690 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "crushed_tin_ore",
+      "id": 239,
+      "name": "Crushed Tin Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "crushed_lead_ore",
+      "id": 240,
+      "name": "Crushed Lead Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "crushed_zinc_ore",
+      "id": 241,
+      "name": "Crushed Zinc Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "crushed_nickel_ore",
+      "id": 242,
+      "name": "Crushed Nickel Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "crushed_ilmenite",
+      "id": 243,
+      "name": "Crushed Ilmenite",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "crushed_bauxite",
+      "id": 244,
+      "name": "Crushed Bauxite",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tin_concentrate",
+      "id": 245,
+      "name": "Tin Concentrate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lead_concentrate",
+      "id": 246,
+      "name": "Lead Concentrate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "zinc_concentrate",
+      "id": 247,
+      "name": "Zinc Concentrate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "nickel_concentrate",
+      "id": 248,
+      "name": "Nickel Concentrate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "titanium_concentrate",
+      "id": 249,
+      "name": "Titanium Concentrate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "alumina",
+      "id": 250,
+      "name": "Alumina",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lead_bullion",
+      "id": 251,
+      "name": "Lead Bullion",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 176.5625
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "nickel_matte",
+      "id": 252,
+      "name": "Nickel Matte",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tin_ingot",
+      "id": 253,
+      "name": "Tin Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 113.90625
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lead_ingot",
+      "id": 254,
+      "name": "Lead Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 177.1875
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "silver_ingot",
+      "id": 255,
+      "name": "Silver Bar",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "zinc_ingot",
+      "id": 256,
+      "name": "Zinc Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 111.5625
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "nickel_ingot",
+      "id": 257,
+      "name": "Nickel Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 139.0625
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "aluminium_ingot",
+      "id": 258,
+      "name": "Aluminium Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 42.1875
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "titanium_ingot",
+      "id": 259,
+      "name": "Titanium Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 70.40625
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "bronze_ingot",
+      "id": 260,
+      "name": "Bronze Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 137.5
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "brass_ingot",
+      "id": 261,
+      "name": "Brass Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 132.8125
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "nickel_steel_ingot",
+      "id": 262,
+      "name": "Nickel Steel Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 123.4375
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tin_ore",
+      "id": 263,
+      "name": "Tin Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "tin_ore"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lead_ore",
+      "id": 264,
+      "name": "Lead Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "lead_ore"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "zinc_ore",
+      "id": 265,
+      "name": "Zinc Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "zinc_ore"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "nickel_ore",
+      "id": 266,
+      "name": "Nickel Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "nickel_ore"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "ilmenite_ore",
+      "id": 267,
+      "name": "Ilmenite (Titanium Ore)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "ilmenite_ore"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "bauxite",
+      "id": 268,
+      "name": "Bauxite (Aluminium Ore)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "bauxite"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "aluminium_plate",
+      "id": 269,
+      "name": "Aluminium Plate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "aluminium_plate"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "titanium_plate",
+      "id": 270,
+      "name": "Titanium Plate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "titanium_plate"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "nickel_steel_plate",
+      "id": 271,
+      "name": "Nickel Steel Plate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "nickel_steel_plate"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "bronze_plate",
+      "id": 272,
+      "name": "Bronze Plate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "bronze_plate"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "brass_plate",
+      "id": 273,
+      "name": "Brass Plate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "brass_plate"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lead_plate",
+      "id": 274,
+      "name": "Lead Plate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "lead_plate"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "aluminium_rod",
+      "id": 275,
+      "name": "Aluminium Rod",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "aluminium_rod"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "titanium_rod",
+      "id": 276,
+      "name": "Titanium Rod",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "titanium_rod"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "bronze_rod",
+      "id": 277,
+      "name": "Bronze Rod",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "bronze_rod"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "brass_rod",
+      "id": 278,
+      "name": "Brass Rod",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "brass_rod"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "aluminium_cable",
+      "id": 279,
+      "name": "Aluminium Cable",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "aluminium_cable"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "electrolysis_cell",
+      "id": 280,
+      "name": "Electrolysis Cell",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "electrolysis_cell"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

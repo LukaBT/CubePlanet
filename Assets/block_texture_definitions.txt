@@ -279,3 +279,17 @@ texture_rows: 128
 276 refinery_front 64 272
 277 plate_mill_front 80 272
 278 rod_mill_front 96 272
+279 tin_ore 112 272
+280 lead_ore 128 272
+281 zinc_ore 144 272
+282 nickel_ore 160 272
+283 ilmenite_ore 176 272
+284 bauxite 192 272
+285 aluminium_plate 208 272
+286 titanium_plate 224 272
+287 nickel_steel_plate 240 272
+288 bronze_plate 0 288
+289 brass_plate 16 288
+290 lead_plate 32 288
+291 aluminium_cable 48 288
+292 electrolysis_cell_front 64 288

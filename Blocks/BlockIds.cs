@@ -16,7 +16,7 @@ public static partial class Blocks
     public static int MagmaBlock, Obsidian, PrismarineBricks, SeaLantern, DeadCoralBlock, CherryLog, CherryPlanks, PalmLog, PalmPlanks, CherryLeaves, FloweringAzaleaLeaves;
     public static int AzaleaLeaves, PalmLeaves, SnowySpruceLeaves, TubeCoralBlock, BrainCoralBlock, BubbleCoralBlock, FireCoralBlock, HornCoralBlock, PinkPetals;
     public static int PinkTulip, Bluebell, Lavender, Bamboo, SweetBerryBush, Seagrass, Kelp, SeaPickle, TubeCoralFan, BrainCoralFan, BubbleCoralFan, FireCoralFan;
-    public static int HornCoralFan, Oil, OilShale;
+    public static int HornCoralFan, Oil, OilShale, TinOre, LeadOre, ZincOre, NickelOre, IlmeniteOre, Bauxite;
 
     // box-model examples (phase 3)
     public static int OakSlab, StoneSlab, CobblestoneSlab, OakStairs, StoneBrickStairs, OakFence;
@@ -41,6 +41,8 @@ public static partial class Blocks
         DeadBush = r.Id("base:dead_bush"); Vine = r.Id("base:vine"); Cocoa = r.Id("base:cocoa"); RedMushroom = r.Id("base:red_mushroom"); BrownMushroom = r.Id("base:brown_mushroom");
         SugarCane = r.Id("base:sugar_cane"); Pumpkin = r.Id("base:pumpkin"); Melon = r.Id("base:melon"); CoalOre = r.Id("base:coal_ore"); IronOre = r.Id("base:iron_ore");
         GoldOre = r.Id("base:gold_ore"); DiamondOre = r.Id("base:diamond_ore"); RedstoneOre = r.Id("base:redstone_ore"); LapisOre = r.Id("base:lapis_ore");
+        TinOre = r.Id("base:tin_ore"); LeadOre = r.Id("base:lead_ore"); ZincOre = r.Id("base:zinc_ore"); NickelOre = r.Id("base:nickel_ore");
+        IlmeniteOre = r.Id("base:ilmenite_ore"); Bauxite = r.Id("base:bauxite");
         CopperOre = r.Id("base:copper_ore"); EmeraldOre = r.Id("base:emerald_ore"); Deepslate = r.Id("base:deepslate"); DeepslateCoalOre = r.Id("base:deepslate_coal_ore");
         DeepslateIronOre = r.Id("base:deepslate_iron_ore"); DeepslateGoldOre = r.Id("base:deepslate_gold_ore"); DeepslateDiamondOre = r.Id("base:deepslate_diamond_ore");
         DeepslateRedstoneOre = r.Id("base:deepslate_redstone_ore"); DeepslateLapisOre = r.Id("base:deepslate_lapis_ore"); DeepslateCopperOre = r.Id("base:deepslate_copper_ore");

@@ -40,7 +40,7 @@ public static partial class SelfTest
             if (facing != null && ff != null) w = ff.With(0, Array.IndexOf(ff.Values, facing));
             p.Set(id, (int)w); BEH[id]?.OnPlace(p, id); BlockActions.NotifyNeighbors(p);
         }
-        void Clear() { for (int y = 3; y <= 14; y++) for (int z = -4; z <= 6; z++) for (int x = -8; x <= 6; x++) { var p = At(x, y, z); BlockStates.entities.Remove(p.Key); SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0); } WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); PipeContents.Reset(); }
+        void Clear() { for (int y = 3; y <= 14; y++) for (int z = -4; z <= 6; z++) for (int x = -18; x <= 6; x++) { var p = At(x, y, z); BlockStates.entities.Remove(p.Key); SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0); } WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); PipeContents.Reset(); }
         BlockEntity E(int x, int y, int z) => BlockStates.entities[At(x, y, z).Key];
         void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
         void Coal(int x, int y, int z, int count) { for (int k = 0; k < count; k++) { Put(x - k, y, z, "coal_generator", "north"); E(x - k, y, z).Inv("fuel")[0] = new ItemStack(Item("coal"), 64); } }
@@ -88,6 +88,14 @@ public static partial class SelfTest
         Check(CountIn(cs.Inv("output"), "blister_copper") == 1 && cs.Num("carry:blister_copper") > .9, $"smelter: 4 copper concentrate + 2 coal -> {CountIn(cs.Inv("output"), "blister_copper")} blister copper (+{cs.Num("carry:blister_copper"):0.00})");
         var er = Machine("refiner", 4, ("blister_copper", 2)); Ticks(620);
         Check(CountIn(er.Inv("output"), "copper_ingot") == 1 && CountIn(er.Inv("output"), "anode_slime") == 1, $"refiner: 2 blister copper -> {CountIn(er.Inv("output"), "copper_ingot")} copper ingot (+{er.Num("carry:copper_ingot"):0.00}) + {CountIn(er.Inv("output"), "anode_slime")} anode slime");
+        // aluminium: alumina + coal (carbon anodes) -> aluminium in the electrolysis cell (300 E/s: 15 coal generators)
+        var ec = Machine("electrolysis_cell", 15, ("alumina", 2), ("coal", 1)); Ticks(620);
+        Check(CountIn(ec.Inv("output"), "aluminium_ingot") == 6, $"electrolysis cell: 2 alumina + 1 coal -> {CountIn(ec.Inv("output"), "aluminium_ingot")} aluminium ingots ({ec.Num("power"):0} E/s)");
+        // alloys in the smelter, silver out of lead in the refiner
+        var bz = Machine("smelter", 3, ("copper_ingot", 7), ("tin_ingot", 1)); Ticks(170);
+        Check(CountIn(bz.Inv("output"), "bronze_ingot") == 7 && bz.Inv("input").All(s => s == null), $"smelter: 7 copper + 1 tin -> {CountIn(bz.Inv("output"), "bronze_ingot")} bronze ingots (+{bz.Num("carry:bronze_ingot"):0.0})");
+        var pb = Machine("refiner", 4, ("lead_bullion", 2)); Ticks(420);
+        Check(CountIn(pb.Inv("output"), "lead_ingot") == 1 && CountIn(pb.Inv("output"), "silver_ingot") == 1, $"refiner: 2 lead bullion -> {CountIn(pb.Inv("output"), "lead_ingot")} lead ingot + {CountIn(pb.Inv("output"), "silver_ingot")} silver bar");
         // extractor filter: concentrate and tailings in a machine's output, the extractor set to tailings moves only those into a chest
         Clear(); Put(0, 8, 0, "ore_concentrator", "north"); Coal(-1, 8, 0, 1); Put(0, 8, 1, "extractor", "south"); Put(0, 8, 2, "chest", "north");
         var ocx = E(0, 8, 0); ocx.Inv("output")[0] = new ItemStack(Item("iron_concentrate"), 5); ocx.Inv("output")[1] = new ItemStack(Item("tailings"), 3);
@@ -100,6 +108,16 @@ public static partial class SelfTest
         BlockActions.Place(At(1, 8, 0), pid, -az, out _); var north = Variant(pid, At(1, 8, 0).State).Collision[0];
         Check(down.Y1 <= .0626 && down.X1 - down.X0 > .99 && north.Z1 <= .0626 && north.Y1 - north.Y0 > .99, $"a steel plate lies against the surface you look at (looking down: y {down.Y0}..{down.Y1}; looking north: z {north.Z0}..{north.Z1})");
         Clear();
+        var oreN = new Dictionary<int, int> { [TinOre] = 0, [LeadOre] = 0, [ZincOre] = 0, [NickelOre] = 0, [IlmeniteOre] = 0, [Bauxite] = 0 };
+        var under = new List<Chunk>();
+        for (int dy = -8; dy <= 0; dy++) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++)
+                {
+                    long k = ck(bi, f, (PX >> 5) + dx, (PY >> 5) + dy, (PZ >> 5) + dz); if (chunks.ContainsKey(k)) continue;
+                    var c = new Chunk { key = k, band = bi, face = f, cx = (PX >> 5) + dx, cy = (PY >> 5) + dy, cz = (PZ >> 5) + dz }; AddChunk(c); under.Add(c); ChunkGenerator.Ensure(c);
+                    if (c.d != null) foreach (var id in c.d) if (oreN.ContainsKey(id)) oreN[id]++;
+                }
+        foreach (var c in under) FreeChunk(c);
+        Check(oreN.Values.All(n => n > 0), $"the new ores are in the ground ({string.Join(", ", oreN.Select(kv => $"{DEFS[kv.Key].IdName} {kv.Value}"))} blocks in {under.Count} chunks)");
         foreach (var c in chunksMade) FreeChunk(c);
     }
 }

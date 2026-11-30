@@ -404,6 +404,23 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   rods are blocks you can place: a plate lies against the surface you look at (floor, wall, ceiling), a rod points the way you look.
 * From one iron ore block: smelted raw 10 pig iron, crushed first 15.2, crushed and concentrated 16.8 -> 14.3 steel ingots -> ~3.6
   plates (a stack of 64 ore: ~136 / 206 / 228 plates).
+* **More metals** (ores generated in new land: tin, lead, zinc, ilmenite 10-300 blocks down in stone and deepslate, nickel deep at
+  60-400, bauxite in big patches just under the soil). Same steps:
+  | Metal | Ore (grade) | Concentrate (concentrator) | Then | Real-life use |
+  |---|---|---|---|---|
+  | Tin | tin ore, cassiterite (3 %) | gravity separation | smelter: 2 + 2 coal -> 2.5 tin ingots | bronze, solder, tinplate |
+  | Lead + silver | lead ore, galena (6 % Pb) | froth flotation | smelter -> lead bullion; refiner -> lead ingot + 0.6 silver bar | batteries, radiation shielding |
+  | Zinc | zinc ore, sphalerite (8 %) | froth flotation | refiner (electrowinning): 2 -> 2.2 ingots (smelter: 1.9) | brass, galvanising steel |
+  | Nickel | nickel ore, pentlandite (2 %) | froth flotation | smelter: 4 + 2 coal -> nickel matte; refiner -> nickel ingot | nickel steel, stainless steel, batteries |
+  | Titanium | ilmenite (9 % Ti) | magnetic separation | refiner (Kroll process, 90 s): 4 + 2 coal -> 3.8 ingots; coal alone cannot reduce it | aircraft and rocket parts |
+  | Aluminium | bauxite (26 % Al) | Bayer process -> alumina + red mud (tailings) | **electrolysis cell** (300 E/s): 2 alumina + 1 coal (the anodes) -> 6 ingots | light structures, rockets, power lines |
+  Raw and crushed ore smelt too (less metal), except titanium and aluminium. The aluminium cell's energy is shortened (real Hall-Heroult
+  needs ~13 kWh a kg, about 50 times more).
+* **Alloys** (smelter): bronze (7 copper + 1 tin -> 7.9), brass (2 copper + 1 zinc -> 2.9), 9 % nickel steel (10 steel + 1 nickel -> 10.9;
+  what real tanks for liquid oxygen and LNG are made of: it stays tough at -196 C).
+* **Uses**: plates (1/16 block) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 531 kg, bronze 550 kg,
+  copper 560 kg, lead 709 kg; rods of aluminium, titanium, steel, copper, bronze, brass. **Aluminium cable**: same current as copper, 1.6
+  times the loss, a third of the mass (4 kg a block; real overhead lines are aluminium for that reason).
 * The simple furnace still works the old way, with realistic losses: an iron ore block -> 6 wrought iron ingots (a bloomery keeps ~40 %
   of the iron), pig iron -> wrought iron (puddling), copper concentrate -> blister copper, gold concentrate -> a gold bar, sand -> 0.6
   glass, cobblestone -> 0.85 stone.

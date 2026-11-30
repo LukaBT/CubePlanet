@@ -17175,6 +17175,96 @@
                   ]
                 ],
                 "time": 120
+              },
+              {
+                "in": [
+                  [
+                    "tin_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_tin_ore",
+                    11.6
+                  ]
+                ],
+                "time": 120
+              },
+              {
+                "in": [
+                  [
+                    "lead_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_lead_ore",
+                    12
+                  ]
+                ],
+                "time": 120
+              },
+              {
+                "in": [
+                  [
+                    "zinc_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_zinc_ore",
+                    12
+                  ]
+                ],
+                "time": 120
+              },
+              {
+                "in": [
+                  [
+                    "nickel_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_nickel_ore",
+                    12
+                  ]
+                ],
+                "time": 120
+              },
+              {
+                "in": [
+                  [
+                    "ilmenite_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_ilmenite",
+                    14
+                  ]
+                ],
+                "time": 120
+              },
+              {
+                "in": [
+                  [
+                    "bauxite",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_bauxite",
+                    9.6
+                  ]
+                ],
+                "time": 120
               }
             ]
           },
@@ -20089,6 +20179,96 @@
                   ]
                 ],
                 "time": 12
+              },
+              {
+                "in": [
+                  [
+                    "tin_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_tin_ore",
+                    11.6
+                  ]
+                ],
+                "time": 12
+              },
+              {
+                "in": [
+                  [
+                    "lead_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_lead_ore",
+                    12
+                  ]
+                ],
+                "time": 12
+              },
+              {
+                "in": [
+                  [
+                    "zinc_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_zinc_ore",
+                    12
+                  ]
+                ],
+                "time": 12
+              },
+              {
+                "in": [
+                  [
+                    "nickel_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_nickel_ore",
+                    12
+                  ]
+                ],
+                "time": 12
+              },
+              {
+                "in": [
+                  [
+                    "ilmenite_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_ilmenite",
+                    14
+                  ]
+                ],
+                "time": 12
+              },
+              {
+                "in": [
+                  [
+                    "bauxite",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_bauxite",
+                    9.6
+                  ]
+                ],
+                "time": 12
               }
             ]
           }
@@ -20237,6 +20417,132 @@
                 ],
                 "water": 1,
                 "time": 8
+              },
+              {
+                "name": "GRAVITY SEPARATION (TIN)",
+                "in": [
+                  [
+                    "crushed_tin_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "tin_concentrate",
+                    0.045
+                  ],
+                  [
+                    "tailings",
+                    0.95
+                  ]
+                ],
+                "water": 1,
+                "time": 8
+              },
+              {
+                "name": "FROTH FLOTATION (LEAD)",
+                "in": [
+                  [
+                    "crushed_lead_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "lead_concentrate",
+                    0.08
+                  ],
+                  [
+                    "tailings",
+                    0.9
+                  ]
+                ],
+                "water": 1,
+                "time": 8
+              },
+              {
+                "name": "FROTH FLOTATION (ZINC)",
+                "in": [
+                  [
+                    "crushed_zinc_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "zinc_concentrate",
+                    0.14
+                  ],
+                  [
+                    "tailings",
+                    0.85
+                  ]
+                ],
+                "water": 1,
+                "time": 8
+              },
+              {
+                "name": "FROTH FLOTATION (NICKEL)",
+                "in": [
+                  [
+                    "crushed_nickel_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_concentrate",
+                    0.113
+                  ],
+                  [
+                    "tailings",
+                    0.88
+                  ]
+                ],
+                "water": 1,
+                "time": 8
+              },
+              {
+                "name": "MAGNETIC SEPARATION (TITANIUM)",
+                "in": [
+                  [
+                    "crushed_ilmenite",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "titanium_concentrate",
+                    0.255
+                  ],
+                  [
+                    "tailings",
+                    0.74
+                  ]
+                ],
+                "water": 1,
+                "time": 8
+              },
+              {
+                "name": "BAYER PROCESS (ALUMINA + RED MUD)",
+                "in": [
+                  [
+                    "crushed_bauxite",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "alumina",
+                    0.48
+                  ],
+                  [
+                    "tailings",
+                    0.45
+                  ]
+                ],
+                "water": 1,
+                "time": 12
               },
               {
                 "name": "WASHING TAILINGS INTO SAND",
@@ -20638,6 +20944,306 @@
                   ]
                 ],
                 "time": 5
+              },
+              {
+                "name": "TIN CONCENTRATE",
+                "in": [
+                  [
+                    "tin_concentrate",
+                    2
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "tin_ingot",
+                    2.5
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "CRUSHED TIN ORE",
+                "in": [
+                  [
+                    "crushed_tin_ore",
+                    8
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "tin_ingot",
+                    0.35
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "TIN ORE BLOCK",
+                "in": [
+                  [
+                    "tin_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "tin_ingot",
+                    0.4
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "LEAD CONCENTRATE",
+                "in": [
+                  [
+                    "lead_concentrate",
+                    2
+                  ],
+                  [
+                    "coal",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "lead_bullion",
+                    1.75
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "CRUSHED LEAD ORE",
+                "in": [
+                  [
+                    "crushed_lead_ore",
+                    8
+                  ],
+                  [
+                    "coal",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "lead_bullion",
+                    0.5
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "LEAD ORE BLOCK",
+                "in": [
+                  [
+                    "lead_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "lead_bullion",
+                    0.6
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "ZINC CONCENTRATE",
+                "in": [
+                  [
+                    "zinc_concentrate",
+                    2
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "zinc_ingot",
+                    1.9
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "CRUSHED ZINC ORE",
+                "in": [
+                  [
+                    "crushed_zinc_ore",
+                    8
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "zinc_ingot",
+                    0.9
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "ZINC ORE BLOCK",
+                "in": [
+                  [
+                    "zinc_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "zinc_ingot",
+                    0.8
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "NICKEL CONCENTRATE",
+                "in": [
+                  [
+                    "nickel_concentrate",
+                    4
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_matte",
+                    1
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "CRUSHED NICKEL ORE",
+                "in": [
+                  [
+                    "crushed_nickel_ore",
+                    12
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_matte",
+                    0.3
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "NICKEL ORE BLOCK",
+                "in": [
+                  [
+                    "nickel_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_matte",
+                    0.25
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "BRONZE (88 % COPPER, 12 % TIN)",
+                "in": [
+                  [
+                    "copper_ingot",
+                    7
+                  ],
+                  [
+                    "tin_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "bronze_ingot",
+                    7.9
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "BRASS (67 % COPPER, 33 % ZINC)",
+                "in": [
+                  [
+                    "copper_ingot",
+                    2
+                  ],
+                  [
+                    "zinc_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "brass_ingot",
+                    2.9
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "NICKEL STEEL (9 % NICKEL)",
+                "in": [
+                  [
+                    "steel_ingot",
+                    10
+                  ],
+                  [
+                    "nickel_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_steel_ingot",
+                    10.9
+                  ]
+                ],
+                "time": 15
               }
             ]
           }
@@ -20823,6 +21429,78 @@
                   ]
                 ],
                 "time": 30
+              },
+              {
+                "name": "LEAD REFINING (THE SILVER COMES OUT)",
+                "in": [
+                  [
+                    "lead_bullion",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "lead_ingot",
+                    0.985
+                  ],
+                  [
+                    "silver_ingot",
+                    0.6
+                  ]
+                ],
+                "time": 20
+              },
+              {
+                "name": "ZINC ELECTROWINNING",
+                "in": [
+                  [
+                    "zinc_concentrate",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "zinc_ingot",
+                    2.2
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "NICKEL ELECTROREFINING",
+                "in": [
+                  [
+                    "nickel_matte",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_ingot",
+                    0.97
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "KROLL PROCESS (TITANIUM)",
+                "in": [
+                  [
+                    "titanium_concentrate",
+                    4
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "titanium_ingot",
+                    3.8
+                  ]
+                ],
+                "time": 90
               }
             ]
           }
@@ -20935,6 +21613,102 @@
                 "out": [
                   [
                     "copper_plate",
+                    1
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "ROLLING ALUMINIUM PLATE",
+                "in": [
+                  [
+                    "aluminium_ingot",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "ROLLING TITANIUM PLATE",
+                "in": [
+                  [
+                    "titanium_ingot",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "titanium_plate",
+                    1
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "ROLLING NICKEL STEEL PLATE",
+                "in": [
+                  [
+                    "nickel_steel_ingot",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_steel_plate",
+                    1
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "ROLLING BRONZE PLATE",
+                "in": [
+                  [
+                    "bronze_ingot",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "bronze_plate",
+                    1
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "ROLLING BRASS PLATE",
+                "in": [
+                  [
+                    "brass_ingot",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "brass_plate",
+                    1
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "ROLLING LEAD PLATE",
+                "in": [
+                  [
+                    "lead_ingot",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "lead_plate",
                     1
                   ]
                 ],
@@ -21055,6 +21829,70 @@
                   ]
                 ],
                 "time": 6
+              },
+              {
+                "name": "ROLLING ALUMINIUM RODS",
+                "in": [
+                  [
+                    "aluminium_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "aluminium_rod",
+                    4
+                  ]
+                ],
+                "time": 6
+              },
+              {
+                "name": "ROLLING TITANIUM RODS",
+                "in": [
+                  [
+                    "titanium_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "titanium_rod",
+                    4
+                  ]
+                ],
+                "time": 6
+              },
+              {
+                "name": "ROLLING BRONZE RODS",
+                "in": [
+                  [
+                    "bronze_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "bronze_rod",
+                    4
+                  ]
+                ],
+                "time": 6
+              },
+              {
+                "name": "ROLLING BRASS RODS",
+                "in": [
+                  [
+                    "brass_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "brass_rod",
+                    4
+                  ]
+                ],
+                "time": 6
               }
             ]
           }
@@ -21145,6 +21983,1384 @@
           "o2_kg": {
             "type": "number",
             "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tin_ore",
+      "id": 211,
+      "name": "Tin Ore",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": 279
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            140,
+            130,
+            122
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tin_ore",
+              "count": 1
+            }
+          ],
+          "mass": 2900
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "lead_ore",
+      "id": 212,
+      "name": "Lead Ore",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": 280
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            152,
+            160
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "lead_ore",
+              "count": 1
+            }
+          ],
+          "mass": 3000
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "zinc_ore",
+      "id": 213,
+      "name": "Zinc Ore",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": 281
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            170,
+            150,
+            110
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "zinc_ore",
+              "count": 1
+            }
+          ],
+          "mass": 3000
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "nickel_ore",
+      "id": 214,
+      "name": "Nickel Ore",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": 282
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            165,
+            160,
+            120
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "nickel_ore",
+              "count": 1
+            }
+          ],
+          "mass": 3000
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "ilmenite_ore",
+      "id": 215,
+      "name": "Ilmenite (Titanium Ore)",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": 283
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            86,
+            86
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "ilmenite_ore",
+              "count": 1
+            }
+          ],
+          "mass": 3500
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "bauxite",
+      "id": 216,
+      "name": "Bauxite (Aluminium Ore)",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": 284
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            168,
+            92,
+            58
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "bauxite",
+              "count": 1
+            }
+          ],
+          "mass": 2400
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "aluminium_plate",
+      "id": 217,
+      "name": "Aluminium Plate",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 285
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.0625
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            200,
+            204,
+            210
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 168.75,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "aluminium_plate",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "titanium_plate",
+      "id": 218,
+      "name": "Titanium Plate",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 286
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.0625
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            150,
+            150,
+            162
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 281.625,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "titanium_plate",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "nickel_steel_plate",
+      "id": 219,
+      "name": "Nickel Steel Plate",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 287
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.0625
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            160,
+            166,
+            160
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 493.75,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "nickel_steel_plate",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "bronze_plate",
+      "id": 220,
+      "name": "Bronze Plate",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 288
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.0625
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            180,
+            120,
+            60
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 550.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "bronze_plate",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "brass_plate",
+      "id": 221,
+      "name": "Brass Plate",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 289
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.0625
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            210,
+            176,
+            80
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 531.25,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "brass_plate",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "lead_plate",
+      "id": 222,
+      "name": "Lead Plate",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 290
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.0625
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            100,
+            104,
+            116
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 708.75,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "lead_plate",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "aluminium_rod",
+      "id": 223,
+      "name": "Aluminium Rod",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 285
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.46875,
+              "y": 0.46875,
+              "z": 0,
+              "w": 0.0625,
+              "h": 0.0625,
+              "d": 1
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            200,
+            204,
+            210
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 10.546875,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.46875,
+                "y": 0.46875,
+                "z": 0,
+                "w": 0.0625,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.46875,
+                "y": 0.46875,
+                "z": 0,
+                "w": 0.0625,
+                "h": 0.0625,
+                "d": 1
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "aluminium_rod",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "titanium_rod",
+      "id": 224,
+      "name": "Titanium Rod",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 286
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.46875,
+              "y": 0.46875,
+              "z": 0,
+              "w": 0.0625,
+              "h": 0.0625,
+              "d": 1
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            150,
+            150,
+            162
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 17.6015625,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.46875,
+                "y": 0.46875,
+                "z": 0,
+                "w": 0.0625,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.46875,
+                "y": 0.46875,
+                "z": 0,
+                "w": 0.0625,
+                "h": 0.0625,
+                "d": 1
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "titanium_rod",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "bronze_rod",
+      "id": 225,
+      "name": "Bronze Rod",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 288
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.46875,
+              "y": 0.46875,
+              "z": 0,
+              "w": 0.0625,
+              "h": 0.0625,
+              "d": 1
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            180,
+            120,
+            60
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 34.375,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.46875,
+                "y": 0.46875,
+                "z": 0,
+                "w": 0.0625,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.46875,
+                "y": 0.46875,
+                "z": 0,
+                "w": 0.0625,
+                "h": 0.0625,
+                "d": 1
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "bronze_rod",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "brass_rod",
+      "id": 226,
+      "name": "Brass Rod",
+      "stateless": false,
+      "group_tags": [
+        "metal"
+      ],
+      "textures": {
+        "all": 289
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.46875,
+              "y": 0.46875,
+              "z": 0,
+              "w": 0.0625,
+              "h": 0.0625,
+              "d": 1
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            210,
+            176,
+            80
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 33.203125,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.46875,
+                "y": 0.46875,
+                "z": 0,
+                "w": 0.0625,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.46875,
+                "y": 0.46875,
+                "z": 0,
+                "w": 0.0625,
+                "h": 0.0625,
+                "d": 1
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "brass_rod",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "aluminium_cable",
+      "id": 227,
+      "name": "Aluminium Cable",
+      "stateless": false,
+      "group_tags": [
+        "energy_cable",
+        "energy"
+      ],
+      "textures": {
+        "all": 291
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "behavior": "connecting",
+          "connects_to": [
+            "energy"
+          ],
+          "connect_solid": false,
+          "boxes": [
+            {
+              "x": 0.375,
+              "y": 0.375,
+              "z": 0.375,
+              "w": 0.25,
+              "h": 0.25,
+              "d": 0.25
+            }
+          ],
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "geometry": {
+            "collision": "boxes",
+            "selection": "boxes",
+            "state_overrides": [
+              {
+                "when": {
+                  "north": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.375,
+                    "y": 0.375,
+                    "z": 0,
+                    "w": 0.25,
+                    "h": 0.25,
+                    "d": 0.375
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "south": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.375,
+                    "y": 0.375,
+                    "z": 0.625,
+                    "w": 0.25,
+                    "h": 0.25,
+                    "d": 0.375
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "east": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.625,
+                    "y": 0.375,
+                    "z": 0.375,
+                    "w": 0.375,
+                    "h": 0.25,
+                    "d": 0.25
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "west": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.375,
+                    "z": 0.375,
+                    "w": 0.375,
+                    "h": 0.25,
+                    "d": 0.25
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "up": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.375,
+                    "y": 0.625,
+                    "z": 0.375,
+                    "w": 0.25,
+                    "h": 0.375,
+                    "d": 0.25
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "down": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.375,
+                    "y": 0,
+                    "z": 0.375,
+                    "w": 0.25,
+                    "h": 0.375,
+                    "d": 0.25
+                  }
+                ]
+              }
+            ]
+          },
+          "lod_color": [
+            196,
+            200,
+            206
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "aluminium_cable",
+              "count": 1
+            }
+          ],
+          "cable": {
+            "capacity": 64,
+            "loss": 0.0048,
+            "max_voltage": "LV"
+          },
+          "mass": 4
+        },
+        "instance_state": {
+          "north": {
+            "type": "boolean",
+            "default": false
+          },
+          "east": {
+            "type": "boolean",
+            "default": false
+          },
+          "south": {
+            "type": "boolean",
+            "default": false
+          },
+          "west": {
+            "type": "boolean",
+            "default": false
+          },
+          "up": {
+            "type": "boolean",
+            "default": false
+          },
+          "down": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "electrolysis_cell",
+      "id": 228,
+      "name": "Electrolysis Cell",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "north": 292,
+        "side": 251,
+        "top": 250,
+        "bottom": 250
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "electrolysis_cell"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "behavior": "industry",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            96,
+            104
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 5000,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "electrolysis_cell",
+              "count": 1
+            }
+          ],
+          "industry": {
+            "power": 300,
+            "recipes": [
+              {
+                "name": "HALL-HEROULT ELECTROLYSIS (ALUMINIUM)",
+                "in": [
+                  [
+                    "alumina",
+                    2
+                  ],
+                  [
+                    "coal",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "aluminium_ingot",
+                    6
+                  ]
+                ],
+                "time": 60
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "input": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "output": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "progress": {
+            "type": "number",
+            "default": 0
+          },
+          "cook_time": {
+            "type": "number",
+            "default": 10
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 1
+          },
+          "job": {
+            "type": "number",
+            "default": -1
           }
         }
       }

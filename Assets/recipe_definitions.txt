@@ -153,6 +153,34 @@
         "count": 1
       },
       "time": 6
+    },
+    {
+      "type": "smelting",
+      "id_name": "tin_ingot_from_tin_concentrate",
+      "input": {
+        "namespace": "base",
+        "id_name": "tin_concentrate"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "tin_ingot",
+        "count": 1
+      },
+      "time": 6
+    },
+    {
+      "type": "smelting",
+      "id_name": "lead_bullion_from_lead_concentrate",
+      "input": {
+        "namespace": "base",
+        "id_name": "lead_concentrate"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "lead_bullion",
+        "count": 0.7
+      },
+      "time": 6
     }
   ]
 }
