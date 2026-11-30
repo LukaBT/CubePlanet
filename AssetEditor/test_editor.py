@@ -56,6 +56,27 @@ ids = [int(l.split()[0]) for l in p.tex_defs_text("item").splitlines()[3:]]
 check(items["stone"]["id"] not in ids and items["oak_door"]["id"] in ids and items["coal"]["id"] in ids, "item atlas lists only texture items")
 check(p.tex["item"][items["furnace"]["id"]].get("generated") and p.tex["item"][items["furnace"]["id"]]["img"].getbbox() is not None, "editor shows a preview for model icons")
 
+# ---- UI definitions: the compressor screen (number box, buttons, placeholders) has no problems and previews; mistakes are found
+uis = {d["id_name"]: d for d in p.defs["ui"].values()}
+cmp_ui = uis["compressor"]
+probs_all = {n: ae.ui_problems(d, uis) for n, d in uis.items()}
+shapes = ae.ui_preview(cmp_ui, uis)
+check(not any(probs_all.values()), f"every game UI is free of problems ({len(uis)} UIs){'' if not any(probs_all.values()) else ': ' + str({k: v for k, v in probs_all.items() if v})}")
+check(any(s[0] == "text" and "{target}" not in s[3] and "bar" in s[3] for s in shapes) and sum(1 for w in cmp_ui["widgets"] if w["type"] == "button") >= 8
+      and any(w["type"] == "number_input" for w in cmp_ui["widgets"]), f"compressor UI previews its number box and buttons ({len(shapes)} shapes)")
+bad = {"window": {"width": 100, "height": 50}, "widgets": [{"type": "slider", "id_name": "a"}, {"type": "number_input", "id_name": "n", "key": "target", "min": 5, "max": 1, "position": {"x": 90, "y": 0}, "size": {"width": 40, "height": 12}},
+       {"type": "button", "id_name": "b", "text": "{block.on", "action": "explode", "position": {"x": 0, "y": 0}}, {"type": "ui_panel", "id_name": "b", "position": {"x": 0, "y": 0}, "ui_id": {"id_name": "nope"}}]}
+bp = ae.ui_problems(bad, uis)
+check(len(bp) >= 7 and any("unknown widget type" in x for x in bp) and any("min must" in x for x in bp) and any("action" in x for x in bp)
+      and any("outside" in x for x in bp) and any("unknown UI" in x for x in bp) and any("twice" in x for x in bp) and any("unbalanced" in x for x in bp), f"UI mistakes are found ({len(bp)}: {'; '.join(bp)})")
+pv = ae.ui_preview(uis["chest"], uis)
+check(sum(1 for s in pv if s[0] == "rect" and s[3] == 18) == 27 + 27 + 10, f"chest preview draws its 27 slots and the embedded player inventory ({len(pv)} shapes)")
+
+# ---- the Block 3D tab offers every behaviour the game knows
+import re  # noqa: E402
+game_beh = re.findall(r'\["([a-z_0-9]+)"\] = \(\) =>', open(os.path.join(ae.ROOT, "..", "Blocks", "Behaviors", "BlockBehavior.cs"), encoding="utf-8").read())
+check(game_beh and set(game_beh) == set(b3.BEHAVIORS) - {""}, f"editor behaviour list matches the game's ({len(game_beh)}; missing {sorted(set(game_beh) - set(b3.BEHAVIORS))}, extra {sorted(set(b3.BEHAVIORS) - set(game_beh) - {''})})")
+
 # ---- a preset on a copy
 import copy  # noqa: E402
 d = b3.apply_preset(copy.deepcopy(blocks["stone"]), "Door (2 tall, opens)")

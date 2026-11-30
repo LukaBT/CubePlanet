@@ -21,7 +21,7 @@ public readonly struct WaterEnd
     /// <summary>Height water must reach to get in (a tank: its water surface; an air cell: its floor).</summary>
     public double OutletSurface => Tank != null ? Tank.Y0 + Tank.Depth : WaterMachines.OutletLevel(Cell);
     /// <summary>Pressure above the outside air at that surface, Pa (a sealed tank's air cushion; open water: 0).</summary>
-    public double Gauge => Tank != null ? (Tank.Pressure - 1) * Tank.P0 : 0;
+    public double Gauge => Tank != null ? (Tank.Pressure - Tank.Amb) * Tank.P0 : 0;
     public int Available => Tank != null ? (int)Math.Floor(Tank.Water + 1e-9) : WaterMachines.Column(Cell);
     public int Room => RoomFor(Liquid > 0 ? Liquid : Water);
     /// <summary>Units of this liquid that still fit (a tank holding another liquid, or a cell of another liquid: none).</summary>
@@ -44,8 +44,9 @@ public static class WaterMachines
     /// <summary>E per unit (1/8 m^3) of a liquid of density rho given J/kg: oil (850 kg/m^3) gives less than water for the same drop.</summary>
     public static double EPerUnit(double jPerKg, double rho = Rho) => jPerKg * rho * UnitM3 / Tank.JoulesPerE;
     /// <summary>The highest a pump can pull water up to itself (blocks): the outside air (plus a source's pressure) pushes water up its
-    /// intake, less the water's vapour pressure (it would boil) and a margin against cavitation, over rho x g.</summary>
-    public static double MaxSuction(double g, double sourceGauge = 0, double rho = Rho) => (Patm + sourceGauge - Pvap - Npshr) / (rho * Math.Max(g, 1e-6));
+    /// intake, less the water's vapour pressure (it would boil) and a margin against cavitation, over rho x g. patm: the air pressure there
+    /// (Pa; sea level on Earth if not given): in thin air a pump barely sucks, in a vacuum not at all.</summary>
+    public static double MaxSuction(double g, double sourceGauge = 0, double rho = Rho, double patm = Patm) => (patm + sourceGauge - Pvap - Npshr) / (rho * Math.Max(g, 1e-6));
     public static bool IsPipe(int id) => DEFS[id]?.HasTag("liquid_pipe") ?? false;
 
     public static (int x, int y, int z) Dir(BlockEntity e)
@@ -395,7 +396,7 @@ public sealed class PumpBehavior : BlockBehavior, IEnergyMachine
         var s = SpecOf(e.BlockId); double g = WaterMachines.G(e.Pos);
         double spec = WaterMachines.SpecificEnergy(src, dst, g); e.SetNum("lift", spec / Math.Max(g, 1e-6)); e.SetNum("spec", spec); e.SetNum("g", g);
         // suction: the source surface may be at most MaxSuction below the pump
-        double suction = e.Pos.Y + .5 - src.SourceSurface, maxS = WaterMachines.MaxSuction(g, src.Gauge, src.Rho); e.SetNum("max_suction", maxS);
+        double suction = e.Pos.Y + .5 - src.SourceSurface, maxS = WaterMachines.MaxSuction(g, src.Gauge, src.Rho, Atmosphere.At(e.Pos).Bar * 1e5); e.SetNum("max_suction", maxS);
         if (suction > maxS) { e.SetNum("why", 1); return false; }
         e.SetNum("max_lift", s.MaxSpecific / Math.Max(g, 1e-6));
         // pipe friction adds K x Q^2: find the flow where the pump's curve meets lift + friction

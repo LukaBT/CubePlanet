@@ -182,7 +182,7 @@ public sealed class ElectrolyzerBehavior : BlockBehavior, IEnergyMachine
     {
         var f = Front(e); if (f == null) return;
         var reach = GasNet.Reach(f.Value, e.Pos, Gas.Hydrogen);
-        double room = reach.Where(r => GasTankBehavior.Accepts(r.tank, Gas.Hydrogen)).Sum(r => GasTankBehavior.MaxMol - r.tank.Num("mol"));
+        double room = reach.Sum(r => r.store.Room(Gas.Hydrogen, GasNet.MachineBar));
         if (room <= 1e-6) { e.SetNum("status", reach.Count == 0 ? 1 : 2); return; }
         if (e.Num("water") < 1 && e.Pos.Loaded)
         {   // take a unit of water (125 kg) into its tank
@@ -211,7 +211,8 @@ public sealed class ElectrolyzerBehavior : BlockBehavior, IEnergyMachine
 }
 
 /// <summary>Fuel cell: hydrogen from gas tanks touching it or on gas pipes at any side -> electricity on demand (up to 40 E/s, 55 %); its
-/// oxygen comes from the air, the water it makes goes back into the water cycle.</summary>
+/// oxygen comes from the air (or, where there is none, from oxygen tanks on its gas pipes: half a mol per mol of hydrogen), the water it
+/// makes goes back into the water cycle.</summary>
 public sealed class FuelCellBehavior : BlockBehavior, IEnergyMachine
 {
     public const double Power = 40, Efficiency = .55;
@@ -219,13 +220,15 @@ public sealed class FuelCellBehavior : BlockBehavior, IEnergyMachine
     static double EPerMol => Hydrogen.MolarMass * Hydrogen.Lhv * Efficiency / Tank.JoulesPerE;
     static double Stored(BlockEntity e)
     {
-        var seen = new HashSet<long>(); double s = 0;
-        foreach (var side in GasNet.Sides(e)) foreach (var (t, _) in GasNet.Reach(side, e.Pos, Gas.Hydrogen)) if ((int)t.Num("gas") == Gas.Hydrogen && seen.Add(t.Pos.Key)) s += t.Num("mol");
-        return s;
+        return GasNet.StoredAround(e, Gas.Hydrogen);
     }
+    /// <summary>Oxygen partial pressure it can breathe from the air (bar); below this it takes oxygen from tanks instead.</summary>
+    public const double AirO2 = .05;
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         double mol = Stored(e); e.SetNum("h2", mol); if (mol <= 1e-9) return;
+        bool air = Atmosphere.At(e.Pos).O2Bar >= AirO2; e.SetNum("air_o2", air ? 1 : 0);
+        if (!air) { double o2 = GasNet.StoredAround(e, Gas.Oxygen); e.SetNum("o2", o2); mol = Math.Min(mol, 2 * o2); if (mol <= 1e-9) return; } // 2 H2 + O2 -> 2 H2O
         p.Dispatch = Math.Min(Power * dt, mol * EPerMol);
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
@@ -233,9 +236,11 @@ public sealed class FuelCellBehavior : BlockBehavior, IEnergyMachine
         WaterMachines.Show(e, "power", made / dt); if (made <= 0) return;
         double want = made / EPerMol, took = 0;
         foreach (var side in GasNet.Sides(e)) { if (want - took <= 1e-12) break; took += GasNet.Pull(side, e.Pos, Gas.Hydrogen, want - took); }
+        if (e.Num("air_o2") < .5) Processing.GasPull(e, Gas.Oxygen, took / 2);
         WaterSim.Reservoir += took * Hydrogen.MolarMass * 9 / 125; // the water it makes goes into the air (the water cycle)
     }
     public override string Describe(BlockEntity e) => e.Num("h2") <= 1e-9 ? "NO HYDROGEN: A GAS TANK WITH HYDROGEN TOUCHING IT OR ON ITS GAS PIPES" :
+        e.Num("air_o2") < .5 && e.Num("o2") <= 1e-9 ? $"NO OXYGEN: NONE IN THE AIR HERE ({Atmosphere.At(e.Pos).Text}); PUT AN OXYGEN TANK ON ITS GAS PIPES" :
         $"{e.Num("power"):0.0} / {Power:0} E/S ON DEMAND  HYDROGEN {e.Num("h2") * Hydrogen.MolarMass:0.000} KG ({EPerMol:0.0} E PER MOL)";
 }
 

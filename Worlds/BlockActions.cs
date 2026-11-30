@@ -120,6 +120,7 @@ public static class BlockActions
         if (BlockStates.entities.Count == 0) return;
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         Tanks.Tick(step); // tanks with a broken shell burst
+        GasRooms.Tick(step); // big gas tanks: broken ones let their gas out, the others recount their room
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); Kinetics.Tick(step); // rotation first: generators know their input before the energy networks balance
         long t2 = System.Diagnostics.Stopwatch.GetTimestamp(); EnergyNet.Tick(step);
         long t3 = System.Diagnostics.Stopwatch.GetTimestamp();

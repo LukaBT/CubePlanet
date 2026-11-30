@@ -20,7 +20,7 @@ public sealed class OxygenGeneratorBehavior : BlockBehavior, IEnergyMachine
         if (fuel == null || win == null || output == null) return;
         double energy = e.Num("energy"), water = e.Num("water"), oxygen = e.Num("oxygen");
         // fuel -> energy (a coal = 40 s of furnace fuel = 100 energy)
-        if (energy < MaxEnergy - 50 && fuel[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0)
+        if (energy < MaxEnergy - 50 && Atmosphere.CanBurn(e.Pos) && fuel[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0)
         {
             energy = Math.Min(MaxEnergy, energy + f.Def.FuelTime * 2.5);
             if (--f.Count <= 0) fuel[0] = null;

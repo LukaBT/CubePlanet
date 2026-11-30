@@ -6,12 +6,13 @@ namespace CubePlanet;
 /// A sealed liquid tank (multiblock): a cuboid room up to 12 x 12 x 12 whose six faces are tank blocks (group tag "liquid_tank_wall": tank walls,
 /// tank windows, tank valves). It holds water and an air cushion; 1 block = 1 m^3 = 8 units, 1 unit = 125 l. Real physics:
 /// <list type="bullet">
-/// <item>The air follows Boyle's law (isothermal): p x V_air = Air (m^3 of air at 1 bar). Pumping water into a sealed tank squeezes the
+/// <item>The air follows Boyle's law (isothermal): p x V_air = Air (bar x m^3: m^3 of air at 1 bar). Pumping water into a sealed tank squeezes the
 /// air and raises the pressure; a compressor adds air.</item>
 /// <item>Water itself barely compresses (bulk modulus 2.2 GPa: 0.45 % at 100 bar), so pressure stores energy, not water: every bar
 /// above the air outside is 10.2 m of extra head for a turbine (and costs a pump the same to push against).</item>
-/// <item>A safety valve lets air out above the tank's rating (20 bar). VENTED (right click on a valve): open to the air, always 1 bar,
-/// fills to the brim.</item>
+/// <item>A safety valve lets air out above the tank's rating (20 bar above the outside: the walls carry the difference). VENTED (right
+/// click on a valve): open to the outside, at the outside's pressure (<see cref="Atmosphere"/>: 1 bar on an Earth-like planet, nothing in a
+/// vacuum), fills to the brim.</item>
 /// <item>Breaking a face or putting a block inside bursts it: the water spills into the room.</item>
 /// </list>
 /// The water is not world water while it is in the tank; the renderer draws its level behind tank windows.
@@ -29,6 +30,10 @@ public sealed class Tank
     public bool Accepts(int liquid) => Holds == 0 || Holds == liquid;
     public int W => X1 - X0 + 1; public int H => Y1 - Y0 + 1; public int D => Z1 - Z0 + 1;
     public double Volume => W * H * D; public double Foot => W * D;
+    /// <summary>Pressure outside the tank (bar): the planet's air where it stands.</summary>
+    public double Amb => Atmosphere.Outside(Anchor).Bar;
+    /// <summary>The highest pressure the walls hold (bar): the rating above the outside.</summary>
+    public double MaxP => Amb + Rating;
     public long Key => new BlockPos(false, B, F, X0, Y0, Z0).Key;
     public BlockPos Anchor => new(false, B, F, X0, Y0, Z0);
     /// <summary>Water volume in m^3 at pressure p (it shrinks a little under pressure).</summary>
@@ -38,8 +43,8 @@ public sealed class Tank
     {
         get
         {
-            if (Vent) return 1;
-            if (Air <= 1e-9) { double over = Water * Unit / Volume - 1; return over > 0 ? 1 + over * BulkModulus / P0 : 1; }
+            if (Vent) return Amb;
+            if (Air <= 1e-9) { double a = Amb, over = Water * Unit / Volume - 1; return over > 0 ? a + over * BulkModulus / P0 : a; }
             // p x V_air(p) = Air, where V_air = Volume - water volume (which shrinks a little as p rises): the left side only grows with p,
             // so bisect (on a log scale). A plain fixed-point iteration swings between huge and tiny values when the tank is nearly full.
             double lo = 1e-6, hi = 1e7;
@@ -55,14 +60,15 @@ public sealed class Tank
     public double Depth => Math.Min(H, WaterVol(Pressure) / Foot);
     /// <summary>Gravity where the tank is (m/s^2).</summary>
     public double G => WaterMachines.G(Anchor);
-    /// <summary>The pressure as height of water here (blocks): (p - 1 bar) / (rho g); 10.2 blocks per bar on the surface, more in low gravity.</summary>
-    public double PressureHead => (Pressure - 1) * P0 / (Rho * Math.Max(G, 1e-6));
+    /// <summary>The pressure above the outside as height of water here (blocks): (p - p_outside) / (rho g); 10.2 blocks per bar on the
+    /// surface, more in low gravity.</summary>
+    public double PressureHead => (Pressure - Amb) * P0 / (Rho * Math.Max(G, 1e-6));
     /// <summary>The level a turbine / pump effectively sees (block Y): the water surface plus the pressure's head.</summary>
     public double Level => Y0 + Depth + PressureHead;
     /// <summary>Units of water that still fit before the pressure reaches the rating.</summary>
     public int Room()
     {
-        double vmax = Vent ? Volume : (Volume - Air / Rating) * (1 + (Rating - 1) * P0 / BulkModulus);
+        double mp = MaxP, vmax = Vent ? Volume : (Volume - Air / mp) * (1 + (mp - 1) * P0 / BulkModulus);
         return Math.Max(0, (int)Math.Floor(vmax / Unit - Water + 1e-9));
     }
     public int Take(int n) { int t = Math.Max(0, Math.Min(n, (int)Math.Floor(Water + 1e-9))); Water -= t; if (Water < 1e-9) Liquid = 0; Settle(); return t; }
@@ -71,20 +77,20 @@ public sealed class Tank
         if (liquid <= 0) liquid = CubePlanet.Blocks.Water; if (!Accepts(liquid)) return 0;
         int t = Math.Max(0, Math.Min(n, Room())); if (t > 0) Liquid = liquid; Water += t; Settle(); return t;
     }
-    /// <summary>A vented tank breathes (1 bar); a sealed one vents air above its rating (safety valve).</summary>
+    /// <summary>A vented tank breathes (the outside's pressure); a sealed one vents air above its rating (safety valve).</summary>
     public void Settle()
     {
-        if (Vent) { Air = Math.Max(0, Volume - Water * Unit); return; }
-        double p = Pressure; if (p > Rating && Air > 0) Air = Rating * Math.Max(0, Volume - WaterVol(Rating));
+        if (Vent) { Air = Amb * Math.Max(0, Volume - Water * Unit); return; }
+        double p = Pressure, mp = MaxP; if (p > mp && Air > 0) Air = mp * Math.Max(0, Volume - WaterVol(mp));
     }
 
-    /// <summary>Usable energy (E) of the compressed air: the work it does expanding to 1 bar, minus pushing the outside air away
-    /// (isothermal): p0 (n ln p - (n - V_air)), n = Air (m^3 at 1 bar), V_air = n / p.</summary>
-    public double AirEnergy { get { double p = Pressure; return p > 1 ? P0 * (Air * Math.Log(p) - (Air - Air / p)) / JoulesPerE : 0; } }
+    /// <summary>Usable energy (E) of the compressed air: the work it does expanding to the outside pressure pa, minus pushing the outside
+    /// away (isothermal): p0 (n ln(p / pa) - pa (n / pa - n / p)), n = Air (bar x m^3). Into a vacuum it is counted down to 0.01 bar.</summary>
+    public double AirEnergy { get { double p = Pressure, pa = Math.Max(Amb, .01); return p > pa ? P0 * (Air * Math.Log(p / pa) - (Air - pa * Air / p)) / JoulesPerE : 0; } }
     public bool Contains(BlockPos p) => !p.Core && p.B == B && p.F == F && p.X >= X0 - 1 && p.X <= X1 + 1 && p.Y >= Y0 - 1 && p.Y <= Y1 + 1 && p.Z >= Z0 - 1 && p.Z <= Z1 + 1;
     public string Describe() =>
         $"TANK {W}X{H}X{D} ({Volume * 8:0} UNITS)  {(Holds > 0 ? DEFS[Holds].Name.ToUpperInvariant() : "EMPTY")} {Water:0} ({Water * Unit / Volume * 100:0}%)  {(Vent ? "VENTED" : "SEALED")} {Pressure:0.00} BAR" +
-        (Vent ? "" : $"  = {PressureHead:0} BLOCKS OF HEAD HERE  AIR STORES {AirEnergy:0} E") + $"  LEVEL Y {Level:0.0}";
+        (Vent ? "" : $"  = {PressureHead:0} BLOCKS OF HEAD HERE  AIR STORES {AirEnergy:0} E") + $"  OUTSIDE {Amb:0.00} BAR  LEVEL Y {Level:0.0}";
 }
 
 public static class Tanks
@@ -96,43 +102,61 @@ public static class Tanks
     /// <summary>The tank whose shell holds this block (a valve), if any.</summary>
     public static Tank Of(BlockPos p) { foreach (var t in All.Values) if (t.Contains(p)) return t; return null; }
 
-    /// <summary>Forms a tank behind a valve: the empty cuboid room on one of its sides, every face of it tank blocks.</summary>
-    public static Tank Form(BlockPos valve)
+    static readonly (int x, int y, int z)[] N6 = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
+    /// <summary>Cuboid rooms (up to 12^3) on the sides of a valve whose cells are all 'open' (flooded from the valve's neighbour) and whose six
+    /// faces are all tank blocks: band, face and the inner corners.</summary>
+    public static IEnumerable<(int b, int f, int x0, int y0, int z0, int x1, int y1, int z1)> Rooms(BlockPos valve, Func<int, bool> open)
     {
-        if (valve.Core || !valve.Loaded) return null;
-        var old = Of(valve); if (old != null) return old;
-        foreach (var (dx, dy, dz) in new[] { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) })
+        foreach (var (dx, dy, dz) in N6)
         {
-            if (!valve.TryOffset(dx, dy, dz, out var q) || !q.Loaded || !Hollow(q)) continue;
-            // flood the room (air / water), at most 12^3 cells
+            if (!valve.TryOffset(dx, dy, dz, out var q) || !q.Loaded || !open(q.Id)) continue;
             var seen = new HashSet<long> { q.Key }; var list = new List<BlockPos> { q }; bool ok = true;
             for (int i = 0; i < list.Count && ok; i++)
-                foreach (var (ex, ey, ez) in new[] { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) })
+                foreach (var (ex, ey, ez) in N6)
                 {
                     if (!list[i].TryOffset(ex, ey, ez, out var n) || !n.Loaded) { ok = false; break; }
-                    if (!Hollow(n) || !seen.Add(n.Key)) continue;
+                    if (!open(n.Id) || !seen.Add(n.Key)) continue;
                     if (n.B != q.B || n.F != q.F || list.Count >= MaxSide * MaxSide * MaxSide) { ok = false; break; }
                     list.Add(n);
                 }
             if (!ok) continue;
-            var t = new Tank { B = q.B, F = q.F, X0 = list.Min(c => c.X), X1 = list.Max(c => c.X), Y0 = list.Min(c => c.Y), Y1 = list.Max(c => c.Y), Z0 = list.Min(c => c.Z), Z1 = list.Max(c => c.Z) };
-            if (list.Count != (int)t.Volume || t.W > MaxSide || t.H > MaxSide || t.D > MaxSide || !ShellOk(t)) continue;
+            int x0 = list.Min(c => c.X), x1 = list.Max(c => c.X), y0 = list.Min(c => c.Y), y1 = list.Max(c => c.Y), z0 = list.Min(c => c.Z), z1 = list.Max(c => c.Z);
+            int w = x1 - x0 + 1, h = y1 - y0 + 1, d = z1 - z0 + 1;
+            if (list.Count != w * h * d || w > MaxSide || h > MaxSide || d > MaxSide || !ShellComplete(q.B, q.F, x0, y0, z0, x1, y1, z1)) continue;
+            yield return (q.B, q.F, x0, y0, z0, x1, y1, z1);
+        }
+    }
+    /// <summary>The cells of a room's six faces (edges and corners do not count).</summary>
+    public static IEnumerable<BlockPos> Shell(int b, int f, int x0, int y0, int z0, int x1, int y1, int z1)
+    {
+        for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) { yield return new(false, b, f, x0 - 1, y, z); yield return new(false, b, f, x1 + 1, y, z); }
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { yield return new(false, b, f, x, y, z0 - 1); yield return new(false, b, f, x, y, z1 + 1); }
+        for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) { yield return new(false, b, f, x, y0 - 1, z); yield return new(false, b, f, x, y1 + 1, z); }
+    }
+    /// <summary>Every face cell is a tank block.</summary>
+    public static bool ShellComplete(int b, int f, int x0, int y0, int z0, int x1, int y1, int z1) => Shell(b, f, x0, y0, z0, x1, y1, z1).All(p => IsWall(p.Id));
+    /// <summary>Some face cell is a block of this kind (a liquid / gas valve).</summary>
+    public static bool ShellHas(int b, int f, int x0, int y0, int z0, int x1, int y1, int z1, Func<int, bool> kind) => Shell(b, f, x0, y0, z0, x1, y1, z1).Any(p => kind(p.Id));
+
+    /// <summary>Forms a tank behind a valve: the empty cuboid room on one of its sides, every face of it tank blocks (no gas tank valve).</summary>
+    public static Tank Form(BlockPos valve)
+    {
+        if (valve.Core || !valve.Loaded) return null;
+        var old = Of(valve); if (old != null) return old;
+        foreach (var (b, f, x0, y0, z0, x1, y1, z1) in Rooms(valve, id => id == 0 || LIQ[id]))
+        {
+            if (ShellHas(b, f, x0, y0, z0, x1, y1, z1, GasRooms.IsValve)) continue; // a big gas tank
+            var t = new Tank { B = b, F = f, X0 = x0, X1 = x1, Y0 = y0, Y1 = y1, Z0 = z0, Z1 = z1 };
             // liquid already in the room becomes the tank's (one liquid: the first found)
-            foreach (var c in list) { var w = Wcell(c.B, c.F, c.X, c.Y, c.Z); if (w.ok && LIQ[w.id] && (t.Liquid == 0 || t.Liquid == w.id)) { t.Liquid = w.id; t.Water += Wl(w); Wput(w, 0); } }
+            for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
+                    {
+                        var w = Wcell(b, f, x, y, z); if (w.ok && LIQ[w.id] && (t.Liquid == 0 || t.Liquid == w.id)) { t.Liquid = w.id; t.Water += Wl(w); Wput(w, 0); }
+                    }
             t.Settle(); All[t.Key] = t; return t;
         }
         return null;
     }
-    static bool Hollow(BlockPos p) { int id = p.Id; return id == 0 || LIQ[id]; }
-    /// <summary>Every face of the room is tank blocks (edges and corners do not matter).</summary>
-    static bool ShellOk(Tank t)
-    {
-        for (int y = t.Y0; y <= t.Y1; y++) for (int z = t.Z0; z <= t.Z1; z++) { if (!Wall(t, t.X0 - 1, y, z) || !Wall(t, t.X1 + 1, y, z)) return false; }
-        for (int y = t.Y0; y <= t.Y1; y++) for (int x = t.X0; x <= t.X1; x++) { if (!Wall(t, x, y, t.Z0 - 1) || !Wall(t, x, y, t.Z1 + 1)) return false; }
-        for (int z = t.Z0; z <= t.Z1; z++) for (int x = t.X0; x <= t.X1; x++) { if (!Wall(t, x, t.Y0 - 1, z) || !Wall(t, x, t.Y1 + 1, z)) return false; }
-        return true;
-    }
-    static bool Wall(Tank t, int x, int y, int z) => IsWall(new BlockPos(false, t.B, t.F, x, y, z).Id);
+    static bool ShellOk(Tank t) => ShellComplete(t.B, t.F, t.X0, t.Y0, t.Z0, t.X1, t.Y1, t.Z1);
     static bool Intact(Tank t)
     {
         if (!ShellOk(t)) return false;
@@ -177,7 +201,7 @@ public static class Tanks
             All[t.Key] = t;
         }
     }
-    public static void Reset() { All.Clear(); PipeContents.Reset(); }
+    public static void Reset() { All.Clear(); PipeContents.Reset(); GasRooms.Reset(); }
 }
 
 /// <summary>Tank valve: part of a tank's shell where pipes and machines connect; forms the tank (right after placing, then every second);
@@ -197,47 +221,4 @@ public sealed class TankValveBehavior : BlockBehavior
         e.SetNum("form_t", 1); if (e.Pos.Loaded && Tanks.Of(e.Pos) == null) Tanks.Form(e.Pos);
     }
     public override string Describe(BlockEntity e) => Tanks.Of(e.Pos)?.Describe() ?? "NO TANK: PUT ME IN A FACE OF A CLOSED CUBOID ROOM WALLED WITH TANK BLOCKS";
-}
-
-/// <summary>
-/// Compressor: pumps air into the sealed tank of a valve it touches, up to a target pressure (right click: 2 / 5 / 10 / 20 bar / OFF),
-/// 0.5 m^3 of free air a second at most, using energy for the isothermal compression work p0 V ln(p) (70 % efficient; up to ~20 E/s).
-/// The air stores that energy: water leaving the tank carries 10.2 blocks of head per bar.
-/// </summary>
-public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
-{
-    public const double FreeAir = .5, Efficiency = .7;
-    static readonly double[] targets = { 10, 20, 0, 2, 5 };
-    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
-    public override bool Usable => true;
-    public override bool OnUse(BlockPos p, int id, int state)
-    {
-        var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
-        int m = ((int)e.Num("mode") + 1) % targets.Length; e.SetNum("mode", m); UI.Note(targets[m] == 0 ? "Compressor: OFF" : $"Compressor: up to {targets[m]:0} bar", 1.5); return true;
-    }
-    public static Tank TankOf(BlockEntity e)
-    {
-        foreach (var (dx, dy, dz) in new[] { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) })
-            if (e.Pos.TryOffset(dx, dy, dz, out var n) && Tanks.IsValve(GridCache.At(n).id)) { var t = Tanks.Of(n); if (t != null) return t; }
-        return null;
-    }
-    static double JoulesPerM3(double p) => Tank.P0 * Math.Log(Math.Max(p, 1.02)); // compressing 1 m^3 of free air to p (isothermal)
-    public void Plan(BlockEntity e, double dt, ref EnergyPlan pl)
-    {
-        var t = TankOf(e); double target = targets[(int)e.Num("mode") % targets.Length];
-        if (t == null || t.Vent || target <= 0 || t.Pressure >= target) return;
-        pl.Demand = FreeAir * JoulesPerM3(t.Pressure) / Tank.JoulesPerE / Efficiency * dt;
-    }
-    public void Settle(BlockEntity e, double dt, double made, double got)
-    {
-        var t = TankOf(e); WaterMachines.Show(e, "power", got / dt);
-        if (t == null || got <= 0) return;
-        t.Air += Math.Min(FreeAir * dt, got * Tank.JoulesPerE * Efficiency / JoulesPerM3(t.Pressure)); t.Settle();
-    }
-    public override string Describe(BlockEntity e)
-    {
-        var t = TankOf(e); double target = targets[(int)e.Num("mode") % targets.Length];
-        if (t == null) return "NOT ON A TANK VALVE";
-        return (target == 0 ? "OFF" : $"TARGET {target:0} BAR") + $"  TANK {t.Pressure:0.00} BAR{(t.Vent ? " (VENTED: SEAL IT TO BUILD PRESSURE)" : "")}  {e.Num("power"):0.0} E/S";
-    }
 }

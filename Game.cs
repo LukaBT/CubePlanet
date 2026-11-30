@@ -134,6 +134,7 @@ public class Game : GameWindow
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
+        if (UI.NumEditing) { UI.NumChar((char)e.Unicode); return; }
         if (UI.searchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.search.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_')) UI.search += ch; return; }
         if (!UI.startScreen) return;
         char c = (char)e.Unicode;
@@ -145,6 +146,13 @@ public class Game : GameWindow
     {
         base.OnKeyDown(e);
         if (Program.Bench > 0) return;
+        if (UI.NumEditing)
+        {   // a number box in a block's window has the keyboard: digits are text, Enter sets, Esc cancels
+            if (e.Key == Keys.Backspace) UI.NumBackspace();
+            else if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.NumCommit();
+            else if (e.Key == Keys.Escape) UI.NumCancel();
+            return;
+        }
         if (UI.searchFocus && UI.invOpen)
         {   // the palette search box has the keyboard: E, numbers etc. are text, Esc / Enter leave the box
             if (e.Key == Keys.Backspace && UI.search.Length > 0) UI.search = UI.search[..^1];

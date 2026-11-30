@@ -1,0 +1,123 @@
+namespace CubePlanet;
+
+public static partial class SelfTest
+{
+    // the atmosphere (pressure by height, presets, sealed rooms), big gas tanks (forming with a block inside, purge, save, burst), the gas
+    // compressor (vacuum pump, filling a room with hydrogen, a 200 bar bottle machines cannot fill), its screen (typed target, buttons)
+    static void GasTest()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n); int Item(string n) => GameAssets.ItemReg.Id(n);
+        // ----- the planet's air: 1 atm at sea level, 1/e one scale height up (8.6 km for air at 20 C), nothing above the sky
+        int oldAtmo = Atmosphere.Index; Atmosphere.Index = 0;
+        double H = 8.314 * 293 / (Gas.MolarMass[Gas.Air] * WaterMachines.G0);
+        var sea = Atmosphere.Outside(R); var up = Atmosphere.Outside(R + AT * .5); var space = Atmosphere.Outside(R + AT + 10);
+        Check(Math.Abs(sea.Bar - 1.01325) < 1e-9 && Math.Abs(up.Bar - 1.01325 * Math.Exp(-AT * .5 / H)) < 1e-9 && space.IsVacuum && sea.Gas == Gas.Air && Math.Abs(sea.Density - 1.205) < .01 && Math.Abs(sea.O2Bar - .2123) < .001,
+              $"atmosphere: {sea.Bar:0.000} bar of air at sea level ({sea.Density:0.000} kg/m3, {sea.O2Bar:0.000} bar oxygen), {up.Bar:0.000} bar {AT * .5:0} blocks up (scale height {H:0} m), a vacuum above the sky");
+
+        // ----- a test site in the air
+        var (_, _, g0) = SpotInFront(16); int bi = BlockAccess.P2b(g0.X, g0.Y, g0.Z); int f = PF, x0 = PX, y0 = PY + 24, z0 = PZ;
+        var chunksMade = new List<Chunk>();
+        for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                {
+                    long k = ck(bi, f, (x0 >> 5) + dx, (y0 >> 5) + dy, (z0 >> 5) + dz);
+                    if (!chunks.TryGetValue(k, out var c)) { c = new Chunk { key = k, band = bi, face = f, cx = (x0 >> 5) + dx, cy = (y0 >> 5) + dy, cz = (z0 >> 5) + dz }; AddChunk(c); chunksMade.Add(c); }
+                    ChunkGenerator.Ensure(c); c.built = true;
+                }
+        BlockPos At(int x, int y, int z) => new(false, bi, f, x0 + x, y0 + y, z0 + z);
+        void Put(int x, int y, int z, string block, string facing = null)
+        {
+            int id = Id(block); var p = At(x, y, z); if (BlockStates.entities.TryGetValue(p.Key, out var old) && old.BlockId != id) BlockStates.entities.Remove(p.Key); uint w = 0; var ff = DEFS[id]?.State.Find("facing");
+            if (facing != null && ff != null) w = ff.With(0, Array.IndexOf(ff.Values, facing));
+            p.Set(id, (int)w); BEH[id]?.OnPlace(p, id); BlockActions.NotifyNeighbors(p);
+        }
+        void Clear() { Tanks.Reset(); for (int y = 3; y <= 14; y++) for (int z = -4; z <= 6; z++) for (int x = -6; x <= 8; x++) { var p = At(x, y, z); BlockStates.entities.Remove(p.Key); SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0); } PipeContents.Reset(); }
+        BlockEntity E(int x, int y, int z) => BlockStates.entities[At(x, y, z).Key];
+        void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
+        // a 2 x 2 x 2 room (x 2..3, y 8..9, z -1..0) walled with tank walls, a gas tank valve on its west face at (1,8,0)
+        Clear();
+        for (int y = 7; y <= 10; y++) for (int z = -2; z <= 1; z++) for (int x = 1; x <= 4; x++)
+                {
+                    bool inside = x >= 2 && x <= 3 && y >= 8 && y <= 9 && z >= -1 && z <= 0;
+                    SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : Id("liquid_tank_wall"));
+                }
+        SetCell(bi, f, x0 + 3, y0 + 9, z0 + 0, Stone); // a block inside takes up room
+        Put(1, 8, 0, "gas_tank_valve");
+        var room = GasRooms.Form(At(1, 8, 0)); var outside = Atmosphere.Outside(At(1, 8, 0));
+        Check(room != null && room.Free == 7 && room.Gas == Gas.Air && Math.Abs(room.Bar - outside.Bar) < 1e-9 && Math.Abs(room.MaxBar - (outside.Bar + 20)) < 1e-9 && Atmosphere.At(At(2, 8, -1)).Indoor,
+              $"a 2x2x2 room walled with tank blocks and a gas tank valve forms a big gas tank ({room?.Free} m3 free: a stone inside takes 1), full of the outside air at {room?.Bar:0.000} bar, rated {room?.MaxBar:0.0} bar");
+        // a liquid tank valve in the same shell: no water tank forms there
+        Put(4, 8, 0, "liquid_tank_valve"); bool noLiquid = Tanks.Form(At(4, 8, 0)) == null; SetCell(bi, f, x0 + 4, y0 + 8, z0 + 0, Id("liquid_tank_wall")); BlockStates.entities.Remove(At(4, 8, 0).Key);
+        Check(noLiquid, "a liquid tank valve on a gas tank's shell forms no water tank (one kind of tank per room)");
+
+        // ----- vacuum pump: a gas compressor with its back on the valve and its front in the open pumps the room down to its target
+        void Power(int x, int y, int z, int n) { for (int k = 0; k < n; k++) { Put(x, y + k, z, "coal_generator", "north"); E(x, y + k, z).Inv("fuel")[0] = new ItemStack(Item("coal"), 64); } }
+        Put(0, 8, 0, "gas_compressor", "west"); var gc = E(0, 8, 0); Power(0, 9, 0, 4);
+        bool burnBefore = Atmosphere.CanBurn(At(2, 8, -1));
+        UI.OpenBlockUi("compressor", At(0, 8, 0), Id("gas_compressor"));
+        bool typed = UI.TestNumber("target", "0.02"); string label = UI.TestLabel("status") ?? "";
+        UI.CloseScreen();
+        Ticks(700);
+        Check(typed && Math.Abs(Atmosphere.At(At(2, 8, -1)).Bar - .02) < .002 && room.Bar < .021 && burnBefore && !Atmosphere.CanBurn(At(2, 8, -1)) && gc.Num("vent") > 0,
+              $"vacuum pump: target typed on its screen (0.02 bar), the room goes {outside.Bar:0.000} -> {room.Bar:0.000} bar; fire burns in it before, not after ({gc.Num("power"):0.0} E/s at the end)");
+        Check(!label.Contains("{") && label.Length > 0, $"the screen fills its placeholders (status: '{label}')");
+
+        // ----- fill it with hydrogen: what little air is left is purged, the hydrogen that leaves the tank is all in the room
+        Put(-1, 8, 0, "gas_tank"); var h2 = E(-1, 8, 0); h2.SetNum("gas", Gas.Hydrogen); h2.SetNum("mol", 1000);
+        Put(0, 8, 0, "gas_compressor", "east"); gc = E(0, 8, 0); gc.SetNum("target", 5);
+        Ticks(200);
+        double moved = 1000 - h2.Num("mol");
+        Check(room.Gas == Gas.Hydrogen && room.Bar > 2 && Math.Abs(moved - room.Mol) < 1e-6,
+              $"a gas compressor fills the emptied room with hydrogen: {moved:0} mol left the tank, {room.Mol:0} mol ({room.Bar:0.00} bar) are in the room (the air left was let out)");
+
+        // ----- a 200 bar bottle: machines (30 bar) cannot fill it past 30, the compressor can
+        room.Gas = Gas.Oxygen; room.Mol = room.MolAt(20); double total = room.Mol;
+        Put(-1, 8, 0, "high_pressure_gas_tank"); var hp = new TankStore(E(-1, 8, 0));
+        double byMachine = GasNet.Push(At(-1, 8, 0), At(0, 8, 0), Gas.Oxygen, 1e6); // a machine touching it
+        Check(Math.Abs(hp.Bar - GasNet.MachineBar) < 1e-6 && hp.MaxBar == 200, $"a machine fills a high-pressure bottle only to {hp.Bar:0} bar (its outlet pressure), the bottle takes {hp.MaxBar:0}");
+        hp.Take(byMachine);
+        Put(0, 8, 0, "gas_compressor", "west"); gc = E(0, 8, 0); gc.SetNum("target", 200);
+        Ticks(400);
+        Check(hp.Bar > 100 && Math.Abs(hp.Mol + room.Mol - total) < 1e-6 && hp.Gas == Gas.Oxygen,
+              $"the gas compressor squeezes the room's oxygen into the bottle: {hp.Bar:0} bar ({hp.Kg:0.0} kg), room {room.Bar:0.00} bar; no gas made or lost ({hp.Mol + room.Mol:0} of {total:0} mol), {gc.Num("power"):0.0} E/s");
+
+        // ----- its screen: typed values are clamped to what it can do, buttons set presets and switch it off
+        UI.OpenBlockUi("compressor", At(0, 8, 0), Id("gas_compressor"));
+        UI.TestNumber("target", "999"); double clamped = gc.Num("target");
+        UI.TestButton("preset_2"); double preset = gc.Num("target");
+        UI.TestButton("on"); bool off = gc.Num("on") < .5; UI.TestButton("gas_filter"); int filt = (int)gc.Num("gas_filter");
+        string pressures = UI.TestLabel("pressures") ?? ""; UI.CloseScreen();
+        Ticks(5); bool idle = (int)gc.Num("status") == 1 && gc.Num("plan_n") == 0;
+        Check(clamped == 250 && preset == 5 && off && idle && filt == 1 && pressures.Contains("bar") && !pressures.Contains("{"),
+              $"compressor screen: 999 typed -> {clamped} bar (its maximum), preset button -> {preset} bar, ON/OFF button stops it, gas button -> only {Gas.Name(filt)}; '{pressures}'");
+        // the air compressor's maximum is lower
+        Put(6, 8, 0, "compressor"); var ac = E(6, 8, 0); UI.OpenBlockUi("compressor", At(6, 8, 0), Id("compressor")); UI.TestNumber("target", "99"); UI.CloseScreen();
+        Check(ac.Num("target") == 30, $"the air compressor takes up to {ac.Num("target")} bar");
+
+        // ----- save / load, then a broken wall lets the gas out
+        var js = GasRooms.Save(); GasRooms.Load(System.Text.Json.Nodes.JsonNode.Parse(js.ToJsonString())); var r2 = GasRooms.Of(At(1, 8, 0));
+        Check(r2 != null && Math.Abs(r2.Mol - room.Mol) < 1e-9 && r2.Gas == room.Gas && r2.Free == 7, "big gas tanks save and load");
+        SetCell(bi, f, x0 + 2, y0 + 10, z0 + 0, 0); Ticks(12);
+        Check(GasRooms.All.Count == 0 && !Atmosphere.At(At(2, 8, -1)).Indoor, "breaking a wall lets the gas out (the room is open again)");
+
+        // ----- other planets: fire, wind, sunlight, suction and compressors follow the air
+        Clear();
+        string Planet(int i)
+        {
+            Atmosphere.Index = i; var a = Atmosphere.At(At(0, 8, 0));
+            Put(0, 8, 0, "compressor"); Put(0, 9, 0, "gas_tank"); E(0, 9, 0).SetNum("mol", 0); E(0, 9, 0).SetNum("gas", 0); Put(-1, 8, 0, "battery"); E(-1, 8, 0).SetNum("energy", BatteryBehavior.Capacity); Ticks(20); // a battery: coal will not burn without oxygen
+            var tank = new TankStore(E(0, 9, 0));
+            double suction = WaterMachines.MaxSuction(WaterMachines.G(At(0, 8, 0)), 0, WaterMachines.Rho, a.Bar * 1e5);
+            return $"{Atmosphere.Planet.Key}: {a.Bar:0.###} bar, fire {(Atmosphere.CanBurn(At(0, 8, 0)) ? "yes" : "no")}, wind x{a.Density / Atmosphere.EarthDensity:0.###}, sun x{Atmosphere.SunThrough(At(0, 8, 0)):0.00}, suction {suction:0.0} blocks, air compressor -> {tank.Mol:0} mol {Gas.Name(tank.Gas)}";
+        }
+        string earth = Planet(0); double eMol = new TankStore(E(0, 9, 0)).Mol;
+        string mars = Planet(1); double mMol = new TankStore(E(0, 9, 0)).Mol; int mGas = new TankStore(E(0, 9, 0)).Gas; bool mFire = Atmosphere.CanBurn(At(0, 8, 0));
+        string venus = Planet(2); double vSun = Atmosphere.SunThrough(At(0, 8, 0)); double vRho = Atmosphere.At(At(0, 8, 0)).Density / Atmosphere.EarthDensity;
+        string none = Planet(3); double nMol = new TankStore(E(0, 9, 0)).Mol; double nSun = Atmosphere.SunThrough(At(0, 8, 0));
+        Check(eMol > 0 && mGas == Gas.CarbonDioxide && mMol > 0 && mMol < eMol * .02 && !mFire && vSun < .01 && vRho > 40 && nMol == 0 && nSun > 1.3 && nSun < 1.4,
+              $"other planets: {earth}; {mars}; {venus}; {none}");
+        Console.WriteLine($"GAS bottle {hp.Bar:0} bar; {earth}; {mars}; {venus}; {none}");
+        Atmosphere.Index = oldAtmo;
+        Clear(); Tanks.Reset();
+        foreach (var c in chunksMade) FreeChunk(c);
+    }
+}

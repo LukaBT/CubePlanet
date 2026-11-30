@@ -24,6 +24,10 @@ public abstract class BlockBehavior
     public virtual IEnumerable<ItemStack> Harvest(BlockPos p, int id, int state) => null;
     /// <summary>Extra text for the HUD's TARGET line (machines: mode, flow, power, charge).</summary>
     public virtual string Describe(BlockEntity e) => "";
+    /// <summary>Text for a "{block.key}" placeholder in the block's screen (labels, buttons); null = the entity's number "key".</summary>
+    public virtual string UiText(BlockEntity e, string key) => null;
+    /// <summary>The screen sets a value (a number box, a button "set:key=v" / "toggle:key" / "cycle:key:n").</summary>
+    public virtual void UiSet(BlockEntity e, string key, double v) => e.SetNum(key, v);
 
     static readonly Dictionary<string, Func<BlockBehavior>> Known = new()
     {
@@ -56,6 +60,7 @@ public abstract class BlockBehavior
         ["mechanical_pump"] = () => new MechanicalPumpBehavior(),
         ["tank_valve"] = () => new TankValveBehavior(),
         ["compressor"] = () => new CompressorBehavior(),
+        ["gas_room_valve"] = () => new GasRoomValveBehavior(),
         ["pipe_valve"] = () => new PipeValveBehavior(),
         ["miner"] = () => new MinerBehavior(),
         ["electrolyzer"] = () => new ElectrolyzerBehavior(),

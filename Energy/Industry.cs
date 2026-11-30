@@ -97,9 +97,7 @@ public static class Processing
     /// <summary>mol of a gas in the tanks reachable through the gas pipes on any side (each tank once).</summary>
     public static double GasStored(BlockEntity e, int gas)
     {
-        var seen = new HashSet<long>(); double s = 0;
-        foreach (var side in GasNet.Sides(e)) foreach (var (t, _) in GasNet.Reach(side, e.Pos, gas)) if ((int)t.Num("gas") == gas && seen.Add(t.Pos.Key)) s += t.Num("mol");
-        return s;
+        return GasNet.StoredAround(e, gas);
     }
     public static double GasPull(BlockEntity e, int gas, double mol) { double got = 0; foreach (var side in GasNet.Sides(e)) { if (mol - got <= 1e-9) break; got += GasNet.Pull(side, e.Pos, gas, mol - got); } return got; }
     /// <summary>Pushes gas into the tanks on any side; returns what did not fit (it goes into the air).</summary>
@@ -116,7 +114,7 @@ public static class Processing
 /// </summary>
 public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
 {
-    sealed class Spec { public double Power; public List<ProcRecipe> Recipes = new(); }
+    sealed class Spec { public double Power; public bool Burns; public List<ProcRecipe> Recipes = new(); }
     static readonly Dictionary<int, Spec> specs = new();
     static Spec SpecOf(int id)
     {
@@ -126,7 +124,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             s = new Spec();
             if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.industry") is { ValueKind: JsonValueKind.Object } j)
             {
-                s.Power = DefinitionFile.Num(j, "power", 20); s.Recipes = Processing.Parse(DefinitionFile.Get(j, "recipes"), $"block {DEFS[id].FullName}", 10);
+                s.Power = DefinitionFile.Num(j, "power", 20); s.Burns = DefinitionFile.Bool(j, "burns", false); s.Recipes = Processing.Parse(DefinitionFile.Get(j, "recipes"), $"block {DEFS[id].FullName}", 10);
             }
             return specs[id] = s;
         }
@@ -168,7 +166,9 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
-        var s = SpecOf(e.BlockId); var r = Pick(e, s.Recipes);
+        var s = SpecOf(e.BlockId);
+        if (s.Burns && !Atmosphere.CanBurn(e.Pos)) { e.SetNum("status", 5); Electric.SetBool(e, "lit", false); return; } // its fire needs oxygen around it
+        var r = Pick(e, s.Recipes);
         if (r == null) { e.SetNum("status", 1); e.SetNum("progress", 0); e.SetNum("job", -1); Electric.SetBool(e, "lit", false); return; }
         int ji = s.Recipes.IndexOf(r); if (ji != (int)e.Num("job")) { e.SetNum("job", ji); e.SetNum("progress", 0); }
         e.SetNum("cook_time", r.Time);
@@ -198,6 +198,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             2 => $"{what}WAITING FOR {r?.GasInMol:0} MOL OF {Gas.Name(r?.GasIn ?? 0).ToUpperInvariant()} (GAS TANKS ON GAS PIPES AT ANY SIDE; {Processing.GasStored(e, r?.GasIn ?? 0):0} THERE)",
             3 => $"{what}WAITING FOR {r?.Water} UNITS OF WATER (A LIQUID PIPE OR TANK VALVE AT ITS BACK)",
             4 => $"{what}NO POWER: NEEDS {s.Power:0} E/S",
+            5 => $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})",
             _ => $"{what}{e.Num("progress"):0.0} / {e.Num("cook_time"):0} S  {(s.Power > 0 ? $"{e.Num("power"):0.0} / {s.Power:0} E/S" : "SELF-HEATED")}" +
                  (r?.GasOut > 0 ? (e.Num("vented") > 0 ? $"  {Gas.Name(r.GasOut).ToUpperInvariant()} INTO THE AIR (NO TANK ON ITS GAS PIPES)" : $"  {e.Num("gas_out_kg"):0.0} KG {Gas.Name(r.GasOut).ToUpperInvariant()} STORED") : "")
         };
@@ -216,14 +217,16 @@ public sealed class AirSeparatorBehavior : BlockBehavior, IEnergyMachine
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     static double Room(BlockEntity e)
     {
-        var seen = new HashSet<long>(); double s = 0;
-        foreach (var side in GasNet.Sides(e)) foreach (var (t, _) in GasNet.Reach(side, e.Pos, Gas.Oxygen)) if (GasTankBehavior.Accepts(t, Gas.Oxygen) && seen.Add(t.Pos.Key)) s += GasTankBehavior.MaxMol - t.Num("mol");
-        return s;
+        return GasNet.RoomAround(e, Gas.Oxygen);
     }
+    /// <summary>Share of its full output the air around it allows: its intake takes a fixed volume, so it follows the oxygen in it (Earth's
+    /// sea-level air, 0.21 bar of oxygen, is full output; a vacuum or carbon dioxide gives nothing).</summary>
+    public static double AirShare(BlockEntity e) => Math.Clamp(Atmosphere.At(e.Pos).O2Bar / .2, 0, 1);
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
+        double share = AirShare(e); e.SetNum("air_share", share); if (share <= 1e-6) { e.SetNum("room", -1); return; }
         double room = Room(e); e.SetNum("room", room); if (room <= 1e-6) return;
-        p.Demand = Math.Min(Power * dt, room * EPerMol);
+        p.Demand = Math.Min(Power * share * dt, room * EPerMol);
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
@@ -231,6 +234,6 @@ public sealed class AirSeparatorBehavior : BlockBehavior, IEnergyMachine
         double mol = got / EPerMol, left = Processing.GasPush(e, Gas.Oxygen, mol);
         e.SetNum("o2_kg", e.Num("o2_kg") + (mol - left) * Gas.MolarMass[Gas.Oxygen]);
     }
-    public override string Describe(BlockEntity e) => e.Num("room") <= 1e-6 ? "NO ROOM: NEEDS A GAS TANK (OR GAS PIPES TO ONE) THAT TAKES OXYGEN" :
+    public override string Describe(BlockEntity e) => e.Num("room") < 0 ? $"NO OXYGEN IN THE AIR HERE ({Atmosphere.At(e.Pos).Text})" : e.Num("room") <= 1e-6 ? "NO ROOM: NEEDS A GAS TANK (OR GAS PIPES TO ONE) THAT TAKES OXYGEN" :
         $"MAKING {e.Num("power") / EPerMol:0.0} MOL ({e.Num("power") / EPerMol * Gas.MolarMass[Gas.Oxygen] * 3600:0} KG AN HOUR) OF OXYGEN  {e.Num("power"):0.0} / {Power:0} E/S  {e.Num("o2_kg"):0.0} KG MADE";
 }

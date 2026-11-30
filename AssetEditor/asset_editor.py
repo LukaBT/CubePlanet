@@ -72,7 +72,113 @@ UI_WIDGETS = {
                      "orientation": "left_to_right"},
     "ui_panel": {"type": "ui_panel", "ui_id": {"namespace": "base", "id_name": "player_inventory"},
                  "position": {"x": 7, "y": 96}},
+    "number_input": {"type": "number_input", "name": "Value", "key": "block.value", "min": 0, "max": 100, "step": 1,
+                     "decimals": 2, "unit": "", "position": {"x": 8, "y": 30}, "size": {"width": 70, "height": 12}},
+    "button": {"type": "button", "text": "Button", "action": "toggle:on", "position": {"x": 8, "y": 46},
+               "size": {"width": 40, "height": 12}},
 }
+
+# What each widget type needs (the game ignores unknown keys; these are the ones it reads). Texts of labels, buttons and number inputs
+# may hold placeholders "{block.key}" / "{block.key:0.00}" (the block's behaviour text or entity number).
+UI_KEYS = {
+    "label": ["text", "position"],
+    "slot": ["position", "storage"],
+    "slot_grid": ["position", "rows", "columns", "storage"],
+    "progress_bar": ["position", "current_from"],
+    "ui_panel": ["position", "ui_id"],
+    "number_input": ["position", "key", "min", "max"],
+    "button": ["position", "text", "action"],
+}
+UI_ACTIONS = re.compile(r"^(toggle:[A-Za-z0-9_]+|set:[A-Za-z0-9_]+=-?[0-9.]+|cycle:[A-Za-z0-9_]+:[0-9]+)$")
+UI_PLACEHOLDER = re.compile(r"\{block\.([A-Za-z0-9_:]+?)(?::([^}]+))?\}")
+
+
+def ui_problems(d, uis=None):
+    """Problems in a UI definition the game would trip over or silently ignore: unknown widget types, missing keys, bad number
+    ranges / button actions / placeholders, repeated id_names, widgets outside the window, ui_panels naming unknown UIs."""
+    out, seen = [], set()
+    win = d.get("window") if isinstance(d.get("window"), dict) else {}
+    ww, wh = win.get("width", 176), win.get("height", 166)
+    for n, w in enumerate(d.get("widgets") or []):
+        if not isinstance(w, dict):
+            out.append(f"widget {n}: not an object"); continue
+        wt, name = w.get("type"), w.get("id_name") or f"#{n}"
+        if wt not in UI_KEYS:
+            out.append(f"{name}: unknown widget type '{wt}' (known: {', '.join(UI_KEYS)})"); continue
+        for k in UI_KEYS[wt]:
+            if k not in w:
+                out.append(f"{name}: {wt} needs '{k}'")
+        if w.get("id_name") in seen:
+            out.append(f"{name}: id_name used twice")
+        seen.add(w.get("id_name"))
+        pos = w.get("position") if isinstance(w.get("position"), dict) else {}
+        x, y = pos.get("x", 0), pos.get("y", 0)
+        size = w.get("size") if isinstance(w.get("size"), dict) else {}
+        if wt in ("number_input", "button", "progress_bar") and (x + size.get("width", 0) > ww or y + size.get("height", 0) > wh):
+            out.append(f"{name}: reaches outside the window ({ww} x {wh})")
+        if wt == "number_input":
+            if not isinstance(w.get("min"), (int, float)) or not isinstance(w.get("max"), (int, float)) or w["min"] >= w["max"]:
+                out.append(f"{name}: min must be a number below max")
+            if not str(w.get("key", "")).startswith("block."):
+                out.append(f"{name}: key should be block.<number field>")
+        if wt == "button" and not UI_ACTIONS.match(str(w.get("action", ""))):
+            out.append(f"{name}: action '{w.get('action')}' is not toggle:key, set:key=value or cycle:key:n")
+        for k in ("text", "name"):
+            s = w.get(k)
+            if isinstance(s, str) and s.count("{") != s.count("}"):
+                out.append(f"{name}: unbalanced {{ }} in {k}")
+        if wt == "ui_panel" and uis is not None:
+            ref = (w.get("ui_id") or {}).get("id_name")
+            if ref not in uis:
+                out.append(f"{name}: ui_panel names unknown UI '{ref}'")
+    return out
+
+
+def ui_preview(d, uis=None, ox=0, oy=0, depth=0):
+    """What the game draws for a UI definition, as shapes in UI units: ("rect", x, y, w, h, fill) and ("text", x, y, text, size).
+    ui_panels are drawn in (up to 4 deep), slot grids as their slots; placeholders show as {key}."""
+    shapes = []
+    if depth == 0:
+        win = d.get("window") if isinstance(d.get("window"), dict) else {}
+        shapes.append(("rect", 0, 0, win.get("width", 176), win.get("height", 166), "#29292f"))
+    for w in d.get("widgets") or []:
+        if not isinstance(w, dict):
+            continue
+        wt = w.get("type"); pos = w.get("position") if isinstance(w.get("position"), dict) else {}
+        x, y = ox + pos.get("x", 0), oy + pos.get("y", 0)
+        size = w.get("size") if isinstance(w.get("size"), dict) else {}
+        show = lambda s: UI_PLACEHOLDER.sub(lambda m: "{" + m.group(1) + "}", str(s or ""))
+        if wt == "label":
+            shapes.append(("text", x, y, show(w.get("text")), 4.5))
+        elif wt == "slot":
+            shapes.append(("rect", x, y, 18, 18, "#52525c"))
+        elif wt == "slot_grid":
+            sz = w.get("slot_size", 18)
+            for r in range(int(w.get("rows", 1))):
+                for c in range(int(w.get("columns", 1))):
+                    shapes.append(("rect", x + c * sz, y + r * sz, 18, 18, "#52525c"))
+        elif wt == "progress_bar":
+            col = w.get("color") if isinstance(w.get("color"), list) and len(w["color"]) >= 3 else [242, 140, 38]
+            bw, bh = size.get("width", 24), size.get("height", 8)
+            shapes.append(("rect", x, y, bw, bh, "#141419"))
+            shapes.append(("rect", x, y, bw * .6, bh, "#%02x%02x%02x" % tuple(int(v) for v in col[:3])))
+        elif wt == "number_input":
+            bw, bh = size.get("width", 70), size.get("height", 12)
+            shapes.append(("rect", x, y, bw, bh, "#141419"))
+            shapes.append(("rect", x, y, min(10, bw / 4), bh, "#40404c"))
+            shapes.append(("rect", x + bw - min(10, bw / 4), y, min(10, bw / 4), bh, "#40404c"))
+            shapes.append(("text", x + min(10, bw / 4) + 3, y + 2, f"{w.get('min', 0)}..{w.get('max', '')} {w.get('unit', '')}", 4))
+            if w.get("name"):
+                shapes.append(("text", x, y - 7, show(w.get("name")), 3.3))
+        elif wt == "button":
+            bw, bh = size.get("width", 40), size.get("height", 12)
+            shapes.append(("rect", x, y, bw, bh, "#474754"))
+            shapes.append(("text", x + 2, y + 2, show(w.get("text")), 3.9))
+        elif wt == "ui_panel" and uis is not None and depth < 4:
+            ref = uis.get((w.get("ui_id") or {}).get("id_name"))
+            if ref is not None:
+                shapes += ui_preview(ref, uis, x, y, depth + 1)
+    return shapes
 
 PALETTE = ["#000000", "#FFFFFF", "#7F7F7F", "#C3C3C3", "#880015", "#ED1C24", "#FF7F27", "#FFF200",
            "#22B14C", "#00A2E8", "#3F48CC", "#A349A4", "#B97A57", "#FFAEC9", "#FFC90E", "#EFE4B0",
@@ -1115,6 +1221,13 @@ class DefEditor(ttk.Frame):
             wf.pack(fill="x")
             for wt in UI_WIDGETS:
                 ttk.Button(wf, text=wt, command=lambda wt=wt: self.add_widget(wt)).pack(fill="x")
+            pv = ttk.LabelFrame(right, text="Preview (as the game draws it)")
+            pv.pack(fill="both", expand=True, pady=4)
+            self.ui_canvas = tk.Canvas(pv, width=360, height=300, bg="#101014", highlightthickness=0)
+            self.ui_canvas.pack(fill="both", expand=True)
+            self.ui_problems = ttk.Label(pv, text="", foreground="#b03030", wraplength=360, justify="left")
+            self.ui_problems.pack(fill="x")
+            self.txt.bind("<KeyRelease>", lambda e: (setattr(self, "modified", True), self.update_preview()), add="")
 
     # ---- list handling
     def refresh(self):
@@ -1228,6 +1341,31 @@ class DefEditor(ttk.Frame):
     def show(self, d):
         self.txt.delete("1.0", "end")
         self.txt.insert("1.0", json.dumps(d, indent=2, ensure_ascii=False))
+        if self.kind == "ui":
+            self.update_preview(d)
+
+    def update_preview(self, d=None):
+        """Redraws the UI preview and lists the definition's problems (UI tab only)."""
+        if self.kind != "ui" or not hasattr(self, "ui_canvas"):
+            return
+        d = d if d is not None else self.parse(quiet=True)
+        if d is None:
+            return
+        uis = {o["id_name"]: o for o in self.p.defs["ui"].values()}
+        shapes = ui_preview(d, uis)
+        c = self.ui_canvas
+        c.delete("all")
+        cw, ch = max(c.winfo_width(), 360), max(c.winfo_height(), 300)
+        win = d.get("window") if isinstance(d.get("window"), dict) else {}
+        k = min(cw / max(1, win.get("width", 176)), ch / max(1, win.get("height", 166)), 3)
+        for s in shapes:
+            if s[0] == "rect":
+                c.create_rectangle(s[1] * k, s[2] * k, (s[1] + s[3]) * k, (s[2] + s[4]) * k, fill=s[5], outline="#77777f")
+            else:
+                c.create_text(s[1] * k, s[2] * k, text=s[3], anchor="nw", fill="#e6e6e6", font=("Courier", max(6, int(s[4] * k * .55))))
+        probs = ui_problems(d, uis)
+        self.ui_problems.config(text="\n".join(probs[:8]) + (f"\n... {len(probs) - 8} more" if len(probs) > 8 else "") if probs else "No problems found.",
+                                foreground="#b03030" if probs else "#2e7d32")
 
     def parse(self, quiet=False):
         try:
@@ -1252,6 +1390,11 @@ class DefEditor(ttk.Frame):
 
     def validate(self):
         self.edit_json(lambda d: None)
+        if self.kind == "ui" and self.cur is not None:
+            d = self.parse(quiet=True)
+            probs = ui_problems(d, {o["id_name"]: o for o in self.p.defs["ui"].values()}) if d else []
+            if probs:
+                messagebox.showwarning("UI problems", "\n".join(probs))
 
     def revert(self):
         if self.cur in self.p.defs[self.kind]:

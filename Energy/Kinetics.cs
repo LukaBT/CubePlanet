@@ -165,9 +165,12 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
     {
         var sp = SpecOf(e.BlockId);
         bool blocked = Blocked(e); e.SetNum("blocked", blocked ? 1 : 0);
-        double v = e.Pos.Core ? 0 : Kinetics.WindSpeed * Shear(e) * Math.Abs(Into(e)); e.SetNum("wind", v);
-        if (blocked || v < CutIn) { e.SetNum("power", 0); return 0; }
-        double p = sp.Power * Math.Min(MaxFactor, Math.Pow(v / RefWind, 3)); e.SetNum("power", p); return p;
+        var air = Atmosphere.At(e.Pos); double rho = air.Indoor ? 0 : air.Density / Atmosphere.EarthDensity; e.SetNum("rho", rho);
+        double v = e.Pos.Core ? 0 : Kinetics.WindSpeed * (Kinetics.IsNatural ? Atmosphere.Planet.Wind : 1) * Shear(e) * Math.Abs(Into(e)); e.SetNum("wind", v);
+        // the wind's power is 1/2 rho v^3: thin air turns the blades like a slower wind would (the same power at v x cbrt(rho / rho_earth))
+        double veq = v * Math.Cbrt(rho);
+        if (blocked || veq < CutIn) { e.SetNum("power", 0); return 0; }
+        double p = sp.Power * Math.Min(MaxFactor, Math.Pow(veq / RefWind, 3)); e.SetNum("power", p); return p;
     }
     public double FreeSpeed(BlockEntity e) => e.Num("power") > 0 ? .8 * e.Num("wind") / (SpecOf(e.BlockId).Diameter / 2) : 0;
     public override string Describe(BlockEntity e)
@@ -175,6 +178,7 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
         var sp = SpecOf(e.BlockId); string wind = $"WIND {Kinetics.WindSpeed:0.0} M/S FROM {Kinetics.WindFrom}";
         if (e.Num("blocked") > 0) return $"BLOCKED: THE BLADES NEED A FREE {sp.Diameter:0} X {sp.Diameter:0} AREA IN FRONT";
         double into = Into(e);
+        if (e.Num("rho") < .999 || e.Num("rho") > 1.001) wind += $" (AIR {e.Num("rho") * 100:0}% AS DENSE AS EARTH'S)";
         if (into == 0) return wind + ": FROM THE SIDE, NOT TURNING (TURN THE TURBINE TOWARD OR AWAY FROM IT)";
         return $"{wind}, {Math.Abs(into) * 100:0}% {(into > 0 ? "INTO THE FRONT" : "FROM BEHIND (TURNS THE OTHER WAY)")}  POWER {e.Num("power"):0.0} E/S  {Kinetics.Rpm(e):0} RPM";
     }
@@ -214,7 +218,8 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         bool fuel = e.Num("burn") > 0 || (e.Inv("fuel") is { } inv && inv[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0);
-        if (fuel) p.DispatchStore = Rate * dt;
+        bool air = Atmosphere.CanBurn(e.Pos); e.SetNum("no_air", air ? 0 : 1); // fire needs oxygen around it
+        if (fuel && air) p.DispatchStore = Rate * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
@@ -232,5 +237,5 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
             if (want != st && e.Pos.Id == e.BlockId) BlockStates.Set(e.Pos, want, true);
         }
     }
-    public override string Describe(BlockEntity e) => e.Num("burn") > 0 ? $"BURNING {e.Num("burn"):0} S LEFT  {e.Num("power"):0.0} E/S" : "NO FUEL BURNING";
+    public override string Describe(BlockEntity e) => e.Num("no_air") > 0 ? $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})" : e.Num("burn") > 0 ? $"BURNING {e.Num("burn"):0} S LEFT  {e.Num("power"):0.0} E/S" : "NO FUEL BURNING";
 }

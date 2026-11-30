@@ -3332,7 +3332,7 @@
       "namespace": "base",
       "id_name": "compressor",
       "id": 182,
-      "name": "Compressor",
+      "name": "Air Compressor",
       "group_tags": [],
       "properties": {
         "definition": {
@@ -3486,7 +3486,7 @@
       "namespace": "base",
       "id_name": "gas_tank",
       "id": 190,
-      "name": "Gas Tank",
+      "name": "Gas Tank (30 bar)",
       "group_tags": [],
       "properties": {
         "definition": {
@@ -4849,6 +4849,60 @@
           "places_block": {
             "namespace": "base",
             "id_name": "electrolysis_cell"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "gas_compressor",
+      "id": 281,
+      "name": "Gas Compressor",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "gas_compressor"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "gas_tank_valve",
+      "id": 282,
+      "name": "Gas Tank Valve",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "gas_tank_valve"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "high_pressure_gas_tank",
+      "id": 283,
+      "name": "High-Pressure Gas Tank (200 bar)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "high_pressure_gas_tank"
           }
         },
         "instance_state": {}

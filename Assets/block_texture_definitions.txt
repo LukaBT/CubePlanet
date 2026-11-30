@@ -293,3 +293,8 @@ texture_rows: 128
 290 lead_plate 32 288
 291 aluminium_cable 48 288
 292 electrolysis_cell_front 64 288
+293 gas_tank_valve 80 288
+294 gas_compressor_side 96 288
+295 gas_compressor_front 112 288
+296 gas_compressor_back 128 288
+297 high_pressure_gas_tank 144 288

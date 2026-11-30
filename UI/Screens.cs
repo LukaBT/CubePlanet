@@ -4,8 +4,12 @@ using static CubePlanet.DefinitionFile;
 namespace CubePlanet;
 
 /// <summary>
-/// Windows built from ui_definitions.txt: "window" {width, height} and "widgets" (label, slot, slot_grid, progress_bar, ui_panel), positions in UI
-/// units (1 unit = 2 * UI scale pixels). Slot storage: {"scope": "block", "key": "fuel"} / "slots[3]" (the opened block's entity inventory) or
+/// Windows built from ui_definitions.txt: "window" {width, height} and "widgets" (label, slot, slot_grid, progress_bar, ui_panel, number_input,
+/// button), positions in UI units (1 unit = 2 * UI scale pixels). Label and button texts may hold placeholders "{block.key}" or
+/// "{block.key:0.00}": the block's behaviour text for that key (BlockBehavior.UiText) or else its entity number, formatted.
+/// number_input: {"key": "block.target", "min", "max", "step", "decimals", "unit", "size": {"width", "height"}}: click it and type the exact
+/// value (Enter: set, Esc: cancel), or use its - / + ends or the mouse wheel (one step). button: {"text", "action", "size"}: action
+/// "toggle:key" (0 / 1), "set:key=value", "cycle:key:n" (0 .. n-1); the value goes through BlockBehavior.UiSet. Slot storage: {"scope": "block", "key": "fuel"} / "slots[3]" (the opened block's entity inventory) or
 /// "scope": "player" with "hotbar[i]" / "main[i]"; slot_grid uses "key_pattern" with {index} (plus optional "start_index"). Progress bars:
 /// "current_from": "block.progress" and "max" or "max_from": "block.cook_time". Mouse: left click picks up / puts down / swaps a stack, right click
 /// takes half / puts one, shift + left click moves a stack between the block and the player inventory. E opens the player inventory with the
@@ -18,6 +22,7 @@ public static partial class UI
         public string Type; public double X, Y, W, H; public string Text;
         public ItemStack[] Store; public int Index; public bool OutputOnly, PlayerSlot;
         public string Current, MaxFrom; public double Max = 1; public bool Vertical; public float R = .95f, G = .55f, B = .15f;
+        public string Id = "", Key = "", Action = "", Unit = ""; public double Min, Hi = 1e9, Step = 1; public int Decimals = 2;
     }
     sealed class Screen { public string Title; public double W, H; public readonly List<Widget> Widgets = new(); public BlockPos Pos; public int BlockId; public BlockEntity Entity; public bool Palette; }
 
@@ -44,7 +49,7 @@ public static partial class UI
     public static void CloseScreen()
     {
         if (cursor != null && !cursor.IsEmpty) PlayerInventory.Add(cursor); // what does not fit is lost (creative)
-        cursor = null; screen = null; searchFocus = false;
+        cursor = null; screen = null; searchFocus = false; numEdit = null;
     }
     public static void ToggleInventory() { if (screen != null) CloseScreen(); else OpenInventory(); }
 
@@ -63,7 +68,13 @@ public static partial class UI
             string type = Str(w, "type"); double x = ox + Num(w, "position.x"), y = oy + Num(w, "position.y");
             switch (type)
             {
-                case "label": s.Widgets.Add(new Widget { Type = type, X = x, Y = y, Text = Str(w, "text") }); break;
+                case "label": s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, Text = Str(w, "text") }); break;
+                case "number_input":
+                    s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, W = Num(w, "size.width", 70), H = Num(w, "size.height", 12), Key = KeyOf(Str(w, "key")), Min = Num(w, "min", 0), Hi = Num(w, "max", 1e9), Step = Num(w, "step", 1), Decimals = (int)Num(w, "decimals", 2), Unit = Str(w, "unit"), Text = Str(w, "name") });
+                    break;
+                case "button":
+                    s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, W = Num(w, "size.width", 40), H = Num(w, "size.height", 12), Text = Str(w, "text"), Action = Str(w, "action") });
+                    break;
                 case "slot":
                     {
                         var (store, idx, pl) = Storage(s, Str(w, "storage.scope", "block"), Str(w, "storage.key"), 0);
@@ -103,6 +114,55 @@ public static partial class UI
     }
 
     static double EntNum(BlockEntity e, string from) => from.StartsWith("block.") && e != null ? e.Num(from[6..]) : 0;
+    static string KeyOf(string k) => k.StartsWith("block.") ? k[6..] : k;
+
+    // ---------- placeholders, number boxes, buttons ----------
+    static readonly System.Text.RegularExpressions.Regex Ph = new(@"\{block\.([A-Za-z0-9_:]+?)(?::([^}]+))?\}");
+    /// <summary>Fills "{block.key}" / "{block.key:format}" with the behaviour's text or the entity's number.</summary>
+    static string Fill(Screen s, string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0 || s.Entity == null) return text;
+        return Ph.Replace(text, m =>
+        {
+            string key = m.Groups[1].Value, fmt = m.Groups[2].Success ? m.Groups[2].Value : null;
+            if (fmt == null && BEH[s.BlockId]?.UiText(s.Entity, key) is string t) return t;
+            return s.Entity.Num(key).ToString(fmt ?? "0.##", System.Globalization.CultureInfo.InvariantCulture);
+        });
+    }
+    static Widget numEdit; static string numText = "";
+    /// <summary>A number box has the keyboard (typing goes into it).</summary>
+    public static bool NumEditing => numEdit != null && screen != null;
+    public static void NumChar(char c) { if (numText.Length < 12 && (char.IsDigit(c) || c == '.' || c == ',' || (c == '-' && numText.Length == 0))) numText += c == ',' ? '.' : c; }
+    public static void NumBackspace() { if (numText.Length > 0) numText = numText[..^1]; }
+    public static void NumCancel() => numEdit = null;
+    public static void NumCommit()
+    {
+        var w = numEdit; numEdit = null; if (w == null || screen?.Entity == null) return;
+        if (double.TryParse(numText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v)) SetValue(screen, w, v);
+    }
+    static void SetValue(Screen s, Widget w, double v)
+    {
+        v = Math.Clamp(Math.Round(v, Math.Clamp(w.Decimals, 0, 6)), w.Min, w.Hi);
+        var b = BEH[s.BlockId]; if (b != null) b.UiSet(s.Entity, w.Key, v); else s.Entity.SetNum(w.Key, v);
+    }
+    static void DoAction(Screen s, string action)
+    {
+        if (s.Entity == null || string.IsNullOrEmpty(action)) return;
+        var b = BEH[s.BlockId]; void Set(string k, double v) { if (b != null) b.UiSet(s.Entity, k, v); else s.Entity.SetNum(k, v); }
+        var a = action.Split(':');
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        if (a[0] == "toggle" && a.Length > 1) Set(a[1], s.Entity.Num(a[1]) > .5 ? 0 : 1);
+        else if (a[0] == "set" && a.Length > 1 && a[1].Split('=') is { Length: 2 } kv && double.TryParse(kv[1], System.Globalization.NumberStyles.Float, ci, out double v)) Set(kv[0], v);
+        else if (a[0] == "cycle" && a.Length > 2 && int.TryParse(a[2], out int n) && n > 0) Set(a[1], ((int)s.Entity.Num(a[1]) + 1) % n);
+    }
+    /// <summary>Self-test hooks: type a value into a number box / press a button / read a label of the open window (by id_name).</summary>
+    public static bool TestNumber(string id, string typed)
+    {
+        var w = screen?.Widgets.FirstOrDefault(o => o.Type == "number_input" && o.Id == id); if (w == null) return false;
+        numEdit = w; numText = ""; foreach (char c in typed) NumChar(c); NumCommit(); return true;
+    }
+    public static bool TestButton(string id) { var w = screen?.Widgets.FirstOrDefault(o => o.Type == "button" && o.Id == id); if (w == null) return false; DoAction(screen, w.Action); return true; }
+    public static string TestLabel(string id) { var w = screen?.Widgets.FirstOrDefault(o => o.Id == id); return w == null ? null : Fill(screen, w.Text); }
 
     // ---------- drawing + mouse ----------
     static void DrawScreen()
@@ -119,7 +179,36 @@ public static partial class UI
             double x = wx + w.X * k, y = wy + w.Y * k;
             switch (w.Type)
             {
-                case "label": Text(w.Text, x, y, k * .75, .9f, .9f, .9f); break;
+                case "label": Text(Fill(s, w.Text), x, y, k * .75, .9f, .9f, .9f); break;
+                case "number_input":
+                    {
+                        double bw = w.W * k, bh = w.H * k, ew = Math.Min(10 * k, bw / 4); bool editing = numEdit == w;
+                        bool hvMinus = In(x, y, ew, bh), hvPlus = In(x + bw - ew, y, ew, bh), hvBox = In(x + ew, y, bw - 2 * ew, bh);
+                        Rect(x - k * .5, y - k * .5, bw + k, bh + k, .5f, .5f, .55f, 1); Rect(x, y, bw, bh, .08f, .08f, .1f, 1);
+                        Rect(x, y, ew, bh, hvMinus ? .4f : .25f, hvMinus ? .4f : .25f, hvMinus ? .45f : .3f, 1); Rect(x + bw - ew, y, ew, bh, hvPlus ? .4f : .25f, hvPlus ? .4f : .25f, hvPlus ? .45f : .3f, 1);
+                        Text("-", x + ew * .3, y + bh * .2, k * .7, 1, 1, 1); Text("+", x + bw - ew * .75, y + bh * .2, k * .7, 1, 1, 1);
+                        if (hvBox && !editing) Rect(x + ew, y, bw - 2 * ew, bh, 1, 1, 1, .08f);
+                        double val = s.Entity?.Num(w.Key) ?? 0;
+                        string shown = editing ? numText + "_" : val.ToString("0." + new string('#', Math.Max(0, w.Decimals)), System.Globalization.CultureInfo.InvariantCulture) + (w.Unit.Length > 0 ? " " + w.Unit : "");
+                        Text(shown, x + ew + 3 * k, y + bh * .2, k * .7, editing ? 1f : .7f, editing ? 1f : .9f, 1f);
+                        if (!string.IsNullOrEmpty(w.Text)) Text(Fill(s, w.Text), x, y - 7 * k, k * .55, .7f, .7f, .75f);
+                        if (clicked && s.Entity != null)
+                        {
+                            if (hvMinus || hvPlus) { if (editing) NumCommit(); SetValue(s, w, val + (hvPlus ? w.Step : -w.Step)); clicked = false; }
+                            else if (hvBox) { if (!editing) { numEdit = w; numText = ""; } clicked = false; }
+                        }
+                        if ((hvBox || hvMinus || hvPlus) && scroll != 0 && s.Entity != null) { SetValue(s, w, val + Math.Sign(scroll) * w.Step); scroll = 0; }
+                        break;
+                    }
+                case "button":
+                    {
+                        double bw = w.W * k, bh = w.H * k; bool hv = In(x, y, bw, bh); string label = Fill(s, w.Text);
+                        Rect(x, y, bw, bh, hv ? .42f : .28f, hv ? .42f : .28f, hv ? .48f : .33f, 1); Rect(x, y + bh - k * .5, bw, k * .5, 0, 0, 0, .35f);
+                        double ts = k * .65; while (ts > k * .35 && TextW(label, ts) > bw - 4 * k) ts *= .9;
+                        Text(label, x + (bw - TextW(label, ts)) / 2, y + (bh - 6 * ts) / 2, ts, 1, 1, 1);
+                        if (hv && clicked) { if (numEdit != null) NumCommit(); DoAction(s, w.Action); clicked = false; }
+                        break;
+                    }
                 case "slot":
                     {
                         bool hv = In(x, y, 18 * k, 18 * k); if (hv) hover = w;
@@ -139,7 +228,8 @@ public static partial class UI
                     }
             }
         }
-        Text(s.Title.ToUpperInvariant() + "   (E / ESC: CLOSE)", wx, wy - 10 * k, k * .7, .9f, .85f, .5f);
+        if (clicked && numEdit != null) NumCommit(); // a click anywhere else sets what was typed
+        Text(s.Title.ToUpperInvariant() + (numEdit != null ? "   (TYPE A NUMBER, ENTER: SET, ESC: CANCEL)" : "   (E / ESC: CLOSE)"), wx, wy - 10 * k, k * .7, .9f, .85f, .5f);
         if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); }
         if (hover != null && (clicked || rclicked)) { SlotClick(s, hover, clicked); clicked = rclicked = false; }
         // tooltip and the stack on the mouse

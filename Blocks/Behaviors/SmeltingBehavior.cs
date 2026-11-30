@@ -15,13 +15,13 @@ public sealed class SmeltingBehavior : BlockBehavior
         if (input == null || fuel == null || output == null) return;
         var r = input[0] is { IsEmpty: false } ? GameAssets.RecipeReg.SmeltingFor(input[0].Item) : null;
         bool canOut = r != null && Processing.Fits(e, output, r.Outs);
-        double burn = e.Num("burn");
-        if (burn <= 0 && canOut && fuel[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0)
+        double burn = e.Num("burn"); bool air = Atmosphere.CanBurn(e.Pos); e.SetNum("no_air", air ? 0 : 1);
+        if (burn <= 0 && canOut && air && fuel[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0)
         {   // light the next piece of fuel
             burn = f.Def.FuelTime; e.SetNum("burn_max", burn);
             if (--f.Count <= 0) fuel[0] = null;
         }
-        bool lit = burn > 0;
+        bool lit = burn > 0 && air; // without oxygen around the fire goes out (what is left of the fuel waits)
         if (lit) burn = Math.Max(0, burn - dt);
         e.SetNum("burn", burn);
         if (lit && canOut)

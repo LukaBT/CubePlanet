@@ -51,7 +51,7 @@ public static partial class SelfTest
         var te = BlockStates.entities[At(0, 8, 0).Key]; var se = BlockStates.entities[At(0, 8, 2).Key]; var ge = BlockStates.entities[At(0, 8, 3).Key]; var be = BlockStates.entities[At(0, 8, 5).Key];
         double inSum = 0; for (int i = 0; i < 100; i++) { BlockActions.Tick(.1); inSum += ge.Num("input") * .1; }
         double expect = inSum * GeneratorBehavior.Efficiency * BatteryBehavior.Efficiency, shear = WindTurbineBehavior.Shear(te), pSmall = te.Num("power");
-        Check(Math.Abs(pSmall - 10 * Math.Min(1.5, Math.Pow(shear, 3))) < 1e-6 && Math.Abs(ge.Num("input") - pSmall) < 1e-6 && se.Num("speed") > 0 && se.Num("angle") == te.Num("angle"),
+        Check(Math.Abs(pSmall - 10 * Math.Min(1.5, Math.Pow(shear, 3) * te.Num("rho"))) < 1e-6 && te.Num("rho") > .98 && Math.Abs(ge.Num("input") - pSmall) < 1e-6 && se.Num("speed") > 0 && se.Num("angle") == te.Num("angle"),
               $"wind turbine (wind 10 m/s x{shear:0.00} height, straight in) {pSmall:0.0} E/s turns the shafts ({Kinetics.Rpm(se):0} rpm, one shared angle) into the generator");
         Check(be.Num("energy") > 20 && Math.Abs(be.Num("energy") - expect) < expect * .05 + 1, $"generator charges the battery: {be.Num("energy"):0.0} E in 10 s (expected {expect:0.0})");
         double loaded = te.Num("speed");

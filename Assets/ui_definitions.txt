@@ -1720,6 +1720,239 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "compressor",
+      "id": 20,
+      "name": "Compressor",
+      "window": {
+        "width": 340,
+        "height": 140,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "kind",
+          "text": "{block.kind}",
+          "position": {
+            "x": 8,
+            "y": 4
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "around",
+          "text": "Around it: {block.ambient}",
+          "position": {
+            "x": 8,
+            "y": 14
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "pressures",
+          "text": "Intake {block.p_in:0.000} bar    Outlet {block.p_out:0.000} bar    Gas {block.gas}",
+          "position": {
+            "x": 8,
+            "y": 24
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "target",
+          "name": "Target pressure (absolute bar, up to {block.max_bar})",
+          "key": "block.target",
+          "min": 0.001,
+          "max": 250,
+          "step": 1,
+          "decimals": 3,
+          "unit": "bar",
+          "position": {
+            "x": 8,
+            "y": 44
+          },
+          "size": {
+            "width": 120,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "on",
+          "text": "{block.on}",
+          "action": "toggle:on",
+          "position": {
+            "x": 140,
+            "y": 44
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_0",
+          "text": "0.01 bar",
+          "action": "set:target=0.01",
+          "position": {
+            "x": 8,
+            "y": 60
+          },
+          "size": {
+            "width": 32,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_1",
+          "text": "1 bar",
+          "action": "set:target=1",
+          "position": {
+            "x": 42,
+            "y": 60
+          },
+          "size": {
+            "width": 32,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_2",
+          "text": "5 bar",
+          "action": "set:target=5",
+          "position": {
+            "x": 76,
+            "y": 60
+          },
+          "size": {
+            "width": 32,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_3",
+          "text": "10 bar",
+          "action": "set:target=10",
+          "position": {
+            "x": 110,
+            "y": 60
+          },
+          "size": {
+            "width": 32,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_4",
+          "text": "20 bar",
+          "action": "set:target=20",
+          "position": {
+            "x": 144,
+            "y": 60
+          },
+          "size": {
+            "width": 32,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_5",
+          "text": "30 bar",
+          "action": "set:target=30",
+          "position": {
+            "x": 178,
+            "y": 60
+          },
+          "size": {
+            "width": 32,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_6",
+          "text": "200 bar",
+          "action": "set:target=200",
+          "position": {
+            "x": 212,
+            "y": 60
+          },
+          "size": {
+            "width": 32,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "gas_filter",
+          "text": "Gas: {block.gas_filter}",
+          "action": "cycle:gas_filter:5",
+          "position": {
+            "x": 8,
+            "y": 76
+          },
+          "size": {
+            "width": 242,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "mode",
+          "text": "{block.mode}",
+          "position": {
+            "x": 8,
+            "y": 94
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 104
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "flow",
+          "text": "Flow {block.flow:0.00} mol/s    Power {block.power:0.0} / {block.max_power:0} E/s",
+          "position": {
+            "x": 8,
+            "y": 114
+          }
+        },
+        {
+          "type": "progress_bar",
+          "id_name": "power_bar",
+          "position": {
+            "x": 8,
+            "y": 126
+          },
+          "size": {
+            "width": 324,
+            "height": 6
+          },
+          "current_from": "block.power",
+          "max_from": "block.max_power",
+          "orientation": "horizontal",
+          "color": [
+            230,
+            190,
+            40
+          ]
+        }
+      ]
     }
   ]
 }

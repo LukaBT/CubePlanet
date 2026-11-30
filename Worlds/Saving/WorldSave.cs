@@ -147,6 +147,8 @@ public static class WorldSave
             ["wires"] = Wires.Save(), // power lines between pylons / connectors
             ["grid_cache"] = GridCache.Save(), // grid blocks of unloaded land
             ["tanks"] = Tanks.Save(), // water tanks: bounds, water, air
+            ["gas_rooms"] = GasRooms.Save(), // big gas tanks: bounds, gas, mol
+            ["atmosphere"] = Atmosphere.Save(), // the planet's air (earth / mars / venus / none)
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
             ["inventory"] = new JsonObject { ["hotbar"] = Stacks(PlayerInventory.Hotbar), ["main"] = Stacks(PlayerInventory.Main) },
@@ -249,7 +251,7 @@ public static class WorldSave
         // world state (not the player): the water cycle reservoir and the wind
         WaterSim.Reservoir = j["water_reservoir"] is JsonNode wr ? (double)wr : WaterSim.DefaultReservoir; Kinetics.Clock = j["wind_clock"] is JsonNode wc ? (double)wc : 0;
         if (j["wind_set"] is JsonObject ws) Kinetics.SetWind((double)ws["speed"], (double)ws["from"]); else Kinetics.Natural();
-        Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); Tanks.Load(j["tanks"]);
+        Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); Tanks.Load(j["tanks"]); GasRooms.Load(j["gas_rooms"]); Atmosphere.Load(j["atmosphere"]);
         if (!restorePlayer) return;
         // player, camera, time, inventory
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
@@ -277,7 +279,7 @@ public static class WorldSave
     {
         WaitPending();
         lock (EditLock) { edits.Clear(); ecount.Clear(); BlockStates.states.Clear(); saved.Clear(); }
-        BlockStates.entities.Clear(); CoreGrid.coreEd.Clear(); WaterFlow.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 0; Kinetics.Natural(); Wires.Reset(); GridCache.Reset(); BlockLights.Reset(); Tanks.Reset(); GrowLights.Lit.Clear();
+        BlockStates.entities.Clear(); CoreGrid.coreEd.Clear(); WaterFlow.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 0; Kinetics.Natural(); Wires.Reset(); GridCache.Reset(); BlockLights.Reset(); Tanks.Reset(); Atmosphere.Index = 0; GrowLights.Lit.Clear();
         foreach (var ch in chunks.Values) { ch.d = null; ch.st = null; ch.gst = 0; }
     }
 

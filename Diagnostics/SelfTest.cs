@@ -74,6 +74,7 @@ public static partial class SelfTest
         Electric();
         Mechanical();
         TankTest();
+        GasTest();
         PumpTest();
         Utilities();
         Industry();

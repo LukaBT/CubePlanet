@@ -298,15 +298,51 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
   pumping water into it squeezes the air and raises the pressure (half full from empty at 1 bar = 2 bar). Water itself barely
   compresses (bulk modulus 2.2 GPa: half a unit more in a full 27 m^3 tank = 52 bar), so **pressure stores energy, not water**: every
   bar over the outside air is 10.2 blocks of head for a turbine taking from it, and the same lift for a pump pushing into it.
-* A **safety valve** lets air out above 20 bar (the tank's rating); a sealed tank can only be filled until then. Right click a valve:
-  **VENTED** (open to the air, 1 bar, fills to the brim) / **SEALED**.
-* **Compressor** (touching a tank valve): pumps up to 0.5 m^3 of free air a second into the sealed tank, up to its target (right click:
-  10 / 20 bar / OFF / 2 / 5), using energy for the isothermal compression work p0 V ln(p) at 70 % (about 13 E/s at 10 bar). The air
+* A **safety valve** lets air out above 20 bar over the outside (the walls carry the difference); a sealed tank can only be filled until
+  then. Right click a valve: **VENTED** (open to the outside, at the outside's pressure, fills to the brim) / **SEALED**.
+* **Air Compressor** (touching a tank valve): pumps up to 0.5 m^3 of the air around it a second into the sealed tank, up to its target,
+  using energy for the isothermal compression work at 70 % (about 13 E/s at 10 bar). Right click opens its screen (see below). The air
   gives that energy back as head: water leaving the tank lets the air expand, the pressure falls.
 * Breaking a face (or putting a block inside) **bursts** the tank: its water spills into the room.
 * `--demotank NAME [--demosecs S]` (no window) builds a pumped-storage plant: a sealed 5 x 5 x 5 tank at 8 bar with windows, a pump
   lifting water from a pool into it with a high-pressure (piston) pump (coal powered), a compressor on its top valve, and a turbine on its low valve sending the water back
   down into the pool and charging batteries; the hotbar has a multimeter.
+
+## Gas storage and compressors (Energy/Gases.cs, GasRooms.cs, Compressor.cs)
+Why not a liquid pump: liquids barely squeeze, so a pump only pushes them along. Gas has to be squeezed into a smaller volume to be stored,
+which takes a compressor.
+* **Gas stores**: the **Gas Tank (30 bar)** (1 m^3, ~1230 mol), the **High-Pressure Gas Tank (200 bar)** (1 m^3, 6.7 times as much; only
+  a compressor fills it past 30 bar) and **big gas tanks**. Machines deliver their gas at up to 30 bar (real PEM electrolyzers and air
+  separation plants do), into the store with the lowest pressure first. Gases: hydrogen, oxygen, air, carbon dioxide.
+* **Big gas tank**: build it like a water tank (a cuboid room up to 12 x 12 x 12, every face tank walls / windows) with a **Gas Tank
+  Valve** in a face instead of a liquid one (not both). One gas, up to 20 bar over the outside: a full 12^3 holds 1.42 million mol (2.9 t
+  of hydrogen, 45 t of oxygen). It may have blocks inside (they take up room): it is also a sealed room, and what is inside it breathes its
+  gas. It closes full of the outside air; another gas goes in once it is under 0.05 bar (the rest is purged). Breaking a face lets the gas
+  out. Right click the valve: which gas it takes.
+* **Gas Compressor** (faces a way): takes in at its back (gas pipes, a gas tank, a gas tank valve, or the open air), pushes out of its
+  front. It takes in 0.5 m^3 a second at the intake's pressure (so it moves little in thin air and a lot from a full tank), costs the
+  isothermal work R T ln(p_out / p_in) a mol at 70 % (up to 80 E/s), up to 250 bar. With its front in the open it is a **vacuum pump**:
+  it vents what it takes in and the target is how far it pumps its intake down (a big gas tank pumped empty is a vacuum chamber).
+* **Compressor screen** (right click either compressor): type the exact target pressure (absolute bar; Enter sets, Esc cancels; or the
+  - / + ends or the mouse wheel), preset buttons (0.01 / 1 / 5 / 10 / 20 / 30 / 200 bar), ON/OFF, which gas it moves (any / one), and
+  live intake and outlet pressure, gas, flow, power and status.
+
+## The atmosphere (Energy/Atmosphere.cs)
+Machines no longer assume 1 bar of air outside; they ask what is around them: inside a big gas tank it is that tank's gas, outside it is
+the planet's atmosphere, which thins with height (barometric formula, scale height R T / M g = 8.6 km for air at 20 C) and fades to
+vacuum over the top fifth of the sky (a simplification). **Settings -> PLANET AIR** sets it per world: Earth-like air (1 bar), Mars-like
+(0.006 bar of carbon dioxide, -63 C), Venus-like (92 bar of carbon dioxide, 464 C) or none (vacuum). What follows the air:
+* **Fire** (furnace, coal generator, smelter, oxygen generator) needs 0.1 bar of oxygen around it: none on Mars, Venus, in a vacuum or in
+  a room full of hydrogen.
+* **Fuel cell**: oxygen from the air, or from oxygen tanks on its gas pipes where there is none (half a mol per mol of hydrogen).
+* **Air separator**: makes oxygen in proportion to the oxygen in the air around it (nothing in a vacuum or carbon dioxide).
+* **Wind turbines**: power follows the air's density (Mars: 1.2 % of Earth's; Venus: 55 times, with its natural wind 10 times weaker);
+  none inside a sealed room.
+* **Solar panels**: more light without air (x1.36: the full 1361 W/m^2), almost none under Venus's 92 bar.
+* **Pumps**: suction is the outside pressure pushing water up their pipe: ~7.9 blocks on Earth, none in thin air or a vacuum.
+* **Water tanks**: vented = the outside's pressure; the rating, head and stored air energy count from the outside's pressure.
+* **Compressors** take in the air around them (carbon dioxide on Mars and Venus, nothing in a vacuum).
+Not yet: water boiling in thin air or heat, breathing for the player.
 
 ## Machines that use energy (Energy/Utilities.cs)
 * **Automatic Miner** (20 E/s): digs the 9 x 9 area under it layer by layer (48 deep) into a chest touching it; 2 E + 6 E x hardness

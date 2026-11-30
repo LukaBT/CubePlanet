@@ -17780,10 +17780,11 @@
       "namespace": "base",
       "id_name": "compressor",
       "id": 170,
-      "name": "Compressor",
+      "name": "Air Compressor",
       "stateless": false,
       "group_tags": [
-        "energy"
+        "energy",
+        "gas_pipe"
       ],
       "textures": {
         "all": 221,
@@ -17813,18 +17814,24 @@
               "count": 1
             }
           ],
-          "mass": 1200
+          "mass": 1200,
+          "compressor": {
+            "intake": 0.5,
+            "max_power": 25,
+            "max_bar": 30,
+            "efficiency": 0.7
+          }
         },
         "instance_state": {
-          "mode": {
-            "type": "number",
-            "default": 0
-          },
           "power": {
             "type": "number",
             "default": 0
           }
         }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "compressor"
       }
     },
     {
@@ -18293,7 +18300,7 @@
       "namespace": "base",
       "id_name": "gas_tank",
       "id": 176,
-      "name": "Gas Tank",
+      "name": "Gas Tank (30 bar)",
       "stateless": false,
       "group_tags": [
         "gas_pipe"
@@ -18325,7 +18332,11 @@
               "count": 1
             }
           ],
-          "mass": 800
+          "mass": 800,
+          "gas_tank": {
+            "volume": 1,
+            "max_bar": 30
+          }
         },
         "instance_state": {
           "gas": {
@@ -21245,7 +21256,8 @@
                 ],
                 "time": 15
               }
-            ]
+            ],
+            "burns": true
           }
         },
         "instance_state": {
@@ -23361,6 +23373,176 @@
           "job": {
             "type": "number",
             "default": -1
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "gas_compressor",
+      "id": 229,
+      "name": "Gas Compressor",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe"
+      ],
+      "textures": {
+        "north": 295,
+        "south": 296,
+        "side": 294,
+        "top": 294,
+        "bottom": 294
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "compressor",
+          "lod_color": [
+            200,
+            170,
+            40
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 1.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "gas_compressor",
+              "count": 1
+            }
+          ],
+          "mass": 1500,
+          "compressor": {
+            "intake": 0.5,
+            "max_power": 80,
+            "max_bar": 250,
+            "efficiency": 0.7
+          },
+          "rotation": "all"
+        },
+        "instance_state": {
+          "power": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "compressor"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "gas_tank_valve",
+      "id": 230,
+      "name": "Gas Tank Valve",
+      "stateless": false,
+      "group_tags": [
+        "liquid_tank_wall",
+        "gas_pipe"
+      ],
+      "textures": {
+        "all": 293
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "gas_room_valve",
+          "lod_color": [
+            150,
+            140,
+            90
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 1.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "gas_tank_valve",
+              "count": 1
+            }
+          ],
+          "mass": 450
+        },
+        "instance_state": {
+          "form_t": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "high_pressure_gas_tank",
+      "id": 231,
+      "name": "High-Pressure Gas Tank (200 bar)",
+      "stateless": false,
+      "group_tags": [
+        "gas_pipe"
+      ],
+      "textures": {
+        "all": 297
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "gas_tank",
+          "lod_color": [
+            120,
+            120,
+            130
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "high_pressure_gas_tank",
+              "count": 1
+            }
+          ],
+          "mass": 2400,
+          "gas_tank": {
+            "volume": 1,
+            "max_bar": 200
+          }
+        },
+        "instance_state": {
+          "gas": {
+            "type": "number",
+            "default": 0
+          },
+          "mol": {
+            "type": "number",
+            "default": 0
+          },
+          "filter": {
+            "type": "number",
+            "default": 0
           }
         }
       }

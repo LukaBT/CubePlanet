@@ -91,7 +91,12 @@ Item icons (`properties.definition.icon`), like Minecraft: `"model"` = the game 
 ## UI keys
 `window {width, height}` in UI units, `widgets`: `label` (`text`), `slot` (`storage {scope: block | player, key}`, `mode: output_only`),
 `slot_grid` (`rows`, `columns`, `slot_size`, `start_index`, `storage {scope, key_pattern}` with `{index}`), `progress_bar` (`size`,
-`current_from: block.<number field>`, `max` or `max_from`, `orientation: vertical`, `color [r,g,b]`, `label`), `ui_panel` (`ui_id`, embeds another UI).
+`current_from: block.<number field>`, `max` or `max_from`, `orientation: vertical`, `color [r,g,b]`, `label`), `ui_panel` (`ui_id`, embeds another UI),
+`number_input` (`key: block.<number field>`, `min`, `max`, `step`, `decimals`, `unit`, `name`, `size`: the player clicks it and types the exact value,
+or uses its - / + ends or the mouse wheel), `button` (`text`, `size`, `action`: `toggle:key` (0 / 1), `set:key=value`, `cycle:key:n` (0 .. n-1)).
+Texts of labels, buttons and number inputs may hold placeholders `{block.key}` or `{block.key:0.00}`: the block behaviour's text for that key, or else its
+entity number, formatted. The UI tab draws a **preview** of the window as the game does (embedded panels too) and lists **problems** (unknown widget
+types, missing keys, min not below max, bad button actions, unbalanced braces, repeated id_names, widgets outside the window, unknown UIs).
 Player storage keys: `hotbar[i]` (0..9), `main[i]` (0..26). Block storage keys: an inventory field, `name` or `name[i]`.
 
 ## Recipes, sounds, entities

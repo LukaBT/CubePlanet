@@ -65,6 +65,8 @@ public static partial class UI
           // moving a slider sets the wind (natural off)
           if (Slider("Wind speed", ref spd, 0, 20, .5, v => $"{v:0.0} m/s")) Kinetics.SetWind(spd, from);
           if (Slider("Wind from", ref from, 0, 355, 5, v => $"{v:0} deg ({Kinetics.WindFrom})")) Kinetics.SetWind(spd, from); }
+        Head("PLANET AIR (SAVED WITH THE WORLD)");
+        if (Btn("Atmosphere: machines, fire, wind, sun", Atmosphere.Planet.Name.ToUpperInvariant())) { Atmosphere.Index = (Atmosphere.Index + 1) % Atmosphere.Presets.Length; Note($"Atmosphere: {Atmosphere.Planet.Name}", 2); }
         Head("GRAPHICS");
         Slider("Render resolution", ref SET.rscale, .3, 1, .05, v => $"{v * 100:0}% {(int)Math.Round(W * v)}x{(int)Math.Round(H * v)}");
         { int pr = SET.Preset(); if (Btn("Preset (click to change)", pr < 0 ? "CUSTOM" : Settings.PresetNames[pr])) SET.ApplyPreset(pr < 0 ? 2 : (pr + 1) % Settings.PresetNames.Length); }
