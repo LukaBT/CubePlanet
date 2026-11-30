@@ -461,12 +461,22 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   of the iron), pig iron -> wrought iron (puddling), copper concentrate -> blister copper, gold concentrate -> a gold bar, sand -> 0.6
   glass, cobblestone -> 0.85 stone.
 * Extractors and belts: an extractor takes the first item the block in front (or the machine at the end of its belt line) can use; a
-  machine with several input slots keeps one slot per kind of item, so one ingredient cannot fill them all. Right click an extractor
-  holding an item: it moves only that item (empty hand: any item again; sneak + right click places blocks against it).
+  machine with several input slots keeps one slot per kind of item, so one ingredient cannot fill them all, and is stocked with only a
+  few batches of each (4 x the most one recipe takes; by hand a whole stack), so items spread over a row of machines instead of the first
+  one taking a stack. Right click an extractor holding an item: it moves only that item (empty hand: any item again; sneak + right click
+  places blocks against it). Right click one that moves any item with an empty hand: how many of each item it **leaves in its source**
+  (0 / 8 / 16 / 32): in a row of chests joined by extractors, each chest keeps some for the machine beside it and passes only the surplus on.
 * `--demosteel NAME [--demosecs S]` (no window) builds an automatic steel works: an ore chest -> jaw crusher -> ore concentrator (water
   from a basin a spring keeps full; its tailings go to a chest through an extractor set to tailings) -> smelter (coal from a chest, limestone from a second crusher grinding coral) -> refiner (oxygen tanks
   filled by an air separation unit) -> plate mill -> a chest of steel plates; coal generators under the floor. It runs 420 s before saving
   (7 plates by then).
+* `--demometals NAME [--demosecs S]` (no window, default 600 s) builds a **metal works**: one line for every metal (iron -> steel plates
+  and rods, copper (its anode slime -> gold), gold, tin, aluminium, lead -> lead + silver, zinc, nickel, titanium), each sized from the
+  recipe times so every stage keeps up with the one before it: one jaw crusher sets the pace, e.g. iron 1 crusher : 11 concentrators :
+  10 smelters : 6 arc-furnace refiners : 4 plate mills + 1 rod mill; aluminium 1 : 10 : 12 electrolysis cells. Stages hand on through
+  rows of chests joined by extractors (leaving 8 in each chest for the machine beside it, pushing toward the stage they feed), concentrators
+  share a water pipe down to a spring-fed cell and put tailings in a chest on top, coal / limestone come from chests on top, coal
+  generators under each line. In 20 minutes it makes ~200 steel plates and 660 rods, ~900 aluminium, ~200 gold, ~230 titanium ingots.
 
 ## Electric machines, lamps, solar (Energy/Electric.cs)
 * **Electric Lamp** (0.5 E/s): lights up when powered and gives **block light** around it (level 9 at the lamp, one less per block,

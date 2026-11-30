@@ -61,7 +61,7 @@ public static class ItemsUtil
         if (inv.Length > 1 && inv == t.Inv("input") && BEH[t.BlockId] is IndustryBehavior or ProcessorBehavior)
         {
             int i = Array.FindIndex(inv, x => x != null && !x.IsEmpty && x.Item == s.Item && x.State == s.State);
-            if (i >= 0 && inv[i].Count >= inv[i].MaxStack) return false;
+            if (i >= 0 && inv[i].Count >= Math.Min(inv[i].MaxStack, FeedLimit(t.BlockId, s.Item))) return false;
             if (i < 0) i = Array.FindIndex(inv, x => x == null || x.IsEmpty);
             if (i < 0) return false;
             if (really) { if (inv[i] == null || inv[i].IsEmpty) inv[i] = new ItemStack(s.Item, 1, s.State); else inv[i].Count++; }
@@ -69,6 +69,19 @@ public static class ItemsUtil
         }
         return really ? Insert(inv, new ItemStack(s.Item, 1, s.State)) == 1 : Accepts(t, s);
     }
+    /// <summary>How many of an item belts and extractors stock a processing machine with: enough for a few batches (4 x the most one of its
+    /// recipes takes), so items spread over a row of machines instead of the first one taking a whole stack. By hand it takes a full stack.</summary>
+    public static int FeedLimit(int block, int item)
+    {
+        long k = ((long)block << 32) | (uint)item;
+        lock (feedLimits)
+        {
+            if (feedLimits.TryGetValue(k, out int n)) return n;
+            int most = IndustryBehavior.RecipesOf(block).Concat(ProcessorBehavior.RecipesOf(block)).SelectMany(r => r.In).Where(x => x.item == item).Select(x => x.count).DefaultIfEmpty(16).Max();
+            return feedLimits[k] = Math.Max(4, 4 * most);
+        }
+    }
+    static readonly Dictionary<long, int> feedLimits = new();
     public static bool Accepts(BlockEntity e, ItemStack s) { var inv = InputFor(e, s); if (inv == null) return false; var probe = new ItemStack(s.Item, 1, s.State); var copy = inv.Select(x => x == null ? null : new ItemStack(x.Item, x.Count, x.State)).ToArray(); return Insert(copy, probe) == 1; }
     public static readonly (int, int, int)[] N6 = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
 }
@@ -654,10 +667,23 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
     public override bool OnUse(BlockPos p, int id, int state)
     {
         var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
-        var held = PlayerInventory.Held; int f = held != null && !held.IsEmpty ? held.Item : 0; e.SetNum("filter", f);
-        UI.Note(f == 0 ? "Extractor: moves any item" : $"Extractor: moves only {GameAssets.ItemReg.Get(f)?.Name}", 1.8); return true;
+        var held = PlayerInventory.Held; int f = held != null && !held.IsEmpty ? held.Item : 0;
+        if (f == 0 && e.Num("filter") == 0)
+        {   // empty hand on an extractor that already moves anything: how many of each item it leaves in its source
+            int k = Array.IndexOf(Keeps, (int)e.Num("keep")); e.SetNum("keep", Keeps[(k + 1) % Keeps.Length]);
+            UI.Note(e.Num("keep") > 0 ? $"Extractor: leaves {e.Num("keep"):0} of each item in its source (only the surplus moves on)" : "Extractor: empties its source", 2.2); return true;
+        }
+        e.SetNum("filter", f);
+        UI.Note(f == 0 ? "Extractor: moves any item (right click again with an empty hand: how many it leaves in its source)" : $"Extractor: moves only {GameAssets.ItemReg.Get(f)?.Name}", 1.8); return true;
     }
-    static bool Allowed(BlockEntity e, ItemStack s) { int f = (int)e.Num("filter"); return f == 0 || s.Item == f; }
+    static readonly int[] Keeps = { 0, 8, 16, 32 };
+    /// <summary>Its filter lets the item through, and the source holds more of it than the extractor is set to leave there ("keep": a chest
+    /// in a row of chests keeps some for the machine beside it and passes only the surplus along).</summary>
+    static bool Allowed(BlockEntity e, ItemStack s, ItemStack[] src)
+    {
+        int f = (int)e.Num("filter"); if (f != 0 && s.Item != f) return false;
+        int keep = (int)e.Num("keep"); return keep <= 0 || src.Where(x => x is { IsEmpty: false } && x.Item == s.Item && x.State == s.State).Sum(x => x.Count) > keep;
+    }
     static BlockEntity Source(BlockEntity e) { var (dx, dy, dz) = WaterMachines.Dir(e); return e.Pos.TryOffset(-dx, -dy, -dz, out var b) && BlockStates.entities.TryGetValue(b.Key, out var s) && !Conveyor.IsBelt(s.BlockId) && ItemsUtil.OutputOf(s) != null ? s : null; }
     static BlockEntity Front(BlockEntity e) { var (dx, dy, dz) = WaterMachines.Dir(e); return e.Pos.TryOffset(dx, dy, dz, out var f) && f.Loaded && BlockStates.entities.TryGetValue(f.Key, out var t) ? t : null; }
     static bool Give(BlockEntity front, ItemStack s, bool really)
@@ -675,7 +701,7 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
         var src = Source(e); var outInv = src == null ? null : ItemsUtil.OutputOf(src);
         if (outInv == null || outInv.All(s => s == null || s.IsEmpty)) { e.SetNum("status", src == null ? 1 : 2); return; }
         // the first stack the block in front can take (an ore concentrator's iron concentrate goes on to the smelter, items the next machine has no use for stay)
-        var front = Front(e); var s0 = outInv.FirstOrDefault(s => s != null && !s.IsEmpty && Allowed(e, s) && Give(front, s, false));
+        var front = Front(e); var s0 = outInv.FirstOrDefault(s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(front, s, false));
         if (s0 == null) { e.SetNum("status", front == null ? 4 : 3); return; }
         e.SetNum("status", 0); p.Demand = PerItem * ItemsPerSecond * dt;
     }
@@ -685,7 +711,7 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
         var src = Source(e); if (src == null) return; var outInv = ItemsUtil.OutputOf(src); var front = Front(e);
         for (int k = 0; k < n; k++)
         {
-            int si = Array.FindIndex(outInv, s => s != null && !s.IsEmpty && Allowed(e, s) && Give(front, s, false)); if (si < 0) break; var s = outInv[si];
+            int si = Array.FindIndex(outInv, s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(front, s, false)); if (si < 0) break; var s = outInv[si];
             if (!Give(front, s, true)) break;
             if (--s.Count <= 0) outInv[si] = null;
             e.SetNum("moved", e.Num("moved") + 1);
@@ -696,7 +722,7 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
         1 => "NOTHING TO TAKE FROM: ITS BACK MUST TOUCH A CHEST OR A MACHINE", 2 => "SOURCE EMPTY", 3 => "THE BELT / INVENTORY IN FRONT IS FULL (OR TAKES NONE OF THESE ITEMS)",
         4 => "NOTHING IN FRONT: PUT A CONVEYOR BELT OR A CHEST THERE",
         _ => $"MOVED {e.Num("moved"):0} ITEMS  (4 A SECOND, 0.2 E EACH)"
-    } + ((int)e.Num("filter") != 0 ? $"  ONLY {GameAssets.ItemReg.Get((int)e.Num("filter"))?.Name.ToUpperInvariant()} (RIGHT CLICK WITH AN EMPTY HAND: ANY)" : "  ANY ITEM (RIGHT CLICK HOLDING AN ITEM: ONLY THAT ONE)");
+    } + (e.Num("keep") > 0 ? $"  LEAVES {e.Num("keep"):0} OF EACH IN ITS SOURCE" : "") + ((int)e.Num("filter") != 0 ? $"  ONLY {GameAssets.ItemReg.Get((int)e.Num("filter"))?.Name.ToUpperInvariant()} (RIGHT CLICK WITH AN EMPTY HAND: ANY)" : "  ANY ITEM (RIGHT CLICK HOLDING AN ITEM: ONLY THAT ONE)");
 }
 
 /// <summary>Grid status lamp: shows its network's stored energy: green above half, yellow above 10 %, red below (or no storage); glows.</summary>

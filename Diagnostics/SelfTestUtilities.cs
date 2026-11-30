@@ -170,6 +170,15 @@ public static partial class SelfTest
         int arrived = CountIn(E(4, 8, 7).Inv("slots"), Item("iron_ore"));
         Check(turn == "right" && up == "slope up" && down == "slope down" && flat == "straight" && riding > 0 && arrived == 10 && CountIn(E(0, 8, 0).Inv("slots"), Item("iron_ore")) == 0,
               $"conveyor: shapes {turn} / {up} / {flat} / {down}; {riding} items riding after 2 s; {arrived} of 10 iron ore arrived over a turn, up and down");
+        // ----- extractor set to leave 8 in its source: chest A (20 iron ore) -> chest B gets the 12 over 8; an extractor stocks a jaw crusher
+        // with only a few batches (4 ore), not a whole stack
+        Clear(); Put(0, 8, 0, "chest", "north"); E(0, 8, 0).Inv("slots")[0] = new ItemStack(Item("iron_ore"), 20); Put(1, 8, 0, "extractor", "east"); Coal(1, 9, 0);
+        E(1, 8, 0).SetNum("keep", 8); Put(2, 8, 0, "chest", "north");
+        Put(0, 8, 3, "chest", "north"); E(0, 8, 3).Inv("slots")[0] = new ItemStack(Item("iron_ore"), 20); Put(0, 8, 4, "extractor", "south"); Coal(-1, 8, 4); Put(0, 8, 5, "jaw_crusher", "north");
+        Ticks(60);
+        int keptA = CountIn(E(0, 8, 0).Inv("slots"), Item("iron_ore")), gotB = CountIn(E(2, 8, 0).Inv("slots"), Item("iron_ore")), stocked = CountIn(E(0, 8, 5).Inv("input"), Item("iron_ore"));
+        Check(keptA == 8 && gotB == 12 && stocked == ItemsUtil.FeedLimit(Id("jaw_crusher"), Item("iron_ore")) && stocked == 4 && CountIn(E(0, 8, 3).Inv("slots"), Item("iron_ore")) == 16,
+              $"extractor leaving 8 in its source: {keptA} left, {gotB} moved; a crusher is stocked with {stocked} ore (a few batches), not a stack");
         // ----- status lamp: a battery at 80 % on its grid -> green
         Clear(); Put(0, 8, 0, "battery"); E(0, 8, 0).SetNum("energy", BatteryBehavior.Capacity * .8); Put(1, 8, 0, "status_lamp"); Ticks(5);
         Check(E(1, 8, 0).Num("level") == 2 && DEFS[Id("status_lamp")].State.Find("level").Value((uint)At(1, 8, 0).State) == 2, "the grid status lamp turns green at 80 % storage");
