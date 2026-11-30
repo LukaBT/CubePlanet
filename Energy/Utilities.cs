@@ -44,13 +44,24 @@ public static class ItemsUtil
     {
         if (e.Inv("input") is { } inp)
         {
-            bool works = (BEH[e.BlockId] is SmeltingBehavior or ElectricFurnaceBehavior && GameAssets.RecipeReg.SmeltingFor(s.Item) != null)
-                || ProcessorBehavior.RecipesOf(e.BlockId).Any(r => r.Uses(s.Item)) || IndustryBehavior.RecipesOf(e.BlockId).Any(r => r.Uses(s.Item));
-            if (works) return inp;
+            if (Works(e.BlockId, s.Item)) return inp;
         }
         if (e.Inv("fuel") is { } fu && s.Def?.FuelTime > 0) return fu;
         return e.Inv("slots");
     }
+    /// <summary>Can this machine work this item (a recipe of its takes it)? Cached: extractors ask it for every item every tick.</summary>
+    static bool Works(int block, int item)
+    {
+        long k = ((long)block << 32) | (uint)item;
+        lock (works)
+        {
+            if (works.TryGetValue(k, out bool w)) return w;
+            w = (BEH[block] is SmeltingBehavior or ElectricFurnaceBehavior && GameAssets.RecipeReg.SmeltingFor(item) != null)
+                || ProcessorBehavior.RecipesOf(block).Any(r => r.Uses(item)) || IndustryBehavior.RecipesOf(block).Any(r => r.Uses(item));
+            return works[k] = w;
+        }
+    }
+    static readonly Dictionary<long, bool> works = new();
     /// <summary>The inventory items are taken out of (a machine's output, a chest's slots).</summary>
     public static ItemStack[] OutputOf(BlockEntity e) => e.Inv("output") ?? e.Inv("slots");
     /// <summary>Puts one of an item into a machine / chest the way extractors and belts do (really = false: only checks). A processing machine

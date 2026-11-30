@@ -39,29 +39,56 @@ public static class CableFlow
     }
 
     /// <summary>A network's flow graph built once (the network's shape is kept between steps): each step only sets the capacities and runs.
-    /// Every machine gets its source and sink edge always (capacity 0 when unused: never followed), so the search visits the edges in the
-    /// same order as a graph built fresh for that step and finds the same flows.</summary>
+    /// Blocks that pass any amount (machines, generators, anchors: everything but cables, wires and transformers) and touch each other are
+    /// merged into one node first: energy moves freely inside such a group, so only the blocks that can limit it are left to route through.
+    /// A floor of 400 coal generators under a factory is then one node instead of 400 paths for the search. What a group makes / takes is
+    /// shared among its machines in proportion to what each planned.</summary>
     public sealed class Solver
     {
-        readonly Dinic d; readonly int[] thru, src, snk; readonly int n, m, S, T; readonly int edgeCount;
+        readonly Dinic d; readonly int[] thru, src, snk, group, machineGroup; readonly int n, m, k, S, T;
+        readonly double[] gMade, gGot;
+        static bool Free(double cap) => cap >= Inf * .5;
         public Solver(Graph g, int[] machineNode)
         {
-            n = g.Keys.Count; m = machineNode.Length; S = 2 * n; T = 2 * n + 1; d = new Dinic(2 * n + 2);
-            thru = new int[n]; for (int v = 0; v < n; v++) thru[v] = d.Edge(2 * v, 2 * v + 1, 0);
-            foreach (var (a, b) in g.Edges) { d.Edge(2 * a + 1, 2 * b, Inf); d.Edge(2 * b + 1, 2 * a, Inf); }
-            src = new int[m]; snk = new int[m];
-            for (int i = 0; i < m; i++) { src[i] = d.Edge(S, 2 * machineNode[i], 0); snk[i] = d.Edge(2 * machineNode[i] + 1, T, 0); }
-            edgeCount = d.Count;
+            n = g.Keys.Count; m = machineNode.Length;
+            // union the free blocks that touch
+            var parent = new int[n]; for (int v = 0; v < n; v++) parent[v] = v;
+            int Find(int v) { while (parent[v] != v) { parent[v] = parent[parent[v]]; v = parent[v]; } return v; }
+            foreach (var (a, b) in g.Edges) if (Free(g.Cap[a]) && Free(g.Cap[b])) { int ra = Find(a), rb = Find(b); if (ra != rb) parent[ra] = rb; }
+            group = new int[n]; var idOf = new Dictionary<int, int>();
+            for (int v = 0; v < n; v++) { int r = Find(v); if (!idOf.TryGetValue(r, out int gi)) idOf[r] = gi = idOf.Count; group[v] = gi; }
+            k = idOf.Count; S = 2 * k; T = 2 * k + 1; d = new Dinic(2 * k + 2);
+            // a group's "through" edge: its one limited block (cable, wire, transformer), or no limit for a group of free blocks
+            thru = new int[k]; for (int gi = 0; gi < k; gi++) thru[gi] = d.Edge(2 * gi, 2 * gi + 1, Inf);
+            var seen = new HashSet<long>();
+            foreach (var (a, b) in g.Edges)
+            {
+                int ga = group[a], gb = group[b]; if (ga == gb) continue;
+                long key = ((long)Math.Min(ga, gb) << 32) | (uint)Math.Max(ga, gb); if (!seen.Add(key)) continue;
+                d.Edge(2 * ga + 1, 2 * gb, Inf); d.Edge(2 * gb + 1, 2 * ga, Inf);
+            }
+            machineGroup = machineNode.Select(v => group[v]).ToArray();
+            src = new int[k]; snk = new int[k]; gMade = new double[k]; gGot = new double[k];
+            for (int gi = 0; gi < k; gi++) { src[gi] = d.Edge(S, 2 * gi, 0); snk[gi] = d.Edge(2 * gi + 1, T, 0); }
         }
         public (double[] made, double[] got, double[] through) Route(Graph g, double[] made, double[] got)
         {
             d.ResetFlows();
-            for (int v = 0; v < n; v++) d.SetCap(thru[v], g.Cap[v]);
-            for (int i = 0; i < m; i++) { d.SetCap(src[i], made[i] > 0 ? made[i] : 0); d.SetCap(snk[i], got[i] > 0 ? got[i] : 0); }
+            var cap = new double[k]; Array.Fill(cap, Inf);
+            for (int v = 0; v < n; v++) if (!Free(g.Cap[v])) cap[group[v]] = g.Cap[v];
+            for (int gi = 0; gi < k; gi++) d.SetCap(thru[gi], cap[gi]);
+            Array.Clear(gMade); Array.Clear(gGot);
+            for (int i = 0; i < m; i++) { if (made[i] > 0) gMade[machineGroup[i]] += made[i]; if (got[i] > 0) gGot[machineGroup[i]] += got[i]; }
+            for (int gi = 0; gi < k; gi++) { d.SetCap(src[gi], gMade[gi]); d.SetCap(snk[gi], gGot[gi]); }
             d.Run(S, T);
             var mo = new double[m]; var go = new double[m]; var th = new double[n];
-            for (int i = 0; i < m; i++) { mo[i] = made[i] > 0 ? d.Flow(src[i]) : 0; go[i] = got[i] > 0 ? d.Flow(snk[i]) : 0; }
-            for (int v = 0; v < n; v++) th[v] = d.Flow(thru[v]);
+            for (int i = 0; i < m; i++)
+            {
+                int gi = machineGroup[i];
+                mo[i] = made[i] > 0 && gMade[gi] > 0 ? made[i] * d.Flow(src[gi]) / gMade[gi] : 0;
+                go[i] = got[i] > 0 && gGot[gi] > 0 ? got[i] * d.Flow(snk[gi]) / gGot[gi] : 0;
+            }
+            for (int v = 0; v < n; v++) th[v] = d.Flow(thru[group[v]]);
             return (mo, go, th);
         }
     }

@@ -606,6 +606,11 @@ are kept between ticks and rebuilt only after a grid block, transformer, anchor,
 thread, fixed order: plans touch the world), every network's shares, cable routing (a max-flow graph built once per network) and losses are
 worked out on all cores (from 128 networks up), then the machines settle (one thread); definition numbers (power, light level, speed) are
 read from the JSON once. The bench prints the time of each part and phase; SERIAL=1 runs the solve phase on one thread to compare.
+In the max-flow graph, blocks that pass any amount and touch (machines, generators) are merged into one node, so only cables, wires and
+transformers are routed through: the metal works (3,766 block entities, ~3,600 coal generators under its floors) went from 12.9 ms a tick
+(10.8 ms of it routing 400 generators per line one path at a time) to ~4 ms. Extractors cache which machine takes which item, and fire
+checks for the air once a second. `--benchworld NAME [--benchticks N]` (no window) loads a saved world and prints its tick, the parts and
+the machine types that cost most.
 `--meshhash` (no window):
 one hash over every mesh around spawn; `checks/check.ps1` compares it with `checks/meshhash.txt` like the world fingerprints.
 

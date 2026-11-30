@@ -167,7 +167,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         var s = SpecOf(e.BlockId);
-        if (s.Burns && !Atmosphere.CanBurn(e.Pos)) { e.SetNum("status", 5); Electric.SetBool(e, "lit", false); return; } // its fire needs oxygen around it
+        if (s.Burns && !Atmosphere.CanBurn(e)) { e.SetNum("status", 5); Electric.SetBool(e, "lit", false); return; } // its fire needs oxygen around it
         var r = Pick(e, s.Recipes);
         if (r == null) { e.SetNum("status", 1); e.SetNum("progress", 0); e.SetNum("job", -1); Electric.SetBool(e, "lit", false); return; }
         int ji = s.Recipes.IndexOf(r); if (ji != (int)e.Num("job")) { e.SetNum("job", ji); e.SetNum("progress", 0); }

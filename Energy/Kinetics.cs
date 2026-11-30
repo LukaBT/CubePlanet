@@ -218,7 +218,7 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         bool fuel = e.Num("burn") > 0 || (e.Inv("fuel") is { } inv && inv[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0);
-        bool air = Atmosphere.CanBurn(e.Pos); e.SetNum("no_air", air ? 0 : 1); // fire needs oxygen around it
+        bool air = Atmosphere.CanBurn(e); e.SetNum("no_air", air ? 0 : 1); // fire needs oxygen around it
         if (fuel && air) p.DispatchStore = Rate * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
@@ -230,12 +230,14 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
             if (--f.Count <= 0) inv[0] = null;
         }
         e.SetNum("burn", Math.Max(0, burn)); WaterMachines.Show(e, "power", made / dt);
-        var lf = DEFS[e.BlockId].State.Find("lit"); // glowing front while it burns
+        var lf = Lit(e.BlockId); // glowing front while it burns
         if (lf != null && lf.Packed && e.Pos.Loaded)
         {
             int st = e.Pos.State, want = (int)lf.With((uint)st, made > 0 ? 1 : 0);
             if (want != st && e.Pos.Id == e.BlockId) BlockStates.Set(e.Pos, want, true);
         }
     }
+    static readonly Dictionary<int, StateSchema.Field> lit = new();
+    static StateSchema.Field Lit(int id) { lock (lit) { if (!lit.TryGetValue(id, out var f)) lit[id] = f = DEFS[id].State.Find("lit"); return f; } }
     public override string Describe(BlockEntity e) => e.Num("no_air") > 0 ? $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})" : e.Num("burn") > 0 ? $"BURNING {e.Num("burn"):0} S LEFT  {e.Num("power"):0.0} E/S" : "NO FUEL BURNING";
 }

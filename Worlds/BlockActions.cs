@@ -124,7 +124,12 @@ public static class BlockActions
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); Kinetics.Tick(step); // rotation first: generators know their input before the energy networks balance
         long t2 = System.Diagnostics.Stopwatch.GetTimestamp(); EnergyNet.Tick(step);
         long t3 = System.Diagnostics.Stopwatch.GetTimestamp();
-        foreach (var e in BlockStates.entities.Values.ToArray()) BEH[e.BlockId]?.OnTick(e, step);
+        foreach (var e in BlockStates.entities.Values.ToArray())
+        {
+            long tp = EnergyNet.TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            BEH[e.BlockId]?.OnTick(e, step);
+            if (EnergyNet.TypeProf != null) EnergyNet.Note("tick " + DEFS[e.BlockId].IdName, tp);
+        }
         long t4 = System.Diagnostics.Stopwatch.GetTimestamp(); Prof[0] += t1 - t0; Prof[1] += t2 - t1; Prof[2] += t3 - t2; Prof[3] += t4 - t3;
     }
 }

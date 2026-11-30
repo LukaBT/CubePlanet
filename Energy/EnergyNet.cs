@@ -272,7 +272,9 @@ public static class EnergyNet
         for (int i = 0; i < n; i++)
         {
             if (s.level[s.node[i]] != 1) { WrongVoltage[net.Machines[i].Pos.Key] = s.level[s.node[i]]; continue; } // machines run on LV only
+            long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             MachineOf(net.Machines[i]).Plan(net.Machines[i], dt, ref plans[i]);
+            if (TypeProf != null) Note("plan " + DEFS[net.Machines[i].BlockId].IdName, tp);
             s.fix += plans[i].Fixed; s.dis += plans[i].Dispatch; s.dst += plans[i].DispatchStore; s.dem += plans[i].Demand; s.flex += plans[i].Flexible; s.sin += plans[i].StoreIn; s.sout += plans[i].StoreOut;
         }
     }
@@ -380,6 +382,14 @@ public static class EnergyNet
     static void SettleStep(Step s, double dt)
     {
         var net = s.net; int n = net.Machines.Count;
-        for (int i = 0; i < n; i++) MachineOf(net.Machines[i]).Settle(net.Machines[i], dt, s.mo[i], s.go[i]);
+        for (int i = 0; i < n; i++)
+        {
+            long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            MachineOf(net.Machines[i]).Settle(net.Machines[i], dt, s.mo[i], s.go[i]);
+            if (TypeProf != null) Note("settle " + DEFS[net.Machines[i].BlockId].IdName, tp);
+        }
     }
+    /// <summary>Time per machine type (only --benchworld turns it on).</summary>
+    public static Dictionary<string, long> TypeProf;
+    public static void Note(string what, long t0) { long d = System.Diagnostics.Stopwatch.GetTimestamp() - t0; lock (TypeProf) TypeProf[what] = TypeProf.GetValueOrDefault(what) + d; }
 }

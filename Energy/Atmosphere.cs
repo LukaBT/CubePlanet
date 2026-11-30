@@ -72,6 +72,17 @@ public static class Atmosphere
 
     /// <summary>Can fire burn here (enough oxygen around)?</summary>
     public static bool CanBurn(BlockPos p) => At(p).O2Bar >= BurnO2;
+    /// <summary>CanBurn for a machine, looked up again once a second (thousands of coal generators ask every tick).</summary>
+    public static bool CanBurn(BlockEntity e)
+    {
+        double now = Kinetics.Clock; int stamp = Index * 1000000 + GasRooms.All.Count; // the planet's air or the sealed rooms changed: look again
+        lock (burnCache)
+        {
+            if (burnCache.TryGetValue(e.Pos.Key, out var c) && now >= c.t && now - c.t < 1 && c.stamp == stamp) return c.ok;
+            bool ok = CanBurn(e.Pos); burnCache[e.Pos.Key] = (now, stamp, ok); return ok;
+        }
+    }
+    static readonly Dictionary<long, (double t, int stamp, bool ok)> burnCache = new(); // not saved: only spares the lookups
 
     /// <summary>Share of sunlight that gets through the air to the ground, relative to Earth's sea level (1): more in a vacuum (1.36:
     /// the full 1361 W/m^2 instead of ~1000), almost none under 92 bar of carbon dioxide. Beer-Lambert on the air column (p / g).</summary>
