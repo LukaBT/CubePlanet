@@ -17044,10 +17044,6 @@
                   [
                     "coal",
                     48
-                  ],
-                  [
-                    "tailings",
-                    1.6
                   ]
                 ],
                 "time": 120
@@ -17063,10 +17059,6 @@
                   [
                     "coal",
                     48
-                  ],
-                  [
-                    "tailings",
-                    2
                   ]
                 ],
                 "time": 120
@@ -19958,10 +19950,6 @@
                   [
                     "coal",
                     48
-                  ],
-                  [
-                    "tailings",
-                    1.6
                   ]
                 ],
                 "time": 12
@@ -19977,10 +19965,6 @@
                   [
                     "coal",
                     48
-                  ],
-                  [
-                    "tailings",
-                    2
                   ]
                 ],
                 "time": 12
@@ -20187,10 +20171,6 @@
                   [
                     "iron_concentrate",
                     0.7
-                  ],
-                  [
-                    "tailings",
-                    0.3
                   ]
                 ],
                 "water": 1,
@@ -20208,10 +20188,6 @@
                   [
                     "copper_concentrate",
                     0.13
-                  ],
-                  [
-                    "tailings",
-                    0.87
                   ]
                 ],
                 "water": 1,
@@ -20229,10 +20205,6 @@
                   [
                     "gold_concentrate",
                     0.225
-                  ],
-                  [
-                    "tailings",
-                    0.98
                   ]
                 ],
                 "water": 1,
@@ -20276,114 +20248,9 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "coke_oven",
-      "id": 203,
-      "name": "Coke Oven",
-      "stateless": false,
-      "group_tags": [
-        "energy",
-        "gas_pipe"
-      ],
-      "textures": {
-        "north": 271,
-        "side": 268,
-        "top": 268,
-        "bottom": 268
-      },
-      "ui_id": {
-        "namespace": "base",
-        "id_name": "coke_oven"
-      },
-      "properties": {
-        "definition": {
-          "model": "cube",
-          "rotation": "horizontal",
-          "behavior": "industry",
-          "render": {
-            "layer": "opaque"
-          },
-          "lod_color": [
-            110,
-            70,
-            55
-          ],
-          "default_state": "normal",
-          "hardness": 1.0,
-          "mass": 4000,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "coke_oven",
-              "count": 1
-            }
-          ],
-          "industry": {
-            "power": 0,
-            "recipes": [
-              {
-                "name": "COKING (COAL BAKED WITHOUT AIR)",
-                "in": [
-                  [
-                    "coal",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "coke",
-                    3
-                  ]
-                ],
-                "gas_out": [
-                  "hydrogen",
-                  794
-                ],
-                "time": 10
-              }
-            ]
-          }
-        },
-        "instance_state": {
-          "input": {
-            "type": "inventory",
-            "slots": 3
-          },
-          "output": {
-            "type": "inventory",
-            "slots": 3
-          },
-          "progress": {
-            "type": "number",
-            "default": 0
-          },
-          "cook_time": {
-            "type": "number",
-            "default": 10
-          },
-          "power": {
-            "type": "number",
-            "default": 0
-          },
-          "status": {
-            "type": "number",
-            "default": 1
-          },
-          "job": {
-            "type": "number",
-            "default": -1
-          }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
-      "id_name": "blast_furnace",
+      "id_name": "smelter",
       "id": 204,
-      "name": "Blast Furnace",
+      "name": "Smelter",
       "stateless": false,
       "group_tags": [
         "energy"
@@ -20396,7 +20263,7 @@
       },
       "ui_id": {
         "namespace": "base",
-        "id_name": "blast_furnace"
+        "id_name": "smelter"
       },
       "properties": {
         "definition": {
@@ -20420,7 +20287,7 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "blast_furnace",
+              "id_name": "smelter",
               "count": 1
             }
           ],
@@ -20428,14 +20295,58 @@
             "power": 60,
             "recipes": [
               {
-                "name": "SMELTING CONCENTRATE WITH LIMESTONE",
+                "name": "IRON CONCENTRATE WITH LIMESTONE",
                 "in": [
                   [
                     "iron_concentrate",
                     3
                   ],
                   [
-                    "coke",
+                    "coal",
+                    6
+                  ],
+                  [
+                    "crushed_limestone",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "pig_iron",
+                    4
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "IRON CONCENTRATE",
+                "in": [
+                  [
+                    "iron_concentrate",
+                    3
+                  ],
+                  [
+                    "coal",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "pig_iron",
+                    3.5
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "CRUSHED IRON ORE WITH LIMESTONE",
+                "in": [
+                  [
+                    "crushed_iron_ore",
+                    4
+                  ],
+                  [
+                    "coal",
                     8
                   ],
                   [
@@ -20446,66 +20357,242 @@
                 "out": [
                   [
                     "pig_iron",
-                    4
-                  ],
-                  [
-                    "slag",
-                    1.2
+                    3.8
                   ]
                 ],
-                "time": 40
+                "time": 30
               },
               {
-                "name": "SMELTING CRUSHED ORE WITH LIMESTONE",
+                "name": "CRUSHED IRON ORE",
                 "in": [
                   [
                     "crushed_iron_ore",
                     4
                   ],
                   [
-                    "coke",
+                    "coal",
                     10
-                  ],
-                  [
-                    "crushed_limestone",
-                    1
                   ]
                 ],
                 "out": [
                   [
                     "pig_iron",
+                    3.2
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "IRON ORE BLOCK",
+                "in": [
+                  [
+                    "iron_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    40
+                  ]
+                ],
+                "out": [
+                  [
+                    "pig_iron",
+                    10
+                  ]
+                ],
+                "time": 60
+              },
+              {
+                "name": "IRON ORE BLOCK",
+                "in": [
+                  [
+                    "deepslate_iron_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    40
+                  ]
+                ],
+                "out": [
+                  [
+                    "pig_iron",
+                    10
+                  ]
+                ],
+                "time": 60
+              },
+              {
+                "name": "COPPER CONCENTRATE",
+                "in": [
+                  [
+                    "copper_concentrate",
                     4
                   ],
                   [
-                    "slag",
+                    "coal",
                     2
-                  ]
-                ],
-                "time": 40
-              },
-              {
-                "name": "SMELTING CONCENTRATE (NO LIMESTONE: MORE COKE, LESS IRON)",
-                "in": [
-                  [
-                    "iron_concentrate",
-                    3
-                  ],
-                  [
-                    "coke",
-                    10
                   ]
                 ],
                 "out": [
                   [
-                    "pig_iron",
-                    3
+                    "blister_copper",
+                    1.95
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "CRUSHED COPPER ORE",
+                "in": [
+                  [
+                    "crushed_copper_ore",
+                    12
                   ],
                   [
-                    "slag",
+                    "coal",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "blister_copper",
+                    0.6
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "COPPER ORE BLOCK",
+                "in": [
+                  [
+                    "copper_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "blister_copper",
+                    0.5
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "COPPER ORE BLOCK",
+                "in": [
+                  [
+                    "deepslate_copper_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "blister_copper",
+                    0.5
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "GOLD CONCENTRATE",
+                "in": [
+                  [
+                    "gold_concentrate",
                     1
                   ]
                 ],
-                "time": 40
+                "out": [
+                  [
+                    "gold_ingot",
+                    0.95
+                  ]
+                ],
+                "time": 10
+              },
+              {
+                "name": "CRUSHED GOLD ORE",
+                "in": [
+                  [
+                    "crushed_gold_ore",
+                    4
+                  ],
+                  [
+                    "coal",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "gold_ingot",
+                    0.7
+                  ]
+                ],
+                "time": 20
+              },
+              {
+                "name": "GOLD ORE BLOCK",
+                "in": [
+                  [
+                    "gold_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "gold_ingot",
+                    2
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "GOLD ORE BLOCK",
+                "in": [
+                  [
+                    "deepslate_gold_ore",
+                    1
+                  ],
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "gold_ingot",
+                    2
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "ANODE SLIME",
+                "in": [
+                  [
+                    "anode_slime",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "gold_ingot",
+                    0.04
+                  ]
+                ],
+                "time": 5
               }
             ]
           }
@@ -20545,9 +20632,9 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "oxygen_furnace",
+      "id_name": "refiner",
       "id": 205,
-      "name": "Oxygen Steel Furnace",
+      "name": "Refiner",
       "stateless": false,
       "group_tags": [
         "energy",
@@ -20561,7 +20648,7 @@
       },
       "ui_id": {
         "namespace": "base",
-        "id_name": "oxygen_furnace"
+        "id_name": "refiner"
       },
       "properties": {
         "definition": {
@@ -20585,15 +20672,15 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "oxygen_furnace",
+              "id_name": "refiner",
               "count": 1
             }
           ],
           "industry": {
-            "power": 30,
+            "power": 80,
             "recipes": [
               {
-                "name": "BLOWING OXYGEN THROUGH PIG IRON",
+                "name": "STEEL WITH OXYGEN AND LIMESTONE",
                 "in": [
                   [
                     "pig_iron",
@@ -20608,20 +20695,56 @@
                   [
                     "steel_ingot",
                     6.8
-                  ],
-                  [
-                    "slag",
-                    1.2
                   ]
                 ],
                 "gas_in": [
                   "oxygen",
                   2200
                 ],
-                "time": 20
+                "time": 10
               },
               {
-                "name": "BLOWING OXYGEN (NO LIMESTONE: LESS STEEL)",
+                "name": "STEEL WITH OXYGEN",
+                "in": [
+                  [
+                    "pig_iron",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "steel_ingot",
+                    6.6
+                  ]
+                ],
+                "gas_in": [
+                  "oxygen",
+                  2200
+                ],
+                "time": 10
+              },
+              {
+                "name": "STEEL IN THE ARC FURNACE WITH LIMESTONE",
+                "in": [
+                  [
+                    "pig_iron",
+                    8
+                  ],
+                  [
+                    "crushed_limestone",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "steel_ingot",
+                    6.8
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "STEEL IN THE ARC FURNACE",
                 "in": [
                   [
                     "pig_iron",
@@ -20632,213 +20755,12 @@
                   [
                     "steel_ingot",
                     6.4
-                  ],
-                  [
-                    "slag",
-                    0.5
                   ]
-                ],
-                "gas_in": [
-                  "oxygen",
-                  2200
-                ],
-                "time": 20
-              }
-            ]
-          }
-        },
-        "instance_state": {
-          "input": {
-            "type": "inventory",
-            "slots": 3
-          },
-          "output": {
-            "type": "inventory",
-            "slots": 3
-          },
-          "progress": {
-            "type": "number",
-            "default": 0
-          },
-          "cook_time": {
-            "type": "number",
-            "default": 10
-          },
-          "power": {
-            "type": "number",
-            "default": 0
-          },
-          "status": {
-            "type": "number",
-            "default": 1
-          },
-          "job": {
-            "type": "number",
-            "default": -1
-          }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
-      "id_name": "copper_smelter",
-      "id": 206,
-      "name": "Copper Smelter",
-      "stateless": false,
-      "group_tags": [
-        "energy",
-        "gas_pipe"
-      ],
-      "textures": {
-        "north": 275,
-        "side": 267,
-        "top": 251,
-        "bottom": 251
-      },
-      "ui_id": {
-        "namespace": "base",
-        "id_name": "copper_smelter"
-      },
-      "properties": {
-        "definition": {
-          "model": "cube",
-          "rotation": "horizontal",
-          "behavior": "industry",
-          "render": {
-            "layer": "opaque"
-          },
-          "lod_color": [
-            150,
-            90,
-            60
-          ],
-          "default_state": "normal",
-          "hardness": 1.0,
-          "mass": 4000,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "copper_smelter",
-              "count": 1
-            }
-          ],
-          "industry": {
-            "power": 50,
-            "recipes": [
-              {
-                "name": "FLASH SMELTING AND CONVERTING",
-                "in": [
-                  [
-                    "copper_concentrate",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "blister_copper",
-                    1.95
-                  ],
-                  [
-                    "slag",
-                    2.4
-                  ]
-                ],
-                "gas_in": [
-                  "oxygen",
-                  2400
                 ],
                 "time": 30
-              }
-            ]
-          }
-        },
-        "instance_state": {
-          "input": {
-            "type": "inventory",
-            "slots": 3
-          },
-          "output": {
-            "type": "inventory",
-            "slots": 3
-          },
-          "progress": {
-            "type": "number",
-            "default": 0
-          },
-          "cook_time": {
-            "type": "number",
-            "default": 10
-          },
-          "power": {
-            "type": "number",
-            "default": 0
-          },
-          "status": {
-            "type": "number",
-            "default": 1
-          },
-          "job": {
-            "type": "number",
-            "default": -1
-          }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
-      "id_name": "electrolytic_refinery",
-      "id": 207,
-      "name": "Electrolytic Refinery",
-      "stateless": false,
-      "group_tags": [
-        "energy"
-      ],
-      "textures": {
-        "north": 276,
-        "side": 250,
-        "top": 250,
-        "bottom": 250
-      },
-      "ui_id": {
-        "namespace": "base",
-        "id_name": "electrolytic_refinery"
-      },
-      "properties": {
-        "definition": {
-          "model": "cube",
-          "rotation": "horizontal",
-          "behavior": "industry",
-          "render": {
-            "layer": "opaque"
-          },
-          "lod_color": [
-            90,
-            130,
-            110
-          ],
-          "default_state": "normal",
-          "hardness": 1.0,
-          "mass": 2000,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "electrolytic_refinery",
-              "count": 1
-            }
-          ],
-          "industry": {
-            "power": 80,
-            "recipes": [
+              },
               {
-                "name": "ELECTROREFINING",
+                "name": "COPPER ELECTROREFINING",
                 "in": [
                   [
                     "blister_copper",

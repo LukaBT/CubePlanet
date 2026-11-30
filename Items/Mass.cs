@@ -13,7 +13,7 @@ namespace CubePlanet;
 /// The self-test checks every recipe.</item>
 /// </list>
 /// Common sizes: ingot 1/64 m^3 (a 25 cm cube: steel 123 kg, copper 140 kg), plate 1/16 block thick (4 ingots), rod 1/16 x 1/16 x 1
-/// (1/4 ingot), crushed ore / concentrate / slag / tailings 250 kg, gold bar 1 kg; liquids 1,000 kg per full cell of water (125 kg a unit).
+/// (1/4 ingot), crushed ore / concentrate / crushed limestone 250 kg, gold bar 1 kg; liquids 1,000 kg per full cell of water (125 kg a unit).
 /// </summary>
 public static class Mass
 {

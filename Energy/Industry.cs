@@ -6,7 +6,7 @@ namespace CubePlanet;
 /// A machine recipe: items in (each with a count), items out (counts may be fractions: 0.6 planks a log, 0.13 copper concentrate from
 /// crushed ore; the machine keeps the fraction and hands out a whole item when it adds up), optional gas in / out through gas pipes (mol),
 /// optional water in (units of 125 kg, from a liquid pipe at its back), and the work: seconds at full power (electric machines) or E of
-/// rotation (millstone, sawmill). JSON: {"name", "in": [["iron_ore", 1]], "out": [["crushed_iron_ore", 16], ["tailings", 0.3]],
+/// rotation (millstone, sawmill). JSON: {"name", "in": [["iron_ore", 1]], "out": [["iron_concentrate", 0.7]],
 /// "gas_in": ["oxygen", 1100], "gas_out": ["hydrogen", 400], "water": 1, "time": 20}; the old form {"input", "output", "count", "work"} too.
 /// </summary>
 public sealed class ProcRecipe
@@ -107,8 +107,8 @@ public static class Processing
 }
 
 /// <summary>
-/// An electric processing machine (crusher, ore concentrator, coke oven, blast furnace, oxygen furnace, copper smelter, electrolytic refinery,
-/// rolling mills): definition key "industry": {"power": E/s at full speed (0: it heats itself, like a coke oven burning its own gas),
+/// An electric processing machine (crusher, ore concentrator, smelter, refiner, rolling mills): definition key "industry": {"power": E/s at
+/// full speed (0: needs no power),
 /// "recipes": [<see cref="ProcRecipe"/>]}. Inventories "input" and "output" (several slots); the first recipe whose inputs are all in the input
 /// slots and whose outputs fit runs; less power = slower. Gas comes from / goes to gas tanks through gas pipes on any side (gas it makes with
 /// nowhere to go is let into the air); water comes from a liquid pipe or tank valve at its back. A batch waits at the end until its gas and
@@ -147,13 +147,32 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         e.SetNum("batches", e.Num("batches") + 1); e.SetNum("status", 0);
         return true;
     }
+    /// <summary>The recipe to run: the one in progress while its items are still there; else the first whose items are there and whose gas /
+    /// water is there too (oxygen makes the refiner faster: without it, the slower recipe runs); else the first whose items are there (it
+    /// then waits for its gas / water at the end).</summary>
+    static ProcRecipe Pick(BlockEntity e, List<ProcRecipe> recipes)
+    {
+        var input = e.Inv("input"); var output = e.Inv("output"); if (input == null || output == null) return null;
+        int ji = (int)e.Num("job");
+        if (ji >= 0 && ji < recipes.Count && e.Num("progress") > 0 && Processing.Has(input, recipes[ji]) && Processing.Fits(e, output, recipes[ji])) return recipes[ji];
+        ProcRecipe any = null;
+        foreach (var r in recipes)
+        {
+            if (!Processing.Has(input, r) || !Processing.Fits(e, output, r)) continue;
+            any ??= r;
+            if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < r.GasInMol - 1e-6) continue;
+            if (r.Water > 0) { var w = ElectrolyzerBehavior.WaterIn(e); if (!w.Ok || w.Available < r.Water) continue; }
+            return r;
+        }
+        return any;
+    }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
-        var s = SpecOf(e.BlockId); var r = Processing.Job(e, s.Recipes);
+        var s = SpecOf(e.BlockId); var r = Pick(e, s.Recipes);
         if (r == null) { e.SetNum("status", 1); e.SetNum("progress", 0); e.SetNum("job", -1); Electric.SetBool(e, "lit", false); return; }
         int ji = s.Recipes.IndexOf(r); if (ji != (int)e.Num("job")) { e.SetNum("job", ji); e.SetNum("progress", 0); }
         e.SetNum("cook_time", r.Time);
-        if (e.Num("progress") >= r.Time && TryFinish(e, r)) { e.SetNum("progress", 0); r = Processing.Job(e, s.Recipes); if (r == null) return; }
+        if (e.Num("progress") >= r.Time && TryFinish(e, r)) { e.SetNum("progress", 0); r = Pick(e, s.Recipes); if (r == null) return; e.SetNum("job", s.Recipes.IndexOf(r)); e.SetNum("cook_time", r.Time); }
         if (e.Num("progress") >= r.Time) return; // waiting for gas / water
         if (s.Power > 0) p.Demand = s.Power * dt;
     }

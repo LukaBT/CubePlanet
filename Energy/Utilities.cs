@@ -54,7 +54,7 @@ public static class ItemsUtil
     /// <summary>The inventory items are taken out of (a machine's output, a chest's slots).</summary>
     public static ItemStack[] OutputOf(BlockEntity e) => e.Inv("output") ?? e.Inv("slots");
     /// <summary>Puts one of an item into a machine / chest the way extractors and belts do (really = false: only checks). A processing machine
-    /// with several input slots keeps one slot per kind of item, so one ingredient arriving fast (coke) cannot fill the slots another needs.</summary>
+    /// with several input slots keeps one slot per kind of item, so one ingredient arriving fast (coal) cannot fill the slots another needs.</summary>
     public static bool Feed(BlockEntity t, ItemStack s, bool really)
     {
         var inv = InputFor(t, s); if (inv == null) return false;
@@ -659,7 +659,7 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
     {
         var src = Source(e); var outInv = src == null ? null : ItemsUtil.OutputOf(src);
         if (outInv == null || outInv.All(s => s == null || s.IsEmpty)) { e.SetNum("status", src == null ? 1 : 2); return; }
-        // the first stack the block in front can take (a blast furnace's slag stays behind while its pig iron goes on to the steel furnace)
+        // the first stack the block in front can take (an ore concentrator's iron concentrate goes on to the smelter, items the next machine has no use for stay)
         var front = Front(e); var s0 = outInv.FirstOrDefault(s => s != null && !s.IsEmpty && Give(front, s, false));
         if (s0 == null) { e.SetNum("status", front == null ? 4 : 3); return; }
         e.SetNum("status", 0); p.Demand = PerItem * ItemsPerSecond * dt;

@@ -3884,52 +3884,6 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "tailings",
-      "id": 216,
-      "name": "Tailings",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "mass": 250
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "slag",
-      "id": 217,
-      "name": "Slag",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "mass": 250
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "coke",
-      "id": 218,
-      "name": "Coke",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "fuel_time": 60,
-          "mass": 25
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
       "id_name": "pig_iron",
       "id": 219,
       "name": "Pig Iron",
@@ -4114,34 +4068,16 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "coke_oven",
-      "id": 230,
-      "name": "Coke Oven",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "coke_oven"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "blast_furnace",
+      "id_name": "smelter",
       "id": 231,
-      "name": "Blast Furnace",
+      "name": "Smelter",
       "group_tags": [],
       "properties": {
         "definition": {
           "stack_size": 64,
           "places_block": {
             "namespace": "base",
-            "id_name": "blast_furnace"
+            "id_name": "smelter"
           }
         },
         "instance_state": {}
@@ -4150,52 +4086,16 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "oxygen_furnace",
+      "id_name": "refiner",
       "id": 232,
-      "name": "Oxygen Steel Furnace",
+      "name": "Refiner",
       "group_tags": [],
       "properties": {
         "definition": {
           "stack_size": 64,
           "places_block": {
             "namespace": "base",
-            "id_name": "oxygen_furnace"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "copper_smelter",
-      "id": 233,
-      "name": "Copper Smelter",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "copper_smelter"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "electrolytic_refinery",
-      "id": 234,
-      "name": "Electrolytic Refinery",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "electrolytic_refinery"
+            "id_name": "refiner"
           }
         },
         "instance_state": {}

@@ -5,11 +5,11 @@ public static partial class DemoWorld
     // ---------- --demosteel NAME [--demosecs S]: an automatic steel works, iron ore in, steel plates out ----------
     // One line along x (east), each machine handing its product to the next with an extractor and conveyor belts; coal generators under the
     // floor power everything (machines touching a generator, or each other, share its power):
-    //   ore chest -> jaw crusher -> ore concentrator (water from a basin under it, kept full by a spring) -> blast furnace -> oxygen steel
-    //   furnace -> plate rolling mill -> plate chest.
-    // Beside the blast furnace: a coke oven (north, its hydrogen into a tank on top) and a second jaw crusher turning coral into limestone
-    // (south), each with an extractor into the furnace. The oxygen furnace takes its oxygen from two gas tanks filled by an air separation unit.
-    // Tailings and slag stay in the machines' output slots (the extractors only take what the next machine uses).
+    //   ore chest -> jaw crusher -> ore concentrator (water from a basin under it, kept full by a spring) -> smelter -> refiner -> plate
+    //   rolling mill -> plate chest.
+    // Beside the smelter: a chest of coal (north) and a second jaw crusher turning coral into limestone (south), each with an extractor into
+    // it. The refiner takes oxygen from two gas tanks filled by an air separation unit (with too little oxygen it works as an arc furnace,
+    // three times slower).
     public static int RunSteel(string name, double secs)
     {
         string folder = WorldSave.FolderFor(name);
@@ -33,15 +33,15 @@ public static partial class DemoWorld
         for (int z = 1; z <= 3; z++) Cell(6, -2, z, Water, 8);
         Cell(6, -2, 4, 0); Put(6, -2, 4, "spring", "north"); E(6, -2, 4).SetNum("rate", 1);
         Extractor(7, 0, "east"); Belts(8, 9);
-        // blast furnace, fed coke from the north and limestone from the south
-        Put(10, 0, 0, "blast_furnace", "south");
-        Put(10, 0, -2, "coke_oven", "south"); var co = E(10, 0, -2).Inv("input"); for (int k = 0; k < 3; k++) co[k] = new ItemStack(It("coal"), 64);
-        Put(10, 1, -2, "gas_tank"); Extractor(10, -1, "south");
+        // smelter, fed coal from a chest in the north and limestone from a coral crusher in the south
+        Put(10, 0, 0, "smelter", "south");
+        Put(10, 0, -2, "chest", "south"); var coal = E(10, 0, -2).Inv("slots"); for (int k = 0; k < 12; k++) coal[k] = new ItemStack(It("coal"), 64);
+        Extractor(10, -1, "south");
         Put(10, 0, 2, "jaw_crusher", "south"); var cr = E(10, 0, 2).Inv("input"); for (int k = 0; k < 3; k++) cr[k] = new ItemStack(It("dead_coral_block"), 64);
         Extractor(10, 1, "north");
         Extractor(11, 0, "east"); Belts(12, 13);
-        // oxygen steel furnace: limestone in a slot, oxygen from two tanks on a gas pipe that the air separation unit fills
-        Put(14, 0, 0, "oxygen_furnace", "south"); E(14, 0, 0).Inv("input")[0] = new ItemStack(It("crushed_limestone"), 64);
+        // refiner: limestone in a slot, oxygen from two tanks on a gas pipe that the air separation unit fills
+        Put(14, 0, 0, "refiner", "south"); E(14, 0, 0).Inv("input")[0] = new ItemStack(It("crushed_limestone"), 64);
         Put(14, 1, 0, "gas_pipe"); Put(14, 1, -1, "gas_pipe"); Put(13, 1, 0, "gas_tank"); Put(15, 1, 0, "gas_tank");
         foreach (var t in new[] { E(13, 1, 0), E(15, 1, 0) }) t.SetNum("filter", Gas.Oxygen);
         Put(14, 0, -1, "air_separator");
@@ -49,19 +49,17 @@ public static partial class DemoWorld
         // plates out
         Put(18, 0, 0, "plate_mill", "south"); Extractor(19, 0, "east"); Put(20, 0, 0, "chest", "south");
         // hotbar
-        string[] give = { "multimeter", "jaw_crusher", "ore_concentrator", "coke_oven", "blast_furnace", "air_separator", "oxygen_furnace", "plate_mill", "steel_plate" };
+        string[] give = { "multimeter", "jaw_crusher", "ore_concentrator", "smelter", "refiner", "air_separator", "plate_mill", "rod_mill", "steel_plate" };
         for (int i = 0; i < give.Length; i++) PlayerInventory.Hotbar[i] = new ItemStack(It(give[i]), give[i] == "multimeter" ? 1 : 64);
         PlayerInventory.Selected = 0; WaterSim.WAct.Clear(); WaterSim.wactQ.Clear();
         int ticks = (int)(secs * 10);
         for (int i = 0; i < ticks; i++) { BlockActions.Tick(.1); WaterSim.WaterStep(); } // water flows too (the basin refills the cell under the pipe)
         int Count(int x, int y, int z, string inv, string item) => E(x, y, z).Inv(inv)?.Where(s => s != null && !s.IsEmpty && s.Item == It(item)).Sum(s => s.Count) ?? 0;
-        string report = $"STEELDEMO after {secs:0} s: ore left {Count(0, 0, 0, "slots", "iron_ore")}, crusher batches {E(2, 0, 0).Num("batches"):0}, concentrator {E(6, 0, 0).Num("batches"):0} " +
-                        $"(tailings {Count(6, 0, 0, "output", "tailings")}), coke oven {E(10, 0, -2).Num("batches"):0} (hydrogen {E(10, 1, -2).Num("mol"):0} mol), limestone crusher {E(10, 0, 2).Num("batches"):0}, " +
-                        $"blast furnace {E(10, 0, 0).Num("batches"):0} (slag {Count(10, 0, 0, "output", "slag")}), oxygen {E(13, 1, 0).Num("mol") + E(15, 1, 0).Num("mol"):0} mol in the tanks, " +
-                        $"oxygen furnace {E(14, 0, 0).Num("batches"):0}, plate mill {E(18, 0, 0).Num("batches"):0}, plates in the chest {Count(20, 0, 0, "slots", "steel_plate")}; " +
-                        $"status: crusher {E(2, 0, 0).Num("status")}, concentrator {E(6, 0, 0).Num("status")}, blast {E(10, 0, 0).Num("status")}, steel {E(14, 0, 0).Num("status")}, mill {E(18, 0, 0).Num("status")}";
-        string Inv(int x, int y, int z, string k) => string.Join(",", E(x, y, z).Inv(k).Select(s => s?.ToString() ?? "-"));
-        report += $"\n  blast in [{Inv(10, 0, 0, "input")}] out [{Inv(10, 0, 0, "output")}]; concentrator out [{Inv(6, 0, 0, "output")}]; extractors: {BEH[E(7, 0, 0).BlockId].Describe(E(7, 0, 0))} | {BEH[E(10, 0, -1).BlockId].Describe(E(10, 0, -1))} | {BEH[E(10, 0, 1).BlockId].Describe(E(10, 0, 1))}";
+        string report = $"STEELDEMO after {secs:0} s: ore left {Count(0, 0, 0, "slots", "iron_ore")}, crusher batches {E(2, 0, 0).Num("batches"):0}, concentrator {E(6, 0, 0).Num("batches"):0}, " +
+                        $"limestone crusher {E(10, 0, 2).Num("batches"):0}, smelter {E(10, 0, 0).Num("batches"):0}, coal left {Count(10, 0, -2, "slots", "coal")}, " +
+                        $"oxygen {E(13, 1, 0).Num("mol") + E(15, 1, 0).Num("mol"):0} mol in the tanks, refiner {E(14, 0, 0).Num("batches"):0}, plate mill {E(18, 0, 0).Num("batches"):0}, " +
+                        $"plates in the chest {Count(20, 0, 0, "slots", "steel_plate")}; status: crusher {E(2, 0, 0).Num("status")}, concentrator {E(6, 0, 0).Num("status")}, " +
+                        $"smelter {E(10, 0, 0).Num("status")}, refiner {E(14, 0, 0).Num("status")}, mill {E(18, 0, 0).Num("status")}";
         return Finish(folder, name, report, 10, 7, 10, 0, 0, false);
     }
 }

@@ -26,9 +26,6 @@ texture_rows: 128
 213 iron_concentrate 160 416
 214 copper_concentrate 192 416
 215 gold_concentrate 224 416
-216 tailings 256 416
-217 slag 288 416
-218 coke 320 416
 219 pig_iron 352 416
 220 steel_ingot 384 416
 221 blister_copper 416 416

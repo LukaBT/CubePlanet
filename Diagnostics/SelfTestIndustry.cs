@@ -2,9 +2,8 @@ namespace CubePlanet;
 
 public static partial class SelfTest
 {
-    // mass on every block and item, no recipe makes mass; the metal chain: crusher, concentrator (water from a pipe), coke oven (hydrogen into
-    // a tank), blast furnace, air separation unit, oxygen furnace (waits for its oxygen), plate mill, copper smelter, electrolytic refinery;
-    // plates placed against the surface you look at
+    // mass on every block and item, no recipe makes mass; metals: crusher, concentrator (water from a pipe), smelter, air separation unit,
+    // refiner (oxygen: fast; without: arc furnace), plate mill, copper through smelter and refiner; plates placed against the surface you look at
     static void Industry()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n); int Item(string n) => GameAssets.ItemReg.Id(n);
@@ -65,32 +64,30 @@ public static partial class SelfTest
         int water = Wl(Wcell(bi, f, x0, y0 + 6, z0 + 1));
         Check(CountIn(oc.Inv("output"), "iron_concentrate") == 1 && oc.Num("carry:iron_concentrate") > .39 && water == 6 && oc.Inv("input")[0] == null,
               $"ore concentrator: 2 crushed iron ore + 2 units of water from a pipe -> {CountIn(oc.Inv("output"), "iron_concentrate")} concentrate (+{oc.Num("carry:iron_concentrate"):0.00} kept), water left {water}/8");
-        // coke oven: no power, hydrogen into the tank on top
-        var co = Machine("coke_oven", 0, ("coal", 4)); Put(0, 9, 0, "gas_tank"); var ht = E(0, 9, 0); Ticks(110);
-        Check(CountIn(co.Inv("output"), "coke") == 3 && (int)ht.Num("gas") == Gas.Hydrogen && Math.Abs(ht.Num("mol") - 794) < 1,
-              $"coke oven (self-heated): 4 coal -> {CountIn(co.Inv("output"), "coke")} coke, {ht.Num("mol"):0} mol of hydrogen into the tank");
-        // blast furnace
-        var bf = Machine("blast_furnace", 3, ("iron_concentrate", 3), ("coke", 8), ("crushed_limestone", 1)); Ticks(420);
-        Check(CountIn(bf.Inv("output"), "pig_iron") == 4 && CountIn(bf.Inv("output"), "slag") == 1 && bf.Inv("input").All(s => s == null),
-              $"blast furnace: 3 concentrate + 8 coke + limestone -> {CountIn(bf.Inv("output"), "pig_iron")} pig iron + {CountIn(bf.Inv("output"), "slag")} slag ({bf.Num("power"):0.0} E/s)");
+        // smelter: coal is the fuel and the carbon, limestone gives more iron; a raw gold ore block works too
+        var sm = Machine("smelter", 3, ("iron_concentrate", 3), ("coal", 6), ("crushed_limestone", 1)); Ticks(320);
+        Check(CountIn(sm.Inv("output"), "pig_iron") == 4 && sm.Inv("input").All(s => s == null), $"smelter: 3 iron concentrate + 6 coal + limestone -> {CountIn(sm.Inv("output"), "pig_iron")} pig iron ({sm.Num("power"):0.0} E/s)");
+        var sg = Machine("smelter", 3, ("gold_ore", 1), ("coal", 2)); Ticks(320);
+        Check(CountIn(sg.Inv("output"), "gold_ingot") == 2, $"smelter: a raw gold ore block + 2 coal -> {CountIn(sg.Inv("output"), "gold_ingot")} gold bars");
         // air separation unit: 100 E/s -> ~38 mol of oxygen a second into a tank
         Clear(); Put(0, 8, 0, "air_separator"); Coal(-1, 8, 0, 5); Put(0, 9, 0, "gas_tank"); var at = E(0, 9, 0); Ticks(100);
         double expect = AirSeparatorBehavior.Power * 10 / AirSeparatorBehavior.EPerMol;
         Check((int)at.Num("gas") == Gas.Oxygen && Math.Abs(at.Num("mol") - expect) < expect * .05, $"air separation unit: {at.Num("mol"):0} mol of oxygen in 10 s at 100 E/s (expected {expect:0})");
-        // oxygen furnace: one tank (1,200 mol) is not enough for a batch (2,200): it waits; a second tank lets it finish
-        var bo = Machine("oxygen_furnace", 2, ("pig_iron", 8), ("crushed_limestone", 1)); var t1 = O2Tank(1, 8, 0, 1200); Ticks(230);
-        bool waited = (int)bo.Num("status") == 2 && CountIn(bo.Inv("output"), "steel_ingot") == 0 && t1.Num("mol") == 1200;
-        var t2 = O2Tank(0, 9, 0, 1200); Ticks(3);
-        Check(waited && CountIn(bo.Inv("output"), "steel_ingot") == 6 && Math.Abs(t1.Num("mol") + t2.Num("mol") - 200) < 1e-6,
-              $"oxygen furnace waits for 2,200 mol of oxygen ({(waited ? "waited" : "did not wait")}), then 8 pig iron -> {CountIn(bo.Inv("output"), "steel_ingot")} steel ingots (+{bo.Num("carry:steel_ingot"):0.0}); {t1.Num("mol") + t2.Num("mol"):0} mol left");
+        // refiner: with 2,200 mol of oxygen on its tanks it makes steel in 10 s; with too little (one tank) it uses the arc furnace (30 s)
+        var ro = Machine("refiner", 4, ("pig_iron", 8), ("crushed_limestone", 1)); var t1 = O2Tank(1, 8, 0, 1200); var t2 = O2Tank(0, 9, 0, 1200); Ticks(110);
+        Check(CountIn(ro.Inv("output"), "steel_ingot") == 6 && Math.Abs(t1.Num("mol") + t2.Num("mol") - 200) < 1e-6,
+              $"refiner with oxygen: 8 pig iron -> {CountIn(ro.Inv("output"), "steel_ingot")} steel ingots (+{ro.Num("carry:steel_ingot"):0.0}) in 10 s, {t1.Num("mol") + t2.Num("mol"):0} mol of oxygen left");
+        var ra = Machine("refiner", 4, ("pig_iron", 8), ("crushed_limestone", 1)); var t3 = O2Tank(1, 8, 0, 1200); Ticks(110);
+        bool slow = CountIn(ra.Inv("output"), "steel_ingot") == 0 && ra.Num("progress") > 0; Ticks(220);
+        Check(slow && CountIn(ra.Inv("output"), "steel_ingot") == 6 && t3.Num("mol") == 1200, $"refiner without enough oxygen uses the arc furnace instead of waiting ({(slow ? "slower" : "not slower")}, {CountIn(ra.Inv("output"), "steel_ingot")} steel, oxygen untouched)");
         // plate mill
         var pm = Machine("plate_mill", 4, ("steel_ingot", 8)); Ticks(320);
         Check(CountIn(pm.Inv("output"), "steel_plate") == 2 && pm.Inv("input")[0] == null, $"plate mill: 8 steel ingots -> {CountIn(pm.Inv("output"), "steel_plate")} steel plates");
-        // copper: smelter (oxygen) -> blister copper -> electrolytic refinery -> copper + anode slime
-        var cs = Machine("copper_smelter", 3, ("copper_concentrate", 4)); O2Tank(1, 8, 0, 1200); O2Tank(0, 9, 0, 1200); Ticks(310);
-        Check(CountIn(cs.Inv("output"), "blister_copper") == 1 && cs.Num("carry:blister_copper") > .9, $"copper smelter: 4 copper concentrate + oxygen -> {CountIn(cs.Inv("output"), "blister_copper")} blister copper (+{cs.Num("carry:blister_copper"):0.00})");
-        var er = Machine("electrolytic_refinery", 4, ("blister_copper", 2)); Ticks(610);
-        Check(CountIn(er.Inv("output"), "copper_ingot") == 1 && CountIn(er.Inv("output"), "anode_slime") == 1, $"electrolytic refinery: 2 blister copper -> {CountIn(er.Inv("output"), "copper_ingot")} copper ingot (+{er.Num("carry:copper_ingot"):0.00}) + {CountIn(er.Inv("output"), "anode_slime")} anode slime");
+        // copper: smelter -> blister copper -> refiner (electrolysis) -> copper + anode slime
+        var cs = Machine("smelter", 3, ("copper_concentrate", 4), ("coal", 2)); Ticks(320);
+        Check(CountIn(cs.Inv("output"), "blister_copper") == 1 && cs.Num("carry:blister_copper") > .9, $"smelter: 4 copper concentrate + 2 coal -> {CountIn(cs.Inv("output"), "blister_copper")} blister copper (+{cs.Num("carry:blister_copper"):0.00})");
+        var er = Machine("refiner", 4, ("blister_copper", 2)); Ticks(620);
+        Check(CountIn(er.Inv("output"), "copper_ingot") == 1 && CountIn(er.Inv("output"), "anode_slime") == 1, $"refiner: 2 blister copper -> {CountIn(er.Inv("output"), "copper_ingot")} copper ingot (+{er.Num("carry:copper_ingot"):0.00}) + {CountIn(er.Inv("output"), "anode_slime")} anode slime");
         // a plate placed while looking down lies on the floor of its cell; looking north it stands against the north side
         Clear(); int pid = Id("steel_plate"); var (_, ay, az) = At(0, 8, 0).Axes();
         BlockActions.Place(At(0, 8, 0), pid, -ay, out _); var down = Variant(pid, At(0, 8, 0).State).Collision[0];
