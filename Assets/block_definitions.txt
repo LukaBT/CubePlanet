@@ -17044,6 +17044,10 @@
                   [
                     "coal",
                     48
+                  ],
+                  [
+                    "tailings",
+                    1.6
                   ]
                 ],
                 "time": 120
@@ -17059,6 +17063,10 @@
                   [
                     "coal",
                     48
+                  ],
+                  [
+                    "tailings",
+                    2
                   ]
                 ],
                 "time": 120
@@ -19950,6 +19958,10 @@
                   [
                     "coal",
                     48
+                  ],
+                  [
+                    "tailings",
+                    1.6
                   ]
                 ],
                 "time": 12
@@ -19965,6 +19977,10 @@
                   [
                     "coal",
                     48
+                  ],
+                  [
+                    "tailings",
+                    2
                   ]
                 ],
                 "time": 12
@@ -20171,6 +20187,10 @@
                   [
                     "iron_concentrate",
                     0.7
+                  ],
+                  [
+                    "tailings",
+                    0.3
                   ]
                 ],
                 "water": 1,
@@ -20188,6 +20208,10 @@
                   [
                     "copper_concentrate",
                     0.13
+                  ],
+                  [
+                    "tailings",
+                    0.87
                   ]
                 ],
                 "water": 1,
@@ -20205,6 +20229,27 @@
                   [
                     "gold_concentrate",
                     0.225
+                  ],
+                  [
+                    "tailings",
+                    0.98
+                  ]
+                ],
+                "water": 1,
+                "time": 8
+              },
+              {
+                "name": "WASHING TAILINGS INTO SAND",
+                "in": [
+                  [
+                    "tailings",
+                    7
+                  ]
+                ],
+                "out": [
+                  [
+                    "sand",
+                    1
                   ]
                 ],
                 "water": 1,

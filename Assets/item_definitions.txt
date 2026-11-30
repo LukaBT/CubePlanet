@@ -4154,6 +4154,21 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tailings",
+      "id": 238,
+      "name": "Tailings",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

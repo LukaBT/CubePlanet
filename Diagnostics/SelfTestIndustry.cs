@@ -88,6 +88,12 @@ public static partial class SelfTest
         Check(CountIn(cs.Inv("output"), "blister_copper") == 1 && cs.Num("carry:blister_copper") > .9, $"smelter: 4 copper concentrate + 2 coal -> {CountIn(cs.Inv("output"), "blister_copper")} blister copper (+{cs.Num("carry:blister_copper"):0.00})");
         var er = Machine("refiner", 4, ("blister_copper", 2)); Ticks(620);
         Check(CountIn(er.Inv("output"), "copper_ingot") == 1 && CountIn(er.Inv("output"), "anode_slime") == 1, $"refiner: 2 blister copper -> {CountIn(er.Inv("output"), "copper_ingot")} copper ingot (+{er.Num("carry:copper_ingot"):0.00}) + {CountIn(er.Inv("output"), "anode_slime")} anode slime");
+        // extractor filter: concentrate and tailings in a machine's output, the extractor set to tailings moves only those into a chest
+        Clear(); Put(0, 8, 0, "ore_concentrator", "north"); Coal(-1, 8, 0, 1); Put(0, 8, 1, "extractor", "south"); Put(0, 8, 2, "chest", "north");
+        var ocx = E(0, 8, 0); ocx.Inv("output")[0] = new ItemStack(Item("iron_concentrate"), 5); ocx.Inv("output")[1] = new ItemStack(Item("tailings"), 3);
+        E(0, 8, 1).SetNum("filter", Item("tailings")); Ticks(30);
+        Check(CountIn(E(0, 8, 2).Inv("slots"), "tailings") == 3 && CountIn(E(0, 8, 2).Inv("slots"), "iron_concentrate") == 0 && CountIn(ocx.Inv("output"), "iron_concentrate") == 5,
+              $"an extractor set to tailings moves only the tailings ({CountIn(E(0, 8, 2).Inv("slots"), "tailings")} tailings, {CountIn(E(0, 8, 2).Inv("slots"), "iron_concentrate")} concentrate in the chest)");
         // a plate placed while looking down lies on the floor of its cell; looking north it stands against the north side
         Clear(); int pid = Id("steel_plate"); var (_, ay, az) = At(0, 8, 0).Axes();
         BlockActions.Place(At(0, 8, 0), pid, -ay, out _); var down = Variant(pid, At(0, 8, 0).State).Collision[0];

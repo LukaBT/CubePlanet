@@ -31,3 +31,4 @@ texture_rows: 128
 221 blister_copper 416 416
 222 anode_slime 448 416
 223 wood_chips 480 416
+238 tailings 448 448

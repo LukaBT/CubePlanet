@@ -33,6 +33,8 @@ public static partial class DemoWorld
         for (int z = 1; z <= 3; z++) Cell(6, -2, z, Water, 8);
         Cell(6, -2, 4, 0); Put(6, -2, 4, "spring", "north"); E(6, -2, 4).SetNum("rate", 1);
         Extractor(7, 0, "east"); Belts(8, 9);
+        // its tailings: a second extractor (set to tailings only) into a chest on the north side
+        Gen(6, -1); Extractor(6, -1, "north"); E(6, 0, -1).SetNum("filter", It("tailings")); Put(6, 0, -2, "chest", "south");
         // smelter, fed coal from a chest in the north and limestone from a coral crusher in the south
         Put(10, 0, 0, "smelter", "south");
         Put(10, 0, -2, "chest", "south"); var coal = E(10, 0, -2).Inv("slots"); for (int k = 0; k < 12; k++) coal[k] = new ItemStack(It("coal"), 64);
@@ -56,7 +58,7 @@ public static partial class DemoWorld
         for (int i = 0; i < ticks; i++) { BlockActions.Tick(.1); WaterSim.WaterStep(); } // water flows too (the basin refills the cell under the pipe)
         int Count(int x, int y, int z, string inv, string item) => E(x, y, z).Inv(inv)?.Where(s => s != null && !s.IsEmpty && s.Item == It(item)).Sum(s => s.Count) ?? 0;
         string report = $"STEELDEMO after {secs:0} s: ore left {Count(0, 0, 0, "slots", "iron_ore")}, crusher batches {E(2, 0, 0).Num("batches"):0}, concentrator {E(6, 0, 0).Num("batches"):0}, " +
-                        $"limestone crusher {E(10, 0, 2).Num("batches"):0}, smelter {E(10, 0, 0).Num("batches"):0}, coal left {Count(10, 0, -2, "slots", "coal")}, " +
+                        $"tailings chest {Count(6, 0, -2, "slots", "tailings")}, limestone crusher {E(10, 0, 2).Num("batches"):0}, smelter {E(10, 0, 0).Num("batches"):0}, coal left {Count(10, 0, -2, "slots", "coal")}, " +
                         $"oxygen {E(13, 1, 0).Num("mol") + E(15, 1, 0).Num("mol"):0} mol in the tanks, refiner {E(14, 0, 0).Num("batches"):0}, plate mill {E(18, 0, 0).Num("batches"):0}, " +
                         $"plates in the chest {Count(20, 0, 0, "slots", "steel_plate")}; status: crusher {E(2, 0, 0).Num("status")}, concentrator {E(6, 0, 0).Num("status")}, " +
                         $"smelter {E(10, 0, 0).Num("status")}, refiner {E(14, 0, 0).Num("status")}, mill {E(18, 0, 0).Num("status")}";

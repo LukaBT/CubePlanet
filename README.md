@@ -353,7 +353,7 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
 * Rotation lines now have **loads** besides generators; a line shares its sources' power between them in proportion to what each wants.
 * **Gearbox**: joins shafts on all six sides (a turbine's horizontal shaft can turn down a tower, or split to several machines).
 * **Millstone** (15 E/s of rotation): does the jaw crusher's work with rotation (an ore block -> crushed ore of the same mass, coral ->
-  crushed limestone, a coal seam block -> coal), 120 E a block. **Sawmill** (15 E/s): a log -> 0.6 of a block of planks and
+  crushed limestone, a coal seam block -> coal + tailings), 120 E a block. **Sawmill** (15 E/s): a log -> 0.6 of a block of planks and
   wood chips (squaring a trunk and the saw cuts lose ~40 %, as in a real sawmill), 60 E a log. Both take a shaft on any side but the top;
   windows with input, progress and two output slots. Driven by a wind turbine, a motor or a gearbox line.
 * **Mechanical Pump**: lifts water like the electric pump (same cost per unit and lift, up to 16 units/s), driven by a shaft on a side
@@ -383,12 +383,14 @@ Every block and item has a mass in kg (shown in its tooltip), for rockets later 
 The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus optional extras that give more metal or work faster. Electric
 machines with three input and three output slots (industry key: power + recipes); the first recipe whose items are there runs (one that needs
 oxygen only when the oxygen is there; a batch keeps its recipe once started). Gas comes from gas tanks on gas pipes at any side, water from a
-liquid pipe at the back. Waste rock and gases simply leave (no slag or tailings items). Ores are rich veins: iron ore 50 % Fe (real high-grade
+liquid pipe at the back. The concentrator's waste rock comes out as tailings; the smelter's slag and gases simply leave. Ores are rich veins: iron ore 50 % Fe (real high-grade
 hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
 * **Jaw Crusher** (40 E/s, optional but more metal): an ore block -> crushed ore of the same mass (iron 16, copper 12, gold 11.6 of 250 kg),
-  coal seam -> 48 coal, coral (calcium carbonate) -> 6 crushed limestone. The millstone does the same with rotation.
+  coal seam -> 48 coal + 1.6 tailings, coral (calcium carbonate) -> 6 crushed limestone. The millstone does the same with rotation.
 * **Ore Concentrator** (50 E/s, 1 unit of water a batch, optional, the most metal): magnetic separation (crushed iron ore -> 0.7 iron
-  concentrate), froth flotation (copper -> 0.13 concentrate), gravity separation (gold -> 0.225 gold concentrate of 20 kg).
+  concentrate + 0.3 tailings), froth flotation (copper -> 0.13 concentrate + 0.87 tailings), gravity separation (gold -> 0.225 gold
+  concentrate of 20 kg + 0.98 tailings). **Tailings** (250 kg, the finely ground waste rock): the concentrator washes 7 into a block of
+  sand (as real mines sell washed tailings as building sand), and sand melts into glass.
 * **Smelter** (60 E/s): coal is the fuel and the carbon that takes the oxygen out of the ore; crushed limestone (optional) gives more iron.
   Iron: 3 concentrate + 6 coal + limestone -> 4.5 pig iron (4 without limestone); 4 crushed ore + 8 coal + limestone -> 3.8 (3.2 without);
   a raw ore block + 40 coal -> 10. Copper: 4 concentrate + 2 coal -> 1.95 blister copper; 12 crushed ore + 4 coal -> 0.6; an ore block +
@@ -406,11 +408,12 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   of the iron), pig iron -> wrought iron (puddling), copper concentrate -> blister copper, gold concentrate -> a gold bar, sand -> 0.6
   glass, cobblestone -> 0.85 stone.
 * Extractors and belts: an extractor takes the first item the block in front (or the machine at the end of its belt line) can use; a
-  machine with several input slots keeps one slot per kind of item, so one ingredient cannot fill them all.
+  machine with several input slots keeps one slot per kind of item, so one ingredient cannot fill them all. Right click an extractor
+  holding an item: it moves only that item (empty hand: any item again; sneak + right click places blocks against it).
 * `--demosteel NAME [--demosecs S]` (no window) builds an automatic steel works: an ore chest -> jaw crusher -> ore concentrator (water
-  from a basin a spring keeps full) -> smelter (coal from a chest, limestone from a second crusher grinding coral) -> refiner (oxygen tanks
+  from a basin a spring keeps full; its tailings go to a chest through an extractor set to tailings) -> smelter (coal from a chest, limestone from a second crusher grinding coral) -> refiner (oxygen tanks
   filled by an air separation unit) -> plate mill -> a chest of steel plates; coal generators under the floor. It runs 420 s before saving
-  (6 plates by then).
+  (7 plates by then).
 
 ## Electric machines, lamps, solar (Energy/Electric.cs)
 * **Electric Lamp** (0.5 E/s): lights up when powered and gives **block light** around it (level 9 at the lamp, one less per block,
