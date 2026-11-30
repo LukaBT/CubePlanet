@@ -390,7 +390,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
 * **Ore Concentrator** (50 E/s, 1 unit of water a batch, optional, the most metal): magnetic separation (crushed iron ore -> 0.7 iron
   concentrate), froth flotation (copper -> 0.13 concentrate), gravity separation (gold -> 0.225 gold concentrate of 20 kg).
 * **Smelter** (60 E/s): coal is the fuel and the carbon that takes the oxygen out of the ore; crushed limestone (optional) gives more iron.
-  Iron: 3 concentrate + 6 coal + limestone -> 4 pig iron (3.5 without limestone); 4 crushed ore + 8 coal + limestone -> 3.8 (3.2 without);
+  Iron: 3 concentrate + 6 coal + limestone -> 4.5 pig iron (4 without limestone); 4 crushed ore + 8 coal + limestone -> 3.8 (3.2 without);
   a raw ore block + 40 coal -> 10. Copper: 4 concentrate + 2 coal -> 1.95 blister copper; 12 crushed ore + 4 coal -> 0.6; an ore block +
   4 coal -> 0.5. Gold: concentrate -> 0.95 kg bar; 4 crushed ore + coal -> 0.7; an ore block + 2 coal -> 2; anode slime -> 40 g.
 * **Refiner** (80 E/s): 8 pig iron (+ limestone) -> 6.8 steel ingots (6.4 without limestone) in 30 s as an electric arc furnace, or in 10 s
@@ -400,7 +400,8 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   per m^3); a 30 bar tank holds ~1,230 mol, so the refiner needs two.
 * **Plate Rolling Mill** (80 E/s): 4 ingots -> a plate (steel or copper). **Rod Rolling Mill** (60 E/s): an ingot -> 4 rods. Plates and
   rods are blocks you can place: a plate lies against the surface you look at (floor, wall, ceiling), a rod points the way you look.
-* From one iron ore block: smelted raw ~10 pig iron, crushed first ~13, crushed and concentrated ~15 -> ~12.7 steel ingots -> ~3 plates.
+* From one iron ore block: smelted raw 10 pig iron, crushed first 15.2, crushed and concentrated 16.8 -> 14.3 steel ingots -> ~3.6
+  plates (a stack of 64 ore: ~136 / 206 / 228 plates).
 * The simple furnace still works the old way, with realistic losses: an iron ore block -> 6 wrought iron ingots (a bloomery keeps ~40 %
   of the iron), pig iron -> wrought iron (puddling), copper concentrate -> blister copper, gold concentrate -> a gold bar, sand -> 0.6
   glass, cobblestone -> 0.85 stone.
