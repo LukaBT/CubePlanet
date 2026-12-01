@@ -17,7 +17,8 @@ public static class Gas
 /// <summary>
 /// What pipes carry. A single pipe network carries one liquid or gas at a time; a dual pipe has two channels, so two different liquids (or two
 /// gases: hydrogen and oxygen) can share one line without mixing. The first thing to flow along a path claims its pipes (a dual pipe: one of its
-/// two channels); a pipe that has carried nothing for <see cref="Idle"/> seconds is free again.
+/// two channels); a pipe that has carried nothing for <see cref="Idle"/> seconds of game time is free again (a line a vacuum pump
+/// emptied takes another gas a minute after the pump stops).
 /// </summary>
 public static class PipeContents
 {
@@ -28,7 +29,7 @@ public static class PipeContents
     static (int a, int b, double t) Get(long k)
     {
         if (!claims.TryGetValue(k, out var c)) return default;
-        if (Kinetics.Time - c.t > Idle) { claims.Remove(k); return default; }
+        if (Kinetics.Clock - c.t > Idle || Kinetics.Clock < c.t) { claims.Remove(k); return default; } // game time: the same in a fast headless run
         return c;
     }
     /// <summary>Can this pipe carry 'what' (a liquid block id, or 10000 + gas id) now?</summary>
@@ -40,7 +41,7 @@ public static class PipeContents
     }
     public static void Claim(BlockPos p, int what)
     {
-        var c = Get(p.Key); double now = Kinetics.Time;
+        var c = Get(p.Key); double now = Kinetics.Clock;
         if (c.a == what) claims[p.Key] = (c.a, c.b, now);
         else if (c.b == what) claims[p.Key] = (c.a, c.b, now);
         else if (c.a == 0) claims[p.Key] = (what, c.b, now);

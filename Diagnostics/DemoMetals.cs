@@ -33,6 +33,14 @@ public static partial class DemoWorld
     static int Width(Line l) => l.Stages.Max(s => s.Sum(g => g.N));
     static int Span(Line l) => 2 * Width(l) + 1; // x cells: one free column each side of the machines (water cells / walls)
 
+    /// <summary>The metal works' footprint (walls included), around the site origin: row A runs north of the walkway (z < 0), row B south.</summary>
+    static (int xa, int xb, int za, int zb) MetalsBox()
+    {
+        const int Gap = 3;
+        int wa = RowA.Sum(Span) + Gap * (RowA.Length - 1), wb = RowB.Sum(Span) + Gap * (RowB.Length - 1), width = Math.Max(wa, wb);
+        int da = RowA.Max(l => 4 * l.Stages.Length) + 2, db = RowB.Max(l => 4 * l.Stages.Length) + 2;
+        return (-4, width + 3, -da - 4, db + 4);
+    }
     sealed class Built { public Line L; public int X, Zb, D; public List<(int x, int z, string block, Group g)> Machines = new(); public List<(int x, int z)> Products = new(); public int OreX, OreZ; }
 
     public static int RunMetals(string name, double secs)
@@ -40,11 +48,7 @@ public static partial class DemoWorld
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
         World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
-        // footprint: row A runs north of the walkway (z < 0), row B south of it
-        const int Gap = 3;
-        int wa = RowA.Sum(Span) + Gap * (RowA.Length - 1), wb = RowB.Sum(Span) + Gap * (RowB.Length - 1), width = Math.Max(wa, wb);
-        int da = RowA.Max(l => 4 * l.Stages.Length) + 2, db = RowB.Max(l => 4 * l.Stages.Length) + 2;
-        int xa = -4, xb = width + 3, za = -da - 4, zb = db + 4;
+        const int Gap = 3; var (xa, xb, za, zb) = MetalsBox();
         if (!FindBigSite(xa, xb, za, zb)) { Console.WriteLine("DEMOWORLD no building site near spawn"); return 1; }
         int stone = Id("stone_bricks"), glass = Id("glass"); int It(string n) => GameAssets.ItemReg.Id(n);
         for (int y = -6; y <= 40; y++) for (int z = za; z <= zb; z++) for (int x = xa; x <= xb; x++)

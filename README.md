@@ -477,6 +477,11 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   rows of chests joined by extractors (leaving 8 in each chest for the machine beside it, pushing toward the stage they feed), concentrators
   share a water pipe down to a spring-fed cell and put tailings in a chest on top, coal / limestone come from chests on top, coal
   generators under each line. In 20 minutes it makes ~200 steel plates and 660 rods, ~900 aluminium, ~200 gold, ~230 titanium ingots.
+* `--demoaddgas NAME [--demosecs S]` (no window, default 2400 s) adds a gas yard to a metal works world, south of the factory (a door in
+  its south wall): three big gas tanks (4 x 6 x 4 inside, 96 m^3) filled with **air** (6 gas compressors taking in the open air), **oxygen**
+  (2 vacuum pumps empty it first, since a tank closes full of air, then 6 air separation units) and **hydrogen** (2 vacuum pumps, then 14
+  electrolyzers on a spring-fed water pipe). Sets the planet's air to Earth. In 40 minutes: 2.3 t of air at 20 bar, 2.65 t of oxygen and
+  166 kg of hydrogen at 21 bar. The world is added to and saved in place.
 
 ## Electric machines, lamps, solar (Energy/Electric.cs)
 * **Electric Lamp** (0.5 E/s): lights up when powered and gives **block light** around it (level 9 at the lamp, one less per block,
