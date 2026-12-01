@@ -326,6 +326,10 @@ which takes a compressor.
 * **Compressor screen** (right click either compressor): type the exact target pressure (absolute bar; Enter sets, Esc cancels; or the
   - / + ends or the mouse wheel), preset buttons (0.01 / 1 / 5 / 10 / 20 / 30 / 200 bar), ON/OFF, which gas it moves (any / one), and
   live intake and outlet pressure, gas, flow, power and status.
+  A gas compressor placed against a gas tank valve, gas tank or gas pipe turns its intake (back) toward it, whichever way you were
+  looking (looking down at the floor would otherwise point it up); the screen shows what its intake and outlet are on and has **Turn
+  around** (swap them: a vacuum pump becomes a filler). **A vacuum chamber**: a big gas tank, a gas compressor with its back on the valve
+  and its front in the open, power, a low target (0.01 bar).
 
 ## The atmosphere (Energy/Atmosphere.cs)
 Machines no longer assume 1 bar of air outside; they ask what is around them: inside a big gas tank it is that tank's gas, outside it is

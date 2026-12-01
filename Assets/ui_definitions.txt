@@ -1795,6 +1795,29 @@
         },
         {
           "type": "button",
+          "id_name": "flip",
+          "text": "Turn around",
+          "action": "set:flip=1",
+          "position": {
+            "x": 256,
+            "y": 44
+          },
+          "size": {
+            "width": 76,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "ends",
+          "text": "{block.ends}",
+          "position": {
+            "x": 8,
+            "y": 34
+          }
+        },
+        {
+          "type": "button",
           "id_name": "preset_0",
           "text": "0.01 bar",
           "action": "set:target=0.01",

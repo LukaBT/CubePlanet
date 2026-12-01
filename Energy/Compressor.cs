@@ -33,7 +33,25 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
             return specs[id] = s;
         }
     }
-    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
+    public override void OnPlace(BlockPos p, int id)
+    {
+        BlockStates.EntityOrNew(p, id);
+        if (!SpecOf(id).Directional) return;
+        // placed against a gas tank valve, gas tank or gas pipe: its intake (back) goes there, whichever way the player was looking (looking
+        // down at the floor in front of a valve would otherwise turn it to face up, its intake into the ground)
+        var f = DEFS[id].State.Find("facing"); string now = f.Values[f.Index((uint)p.State)];
+        bool GasEnd(BlockPos q) => q.Loaded && (GasNet.IsStore(q) || GasNet.IsPipe(q.Id) || GasRooms.IsValve(q.Id) || BEH[q.Id] is GasTankBehavior); // a valve counts before its tank has formed
+        if (Side(p, now, -1) is { } back && GasEnd(back)) return;
+        if (Side(p, now, 1) is { } front && GasEnd(front)) return; // it faces a tank on purpose: it fills it
+        foreach (var dir in new[] { "north", "south", "east", "west", "up", "down" })
+        {
+            if (Array.IndexOf(f.Values, dir) < 0 || Side(p, dir, -1) is not { } q || !GasEnd(q)) continue;
+            p.Set(id, (int)f.With((uint)p.State, Array.IndexOf(f.Values, dir))); BlockActions.NotifyNeighbors(p); return;
+        }
+    }
+    static readonly Dictionary<string, (int x, int y, int z)> dirs = new() { ["north"] = (0, 0, -1), ["south"] = (0, 0, 1), ["east"] = (1, 0, 0), ["west"] = (-1, 0, 0), ["up"] = (0, 1, 0), ["down"] = (0, -1, 0) };
+    static BlockPos? Side(BlockPos p, string facing, int sign) { var (dx, dy, dz) = dirs[facing]; return p.TryOffset(sign * dx, sign * dy, sign * dz, out var n) ? n : null; }
+    static readonly Dictionary<string, string> opposite = new() { ["north"] = "south", ["south"] = "north", ["east"] = "west", ["west"] = "east", ["up"] = "down", ["down"] = "up" };
 
     /// <summary>The target pressure (absolute bar); old saves and demos that set "mode" get the old preset.</summary>
     public static double Target(BlockEntity e)
@@ -176,6 +194,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
             "mode" => e.Num("vent") > .5 ? "OUTLET OPEN: PUMPS ITS INTAKE DOWN TO THE TARGET (VACUUM PUMP)" : "PUMPS UNTIL THE OUTLET REACHES THE TARGET",
             "status" => Status(e),
             "max_bar" => $"{s.MaxBar:0}",
+            "ends" => !s.Directional ? "" : $"IN: {EndName(Intake(e, s))}   OUT: {EndName(Outlet(e, s))}",
             _ => null,
         };
     }
@@ -183,9 +202,15 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         var s = SpecOf(e.BlockId);
         if (key == "target") { Target(e); e.SetNum("target", Math.Clamp(v, MinIntake, s.MaxBar)); }
+        else if (key == "flip" && s.Directional && e.Pos.Loaded && e.Pos.Id == e.BlockId)
+        {   // turn it around: intake and outlet swap (a vacuum pump becomes a filler and back)
+            var f = DEFS[e.BlockId].State.Find("facing"); string now = f.Values[f.Index((uint)e.Pos.State)];
+            e.Pos.Set(e.BlockId, (int)f.With((uint)e.Pos.State, Array.IndexOf(f.Values, opposite[now]))); BlockActions.NotifyNeighbors(e.Pos);
+        }
         else if (key == "gas_filter") e.SetNum("gas_filter", ((int)Math.Round(v) % Gas.Names.Length + Gas.Names.Length) % Gas.Names.Length);
         else { Target(e); e.SetNum(key, v); }
     }
+    static string EndName(End en) => en.Kind switch { 1 => en.Room != null ? "THE SEALED ROOM IT IS IN" : "OPEN AIR", 2 => "GAS PIPE / TANK", 3 => "WATER TANK", _ => "BLOCKED" };
     static string Status(BlockEntity e) => (int)e.Num("status") switch
     {
         1 => "OFF",

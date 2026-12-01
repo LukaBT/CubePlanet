@@ -99,6 +99,42 @@ public static partial class SelfTest
         SetCell(bi, f, x0 + 2, y0 + 10, z0 + 0, 0); Ticks(12);
         Check(GasRooms.All.Count == 0 && !Atmosphere.At(At(2, 8, -1)).Indoor, "breaking a wall lets the gas out (the room is open again)");
 
+        // ----- a vacuum chamber built the way a player builds it: every block placed by BlockActions.Place while looking at it (the valve
+        // early, the shell closed last), the compressor placed from outside in front of the valve, a coal generator beside it, the screen
+        // opened with a right click and the target typed. Twice: looking level at the valve, and looking steeply down at the floor in front
+        // of it (a block that can face up / down would face up there).
+        string PlayerChamber(double down)
+        {
+            Clear(); var (ax, ay, az) = At(0, 9, 0).Axes();
+            V3 Look(double dx, double dy, double dz) => M.Nrm(ax * dx + ay * dy + az * dz);
+            var east = Look(1, -down, 0); int wallId = Id("liquid_tank_wall");
+            // the room: inside x 2..4, y 8..10, z -1..1; the valve in the middle of its west face (1, 9, 0)
+            BlockActions.Place(At(1, 9, 0), Id("gas_tank_valve"), east, out _);
+            for (int y = 7; y <= 11; y++) for (int z = -2; z <= 2; z++) for (int x = 1; x <= 5; x++)
+                    {
+                        bool shell = x == 1 || x == 5 || y == 7 || y == 11 || z == -2 || z == 2;
+                        if (shell && !(x == 1 && y == 9 && z == 0)) BlockActions.Place(At(x, y, z), wallId, Look(1, -.3, .2), out _);
+                    }
+            BlockActions.Place(At(0, 9, 0), Id("gas_compressor"), east, out string why);
+            BlockActions.Place(At(0, 9, 1), Id("coal_generator"), east, out _); E(0, 9, 1).Inv("fuel")[0] = new ItemStack(Item("coal"), 64);
+            BlockActions.Place(At(0, 9, -1), Id("coal_generator"), east, out _); E(0, 9, -1).Inv("fuel")[0] = new ItemStack(Item("coal"), 64);
+            Ticks(15); // the valve forms the tank within a second
+            var r = GasRooms.Of(At(1, 9, 0)); var c = BlockStates.entities.GetValueOrDefault(At(0, 9, 0).Key);
+            bool opened = BlockActions.Use(At(0, 9, 0)) && UI.TestLabel("status") != null; bool typed = UI.TestNumber("target", "0.05"); UI.CloseScreen();
+            double before = r?.Bar ?? -1; Ticks(2000); // 27 m3 at 0.5 m3 a second: ln(20) x 54 s to 0.05 bar
+            string facing = c == null ? "-" : DEFS[c.BlockId].State.Find("facing").Values[DEFS[c.BlockId].State.Find("facing").Index((uint)At(0, 9, 0).State)];
+            return $"{(r == null ? "no tank formed" : $"tank {r.Free:0} m3 {before:0.000} -> {r.Bar:0.000} bar")}, compressor facing {facing}{(why != null ? " (" + why + ")" : "")}, screen {(opened ? "opened" : "did not open")}, typed {typed}; {(c == null ? "" : BEH[c.BlockId].Describe(c))}";
+        }
+        string level = PlayerChamber(0); double levelBar = GasRooms.Of(At(1, 9, 0))?.Bar ?? -1;
+        string steep = PlayerChamber(2.5); double steepBar = GasRooms.Of(At(1, 9, 0))?.Bar ?? -1;
+        Check(levelBar >= 0 && levelBar < .06 && steepBar >= 0 && steepBar < .06, $"a vacuum chamber built like a player: looking level: {level} | looking down: {steep}");
+        // the screen's "Turn around" swaps intake and outlet: now it fills the chamber from the open air again
+        string F() => DEFS[At(0, 9, 0).Id].State.Find("facing").Values[DEFS[At(0, 9, 0).Id].State.Find("facing").Index((uint)At(0, 9, 0).State)];
+        string f0 = F(); BlockActions.Use(At(0, 9, 0)); bool flipped = UI.TestButton("flip"); string ends = UI.TestLabel("ends") ?? ""; UI.CloseScreen();
+        E(0, 9, 0).SetNum("target", 1); Ticks(600); double refilled = GasRooms.Of(At(1, 9, 0))?.Bar ?? -1;
+        Check(flipped && f0 == "west" && F() == "east" && refilled > .5 && ends.Contains("IN: OPEN AIR") && ends.Contains("OUT: GAS PIPE / TANK"),
+              $"the compressor screen's Turn around swaps intake and outlet ({f0} -> {F()}; '{ends}'): the chamber fills again to {refilled:0.00} bar");
+
         // ----- other planets: fire, wind, sunlight, suction and compressors follow the air
         Clear();
         string Planet(int i)
