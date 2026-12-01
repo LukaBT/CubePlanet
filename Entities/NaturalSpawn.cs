@@ -1,23 +1,53 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Animals appear by themselves where they belong (Settings "animals"). Every 1.5 s one spot 24..72 blocks from the player is tried (loaded
+/// Animals appear by themselves where they belong (Settings "animals"). Every 4 s one spot 24..72 blocks from the player is tried (loaded
 /// land only): its biome comes from the terrain generator, its surface decides what can live there (ground, water surface, under water),
 /// and an animal type is picked by weight from those whose "spawn.biomes" list that biome. Nothing spawns when 24 animals are already
-/// within 96 blocks, or when that type already has max_near animals within 64 blocks; a group of min..max then appears around the spot.
-/// Animals are kept (saved) like everything else, so a place you come back to has the animals it had, and the caps keep it from filling up.
+/// within 128 blocks, or when that type already has max_near animals within 64 blocks; a group of min..max then appears around the spot.
+/// Wild animals (spawned here, number "natural") are not kept for ever, like Minecraft's mobs: farther than 128 blocks from the player they
+/// go away, and more than 24 within 128 blocks are thinned where the player does not see them. Animals placed with a spawner always stay.
+/// So the animals around you stay about 24 however long you play (every animal costs physics and drawing each frame).
 /// </summary>
 public static class NaturalSpawn
 {
-    public const int MaxNear = 24; public const double NearRadius = 96, MinDist = 24, MaxDist = 72;
+    public const int MaxNear = 24; public const double NearRadius = 128, MinDist = 24, MaxDist = 72, Interval = 4;
     static double t;
+    /// <summary>Set when a world starts: the first thinning ignores what the camera sees (nothing is drawn yet; old saves may hold too many).</summary>
+    public static bool FirstThin = true;
 
     public static void Tick(double dt)
     {
         if (Settings.SET.animals < .5 || !World.Started || C.orbit) return;
-        t += dt; if (t < 1.5) return; t = 0;
+        t += dt; if (t < Interval && !FirstThin) return; t = 0;
         V3 c = PlayerPhysics.P.on ? PlayerPhysics.P.p : new V3(C.x, C.y, C.z);
+        Thin(c, FirstThin); FirstThin = false;
         TrySpawnNear(c, Entities.Rng);
+    }
+
+    /// <summary>Wild animals farther than <see cref="NearRadius"/> go away; over <see cref="MaxNear"/> within it, the farthest ones out of
+    /// sight go (never one within 32 blocks in front of the camera). Returns how many went.</summary>
+    public static int Thin(V3 centre, bool evenSeen = false)
+    {
+        int gone = 0; var near = new List<(Entity e, double d)>();
+        foreach (var e in Entities.All)
+        {
+            if (e.Removed || e.Def.Behavior != "animal") continue;
+            double d = (e.Pos - centre).Len;
+            if (d <= NearRadius) near.Add((e, d));
+            else if (e.Num("natural") > 0) { e.Removed = true; gone++; }
+        }
+        if (near.Count <= MaxNear) return gone;
+        V3 cam = new(C.x, C.y, C.z);
+        foreach (var (e, d) in near.OrderByDescending(x => x.d))
+        {
+            if (near.Count - gone <= MaxNear) break;
+            if (e.Num("natural") <= 0) continue;
+            V3 rel = e.Pos - cam; double dc = rel.Len;
+            bool seen = dc < 64 && M.Dot(rel, C.f) > -2; if (seen && !evenSeen) continue;
+            e.Removed = true; gone++;
+        }
+        return gone;
     }
 
     /// <summary>Tries one spot around centre; the animals that appeared (none if the spot did not suit anything).</summary>

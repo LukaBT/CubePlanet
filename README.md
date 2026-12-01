@@ -244,8 +244,12 @@ types as blocks; numbers and inventories are saved with each entity).
   | Fish | 0.5 | 0.054 | 0.058 L | water plants | water | Ocean, Kelp Forest, Deep Ocean, Swamp, Frozen Ocean, Stony Shore (underwater) | aquatic, shy (4) |
   | Tropical Fish | 0.2 | 0.027 | 0.028 L | water plants | water | Coral Reef, Warm Ocean, Tropical Island, Tropical Beach (underwater) | aquatic, shy (4) |
 
-* Animals and arrows farther than 32 blocks update 20 times a second instead of every frame; entities are drawn up to 80 blocks away and
-  not behind the camera. `--benchlife` (no window) measures animals, spawning and plant growth around spawn.
+* Entities (all but the player) tick 20 times a second like Minecraft, their ticks spread over the frames, and are drawn blended between
+  their last two ticks, so their cost does not grow with the frame rate. Their boxes are drawn one-sided (like the terrain), up to 80
+  blocks away and not behind the camera; small parts are left out beyond 32 blocks. Wild animals farther than 128 blocks go away, and
+  over 24 within 128 blocks are thinned out of sight (on loading a world at once); animals from spawners always stay.
+  `--benchlife` (no window) measures animals, spawning and plant growth; `--bench N --world NAME --benchanimals` runs them in a bench
+  and prints the entity cost per frame.
 * Entities only move in loaded land (they wait in unloaded chunks, like Minecraft's).
 
 ## What was ported 1:1

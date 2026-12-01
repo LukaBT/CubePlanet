@@ -8,12 +8,17 @@ namespace CubePlanet;
 public static class MovingParts
 {
     public const double Range = 96;
+    public static long EntProfTicks, EntProfCalls, EntProfQuads; public static long DrawTicks, DrawCalls;
     /// <summary>Entities (animals, items) are drawn up to this far (and not behind the camera).</summary>
     public const double EntityRange = 80;
     const int MaxQuads = 16000; // below 65536 / 4 so 16-bit indices reach every vertex
     static GAlloc quadIx; static readonly List<float> vs = new();
 
     public static void Draw()
+    {
+        long d0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { DrawInner(); } finally { DrawTicks += System.Diagnostics.Stopwatch.GetTimestamp() - d0; DrawCalls++; }
+    }
+    static void DrawInner()
     {
         if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && Tanks.All.Count == 0 && Entities.All.Count <= 1) || C.orbit) return;
         vs.Clear(); int quads = 0;
@@ -33,7 +38,7 @@ public static class MovingParts
         quads = AddPlatforms(org, quads);
         quads = AddSprays(org, quads);
         quads = AddBelts(org, quads);
-        quads = AddEntities(org, quads);
+        long pe = System.Diagnostics.Stopwatch.GetTimestamp(); int q0 = quads; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += quads - q0; EntProfCalls++;
         if (quads == 0) return;
         var md = Mesher.Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), ReadOnlySpan<uint>.Empty);
         if (quadIx == null)
@@ -179,18 +184,19 @@ public static class MovingParts
         foreach (var e in Entities.All)
         {
             if (e.Removed || e == Entities.Player) continue;
-            V3 rel = e.Pos - cam; double dist = rel.Len, size = e.Def.Width + e.Def.Height;
+            V3 ep = e.DrawPos;
+            V3 rel = ep - cam; double dist = rel.Len, size = e.Def.Width + e.Def.Height;
             if (dist > EntityRange) continue;
             if (dist > size + 2 && M.Dot(rel, C.f) < -size) continue; // behind the camera
             if (quads + 12 * 6 > MaxQuads) return quads;
-            V3 g = EntityPhysics.Up(e.Pos);
+            V3 g = EntityPhysics.Up(ep);
             if (e.Item is { IsEmpty: false } s)
             {
                 double spin = time * 1.6 + (e.Uid % 64) * .7, bob = .12 + Math.Sin(time * 2.4 + e.Uid) * .05;
-                var (a1, a2) = GridAx(e.Pos, g); V3 fx = a1 * Math.Cos(spin) + a2 * Math.Sin(spin), fz = M.Cross(fx, g);
+                var (a1, a2) = GridAx(ep, g); V3 fx = a1 * Math.Cos(spin) + a2 * Math.Sin(spin), fz = M.Cross(fx, g);
                 int copies = s.Count > 48 ? 5 : s.Count > 32 ? 4 : s.Count > 16 ? 3 : s.Count > 1 ? 2 : 1;
                 int bid = s.Def?.PlacesBlockId ?? 0; float il = GameAssets.ItemWorldLayer(s.Item);
-                var lays = new float[6];
+                var lays = itemLays; Array.Clear(lays);
                 if (bid > 0 && (SPC[bid] != 0 || LIQ[bid] || s.Def.Icon == "texture"))
                 {   // plants, vines, liquids and items with their own picture (door) lie as a flat picture like their inventory icon
                     Array.Fill(lays, s.Def.Icon == "texture" ? il : LayTex(bid, TEXF[bid * 6])); bid = 0;
@@ -199,39 +205,56 @@ public static class MovingParts
                 for (int k = 0; k < copies; k++)
                 {
                     double ox = k == 0 ? 0 : ((e.Uid * 7 + k * 13) % 9 - 4) * .025, oz = k == 0 ? 0 : ((e.Uid * 5 + k * 11) % 9 - 4) * .025;
-                    V3 o = e.Pos + g * (bob + k * (bid > 0 ? .03 : .02)) + fx * ox + fz * oz;
+                    V3 o = ep + g * (bob + k * (bid > 0 ? .03 : .02)) + fx * ox + fz * oz;
                     if (bid > 0) FrameBox(o, fx, g, fz, -.125, 0, -.125, .125, .25, .125, lays, org);  // a quarter-size block
                     else FrameBox(o, fx, g, fz, -.2, 0, -.012 - k * .03, .2, .4, .012 - k * .03, lays, org); // the item's picture, upright
-                    quads += 12;
+                    quads += 6;
                 }
                 continue;
             }
             if (e.Def.Model.Length == 0) continue;
             // model frame: z = where it faces (arrows: along their flight, also up / down), y = up, x = right
-            V3 fwd = e.Look.Len2 > 1e-9 ? M.Nrm(e.Look) : GridAx(e.Pos, g).Item1;
-            V3 upv = Math.Abs(M.Dot(fwd, g)) > .99 ? GridAx(e.Pos, g).Item1 : M.Nrm(g - fwd * M.Dot(g, fwd)), right = M.Cross(upv, fwd);
-            double swing = Math.Sin(e.Anim) * .6;
+            V3 look = e.DrawLook; V3 fwd = look.Len2 > 1e-9 ? M.Nrm(look) : GridAx(ep, g).Item1;
+            V3 upv = Math.Abs(M.Dot(fwd, g)) > .99 ? GridAx(ep, g).Item1 : M.Nrm(g - fwd * M.Dot(g, fwd)), right = M.Cross(upv, fwd);
+            double swing = Math.Sin(e.DrawAnim) * .6; bool far = dist > 32;
             foreach (var b in e.Def.Model)
             {
-                if (quads + 12 > MaxQuads) return quads;
-                float lay = LayTex(0, b.Tex); var lays = new[] { lay, lay, lay, lay, lay, lay };
-                if (b.Swing == 0) { FrameBox(e.Pos, right, upv, fwd, b.X0 / 16, b.Y0 / 16, b.Z0 / 16, b.X1 / 16, b.Y1 / 16, b.Z1 / 16, lays, org); quads += 12; continue; }
+                if (quads + 6 > MaxQuads) return quads;
+                if (far && Math.Max(b.X1 - b.X0, Math.Max(b.Y1 - b.Y0, b.Z1 - b.Z0)) < 3) continue; // ears, horns, tails: not drawn far away
+                float lay = LayTex(0, b.Tex); var lays = boxLays; Array.Fill(lays, lay);
+                if (b.Swing == 0) { FrameBox(ep, right, upv, fwd, b.X0 / 16, b.Y0 / 16, b.Z0 / 16, b.X1 / 16, b.Y1 / 16, b.Z1 / 16, lays, org); quads += 6; continue; }
                 // a leg: turn about the right axis through its pivot
                 double a = swing * b.Swing, ca = Math.Cos(a), sa = Math.Sin(a);
-                V3 pv = e.Pos + right * (b.PX / 16) + upv * (b.PY / 16) + fwd * (b.PZ / 16);
+                V3 pv = ep + right * (b.PX / 16) + upv * (b.PY / 16) + fwd * (b.PZ / 16);
                 V3 ty = upv * ca + fwd * sa, tz = fwd * ca - upv * sa;
                 FrameBox(pv, right, ty, tz, (b.X0 - b.PX) / 16, (b.Y0 - b.PY) / 16, (b.Z0 - b.PZ) / 16, (b.X1 - b.PX) / 16, (b.Y1 - b.PY) / 16, (b.Z1 - b.PZ) / 16, lays, org);
-                quads += 12;
+                quads += 6;
             }
         }
         return quads;
     }
     /// <summary>A box in a free frame (origin o, axes ax / ay / az) with a texture per face (+x, -x, +y, -y, +z, -z).</summary>
+    static readonly float[] itemLays = new float[6], boxLays = new float[6]; static readonly V3[] corners = new V3[8];
     static void FrameBox(V3 o, V3 ax, V3 ay, V3 az, double x0, double y0, double z0, double x1, double y1, double z1, float[] lays, V3 org)
     {
-        V3[] c = new V3[8];
+        var c = corners;
         for (int i = 0; i < 8; i++) c[i] = o + ax * ((i & 1) != 0 ? x1 : x0) + ay * ((i & 2) != 0 ? y1 : y0) + az * ((i & 4) != 0 ? z1 : z0) - org;
-        for (int fc = 0; fc < 6; fc++) { var f = BoxFaces[fc]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]]; Quad(q0, q1, q2, q3, M.Nrm(M.Cross(q2 - q0, q3 - q1)), lays[fc]); }
+        for (int fc = 0; fc < 6; fc++)
+        {   // one side only, wound counter-clockwise seen from outside like the mesher's faces (the pipeline culls back faces)
+            var f = BoxFaces[fc]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]];
+            V3 outw = (fc >> 1) switch { 0 => ax, 1 => ay, _ => az }; if ((fc & 1) != 0) outw = -outw;
+            V3 n = M.Nrm(M.Cross(q2 - q0, q3 - q1));
+            if (M.Dot(n, outw) >= 0) QuadOne(q0, q1, q2, q3, n, lays[fc]); else QuadOne(q3, q2, q1, q0, -n, lays[fc]);
+        }
+    }
+    static void QuadOne(V3 a, V3 bb, V3 c, V3 dd, V3 n, float lay)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            V3 q = k == 0 ? a : k == 1 ? bb : k == 2 ? c : dd;
+            vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(cu[k] * 16); vs.Add(cv[k] * 16); vs.Add(lay); vs.Add(.9f);
+            vs.Add((float)n.X); vs.Add((float)n.Y); vs.Add((float)n.Z);
+        }
     }
 
     static readonly int[][] BoxFaces = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } };

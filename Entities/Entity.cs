@@ -23,6 +23,13 @@ public sealed class Entity
     internal bool LoadedNow; internal double LoadCheckT;
     /// <summary>Time saved up while far from the camera (ticked 20 times a second there instead of every frame).</summary>
     internal double Pending, CheckT;
+    /// <summary>Position, facing and walk phase before the last tick: drawing blends to the current ones (ticks are 20 a second).</summary>
+    public V3 PrevPos, PrevLook; public double PrevAnim;
+    /// <summary>How far between its last tick and the next one the entity is (0..1), for drawing.</summary>
+    public double Blend => Math.Clamp(Pending / Entities.Step, 0, 1);
+    public V3 DrawPos => PrevPos + (Pos - PrevPos) * Blend;
+    public V3 DrawLook { get { var l = PrevLook + (Look - PrevLook) * Blend; return l.Len2 > 1e-9 ? l : Look; } }
+    public double DrawAnim => PrevAnim + (Anim - PrevAnim) * Blend;
 
     public Entity(EntityDefinition def, long uid)
     {

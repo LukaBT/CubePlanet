@@ -18,8 +18,8 @@ public static class Entities
     public const double BlockDropDelay = .5, HandDropDelay = 2;
     /// <summary>Off for headless world builders that break blocks (demo worlds): breaking then drops nothing.</summary>
     public static bool DropsOn = true;
-    /// <summary>Beyond this distance from the camera animals and projectiles update 20 times a second instead of every frame.</summary>
-    public const double FarTick = 32;
+    /// <summary>Entity tick length: 20 ticks a second (the player excepted).</summary>
+    public const double Step = .05;
 
     public static Entity Get(long uid) => byUid.TryGetValue(uid, out var e) ? e : null;
     public static int Count(string idName) => All.Count(e => !e.Removed && e.Def.IdName == idName);
@@ -28,6 +28,7 @@ public static class Entities
     public static Entity Spawn(EntityDefinition d, V3 pos, V3 vel = default)
     {
         var e = new Entity(d, NextUid++) { Pos = pos, Vel = vel, Look = Collision.GridAx(pos, EntityPhysics.Up(pos)).Item1 };
+        e.PrevPos = e.Pos; e.PrevLook = e.Look;
         e.Beh.Init(e); Add(e); return e;
     }
     public static Entity Spawn(string name, V3 pos, V3 vel = default) => Spawn(GameAssets.EntityReg.Get(name), pos, vel);
@@ -36,9 +37,11 @@ public static class Entities
     {
         if (byUid.ContainsKey(e.Uid)) e.Uid = NextUid++; // two saves merged / a damaged file: keep ids unique
         All.Add(e); byUid[e.Uid] = e; NextUid = Math.Max(NextUid, e.Uid + 1);
+        if (e.PrevPos.Len2 == 0) { e.PrevPos = e.Pos; e.PrevLook = e.Look; }
+        e.Pending = (e.Uid % 16) / 16.0 * Step; // spread the ticks of many entities over the frames
     }
     /// <summary>Forgets every entity (leaving a world, the self-test's save / reload).</summary>
-    public static void Clear() { All.Clear(); byUid.Clear(); Player = null; NextUid = 1; mergeT = 0; GameClock.Reset(); }
+    public static void Clear() { All.Clear(); byUid.Clear(); Player = null; NextUid = 1; mergeT = 0; GameClock.Reset(); NaturalSpawn.FirstThin = true; }
 
     // ---------- item drops ----------
     static EntityDefinition itemDef;
@@ -83,7 +86,13 @@ public static class Entities
 
     // ---------- tick ----------
     static double mergeT;
+    /// <summary>Time spent (Stopwatch ticks) and calls, for the bench report.</summary>
+    public static long ProfTicks, ProfCalls;
     public static void Tick(double dt)
+    {
+        long prof0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { TickInner(dt); } finally { ProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - prof0; ProfCalls++; }
+    }
+    static void TickInner(double dt)
     {
         if (!World.Started && Player == null && All.Count == 0) return;
         if (Player == null && World.Started && GameAssets.EntityReg.All.FirstOrDefault(d => d.Behavior == "player") is { } pd) { Player = Spawn(pd, PlayerPhysics.P.p); }
@@ -96,16 +105,19 @@ public static class Entities
                 if ((e.LoadCheckT -= dt) <= 0) { e.LoadCheckT = .5; e.LoadedNow = LoadedAt(e.Pos); }
                 if (!e.LoadedNow) continue;
             }
-            double edt = dt;
-            if (e != Player && e.Def.Behavior != "item")
-            {   // farther than 32 blocks from the camera: 20 updates a second (the same time steps added up), every frame only close by
-                double cx = e.Pos.X - C.x, cy = e.Pos.Y - C.y, cz = e.Pos.Z - C.z;
-                if (cx * cx + cy * cy + cz * cz > FarTick * FarTick) { e.Pending += dt; if (e.Pending < .05) continue; edt = Math.Min(e.Pending, .1); e.Pending = 0; }
+            if (e == Player) { e.Beh.Tick(e, dt); continue; } // the player's body follows the player physics every frame
+            // everything else: fixed 20 ticks a second like Minecraft (ticks spread over the frames by each entity's start offset), drawn
+            // between its last two positions, so the cost does not grow with the frame rate
+            e.Pending += dt; int steps = 0;
+            while (e.Pending >= Step && !e.Removed)
+            {
+                e.PrevPos = e.Pos; e.PrevLook = e.Look; e.PrevAnim = e.Anim;
+                e.Age += Step; if (e.HurtT > 0) e.HurtT -= Step;
+                e.Beh.Tick(e, Step); e.Pending -= Step;
+                if (e.Def.DespawnTime > 0 && e.Age > e.Def.DespawnTime) e.Removed = true;
+                if (e.Pos.Len < 1 || double.IsNaN(e.Pos.X)) e.Removed = true; // fell to the planet's centre / broke
+                if (++steps >= 3) { e.Pending = 0; break; } // a long frame: catch up at most 3 ticks
             }
-            e.Age += edt; if (e.HurtT > 0) e.HurtT -= edt;
-            e.Beh.Tick(e, edt);
-            if (e.Def.DespawnTime > 0 && e.Age > e.Def.DespawnTime && e != Player) e.Removed = true;
-            if (e.Pos.Len < 1 || double.IsNaN(e.Pos.X)) e.Removed = true; // fell to the planet's centre / broke
         }
         mergeT += dt; if (mergeT >= .25) { mergeT = 0; MergeItems(); }
         GameClock.Tick(dt);

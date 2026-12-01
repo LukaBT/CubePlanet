@@ -311,6 +311,12 @@ public class Game : GameWindow
             Console.WriteLine($"BENCH {Gpu.DeviceName}: {benchFrames / sec:0.0} avg FPS, worst frame {benchWorst:0.0} ms, chunks {World.chunks.Count}, LOD {LodTerrain.lodDrawn}, mesh heap {Gpu.HeapUsed / 1048576.0:0.0} MB");
             double ms(long t) => t * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if (Program.BenchEdits) { Console.WriteLine($"EDITS {(Program.EditSync ? "main-thread meshing (old)" : "worker meshing (new)")}: {editNo / 2} edits"); Console.WriteLine("  no edits:   " + Stats(calmFrames)); Console.WriteLine("  with edits: " + Stats(editFrames)); }
+            int nAnimals = Entities.All.Count(x => x.Def.Behavior == "animal"), nItems = Entities.All.Count(x => x.Def.Behavior == "item"); string life = Program.BenchLife ? "animals and growth on" : "animals and growth off";
+            V3 camP = new(C.x, C.y, C.z); var an = Entities.All.Where(x => x.Def.Behavior == "animal").ToList();
+            Console.WriteLine($"LIFE wild {an.Count(x => x.Num("natural") > 0)}, placed {an.Count(x => x.Num("natural") <= 0)}, within 128 of the camera {an.Count(x => (x.Pos - camP).Len < 128)}; kinds {string.Join(", ", an.GroupBy(x => x.Def.IdName).Select(g => g.Key + " " + g.Count()))}");
+            double F = System.Diagnostics.Stopwatch.Frequency / 1000.0;
+            Console.WriteLine($"LIFE per frame: Entities.Tick {Entities.ProfTicks / F / Math.Max(1, Entities.ProfCalls):0.000} ms, building entity quads {MovingParts.EntProfTicks / F / Math.Max(1, MovingParts.EntProfCalls):0.000} ms ({MovingParts.EntProfQuads / Math.Max(1, MovingParts.EntProfCalls)} quads), MovingParts.Draw in all {MovingParts.DrawTicks / F / Math.Max(1, MovingParts.DrawCalls):0.000} ms");
+            Console.WriteLine($"LIFE {nAnimals} animals, {nItems} item entities, {Entities.All.Count} entities in all; growth changed {BlockGrowth.Changes} blocks ({life})");
             if (Program.TurnAt >= 0) Console.WriteLine($"TURN worst frame in the 2 s after a 180 degree turn: {turnWorst:0.0} ms");
             Console.WriteLine($"PROF gen {ChunkWorkers.profGenN} chunks, {ms(ChunkWorkers.profGenTicks) / Math.Max(1, ChunkWorkers.profGenN):0.00} ms avg (worker), {ChunkWorkers.profSyncGen} generated synchronously on main thread");
             Console.WriteLine($"PROF mesh (workers) {ChunkWorkers.profMeshN} meshes, {ms(ChunkWorkers.profMeshTicks) / Math.Max(1, ChunkWorkers.profMeshN):0.00} ms avg");
@@ -365,7 +371,7 @@ public class Game : GameWindow
             if (PlayerPhysics.P.on) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
             else { double alt = Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z) - World.R, s = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * (ctrl ? 5 : 1); Camera.CamMove(fw * s, sd * s, up * s, Camera.C.lvl); }
         }
-        Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep(); WaterSim.WaterTick(dt); BlockActions.Tick(dt); Entities.Tick(dt); if (Program.Bench <= 0) BlockGrowth.Tick(dt); if (Program.Bench <= 0) NaturalSpawn.Tick(dt); if (Program.Bench <= 0) WorldSave.Tick(dt);
+        Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep(); WaterSim.WaterTick(dt); BlockActions.Tick(dt); Entities.Tick(dt); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); } if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
         if (ChunkLoader.frameNo % 6 == 0) UI.underwater = !Camera.C.orbit && Blocks.Wet(BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z));
         // block editing
