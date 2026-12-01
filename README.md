@@ -459,6 +459,13 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   needs ~13 kWh a kg, about 50 times more).
 * **Alloys** (smelter): bronze (7 copper + 1 tin -> 7.9), brass (2 copper + 1 zinc -> 2.9), 9 % nickel steel (10 steel + 1 nickel -> 10.9;
   what real tanks for liquid oxygen and LNG are made of: it stays tough at -196 C).
+* **Assembler** (60 E/s): builds machines from metal parts, one product at a time: pick it on its screen (< / >); the screen lists what it
+  needs and how much of each is loaded, extractors and belts bring it only those parts. Parts it also makes: **copper coil** (6 copper rods;
+  motor and generator windings), **circuit board** (a copper rod, a gold bar, a silver bar), **bearing** (2 bronze rods). Every machine has a
+  recipe of real parts (coils in motors and generators, bearings in what turns, a circuit board in what is electric; lead plates in
+  batteries, aluminium blades on wind turbines, titanium for the 200 bar bottle, nickel electrodes in the electrolyzer, copper busbars in the
+  electrolysis cell), the rest steel plates and rods up to the machine's mass (never less: no recipe makes mass); cables and pipes several
+  at a time. 66 recipes, 10 s + 1 s per 100 kg. (Placing blocks is still free in creative; the assembler is for survival later.)
 * **Uses**: plates (1/16 block) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 531 kg, bronze 550 kg,
   copper 560 kg, lead 709 kg; rods of aluminium, titanium, steel, copper, bronze, brass. **Aluminium cable**: same current as copper, 1.6
   times the loss, a third of the mass (4 kg a block; real overhead lines are aluminium for that reason).

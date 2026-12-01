@@ -4856,6 +4856,69 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "copper_coil",
+      "id": 284,
+      "name": "Copper Coil",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 210.0
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "circuit_board",
+      "id": 285,
+      "name": "Circuit Board",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 37.0
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "bearing",
+      "id": 286,
+      "name": "Bearing",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 68.75
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "assembler",
+      "id": 287,
+      "name": "Assembler",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "assembler"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

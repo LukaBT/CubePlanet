@@ -102,6 +102,21 @@ public static partial class SelfTest
         E(0, 8, 1).SetNum("filter", Item("tailings")); Ticks(30);
         Check(CountIn(E(0, 8, 2).Inv("slots"), "tailings") == 3 && CountIn(E(0, 8, 2).Inv("slots"), "iron_concentrate") == 0 && CountIn(ocx.Inv("output"), "iron_concentrate") == 5,
               $"an extractor set to tailings moves only the tailings ({CountIn(E(0, 8, 2).Inv("slots"), "tailings")} tailings, {CountIn(E(0, 8, 2).Inv("slots"), "iron_concentrate")} concentrate in the chest)");
+        // assembler: pick "Extractor" on its screen; a chest holds its parts and some it does not need, an extractor loads only the right ones;
+        // it builds an extractor block item; switching products clears the job
+        Clear(); Put(0, 8, 0, "assembler", "north"); Coal(-1, 8, 0, 4); var asmE = E(0, 8, 0);
+        var asmRecipes = IndustryBehavior.RecipesOf(Id("assembler")); int exI = asmRecipes.ToList().FindIndex(r => r.Out[0].item == Item("extractor"));
+        UI.OpenBlockUi("assembler", At(0, 8, 0), Id("assembler"));
+        for (int k = 0; k < exI; k++) UI.TestButton("next");
+        string making = UI.TestLabel("title") ?? "", needs = UI.TestLabel("needs1") ?? ""; UI.CloseScreen();
+        Put(0, 8, 2, "chest", "north"); var pc = E(0, 8, 2).Inv("slots");
+        pc[0] = new ItemStack(Item("copper_coil"), 2); pc[1] = new ItemStack(Item("circuit_board"), 2); pc[2] = new ItemStack(Item("steel_rod"), 4); pc[3] = new ItemStack(Item("bearing"), 5);
+        Put(0, 8, 1, "extractor", "north"); Ticks(20);
+        bool noBearing = CountIn(asmE.Inv("input"), "bearing") == 0;
+        double tEx = asmRecipes[exI].Time; Ticks((int)(tEx * 10) + 40);
+        int built = CountIn(asmE.Inv("output"), "extractor");
+        Check(exI >= 0 && making.Contains("EXTRACTOR") && making.StartsWith("Makes") && needs.Contains("COPPER COIL") && noBearing && built == 1 && asmRecipes.All(r => r.MassOut <= r.MassIn + 1e-6),
+              $"assembler: '{making}' ({needs}); the extractor loads only its parts (bearings left in the chest: {noBearing}); built {built} extractor in {tEx:0} s; {asmRecipes.Count} recipes, none makes mass");
         // a plate placed while looking down lies on the floor of its cell; looking north it stands against the north side
         Clear(); int pid = Id("steel_plate"); var (_, ay, az) = At(0, 8, 0).Axes();
         BlockActions.Place(At(0, 8, 0), pid, -ay, out _); var down = Variant(pid, At(0, 8, 0).State).Collision[0];

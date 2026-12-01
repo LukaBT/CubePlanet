@@ -298,3 +298,5 @@ texture_rows: 128
 295 gas_compressor_front 112 288
 296 gas_compressor_back 128 288
 297 high_pressure_gas_tank 144 288
+298 assembler_front 160 288
+299 assembler_top 176 288

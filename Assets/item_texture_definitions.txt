@@ -56,3 +56,6 @@ texture_rows: 128
 260 bronze_ingot 128 512
 261 brass_ingot 160 512
 262 nickel_steel_ingot 192 512
+284 copper_coil 384 544
+285 circuit_board 416 544
+286 bearing 448 544

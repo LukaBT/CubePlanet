@@ -44,7 +44,8 @@ public static class ItemsUtil
     {
         if (e.Inv("input") is { } inp)
         {
-            if (Works(e.BlockId, s.Item)) return inp;
+            if (IndustryBehavior.Chooses(e.BlockId)) { if (IndustryBehavior.Chosen(e)?.Uses(s.Item) == true) return inp; } // only parts for the product chosen on its screen
+            else if (Works(e.BlockId, s.Item)) return inp;
         }
         if (e.Inv("fuel") is { } fu && s.Def?.FuelTime > 0) return fu;
         return e.Inv("slots");

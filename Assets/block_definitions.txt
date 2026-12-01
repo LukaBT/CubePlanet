@@ -23448,6 +23448,1603 @@
           }
         }
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "assembler",
+      "id": 232,
+      "name": "Assembler",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "north": 298,
+        "side": 251,
+        "top": 299,
+        "bottom": 251
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "assembler"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "behavior": "industry",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            130,
+            170
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 4000,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "assembler",
+              "count": 1
+            }
+          ],
+          "industry": {
+            "power": 60,
+            "choose": true,
+            "recipes": [
+              {
+                "name": "COPPER COIL",
+                "in": [
+                  [
+                    "copper_rod",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "copper_coil",
+                    1
+                  ]
+                ],
+                "time": 6
+              },
+              {
+                "name": "CIRCUIT BOARD",
+                "in": [
+                  [
+                    "copper_rod",
+                    1
+                  ],
+                  [
+                    "gold_ingot",
+                    1
+                  ],
+                  [
+                    "silver_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "time": 8
+              },
+              {
+                "name": "BEARING",
+                "in": [
+                  [
+                    "bronze_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "bearing",
+                    1
+                  ]
+                ],
+                "time": 5
+              },
+              {
+                "name": "LIQUID TURBINE",
+                "in": [
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    14
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_turbine",
+                    1
+                  ]
+                ],
+                "time": 25
+              },
+              {
+                "name": "LIQUID PUMP",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    11
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_pump",
+                    1
+                  ]
+                ],
+                "time": 16
+              },
+              {
+                "name": "HIGH-PRESSURE PUMP",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    5
+                  ]
+                ],
+                "out": [
+                  [
+                    "high_pressure_pump",
+                    1
+                  ]
+                ],
+                "time": 25
+              },
+              {
+                "name": "MECHANICAL PUMP",
+                "in": [
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "mechanical_pump",
+                    1
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "BATTERY",
+                "in": [
+                  [
+                    "lead_plate",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "battery",
+                    1
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "GENERATOR",
+                "in": [
+                  [
+                    "copper_coil",
+                    3
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    3
+                  ],
+                  [
+                    "steel_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "generator",
+                    1
+                  ]
+                ],
+                "time": 35
+              },
+              {
+                "name": "COAL GENERATOR",
+                "in": [
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    5
+                  ],
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "coal_generator",
+                    1
+                  ]
+                ],
+                "time": 40
+              },
+              {
+                "name": "WIND TURBINE",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "aluminium_plate",
+                    2
+                  ],
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    11
+                  ]
+                ],
+                "out": [
+                  [
+                    "wind_turbine",
+                    1
+                  ]
+                ],
+                "time": 25
+              },
+              {
+                "name": "MEDIUM WIND TURBINE",
+                "in": [
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "aluminium_plate",
+                    8
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    8
+                  ],
+                  [
+                    "steel_rod",
+                    5
+                  ]
+                ],
+                "out": [
+                  [
+                    "wind_turbine_medium",
+                    1
+                  ]
+                ],
+                "time": 70
+              },
+              {
+                "name": "LARGE WIND TURBINE",
+                "in": [
+                  [
+                    "copper_coil",
+                    4
+                  ],
+                  [
+                    "bearing",
+                    4
+                  ],
+                  [
+                    "aluminium_plate",
+                    24
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    20
+                  ]
+                ],
+                "out": [
+                  [
+                    "wind_turbine_large",
+                    1
+                  ]
+                ],
+                "time": 160
+              },
+              {
+                "name": "SHAFT",
+                "in": [
+                  [
+                    "steel_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "shaft",
+                    1
+                  ]
+                ],
+                "time": 11
+              },
+              {
+                "name": "GEARBOX",
+                "in": [
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "bronze_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "gearbox",
+                    1
+                  ]
+                ],
+                "time": 16
+              },
+              {
+                "name": "TRANSFORMER LV-MV",
+                "in": [
+                  [
+                    "copper_coil",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    4
+                  ],
+                  [
+                    "steel_rod",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "transformer_lv_mv",
+                    1
+                  ]
+                ],
+                "time": 40
+              },
+              {
+                "name": "TRANSFORMER MV-HV",
+                "in": [
+                  [
+                    "copper_coil",
+                    8
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    8
+                  ],
+                  [
+                    "steel_rod",
+                    12
+                  ]
+                ],
+                "out": [
+                  [
+                    "transformer_mv_hv",
+                    1
+                  ]
+                ],
+                "time": 70
+              },
+              {
+                "name": "PYLON",
+                "in": [
+                  [
+                    "steel_plate",
+                    4
+                  ],
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "pylon",
+                    1
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "WIRE CONNECTOR",
+                "in": [
+                  [
+                    "copper_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "wire_connector",
+                    1
+                  ]
+                ],
+                "time": 10
+              },
+              {
+                "name": "ELECTRIC MOTOR",
+                "in": [
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "electric_motor",
+                    1
+                  ]
+                ],
+                "time": 18
+              },
+              {
+                "name": "SOLAR PANEL",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "aluminium_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "solar_panel_small",
+                    1
+                  ]
+                ],
+                "time": 10
+              },
+              {
+                "name": "MEDIUM SOLAR PANEL",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "solar_panel_medium",
+                    1
+                  ]
+                ],
+                "time": 12
+              },
+              {
+                "name": "LARGE SOLAR PANEL",
+                "in": [
+                  [
+                    "circuit_board",
+                    2
+                  ],
+                  [
+                    "aluminium_plate",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "solar_panel_large",
+                    1
+                  ]
+                ],
+                "time": 14
+              },
+              {
+                "name": "ELECTRIC LAMP",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "electric_lamp",
+                    1
+                  ]
+                ],
+                "time": 10
+              },
+              {
+                "name": "GROW LIGHT",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "grow_light",
+                    1
+                  ]
+                ],
+                "time": 10
+              },
+              {
+                "name": "GRID STATUS LAMP",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "status_lamp",
+                    1
+                  ]
+                ],
+                "time": 10
+              },
+              {
+                "name": "ELECTRIC FURNACE",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    4
+                  ],
+                  [
+                    "steel_rod",
+                    10
+                  ]
+                ],
+                "out": [
+                  [
+                    "electric_furnace",
+                    1
+                  ]
+                ],
+                "time": 35
+              },
+              {
+                "name": "CHARGER",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "copper_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "charger",
+                    1
+                  ]
+                ],
+                "time": 11
+              },
+              {
+                "name": "LIQUID TANK WALL",
+                "in": [
+                  [
+                    "steel_rod",
+                    14
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_tank_wall",
+                    1
+                  ]
+                ],
+                "time": 14
+              },
+              {
+                "name": "LIQUID TANK VALVE",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_tank_valve",
+                    1
+                  ]
+                ],
+                "time": 14
+              },
+              {
+                "name": "LIQUID PIPE VALVE",
+                "in": [
+                  [
+                    "brass_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_pipe_valve",
+                    1
+                  ]
+                ],
+                "time": 11
+              },
+              {
+                "name": "DRAIN",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "drain",
+                    1
+                  ]
+                ],
+                "time": 15
+              },
+              {
+                "name": "GAS TANK (30 BAR)",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    11
+                  ]
+                ],
+                "out": [
+                  [
+                    "gas_tank",
+                    1
+                  ]
+                ],
+                "time": 18
+              },
+              {
+                "name": "HIGH-PRESSURE GAS TANK (200 BAR)",
+                "in": [
+                  [
+                    "titanium_plate",
+                    9
+                  ]
+                ],
+                "out": [
+                  [
+                    "high_pressure_gas_tank",
+                    1
+                  ]
+                ],
+                "time": 34
+              },
+              {
+                "name": "GAS TANK VALVE",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "gas_tank_valve",
+                    1
+                  ]
+                ],
+                "time": 14
+              },
+              {
+                "name": "GAS COMPRESSOR",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    7
+                  ]
+                ],
+                "out": [
+                  [
+                    "gas_compressor",
+                    1
+                  ]
+                ],
+                "time": 25
+              },
+              {
+                "name": "ELECTROLYZER",
+                "in": [
+                  [
+                    "nickel_ingot",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    3
+                  ],
+                  [
+                    "steel_rod",
+                    7
+                  ]
+                ],
+                "out": [
+                  [
+                    "electrolyzer",
+                    1
+                  ]
+                ],
+                "time": 30
+              },
+              {
+                "name": "FUEL CELL",
+                "in": [
+                  [
+                    "titanium_plate",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "nickel_ingot",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    9
+                  ]
+                ],
+                "out": [
+                  [
+                    "fuel_cell",
+                    1
+                  ]
+                ],
+                "time": 22
+              },
+              {
+                "name": "SPRINKLER",
+                "in": [
+                  [
+                    "brass_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "sprinkler",
+                    1
+                  ]
+                ],
+                "time": 10
+              },
+              {
+                "name": "AIR SEPARATION UNIT",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    4
+                  ],
+                  [
+                    "steel_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "air_separator",
+                    1
+                  ]
+                ],
+                "time": 35
+              },
+              {
+                "name": "AUTOMATIC MINER",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "steel_rod",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "miner",
+                    1
+                  ]
+                ],
+                "time": 50
+              },
+              {
+                "name": "ELEVATOR MOTOR",
+                "in": [
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "elevator",
+                    1
+                  ]
+                ],
+                "time": 35
+              },
+              {
+                "name": "ELEVATOR CAR 1X1",
+                "in": [
+                  [
+                    "steel_rod",
+                    14
+                  ]
+                ],
+                "out": [
+                  [
+                    "elevator_car",
+                    1
+                  ]
+                ],
+                "time": 14
+              },
+              {
+                "name": "ELEVATOR CAR 3X3",
+                "in": [
+                  [
+                    "steel_plate",
+                    3
+                  ],
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "elevator_car_3x3",
+                    1
+                  ]
+                ],
+                "time": 25
+              },
+              {
+                "name": "ELEVATOR CAR 5X5",
+                "in": [
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "steel_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "elevator_car_5x5",
+                    1
+                  ]
+                ],
+                "time": 45
+              },
+              {
+                "name": "ELEVATOR STOP",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "elevator_stop",
+                    1
+                  ]
+                ],
+                "time": 10
+              },
+              {
+                "name": "GUIDE RAIL",
+                "in": [
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "guide_rail",
+                    1
+                  ]
+                ],
+                "time": 11
+              },
+              {
+                "name": "EXTRACTOR",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "extractor",
+                    1
+                  ]
+                ],
+                "time": 12
+              },
+              {
+                "name": "CONVEYOR BELT",
+                "in": [
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "conveyor_belt",
+                    1
+                  ]
+                ],
+                "time": 11
+              },
+              {
+                "name": "JAW CRUSHER",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    9
+                  ],
+                  [
+                    "steel_rod",
+                    7
+                  ]
+                ],
+                "out": [
+                  [
+                    "jaw_crusher",
+                    1
+                  ]
+                ],
+                "time": 60
+              },
+              {
+                "name": "ORE CONCENTRATOR",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    5
+                  ],
+                  [
+                    "steel_rod",
+                    10
+                  ]
+                ],
+                "out": [
+                  [
+                    "ore_concentrator",
+                    1
+                  ]
+                ],
+                "time": 40
+              },
+              {
+                "name": "SMELTER",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    12
+                  ],
+                  [
+                    "steel_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "smelter",
+                    1
+                  ]
+                ],
+                "time": 70
+              },
+              {
+                "name": "REFINER",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "steel_rod",
+                    11
+                  ]
+                ],
+                "out": [
+                  [
+                    "refiner",
+                    1
+                  ]
+                ],
+                "time": 50
+              },
+              {
+                "name": "PLATE ROLLING MILL",
+                "in": [
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    10
+                  ],
+                  [
+                    "steel_rod",
+                    12
+                  ]
+                ],
+                "out": [
+                  [
+                    "plate_mill",
+                    1
+                  ]
+                ],
+                "time": 70
+              },
+              {
+                "name": "ROD ROLLING MILL",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "steel_rod",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "rod_mill",
+                    1
+                  ]
+                ],
+                "time": 50
+              },
+              {
+                "name": "ELECTROLYSIS CELL",
+                "in": [
+                  [
+                    "copper_plate",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "steel_rod",
+                    14
+                  ]
+                ],
+                "out": [
+                  [
+                    "electrolysis_cell",
+                    1
+                  ]
+                ],
+                "time": 60
+              },
+              {
+                "name": "ASSEMBLER",
+                "in": [
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ],
+                  [
+                    "steel_plate",
+                    6
+                  ],
+                  [
+                    "steel_rod",
+                    14
+                  ]
+                ],
+                "out": [
+                  [
+                    "assembler",
+                    1
+                  ]
+                ],
+                "time": 50
+              },
+              {
+                "name": "SAWMILL",
+                "in": [
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "sawmill",
+                    1
+                  ]
+                ],
+                "time": 20
+              },
+              {
+                "name": "COPPER CABLE",
+                "in": [
+                  [
+                    "copper_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "copper_cable",
+                    2
+                  ]
+                ],
+                "time": 4
+              },
+              {
+                "name": "GOLD CABLE",
+                "in": [
+                  [
+                    "copper_rod",
+                    1
+                  ],
+                  [
+                    "gold_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "gold_cable",
+                    2
+                  ]
+                ],
+                "time": 4
+              },
+              {
+                "name": "ALUMINIUM CABLE",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "aluminium_cable",
+                    2
+                  ]
+                ],
+                "time": 4
+              },
+              {
+                "name": "LIQUID PIPE",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_pipe",
+                    12
+                  ]
+                ],
+                "time": 4
+              },
+              {
+                "name": "GAS PIPE",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "gas_pipe",
+                    24
+                  ]
+                ],
+                "time": 4
+              },
+              {
+                "name": "LARGE LIQUID PIPE",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "large_liquid_pipe",
+                    3
+                  ]
+                ],
+                "time": 4
+              },
+              {
+                "name": "DUAL GAS PIPE",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "dual_gas_pipe",
+                    12
+                  ]
+                ],
+                "time": 4
+              },
+              {
+                "name": "DUAL LIQUID PIPE",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "dual_liquid_pipe",
+                    6
+                  ]
+                ],
+                "time": 4
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "input": {
+            "type": "inventory",
+            "slots": 6
+          },
+          "output": {
+            "type": "inventory",
+            "slots": 2
+          },
+          "progress": {
+            "type": "number",
+            "default": 0
+          },
+          "cook_time": {
+            "type": "number",
+            "default": 10
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 1
+          },
+          "job": {
+            "type": "number",
+            "default": -1
+          },
+          "recipe": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
     }
   ]
 }

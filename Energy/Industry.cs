@@ -114,7 +114,7 @@ public static class Processing
 /// </summary>
 public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
 {
-    sealed class Spec { public double Power; public bool Burns; public List<ProcRecipe> Recipes = new(); }
+    sealed class Spec { public double Power; public bool Burns, Choose; public List<ProcRecipe> Recipes = new(); }
     static readonly Dictionary<int, Spec> specs = new();
     static Spec SpecOf(int id)
     {
@@ -124,13 +124,17 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             s = new Spec();
             if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.industry") is { ValueKind: JsonValueKind.Object } j)
             {
-                s.Power = DefinitionFile.Num(j, "power", 20); s.Burns = DefinitionFile.Bool(j, "burns", false); s.Recipes = Processing.Parse(DefinitionFile.Get(j, "recipes"), $"block {DEFS[id].FullName}", 10);
+                s.Power = DefinitionFile.Num(j, "power", 20); s.Burns = DefinitionFile.Bool(j, "burns", false); s.Choose = DefinitionFile.Bool(j, "choose", false); s.Recipes = Processing.Parse(DefinitionFile.Get(j, "recipes"), $"block {DEFS[id].FullName}", 10);
             }
             return specs[id] = s;
         }
     }
     public static IReadOnlyList<ProcRecipe> RecipesOf(int id) => BEH[id] is IndustryBehavior ? SpecOf(id).Recipes : Array.Empty<ProcRecipe>();
     public static double PowerOf(int id) => SpecOf(id).Power;
+    /// <summary>A machine that makes the one recipe chosen on its screen ("choose": true, the assembler) instead of the first one it can.</summary>
+    public static bool Chooses(int id) => BEH[id] is IndustryBehavior && SpecOf(id).Choose;
+    /// <summary>The recipe chosen on a choosing machine's screen (number "recipe").</summary>
+    public static ProcRecipe Chosen(BlockEntity e) { var r = SpecOf(e.BlockId).Recipes; return r.Count == 0 ? null : r[Math.Clamp((int)e.Num("recipe"), 0, r.Count - 1)]; }
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     // status: 0 working, 1 idle, 2 waiting for gas, 3 waiting for water, 4 no power
     bool TryFinish(BlockEntity e, ProcRecipe r)
@@ -151,6 +155,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     static ProcRecipe Pick(BlockEntity e, List<ProcRecipe> recipes)
     {
         var input = e.Inv("input"); var output = e.Inv("output"); if (input == null || output == null) return null;
+        if (SpecOf(e.BlockId).Choose) { var c = Chosen(e); return c != null && Processing.Has(input, c) && Processing.Fits(e, output, c) ? c : null; }
         int ji = (int)e.Num("job");
         if (ji >= 0 && ji < recipes.Count && e.Num("progress") > 0 && Processing.Has(input, recipes[ji]) && Processing.Fits(e, output, recipes[ji])) return recipes[ji];
         ProcRecipe any = null;
@@ -188,13 +193,37 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         if (prog >= r.Time && TryFinish(e, r)) e.SetNum("progress", 0);
         Electric.SetBool(e, "lit", true);
     }
+    // ---- the screen of a choosing machine (ui "assembler"): which recipe, what it needs and how much of it is loaded
+    static string ItemName(int item) => (GameAssets.ItemReg.Get(item)?.Name ?? "?").ToUpperInvariant();
+    public override string UiText(BlockEntity e, string key)
+    {
+        var s = SpecOf(e.BlockId); var c = s.Choose ? Chosen(e) : null;
+        string Need(int from, int n) => c == null ? "" : string.Join(", ", c.In.Skip(from).Take(n).Select(i =>
+            $"{i.count} {ItemName(i.item)} ({e.Inv("input")?.Where(x => x is { IsEmpty: false } && x.Item == i.item).Sum(x => x.Count) ?? 0})"));
+        return key switch
+        {
+            "recipe_name" => c == null ? "-" : $"{string.Join(" + ", c.Out.Select(o => (o.count != 1 ? $"{o.count:0.##} " : "") + ItemName(o.item)))}",
+            "recipe_pos" => $"{Math.Clamp((int)e.Num("recipe"), 0, Math.Max(0, s.Recipes.Count - 1)) + 1} / {s.Recipes.Count}",
+            "recipe_info" => c == null ? "" : $"{c.Time:0} S AT {s.Power:0} E/S, PARTS {Mass.Text(c.MassIn)} -> {Mass.Text(c.MassOut)}",
+            "needs1" => Need(0, 2), "needs2" => Need(2, 2), "needs3" => Need(4, 2),
+            "status" => Describe(e),
+            _ => null,
+        };
+    }
+    public override void UiSet(BlockEntity e, string key, double v)
+    {
+        int n = SpecOf(e.BlockId).Recipes.Count; if (n == 0) return;
+        int r = Math.Clamp((int)e.Num("recipe"), 0, n - 1);
+        if (key == "recipe_next") r = (r + 1) % n; else if (key == "recipe_prev") r = (r - 1 + n) % n; else if (key == "recipe") r = Math.Clamp((int)v, 0, n - 1); else return;
+        e.SetNum("recipe", r); e.SetNum("progress", 0); e.SetNum("job", -1);
+    }
     public override string Describe(BlockEntity e)
     {
         var s = SpecOf(e.BlockId); int ji = (int)e.Num("job"); var r = ji >= 0 && ji < s.Recipes.Count ? s.Recipes[ji] : null;
         string what = r == null ? "" : $"{r}  ";
         return (int)e.Num("status") switch
         {
-            1 => "IDLE: NOTHING IT CAN WORK IN THE INPUT SLOTS, OR THE OUTPUT IS FULL",
+            1 => s.Choose ? "WAITING FOR PARTS (OR THE OUTPUT IS FULL)" : "IDLE: NOTHING IT CAN WORK IN THE INPUT SLOTS, OR THE OUTPUT IS FULL",
             2 => $"{what}WAITING FOR {r?.GasInMol:0} MOL OF {Gas.Name(r?.GasIn ?? 0).ToUpperInvariant()} (GAS TANKS ON GAS PIPES AT ANY SIDE; {Processing.GasStored(e, r?.GasIn ?? 0):0} THERE)",
             3 => $"{what}WAITING FOR {r?.Water} UNITS OF WATER (A LIQUID PIPE OR TANK VALVE AT ITS BACK)",
             4 => $"{what}NO POWER: NEEDS {s.Power:0} E/S",

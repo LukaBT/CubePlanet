@@ -583,10 +583,17 @@ public static partial class SelfTest
 
     }
     static readonly Dictionary<int, BlockPos> showcase = new();
-    /// <summary>Bench --showui: opens a window over the showcase (inventory, chest, furnace).</summary>
+    /// <summary>Bench --showui: opens a window over the showcase (inventory, chest, furnace, or any block id_name with a screen).</summary>
     public static void ShowUi(string name)
     {
         if (name == "inventory") { UI.OpenInventory(); return; }
+        int at = name.IndexOf('@'); int pick = at > 0 && int.TryParse(name[(at + 1)..], out int pk) ? pk : -1; if (at > 0) name = name[..at]; // assembler@12: its 13th recipe
+        if (name != "chest" && name != "furnace" && GameAssets.BlockReg.Has(name) && showcase.TryGetValue(Furnace, out var fp0))
+        {   // any block with a screen: put it where the furnace stands and open it
+            int bid = GameAssets.BlockReg.Id(name); BlockStates.entities.Remove(fp0.Key); fp0.Set(0); BlockActions.Place(fp0, bid, default, out _);
+            if (pick >= 0 && BlockStates.entities.TryGetValue(fp0.Key, out var pe)) BEH[bid]?.UiSet(pe, "recipe", pick);
+            BlockActions.Use(fp0); return;
+        }
         int id = name switch { "chest" => Chest, _ => Furnace };
         if (showcase.TryGetValue(id, out var p)) BlockActions.Use(p);
     }
