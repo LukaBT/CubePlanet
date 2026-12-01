@@ -123,7 +123,7 @@ def ui_problems(d, uis=None):
             cols, rows, sz = w.get("columns", 9), w.get("rows", 4), w.get("slot_size", 18)
             if not all(isinstance(v, (int, float)) and v > 0 for v in (cols, rows, sz)):
                 out.append(f"{name}: columns, rows and slot_size must be numbers above 0")
-            elif x + cols * sz > ww or y + rows * sz > wh:
+            elif x + cols * sz + 7 > ww or y + rows * sz + 13 > wh:  # + its search box above, its scrollbar right
                 out.append(f"{name}: reaches outside the window ({ww} x {wh})")
             if not str(w.get("key", "block.recipe")).startswith("block."):
                 out.append(f"{name}: key should be block.<number field> (the chosen recipe)")
@@ -186,11 +186,13 @@ def ui_preview(d, uis=None, ox=0, oy=0, depth=0):
             shapes.append(("rect", x, y, bw, bh, "#474754"))
             shapes.append(("text", x + 2, y + 2, show(w.get("text")), 3.9))
         elif wt == "recipe_grid":
-            sz = w.get("slot_size", 18)
-            for r in range(int(w.get("rows", 4))):
-                for c in range(int(w.get("columns", 9))):
-                    shapes.append(("rect", x + c * sz, y + r * sz, sz - 1, sz - 1, "#3a3a44" if (r + c) % 2 else "#44444f"))
-            shapes.append(("text", x + 2, y + 2, "recipes", 3.3))
+            sz, cols, rows = w.get("slot_size", 18), int(w.get("columns", 9)), int(w.get("rows", 4))
+            shapes.append(("rect", x, y, cols * sz, 11, "#141419"))
+            shapes.append(("text", x + 3, y + 2, "SEARCH...", 3.3))
+            for r in range(rows):
+                for c in range(cols):
+                    shapes.append(("rect", x + c * sz, y + 13 + r * sz, sz - 1, sz - 1, "#3a3a44" if (r + c) % 2 else "#44444f"))
+            shapes.append(("rect", x + cols * sz + 2, y + 13, 4, rows * sz, "#1a1a1f"))
         elif wt == "ui_panel" and uis is not None and depth < 4:
             ref = uis.get((w.get("ui_id") or {}).get("id_name"))
             if ref is not None:

@@ -23456,9 +23456,7 @@
       "id": 232,
       "name": "Assembler",
       "stateless": false,
-      "group_tags": [
-        "energy"
-      ],
+      "group_tags": [],
       "textures": {
         "north": 298,
         "side": 251,
@@ -23496,7 +23494,7 @@
             }
           ],
           "industry": {
-            "power": 60,
+            "power": 0,
             "choose": true,
             "recipes": [
               {
@@ -23513,7 +23511,7 @@
                     1
                   ]
                 ],
-                "time": 6
+                "time": 0
               },
               {
                 "name": "CIRCUIT BOARD",
@@ -23537,7 +23535,7 @@
                     1
                   ]
                 ],
-                "time": 8
+                "time": 0
               },
               {
                 "name": "BEARING",
@@ -23553,7 +23551,7 @@
                     1
                   ]
                 ],
-                "time": 5
+                "time": 0
               },
               {
                 "name": "LIQUID TURBINE",
@@ -23585,7 +23583,7 @@
                     1
                   ]
                 ],
-                "time": 25
+                "time": 0
               },
               {
                 "name": "LIQUID PUMP",
@@ -23609,7 +23607,7 @@
                     1
                   ]
                 ],
-                "time": 16
+                "time": 0
               },
               {
                 "name": "HIGH-PRESSURE PUMP",
@@ -23641,7 +23639,7 @@
                     1
                   ]
                 ],
-                "time": 25
+                "time": 0
               },
               {
                 "name": "MECHANICAL PUMP",
@@ -23661,7 +23659,7 @@
                     1
                   ]
                 ],
-                "time": 15
+                "time": 0
               },
               {
                 "name": "BATTERY",
@@ -23689,7 +23687,7 @@
                     1
                   ]
                 ],
-                "time": 30
+                "time": 0
               },
               {
                 "name": "GENERATOR",
@@ -23721,7 +23719,7 @@
                     1
                   ]
                 ],
-                "time": 35
+                "time": 0
               },
               {
                 "name": "COAL GENERATOR",
@@ -23753,7 +23751,7 @@
                     1
                   ]
                 ],
-                "time": 40
+                "time": 0
               },
               {
                 "name": "WIND TURBINE",
@@ -23785,7 +23783,7 @@
                     1
                   ]
                 ],
-                "time": 25
+                "time": 0
               },
               {
                 "name": "MEDIUM WIND TURBINE",
@@ -23821,7 +23819,7 @@
                     1
                   ]
                 ],
-                "time": 70
+                "time": 0
               },
               {
                 "name": "LARGE WIND TURBINE",
@@ -23853,7 +23851,7 @@
                     1
                   ]
                 ],
-                "time": 160
+                "time": 0
               },
               {
                 "name": "SHAFT",
@@ -23869,7 +23867,7 @@
                     1
                   ]
                 ],
-                "time": 11
+                "time": 0
               },
               {
                 "name": "GEARBOX",
@@ -23889,7 +23887,7 @@
                     1
                   ]
                 ],
-                "time": 16
+                "time": 0
               },
               {
                 "name": "TRANSFORMER LV-MV",
@@ -23917,7 +23915,7 @@
                     1
                   ]
                 ],
-                "time": 40
+                "time": 0
               },
               {
                 "name": "TRANSFORMER MV-HV",
@@ -23945,7 +23943,7 @@
                     1
                   ]
                 ],
-                "time": 70
+                "time": 0
               },
               {
                 "name": "PYLON",
@@ -23965,7 +23963,7 @@
                     1
                   ]
                 ],
-                "time": 30
+                "time": 0
               },
               {
                 "name": "WIRE CONNECTOR",
@@ -23981,7 +23979,7 @@
                     1
                   ]
                 ],
-                "time": 10
+                "time": 0
               },
               {
                 "name": "ELECTRIC MOTOR",
@@ -24005,7 +24003,7 @@
                     1
                   ]
                 ],
-                "time": 18
+                "time": 0
               },
               {
                 "name": "SOLAR PANEL",
@@ -24025,7 +24023,7 @@
                     1
                   ]
                 ],
-                "time": 10
+                "time": 0
               },
               {
                 "name": "MEDIUM SOLAR PANEL",
@@ -24045,7 +24043,7 @@
                     1
                   ]
                 ],
-                "time": 12
+                "time": 0
               },
               {
                 "name": "LARGE SOLAR PANEL",
@@ -24065,7 +24063,7 @@
                     1
                   ]
                 ],
-                "time": 14
+                "time": 0
               },
               {
                 "name": "ELECTRIC LAMP",
@@ -24081,7 +24079,7 @@
                     1
                   ]
                 ],
-                "time": 10
+                "time": 0
               },
               {
                 "name": "GROW LIGHT",
@@ -24097,7 +24095,7 @@
                     1
                   ]
                 ],
-                "time": 10
+                "time": 0
               },
               {
                 "name": "GRID STATUS LAMP",
@@ -24113,7 +24111,7 @@
                     1
                   ]
                 ],
-                "time": 10
+                "time": 0
               },
               {
                 "name": "ELECTRIC FURNACE",
@@ -24141,7 +24139,7 @@
                     1
                   ]
                 ],
-                "time": 35
+                "time": 0
               },
               {
                 "name": "CHARGER",
@@ -24161,7 +24159,7 @@
                     1
                   ]
                 ],
-                "time": 11
+                "time": 0
               },
               {
                 "name": "LIQUID TANK WALL",
@@ -24177,7 +24175,7 @@
                     1
                   ]
                 ],
-                "time": 14
+                "time": 0
               },
               {
                 "name": "LIQUID TANK VALVE",
@@ -24193,7 +24191,7 @@
                     1
                   ]
                 ],
-                "time": 14
+                "time": 0
               },
               {
                 "name": "LIQUID PIPE VALVE",
@@ -24209,7 +24207,7 @@
                     1
                   ]
                 ],
-                "time": 11
+                "time": 0
               },
               {
                 "name": "DRAIN",
@@ -24229,7 +24227,7 @@
                     1
                   ]
                 ],
-                "time": 15
+                "time": 0
               },
               {
                 "name": "GAS TANK (30 BAR)",
@@ -24249,7 +24247,7 @@
                     1
                   ]
                 ],
-                "time": 18
+                "time": 0
               },
               {
                 "name": "HIGH-PRESSURE GAS TANK (200 BAR)",
@@ -24265,7 +24263,7 @@
                     1
                   ]
                 ],
-                "time": 34
+                "time": 0
               },
               {
                 "name": "GAS TANK VALVE",
@@ -24281,7 +24279,7 @@
                     1
                   ]
                 ],
-                "time": 14
+                "time": 0
               },
               {
                 "name": "GAS COMPRESSOR",
@@ -24313,7 +24311,7 @@
                     1
                   ]
                 ],
-                "time": 25
+                "time": 0
               },
               {
                 "name": "ELECTROLYZER",
@@ -24341,7 +24339,7 @@
                     1
                   ]
                 ],
-                "time": 30
+                "time": 0
               },
               {
                 "name": "FUEL CELL",
@@ -24373,7 +24371,7 @@
                     1
                   ]
                 ],
-                "time": 22
+                "time": 0
               },
               {
                 "name": "SPRINKLER",
@@ -24389,7 +24387,7 @@
                     1
                   ]
                 ],
-                "time": 10
+                "time": 0
               },
               {
                 "name": "AIR SEPARATION UNIT",
@@ -24421,7 +24419,7 @@
                     1
                   ]
                 ],
-                "time": 35
+                "time": 0
               },
               {
                 "name": "AUTOMATIC MINER",
@@ -24453,7 +24451,7 @@
                     1
                   ]
                 ],
-                "time": 50
+                "time": 0
               },
               {
                 "name": "ELEVATOR MOTOR",
@@ -24481,7 +24479,7 @@
                     1
                   ]
                 ],
-                "time": 35
+                "time": 0
               },
               {
                 "name": "ELEVATOR CAR 1X1",
@@ -24497,7 +24495,7 @@
                     1
                   ]
                 ],
-                "time": 14
+                "time": 0
               },
               {
                 "name": "ELEVATOR CAR 3X3",
@@ -24517,7 +24515,7 @@
                     1
                   ]
                 ],
-                "time": 25
+                "time": 0
               },
               {
                 "name": "ELEVATOR CAR 5X5",
@@ -24537,7 +24535,7 @@
                     1
                   ]
                 ],
-                "time": 45
+                "time": 0
               },
               {
                 "name": "ELEVATOR STOP",
@@ -24557,7 +24555,7 @@
                     1
                   ]
                 ],
-                "time": 10
+                "time": 0
               },
               {
                 "name": "GUIDE RAIL",
@@ -24573,7 +24571,7 @@
                     1
                   ]
                 ],
-                "time": 11
+                "time": 0
               },
               {
                 "name": "EXTRACTOR",
@@ -24597,7 +24595,7 @@
                     1
                   ]
                 ],
-                "time": 12
+                "time": 0
               },
               {
                 "name": "CONVEYOR BELT",
@@ -24617,7 +24615,7 @@
                     1
                   ]
                 ],
-                "time": 11
+                "time": 0
               },
               {
                 "name": "JAW CRUSHER",
@@ -24649,7 +24647,7 @@
                     1
                   ]
                 ],
-                "time": 60
+                "time": 0
               },
               {
                 "name": "ORE CONCENTRATOR",
@@ -24677,7 +24675,7 @@
                     1
                   ]
                 ],
-                "time": 40
+                "time": 0
               },
               {
                 "name": "SMELTER",
@@ -24701,7 +24699,7 @@
                     1
                   ]
                 ],
-                "time": 70
+                "time": 0
               },
               {
                 "name": "REFINER",
@@ -24729,7 +24727,7 @@
                     1
                   ]
                 ],
-                "time": 50
+                "time": 0
               },
               {
                 "name": "PLATE ROLLING MILL",
@@ -24761,7 +24759,7 @@
                     1
                   ]
                 ],
-                "time": 70
+                "time": 0
               },
               {
                 "name": "ROD ROLLING MILL",
@@ -24793,7 +24791,7 @@
                     1
                   ]
                 ],
-                "time": 50
+                "time": 0
               },
               {
                 "name": "ELECTROLYSIS CELL",
@@ -24821,7 +24819,7 @@
                     1
                   ]
                 ],
-                "time": 60
+                "time": 0
               },
               {
                 "name": "ASSEMBLER",
@@ -24853,7 +24851,7 @@
                     1
                   ]
                 ],
-                "time": 50
+                "time": 0
               },
               {
                 "name": "SAWMILL",
@@ -24873,7 +24871,7 @@
                     1
                   ]
                 ],
-                "time": 20
+                "time": 0
               },
               {
                 "name": "COPPER CABLE",
@@ -24889,7 +24887,7 @@
                     2
                   ]
                 ],
-                "time": 4
+                "time": 0
               },
               {
                 "name": "GOLD CABLE",
@@ -24909,7 +24907,7 @@
                     2
                   ]
                 ],
-                "time": 4
+                "time": 0
               },
               {
                 "name": "ALUMINIUM CABLE",
@@ -24925,7 +24923,7 @@
                     2
                   ]
                 ],
-                "time": 4
+                "time": 0
               },
               {
                 "name": "LIQUID PIPE",
@@ -24941,7 +24939,7 @@
                     12
                   ]
                 ],
-                "time": 4
+                "time": 0
               },
               {
                 "name": "GAS PIPE",
@@ -24957,7 +24955,7 @@
                     24
                   ]
                 ],
-                "time": 4
+                "time": 0
               },
               {
                 "name": "LARGE LIQUID PIPE",
@@ -24973,7 +24971,7 @@
                     3
                   ]
                 ],
-                "time": 4
+                "time": 0
               },
               {
                 "name": "DUAL GAS PIPE",
@@ -24989,7 +24987,7 @@
                     12
                   ]
                 ],
-                "time": 4
+                "time": 0
               },
               {
                 "name": "DUAL LIQUID PIPE",
@@ -25005,7 +25003,7 @@
                     6
                   ]
                 ],
-                "time": 4
+                "time": 0
               }
             ]
           }

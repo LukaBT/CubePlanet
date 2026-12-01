@@ -204,7 +204,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         {
             "recipe_name" => c == null ? "-" : $"{string.Join(" + ", c.Out.Select(o => (o.count != 1 ? $"{o.count:0.##} " : "") + ItemName(o.item)))}",
             "recipe_pos" => $"{Math.Clamp((int)e.Num("recipe"), 0, Math.Max(0, s.Recipes.Count - 1)) + 1} / {s.Recipes.Count}",
-            "recipe_info" => c == null ? "" : $"{c.Time:0} S AT {s.Power:0} E/S, PARTS {Mass.Text(c.MassIn)} -> {Mass.Text(c.MassOut)}",
+            "recipe_info" => c == null ? "" : (c.Time <= 0 && s.Power <= 0 ? "INSTANT, NO POWER" : $"{c.Time:0} S AT {s.Power:0} E/S") + $", PARTS {Mass.Text(c.MassIn)} -> {Mass.Text(c.MassOut)}",
             "needs1" => Need(0, 2), "needs2" => Need(2, 2), "needs3" => Need(4, 2),
             "status" => Describe(e),
             _ => null,
@@ -228,6 +228,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             3 => $"{what}WAITING FOR {r?.Water} UNITS OF WATER (A LIQUID PIPE OR TANK VALVE AT ITS BACK)",
             4 => $"{what}NO POWER: NEEDS {s.Power:0} E/S",
             5 => $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})",
+            _ when s.Power <= 0 && (r?.Time ?? 0) <= 0 => s.Choose ? "MAKES IT AS SOON AS ITS PARTS ARE IN" : $"{what}READY",
             _ => $"{what}{e.Num("progress"):0.0} / {e.Num("cook_time"):0} S  {(s.Power > 0 ? $"{e.Num("power"):0.0} / {s.Power:0} E/S" : "SELF-HEATED")}" +
                  (r?.GasOut > 0 ? (e.Num("vented") > 0 ? $"  {Gas.Name(r.GasOut).ToUpperInvariant()} INTO THE AIR (NO TANK ON ITS GAS PIPES)" : $"  {e.Num("gas_out_kg"):0.0} KG {Gas.Name(r.GasOut).ToUpperInvariant()} STORED") : "")
         };

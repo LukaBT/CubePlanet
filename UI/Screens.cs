@@ -35,6 +35,8 @@ public static partial class UI
     static double paletteScroll;
     /// <summary>Text of the palette's search box and whether it takes the keyboard.</summary>
     public static string search = ""; public static bool searchFocus; static string lastSearch = "";
+    /// <summary>Text of a recipe grid's search box and whether it takes the keyboard.</summary>
+    public static string recipeSearch = ""; public static bool recipeSearchFocus; static bool gridDrag;
 
     public static void OpenInventory()
     {
@@ -45,12 +47,12 @@ public static partial class UI
     {
         settingsOpen = false;
         var e = BlockStates.EntityOrNew(p, id);
-        screen = Build(GameAssets.UiReg.Get(ui), e, p, id);
+        screen = Build(GameAssets.UiReg.Get(ui), e, p, id); recipeSearch = ""; recipeSearchFocus = false;
     }
     public static void CloseScreen()
     {
         if (cursor != null && !cursor.IsEmpty) PlayerInventory.Add(cursor); // what does not fit is lost (creative)
-        cursor = null; screen = null; searchFocus = false; numEdit = null;
+        cursor = null; screen = null; searchFocus = false; numEdit = null; recipeSearchFocus = false; gridDrag = false;
     }
     public static void ToggleInventory() { if (screen != null) CloseScreen(); else OpenInventory(); }
 
@@ -100,7 +102,8 @@ public static partial class UI
                 case "recipe_grid":
                     {
                         int cols = Math.Max(1, (int)Num(w, "columns", 9)), rows = Math.Max(1, (int)Num(w, "rows", 4)); double size = Num(w, "slot_size", 18);
-                        s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, W = cols * size, H = rows * size, Cols = cols, Rows = rows, Size = size, Key = KeyOf(Str(w, "key", "block.recipe")) });
+                        // a search box (GridSearchH) above the cells, a scrollbar (GridBarW) right of them
+                        s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, W = cols * size + GridBarW, H = rows * size + GridSearchH, Cols = cols, Rows = rows, Size = size, Key = KeyOf(Str(w, "key", "block.recipe")) });
                         break;
                     }
                 case "ui_panel":
@@ -228,14 +231,33 @@ public static partial class UI
                 case "recipe_grid":
                     {   // every recipe of a choosing machine as its product's icon: click = make that (and load one batch of parts from the
                         // player's inventory; shift: as many as fit), dimmed = the parts are neither loaded nor in the inventory
-                        var rs = IndustryBehavior.RecipesOf(s.BlockId); double cs = w.Size * k; int n = rs.Count, sel = (int)(s.Entity?.Num(w.Key) ?? 0);
-                        int maxRow = Math.Max(0, (n + w.Cols - 1) / w.Cols - w.Rows);
-                        if (In(x, y, w.W * k, w.H * k) && scroll != 0) { w.Scroll = Math.Clamp(w.Scroll - Math.Sign(scroll), 0, maxRow); scroll = 0; }
-                        Rect(x - k, y - k, w.W * k + 2 * k, w.H * k + 2 * k, .32f, .32f, .36f, 1);
+                        var rs = IndustryBehavior.RecipesOf(s.BlockId); double cs = w.Size * k; int sel = (int)(s.Entity?.Num(w.Key) ?? 0);
+                        double gw = w.Cols * cs, gh = w.Rows * cs;
+                        // the search box: click to type, it matches the product's name
+                        bool hvSearch = In(x, y, gw, (GridSearchH - 2) * k);
+                        if (clicked && hvSearch) { recipeSearchFocus = true; clicked = false; } else if (clicked) recipeSearchFocus = false;
+                        Rect(x - k * .5, y - k * .5, gw + k, (GridSearchH - 2) * k + k, .5f, .5f, .55f, 1); Rect(x, y, gw, (GridSearchH - 2) * k, recipeSearchFocus ? .2f : hvSearch ? .14f : .08f, recipeSearchFocus ? .2f : hvSearch ? .14f : .08f, recipeSearchFocus ? .23f : hvSearch ? .16f : .1f, 1);
+                        bool typed = recipeSearch.Length > 0 || recipeSearchFocus;
+                        var list = RecipeMatches(s.BlockId, recipeSearch);
+                        Text((typed ? recipeSearch + (recipeSearchFocus ? "_" : "") : "SEARCH...") + $"   {list.Count} / {rs.Count}", x + 3 * k, y + 2 * k, k * .65, typed ? 1f : .55f, typed ? 1f : .55f, typed ? 1f : .6f);
+                        y += GridSearchH * k;
+                        int n = list.Count, maxRow = Math.Max(0, (n + w.Cols - 1) / w.Cols - w.Rows); w.Scroll = Math.Clamp(w.Scroll, 0, maxRow);
+                        if (In(x, y, gw + GridBarW * k, gh) && scroll != 0) { w.Scroll = Math.Clamp(w.Scroll - Math.Sign(scroll), 0, maxRow); scroll = 0; }
+                        // the scrollbar: click or drag anywhere on it
+                        double bx = x + gw + 2 * k, bw = (GridBarW - 3) * k;
+                        Rect(bx, y, bw, gh, .1f, .1f, .12f, 1);
+                        if (maxRow > 0)
+                        {
+                            if (clicked && In(bx - k, y, bw + 2 * k, gh)) { gridDrag = true; clicked = false; }
+                            if (gridDrag && down) w.Scroll = Math.Clamp((int)Math.Round((my - y) / gh * (maxRow + 1) - .5), 0, maxRow);
+                            double th = gh / (maxRow + 1); Rect(bx, y + w.Scroll * th, bw, th, gridDrag ? .9f : .62f, gridDrag ? .9f : .62f, gridDrag ? .95f : .68f, 1);
+                        }
+                        if (!down) gridDrag = false;
+                        Rect(x - k, y - k, gw + 2 * k, gh + 2 * k, .32f, .32f, .36f, 1);
                         for (int c = 0; c < w.Cols * w.Rows; c++)
                         {
-                            int i = w.Scroll * w.Cols + c; double cx = x + c % w.Cols * cs, cy = y + c / w.Cols * cs;
-                            Rect(cx + k * .5, cy + k * .5, cs - k, cs - k, .1f, .1f, .12f, 1); if (i >= n) continue;
+                            int li = w.Scroll * w.Cols + c; double cx = x + c % w.Cols * cs, cy = y + c / w.Cols * cs;
+                            Rect(cx + k * .5, cy + k * .5, cs - k, cs - k, .1f, .1f, .12f, 1); if (li >= n) continue; int i = list[li];
                             var r = rs[i]; bool hv = In(cx, cy, cs, cs), can = CanMake(s, r);
                             if (i == sel) Rect(cx + k * .5, cy + k * .5, cs - k, cs - k, .9f, .7f, .2f, 1);
                             Rect(cx + k * 1.5, cy + k * 1.5, cs - 3 * k, cs - 3 * k, hv ? .34f : i == sel ? .22f : .14f, hv ? .34f : i == sel ? .2f : .14f, hv ? .38f : i == sel ? .14f : .16f, 1);
@@ -270,6 +292,18 @@ public static partial class UI
     }
 
     static (Screen s, ProcRecipe r)? recipeHover;
+    const double GridSearchH = 13, GridBarW = 7;
+    /// <summary>The recipes (their indices) of a choosing machine whose product's name or id_name holds the search text.</summary>
+    public static List<int> RecipeMatches(int blockId, string q)
+    {
+        var rs = IndustryBehavior.RecipesOf(blockId); q = (q ?? "").Trim().ToLowerInvariant(); var res = new List<int>();
+        for (int i = 0; i < rs.Count; i++)
+        {
+            var d = GameAssets.ItemReg.Get(rs[i].Out[0].item);
+            if (q.Length == 0 || (d != null && (d.Name.ToLowerInvariant().Contains(q) || d.IdName.Contains(q.Replace(' ', '_'))))) res.Add(i);
+        }
+        return res;
+    }
     /// <summary>How many of an item the machine's input slots and the player's inventory hold together.</summary>
     static int Have(Screen s, int item)
     {

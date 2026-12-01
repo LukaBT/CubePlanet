@@ -1847,7 +1847,7 @@
       "name": "Assembler",
       "window": {
         "width": 250,
-        "height": 290,
+        "height": 303,
         "background": ""
       },
       "widgets": [
@@ -1878,7 +1878,7 @@
           "text": "{block.recipe_info}",
           "position": {
             "x": 8,
-            "y": 127
+            "y": 140
           }
         },
         {
@@ -1887,7 +1887,7 @@
           "text": "{block.needs1}",
           "position": {
             "x": 8,
-            "y": 136
+            "y": 149
           }
         },
         {
@@ -1896,7 +1896,7 @@
           "text": "{block.needs2}",
           "position": {
             "x": 8,
-            "y": 144
+            "y": 157
           }
         },
         {
@@ -1905,7 +1905,7 @@
           "text": "{block.needs3}",
           "position": {
             "x": 8,
-            "y": 152
+            "y": 165
           }
         },
         {
@@ -1914,7 +1914,7 @@
           "name": "Part",
           "position": {
             "x": 35,
-            "y": 162
+            "y": 175
           },
           "storage": {
             "scope": "block",
@@ -1927,7 +1927,7 @@
           "name": "Part",
           "position": {
             "x": 53,
-            "y": 162
+            "y": 175
           },
           "storage": {
             "scope": "block",
@@ -1940,7 +1940,7 @@
           "name": "Part",
           "position": {
             "x": 71,
-            "y": 162
+            "y": 175
           },
           "storage": {
             "scope": "block",
@@ -1953,7 +1953,7 @@
           "name": "Part",
           "position": {
             "x": 89,
-            "y": 162
+            "y": 175
           },
           "storage": {
             "scope": "block",
@@ -1966,7 +1966,7 @@
           "name": "Part",
           "position": {
             "x": 107,
-            "y": 162
+            "y": 175
           },
           "storage": {
             "scope": "block",
@@ -1979,7 +1979,7 @@
           "name": "Part",
           "position": {
             "x": 125,
-            "y": 162
+            "y": 175
           },
           "storage": {
             "scope": "block",
@@ -1987,32 +1987,12 @@
           }
         },
         {
-          "type": "progress_bar",
-          "id_name": "cook",
-          "position": {
-            "x": 145,
-            "y": 166
-          },
-          "size": {
-            "width": 26,
-            "height": 10
-          },
-          "current_from": "block.progress",
-          "orientation": "horizontal",
-          "max_from": "block.cook_time",
-          "color": [
-            240,
-            240,
-            240
-          ]
-        },
-        {
           "type": "slot",
           "id_name": "output0",
           "name": "Made",
           "position": {
             "x": 179,
-            "y": 162
+            "y": 175
           },
           "storage": {
             "scope": "block",
@@ -2026,7 +2006,7 @@
           "name": "Made",
           "position": {
             "x": 197,
-            "y": 162
+            "y": 175
           },
           "storage": {
             "scope": "block",
@@ -2040,7 +2020,7 @@
           "text": "{block.status}",
           "position": {
             "x": 8,
-            "y": 183
+            "y": 196
           }
         },
         {
@@ -2048,7 +2028,7 @@
           "id_name": "player",
           "position": {
             "x": 27,
-            "y": 193
+            "y": 206
           },
           "ui_id": {
             "namespace": "base",

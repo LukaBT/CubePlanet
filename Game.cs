@@ -135,6 +135,7 @@ public class Game : GameWindow
     {
         base.OnTextInput(e);
         if (UI.NumEditing) { UI.NumChar((char)e.Unicode); return; }
+        if (UI.recipeSearchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.recipeSearch.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_' || ch == '-')) UI.recipeSearch += ch; return; }
         if (UI.searchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.search.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_')) UI.search += ch; return; }
         if (!UI.startScreen) return;
         char c = (char)e.Unicode;
@@ -151,6 +152,12 @@ public class Game : GameWindow
             if (e.Key == Keys.Backspace) UI.NumBackspace();
             else if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.NumCommit();
             else if (e.Key == Keys.Escape) UI.NumCancel();
+            return;
+        }
+        if (UI.recipeSearchFocus && UI.invOpen)
+        {   // a recipe grid's search box has the keyboard: E, numbers etc. are text, Esc / Enter leave the box
+            if (e.Key == Keys.Backspace && UI.recipeSearch.Length > 0) UI.recipeSearch = UI.recipeSearch[..^1];
+            else if (e.Key == Keys.Escape || e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.recipeSearchFocus = false;
             return;
         }
         if (UI.searchFocus && UI.invOpen)

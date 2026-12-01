@@ -118,15 +118,18 @@ public static partial class SelfTest
         UI.OpenBlockUi("assembler", At(0, 8, 0), Id("assembler")); UI.TestRecipe(exI, true); UI.CloseScreen(); // shift: as many as there are parts for
         int coilsIn = CountIn(asmE.Inv("input"), "copper_coil");
         Array.Copy(savedHot, PlayerInventory.Hotbar, savedHot.Length); Array.Copy(savedMain, PlayerInventory.Main, savedMain.Length); Array.Clear(asmE.Inv("input"));
-        Check(clickedGrid && loadedOne && coilsIn == 2, $"assembler recipe grid: a click on the extractor chooses it and loads one batch of parts from the inventory ({loadedOne}); shift-click loads all there are ({coilsIn} coils)");
+        int all = UI.RecipeMatches(Id("assembler"), "").Count, pipes = UI.RecipeMatches(Id("assembler"), "pipe").Count, wind = UI.RecipeMatches(Id("assembler"), "Wind Turbine").Count;
+        Check(all == asmRecipes.Count && pipes >= 4 && pipes < 10 && wind == 3 && IndustryBehavior.PowerOf(Id("assembler")) == 0 && asmRecipes.All(r => r.Time == 0),
+              $"assembler recipe search: {all} recipes, 'pipe' finds {pipes}, 'Wind Turbine' {wind}; it needs no power and no time");
+        Check(clickedGrid && loadedOne && coilsIn == 2,$"assembler recipe grid: a click on the extractor chooses it and loads one batch of parts from the inventory ({loadedOne}); shift-click loads all there are ({coilsIn} coils)");
         Put(0, 8, 2, "chest", "north"); var pc = E(0, 8, 2).Inv("slots");
         pc[0] = new ItemStack(Item("copper_coil"), 2); pc[1] = new ItemStack(Item("circuit_board"), 2); pc[2] = new ItemStack(Item("steel_rod"), 4); pc[3] = new ItemStack(Item("bearing"), 5);
         Put(0, 8, 1, "extractor", "north"); Ticks(20);
         bool noBearing = CountIn(asmE.Inv("input"), "bearing") == 0;
         double tEx = asmRecipes[exI].Time; Ticks((int)(tEx * 10) + 40);
         int built = CountIn(asmE.Inv("output"), "extractor");
-        Check(exI >= 0 && making.Contains("EXTRACTOR") && making.StartsWith("Makes") && needs.Contains("COPPER COIL") && noBearing && built == 1 && asmRecipes.All(r => r.MassOut <= r.MassIn + 1e-6),
-              $"assembler: '{making}' ({needs}); the extractor loads only its parts (bearings left in the chest: {noBearing}); built {built} extractor in {tEx:0} s; {asmRecipes.Count} recipes, none makes mass");
+        Check(exI >= 0 && making.Contains("EXTRACTOR") && making.StartsWith("Makes") && needs.Contains("COPPER COIL") && noBearing && built == 2 && asmRecipes.All(r => r.MassOut <= r.MassIn + 1e-6),
+              $"assembler: '{making}' ({needs}); the extractor loads only its parts (bearings left in the chest: {noBearing}); built {built} extractors at once (parts for 2, no time); {asmRecipes.Count} recipes, none makes mass");
         // a plate placed while looking down lies on the floor of its cell; looking north it stands against the north side
         Clear(); int pid = Id("steel_plate"); var (_, ay, az) = At(0, 8, 0).Axes();
         BlockActions.Place(At(0, 8, 0), pid, -ay, out _); var down = Variant(pid, At(0, 8, 0).State).Collision[0];
