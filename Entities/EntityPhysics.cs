@@ -10,14 +10,17 @@ public static class EntityPhysics
     public static V3 Up(V3 p) { double r = p.Len; return r < 1e-6 ? new V3(0, 1, 0) : p / r; }
 
     /// <summary>Does a hitbox (half width hw, height h) standing at p overlap a solid block part?</summary>
-    public static bool Hit(V3 p, double hw, double h)
+    public static bool Hit(V3 p, double hw, double h) => HitSlice(p, hw, .01, h - .01);
+    /// <summary>Like <see cref="Hit"/> for the part of the box between heights y0 and y1 only (a vertical move only reaches new space at
+    /// its bottom or top, so it tests that slice).</summary>
+    public static bool HitSlice(V3 p, double hw, double y0, double y1)
     {
         V3 g = Up(p); var (a1, a2) = GridAx(p, g);
         // sample points: a 3x3 grid across (5x5 for boxes wider than a block's thinnest parts) at heights every <= 0.45 blocks
-        int n = hw > .3 ? 2 : 1; int layers = Math.Max(1, (int)Math.Ceiling((h - .02) / .45));
+        int n = hw > .3 ? 2 : 1; int layers = Math.Max(1, (int)Math.Ceiling((y1 - y0) / .45));
         for (int k = 0; k <= layers; k++)
         {
-            double y = .01 + (h - .02) * k / layers;
+            double y = y0 + (y1 - y0) * k / layers;
             for (int i = -n; i <= n; i++)
                 for (int j = -n; j <= n; j++)
                 {
@@ -34,13 +37,16 @@ public static class EntityPhysics
         double hw = e.HalfW - (vert ? .004 : 0), h = e.Def.Height;
         double maxStep = Math.Max(.05, Math.Min(.3, e.HalfW * 1.5));
         int n = (int)Math.Ceiling(Math.Abs(dist) / maxStep); if (n == 0) return true; double st = dist / n;
+        // vertical: only the slice that moves into new space (the bottom going down, the top going up)
+        double y0 = .01, y1 = h - .01; if (vert) { double reach = Math.Abs(st) + .03; if (st < 0) y1 = Math.Min(y1, reach); else y0 = Math.Max(y0, h - reach); }
+        bool H(V3 q) => HitSlice(q, hw, y0, y1);
         for (int i = 0; i < n; i++)
         {
             V3 np = e.Pos + ax * st;
-            if (!Hit(np, hw, h)) { e.Pos = np; continue; }
+            if (!H(np)) { e.Pos = np; continue; }
             double lo = 0, hi = st;
-            for (int k = 0; k < 6; k++) { double m = (lo + hi) / 2; if (Hit(e.Pos + ax * m, hw, h)) hi = m; else lo = m; }
-            if (!vert) { double c = lo - Math.Sign(st) * .005; if (!Hit(e.Pos + ax * c, hw, h)) { e.Pos += ax * c; return false; } }
+            for (int k = 0; k < 6; k++) { double m = (lo + hi) / 2; if (H(e.Pos + ax * m)) hi = m; else lo = m; }
+            if (!vert) { double c = lo - Math.Sign(st) * .005; if (!H(e.Pos + ax * c)) { e.Pos += ax * c; return false; } }
             e.Pos += ax * lo; return false;
         }
         return true;
@@ -50,8 +56,9 @@ public static class EntityPhysics
     public static void Move(Entity e, double dt)
     {
         var d = e.Def; double hw = e.HalfW, h = d.Height; V3 g = Up(e.Pos); double gs = GravK(e.Pos.Len);
-        // inside a block (one was placed on it, it was pushed): out the top, like Minecraft pushes items out
-        if (Hit(e.Pos, hw, h))
+        // checked 4 times a second, not every frame: inside a block (one was placed on it): out the top, like Minecraft pushes items out
+        e.CheckT -= dt; bool check = e.CheckT <= 0; if (check) e.CheckT = .25;
+        if (check && Hit(e.Pos, hw, h))
         {
             for (double u = .05; u <= 1.6; u += .05) if (!Hit(e.Pos + g * u, hw, h)) { e.Pos += g * u; break; }
             g = Up(e.Pos);
@@ -59,7 +66,7 @@ public static class EntityPhysics
         V3 mid = e.Pos + g * Math.Min(h * .5, .3); e.InLiquid = Blocks.Wet(GetAt(mid.X, mid.Y, mid.Z));
         double vu = M.Dot(e.Vel, g); V3 vh = e.Vel - g * vu;
         // resting on the ground and not pushed: nothing to do (most dropped items most of the time)
-        if (e.OnGround && !e.InLiquid && vu <= 0 && vh.Len2 < 1e-4 && Hit(e.Pos - g * .03, hw * .9, Math.Min(h, .05)))
+        if (e.OnGround && !e.InLiquid && vu <= 0 && vh.Len2 < 1e-4 && (!check || HitSlice(e.Pos - g * .03, hw * .9, .01, .04)))
         { e.Vel = new V3(); e.HitWall = e.Blocked = false; return; }
         double G = PlayerPhysics.Gravity * gs;
         if (d.Gravity) vu -= G * dt;
@@ -77,7 +84,7 @@ public static class EntityPhysics
         if (blockV) vh -= tv * cb;
         g = Up(e.Pos); e.OnGround = false; bool blockY = false;
         if (Math.Abs(vu) > 1e-9 && !MoveAxis(e, g, vu * dt, true)) { blockY = true; if (vu < 0) e.OnGround = true; vu = 0; }
-        else if (vu <= 0 && Hit(e.Pos - g * .03, hw * .9, Math.Min(h, .05))) e.OnGround = true;
+        else if (vu <= 0 && HitSlice(e.Pos - g * .03, hw * .9, .01, .04)) e.OnGround = true;
         e.HitWall = blockU || blockV; e.Blocked = e.HitWall || blockY;
         e.Vel = vh + g * vu;
     }

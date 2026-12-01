@@ -59,6 +59,8 @@ public sealed class EntityDefinition
         public double FoodKgDay, WaterUnitsDay, ReserveDays = 1, SenseRadius = 16, Attack = 3;
         public List<Food> Foods = new(); public List<Drink> Drinks = new(); public string[] Hunts = Array.Empty<string>();
         public readonly HashSet<EntityDefinition> Prey = new();
+        /// <summary>Foods / drinks by block or item id (filled by the registry): lookups instead of list scans.</summary>
+        public readonly Dictionary<int, Food> FoodBlocks = new(), FoodItems = new(); public readonly Dictionary<int, Drink> DrinkBlocks = new();
         public double FoodCap => FoodKgDay * ReserveDays; public double WaterCap => WaterUnitsDay * ReserveDays;
     }
     public sealed class SpawnSpec { public string[] Biomes = Array.Empty<string>(); public double Weight = 1; public int GroupMin = 1, GroupMax = 1, MaxNear = 6; public string On = "ground"; }

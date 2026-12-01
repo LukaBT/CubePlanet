@@ -159,7 +159,7 @@ public sealed class AnimalBehavior : EntityBehavior
         // food on the ground (meat from a kill, crops, seeds)
         Entity bestItem = null; double bd = n.SenseRadius;
         foreach (var o in Entities.All)
-            if (!o.Removed && o.Item is { IsEmpty: false } s && n.Foods.Any(f => f.ItemId == s.Item)) { double dd = (o.Pos - e.Pos).Len; if (dd < bd) { bd = dd; bestItem = o; } }
+            if (!o.Removed && o.Item is { IsEmpty: false } s && n.FoodItems.ContainsKey(s.Item)) { double dd = (o.Pos - e.Pos).Len; if (dd < bd) { bd = dd; bestItem = o; } }
         if (bestItem != null) { SetGoal(e, GoalItem, bestItem.Pos); e.SetNum("tuid", bestItem.Uid); return; }
         // prey
         if (n.Prey.Count > 0)
@@ -168,7 +168,7 @@ public sealed class AnimalBehavior : EntityBehavior
             foreach (var o in Entities.All) if (!o.Removed && o != e && n.Prey.Contains(o.Def)) { double dd = (o.Pos - e.Pos).Len; if (dd < bd) { bd = dd; prey = o; } }
             if (prey != null) { SetGoal(e, GoalPrey, prey.Pos); e.SetNum("tuid", prey.Uid); return; }
         }
-        if (FindBlock(e, n.SenseRadius, id => n.Foods.Any(f => f.BlockId == id && id != 0), true, out var fpos)) SetGoal(e, GoalBlock, fpos);
+        if (FindBlock(e, n.SenseRadius, id => id != 0 && n.FoodBlocks.ContainsKey(id), true, out var fpos)) SetGoal(e, GoalBlock, fpos);
         else if (thirsty && FindWater(e, n, out wpos)) SetGoal(e, GoalWater, wpos);
     }
     static void SetGoal(Entity e, int goal, V3 at) { e.SetNum("goal", goal); e.SetNum("tx", at.X); e.SetNum("ty", at.Y); e.SetNum("tz", at.Z); e.SetNum("gbest", 0); e.SetNum("gstuck", 0); e.SetNum("gtime", 0); }
@@ -183,7 +183,7 @@ public sealed class AnimalBehavior : EntityBehavior
         }
         if (!BlockPos.TryAt(p.X, p.Y, p.Z, out var c) || !c.Loaded) return false;
         var n = e.Def.Needs; int id = c.Id;
-        return goal == GoalBlock ? n.Foods.Any(f => f.BlockId == id) : n.Drinks.Any(w => w.BlockId == id);
+        return goal == GoalBlock ? n.FoodBlocks.ContainsKey(id) : n.DrinkBlocks.ContainsKey(id);
     }
     static bool Reached(Entity e, int goal, V3 t)
     {
@@ -200,7 +200,7 @@ public sealed class AnimalBehavior : EntityBehavior
         {
             case GoalBlock:
             {
-                if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; var f = n.Foods.FirstOrDefault(x => x.BlockId == id); if (f == null) return false;
+                if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; if (!n.FoodBlocks.TryGetValue(id, out var f)) return false;
                 BlockStates.entities.Remove(c.Key); c.Set(f.BecomesId); BlockActions.NotifyNeighbors(c);
                 if (f.BecomesId == Water) WaterSim.Reservoir -= 8; // a water plant eaten: its cell becomes water from the water cycle
                 e.SetNum("food", Math.Min(n.FoodCap, e.Num("food") + f.Kg));
@@ -208,7 +208,7 @@ public sealed class AnimalBehavior : EntityBehavior
             }
             case GoalWater:
             {
-                if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; var w = n.Drinks.FirstOrDefault(x => x.BlockId == id); if (w == null) return false;
+                if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; if (!n.DrinkBlocks.TryGetValue(id, out var w)) return false;
                 double drank = n.WaterCap - e.Num("water"); e.SetNum("water", n.WaterCap);
                 double owed = e.Num("owed") + drank;
                 if (w.Liquid && !c.Core)
@@ -221,7 +221,7 @@ public sealed class AnimalBehavior : EntityBehavior
             case GoalItem:
             {
                 var it = Entities.Get((long)e.Num("tuid")); if (it?.Item is not { IsEmpty: false } s) return false;
-                var f = n.Foods.FirstOrDefault(x => x.ItemId == s.Item); if (f == null) return false;
+                if (!n.FoodItems.TryGetValue(s.Item, out var f)) return false;
                 while (s.Count > 0 && e.Num("food") < n.FoodCap) { s.Count--; e.SetNum("food", Math.Min(n.FoodCap, e.Num("food") + f.Kg)); }
                 if (s.Count <= 0) { it.Item = null; it.Removed = true; }
                 return false;
@@ -244,10 +244,10 @@ public sealed class AnimalBehavior : EntityBehavior
         if (e.Num("wmem") > 0)
         {
             V3 m = new(e.Num("wx"), e.Num("wy"), e.Num("wz"));
-            if ((m - e.Pos).Len < 64 && BlockPos.TryAt(m.X, m.Y, m.Z, out var c) && c.Loaded && n.Drinks.Any(w => w.BlockId == c.Id)) { at = m; return true; }
+            if ((m - e.Pos).Len < 64 && BlockPos.TryAt(m.X, m.Y, m.Z, out var c) && c.Loaded && n.DrinkBlocks.ContainsKey(c.Id)) { at = m; return true; }
             e.SetNum("wmem", 0); // dried up / frozen / built over
         }
-        return FindBlock(e, n.SenseRadius, id => n.Drinks.Any(w => w.BlockId == id), true, out at);
+        return FindBlock(e, n.SenseRadius, id => n.DrinkBlocks.ContainsKey(id), true, out at);
     }
 
     /// <summary>

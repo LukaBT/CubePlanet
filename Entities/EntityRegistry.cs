@@ -32,6 +32,8 @@ public sealed class EntityRegistry
                     else if (items.Has(f.Item)) f.ItemId = items.Id(f.Item); else throw new InvalidDataException($"{file}: entity {d.FullName} eats unknown item '{f.Item}'");
                 }
                 foreach (var w in nd.Drinks) { w.BlockId = B(w.Block, d.FullName); w.Liquid = Blocks.LIQ[w.BlockId]; w.BecomesId = w.Becomes.Length > 0 ? B(w.Becomes, d.FullName) : 0; if (w.Units <= 0 || w.BlockId == 0) throw new InvalidDataException($"{file}: entity {d.FullName}: a drink needs a block and units > 0"); }
+                foreach (var f in nd.Foods) { if (f.BlockId != 0) nd.FoodBlocks.TryAdd(f.BlockId, f); if (f.ItemId != 0) nd.FoodItems.TryAdd(f.ItemId, f); }
+                foreach (var w in nd.Drinks) nd.DrinkBlocks.TryAdd(w.BlockId, w);
                 foreach (var h in nd.Hunts) { if (!Has(h)) throw new InvalidDataException($"{file}: entity {d.FullName} hunts unknown entity '{h}'"); var prey = Get(h); nd.Prey.Add(prey); prey.Hunters.Add(d); }
             }
             if (d.Spawn != null)

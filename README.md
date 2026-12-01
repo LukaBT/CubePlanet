@@ -154,7 +154,8 @@ each entity with its type ID, unique id, position, velocity, facing, age, state 
 
 ## Plant growth (Blocks/BlockGrowth.cs)
 Random block ticks like Minecraft's: every loaded chunk within 64 blocks of you gets 256 random cells a second (each cell about every
-2 minutes, faster with the tick speed setting), and blocks with a `growth` rule in their definition act on them. The rules work the same for generated and placed blocks:
+2 minutes, faster with the tick speed setting), and blocks with a `growth` rule in their definition act on them. Only chunks something changed (your edits, grazing, chunks
+from the save) are ticked: generated land is already in balance, so it never churns (no constant re-meshing or water waking up). The rules work the same for generated and placed blocks:
 * **Grass spreads**: a grass block turns a random one of the 26 cells around it into itself if that is bare dirt with open space above
   (air, a plant, glass ...). Grazed patches and dirt you place grow over from the edges: dirt touched by 3 grass blocks in ~20 minutes;
   each grass type spreads as itself. Grass under an opaque block (not a log) dies back to dirt.
@@ -243,6 +244,8 @@ types as blocks; numbers and inventories are saved with each entity).
   | Fish | 0.5 | 0.054 | 0.058 L | water plants | water | Ocean, Kelp Forest, Deep Ocean, Swamp, Frozen Ocean, Stony Shore (underwater) | aquatic, shy (4) |
   | Tropical Fish | 0.2 | 0.027 | 0.028 L | water plants | water | Coral Reef, Warm Ocean, Tropical Island, Tropical Beach (underwater) | aquatic, shy (4) |
 
+* Animals and arrows farther than 32 blocks update 20 times a second instead of every frame; entities are drawn up to 80 blocks away and
+  not behind the camera. `--benchlife` (no window) measures animals, spawning and plant growth around spawn.
 * Entities only move in loaded land (they wait in unloaded chunks, like Minecraft's).
 
 ## What was ported 1:1

@@ -59,6 +59,7 @@ public static class Program
         if (Array.IndexOf(args, "--hydrostats") >= 0) { var sw = System.Diagnostics.Stopwatch.StartNew(); World.InitWorldData(double.TryParse(UI.radiusStr, out var hr) ? hr : 1200, int.TryParse(UI.seedStr, out var hs) && hs != 0 ? hs : 1337); Console.WriteLine($"HYDRO {Hydrology.Stats()}, world init {sw.ElapsedMilliseconds} ms"); int hp = Array.IndexOf(args, "--hydropng"); if (hp >= 0 && hp + 1 < args.Length) Hydrology.WritePng(args[hp + 1]); return; }
         { int ia = Array.IndexOf(args, "--benchworld"); if (ia >= 0 && ia + 1 < args.Length) { int jt = Array.IndexOf(args, "--benchticks"); Environment.ExitCode = WorldBench.Run(args[ia + 1], jt >= 0 && jt + 1 < args.Length ? int.Parse(args[jt + 1]) : 300); return; } } // headless: machine tick cost of a saved world
         { int ia = Array.IndexOf(args, "--benchgas"); if (ia >= 0) { DemoWorld.BenchGas(ia + 1 < args.Length && int.TryParse(args[ia + 1], out int gn) ? gn : 40); return; } } // headless: many gas compressors on one manifold
+        if (Array.IndexOf(args, "--benchlife") >= 0) { LifeBench.Run(30); return; } // headless cost of animals and plant growth near spawn
         if (Array.IndexOf(args, "--benchfly") >= 0) { FlyBench.Run(); return; } // headless main-thread cost of flying fast
         if (Array.IndexOf(args, "--benchgen") >= 0) { GenBench.Run(); return; } // headless cost of block lookups in ungenerated chunks
         if (Array.IndexOf(args, "--benchwater") >= 0) { WaterBench.Run(); return; } // headless cave water + water simulation cost

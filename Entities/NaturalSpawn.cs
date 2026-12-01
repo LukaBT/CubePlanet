@@ -44,7 +44,8 @@ public static class NaturalSpawn
         foreach (var d in cands) { pick -= d.Spawn.Weight; if (pick <= 0) { def = d; break; } }
         V3 at = cell.Center;
         int same = Entities.All.Count(e => !e.Removed && e.Def == def && (e.Pos - at).Len < 64);
-        int n = Math.Min(rng.Next(def.Spawn.GroupMin, def.Spawn.GroupMax + 1), def.Spawn.MaxNear - same);
+        int around = Entities.All.Count(e => !e.Removed && e.Def.Behavior == "animal" && (e.Pos - at).Len < NearRadius);
+        int n = Math.Min(Math.Min(rng.Next(def.Spawn.GroupMin, def.Spawn.GroupMax + 1), def.Spawn.MaxNear - same), MaxNear - around);
         V3 g = EntityPhysics.Up(at); var (a1, a2) = GridAx(at, g);
         for (int i = 0; i < n; i++)
         {

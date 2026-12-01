@@ -21,6 +21,8 @@ public sealed class Entity
     public double Anim, HurtT, ThinkT;
     /// <summary>Is its land loaded (checked twice a second, not every frame).</summary>
     internal bool LoadedNow; internal double LoadCheckT;
+    /// <summary>Time saved up while far from the camera (ticked 20 times a second there instead of every frame).</summary>
+    internal double Pending, CheckT;
 
     public Entity(EntityDefinition def, long uid)
     {

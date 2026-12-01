@@ -18,6 +18,8 @@ public static class Entities
     public const double BlockDropDelay = .5, HandDropDelay = 2;
     /// <summary>Off for headless world builders that break blocks (demo worlds): breaking then drops nothing.</summary>
     public static bool DropsOn = true;
+    /// <summary>Beyond this distance from the camera animals and projectiles update 20 times a second instead of every frame.</summary>
+    public const double FarTick = 32;
 
     public static Entity Get(long uid) => byUid.TryGetValue(uid, out var e) ? e : null;
     public static int Count(string idName) => All.Count(e => !e.Removed && e.Def.IdName == idName);
@@ -94,8 +96,14 @@ public static class Entities
                 if ((e.LoadCheckT -= dt) <= 0) { e.LoadCheckT = .5; e.LoadedNow = LoadedAt(e.Pos); }
                 if (!e.LoadedNow) continue;
             }
-            e.Age += dt; if (e.HurtT > 0) e.HurtT -= dt;
-            e.Beh.Tick(e, dt);
+            double edt = dt;
+            if (e != Player && e.Def.Behavior != "item")
+            {   // farther than 32 blocks from the camera: 20 updates a second (the same time steps added up), every frame only close by
+                double cx = e.Pos.X - C.x, cy = e.Pos.Y - C.y, cz = e.Pos.Z - C.z;
+                if (cx * cx + cy * cy + cz * cz > FarTick * FarTick) { e.Pending += dt; if (e.Pending < .05) continue; edt = Math.Min(e.Pending, .1); e.Pending = 0; }
+            }
+            e.Age += edt; if (e.HurtT > 0) e.HurtT -= edt;
+            e.Beh.Tick(e, edt);
             if (e.Def.DespawnTime > 0 && e.Age > e.Def.DespawnTime && e != Player) e.Removed = true;
             if (e.Pos.Len < 1 || double.IsNaN(e.Pos.X)) e.Removed = true; // fell to the planet's centre / broke
         }

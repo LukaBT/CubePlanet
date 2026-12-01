@@ -8,6 +8,8 @@ namespace CubePlanet;
 public static class MovingParts
 {
     public const double Range = 96;
+    /// <summary>Entities (animals, items) are drawn up to this far (and not behind the camera).</summary>
+    public const double EntityRange = 80;
     const int MaxQuads = 16000; // below 65536 / 4 so 16-bit indices reach every vertex
     static GAlloc quadIx; static readonly List<float> vs = new();
 
@@ -169,12 +171,17 @@ public static class MovingParts
     /// as their picture; bigger stacks show 2-5 copies); entities with a model draw its boxes turned to where they face, legs swinging while
     /// they walk. The player is not drawn (first person).
     /// </summary>
+    /// <summary>Builds the entity quads without drawing (--benchlife): how many.</summary>
+    internal static int BuildEntitiesOnly() { vs.Clear(); return AddEntities(new V3(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)), 0); }
     static int AddEntities(V3 org, int quads)
     {
         V3 cam = new(C.x, C.y, C.z); double time = Environment.TickCount64 / 1000.0;
         foreach (var e in Entities.All)
         {
-            if (e.Removed || e == Entities.Player || (e.Pos - cam).Len > Range) continue;
+            if (e.Removed || e == Entities.Player) continue;
+            V3 rel = e.Pos - cam; double dist = rel.Len, size = e.Def.Width + e.Def.Height;
+            if (dist > EntityRange) continue;
+            if (dist > size + 2 && M.Dot(rel, C.f) < -size) continue; // behind the camera
             if (quads + 12 * 6 > MaxQuads) return quads;
             V3 g = EntityPhysics.Up(e.Pos);
             if (e.Item is { IsEmpty: false } s)

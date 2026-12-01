@@ -20,7 +20,9 @@ namespace CubePlanet;
 ///                                    holes in the crown fill, the crown does not grow outward; while fewer than leaf_max leaves are within 2 blocks
 /// }
 /// </code>
-/// Speed: every loaded chunk within <see cref="SimRadius"/> gets <see cref="TicksPerChunk"/> random cells a second, times the tick speed
+/// Only chunks something changed (edits, grazing, chunks loaded from the save) are ticked: generated land is already in balance, so it
+/// never churns (no re-meshing, no saving, no water waking up) until a player or an animal changes it.
+/// Speed: every such loaded chunk within <see cref="SimRadius"/> gets <see cref="TicksPerChunk"/> random cells a second, times the tick speed
 /// setting: each cell is picked about every 2 minutes, so bare dirt touched by 3 grass blocks grows over in ~20 minutes (each grass tick
 /// tries one of its 26 neighbours) and a grass block sprouts a plant in ~20 minutes (10 % of its ticks), about Minecraft's pace.
 /// </summary>
@@ -55,9 +57,11 @@ public static class BlockGrowth
         }
     }
 
-    static double acc; static readonly Random rng = new(4242);
+    static double acc; static readonly Random rng = new(4242); static readonly List<Chunk> near = new();
     /// <summary>Changes made by random ticks so far (tests, HUD).</summary>
     public static long Changes;
+    /// <summary>Changes by kind: 0 grass died, 1 spread, 2 sprouted, 3 leaf grew.</summary>
+    public static readonly long[] ByKind = new long[4];
 
     /// <summary>Called every frame: random ticks for the loaded chunks near the camera, in quarter-second batches.</summary>
     public static void Tick(double dt)
@@ -66,12 +70,12 @@ public static class BlockGrowth
         acc += dt; if (acc < .25) return; double step = acc; acc = 0;
         int n = (int)Math.Round(TicksPerChunk * step * Math.Max(1, Settings.SET.tick));
         V3 cam = new(C.x, C.y, C.z);
+        near.Clear();
         foreach (var ch in chunks.Values)
-        {
-            if (ch.d == null || ch.core || ch.emp) continue;
-            if ((new V3(ch.mx, ch.my, ch.mz) - cam).Len > SimRadius + 28) continue;
-            RandomTicks(ch, n);
-        }
+            if (ch.d != null && !ch.core && !ch.emp && (new V3(ch.mx, ch.my, ch.mz) - cam).Len <= SimRadius + 28) near.Add(ch);
+        if (near.Count == 0) return;
+        lock (EditLock) near.RemoveAll(ch => !(ecount.TryGetValue(ch.key, out int ec) && (ec > 0 || WorldSave.IsSaved(ch.key))));
+        foreach (var ch in near) RandomTicks(ch, n);
     }
 
     /// <summary>n random cells of one chunk get a tick.</summary>
@@ -91,12 +95,12 @@ public static class BlockGrowth
     {
         if (!p.TryOffset(0, 1, 0, out var up) || !up.Loaded) return;
         int above = up.Id;
-        if (r.DiesInto >= 0 && OPQ[above] != 0 && !LOGID[above]) { p.Set(r.DiesInto); Changes++; return; } // grass under a block
+        if (r.DiesInto >= 0 && OPQ[above] != 0 && !LOGID[above]) { p.Set(r.DiesInto); Changes++; ByKind[0]++; return; } // grass under a block
         if (r.SpreadsInto.Length > 0)
         {
             int dx = rng.Next(-1, 2), dy = rng.Next(-1, 2), dz = rng.Next(-1, 2);
             if ((dx | dy | dz) != 0 && p.TryOffset(dx, dy, dz, out var q) && q.Loaded && Array.IndexOf(r.SpreadsInto, q.Id) >= 0
-                && q.TryOffset(0, 1, 0, out var qa) && qa.Loaded && Open(qa.Id)) { q.Set(id); Changes++; }
+                && q.TryOffset(0, 1, 0, out var qa) && qa.Loaded && Open(qa.Id)) { q.Set(id); Changes++; ByKind[1]++; }
         }
         if (r.Sprouts.Length > 0 && rng.NextDouble() < r.SproutChance)
         {
@@ -107,7 +111,7 @@ public static class BlockGrowth
                 double tot = r.Sprouts.Sum(s => s.weight), pick = rng.NextDouble() * tot; int plant = r.Sprouts[^1].block;
                 foreach (var s in r.Sprouts) { pick -= s.weight; if (pick <= 0) { plant = s.block; break; } }
                 if (r.SproutInWater) WaterSim.Reservoir += 8; // the plant takes the cell's water (kept in the water cycle)
-                up.Set(plant); Changes++;
+                up.Set(plant); Changes++; ByKind[2]++;
             }
         }
         if (r.Leaves != 0) for (int t = 0; t < 3; t++) GrowLeaf(p, r);
@@ -135,6 +139,6 @@ public static class BlockGrowth
         int near = 0;
         for (int y = -2; y <= 2; y++) for (int z = -2; z <= 2; z++) for (int x = -2; x <= 2; x++) if (log.TryOffset(x, y, z, out var q) && q.Loaded && LEAFS[q.Id]) near++;
         if (near >= r.LeafMax) return;
-        c.Set(r.Leaves); Changes++;
+        c.Set(r.Leaves); Changes++; ByKind[3]++;
     }
 }

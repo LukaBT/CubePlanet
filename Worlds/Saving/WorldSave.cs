@@ -21,6 +21,8 @@ public static class WorldSave
     static readonly Dictionary<long, ushort[]> saved = new();
     public static int SavedCount { get { lock (EditLock) return saved.Count; } }
     public static bool TryGetSaved(long key, out ushort[] d) { lock (EditLock) return saved.TryGetValue(key, out d); }
+    /// <summary>Is this chunk stored in the save (call inside EditLock)?</summary>
+    public static bool IsSaved(long key) => saved.ContainsKey(key);
 
     public sealed class Info { public string Name, Folder; public double Radius; public int Seed; public DateTime LastPlayed; }
 
