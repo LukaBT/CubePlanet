@@ -555,7 +555,7 @@ Rotation is its own network (Energy/Kinetics.cs), turned into energy by a genera
 * **Generator**: the shaft runs through it (either end); it takes up to 30 E/s of rotation and gives 90 % of it to the cable network.
   Several turbines on one shaft line add up; several generators on it share (a large turbine needs two). Load slows the rotor (it turns
   fastest with nothing to drive).
-* **Coal Generator**: right click opens a window with a fuel slot (coal 40 s, planks 15 s...). 20 E/s while burning, and it burns only
+* **Coal Generator**: right click opens a window with a fuel slot (coal 856 s, planks 321 s...: 21.4 x their furnace time, a power station's 35 % of the fuel's energy). 20 E/s while burning, and it burns only
   when its network needs energy or a battery has room, so no fuel is wasted: one coal = 800 E. Its front glows while it burns.
 * All parts of a rotation network share one angle and speed (block entity numbers `angle`, `speed`, updated 10 times a second); the
   renderer turns the moving parts every frame from them (Rendering/MovingParts.cs: blocks with `moving_parts` within 96 blocks, built on
