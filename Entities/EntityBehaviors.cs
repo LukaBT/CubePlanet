@@ -26,8 +26,11 @@ public class EntityBehavior
     protected virtual void Die(Entity e)
     {
         e.Removed = true;
-        foreach (var (item, count) in e.Def.Drops)
+        foreach (var (item, min, max) in e.Def.Drops)
+        {
+            int count = Entities.Rng.Next(min, max + 1);
             if (count > 0 && GameAssets.ItemReg.Has(item)) Entities.DropItem(new ItemStack(GameAssets.ItemReg.Id(item), count), e.Center, Entities.PopVelocity(e.Up), Entities.BlockDropDelay);
+        }
     }
 }
 
@@ -76,7 +79,7 @@ public sealed class ProjectileBehavior : EntityBehavior
     {
         if (e.Num("stuck") > 0)
         {
-            if (EntityPhysics.Hit(e.Pos - e.Up * .02, e.HalfW + .03, e.Def.Height + .04)) return; // still touching the block it hit
+            if (EntityPhysics.Hit(e.Pos - e.Up * .02, e.HalfW + .03, e.Def.Height + .04)) { Pickup(e, dt); return; } // still touching the block it hit
             e.SetNum("stuck", 0); // the block it was stuck in was broken
         }
         V3 from = e.Center; double speed = e.Vel.Len;
@@ -87,8 +90,9 @@ public sealed class ProjectileBehavior : EntityBehavior
         {
             if (t == e || t.Removed || t.Uid == owner || t.Def.MaxHealth <= 0) continue;
             if ((t.Center - from).Len > (to - from).Len + t.Def.Width + t.Def.Height) continue;
-            for (int k = 0; k <= 8; k++)
-                if (t.Contains(from + (to - from) * (k / 8.0), .05))
+            int steps = Math.Max(8, (int)Math.Ceiling((to - from).Len / .08)); // fast arrows: samples closer than the smallest animal
+            for (int k = 0; k <= steps; k++)
+                if (t.Contains(from + (to - from) * ((double)k / steps), .05))
                 {
                     t.Beh.Hurt(t, e.Def.Damage * Math.Max(.25, speed / 20), from); e.Removed = true; return;
                 }
@@ -96,32 +100,54 @@ public sealed class ProjectileBehavior : EntityBehavior
         if (e.Blocked && !e.InLiquid) { e.SetNum("stuck", 1); e.Vel = new V3(); return; }
         if (e.Vel.Len2 > 1e-4) e.Look = M.Nrm(e.Vel);
     }
+    /// <summary>A stuck projectile with a pickup_item goes back into the inventory when the player walks by (after half a second).</summary>
+    static void Pickup(Entity e, double dt)
+    {
+        var pl = Entities.Player; string it = e.Def.PickupItem;
+        if (it.Length == 0 || pl == null || !PlayerPhysics.P.on || e.Num("stuck_t") < .5 || (pl.Center - e.Center).Len > 1.5 || !GameAssets.ItemReg.Has(it)) { e.SetNum("stuck_t", e.Num("stuck_t") + dt); return; }
+        var s = new ItemStack(GameAssets.ItemReg.Id(it), 1); PlayerInventory.Add(s); if (s.Count == 0) e.Removed = true;
+    }
 }
 
-/// <summary>A simple animal: stands around or wanders in a random direction for a few seconds, jumps up 1-block steps, swims, and runs away
-/// for a while when hurt. Its "health" number starts at max_health; at 0 it drops its drops.</summary>
+/// <summary>
+/// An animal: stands around or wanders in a random direction for a few seconds, jumps up steps (jump_height), swims, runs away for a while
+/// when hurt or when a player comes closer than flee_radius. "hop" animals (rabbits) move in little jumps. Its "health" number starts at
+/// max_health; at 0 it drops its drops (min..max of each).
+/// </summary>
 public sealed class AnimalBehavior : EntityBehavior
 {
     public override void Tick(Entity e, double dt)
     {
-        V3 g = e.Up; var (tu, tv) = GridAx(e.Pos, g);
+        V3 g = e.Up; var (tu, tv) = GridAx(e.Pos, g); var d = e.Def;
         double flee = e.Num("flee"); if (flee > 0) e.SetNum("flee", flee - dt);
+        var pl = Entities.Player;
+        if (d.FleeRadius > 0 && pl != null && PlayerPhysics.P.on && (pl.Pos - e.Pos).Len < d.FleeRadius)
+        {   // shy: keep running from the player while they are close
+            V3 away = e.Pos - pl.Pos; away -= g * M.Dot(away, g);
+            if (away.Len2 > 1e-6) { e.Look = M.Nrm(away); flee = Math.Max(flee, 1.5); e.SetNum("flee", flee); }
+        }
         double ai = e.Num("ai_t") - dt;
         if (ai <= 0)
         {   // next idea: stand still or walk somewhere
             ai = 2 + Entities.Rng.NextDouble() * 5;
             bool walk = Entities.Rng.NextDouble() < .6; e.SetNum("walk", walk ? 1 : 0);
-            if (walk) { double a = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = tu * Math.Cos(a) + tv * Math.Sin(a); }
+            if (walk && flee <= 0) { double a = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = tu * Math.Cos(a) + tv * Math.Sin(a); }
         }
         e.SetNum("ai_t", ai);
         V3 look = e.Look - g * M.Dot(e.Look, g); if (look.Len2 < 1e-6) look = tu; look = M.Nrm(look); e.Look = look;
-        double speed = e.Def.WalkSpeed * (flee > 0 ? 2.2 : e.Num("walk") > 0 ? 1 : 0);
+        double speed = d.WalkSpeed * (flee > 0 ? 2.2 : e.Num("walk") > 0 ? 1 : 0);
+        double G = PlayerPhysics.Gravity * GravK(e.Pos.Len);
         double vu = M.Dot(e.Vel, g); V3 vh = e.Vel - g * vu, want = look * speed;
-        if (e.HurtT <= .3) vh += (want - vh) * (1 - Math.Exp(-(e.OnGround ? 10 : e.InLiquid ? 3 : 1) * dt)); // knock-back first, then walking
+        if (d.Hop && !e.InLiquid)
+        {   // hopping: push off from the ground, carried by the jump (no walking in between)
+            if (e.OnGround && speed > 0 && e.HurtT <= .3) { vh = want * 1.3; vu = Math.Sqrt(2 * G * .45); }
+            else if (e.OnGround) vh *= Math.Exp(-12 * dt);
+        }
+        else if (e.HurtT <= .3) vh += (want - vh) * (1 - Math.Exp(-(e.OnGround ? 10 : e.InLiquid ? 3 : 1) * dt)); // knock-back first, then walking
         e.Vel = vh + g * vu;
         EntityPhysics.Move(e, dt);
-        if (speed > 0 && e.HitWall && e.OnGround) e.Vel += g * Math.Sqrt(2 * PlayerPhysics.Gravity * GravK(e.Pos.Len) * 1.3); // jump up a step
-        if (e.InLiquid && M.Dot(e.Vel, g) < 2) e.Vel += g * (PlayerPhysics.Gravity * .6 * dt); // swim up
+        if (speed > 0 && e.HitWall && e.OnGround) e.Vel += g * Math.Sqrt(2 * G * d.JumpHeight); // jump up a step
+        if (e.InLiquid && M.Dot(e.Vel, g) < 2) e.Vel += g * (G * .6 * dt); // swim up
         double hs = (e.Vel - g * M.Dot(e.Vel, g)).Len; e.Anim += hs * dt * 4;
     }
     public override bool Hurt(Entity e, double damage, V3 from)

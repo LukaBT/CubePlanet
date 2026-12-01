@@ -423,6 +423,24 @@ def entity_problems(d, project, others=()):
     items = {x["id_name"] for x in project.defs["item"].values()} if project else set()
     for x in df.get("drops", []) or []:
         if items and x.get("id_name") not in items: out.append(f"drops unknown item '{x.get('id_name')}'")
+        c = x.get("count", 1); mn = x.get("min", c); mx = x.get("max", mn)
+        if not (isinstance(mn, (int, float)) and isinstance(mx, (int, float)) and 0 <= mn <= mx): out.append(f"drop '{x.get('id_name')}': needs 0 <= min <= max")
+    pi = df.get("pickup_item", "")
+    if pi and items and pi.split(":")[-1] not in items: out.append(f"pickup_item '{pi}' is not an item")
+    return out
+
+
+def item_entity_problems(item, project):
+    """An item that names an entity: a spawner ("behavior": "spawn_entity", "entity") or a bow ("projectile" entity, "ammo" item)."""
+    out, df = [], _get(item, "properties.definition", {}) or {}
+    ents = {e.get("id_name"): e for e in project.extra["entity"]}
+    items = {x["id_name"] for x in project.defs["item"].values()}
+    name = lambda s: (s or "").split(":")[-1]
+    if df.get("behavior") == "spawn_entity" and name(df.get("entity")) not in ents: out.append(f"spawns unknown entity '{df.get('entity')}'")
+    if df.get("behavior") == "bow":
+        pe = ents.get(name(df.get("projectile")))
+        if pe is None or _get(pe, "properties.definition.behavior") != "projectile": out.append(f"bow: projectile '{df.get('projectile')}' is not a projectile entity")
+        if df.get("ammo") and name(df["ammo"]) not in items: out.append(f"bow: ammo '{df['ammo']}' is not an item")
     return out
 
 
@@ -464,9 +482,11 @@ class EntitiesTab(ttk.Frame):
               ("properties.definition.despawn_time", "despawn after (s, 0 = never)"), ("properties.definition.max_health", "max health"),
               ("properties.definition.walk_speed", "walk speed (animal)"), ("properties.definition.damage", "damage (projectile)"),
               ("properties.definition.pickup_delay", "pickup delay (item, s)"), ("properties.definition.pickup_radius", "pickup radius (item)"),
-              ("properties.definition.merge_radius", "merge radius (item)")]
+              ("properties.definition.merge_radius", "merge radius (item)"), ("properties.definition.pickup_item", "pickup item (projectile)"),
+              ("properties.definition.jump_height", "jump height (animal, blocks)"), ("properties.definition.hop", "hops (animal, true / false)"),
+              ("properties.definition.flee_radius", "flees players closer than")]
     JSON = [("properties.definition.model", "model {\"boxes\": [{from, to, texture, pivot, swing}]} (pixels, 16 = 1 block)"),
-            ("properties.instance_state", "instance_state (saved per entity)"), ("properties.definition.drops", "drops [{id_name, count}]")]
+            ("properties.instance_state", "instance_state (saved per entity)"), ("properties.definition.drops", "drops [{id_name, min, max}]")]
 
     def __init__(self, master, app):
         super().__init__(master); self.app, self.cur = app, None

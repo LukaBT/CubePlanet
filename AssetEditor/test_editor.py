@@ -104,6 +104,13 @@ bi = copy.deepcopy(ents["item"]); bi["properties"]["instance_state"] = {}
 bp = et.entity_problems(bad, p, p.extra["entity"]) + et.entity_problems(bi, p, [])
 check(len(bp) == 6 and any("twice" in x for x in bp) and any("behavior" in x for x in bp) and any("not a block texture" in x for x in bp) and any("unknown item" in x for x in bp)
       and any("hitbox" in x for x in bp) and any("inventory field" in x for x in bp), f"entity mistakes are found ({len(bp)}: {'; '.join(bp)})")
+ip = {d["id_name"]: et.item_entity_problems(d, p) for d in p.defs["item"].values()}
+check(not any(ip.values()) and {"bow", "arrow", "rabbit_spawner", "duck_spawner"} <= set(items), f"bows and spawners name real entities{'' if not any(ip.values()) else ': ' + str({k: v for k, v in ip.items() if v})}")
+bow = copy.deepcopy(items["bow"]); bow["properties"]["definition"].update(projectile="base:deer", ammo="base:nothing")
+sp = copy.deepcopy(items["rabbit_spawner"]); sp["properties"]["definition"]["entity"] = "base:unicorn"
+bb = et.item_entity_problems(bow, p) + et.item_entity_problems(sp, p)
+check(len(bb) == 3, f"a bow shooting a deer, unknown ammo and a spawner of an unknown entity are found ({'; '.join(bb)})")
+check({"rabbit", "boar", "goat", "duck"} <= set(ents) and ents["rabbit"]["properties"]["definition"].get("hop") and ents["arrow"]["properties"]["definition"].get("pickup_item"), "animals and the arrow's pickup item are in the entity file")
 pv = et.entity_preview(ents["deer"], p)
 check(pv.size == (440, 220) and len(set(pv.getdata())) > 6, f"the deer model previews ({len(set(pv.getdata()))} colours)")
 

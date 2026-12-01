@@ -115,14 +115,18 @@ Player storage keys: `hotbar[i]` (0..9), `main[i]` (0..26). Block storage keys: 
                  "instance_state": {"health": {"type": "number", "default": 10}}}}]}
 ```
 **Entities tab**: one entity type per row. `behavior`: `player` (the player's body), `item` (a dropped stack; needs the 1-slot inventory
-field `item`; `pickup_delay`, `pickup_radius`, `merge_radius`, `despawn_time`), `projectile` (`damage` at 20 blocks/s), `animal`
-(`walk_speed`, `max_health`, `drops` [{id_name, count}]) or none (a plain physics body). `hitbox` in blocks (the box stands on the
+field `item`; `pickup_delay`, `pickup_radius`, `merge_radius`, `despawn_time`), `projectile` (`damage` at 20 blocks/s, `pickup_item` given
+back when a stuck one is walked over), `animal` (`walk_speed`, `max_health`, `jump_height`, `hop`, `flee_radius`, `drops`
+[{id_name, min, max}] or [{id_name, count}]) or none (a plain physics body). `hitbox` in blocks (the box stands on the
 entity's feet), `mass` kg, `gravity`, `floats` (rises in liquids), `drag` / `friction` (1/s), `saved` (false: never written to the world's
 entity files). `model.boxes`: pixels (16 = 1 block), x right, y up, z forward, origin at the feet; `texture` = a block texture name;
 `swing` +1 / -1 with a `pivot` makes a leg swing while walking. `instance_state` takes the same fields as blocks; all are saved per entity.
 The tab draws the model from the front and side with the hitbox (yellow) and lists what the game would refuse (unknown behaviour or
 texture, a bad hitbox, ids used twice, unknown drop items, an item entity without its `item` slot). An item with `"behavior":
-"spawn_entity"` and `"entity": "base:deer"` places that entity where it is right-clicked.
+"spawn_entity"` and `"entity": "base:deer"` places that entity where it is right-clicked; a bow is an item with `"behavior": "bow"`,
+`"projectile": "base:arrow"` (a projectile entity), `"ammo": "base:arrow"` (an item, used up per shot; leave out for free shots),
+`"draw_time"` (s) and `"max_speed"` (blocks/s). The Item Definitions tab's Validate warns when a spawner or bow names an entity or item
+that does not exist (the game refuses to start with one).
 
 ## Examples
 Texture IDs below are those of the current `Assets/`; `properties.definition` keys the game does not need are left out.

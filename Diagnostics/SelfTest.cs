@@ -81,6 +81,7 @@ public static partial class SelfTest
         LiquidTest();
         Phase4(up, fwd);
         EntityTest();
+        BowAnimalTest();
         SaveReload();
         Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
         return fails == 0 ? 0 : 1;

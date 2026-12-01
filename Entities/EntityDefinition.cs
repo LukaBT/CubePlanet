@@ -15,8 +15,9 @@ namespace CubePlanet;
 ///   saved         false: never written to the world's entity files (the player is saved in world.json)
 ///   despawn_time  seconds before it disappears (0 = never)    max_health  health points (animals)
 ///   item:         pickup_delay, pickup_radius, merge_radius (blocks; same items closer than this join into one stack)
-///   projectile:   damage (at 20 blocks/s, scales with speed)
-///   animal:       walk_speed (blocks/s), drops [{"id_name", "count"}]
+///   projectile:   damage (at 20 blocks/s, scales with speed), pickup_item (a stuck one gives this item back when the player walks by)
+///   animal:       walk_speed (blocks/s), jump_height (blocks it jumps up, default 1.3), hop (moves in hops like a rabbit),
+///                 flee_radius (runs from a player closer than this; 0 = only when hit), drops [{"id_name", "min", "max"} or {"id_name", "count"}]
 ///   model         {"boxes": [{"from": [x,y,z], "to": [x,y,z], "texture": "block texture name", "pivot": [x,y,z], "swing": 1}]}
 ///                 pixels (16 = one block): x right, y up, z forward, origin at the feet; "swing" boxes (legs) swing about their pivot
 ///                 while walking, +1 / -1 for the two leg pairs
@@ -29,9 +30,10 @@ public sealed class EntityDefinition
     public string FullName => Namespace + ":" + IdName;
     public string Behavior = "";
     public double Width = .5, Height = .5, Mass, Drag = .5, Friction = 8, DespawnTime, MaxHealth, WalkSpeed = 1.5, Damage = 4;
-    public double PickupDelay = .5, PickupRadius = 1.5, MergeRadius = 1;
-    public bool Gravity = true, Floats, Saved = true;
-    public List<(string item, int count)> Drops = new();
+    public double PickupDelay = .5, PickupRadius = 1.5, MergeRadius = 1, JumpHeight = 1.3, FleeRadius;
+    public bool Gravity = true, Floats, Saved = true, Hop;
+    public string PickupItem = "";
+    public List<(string item, int min, int max)> Drops = new();
     public StateSchema State = new();
     public ModelBox[] Model = Array.Empty<ModelBox>();
     public JsonElement Json;
@@ -57,8 +59,14 @@ public sealed class EntityDefinition
         d.Floats = Bool(e, D + "floats"); d.Saved = Bool(e, D + "saved", true); d.DespawnTime = Num(e, D + "despawn_time");
         d.MaxHealth = Num(e, D + "max_health"); d.WalkSpeed = Num(e, D + "walk_speed", 1.5); d.Damage = Num(e, D + "damage", 4);
         d.PickupDelay = Num(e, D + "pickup_delay", .5); d.PickupRadius = Num(e, D + "pickup_radius", 1.5); d.MergeRadius = Num(e, D + "merge_radius", 1);
+        d.JumpHeight = Num(e, D + "jump_height", 1.3); d.FleeRadius = Num(e, D + "flee_radius"); d.Hop = Bool(e, D + "hop"); d.PickupItem = Str(e, D + "pickup_item");
         if (Get(e, D + "drops") is { ValueKind: JsonValueKind.Array } ds)
-            foreach (var x in ds.EnumerateArray()) d.Drops.Add((Str(x, "id_name"), (int)Num(x, "count", 1)));
+            foreach (var x in ds.EnumerateArray())
+            {
+                int c = (int)Num(x, "count", 1), mn = (int)Num(x, "min", c), mx = (int)Num(x, "max", mn);
+                if (mn < 0 || mx < mn) throw new InvalidDataException($"{who}: drop '{Str(x, "id_name")}' needs 0 <= min <= max");
+                d.Drops.Add((Str(x, "id_name"), mn, mx));
+            }
         if (Get(e, D + "model.boxes") is { ValueKind: JsonValueKind.Array } bs)
         {
             var list = new List<ModelBox>();

@@ -1414,6 +1414,11 @@ class DefEditor(ttk.Frame):
             probs = ui_problems(d, {o["id_name"]: o for o in self.p.defs["ui"].values()}) if d else []
             if probs:
                 messagebox.showwarning("UI problems", "\n".join(probs))
+        if self.kind == "item" and self.cur is not None:
+            d = self.parse(quiet=True)
+            probs = editor3d_tabs.item_entity_problems(d, self.p) if d else []
+            if probs:
+                messagebox.showwarning("Item problems", "\n".join(probs))
 
     def revert(self):
         if self.cur in self.p.defs[self.kind]:

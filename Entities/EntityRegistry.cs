@@ -28,10 +28,25 @@ public sealed class EntityRegistry
                 b.Tex = blockTex(b.Texture);
                 if (b.Tex == 0) throw new InvalidDataException($"{file}: entity {d.FullName}: model texture '{b.Texture}' is not a block texture");
             }
-            foreach (var (item, _) in d.Drops) if (!items.Has(item)) throw new InvalidDataException($"{file}: entity {d.FullName} drops unknown item '{item}'");
+            foreach (var (item, _, _) in d.Drops) if (!items.Has(item)) throw new InvalidDataException($"{file}: entity {d.FullName} drops unknown item '{item}'");
+            if (d.PickupItem.Length > 0 && !items.Has(d.PickupItem)) throw new InvalidDataException($"{file}: entity {d.FullName}: pickup_item '{d.PickupItem}' is not an item");
         }
     }
 
+    /// <summary>Items that name an entity (spawn_entity: "entity"; bow: "projectile" + "ammo") must name real ones.</summary>
+    public void CheckItems(ItemRegistry items, string itemFile)
+    {
+        foreach (var it in items.All)
+        {
+            string ent = DefinitionFile.Str(it.Json, "properties.definition.entity"), proj = DefinitionFile.Str(it.Json, "properties.definition.projectile"), ammo = DefinitionFile.Str(it.Json, "properties.definition.ammo");
+            if (it.Behavior == "spawn_entity" && !Has(ent)) throw new InvalidDataException($"{itemFile}: item {it.FullName} spawns unknown entity '{ent}' (not in {AssetPaths.EntityDefinitions})");
+            if (it.Behavior == "bow")
+            {
+                if (!Has(proj) || Get(proj).Behavior != "projectile") throw new InvalidDataException($"{itemFile}: bow {it.FullName}: projectile '{proj}' is not a projectile entity");
+                if (ammo.Length > 0 && !items.Has(ammo)) throw new InvalidDataException($"{itemFile}: bow {it.FullName}: ammo '{ammo}' is not an item");
+            }
+        }
+    }
     public EntityDefinition Get(int id) => byId.TryGetValue(id, out var d) ? d : null;
     public bool Has(string name) => byName.ContainsKey(name.Contains(':') ? name : "base:" + name);
     public EntityDefinition Get(string name) => byName.TryGetValue(name.Contains(':') ? name : "base:" + name, out var d) ? d : throw new KeyNotFoundException($"unknown entity '{name}' (not in {AssetPaths.EntityDefinitions})");

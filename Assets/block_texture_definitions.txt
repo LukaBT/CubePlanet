@@ -303,3 +303,10 @@ texture_rows: 128
 300 deer_hide 192 288
 301 deer_face 208 288
 302 antler 224 288
+303 rabbit_fur 240 288
+304 boar_hide 0 304
+305 boar_snout 16 304
+306 goat_fur 32 304
+307 duck_feathers 48 304
+308 duck_head 64 304
+309 duck_beak 80 304

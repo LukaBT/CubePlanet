@@ -38,7 +38,7 @@ WASD walk, Space jump (double-tap = fly), Ctrl / double-tap W sprint, Shift snea
 mouse wheel or 1-9,0 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
 Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level), O planet orbit view
 (wheel / W,S zoom, zoom in to land), E inventory + item palette, Esc or Tab settings (Esc closes an open window first),
-F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it.
+F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
 In windows: LMB pick up / put down / swap a stack, RMB take half / put one, Shift + LMB move a stack between the block and
 your inventory; in the palette LMB takes a full stack, RMB one item, clicking it with a stack on the mouse deletes that stack, the wheel
 scrolls, and the search box (click it, type; Esc / Enter leaves it) filters blocks and items by name.
@@ -156,7 +156,8 @@ each entity with its type ID, unique id, position, velocity, facing, age, state 
 Everything that moves freely instead of sitting in a block cell is an entity: the player, dropped items, projectiles, animals. A type is
 defined in `Assets/entity_definitions.txt` (edited in the asset editor's Entities tab): `id`, `id_name`, `properties.definition`
 (`behavior` player / item / projectile / animal, `hitbox {width, height}`, `mass`, `gravity`, `floats`, `drag`, `friction`, `saved`,
-`despawn_time`, `max_health`, item: `pickup_delay`, `pickup_radius`, `merge_radius`, projectile: `damage`, animal: `walk_speed`, `drops`,
+`despawn_time`, `max_health`, item: `pickup_delay`, `pickup_radius`, `merge_radius`, projectile: `damage`, `pickup_item`, animal: `walk_speed`,
+`jump_height`, `hop`, `flee_radius`, `drops` [{id_name, min, max}],
 `model {boxes: [{from, to, texture, pivot, swing}]}` in pixels with block texture names) and `properties.instance_state` (the same field
 types as blocks; numbers and inventories are saved with each entity).
 * **Player**: an entity whose body is the player physics (saved in world.json as before, not in the entity files).
@@ -165,10 +166,22 @@ types as blocks; numbers and inventories are saved with each entity).
   with Q), and disappear after 5 minutes in loaded land. Items of the same kind closer than 1 block join into one stack up to the stack
   size (40 + 40 -> 64 + 16), so a lot of broken blocks end up as a few stacks. Drawn spinning and bobbing: block items as small cubes,
   others as their picture; bigger stacks show 2-5 copies.
-* **Arrow** (`projectile`): flies with gravity and drag, damages the first living entity it passes through (more when faster), sticks in
-  the block it hits and falls when that block is broken. (No bow yet: spawned from code / tests.)
-* **Deer** (`animal`): stands around or wanders, jumps 1-block steps, swims, runs away for a while when hit; 10 health. Right click the
-  ground with a **Deer Spawner** (palette) to place one; LMB hits it (2 damage).
+* **Bow and arrows**: an item with `"behavior": "bow"` (`projectile` entity, `ammo` item, `draw_time` s, `max_speed` blocks/s). Hold RMB
+  to draw (the bar shows how far), let go to shoot; the speed grows with the draw like Minecraft's ((p^2 + 2p) / 3 of 50 blocks/s, a tap
+  under 10 % shoots nothing), each shot uses one arrow from the inventory and the arrow gets the player's own speed added.
+* **Arrow** (`projectile`): flies with gravity and drag, damages the first living entity it passes through (4 x speed / 20 blocks/s: a full
+  draw does 10), never its shooter, sticks in the block it hits, falls when that block is broken, and is picked up again (`pickup_item`).
+* **Animals** (`animal`): stand around or wander, jump up steps (`jump_height`), swim, run away for a while when hit; shy ones also run
+  from a player closer than `flee_radius`. Killed, they drop `min`..`max` of each drop. Right click the ground with a spawner item
+  (palette) to place one; LMB hits (2 damage).
+
+  | animal | health | speed | notes | drops |
+  |---|---|---|---|---|
+  | deer | 10 | 1.6 | flees within 8 | 2-4 raw meat, 1-2 hide |
+  | rabbit | 3 | 2.6 | hops, flees within 6 | 0-1 raw meat, 0-1 hide |
+  | boar | 15 | 1.4 | stands its ground | 3-5 raw meat, 1-2 hide |
+  | goat | 10 | 1.5 | jumps 2 blocks up, flees within 5 | 1-3 raw meat, 1 hide |
+  | duck | 4 | 1.2 | floats on water, flees within 4 | 0-1 raw meat, 1-3 feathers |
 * Entities only move in loaded land (they wait in unloaded chunks, like Minecraft's).
 
 ## What was ported 1:1

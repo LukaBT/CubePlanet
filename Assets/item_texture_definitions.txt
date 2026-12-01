@@ -60,3 +60,12 @@ texture_rows: 128
 285 circuit_board 416 544
 286 bearing 448 544
 288 deer_spawner 0 576
+289 bow 32 576
+290 arrow 64 576
+291 raw_meat 96 576
+292 hide 128 576
+293 feather 160 576
+294 rabbit_spawner 192 576
+295 boar_spawner 224 576
+296 goat_spawner 256 576
+297 duck_spawner 288 576

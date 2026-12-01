@@ -4938,6 +4938,164 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "bow",
+      "id": 289,
+      "name": "Bow",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "behavior": "bow",
+          "projectile": "base:arrow",
+          "ammo": "base:arrow",
+          "draw_time": 1.0,
+          "max_speed": 50,
+          "mass": 0.8
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "arrow",
+      "id": 290,
+      "name": "Arrow",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 0.025
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "raw_meat",
+      "id": 291,
+      "name": "Raw Meat",
+      "group_tags": [
+        "food"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 0.5
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "hide",
+      "id": 292,
+      "name": "Hide",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 1.0
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "feather",
+      "id": 293,
+      "name": "Feather",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 0.002
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "rabbit_spawner",
+      "id": 294,
+      "name": "Rabbit Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:rabbit",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "boar_spawner",
+      "id": 295,
+      "name": "Boar Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:boar",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "goat_spawner",
+      "id": 296,
+      "name": "Goat Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:goat",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "duck_spawner",
+      "id": 297,
+      "name": "Duck Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:duck",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
     }
   ]
 }
