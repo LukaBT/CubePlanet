@@ -209,11 +209,15 @@ public sealed class GeneratorBehavior : BlockBehavior, IKinetic, IEnergyMachine,
 
 /// <summary>
 /// Coal generator: burns fuel from its fuel slot (any item with a fuel_time) and makes 20 E/s while burning, but only when its network
-/// needs energy or a battery has room (no fuel is wasted). One coal (40 s of furnace fuel) = 40 s at full output = 800 E.
+/// needs energy or a battery has room (no fuel is wasted). A furnace's fuel_time is game-scale (a coal: 40 s); a power station gets about 35 %
+/// of coal's 24 MJ/kg out as electricity: a 25 kg coal = 210 MJ = 17,100 E = 856 s at full output, <see cref="FuelK"/> x its furnace time
+/// (other fuels in proportion to theirs).
 /// </summary>
 public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
 {
-    public const double Rate = 20;
+    public const double Rate = 20, FuelK = 21.4;
+    /// <summary>Seconds at full output one piece of this fuel lasts.</summary>
+    public static double BurnSeconds(ItemDefinition d) => (d?.FuelTime ?? 0) * FuelK;
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
@@ -226,7 +230,7 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
         double burn = e.Num("burn") - made / Rate;
         if (burn <= 0 && made > 0 && e.Inv("fuel") is { } inv && inv[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0)
         {   // light the next piece of fuel
-            burn += f.Def.FuelTime; e.SetNum("burn_max", f.Def.FuelTime);
+            double s = BurnSeconds(f.Def); burn += s; e.SetNum("burn_max", s);
             if (--f.Count <= 0) inv[0] = null;
         }
         e.SetNum("burn", Math.Max(0, burn)); WaterMachines.Show(e, "power", made / dt);

@@ -681,14 +681,15 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
         var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
         var held = PlayerInventory.Held; int f = held != null && !held.IsEmpty ? held.Item : 0;
         if (f == 0 && e.Num("filter") == 0)
-        {   // empty hand on an extractor that already moves anything: how many of each item it leaves in its source
-            int k = Array.IndexOf(Keeps, (int)e.Num("keep")); e.SetNum("keep", Keeps[(k + 1) % Keeps.Length]);
-            UI.Note(e.Num("keep") > 0 ? $"Extractor: leaves {e.Num("keep"):0} of each item in its source (only the surplus moves on)" : "Extractor: empties its source", 2.2); return true;
+        {   // empty hand on an extractor that already moves anything: how many of each item it leaves in its source, or fills its destination up to
+            int k = Array.FindIndex(Modes, m => m.keep == (int)e.Num("keep") && m.limit == (int)e.Num("limit")); var (keep, limit) = Modes[(k + 1) % Modes.Length];
+            e.SetNum("keep", keep); e.SetNum("limit", limit);
+            UI.Note(keep > 0 ? $"Extractor: leaves {keep} of each item in its source (only the surplus moves on)" : limit > 0 ? $"Extractor: fills what is in front (or at the end of its belt) up to {limit} of each item" : "Extractor: empties its source", 2.2); return true;
         }
         e.SetNum("filter", f);
         UI.Note(f == 0 ? "Extractor: moves any item (right click again with an empty hand: how many it leaves in its source)" : $"Extractor: moves only {GameAssets.ItemReg.Get(f)?.Name}", 1.8); return true;
     }
-    static readonly int[] Keeps = { 0, 8, 16, 32 };
+    static readonly (int keep, int limit)[] Modes = { (0, 0), (8, 0), (16, 0), (32, 0), (0, 64), (0, 256), (0, 1024) };
     /// <summary>Its filter lets the item through, and the source holds more of it than the extractor is set to leave there ("keep": a chest
     /// in a row of chests keeps some for the machine beside it and passes only the surplus along).</summary>
     static bool Allowed(BlockEntity e, ItemStack s, ItemStack[] src)
@@ -698,22 +699,29 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
     }
     static BlockEntity Source(BlockEntity e) { var (dx, dy, dz) = WaterMachines.Dir(e); return e.Pos.TryOffset(-dx, -dy, -dz, out var b) && BlockStates.entities.TryGetValue(b.Key, out var s) && !Conveyor.IsBelt(s.BlockId) && ItemsUtil.OutputOf(s) != null ? s : null; }
     static BlockEntity Front(BlockEntity e) { var (dx, dy, dz) = WaterMachines.Dir(e); return e.Pos.TryOffset(dx, dy, dz, out var f) && f.Loaded && BlockStates.entities.TryGetValue(f.Key, out var t) ? t : null; }
-    static bool Give(BlockEntity front, ItemStack s, bool really)
+    static bool Give(BlockEntity e, BlockEntity front, ItemStack s, bool really)
     {
         if (front == null) return false;
         if (Conveyor.IsBelt(front.BlockId))
         {   // only what the machine at the end of the belt takes (a chest takes everything; a line ending in the open takes anything)
             var dest = Conveyor.Destination(front);
-            return Conveyor.CanTake(front) && (dest == null || ItemsUtil.InputFor(dest, s) != null && ItemsUtil.Feed(dest, s, false)) && (!really || Conveyor.Put(front, s, 0));
+            return Conveyor.CanTake(front) && (dest == null || ItemsUtil.InputFor(dest, s) != null && ItemsUtil.Feed(dest, s, false) && UnderLimit(e, dest, s)) && (!really || Conveyor.Put(front, s, 0));
         }
-        return ItemsUtil.Feed(front, s, really);
+        return UnderLimit(e, front, s) && ItemsUtil.Feed(front, s, really);
+    }
+    /// <summary>"limit": it fills its destination (the inventory in front, or at the end of its belt) only up to that many of an item, so a
+    /// long supply line keeps going past a big chest instead of filling it first.</summary>
+    static bool UnderLimit(BlockEntity e, BlockEntity dest, ItemStack s)
+    {
+        int lim = (int)e.Num("limit"); if (lim <= 0) return true;
+        var inv = ItemsUtil.InputFor(dest, s); return inv == null || inv.Where(x => x is { IsEmpty: false } && x.Item == s.Item && x.State == s.State).Sum(x => x.Count) < lim;
     }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         var src = Source(e); var outInv = src == null ? null : ItemsUtil.OutputOf(src);
         if (outInv == null || outInv.All(s => s == null || s.IsEmpty)) { e.SetNum("status", src == null ? 1 : 2); return; }
         // the first stack the block in front can take (an ore concentrator's iron concentrate goes on to the smelter, items the next machine has no use for stay)
-        var front = Front(e); var s0 = outInv.FirstOrDefault(s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(front, s, false));
+        var front = Front(e); var s0 = outInv.FirstOrDefault(s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(e, front, s, false));
         if (s0 == null) { e.SetNum("status", front == null ? 4 : 3); return; }
         e.SetNum("status", 0); p.Demand = PerItem * ItemsPerSecond * dt;
     }
@@ -723,8 +731,8 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
         var src = Source(e); if (src == null) return; var outInv = ItemsUtil.OutputOf(src); var front = Front(e);
         for (int k = 0; k < n; k++)
         {
-            int si = Array.FindIndex(outInv, s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(front, s, false)); if (si < 0) break; var s = outInv[si];
-            if (!Give(front, s, true)) break;
+            int si = Array.FindIndex(outInv, s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(e, front, s, false)); if (si < 0) break; var s = outInv[si];
+            if (!Give(e, front, s, true)) break;
             if (--s.Count <= 0) outInv[si] = null;
             e.SetNum("moved", e.Num("moved") + 1);
         }
@@ -734,7 +742,7 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
         1 => "NOTHING TO TAKE FROM: ITS BACK MUST TOUCH A CHEST OR A MACHINE", 2 => "SOURCE EMPTY", 3 => "THE BELT / INVENTORY IN FRONT IS FULL (OR TAKES NONE OF THESE ITEMS)",
         4 => "NOTHING IN FRONT: PUT A CONVEYOR BELT OR A CHEST THERE",
         _ => $"MOVED {e.Num("moved"):0} ITEMS  (4 A SECOND, 0.2 E EACH)"
-    } + (e.Num("keep") > 0 ? $"  LEAVES {e.Num("keep"):0} OF EACH IN ITS SOURCE" : "") + ((int)e.Num("filter") != 0 ? $"  ONLY {GameAssets.ItemReg.Get((int)e.Num("filter"))?.Name.ToUpperInvariant()} (RIGHT CLICK WITH AN EMPTY HAND: ANY)" : "  ANY ITEM (RIGHT CLICK HOLDING AN ITEM: ONLY THAT ONE)");
+    } + (e.Num("keep") > 0 ? $"  LEAVES {e.Num("keep"):0} OF EACH IN ITS SOURCE" : "") + (e.Num("limit") > 0 ? $"  FILLS ITS DESTINATION UP TO {e.Num("limit"):0} OF EACH" : "") + ((int)e.Num("filter") != 0 ? $"  ONLY {GameAssets.ItemReg.Get((int)e.Num("filter"))?.Name.ToUpperInvariant()} (RIGHT CLICK WITH AN EMPTY HAND: ANY)" : "  ANY ITEM (RIGHT CLICK HOLDING AN ITEM: ONLY THAT ONE)");
 }
 
 /// <summary>Grid status lamp: shows its network's stored energy: green above half, yellow above 10 %, red below (or no storage); glows.</summary>

@@ -477,7 +477,9 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   few batches of each (4 x the most one recipe takes; by hand a whole stack), so items spread over a row of machines instead of the first
   one taking a stack. Right click an extractor holding an item: it moves only that item (empty hand: any item again; sneak + right click
   places blocks against it). Right click one that moves any item with an empty hand: how many of each item it **leaves in its source**
-  (0 / 8 / 16 / 32): in a row of chests joined by extractors, each chest keeps some for the machine beside it and passes only the surplus on.
+  (0 / 8 / 16 / 32): in a row of chests joined by extractors, each chest keeps some for the machine beside it and passes only the surplus on;
+  then how many of each item it **fills its destination up to** (64 / 256 / 1024; the chest in front, or the one at the end of its belt): a
+  long supply line goes on past a big chest instead of filling it first.
 * `--demosteel NAME [--demosecs S]` (no window) builds an automatic steel works: an ore chest -> jaw crusher -> ore concentrator (water
   from a basin a spring keeps full; its tailings go to a chest through an extractor set to tailings) -> smelter (coal from a chest, limestone from a second crusher grinding coral) -> refiner (oxygen tanks
   filled by an air separation unit) -> plate mill -> a chest of steel plates; coal generators under the floor. It runs 420 s before saving
@@ -494,6 +496,15 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   (2 vacuum pumps empty it first, since a tank closes full of air, then 6 air separation units) and **hydrogen** (2 vacuum pumps, then 14
   electrolyzers on a spring-fed water pipe). Sets the planet's air to Earth. In 40 minutes: 2.3 t of air at 20 bar, 2.65 t of oxygen and
   166 kg of hydrogen at 21 bar. The world is added to and saved in place.
+* **Coal and limestone supply** (built by `--demometals`, added to a saved one by `--demoaddcoal NAME [--demosecs S]`, default 900 s): a
+  station at the walkway's east end, flush with the floor (a chest of coal ore -> jaw crusher, 48 coal a block, tailings into a chest on
+  top; a chest of coral -> jaw crusher -> crushed limestone), a row of chests joined by extractors under the walkway, and for every machine
+  row that takes coal or limestone from chests on top (iron smelters and refiners, copper, tin, lead, nickel smelters, aluminium cells,
+  titanium refiners) a branch: an extractor (coal, limestone or both, filling up to 256 at the row), a belt up out of the floor in the gap
+  west of the line, a lift into the top chests, extractors between them (each filled up to 64). When everything is full it backs up and
+  the crushers wait; a chest of coal ore runs it ~9 hours. The add-on also tops every coal generator up to 64 coal.
+* **Coal generators** get a power station's energy out of coal: 25 kg x 24 MJ/kg x 35 % = 17,100 E a coal (856 s at 20 E/s; it was the
+  furnace's 40 s = 800 E), so the generator floors under the metal works last about a day of running on 64 coal each.
 * `--demoaddhall NAME [--demosecs S]` (no window, default 1800 s) adds an **assembly hall** to a metal works world, south of the factory's
   east end: conveyor belts (270) bring it the steel plates and rods, copper (+ the anode slime's gold), gold and silver from the lines'
   product chests (an extractor with its own coal generator at each); in the hall a row of chests joined by extractors feeds, in the order

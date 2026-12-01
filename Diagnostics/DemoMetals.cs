@@ -123,6 +123,7 @@ public static partial class DemoWorld
         }
         int cx = 0; foreach (var l in RowA) { BuildLine(l, cx + 1, -2, -1); cx += Span(l) + Gap; }
         cx = 0; foreach (var l in RowB) { BuildLine(l, cx + 1, 2, 1); cx += Span(l) + Gap; }
+        BuildCoalLine(); // coal and limestone for the machines that burn / use them, from a station at the walkway's east end
         // hotbar
         string[] give = { "multimeter", "jaw_crusher", "ore_concentrator", "smelter", "refiner", "electrolysis_cell", "plate_mill", "extractor", "chest" };
         for (int i = 0; i < give.Length; i++) PlayerInventory.Hotbar[i] = new ItemStack(It(give[i]), give[i] == "multimeter" ? 1 : 64);

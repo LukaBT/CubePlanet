@@ -179,6 +179,16 @@ public static partial class SelfTest
         int keptA = CountIn(E(0, 8, 0).Inv("slots"), Item("iron_ore")), gotB = CountIn(E(2, 8, 0).Inv("slots"), Item("iron_ore")), stocked = CountIn(E(0, 8, 5).Inv("input"), Item("iron_ore"));
         Check(keptA == 8 && gotB == 12 && stocked == ItemsUtil.FeedLimit(Id("jaw_crusher"), Item("iron_ore")) && stocked == 4 && CountIn(E(0, 8, 3).Inv("slots"), Item("iron_ore")) == 16,
               $"extractor leaving 8 in its source: {keptA} left, {gotB} moved; a crusher is stocked with {stocked} ore (a few batches), not a stack");
+        // ----- extractor set to fill its destination up to 8: chest A (20 iron ore) -> chest B gets 8 and it stops; through a belt it counts
+        // the chest at the belt's end
+        Clear(); Put(0, 8, 0, "chest", "north"); E(0, 8, 0).Inv("slots")[0] = new ItemStack(Item("iron_ore"), 20); Put(1, 8, 0, "extractor", "east"); Coal(1, 9, 0);
+        E(1, 8, 0).SetNum("limit", 8); Put(2, 8, 0, "chest", "north");
+        Put(0, 8, 3, "chest", "north"); E(0, 8, 3).Inv("slots")[0] = new ItemStack(Item("iron_ore"), 20); Put(1, 8, 3, "extractor", "east"); Coal(1, 9, 3); E(1, 8, 3).SetNum("limit", 5);
+        Put(2, 8, 3, "conveyor_belt", "east"); Put(3, 8, 3, "conveyor_belt", "east"); Put(4, 8, 3, "chest", "north");
+        Ticks(80);
+        int filled = CountIn(E(2, 8, 0).Inv("slots"), Item("iron_ore")), viaBelt = CountIn(E(4, 8, 3).Inv("slots"), Item("iron_ore"));
+        Check(filled == 8 && CountIn(E(0, 8, 0).Inv("slots"), Item("iron_ore")) == 12 && viaBelt >= 5 && viaBelt <= 9,
+              $"extractor filling its destination up to 8: the chest got {filled}; through a belt (up to 5 at its end): {viaBelt} (what rides on the belt still arrives)");
         // ----- status lamp: a battery at 80 % on its grid -> green
         Clear(); Put(0, 8, 0, "battery"); E(0, 8, 0).SetNum("energy", BatteryBehavior.Capacity * .8); Put(1, 8, 0, "status_lamp"); Ticks(5);
         Check(E(1, 8, 0).Num("level") == 2 && DEFS[Id("status_lamp")].State.Find("level").Value((uint)At(1, 8, 0).State) == 2, "the grid status lamp turns green at 80 % storage");

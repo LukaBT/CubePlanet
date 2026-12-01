@@ -138,10 +138,11 @@ public static partial class SelfTest
         for (int i = 0; i < 30; i++) BlockActions.Tick(.1);
         Check(ce.Num("burn") == 0 && ce.Inv("fuel")[0]?.Count == 2, "coal generator burns nothing while the battery is full and nothing needs energy");
         cb.SetNum("energy", 0); ce.Inv("fuel")[0] = new ItemStack(coalItem, 1);
-        bool lit = false; int n = 0;
-        for (; n < 600 && (n < 5 || ce.Num("burn") > 0); n++) { BlockActions.Tick(.1); lit |= DEFS[coal].State.Find("lit").Index((uint)At(6, 8, 0).State) == 1; }
-        double coalE = cb.Num("energy") / BatteryBehavior.Efficiency;
-        Check(Math.Abs(coalE - CoalGeneratorBehavior.Rate * 40) < 20 && ce.Inv("fuel")[0] == null && lit, $"one coal makes {coalE:0} E (expected {CoalGeneratorBehavior.Rate * 40:0}) in {n / 10.0:0} s, front lit while burning");
+        bool lit = false;
+        for (int n = 0; n < 50; n++) { BlockActions.Tick(.1); lit |= DEFS[coal].State.Find("lit").Index((uint)At(6, 8, 0).State) == 1; }
+        double coalE = ce.Num("burn_max") * CoalGeneratorBehavior.Rate, got5 = cb.Num("energy") / BatteryBehavior.Efficiency; // a coal lasts 856 s at 20 E/s
+        Check(Math.Abs(coalE - 17120) < 100 && ce.Inv("fuel")[0] == null && lit && got5 > 80 && got5 < 110 && Math.Abs(ce.Num("burn") - (ce.Num("burn_max") - got5 / CoalGeneratorBehavior.Rate)) < 2,
+              $"one coal makes {coalE:0} E (25 kg x 24 MJ/kg x 35 %), {ce.Num("burn_max"):0} s at full output; {got5:0} E in the first 5 s, front lit while burning");
         Console.WriteLine($"WIND at 10 m/s: small turbine {pSmall:0.0} E/s, large {lt.Num("power"):0.0} E/s; {loaded * 60 / (2 * Math.PI):0} rpm loaded; battery {be.Num("energy"):0.0} E in 10 s; coal: {coalE:0} E per piece");
         Kinetics.FixedSpeed = null; Kinetics.FixedHeading = null;
         Clear();
