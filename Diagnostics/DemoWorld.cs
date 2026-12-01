@@ -70,8 +70,8 @@ public static partial class DemoWorld
         foreach (int x in new[] { 3, 5, 7 }) E(x, 1, 4).SetNum("mode", 2);
         int Tank() { int n = 0; for (int y = 17; y <= 22; y++) for (int z = 3; z <= 7; z++) for (int x = 26; x <= 30; x++) n += Wl(Wcell(bi, f, x0 + x, y0 + y, z0 + z)); return n; }
         int t0 = Tank(); var gen = E(12, 2, 4); double got = 0;
-        for (int i = 0; i < 30; i++) { gen.SetNum("energy", 0); BlockActions.Tick(.1); got += gen.Num("energy"); if ((i & 1) == 1) WaterSim.WaterStep(); }
-        Console.WriteLine($"DEMOWORLD release check: oxygen generator got {got:0.0} E in 3 s, upper tank {t0} -> {Tank()} units, plant B turbine {E(23, 0, 5).Num("power"):0.0} E/s (head {E(23, 0, 5).Num("head"):0.0})");
+        for (int i = 0; i < 30; i++) { BlockActions.Tick(.1); got += gen.Num("on") * .05; if ((i & 1) == 1) WaterSim.WaterStep(); } // a lit lamp takes 0.5 E/s
+        Console.WriteLine($"DEMOWORLD release check: the lamp got {got:0.00} E in 3 s, upper tank {t0} -> {Tank()} units, plant B turbine {E(23, 0, 5).Num("power"):0.0} E/s (head {E(23, 0, 5).Num("head"):0.0})");
         // the saved world loads back as it was saved
         WorldSave.ResetWorldState(); WorldSave.LoadInto(folder);
         foreach (var ch in chunks.Values) ChunkGenerator.Ensure(ch);
@@ -179,10 +179,10 @@ public static partial class DemoWorld
         // tailwater basin under the turbines (interior x 2..8, z 3..5) with drains in its floor
         for (int z = 2; z <= 6; z++) for (int x = 1; x <= 9; x++) if (x == 1 || x == 9 || z == 2 || z == 6) for (int y = 0; y <= 1; y++) Cell(x, y, z, stone);
         for (int x = 2; x <= 8; x++) Put(x, -1, 4, "drain", "up");
-        // cables: turbines -> battery bank (4 batteries) + an oxygen generator on top
+        // cables: turbines -> battery bank (4 batteries) + a lamp on top (always on)
         Put(4, 1, 4, "copper_cable"); Put(6, 1, 4, "copper_cable"); Put(8, 1, 4, "copper_cable"); Put(9, 1, 4, "copper_cable"); Put(10, 1, 4, "copper_cable"); Put(11, 1, 4, "copper_cable");
         Put(12, 1, 4, "battery"); Put(12, 1, 3, "battery"); Put(12, 1, 5, "battery"); Put(13, 1, 4, "battery");
-        Put(12, 2, 4, "oxygen_generator", "north");
+        Put(12, 2, 4, "electric_lamp"); E(12, 2, 4).SetNum("mode", 1);
         // ---------- plant B: lower pool (interior x 24..32, z 2..8, water y 0..2)
         for (int z = 1; z <= 9; z++) for (int x = 23; x <= 33; x++)
             {

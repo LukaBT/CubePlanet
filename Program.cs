@@ -8,7 +8,7 @@ public static class Program
     public static bool BenchSave; // --benchsave: a bench run with --world saves the world when it ends
     public static string WorldArg; // --world NAME: play that saved world right away (created with --radius / --seed if missing)
     public static string StartShot; // --startshot file.png: screenshot of the start screen, then quit
-    public static string ShowUi; // --showui inventory|chest|furnace|oxygen_generator (with --showcase)
+    public static string ShowUi; // --showui inventory|chest|furnace (with --showcase)
     public static bool NoVsync; public static double Bench, FlySpeed; public static string Shot; // --bench N: start right away, quit after N seconds and print FPS (--shot file.png saves the last frame)
     public static void Main(string[] args)
     {

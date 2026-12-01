@@ -17,7 +17,7 @@ namespace CubePlanet;
 ///   placement_facing [toward_player]  toward_player (the block's north side faces you, e.g. a furnace front) | away (stairs, doors, beds)
 ///   multiblock.parts      [{"offset": [x, y, z], "state": {fields identifying the part}}], offsets relative to the facing; placing checks that
 ///                         every part fits, breaking one part removes all
-///   behavior              name of the C# behaviour (door, bed, container, smelting, oxygen_generator, stairs, connecting)
+///   behavior              name of the C# behaviour (door, bed, container, smelting, stairs, connecting, ...)
 ///   connects_to           connecting blocks (fences): group tags of the neighbours they join (full solid cubes always count)
 ///   attach                vine (thin planes on supporting sides) | pod (small box hanging on a log)
 ///   random_offset [true]  cross: jitter the sprite position per block

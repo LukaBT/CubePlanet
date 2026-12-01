@@ -2307,24 +2307,6 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "oxygen_generator",
-      "id": 128,
-      "name": "Oxygen Generator",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "oxygen_generator"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
       "id_name": "coal",
       "id": 129,
       "name": "Coal",
@@ -2379,21 +2361,6 @@
         "definition": {
           "stack_size": 64,
           "mass": 140.0
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "oxygen_canister",
-      "id": 133,
-      "name": "Oxygen Canister",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 16,
-          "mass": 18
         },
         "instance_state": {}
       }

@@ -39,13 +39,13 @@ public static partial class SelfTest
         // ----- hydrogen: coal -> electrolyzer (water below it) -> tank -> fuel cell -> oxygen generator
         Clear(); SetCell(bi, f, x0, y0 + 5, z0, Stone); SetCell(bi, f, x0, y0 + 6, z0, Water, 8); for (int k = 0; k < 4; k++) { var (ax, az) = k switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) }; SetCell(bi, f, x0 + ax, y0 + 6, z0 + az, Stone); }
         Put(0, 7, 0, "liquid_pipe"); // the electrolyzer takes water only from a pipe or tank
-        Put(0, 8, 0, "electrolyzer", "up"); Put(0, 9, 0, "gas_tank"); Coal(-1, 8, 0, 5); Put(1, 9, 0, "fuel_cell"); Put(1, 10, 0, "oxygen_generator", "north");
+        Put(0, 8, 0, "electrolyzer", "up"); Put(0, 9, 0, "gas_tank"); Coal(-1, 8, 0, 5); Put(1, 9, 0, "fuel_cell"); Put(1, 10, 0, "electric_lamp");
         Put(0, 8, 1, "gas_pipe"); Put(0, 8, 2, "gas_pipe"); Put(0, 8, 3, "gas_tank"); // hydrogen out of the front (up) into a tank, oxygen out of a side along a gas pipe
-        var el = E(0, 8, 0); var ht = E(0, 9, 0); var og = E(1, 10, 0); var ot = E(0, 8, 3); og.SetNum("energy", 0);
+        var el = E(0, 8, 0); var ht = E(0, 9, 0); var og = E(1, 10, 0); var ot = E(0, 8, 3); og.SetNum("mode", 1); // a lamp (on) the fuel cell lights
         Ticks(100);
         double kgExpect = ElectrolyzerBehavior.Power * 10 * Tank.JoulesPerE * ElectrolyzerBehavior.Efficiency / Hydrogen.Hhv;
         double o2Expect = el.Num("made_kg") / Hydrogen.MolarMass / 2; // 2 H2O -> 2 H2 + O2
-        Check(Math.Abs(el.Num("made_kg") - kgExpect) < kgExpect * .05 && og.Num("energy") > 50 && Wl(Wcell(bi, f, x0, y0 + 6, z0)) <= 7 && (int)ht.Num("gas") == Gas.Hydrogen
+        Check(Math.Abs(el.Num("made_kg") - kgExpect) < kgExpect * .05 && og.Num("on") > 0 && Wl(Wcell(bi, f, x0, y0 + 6, z0)) <= 7 && (int)ht.Num("gas") == Gas.Hydrogen
               && (int)ot.Num("gas") == Gas.Oxygen && Math.Abs(ot.Num("mol") - o2Expect) < o2Expect * .02,
               $"electrolyzer: {el.Num("made_kg") * 1000:0.0} g of hydrogen in 10 s at 100 E/s (expected {kgExpect * 1000:0.0}) into the front tank, {ot.Num("mol"):0.0} mol oxygen along a gas pipe (expected {o2Expect:0.0}), {8 - Wl(Wcell(bi, f, x0, y0 + 6, z0))} unit(s) of water taken; the fuel cell gave the oxygen generator {og.Num("energy"):0} E; tank {Hydrogen.Bar(ht):0.000} bar");
         // ----- dual gas pipe: hydrogen (front) and oxygen (side) share one dual line, then split into single pipes to two tanks: each tank gets one gas

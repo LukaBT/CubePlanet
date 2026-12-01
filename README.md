@@ -53,7 +53,7 @@ Assets/                the 7 AssetEditor files (blocks, items, UIs, both atlases
 AssetLoading/          AssetPaths, DefinitionFile (tolerant JSON), TextureDefinitionFile, AtlasLoader, GameAssets (loads everything at startup)
 Blocks/                BlockDefinition, BlockBox, BlockRegistry, BlockTables (per-block arrays built from the definitions), BlockIds (named IDs: Stone, Water, ...),
                        StateSchema (instance_state fields), BlockVariant (look / geometry per state word), BlockEntity, Behaviors/ (door, bed, container,
-                       smelting, oxygen_generator)
+                       smelting, ...)
 Items/                 ItemDefinition, ItemRegistry, ItemStack, PlayerInventory, RecipeRegistry
 Sounds/, Entities/     SoundRegistry (IDs only, nothing plays), EntityRegistry (format reserved)
 Worlds/                World (radius, bands, chunks, edits, world creation), BlockAccess (position <-> block, Blk / SetCell), Cube (face axes, seams),
@@ -122,14 +122,14 @@ an unknown block name in code (`Blocks.Stone` ...) stops it too, and a texture I
   any part removes all; each part is told apart by its state (`half`, `part`).
 * **Behaviours** (`"behavior": "name"`, `Blocks/Behaviors/`): hooks OnPlace, OnBreak, OnUse, OnTick (10 per second for block entities),
   OnNeighborChanged. `door` (both halves open / close), `bed` (sleep through the night), `container`, `smelting` (furnace: input / fuel / output,
-  progress, lit front), `oxygen_generator` (fuel -> energy, buckets -> water tank, energy + water -> oxygen -> oxygen canisters). A block
-  with `ui_id` opens that window on right click.
+  progress, lit front). (The old example machine `oxygen_generator` is gone: oxygen comes from air separation units and electrolyzers.)
+  A block with `ui_id` opens that window on right click.
 * **Items**: `ItemStack {item, count, state}`; item state is packed into 32 bits (the bucket's `fill`). Item `fuel_time` (seconds in a furnace),
   `behavior: bucket` + `capacity`. The hotbar and 27 slots are the player inventory; icons come from the item atlas (second texture array).
 * **Windows** (`ui_definitions.txt`): `window {width, height}` + widgets `label`, `slot` (`storage {scope: block|player, key}`, `mode: output_only`),
   `slot_grid` (`rows`, `columns`, `slot_size`, `storage.key_pattern` with `{index}`), `progress_bar` (`current_from: block.<number>`, `max` or
   `max_from`, `orientation`, `color`, `label`), `ui_panel` (embeds another UI, e.g. `player_inventory`). Built in: player_inventory, chest,
-  furnace, oxygen_generator.
+  furnace, compressor and the machines'.
 * **More files** (next to the editor's 7, edited by hand for now): `recipe_definitions.txt` (smelting recipes), `sound_definitions.txt` (blocks
   name sounds in `properties.definition.sounds {break, place, step, use}`; nothing plays yet), `entity_definitions.txt` (reserved, empty).
 * New content: oak door, red bed, chest, furnace, oxygen generator; items coal, iron / gold / copper ingot, oxygen canister.
@@ -605,7 +605,7 @@ patches to the far plane, where the sky was drawn over them: the white seam line
 ignores input, prints FPS + chunk pipeline timings, does not save settings), `--shot file.png`, `--set name=value` (any settings field,
 this run only, e.g. `--set ssr=0`), `--hour H --yaw DEG --pitch DEG --up N` (bench camera), `--turnat S` (turn 180 degrees after S seconds and report the worst frame), `--syncmesh` (mesh on the main thread, for debugging).
 `--assets DIR` loads the asset files from another folder (e.g. an editor export). `--world NAME` plays a saved world right away (or creates it with `--radius` / `--seed`); with `--bench` it is loaded read-only (`--benchsave` saves it when the run ends). `--startshot file.png` saves a picture of the start screen and quits.
-`--selftest` (no window): rule checks (slab collision, the player landing on a slab, raycast / selection boxes, placing next to a slab, box meshing, doors as multiblocks, facing of stairs / beds / furnaces, moving items in a chest window, furnace smelting, the oxygen generator, state surviving chunk regeneration, water level as state, save -> clear -> load giving identical chunks, state words and block entities); exit code 1 on failure. `--showcase` (with `--bench`): places a row of example blocks in front of the camera; `--showui inventory|chest|furnace|oxygen_generator` opens a window over it.
+`--selftest` (no window): rule checks (slab collision, the player landing on a slab, raycast / selection boxes, placing next to a slab, box meshing, doors as multiblocks, facing of stairs / beds / furnaces, moving items in a chest window, furnace smelting, state surviving chunk regeneration, water level as state, save -> clear -> load giving identical chunks, state words and block entities); exit code 1 on failure. `--showcase` (with `--bench`): places a row of example blocks in front of the camera; `--showui inventory|chest|furnace` opens a window over it.
 `--genprofile [--radius N] [--seed N]` (no window): generates and meshes the ~3000 chunks around spawn on one thread and prints the
 time of every phase. Measured (2026-11-27, before -> after the speed-ups, same world and the same meshes): generation 1.48 -> 0.71 ms a
 chunk (shared cave-water columns, a faster Perlin noise with identical values, a tighter block loop), meshing 3.05 -> 1.87 ms (a cached

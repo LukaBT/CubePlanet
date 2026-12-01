@@ -15,7 +15,7 @@ MODELS = ["cube", "cross", "liquid", "attached", "boxes"]
 RENDER_LAYERS = ["opaque", "cutout", "translucent", "liquid"]
 SWAYS = ["none", "leaves", "plant", "underwater"]
 ROTATIONS = ["none", "horizontal", "all"]
-BEHAVIORS = ["", "door", "bed", "container", "smelting", "oxygen_generator", "stairs", "connecting", "turbine", "pump", "battery", "spring",
+BEHAVIORS = ["", "door", "bed", "container", "smelting", "stairs", "connecting", "turbine", "pump", "battery", "spring",
              "drain", "farmland", "wind_turbine", "shaft", "generator", "coal_generator", "transformer", "lamp", "electric_furnace", "motor",
              "solar_panel", "gearbox", "processor", "industry", "air_separator", "mechanical_pump", "tank_valve", "compressor",
              "gas_room_valve", "pipe_valve", "miner", "electrolyzer", "hydrogen_tank", "gas_tank", "fuel_cell", "charger", "sprinkler",

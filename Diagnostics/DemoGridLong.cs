@@ -103,7 +103,7 @@ public static partial class DemoWorld
         P(xT + 1, gT, 4, "transformer_mv_hv", "west"); P(xT + 2, gT, 4, "diamond_cable"); P(xT + 3, gT, 4, "transformer_lv_mv", "west");
         for (int lx = xT + 4; lx <= xT + 16; lx++) P(lx, gT, 4, "diamond_cable");
         for (int lx = xT + 5; lx <= xT + 14; lx++) P(lx, gT, 5, "battery");
-        P(xT + 15, gT, 5, "oxygen_generator", "north"); P(xT + 16, gT, 5, "oxygen_generator", "north");
+        P(xT + 15, gT, 5, "electric_lamp"); P(xT + 16, gT, 5, "electric_lamp"); foreach (int lx in new[] { xT + 15, xT + 16 }) BlockStates.entities[L(lx, gT, 5).Key].SetNum("mode", 1); // lamps, always on
 
         // ----- MV branch from the town's MV bus to a village -----
         P(xT + 2, gT, 5, "wire_connector");

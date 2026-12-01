@@ -33,7 +33,7 @@ public static partial class DemoWorld
         for (int z = 1; z <= 3; z++) Put(32, 0, z, "copper_cable");
         for (int z = 5; z <= 9; z++) Put(30, 0, z, "copper_cable");
         for (int z = 5; z <= 7; z++) Put(42, 0, z, "copper_cable");
-        Put(10, 0, 5, "battery"); Put(11, 0, 5, "battery"); Put(12, 0, 5, "battery"); Put(13, 0, 5, "oxygen_generator", "north");
+        Put(10, 0, 5, "battery"); Put(11, 0, 5, "battery"); Put(12, 0, 5, "battery"); Put(13, 0, 5, "electric_lamp"); E(13, 0, 5).SetNum("mode", 1);
         // coal plant
         Put(20, 0, -8, "coal_generator", "north"); Put(21, 0, -8, "copper_cable"); Put(22, 0, -8, "battery");
         E(20, 0, -8).Inv("fuel")[0] = new ItemStack(GameAssets.ItemReg.Id("coal"), 16);

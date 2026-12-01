@@ -35,7 +35,6 @@ public abstract class BlockBehavior
         ["bed"] = () => new BedBehavior(),
         ["container"] = () => new ContainerBehavior(),
         ["smelting"] = () => new SmeltingBehavior(),
-        ["oxygen_generator"] = () => new OxygenGeneratorBehavior(),
         ["stairs"] = () => new StairsBehavior(),
         ["connecting"] = () => new ConnectingBehavior(),
         ["turbine"] = () => new TurbineBehavior(),

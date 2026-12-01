@@ -173,7 +173,7 @@ public static class WorldSave
     {
         var p = new BlockPos(r.ReadBoolean(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32());
         int id = MapBlock(r.ReadInt32());
-        var d = DEFS[id]; var e = d != null ? new BlockEntity(p, id, d.State) : null;
+        var d = id > 0 ? DEFS[id] : null; var e = d != null ? new BlockEntity(p, id, d.State) : null; // a block removed from the game: its data is skipped
         int nn = r.ReadInt32(); for (int i = 0; i < nn; i++) { string k = r.ReadString(); double v = r.ReadDouble(); e?.SetNum(k, v); }
         int ni = r.ReadInt32();
         for (int i = 0; i < ni; i++)

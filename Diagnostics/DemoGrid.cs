@@ -42,7 +42,7 @@ public static partial class DemoWorld
             BlockPos A(int x) => x == 30 || x == 110 ? At(x, 0, 4) : At(x, 4, 4);
             if (Wires.Connect(A(anchors[i]), A(anchors[i + 1]))) strung++;
         }
-        Put(112, 0, 4, "gold_cable"); Put(113, 0, 4, "battery"); Put(114, 0, 4, "battery"); Put(115, 0, 4, "battery"); Put(116, 0, 4, "oxygen_generator", "north");
+        Put(112, 0, 4, "gold_cable"); Put(113, 0, 4, "battery"); Put(114, 0, 4, "battery"); Put(115, 0, 4, "battery"); Put(116, 0, 4, "electric_lamp"); E(116, 0, 4).SetNum("mode", 1);
         // comparison: coal power over 110 blocks of LV copper
         int coal = GameAssets.ItemReg.Id("coal");
         for (int x = 0; x <= 3; x++) { Put(x, 0, 12, "coal_generator", "north"); E(x, 0, 12).Inv("fuel")[0] = new ItemStack(coal, 32); }

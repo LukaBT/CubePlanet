@@ -28,7 +28,7 @@ public static partial class DemoWorld
         for (int z = 1; z <= 7; z++) for (int x = -8; x <= -1; x++) Cell(x, -1, z, 0);
         // turbine on the low valve, its outlet pipe down into the pool; its network: batteries + oxygen generator
         Put(0, 1, 4, "liquid_turbine", "west"); E(0, 1, 4).SetNum("mode", 2); // off: right click it (on / auto) to let the tank drive it Put(-1, 1, 4, "liquid_pipe"); Put(-1, 0, 4, "liquid_pipe");
-        Put(0, 2, 4, "copper_cable"); Put(0, 3, 4, "copper_cable"); Put(-1, 3, 4, "copper_cable"); Put(-2, 3, 4, "battery"); Put(-2, 3, 5, "battery"); Put(-2, 3, 6, "battery"); Put(-2, 3, 3, "oxygen_generator", "north");
+        Put(0, 2, 4, "copper_cable"); Put(0, 3, 4, "copper_cable"); Put(-1, 3, 4, "copper_cable"); Put(-2, 3, 4, "battery"); Put(-2, 3, 5, "battery"); Put(-2, 3, 6, "battery"); Put(-2, 3, 3, "electric_lamp"); E(-2, 3, 3).SetNum("mode", 1);
         // pump from the pool up into the high valve, powered by coal; compressor on the top valve
         Put(-4, 0, 3, "high_pressure_pump", "up"); E(-4, 0, 3).SetNum("mode", 1); // a piston pump (a centrifugal one stalls near 6 bar)
         for (int y = -1; y >= -4; y--) Put(-4, y, 3, "liquid_pipe"); // intake pipe down into the water

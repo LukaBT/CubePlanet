@@ -243,11 +243,11 @@ public static partial class SelfTest
         Check(lifted > 0 && used > 0 && Units() + 0 == totalB, $"pump lifts {lifted} units into the tank using {used:0.0} E (water kept: {Units()} vs {totalB})");
         Check(lifted * te.Num("head") * WaterMachines.K * .8 < used, "pumping up costs more than the turbine gets back (no free energy)");
         Console.WriteLine($"HYDRO turbine: {moved} units x head {head:0.0} -> battery {be.Num("energy"):0.0} E; flow under the outlet {fo.fall:0.0} u/s falling; pump: {lifted} units up for {used:0.0} E; round trip {lifted * head * WaterMachines.K * .8 * .95 / Math.Max(1e-9, used) * 100:0} %");
-        // auto: an oxygen generator touching the battery needs energy, the battery is empty, so the turbine opens by itself
-        pe.SetNum("mode", 2); te.SetNum("mode", 0); be.SetNum("energy", 0); Put(4, 2, 1, Id("oxygen_generator"), "north");
-        var og = BlockStates.entities[At(4, 2, 1).Key]; int tankC = Tank();
+        // auto: a lamp (on) touching the battery needs energy, the battery is empty, so the turbine opens by itself
+        pe.SetNum("mode", 2); te.SetNum("mode", 0); be.SetNum("energy", 0); Put(4, 2, 1, Id("electric_lamp"));
+        var og = BlockStates.entities[At(4, 2, 1).Key]; og.SetNum("mode", 1); int tankC = Tank();
         for (int i = 0; i < 20; i++) BlockActions.Tick(.1);
-        Check(og.Num("energy") > 2 && Tank() < tankC, $"turbine on auto runs when a machine needs energy (generator got {og.Num("energy"):0.0} E, {tankC - Tank()} units used)");
+        Check(og.Num("on") > 0 && Tank() < tankC, $"turbine on auto runs when a machine needs energy (the lamp is {(og.Num("on") > 0 ? "lit" : "dark")}, {tankC - Tank()} units used)");
         // spring: water comes from the reservoir, which loses exactly what the world gains
         Put(0, 2, 4, Id("spring"), "east"); double res0 = WaterSim.Reservoir; int w0 = Units();
         for (int i = 0; i < 20; i++) BlockActions.Tick(.1);
@@ -552,14 +552,6 @@ public static partial class SelfTest
         for (int i = 0; i < 200; i++) BlockActions.Tick(.1);
         Check(fe.Inv("output")[0]?.Item == Item("iron_ingot") && fe.Inv("output")[0].Count == 12 && fe.Inv("input")[0] == null, $"furnace smelted 2 iron ore blocks into 12 wrought iron ingots ({fe.Inv("output")[0]})");
 
-        // ---- oxygen generator: coal + a full bucket -> an oxygen canister
-        var o0 = Spot(26, 0); BlockActions.Place(o0, OxygenGenerator, -az, out _);
-        var oe = BlockStates.Entity(o0); var bucketDef = GameAssets.ItemReg.Get(Item("bucket"));
-        oe.Inv("fuel")[0] = new ItemStack(Item("coal"), 1); oe.Inv("water_in")[0] = new ItemStack(bucketDef.Id, 1, bucketDef.State.Find("fill").With(0, 8));
-        for (int i = 0; i < 150; i++) BlockActions.Tick(.1);
-        Check(oe.Inv("output")[0]?.Item == Item("oxygen_canister"), $"oxygen generator filled a canister (energy {oe.Num("energy"):0}, water {oe.Num("water"):0.0}, oxygen {oe.Num("oxygen"):0})");
-        Check(bucketDef.State.Find("fill").Value(oe.Inv("water_in")[0].State) == 0, "the bucket was emptied into the tank");
-
         // ---- water level is the water block's state
         var w0 = Spot(29, 0); SetCell(w0.B, w0.F, w0.X, w0.Y, w0.Z, Water, 3);
         Check(WaterSim.LevelOf(w0.State) == 3, $"water level 3 is stored as state ({StateText(w0)})");
@@ -572,7 +564,7 @@ public static partial class SelfTest
     {
         var (up, fwd, ground) = SpotInFront(7);
         V3 side = M.Nrm(M.Cross(fwd, up));
-        int[] row = { OakSlab, StoneSlab, OakStairs, StoneBrickStairs, OakFence, OakDoor, OakDoor, RedBed, Chest, Furnace, OxygenGenerator, OakLog, BirchLog, CherryLog };
+        int[] row = { OakSlab, StoneSlab, OakStairs, StoneBrickStairs, OakFence, OakDoor, OakDoor, RedBed, Chest, Furnace, OakLog, BirchLog, CherryLog };
         for (int i = 0; i < row.Length; i++)
         {
             V3 p = ground + side * ((i - row.Length / 2) * 1.25) + up * .5;
@@ -588,15 +580,14 @@ public static partial class SelfTest
         { fe.Inv("input")[0] = new ItemStack(GameAssets.ItemReg.Id("iron_ore"), 12); fe.Inv("fuel")[0] = new ItemStack(GameAssets.ItemReg.Id("coal"), 8); }
         if (showcase.TryGetValue(Chest, out var cp) && BlockStates.Entity(cp) is { } ce)
             for (int i = 0; i < 9; i++) ce.Inv("slots")[i * 2] = new ItemStack(GameAssets.ItemReg.All[(i * 13) % GameAssets.ItemReg.All.Count].Id, 1 + i * 7);
-        if (showcase.TryGetValue(OxygenGenerator, out var op) && BlockStates.Entity(op) is { } oe)
-        { oe.Inv("fuel")[0] = new ItemStack(GameAssets.ItemReg.Id("coal"), 3); var bd = GameAssets.ItemReg.Get(GameAssets.ItemReg.Id("bucket")); oe.Inv("water_in")[0] = new ItemStack(bd.Id, 1, bd.State.Find("fill").With(0, 8)); }
+
     }
     static readonly Dictionary<int, BlockPos> showcase = new();
-    /// <summary>Bench --showui: opens a window over the showcase (inventory, chest, furnace, oxygen_generator).</summary>
+    /// <summary>Bench --showui: opens a window over the showcase (inventory, chest, furnace).</summary>
     public static void ShowUi(string name)
     {
         if (name == "inventory") { UI.OpenInventory(); return; }
-        int id = name switch { "chest" => Chest, "furnace" => Furnace, _ => OxygenGenerator };
+        int id = name switch { "chest" => Chest, _ => Furnace };
         if (showcase.TryGetValue(id, out var p)) BlockActions.Use(p);
     }
 
