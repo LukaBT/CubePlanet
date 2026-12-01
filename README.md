@@ -249,7 +249,9 @@ types as blocks; numbers and inventories are saved with each entity).
   blocks away and not behind the camera; small parts are left out beyond 32 blocks. Wild animals farther than 128 blocks go away, and
   over 24 within 128 blocks are thinned out of sight (on loading a world at once); animals from spawners always stay.
   `--benchlife` (no window) measures animals, spawning and plant growth; `--bench N --world NAME --benchanimals` runs them in a bench
-  and prints the entity cost per frame.
+  and prints the entity cost per frame (`--set rd=12` for your render distance, `--benchplayer` to keep the saved player mode).
+* Every build is optimised, Debug too (CubePlanet.csproj `Optimize`): an unoptimised Debug build (`dotnet run`, an IDE's Debug button)
+  ran Steel Demo 2 at 24 FPS instead of 207.
 * Entities only move in loaded land (they wait in unloaded chunks, like Minecraft's).
 
 ## What was ported 1:1

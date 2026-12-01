@@ -12,6 +12,9 @@
     <ServerGarbageCollector>false</ServerGarbageCollector>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <TieredPGO>true</TieredPGO>
+    <!-- every build optimised, Debug too: `dotnet run` / an IDE's Debug button build Debug, and unoptimised code ran the game ~40x
+         slower in places (24 FPS instead of 207 in Steel Demo 2); there are no debug symbols to keep anyway (DebugType none) -->
+    <Optimize>true</Optimize>
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- single-file publish: one exe, GLFW native lib embedded, no pdb -->
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(OS)' == 'Windows_NT'">win-x64</RuntimeIdentifier>

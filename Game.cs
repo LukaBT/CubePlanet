@@ -59,7 +59,7 @@ public class Game : GameWindow
         {   // bench: fixed free camera above the spawn point; --world loads a saved world (saved again at the end only with --benchsave)
             var bw = Program.WorldArg == null ? null : WorldSave.List().FirstOrDefault(i => i.Name == Program.WorldArg);
             if (bw == null) { PlayerPhysics.P.on = false; StartGame(null); }
-            else { StartGame(bw); PlayerPhysics.P.on = false; if (!Program.BenchSave) WorldSave.Current = null; }
+            else { StartGame(bw); if (!Program.BenchPlayer) PlayerPhysics.P.on = false; if (!Program.BenchSave) WorldSave.Current = null; } // --benchplayer: as saved (walking player)
         }
         else if (Program.WorldArg != null) { var w = WorldSave.List().FirstOrDefault(i => i.Name == Program.WorldArg); if (w == null) UI.nameStr = Program.WorldArg; StartGame(w); }
     }
