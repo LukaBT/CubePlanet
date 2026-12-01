@@ -648,7 +648,11 @@ In the max-flow graph, blocks that pass any amount and touch (machines, generato
 transformers are routed through: the metal works (3,766 block entities, ~3,600 coal generators under its floors) went from 12.9 ms a tick
 (10.8 ms of it routing 400 generators per line one path at a time) to ~4 ms. Extractors cache which machine takes which item, and fire
 checks for the air once a second. `--benchworld NAME [--benchticks N]` (no window) loads a saved world and prints its tick, the parts and
-the machine types that cost most.
+the machine types that cost most. Gas pipes: each connected network is searched once for every machine on it (its pipes as a tree, the stores at its ends;
+a machine's paths to the stores, the pipes it claims, come from the tree), and searched again only when a block, what a pipe carries
+(for that gas) or a big gas tank changes, or every 1-2 game seconds (staggered); a path's claim is refreshed every few seconds. `--benchgas
+[N]` (no window): N gas compressors on one manifold into a big gas tank: 80 of them went from 13 ms a tick (spikes over 20 ms) to 1.7 ms.
+Belt lines remember where they end until a block changes; "does one more fit" no longer copies the inventory.
 `--meshhash` (no window):
 one hash over every mesh around spawn; `checks/check.ps1` compares it with `checks/meshhash.txt` like the world fingerprints.
 

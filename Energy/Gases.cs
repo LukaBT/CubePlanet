@@ -29,7 +29,7 @@ public static class PipeContents
     static (int a, int b, double t) Get(long k)
     {
         if (!claims.TryGetValue(k, out var c)) return default;
-        if (Kinetics.Clock - c.t > Idle || Kinetics.Clock < c.t) { claims.Remove(k); return default; } // game time: the same in a fast headless run
+        if (Kinetics.Clock - c.t > Idle || Kinetics.Clock < c.t) { claims.Remove(k); Ver++; return default; } // game time: the same in a fast headless run
         return c;
     }
     /// <summary>Can this pipe carry 'what' (a liquid block id, or 10000 + gas id) now?</summary>
@@ -44,15 +44,21 @@ public static class PipeContents
         var c = Get(p.Key); double now = Kinetics.Clock;
         if (c.a == what) claims[p.Key] = (c.a, c.b, now);
         else if (c.b == what) claims[p.Key] = (c.a, c.b, now);
-        else if (c.a == 0) claims[p.Key] = (what, c.b, now);
-        else if (IsDual(p.Id) && c.b == 0) claims[p.Key] = (c.a, what, now);
+        else if (c.a == 0) { claims[p.Key] = (what, c.b, now); NewClaim(what); }
+        else if (IsDual(p.Id) && c.b == 0) { claims[p.Key] = (c.a, what, now); NewClaim(what); }
     }
+    /// <summary>Goes up when a pipe stops carrying something (or everything is reset).</summary>
+    public static int Ver;
+    static int claimsTotal; static readonly Dictionary<int, int> claimsBy = new();
+    static void NewClaim(int what) { claimsTotal++; claimsBy[what] = claimsBy.GetValueOrDefault(what) + 1; }
+    /// <summary>Changes when what pipes can carry changes for 'what': a pipe starting to carry 'what' itself changes nothing for it.</summary>
+    public static long VerFor(int what) => ((long)Ver << 32) + (claimsTotal - claimsBy.GetValueOrDefault(what));
     public static string Describe(BlockPos p)
     {
         var c = Get(p.Key); string N(int w) => w == 0 ? "-" : w >= 10000 ? Gas.Name(w - 10000).ToUpperInvariant() : DEFS[w]?.Name.ToUpperInvariant() ?? "?";
         return IsDual(p.Id) ? $"DUAL PIPE  CHANNEL 1: {N(c.a)}  CHANNEL 2: {N(c.b)}" : $"CARRIES: {(c.a == 0 ? "NOTHING" : N(c.a))}";
     }
-    public static void Reset() => claims.Clear();
+    public static void Reset() { claims.Clear(); Ver++; }
 }
 
 /// <summary>
@@ -129,30 +135,79 @@ public static class GasNet
     /// <summary>Gas stores reachable from 'start' (the cell next to a machine: a store, or a pipe) for this gas, each with the pipes on its path.</summary>
     public static List<(GasStore store, List<BlockPos> path)> Reach(BlockPos start, BlockPos machine, int gas)
     {
-        var res = new List<(GasStore, List<BlockPos>)>();
-        if (!start.Loaded) return res;
-        var s0 = StoreAt(start); if (s0 != null) { res.Add((s0, new List<BlockPos>())); return res; }
-        if (!IsPipe(start.Id) || !PipeContents.CanCarry(start, 10000 + gas)) return res;
-        var parent = new Dictionary<long, BlockPos?> { [start.Key] = null }; var q = new Queue<BlockPos>(); q.Enqueue(start); var seen = new HashSet<long>();
-        while (q.Count > 0 && parent.Count < 2048)
+        if (!start.Loaded) return new();
+        var s0 = StoreAt(start); if (s0 != null) return new() { (s0, new List<BlockPos>()) };
+        if (!IsPipe(start.Id) || !PipeContents.CanCarry(start, 10000 + gas)) return new();
+        return NetOf(start, gas).From(start);
+    }
+    /// <summary>A connected gas pipe network (for one gas): its pipes as a tree (each pipe's parent toward where the search began) and the
+    /// stores at its ends. Every machine on it shares one search, done again when a block, a pipe's content or a big gas tank changes and
+    /// every 1-2 game seconds (claims run out with time); a machine's paths to the stores (the pipes its gas really goes through, which it
+    /// claims) come from the tree and are kept per machine until then.</summary>
+    sealed class PipeNet
+    {
+        public readonly Dictionary<long, (BlockPos pos, long parent)> Tree = new();
+        public readonly List<(GasStore store, long pipe)> Stores = new();
+        readonly Dictionary<long, List<(GasStore store, List<BlockPos> path)>> from = new();
+        public int Edit, Rooms, Gas; public long PipeVer; public double T;
+        public bool Valid(double now, long key) => Edit == BlockAccess.EditVer && PipeVer == PipeContents.VerFor(10000 + Gas) && Rooms == GasRooms.Ver && now >= T && now - T < 1 + (uint)key.GetHashCode() % 1000 / 1000.0;
+        /// <summary>The stores and the pipes from this pipe to each (through the tree: up to where the two branches meet, then down).</summary>
+        public List<(GasStore store, List<BlockPos> path)> From(BlockPos start)
+        {
+            lock (from)
+            {
+                if (from.TryGetValue(start.Key, out var r)) return r;
+                r = new(); var up = new List<long>(); var upAt = new Dictionary<long, int>();
+                for (long k = start.Key; ; k = Tree[k].parent) { upAt[k] = up.Count; up.Add(k); if (Tree[k].parent == k) break; }
+                foreach (var (store, pipe) in Stores)
+                {
+                    var path = new List<BlockPos>(); long k = pipe;
+                    while (!upAt.ContainsKey(k)) { path.Add(Tree[k].pos); k = Tree[k].parent; }
+                    for (int n = upAt[k]; n >= 0; n--) path.Add(Tree[up[n]].pos);
+                    r.Add((store, path));
+                }
+                return from[start.Key] = r;
+            }
+        }
+    }
+    static readonly Dictionary<(long pipe, int gas), PipeNet> nets = new();
+    /// <summary>Pipe networks actually searched (the benchmark counts them).</summary>
+    public static int Searches;
+    static PipeNet NetOf(BlockPos start, int gas)
+    {
+        double now = Kinetics.Clock;
+        lock (nets) if (nets.TryGetValue((start.Key, gas), out var known) && known.Valid(now, start.Key)) return known;
+        Searches++;
+        var net = new PipeNet { Edit = BlockAccess.EditVer, PipeVer = PipeContents.VerFor(10000 + gas), Rooms = GasRooms.Ver, T = now, Gas = gas };
+        var stores = new HashSet<long>(); var q = new Queue<BlockPos>(); q.Enqueue(start); net.Tree[start.Key] = (start, start.Key);
+        while (q.Count > 0 && net.Tree.Count < 4096)
         {
             var p = q.Dequeue();
             foreach (var (dx, dy, dz) in N6)
             {
-                if (!p.TryOffset(dx, dy, dz, out var n) || !n.Loaded || n.Key == machine.Key) continue;
+                if (!p.TryOffset(dx, dy, dz, out var n) || !n.Loaded || net.Tree.ContainsKey(n.Key)) continue;
                 var st = StoreAt(n);
-                if (st != null)
-                {
-                    if (!seen.Add(st.Key)) continue;
-                    var path = new List<BlockPos>(); BlockPos? c = p; while (c != null) { path.Add(c.Value); c = parent[c.Value.Key]; }
-                    res.Add((st, path)); continue;
-                }
-                if (parent.ContainsKey(n.Key) || !IsPipe(n.Id) || !PipeContents.CanCarry(n, 10000 + gas)) continue;
-                parent[n.Key] = p; q.Enqueue(n);
+                if (st != null) { if (stores.Add(st.Key)) net.Stores.Add((st, p.Key)); continue; }
+                if (!IsPipe(n.Id) || !PipeContents.CanCarry(n, 10000 + gas)) continue;
+                net.Tree[n.Key] = (n, p.Key); q.Enqueue(n);
             }
         }
-        return res;
+        lock (nets)
+        {
+            if (nets.Count > 200000) nets.Clear();
+            foreach (var k in net.Tree.Keys) nets[(k, gas)] = net;
+        }
+        return net;
     }
+    /// <summary>Marks the pipes a gas went through as carrying it; a path that was claimed is only refreshed every few seconds (claims last a
+    /// minute).</summary>
+    static void Claim(List<BlockPos> path, int gas)
+    {
+        if (path.Count == 0) return; double now = Kinetics.Clock;
+        var box = claimedAt.GetOrCreateValue(path); if (now - box.Value < 5 && now >= box.Value) return; box.Value = now;
+        foreach (var p in path) PipeContents.Claim(p, 10000 + gas);
+    }
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<List<BlockPos>, System.Runtime.CompilerServices.StrongBox<double>> claimedAt = new();
     /// <summary>How many mol of this gas the reachable stores can still take (up to a pressure).</summary>
     public static double Room(BlockPos start, BlockPos machine, int gas, double upTo = MachineBar) => Reach(start, machine, gas).Sum(r => r.store.Room(gas, upTo));
     /// <summary>How many mol of this gas the reachable stores hold.</summary>
@@ -165,7 +220,7 @@ public static class GasNet
         {
             if (mol - put <= 1e-12) break;
             double m = t.Put(gas, mol - put, upTo); if (m <= 0) continue;
-            put += m; foreach (var p in path) PipeContents.Claim(p, 10000 + gas);
+            put += m; Claim(path, gas);
         }
         return put;
     }
@@ -177,7 +232,7 @@ public static class GasNet
         {
             if (mol - got <= 1e-12) break;
             double m = t.Take(mol - got); if (m <= 0) continue;
-            got += m; foreach (var p in path) PipeContents.Claim(p, 10000 + gas);
+            got += m; Claim(path, gas);
         }
         return got;
     }

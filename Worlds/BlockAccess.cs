@@ -127,10 +127,12 @@ public static class BlockAccess
     }
     /// <summary>Sets a block and its state word (lvl: water level 1..8, stored as the water block's "level" state).</summary>
     /// <param name="background">re-mesh on the worker threads instead of this frame (the water simulation: hundreds of changes a second)</param>
+    /// <summary>Goes up with every block edit (caches of things built from blocks, like the gas pipes' search, compare it).</summary>
+    public static int EditVer;
     public static void SetCell(int bi, int f, int bx, int by, int bz, int id, int lvl = 0, int state = 0, bool background = false)
     {
         if (!Norm(bi, f, bx, by, bz)) return;
-        bi = NB; f = NF; bx = NX; by = NY; bz = NZ;
+        bi = NB; f = NF; bx = NX; by = NY; bz = NZ; Interlocked.Increment(ref EditVer);
         long kk = ek();
         long k = ck(bi, f, bx >> 5, by >> 5, bz >> 5);
         lock (EditLock) { if (!chunks.ContainsKey(k) && (GridCache.IsGridId(id) || (edits.TryGetValue(kk, out ushort was) && GridCache.IsGridId(was)))) EnergyNet.Changed(); edits[kk] = (ushort)id; ecount[k] = (ecount.TryGetValue(k, out int ec) ? ec : 0) + 1; }

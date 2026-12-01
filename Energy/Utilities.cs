@@ -94,7 +94,13 @@ public static class ItemsUtil
         }
     }
     static readonly Dictionary<long, int> feedLimits = new();
-    public static bool Accepts(BlockEntity e, ItemStack s) { var inv = InputFor(e, s); if (inv == null) return false; var probe = new ItemStack(s.Item, 1, s.State); var copy = inv.Select(x => x == null ? null : new ItemStack(x.Item, x.Count, x.State)).ToArray(); return Insert(copy, probe) == 1; }
+    /// <summary>One of this item fits (an empty slot, or a stack of it with room): what Insert would do, without copying the inventory.</summary>
+    public static bool Accepts(BlockEntity e, ItemStack s)
+    {
+        var inv = InputFor(e, s); if (inv == null) return false; int max = s.MaxStack;
+        foreach (var x in inv) if (x == null || x.IsEmpty || (x.Item == s.Item && x.State == s.State && x.Count < max)) return true;
+        return false;
+    }
     public static readonly (int, int, int)[] N6 = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
 }
 

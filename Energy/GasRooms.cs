@@ -55,6 +55,8 @@ public sealed class GasRoom : GasStore
 public static class GasRooms
 {
     public static readonly Dictionary<long, GasRoom> All = new();
+    /// <summary>Goes up when a big gas tank forms, breaks or is loaded.</summary>
+    public static int Ver;
     public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior;
     /// <summary>The room whose shell (or inside) holds this block, if any.</summary>
     public static GasRoom Of(BlockPos p) { foreach (var r in All.Values) if (r.Contains(p)) return r; return null; }
@@ -74,7 +76,7 @@ public static class GasRooms
             r.Recount();
             var air = Atmosphere.Outside(r.Anchor);
             if (!air.IsVacuum && air.Gas > 0) { r.Gas = air.Gas; r.Mol = r.MolAt(air.Bar); }
-            All[r.Key] = r; return r;
+            All[r.Key] = r; Ver++; return r;
         }
         return null;
     }
@@ -86,7 +88,7 @@ public static class GasRooms
         foreach (var r in All.Values.ToArray())
         {
             if (!r.Anchor.Loaded || !new BlockPos(false, r.B, r.F, r.X1, r.Y1, r.Z1).Loaded) continue;
-            if (!Tanks.ShellComplete(r.B, r.F, r.X0, r.Y0, r.Z0, r.X1, r.Y1, r.Z1)) { All.Remove(r.Key); continue; } // the gas escapes
+            if (!Tanks.ShellComplete(r.B, r.F, r.X0, r.Y0, r.Z0, r.X1, r.Y1, r.Z1)) { All.Remove(r.Key); Ver++; continue; } // the gas escapes
             r.Recount(); r.Settle();
         }
     }
@@ -98,7 +100,7 @@ public static class GasRooms
     }
     public static void Load(JsonNode n)
     {
-        All.Clear(); if (n is not JsonArray a) return;
+        All.Clear(); Ver++; if (n is not JsonArray a) return;
         foreach (var x in a)
         {
             var r = new GasRoom { B = (int)x["b"], F = (int)x["f"], X0 = (int)x["min"][0], Y0 = (int)x["min"][1], Z0 = (int)x["min"][2], X1 = (int)x["max"][0], Y1 = (int)x["max"][1], Z1 = (int)x["max"][2], Free = (double)x["free"] };
@@ -106,7 +108,7 @@ public static class GasRooms
             All[r.Key] = r;
         }
     }
-    public static void Reset() => All.Clear();
+    public static void Reset() { All.Clear(); Ver++; }
 }
 
 /// <summary>Gas tank valve: part of a big gas tank's shell where gas pipes, machines and compressors connect; forms the tank (right after

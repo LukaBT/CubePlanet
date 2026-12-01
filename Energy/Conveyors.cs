@@ -97,6 +97,14 @@ public static class Conveyor
     public static bool CanTake(BlockEntity e) => e?.Inv("belt") is { } inv && inv.Any(x => x == null || x.IsEmpty) && Rear(e) >= ConveyorBehavior.Gap - 1e-9;
     /// <summary>The machine / chest a belt line ends at (following its belts, up to 256), or null (the line ends in the open).</summary>
     public static BlockEntity Destination(BlockEntity belt)
+    {   // extractors ask for every item every tick, and a line can be hundreds of belts: kept until a block changes
+        lock (destCache) if (destCache.TryGetValue(belt.Pos.Key, out var c) && c.ver == BlockAccess.EditVer && (c.dest == null || BlockStates.entities.TryGetValue(c.dest.Pos.Key, out var still) && still == c.dest)) return c.dest;
+        var d = FindDestination(belt);
+        lock (destCache) { if (destCache.Count > 50000) destCache.Clear(); destCache[belt.Pos.Key] = (BlockAccess.EditVer, d); }
+        return d;
+    }
+    static readonly Dictionary<long, (int ver, BlockEntity dest)> destCache = new();
+    static BlockEntity FindDestination(BlockEntity belt)
     {
         var p = belt.Pos;
         for (int i = 0; i < 256; i++)
