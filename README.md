@@ -494,6 +494,13 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   (2 vacuum pumps empty it first, since a tank closes full of air, then 6 air separation units) and **hydrogen** (2 vacuum pumps, then 14
   electrolyzers on a spring-fed water pipe). Sets the planet's air to Earth. In 40 minutes: 2.3 t of air at 20 bar, 2.65 t of oxygen and
   166 kg of hydrogen at 21 bar. The world is added to and saved in place.
+* `--demoaddhall NAME [--demosecs S]` (no window, default 1800 s) adds an **assembly hall** to a metal works world, south of the factory's
+  east end: conveyor belts (270) bring it the steel plates and rods, copper (+ the anode slime's gold), gold and silver from the lines'
+  product chests (an extractor with its own coal generator at each); in the hall a row of chests joined by extractors feeds, in the order
+  parts are made, a rod mill (copper rods) and assemblers for copper coils, circuit boards, extractors, ore concentrators, smelters, gas
+  tanks and liquid tank walls. Parts go back into the row for the machines further on; finished things stay in each machine's own chest
+  (a full chest stops only that machine); what no machine took ends in the last 12 chests. In 30 minutes: 38 extractors, 20 ore
+  concentrators, 12 smelters, 34 gas tanks, 51 tank walls.
 
 ## Electric machines, lamps, solar (Energy/Electric.cs)
 * **Electric Lamp** (0.5 E/s): lights up when powered and gives **block light** around it (level 9 at the lamp, one less per block,
