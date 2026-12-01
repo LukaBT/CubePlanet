@@ -1,14 +1,14 @@
 """
 Cube Planet tabs of the Asset Editor: Block 3D (model, face textures with thumbnails, render flags, geometry presets, rotation, behaviour,
 UI, sounds, instance-state fields with the 16-bit check, multiblock parts, a 3D preview per state, item icon from the block) and simple
-list editors for sounds, recipes and entities. They edit the project's definition dicts directly; the JSON tabs show the result.
+list editors for sounds and recipes, and the entity editor (form, model preview, the game's rules). They edit the project's definition dicts directly; the JSON tabs show the result.
 """
 import copy
 import json
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
-from PIL import Image, ImageTk
+from PIL import Image, ImageDraw, ImageTk
 
 import block3d as b3
 
@@ -393,20 +393,171 @@ def recipes_tab(master, app):
     t.refresh(); return t
 
 
+ENTITY_BEHAVIORS = ["", "player", "item", "projectile", "animal"]  # the game's EntityDefinition.Behaviors
+STATE_TYPES = ("boolean", "string", "integer", "number", "inventory")
+
+
+def entity_problems(d, project, others=()):
+    """Mistakes in an entity definition that the game would refuse (or show wrongly). others: every definition (unique ids / names)."""
+    out = []
+    if not isinstance(d.get("id"), int) or not 1 <= d["id"] <= 65535: out.append("id must be a whole number 1..65535")
+    if not d.get("id_name"): out.append("id_name is missing")
+    for o in others:
+        if o is d: continue
+        if o.get("id") == d.get("id"): out.append(f"id {d.get('id')} is used twice ({o.get('id_name')})")
+        if o.get("id_name") == d.get("id_name") and o.get("namespace", "base") == d.get("namespace", "base"): out.append(f"id_name '{d.get('id_name')}' is used twice")
+    df = _get(d, "properties.definition", {}) or {}
+    beh = df.get("behavior", "")
+    if beh not in ENTITY_BEHAVIORS: out.append(f"unknown behavior '{beh}' ({', '.join(b for b in ENTITY_BEHAVIORS if b)} or none)")
+    w, h = _get(df, "hitbox.width", .5), _get(df, "hitbox.height", .5)
+    if not isinstance(w, (int, float)) or not isinstance(h, (int, float)) or not (0 < w <= 4 and 0 < h <= 8): out.append("hitbox must be 0..4 wide and 0..8 high")
+    st = _get(d, "properties.instance_state", {}) or {}
+    for k, f in st.items():
+        if not isinstance(f, dict) or f.get("type", "string") not in STATE_TYPES: out.append(f"state field '{k}': type must be one of {', '.join(STATE_TYPES)}")
+    if beh == "item" and _get(st, "item.type") != "inventory": out.append("an item entity needs an inventory field \"item\" (1 slot) in instance_state")
+    tex = project.tex_names("block") if project else set()
+    for i, b in enumerate(_get(df, "model.boxes", []) or []):
+        if not (isinstance(b, dict) and all(isinstance(b.get(k), list) and len(b[k]) == 3 for k in ("from", "to"))):
+            out.append(f"model box {i + 1}: needs from and to ([x, y, z] in pixels)"); continue
+        if tex and b.get("texture") not in tex: out.append(f"model box {i + 1}: '{b.get('texture')}' is not a block texture")
+    items = {x["id_name"] for x in project.defs["item"].values()} if project else set()
+    for x in df.get("drops", []) or []:
+        if items and x.get("id_name") not in items: out.append(f"drops unknown item '{x.get('id_name')}'")
+    return out
+
+
+def entity_preview(d, project, size=220):
+    """Front and side view of the model boxes (flat colours: each texture's average), the hitbox as a yellow outline."""
+    im = Image.new("RGBA", (size * 2, size), (60, 60, 70, 255)); dr = ImageDraw.Draw(im)
+    df = _get(d, "properties.definition", {}) or {}
+    boxes = [b for b in (_get(df, "model.boxes", []) or []) if isinstance(b, dict) and isinstance(b.get("from"), list) and isinstance(b.get("to"), list)]
+    w, h = _get(df, "hitbox.width", .5), _get(df, "hitbox.height", .5)
+    w = w if isinstance(w, (int, float)) else .5; h = h if isinstance(h, (int, float)) else .5
+    ext = max([abs(v) for b in boxes for v in b["from"] + b["to"]] + [w * 8, h * 16, 8])
+    sc = (size * .42) / ext
+    names = {t["name"]: t["img"] for t in project.tex["block"].values()} if project else {}
+    def col(name):
+        img = names.get(name)
+        if img is None: return (200, 0, 200, 255)
+        c = img.convert("RGBA").resize((1, 1), Image.BOX).getpixel((0, 0)); return (c[0], c[1], c[2], 255)
+    for view, ox in ((0, 0), (1, size)):  # 0: front (x across), 1: side (z = forward across)
+        cx, base = ox + size / 2, size * .9
+        dr.line((ox + 4, base, ox + size - 4, base), fill=(110, 110, 120, 255))
+        a = 0 if view == 0 else 2
+        depth = (lambda b: -max(b["from"][2], b["to"][2])) if view == 0 else (lambda b: max(b["from"][0], b["to"][0]))
+        for b in sorted(boxes, key=depth):
+            x0, x1 = sorted((b["from"][a], b["to"][a])); y0, y1 = sorted((b["from"][1], b["to"][1]))
+            dr.rectangle((cx + x0 * sc, base - y1 * sc, cx + x1 * sc, base - y0 * sc), fill=col(b.get("texture")), outline=(30, 30, 30, 255))
+        dr.rectangle((cx - w * 8 * sc, base - h * 16 * sc, cx + w * 8 * sc, base), outline=(255, 220, 0, 255))
+        dr.text((ox + 6, 4), "front" if view == 0 else "side (forward = right)", fill=(230, 230, 230, 255))
+    return im
+
+
 class EntitiesTab(ttk.Frame):
-    """entity_definitions.txt: the format is reserved by the game; this tab keeps the list as raw JSON."""
+    """entity_definitions.txt: entity types (player, dropped item, projectiles, animals). A form for the common keys, JSON boxes for the model,
+    instance state and drops, a front / side preview of the model with its hitbox, and the game's rules checked before applying."""
+    FIELDS = [("id", "id"), ("id_name", "id_name"), ("name", "name"), ("properties.definition.behavior", "behavior"),
+              ("properties.definition.hitbox.width", "hitbox width (blocks)"), ("properties.definition.hitbox.height", "hitbox height (blocks)"),
+              ("properties.definition.mass", "mass (kg)"), ("properties.definition.gravity", "gravity (true / false)"),
+              ("properties.definition.floats", "floats in liquids"), ("properties.definition.saved", "saved with the world"),
+              ("properties.definition.drag", "air drag (1/s)"), ("properties.definition.friction", "ground friction (1/s)"),
+              ("properties.definition.despawn_time", "despawn after (s, 0 = never)"), ("properties.definition.max_health", "max health"),
+              ("properties.definition.walk_speed", "walk speed (animal)"), ("properties.definition.damage", "damage (projectile)"),
+              ("properties.definition.pickup_delay", "pickup delay (item, s)"), ("properties.definition.pickup_radius", "pickup radius (item)"),
+              ("properties.definition.merge_radius", "merge radius (item)")]
+    JSON = [("properties.definition.model", "model {\"boxes\": [{from, to, texture, pivot, swing}]} (pixels, 16 = 1 block)"),
+            ("properties.instance_state", "instance_state (saved per entity)"), ("properties.definition.drops", "drops [{id_name, count}]")]
+
     def __init__(self, master, app):
-        super().__init__(master); self.app = app
-        ttk.Label(self, text="Entity definitions (reserved for players, dropped items, animals... - edit as a JSON list)").pack(anchor="w", padx=6, pady=4)
-        self.txt = tk.Text(self, font=("Courier", 10), wrap="none"); self.txt.pack(fill="both", expand=True, padx=6)
-        ttk.Button(self, text="Apply JSON", command=self.apply).pack(anchor="w", padx=6, pady=4)
+        super().__init__(master); self.app, self.cur = app, None
+        left = ttk.Frame(self); left.pack(side="left", fill="y", padx=4, pady=4)
+        self.lb = tk.Listbox(left, width=28, exportselection=False, font=("Courier", 10)); self.lb.pack(fill="y", expand=True)
+        self.lb.bind("<<ListboxSelect>>", lambda e: self.on_select())
+        bf = ttk.Frame(left); bf.pack(fill="x")
+        for t, c in (("New", self.new), ("Duplicate", self.duplicate), ("Delete", self.delete)): ttk.Button(bf, text=t, command=c).pack(side="left", expand=True, fill="x")
+        mid = ttk.Frame(self); mid.pack(side="left", fill="y", padx=4, pady=4)
+        form = ttk.LabelFrame(mid, text="Entity"); form.pack(fill="x")
+        self.vars = {}
+        for r, (path, label) in enumerate(self.FIELDS):
+            ttk.Label(form, text=label).grid(row=r, column=0, sticky="e", padx=4, pady=1)
+            var = tk.StringVar(); self.vars[path] = var
+            if path.endswith("behavior"): ttk.Combobox(form, textvariable=var, values=ENTITY_BEHAVIORS, width=24).grid(row=r, column=1, sticky="w")
+            else: ttk.Entry(form, textvariable=var, width=26).grid(row=r, column=1, sticky="w")
+        bb = ttk.Frame(mid); bb.pack(fill="x", pady=4)
+        ttk.Button(bb, text="Apply", command=self.apply).pack(side="left"); ttk.Button(bb, text="Check + preview", command=self.check).pack(side="left", padx=4)
+        self.status = ttk.Label(mid, text="", wraplength=330, justify="left"); self.status.pack(fill="x")
+        right = ttk.Frame(self); right.pack(side="left", fill="both", expand=True, padx=4, pady=4)
+        self.preview = ttk.Label(right); self.preview.pack(anchor="w")
+        self.texts = {}
+        for path, label in self.JSON:
+            ttk.Label(right, text=label).pack(anchor="w")
+            t = tk.Text(right, height=7, font=("Courier", 9), wrap="none"); t.pack(fill="both", expand=True); self.texts[path] = t
         self.refresh()
+
+    @property
+    def items(self): return self.app.project.extra["entity"]
     def refresh(self):
-        self.txt.delete("1.0", "end"); self.txt.insert("1.0", json.dumps(self.app.project.extra["entity"], indent=2, ensure_ascii=False))
+        self.lb.delete(0, "end")
+        for d in self.items: self.lb.insert("end", f"{d.get('id', '')!s:>4} {d.get('id_name', '?')}")
+        if self.cur is not None and self.cur < len(self.items): self.lb.selection_set(self.cur)
+    def on_select(self):
+        sel = self.lb.curselection()
+        if not sel: return
+        self.cur = sel[0]; self.show(self.items[self.cur])
+    def show(self, d):
+        for path, var in self.vars.items():
+            v = _get(d, path, None); var.set("" if v is None else json.dumps(v) if isinstance(v, bool) else str(v))
+        for path, t in self.texts.items():
+            t.delete("1.0", "end"); v = _get(d, path, None)
+            if v is not None: t.insert("1.0", json.dumps(v, indent=1, ensure_ascii=False))
+        self.update_preview(d); self.status.configure(text="")
+    def update_preview(self, d):
+        try: im = entity_preview(d, self.app.project)
+        except Exception as e:  # half-written definitions must not break the tab
+            im = Image.new("RGBA", (440, 220), (60, 60, 70, 255)); self.status.configure(text=f"preview: {e}")
+        self._ph = ImageTk.PhotoImage(im); self.preview.configure(image=self._ph)
+    def form_def(self):
+        """The selected definition with the form and JSON boxes applied (a copy; raises ValueError on bad JSON)."""
+        d = copy.deepcopy(self.items[self.cur])
+        for path, var in self.vars.items():
+            raw = var.get().strip()
+            if raw == "": _set(d, path, None); continue
+            try: val = json.loads(raw) if raw[0].isdigit() or raw[0] in "-[{" or raw in ("true", "false") else raw
+            except ValueError: val = raw
+            _set(d, path, val)
+        for path, t in self.texts.items():
+            raw = t.get("1.0", "end").strip()
+            try: _set(d, path, json.loads(raw) if raw else None)
+            except ValueError as e: raise ValueError(f"{path}: {e}")
+        return d
+    def check(self):
+        if self.cur is None: return None
+        try: d = self.form_def()
+        except ValueError as e: self.status.configure(text=str(e), foreground="#a00"); return None
+        probs = entity_problems(d, self.app.project, self.items)
+        self.status.configure(text="\n".join(probs) if probs else "OK: the game will load this entity", foreground="#a00" if probs else "#070")
+        self.update_preview(d); return d, probs
     def apply(self):
-        try:
-            data = json.loads(self.txt.get("1.0", "end") or "[]")
-            if not isinstance(data, list): raise ValueError("expected a JSON list [...]")
-        except ValueError as e: return messagebox.showerror("Entities", str(e))
-        self.app.project.extra["entity"] = data; self.app.dirty = True
+        r = self.check()
+        if r is None: return
+        d, probs = r
+        if probs and not messagebox.askyesno("Entity", "The game would refuse this entity:\n" + "\n".join(probs) + "\n\nApply anyway?"): return
+        self.items[self.cur] = d; self.app.dirty = True; self.refresh()
+    def new(self):
+        name = simpledialog.askstring("New entity", "id_name:", parent=self)
+        if not name: return
+        nid = max([e.get("id", 0) for e in self.items] + [0]) + 1
+        self.items.append({"type": "entity", "namespace": self.app.project.s.get("namespace", "base"), "id_name": name, "id": nid, "name": name.replace("_", " ").title(),
+                           "properties": {"definition": {"behavior": "animal", "hitbox": {"width": .6, "height": 1}, "mass": 20, "max_health": 10,
+                                                         "model": {"boxes": [{"from": [-4, 4, -6], "to": [4, 12, 6], "texture": "white_terracotta"}]}},
+                                          "instance_state": {"health": {"type": "number", "default": 10}}}})
+        self.cur = len(self.items) - 1; self.app.dirty = True; self.refresh(); self.show(self.items[self.cur])
+    def duplicate(self):
+        if self.cur is None: return
+        d = copy.deepcopy(self.items[self.cur]); d["id"] = max(e.get("id", 0) for e in self.items) + 1; d["id_name"] = d.get("id_name", "entity") + "_copy"
+        self.items.append(d); self.cur = len(self.items) - 1; self.app.dirty = True; self.refresh(); self.show(d)
+    def delete(self):
+        if self.cur is None or self.cur >= len(self.items): return
+        if not messagebox.askyesno("Delete", f"Delete entity '{self.items[self.cur].get('id_name')}'? Saved worlds drop entities of a removed type."): return
+        self.items.pop(self.cur); self.cur = None; self.app.dirty = True; self.refresh()
     def flush(self): pass

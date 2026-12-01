@@ -300,3 +300,6 @@ texture_rows: 128
 297 high_pressure_gas_tank 144 288
 298 assembler_front 160 288
 299 assembler_top 176 288
+300 deer_hide 192 288
+301 deer_face 208 288
+302 antler 224 288

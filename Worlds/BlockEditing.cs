@@ -46,6 +46,8 @@ public static class BlockEditing
         if (brk && T != null && held is { IsEmpty: false } && held.Def?.Behavior == "drill") { Tools.Drill(held, BlockPos.Of(T), C.f); return; }
         if (brk && T != null && held is { IsEmpty: false } && held.Def?.Behavior == "chainsaw") { Tools.Chainsaw(held, BlockPos.Of(T)); return; }
         if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "wire_spool") { if (T != null && useClick) Wires.Use(BlockPos.Of(T)); return; }
+        if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "spawn_entity") { if (T != null && useClick && !Entities.SpawnFromItem(held, T)) UI.Note("Nothing can appear there", 1.5); return; }
+        if (brk && Entities.Attack(P.on ? 6 : 10)) return; // an animal in front of the block: hit it
         if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "hoe") { if (T != null && useClick) { if (!Farming.Till(BlockPos.Of(T))) UI.Note("A hoe tills dirt or grass with air above it", 1.5); } return; }
         if (T == null) return;
         if (brk)
@@ -74,7 +76,7 @@ public static class BlockEditing
                 else if (at.TryOffset(0, -1, 0, out var below) && below.Equals(hitPos)) upper = false;
                 else { LocalAt(T.x, T.y, T.z, out _, out double hy, out _); upper = hy > .5; }
                 if (!BlockActions.Place(at, sel, C.f, out string why, upper)) { UI.Note(why, 1.5); return; }
-                if (P.on && Pcol(P.p, HW)) BlockActions.Break(at); // would trap the player: undo
+                if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(at); // would trap the player: undo (no drops)
             }
         }
     }

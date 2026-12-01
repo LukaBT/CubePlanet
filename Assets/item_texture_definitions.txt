@@ -59,3 +59,4 @@ texture_rows: 128
 284 copper_coil 384 544
 285 circuit_board 416 544
 286 bearing 448 544
+288 deer_spawner 0 576

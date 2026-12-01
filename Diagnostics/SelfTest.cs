@@ -80,6 +80,7 @@ public static partial class SelfTest
         Industry();
         LiquidTest();
         Phase4(up, fwd);
+        EntityTest();
         SaveReload();
         Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
         return fails == 0 ? 0 : 1;
@@ -157,12 +158,13 @@ public static partial class SelfTest
         bool dryNotRipe = new[] { 20, 21, 22 }.All(x => { var p = At(x, 1, 2); return p.Id == DeadBush || (p.Id == wheat && CropBehavior.AgeOf(wheat, p.State) == 0); });
         Check(dryNotRipe, $"wheat without water wilts and dries up ({string.Join(", ", new[] { 20, 21, 22 }.Select(x => BN[At(x, 1, 2).Id]))})");
         Check(At(25, 0, 2).Id == dirt, $"bare dry farmland turns back into dirt ({BN[At(25, 0, 2).Id]})");
-        // harvest: breaking ripe wheat gives wheat (and seeds) into the inventory
+        // harvest: breaking ripe wheat drops wheat (and seeds) as item entities
         for (int i = 0; i < PlayerInventory.Main.Length; i++) PlayerInventory.Main[i] = null;
         int Count(int item) => PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Where(st => st != null && !st.IsEmpty && st.Item == item).Sum(st => st.Count);
         int wheatItem = GameAssets.ItemReg.Id("wheat"), w0 = Count(wheatItem);
         for (int x = 0; x <= 8; x++) { var p = At(x, 1, 1); if (p.Id == wheat && CropBehavior.AgeOf(wheat, p.State) == CropBehavior.MaxAge(wheat)) { BlockActions.Break(p); break; } }
-        Check(Count(wheatItem) > w0, "breaking ripe wheat gives wheat");
+        int dropped = Entities.All.Where(e => !e.Removed && e.Item?.Item == wheatItem).Sum(e => e.Item.Count); Entities.Clear();
+        Check(Count(wheatItem) == w0 && dropped > 0, $"breaking ripe wheat drops wheat on the ground ({dropped})");
         // the mesh shows each crop's stage (its state's texture, not the first stage's)
         int ripeTex = Variant(wheat, (int)DEFS[wheat].State.Find("age").With(0, CropBehavior.MaxAge(wheat))).Faces[2], seedTex = Variant(wheat, 0).Faces[2];
         var fch = chunks[ck(bi, f, (x0 + 4) >> 5, (y0 + 1) >> 5, (z0 + 3) >> 5)]; var fm = Mesher.Build(fch, out _); bool hasRipe = false;

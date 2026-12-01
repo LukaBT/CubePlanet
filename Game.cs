@@ -190,6 +190,7 @@ public class Game : GameWindow
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
             case Keys.O: Camera.SetOrbit(!Camera.C.orbit); break;
             case Keys.E: UI.settingsOpen = false; UI.ToggleInventory(); break;
+            case Keys.Q: if (!UI.invOpen && !UI.settingsOpen) Entities.DropHeld(e.Control); break; // throw one held item (ctrl: the whole stack)
             case Keys.Tab: case Keys.Escape: ToggleSettings(); break;
         }
         if (e.Key >= Keys.D0 && e.Key <= Keys.D9) UI.Pick(e.Key == Keys.D0 ? 10 : (int)e.Key - (int)Keys.D0);
@@ -364,7 +365,7 @@ public class Game : GameWindow
             if (PlayerPhysics.P.on) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
             else { double alt = Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z) - World.R, s = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * (ctrl ? 5 : 1); Camera.CamMove(fw * s, sd * s, up * s, Camera.C.lvl); }
         }
-        Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep(); WaterSim.WaterTick(dt); BlockActions.Tick(dt); if (Program.Bench <= 0) WorldSave.Tick(dt);
+        Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep(); WaterSim.WaterTick(dt); BlockActions.Tick(dt); Entities.Tick(dt); if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
         if (ChunkLoader.frameNo % 6 == 0) UI.underwater = !Camera.C.orbit && Blocks.Wet(BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z));
         // block editing

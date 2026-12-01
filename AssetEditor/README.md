@@ -108,8 +108,21 @@ Player storage keys: `hotbar[i]` (0..9), `main[i]` (0..26). Block storage keys: 
 {"recipes": [{"type": "smelting", "id_name": "iron_ingot_from_iron_ore", "input": {"namespace": "base", "id_name": "iron_ore"},
               "output": {"namespace": "base", "id_name": "iron_ingot", "count": 1}, "time": 8}]}
 {"sounds": [{"id": 1, "id_name": "door_open", "file": "sounds/door_open.ogg"}]}
-{"entities": []}
+{"entities": [{"type": "entity", "namespace": "base", "id_name": "deer", "id": 4, "name": "Deer",
+  "properties": {"definition": {"behavior": "animal", "hitbox": {"width": 0.7, "height": 1.4}, "mass": 70, "max_health": 10, "walk_speed": 1.6,
+                                "floats": true, "drops": [], "model": {"boxes": [{"from": [-4, 11, -8], "to": [4, 19, 8], "texture": "deer_hide"},
+                                  {"from": [-4, 0, 5], "to": [-2, 11, 7], "texture": "deer_hide", "pivot": [-3, 11, 6], "swing": 1}]}},
+                 "instance_state": {"health": {"type": "number", "default": 10}}}}]}
 ```
+**Entities tab**: one entity type per row. `behavior`: `player` (the player's body), `item` (a dropped stack; needs the 1-slot inventory
+field `item`; `pickup_delay`, `pickup_radius`, `merge_radius`, `despawn_time`), `projectile` (`damage` at 20 blocks/s), `animal`
+(`walk_speed`, `max_health`, `drops` [{id_name, count}]) or none (a plain physics body). `hitbox` in blocks (the box stands on the
+entity's feet), `mass` kg, `gravity`, `floats` (rises in liquids), `drag` / `friction` (1/s), `saved` (false: never written to the world's
+entity files). `model.boxes`: pixels (16 = 1 block), x right, y up, z forward, origin at the feet; `texture` = a block texture name;
+`swing` +1 / -1 with a `pivot` makes a leg swing while walking. `instance_state` takes the same fields as blocks; all are saved per entity.
+The tab draws the model from the front and side with the hitbox (yellow) and lists what the game would refuse (unknown behaviour or
+texture, a bad hitbox, ids used twice, unknown drop items, an item entity without its `item` slot). An item with `"behavior":
+"spawn_entity"` and `"entity": "base:deer"` places that entity where it is right-clicked.
 
 ## Examples
 Texture IDs below are those of the current `Assets/`; `properties.definition` keys the game does not need are left out.

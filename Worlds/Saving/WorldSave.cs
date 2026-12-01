@@ -72,7 +72,7 @@ public static class WorldSave
 
     public static void SaveTo(string folder, string name) { WaitPending(); Write(Snapshot(folder, name)); }
 
-    sealed class SaveSnap { public string Folder; public List<RegionFile.Record> Recs = new(); public byte[] Core, Json; }
+    sealed class SaveSnap { public string Folder; public List<RegionFile.Record> Recs = new(); public byte[] Core, Json; public Dictionary<string, (int count, byte[] data)> Entities; }
 
     static SaveSnap Snapshot(string folder, string name)
     {
@@ -106,6 +106,7 @@ public static class WorldSave
             w.Write(ce.Count); foreach (var e in ce) WriteEntity(w, e);
             w.Flush(); snap.Core = ms.ToArray();
         }
+        snap.Entities = EntitySave.Snapshot(); // dropped items, animals, projectiles (not the player: world.json)
         snap.Json = System.Text.Encoding.UTF8.GetBytes(WorldJson(name).ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return snap;
     }
@@ -127,6 +128,7 @@ public static class WorldSave
         }
         foreach (var (rn, recs) in regions) RegionFile.Write(Path.Combine(snap.Folder, "regions", rn), recs, WriteEntity);
         WriteAtomic(Path.Combine(snap.Folder, "core.bin"), snap.Core);
+        EntitySave.Write(snap.Folder, snap.Entities);
         WriteAtomic(Path.Combine(snap.Folder, "world.json"), snap.Json); // last: a world.json on disk means the rest is there
     }
     static bool IsCoreKey(long k) => k >= long.MinValue + 1 && k < long.MinValue + 1 + (1L << 24);
@@ -152,7 +154,7 @@ public static class WorldSave
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
             ["inventory"] = new JsonObject { ["hotbar"] = Stacks(PlayerInventory.Hotbar), ["main"] = Stacks(PlayerInventory.Main) },
-            ["block_ids"] = blocks, ["item_ids"] = items,
+            ["block_ids"] = blocks, ["item_ids"] = items, ["entity_ids"] = EntitySave.IdTable(), ["entity_next_uid"] = Entities.NextUid,
         };
     }
 
@@ -247,6 +249,9 @@ public static class WorldSave
                     n = r.ReadInt32(); lock (EditLock) for (int i = 0; i < n; i++) { long k = r.ReadInt64(); BlockStates.states[k] = r.ReadUInt16(); }
                     n = r.ReadInt32(); for (int i = 0; i < n; i++) { var e = ReadEntity(r, default); if (e != null) BlockStates.entities[e.Pos.Key] = e; }
                 }
+            // entities (dropped items, animals ...): their own files, type IDs remapped by name like blocks
+            EntitySave.Load(folder, j["entity_ids"] as JsonObject, MapItem);
+            if (j["entity_next_uid"] is JsonNode nu) Entities.NextUid = Math.Max(Entities.NextUid, (long)nu);
         }
         finally { blockMap = itemMap = null; }
         // world state (not the player): the water cycle reservoir and the wind
@@ -280,7 +285,7 @@ public static class WorldSave
     {
         WaitPending();
         lock (EditLock) { edits.Clear(); ecount.Clear(); BlockStates.states.Clear(); saved.Clear(); }
-        BlockStates.entities.Clear(); CoreGrid.coreEd.Clear(); WaterFlow.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 0; Kinetics.Natural(); Wires.Reset(); GridCache.Reset(); BlockLights.Reset(); Tanks.Reset(); Atmosphere.Index = 0; GrowLights.Lit.Clear();
+        BlockStates.entities.Clear(); Entities.Clear(); CoreGrid.coreEd.Clear(); WaterFlow.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 0; Kinetics.Natural(); Wires.Reset(); GridCache.Reset(); BlockLights.Reset(); Tanks.Reset(); Atmosphere.Index = 0; GrowLights.Lit.Clear();
         foreach (var ch in chunks.Values) { ch.d = null; ch.st = null; ch.gst = 0; }
     }
 

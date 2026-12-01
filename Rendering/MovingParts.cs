@@ -13,7 +13,7 @@ public static class MovingParts
 
     public static void Draw()
     {
-        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && Tanks.All.Count == 0) || C.orbit) return;
+        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && Tanks.All.Count == 0 && Entities.All.Count <= 1) || C.orbit) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
         foreach (var e in BlockStates.entities.Values)
@@ -31,6 +31,7 @@ public static class MovingParts
         quads = AddPlatforms(org, quads);
         quads = AddSprays(org, quads);
         quads = AddBelts(org, quads);
+        quads = AddEntities(org, quads);
         if (quads == 0) return;
         var md = Mesher.Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), ReadOnlySpan<uint>.Empty);
         if (quadIx == null)
@@ -161,6 +162,69 @@ public static class MovingParts
             }
         }
         return quads;
+    }
+
+    /// <summary>
+    /// Entities (<see cref="Entities"/>): dropped items spin and bob above the ground like Minecraft's (block items as small cubes, other items
+    /// as their picture; bigger stacks show 2-5 copies); entities with a model draw its boxes turned to where they face, legs swinging while
+    /// they walk. The player is not drawn (first person).
+    /// </summary>
+    static int AddEntities(V3 org, int quads)
+    {
+        V3 cam = new(C.x, C.y, C.z); double time = Environment.TickCount64 / 1000.0;
+        foreach (var e in Entities.All)
+        {
+            if (e.Removed || e == Entities.Player || (e.Pos - cam).Len > Range) continue;
+            if (quads + 12 * 6 > MaxQuads) return quads;
+            V3 g = EntityPhysics.Up(e.Pos);
+            if (e.Item is { IsEmpty: false } s)
+            {
+                double spin = time * 1.6 + (e.Uid % 64) * .7, bob = .12 + Math.Sin(time * 2.4 + e.Uid) * .05;
+                var (a1, a2) = GridAx(e.Pos, g); V3 fx = a1 * Math.Cos(spin) + a2 * Math.Sin(spin), fz = M.Cross(fx, g);
+                int copies = s.Count > 48 ? 5 : s.Count > 32 ? 4 : s.Count > 16 ? 3 : s.Count > 1 ? 2 : 1;
+                int bid = s.Def?.PlacesBlockId ?? 0; float il = GameAssets.ItemWorldLayer(s.Item);
+                var lays = new float[6];
+                if (bid > 0 && (SPC[bid] != 0 || LIQ[bid] || s.Def.Icon == "texture"))
+                {   // plants, vines, liquids and items with their own picture (door) lie as a flat picture like their inventory icon
+                    Array.Fill(lays, s.Def.Icon == "texture" ? il : LayTex(bid, TEXF[bid * 6])); bid = 0;
+                }
+                if (bid > 0) for (int f = 0; f < 6; f++) lays[f] = LayTex(bid, TEXF[bid * 6 + f]); else if (lays[0] == 0) Array.Fill(lays, il);
+                for (int k = 0; k < copies; k++)
+                {
+                    double ox = k == 0 ? 0 : ((e.Uid * 7 + k * 13) % 9 - 4) * .025, oz = k == 0 ? 0 : ((e.Uid * 5 + k * 11) % 9 - 4) * .025;
+                    V3 o = e.Pos + g * (bob + k * (bid > 0 ? .03 : .02)) + fx * ox + fz * oz;
+                    if (bid > 0) FrameBox(o, fx, g, fz, -.125, 0, -.125, .125, .25, .125, lays, org);  // a quarter-size block
+                    else FrameBox(o, fx, g, fz, -.2, 0, -.012 - k * .03, .2, .4, .012 - k * .03, lays, org); // the item's picture, upright
+                    quads += 12;
+                }
+                continue;
+            }
+            if (e.Def.Model.Length == 0) continue;
+            // model frame: z = where it faces (arrows: along their flight, also up / down), y = up, x = right
+            V3 fwd = e.Look.Len2 > 1e-9 ? M.Nrm(e.Look) : GridAx(e.Pos, g).Item1;
+            V3 upv = Math.Abs(M.Dot(fwd, g)) > .99 ? GridAx(e.Pos, g).Item1 : M.Nrm(g - fwd * M.Dot(g, fwd)), right = M.Cross(upv, fwd);
+            double swing = Math.Sin(e.Anim) * .6;
+            foreach (var b in e.Def.Model)
+            {
+                if (quads + 12 > MaxQuads) return quads;
+                float lay = LayTex(0, b.Tex); var lays = new[] { lay, lay, lay, lay, lay, lay };
+                if (b.Swing == 0) { FrameBox(e.Pos, right, upv, fwd, b.X0 / 16, b.Y0 / 16, b.Z0 / 16, b.X1 / 16, b.Y1 / 16, b.Z1 / 16, lays, org); quads += 12; continue; }
+                // a leg: turn about the right axis through its pivot
+                double a = swing * b.Swing, ca = Math.Cos(a), sa = Math.Sin(a);
+                V3 pv = e.Pos + right * (b.PX / 16) + upv * (b.PY / 16) + fwd * (b.PZ / 16);
+                V3 ty = upv * ca + fwd * sa, tz = fwd * ca - upv * sa;
+                FrameBox(pv, right, ty, tz, (b.X0 - b.PX) / 16, (b.Y0 - b.PY) / 16, (b.Z0 - b.PZ) / 16, (b.X1 - b.PX) / 16, (b.Y1 - b.PY) / 16, (b.Z1 - b.PZ) / 16, lays, org);
+                quads += 12;
+            }
+        }
+        return quads;
+    }
+    /// <summary>A box in a free frame (origin o, axes ax / ay / az) with a texture per face (+x, -x, +y, -y, +z, -z).</summary>
+    static void FrameBox(V3 o, V3 ax, V3 ay, V3 az, double x0, double y0, double z0, double x1, double y1, double z1, float[] lays, V3 org)
+    {
+        V3[] c = new V3[8];
+        for (int i = 0; i < 8; i++) c[i] = o + ax * ((i & 1) != 0 ? x1 : x0) + ay * ((i & 2) != 0 ? y1 : y0) + az * ((i & 4) != 0 ? z1 : z0) - org;
+        for (int fc = 0; fc < 6; fc++) { var f = BoxFaces[fc]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]]; Quad(q0, q1, q2, q3, M.Nrm(M.Cross(q2 - q0, q3 - q1)), lays[fc]); }
     }
 
     static readonly int[][] BoxFaces = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } };

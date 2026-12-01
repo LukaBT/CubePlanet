@@ -92,6 +92,21 @@ if os.path.isdir(old):
     p2, w2 = ae.load_project(old)
     check(len(p2.tex["block"]) > 0 and p2.extra["recipe"] == [], f"old 2D project loads ({len(p2.tex['block'])} block textures, {len(w2)} notes)")
 
+# ---- entities: every game entity passes the editor's rules (the same the game checks); mistakes are found; the preview draws the model
+import editor3d_tabs as et  # noqa: E402
+ents = {d["id_name"]: d for d in p.extra["entity"]}
+probs = {n: et.entity_problems(d, p, p.extra["entity"]) for n, d in ents.items()}
+check({"player", "item", "arrow", "deer"} <= set(ents) and not any(probs.values()), f"game entities load and pass the rules ({', '.join(ents)}){'' if not any(probs.values()) else ': ' + str(probs)}")
+bad = copy.deepcopy(ents["deer"]); bad["id"] = ents["item"]["id"]; bad["id_name"] = "deer2"; bad["properties"]["definition"]["behavior"] = "dragon"
+bad["properties"]["definition"]["model"]["boxes"][0]["texture"] = "no_such_texture"; bad["properties"]["definition"]["drops"] = [{"id_name": "unobtainium"}]
+bad["properties"]["definition"]["hitbox"]["height"] = 0
+bi = copy.deepcopy(ents["item"]); bi["properties"]["instance_state"] = {}
+bp = et.entity_problems(bad, p, p.extra["entity"]) + et.entity_problems(bi, p, [])
+check(len(bp) == 6 and any("twice" in x for x in bp) and any("behavior" in x for x in bp) and any("not a block texture" in x for x in bp) and any("unknown item" in x for x in bp)
+      and any("hitbox" in x for x in bp) and any("inventory field" in x for x in bp), f"entity mistakes are found ({len(bp)}: {'; '.join(bp)})")
+pv = et.entity_preview(ents["deer"], p)
+check(pv.size == (440, 220) and len(set(pv.getdata())) > 6, f"the deer model previews ({len(set(pv.getdata()))} colours)")
+
 # ---- export everything
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(tempfile.gettempdir(), "cubeplanet_editor_export")
 p.save(out, project=False, atlases=True)

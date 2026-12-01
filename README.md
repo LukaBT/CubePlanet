@@ -38,11 +38,12 @@ WASD walk, Space jump (double-tap = fly), Ctrl / double-tap W sprint, Shift snea
 mouse wheel or 1-9,0 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
 Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level), O planet orbit view
 (wheel / W,S zoom, zoom in to land), E inventory + item palette, Esc or Tab settings (Esc closes an open window first),
-F11 fullscreen, arrow keys also look.
+F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it.
 In windows: LMB pick up / put down / swap a stack, RMB take half / put one, Shift + LMB move a stack between the block and
 your inventory; in the palette LMB takes a full stack, RMB one item, clicking it with a stack on the mouse deletes that stack, the wheel
 scrolls, and the search box (click it, type; Esc / Enter leaves it) filters blocks and items by name.
-Creative rules for now: placing does not use up items, breaking drops nothing (a chest's contents are lost).
+Creative rules for now: placing does not use up items. Breaking a block drops it (and a chest's / machine's contents) as items on the
+ground; walk over them to pick them up (see Entities).
 
 ## Code layout
 The old single `static partial class W` is split into static classes by area; `GlobalUsings.cs` imports them all (`global using static`), so code
@@ -55,7 +56,9 @@ Blocks/                BlockDefinition, BlockBox, BlockRegistry, BlockTables (pe
                        StateSchema (instance_state fields), BlockVariant (look / geometry per state word), BlockEntity, Behaviors/ (door, bed, container,
                        smelting, ...)
 Items/                 ItemDefinition, ItemRegistry, ItemStack, PlayerInventory, RecipeRegistry
-Sounds/, Entities/     SoundRegistry (IDs only, nothing plays), EntityRegistry (format reserved)
+Sounds/                SoundRegistry (IDs only, nothing plays)
+Entities/              EntityDefinition, EntityRegistry, Entity, Entities (spawn, tick, item merging, drops), EntityPhysics, EntityBehaviors
+                       (player, item, projectile, animal), EntitySave (entity files)
 Worlds/                World (radius, bands, chunks, edits, world creation), BlockAccess (position <-> block, Blk / SetCell), Cube (face axes, seams),
                        Band, Chunk, CoreGrid (Cartesian core), ChunkLoader, ChunkWorkers (worker threads), WaterSim (+ bucket), BlockEditing,
                        BlockPos (band or core cell), BlockStates (state words + block entities), BlockActions (place / break / use, multiblocks, ticking),
@@ -131,11 +134,11 @@ an unknown block name in code (`Blocks.Stone` ...) stops it too, and a texture I
   `max_from`, `orientation`, `color`, `label`), `ui_panel` (embeds another UI, e.g. `player_inventory`). Built in: player_inventory, chest,
   furnace, compressor and the machines'.
 * **More files** (next to the editor's 7, edited by hand for now): `recipe_definitions.txt` (smelting recipes), `sound_definitions.txt` (blocks
-  name sounds in `properties.definition.sounds {break, place, step, use}`; nothing plays yet), `entity_definitions.txt` (reserved, empty).
+  name sounds in `properties.definition.sounds {break, place, step, use}`; nothing plays yet), `entity_definitions.txt` (entity types, see Entities).
 * New content: oak door, red bed, chest, furnace, oxygen generator; items coal, iron / gold / copper ingot, oxygen canister.
 * Shaders no longer know block IDs: the mesher writes material flags (sway, emissive, no shadow, ice) into each vertex.
 * Editing: `AssetEditor/` in this repo is the Python editor extended for 3D blocks (Block 3D tab with face-texture thumbnails, a 3D preview
-  per state, state / multiblock / geometry editors, item icons from blocks; Sounds, Recipes, Entities tabs). File > Open Cube Planet Assets
+  per state, state / multiblock / geometry editors, item icons from blocks; Sounds, Recipes tabs; an Entities tab with a form, model preview and the game's rules). File > Open Cube Planet Assets
   folder, edit, File > Export into `Assets/`. See `AssetEditor/README.md` (every key, complete examples). `python AssetEditor/test_editor.py`
   exports to a temp folder; `CubePlanet --assets <folder> --selftest` runs the game on such an export.
 
@@ -145,6 +148,28 @@ tables of the save), `regions/r.<band*6+face>.<cx/8>.<cy/8>.<cz/8>.bin` (up to 8
 (edits inside the Cartesian core). Every touched chunk (player edits, water flow, state changes, block entities) is stored whole: 2-byte block
 IDs, state words and its block entities. Untouched chunks are not stored; they are regenerated from the seed. Saved chunks are used exactly as
 saved (a later change to world generation does not change what was built), and IDs are remapped by name when the asset files changed.
+Entities are saved apart from the blocks: `entities/e.<band*6+face>.<cx/8>.<cy/8>.<cz/8>.bin` (the same regions; `e.core.bin` for the core),
+each entity with its type ID, unique id, position, velocity, facing, age, state word, numbers and inventories; `world.json` holds the
+`entity_ids` table (remapped by name like blocks / items; a type removed from the game is skipped) and `entity_next_uid`.
+
+## Entities (Entities/)
+Everything that moves freely instead of sitting in a block cell is an entity: the player, dropped items, projectiles, animals. A type is
+defined in `Assets/entity_definitions.txt` (edited in the asset editor's Entities tab): `id`, `id_name`, `properties.definition`
+(`behavior` player / item / projectile / animal, `hitbox {width, height}`, `mass`, `gravity`, `floats`, `drag`, `friction`, `saved`,
+`despawn_time`, `max_health`, item: `pickup_delay`, `pickup_radius`, `merge_radius`, projectile: `damage`, animal: `walk_speed`, `drops`,
+`model {boxes: [{from, to, texture, pivot, swing}]}` in pixels with block texture names) and `properties.instance_state` (the same field
+types as blocks; numbers and inventories are saved with each entity).
+* **Player**: an entity whose body is the player physics (saved in world.json as before, not in the entity files).
+* **Dropped items** (`item`): breaking a block pops its drops (and everything its block entities held) out as item entities. They fall
+  with the planet's gravity, slide, float up in water, are picked up when you come within 1.5 blocks (after 0.5 s; 2 s for items thrown
+  with Q), and disappear after 5 minutes in loaded land. Items of the same kind closer than 1 block join into one stack up to the stack
+  size (40 + 40 -> 64 + 16), so a lot of broken blocks end up as a few stacks. Drawn spinning and bobbing: block items as small cubes,
+  others as their picture; bigger stacks show 2-5 copies.
+* **Arrow** (`projectile`): flies with gravity and drag, damages the first living entity it passes through (more when faster), sticks in
+  the block it hits and falls when that block is broken. (No bow yet: spawned from code / tests.)
+* **Deer** (`animal`): stands around or wanders, jumps 1-block steps, swims, runs away for a while when hit; 10 health. Right click the
+  ground with a **Deer Spawner** (palette) to place one; LMB hits it (2 damage).
+* Entities only move in loaded land (they wait in unloaded chunks, like Minecraft's).
 
 ## What was ported 1:1
 Terrain/biome/cave noise (same seed gives the same planet), column & cave caches, cube-face seam wrapping,
@@ -576,7 +601,7 @@ Water goes soil -> plant -> air; nothing is created or lost (Blocks/Behaviors/Fa
   farmland and grows a stage; that water goes to the water cycle's reservoir (the plant gives it off). On dry farmland a crop pauses,
   wilts back a stage after 3 dry checks; a seed (first stage) lies dormant 3 times as long, then dries up into a dead bush. Ripe crops
   use no water.
-* Breaking a ripe crop gives its harvest (wheat + 0-3 seeds, 2-4 carrots / potatoes, beetroot + 1-3 seeds) into the inventory, an unripe
+* Breaking a ripe crop drops its harvest (wheat + 0-3 seeds, 2-4 carrots / potatoes, beetroot + 1-3 seeds) on the ground, an unripe
   one gives its seed back. Wheat needs 7 units (about one water block) per plant per harvest, so a farm needs a real supply: a lake or
   river nearby, a spring feeding an irrigation channel, or a pump. An overflowing channel washes crops away.
 * Farm blocks tick only in loaded chunks (like machines).

@@ -2,8 +2,8 @@ namespace CubePlanet;
 
 /// <summary>
 /// Placing, breaking and using blocks the way a player does: facing from the look direction, multiblocks (every part must fit; breaking one
-/// part removes all), behaviour hooks, block entities and neighbour notifications. Creative rules for now: placing costs nothing, breaking drops
-/// nothing (a container's contents are lost).
+/// part removes all), behaviour hooks, block entities and neighbour notifications. Creative rules for now: placing costs nothing. Breaking drops
+/// the block's items and everything its block entities held as item entities on the ground (<see cref="Entities"/>).
 /// </summary>
 public static class BlockActions
 {
@@ -77,11 +77,13 @@ public static class BlockActions
         int id = p.Id; if (id == 0) return;
         int state = p.State; var parts = new List<(BlockPos pos, int part)>();
         Parts(p, id, state, parts);
-        var drops = BEH[id]?.Harvest(p, id, state);
+        var harvest = BEH[id]?.Harvest(p, id, state);
+        var drops = harvest != null ? harvest.Where(s => s != null && !s.IsEmpty).ToList() : ItemsUtil.PlainDrops(id);
+        foreach (var (q, _) in parts) if (BlockStates.entities.TryGetValue(q.Key, out var be)) drops.AddRange(be.AllItems().Select(s => s.Clone())); // chest / machine contents
         BEH[id]?.OnBreak(p, id, state);
         foreach (var (q, _) in parts) if (q.Id == id) { BlockStates.entities.Remove(q.Key); q.Set(0); }
         foreach (var (q, _) in parts) NotifyNeighbors(q);
-        if (drops != null) foreach (var s in drops) if (s != null && !s.IsEmpty) PlayerInventory.Add(s); // straight into the inventory (no item drops yet)
+        Entities.DropAt(p, drops); // item entities popping out of the broken block (they join into stacks and are picked up by walking over them)
     }
 
     /// <summary>Removes p if it is a multiblock part whose other parts are gone (e.g. the other door half was replaced).</summary>

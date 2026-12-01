@@ -4919,6 +4919,25 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "deer_spawner",
+      "id": 288,
+      "name": "Deer Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:deer",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

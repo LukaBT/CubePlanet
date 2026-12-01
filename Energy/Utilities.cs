@@ -10,14 +10,20 @@ public static class ItemsUtil
     /// <summary>What breaking this block gives: its behaviour's harvest, else its definition's "drops", else the item that places it.</summary>
     public static List<ItemStack> Drops(BlockPos p)
     {
-        int id = p.Id, st = p.State; var res = new List<ItemStack>(); if (id <= 0) return res;
-        var h = BEH[id]?.Harvest(p, id, st); if (h != null) { res.AddRange(h.Where(x => x != null && !x.IsEmpty)); return res; }
+        int id = p.Id, st = p.State; if (id <= 0) return new List<ItemStack>();
+        var h = BEH[id]?.Harvest(p, id, st); if (h != null) return h.Where(x => x != null && !x.IsEmpty).ToList();
+        return PlainDrops(id);
+    }
+    /// <summary>What a block without a harvesting behaviour drops: its definition's "drops", else the item that places it.</summary>
+    public static List<ItemStack> PlainDrops(int id)
+    {
+        var res = new List<ItemStack>(); if (id <= 0) return res;
         if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.drops") is { ValueKind: JsonValueKind.Array } ds)
         {
             foreach (var d in ds.EnumerateArray()) { string n = DefinitionFile.Str(d, "id_name"); if (GameAssets.ItemReg.Has(n)) res.Add(new ItemStack(GameAssets.ItemReg.Id(n), (int)DefinitionFile.Num(d, "count", 1))); }
             return res;
         }
-        var it = GameAssets.ItemReg.All.FirstOrDefault(i => i != null && i.PlacesBlockId == id); if (it != null) res.Add(new ItemStack(it.Id, 1));
+        int item = GameAssets.ItemReg.ItemForBlock(id); if (item != 0) res.Add(new ItemStack(item, 1));
         return res;
     }
     /// <summary>Removes a block (and its multiblock parts) like breaking it, without giving its harvest to the player.</summary>

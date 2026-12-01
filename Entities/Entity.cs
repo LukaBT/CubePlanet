@@ -1,0 +1,50 @@
+namespace CubePlanet;
+
+/// <summary>
+/// A thing that moves freely in the world (not on the block grid): the player, a dropped item stack, an arrow, an animal. Its type is an
+/// <see cref="EntityDefinition"/>; its instance state is position, velocity, facing, age, a packed state word and the numbers / inventories
+/// its definition's instance_state declares (an item entity's stack is its 1-slot inventory "item"). All of it is saved (<see cref="EntitySave"/>).
+/// </summary>
+public sealed class Entity
+{
+    /// <summary>Unique and kept across saves (projectiles remember who shot them, later: leashes, riders).</summary>
+    public long Uid;
+    public readonly EntityDefinition Def; public readonly EntityBehavior Beh;
+    /// <summary>Position = the bottom centre of the hitbox (the feet); Look = the way it faces (any length; animals keep it along the ground).</summary>
+    public V3 Pos, Vel, Look;
+    public double Age; public uint State;
+    public readonly Dictionary<string, double> Numbers = new();
+    public readonly Dictionary<string, ItemStack[]> Inventories = new();
+    // set by the physics each tick (not saved)
+    public bool OnGround, InLiquid, HitWall, Blocked, Removed;
+    /// <summary>Walk animation phase and hurt cooldown (not saved).</summary>
+    public double Anim, HurtT;
+
+    public Entity(EntityDefinition def, long uid)
+    {
+        Def = def; Uid = uid; Beh = EntityBehavior.For(def.Behavior);
+        foreach (var f in def.State.Entity)
+        {
+            if (f.Type == "inventory") Inventories[f.Name] = new ItemStack[f.Slots];
+            else Numbers[f.Name] = f.DefNumber;
+        }
+    }
+    public double Num(string name) => Numbers.TryGetValue(name, out double v) ? v : 0;
+    public void SetNum(string name, double v) => Numbers[name] = v;
+    public ItemStack[] Inv(string name) => Inventories.TryGetValue(name, out var a) ? a : null;
+    /// <summary>An item entity's stack (null for other entities).</summary>
+    public ItemStack Item { get => Inv("item")?[0]; set { var a = Inv("item"); if (a != null) a[0] = value; } }
+    public V3 Up => EntityPhysics.Up(Pos);
+    public V3 Center => Pos + Up * (Def.Height * .5);
+    public double HalfW => Def.Width * .5;
+    /// <summary>Mass in kg: an item entity weighs what its stack does.</summary>
+    public double Mass => Item is { IsEmpty: false } s ? (s.Def?.Mass ?? 0) * s.Count : Def.Mass;
+    /// <summary>Is the point inside the hitbox (a box standing on Pos, its sides along the block grid; a little wider for aiming at small things)?</summary>
+    public bool Contains(V3 p, double pad = 0)
+    {
+        V3 g = Up, d = p - Pos; double y = M.Dot(d, g); if (y < -pad || y > Def.Height + pad) return false;
+        var (a1, a2) = GridAx(Pos, g); double hw = HalfW + pad;
+        return Math.Abs(M.Dot(d, a1)) <= hw && Math.Abs(M.Dot(d, a2)) <= hw;
+    }
+    public override string ToString() => $"{Def.IdName}#{Uid}" + (Item is { IsEmpty: false } s ? $" ({s})" : "");
+}

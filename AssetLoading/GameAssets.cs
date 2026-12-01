@@ -1,7 +1,7 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Loads the 7 editor files from Assets/ at startup (before anything else runs): registries for blocks, items and UIs, and the block texture
+/// Loads the editor files from Assets/ at startup (before anything else runs): registries for blocks, items and UIs, and the block texture
 /// layers. Then builds the per-block tables in <see cref="Blocks"/> and resolves the named block IDs code uses (Blocks.Stone, ...).
 /// </summary>
 public static class GameAssets
@@ -56,7 +56,7 @@ public static class GameAssets
         UiReg = new UiRegistry(DefinitionFile.Load(AssetPaths.Get(AssetPaths.UiDefinitions), "uis"), AssetPaths.UiDefinitions);
         RecipeReg = new RecipeRegistry(DefinitionFile.Load(AssetPaths.Get(AssetPaths.RecipeDefinitions), "recipes"), ItemReg, AssetPaths.RecipeDefinitions);
         SoundReg = new SoundRegistry(DefinitionFile.Load(AssetPaths.Get(AssetPaths.SoundDefinitions), "sounds"), AssetPaths.SoundDefinitions);
-        EntityReg = new EntityRegistry(DefinitionFile.Load(AssetPaths.Get(AssetPaths.EntityDefinitions), "entities"));
+        EntityReg = new EntityRegistry(DefinitionFile.Load(AssetPaths.Get(AssetPaths.EntityDefinitions), "entities").Select(e => EntityDefinition.Parse(e, AssetPaths.EntityDefinitions)), AssetPaths.EntityDefinitions);
         foreach (var b in BlockReg.All)
         {
             foreach (var (k, snd) in b.Sounds) if (!SoundReg.Has(snd)) throw new InvalidDataException($"{AssetPaths.BlockDefinitions}: block {b.FullName}: sound '{k}' = '{snd}' is not in {AssetPaths.SoundDefinitions}");
@@ -76,6 +76,7 @@ public static class GameAssets
         AppendItemLayers();
         BeltTexture = tdef.Entries.FirstOrDefault(e => e.name == "conveyor_belt").id;
         foreach (var en in tdef.Entries) blockTexByName.TryAdd(en.name, en.id);
+        EntityReg.Resolve(ItemReg, BlockTex, AssetPaths.EntityDefinitions); // entity model textures, drop items
         Blocks.Build(BlockReg);
     }
 }
