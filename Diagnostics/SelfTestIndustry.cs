@@ -106,9 +106,19 @@ public static partial class SelfTest
         // it builds an extractor block item; switching products clears the job
         Clear(); Put(0, 8, 0, "assembler", "north"); Coal(-1, 8, 0, 4); var asmE = E(0, 8, 0);
         var asmRecipes = IndustryBehavior.RecipesOf(Id("assembler")); int exI = asmRecipes.ToList().FindIndex(r => r.Out[0].item == Item("extractor"));
+        // click "Extractor" in its screen's recipe grid holding 2 coils, 3 circuit boards and 9 steel rods: it picks that and loads one batch
+        var savedHot = PlayerInventory.Hotbar.Select(x => x?.Clone()).ToArray(); var savedMain = PlayerInventory.Main.Select(x => x?.Clone()).ToArray();
+        Array.Clear(PlayerInventory.Hotbar); Array.Clear(PlayerInventory.Main);
+        PlayerInventory.Hotbar[0] = new ItemStack(Item("copper_coil"), 2); PlayerInventory.Hotbar[1] = new ItemStack(Item("circuit_board"), 3); PlayerInventory.Main[0] = new ItemStack(Item("steel_rod"), 9);
         UI.OpenBlockUi("assembler", At(0, 8, 0), Id("assembler"));
-        for (int k = 0; k < exI; k++) UI.TestButton("next");
+        bool clickedGrid = UI.TestRecipe(exI);
         string making = UI.TestLabel("title") ?? "", needs = UI.TestLabel("needs1") ?? ""; UI.CloseScreen();
+        var exNeeds = asmRecipes[exI].In.ToDictionary(i => i.item, i => i.count);
+        bool loadedOne = exNeeds.All(kv => CountIn(asmE.Inv("input"), GameAssets.ItemReg.Get(kv.Key).IdName) == kv.Value) && PlayerInventory.Hotbar[0]?.Count == 2 - exNeeds[Item("copper_coil")];
+        UI.OpenBlockUi("assembler", At(0, 8, 0), Id("assembler")); UI.TestRecipe(exI, true); UI.CloseScreen(); // shift: as many as there are parts for
+        int coilsIn = CountIn(asmE.Inv("input"), "copper_coil");
+        Array.Copy(savedHot, PlayerInventory.Hotbar, savedHot.Length); Array.Copy(savedMain, PlayerInventory.Main, savedMain.Length); Array.Clear(asmE.Inv("input"));
+        Check(clickedGrid && loadedOne && coilsIn == 2, $"assembler recipe grid: a click on the extractor chooses it and loads one batch of parts from the inventory ({loadedOne}); shift-click loads all there are ({coilsIn} coils)");
         Put(0, 8, 2, "chest", "north"); var pc = E(0, 8, 2).Inv("slots");
         pc[0] = new ItemStack(Item("copper_coil"), 2); pc[1] = new ItemStack(Item("circuit_board"), 2); pc[2] = new ItemStack(Item("steel_rod"), 4); pc[3] = new ItemStack(Item("bearing"), 5);
         Put(0, 8, 1, "extractor", "north"); Ticks(20);

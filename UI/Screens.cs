@@ -23,6 +23,7 @@ public static partial class UI
         public ItemStack[] Store; public int Index; public bool OutputOnly, PlayerSlot;
         public string Current, MaxFrom; public double Max = 1; public bool Vertical; public float R = .95f, G = .55f, B = .15f;
         public string Id = "", Key = "", Action = "", Unit = ""; public double Min, Hi = 1e9, Step = 1; public int Decimals = 2;
+        public int Cols = 1, Rows = 1, Scroll; public double Size = 18;
     }
     sealed class Screen { public string Title; public double W, H; public readonly List<Widget> Widgets = new(); public BlockPos Pos; public int BlockId; public BlockEntity Entity; public bool Palette; }
 
@@ -96,6 +97,12 @@ public static partial class UI
                     s.Widgets.Add(new Widget { Type = type, X = x, Y = y, W = Num(w, "size.width", 24), H = Num(w, "size.height", 8), Current = Str(w, "current_from"), MaxFrom = Str(w, "max_from"), Max = Num(w, "max", 1), Vertical = Str(w, "orientation") == "vertical", Text = Str(w, "label") });
                     if (Get(w, "color") is { ValueKind: JsonValueKind.Array } col && col.GetArrayLength() >= 3) { var cw = s.Widgets[^1]; var cv = col.EnumerateArray().Select(v => (float)(v.GetDouble() / 255)).ToArray(); cw.R = cv[0]; cw.G = cv[1]; cw.B = cv[2]; }
                     break;
+                case "recipe_grid":
+                    {
+                        int cols = Math.Max(1, (int)Num(w, "columns", 9)), rows = Math.Max(1, (int)Num(w, "rows", 4)); double size = Num(w, "slot_size", 18);
+                        s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, W = cols * size, H = rows * size, Cols = cols, Rows = rows, Size = size, Key = KeyOf(Str(w, "key", "block.recipe")) });
+                        break;
+                    }
                 case "ui_panel":
                     if (depth < 4) AddWidgets(s, GameAssets.UiReg.Get(Str(w, "ui_id.namespace", "base") + ":" + Str(w, "ui_id.id_name")), x, y, depth + 1);
                     break;
@@ -218,6 +225,27 @@ public static partial class UI
                         if (w.Store != null && w.Store == PlayerInventory.Hotbar && w.Index == PlayerInventory.Selected) Rect(x, y + 17 * k, 18 * k, k, 1, 1, 1, .8f);
                         break;
                     }
+                case "recipe_grid":
+                    {   // every recipe of a choosing machine as its product's icon: click = make that (and load one batch of parts from the
+                        // player's inventory; shift: as many as fit), dimmed = the parts are neither loaded nor in the inventory
+                        var rs = IndustryBehavior.RecipesOf(s.BlockId); double cs = w.Size * k; int n = rs.Count, sel = (int)(s.Entity?.Num(w.Key) ?? 0);
+                        int maxRow = Math.Max(0, (n + w.Cols - 1) / w.Cols - w.Rows);
+                        if (In(x, y, w.W * k, w.H * k) && scroll != 0) { w.Scroll = Math.Clamp(w.Scroll - Math.Sign(scroll), 0, maxRow); scroll = 0; }
+                        Rect(x - k, y - k, w.W * k + 2 * k, w.H * k + 2 * k, .32f, .32f, .36f, 1);
+                        for (int c = 0; c < w.Cols * w.Rows; c++)
+                        {
+                            int i = w.Scroll * w.Cols + c; double cx = x + c % w.Cols * cs, cy = y + c / w.Cols * cs;
+                            Rect(cx + k * .5, cy + k * .5, cs - k, cs - k, .1f, .1f, .12f, 1); if (i >= n) continue;
+                            var r = rs[i]; bool hv = In(cx, cy, cs, cs), can = CanMake(s, r);
+                            if (i == sel) Rect(cx + k * .5, cy + k * .5, cs - k, cs - k, .9f, .7f, .2f, 1);
+                            Rect(cx + k * 1.5, cy + k * 1.5, cs - 3 * k, cs - 3 * k, hv ? .34f : i == sel ? .22f : .14f, hv ? .34f : i == sel ? .2f : .14f, hv ? .38f : i == sel ? .14f : .16f, 1);
+                            ItemIcon(new ItemStack(r.Out[0].item, Math.Max(1, (int)Math.Round(r.Out[0].count))), cx + k * 1.5, cy + k * 1.5, cs - 3 * k);
+                            if (!can) Rect(cx + k * 1.5, cy + k * 1.5, cs - 3 * k, cs - 3 * k, 0, 0, 0, .55f);
+                            if (hv) { recipeHover = (s, r); if (clicked && s.Entity != null) { ChooseRecipe(s, w, i, shift); clicked = false; } }
+                        }
+                        if (maxRow > 0) { double th = w.H * k / (maxRow + 1); Rect(x + w.W * k + k, y + w.Scroll * th, k, th, .7f, .7f, .75f, 1); }
+                        break;
+                    }
                 case "progress_bar":
                     {
                         double max = w.MaxFrom.Length > 0 ? EntNum(s.Entity, w.MaxFrom) : w.Max, t = max > 0 ? Math.Clamp(EntNum(s.Entity, w.Current) / max, 0, 1) : 0;
@@ -236,7 +264,62 @@ public static partial class UI
         var hs = hover != null && hover.Index >= 0 ? hover.Store[hover.Index] : null;
         if (cursor != null && !cursor.IsEmpty) ItemIcon(cursor, mx - 8 * k, my - 8 * k, 16 * k);
         else if (hs != null && !hs.IsEmpty) Text(StackName(hs), mx + 12, my - 12 * S, S, 1, 1, 1);
+        else if (recipeHover is var (rsScreen, rh) && rsScreen == s) RecipeTip(s, rh);
+        recipeHover = null;
         if (clicked && !In(wx, wy, s.W * k, s.H * k)) clicked = false; // clicks beside the window do nothing
+    }
+
+    static (Screen s, ProcRecipe r)? recipeHover;
+    /// <summary>How many of an item the machine's input slots and the player's inventory hold together.</summary>
+    static int Have(Screen s, int item)
+    {
+        int n = 0;
+        foreach (var inv in new[] { s.Entity?.Inv("input"), PlayerInventory.Hotbar, PlayerInventory.Main })
+            if (inv != null) foreach (var x in inv) if (x is { IsEmpty: false } && x.Item == item) n += x.Count;
+        return n;
+    }
+    static bool CanMake(Screen s, ProcRecipe r) => r.In.All(i => Have(s, i.item) >= i.count);
+    /// <summary>A click on a recipe: the machine makes that now; one batch of its parts moves from the player's inventory into the machine's
+    /// input slots (shift: as many batches as fit), like a crafting table's recipe book.</summary>
+    static void ChooseRecipe(Screen s, Widget w, int i, bool many)
+    {
+        var b = BEH[s.BlockId]; if (b != null) b.UiSet(s.Entity, w.Key, i); else s.Entity.SetNum(w.Key, i);
+        var r = IndustryBehavior.RecipesOf(s.BlockId)[i]; var input = s.Entity.Inv("input"); if (input == null) return;
+        for (int batch = 1; batch <= (many ? 64 : 1); batch++)
+        {
+            bool all = true;
+            foreach (var (item, count) in r.In)
+            {
+                int want = count * batch - input.Where(x => x is { IsEmpty: false } && x.Item == item).Sum(x => x.Count);
+                foreach (var inv in new[] { PlayerInventory.Hotbar, PlayerInventory.Main })
+                    for (int j = 0; j < inv.Length && want > 0; j++)
+                    {
+                        if (inv[j] is not { IsEmpty: false } st || st.Item != item) continue;
+                        int m = Math.Min(want, st.Count), put = ItemsUtil.Insert(input, new ItemStack(item, m, st.State));
+                        st.Count -= put; want -= put; if (st.Count <= 0) inv[j] = null;
+                        if (put < m) { j = inv.Length; } // the machine's slots are full
+                    }
+                if (want > 0) all = false;
+            }
+            if (!all) break;
+        }
+    }
+    /// <summary>The recipe under the mouse: what it makes and what it needs (how many of each the machine and the player have).</summary>
+    static void RecipeTip(Screen s, ProcRecipe r)
+    {
+        string Name(int item) => GameAssets.ItemReg.Get(item)?.Name ?? "?";
+        var lines = new List<(string t, bool ok)> { ($"{string.Join(" + ", r.Out.Select(o => (o.count != 1 ? $"{o.count:0.##} " : "") + Name(o.item)))}  ({r.Time:0} S)", true) };
+        foreach (var (item, count) in r.In) { int h = Have(s, item); lines.Add(($"  {count} {Name(item)}  (HAVE {h})", h >= count)); }
+        double ts = S, lh = 9 * ts, tw = lines.Max(l => TextW(l.t, ts)) + 8 * ts, th = lines.Count * lh + 4 * ts;
+        double tx = Math.Min(mx + 14, W - tw - 4), ty = Math.Max(4, my - th - 6);
+        Rect(tx, ty, tw, th, 0, 0, 0, .85f);
+        for (int i = 0; i < lines.Count; i++) Text(lines[i].t, tx + 4 * ts, ty + 3 * ts + i * lh, ts, 1f, lines[i].ok ? 1f : .45f, lines[i].ok ? 1f : .4f);
+    }
+    /// <summary>Self-test hook: click recipe i of the open window's recipe grid (shift: as many batches as fit).</summary>
+    public static bool TestRecipe(int i, bool many = false)
+    {
+        var w = screen?.Widgets.FirstOrDefault(o => o.Type == "recipe_grid"); if (w == null || screen.Entity == null) return false;
+        ChooseRecipe(screen, w, i, many); return true;
     }
 
     static void SlotClick(Screen s, Widget w, bool left)

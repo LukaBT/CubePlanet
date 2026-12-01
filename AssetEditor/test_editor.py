@@ -69,6 +69,10 @@ bad = {"window": {"width": 100, "height": 50}, "widgets": [{"type": "slider", "i
 bp = ae.ui_problems(bad, uis)
 check(len(bp) >= 7 and any("unknown widget type" in x for x in bp) and any("min must" in x for x in bp) and any("action" in x for x in bp)
       and any("outside" in x for x in bp) and any("unknown UI" in x for x in bp) and any("twice" in x for x in bp) and any("unbalanced" in x for x in bp), f"UI mistakes are found ({len(bp)}: {'; '.join(bp)})")
+grid_ui = {"window": {"width": 100, "height": 60}, "widgets": [{"type": "recipe_grid", "id_name": "g", "columns": 12, "rows": 2, "position": {"x": 0, "y": 0}}]}
+gp = ae.ui_problems(grid_ui, uis); asm = uis["assembler"]
+check(any("outside" in x for x in gp) and not ae.ui_problems(asm, uis) and sum(1 for s in ae.ui_preview(asm, uis) if s[0] == "rect" and s[3] == 17) == 72,
+      f"a recipe grid wider than its window is found ({gp}); the assembler's 12 x 6 grid previews")
 pv = ae.ui_preview(uis["chest"], uis)
 check(sum(1 for s in pv if s[0] == "rect" and s[3] == 18) == 27 + 27 + 10, f"chest preview draws its 27 slots and the embedded player inventory ({len(pv)} shapes)")
 

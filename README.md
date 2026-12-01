@@ -459,8 +459,10 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   needs ~13 kWh a kg, about 50 times more).
 * **Alloys** (smelter): bronze (7 copper + 1 tin -> 7.9), brass (2 copper + 1 zinc -> 2.9), 9 % nickel steel (10 steel + 1 nickel -> 10.9;
   what real tanks for liquid oxygen and LNG are made of: it stays tough at -196 C).
-* **Assembler** (60 E/s): builds machines from metal parts, one product at a time: pick it on its screen (< / >); the screen lists what it
-  needs and how much of each is loaded, extractors and belts bring it only those parts. Parts it also makes: **copper coil** (6 copper rods;
+* **Assembler** (60 E/s): builds machines from metal parts, one product at a time. Its screen shows every product in a grid like a
+  crafting table's recipe book: click one to make it (one batch of its parts moves from your inventory into the assembler; shift + click:
+  as many as you have), dimmed = parts missing, hover = what it needs and how many you have. The screen lists what the chosen one needs and
+  how much of each is loaded; extractors and belts bring it only those parts. Parts it also makes: **copper coil** (6 copper rods;
   motor and generator windings), **circuit board** (a copper rod, a gold bar, a silver bar), **bearing** (2 bronze rods). Every machine has a
   recipe of real parts (coils in motors and generators, bearings in what turns, a circuit board in what is electric; lead plates in
   batteries, aluminium blades on wind turbines, titanium for the 200 bar bottle, nickel electrodes in the electrolyzer, copper busbars in the

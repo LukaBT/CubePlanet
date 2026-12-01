@@ -1847,7 +1847,7 @@
       "name": "Assembler",
       "window": {
         "width": 250,
-        "height": 188,
+        "height": 290,
         "background": ""
       },
       "widgets": [
@@ -1861,40 +1861,15 @@
           }
         },
         {
-          "type": "button",
-          "id_name": "prev",
-          "text": "<",
-          "action": "set:recipe_prev=1",
+          "type": "recipe_grid",
+          "id_name": "recipes",
+          "key": "block.recipe",
+          "columns": 12,
+          "rows": 6,
+          "slot_size": 18,
           "position": {
-            "x": 8,
-            "y": 13
-          },
-          "size": {
-            "width": 24,
-            "height": 11
-          }
-        },
-        {
-          "type": "label",
-          "id_name": "pos",
-          "text": "{block.recipe_pos}",
-          "position": {
-            "x": 36,
-            "y": 15
-          }
-        },
-        {
-          "type": "button",
-          "id_name": "next",
-          "text": ">",
-          "action": "set:recipe_next=1",
-          "position": {
-            "x": 218,
-            "y": 13
-          },
-          "size": {
-            "width": 24,
-            "height": 11
+            "x": 17,
+            "y": 14
           }
         },
         {
@@ -1903,7 +1878,7 @@
           "text": "{block.recipe_info}",
           "position": {
             "x": 8,
-            "y": 27
+            "y": 127
           }
         },
         {
@@ -1912,7 +1887,7 @@
           "text": "{block.needs1}",
           "position": {
             "x": 8,
-            "y": 36
+            "y": 136
           }
         },
         {
@@ -1921,7 +1896,7 @@
           "text": "{block.needs2}",
           "position": {
             "x": 8,
-            "y": 44
+            "y": 144
           }
         },
         {
@@ -1930,7 +1905,7 @@
           "text": "{block.needs3}",
           "position": {
             "x": 8,
-            "y": 52
+            "y": 152
           }
         },
         {
@@ -1939,7 +1914,7 @@
           "name": "Part",
           "position": {
             "x": 35,
-            "y": 62
+            "y": 162
           },
           "storage": {
             "scope": "block",
@@ -1952,7 +1927,7 @@
           "name": "Part",
           "position": {
             "x": 53,
-            "y": 62
+            "y": 162
           },
           "storage": {
             "scope": "block",
@@ -1965,7 +1940,7 @@
           "name": "Part",
           "position": {
             "x": 71,
-            "y": 62
+            "y": 162
           },
           "storage": {
             "scope": "block",
@@ -1978,7 +1953,7 @@
           "name": "Part",
           "position": {
             "x": 89,
-            "y": 62
+            "y": 162
           },
           "storage": {
             "scope": "block",
@@ -1991,7 +1966,7 @@
           "name": "Part",
           "position": {
             "x": 107,
-            "y": 62
+            "y": 162
           },
           "storage": {
             "scope": "block",
@@ -2004,7 +1979,7 @@
           "name": "Part",
           "position": {
             "x": 125,
-            "y": 62
+            "y": 162
           },
           "storage": {
             "scope": "block",
@@ -2016,7 +1991,7 @@
           "id_name": "cook",
           "position": {
             "x": 145,
-            "y": 66
+            "y": 166
           },
           "size": {
             "width": 26,
@@ -2037,7 +2012,7 @@
           "name": "Made",
           "position": {
             "x": 179,
-            "y": 62
+            "y": 162
           },
           "storage": {
             "scope": "block",
@@ -2051,7 +2026,7 @@
           "name": "Made",
           "position": {
             "x": 197,
-            "y": 62
+            "y": 162
           },
           "storage": {
             "scope": "block",
@@ -2065,7 +2040,7 @@
           "text": "{block.status}",
           "position": {
             "x": 8,
-            "y": 82
+            "y": 183
           }
         },
         {
@@ -2073,7 +2048,7 @@
           "id_name": "player",
           "position": {
             "x": 27,
-            "y": 92
+            "y": 193
           },
           "ui_id": {
             "namespace": "base",

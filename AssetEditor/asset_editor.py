@@ -76,6 +76,8 @@ UI_WIDGETS = {
                      "decimals": 2, "unit": "", "position": {"x": 8, "y": 30}, "size": {"width": 70, "height": 12}},
     "button": {"type": "button", "text": "Button", "action": "toggle:on", "position": {"x": 8, "y": 46},
                "size": {"width": 40, "height": 12}},
+    "recipe_grid": {"type": "recipe_grid", "key": "block.recipe", "columns": 9, "rows": 4, "slot_size": 18,
+                    "position": {"x": 8, "y": 14}},
 }
 
 # What each widget type needs (the game ignores unknown keys; these are the ones it reads). Texts of labels, buttons and number inputs
@@ -88,6 +90,7 @@ UI_KEYS = {
     "ui_panel": ["position", "ui_id"],
     "number_input": ["position", "key", "min", "max"],
     "button": ["position", "text", "action"],
+    "recipe_grid": ["position", "columns", "rows"],
 }
 UI_ACTIONS = re.compile(r"^(toggle:[A-Za-z0-9_]+|set:[A-Za-z0-9_]+=-?[0-9.]+|cycle:[A-Za-z0-9_]+:[0-9]+)$")
 UI_PLACEHOLDER = re.compile(r"\{block\.([A-Za-z0-9_:]+?)(?::([^}]+))?\}")
@@ -116,6 +119,14 @@ def ui_problems(d, uis=None):
         size = w.get("size") if isinstance(w.get("size"), dict) else {}
         if wt in ("number_input", "button", "progress_bar") and (x + size.get("width", 0) > ww or y + size.get("height", 0) > wh):
             out.append(f"{name}: reaches outside the window ({ww} x {wh})")
+        if wt == "recipe_grid":
+            cols, rows, sz = w.get("columns", 9), w.get("rows", 4), w.get("slot_size", 18)
+            if not all(isinstance(v, (int, float)) and v > 0 for v in (cols, rows, sz)):
+                out.append(f"{name}: columns, rows and slot_size must be numbers above 0")
+            elif x + cols * sz > ww or y + rows * sz > wh:
+                out.append(f"{name}: reaches outside the window ({ww} x {wh})")
+            if not str(w.get("key", "block.recipe")).startswith("block."):
+                out.append(f"{name}: key should be block.<number field> (the chosen recipe)")
         if wt == "number_input":
             if not isinstance(w.get("min"), (int, float)) or not isinstance(w.get("max"), (int, float)) or w["min"] >= w["max"]:
                 out.append(f"{name}: min must be a number below max")
@@ -174,6 +185,12 @@ def ui_preview(d, uis=None, ox=0, oy=0, depth=0):
             bw, bh = size.get("width", 40), size.get("height", 12)
             shapes.append(("rect", x, y, bw, bh, "#474754"))
             shapes.append(("text", x + 2, y + 2, show(w.get("text")), 3.9))
+        elif wt == "recipe_grid":
+            sz = w.get("slot_size", 18)
+            for r in range(int(w.get("rows", 4))):
+                for c in range(int(w.get("columns", 9))):
+                    shapes.append(("rect", x + c * sz, y + r * sz, sz - 1, sz - 1, "#3a3a44" if (r + c) % 2 else "#44444f"))
+            shapes.append(("text", x + 2, y + 2, "recipes", 3.3))
         elif wt == "ui_panel" and uis is not None and depth < 4:
             ref = uis.get((w.get("ui_id") or {}).get("id_name"))
             if ref is not None:

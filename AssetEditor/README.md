@@ -94,6 +94,9 @@ Item icons (`properties.definition.icon`), like Minecraft: `"model"` = the game 
 `current_from: block.<number field>`, `max` or `max_from`, `orientation: vertical`, `color [r,g,b]`, `label`), `ui_panel` (`ui_id`, embeds another UI),
 `number_input` (`key: block.<number field>`, `min`, `max`, `step`, `decimals`, `unit`, `name`, `size`: the player clicks it and types the exact value,
 or uses its - / + ends or the mouse wheel), `button` (`text`, `size`, `action`: `toggle:key` (0 / 1), `set:key=value`, `cycle:key:n` (0 .. n-1)).
+`recipe_grid` (`columns`, `rows`, `slot_size`, `key` default `block.recipe`): every recipe of a machine that makes the one chosen on its screen
+(the assembler) as its product's icon; a click chooses it and loads one batch of parts from the player's inventory (shift: all there are),
+dimmed = parts missing, the mouse wheel scrolls, hovering lists the parts.
 Texts of labels, buttons and number inputs may hold placeholders `{block.key}` or `{block.key:0.00}`: the block behaviour's text for that key, or else its
 entity number, formatted. The UI tab draws a **preview** of the window as the game does (embedded panels too) and lists **problems** (unknown widget
 types, missing keys, min not below max, bad button actions, unbalanced braces, repeated id_names, widgets outside the window, unknown UIs).
