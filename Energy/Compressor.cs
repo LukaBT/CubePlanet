@@ -35,19 +35,39 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     }
     public override void OnPlace(BlockPos p, int id)
     {
-        BlockStates.EntityOrNew(p, id);
-        if (!SpecOf(id).Directional) return;
+        var e0 = BlockStates.EntityOrNew(p, id);
+        if (!SpecOf(id).Directional) { if (e0 != null) Upgrade(e0); return; }
         // placed against a gas tank valve, gas tank or gas pipe: its intake (back) goes there, whichever way the player was looking (looking
         // down at the floor in front of a valve would otherwise turn it to face up, its intake into the ground)
         var f = DEFS[id].State.Find("facing"); string now = f.Values[f.Index((uint)p.State)];
         bool GasEnd(BlockPos q) => q.Loaded && (GasNet.IsStore(q) || GasNet.IsPipe(q.Id) || GasRooms.IsValve(q.Id) || BEH[q.Id] is GasTankBehavior); // a valve counts before its tank has formed
         if (Side(p, now, -1) is { } back && GasEnd(back)) return;
-        if (Side(p, now, 1) is { } front && GasEnd(front)) return; // it faces a tank on purpose: it fills it
+        if (Side(p, now, 1) is { } front && (GasEnd(front) || Tanks.IsValve(front.Id))) return; // it faces a tank on purpose: it fills it
         foreach (var dir in new[] { "north", "south", "east", "west", "up", "down" })
         {
             if (Array.IndexOf(f.Values, dir) < 0 || Side(p, dir, -1) is not { } q || !GasEnd(q)) continue;
             p.Set(id, (int)f.With((uint)p.State, Array.IndexOf(f.Values, dir))); BlockActions.NotifyNeighbors(p); return;
         }
+    }
+    /// <summary>The old air compressor (no facing) is gone: one in a saved world turns into a gas compressor as soon as it touches what it
+    /// fed (a water tank valve, a gas tank valve, a gas tank or a gas pipe) with open air (or gas) on the opposite side: its outlet (front)
+    /// toward that, its intake (back) away from it, its settings kept. Until then (or where its back would face a wall) it works the old way.</summary>
+    public override void OnTick(BlockEntity e, double dt) { if (!SpecOf(e.BlockId).Directional) Upgrade(e); }
+    static void Upgrade(BlockEntity e)
+    {
+        var p = e.Pos; if (!p.Loaded || p.Id != e.BlockId || !GameAssets.BlockReg.Has("gas_compressor")) return;
+        int gid = GameAssets.BlockReg.Id("gas_compressor"); var f = DEFS[gid].State.Find("facing");
+        bool Fed(BlockPos q) => q.Loaded && (Tanks.IsValve(q.Id) || GasRooms.IsValve(q.Id) || GasNet.IsStore(q) || GasNet.IsPipe(q.Id) || BEH[q.Id] is GasTankBehavior);
+        bool OpenBack(string dir) => Side(p, dir, -1) is { } b && (Open(b) || Fed(b));
+        // prefer a side it feeds whose opposite side is open (its intake needs air there)
+        string best = null;
+        foreach (var dir in new[] { "up", "north", "south", "east", "west", "down" })
+            if (Side(p, dir, 1) is { } q && Fed(q) && (best == null || (OpenBack(dir) && !OpenBack(best)))) best = dir;
+        if (best == null || !OpenBack(best)) return; // its intake would face a wall: it stays an old air compressor (taking in air on any side)
+        var keep = new Dictionary<string, double>(e.Numbers); Target(e); keep["target"] = e.Num("target"); keep["on"] = e.Num("on");
+        BlockStates.entities.Remove(p.Key); p.Set(gid, (int)f.With(0, Array.IndexOf(f.Values, best)));
+        var ne = BlockStates.EntityOrNew(p, gid); if (ne != null) foreach (var (k, v) in keep) if (k is "target" or "on" or "gas_filter") ne.SetNum(k, v);
+        BlockActions.NotifyNeighbors(p);
     }
     static readonly Dictionary<string, (int x, int y, int z)> dirs = new() { ["north"] = (0, 0, -1), ["south"] = (0, 0, 1), ["east"] = (1, 0, 0), ["west"] = (-1, 0, 0), ["up"] = (0, 1, 0), ["down"] = (0, -1, 0) };
     static BlockPos? Side(BlockPos p, string facing, int sign) { var (dx, dy, dz) = dirs[facing]; return p.TryOffset(sign * dx, sign * dy, sign * dz, out var n) ? n : null; }

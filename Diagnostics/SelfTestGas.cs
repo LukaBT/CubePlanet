@@ -89,9 +89,11 @@ public static partial class SelfTest
         Ticks(5); bool idle = (int)gc.Num("status") == 1 && gc.Num("plan_n") == 0;
         Check(clamped == 250 && preset == 5 && off && idle && filt == 1 && pressures.Contains("bar") && !pressures.Contains("{"),
               $"compressor screen: 999 typed -> {clamped} bar (its maximum), preset button -> {preset} bar, ON/OFF button stops it, gas button -> only {Gas.Name(filt)}; '{pressures}'");
-        // the air compressor's maximum is lower
-        Put(6, 8, 0, "compressor"); var ac = E(6, 8, 0); UI.OpenBlockUi("compressor", At(6, 8, 0), Id("compressor")); UI.TestNumber("target", "99"); UI.CloseScreen();
-        Check(ac.Num("target") == 30, $"the air compressor takes up to {ac.Num("target")} bar");
+        // an old air compressor (saved worlds) turns into a gas compressor: outlet toward the tank it fed, intake into the open, its settings kept
+        Put(6, 9, 0, "gas_tank"); Put(6, 8, 0, "compressor"); E(6, 8, 0).SetNum("target", 7); Ticks(1);
+        var oldC = At(6, 8, 0); var upF = DEFS[oldC.Id].State.Find("facing"); var ac = BlockStates.entities.GetValueOrDefault(oldC.Key);
+        Check(oldC.Id == Id("gas_compressor") && upF.Values[upF.Index((uint)oldC.State)] == "up" && ac != null && ac.BlockId == oldC.Id,
+              $"an old air compressor under a gas tank becomes a gas compressor facing {upF?.Values[upF.Index((uint)oldC.State)]} (into the tank)");
 
         // ----- save / load, then a broken wall lets the gas out
         var js = GasRooms.Save(); GasRooms.Load(System.Text.Json.Nodes.JsonNode.Parse(js.ToJsonString())); var r2 = GasRooms.Of(At(1, 8, 0));
@@ -140,7 +142,7 @@ public static partial class SelfTest
         string Planet(int i)
         {
             Atmosphere.Index = i; var a = Atmosphere.At(At(0, 8, 0));
-            Put(0, 8, 0, "compressor"); Put(0, 9, 0, "gas_tank"); E(0, 9, 0).SetNum("mol", 0); E(0, 9, 0).SetNum("gas", 0); Put(-1, 8, 0, "battery"); E(-1, 8, 0).SetNum("energy", BatteryBehavior.Capacity); Ticks(20); // a battery: coal will not burn without oxygen
+            Put(0, 9, 0, "gas_tank"); Put(0, 8, 0, "gas_compressor", "up"); E(0, 9, 0).SetNum("mol", 0); E(0, 9, 0).SetNum("gas", 0); Put(-1, 8, 0, "battery"); E(-1, 8, 0).SetNum("energy", BatteryBehavior.Capacity); Ticks(20); // a battery: coal will not burn without oxygen
             var tank = new TankStore(E(0, 9, 0));
             double suction = WaterMachines.MaxSuction(WaterMachines.G(At(0, 8, 0)), 0, WaterMachines.Rho, a.Bar * 1e5);
             return $"{Atmosphere.Planet.Key}: {a.Bar:0.###} bar, fire {(Atmosphere.CanBurn(At(0, 8, 0)) ? "yes" : "no")}, wind x{a.Density / Atmosphere.EarthDensity:0.###}, sun x{Atmosphere.SunThrough(At(0, 8, 0)):0.00}, suction {suction:0.0} blocks, air compressor -> {tank.Mol:0} mol {Gas.Name(tank.Gas)}";

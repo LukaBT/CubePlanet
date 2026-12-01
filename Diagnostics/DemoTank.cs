@@ -40,7 +40,7 @@ public static partial class DemoWorld
         for (int x = -8; x <= 8; x++) Put(x, 0, -1, "gold_cable");
         Put(-4, 0, 0, "gold_cable"); Put(-4, 0, 1, "gold_cable"); Put(-4, 0, 2, "gold_cable"); // to the pump
         Put(8, 0, 0, "gold_cable"); for (int y = 1; y <= 7; y++) Put(8, y, 0, "gold_cable"); for (int z = 1; z <= 4; z++) Put(8, 7, z, "gold_cable"); for (int x = 5; x <= 7; x++) Put(x, 7, 4, "gold_cable"); // to the compressor
-        string[] give = { "liquid_tank_wall", "liquid_tank_window", "liquid_tank_valve", "compressor", "high_pressure_pump", "liquid_turbine", "liquid_pipe", "multimeter", "bucket" };
+        string[] give = { "liquid_tank_wall", "liquid_tank_window", "liquid_tank_valve", "gas_compressor", "high_pressure_pump", "liquid_turbine", "liquid_pipe", "multimeter", "bucket" };
         for (int i = 0; i < give.Length; i++) PlayerInventory.Hotbar[i] = new ItemStack(GameAssets.ItemReg.Id(give[i]), give[i] == "multimeter" || give[i] == "bucket" ? 1 : 64);
         PlayerInventory.Selected = 7; WaterSim.WAct.Clear(); WaterSim.wactQ.Clear();
         double w0 = t?.Water ?? 0, p0 = t?.Pressure ?? 0;

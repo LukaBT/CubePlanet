@@ -300,8 +300,9 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
   bar over the outside air is 10.2 blocks of head for a turbine taking from it, and the same lift for a pump pushing into it.
 * A **safety valve** lets air out above 20 bar over the outside (the walls carry the difference); a sealed tank can only be filled until
   then. Right click a valve: **VENTED** (open to the outside, at the outside's pressure, fills to the brim) / **SEALED**.
-* **Air Compressor** (touching a tank valve): pumps up to 0.5 m^3 of the air around it a second into the sealed tank, up to its target,
-  using energy for the isothermal compression work at 70 % (about 13 E/s at 10 bar). Right click opens its screen (see below). The air
+* **Gas Compressor** with its front on a tank valve and its back in the open: pumps 0.5 m^3 of the air around it a second into the sealed
+  tank, up to its target, using energy for the isothermal compression work at 70 % (about 13 E/s at 10 bar). (The old Air Compressor is
+  gone: one in a saved world turns into a gas compressor aimed the same way, or keeps working the old way where its back faces a wall.) The air
   gives that energy back as head: water leaving the tank lets the air expand, the pressure falls.
 * Breaking a face (or putting a block inside) **bursts** the tank: its water spills into the room.
 * `--demotank NAME [--demosecs S]` (no window) builds a pumped-storage plant: a sealed 5 x 5 x 5 tank at 8 bar with windows, a pump
@@ -323,7 +324,7 @@ which takes a compressor.
   front. It takes in 0.5 m^3 a second at the intake's pressure (so it moves little in thin air and a lot from a full tank), costs the
   isothermal work R T ln(p_out / p_in) a mol at 70 % (up to 80 E/s), up to 250 bar. With its front in the open it is a **vacuum pump**:
   it vents what it takes in and the target is how far it pumps its intake down (a big gas tank pumped empty is a vacuum chamber).
-* **Compressor screen** (right click either compressor): type the exact target pressure (absolute bar; Enter sets, Esc cancels; or the
+* **Compressor screen** (right click it): type the exact target pressure (absolute bar; Enter sets, Esc cancels; or the
   - / + ends or the mouse wheel), preset buttons (0.01 / 1 / 5 / 10 / 20 / 30 / 200 bar), ON/OFF, which gas it moves (any / one), and
   live intake and outlet pressure, gas, flow, power and status.
   A gas compressor placed against a gas tank valve, gas tank or gas pipe turns its intake (back) toward it, whichever way you were

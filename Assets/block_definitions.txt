@@ -17780,7 +17780,7 @@
       "namespace": "base",
       "id_name": "compressor",
       "id": 170,
-      "name": "Air Compressor",
+      "name": "Air Compressor (old: becomes a Gas Compressor)",
       "stateless": false,
       "group_tags": [
         "energy",
@@ -17810,7 +17810,7 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "compressor",
+              "id_name": "gas_compressor",
               "count": 1
             }
           ],

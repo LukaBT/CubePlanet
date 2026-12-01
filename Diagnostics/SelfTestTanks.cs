@@ -73,11 +73,11 @@ public static partial class SelfTest
               $"a turbine on a 10 bar tank: head {head:0} blocks, {used:0} units -> battery {e1:0.0} E; the pressure drops to {t.Pressure:0.00} bar as the air expands");
         tb.SetNum("mode", 2);
         // compressor: powered, on the bottom valve's side... it touches the valve at (2,8,2)
-        SetCell(bi, f, x0 + 2, y0 + 7, z0 + 2, 0); Put(2, 7, 2, "compressor"); var co = E(2, 7, 2); co.SetNum("mode", 1); // 20 bar target
+        SetCell(bi, f, x0 + 2, y0 + 7, z0 + 2, 0); Put(2, 7, 2, "compressor"); var co = E(2, 7, 2); // an old air compressor with a wall under it: it stays one (a gas compressor there would have no intake) co.SetNum("mode", 1); // 20 bar target
         Put(1, 7, 2, "copper_cable"); Put(1, 6, 2, "copper_cable");
         double pA = t.Pressure, eA = t.AirEnergy, va = t.Air / pA; Ticks(100);
         double pExpect = pA + CompressorBehavior.FreeAir * 10 / va; // 0.5 m3 of free air a second for 10 s into the cushion
-        Check(Math.Abs(t.Pressure - pExpect) < .05 * pExpect && t.AirEnergy > eA && co.Num("power") > 1, $"a compressor raises the pressure {pA:0.00} -> {t.Pressure:0.00} bar (expected {pExpect:0.00}) using ~{co.Num("power"):0.0} E/s (air stores {eA:0} -> {t.AirEnergy:0} E)");
+        Check(Math.Abs(t.Pressure - pExpect) < .05 * pExpect && t.AirEnergy > eA && co.Num("power") > 1, $"a compressor raises the pressure {pA:0.00} -> {t.Pressure:0.00} bar (expected {pExpect:0.00}) using ~{co.Num("power"):0.0} E/s (air stores {eA:0} -> {t.AirEnergy:0} E); {DEFS[At(2, 7, 2).Id].IdName}: {(BlockStates.entities.TryGetValue(At(2, 7, 2).Key, out var coe) ? BEH[coe.BlockId].Describe(coe) : "-")}");
         // save / load
         var js = Tanks.Save(); double wS = t.Water; Tanks.Load(System.Text.Json.Nodes.JsonNode.Parse(js.ToJsonString())); var t2 = Tanks.Of(At(2, 8, 2));
         Check(t2 != null && Math.Abs(t2.Water - wS) < 1e-9 && !t2.Vent, "tanks save and load");

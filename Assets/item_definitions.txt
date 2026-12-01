@@ -3330,24 +3330,6 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "compressor",
-      "id": 182,
-      "name": "Air Compressor",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "compressor"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
       "id_name": "high_pressure_pump",
       "id": 183,
       "name": "High-Pressure Pump",

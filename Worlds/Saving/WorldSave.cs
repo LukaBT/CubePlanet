@@ -199,6 +199,7 @@ public static class WorldSave
         ["base:elevator_3x3"] = "base:elevator_car_3x3", ["base:elevator_5x5"] = "base:elevator_car_5x5",
         ["base:blast_furnace"] = "base:smelter", ["base:copper_smelter"] = "base:smelter", ["base:oxygen_furnace"] = "base:refiner",
         ["base:electrolytic_refinery"] = "base:refiner", ["base:coke"] = "base:coal",
+        ["base:compressor"] = "base:gas_compressor", // the item (the old block stays and turns itself into a gas compressor)
         ["base:iron_dust"] = "base:crushed_iron_ore", ["base:gold_dust"] = "base:crushed_gold_ore", ["base:copper_dust"] = "base:crushed_copper_ore",
     };
     static int[] BuildMap(JsonObject saved, Func<string, int> current)
