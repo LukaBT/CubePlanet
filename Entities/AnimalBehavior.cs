@@ -9,8 +9,9 @@ namespace CubePlanet;
 ///   by the day's need over a game day (Settings day length, faster with the tick speed); at 0 it loses its health over one game day.</item>
 /// <item>Below half it looks around about once a second (within sense_radius; nearby cells, then random ones; remembered water first): water
 ///   for thirst; for hunger a food item lying on the ground, then prey it hunts, then a food block (grass, leaves, plants, crops).</item>
-/// <item>It walks (or swims, if it dives) there and eats: a block turns into its "becomes" (grass -> dirt) and grows back after regrow_days
-///   (<see cref="Regrowth"/>); an item is taken from the stack; prey is bitten until it dies and its meat is eaten.</item>
+/// <item>It walks (or swims, if it dives) there and eats: a block turns into its "becomes" (grass -> dirt, tall grass -> air), and the world
+///   grows it back by its own rules (grass spreads, plants sprout, leaves grow: <see cref="BlockGrowth"/>); an item is taken from the stack;
+///   prey is bitten until it dies and its meat is eaten.</item>
 /// <item>Drinking fills it up; what it drank is owed to the world and taken from the water cell a whole unit at a time (1 unit = 125 L), the
 ///   water going on into the water cycle (reservoir), so no water is made or lost. A snow "drink" is used up after its units.</item>
 /// </list>
@@ -108,7 +109,7 @@ public sealed class AnimalBehavior : EntityBehavior
     // ---------- hunger and thirst ----------
     static void Metabolism(Entity e, double dt)
     {
-        var d = e.Def; double day = Regrowth.DayFrac(dt);
+        var d = e.Def; double day = GameClock.DayFrac(dt);
         if (d.Aquatic && !e.InLiquid) Damage(e, d.MaxHealth * dt / 30); // a fish on land: dead in 30 s
         if (d.Needs is not { } n) return;
         double food = Math.Max(0, e.Num("food") - n.FoodKgDay * day), water = Math.Max(0, e.Num("water") - n.WaterUnitsDay * day);
@@ -201,7 +202,7 @@ public sealed class AnimalBehavior : EntityBehavior
             {
                 if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; var f = n.Foods.FirstOrDefault(x => x.BlockId == id); if (f == null) return false;
                 BlockStates.entities.Remove(c.Key); c.Set(f.BecomesId); BlockActions.NotifyNeighbors(c);
-                Regrowth.Add(c, id, f.BecomesId, f.RegrowDays);
+                if (f.BecomesId == Water) WaterSim.Reservoir -= 8; // a water plant eaten: its cell becomes water from the water cycle
                 e.SetNum("food", Math.Min(n.FoodCap, e.Num("food") + f.Kg));
                 return false;
             }

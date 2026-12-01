@@ -50,7 +50,37 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "growth": {
+            "spreads_into": [
+              "base:dirt"
+            ],
+            "dies_into": "base:dirt",
+            "sprouts": [
+              {
+                "block": "base:tall_grass",
+                "weight": 40
+              },
+              {
+                "block": "base:dandelion",
+                "weight": 2
+              },
+              {
+                "block": "base:poppy",
+                "weight": 2
+              },
+              {
+                "block": "base:cornflower",
+                "weight": 1
+              },
+              {
+                "block": "base:allium",
+                "weight": 1
+              }
+            ],
+            "sprout_chance": 0.1,
+            "sprout_max": 7
+          }
         },
         "instance_state": {}
       }
@@ -215,7 +245,18 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "growth": {
+            "sprouts": [
+              {
+                "block": "base:seagrass",
+                "weight": 1
+              }
+            ],
+            "sprout_chance": 0.05,
+            "sprout_max": 5,
+            "sprout_in": "water"
+          }
         },
         "instance_state": {}
       }
@@ -274,7 +315,11 @@
               "count": 1
             }
           ],
-          "mass": 750
+          "mass": 750,
+          "growth": {
+            "leaves": "base:oak_leaves",
+            "leaf_max": 45
+          }
         },
         "instance_state": {}
       }
@@ -444,7 +489,18 @@
               "count": 1
             }
           ],
-          "mass": 1600
+          "mass": 1600,
+          "growth": {
+            "sprouts": [
+              {
+                "block": "base:seagrass",
+                "weight": 1
+              }
+            ],
+            "sprout_chance": 0.05,
+            "sprout_max": 5,
+            "sprout_in": "water"
+          }
         },
         "instance_state": {}
       }
@@ -691,7 +747,18 @@
               "count": 1
             }
           ],
-          "mass": 1700
+          "mass": 1700,
+          "growth": {
+            "sprouts": [
+              {
+                "block": "base:seagrass",
+                "weight": 1
+              }
+            ],
+            "sprout_chance": 0.05,
+            "sprout_max": 5,
+            "sprout_in": "water"
+          }
         },
         "instance_state": {}
       }
@@ -1186,7 +1253,25 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "growth": {
+            "spreads_into": [
+              "base:dirt"
+            ],
+            "dies_into": "base:dirt",
+            "sprouts": [
+              {
+                "block": "base:tall_grass",
+                "weight": 6
+              },
+              {
+                "block": "base:fern",
+                "weight": 4
+              }
+            ],
+            "sprout_chance": 0.1,
+            "sprout_max": 9
+          }
         },
         "instance_state": {}
       }
@@ -1241,7 +1326,21 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "growth": {
+            "spreads_into": [
+              "base:dirt"
+            ],
+            "dies_into": "base:dirt",
+            "sprouts": [
+              {
+                "block": "base:dry_grass",
+                "weight": 1
+              }
+            ],
+            "sprout_chance": 0.1,
+            "sprout_max": 7
+          }
         },
         "instance_state": {}
       }
@@ -1296,7 +1395,29 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "growth": {
+            "spreads_into": [
+              "base:dirt"
+            ],
+            "dies_into": "base:dirt",
+            "sprouts": [
+              {
+                "block": "base:fern",
+                "weight": 30
+              },
+              {
+                "block": "base:tall_grass",
+                "weight": 10
+              },
+              {
+                "block": "base:sweet_berry_bush",
+                "weight": 1
+              }
+            ],
+            "sprout_chance": 0.1,
+            "sprout_max": 8
+          }
         },
         "instance_state": {}
       }
@@ -1351,7 +1472,25 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "growth": {
+            "spreads_into": [
+              "base:dirt"
+            ],
+            "dies_into": "base:dirt",
+            "sprouts": [
+              {
+                "block": "base:tall_grass",
+                "weight": 30
+              },
+              {
+                "block": "base:cornflower",
+                "weight": 3
+              }
+            ],
+            "sprout_chance": 0.1,
+            "sprout_max": 7
+          }
         },
         "instance_state": {}
       }
@@ -1646,7 +1785,11 @@
               "count": 1
             }
           ],
-          "mass": 670
+          "mass": 670,
+          "growth": {
+            "leaves": "base:birch_leaves",
+            "leaf_max": 45
+          }
         },
         "instance_state": {}
       }
@@ -1705,7 +1848,11 @@
               "count": 1
             }
           ],
-          "mass": 450
+          "mass": 450,
+          "growth": {
+            "leaves": "base:spruce_leaves",
+            "leaf_max": 45
+          }
         },
         "instance_state": {}
       }
@@ -1764,7 +1911,11 @@
               "count": 1
             }
           ],
-          "mass": 650
+          "mass": 650,
+          "growth": {
+            "leaves": "base:jungle_leaves",
+            "leaf_max": 45
+          }
         },
         "instance_state": {}
       }
@@ -1823,7 +1974,11 @@
               "count": 1
             }
           ],
-          "mass": 830
+          "mass": 830,
+          "growth": {
+            "leaves": "base:acacia_leaves",
+            "leaf_max": 45
+          }
         },
         "instance_state": {}
       }
@@ -4281,7 +4436,37 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "growth": {
+            "spreads_into": [
+              "base:dirt"
+            ],
+            "dies_into": "base:dirt",
+            "sprouts": [
+              {
+                "block": "base:tall_grass",
+                "weight": 30
+              },
+              {
+                "block": "base:fern",
+                "weight": 15
+              },
+              {
+                "block": "base:bluebell",
+                "weight": 7
+              },
+              {
+                "block": "base:dandelion",
+                "weight": 1
+              },
+              {
+                "block": "base:poppy",
+                "weight": 1
+              }
+            ],
+            "sprout_chance": 0.1,
+            "sprout_max": 8
+          }
         },
         "instance_state": {}
       }
@@ -4556,7 +4741,18 @@
               "count": 1
             }
           ],
-          "mass": 2000
+          "mass": 2000,
+          "growth": {
+            "sprouts": [
+              {
+                "block": "base:seagrass",
+                "weight": 1
+              }
+            ],
+            "sprout_chance": 0.05,
+            "sprout_max": 5,
+            "sprout_in": "water"
+          }
         },
         "instance_state": {}
       }
@@ -5057,7 +5253,11 @@
               "count": 1
             }
           ],
-          "mass": 630
+          "mass": 630,
+          "growth": {
+            "leaves": "base:cherry_leaves",
+            "leaf_max": 45
+          }
         },
         "instance_state": {}
       }
@@ -5171,7 +5371,11 @@
               "count": 1
             }
           ],
-          "mass": 550
+          "mass": 550,
+          "growth": {
+            "leaves": "base:palm_leaves",
+            "leaf_max": 45
+          }
         },
         "instance_state": {}
       }

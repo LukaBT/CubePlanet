@@ -29,18 +29,57 @@ public static partial class SelfTest
         bool keepOn = P.on; P.on = false; double keepTick = Settings.SET.tick; Entities.Clear();
         int grass = GameAssets.BlockReg.Id("grass"), dirt = GameAssets.BlockReg.Id("dirt");
 
-        // ---- a hungry deer finds grass 8 blocks away, grazes it to dirt and gets fed; the grass grows back after 2 game days
+        // ---- a hungry deer finds grass 8 blocks away, grazes it to dirt and gets fed
         for (int z = -2; z <= 2; z++) for (int x = 6; x <= 9; x++) SetCell(bi, f, x0 + x, y0 - 1, z0 + z, grass);
         var deer = Entities.Spawn("deer", At(-2, 0, 0).Center - At(-2, 0, 0).Center.Nrm() * .5); var dn = deer.Def.Needs;
         deer.SetNum("food", dn.FoodCap * .1); deer.SetNum("water", dn.WaterCap);
         double food0 = deer.Num("food"); Run(30);
         int grazed = 0; for (int z = -2; z <= 2; z++) for (int x = 6; x <= 9; x++) if (At(x, -1, z).Id == dirt) grazed++;
-        Check(grazed >= 2 && deer.Num("food") > food0 + .5 && Regrowth.Pending.Count == grazed, $"a hungry deer walks to grass and grazes it: {grazed} grass -> dirt, food {food0:0.00} -> {deer.Num("food"):0.00} kg of {dn.FoodCap:0.00}");
-        var builtOn = Regrowth.Pending[0].Pos; builtOn.TryOffset(0, 1, 0, out var over); over.Set(Stone);
-        Regrowth.Clock += 2.01; Regrowth.Tick(1.1);
-        int back = 0; for (int z = -2; z <= 2; z++) for (int x = 6; x <= 9; x++) if (At(x, -1, z).Id == grass) back++;
-        Check(Regrowth.Pending.Count == 0 && back == 20 - 1 && builtOn.Id == dirt, $"grazed grass grows back after 2 game days ({back} of 19), not under a block built on it");
-        over.Set(0); Entities.Clear();
+        Check(grazed >= 2 && deer.Num("food") > food0 + .5, $"a hungry deer walks to grass and grazes it: {grazed} grass -> dirt, food {food0:0.00} -> {deer.Num("food"):0.00} kg of {dn.FoodCap:0.00}");
+        Entities.Clear();
+        // ---- grass grows back by spreading (random block ticks): into the grazed dirt and into dirt the player placed beside it, not under a
+        // block; a block built on grass kills it; tall grass and flowers sprout on it up to a meadow's density
+        foreach (var x in new[] { 10, 11 }) SetCell(bi, f, x0 + x, y0 - 1, z0, dirt);     // placed dirt next to the patch
+        At(8, 0, 2).Set(Stone); bool wasGrass = At(8, -1, 2).Id == grass;                  // a block on the grass
+        SetCell(bi, f, x0 + 5, y0 - 1, z0 - 4, dirt); At(5, 0, -4).Set(Stone);             // dirt under a block, next to nothing green
+        var rr = new Random(9);
+        void Grow(int n, int xa, int xb, int za, int zb, int ya, int yb)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                var p = At(rr.Next(xa, xb + 1), rr.Next(ya, yb + 1), rr.Next(za, zb + 1)); int id = p.Id;
+                if (BlockGrowth.Rules[id] is { } rule) BlockGrowth.TickCell(p, id, rule);
+            }
+        }
+        Grow(60000, 4, 12, -4, 4, -1, -1);
+        int green = 0, plants = 0; for (int z = -2; z <= 2; z++) for (int x = 6; x <= 9; x++) { if (At(x, -1, z).Id == grass) green++; int a = At(x, 0, z).Id; if (a != 0 && SPC[a] != 0) plants++; }
+        Check(green == 19 && At(8, -1, 2).Id == dirt && wasGrass && At(10, -1, 0).Id == grass && At(11, -1, 0).Id == grass && At(5, -1, -4).Id == dirt,
+              $"grass spreads back over the grazed dirt ({green} of 19 open cells) and over placed dirt, dies under a block and does not spread under one");
+        Check(plants >= 2, $"tall grass and flowers sprout on the regrown grass ({plants} plants on 19 grass)");
+        At(8, 0, 2).Set(0); At(5, 0, -4).Set(0);
+        // ---- leaves grow back on a tree: the leaves an animal browsed come back around the logs, up to the tree's fullness
+        int log = GameAssets.BlockReg.Id("oak_log"), leaf = GameAssets.BlockReg.Id("oak_leaves");
+        for (int y = 0; y <= 4; y++) At(-6, y, -6).Set(log);
+        for (int y = 3; y <= 5; y++) for (int z = -8; z <= -4; z++) for (int x = -8; x <= -4; x++) if (At(x, y, z).Id == 0) At(x, y, z).Set(leaf);
+        int Leaves() { int n = 0; for (int y = 0; y <= 7; y++) for (int z = -9; z <= -3; z++) for (int x = -9; x <= -3; x++) if (At(x, y, z).Id == leaf) n++; return n; }
+        int full = Leaves(); int bare = 0;
+        for (int y = 3; y <= 5; y++) for (int z = -8; z <= -4; z++) for (int x = -8; x <= -4; x++) if (At(x, y, z).Id == leaf && (x + z + y) % 2 == 0) { At(x, y, z).Set(0); bare++; }
+        int browsed = Leaves(); Grow(30000, -6, -6, -6, -6, 0, 4);
+        int regrown = Leaves(); bool ground = At(-7, 0, -6).Id == 0 && At(-5, 0, -7).Id == 0;
+        Check(regrown > browsed + bare / 2 && regrown <= full && ground, $"leaves grow back around the logs ({full} -> {browsed} browsed -> {regrown}), not beside the bare trunk below");
+        for (int y = 0; y <= 7; y++) for (int z = -9; z <= -3; z++) for (int x = -9; x <= -3; x++) At(x, y, z).Set(0);
+        // a bare 11 x 11 field of grass fills with plants up to about a meadow's density (grass: 7 of 25), not over it
+        for (int z = -11; z <= -1; z++) for (int x = -11; x <= -1; x++) SetCell(bi, f, x0 + x, y0 - 1, z0 + z, grass);
+        Grow(150000, -11, -1, -11, -1, -1, -1);
+        int field = 0; for (int z = -11; z <= -1; z++) for (int x = -11; x <= -1; x++) { int a = At(x, 0, z).Id; if (a != 0 && SPC[a] != 0) { field++; At(x, 0, z).Set(0); } }
+        Check(field > 121 * .15 && field < 121 * .42, $"a bare field of grass grows plants up to about a meadow's density ({field} of 121 = {field * 100 / 121}%, rule 28%)");
+        // ---- seagrass sprouts on a sand floor under water; the water it takes stays in the water cycle
+        int sand = GameAssets.BlockReg.Id("sand");
+        for (int z = -9; z <= -5; z++) for (int x = 5; x <= 9; x++) { SetCell(bi, f, x0 + x, y0 - 2, z0 + z, sand); SetCell(bi, f, x0 + x, y0 - 1, z0 + z, Water, 8); SetCell(bi, f, x0 + x, y0, z0 + z, Water, 8); }
+        double res1 = WaterSim.Reservoir; Grow(40000, 5, 9, -9, -5, -2, -2);
+        int sea = 0; for (int z = -9; z <= -5; z++) for (int x = 5; x <= 9; x++) if (UWP[At(x, -1, z).Id]) sea++;
+        Check(sea >= 1 && sea <= 8 && Math.Abs(WaterSim.Reservoir - res1 - 8 * sea) < 1e-9, $"seagrass sprouts under water ({sea} on 25 sand), its cells' water goes to the reservoir (+{WaterSim.Reservoir - res1:0})");
+        WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); Room();
 
         // ---- drinking: a thirsty deer drinks from a pond; what it drank is owed and taken a whole unit (125 L) at a time into the water cycle
         for (int z = -1; z <= 1; z++) for (int x = 4; x <= 6; x++) { SetCell(bi, f, x0 + x, y0 - 1, z0 + z, Water, 8); SetCell(bi, f, x0 + x, y0 - 2, z0 + z, Water, 8); }

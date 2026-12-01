@@ -464,6 +464,26 @@ def entity_problems(d, project, others=()):
     return out
 
 
+def block_growth_problems(block, project):
+    """properties.definition.growth of a block (grass spreading, plants sprouting, leaves growing): names real blocks, sane numbers."""
+    out, g = [], _get(block, "properties.definition.growth", None)
+    if g is None: return out
+    if not isinstance(g, dict): return ["growth must be an object"]
+    blocks = {x["id_name"] for x in project.defs["block"].values()} | {"air"}
+    nm = lambda s: (s or "").split(":")[-1]
+    for b in g.get("spreads_into", []) or []:
+        if nm(b) not in blocks: out.append(f"growth: spreads into unknown block '{b}'")
+    if g.get("dies_into") and nm(g["dies_into"]) not in blocks: out.append(f"growth: dies into unknown block '{g['dies_into']}'")
+    for s in g.get("sprouts", []) or []:
+        if nm(s.get("block")) not in blocks or nm(s.get("block")) == "air": out.append(f"growth: sprouts unknown block '{s.get('block')}'")
+        if not s.get("weight", 1) > 0: out.append(f"growth: sprout '{s.get('block')}' needs weight > 0")
+    if g.get("sprout_in", "air") not in ("air", "water"): out.append("growth: sprout_in must be air or water")
+    if not 0 <= g.get("sprout_chance", .1) <= 1: out.append("growth: sprout_chance must be 0..1")
+    if not 0 <= g.get("sprout_max", 7) <= 25: out.append("growth: sprout_max is plants per 25 places (0..25)")
+    if g.get("leaves") and nm(g["leaves"]) not in blocks: out.append(f"growth: unknown leaves '{g['leaves']}'")
+    return out
+
+
 def item_entity_problems(item, project):
     """An item that names an entity: a spawner ("behavior": "spawn_entity", "entity") or a bow ("projectile" entity, "ammo" item)."""
     out, df = [], _get(item, "properties.definition", {}) or {}
@@ -522,7 +542,7 @@ class EntitiesTab(ttk.Frame):
               ("properties.definition.aquatic", "aquatic (lives in water)"), ("properties.definition.dives", "dives (swims down to food)")]
     JSON = [("properties.definition.model", "model {\"boxes\": [{from, to, texture, pivot, swing}]} (pixels, 16 = 1 block)"),
             ("properties.instance_state", "instance_state (saved per entity)"), ("properties.definition.drops", "drops [{id_name, min, max}]"),
-            ("properties.definition.needs", "needs {food_kg_day, water_units_day (1 unit = 125 L), foods [{block, kg, becomes, regrow_days} | {item, kg}], drinks, hunts}"),
+            ("properties.definition.needs", "needs {food_kg_day, water_units_day (1 unit = 125 L), foods [{block, kg, becomes} | {item, kg}], drinks, hunts}"),
             ("properties.definition.spawn", "spawn {biomes [...], weight, group [min, max], max_near, on: ground | water | underwater}")]
 
     def __init__(self, master, app):

@@ -121,6 +121,13 @@ d2["spawn"]["biomes"].append("Atlantis"); d2["spawn"]["group"] = [3, 1]; d2["spa
 nb = et.entity_problems(bn, p, p.extra["entity"])
 check(len(nb) == 6 and any("moon_cheese" in x for x in nb) and any("unicorn" in x for x in nb) and any("no drinks" in x for x in nb) and any("Atlantis" in x for x in nb)
       and any("group" in x for x in nb) and any("spawn.on" in x for x in nb), f"needs / spawn mistakes are found ({len(nb)}: {'; '.join(nb)})")
+gp = {d["id_name"]: et.block_growth_problems(d, p) for d in p.defs["block"].values()}
+grown = [n for n, d in blocks.items() if d["properties"]["definition"].get("growth")]
+check(not any(gp.values()) and {"grass", "oak_log", "sand"} <= set(grown), f"{len(grown)} blocks have growth rules and pass{'' if not any(gp.values()) else ': ' + str({k: v for k, v in gp.items() if v})}")
+bg = copy.deepcopy(blocks["grass"]); g2 = bg["properties"]["definition"]["growth"]
+g2["spreads_into"].append("base:moon_dust"); g2["sprouts"].append({"block": "base:space_tulip", "weight": 1}); g2["sprout_in"] = "lava"; g2["sprout_max"] = 40
+gb = et.block_growth_problems(bg, p)
+check(len(gb) == 4, f"growth mistakes are found ({'; '.join(gb)})")
 pv = et.entity_preview(ents["deer"], p)
 check(pv.size == (440, 220) and len(set(pv.getdata())) > 6, f"the deer model previews ({len(set(pv.getdata()))} colours)")
 

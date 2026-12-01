@@ -21,7 +21,7 @@ namespace CubePlanet;
 ///                 aquatic (lives in water: swims in 3D, suffocates on land), dives (swims down to food / prey under water)
 ///   needs         {"food_kg_day", "water_units_day" (1 unit = 125 L), "reserve_days" (how long a full belly lasts, default 1),
 ///                  "sense_radius" (blocks, default 16), "attack" (damage per bite when hunting, default 3),
-///                  "foods": [{"block", "kg", "becomes" (default air), "regrow_days" (0 = never)} | {"item", "kg"}],
+///                  "foods": [{"block", "kg", "becomes" (default air)} | {"item", "kg"}] (eaten blocks grow back by BlockGrowth rules),
 ///                  "drinks": [{"block": "base:water"} | {"block": "base:snow", "units": 1.6, "becomes": "air"}],
 ///                  "hunts": ["base:rabbit", ...]}   no "needs": never hungry or thirsty
 ///   spawn         {"biomes": ["Plains", ...], "weight", "group": [min, max], "max_near" (same animals within 64 blocks), "on": ground | water | underwater}
@@ -51,7 +51,7 @@ public sealed class EntityDefinition
     /// <summary>A model box in pixels (16 = 1 block); Texture = block texture name; Swing != 0: a leg swinging about Pivot while walking.</summary>
     public sealed class ModelBox { public double X0, Y0, Z0, X1, Y1, Z1, PX, PY, PZ; public string Texture = ""; public int Swing; public int Tex; }
 
-    public sealed class Food { public string Block = "", Item = "", Becomes = "air"; public double Kg, RegrowDays; public int BlockId, ItemId, BecomesId; }
+    public sealed class Food { public string Block = "", Item = "", Becomes = "air"; public double Kg; public int BlockId, ItemId, BecomesId; }
     public sealed class Drink { public string Block = "", Becomes = ""; public double Units = 1; public int BlockId, BecomesId; public bool Liquid; }
     /// <summary>Hunger and thirst: amounts per game day (Settings day length, sped up by the tick speed).</summary>
     public sealed class NeedsSpec
@@ -111,7 +111,7 @@ public sealed class EntityDefinition
             if (Get(nd, "foods") is { ValueKind: JsonValueKind.Array } fs)
                 foreach (var x in fs.EnumerateArray())
                 {
-                    var f = new Food { Block = Str(x, "block"), Item = Str(x, "item"), Kg = Num(x, "kg"), Becomes = Str(x, "becomes", "air"), RegrowDays = Num(x, "regrow_days") };
+                    var f = new Food { Block = Str(x, "block"), Item = Str(x, "item"), Kg = Num(x, "kg"), Becomes = Str(x, "becomes", "air") };
                     if ((f.Block.Length > 0) == (f.Item.Length > 0) || f.Kg <= 0) throw new InvalidDataException($"{who}: a food needs either \"block\" or \"item\" and kg > 0");
                     n.Foods.Add(f);
                 }

@@ -367,188 +367,157 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:oak_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:birch_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:jungle_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:acacia_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cherry_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:flowering_azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:palm_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:snowy_spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:wheat",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:carrots",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:potatoes",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:beetroots",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "item": "base:wheat",
@@ -763,128 +732,107 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:wheat",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:carrots",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:potatoes",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:beetroots",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "item": "base:wheat",
@@ -1133,128 +1081,107 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:wheat",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:carrots",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:potatoes",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "block": "base:beetroots",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 0
+                "becomes": "air"
               },
               {
                 "item": "base:wheat",
@@ -1275,8 +1202,7 @@
               {
                 "block": "base:sweet_berry_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -1509,182 +1435,152 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:oak_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:birch_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:jungle_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:acacia_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cherry_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:flowering_azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:palm_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:snowy_spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dead_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cactus",
                 "kg": 0.4,
-                "becomes": "air",
-                "regrow_days": 4
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -1876,68 +1772,57 @@
               {
                 "block": "base:tall_grass",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:seagrass",
                 "kg": 0.05,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               },
               {
                 "block": "base:kelp",
                 "kg": 0.1,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               }
             ],
             "drinks": [
@@ -2011,104 +1896,87 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -2338,104 +2206,87 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "item": "base:wheat",
@@ -2695,104 +2546,87 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -3021,56 +2855,47 @@
               {
                 "block": "base:tall_grass",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -3253,8 +3078,7 @@
               {
                 "block": "base:sweet_berry_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -3476,20 +3300,17 @@
               {
                 "block": "base:sweet_berry_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:oak_leaves",
                 "kg": 0.02,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:birch_leaves",
                 "kg": 0.02,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -3930,176 +3751,147 @@
               {
                 "block": "base:oak_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:birch_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:jungle_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:acacia_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cherry_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:flowering_azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:palm_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:snowy_spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:seagrass",
                 "kg": 0.05,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               },
               {
                 "block": "base:kelp",
                 "kg": 0.1,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               }
             ],
             "drinks": [
@@ -4344,74 +4136,62 @@
               {
                 "block": "base:spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:snowy_spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:dead_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -5396,44 +5176,37 @@
               {
                 "block": "base:dead_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cactus",
                 "kg": 0.4,
-                "becomes": "air",
-                "regrow_days": 4
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:palm_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -5679,20 +5452,17 @@
               {
                 "block": "base:dead_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cactus",
                 "kg": 0.4,
-                "becomes": "air",
-                "regrow_days": 4
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -5907,20 +5677,17 @@
               {
                 "block": "base:dead_bush",
                 "kg": 0.02,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.02,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cactus",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 4
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -6113,104 +5880,87 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -6450,182 +6200,152 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:oak_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:birch_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:jungle_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:acacia_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cherry_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:flowering_azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:palm_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:snowy_spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dead_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cactus",
                 "kg": 0.4,
-                "becomes": "air",
-                "regrow_days": 4
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -6880,38 +6600,32 @@
               {
                 "block": "base:acacia_leaves",
                 "kg": 0.3,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:jungle_leaves",
                 "kg": 0.3,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:oak_leaves",
                 "kg": 0.3,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -7139,104 +6853,87 @@
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "item": "base:wheat_seeds",
@@ -7249,20 +6946,17 @@
               {
                 "block": "base:dead_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cactus",
                 "kg": 0.4,
-                "becomes": "air",
-                "regrow_days": 4
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -7443,14 +7137,12 @@
               {
                 "block": "base:sweet_berry_bush",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:jungle_leaves",
                 "kg": 0.02,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               }
             ],
             "drinks": [
@@ -7630,176 +7322,147 @@
               {
                 "block": "base:oak_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:birch_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:jungle_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:acacia_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:cherry_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:flowering_azalea_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:palm_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:snowy_spruce_leaves",
                 "kg": 0.2,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:jungle_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:savanna_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:taiga_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:swamp_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:lush_grass",
                 "kg": 0.3,
-                "becomes": "base:dirt",
-                "regrow_days": 2
+                "becomes": "base:dirt"
               },
               {
                 "block": "base:tall_grass",
                 "kg": 0.15,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:fern",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:dry_grass",
                 "kg": 0.1,
-                "becomes": "air",
-                "regrow_days": 3
+                "becomes": "air"
               },
               {
                 "block": "base:dandelion",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:poppy",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:cornflower",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:allium",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_tulip",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:bluebell",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:lavender",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:pink_petals",
                 "kg": 0.05,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:seagrass",
                 "kg": 0.05,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               },
               {
                 "block": "base:kelp",
                 "kg": 0.1,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               }
             ],
             "drinks": [
@@ -8005,14 +7668,12 @@
               {
                 "block": "base:tall_grass",
                 "kg": 0.002,
-                "becomes": "air",
-                "regrow_days": 2
+                "becomes": "air"
               },
               {
                 "block": "base:seagrass",
                 "kg": 0.002,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               }
             ],
             "drinks": [
@@ -8134,14 +7795,12 @@
               {
                 "block": "base:seagrass",
                 "kg": 0.05,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               },
               {
                 "block": "base:kelp",
                 "kg": 0.1,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               }
             ],
             "drinks": [
@@ -8315,14 +7974,12 @@
               {
                 "block": "base:seagrass",
                 "kg": 0.05,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               },
               {
                 "block": "base:kelp",
                 "kg": 0.1,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               }
             ],
             "drinks": [
@@ -8449,14 +8106,12 @@
               {
                 "block": "base:seagrass",
                 "kg": 0.05,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               },
               {
                 "block": "base:kelp",
                 "kg": 0.1,
-                "becomes": "base:water",
-                "regrow_days": 2
+                "becomes": "base:water"
               }
             ],
             "drinks": [

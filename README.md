@@ -152,6 +152,22 @@ Entities are saved apart from the blocks: `entities/e.<band*6+face>.<cx/8>.<cy/8
 each entity with its type ID, unique id, position, velocity, facing, age, state word, numbers and inventories; `world.json` holds the
 `entity_ids` table (remapped by name like blocks / items; a type removed from the game is skipped) and `entity_next_uid`.
 
+## Plant growth (Blocks/BlockGrowth.cs)
+Random block ticks like Minecraft's: every loaded chunk within 64 blocks of you gets 256 random cells a second (each cell about every
+2 minutes, faster with the tick speed setting), and blocks with a `growth` rule in their definition act on them. The rules work the same for generated and placed blocks:
+* **Grass spreads**: a grass block turns a random one of the 26 cells around it into itself if that is bare dirt with open space above
+  (air, a plant, glass ...). Grazed patches and dirt you place grow over from the edges: dirt touched by 3 grass blocks in ~20 minutes;
+  each grass type spreads as itself. Grass under an opaque block (not a log) dies back to dirt.
+* **Plants sprout** on grass with air above (10 % of its ticks, ~20 minutes per grass block): tall grass and a few flowers on grass, ferns and berry bushes on taiga
+  grass, ferns on jungle grass, dry grass on savanna grass ...; only while fewer than `sprout_max` of every 25 places around (5 x 5) hold a
+  plant (grass: 7, about 28 %). Natural meadows are denser, so they stay as generated; grazed land comes back to that.
+* **Seagrass sprouts** on sand, gravel, dirt and clay under full water (20 %); its cell's water goes into the water cycle (reservoir),
+  and an animal eating it puts the water back, so water is conserved.
+* **Leaves grow back** on trees: a log fills air within 2 blocks that touches at least 3 leaf / log faces (one a leaf): holes browsed
+  into a crown fill again, the crown does not grow outward or down the bare trunk, and not past `leaf_max` leaves around the log.
+* Definition (`properties.definition.growth`): `spreads_into` [blocks], `dies_into`, `sprouts` [{block, weight}], `sprout_chance`,
+  `sprout_max`, `sprout_in` (air / water), `leaves`, `leaf_max`. Unknown block names stop the game at load; the editor's Validate lists them.
+
 ## Entities (Entities/)
 Everything that moves freely instead of sitting in a block cell is an entity: the player, dropped items, projectiles, animals. A type is
 defined in `Assets/entity_definitions.txt` (edited in the asset editor's Entities tab): `id`, `id_name`, `properties.definition`
@@ -182,8 +198,8 @@ types as blocks; numbers and inventories are saved with each entity).
   then 80 random ones; the water it drank from last is remembered): water for thirst; for hunger food items lying on the ground (meat
   from a kill, crops, seeds), then prey it `hunts`, then food blocks. It walks (divers swim) there and:
   * **grazes / browses** a block: grass becomes dirt (0.3 kg), tall grass, flowers, leaves become air (0.15 / 0.05 / 0.2 kg), crops are
-    eaten for good; water plants become water. Each grows back after its `regrow_days` (grass 2, leaves 3) if the cell still holds what
-    was left and nothing was built on it (Entities/Regrowth.cs, saved in world.json with the game-day clock). Fence your farms.
+    eaten for good; water plants become water. Nothing is remembered: the world grows it back by its own rules (see Plant growth).
+    Fence your farms.
   * **drinks** to full; what it drank is owed and taken from the water cell a whole unit at a time, the unit going on into the water
     cycle (reservoir), so no water is made or lost. Polar animals also eat snow (a snow block = 1.6 units, then it is gone).
   * **hunts**: a predator chases its prey (2.4 x walking speed), bites once a second (`attack`), and eats the meat its kill drops.

@@ -36,7 +36,7 @@ public static class Entities
         All.Add(e); byUid[e.Uid] = e; NextUid = Math.Max(NextUid, e.Uid + 1);
     }
     /// <summary>Forgets every entity (leaving a world, the self-test's save / reload).</summary>
-    public static void Clear() { All.Clear(); byUid.Clear(); Player = null; NextUid = 1; mergeT = 0; Regrowth.Reset(); }
+    public static void Clear() { All.Clear(); byUid.Clear(); Player = null; NextUid = 1; mergeT = 0; GameClock.Reset(); }
 
     // ---------- item drops ----------
     static EntityDefinition itemDef;
@@ -100,7 +100,7 @@ public static class Entities
             if (e.Pos.Len < 1 || double.IsNaN(e.Pos.X)) e.Removed = true; // fell to the planet's centre / broke
         }
         mergeT += dt; if (mergeT >= .25) { mergeT = 0; MergeItems(); }
-        Regrowth.Tick(dt);
+        GameClock.Tick(dt);
         if (All.Any(e => e.Removed)) { foreach (var e in All) if (e.Removed) byUid.Remove(e.Uid); All.RemoveAll(e => e.Removed); }
     }
     static bool LoadedAt(V3 p) => BlockPos.TryAt(p.X, p.Y, p.Z, out var bp) && bp.Loaded;

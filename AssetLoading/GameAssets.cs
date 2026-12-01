@@ -77,6 +77,7 @@ public static class GameAssets
         BeltTexture = tdef.Entries.FirstOrDefault(e => e.name == "conveyor_belt").id;
         foreach (var en in tdef.Entries) blockTexByName.TryAdd(en.name, en.id);
         Blocks.Build(BlockReg);
+        BlockGrowth.Build(BlockReg, AssetPaths.BlockDefinitions); // grass spreading, plants sprouting, leaves growing
         EntityReg.Resolve(ItemReg, BlockReg, BlockTex, AssetPaths.EntityDefinitions); // entity model textures, drop items
         EntityReg.CheckItems(ItemReg, AssetPaths.ItemDefinitions); // spawners and bows name real entities
     }
