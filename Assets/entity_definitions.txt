@@ -357,7 +357,240 @@
               }
             ]
           },
-          "flee_radius": 8
+          "flee_radius": 8,
+          "needs": {
+            "food_kg_day": 2.178,
+            "water_units_day": 0.02394,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:oak_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:birch_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:jungle_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:acacia_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cherry_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:flowering_azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:palm_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:snowy_spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:wheat",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:carrots",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:potatoes",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:beetroots",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "item": "base:wheat",
+                "kg": 0.1
+              },
+              {
+                "item": "base:carrot",
+                "kg": 0.1
+              },
+              {
+                "item": "base:potato",
+                "kg": 0.15
+              },
+              {
+                "item": "base:beetroot",
+                "kg": 0.1
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Forest",
+              "Birch Forest",
+              "Taiga",
+              "Cherry Grove",
+              "Lush Forest",
+              "Old Growth Taiga",
+              "Flower Meadow"
+            ],
+            "weight": 8,
+            "group": [
+              2,
+              4
+            ],
+            "max_near": 6,
+            "on": "ground"
+          }
         },
         "instance_state": {
           "health": {
@@ -391,7 +624,7 @@
           "drops": [
             {
               "id_name": "raw_meat",
-              "min": 0,
+              "min": 1,
               "max": 1
             },
             {
@@ -520,6 +753,179 @@
                 "texture": "rabbit_fur"
               }
             ]
+          },
+          "needs": {
+            "food_kg_day": 0.151,
+            "water_units_day": 0.00139,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:wheat",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:carrots",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:potatoes",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:beetroots",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "item": "base:wheat",
+                "kg": 0.1
+              },
+              {
+                "item": "base:carrot",
+                "kg": 0.1
+              },
+              {
+                "item": "base:potato",
+                "kg": 0.15
+              },
+              {
+                "item": "base:beetroot",
+                "kg": 0.1
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Plains",
+              "Forest",
+              "Flower Meadow",
+              "Birch Forest",
+              "Savanna",
+              "Desert",
+              "Cherry Grove"
+            ],
+            "weight": 10,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 6,
+            "on": "ground"
           }
         },
         "instance_state": {
@@ -717,6 +1123,183 @@
                 "swing": 1
               }
             ]
+          },
+          "needs": {
+            "food_kg_day": 2.63,
+            "water_units_day": 0.02927,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:wheat",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:carrots",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:potatoes",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "block": "base:beetroots",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 0
+              },
+              {
+                "item": "base:wheat",
+                "kg": 0.1
+              },
+              {
+                "item": "base:carrot",
+                "kg": 0.1
+              },
+              {
+                "item": "base:potato",
+                "kg": 0.15
+              },
+              {
+                "item": "base:beetroot",
+                "kg": 0.1
+              },
+              {
+                "block": "base:sweet_berry_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Forest",
+              "Jungle",
+              "Lush Forest",
+              "Swamp",
+              "Old Growth Taiga"
+            ],
+            "weight": 5,
+            "group": [
+              2,
+              4
+            ],
+            "max_near": 5,
+            "on": "ground"
           }
         },
         "instance_state": {
@@ -916,6 +1499,215 @@
                 "swing": 1
               }
             ]
+          },
+          "needs": {
+            "food_kg_day": 1.692,
+            "water_units_day": 0.01829,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:oak_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:birch_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:jungle_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:acacia_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cherry_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:flowering_azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:palm_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:snowy_spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dead_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cactus",
+                "kg": 0.4,
+                "becomes": "air",
+                "regrow_days": 4
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Mountains",
+              "Snowy Peaks",
+              "Stony Shore",
+              "Badlands",
+              "Red Canyon"
+            ],
+            "weight": 7,
+            "group": [
+              2,
+              4
+            ],
+            "max_near": 6,
+            "on": "ground"
           }
         },
         "instance_state": {
@@ -1050,12 +1842,6705 @@
                 "swing": -1
               }
             ]
+          },
+          "needs": {
+            "food_kg_day": 0.103,
+            "water_units_day": 0.00093,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:wheat_seeds",
+                "kg": 0.01
+              },
+              {
+                "item": "base:beetroot_seeds",
+                "kg": 0.01
+              },
+              {
+                "item": "base:wheat",
+                "kg": 0.1
+              },
+              {
+                "item": "base:carrot",
+                "kg": 0.1
+              },
+              {
+                "item": "base:potato",
+                "kg": 0.15
+              },
+              {
+                "item": "base:beetroot",
+                "kg": 0.1
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:seagrass",
+                "kg": 0.05,
+                "becomes": "base:water",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:kelp",
+                "kg": 0.1,
+                "becomes": "base:water",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Swamp",
+              "Plains",
+              "Oasis",
+              "Forest",
+              "Lush Forest"
+            ],
+            "weight": 6,
+            "group": [
+              2,
+              4
+            ],
+            "max_near": 6,
+            "on": "water"
+          },
+          "dives": true
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 4
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "bison",
+      "id": 9,
+      "name": "Bison",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.4,
+            "height": 1.8
+          },
+          "mass": 700,
+          "gravity": true,
+          "floats": true,
+          "max_health": 30,
+          "walk_speed": 1.5,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 6,
+              "max": 10
+            },
+            {
+              "id_name": "hide",
+              "min": 2,
+              "max": 3
+            }
+          ],
+          "needs": {
+            "food_kg_day": 12.248,
+            "water_units_day": 0.15107,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Plains",
+              "Savanna",
+              "Flower Meadow"
+            ],
+            "weight": 6,
+            "group": [
+              3,
+              6
+            ],
+            "max_near": 8,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -8.0,
+                  12,
+                  -15.0
+                ],
+                "to": [
+                  8.0,
+                  26,
+                  15.0
+                ],
+                "texture": "bison_body"
+              },
+              {
+                "from": [
+                  -5.0,
+                  15,
+                  14.0
+                ],
+                "to": [
+                  5.0,
+                  25,
+                  22.0
+                ],
+                "texture": "bison_face"
+              },
+              {
+                "from": [
+                  -5.0,
+                  25,
+                  15.0
+                ],
+                "to": [
+                  -4.0,
+                  29,
+                  16.0
+                ],
+                "texture": "horn_grey"
+              },
+              {
+                "from": [
+                  4.0,
+                  25,
+                  15.0
+                ],
+                "to": [
+                  5.0,
+                  29,
+                  16.0
+                ],
+                "texture": "horn_grey"
+              },
+              {
+                "from": [
+                  -1,
+                  22,
+                  -19.0
+                ],
+                "to": [
+                  1,
+                  25,
+                  -15.0
+                ],
+                "texture": "bison_body"
+              },
+              {
+                "from": [
+                  -8.0,
+                  0,
+                  9.0
+                ],
+                "to": [
+                  -4.0,
+                  12,
+                  13.0
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -6.0,
+                  12,
+                  11.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  4.0,
+                  0,
+                  9.0
+                ],
+                "to": [
+                  8.0,
+                  12,
+                  13.0
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  6.0,
+                  12,
+                  11.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -8.0,
+                  0,
+                  -13.0
+                ],
+                "to": [
+                  -4.0,
+                  12,
+                  -9.0
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -6.0,
+                  12,
+                  -11.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  4.0,
+                  0,
+                  -13.0
+                ],
+                "to": [
+                  8.0,
+                  12,
+                  -9.0
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  6.0,
+                  12,
+                  -11.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  -8.5,
+                  20,
+                  2
+                ],
+                "to": [
+                  8.5,
+                  29,
+                  15
+                ],
+                "texture": "mane_dark"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 30
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "horse",
+      "id": 10,
+      "name": "Horse",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.2,
+            "height": 1.9
+          },
+          "mass": 500,
+          "gravity": true,
+          "floats": true,
+          "max_health": 20,
+          "walk_speed": 2.4,
+          "flee_radius": 6,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 4,
+              "max": 6
+            },
+            {
+              "id_name": "hide",
+              "min": 1,
+              "max": 2
+            }
+          ],
+          "needs": {
+            "food_kg_day": 9.516,
+            "water_units_day": 0.11542,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "item": "base:wheat",
+                "kg": 0.1
+              },
+              {
+                "item": "base:carrot",
+                "kg": 0.1
+              },
+              {
+                "item": "base:potato",
+                "kg": 0.15
+              },
+              {
+                "item": "base:beetroot",
+                "kg": 0.1
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Plains",
+              "Flower Meadow",
+              "Savanna"
+            ],
+            "weight": 6,
+            "group": [
+              2,
+              4
+            ],
+            "max_near": 6,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -5.0,
+                  14,
+                  -13.0
+                ],
+                "to": [
+                  5.0,
+                  25,
+                  13.0
+                ],
+                "texture": "horse_body"
+              },
+              {
+                "from": [
+                  -1.8,
+                  22,
+                  10.0
+                ],
+                "to": [
+                  1.8,
+                  33,
+                  14.0
+                ],
+                "texture": "horse_body"
+              },
+              {
+                "from": [
+                  -3.0,
+                  28.8,
+                  13.0
+                ],
+                "to": [
+                  3.0,
+                  35.8,
+                  23.0
+                ],
+                "texture": "horse_face"
+              },
+              {
+                "from": [
+                  -3.0,
+                  35.8,
+                  14.0
+                ],
+                "to": [
+                  -1.5,
+                  37.8,
+                  15.5
+                ],
+                "texture": "horse_body"
+              },
+              {
+                "from": [
+                  1.5,
+                  35.8,
+                  14.0
+                ],
+                "to": [
+                  3.0,
+                  37.8,
+                  15.5
+                ],
+                "texture": "horse_body"
+              },
+              {
+                "from": [
+                  -1,
+                  21,
+                  -19.0
+                ],
+                "to": [
+                  1,
+                  24,
+                  -13.0
+                ],
+                "texture": "horse_body"
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  8.5
+                ],
+                "to": [
+                  -2.0,
+                  14,
+                  11.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.5,
+                  14,
+                  10.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  8.5
+                ],
+                "to": [
+                  5.0,
+                  14,
+                  11.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.5,
+                  14,
+                  10.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  -11.5
+                ],
+                "to": [
+                  -2.0,
+                  14,
+                  -8.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.5,
+                  14,
+                  -10.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  -11.5
+                ],
+                "to": [
+                  5.0,
+                  14,
+                  -8.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.5,
+                  14,
+                  -10.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  -1,
+                  25,
+                  9
+                ],
+                "to": [
+                  1,
+                  34,
+                  13
+                ],
+                "texture": "mane_dark"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 20
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "sheep",
+      "id": 11,
+      "name": "Sheep",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.8,
+            "height": 1.2
+          },
+          "mass": 70,
+          "gravity": true,
+          "floats": true,
+          "max_health": 8,
+          "walk_speed": 1.3,
+          "flee_radius": 4,
+          "jump_height": 1.6,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 1,
+              "max": 2
+            },
+            {
+              "id_name": "hide",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 2.178,
+            "water_units_day": 0.02394,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Mountains",
+              "Plains",
+              "Flower Meadow",
+              "Stony Shore"
+            ],
+            "weight": 8,
+            "group": [
+              2,
+              5
+            ],
+            "max_near": 8,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -5.0,
+                  8,
+                  -8.0
+                ],
+                "to": [
+                  5.0,
+                  17,
+                  8.0
+                ],
+                "texture": "sheep_body"
+              },
+              {
+                "from": [
+                  -3.0,
+                  10,
+                  7.0
+                ],
+                "to": [
+                  3.0,
+                  16,
+                  14.0
+                ],
+                "texture": "sheep_face"
+              },
+              {
+                "from": [
+                  -3.0,
+                  16,
+                  8.0
+                ],
+                "to": [
+                  -1.5,
+                  17,
+                  9.5
+                ],
+                "texture": "sheep_body"
+              },
+              {
+                "from": [
+                  1.5,
+                  16,
+                  8.0
+                ],
+                "to": [
+                  3.0,
+                  17,
+                  9.5
+                ],
+                "texture": "sheep_body"
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  3.5
+                ],
+                "to": [
+                  -2.0,
+                  8,
+                  6.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.5,
+                  8,
+                  5.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  3.5
+                ],
+                "to": [
+                  5.0,
+                  8,
+                  6.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.5,
+                  8,
+                  5.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  -6.5
+                ],
+                "to": [
+                  -2.0,
+                  8,
+                  -3.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.5,
+                  8,
+                  -5.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  -6.5
+                ],
+                "to": [
+                  5.0,
+                  8,
+                  -3.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.5,
+                  8,
+                  -5.0
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 8
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "pheasant",
+      "id": 12,
+      "name": "Pheasant",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.4,
+            "height": 0.6
+          },
+          "mass": 1.2,
+          "gravity": true,
+          "floats": true,
+          "max_health": 3,
+          "walk_speed": 1.6,
+          "flee_radius": 6,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id_name": "feather",
+              "min": 1,
+              "max": 3
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.103,
+            "water_units_day": 0.00093,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:wheat_seeds",
+                "kg": 0.01
+              },
+              {
+                "item": "base:beetroot_seeds",
+                "kg": 0.01
+              },
+              {
+                "item": "base:wheat",
+                "kg": 0.1
+              },
+              {
+                "item": "base:carrot",
+                "kg": 0.1
+              },
+              {
+                "item": "base:potato",
+                "kg": 0.15
+              },
+              {
+                "item": "base:beetroot",
+                "kg": 0.1
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Plains",
+              "Forest",
+              "Birch Forest",
+              "Flower Meadow"
+            ],
+            "weight": 6,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 5,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -2.5,
+                  3,
+                  -3.5
+                ],
+                "to": [
+                  2.5,
+                  7,
+                  3.5
+                ],
+                "texture": "pheasant_body"
+              },
+              {
+                "from": [
+                  -1.4,
+                  6,
+                  1.5
+                ],
+                "to": [
+                  1.4,
+                  11,
+                  3.5
+                ],
+                "texture": "pheasant_body"
+              },
+              {
+                "from": [
+                  -2.0,
+                  10,
+                  1.5
+                ],
+                "to": [
+                  2.0,
+                  14,
+                  5.5
+                ],
+                "texture": "pheasant_face"
+              },
+              {
+                "from": [
+                  -1,
+                  11,
+                  5.5
+                ],
+                "to": [
+                  1,
+                  12.5,
+                  7.5
+                ],
+                "texture": "beak_yellow"
+              },
+              {
+                "from": [
+                  -1.67,
+                  5,
+                  -9.5
+                ],
+                "to": [
+                  1.67,
+                  7,
+                  -3.5
+                ],
+                "texture": "pheasant_body"
+              },
+              {
+                "from": [
+                  -1.75,
+                  0,
+                  -0.5
+                ],
+                "to": [
+                  -0.75,
+                  3,
+                  0.5
+                ],
+                "texture": "beak_yellow",
+                "pivot": [
+                  -1.25,
+                  3,
+                  0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  0.75,
+                  0,
+                  -0.5
+                ],
+                "to": [
+                  1.75,
+                  3,
+                  0.5
+                ],
+                "texture": "beak_yellow",
+                "pivot": [
+                  1.25,
+                  3,
+                  0
+                ],
+                "swing": -1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 3
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "fox",
+      "id": 13,
+      "name": "Fox",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.5,
+            "height": 0.6
+          },
+          "mass": 6,
+          "gravity": true,
+          "floats": true,
+          "max_health": 6,
+          "walk_speed": 2.4,
+          "flee_radius": 5,
+          "drops": [
+            {
+              "id_name": "hide",
+              "min": 0,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.345,
+            "water_units_day": 0.00335,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:raw_meat",
+                "kg": 0.5
+              },
+              {
+                "item": "base:raw_fish",
+                "kg": 0.3
+              },
+              {
+                "block": "base:sweet_berry_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ],
+            "hunts": [
+              "base:rabbit",
+              "base:pheasant",
+              "base:duck"
+            ],
+            "attack": 3
+          },
+          "spawn": {
+            "biomes": [
+              "Forest",
+              "Birch Forest",
+              "Taiga",
+              "Cherry Grove"
+            ],
+            "weight": 3,
+            "group": [
+              1,
+              2
+            ],
+            "max_near": 3,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -2.5,
+                  4,
+                  -6.0
+                ],
+                "to": [
+                  2.5,
+                  9,
+                  6.0
+                ],
+                "texture": "fox_body"
+              },
+              {
+                "from": [
+                  -2.5,
+                  4,
+                  5.0
+                ],
+                "to": [
+                  2.5,
+                  8,
+                  10.0
+                ],
+                "texture": "fox_face"
+              },
+              {
+                "from": [
+                  -2.5,
+                  8,
+                  6.0
+                ],
+                "to": [
+                  -1.0,
+                  10,
+                  7.5
+                ],
+                "texture": "fox_body"
+              },
+              {
+                "from": [
+                  1.0,
+                  8,
+                  6.0
+                ],
+                "to": [
+                  2.5,
+                  10,
+                  7.5
+                ],
+                "texture": "fox_body"
+              },
+              {
+                "from": [
+                  -1,
+                  5,
+                  -12.0
+                ],
+                "to": [
+                  1,
+                  8,
+                  -6.0
+                ],
+                "texture": "fox_body"
+              },
+              {
+                "from": [
+                  -2.5,
+                  0,
+                  3.75
+                ],
+                "to": [
+                  -1.0,
+                  4,
+                  5.25
+                ],
+                "texture": "fox_body",
+                "pivot": [
+                  -1.75,
+                  4,
+                  4.5
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  3.75
+                ],
+                "to": [
+                  2.5,
+                  4,
+                  5.25
+                ],
+                "texture": "fox_body",
+                "pivot": [
+                  1.75,
+                  4,
+                  4.5
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -2.5,
+                  0,
+                  -5.25
+                ],
+                "to": [
+                  -1.0,
+                  4,
+                  -3.75
+                ],
+                "texture": "fox_body",
+                "pivot": [
+                  -1.75,
+                  4,
+                  -4.5
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  -5.25
+                ],
+                "to": [
+                  2.5,
+                  4,
+                  -3.75
+                ],
+                "texture": "fox_body",
+                "pivot": [
+                  1.75,
+                  4,
+                  -4.5
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 6
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "squirrel",
+      "id": 14,
+      "name": "Squirrel",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.3,
+            "height": 0.4
+          },
+          "mass": 0.5,
+          "gravity": true,
+          "floats": true,
+          "max_health": 2,
+          "walk_speed": 2.8,
+          "flee_radius": 7,
+          "hop": true,
+          "drops": [],
+          "needs": {
+            "food_kg_day": 0.054,
+            "water_units_day": 0.00046,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:wheat_seeds",
+                "kg": 0.01
+              },
+              {
+                "item": "base:beetroot_seeds",
+                "kg": 0.01
+              },
+              {
+                "block": "base:sweet_berry_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:oak_leaves",
+                "kg": 0.02,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:birch_leaves",
+                "kg": 0.02,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Forest",
+              "Birch Forest",
+              "Old Growth Taiga",
+              "Cherry Grove"
+            ],
+            "weight": 6,
+            "group": [
+              1,
+              2
+            ],
+            "max_near": 4,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -1.5,
+                  2,
+                  -3.0
+                ],
+                "to": [
+                  1.5,
+                  5,
+                  3.0
+                ],
+                "texture": "squirrel_body"
+              },
+              {
+                "from": [
+                  -1.5,
+                  1,
+                  2.0
+                ],
+                "to": [
+                  1.5,
+                  4,
+                  5.0
+                ],
+                "texture": "squirrel_face"
+              },
+              {
+                "from": [
+                  -1.5,
+                  4,
+                  3.0
+                ],
+                "to": [
+                  0.0,
+                  5.5,
+                  4.5
+                ],
+                "texture": "squirrel_body"
+              },
+              {
+                "from": [
+                  0.0,
+                  4,
+                  3.0
+                ],
+                "to": [
+                  1.5,
+                  5.5,
+                  4.5
+                ],
+                "texture": "squirrel_body"
+              },
+              {
+                "from": [
+                  -1.5,
+                  0,
+                  1.5
+                ],
+                "to": [
+                  -0.5,
+                  2,
+                  2.5
+                ],
+                "texture": "squirrel_body",
+                "pivot": [
+                  -1.0,
+                  2,
+                  2.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  0.5,
+                  0,
+                  1.5
+                ],
+                "to": [
+                  1.5,
+                  2,
+                  2.5
+                ],
+                "texture": "squirrel_body",
+                "pivot": [
+                  1.0,
+                  2,
+                  2.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -1.5,
+                  0,
+                  -2.5
+                ],
+                "to": [
+                  -0.5,
+                  2,
+                  -1.5
+                ],
+                "texture": "squirrel_body",
+                "pivot": [
+                  -1.0,
+                  2,
+                  -2.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  0.5,
+                  0,
+                  -2.5
+                ],
+                "to": [
+                  1.5,
+                  2,
+                  -1.5
+                ],
+                "texture": "squirrel_body",
+                "pivot": [
+                  1.0,
+                  2,
+                  -2.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  -1,
+                  3,
+                  -6
+                ],
+                "to": [
+                  1,
+                  8,
+                  -3
+                ],
+                "texture": "squirrel_body"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "wolf",
+      "id": 15,
+      "name": "Wolf",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.7,
+            "height": 0.9
+          },
+          "mass": 40,
+          "gravity": true,
+          "floats": true,
+          "max_health": 16,
+          "walk_speed": 2.6,
+          "drops": [
+            {
+              "id_name": "hide",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 1.431,
+            "water_units_day": 0.0153,
+            "reserve_days": 1,
+            "sense_radius": 24,
+            "foods": [
+              {
+                "item": "base:raw_meat",
+                "kg": 0.5
+              },
+              {
+                "item": "base:raw_fish",
+                "kg": 0.3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ],
+            "hunts": [
+              "base:deer",
+              "base:rabbit",
+              "base:sheep",
+              "base:goat",
+              "base:arctic_hare"
+            ],
+            "attack": 4
+          },
+          "spawn": {
+            "biomes": [
+              "Taiga",
+              "Snowy Taiga",
+              "Old Growth Taiga",
+              "Snowy Plains"
+            ],
+            "weight": 3,
+            "group": [
+              2,
+              4
+            ],
+            "max_near": 5,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -3.0,
+                  7,
+                  -8.0
+                ],
+                "to": [
+                  3.0,
+                  13,
+                  8.0
+                ],
+                "texture": "wolf_body"
+              },
+              {
+                "from": [
+                  -3.0,
+                  7,
+                  7.0
+                ],
+                "to": [
+                  3.0,
+                  12,
+                  13.0
+                ],
+                "texture": "wolf_face"
+              },
+              {
+                "from": [
+                  -3.0,
+                  12,
+                  8.0
+                ],
+                "to": [
+                  -1.5,
+                  14,
+                  9.5
+                ],
+                "texture": "wolf_body"
+              },
+              {
+                "from": [
+                  1.5,
+                  12,
+                  8.0
+                ],
+                "to": [
+                  3.0,
+                  14,
+                  9.5
+                ],
+                "texture": "wolf_body"
+              },
+              {
+                "from": [
+                  -1,
+                  9,
+                  -14.0
+                ],
+                "to": [
+                  1,
+                  12,
+                  -8.0
+                ],
+                "texture": "wolf_body"
+              },
+              {
+                "from": [
+                  -3.0,
+                  0,
+                  5.0
+                ],
+                "to": [
+                  -1.0,
+                  7,
+                  7.0
+                ],
+                "texture": "wolf_body",
+                "pivot": [
+                  -2.0,
+                  7,
+                  6.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  5.0
+                ],
+                "to": [
+                  3.0,
+                  7,
+                  7.0
+                ],
+                "texture": "wolf_body",
+                "pivot": [
+                  2.0,
+                  7,
+                  6.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -3.0,
+                  0,
+                  -7.0
+                ],
+                "to": [
+                  -1.0,
+                  7,
+                  -5.0
+                ],
+                "texture": "wolf_body",
+                "pivot": [
+                  -2.0,
+                  7,
+                  -6.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  -7.0
+                ],
+                "to": [
+                  3.0,
+                  7,
+                  -5.0
+                ],
+                "texture": "wolf_body",
+                "pivot": [
+                  2.0,
+                  7,
+                  -6.0
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 16
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "moose",
+      "id": 16,
+      "name": "Moose",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.2,
+            "height": 2.3
+          },
+          "mass": 450,
+          "gravity": true,
+          "floats": true,
+          "max_health": 25,
+          "walk_speed": 1.5,
+          "dives": true,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 5,
+              "max": 8
+            },
+            {
+              "id_name": "hide",
+              "min": 2,
+              "max": 3
+            }
+          ],
+          "needs": {
+            "food_kg_day": 8.793,
+            "water_units_day": 0.10609,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:oak_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:birch_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:jungle_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:acacia_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cherry_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:flowering_azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:palm_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:snowy_spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:seagrass",
+                "kg": 0.05,
+                "becomes": "base:water",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:kelp",
+                "kg": 0.1,
+                "becomes": "base:water",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Taiga",
+              "Snowy Taiga",
+              "Old Growth Taiga",
+              "Swamp"
+            ],
+            "weight": 4,
+            "group": [
+              1,
+              2
+            ],
+            "max_near": 3,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -6.0,
+                  16,
+                  -13.0
+                ],
+                "to": [
+                  6.0,
+                  28,
+                  13.0
+                ],
+                "texture": "moose_body"
+              },
+              {
+                "from": [
+                  -1.8,
+                  25,
+                  10.0
+                ],
+                "to": [
+                  1.8,
+                  32,
+                  14.0
+                ],
+                "texture": "moose_body"
+              },
+              {
+                "from": [
+                  -3.0,
+                  27.2,
+                  13.0
+                ],
+                "to": [
+                  3.0,
+                  35.2,
+                  23.0
+                ],
+                "texture": "moose_face"
+              },
+              {
+                "from": [
+                  -3.0,
+                  35.2,
+                  14.0
+                ],
+                "to": [
+                  -2.0,
+                  41.2,
+                  15.0
+                ],
+                "texture": "antler"
+              },
+              {
+                "from": [
+                  2.0,
+                  35.2,
+                  14.0
+                ],
+                "to": [
+                  3.0,
+                  41.2,
+                  15.0
+                ],
+                "texture": "antler"
+              },
+              {
+                "from": [
+                  -7.0,
+                  40.2,
+                  14.0
+                ],
+                "to": [
+                  -3.0,
+                  41.2,
+                  15.0
+                ],
+                "texture": "antler"
+              },
+              {
+                "from": [
+                  3.0,
+                  40.2,
+                  14.0
+                ],
+                "to": [
+                  7.0,
+                  41.2,
+                  15.0
+                ],
+                "texture": "antler"
+              },
+              {
+                "from": [
+                  -6.0,
+                  0,
+                  8.5
+                ],
+                "to": [
+                  -3.0,
+                  16,
+                  11.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -4.5,
+                  16,
+                  10.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  3.0,
+                  0,
+                  8.5
+                ],
+                "to": [
+                  6.0,
+                  16,
+                  11.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  4.5,
+                  16,
+                  10.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -6.0,
+                  0,
+                  -11.5
+                ],
+                "to": [
+                  -3.0,
+                  16,
+                  -8.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -4.5,
+                  16,
+                  -10.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  3.0,
+                  0,
+                  -11.5
+                ],
+                "to": [
+                  6.0,
+                  16,
+                  -8.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  4.5,
+                  16,
+                  -10.0
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 25
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "arctic_hare",
+      "id": 17,
+      "name": "Arctic Hare",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.4,
+            "height": 0.5
+          },
+          "mass": 4,
+          "gravity": true,
+          "floats": true,
+          "max_health": 3,
+          "walk_speed": 2.8,
+          "flee_radius": 7,
+          "hop": true,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id_name": "hide",
+              "min": 0,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.255,
+            "water_units_day": 0.00243,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:snowy_spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dead_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              },
+              {
+                "block": "base:snow",
+                "units": 1.6,
+                "becomes": "air"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Snowy Plains",
+              "Snowy Taiga",
+              "Glacier Peaks",
+              "Snowy Peaks"
+            ],
+            "weight": 8,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 6,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -3.0,
+                  1,
+                  -4.0
+                ],
+                "to": [
+                  3.0,
+                  6,
+                  4.0
+                ],
+                "texture": "arctic_hare_body"
+              },
+              {
+                "from": [
+                  -2.0,
+                  1,
+                  3.0
+                ],
+                "to": [
+                  2.0,
+                  5,
+                  7.0
+                ],
+                "texture": "arctic_hare_face"
+              },
+              {
+                "from": [
+                  -2.0,
+                  5,
+                  4.0
+                ],
+                "to": [
+                  -0.5,
+                  9,
+                  5.5
+                ],
+                "texture": "arctic_hare_body"
+              },
+              {
+                "from": [
+                  0.5,
+                  5,
+                  4.0
+                ],
+                "to": [
+                  2.0,
+                  9,
+                  5.5
+                ],
+                "texture": "arctic_hare_body"
+              },
+              {
+                "from": [
+                  -3.0,
+                  0,
+                  1.0
+                ],
+                "to": [
+                  -1.0,
+                  1,
+                  3.0
+                ],
+                "texture": "arctic_hare_body",
+                "pivot": [
+                  -2.0,
+                  1,
+                  2.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  1.0
+                ],
+                "to": [
+                  3.0,
+                  1,
+                  3.0
+                ],
+                "texture": "arctic_hare_body",
+                "pivot": [
+                  2.0,
+                  1,
+                  2.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -3.0,
+                  0,
+                  -3.0
+                ],
+                "to": [
+                  -1.0,
+                  1,
+                  -1.0
+                ],
+                "texture": "arctic_hare_body",
+                "pivot": [
+                  -2.0,
+                  1,
+                  -2.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  -3.0
+                ],
+                "to": [
+                  3.0,
+                  1,
+                  -1.0
+                ],
+                "texture": "arctic_hare_body",
+                "pivot": [
+                  2.0,
+                  1,
+                  -2.0
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 3
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "arctic_fox",
+      "id": 18,
+      "name": "Arctic Fox",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.5,
+            "height": 0.6
+          },
+          "mass": 4,
+          "gravity": true,
+          "floats": true,
+          "max_health": 6,
+          "walk_speed": 2.5,
+          "flee_radius": 5,
+          "drops": [
+            {
+              "id_name": "hide",
+              "min": 0,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.255,
+            "water_units_day": 0.00243,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:raw_meat",
+                "kg": 0.5
+              },
+              {
+                "item": "base:raw_fish",
+                "kg": 0.3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              },
+              {
+                "block": "base:snow",
+                "units": 1.6,
+                "becomes": "air"
+              }
+            ],
+            "hunts": [
+              "base:arctic_hare",
+              "base:penguin"
+            ],
+            "attack": 3
+          },
+          "spawn": {
+            "biomes": [
+              "Snowy Plains",
+              "Snowy Taiga",
+              "Glacier Peaks",
+              "Frozen Ocean"
+            ],
+            "weight": 3,
+            "group": [
+              1,
+              2
+            ],
+            "max_near": 3,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -2.5,
+                  4,
+                  -6.0
+                ],
+                "to": [
+                  2.5,
+                  9,
+                  6.0
+                ],
+                "texture": "arctic_fox_body"
+              },
+              {
+                "from": [
+                  -2.5,
+                  4,
+                  5.0
+                ],
+                "to": [
+                  2.5,
+                  8,
+                  10.0
+                ],
+                "texture": "arctic_fox_face"
+              },
+              {
+                "from": [
+                  -2.5,
+                  8,
+                  6.0
+                ],
+                "to": [
+                  -1.0,
+                  10,
+                  7.5
+                ],
+                "texture": "arctic_fox_body"
+              },
+              {
+                "from": [
+                  1.0,
+                  8,
+                  6.0
+                ],
+                "to": [
+                  2.5,
+                  10,
+                  7.5
+                ],
+                "texture": "arctic_fox_body"
+              },
+              {
+                "from": [
+                  -1,
+                  5,
+                  -12.0
+                ],
+                "to": [
+                  1,
+                  8,
+                  -6.0
+                ],
+                "texture": "arctic_fox_body"
+              },
+              {
+                "from": [
+                  -2.5,
+                  0,
+                  3.75
+                ],
+                "to": [
+                  -1.0,
+                  4,
+                  5.25
+                ],
+                "texture": "arctic_fox_body",
+                "pivot": [
+                  -1.75,
+                  4,
+                  4.5
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  3.75
+                ],
+                "to": [
+                  2.5,
+                  4,
+                  5.25
+                ],
+                "texture": "arctic_fox_body",
+                "pivot": [
+                  1.75,
+                  4,
+                  4.5
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -2.5,
+                  0,
+                  -5.25
+                ],
+                "to": [
+                  -1.0,
+                  4,
+                  -3.75
+                ],
+                "texture": "arctic_fox_body",
+                "pivot": [
+                  -1.75,
+                  4,
+                  -4.5
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  -5.25
+                ],
+                "to": [
+                  2.5,
+                  4,
+                  -3.75
+                ],
+                "texture": "arctic_fox_body",
+                "pivot": [
+                  1.75,
+                  4,
+                  -4.5
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 6
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "polar_bear",
+      "id": 19,
+      "name": "Polar Bear",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.3,
+            "height": 1.5
+          },
+          "mass": 450,
+          "gravity": true,
+          "floats": true,
+          "max_health": 40,
+          "walk_speed": 1.8,
+          "dives": true,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 4,
+              "max": 6
+            },
+            {
+              "id_name": "hide",
+              "min": 2,
+              "max": 2
+            }
+          ],
+          "needs": {
+            "food_kg_day": 8.793,
+            "water_units_day": 0.10609,
+            "reserve_days": 1,
+            "sense_radius": 24,
+            "foods": [
+              {
+                "item": "base:raw_meat",
+                "kg": 0.5
+              },
+              {
+                "item": "base:raw_fish",
+                "kg": 0.3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              },
+              {
+                "block": "base:snow",
+                "units": 1.6,
+                "becomes": "air"
+              }
+            ],
+            "hunts": [
+              "base:seal",
+              "base:arctic_hare",
+              "base:fish"
+            ],
+            "attack": 8
+          },
+          "spawn": {
+            "biomes": [
+              "Frozen Ocean",
+              "Glacier Peaks",
+              "Snowy Plains"
+            ],
+            "weight": 2,
+            "group": [
+              1,
+              1
+            ],
+            "max_near": 2,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -7.0,
+                  10,
+                  -14.0
+                ],
+                "to": [
+                  7.0,
+                  22,
+                  14.0
+                ],
+                "texture": "polar_bear_body"
+              },
+              {
+                "from": [
+                  -4.0,
+                  14,
+                  13.0
+                ],
+                "to": [
+                  4.0,
+                  21,
+                  21.0
+                ],
+                "texture": "polar_bear_face"
+              },
+              {
+                "from": [
+                  -4.0,
+                  21,
+                  14.0
+                ],
+                "to": [
+                  -2.5,
+                  22.5,
+                  15.5
+                ],
+                "texture": "polar_bear_body"
+              },
+              {
+                "from": [
+                  2.5,
+                  21,
+                  14.0
+                ],
+                "to": [
+                  4.0,
+                  22.5,
+                  15.5
+                ],
+                "texture": "polar_bear_body"
+              },
+              {
+                "from": [
+                  -7.0,
+                  0,
+                  8.0
+                ],
+                "to": [
+                  -3.0,
+                  10,
+                  12.0
+                ],
+                "texture": "polar_bear_body",
+                "pivot": [
+                  -5.0,
+                  10,
+                  10.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  3.0,
+                  0,
+                  8.0
+                ],
+                "to": [
+                  7.0,
+                  10,
+                  12.0
+                ],
+                "texture": "polar_bear_body",
+                "pivot": [
+                  5.0,
+                  10,
+                  10.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -7.0,
+                  0,
+                  -12.0
+                ],
+                "to": [
+                  -3.0,
+                  10,
+                  -8.0
+                ],
+                "texture": "polar_bear_body",
+                "pivot": [
+                  -5.0,
+                  10,
+                  -10.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  3.0,
+                  0,
+                  -12.0
+                ],
+                "to": [
+                  7.0,
+                  10,
+                  -8.0
+                ],
+                "texture": "polar_bear_body",
+                "pivot": [
+                  5.0,
+                  10,
+                  -10.0
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 40
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "seal",
+      "id": 20,
+      "name": "Seal",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.0,
+            "height": 0.6
+          },
+          "mass": 100,
+          "gravity": true,
+          "floats": true,
+          "max_health": 10,
+          "walk_speed": 0.8,
+          "flee_radius": 5,
+          "dives": true,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 2,
+              "max": 3
+            },
+            {
+              "id_name": "hide",
+              "min": 1,
+              "max": 2
+            }
+          ],
+          "needs": {
+            "food_kg_day": 2.846,
+            "water_units_day": 0.03185,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:raw_fish",
+                "kg": 0.3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              },
+              {
+                "block": "base:snow",
+                "units": 1.6,
+                "becomes": "air"
+              }
+            ],
+            "hunts": [
+              "base:fish"
+            ],
+            "attack": 4
+          },
+          "spawn": {
+            "biomes": [
+              "Frozen Ocean",
+              "Stony Shore",
+              "Glacier Peaks"
+            ],
+            "weight": 5,
+            "group": [
+              2,
+              4
+            ],
+            "max_near": 6,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -5,
+                  0,
+                  -9
+                ],
+                "to": [
+                  5,
+                  7,
+                  7
+                ],
+                "texture": "seal_body"
+              },
+              {
+                "from": [
+                  -3,
+                  2,
+                  7
+                ],
+                "to": [
+                  3,
+                  8,
+                  12
+                ],
+                "texture": "seal_face"
+              },
+              {
+                "from": [
+                  -6,
+                  0,
+                  -12
+                ],
+                "to": [
+                  6,
+                  2,
+                  -9
+                ],
+                "texture": "seal_body"
+              },
+              {
+                "from": [
+                  -8,
+                  0,
+                  2
+                ],
+                "to": [
+                  -5,
+                  1,
+                  6
+                ],
+                "texture": "seal_body"
+              },
+              {
+                "from": [
+                  5,
+                  0,
+                  2
+                ],
+                "to": [
+                  8,
+                  1,
+                  6
+                ],
+                "texture": "seal_body"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "penguin",
+      "id": 21,
+      "name": "Penguin",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.5,
+            "height": 0.9
+          },
+          "mass": 20,
+          "gravity": true,
+          "floats": true,
+          "max_health": 6,
+          "walk_speed": 1.0,
+          "flee_radius": 4,
+          "dives": true,
+          "drops": [
+            {
+              "id_name": "feather",
+              "min": 1,
+              "max": 3
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.851,
+            "water_units_day": 0.00879,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:raw_fish",
+                "kg": 0.3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              },
+              {
+                "block": "base:snow",
+                "units": 1.6,
+                "becomes": "air"
+              }
+            ],
+            "hunts": [
+              "base:fish"
+            ],
+            "attack": 2
+          },
+          "spawn": {
+            "biomes": [
+              "Frozen Ocean",
+              "Glacier Peaks"
+            ],
+            "weight": 6,
+            "group": [
+              3,
+              6
+            ],
+            "max_near": 8,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -3.5,
+                  2,
+                  -3
+                ],
+                "to": [
+                  3.5,
+                  12,
+                  3
+                ],
+                "texture": "penguin_body"
+              },
+              {
+                "from": [
+                  -2.5,
+                  12,
+                  -2
+                ],
+                "to": [
+                  2.5,
+                  16,
+                  2.5
+                ],
+                "texture": "penguin_face"
+              },
+              {
+                "from": [
+                  -1,
+                  13,
+                  2.5
+                ],
+                "to": [
+                  1,
+                  14,
+                  5
+                ],
+                "texture": "beak_yellow"
+              },
+              {
+                "from": [
+                  -5,
+                  6,
+                  -1
+                ],
+                "to": [
+                  -3.5,
+                  11,
+                  1
+                ],
+                "texture": "penguin_body"
+              },
+              {
+                "from": [
+                  3.5,
+                  6,
+                  -1
+                ],
+                "to": [
+                  5,
+                  11,
+                  1
+                ],
+                "texture": "penguin_body"
+              },
+              {
+                "from": [
+                  -2.5,
+                  0,
+                  -1
+                ],
+                "to": [
+                  -0.5,
+                  2,
+                  2
+                ],
+                "texture": "beak_yellow",
+                "pivot": [
+                  -1.5,
+                  2,
+                  0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  0.5,
+                  0,
+                  -1
+                ],
+                "to": [
+                  2.5,
+                  2,
+                  2
+                ],
+                "texture": "beak_yellow",
+                "pivot": [
+                  1.5,
+                  2,
+                  0
+                ],
+                "swing": -1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 6
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "camel",
+      "id": 22,
+      "name": "Camel",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.2,
+            "height": 2.2
+          },
+          "mass": 500,
+          "gravity": true,
+          "floats": true,
+          "max_health": 20,
+          "walk_speed": 1.6,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 4,
+              "max": 6
+            },
+            {
+              "id_name": "hide",
+              "min": 2,
+              "max": 2
+            }
+          ],
+          "needs": {
+            "food_kg_day": 9.516,
+            "water_units_day": 0.03462,
+            "reserve_days": 1,
+            "sense_radius": 24,
+            "foods": [
+              {
+                "block": "base:dead_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cactus",
+                "kg": 0.4,
+                "becomes": "air",
+                "regrow_days": 4
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:palm_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Desert",
+              "Badlands",
+              "Oasis"
+            ],
+            "weight": 5,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 4,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -5.0,
+                  16,
+                  -12.0
+                ],
+                "to": [
+                  5.0,
+                  26,
+                  12.0
+                ],
+                "texture": "camel_body"
+              },
+              {
+                "from": [
+                  -1.5,
+                  23,
+                  9.0
+                ],
+                "to": [
+                  1.5,
+                  34,
+                  15.0
+                ],
+                "texture": "camel_body"
+              },
+              {
+                "from": [
+                  -2.5,
+                  30.4,
+                  14.0
+                ],
+                "to": [
+                  2.5,
+                  36.4,
+                  23.0
+                ],
+                "texture": "camel_face"
+              },
+              {
+                "from": [
+                  -2.5,
+                  36.4,
+                  15.0
+                ],
+                "to": [
+                  -1.0,
+                  37.4,
+                  16.5
+                ],
+                "texture": "camel_body"
+              },
+              {
+                "from": [
+                  1.0,
+                  36.4,
+                  15.0
+                ],
+                "to": [
+                  2.5,
+                  37.4,
+                  16.5
+                ],
+                "texture": "camel_body"
+              },
+              {
+                "from": [
+                  -1,
+                  22,
+                  -16.0
+                ],
+                "to": [
+                  1,
+                  25,
+                  -12.0
+                ],
+                "texture": "camel_body"
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  7.5
+                ],
+                "to": [
+                  -2.0,
+                  16,
+                  10.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.5,
+                  16,
+                  9.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  7.5
+                ],
+                "to": [
+                  5.0,
+                  16,
+                  10.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.5,
+                  16,
+                  9.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  -10.5
+                ],
+                "to": [
+                  -2.0,
+                  16,
+                  -7.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.5,
+                  16,
+                  -9.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  -10.5
+                ],
+                "to": [
+                  5.0,
+                  16,
+                  -7.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.5,
+                  16,
+                  -9.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  -4,
+                  26,
+                  -4
+                ],
+                "to": [
+                  4,
+                  31,
+                  4
+                ],
+                "texture": "camel_body"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 20
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "fennec_fox",
+      "id": 23,
+      "name": "Fennec Fox",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.4,
+            "height": 0.5
+          },
+          "mass": 1.2,
+          "gravity": true,
+          "floats": true,
+          "max_health": 4,
+          "walk_speed": 2.6,
+          "flee_radius": 7,
+          "drops": [
+            {
+              "id_name": "hide",
+              "min": 0,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.103,
+            "water_units_day": 0.00019,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:raw_meat",
+                "kg": 0.5
+              },
+              {
+                "item": "base:raw_fish",
+                "kg": 0.3
+              },
+              {
+                "block": "base:dead_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cactus",
+                "kg": 0.4,
+                "becomes": "air",
+                "regrow_days": 4
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ],
+            "hunts": [
+              "base:lizard"
+            ],
+            "attack": 2
+          },
+          "spawn": {
+            "biomes": [
+              "Desert",
+              "Badlands"
+            ],
+            "weight": 4,
+            "group": [
+              1,
+              2
+            ],
+            "max_near": 3,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -2.0,
+                  3,
+                  -4.0
+                ],
+                "to": [
+                  2.0,
+                  7,
+                  4.0
+                ],
+                "texture": "fennec_fox_body"
+              },
+              {
+                "from": [
+                  -2.0,
+                  3,
+                  3.0
+                ],
+                "to": [
+                  2.0,
+                  6,
+                  7.0
+                ],
+                "texture": "fennec_fox_face"
+              },
+              {
+                "from": [
+                  -2.0,
+                  6,
+                  4.0
+                ],
+                "to": [
+                  -0.5,
+                  10,
+                  5.5
+                ],
+                "texture": "fennec_fox_body"
+              },
+              {
+                "from": [
+                  0.5,
+                  6,
+                  4.0
+                ],
+                "to": [
+                  2.0,
+                  10,
+                  5.5
+                ],
+                "texture": "fennec_fox_body"
+              },
+              {
+                "from": [
+                  -1,
+                  3,
+                  -8.0
+                ],
+                "to": [
+                  1,
+                  6,
+                  -4.0
+                ],
+                "texture": "fennec_fox_body"
+              },
+              {
+                "from": [
+                  -2.0,
+                  0,
+                  2.5
+                ],
+                "to": [
+                  -1.0,
+                  3,
+                  3.5
+                ],
+                "texture": "fennec_fox_body",
+                "pivot": [
+                  -1.5,
+                  3,
+                  3.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  2.5
+                ],
+                "to": [
+                  2.0,
+                  3,
+                  3.5
+                ],
+                "texture": "fennec_fox_body",
+                "pivot": [
+                  1.5,
+                  3,
+                  3.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -2.0,
+                  0,
+                  -3.5
+                ],
+                "to": [
+                  -1.0,
+                  3,
+                  -2.5
+                ],
+                "texture": "fennec_fox_body",
+                "pivot": [
+                  -1.5,
+                  3,
+                  -3.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  1.0,
+                  0,
+                  -3.5
+                ],
+                "to": [
+                  2.0,
+                  3,
+                  -2.5
+                ],
+                "texture": "fennec_fox_body",
+                "pivot": [
+                  1.5,
+                  3,
+                  -3.0
+                ],
+                "swing": 1
+              }
+            ]
           }
         },
         "instance_state": {
           "health": {
             "type": "number",
             "default": 4
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "lizard",
+      "id": 24,
+      "name": "Lizard",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.4,
+            "height": 0.25
+          },
+          "mass": 0.5,
+          "gravity": true,
+          "floats": true,
+          "max_health": 2,
+          "walk_speed": 2.2,
+          "flee_radius": 5,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.054,
+            "water_units_day": 5e-05,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:dead_bush",
+                "kg": 0.02,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.02,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cactus",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 4
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Desert",
+              "Badlands",
+              "Red Canyon",
+              "Savanna",
+              "Volcano"
+            ],
+            "weight": 8,
+            "group": [
+              1,
+              2
+            ],
+            "max_near": 5,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -1.5,
+                  1,
+                  -4
+                ],
+                "to": [
+                  1.5,
+                  3,
+                  3
+                ],
+                "texture": "lizard_body"
+              },
+              {
+                "from": [
+                  -1.2,
+                  1,
+                  3
+                ],
+                "to": [
+                  1.2,
+                  3,
+                  6
+                ],
+                "texture": "lizard_face"
+              },
+              {
+                "from": [
+                  -0.7,
+                  1,
+                  -9
+                ],
+                "to": [
+                  0.7,
+                  2,
+                  -4
+                ],
+                "texture": "lizard_body"
+              },
+              {
+                "from": [
+                  -3,
+                  0,
+                  1
+                ],
+                "to": [
+                  -1.5,
+                  1,
+                  2
+                ],
+                "texture": "lizard_body",
+                "pivot": [
+                  -2,
+                  1,
+                  1.5
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  1.5,
+                  0,
+                  1
+                ],
+                "to": [
+                  3,
+                  1,
+                  2
+                ],
+                "texture": "lizard_body",
+                "pivot": [
+                  2,
+                  1,
+                  1.5
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -3,
+                  0,
+                  -3
+                ],
+                "to": [
+                  -1.5,
+                  1,
+                  -2
+                ],
+                "texture": "lizard_body",
+                "pivot": [
+                  -2,
+                  1,
+                  -2.5
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  1.5,
+                  0,
+                  -3
+                ],
+                "to": [
+                  3,
+                  1,
+                  -2
+                ],
+                "texture": "lizard_body",
+                "pivot": [
+                  2,
+                  1,
+                  -2.5
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "zebra",
+      "id": 25,
+      "name": "Zebra",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.1,
+            "height": 1.8
+          },
+          "mass": 350,
+          "gravity": true,
+          "floats": true,
+          "max_health": 18,
+          "walk_speed": 2.4,
+          "flee_radius": 7,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 3,
+              "max": 5
+            },
+            {
+              "id_name": "hide",
+              "min": 1,
+              "max": 2
+            }
+          ],
+          "needs": {
+            "food_kg_day": 7.283,
+            "water_units_day": 0.08676,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Savanna"
+            ],
+            "weight": 7,
+            "group": [
+              3,
+              6
+            ],
+            "max_near": 8,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -4.5,
+                  13,
+                  -12.0
+                ],
+                "to": [
+                  4.5,
+                  23,
+                  12.0
+                ],
+                "texture": "zebra_body"
+              },
+              {
+                "from": [
+                  -1.8,
+                  20,
+                  9.0
+                ],
+                "to": [
+                  1.8,
+                  31,
+                  13.0
+                ],
+                "texture": "zebra_body"
+              },
+              {
+                "from": [
+                  -3.0,
+                  26.8,
+                  12.0
+                ],
+                "to": [
+                  3.0,
+                  33.8,
+                  21.0
+                ],
+                "texture": "zebra_face"
+              },
+              {
+                "from": [
+                  -3.0,
+                  33.8,
+                  13.0
+                ],
+                "to": [
+                  -1.5,
+                  35.8,
+                  14.5
+                ],
+                "texture": "zebra_body"
+              },
+              {
+                "from": [
+                  1.5,
+                  33.8,
+                  13.0
+                ],
+                "to": [
+                  3.0,
+                  35.8,
+                  14.5
+                ],
+                "texture": "zebra_body"
+              },
+              {
+                "from": [
+                  -1,
+                  19,
+                  -17.0
+                ],
+                "to": [
+                  1,
+                  22,
+                  -12.0
+                ],
+                "texture": "zebra_body"
+              },
+              {
+                "from": [
+                  -4.5,
+                  0,
+                  7.5
+                ],
+                "to": [
+                  -1.5,
+                  13,
+                  10.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.0,
+                  13,
+                  9.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  1.5,
+                  0,
+                  7.5
+                ],
+                "to": [
+                  4.5,
+                  13,
+                  10.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.0,
+                  13,
+                  9.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -4.5,
+                  0,
+                  -10.5
+                ],
+                "to": [
+                  -1.5,
+                  13,
+                  -7.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.0,
+                  13,
+                  -9.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  1.5,
+                  0,
+                  -10.5
+                ],
+                "to": [
+                  4.5,
+                  13,
+                  -7.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.0,
+                  13,
+                  -9.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  -1,
+                  24,
+                  8
+                ],
+                "to": [
+                  1,
+                  32,
+                  12
+                ],
+                "texture": "mane_dark"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 18
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "elephant",
+      "id": 26,
+      "name": "Elephant",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 2.4,
+            "height": 3.2
+          },
+          "mass": 4000,
+          "gravity": true,
+          "floats": true,
+          "max_health": 80,
+          "walk_speed": 1.4,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 20,
+              "max": 30
+            },
+            {
+              "id_name": "hide",
+              "min": 4,
+              "max": 6
+            }
+          ],
+          "needs": {
+            "food_kg_day": 45.268,
+            "water_units_day": 0.60917,
+            "reserve_days": 1,
+            "sense_radius": 32,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:oak_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:birch_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:jungle_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:acacia_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cherry_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:flowering_azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:palm_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:snowy_spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dead_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cactus",
+                "kg": 0.4,
+                "becomes": "air",
+                "regrow_days": 4
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Savanna",
+              "Jungle"
+            ],
+            "weight": 2,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 4,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -13.0,
+                  18,
+                  -20.0
+                ],
+                "to": [
+                  13.0,
+                  40,
+                  20.0
+                ],
+                "texture": "elephant_body"
+              },
+              {
+                "from": [
+                  -8.0,
+                  23,
+                  19.0
+                ],
+                "to": [
+                  8.0,
+                  39,
+                  29.0
+                ],
+                "texture": "elephant_face"
+              },
+              {
+                "from": [
+                  -1.5,
+                  3.8,
+                  27.0
+                ],
+                "to": [
+                  1.5,
+                  25,
+                  30.0
+                ],
+                "texture": "elephant_face"
+              },
+              {
+                "from": [
+                  -1,
+                  36,
+                  -26.0
+                ],
+                "to": [
+                  1,
+                  39,
+                  -20.0
+                ],
+                "texture": "elephant_body"
+              },
+              {
+                "from": [
+                  -13.0,
+                  0,
+                  9.5
+                ],
+                "to": [
+                  -6.0,
+                  18,
+                  16.5
+                ],
+                "texture": "elephant_body",
+                "pivot": [
+                  -9.5,
+                  18,
+                  13.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  6.0,
+                  0,
+                  9.5
+                ],
+                "to": [
+                  13.0,
+                  18,
+                  16.5
+                ],
+                "texture": "elephant_body",
+                "pivot": [
+                  9.5,
+                  18,
+                  13.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -13.0,
+                  0,
+                  -16.5
+                ],
+                "to": [
+                  -6.0,
+                  18,
+                  -9.5
+                ],
+                "texture": "elephant_body",
+                "pivot": [
+                  -9.5,
+                  18,
+                  -13.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  6.0,
+                  0,
+                  -16.5
+                ],
+                "to": [
+                  13.0,
+                  18,
+                  -9.5
+                ],
+                "texture": "elephant_body",
+                "pivot": [
+                  9.5,
+                  18,
+                  -13.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  -14,
+                  26,
+                  16
+                ],
+                "to": [
+                  -8,
+                  40,
+                  18
+                ],
+                "texture": "elephant_face"
+              },
+              {
+                "from": [
+                  8,
+                  26,
+                  16
+                ],
+                "to": [
+                  14,
+                  40,
+                  18
+                ],
+                "texture": "elephant_face"
+              },
+              {
+                "from": [
+                  -6,
+                  25,
+                  26
+                ],
+                "to": [
+                  -5,
+                  28,
+                  32
+                ],
+                "texture": "horn_grey"
+              },
+              {
+                "from": [
+                  5,
+                  25,
+                  26
+                ],
+                "to": [
+                  6,
+                  28,
+                  32
+                ],
+                "texture": "horn_grey"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 80
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "giraffe",
+      "id": 27,
+      "name": "Giraffe",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.2,
+            "height": 4.8
+          },
+          "mass": 1000,
+          "gravity": true,
+          "floats": true,
+          "max_health": 30,
+          "walk_speed": 1.8,
+          "flee_radius": 6,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 6,
+              "max": 10
+            },
+            {
+              "id_name": "hide",
+              "min": 2,
+              "max": 3
+            }
+          ],
+          "needs": {
+            "food_kg_day": 16.005,
+            "water_units_day": 0.20095,
+            "reserve_days": 1,
+            "sense_radius": 24,
+            "foods": [
+              {
+                "block": "base:acacia_leaves",
+                "kg": 0.3,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:jungle_leaves",
+                "kg": 0.3,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:oak_leaves",
+                "kg": 0.3,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Savanna"
+            ],
+            "weight": 3,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 4,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -5.0,
+                  30,
+                  -11.0
+                ],
+                "to": [
+                  5.0,
+                  42,
+                  11.0
+                ],
+                "texture": "giraffe_body"
+              },
+              {
+                "from": [
+                  -1.5,
+                  39,
+                  8.0
+                ],
+                "to": [
+                  1.5,
+                  68,
+                  12.0
+                ],
+                "texture": "giraffe_body"
+              },
+              {
+                "from": [
+                  -2.5,
+                  64.4,
+                  11.0
+                ],
+                "to": [
+                  2.5,
+                  70.4,
+                  20.0
+                ],
+                "texture": "giraffe_face"
+              },
+              {
+                "from": [
+                  -2.5,
+                  70.4,
+                  12.0
+                ],
+                "to": [
+                  -1.5,
+                  74.4,
+                  13.0
+                ],
+                "texture": "giraffe_body"
+              },
+              {
+                "from": [
+                  1.5,
+                  70.4,
+                  12.0
+                ],
+                "to": [
+                  2.5,
+                  74.4,
+                  13.0
+                ],
+                "texture": "giraffe_body"
+              },
+              {
+                "from": [
+                  -1,
+                  38,
+                  -17.0
+                ],
+                "to": [
+                  1,
+                  41,
+                  -11.0
+                ],
+                "texture": "giraffe_body"
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  6.5
+                ],
+                "to": [
+                  -2.0,
+                  30,
+                  9.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.5,
+                  30,
+                  8.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  6.5
+                ],
+                "to": [
+                  5.0,
+                  30,
+                  9.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.5,
+                  30,
+                  8.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  -9.5
+                ],
+                "to": [
+                  -2.0,
+                  30,
+                  -6.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  -3.5,
+                  30,
+                  -8.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  -9.5
+                ],
+                "to": [
+                  5.0,
+                  30,
+                  -6.5
+                ],
+                "texture": "hoof",
+                "pivot": [
+                  3.5,
+                  30,
+                  -8.0
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 30
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "ostrich",
+      "id": 28,
+      "name": "Ostrich",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.8,
+            "height": 2.3
+          },
+          "mass": 100,
+          "gravity": true,
+          "floats": true,
+          "max_health": 12,
+          "walk_speed": 3.5,
+          "flee_radius": 8,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 2,
+              "max": 3
+            },
+            {
+              "id_name": "feather",
+              "min": 2,
+              "max": 5
+            }
+          ],
+          "needs": {
+            "food_kg_day": 2.846,
+            "water_units_day": 0.01592,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "item": "base:wheat_seeds",
+                "kg": 0.01
+              },
+              {
+                "item": "base:beetroot_seeds",
+                "kg": 0.01
+              },
+              {
+                "block": "base:dead_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cactus",
+                "kg": 0.4,
+                "becomes": "air",
+                "regrow_days": 4
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Savanna",
+              "Desert"
+            ],
+            "weight": 4,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 4,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -5.0,
+                  16,
+                  -7.0
+                ],
+                "to": [
+                  5.0,
+                  25,
+                  7.0
+                ],
+                "texture": "ostrich_body"
+              },
+              {
+                "from": [
+                  -1.4,
+                  24,
+                  5.0
+                ],
+                "to": [
+                  1.4,
+                  36,
+                  7.0
+                ],
+                "texture": "ostrich_body"
+              },
+              {
+                "from": [
+                  -2.0,
+                  35,
+                  5.0
+                ],
+                "to": [
+                  2.0,
+                  39,
+                  9.0
+                ],
+                "texture": "ostrich_face"
+              },
+              {
+                "from": [
+                  -1,
+                  36,
+                  9.0
+                ],
+                "to": [
+                  1,
+                  37.5,
+                  12.0
+                ],
+                "texture": "beak_yellow"
+              },
+              {
+                "from": [
+                  -3.33,
+                  23,
+                  -11.0
+                ],
+                "to": [
+                  3.33,
+                  25,
+                  -7.0
+                ],
+                "texture": "ostrich_body"
+              },
+              {
+                "from": [
+                  -3.0,
+                  0,
+                  -0.5
+                ],
+                "to": [
+                  -2.0,
+                  16,
+                  0.5
+                ],
+                "texture": "beak_dark",
+                "pivot": [
+                  -2.5,
+                  16,
+                  0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  -0.5
+                ],
+                "to": [
+                  3.0,
+                  16,
+                  0.5
+                ],
+                "texture": "beak_dark",
+                "pivot": [
+                  2.5,
+                  16,
+                  0
+                ],
+                "swing": -1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 12
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "parrot",
+      "id": 29,
+      "name": "Parrot",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.3,
+            "height": 0.5
+          },
+          "mass": 0.4,
+          "gravity": true,
+          "floats": true,
+          "max_health": 2,
+          "walk_speed": 1.4,
+          "flee_radius": 4,
+          "drops": [
+            {
+              "id_name": "feather",
+              "min": 1,
+              "max": 2
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.045,
+            "water_units_day": 0.00038,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "item": "base:wheat_seeds",
+                "kg": 0.01
+              },
+              {
+                "item": "base:beetroot_seeds",
+                "kg": 0.01
+              },
+              {
+                "block": "base:sweet_berry_bush",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:jungle_leaves",
+                "kg": 0.02,
+                "becomes": "air",
+                "regrow_days": 3
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Jungle",
+              "Bamboo Jungle",
+              "Tropical Island"
+            ],
+            "weight": 6,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 6,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -2.0,
+                  2,
+                  -2.5
+                ],
+                "to": [
+                  2.0,
+                  6,
+                  2.5
+                ],
+                "texture": "parrot_body"
+              },
+              {
+                "from": [
+                  -1.05,
+                  5,
+                  0.5
+                ],
+                "to": [
+                  1.05,
+                  8,
+                  2.5
+                ],
+                "texture": "parrot_body"
+              },
+              {
+                "from": [
+                  -1.5,
+                  7,
+                  0.5
+                ],
+                "to": [
+                  1.5,
+                  10,
+                  3.5
+                ],
+                "texture": "parrot_face"
+              },
+              {
+                "from": [
+                  -1,
+                  8,
+                  3.5
+                ],
+                "to": [
+                  1,
+                  9.5,
+                  4.5
+                ],
+                "texture": "beak_dark"
+              },
+              {
+                "from": [
+                  -1.33,
+                  4,
+                  -7.5
+                ],
+                "to": [
+                  1.33,
+                  6,
+                  -2.5
+                ],
+                "texture": "parrot_body"
+              },
+              {
+                "from": [
+                  -1.5,
+                  0,
+                  -0.5
+                ],
+                "to": [
+                  -0.5,
+                  2,
+                  0.5
+                ],
+                "texture": "beak_dark",
+                "pivot": [
+                  -1.0,
+                  2,
+                  0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  0.5,
+                  0,
+                  -0.5
+                ],
+                "to": [
+                  1.5,
+                  2,
+                  0.5
+                ],
+                "texture": "beak_dark",
+                "pivot": [
+                  1.0,
+                  2,
+                  0
+                ],
+                "swing": -1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "tapir",
+      "id": 30,
+      "name": "Tapir",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 1.0,
+            "height": 1.1
+          },
+          "mass": 250,
+          "gravity": true,
+          "floats": true,
+          "max_health": 15,
+          "walk_speed": 1.4,
+          "flee_radius": 5,
+          "dives": true,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 3,
+              "max": 4
+            },
+            {
+              "id_name": "hide",
+              "min": 1,
+              "max": 2
+            }
+          ],
+          "needs": {
+            "food_kg_day": 5.658,
+            "water_units_day": 0.06629,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:oak_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:birch_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:jungle_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:acacia_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:cherry_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:flowering_azalea_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:palm_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:snowy_spruce_leaves",
+                "kg": 0.2,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:jungle_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:savanna_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:taiga_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:swamp_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lush_grass",
+                "kg": 0.3,
+                "becomes": "base:dirt",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:tall_grass",
+                "kg": 0.15,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:fern",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:dry_grass",
+                "kg": 0.1,
+                "becomes": "air",
+                "regrow_days": 3
+              },
+              {
+                "block": "base:dandelion",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:poppy",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:cornflower",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:allium",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_tulip",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:bluebell",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:lavender",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:pink_petals",
+                "kg": 0.05,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:seagrass",
+                "kg": 0.05,
+                "becomes": "base:water",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:kelp",
+                "kg": 0.1,
+                "becomes": "base:water",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Jungle",
+              "Bamboo Jungle"
+            ],
+            "weight": 4,
+            "group": [
+              1,
+              2
+            ],
+            "max_near": 3,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -5.0,
+                  8,
+                  -11.0
+                ],
+                "to": [
+                  5.0,
+                  17,
+                  11.0
+                ],
+                "texture": "tapir_body"
+              },
+              {
+                "from": [
+                  -3.5,
+                  9,
+                  10.0
+                ],
+                "to": [
+                  3.5,
+                  16,
+                  18.0
+                ],
+                "texture": "tapir_face"
+              },
+              {
+                "from": [
+                  -3.5,
+                  16,
+                  11.0
+                ],
+                "to": [
+                  -2.0,
+                  17.5,
+                  12.5
+                ],
+                "texture": "tapir_body"
+              },
+              {
+                "from": [
+                  2.0,
+                  16,
+                  11.0
+                ],
+                "to": [
+                  3.5,
+                  17.5,
+                  12.5
+                ],
+                "texture": "tapir_body"
+              },
+              {
+                "from": [
+                  -1.5,
+                  0.6,
+                  16.0
+                ],
+                "to": [
+                  1.5,
+                  11,
+                  19.0
+                ],
+                "texture": "tapir_face"
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  6.5
+                ],
+                "to": [
+                  -2.0,
+                  8,
+                  9.5
+                ],
+                "texture": "tapir_body",
+                "pivot": [
+                  -3.5,
+                  8,
+                  8.0
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  6.5
+                ],
+                "to": [
+                  5.0,
+                  8,
+                  9.5
+                ],
+                "texture": "tapir_body",
+                "pivot": [
+                  3.5,
+                  8,
+                  8.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -5.0,
+                  0,
+                  -9.5
+                ],
+                "to": [
+                  -2.0,
+                  8,
+                  -6.5
+                ],
+                "texture": "tapir_body",
+                "pivot": [
+                  -3.5,
+                  8,
+                  -8.0
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  2.0,
+                  0,
+                  -9.5
+                ],
+                "to": [
+                  5.0,
+                  8,
+                  -6.5
+                ],
+                "texture": "tapir_body",
+                "pivot": [
+                  3.5,
+                  8,
+                  -8.0
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 15
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "frog",
+      "id": 31,
+      "name": "Frog",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.3,
+            "height": 0.25
+          },
+          "mass": 0.1,
+          "gravity": true,
+          "floats": true,
+          "max_health": 1,
+          "walk_speed": 1.5,
+          "flee_radius": 3,
+          "hop": true,
+          "drops": [],
+          "needs": {
+            "food_kg_day": 0.016,
+            "water_units_day": 0.00013,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:tall_grass",
+                "kg": 0.002,
+                "becomes": "air",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:seagrass",
+                "kg": 0.002,
+                "becomes": "base:water",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Swamp",
+              "Lush Forest"
+            ],
+            "weight": 6,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 6,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -2,
+                  0,
+                  -2
+                ],
+                "to": [
+                  2,
+                  3,
+                  2
+                ],
+                "texture": "frog_body"
+              },
+              {
+                "from": [
+                  -2,
+                  2,
+                  1
+                ],
+                "to": [
+                  2,
+                  4,
+                  3.5
+                ],
+                "texture": "frog_face"
+              },
+              {
+                "from": [
+                  -3,
+                  0,
+                  -2
+                ],
+                "to": [
+                  -2,
+                  1,
+                  1
+                ],
+                "texture": "frog_body"
+              },
+              {
+                "from": [
+                  2,
+                  0,
+                  -2
+                ],
+                "to": [
+                  3,
+                  1,
+                  1
+                ],
+                "texture": "frog_body"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "turtle",
+      "id": 32,
+      "name": "Turtle",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.9,
+            "height": 0.5
+          },
+          "mass": 150,
+          "gravity": true,
+          "floats": true,
+          "max_health": 20,
+          "walk_speed": 0.5,
+          "dives": true,
+          "drops": [
+            {
+              "id_name": "raw_meat",
+              "min": 1,
+              "max": 2
+            }
+          ],
+          "needs": {
+            "food_kg_day": 3.858,
+            "water_units_day": 0.04405,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:seagrass",
+                "kg": 0.05,
+                "becomes": "base:water",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:kelp",
+                "kg": 0.1,
+                "becomes": "base:water",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Tropical Beach",
+              "Beach",
+              "Tropical Island"
+            ],
+            "weight": 4,
+            "group": [
+              1,
+              3
+            ],
+            "max_near": 4,
+            "on": "ground"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -6,
+                  1,
+                  -7
+                ],
+                "to": [
+                  6,
+                  7,
+                  7
+                ],
+                "texture": "shell"
+              },
+              {
+                "from": [
+                  -2,
+                  1,
+                  7
+                ],
+                "to": [
+                  2,
+                  5,
+                  11
+                ],
+                "texture": "turtle_face"
+              },
+              {
+                "from": [
+                  -9,
+                  0,
+                  2
+                ],
+                "to": [
+                  -6,
+                  1,
+                  6
+                ],
+                "texture": "turtle_body",
+                "pivot": [
+                  -7.5,
+                  1,
+                  4
+                ],
+                "swing": 1
+              },
+              {
+                "from": [
+                  6,
+                  0,
+                  2
+                ],
+                "to": [
+                  9,
+                  1,
+                  6
+                ],
+                "texture": "turtle_body",
+                "pivot": [
+                  7.5,
+                  1,
+                  4
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  -8,
+                  0,
+                  -6
+                ],
+                "to": [
+                  -6,
+                  1,
+                  -3
+                ],
+                "texture": "turtle_body",
+                "pivot": [
+                  -7,
+                  1,
+                  -4.5
+                ],
+                "swing": -1
+              },
+              {
+                "from": [
+                  6,
+                  0,
+                  -6
+                ],
+                "to": [
+                  8,
+                  1,
+                  -3
+                ],
+                "texture": "turtle_body",
+                "pivot": [
+                  7,
+                  1,
+                  -4.5
+                ],
+                "swing": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 20
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "fish",
+      "id": 33,
+      "name": "Fish",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.35,
+            "height": 0.35
+          },
+          "mass": 0.5,
+          "gravity": true,
+          "floats": false,
+          "max_health": 2,
+          "walk_speed": 1.8,
+          "flee_radius": 4,
+          "aquatic": true,
+          "drops": [
+            {
+              "id_name": "raw_fish",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.054,
+            "water_units_day": 0.00046,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:seagrass",
+                "kg": 0.05,
+                "becomes": "base:water",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:kelp",
+                "kg": 0.1,
+                "becomes": "base:water",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Ocean",
+              "Kelp Forest",
+              "Deep Ocean",
+              "Swamp",
+              "Frozen Ocean",
+              "Stony Shore"
+            ],
+            "weight": 10,
+            "group": [
+              3,
+              6
+            ],
+            "max_near": 10,
+            "on": "underwater"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -1,
+                  1,
+                  -4
+                ],
+                "to": [
+                  1,
+                  4,
+                  3
+                ],
+                "texture": "fish_body"
+              },
+              {
+                "from": [
+                  -0.8,
+                  1.2,
+                  3
+                ],
+                "to": [
+                  0.8,
+                  3.8,
+                  5
+                ],
+                "texture": "fish_face"
+              },
+              {
+                "from": [
+                  -0.2,
+                  0,
+                  -7
+                ],
+                "to": [
+                  0.2,
+                  5,
+                  -4
+                ],
+                "texture": "fish_body"
+              },
+              {
+                "from": [
+                  -0.2,
+                  4,
+                  -2
+                ],
+                "to": [
+                  0.2,
+                  5.5,
+                  1
+                ],
+                "texture": "fish_body"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "entity",
+      "namespace": "base",
+      "id_name": "tropical_fish",
+      "id": 34,
+      "name": "Tropical Fish",
+      "properties": {
+        "definition": {
+          "behavior": "animal",
+          "hitbox": {
+            "width": 0.3,
+            "height": 0.3
+          },
+          "mass": 0.2,
+          "gravity": true,
+          "floats": false,
+          "max_health": 1,
+          "walk_speed": 2.0,
+          "flee_radius": 4,
+          "aquatic": true,
+          "drops": [
+            {
+              "id_name": "raw_fish",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "needs": {
+            "food_kg_day": 0.027,
+            "water_units_day": 0.00022,
+            "reserve_days": 1,
+            "sense_radius": 16,
+            "foods": [
+              {
+                "block": "base:seagrass",
+                "kg": 0.05,
+                "becomes": "base:water",
+                "regrow_days": 2
+              },
+              {
+                "block": "base:kelp",
+                "kg": 0.1,
+                "becomes": "base:water",
+                "regrow_days": 2
+              }
+            ],
+            "drinks": [
+              {
+                "block": "base:water"
+              }
+            ]
+          },
+          "spawn": {
+            "biomes": [
+              "Coral Reef",
+              "Warm Ocean",
+              "Tropical Island",
+              "Tropical Beach"
+            ],
+            "weight": 10,
+            "group": [
+              3,
+              6
+            ],
+            "max_near": 10,
+            "on": "underwater"
+          },
+          "model": {
+            "boxes": [
+              {
+                "from": [
+                  -1,
+                  1,
+                  -4
+                ],
+                "to": [
+                  1,
+                  4,
+                  3
+                ],
+                "texture": "tropical_fish_body"
+              },
+              {
+                "from": [
+                  -0.8,
+                  1.2,
+                  3
+                ],
+                "to": [
+                  0.8,
+                  3.8,
+                  5
+                ],
+                "texture": "tropical_fish_face"
+              },
+              {
+                "from": [
+                  -0.2,
+                  0,
+                  -7
+                ],
+                "to": [
+                  0.2,
+                  5,
+                  -4
+                ],
+                "texture": "tropical_fish_body"
+              },
+              {
+                "from": [
+                  -0.2,
+                  4,
+                  -2
+                ],
+                "to": [
+                  0.2,
+                  5.5,
+                  1
+                ],
+                "texture": "tropical_fish_body"
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "health": {
+            "type": "number",
+            "default": 1
           }
         }
       }

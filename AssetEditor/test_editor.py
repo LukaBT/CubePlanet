@@ -111,6 +111,16 @@ sp = copy.deepcopy(items["rabbit_spawner"]); sp["properties"]["definition"]["ent
 bb = et.item_entity_problems(bow, p) + et.item_entity_problems(sp, p)
 check(len(bb) == 3, f"a bow shooting a deer, unknown ammo and a spawner of an unknown entity are found ({'; '.join(bb)})")
 check({"rabbit", "boar", "goat", "duck"} <= set(ents) and ents["rabbit"]["properties"]["definition"].get("hop") and ents["arrow"]["properties"]["definition"].get("pickup_item"), "animals and the arrow's pickup item are in the entity file")
+game_biomes = re.findall(r'"([A-Z][A-Za-z ]+)"', re.search(r"BNM = \{(.*?)\};", open(os.path.join(ae.ROOT, "..", "Generation", "Terrain.cs"), encoding="utf-8").read(), re.S).group(1))
+check(game_biomes == et.BIOMES, f"editor biome list matches the game's ({len(game_biomes)} biomes)")
+animals = [e for e in p.extra["entity"] if e["properties"]["definition"].get("behavior") == "animal"]
+check(len(animals) >= 30 and all(e["properties"]["definition"].get("spawn") for e in animals), f"{len(animals)} animals, all with spawn rules")
+bn = copy.deepcopy(ents["wolf"]); d2 = bn["properties"]["definition"]
+d2["needs"]["foods"].append({"block": "base:moon_cheese", "kg": 1}); d2["needs"]["hunts"].append("base:unicorn"); d2["needs"]["drinks"] = []
+d2["spawn"]["biomes"].append("Atlantis"); d2["spawn"]["group"] = [3, 1]; d2["spawn"]["on"] = "sky"; bn["id_name"] = "wolf2"; bn["id"] = 999
+nb = et.entity_problems(bn, p, p.extra["entity"])
+check(len(nb) == 6 and any("moon_cheese" in x for x in nb) and any("unicorn" in x for x in nb) and any("no drinks" in x for x in nb) and any("Atlantis" in x for x in nb)
+      and any("group" in x for x in nb) and any("spawn.on" in x for x in nb), f"needs / spawn mistakes are found ({len(nb)}: {'; '.join(nb)})")
 pv = et.entity_preview(ents["deer"], p)
 check(pv.size == (440, 220) and len(set(pv.getdata())) > 6, f"the deer model previews ({len(set(pv.getdata()))} colours)")
 

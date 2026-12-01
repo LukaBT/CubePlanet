@@ -157,7 +157,7 @@ Everything that moves freely instead of sitting in a block cell is an entity: th
 defined in `Assets/entity_definitions.txt` (edited in the asset editor's Entities tab): `id`, `id_name`, `properties.definition`
 (`behavior` player / item / projectile / animal, `hitbox {width, height}`, `mass`, `gravity`, `floats`, `drag`, `friction`, `saved`,
 `despawn_time`, `max_health`, item: `pickup_delay`, `pickup_radius`, `merge_radius`, projectile: `damage`, `pickup_item`, animal: `walk_speed`,
-`jump_height`, `hop`, `flee_radius`, `drops` [{id_name, min, max}],
+`jump_height`, `hop`, `flee_radius`, `aquatic`, `dives`, `drops` [{id_name, min, max}], `needs`, `spawn`,
 `model {boxes: [{from, to, texture, pivot, swing}]}` in pixels with block texture names) and `properties.instance_state` (the same field
 types as blocks; numbers and inventories are saved with each entity).
 * **Player**: an entity whose body is the player physics (saved in world.json as before, not in the entity files).
@@ -172,16 +172,61 @@ types as blocks; numbers and inventories are saved with each entity).
 * **Arrow** (`projectile`): flies with gravity and drag, damages the first living entity it passes through (4 x speed / 20 blocks/s: a full
   draw does 10), never its shooter, sticks in the block it hits, falls when that block is broken, and is picked up again (`pickup_item`).
 * **Animals** (`animal`): stand around or wander, jump up steps (`jump_height`), swim, run away for a while when hit; shy ones also run
-  from a player closer than `flee_radius`. Killed, they drop `min`..`max` of each drop. Right click the ground with a spawner item
-  (palette) to place one; LMB hits (2 damage).
+  from a player or one of their hunters closer than `flee_radius`; `hop` animals move in little jumps, `aquatic` ones (fish) swim in 3D
+  and suffocate on land, `dives` ones swim down to food and prey. Killed, they drop `min`..`max` of each drop. Spawner items (palette)
+  place one with a right click; LMB hits (2 damage). Looking at an animal shows its health, food, water and what it is doing.
+* **Hunger and thirst** (`needs`, Entities/AnimalBehavior.cs). Amounts are per game day (the day length setting, faster with the tick
+  speed), from real animals: food ~ 0.09 x mass^0.75 kg (deer 70 kg: 2.2 kg, rabbit 0.15 kg, elephant 45 kg), water ~ 0.1 x mass^0.8
+  litres in water units (1 unit = 125 L: a deer drinks 0.024 units, one unit every ~40 game days; desert animals 0.1-0.5 of that). The
+  belly holds one day (`reserve_days`). Below half, about once a second the animal looks around within `sense_radius` (the cells nearby,
+  then 80 random ones; the water it drank from last is remembered): water for thirst; for hunger food items lying on the ground (meat
+  from a kill, crops, seeds), then prey it `hunts`, then food blocks. It walks (divers swim) there and:
+  * **grazes / browses** a block: grass becomes dirt (0.3 kg), tall grass, flowers, leaves become air (0.15 / 0.05 / 0.2 kg), crops are
+    eaten for good; water plants become water. Each grows back after its `regrow_days` (grass 2, leaves 3) if the cell still holds what
+    was left and nothing was built on it (Entities/Regrowth.cs, saved in world.json with the game-day clock). Fence your farms.
+  * **drinks** to full; what it drank is owed and taken from the water cell a whole unit at a time, the unit going on into the water
+    cycle (reservoir), so no water is made or lost. Polar animals also eat snow (a snow block = 1.6 units, then it is gone).
+  * **hunts**: a predator chases its prey (2.4 x walking speed), bites once a second (`attack`), and eats the meat its kill drops.
+  * With no food or no water left it loses its health over one game day and dies. Unloaded animals wait (they neither eat nor starve).
+* **Natural spawning** (Entities/NaturalSpawn.cs, Esc > settings "Animals spawn naturally"): every 1.5 s one spot 24-72 blocks from you
+  (loaded land) is tried: its biome from the terrain generator and its surface (ground, water surface, under water) pick an animal by
+  `spawn.weight` among those listing that biome, in a group of `spawn.group`. Nothing spawns with 24 animals within 96 blocks or when that
+  kind already has `max_near` within 64. Animals are saved, so a place keeps its animals; the caps keep it from filling up.
 
-  | animal | health | speed | notes | drops |
-  |---|---|---|---|---|
-  | deer | 10 | 1.6 | flees within 8 | 2-4 raw meat, 1-2 hide |
-  | rabbit | 3 | 2.6 | hops, flees within 6 | 0-1 raw meat, 0-1 hide |
-  | boar | 15 | 1.4 | stands its ground | 3-5 raw meat, 1-2 hide |
-  | goat | 10 | 1.5 | jumps 2 blocks up, flees within 5 | 1-3 raw meat, 1 hide |
-  | duck | 4 | 1.2 | floats on water, flees within 4 | 0-1 raw meat, 1-3 feathers |
+  | animal | kg | food kg/day | water/day | eats | drinks | spawns in | traits |
+  |---|---|---|---|---|---|---|---|
+  | Deer | 70 | 2.178 | 3 L | grass, leaves, crops | water | Forest, Birch Forest, Taiga, Cherry Grove, Lush Forest, Old Growth Taiga, Flower Meadow | shy (8) |
+  | Rabbit | 2 | 0.151 | 0.17 L | grass, crops | water | Plains, Forest, Flower Meadow, Birch Forest, Savanna, Desert, Cherry Grove | hops, shy (6) |
+  | Boar | 90 | 2.63 | 3.7 L | grass, crops, berries | water | Forest, Jungle, Lush Forest, Swamp, Old Growth Taiga |  |
+  | Goat | 50 | 1.692 | 2.3 L | grass, leaves, desert plants | water | Mountains, Snowy Peaks, Stony Shore, Badlands, Red Canyon | shy (5) |
+  | Duck | 1.2 | 0.103 | 0.12 L | grass, crops, water plants, seeds | water | Swamp, Plains, Oasis, Forest, Lush Forest (water) | dives, shy (4) |
+  | Bison | 700 | 12.248 | 19 L | grass | water | Plains, Savanna, Flower Meadow |  |
+  | Horse | 500 | 9.516 | 14 L | grass, crops | water | Plains, Flower Meadow, Savanna | shy (6) |
+  | Sheep | 70 | 2.178 | 3 L | grass | water | Mountains, Plains, Flower Meadow, Stony Shore | shy (4) |
+  | Pheasant | 1.2 | 0.103 | 0.12 L | grass, crops, seeds | water | Plains, Forest, Birch Forest, Flower Meadow | shy (6) |
+  | Fox | 6 | 0.345 | 0.42 L | berries, hunts rabbit, pheasant, duck | water | Forest, Birch Forest, Taiga, Cherry Grove | shy (5) |
+  | Squirrel | 0.5 | 0.054 | 0.058 L | leaves, seeds, berries | water | Forest, Birch Forest, Old Growth Taiga, Cherry Grove | hops, shy (7) |
+  | Wolf | 40 | 1.431 | 1.9 L | hunts deer, rabbit, sheep, goat, arctic hare | water | Taiga, Snowy Taiga, Old Growth Taiga, Snowy Plains |  |
+  | Moose | 450 | 8.793 | 13 L | grass, leaves, water plants | water | Taiga, Snowy Taiga, Old Growth Taiga, Swamp | dives |
+  | Arctic Hare | 4 | 0.255 | 0.3 L | grass, leaves, desert plants | water + snow | Snowy Plains, Snowy Taiga, Glacier Peaks, Snowy Peaks | hops, shy (7) |
+  | Arctic Fox | 4 | 0.255 | 0.3 L | hunts arctic hare, penguin | water + snow | Snowy Plains, Snowy Taiga, Glacier Peaks, Frozen Ocean | shy (5) |
+  | Polar Bear | 450 | 8.793 | 13 L | hunts seal, arctic hare, fish | water + snow | Frozen Ocean, Glacier Peaks, Snowy Plains | dives |
+  | Seal | 100 | 2.846 | 4 L | hunts fish | water + snow | Frozen Ocean, Stony Shore, Glacier Peaks | dives, shy (5) |
+  | Penguin | 20 | 0.851 | 1.1 L | hunts fish | water + snow | Frozen Ocean, Glacier Peaks | dives, shy (4) |
+  | Camel | 500 | 9.516 | 4.3 L | grass, leaves, desert plants | water | Desert, Badlands, Oasis |  |
+  | Fennec Fox | 1.2 | 0.103 | 0.024 L | desert plants, hunts lizard | water | Desert, Badlands | shy (7) |
+  | Lizard | 0.5 | 0.054 | 0.0063 L | desert plants | water | Desert, Badlands, Red Canyon, Savanna, Volcano | shy (5) |
+  | Zebra | 350 | 7.283 | 11 L | grass | water | Savanna | shy (7) |
+  | Elephant | 4000 | 45.268 | 76 L | grass, leaves, desert plants | water | Savanna, Jungle |  |
+  | Giraffe | 1000 | 16.005 | 25 L | grass, leaves | water | Savanna | shy (6) |
+  | Ostrich | 100 | 2.846 | 2 L | grass, desert plants, seeds | water | Savanna, Desert | shy (8) |
+  | Parrot | 0.4 | 0.045 | 0.048 L | leaves, seeds, berries | water | Jungle, Bamboo Jungle, Tropical Island | shy (4) |
+  | Tapir | 250 | 5.658 | 8.3 L | grass, leaves, water plants | water | Jungle, Bamboo Jungle | dives, shy (5) |
+  | Frog | 0.1 | 0.016 | 0.016 L | grass, water plants | water | Swamp, Lush Forest | hops, shy (3) |
+  | Turtle | 150 | 3.858 | 5.5 L | water plants | water | Tropical Beach, Beach, Tropical Island | dives |
+  | Fish | 0.5 | 0.054 | 0.058 L | water plants | water | Ocean, Kelp Forest, Deep Ocean, Swamp, Frozen Ocean, Stony Shore (underwater) | aquatic, shy (4) |
+  | Tropical Fish | 0.2 | 0.027 | 0.028 L | water plants | water | Coral Reef, Warm Ocean, Tropical Island, Tropical Beach (underwater) | aquatic, shy (4) |
+
 * Entities only move in loaded land (they wait in unloaded chunks, like Minecraft's).
 
 ## What was ported 1:1

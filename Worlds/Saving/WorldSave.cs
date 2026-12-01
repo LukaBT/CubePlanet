@@ -155,6 +155,7 @@ public static class WorldSave
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
             ["inventory"] = new JsonObject { ["hotbar"] = Stacks(PlayerInventory.Hotbar), ["main"] = Stacks(PlayerInventory.Main) },
             ["block_ids"] = blocks, ["item_ids"] = items, ["entity_ids"] = EntitySave.IdTable(), ["entity_next_uid"] = Entities.NextUid,
+            ["animal_clock"] = Regrowth.Clock, ["regrow"] = Regrowth.Save(), // game days for hunger / thirst; eaten plants waiting to grow back
         };
     }
 
@@ -257,6 +258,7 @@ public static class WorldSave
         // world state (not the player): the water cycle reservoir and the wind
         WaterSim.Reservoir = j["water_reservoir"] is JsonNode wr ? (double)wr : WaterSim.DefaultReservoir; Kinetics.Clock = j["wind_clock"] is JsonNode wc ? (double)wc : 0;
         if (j["wind_set"] is JsonObject ws) Kinetics.SetWind((double)ws["speed"], (double)ws["from"]); else Kinetics.Natural();
+        Regrowth.Load(j["animal_clock"], j["regrow"]);
         Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); Tanks.Load(j["tanks"]); GasRooms.Load(j["gas_rooms"]); Atmosphere.Load(j["atmosphere"]);
         if (!restorePlayer) return;
         // player, camera, time, inventory

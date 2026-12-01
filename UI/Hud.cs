@@ -23,7 +23,16 @@ public static class Hud
         string mode = C.orbit ? "ORBIT" : P.on ? (P.fly ? "PLAYER FLY" : P.wet ? "SWIM" : P.gnd ? "WALK" : "AIR") : (C.lvl ? "FREECAM LEVEL" : "FREECAM");
         return $"{mode}  ALT {(r - R):0.0}  R {R}  {(P.on && !C.orbit ? "" : "SPEED x" + spd.ToString("0.00"))}\n" +
                $"LAT {Math.Asin(C.y / r) * 180 / PI:0.0}  LON {Math.Atan2(C.x, C.z) * 180 / PI:0.0}  {(int)h:00}:{(int)((h % 1) * 60):00}\n" +
-               $"RD {RD}  G {GravK(r) * PlayerPhysics.Gravity:0.00}  CHUNKS {chunks.Count}  LOD {lodDrawn}  {fps:0} FPS {(SET.vsync > .5 ? "VSYNC" : "UNCAPPED")}\n{LocInfo()}{Target()}";
+               $"RD {RD}  G {GravK(r) * PlayerPhysics.Gravity:0.00}  CHUNKS {chunks.Count}  LOD {lodDrawn}  {fps:0} FPS {(SET.vsync > .5 ? "VSYNC" : "UNCAPPED")}\n{LocInfo()}{Animal() ?? Target()}";
+    }
+    /// <summary>The animal the player looks at: health, how fed and watered it is, what it is doing.</summary>
+    static string Animal()
+    {
+        if (C.orbit) return null;
+        var e = Entities.Raycast(new V3(C.x, C.y, C.z), C.f, 12, out _); if (e == null) return null;
+        string doing = e.Num("flee") > 0 ? "FLEEING" : ((int)e.Num("goal")) switch { 1 => "GOING TO EAT", 2 => "GOING TO DRINK", 3 => "GOING TO EAT", 4 => "HUNTING", _ => e.Num("walk") > 0 ? "WANDERING" : "RESTING" };
+        string needs = e.Def.Needs == null ? "" : $"  FOOD {AnimalBehavior.FoodFrac(e) * 100:0}%  WATER {AnimalBehavior.WaterFrac(e) * 100:0}%";
+        return $"\n{e.Def.Name.ToUpperInvariant()}  HEALTH {e.Num("health"):0.#}/{e.Def.MaxHealth:0}{needs}  {doing}";
     }
     /// <summary>The targeted block and its state (doors: half / open / facing, water: level ...).</summary>
     static string Target()

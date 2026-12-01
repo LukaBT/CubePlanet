@@ -5096,6 +5096,517 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "raw_fish",
+      "id": 298,
+      "name": "Raw Fish",
+      "group_tags": [
+        "food"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 0.3
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "bison_spawner",
+      "id": 299,
+      "name": "Bison Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:bison",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "horse_spawner",
+      "id": 300,
+      "name": "Horse Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:horse",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "sheep_spawner",
+      "id": 301,
+      "name": "Sheep Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:sheep",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "pheasant_spawner",
+      "id": 302,
+      "name": "Pheasant Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:pheasant",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "fox_spawner",
+      "id": 303,
+      "name": "Fox Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:fox",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "squirrel_spawner",
+      "id": 304,
+      "name": "Squirrel Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:squirrel",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "wolf_spawner",
+      "id": 305,
+      "name": "Wolf Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:wolf",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "moose_spawner",
+      "id": 306,
+      "name": "Moose Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:moose",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "arctic_hare_spawner",
+      "id": 307,
+      "name": "Arctic Hare Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:arctic_hare",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "arctic_fox_spawner",
+      "id": 308,
+      "name": "Arctic Fox Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:arctic_fox",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "polar_bear_spawner",
+      "id": 309,
+      "name": "Polar Bear Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:polar_bear",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "seal_spawner",
+      "id": 310,
+      "name": "Seal Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:seal",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "penguin_spawner",
+      "id": 311,
+      "name": "Penguin Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:penguin",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "camel_spawner",
+      "id": 312,
+      "name": "Camel Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:camel",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "fennec_fox_spawner",
+      "id": 313,
+      "name": "Fennec Fox Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:fennec_fox",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lizard_spawner",
+      "id": 314,
+      "name": "Lizard Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:lizard",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "zebra_spawner",
+      "id": 315,
+      "name": "Zebra Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:zebra",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "elephant_spawner",
+      "id": 316,
+      "name": "Elephant Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:elephant",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "giraffe_spawner",
+      "id": 317,
+      "name": "Giraffe Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:giraffe",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "ostrich_spawner",
+      "id": 318,
+      "name": "Ostrich Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:ostrich",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "parrot_spawner",
+      "id": 319,
+      "name": "Parrot Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:parrot",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tapir_spawner",
+      "id": 320,
+      "name": "Tapir Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:tapir",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "frog_spawner",
+      "id": 321,
+      "name": "Frog Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:frog",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "turtle_spawner",
+      "id": 322,
+      "name": "Turtle Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:turtle",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "fish_spawner",
+      "id": 323,
+      "name": "Fish Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:fish",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tropical_fish_spawner",
+      "id": 324,
+      "name": "Tropical Fish Spawner",
+      "group_tags": [
+        "creative"
+      ],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "behavior": "spawn_entity",
+          "entity": "base:tropical_fish",
+          "mass": 0.1
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

@@ -395,6 +395,11 @@ def recipes_tab(master, app):
 
 ENTITY_BEHAVIORS = ["", "player", "item", "projectile", "animal"]  # the game's EntityDefinition.Behaviors
 STATE_TYPES = ("boolean", "string", "integer", "number", "inventory")
+# the game's biomes (Generation/Terrain.cs TerrainGen.BNM): an animal's spawn.biomes must use these names
+BIOMES = ["Ocean", "Plains", "Forest", "Birch Forest", "Taiga", "Snowy Plains", "Jungle", "Savanna", "Desert", "Badlands", "Swamp", "Mountains", "Beach", "Snowy Peaks",
+          "Lush Forest", "Cherry Grove", "Oasis", "Red Canyon", "Snowy Taiga", "Old Growth Taiga", "Glacier Peaks", "Coral Reef", "Kelp Forest", "Frozen Ocean", "Deep Ocean",
+          "Tropical Beach", "Tropical Island", "Stony Shore", "Bamboo Jungle", "Flower Meadow", "Volcano", "Warm Ocean"]
+SPAWN_ON = ("ground", "water", "underwater")
 
 
 def entity_problems(d, project, others=()):
@@ -427,6 +432,35 @@ def entity_problems(d, project, others=()):
         if not (isinstance(mn, (int, float)) and isinstance(mx, (int, float)) and 0 <= mn <= mx): out.append(f"drop '{x.get('id_name')}': needs 0 <= min <= max")
     pi = df.get("pickup_item", "")
     if pi and items and pi.split(":")[-1] not in items: out.append(f"pickup_item '{pi}' is not an item")
+    # needs: foods / drinks name real blocks and items, hunted animals exist
+    nd = df.get("needs")
+    if isinstance(nd, dict) and project:
+        blocks = {x["id_name"] for x in project.defs["block"].values()} | {"air"}
+        ents = {e.get("id_name") for e in project.extra["entity"]}
+        nm = lambda s: (s or "").split(":")[-1]
+        for k in ("food_kg_day", "water_units_day"):
+            if not isinstance(nd.get(k, 0), (int, float)) or nd.get(k, 0) < 0: out.append(f"needs.{k} must be a number >= 0")
+        if not 0 < nd.get("sense_radius", 16) <= 64: out.append("needs.sense_radius must be 1..64")
+        for fd in nd.get("foods", []) or []:
+            if bool(fd.get("block")) == bool(fd.get("item")) or not fd.get("kg", 0) > 0: out.append(f"food {fd}: needs a block or an item, and kg > 0"); continue
+            if fd.get("block") and (nm(fd["block"]) not in blocks or nm(fd["block"]) == "air"): out.append(f"eats unknown block '{fd['block']}'")
+            if fd.get("block") and nm(fd.get("becomes", "air")) not in blocks: out.append(f"food '{fd['block']}' becomes unknown block '{fd.get('becomes')}'")
+            if fd.get("item") and nm(fd["item"]) not in items: out.append(f"eats unknown item '{fd['item']}'")
+        for w in nd.get("drinks", []) or []:
+            if nm(w.get("block")) not in blocks or nm(w.get("block")) == "air": out.append(f"drinks unknown block '{w.get('block')}'")
+            if not w.get("units", 1) > 0: out.append(f"drink '{w.get('block')}': units must be > 0")
+        if nd.get("water_units_day", 0) > 0 and not nd.get("drinks"): out.append("needs water but has no drinks")
+        if nd.get("food_kg_day", 0) > 0 and not nd.get("foods"): out.append("needs food but has no foods")
+        for h in nd.get("hunts", []) or []:
+            if nm(h) not in ents: out.append(f"hunts unknown entity '{h}'")
+    sp = df.get("spawn")
+    if isinstance(sp, dict):
+        for b in sp.get("biomes", []) or []:
+            if b not in BIOMES: out.append(f"spawns in unknown biome '{b}'")
+        g = sp.get("group", [1, 1])
+        if not (isinstance(g, list) and len(g) == 2 and 1 <= g[0] <= g[1]): out.append("spawn.group must be [min, max] with 1 <= min <= max")
+        if sp.get("on", "ground") not in SPAWN_ON: out.append(f"spawn.on must be one of {', '.join(SPAWN_ON)}")
+        if not sp.get("weight", 1) > 0: out.append("spawn.weight must be > 0")
     return out
 
 
@@ -484,9 +518,12 @@ class EntitiesTab(ttk.Frame):
               ("properties.definition.pickup_delay", "pickup delay (item, s)"), ("properties.definition.pickup_radius", "pickup radius (item)"),
               ("properties.definition.merge_radius", "merge radius (item)"), ("properties.definition.pickup_item", "pickup item (projectile)"),
               ("properties.definition.jump_height", "jump height (animal, blocks)"), ("properties.definition.hop", "hops (animal, true / false)"),
-              ("properties.definition.flee_radius", "flees players closer than")]
+              ("properties.definition.flee_radius", "flees players / hunters closer than"),
+              ("properties.definition.aquatic", "aquatic (lives in water)"), ("properties.definition.dives", "dives (swims down to food)")]
     JSON = [("properties.definition.model", "model {\"boxes\": [{from, to, texture, pivot, swing}]} (pixels, 16 = 1 block)"),
-            ("properties.instance_state", "instance_state (saved per entity)"), ("properties.definition.drops", "drops [{id_name, min, max}]")]
+            ("properties.instance_state", "instance_state (saved per entity)"), ("properties.definition.drops", "drops [{id_name, min, max}]"),
+            ("properties.definition.needs", "needs {food_kg_day, water_units_day (1 unit = 125 L), foods [{block, kg, becomes, regrow_days} | {item, kg}], drinks, hunts}"),
+            ("properties.definition.spawn", "spawn {biomes [...], weight, group [min, max], max_near, on: ground | water | underwater}")]
 
     def __init__(self, master, app):
         super().__init__(master); self.app, self.cur = app, None

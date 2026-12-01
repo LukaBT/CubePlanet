@@ -18,7 +18,9 @@ public sealed class Entity
     // set by the physics each tick (not saved)
     public bool OnGround, InLiquid, HitWall, Blocked, Removed;
     /// <summary>Walk animation phase and hurt cooldown (not saved).</summary>
-    public double Anim, HurtT;
+    public double Anim, HurtT, ThinkT;
+    /// <summary>Is its land loaded (checked twice a second, not every frame).</summary>
+    internal bool LoadedNow; internal double LoadCheckT;
 
     public Entity(EntityDefinition def, long uid)
     {

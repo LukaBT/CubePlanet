@@ -76,8 +76,8 @@ public static class GameAssets
         AppendItemLayers();
         BeltTexture = tdef.Entries.FirstOrDefault(e => e.name == "conveyor_belt").id;
         foreach (var en in tdef.Entries) blockTexByName.TryAdd(en.name, en.id);
-        EntityReg.Resolve(ItemReg, BlockTex, AssetPaths.EntityDefinitions); // entity model textures, drop items
-        EntityReg.CheckItems(ItemReg, AssetPaths.ItemDefinitions); // spawners and bows name real entities
         Blocks.Build(BlockReg);
+        EntityReg.Resolve(ItemReg, BlockReg, BlockTex, AssetPaths.EntityDefinitions); // entity model textures, drop items
+        EntityReg.CheckItems(ItemReg, AssetPaths.ItemDefinitions); // spawners and bows name real entities
     }
 }

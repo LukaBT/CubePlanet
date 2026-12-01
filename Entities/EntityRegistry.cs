@@ -19,10 +19,23 @@ public sealed class EntityRegistry
         }
     }
     /// <summary>Resolves model textures (block texture names) and checks drop items (after the block textures and items are loaded).</summary>
-    public void Resolve(ItemRegistry items, Func<string, int> blockTex, string file)
+    public void Resolve(ItemRegistry items, BlockRegistry blocks, Func<string, int> blockTex, string file)
     {
+        int B(string n, string who) => n == "air" || n == "base:air" ? 0 : blocks.Has(n) ? blocks.Id(n) : throw new InvalidDataException($"{file}: entity {who}: unknown block '{n}'");
         foreach (var d in All)
         {
+            if (d.Needs is { } nd)
+            {
+                foreach (var f in nd.Foods)
+                {
+                    if (f.Block.Length > 0) { f.BlockId = B(f.Block, d.FullName); f.BecomesId = B(f.Becomes, d.FullName); if (f.BlockId == 0) throw new InvalidDataException($"{file}: entity {d.FullName} eats air"); }
+                    else if (items.Has(f.Item)) f.ItemId = items.Id(f.Item); else throw new InvalidDataException($"{file}: entity {d.FullName} eats unknown item '{f.Item}'");
+                }
+                foreach (var w in nd.Drinks) { w.BlockId = B(w.Block, d.FullName); w.Liquid = Blocks.LIQ[w.BlockId]; w.BecomesId = w.Becomes.Length > 0 ? B(w.Becomes, d.FullName) : 0; if (w.Units <= 0 || w.BlockId == 0) throw new InvalidDataException($"{file}: entity {d.FullName}: a drink needs a block and units > 0"); }
+                foreach (var h in nd.Hunts) { if (!Has(h)) throw new InvalidDataException($"{file}: entity {d.FullName} hunts unknown entity '{h}'"); var prey = Get(h); nd.Prey.Add(prey); prey.Hunters.Add(d); }
+            }
+            if (d.Spawn != null)
+                foreach (var b in d.Spawn.Biomes) if (Array.IndexOf(TerrainGen.BNM, b) < 0) throw new InvalidDataException($"{file}: entity {d.FullName} spawns in unknown biome '{b}' (biomes: {string.Join(", ", TerrainGen.BNM)})");
             foreach (var b in d.Model)
             {
                 b.Tex = blockTex(b.Texture);

@@ -17,7 +17,14 @@ namespace CubePlanet;
 ///   item:         pickup_delay, pickup_radius, merge_radius (blocks; same items closer than this join into one stack)
 ///   projectile:   damage (at 20 blocks/s, scales with speed), pickup_item (a stuck one gives this item back when the player walks by)
 ///   animal:       walk_speed (blocks/s), jump_height (blocks it jumps up, default 1.3), hop (moves in hops like a rabbit),
-///                 flee_radius (runs from a player closer than this; 0 = only when hit), drops [{"id_name", "min", "max"} or {"id_name", "count"}]
+///                 flee_radius (runs from a player or a hunter closer than this; 0 = only when hit), drops [{"id_name", "min", "max"} or {"id_name", "count"}],
+///                 aquatic (lives in water: swims in 3D, suffocates on land), dives (swims down to food / prey under water)
+///   needs         {"food_kg_day", "water_units_day" (1 unit = 125 L), "reserve_days" (how long a full belly lasts, default 1),
+///                  "sense_radius" (blocks, default 16), "attack" (damage per bite when hunting, default 3),
+///                  "foods": [{"block", "kg", "becomes" (default air), "regrow_days" (0 = never)} | {"item", "kg"}],
+///                  "drinks": [{"block": "base:water"} | {"block": "base:snow", "units": 1.6, "becomes": "air"}],
+///                  "hunts": ["base:rabbit", ...]}   no "needs": never hungry or thirsty
+///   spawn         {"biomes": ["Plains", ...], "weight", "group": [min, max], "max_near" (same animals within 64 blocks), "on": ground | water | underwater}
 ///   model         {"boxes": [{"from": [x,y,z], "to": [x,y,z], "texture": "block texture name", "pivot": [x,y,z], "swing": 1}]}
 ///                 pixels (16 = one block): x right, y up, z forward, origin at the feet; "swing" boxes (legs) swing about their pivot
 ///                 while walking, +1 / -1 for the two leg pairs
@@ -31,7 +38,10 @@ public sealed class EntityDefinition
     public string Behavior = "";
     public double Width = .5, Height = .5, Mass, Drag = .5, Friction = 8, DespawnTime, MaxHealth, WalkSpeed = 1.5, Damage = 4;
     public double PickupDelay = .5, PickupRadius = 1.5, MergeRadius = 1, JumpHeight = 1.3, FleeRadius;
-    public bool Gravity = true, Floats, Saved = true, Hop;
+    public bool Gravity = true, Floats, Saved = true, Hop, Aquatic, Dives;
+    public NeedsSpec Needs; public SpawnSpec Spawn;
+    /// <summary>Entity types that hunt this one (filled by the registry): shy animals run from them too.</summary>
+    public readonly HashSet<EntityDefinition> Hunters = new();
     public string PickupItem = "";
     public List<(string item, int min, int max)> Drops = new();
     public StateSchema State = new();
@@ -40,6 +50,18 @@ public sealed class EntityDefinition
 
     /// <summary>A model box in pixels (16 = 1 block); Texture = block texture name; Swing != 0: a leg swinging about Pivot while walking.</summary>
     public sealed class ModelBox { public double X0, Y0, Z0, X1, Y1, Z1, PX, PY, PZ; public string Texture = ""; public int Swing; public int Tex; }
+
+    public sealed class Food { public string Block = "", Item = "", Becomes = "air"; public double Kg, RegrowDays; public int BlockId, ItemId, BecomesId; }
+    public sealed class Drink { public string Block = "", Becomes = ""; public double Units = 1; public int BlockId, BecomesId; public bool Liquid; }
+    /// <summary>Hunger and thirst: amounts per game day (Settings day length, sped up by the tick speed).</summary>
+    public sealed class NeedsSpec
+    {
+        public double FoodKgDay, WaterUnitsDay, ReserveDays = 1, SenseRadius = 16, Attack = 3;
+        public List<Food> Foods = new(); public List<Drink> Drinks = new(); public string[] Hunts = Array.Empty<string>();
+        public readonly HashSet<EntityDefinition> Prey = new();
+        public double FoodCap => FoodKgDay * ReserveDays; public double WaterCap => WaterUnitsDay * ReserveDays;
+    }
+    public sealed class SpawnSpec { public string[] Biomes = Array.Empty<string>(); public double Weight = 1; public int GroupMin = 1, GroupMax = 1, MaxNear = 6; public string On = "ground"; }
 
     public static readonly string[] Behaviors = { "", "player", "item", "projectile", "animal" };
 
@@ -59,6 +81,7 @@ public sealed class EntityDefinition
         d.Floats = Bool(e, D + "floats"); d.Saved = Bool(e, D + "saved", true); d.DespawnTime = Num(e, D + "despawn_time");
         d.MaxHealth = Num(e, D + "max_health"); d.WalkSpeed = Num(e, D + "walk_speed", 1.5); d.Damage = Num(e, D + "damage", 4);
         d.PickupDelay = Num(e, D + "pickup_delay", .5); d.PickupRadius = Num(e, D + "pickup_radius", 1.5); d.MergeRadius = Num(e, D + "merge_radius", 1);
+        d.Aquatic = Bool(e, D + "aquatic"); d.Dives = Bool(e, D + "dives") || d.Aquatic;
         d.JumpHeight = Num(e, D + "jump_height", 1.3); d.FleeRadius = Num(e, D + "flee_radius"); d.Hop = Bool(e, D + "hop"); d.PickupItem = Str(e, D + "pickup_item");
         if (Get(e, D + "drops") is { ValueKind: JsonValueKind.Array } ds)
             foreach (var x in ds.EnumerateArray())
@@ -80,6 +103,31 @@ public sealed class EntityDefinition
                     PX = pv[0], PY = pv[1], PZ = pv[2], Texture = Str(b, "texture"), Swing = Math.Sign((int)Num(b, "swing")) });
             }
             d.Model = list.ToArray();
+        }
+        if (Get(e, D + "needs") is { ValueKind: JsonValueKind.Object } nd)
+        {
+            var n = d.Needs = new NeedsSpec { FoodKgDay = Num(nd, "food_kg_day"), WaterUnitsDay = Num(nd, "water_units_day"), ReserveDays = Num(nd, "reserve_days", 1), SenseRadius = Num(nd, "sense_radius", 16), Attack = Num(nd, "attack", 3) };
+            if (n.FoodKgDay < 0 || n.WaterUnitsDay < 0 || n.ReserveDays <= 0 || n.SenseRadius <= 0 || n.SenseRadius > 64) throw new InvalidDataException($"{who}: needs: amounts must be >= 0, reserve_days > 0, sense_radius 1..64");
+            if (Get(nd, "foods") is { ValueKind: JsonValueKind.Array } fs)
+                foreach (var x in fs.EnumerateArray())
+                {
+                    var f = new Food { Block = Str(x, "block"), Item = Str(x, "item"), Kg = Num(x, "kg"), Becomes = Str(x, "becomes", "air"), RegrowDays = Num(x, "regrow_days") };
+                    if ((f.Block.Length > 0) == (f.Item.Length > 0) || f.Kg <= 0) throw new InvalidDataException($"{who}: a food needs either \"block\" or \"item\" and kg > 0");
+                    n.Foods.Add(f);
+                }
+            if (Get(nd, "drinks") is { ValueKind: JsonValueKind.Array } dr)
+                foreach (var x in dr.EnumerateArray()) n.Drinks.Add(new Drink { Block = Str(x, "block"), Units = Num(x, "units", 1), Becomes = Str(x, "becomes") });
+            if (Get(nd, "hunts") is { ValueKind: JsonValueKind.Array } hs) n.Hunts = hs.EnumerateArray().Select(h => h.GetString() ?? "").ToArray();
+            if (n.WaterUnitsDay > 0 && n.Drinks.Count == 0) throw new InvalidDataException($"{who}: needs water but has no drinks");
+            if (n.FoodKgDay > 0 && n.Foods.Count == 0) throw new InvalidDataException($"{who}: needs food but has no foods");
+        }
+        if (Get(e, D + "spawn") is { ValueKind: JsonValueKind.Object } sp)
+        {
+            var s = d.Spawn = new SpawnSpec { Weight = Num(sp, "weight", 1), MaxNear = (int)Num(sp, "max_near", 6), On = Str(sp, "on", "ground") };
+            if (Get(sp, "biomes") is { ValueKind: JsonValueKind.Array } bi) s.Biomes = bi.EnumerateArray().Select(b => b.GetString() ?? "").ToArray();
+            if (Get(sp, "group") is { ValueKind: JsonValueKind.Array } gr && gr.GetArrayLength() == 2) { s.GroupMin = gr[0].GetInt32(); s.GroupMax = gr[1].GetInt32(); }
+            if (s.On != "ground" && s.On != "water" && s.On != "underwater") throw new InvalidDataException($"{who}: spawn.on must be ground, water or underwater");
+            if (s.GroupMin < 1 || s.GroupMax < s.GroupMin || s.Weight <= 0) throw new InvalidDataException($"{who}: spawn needs weight > 0 and 1 <= group min <= max");
         }
         d.State = StateSchema.Parse(Get(e, "properties.instance_state"), who, 32);
         if (d.Behavior == "item" && d.State.Find("item") is not { Type: "inventory" }) throw new InvalidDataException($"{who}: an item entity needs an inventory field \"item\" (1 slot) in instance_state");

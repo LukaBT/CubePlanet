@@ -10,6 +10,7 @@ public class Settings
     // graphics features (each can be switched off for slower PCs); msaa applies on the next start
     public double ao = 1, aniso = 1, bloom = 1, godrays = 1, fxaa = 1, ssr = 1, msaa = 4;
     public double ver; // settings file version (old files: 0)
+    public double animals = 1; // animals spawn by themselves (Entities/NaturalSpawn.cs)
     public double rscale = 1; // render resolution (fraction of the window); the UI always stays at full resolution
     public double tick = 1; // tick speed: how much faster farm blocks (soil, crops) tick than normal
     public double renderer = 0; // 0: Vulkan (DirectX 11 when this PC has no Vulkan), 1: DirectX 11 (applies on the next start)
