@@ -1,0 +1,100 @@
+{
+  "textures": [
+    {
+      "name": "arrow"
+    },
+    {
+      "name": "deer"
+    },
+    {
+      "name": "rabbit"
+    },
+    {
+      "name": "boar"
+    },
+    {
+      "name": "goat"
+    },
+    {
+      "name": "duck"
+    },
+    {
+      "name": "bison"
+    },
+    {
+      "name": "horse"
+    },
+    {
+      "name": "sheep"
+    },
+    {
+      "name": "pheasant"
+    },
+    {
+      "name": "fox"
+    },
+    {
+      "name": "squirrel"
+    },
+    {
+      "name": "wolf"
+    },
+    {
+      "name": "moose"
+    },
+    {
+      "name": "arctic_hare"
+    },
+    {
+      "name": "arctic_fox"
+    },
+    {
+      "name": "polar_bear"
+    },
+    {
+      "name": "seal"
+    },
+    {
+      "name": "penguin"
+    },
+    {
+      "name": "camel"
+    },
+    {
+      "name": "fennec_fox"
+    },
+    {
+      "name": "lizard"
+    },
+    {
+      "name": "zebra"
+    },
+    {
+      "name": "elephant"
+    },
+    {
+      "name": "giraffe"
+    },
+    {
+      "name": "ostrich"
+    },
+    {
+      "name": "parrot"
+    },
+    {
+      "name": "tapir"
+    },
+    {
+      "name": "frog"
+    },
+    {
+      "name": "turtle"
+    },
+    {
+      "name": "fish"
+    },
+    {
+      "name": "tropical_fish"
+    }
+  ]
+}

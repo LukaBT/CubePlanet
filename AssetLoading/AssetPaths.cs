@@ -2,14 +2,18 @@ namespace CubePlanet;
 
 /// <summary>
 /// The one place that names every asset file. Assets/ holds exactly the files the Python AssetEditor exports and is copied next to the exe
-/// (csproj CopyToOutputDirectory; for the single-file publish ship the Assets folder next to CubePlanet.exe).
+/// (csproj CopyToOutputDirectory; for the single-file publish ship the Assets folder next to CubePlanet.exe). Textures: three folders of
+/// PNG files, one per texture named after it, each with its definitions file (<see cref="TextureFolders"/>).
 /// </summary>
 public static class AssetPaths
 {
-    public const string BlockAtlas = "block_texture_atlas.png";
-    public const string ItemAtlas = "item_texture_atlas.png";
+    public const string BlockTextures = "block_textures", ItemTextures = "item_textures", EntityTextures = "entity_textures";
     public const string BlockTextureDefinitions = "block_texture_definitions.txt";
     public const string ItemTextureDefinitions = "item_texture_definitions.txt";
+    public const string EntityTextureDefinitions = "entity_texture_definitions.txt";
+    // old asset folders (before the texture folders): one atlas PNG per kind, read when the folder is missing
+    public const string BlockAtlas = "block_texture_atlas.png";
+    public const string ItemAtlas = "item_texture_atlas.png";
     public const string BlockDefinitions = "block_definitions.txt";
     public const string ItemDefinitions = "item_definitions.txt";
     public const string UiDefinitions = "ui_definitions.txt";

@@ -1,1 +1,1 @@
-in vec2 vUv;flat in float vL;flat in uint vF;uniform sampler2DArray uT;void main(){if((vF&16u)!=0u)discard;if(texture(uT,vec3(vUv,vL)).a<.5)discard;}
+in vec2 vUv;flat in float vL;flat in uint vF;uniform sampler2DArray uT;void main(){if((vF&16u)!=0u)discard;if(((vF&64u)!=0u?texture(uE,vec3(vUv,vL)).a:texture(uT,vec3(vUv,vL)).a)<.5)discard;}

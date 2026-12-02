@@ -25,9 +25,12 @@ namespace CubePlanet;
 ///                  "drinks": [{"block": "base:water"} | {"block": "base:snow", "units": 1.6, "becomes": "air"}],
 ///                  "hunts": ["base:rabbit", ...]}   no "needs": never hungry or thirsty
 ///   spawn         {"biomes": ["Plains", ...], "weight", "group": [min, max], "max_near" (same animals within 64 blocks), "on": ground | water | underwater}
-///   model         {"boxes": [{"from": [x,y,z], "to": [x,y,z], "texture": "block texture name", "pivot": [x,y,z], "swing": 1}]}
+///   model         {"texture": "deer", "boxes": [{"from": [x,y,z], "to": [x,y,z], "uv": [u,v], "pivot": [x,y,z], "swing": 1}]}
 ///                 pixels (16 = one block): x right, y up, z forward, origin at the feet; "swing" boxes (legs) swing about their pivot
-///                 while walking, +1 / -1 for the two leg pairs
+///                 while walking, +1 / -1 for the two leg pairs. "texture" is the entity's skin (entity_textures/deer.png); each box takes
+///                 its faces from the skin at "uv" (pixels, top-left) in the usual box layout, W x H x D = the box's size rounded up:
+///                   row 1 (D high):     [D gap] [top W] [bottom W]
+///                   row 2 (H high):     [-x side D] [front W] [+x side D] [back W]
 /// properties.instance_state: like a block's: packed fields (32 bits), numbers and inventories, all saved with the entity
 /// </code>
 /// </summary>
@@ -48,8 +51,22 @@ public sealed class EntityDefinition
     public ModelBox[] Model = Array.Empty<ModelBox>();
     public JsonElement Json;
 
-    /// <summary>A model box in pixels (16 = 1 block); Texture = block texture name; Swing != 0: a leg swinging about Pivot while walking.</summary>
-    public sealed class ModelBox { public double X0, Y0, Z0, X1, Y1, Z1, PX, PY, PZ; public string Texture = ""; public int Swing; public int Tex; }
+    /// <summary>A model box in pixels (16 = 1 block); U, V = where its faces start in the skin; Swing != 0: a leg swinging about Pivot while
+    /// walking. Faces = each face's rectangle in the skin (pixels x0, y0, x1, y1; faces +x, -x, +y, -y, +z front, -z back), set by the registry.</summary>
+    public sealed class ModelBox { public double X0, Y0, Z0, X1, Y1, Z1, PX, PY, PZ; public int U, V, Swing; public (int x0, int y0, int x1, int y1)[] Faces = new (int, int, int, int)[6]; }
+    /// <summary>The skin: entity texture name, its layer in the entity skin array and its own size in pixels.</summary>
+    public string Skin = ""; public int SkinLayer, SkinW, SkinH;
+    /// <summary>The usual box layout: the six faces' rectangles in the skin for a box of size w x h x d starting at u, v.</summary>
+    public static (int, int, int, int)[] BoxFaces(int u, int v, int w, int h, int d) => new[]
+    {
+        (u + d + w, v + d, u + d + w + d, v + d + h),   // +x side
+        (u, v + d, u + d, v + d + h),                   // -x side
+        (u + d, v, u + d + w, v + d),                   // top
+        (u + d + w, v, u + d + w + w, v + d),           // bottom
+        (u + d, v + d, u + d + w, v + d + h),           // front (+z)
+        (u + d + w + d, v + d, u + d + w + d + w, v + d + h), // back (-z)
+    };
+    public static (int w, int h, int d) BoxSize(ModelBox b) => (Math.Max(1, (int)Math.Ceiling(b.X1 - b.X0 - 1e-6)), Math.Max(1, (int)Math.Ceiling(b.Y1 - b.Y0 - 1e-6)), Math.Max(1, (int)Math.Ceiling(b.Z1 - b.Z0 - 1e-6)));
 
     public sealed class Food { public string Block = "", Item = "", Becomes = "air"; public double Kg; public int BlockId, ItemId, BecomesId; }
     public sealed class Drink { public string Block = "", Becomes = ""; public double Units = 1; public int BlockId, BecomesId; public bool Liquid; }
@@ -102,9 +119,11 @@ public sealed class EntityDefinition
                 if (f == null || t == null) throw new InvalidDataException($"{who}: a model box needs \"from\" and \"to\" ([x, y, z] in pixels)");
                 var pv = V("pivot", new[] { (f[0] + t[0]) / 2, Math.Max(f[1], t[1]), (f[2] + t[2]) / 2 });
                 list.Add(new ModelBox { X0 = Math.Min(f[0], t[0]), Y0 = Math.Min(f[1], t[1]), Z0 = Math.Min(f[2], t[2]), X1 = Math.Max(f[0], t[0]), Y1 = Math.Max(f[1], t[1]), Z1 = Math.Max(f[2], t[2]),
-                    PX = pv[0], PY = pv[1], PZ = pv[2], Texture = Str(b, "texture"), Swing = Math.Sign((int)Num(b, "swing")) });
+                    PX = pv[0], PY = pv[1], PZ = pv[2], Swing = Math.Sign((int)Num(b, "swing")),
+                    U = Get(b, "uv") is { ValueKind: JsonValueKind.Array } uv && uv.GetArrayLength() == 2 ? uv[0].GetInt32() : 0, V = Get(b, "uv") is { ValueKind: JsonValueKind.Array } uv2 && uv2.GetArrayLength() == 2 ? uv2[1].GetInt32() : 0 });
             }
-            d.Model = list.ToArray();
+            d.Model = list.ToArray(); d.Skin = Str(e, D + "model.texture");
+            if (d.Model.Length > 0 && d.Skin.Length == 0) { Console.Error.WriteLine($"warning: {who}: the model has no \"texture\" (its skin in entity_textures): not drawn"); d.Model = Array.Empty<ModelBox>(); }
         }
         if (Get(e, D + "needs") is { ValueKind: JsonValueKind.Object } nd)
         {

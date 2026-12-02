@@ -221,13 +221,13 @@ public static class MovingParts
             {
                 if (quads + 6 > MaxQuads) return quads;
                 if (far && Math.Max(b.X1 - b.X0, Math.Max(b.Y1 - b.Y0, b.Z1 - b.Z0)) < 3) continue; // ears, horns, tails: not drawn far away
-                float lay = LayTex(0, b.Tex); var lays = boxLays; Array.Fill(lays, lay);
-                if (b.Swing == 0) { FrameBox(ep, right, upv, fwd, b.X0 / 16, b.Y0 / 16, b.Z0 / 16, b.X1 / 16, b.Y1 / 16, b.Z1 / 16, lays, org); quads += 6; continue; }
+                skinBox = b; skinDef = e.Def;
+                if (b.Swing == 0) { FrameBox(ep, right, upv, fwd, b.X0 / 16, b.Y0 / 16, b.Z0 / 16, b.X1 / 16, b.Y1 / 16, b.Z1 / 16, null, org); quads += 6; continue; }
                 // a leg: turn about the right axis through its pivot
                 double a = swing * b.Swing, ca = Math.Cos(a), sa = Math.Sin(a);
                 V3 pv = ep + right * (b.PX / 16) + upv * (b.PY / 16) + fwd * (b.PZ / 16);
                 V3 ty = upv * ca + fwd * sa, tz = fwd * ca - upv * sa;
-                FrameBox(pv, right, ty, tz, (b.X0 - b.PX) / 16, (b.Y0 - b.PY) / 16, (b.Z0 - b.PZ) / 16, (b.X1 - b.PX) / 16, (b.Y1 - b.PY) / 16, (b.Z1 - b.PZ) / 16, lays, org);
+                FrameBox(pv, right, ty, tz, (b.X0 - b.PX) / 16, (b.Y0 - b.PY) / 16, (b.Z0 - b.PZ) / 16, (b.X1 - b.PX) / 16, (b.Y1 - b.PY) / 16, (b.Z1 - b.PZ) / 16, null, org);
                 quads += 6;
             }
         }
@@ -244,7 +244,38 @@ public static class MovingParts
             var f = BoxFaces[fc]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]];
             V3 outw = (fc >> 1) switch { 0 => ax, 1 => ay, _ => az }; if ((fc & 1) != 0) outw = -outw;
             V3 n = M.Nrm(M.Cross(q2 - q0, q3 - q1));
+            if (lays == null)
+            {   // a model box: this face's rectangle of the entity's skin
+                var (fx0, fy0, fx1, fy1) = skinBox.Faces[fc]; double L = GameAssets.EntityTex.W, LH = GameAssets.EntityTex.H;
+                for (int k = 0; k < 4; k++)
+                {
+                    int cn = f[k], bx = cn & 1, by = (cn >> 1) & 1, bz = (cn >> 2) & 1; double s, t;
+                    switch (fc)
+                    {   // s: across the face from the left of its skin rectangle, t: down from its top (faces continue across the seams of the layout)
+                        case 0: s = 1 - bz; t = 1 - by; break;   // +x side
+                        case 1: s = bz; t = 1 - by; break;       // -x side
+                        case 4: s = bx; t = 1 - by; break;       // front
+                        case 5: s = 1 - bx; t = 1 - by; break;   // back
+                        default: s = bx; t = bz; break;          // top, bottom
+                    }
+                    suv[k] = (float)((fx0 + s * (fx1 - fx0)) / L * 256); svv[k] = (float)((LH - (fy0 + t * (fy1 - fy0))) / LH * 256); // layer rows are flipped (row 0 at the bottom)
+                }
+                float lay = skinDef.SkinLayer | (MatSkin << 16);
+                if (M.Dot(n, outw) >= 0) QuadSkin(q0, q1, q2, q3, n, lay, 0, 1, 2, 3); else QuadSkin(q3, q2, q1, q0, -n, lay, 3, 2, 1, 0);
+                continue;
+            }
             if (M.Dot(n, outw) >= 0) QuadOne(q0, q1, q2, q3, n, lays[fc]); else QuadOne(q3, q2, q1, q0, -n, lays[fc]);
+        }
+    }
+    static EntityDefinition.ModelBox skinBox; static EntityDefinition skinDef; static readonly float[] suv = new float[4], svv = new float[4];
+    static void QuadSkin(V3 a, V3 bb, V3 c, V3 dd, V3 n, float lay, int ka, int kb, int kc, int kd)
+    {
+        int[] ks = { ka, kb, kc, kd }; V3[] qs = { a, bb, c, dd };
+        for (int k = 0; k < 4; k++)
+        {
+            V3 q = qs[k]; int i = ks[k];
+            vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(suv[i]); vs.Add(svv[i]); vs.Add(lay); vs.Add(.9f);
+            vs.Add((float)n.X); vs.Add((float)n.Y); vs.Add((float)n.Z);
         }
     }
     static void QuadOne(V3 a, V3 bb, V3 c, V3 dd, V3 n, float lay)

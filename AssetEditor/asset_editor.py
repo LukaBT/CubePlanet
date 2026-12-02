@@ -27,11 +27,16 @@ FILES = {
     "block_definitions": "block_definitions.txt",
     "item_definitions": "item_definitions.txt",
     "ui_definitions": "ui_definitions.txt",
-    "item_atlas": "item_texture_atlas.png",
+    "item_atlas": "item_texture_atlas.png",        # old format only (read, never written)
     "block_atlas": "block_texture_atlas.png",
     "item_texture_definitions": "item_texture_definitions.txt",
     "block_texture_definitions": "block_texture_definitions.txt",
+    "entity_texture_definitions": "entity_texture_definitions.txt",
 }
+TEXTURE_KINDS = ("block", "item", "entity")
+# textures: one PNG per texture, named after it, in <kind>_textures/, listed in order by <kind>_texture_definitions.txt
+# ({"textures": [{"name": ...}, ...]}); definitions refer to textures by name (an item's picture is named like the item)
+def tex_folder(k): return k + "_textures"
 
 # files beyond the original 7 (Cube Planet phase 4): optional when loading, always written by Save / Export
 EXTRA_FILES = {"recipe": ("recipe_definitions.txt", "recipes"), "sound": ("sound_definitions.txt", "sounds"),
@@ -40,7 +45,8 @@ GAME_ASSETS = os.path.normpath(os.path.join(ROOT, "..", "Assets"))  # the game's
 
 DEFAULT_SETTINGS = {
     "namespace": "base",
-    "item_size": [32, 32], "block_size": [16, 16],
+    "item_size": [32, 32], "block_size": [16, 16], "entity_size": [64, 64],
+    "entity_per_row": 128, "entity_rows": 128,
     "item_per_row": 128, "item_rows": 128,
     "block_per_row": 128, "block_rows": 128,
     "item_groups": [], "block_groups": [],
@@ -398,10 +404,10 @@ class Project:
     def __init__(self, path=None):
         self.path = path
         self.s = copy.deepcopy(DEFAULT_SETTINGS)
-        self.tex = {"item": {}, "block": {}}            # id -> {"name", "img"}
+        self.tex = {"item": {}, "block": {}, "entity": {}}  # id -> {"name", "img"} (ids are the editor's handles; files use names)
         self.defs = {"item": {}, "block": {}, "ui": {}}  # id -> definition dict
         self.extra = {"recipe": [], "sound": [], "entity": []}  # lists of definition dicts (recipe / sound / entity files)
-        self.stale = {"item": set(), "block": set()}     # texture IDs whose PNG file must be deleted on save
+        self.stale = {"item": set(), "block": set(), "entity": set()}  # (old project format) texture IDs whose PNG file must be deleted
 
     # --- geometry of atlases
     def size(self, k): return tuple(self.s[k + "_size"])
@@ -460,6 +466,26 @@ class Project:
         out = {k: d[k] for k in order if k in d}
         out.update({k: v for k, v in d.items() if k not in out})
         return out
+
+    # --- block texture references: names in files and in the JSON views, the editor's ids inside
+    def block_tex_names(self, d):
+        """A copy of a block definition with texture ids turned into texture names."""
+        names = {tid: t["name"] for tid, t in self.tex["block"].items()}
+        def walk(node, in_tex=False):
+            if isinstance(node, dict): return {k: walk(v, in_tex or k == "textures") for k, v in node.items()}
+            if isinstance(node, list): return [walk(x, in_tex) for x in node]
+            if in_tex and isinstance(node, int) and not isinstance(node, bool): return names.get(node, node)
+            return node
+        return walk(d)
+    def block_tex_ids(self, d):
+        """A copy of a block definition with texture names turned into the editor's ids (unknown names stay as they are)."""
+        ids = {t["name"]: tid for tid, t in self.tex["block"].items()}
+        def walk(node, in_tex=False):
+            if isinstance(node, dict): return {k: walk(v, in_tex or k == "textures") for k, v in node.items()}
+            if isinstance(node, list): return [walk(x, in_tex) for x in node]
+            if in_tex and isinstance(node, str) and node in ids: return ids[node]
+            return node
+        return walk(d)
 
     # --- textures (+ item sync)
     def tex_names(self, k): return {t["name"] for t in self.tex[k].values()}
@@ -598,40 +624,61 @@ class Project:
         return "\n".join(lines) + "\n"
 
     def save(self, directory, project=True, atlases=False):
-        """project=True : per-texture PNGs (item_texture/, block_texture/) + project_settings.json
-        atlases=True    : (re)generate both atlas PNGs
-        Always writes the texture definitions and item/block/ui definitions."""
+        """Writes the game's files: block_textures/, item_textures/, entity_textures/ (one PNG per texture, named after it) with
+        their definitions files (the textures in order: the game's layers), and every definitions file (texture references by name).
+        project=True also writes project_settings.json (editor-only). atlases is ignored (atlases are no longer written)."""
         os.makedirs(directory, exist_ok=True)
         j = lambda name: os.path.join(directory, FILES[name])
         if project:
-            for k in ("item", "block"):
-                folder = os.path.join(directory, k + "_texture")
-                os.makedirs(folder, exist_ok=True)
-                keep = set(self.atlas_tids(k))
-                for tid, t in self.tex[k].items():
-                    fp = os.path.join(folder, f"{k}_texture_ID{tid}.png")
-                    if tid in keep: t["img"].save(fp, "PNG")
-                    elif os.path.exists(fp): os.remove(fp)  # generated block icon: not a texture
-                for tid in self.stale[k] - set(self.tex[k]):
-                    fp = os.path.join(folder, f"{k}_texture_ID{tid}.png")
-                    if os.path.exists(fp):
-                        os.remove(fp)
-                self.stale[k].clear()
             with open(os.path.join(directory, SETTINGS_FILE), "w", encoding="utf-8") as f:
                 json.dump(self.s, f, indent=2)
-        if atlases:
-            self.build_atlas("item").save(j("item_atlas"), "PNG")
-            self.build_atlas("block").save(j("block_atlas"), "PNG")
-        for k in ("item", "block"):
+        for k in TEXTURE_KINDS:
+            folder = os.path.join(directory, tex_folder(k)); os.makedirs(folder, exist_ok=True)
+            names = []
+            for tid in self.atlas_tids(k):
+                n = self.tex[k][tid]["name"]
+                if n in names: raise ValueError(f"two {k} textures are named '{n}'")
+                self.tex[k][tid]["img"].save(os.path.join(folder, n + ".png"), "PNG"); names.append(n)
+            for fn in os.listdir(folder):  # pictures of textures that were deleted or renamed
+                if fn.endswith(".png") and fn[:-4] not in names: os.remove(os.path.join(folder, fn))
             with open(j(k + "_texture_definitions"), "w", encoding="utf-8") as f:
-                f.write(self.tex_defs_text(k))
+                json.dump({"textures": [{"name": n} for n in names]}, f, indent=2, ensure_ascii=False); f.write("\n")
+            self.stale[k].clear()
+        for old in ("item_atlas", "block_atlas"):  # the old format's atlases would only confuse: the game reads the folders
+            if os.path.exists(j(old)): os.remove(j(old))
         for kind, key in (("item", "items"), ("block", "blocks"), ("ui", "uis")):
-            data = {key: [self.defs[kind][i] for i in sorted(self.defs[kind])]}
+            data = {key: [self.block_tex_names(self.defs[kind][i]) if kind == "block" else self.defs[kind][i] for i in sorted(self.defs[kind])]}
             with open(j(kind + "_definitions"), "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
         for kind, (fn, key) in EXTRA_FILES.items():
             with open(os.path.join(directory, fn), "w", encoding="utf-8") as f:
                 json.dump({key: self.extra[kind]}, f, indent=2, ensure_ascii=False)
+
+
+def load_texture_folders(p, directory, warnings):
+    """Block and entity textures into p.tex (ids = their place in the list); item pictures are returned as (name, image) to attach to
+    the items by name once those are loaded."""
+    pending = []
+    for k in TEXTURE_KINDS:
+        folder, defs = os.path.join(directory, tex_folder(k)), os.path.join(directory, FILES[k + "_texture_definitions"])
+        names = []
+        if os.path.exists(defs):
+            with open(defs, encoding="utf-8") as f: raw = f.read()
+            if raw.strip(): names = [t.get("name", "") for t in extract_defs(loads_tolerant(raw), "textures") if isinstance(t, dict)]
+        elif os.path.isdir(folder):
+            names = sorted(fn[:-4] for fn in os.listdir(folder) if fn.endswith(".png"))
+        if os.path.isdir(folder):
+            extra = sorted(fn[:-4] for fn in os.listdir(folder) if fn.endswith(".png") and fn[:-4] not in names)
+            for n in extra: warnings.append(f"{tex_folder(k)}/{n}.png is not in {FILES[k + '_texture_definitions']}: added at the end")
+            names += extra
+        for i, n in enumerate(names):
+            fp = os.path.join(folder, n + ".png")
+            if os.path.exists(fp): img = Image.open(fp).convert("RGBA")
+            else: img = p.blank(k); warnings.append(f"{tex_folder(k)}/{n}.png is missing: created blank")
+            if k != "entity" and i == 0: p.s[k + "_size"] = list(img.size)
+            if k == "item": pending.append((n, img))
+            else: p.tex[k][i + 1] = {"name": n, "img": img}
+    return pending
 
 
 def load_project(directory):
@@ -640,7 +687,9 @@ def load_project(directory):
     if os.path.exists(sp):
         with open(sp, encoding="utf-8") as f:
             p.s.update(json.load(f))
-    for k in ("item", "block"):
+    folders = os.path.isdir(os.path.join(directory, tex_folder("block")))
+    pending_items = load_texture_folders(p, directory, warnings) if folders else []
+    for k in (() if folders else ("item", "block")):
         tdp = os.path.join(directory, FILES[k + "_texture_definitions"])
         entries = []
         if os.path.exists(tdp):
@@ -722,6 +771,14 @@ def load_project(directory):
                     p.extra[kind] = [d for d in extract_defs(loads_tolerant(raw), key) if isinstance(d, dict)]
                 except ValueError as e:
                     raise ValueError(f"{fn}: {e}")
+    if folders:
+        # block definitions: texture names -> the editor's ids; item pictures: by the item's id_name
+        for i, d in list(p.defs["block"].items()):
+            p.defs["block"][i] = p.block_tex_ids(d)
+        by_name = {d["id_name"]: i for i, d in p.defs["item"].items()}
+        for n, img in pending_items:
+            if n in by_name: p.tex["item"][by_name[n]] = {"name": n, "img": img}
+            else: warnings.append(f"{tex_folder('item')}/{n}.png: no item is called '{n}' (skipped)")
     # Re-establish item <-> item texture links
     for tid, t in list(p.tex["item"].items()):
         if tid not in p.defs["item"]:
@@ -895,6 +952,11 @@ class TextureEditor(ttk.Frame):
         msg = f"Delete texture {self.cur}?"
         if self.kind == "item":
             msg += "\nThe item with the same ID (and its definition) is deleted too."
+        elif self.kind == "entity":
+            name = self.p.tex[self.kind][self.cur]["name"]
+            users = [e.get("id_name") for e in self.p.extra["entity"] if (e.get("properties", {}).get("definition", {}).get("model") or {}).get("texture") == name]
+            if users:
+                msg += f"\nIt is the skin of: {', '.join(users)}."
         else:
             n = self.p.block_refs(self.cur)
             if n:
@@ -1359,6 +1421,7 @@ class DefEditor(ttk.Frame):
     # ---- JSON text
     def show(self, d):
         self.txt.delete("1.0", "end")
+        if self.kind == "block": d = self.p.block_tex_names(d)  # texture names, as in the file
         self.txt.insert("1.0", json.dumps(d, indent=2, ensure_ascii=False))
         if self.kind == "ui":
             self.update_preview(d)
@@ -1391,7 +1454,7 @@ class DefEditor(ttk.Frame):
             d = loads_tolerant(self.txt.get("1.0", "end"))
             if not isinstance(d, dict):
                 raise ValueError("The definition must be a JSON object { ... }")
-            return d
+            return self.p.block_tex_ids(d) if self.kind == "block" else d
         except ValueError as e:
             if not quiet:
                 messagebox.showerror("Invalid JSON", str(e))
@@ -1577,8 +1640,6 @@ class SettingsTab(ttk.Frame):
             self.v[key] = tk.StringVar(value=str(val))
             ttk.Entry(g, width=14, textvariable=self.v[key]).grid(row=r, column=1, padx=8)
         ttk.Button(g, text="Apply settings", command=self.apply).grid(row=len(rows), column=0, pady=10, sticky="w")
-        ttk.Button(g, text="Generate atlases now", command=app.generate_atlases).grid(
-            row=len(rows), column=1, pady=10, sticky="w")
         self.info = ttk.Label(self, justify="left")
         self.info.pack(anchor="nw", padx=12)
         self.refresh()
@@ -1644,16 +1705,13 @@ class App(tk.Tk):
         if os.path.isdir(GAME_ASSETS):
             fm.add_command(label="Open Cube Planet Assets folder", command=lambda: self.open_dir(GAME_ASSETS))
         fm.add_separator()
-        fm.add_command(label="Save project (texture PNGs + definitions)", command=self.save, accelerator="Ctrl+S")
-        fm.add_command(label="Generate atlases (save + build both atlas PNGs)", command=self.generate_atlases,
-                       accelerator="Ctrl+G")
-        fm.add_command(label="Export game files to folder (builds atlases)...", command=self.export)
+        fm.add_command(label="Save project (texture folders + definitions)", command=self.save, accelerator="Ctrl+S")
+        fm.add_command(label="Export game files to folder...", command=self.export)
         fm.add_separator()
         fm.add_command(label="Quit", command=self.quit_app)
         m.add_cascade(label="File", menu=fm)
         self.config(menu=m)
         self.bind("<Control-s>", lambda e: self.save())
-        self.bind("<Control-g>", lambda e: self.generate_atlases())
         self.protocol("WM_DELETE_WINDOW", self.quit_app)
         self.build_tabs()
 
@@ -1667,12 +1725,12 @@ class App(tk.Tk):
             self.nb.destroy()
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True)
-        self.tabs = [TextureEditor(self.nb, self, "item"), TextureEditor(self.nb, self, "block"),
+        self.tabs = [TextureEditor(self.nb, self, "item"), TextureEditor(self.nb, self, "block"), TextureEditor(self.nb, self, "entity"),
                      DefEditor(self.nb, self, "item"), DefEditor(self.nb, self, "block"),
                      editor3d_tabs.BlockDesigner(self.nb, self), DefEditor(self.nb, self, "ui"),
                      editor3d_tabs.sounds_tab(self.nb, self), editor3d_tabs.recipes_tab(self.nb, self),
                      editor3d_tabs.EntitiesTab(self.nb, self), SettingsTab(self.nb, self)]
-        for title, w in zip(("Item Textures", "Block Textures", "Item Definitions", "Block Definitions", "Block 3D",
+        for title, w in zip(("Item Textures", "Block Textures", "Entity Textures", "Item Definitions", "Block Definitions", "Block 3D",
                              "UI Definitions", "Sounds", "Recipes", "Entities", "Project Settings"), self.tabs):
             self.nb.add(w, text=title)
         self.nb.bind("<<NotebookTabChanged>>", self.on_tab)
@@ -1749,7 +1807,7 @@ class App(tk.Tk):
         except Exception as e:
             return messagebox.showerror("Save failed", str(e))
         self.dirty = False
-        self.status.set(f"Saved to {self.project.path}" + (" (atlases generated)" if atlases else ""))
+        self.status.set(f"Saved to {self.project.path}")
 
     def generate_atlases(self):
         self.save(atlases=True)
@@ -1760,10 +1818,10 @@ class App(tk.Tk):
             return
         self.flush()
         try:
-            self.project.save(d, project=False, atlases=True)
+            self.project.save(d, project=False)
         except Exception as e:
             return messagebox.showerror("Export failed", str(e))
-        self.status.set(f"Exported the game files (7 + recipes, sounds, entities; fresh atlases) to {d}")
+        self.status.set(f"Exported the game files (definitions + block_textures/, item_textures/, entity_textures/) to {d}")
 
     def quit_app(self):
         if self.confirm_discard():

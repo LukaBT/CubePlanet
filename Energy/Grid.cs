@@ -79,7 +79,7 @@ public static class Wires
                     if (DefinitionFile.Get(it.Json, "properties.definition.wire") is { ValueKind: JsonValueKind.Object } j)
                     {
                         s.Capacity = DefinitionFile.Num(j, "capacity", 512); s.Loss = DefinitionFile.Num(j, "loss", .0001); s.MaxLength = DefinitionFile.Num(j, "max_length", 48);
-                        s.Texture = (int)DefinitionFile.Num(j, "texture", 0); s.MaxV = Voltage.Of(DefinitionFile.Str(j, "max_voltage", "HV"));
+                        s.Texture = DefinitionFile.Get(j, "texture") is { ValueKind: JsonValueKind.String } wt ? GameAssets.BlockTex(wt.GetString()) : (int)DefinitionFile.Num(j, "texture", 0); s.MaxV = Voltage.Of(DefinitionFile.Str(j, "max_voltage", "HV"));
                     }
                     break;
                 }

@@ -39,7 +39,9 @@ public sealed class BlockDefinition
     public int Id; public string Namespace, IdName, Name;
     public string FullName => Namespace + ":" + IdName;
     public string[] Tags = Array.Empty<string>();
-    public readonly Dictionary<string, int> Textures = new(); // flattened slot path ("all", "lower.closed") -> block texture ID
+    public readonly Dictionary<string, int> Textures = new(); // flattened slot path ("all", "lower.closed") -> block texture layer
+    /// <summary>Block texture name -> layer (set by GameAssets before blocks are parsed; unknown names throw).</summary>
+    public static Func<string, int> TextureLayer = n => throw new InvalidDataException($"block texture '{n}': textures are not loaded");
     public string Model = "cube", Attach = "", RenderLayer = "opaque", ConnectGroup = "", Sway = "none", Rotation = "none", Behavior = "", UiId = "";
     public bool FacingAway;
     public string[] ConnectsTo = Array.Empty<string>();
@@ -199,7 +201,8 @@ public sealed class BlockDefinition
         foreach (var p in o.EnumerateObject())
         {
             string k = prefix.Length == 0 ? p.Name : prefix + "." + p.Name;
-            if (p.Value.ValueKind == JsonValueKind.Number) into[k] = p.Value.GetInt32();
+            if (p.Value.ValueKind == JsonValueKind.Number) into[k] = p.Value.GetInt32(); // old files: the texture's layer number
+            else if (p.Value.ValueKind == JsonValueKind.String) into[k] = TextureLayer(p.Value.GetString());
             else if (p.Value.ValueKind == JsonValueKind.Object) Flatten(into, p.Value, k);
         }
     }

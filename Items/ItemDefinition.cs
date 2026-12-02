@@ -11,6 +11,8 @@ namespace CubePlanet;
 public sealed class ItemDefinition
 {
     public int Id; public string Namespace, IdName, Name;
+    /// <summary>Layer of the item's own picture (the item texture named like the item; 0 = none).</summary>
+    public int TexLayer;
     public string FullName => Namespace + ":" + IdName;
     public int StackSize = 64;
     public string PlacesBlock; // "namespace:id_name" or null

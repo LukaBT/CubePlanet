@@ -249,8 +249,8 @@ public static unsafe class Dx
     }
     // textures with a single mip level: sampled at level 0 explicitly (HLSL refuses implicit-gradient samples inside loops with a varying count,
     // e.g. ray marches through the noise volume and the previous frame); shadow compares likewise (the cascades have no mips)
-    // by register: 3 noise, 4 font, 5 / 6 previous frame, 7 cloud noise, 10..14 post inputs (the block and item arrays, 1 and 8, keep their mips)
-    static readonly int[] OneMip = { 3, 4, 5, 6, 7, 10, 11, 12, 13, 14 };
+    // by register: 3 noise, 4 font, 5 / 6 previous frame, 7 cloud noise, 9 entity skins, 10..14 post inputs (the block and item arrays, 1 and 8, keep their mips)
+    static readonly int[] OneMip = { 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14 };
     static readonly Regex TexDecl = new(@"(\w+)\s*:\s*register\(t(\d+)\)", RegexOptions.Compiled);
     static string ExplicitLod(string h)
     {
@@ -405,10 +405,10 @@ public static unsafe class Dx
     static readonly nint[] nulls = new nint[16];
     static void UnbindSrvs() { fixed (nint* n = nulls) { ctx->PSSetShaderResources(0, 16, (ID3D11ShaderResourceView**)n); ctx->VSSetShaderResources(0, 16, (ID3D11ShaderResourceView**)n); } }
     static void Viewport(uint w, uint h) { var vp = new Silk.NET.Direct3D11.Viewport(0, 0, w, h, 0, 1); ctx->RSSetViewports(1, &vp); }
-    /// <summary>Global textures t1..t8 (shadow cascades left out while drawing into them).</summary>
+    /// <summary>Global textures t1..t9 (shadow cascades left out while drawing into them).</summary>
     static void BindGlobals(bool shadowPass)
     {
-        var srv = stackalloc ID3D11ShaderResourceView*[9]; var smp = stackalloc ID3D11SamplerState*[9];
+        var srv = stackalloc ID3D11ShaderResourceView*[10]; var smp = stackalloc ID3D11SamplerState*[10];
         int pf = 1 - fi;
         srv[1] = (ID3D11ShaderResourceView*)(Gpu.texBlocks?.dxsrv ?? 0); smp[1] = blockPoint;
         srv[2] = shadowPass ? null : shadowSrv; smp[2] = shadowCmp;
@@ -417,8 +417,9 @@ public static unsafe class Dx
         srv[5] = sceneCol[pf].srv; smp[5] = linClamp; srv[6] = sceneDist[pf].srv; smp[6] = linClamp;
         srv[7] = (ID3D11ShaderResourceView*)(Gpu.texCloud?.dxsrv ?? 0); smp[7] = (ID3D11SamplerState*)(Gpu.texCloud?.dxsmp ?? 0);
         srv[8] = (ID3D11ShaderResourceView*)(Gpu.texItems?.dxsrv ?? 0); smp[8] = (ID3D11SamplerState*)(Gpu.texItems?.dxsmp ?? 0);
-        ctx->PSSetShaderResources(1, 8, &srv[1]); ctx->VSSetShaderResources(1, 8, &srv[1]);
-        ctx->PSSetSamplers(1, 8, &smp[1]); ctx->VSSetSamplers(1, 8, &smp[1]);
+        srv[9] = (ID3D11ShaderResourceView*)(Gpu.texEntities?.dxsrv ?? 0); smp[9] = (ID3D11SamplerState*)(Gpu.texEntities?.dxsmp ?? 0);
+        ctx->PSSetShaderResources(1, 9, &srv[1]); ctx->VSSetShaderResources(1, 9, &srv[1]);
+        ctx->PSSetSamplers(1, 9, &smp[1]); ctx->VSSetSamplers(1, 9, &smp[1]);
     }
     /// <summary>Post-processing inputs t10..t14 (Vulkan set 1): 0 bright pass, 1..5 downsample, 6..10 upsample, 11 composite, 12 clouds.</summary>
     static void BindPost(int i)

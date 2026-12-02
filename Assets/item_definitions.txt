@@ -2991,7 +2991,7 @@
             "capacity": 512,
             "loss": 0.0001,
             "max_length": 48,
-            "texture": 197,
+            "texture": "power_line",
             "max_voltage": "HV"
           },
           "mass": 50

@@ -1,7 +1,7 @@
 # Asset Editor (Cube Planet)
 
-A Python / Tkinter editor for **block textures, item textures and every definition file** of Cube Planet (and the older 2D game: its projects
-still load). It writes exactly the files the game loads from `Assets/`.
+A Python / Tkinter editor for **block, item and entity textures and every definition file** of Cube Planet (and the older 2D game: its
+projects still load). It writes exactly the files the game loads from `Assets/`.
 
 ```
 pip install pillow          # Tkinter ships with Python (Linux: apt install python3-tk)
@@ -11,24 +11,29 @@ python test_gui.py          # builds the windows hidden and drives the Block 3D 
 ```
 
 ## Working on the game's assets
-**File > Open Cube Planet Assets folder** (shown when the editor sits in the CubePlanet repo), edit, then **File > Export game files to
-folder** and pick `Assets/` (the dialog starts there). Export writes the 10 game files with freshly built atlases. *Save* also works but adds
-the editor's own `block_texture/`, `item_texture/` folders and `project_settings.json` next to them. Run the game with
-`--assets <folder>` to try an export that is somewhere else.
+**File > Open Cube Planet Assets folder** (shown when the editor sits in the CubePlanet repo), edit, then **File > Save** (or **Export
+game files to folder** and pick `Assets/`). Both write the three texture folders (one PNG per texture, named after it; pictures of deleted
+or renamed textures are removed), their definitions files and every definitions file; *Save* adds the editor's `project_settings.json`.
+Run the game with `--assets <folder>` to try an export that is somewhere else. Old projects and asset folders with atlases still open;
+saving writes them in the new form.
 
 | File | Content |
 |---|---|
-| `block_texture_atlas.png`, `item_texture_atlas.png` | Texture grids (RGBA). Block textures 16x16 (square, power of two), item pictures 32x32 (only items with `icon` "texture": block items get their icon from the game, see below) |
-| `block_texture_definitions.txt`, `item_texture_definitions.txt` | `texture_size: W H`, `textures_per_row: N`, `texture_rows: N`, then `id name x y` |
+| `block_textures/`, `item_textures/`, `entity_textures/` | One PNG per texture, named after it: block textures 16x16, item pictures 32x32 (only items with their own picture, named like the item), entity skins any size (up to 256) |
+| `block_texture_definitions.txt`, `item_texture_definitions.txt`, `entity_texture_definitions.txt` | `{"textures": [{"name": "grass"}, ...]}`: the textures in order (their GPU layers) |
+| (old format, still read) `block_texture_atlas.png`, `item_texture_atlas.png` | Texture grids (RGBA). Block textures 16x16 (square, power of two), item pictures 32x32 (only items with `icon` "texture": block items get their icon from the game, see below) |
+| (old format, still read) `block_texture_definitions.txt`, `item_texture_definitions.txt` | `texture_size: W H`, `textures_per_row: N`, `texture_rows: N`, then `id name x y` |
 | `block_definitions.txt`, `item_definitions.txt`, `ui_definitions.txt` | `{"blocks": [...]}`, `{"items": [...]}`, `{"uis": [...]}` |
 | `recipe_definitions.txt`, `sound_definitions.txt`, `entity_definitions.txt` | `{"recipes": [...]}`, `{"sounds": [...]}`, `{"entities": []}` (optional when loading) |
 
 Loading accepts a bare list or a single object, `//` and `/* */` comments and trailing commas. IDs are 1..65535 (0 = air / empty); block IDs and
-item IDs are separate spaces; the item texture ID equals the item ID. The game stops at startup with the file name and problem when something
+item IDs are separate spaces. Definitions name textures (block `textures` slots, a model's skin); inside the editor each texture has a
+number (shown in the texture tabs) that only lives while it is open. The game stops at startup with the file name and problem when something
 is wrong (unknown model, texture, sound, UI, too many state bits, two parts with the same state...).
 
 ## Tabs
-* **Item / Block Textures** - pixel editor (pen, eraser, fill, picker, make-transparent, undo, rotate, flip, bulk text import / export).
+* **Item / Block / Entity Textures** - pixel editor (pen, eraser, fill, picker, make-transparent, undo, rotate, flip, bulk text import /
+  export). Entity textures are skins of any size (new ones 64 x 64); a new entity in the Entities tab gets a blank skin named like it.
 * **Item / Block / UI Definitions** - list + JSON editor with helpers (groups, add property, texture slot, geometry preset (3D presets first,
   then the old 2D ones), link UI, UI widgets).
 * **Block 3D** - the block of the list as a form: model and attach, rotation, placement facing, behaviour, UI; **face textures** with
@@ -37,7 +42,7 @@ is wrong (unknown model, texture, sound, UI, too many state bits, two parts with
   plant, no hitbox); sound slots; the **instance-state field editor** with
   a live packed-bit counter (red above 16); the **multiblock part editor**; a **3D preview** with a picker per state field (facing, open,
   half...); **Animate moving parts** (turns `moving_parts` in the preview); **Refresh item icon preview** (block items are not painted into the item atlas: the game draws their icon itself, see `icon`).
-* **Sounds**, **Recipes** (smelting), **Entities** (raw JSON list; the format is reserved by the game).
+* **Sounds**, **Recipes** (smelting), **Entities** (form, model / needs / spawn JSON, a front and side preview drawn from the skin, the game's rules).
 * **Project Settings** - default namespace, texture sizes, atlas grid.
 
 ## Block keys
@@ -110,8 +115,8 @@ Player storage keys: `hotbar[i]` (0..9), `main[i]` (0..26). Block storage keys: 
 {"sounds": [{"id": 1, "id_name": "door_open", "file": "sounds/door_open.ogg"}]}
 {"entities": [{"type": "entity", "namespace": "base", "id_name": "deer", "id": 4, "name": "Deer",
   "properties": {"definition": {"behavior": "animal", "hitbox": {"width": 0.7, "height": 1.4}, "mass": 70, "max_health": 10, "walk_speed": 1.6,
-                                "floats": true, "drops": [], "model": {"boxes": [{"from": [-4, 11, -8], "to": [4, 19, 8], "texture": "deer_hide"},
-                                  {"from": [-4, 0, 5], "to": [-2, 11, 7], "texture": "deer_hide", "pivot": [-3, 11, 6], "swing": 1}]}},
+                                "floats": true, "drops": [], "model": {"texture": "deer", "boxes": [{"from": [-4, 11, -8], "to": [4, 19, 8], "uv": [0, 0]},
+                                  {"from": [-4, 0, 5], "to": [-2, 11, 7], "uv": [48, 0], "pivot": [-3, 11, 6], "swing": 1}]}},
                  "instance_state": {"health": {"type": "number", "default": 10}}}}]}
 ```
 **Entities tab**: one entity type per row. `behavior`: `player` (the player's body), `item` (a dropped stack; needs the 1-slot inventory
@@ -122,10 +127,12 @@ back when a stuck one is walked over), `animal` (`walk_speed`, `max_health`, `ju
 | {item, kg}]), `drinks` ([{block: base:water} | {block, units, becomes}]), `hunts` (entities). `spawn`: `biomes` (the game's biome names),
 `weight`, `group` [min, max], `max_near`, `on` (ground / water / underwater). The tab checks blocks, items, prey and biome names. `hitbox` in blocks (the box stands on the
 entity's feet), `mass` kg, `gravity`, `floats` (rises in liquids), `drag` / `friction` (1/s), `saved` (false: never written to the world's
-entity files). `model.boxes`: pixels (16 = 1 block), x right, y up, z forward, origin at the feet; `texture` = a block texture name;
+entity files). `model`: `texture` = the skin (an entity texture), `boxes` in pixels (16 = 1 block), x right, y up, z forward, origin at the feet; each box's
+`uv` [u, v] = where its faces start in the skin (box layout: first row after a D gap top W x D, bottom W x D; second row -x side D x H,
+front W x H, +x side D x H, back W x H; W x H x D = the box's size rounded up);
 `swing` +1 / -1 with a `pivot` makes a leg swing while walking. `instance_state` takes the same fields as blocks; all are saved per entity.
-The tab draws the model from the front and side with the hitbox (yellow) and lists what the game would refuse (unknown behaviour or
-texture, a bad hitbox, ids used twice, unknown drop items, an item entity without its `item` slot). An item with `"behavior":
+The tab draws the model from the front and side with the faces from its skin and the hitbox (yellow), and lists what the game would refuse
+(unknown behaviour or skin, a box without uv or reaching past its skin, a bad hitbox, ids used twice, unknown drop items, an item entity without its `item` slot). An item with `"behavior":
 "spawn_entity"` and `"entity": "base:deer"` places that entity where it is right-clicked; a bow is an item with `"behavior": "bow"`,
 `"projectile": "base:arrow"` (a projectile entity), `"ammo": "base:arrow"` (an item, used up per shot; leave out for free shots),
 `"draw_time"` (s) and `"max_speed"` (blocks/s). The Item Definitions tab's Validate warns when a spawner or bow names an entity or item

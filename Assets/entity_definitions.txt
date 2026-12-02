@@ -74,6 +74,7 @@
           "damage": 4,
           "despawn_time": 60,
           "model": {
+            "texture": "arrow",
             "boxes": [
               {
                 "from": [
@@ -86,7 +87,10 @@
                   4.5,
                   6
                 ],
-                "texture": "spruce_planks"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -99,7 +103,10 @@
                   5,
                   8
                 ],
-                "texture": "stone"
+                "uv": [
+                  8,
+                  14
+                ]
               },
               {
                 "from": [
@@ -112,7 +119,10 @@
                   4.1,
                   -5
                 ],
-                "texture": "white_terracotta"
+                "uv": [
+                  16,
+                  14
+                ]
               },
               {
                 "from": [
@@ -125,7 +135,10 @@
                   5.5,
                   -5
                 ],
-                "texture": "white_terracotta"
+                "uv": [
+                  0,
+                  14
+                ]
               }
             ]
           },
@@ -174,6 +187,7 @@
             }
           ],
           "model": {
+            "texture": "deer",
             "boxes": [
               {
                 "from": [
@@ -186,7 +200,10 @@
                   19,
                   8
                 ],
-                "texture": "deer_hide"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -199,7 +216,10 @@
                   24,
                   10
                 ],
-                "texture": "deer_hide"
+                "uv": [
+                  40,
+                  24
+                ]
               },
               {
                 "from": [
@@ -212,7 +232,10 @@
                   27,
                   15
                 ],
-                "texture": "deer_face"
+                "uv": [
+                  16,
+                  24
+                ]
               },
               {
                 "from": [
@@ -225,7 +248,10 @@
                   32,
                   11
                 ],
-                "texture": "antler"
+                "uv": [
+                  56,
+                  24
+                ]
               },
               {
                 "from": [
@@ -238,7 +264,10 @@
                   32,
                   11
                 ],
-                "texture": "antler"
+                "uv": [
+                  60,
+                  24
+                ]
               },
               {
                 "from": [
@@ -251,7 +280,10 @@
                   31,
                   11
                 ],
-                "texture": "antler"
+                "uv": [
+                  8,
+                  37
+                ]
               },
               {
                 "from": [
@@ -264,7 +296,10 @@
                   31,
                   11
                 ],
-                "texture": "antler"
+                "uv": [
+                  16,
+                  37
+                ]
               },
               {
                 "from": [
@@ -277,7 +312,10 @@
                   19,
                   -8
                 ],
-                "texture": "deer_face"
+                "uv": [
+                  0,
+                  37
+                ]
               },
               {
                 "from": [
@@ -290,13 +328,16 @@
                   11,
                   7
                 ],
-                "texture": "deer_hide",
                 "pivot": [
                   -3,
                   11,
                   6
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  48,
+                  0
+                ]
               },
               {
                 "from": [
@@ -309,13 +350,16 @@
                   11,
                   7
                 ],
-                "texture": "deer_hide",
                 "pivot": [
                   3,
                   11,
                   6
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  56,
+                  0
+                ]
               },
               {
                 "from": [
@@ -328,13 +372,16 @@
                   11,
                   -5
                 ],
-                "texture": "deer_hide",
                 "pivot": [
                   -3,
                   11,
                   -6
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  0,
+                  24
+                ]
               },
               {
                 "from": [
@@ -347,13 +394,16 @@
                   11,
                   -5
                 ],
-                "texture": "deer_hide",
                 "pivot": [
                   3,
                   11,
                   -6
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  8,
+                  24
+                ]
               }
             ]
           },
@@ -604,6 +654,7 @@
             }
           ],
           "model": {
+            "texture": "rabbit",
             "boxes": [
               {
                 "from": [
@@ -616,7 +667,10 @@
                   6,
                   4
                 ],
-                "texture": "rabbit_fur"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -629,7 +683,10 @@
                   8,
                   7
                 ],
-                "texture": "rabbit_fur"
+                "uv": [
+                  0,
+                  13
+                ]
               },
               {
                 "from": [
@@ -642,7 +699,10 @@
                   12,
                   5
                 ],
-                "texture": "rabbit_fur"
+                "uv": [
+                  16,
+                  13
+                ]
               },
               {
                 "from": [
@@ -655,7 +715,10 @@
                   12,
                   5
                 ],
-                "texture": "rabbit_fur"
+                "uv": [
+                  20,
+                  13
+                ]
               },
               {
                 "from": [
@@ -668,7 +731,10 @@
                   5,
                   -4
                 ],
-                "texture": "goat_fur"
+                "uv": [
+                  20,
+                  21
+                ]
               },
               {
                 "from": [
@@ -681,7 +747,10 @@
                   1,
                   0
                 ],
-                "texture": "rabbit_fur"
+                "uv": [
+                  0,
+                  21
+                ]
               },
               {
                 "from": [
@@ -694,7 +763,10 @@
                   1,
                   0
                 ],
-                "texture": "rabbit_fur"
+                "uv": [
+                  10,
+                  21
+                ]
               },
               {
                 "from": [
@@ -707,7 +779,10 @@
                   1,
                   4
                 ],
-                "texture": "rabbit_fur"
+                "uv": [
+                  26,
+                  21
+                ]
               },
               {
                 "from": [
@@ -720,7 +795,10 @@
                   1,
                   4
                 ],
-                "texture": "rabbit_fur"
+                "uv": [
+                  0,
+                  25
+                ]
               }
             ]
           },
@@ -917,6 +995,7 @@
             }
           ],
           "model": {
+            "texture": "boar",
             "boxes": [
               {
                 "from": [
@@ -929,7 +1008,10 @@
                   14,
                   9
                 ],
-                "texture": "boar_hide"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -942,7 +1024,10 @@
                   13,
                   14
                 ],
-                "texture": "boar_hide"
+                "uv": [
+                  28,
+                  26
+                ]
               },
               {
                 "from": [
@@ -955,7 +1040,10 @@
                   10,
                   16
                 ],
-                "texture": "boar_snout"
+                "uv": [
+                  48,
+                  40
+                ]
               },
               {
                 "from": [
@@ -968,7 +1056,10 @@
                   11,
                   15
                 ],
-                "texture": "antler"
+                "uv": [
+                  60,
+                  40
+                ]
               },
               {
                 "from": [
@@ -981,7 +1072,10 @@
                   11,
                   15
                 ],
-                "texture": "antler"
+                "uv": [
+                  0,
+                  49
+                ]
               },
               {
                 "from": [
@@ -994,7 +1088,10 @@
                   15,
                   6
                 ],
-                "texture": "boar_hide"
+                "uv": [
+                  0,
+                  26
+                ]
               },
               {
                 "from": [
@@ -1007,13 +1104,16 @@
                   6,
                   7.5
                 ],
-                "texture": "boar_hide",
                 "pivot": [
                   -3.5,
                   6,
                   6
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  0,
+                  40
+                ]
               },
               {
                 "from": [
@@ -1026,13 +1126,16 @@
                   6,
                   7.5
                 ],
-                "texture": "boar_hide",
                 "pivot": [
                   3.5,
                   6,
                   6
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  12,
+                  40
+                ]
               },
               {
                 "from": [
@@ -1045,13 +1148,16 @@
                   6,
                   -4.5
                 ],
-                "texture": "boar_hide",
                 "pivot": [
                   -3.5,
                   6,
                   -6
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  24,
+                  40
+                ]
               },
               {
                 "from": [
@@ -1064,13 +1170,16 @@
                   6,
                   -4.5
                 ],
-                "texture": "boar_hide",
                 "pivot": [
                   3.5,
                   6,
                   -6
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  36,
+                  40
+                ]
               }
             ]
           },
@@ -1272,6 +1381,7 @@
             }
           ],
           "model": {
+            "texture": "goat",
             "boxes": [
               {
                 "from": [
@@ -1284,7 +1394,10 @@
                   16,
                   7
                 ],
-                "texture": "goat_fur"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -1297,7 +1410,10 @@
                   21,
                   9
                 ],
-                "texture": "goat_fur"
+                "uv": [
+                  42,
+                  0
+                ]
               },
               {
                 "from": [
@@ -1310,7 +1426,10 @@
                   22,
                   13
                 ],
-                "texture": "goat_fur"
+                "uv": [
+                  32,
+                  21
+                ]
               },
               {
                 "from": [
@@ -1323,7 +1442,10 @@
                   25,
                   10
                 ],
-                "texture": "antler"
+                "uv": [
+                  50,
+                  21
+                ]
               },
               {
                 "from": [
@@ -1336,7 +1458,10 @@
                   25,
                   10
                 ],
-                "texture": "antler"
+                "uv": [
+                  56,
+                  21
+                ]
               },
               {
                 "from": [
@@ -1349,7 +1474,10 @@
                   18,
                   13
                 ],
-                "texture": "goat_fur"
+                "uv": [
+                  0,
+                  32
+                ]
               },
               {
                 "from": [
@@ -1362,13 +1490,16 @@
                   9,
                   6.0
                 ],
-                "texture": "goat_fur",
                 "pivot": [
                   -2.5,
                   9,
                   5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  0,
+                  21
+                ]
               },
               {
                 "from": [
@@ -1381,13 +1512,16 @@
                   9,
                   6.0
                 ],
-                "texture": "goat_fur",
                 "pivot": [
                   2.5,
                   9,
                   5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  8,
+                  21
+                ]
               },
               {
                 "from": [
@@ -1400,13 +1534,16 @@
                   9,
                   -4.0
                 ],
-                "texture": "goat_fur",
                 "pivot": [
                   -2.5,
                   9,
                   -5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  16,
+                  21
+                ]
               },
               {
                 "from": [
@@ -1419,13 +1556,16 @@
                   9,
                   -4.0
                 ],
-                "texture": "goat_fur",
                 "pivot": [
                   2.5,
                   9,
                   -5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  24,
+                  21
+                ]
               }
             ]
           },
@@ -1650,6 +1790,7 @@
             }
           ],
           "model": {
+            "texture": "duck",
             "boxes": [
               {
                 "from": [
@@ -1662,7 +1803,10 @@
                   7,
                   4
                 ],
-                "texture": "duck_feathers"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -1675,7 +1819,10 @@
                   11,
                   6
                 ],
-                "texture": "duck_head"
+                "uv": [
+                  0,
+                  13
+                ]
               },
               {
                 "from": [
@@ -1688,7 +1835,10 @@
                   9,
                   9
                 ],
-                "texture": "duck_beak"
+                "uv": [
+                  16,
+                  13
+                ]
               },
               {
                 "from": [
@@ -1701,7 +1851,10 @@
                   6,
                   -4
                 ],
-                "texture": "duck_feathers"
+                "uv": [
+                  0,
+                  22
+                ]
               },
               {
                 "from": [
@@ -1714,13 +1867,16 @@
                   2,
                   1
                 ],
-                "texture": "duck_beak",
                 "pivot": [
                   -1.5,
                   2,
                   0.5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  10,
+                  22
+                ]
               },
               {
                 "from": [
@@ -1733,13 +1889,16 @@
                   2,
                   1
                 ],
-                "texture": "duck_beak",
                 "pivot": [
                   1.5,
                   2,
                   0.5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  14,
+                  22
+                ]
               }
             ]
           },
@@ -2006,6 +2165,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "bison",
             "boxes": [
               {
                 "from": [
@@ -2018,7 +2178,10 @@
                   26,
                   15.0
                 ],
-                "texture": "bison_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -2031,7 +2194,10 @@
                   25,
                   22.0
                 ],
-                "texture": "bison_face"
+                "uv": [
+                  60,
+                  44
+                ]
               },
               {
                 "from": [
@@ -2044,7 +2210,10 @@
                   29,
                   16.0
                 ],
-                "texture": "horn_grey"
+                "uv": [
+                  44,
+                  66
+                ]
               },
               {
                 "from": [
@@ -2057,7 +2226,10 @@
                   29,
                   16.0
                 ],
-                "texture": "horn_grey"
+                "uv": [
+                  48,
+                  66
+                ]
               },
               {
                 "from": [
@@ -2070,7 +2242,10 @@
                   25,
                   -15.0
                 ],
-                "texture": "bison_body"
+                "uv": [
+                  32,
+                  66
+                ]
               },
               {
                 "from": [
@@ -2083,13 +2258,16 @@
                   12,
                   13.0
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -6.0,
                   12,
                   11.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  96,
+                  44
+                ]
               },
               {
                 "from": [
@@ -2102,13 +2280,16 @@
                   12,
                   13.0
                 ],
-                "texture": "hoof",
                 "pivot": [
                   6.0,
                   12,
                   11.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  112,
+                  44
+                ]
               },
               {
                 "from": [
@@ -2121,13 +2302,16 @@
                   12,
                   -9.0
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -6.0,
                   12,
                   -11.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  0,
+                  66
+                ]
               },
               {
                 "from": [
@@ -2140,13 +2324,16 @@
                   12,
                   -9.0
                 ],
-                "texture": "hoof",
                 "pivot": [
                   6.0,
                   12,
                   -11.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  16,
+                  66
+                ]
               },
               {
                 "from": [
@@ -2159,7 +2346,10 @@
                   29,
                   15
                 ],
-                "texture": "mane_dark"
+                "uv": [
+                  0,
+                  44
+                ]
               }
             ]
           }
@@ -2333,6 +2523,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "horse",
             "boxes": [
               {
                 "from": [
@@ -2345,7 +2536,10 @@
                   25,
                   13.0
                 ],
-                "texture": "horse_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -2358,7 +2552,10 @@
                   33,
                   14.0
                 ],
-                "texture": "horse_body"
+                "uv": [
+                  24,
+                  37
+                ]
               },
               {
                 "from": [
@@ -2371,7 +2568,10 @@
                   35.8,
                   23.0
                 ],
-                "texture": "horse_face"
+                "uv": [
+                  72,
+                  0
+                ]
               },
               {
                 "from": [
@@ -2384,7 +2584,10 @@
                   37.8,
                   15.5
                 ],
-                "texture": "horse_body"
+                "uv": [
+                  68,
+                  37
+                ]
               },
               {
                 "from": [
@@ -2397,7 +2600,10 @@
                   37.8,
                   15.5
                 ],
-                "texture": "horse_body"
+                "uv": [
+                  76,
+                  37
+                ]
               },
               {
                 "from": [
@@ -2410,7 +2616,10 @@
                   24,
                   -13.0
                 ],
-                "texture": "horse_body"
+                "uv": [
+                  52,
+                  37
+                ]
               },
               {
                 "from": [
@@ -2423,13 +2632,16 @@
                   14,
                   11.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.5,
                   14,
                   10.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  104,
+                  0
+                ]
               },
               {
                 "from": [
@@ -2442,13 +2654,16 @@
                   14,
                   11.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.5,
                   14,
                   10.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  116,
+                  0
+                ]
               },
               {
                 "from": [
@@ -2461,13 +2676,16 @@
                   14,
                   -8.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.5,
                   14,
                   -10.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  0,
+                  37
+                ]
               },
               {
                 "from": [
@@ -2480,13 +2698,16 @@
                   14,
                   -8.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.5,
                   14,
                   -10.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  12,
+                  37
+                ]
               },
               {
                 "from": [
@@ -2499,7 +2720,10 @@
                   34,
                   13
                 ],
-                "texture": "mane_dark"
+                "uv": [
+                  40,
+                  37
+                ]
               }
             ]
           }
@@ -2659,6 +2883,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "sheep",
             "boxes": [
               {
                 "from": [
@@ -2671,7 +2896,10 @@
                   17,
                   8.0
                 ],
-                "texture": "sheep_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -2684,7 +2912,10 @@
                   16,
                   14.0
                 ],
-                "texture": "sheep_face"
+                "uv": [
+                  0,
+                  25
+                ]
               },
               {
                 "from": [
@@ -2697,7 +2928,10 @@
                   17,
                   9.5
                 ],
-                "texture": "sheep_body"
+                "uv": [
+                  12,
+                  38
+                ]
               },
               {
                 "from": [
@@ -2710,7 +2944,10 @@
                   17,
                   9.5
                 ],
-                "texture": "sheep_body"
+                "uv": [
+                  20,
+                  38
+                ]
               },
               {
                 "from": [
@@ -2723,13 +2960,16 @@
                   8,
                   6.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.5,
                   8,
                   5.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  26,
+                  25
+                ]
               },
               {
                 "from": [
@@ -2742,13 +2982,16 @@
                   8,
                   6.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.5,
                   8,
                   5.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  38,
+                  25
+                ]
               },
               {
                 "from": [
@@ -2761,13 +3004,16 @@
                   8,
                   -3.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.5,
                   8,
                   -5.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  50,
+                  25
+                ]
               },
               {
                 "from": [
@@ -2780,13 +3026,16 @@
                   8,
                   -3.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.5,
                   8,
                   -5.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  0,
+                  38
+                ]
               }
             ]
           }
@@ -2929,6 +3178,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "pheasant",
             "boxes": [
               {
                 "from": [
@@ -2941,7 +3191,10 @@
                   7,
                   3.5
                 ],
-                "texture": "pheasant_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -2954,7 +3207,10 @@
                   11,
                   3.5
                 ],
-                "texture": "pheasant_body"
+                "uv": [
+                  20,
+                  19
+                ]
               },
               {
                 "from": [
@@ -2967,7 +3223,10 @@
                   14,
                   5.5
                 ],
-                "texture": "pheasant_face"
+                "uv": [
+                  0,
+                  11
+                ]
               },
               {
                 "from": [
@@ -2980,7 +3239,10 @@
                   12.5,
                   7.5
                 ],
-                "texture": "beak_yellow"
+                "uv": [
+                  0,
+                  27
+                ]
               },
               {
                 "from": [
@@ -2993,7 +3255,10 @@
                   7,
                   -3.5
                 ],
-                "texture": "pheasant_body"
+                "uv": [
+                  0,
+                  19
+                ]
               },
               {
                 "from": [
@@ -3006,13 +3271,16 @@
                   3,
                   0.5
                 ],
-                "texture": "beak_yellow",
                 "pivot": [
                   -1.25,
                   3,
                   0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  8,
+                  27
+                ]
               },
               {
                 "from": [
@@ -3025,13 +3293,16 @@
                   3,
                   0.5
                 ],
-                "texture": "beak_yellow",
                 "pivot": [
                   1.25,
                   3,
                   0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  12,
+                  27
+                ]
               }
             ]
           }
@@ -3119,6 +3390,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "fox",
             "boxes": [
               {
                 "from": [
@@ -3131,7 +3403,10 @@
                   9,
                   6.0
                 ],
-                "texture": "fox_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -3144,7 +3419,10 @@
                   8,
                   10.0
                 ],
-                "texture": "fox_face"
+                "uv": [
+                  34,
+                  0
+                ]
               },
               {
                 "from": [
@@ -3157,7 +3435,10 @@
                   10,
                   7.5
                 ],
-                "texture": "fox_body"
+                "uv": [
+                  48,
+                  17
+                ]
               },
               {
                 "from": [
@@ -3170,7 +3451,10 @@
                   10,
                   7.5
                 ],
-                "texture": "fox_body"
+                "uv": [
+                  56,
+                  17
+                ]
               },
               {
                 "from": [
@@ -3183,7 +3467,10 @@
                   8,
                   -6.0
                 ],
-                "texture": "fox_body"
+                "uv": [
+                  0,
+                  17
+                ]
               },
               {
                 "from": [
@@ -3196,13 +3483,16 @@
                   4,
                   5.25
                 ],
-                "texture": "fox_body",
                 "pivot": [
                   -1.75,
                   4,
                   4.5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  16,
+                  17
+                ]
               },
               {
                 "from": [
@@ -3215,13 +3505,16 @@
                   4,
                   5.25
                 ],
-                "texture": "fox_body",
                 "pivot": [
                   1.75,
                   4,
                   4.5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  24,
+                  17
+                ]
               },
               {
                 "from": [
@@ -3234,13 +3527,16 @@
                   4,
                   -3.75
                 ],
-                "texture": "fox_body",
                 "pivot": [
                   -1.75,
                   4,
                   -4.5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  32,
+                  17
+                ]
               },
               {
                 "from": [
@@ -3253,13 +3549,16 @@
                   4,
                   -3.75
                 ],
-                "texture": "fox_body",
                 "pivot": [
                   1.75,
                   4,
                   -4.5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  40,
+                  17
+                ]
               }
             ]
           }
@@ -3346,6 +3645,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "squirrel",
             "boxes": [
               {
                 "from": [
@@ -3358,7 +3658,10 @@
                   5,
                   3.0
                 ],
-                "texture": "squirrel_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -3371,7 +3674,10 @@
                   4,
                   5.0
                 ],
-                "texture": "squirrel_face"
+                "uv": [
+                  0,
+                  9
+                ]
               },
               {
                 "from": [
@@ -3384,7 +3690,10 @@
                   5.5,
                   4.5
                 ],
-                "texture": "squirrel_body"
+                "uv": [
+                  12,
+                  9
+                ]
               },
               {
                 "from": [
@@ -3397,7 +3706,10 @@
                   5.5,
                   4.5
                 ],
-                "texture": "squirrel_body"
+                "uv": [
+                  20,
+                  9
+                ]
               },
               {
                 "from": [
@@ -3410,13 +3722,16 @@
                   2,
                   2.5
                 ],
-                "texture": "squirrel_body",
                 "pivot": [
                   -1.0,
                   2,
                   2.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  28,
+                  9
+                ]
               },
               {
                 "from": [
@@ -3429,13 +3744,16 @@
                   2,
                   2.5
                 ],
-                "texture": "squirrel_body",
                 "pivot": [
                   1.0,
                   2,
                   2.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  0,
+                  15
+                ]
               },
               {
                 "from": [
@@ -3448,13 +3766,16 @@
                   2,
                   -1.5
                 ],
-                "texture": "squirrel_body",
                 "pivot": [
                   -1.0,
                   2,
                   -2.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  4,
+                  15
+                ]
               },
               {
                 "from": [
@@ -3467,13 +3788,16 @@
                   2,
                   -1.5
                 ],
-                "texture": "squirrel_body",
                 "pivot": [
                   1.0,
                   2,
                   -2.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  8,
+                  15
+                ]
               },
               {
                 "from": [
@@ -3486,7 +3810,10 @@
                   8,
                   -3
                 ],
-                "texture": "squirrel_body"
+                "uv": [
+                  18,
+                  0
+                ]
               }
             ]
           }
@@ -3570,6 +3897,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "wolf",
             "boxes": [
               {
                 "from": [
@@ -3582,7 +3910,10 @@
                   13,
                   8.0
                 ],
-                "texture": "wolf_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -3595,7 +3926,10 @@
                   12,
                   13.0
                 ],
-                "texture": "wolf_face"
+                "uv": [
+                  0,
+                  22
+                ]
               },
               {
                 "from": [
@@ -3608,7 +3942,10 @@
                   14,
                   9.5
                 ],
-                "texture": "wolf_body"
+                "uv": [
+                  8,
+                  33
+                ]
               },
               {
                 "from": [
@@ -3621,7 +3958,10 @@
                   14,
                   9.5
                 ],
-                "texture": "wolf_body"
+                "uv": [
+                  16,
+                  33
+                ]
               },
               {
                 "from": [
@@ -3634,7 +3974,10 @@
                   12,
                   -8.0
                 ],
-                "texture": "wolf_body"
+                "uv": [
+                  24,
+                  22
+                ]
               },
               {
                 "from": [
@@ -3647,13 +3990,16 @@
                   7,
                   7.0
                 ],
-                "texture": "wolf_body",
                 "pivot": [
                   -2.0,
                   7,
                   6.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  40,
+                  22
+                ]
               },
               {
                 "from": [
@@ -3666,13 +4012,16 @@
                   7,
                   7.0
                 ],
-                "texture": "wolf_body",
                 "pivot": [
                   2.0,
                   7,
                   6.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  48,
+                  22
+                ]
               },
               {
                 "from": [
@@ -3685,13 +4034,16 @@
                   7,
                   -5.0
                 ],
-                "texture": "wolf_body",
                 "pivot": [
                   -2.0,
                   7,
                   -6.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  56,
+                  22
+                ]
               },
               {
                 "from": [
@@ -3704,13 +4056,16 @@
                   7,
                   -5.0
                 ],
-                "texture": "wolf_body",
                 "pivot": [
                   2.0,
                   7,
                   -6.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  0,
+                  33
+                ]
               }
             ]
           }
@@ -3929,6 +4284,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "moose",
             "boxes": [
               {
                 "from": [
@@ -3941,7 +4297,10 @@
                   28,
                   13.0
                 ],
-                "texture": "moose_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -3954,7 +4313,10 @@
                   32,
                   14.0
                 ],
-                "texture": "moose_body"
+                "uv": [
+                  32,
+                  38
+                ]
               },
               {
                 "from": [
@@ -3967,7 +4329,10 @@
                   35.2,
                   23.0
                 ],
-                "texture": "moose_face"
+                "uv": [
+                  0,
+                  38
+                ]
               },
               {
                 "from": [
@@ -3980,7 +4345,10 @@
                   41.2,
                   15.0
                 ],
-                "texture": "antler"
+                "uv": [
+                  48,
+                  38
+                ]
               },
               {
                 "from": [
@@ -3993,7 +4361,10 @@
                   41.2,
                   15.0
                 ],
-                "texture": "antler"
+                "uv": [
+                  52,
+                  38
+                ]
               },
               {
                 "from": [
@@ -4006,7 +4377,10 @@
                   41.2,
                   15.0
                 ],
-                "texture": "antler"
+                "uv": [
+                  56,
+                  38
+                ]
               },
               {
                 "from": [
@@ -4019,7 +4393,10 @@
                   41.2,
                   15.0
                 ],
-                "texture": "antler"
+                "uv": [
+                  66,
+                  38
+                ]
               },
               {
                 "from": [
@@ -4032,13 +4409,16 @@
                   16,
                   11.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -4.5,
                   16,
                   10.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  76,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4051,13 +4431,16 @@
                   16,
                   11.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   4.5,
                   16,
                   10.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  88,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4070,13 +4453,16 @@
                   16,
                   -8.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -4.5,
                   16,
                   -10.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  100,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4089,13 +4475,16 @@
                   16,
                   -8.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   4.5,
                   16,
                   -10.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  112,
+                  0
+                ]
               }
             ]
           }
@@ -4235,6 +4624,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "arctic_hare",
             "boxes": [
               {
                 "from": [
@@ -4247,7 +4637,10 @@
                   6,
                   4.0
                 ],
-                "texture": "arctic_hare_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4260,7 +4653,10 @@
                   5,
                   7.0
                 ],
-                "texture": "arctic_hare_face"
+                "uv": [
+                  0,
+                  13
+                ]
               },
               {
                 "from": [
@@ -4273,7 +4669,10 @@
                   9,
                   5.5
                 ],
-                "texture": "arctic_hare_body"
+                "uv": [
+                  16,
+                  13
+                ]
               },
               {
                 "from": [
@@ -4286,7 +4685,10 @@
                   9,
                   5.5
                 ],
-                "texture": "arctic_hare_body"
+                "uv": [
+                  24,
+                  13
+                ]
               },
               {
                 "from": [
@@ -4299,13 +4701,16 @@
                   1,
                   3.0
                 ],
-                "texture": "arctic_hare_body",
                 "pivot": [
                   -2.0,
                   1,
                   2.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  0,
+                  21
+                ]
               },
               {
                 "from": [
@@ -4318,13 +4723,16 @@
                   1,
                   3.0
                 ],
-                "texture": "arctic_hare_body",
                 "pivot": [
                   2.0,
                   1,
                   2.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  8,
+                  21
+                ]
               },
               {
                 "from": [
@@ -4337,13 +4745,16 @@
                   1,
                   -1.0
                 ],
-                "texture": "arctic_hare_body",
                 "pivot": [
                   -2.0,
                   1,
                   -2.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  16,
+                  21
+                ]
               },
               {
                 "from": [
@@ -4356,13 +4767,16 @@
                   1,
                   -1.0
                 ],
-                "texture": "arctic_hare_body",
                 "pivot": [
                   2.0,
                   1,
                   -2.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  24,
+                  21
+                ]
               }
             ]
           }
@@ -4449,6 +4863,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "arctic_fox",
             "boxes": [
               {
                 "from": [
@@ -4461,7 +4876,10 @@
                   9,
                   6.0
                 ],
-                "texture": "arctic_fox_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4474,7 +4892,10 @@
                   8,
                   10.0
                 ],
-                "texture": "arctic_fox_face"
+                "uv": [
+                  34,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4487,7 +4908,10 @@
                   10,
                   7.5
                 ],
-                "texture": "arctic_fox_body"
+                "uv": [
+                  48,
+                  17
+                ]
               },
               {
                 "from": [
@@ -4500,7 +4924,10 @@
                   10,
                   7.5
                 ],
-                "texture": "arctic_fox_body"
+                "uv": [
+                  56,
+                  17
+                ]
               },
               {
                 "from": [
@@ -4513,7 +4940,10 @@
                   8,
                   -6.0
                 ],
-                "texture": "arctic_fox_body"
+                "uv": [
+                  0,
+                  17
+                ]
               },
               {
                 "from": [
@@ -4526,13 +4956,16 @@
                   4,
                   5.25
                 ],
-                "texture": "arctic_fox_body",
                 "pivot": [
                   -1.75,
                   4,
                   4.5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  16,
+                  17
+                ]
               },
               {
                 "from": [
@@ -4545,13 +4978,16 @@
                   4,
                   5.25
                 ],
-                "texture": "arctic_fox_body",
                 "pivot": [
                   1.75,
                   4,
                   4.5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  24,
+                  17
+                ]
               },
               {
                 "from": [
@@ -4564,13 +5000,16 @@
                   4,
                   -3.75
                 ],
-                "texture": "arctic_fox_body",
                 "pivot": [
                   -1.75,
                   4,
                   -4.5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  32,
+                  17
+                ]
               },
               {
                 "from": [
@@ -4583,13 +5022,16 @@
                   4,
                   -3.75
                 ],
-                "texture": "arctic_fox_body",
                 "pivot": [
                   1.75,
                   4,
                   -4.5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  40,
+                  17
+                ]
               }
             ]
           }
@@ -4681,6 +5123,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "polar_bear",
             "boxes": [
               {
                 "from": [
@@ -4693,7 +5136,10 @@
                   22,
                   14.0
                 ],
-                "texture": "polar_bear_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4706,7 +5152,10 @@
                   21,
                   21.0
                 ],
-                "texture": "polar_bear_face"
+                "uv": [
+                  84,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4719,7 +5168,10 @@
                   22.5,
                   15.5
                 ],
-                "texture": "polar_bear_body"
+                "uv": [
+                  64,
+                  40
+                ]
               },
               {
                 "from": [
@@ -4732,7 +5184,10 @@
                   22.5,
                   15.5
                 ],
-                "texture": "polar_bear_body"
+                "uv": [
+                  72,
+                  40
+                ]
               },
               {
                 "from": [
@@ -4745,13 +5200,16 @@
                   10,
                   12.0
                 ],
-                "texture": "polar_bear_body",
                 "pivot": [
                   -5.0,
                   10,
                   10.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  0,
+                  40
+                ]
               },
               {
                 "from": [
@@ -4764,13 +5222,16 @@
                   10,
                   12.0
                 ],
-                "texture": "polar_bear_body",
                 "pivot": [
                   5.0,
                   10,
                   10.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  16,
+                  40
+                ]
               },
               {
                 "from": [
@@ -4783,13 +5244,16 @@
                   10,
                   -8.0
                 ],
-                "texture": "polar_bear_body",
                 "pivot": [
                   -5.0,
                   10,
                   -10.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  32,
+                  40
+                ]
               },
               {
                 "from": [
@@ -4802,13 +5266,16 @@
                   10,
                   -8.0
                 ],
-                "texture": "polar_bear_body",
                 "pivot": [
                   5.0,
                   10,
                   -10.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  48,
+                  40
+                ]
               }
             ]
           }
@@ -4895,6 +5362,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "seal",
             "boxes": [
               {
                 "from": [
@@ -4907,7 +5375,10 @@
                   7,
                   7
                 ],
-                "texture": "seal_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -4920,7 +5391,10 @@
                   8,
                   12
                 ],
-                "texture": "seal_face"
+                "uv": [
+                  0,
+                  23
+                ]
               },
               {
                 "from": [
@@ -4933,7 +5407,10 @@
                   2,
                   -9
                 ],
-                "texture": "seal_body"
+                "uv": [
+                  22,
+                  23
+                ]
               },
               {
                 "from": [
@@ -4946,7 +5423,10 @@
                   1,
                   6
                 ],
-                "texture": "seal_body"
+                "uv": [
+                  0,
+                  34
+                ]
               },
               {
                 "from": [
@@ -4959,7 +5439,10 @@
                   1,
                   6
                 ],
-                "texture": "seal_body"
+                "uv": [
+                  14,
+                  34
+                ]
               }
             ]
           }
@@ -5040,6 +5523,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "penguin",
             "boxes": [
               {
                 "from": [
@@ -5052,7 +5536,10 @@
                   12,
                   3
                 ],
-                "texture": "penguin_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -5065,7 +5552,10 @@
                   16,
                   2.5
                 ],
-                "texture": "penguin_face"
+                "uv": [
+                  0,
+                  16
+                ]
               },
               {
                 "from": [
@@ -5078,7 +5568,10 @@
                   14,
                   5
                 ],
-                "texture": "beak_yellow"
+                "uv": [
+                  0,
+                  32
+                ]
               },
               {
                 "from": [
@@ -5091,7 +5584,10 @@
                   11,
                   1
                 ],
-                "texture": "penguin_body"
+                "uv": [
+                  20,
+                  16
+                ]
               },
               {
                 "from": [
@@ -5104,7 +5600,10 @@
                   11,
                   1
                 ],
-                "texture": "penguin_body"
+                "uv": [
+                  0,
+                  25
+                ]
               },
               {
                 "from": [
@@ -5117,13 +5616,16 @@
                   2,
                   2
                 ],
-                "texture": "beak_yellow",
                 "pivot": [
                   -1.5,
                   2,
                   0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  8,
+                  25
+                ]
               },
               {
                 "from": [
@@ -5136,13 +5638,16 @@
                   2,
                   2
                 ],
-                "texture": "beak_yellow",
                 "pivot": [
                   1.5,
                   2,
                   0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  18,
+                  25
+                ]
               }
             ]
           }
@@ -5249,6 +5754,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "camel",
             "boxes": [
               {
                 "from": [
@@ -5261,7 +5767,10 @@
                   26,
                   12.0
                 ],
-                "texture": "camel_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -5274,7 +5783,10 @@
                   34,
                   15.0
                 ],
-                "texture": "camel_body"
+                "uv": [
+                  0,
+                  34
+                ]
               },
               {
                 "from": [
@@ -5287,7 +5799,10 @@
                   36.4,
                   23.0
                 ],
-                "texture": "camel_face"
+                "uv": [
+                  18,
+                  34
+                ]
               },
               {
                 "from": [
@@ -5300,7 +5815,10 @@
                   37.4,
                   16.5
                 ],
-                "texture": "camel_body"
+                "uv": [
+                  90,
+                  34
+                ]
               },
               {
                 "from": [
@@ -5313,7 +5831,10 @@
                   37.4,
                   16.5
                 ],
-                "texture": "camel_body"
+                "uv": [
+                  98,
+                  34
+                ]
               },
               {
                 "from": [
@@ -5326,7 +5847,10 @@
                   25,
                   -12.0
                 ],
-                "texture": "camel_body"
+                "uv": [
+                  78,
+                  34
+                ]
               },
               {
                 "from": [
@@ -5339,13 +5863,16 @@
                   16,
                   10.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.5,
                   16,
                   9.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  68,
+                  0
+                ]
               },
               {
                 "from": [
@@ -5358,13 +5885,16 @@
                   16,
                   10.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.5,
                   16,
                   9.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  80,
+                  0
+                ]
               },
               {
                 "from": [
@@ -5377,13 +5907,16 @@
                   16,
                   -7.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.5,
                   16,
                   -9.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  92,
+                  0
+                ]
               },
               {
                 "from": [
@@ -5396,13 +5929,16 @@
                   16,
                   -7.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.5,
                   16,
                   -9.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  104,
+                  0
+                ]
               },
               {
                 "from": [
@@ -5415,7 +5951,10 @@
                   31,
                   4
                 ],
-                "texture": "camel_body"
+                "uv": [
+                  46,
+                  34
+                ]
               }
             ]
           }
@@ -5509,6 +6048,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "fennec_fox",
             "boxes": [
               {
                 "from": [
@@ -5521,7 +6061,10 @@
                   7,
                   4.0
                 ],
-                "texture": "fennec_fox_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -5534,7 +6077,10 @@
                   6,
                   7.0
                 ],
-                "texture": "fennec_fox_face"
+                "uv": [
+                  0,
+                  12
+                ]
               },
               {
                 "from": [
@@ -5547,7 +6093,10 @@
                   10,
                   5.5
                 ],
-                "texture": "fennec_fox_body"
+                "uv": [
+                  0,
+                  19
+                ]
               },
               {
                 "from": [
@@ -5560,7 +6109,10 @@
                   10,
                   5.5
                 ],
-                "texture": "fennec_fox_body"
+                "uv": [
+                  8,
+                  19
+                ]
               },
               {
                 "from": [
@@ -5573,7 +6125,10 @@
                   6,
                   -4.0
                 ],
-                "texture": "fennec_fox_body"
+                "uv": [
+                  16,
+                  12
+                ]
               },
               {
                 "from": [
@@ -5586,13 +6141,16 @@
                   3,
                   3.5
                 ],
-                "texture": "fennec_fox_body",
                 "pivot": [
                   -1.5,
                   3,
                   3.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  16,
+                  19
+                ]
               },
               {
                 "from": [
@@ -5605,13 +6163,16 @@
                   3,
                   3.5
                 ],
-                "texture": "fennec_fox_body",
                 "pivot": [
                   1.5,
                   3,
                   3.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  20,
+                  19
+                ]
               },
               {
                 "from": [
@@ -5624,13 +6185,16 @@
                   3,
                   -2.5
                 ],
-                "texture": "fennec_fox_body",
                 "pivot": [
                   -1.5,
                   3,
                   -3.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  24,
+                  19
+                ]
               },
               {
                 "from": [
@@ -5643,13 +6207,16 @@
                   3,
                   -2.5
                 ],
-                "texture": "fennec_fox_body",
                 "pivot": [
                   1.5,
                   3,
                   -3.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  28,
+                  19
+                ]
               }
             ]
           }
@@ -5734,6 +6301,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "lizard",
             "boxes": [
               {
                 "from": [
@@ -5746,7 +6314,10 @@
                   3,
                   3
                 ],
-                "texture": "lizard_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -5759,7 +6330,10 @@
                   3,
                   6
                 ],
-                "texture": "lizard_face"
+                "uv": [
+                  14,
+                  9
+                ]
               },
               {
                 "from": [
@@ -5772,7 +6346,10 @@
                   2,
                   -4
                 ],
-                "texture": "lizard_body"
+                "uv": [
+                  0,
+                  9
+                ]
               },
               {
                 "from": [
@@ -5785,13 +6362,16 @@
                   1,
                   2
                 ],
-                "texture": "lizard_body",
                 "pivot": [
                   -2,
                   1,
                   1.5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  26,
+                  9
+                ]
               },
               {
                 "from": [
@@ -5804,13 +6384,16 @@
                   1,
                   2
                 ],
-                "texture": "lizard_body",
                 "pivot": [
                   2,
                   1,
                   1.5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  0,
+                  15
+                ]
               },
               {
                 "from": [
@@ -5823,13 +6406,16 @@
                   1,
                   -2
                 ],
-                "texture": "lizard_body",
                 "pivot": [
                   -2,
                   1,
                   -2.5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  6,
+                  15
+                ]
               },
               {
                 "from": [
@@ -5842,13 +6428,16 @@
                   1,
                   -2
                 ],
-                "texture": "lizard_body",
                 "pivot": [
                   2,
                   1,
                   -2.5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  12,
+                  15
+                ]
               }
             ]
           }
@@ -6004,6 +6593,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "zebra",
             "boxes": [
               {
                 "from": [
@@ -6016,7 +6606,10 @@
                   23,
                   12.0
                 ],
-                "texture": "zebra_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6029,7 +6622,10 @@
                   31,
                   13.0
                 ],
-                "texture": "zebra_body"
+                "uv": [
+                  24,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6042,7 +6638,10 @@
                   33.8,
                   21.0
                 ],
-                "texture": "zebra_face"
+                "uv": [
+                  66,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6055,7 +6654,10 @@
                   35.8,
                   14.5
                 ],
-                "texture": "zebra_body"
+                "uv": [
+                  66,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6068,7 +6670,10 @@
                   35.8,
                   14.5
                 ],
-                "texture": "zebra_body"
+                "uv": [
+                  74,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6081,7 +6686,10 @@
                   22,
                   -12.0
                 ],
-                "texture": "zebra_body"
+                "uv": [
+                  52,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6094,13 +6702,16 @@
                   13,
                   10.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.0,
                   13,
                   9.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  96,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6113,13 +6724,16 @@
                   13,
                   10.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.0,
                   13,
                   9.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  108,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6132,13 +6746,16 @@
                   13,
                   -7.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.0,
                   13,
                   -9.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  0,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6151,13 +6768,16 @@
                   13,
                   -7.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.0,
                   13,
                   -9.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  12,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6170,7 +6790,10 @@
                   32,
                   12
                 ],
-                "texture": "mane_dark"
+                "uv": [
+                  40,
+                  34
+                ]
               }
             ]
           }
@@ -6391,6 +7014,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "elephant",
             "boxes": [
               {
                 "from": [
@@ -6403,7 +7027,10 @@
                   40,
                   20.0
                 ],
-                "texture": "elephant_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6416,7 +7043,10 @@
                   39,
                   29.0
                 ],
-                "texture": "elephant_face"
+                "uv": [
+                  132,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6429,7 +7059,10 @@
                   25,
                   30.0
                 ],
-                "texture": "elephant_face"
+                "uv": [
+                  184,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6442,7 +7075,10 @@
                   39,
                   -20.0
                 ],
-                "texture": "elephant_body"
+                "uv": [
+                  88,
+                  62
+                ]
               },
               {
                 "from": [
@@ -6455,13 +7091,16 @@
                   18,
                   16.5
                 ],
-                "texture": "elephant_body",
                 "pivot": [
                   -9.5,
                   18,
                   13.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  196,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6474,13 +7113,16 @@
                   18,
                   16.5
                 ],
-                "texture": "elephant_body",
                 "pivot": [
                   9.5,
                   18,
                   13.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  224,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6493,13 +7135,16 @@
                   18,
                   -9.5
                 ],
-                "texture": "elephant_body",
                 "pivot": [
                   -9.5,
                   18,
                   -13.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  0,
+                  62
+                ]
               },
               {
                 "from": [
@@ -6512,13 +7157,16 @@
                   18,
                   -9.5
                 ],
-                "texture": "elephant_body",
                 "pivot": [
                   9.5,
                   18,
                   -13.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  28,
+                  62
+                ]
               },
               {
                 "from": [
@@ -6531,7 +7179,10 @@
                   40,
                   18
                 ],
-                "texture": "elephant_face"
+                "uv": [
+                  56,
+                  62
+                ]
               },
               {
                 "from": [
@@ -6544,7 +7195,10 @@
                   40,
                   18
                 ],
-                "texture": "elephant_face"
+                "uv": [
+                  72,
+                  62
+                ]
               },
               {
                 "from": [
@@ -6557,7 +7211,10 @@
                   28,
                   32
                 ],
-                "texture": "horn_grey"
+                "uv": [
+                  104,
+                  62
+                ]
               },
               {
                 "from": [
@@ -6570,7 +7227,10 @@
                   28,
                   32
                 ],
-                "texture": "horn_grey"
+                "uv": [
+                  118,
+                  62
+                ]
               }
             ]
           }
@@ -6671,6 +7331,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "giraffe",
             "boxes": [
               {
                 "from": [
@@ -6683,7 +7344,10 @@
                   42,
                   11.0
                 ],
-                "texture": "giraffe_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -6696,7 +7360,10 @@
                   68,
                   12.0
                 ],
-                "texture": "giraffe_body"
+                "uv": [
+                  0,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6709,7 +7376,10 @@
                   70.4,
                   20.0
                 ],
-                "texture": "giraffe_face"
+                "uv": [
+                  0,
+                  67
+                ]
               },
               {
                 "from": [
@@ -6722,7 +7392,10 @@
                   74.4,
                   13.0
                 ],
-                "texture": "giraffe_body"
+                "uv": [
+                  44,
+                  67
+                ]
               },
               {
                 "from": [
@@ -6735,7 +7408,10 @@
                   74.4,
                   13.0
                 ],
-                "texture": "giraffe_body"
+                "uv": [
+                  48,
+                  67
+                ]
               },
               {
                 "from": [
@@ -6748,7 +7424,10 @@
                   41,
                   -11.0
                 ],
-                "texture": "giraffe_body"
+                "uv": [
+                  28,
+                  67
+                ]
               },
               {
                 "from": [
@@ -6761,13 +7440,16 @@
                   30,
                   9.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.5,
                   30,
                   8.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  14,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6780,13 +7462,16 @@
                   30,
                   9.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.5,
                   30,
                   8.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  26,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6799,13 +7484,16 @@
                   30,
                   -6.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   -3.5,
                   30,
                   -8.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  38,
+                  34
+                ]
               },
               {
                 "from": [
@@ -6818,13 +7506,16 @@
                   30,
                   -6.5
                 ],
-                "texture": "hoof",
                 "pivot": [
                   3.5,
                   30,
                   -8.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  50,
+                  34
+                ]
               }
             ]
           }
@@ -7004,6 +7695,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "ostrich",
             "boxes": [
               {
                 "from": [
@@ -7016,7 +7708,10 @@
                   25,
                   7.0
                 ],
-                "texture": "ostrich_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -7029,7 +7724,10 @@
                   36,
                   7.0
                 ],
-                "texture": "ostrich_body"
+                "uv": [
+                  0,
+                  23
+                ]
               },
               {
                 "from": [
@@ -7042,7 +7740,10 @@
                   39,
                   9.0
                 ],
-                "texture": "ostrich_face"
+                "uv": [
+                  10,
+                  23
+                ]
               },
               {
                 "from": [
@@ -7055,7 +7756,10 @@
                   37.5,
                   12.0
                 ],
-                "texture": "beak_yellow"
+                "uv": [
+                  48,
+                  23
+                ]
               },
               {
                 "from": [
@@ -7068,7 +7772,10 @@
                   25,
                   -7.0
                 ],
-                "texture": "ostrich_body"
+                "uv": [
+                  26,
+                  23
+                ]
               },
               {
                 "from": [
@@ -7081,13 +7788,16 @@
                   16,
                   0.5
                 ],
-                "texture": "beak_dark",
                 "pivot": [
                   -2.5,
                   16,
                   0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  48,
+                  0
+                ]
               },
               {
                 "from": [
@@ -7100,13 +7810,16 @@
                   16,
                   0.5
                 ],
-                "texture": "beak_dark",
                 "pivot": [
                   2.5,
                   16,
                   0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  52,
+                  0
+                ]
               }
             ]
           }
@@ -7192,6 +7905,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "parrot",
             "boxes": [
               {
                 "from": [
@@ -7204,7 +7918,10 @@
                   6,
                   2.5
                 ],
-                "texture": "parrot_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -7217,7 +7934,10 @@
                   8,
                   2.5
                 ],
-                "texture": "parrot_body"
+                "uv": [
+                  0,
+                  16
+                ]
               },
               {
                 "from": [
@@ -7230,7 +7950,10 @@
                   10,
                   3.5
                 ],
-                "texture": "parrot_face"
+                "uv": [
+                  16,
+                  9
+                ]
               },
               {
                 "from": [
@@ -7243,7 +7966,10 @@
                   9.5,
                   4.5
                 ],
-                "texture": "beak_dark"
+                "uv": [
+                  10,
+                  16
+                ]
               },
               {
                 "from": [
@@ -7256,7 +7982,10 @@
                   6,
                   -2.5
                 ],
-                "texture": "parrot_body"
+                "uv": [
+                  0,
+                  9
+                ]
               },
               {
                 "from": [
@@ -7269,13 +7998,16 @@
                   2,
                   0.5
                 ],
-                "texture": "beak_dark",
                 "pivot": [
                   -1.0,
                   2,
                   0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  16,
+                  16
+                ]
               },
               {
                 "from": [
@@ -7288,13 +8020,16 @@
                   2,
                   0.5
                 ],
-                "texture": "beak_dark",
                 "pivot": [
                   1.0,
                   2,
                   0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  20,
+                  16
+                ]
               }
             ]
           }
@@ -7512,6 +8247,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "tapir",
             "boxes": [
               {
                 "from": [
@@ -7524,7 +8260,10 @@
                   17,
                   11.0
                 ],
-                "texture": "tapir_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -7537,7 +8276,10 @@
                   16,
                   18.0
                 ],
-                "texture": "tapir_face"
+                "uv": [
+                  0,
+                  31
+                ]
               },
               {
                 "from": [
@@ -7550,7 +8292,10 @@
                   17.5,
                   12.5
                 ],
-                "texture": "tapir_body"
+                "uv": [
+                  36,
+                  46
+                ]
               },
               {
                 "from": [
@@ -7563,7 +8308,10 @@
                   17.5,
                   12.5
                 ],
-                "texture": "tapir_body"
+                "uv": [
+                  44,
+                  46
+                ]
               },
               {
                 "from": [
@@ -7576,7 +8324,10 @@
                   11,
                   19.0
                 ],
-                "texture": "tapir_face"
+                "uv": [
+                  30,
+                  31
+                ]
               },
               {
                 "from": [
@@ -7589,13 +8340,16 @@
                   8,
                   9.5
                 ],
-                "texture": "tapir_body",
                 "pivot": [
                   -3.5,
                   8,
                   8.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  42,
+                  31
+                ]
               },
               {
                 "from": [
@@ -7608,13 +8362,16 @@
                   8,
                   9.5
                 ],
-                "texture": "tapir_body",
                 "pivot": [
                   3.5,
                   8,
                   8.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  0,
+                  46
+                ]
               },
               {
                 "from": [
@@ -7627,13 +8384,16 @@
                   8,
                   -6.5
                 ],
-                "texture": "tapir_body",
                 "pivot": [
                   -3.5,
                   8,
                   -8.0
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  12,
+                  46
+                ]
               },
               {
                 "from": [
@@ -7646,13 +8406,16 @@
                   8,
                   -6.5
                 ],
-                "texture": "tapir_body",
                 "pivot": [
                   3.5,
                   8,
                   -8.0
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  24,
+                  46
+                ]
               }
             ]
           }
@@ -7724,6 +8487,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "frog",
             "boxes": [
               {
                 "from": [
@@ -7736,7 +8500,10 @@
                   3,
                   2
                 ],
-                "texture": "frog_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -7749,7 +8516,10 @@
                   4,
                   3.5
                 ],
-                "texture": "frog_face"
+                "uv": [
+                  16,
+                  0
+                ]
               },
               {
                 "from": [
@@ -7762,7 +8532,10 @@
                   1,
                   1
                 ],
-                "texture": "frog_body"
+                "uv": [
+                  0,
+                  7
+                ]
               },
               {
                 "from": [
@@ -7775,7 +8548,10 @@
                   1,
                   1
                 ],
-                "texture": "frog_body"
+                "uv": [
+                  8,
+                  7
+                ]
               }
             ]
           }
@@ -7853,6 +8629,7 @@
             "on": "ground"
           },
           "model": {
+            "texture": "turtle",
             "boxes": [
               {
                 "from": [
@@ -7865,7 +8642,10 @@
                   7,
                   7
                 ],
-                "texture": "shell"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -7878,7 +8658,10 @@
                   5,
                   11
                 ],
-                "texture": "turtle_face"
+                "uv": [
+                  0,
+                  20
+                ]
               },
               {
                 "from": [
@@ -7891,13 +8674,16 @@
                   1,
                   6
                 ],
-                "texture": "turtle_body",
                 "pivot": [
                   -7.5,
                   1,
                   4
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  16,
+                  20
+                ]
               },
               {
                 "from": [
@@ -7910,13 +8696,16 @@
                   1,
                   6
                 ],
-                "texture": "turtle_body",
                 "pivot": [
                   7.5,
                   1,
                   4
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  30,
+                  20
+                ]
               },
               {
                 "from": [
@@ -7929,13 +8718,16 @@
                   1,
                   -3
                 ],
-                "texture": "turtle_body",
                 "pivot": [
                   -7,
                   1,
                   -4.5
                 ],
-                "swing": -1
+                "swing": -1,
+                "uv": [
+                  44,
+                  20
+                ]
               },
               {
                 "from": [
@@ -7948,13 +8740,16 @@
                   1,
                   -3
                 ],
-                "texture": "turtle_body",
                 "pivot": [
                   7,
                   1,
                   -4.5
                 ],
-                "swing": 1
+                "swing": 1,
+                "uv": [
+                  54,
+                  20
+                ]
               }
             ]
           }
@@ -8036,6 +8831,7 @@
             "on": "underwater"
           },
           "model": {
+            "texture": "fish",
             "boxes": [
               {
                 "from": [
@@ -8048,7 +8844,10 @@
                   4,
                   3
                 ],
-                "texture": "fish_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -8061,7 +8860,10 @@
                   3.8,
                   5
                 ],
-                "texture": "fish_face"
+                "uv": [
+                  0,
+                  10
+                ]
               },
               {
                 "from": [
@@ -8074,7 +8876,10 @@
                   5,
                   -4
                 ],
-                "texture": "fish_body"
+                "uv": [
+                  18,
+                  0
+                ]
               },
               {
                 "from": [
@@ -8087,7 +8892,10 @@
                   5.5,
                   1
                 ],
-                "texture": "fish_body"
+                "uv": [
+                  8,
+                  10
+                ]
               }
             ]
           }
@@ -8167,6 +8975,7 @@
             "on": "underwater"
           },
           "model": {
+            "texture": "tropical_fish",
             "boxes": [
               {
                 "from": [
@@ -8179,7 +8988,10 @@
                   4,
                   3
                 ],
-                "texture": "tropical_fish_body"
+                "uv": [
+                  0,
+                  0
+                ]
               },
               {
                 "from": [
@@ -8192,7 +9004,10 @@
                   3.8,
                   5
                 ],
-                "texture": "tropical_fish_face"
+                "uv": [
+                  0,
+                  10
+                ]
               },
               {
                 "from": [
@@ -8205,7 +9020,10 @@
                   5,
                   -4
                 ],
-                "texture": "tropical_fish_body"
+                "uv": [
+                  18,
+                  0
+                ]
               },
               {
                 "from": [
@@ -8218,7 +9036,10 @@
                   5.5,
                   1
                 ],
-                "texture": "tropical_fish_body"
+                "uv": [
+                  8,
+                  10
+                ]
               }
             ]
           }

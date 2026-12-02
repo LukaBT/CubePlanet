@@ -80,17 +80,21 @@ AssetEditor/           the Python / Tkinter asset editor (block3d.py = 3D rules 
 ```
 
 ## Assets (blocks, items, textures)
-Everything about blocks comes from `Assets/`, in exactly the format the Python AssetEditor exports: `block_texture_atlas.png`,
-`item_texture_atlas.png`, `block_texture_definitions.txt`, `item_texture_definitions.txt`, `block_definitions.txt`, `item_definitions.txt`,
-`ui_definitions.txt`. They are loaded before anything else; a broken file stops the game with a message naming the file and the problem,
-an unknown block name in code (`Blocks.Stone` ...) stops it too, and a texture ID without a texture shows a magenta / black checkerboard.
-* Block IDs are 2 bytes (1..65535, 0 = air); chunk data is `ushort[]`. Item IDs are a separate space; item texture ID = item ID.
-* Texture layer = block texture ID; atlas rows are flipped on load (row 0 = bottom of a face). Textures must be square, power-of-two sized.
-* Room: both atlases have 16 x 128 cells = 2048 textures (blocks 256 x 2048 px, items 512 x 4096 px); a texture's position is written
-  in its index, so the image can grow further. Block and item IDs go up to 65535. The GPU holds the textures as texture arrays, one
-  layer per texture up to the highest ID used (no cost for empty cells); most desktop GPUs allow 2048+ layers, and the game says so
-  clearly at start if a GPU allows fewer. Item pictures sit at id % 16, id / 16 by convention; the bucket keeps id 200, so new items
-  take the next id above the highest one.
+Everything comes from `Assets/`, in exactly the format the Python AssetEditor writes. They are loaded before anything else; a broken file
+stops the game with a message naming the file and the problem, and so does an unknown block name in code (`Blocks.Stone` ...).
+* **Textures, like Minecraft's: one PNG per texture**, named after it, in three folders, each with its definitions file listing the
+  textures in order (`{"textures": [{"name": "grass"}, ...]}`, room for per-texture settings later):
+  `block_textures/` + `block_texture_definitions.txt` (16 x 16), `item_textures/` + `item_texture_definitions.txt` (32 x 32: only items with
+  their own picture; block items draw their icon from the block's model) and `entity_textures/` + `entity_texture_definitions.txt` (entity
+  skins, any size up to 256). Definitions refer to textures **by name** (`"textures": {"top": "oak_log_top"}`; an item's picture is the item
+  texture named like the item; an entity model names its skin). A texture's GPU layer is its place in the list + 1, handed out at load (no
+  numbers in any file); a name without a picture shows a magenta / black checkerboard. Pictures of another size are scaled to the layer size
+  (blocks, items); skins keep theirs (AssetLoading/TextureFolders.cs). An old asset folder with atlases (`block_texture_atlas.png` + `id name
+  x y` definitions) still loads.
+* Block IDs are 2 bytes (1..65535, 0 = air); chunk data is `ushort[]`. Item IDs are a separate space. Rows are flipped on load (row 0 =
+  the bottom of a face). The GPU holds each kind as a texture array (blocks with a mip chain; items and skins without); most desktop GPUs
+  allow 2048+ layers, and the game says so clearly at start if a GPU allows fewer. The bucket keeps item id 200, so new items take the next
+  id above the highest one.
 * Today's 117 blocks were exported once from the old procedural textures (identical bytes); each block has an item that places it, plus `bucket`.
 * Game keys in `properties.definition` (all optional): `model` (cube / cross / liquid / attached + `attach`: vine / pod / boxes), `random_offset`,
   `waterlogged` (underwater plants), `lod_color`, `render.layer` (opaque / cutout / translucent / liquid), `render.connect_group`
@@ -175,8 +179,13 @@ defined in `Assets/entity_definitions.txt` (edited in the asset editor's Entitie
 (`behavior` player / item / projectile / animal, `hitbox {width, height}`, `mass`, `gravity`, `floats`, `drag`, `friction`, `saved`,
 `despawn_time`, `max_health`, item: `pickup_delay`, `pickup_radius`, `merge_radius`, projectile: `damage`, `pickup_item`, animal: `walk_speed`,
 `jump_height`, `hop`, `flee_radius`, `aquatic`, `dives`, `drops` [{id_name, min, max}], `needs`, `spawn`,
-`model {boxes: [{from, to, texture, pivot, swing}]}` in pixels with block texture names) and `properties.instance_state` (the same field
+`model {texture, boxes: [{from, to, uv, pivot, swing}]}` in pixels: the skin in `entity_textures/` and where each box's faces are in it) and `properties.instance_state` (the same field
 types as blocks; numbers and inventories are saved with each entity).
+* **Skins** (like Minecraft's entity textures): every entity model names one picture in `entity_textures/` and each of its boxes takes
+  its six faces from it at `uv`, in the usual box layout (a box of W x H x D pixels: top W x D and bottom W x D in the first row after a
+  D-wide gap, then the -x side D x H, front W x H, +x side D x H and back W x H). One skin pixel is one model pixel. The skins of today's 32
+  entities were made from the textures their boxes used before (and eyes drawn on the heads); paint them in the editor's Entity Textures
+  tab. The skins are a separate texture array in both renderers (binding 9; skin faces carry material flag 64 and 8-bit uvs).
 * **Player**: an entity whose body is the player physics (saved in world.json as before, not in the entity files).
 * **Dropped items** (`item`): breaking a block pops its drops (and everything its block entities held) out as item entities. They fall
   with the planet's gravity, slide, float up in water, are picked up when you come within 1.5 blocks (after 0.5 s; 2 s for items thrown

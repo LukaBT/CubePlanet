@@ -40,7 +40,8 @@ public static class Mesher
                 u[0] = (ushort)(Math.Clamp((int)Math.Round(sv * 120), 0, 4095) | blk << 12); // bits 0..11 sky (x120, + water flags), 12..15 block light
                 int ui = (int)v[o + 3], ao = 3 - ((ui >> 5) & 3);
                 int fl = (ui >> 7) & 63; // water flow (water faces only; the water pass has no ambient occlusion): replaces the ao bits, 6 bits
-                u[1] = (ushort)((ui & 31) | (((int)v[o + 4] & 31) << 5) | (fl != 0 ? fl << 10 : ao << 10)); // bits: u (5, 1/16 block), v (5), ao (2) or flow (6)
+                if (((lf >> 16) & Blocks.MatSkin) != 0) u[1] = (ushort)(Math.Clamp((int)Math.Round(v[o + 3]), 0, 255) | Math.Clamp((int)Math.Round(v[o + 4]), 0, 255) << 8); // entity skin: u, v in 1/256 of the layer
+                else u[1] = (ushort)((ui & 31) | (((int)v[o + 4] & 31) << 5) | (fl != 0 ? fl << 10 : ao << 10)); // bits: u (5, 1/16 block), v (5), ao (2) or flow (6)
                 sbyte* nn = (sbyte*)(pb + k * 16 + 12);
                 nn[0] = (sbyte)Math.Round(v[o + 7] * 127); nn[1] = (sbyte)Math.Round(v[o + 8] * 127); nn[2] = (sbyte)Math.Round(v[o + 9] * 127); ((byte*)nn)[3] = (byte)(lf >> 16); // 4th byte: material flags (Blocks.Mat*)
             }

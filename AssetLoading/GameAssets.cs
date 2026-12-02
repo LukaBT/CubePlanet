@@ -23,7 +23,7 @@ public static class GameAssets
     /// <summary>Item pictures are also copied into the block texture array (after the block textures, scaled to the block texture size), so
     /// items can be drawn in the world (on conveyor belts): layer = <see cref="ItemWorldBase"/> + item texture id.</summary>
     public static int ItemWorldBase;
-    public static float ItemWorldLayer(int item) => item > 0 && item < ItemLayerCount ? ItemWorldBase + item : 0;
+    public static float ItemWorldLayer(int item) => ItemReg.Get(item) is { TexLayer: > 0 } d ? ItemWorldBase + d.TexLayer : 0;
     static void AppendItemLayers()
     {
         int bw = BlockTexW, iw = ItemTexW, n = ItemLayerCount; if (bw <= 0 || iw <= 0 || iw % bw != 0 || BlockTexH != bw || ItemTexH != iw) return;
@@ -47,8 +47,16 @@ public static class GameAssets
     }
     public static byte[] ItemLayers; public static int ItemLayerCount, ItemTexW, ItemTexH;
 
+    /// <summary>The three texture kinds (blocks also hold the item pictures appended for the world: <see cref="ItemWorldLayer"/>).</summary>
+    public static TextureSet BlockTex_, ItemTex, EntityTex;
+
     public static void Load()
     {
+        // textures first: definitions refer to them by name
+        BlockTex_ = TextureFolders.Load("block", AssetPaths.BlockTextures, AssetPaths.BlockTextureDefinitions, 0, false, AssetPaths.BlockAtlas);
+        ItemTex = TextureFolders.Load("item", AssetPaths.ItemTextures, AssetPaths.ItemTextureDefinitions, 0, false, AssetPaths.ItemAtlas);
+        EntityTex = TextureFolders.Load("entity", AssetPaths.EntityTextures, AssetPaths.EntityTextureDefinitions, 0, true);
+        BlockDefinition.TextureLayer = n => BlockTex_.Has(n) ? BlockTex_.Layer(n) : throw new InvalidDataException($"{AssetPaths.BlockDefinitions}: unknown block texture '{n}' (not in {AssetPaths.BlockTextures}/)");
         var bdefs = DefinitionFile.Load(AssetPaths.Get(AssetPaths.BlockDefinitions), "blocks").Select(e => BlockDefinition.Parse(e, AssetPaths.BlockDefinitions));
         BlockReg = new BlockRegistry(bdefs, AssetPaths.BlockDefinitions);
         var idefs = DefinitionFile.Load(AssetPaths.Get(AssetPaths.ItemDefinitions), "items").Select(e => ItemDefinition.Parse(e, AssetPaths.ItemDefinitions));
@@ -63,22 +71,19 @@ public static class GameAssets
             if (b.UiId.Length > 0) UiReg.Get(b.UiId); // throws if the UI does not exist
         }
 
-        var tdef = TextureDefinitionFile.Load(AssetPaths.Get(AssetPaths.BlockTextureDefinitions));
-        BlockTexW = tdef.Width; BlockTexH = tdef.Height;
-        BlockLayers = AtlasLoader.LoadLayers(AssetPaths.Get(AssetPaths.BlockAtlas), tdef, out BlockLayerCount);
+        BlockTexW = BlockTex_.W; BlockTexH = BlockTex_.H; BlockLayers = BlockTex_.Layers; BlockLayerCount = BlockTex_.Count;
         foreach (var b in BlockReg.All)
             foreach (var (slot, t) in b.Textures)
-                if (t < 1 || t >= BlockLayerCount || tdef.Entries.All(e => e.id != t))
-                    Console.Error.WriteLine($"warning: block {b.FullName} texture '{slot}' = {t} is not in {AssetPaths.BlockTextureDefinitions} (shows as a checkerboard)");
-        var itdef = TextureDefinitionFile.Load(AssetPaths.Get(AssetPaths.ItemTextureDefinitions));
-        ItemTexW = itdef.Width; ItemTexH = itdef.Height;
-        ItemLayers = AtlasLoader.LoadLayers(AssetPaths.Get(AssetPaths.ItemAtlas), itdef, out ItemLayerCount);
+                if (t < 1 || t >= BlockLayerCount)
+                    Console.Error.WriteLine($"warning: block {b.FullName} texture '{slot}' = {t} is not a block texture (shows as a checkerboard)");
+        ItemTexW = ItemTex.W; ItemTexH = ItemTex.H; ItemLayers = ItemTex.Layers; ItemLayerCount = ItemTex.Count;
+        foreach (var it in ItemReg.All) it.TexLayer = ItemTex.Layer(it.IdName); // an item's picture is the item texture named like the item
         AppendItemLayers();
-        BeltTexture = tdef.Entries.FirstOrDefault(e => e.name == "conveyor_belt").id;
-        foreach (var en in tdef.Entries) blockTexByName.TryAdd(en.name, en.id);
+        foreach (var n in BlockTex_.Names) blockTexByName.TryAdd(n, BlockTex_.Layer(n));
+        BeltTexture = BlockTex("conveyor_belt");
         Blocks.Build(BlockReg);
         BlockGrowth.Build(BlockReg, AssetPaths.BlockDefinitions); // grass spreading, plants sprouting, leaves growing
-        EntityReg.Resolve(ItemReg, BlockReg, BlockTex, AssetPaths.EntityDefinitions); // entity model textures, drop items
+        EntityReg.Resolve(ItemReg, BlockReg, EntityTex, AssetPaths.EntityDefinitions); // entity skins, drop items
         EntityReg.CheckItems(ItemReg, AssetPaths.ItemDefinitions); // spawners and bows name real entities
     }
 }

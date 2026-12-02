@@ -420,11 +420,18 @@ def entity_problems(d, project, others=()):
     for k, f in st.items():
         if not isinstance(f, dict) or f.get("type", "string") not in STATE_TYPES: out.append(f"state field '{k}': type must be one of {', '.join(STATE_TYPES)}")
     if beh == "item" and _get(st, "item.type") != "inventory": out.append("an item entity needs an inventory field \"item\" (1 slot) in instance_state")
-    tex = project.tex_names("block") if project else set()
-    for i, b in enumerate(_get(df, "model.boxes", []) or []):
+    boxes = _get(df, "model.boxes", []) or []
+    skins = {t["name"]: t["img"] for t in project.tex.get("entity", {}).values()} if project else {}
+    skin_name = _get(df, "model.texture", "")
+    if boxes and project and skin_name not in skins: out.append(f"model texture '{skin_name}' is not an entity texture (entity_textures/{skin_name}.png)")
+    sw, sh = skins[skin_name].size if skin_name in skins else (10 ** 6, 10 ** 6)
+    for i, b in enumerate(boxes):
         if not (isinstance(b, dict) and all(isinstance(b.get(k), list) and len(b[k]) == 3 for k in ("from", "to"))):
             out.append(f"model box {i + 1}: needs from and to ([x, y, z] in pixels)"); continue
-        if tex and b.get("texture") not in tex: out.append(f"model box {i + 1}: '{b.get('texture')}' is not a block texture")
+        uv = b.get("uv")
+        if not (isinstance(uv, list) and len(uv) == 2 and all(isinstance(v, int) for v in uv)): out.append(f"model box {i + 1}: needs \"uv\": [u, v] (where its faces start in the skin)"); continue
+        bw, bh, bd = box_size(b)
+        if uv[0] + 2 * (bw + bd) > sw or uv[1] + bd + bh > sh: out.append(f"model box {i + 1}: its faces at uv {uv} ({bw}x{bh}x{bd}) reach past the {sw}x{sh} skin")
     items = {x["id_name"] for x in project.defs["item"].values()} if project else set()
     for x in df.get("drops", []) or []:
         if items and x.get("id_name") not in items: out.append(f"drops unknown item '{x.get('id_name')}'")
@@ -498,8 +505,20 @@ def item_entity_problems(item, project):
     return out
 
 
+def box_size(b):
+    """A model box's size in skin pixels: width (x), height (y), depth (z), rounded up (the game's EntityDefinition.BoxSize)."""
+    import math
+    return tuple(max(1, math.ceil(abs(b["to"][k] - b["from"][k]) - 1e-6)) for k in range(3))
+
+
+def box_faces(u, v, w, h, d):
+    """The six faces' rectangles in the skin (x0, y0, x1, y1): +x, -x, top, bottom, front (+z), back (-z), as the game lays them out."""
+    return [(u + d + w, v + d, u + d + w + d, v + d + h), (u, v + d, u + d, v + d + h), (u + d, v, u + d + w, v + d),
+            (u + d + w, v, u + d + w + w, v + d), (u + d, v + d, u + d + w, v + d + h), (u + d + w + d, v + d, u + d + w + d + w, v + d + h)]
+
+
 def entity_preview(d, project, size=220):
-    """Front and side view of the model boxes (flat colours: each texture's average), the hitbox as a yellow outline."""
+    """Front and side view of the model, each box showing its front / +x face from the skin, the hitbox as a yellow outline."""
     im = Image.new("RGBA", (size * 2, size), (60, 60, 70, 255)); dr = ImageDraw.Draw(im)
     df = _get(d, "properties.definition", {}) or {}
     boxes = [b for b in (_get(df, "model.boxes", []) or []) if isinstance(b, dict) and isinstance(b.get("from"), list) and isinstance(b.get("to"), list)]
@@ -507,11 +526,14 @@ def entity_preview(d, project, size=220):
     w = w if isinstance(w, (int, float)) else .5; h = h if isinstance(h, (int, float)) else .5
     ext = max([abs(v) for b in boxes for v in b["from"] + b["to"]] + [w * 8, h * 16, 8])
     sc = (size * .42) / ext
-    names = {t["name"]: t["img"] for t in project.tex["block"].values()} if project else {}
-    def col(name):
-        img = names.get(name)
-        if img is None: return (200, 0, 200, 255)
-        c = img.convert("RGBA").resize((1, 1), Image.BOX).getpixel((0, 0)); return (c[0], c[1], c[2], 255)
+    skins = {t["name"]: t["img"] for t in project.tex.get("entity", {}).values()} if project else {}
+    skin = skins.get(_get(df, "model.texture", ""))
+    def face(b, fc):
+        """The box's face picture from the skin (None: no skin / no uv)."""
+        uv = b.get("uv")
+        if skin is None or not (isinstance(uv, list) and len(uv) == 2): return None
+        r = box_faces(uv[0], uv[1], *box_size(b))[fc]
+        return skin.crop(r) if r[2] <= skin.size[0] and r[3] <= skin.size[1] else None
     for view, ox in ((0, 0), (1, size)):  # 0: front (x across), 1: side (z = forward across)
         cx, base = ox + size / 2, size * .9
         dr.line((ox + 4, base, ox + size - 4, base), fill=(110, 110, 120, 255))
@@ -519,7 +541,13 @@ def entity_preview(d, project, size=220):
         depth = (lambda b: -max(b["from"][2], b["to"][2])) if view == 0 else (lambda b: max(b["from"][0], b["to"][0]))
         for b in sorted(boxes, key=depth):
             x0, x1 = sorted((b["from"][a], b["to"][a])); y0, y1 = sorted((b["from"][1], b["to"][1]))
-            dr.rectangle((cx + x0 * sc, base - y1 * sc, cx + x1 * sc, base - y0 * sc), fill=col(b.get("texture")), outline=(30, 30, 30, 255))
+            r = (int(cx + x0 * sc), int(base - y1 * sc), int(cx + x1 * sc), int(base - y0 * sc))
+            pic = face(b, 4 if view == 0 else 0)
+            if pic is not None and r[2] > r[0] and r[3] > r[1]:
+                if view == 0: pic = pic.transpose(Image.FLIP_LEFT_RIGHT)  # the front seen from in front: its left is the box's +x
+                im.alpha_composite(pic.resize((r[2] - r[0], r[3] - r[1]), Image.NEAREST), (r[0], r[1]))
+            else: dr.rectangle(r, fill=(200, 0, 200, 255))
+            dr.rectangle(r, outline=(30, 30, 30, 255))
         dr.rectangle((cx - w * 8 * sc, base - h * 16 * sc, cx + w * 8 * sc, base), outline=(255, 220, 0, 255))
         dr.text((ox + 6, 4), "front" if view == 0 else "side (forward = right)", fill=(230, 230, 230, 255))
     return im
@@ -626,8 +654,9 @@ class EntitiesTab(ttk.Frame):
         nid = max([e.get("id", 0) for e in self.items] + [0]) + 1
         self.items.append({"type": "entity", "namespace": self.app.project.s.get("namespace", "base"), "id_name": name, "id": nid, "name": name.replace("_", " ").title(),
                            "properties": {"definition": {"behavior": "animal", "hitbox": {"width": .6, "height": 1}, "mass": 20, "max_health": 10,
-                                                         "model": {"boxes": [{"from": [-4, 4, -6], "to": [4, 12, 6], "texture": "white_terracotta"}]}},
+                                                         "model": {"texture": name, "boxes": [{"from": [-4, 4, -6], "to": [4, 12, 6], "uv": [0, 0]}]}},
                                           "instance_state": {"health": {"type": "number", "default": 10}}}})
+        if name not in self.app.project.tex_names("entity"): self.app.project.add_texture("entity", name)  # its skin (paint it in Entity Textures)
         self.cur = len(self.items) - 1; self.app.dirty = True; self.refresh(); self.show(self.items[self.cur])
     def duplicate(self):
         if self.cur is None: return

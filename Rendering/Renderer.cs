@@ -41,7 +41,7 @@ public static class Renderer
         pHlLine = Gpu.MakePipe("highlight_lines", Glsl.PHL_VS, Glsl.PHL_FS, new PipeCfg { layout = VL.Pos3, topo = PrimitiveTopology.LineList, cmp = CompareOp.GreaterOrEqual, depthWrite = false, blend = BlendMode.Alpha });
         // block texture array from Assets/ (layer = block texture ID) with a CPU-built mip chain (16 -> 1), sampled nearest / mip-linear
         int NL = GameAssets.BlockLayerCount, TW = GameAssets.BlockTexW;
-        foreach (var (what, n) in new[] { ("block", GameAssets.BlockLayerCount), ("item", GameAssets.ItemLayerCount) })
+        foreach (var (what, n) in new[] { ("block", GameAssets.BlockLayerCount), ("item", GameAssets.ItemLayerCount), ("entity", GameAssets.EntityTex.Count) })
             if (n > Gpu.MaxArrayLayers) throw new InvalidDataException($"{n} {what} textures (highest texture id + 1) but this GPU allows at most {Gpu.MaxArrayLayers} layers in a texture array");
         if (TW != GameAssets.BlockTexH || (TW & (TW - 1)) != 0) throw new InvalidDataException("block textures must be square with a power-of-two size, got " + TW + "x" + GameAssets.BlockTexH);
         var img = GameAssets.BlockLayers; var mips = new List<byte[]> { img }; int sz = TW;
@@ -62,6 +62,9 @@ public static class Renderer
         // item atlas pictures for the UI (layer = item ID; "texture" icons), no mips: drawn at about their own size. Block items are drawn
         // live from their 3D model with the block textures (ItemIcons, UI.ItemIcon)
         Gpu.texItems = Gpu.MakeTexture(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, 4, (uint)GameAssets.ItemTexW, (uint)GameAssets.ItemTexH, 1, (uint)GameAssets.ItemLayerCount, new[] { GameAssets.ItemLayers }, Filter.Nearest, Filter.Nearest, SamplerMipmapMode.Nearest, SamplerAddressMode.ClampToEdge);
+        // entity skins (layer = the skin's place in entity_texture_definitions.txt; each skin at the top-left of its layer), no mips
+        var et = GameAssets.EntityTex;
+        Gpu.texEntities = Gpu.MakeTexture(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, 4, (uint)et.W, (uint)et.H, 1, (uint)Math.Max(1, et.Count), new[] { et.Layers }, Filter.Nearest, Filter.Nearest, SamplerMipmapMode.Nearest, SamplerAddressMode.ClampToEdge);
         // 128^3 cloud noise (cached on disk after the first start)
         Gpu.texCloud = Gpu.MakeTexture(ImageType.Type3D, ImageViewType.Type3D, Format.R8G8B8A8Unorm, 4, CloudNoise.S, CloudNoise.S, CloudNoise.S, 1, new[] { CloudNoise.Get(Gpu.Cache) }, Filter.Linear, Filter.Linear, SamplerMipmapMode.Nearest, SamplerAddressMode.Repeat);
         // 64^3 tiling noise (does not depend on the seed, so it is built once at startup)

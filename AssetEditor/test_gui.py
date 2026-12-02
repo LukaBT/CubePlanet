@@ -20,8 +20,9 @@ app = ae.App(); app.withdraw()
 try:
     app.project, _ = ae.load_project(ae.GAME_ASSETS); app.build_tabs()
     titles = [app.nb.tab(i, "text") for i in range(len(app.tabs))]
-    check(titles[4] == "Block 3D" and "Sounds" in titles and "Recipes" in titles and "Entities" in titles, f"tabs: {', '.join(titles)}")
-    des = app.tabs[4]; p = app.project
+    T = lambda title: app.tabs[titles.index(title)]
+    check("Block 3D" in titles and "Entity Textures" in titles and "Sounds" in titles and "Recipes" in titles and "Entities" in titles, f"tabs: {', '.join(titles)}")
+    des = T("Block 3D"); p = app.project
     door_id = next(i for i, d in p.defs["block"].items() if d["id_name"] == "oak_door")
     des.cur = door_id; des.load()
     check(des.v["model"].get() == "boxes" and des.v["rotation"].get() == "horizontal" and des.v["behavior"].get() == "door", "door loads into the form")
@@ -54,8 +55,8 @@ try:
     des.make_icon()
     check(p.tex["item"][iid]["img"].tobytes() == before, "furnace icon regenerated identically")
     # list tabs
-    app.tabs[6].refresh(); app.tabs[7].refresh(); app.tabs[8].refresh()
-    check(app.tabs[6].lb.size() == len(p.extra["sound"]) and app.tabs[7].lb.size() == len(p.extra["recipe"]), "sounds and recipes listed")
+    T("Sounds").refresh(); T("Recipes").refresh(); T("Entities").refresh(); T("Entity Textures").refresh()
+    check(T("Sounds").lb.size() == len(p.extra["sound"]) and T("Recipes").lb.size() == len(p.extra["recipe"]) and T("Entity Textures").lb.size() == len(p.tex["entity"]), "sounds, recipes and entity skins listed")
 finally:
     app.destroy()
 print("GUI TEST " + ("OK" if fails == 0 else f"FAILED ({fails})"))

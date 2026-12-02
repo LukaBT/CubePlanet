@@ -47,7 +47,7 @@ public static partial class UI
                   V(x, y, 0, 1, 1, 1, 1, 1, 2, bt); V(x + s, y + s, 1, 0, 1, 1, 1, 1, 2, bt); V(x, y + s, 0, 0, 1, 1, 1, 1, 2, bt); }
                 break;
             default: // the item's own picture from the item atlas
-                { int t = st.Item;
+                { int t = d?.TexLayer ?? 0;
                   V(x, y, 0, 1, 1, 1, 1, 1, 3, t); V(x + s, y, 1, 1, 1, 1, 1, 1, 3, t); V(x + s, y + s, 1, 0, 1, 1, 1, 1, 3, t);
                   V(x, y, 0, 1, 1, 1, 1, 1, 3, t); V(x + s, y + s, 1, 0, 1, 1, 1, 1, 3, t); V(x, y + s, 0, 0, 1, 1, 1, 1, 3, t); }
                 break;

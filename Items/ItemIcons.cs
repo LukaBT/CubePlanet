@@ -183,7 +183,7 @@ public static class ItemIcons
                 { int t = SpriteTexture(it); if (t <= 0 || t >= tl) break; for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) { var (r, g, b, a) = Tx(tex, tw, th, t, (x + .5) / size, 1 - (y + .5) / size); Px(x, y, r, g, b, a); } }
                 break;
             default:
-                { int l = it.Id; if (l >= GameAssets.ItemLayerCount) break; for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) { var (r, g, b, a) = Tx(GameAssets.ItemLayers, GameAssets.ItemTexW, GameAssets.ItemTexH, l, (x + .5) / size, 1 - (y + .5) / size); Px(x, y, r, g, b, a); } }
+                { int l = it.TexLayer; if (l <= 0 || l >= GameAssets.ItemLayerCount) break; for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) { var (r, g, b, a) = Tx(GameAssets.ItemLayers, GameAssets.ItemTexW, GameAssets.ItemTexH, l, (x + .5) / size, 1 - (y + .5) / size); Px(x, y, r, g, b, a); } }
                 break;
         }
         return img;

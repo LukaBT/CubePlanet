@@ -1,370 +1,901 @@
-texture_size: 16 16
-textures_per_row: 16
-texture_rows: 128
-1 grass 16 0
-2 stone 32 0
-3 dirt 48 0
-4 oak_log 64 0
-5 oak_leaves 80 0
-6 ice 96 0
-7 sand 112 0
-8 snow 128 0
-9 water 144 0
-10 gravel 160 0
-11 sandstone 176 0
-12 red_sand 192 0
-13 terracotta 208 0
-14 orange_terracotta 224 0
-15 yellow_terracotta 240 0
-16 white_terracotta 0 16
-17 red_terracotta 16 16
-18 brown_terracotta 32 16
-19 jungle_grass 48 16
-20 savanna_grass 64 16
-21 taiga_grass 80 16
-22 swamp_grass 96 16
-23 spruce_leaves 112 16
-24 jungle_leaves 128 16
-25 acacia_leaves 144 16
-26 birch_leaves 160 16
-27 birch_log 176 16
-28 spruce_log 192 16
-29 jungle_log 208 16
-30 acacia_log 224 16
-31 oak_planks 240 16
-32 spruce_planks 0 32
-33 acacia_planks 16 32
-34 jungle_planks 32 32
-35 cobblestone 48 32
-36 mossy_cobblestone 64 32
-37 stone_bricks 80 32
-38 glass 96 32
-39 cut_sandstone 112 32
-40 cactus 128 32
-41 hay_bale 144 32
-42 red_sandstone 160 32
-43 tall_grass 176 32
-44 dry_grass 192 32
-45 fern 208 32
-46 dandelion 224 32
-47 poppy 240 32
-48 cornflower 0 48
-49 allium 16 48
-50 dead_bush 32 48
-51 vine 48 48
-52 cocoa 64 48
-53 red_mushroom 80 48
-54 brown_mushroom 96 48
-55 sugar_cane 112 48
-56 pumpkin 128 48
-57 melon 144 48
-58 coal_ore 160 48
-59 iron_ore 176 48
-60 gold_ore 192 48
-61 diamond_ore 208 48
-62 redstone_ore 224 48
-63 lapis_ore 240 48
-64 copper_ore 0 64
-65 emerald_ore 16 64
-66 deepslate 32 64
-67 deepslate_coal_ore 48 64
-68 deepslate_iron_ore 64 64
-69 deepslate_gold_ore 80 64
-70 deepslate_diamond_ore 96 64
-71 deepslate_redstone_ore 112 64
-72 deepslate_lapis_ore 128 64
-73 deepslate_copper_ore 144 64
-74 deepslate_emerald_ore 160 64
-75 lava 176 64
-76 lush_grass 192 64
-77 moss_block 208 64
-78 podzol 224 64
-79 packed_ice 240 64
-80 blue_ice 0 80
-81 clay 16 80
-82 coral_sand 32 80
-83 basalt 48 80
-84 volcanic_ash 64 80
-85 magma_block 80 80
-86 obsidian 96 80
-87 prismarine_bricks 112 80
-88 sea_lantern 128 80
-89 dead_coral_block 144 80
-90 cherry_log 160 80
-91 cherry_planks 176 80
-92 palm_log 192 80
-93 palm_planks 208 80
-94 cherry_leaves 224 80
-95 flowering_azalea_leaves 240 80
-96 azalea_leaves 0 96
-97 palm_leaves 16 96
-98 snowy_spruce_leaves 32 96
-99 tube_coral_block 48 96
-100 brain_coral_block 64 96
-101 bubble_coral_block 80 96
-102 fire_coral_block 96 96
-103 horn_coral_block 112 96
-104 pink_petals 128 96
-105 pink_tulip 144 96
-106 bluebell 160 96
-107 lavender 176 96
-108 bamboo 192 96
-109 sweet_berry_bush 208 96
-110 seagrass 224 96
-111 kelp 240 96
-112 sea_pickle 0 112
-113 tube_coral_fan 16 112
-114 brain_coral_fan 32 112
-115 bubble_coral_fan 48 112
-116 fire_coral_fan 64 112
-117 horn_coral_fan 80 112
-118 oak_log_top 96 112
-119 birch_log_top 112 112
-120 spruce_log_top 128 112
-121 jungle_log_top 144 112
-122 acacia_log_top 160 112
-123 cherry_log_top 176 112
-124 palm_log_top 192 112
-125 oak_door_lower 208 112
-126 oak_door_upper 224 112
-127 bed_foot_top 240 112
-128 bed_head_top 0 128
-129 bed_side 16 128
-130 chest_front 32 128
-131 chest_side 48 128
-132 chest_top 64 128
-133 furnace_front 80 128
-134 furnace_front_lit 96 128
-135 furnace_side 112 128
-136 furnace_top 128 128
-137 oxygen_generator_front 144 128
-138 oxygen_generator_side 160 128
-139 oxygen_generator_top 176 128
-140 copper_cable 192 128
-141 water_pipe 208 128
-142 turbine_front 224 128
-143 machine_intake 240 128
-144 turbine_side 0 144
-145 machine_top 16 144
-146 pump_front 32 144
-147 pump_side 48 144
-148 battery_top 64 144
-149 battery_side 80 144
-150 spring_front 96 144
-151 drain_front 112 144
-152 farmland_dry 128 144
-153 farmland_wet 144 144
-154 wheat_stage_0 160 144
-155 wheat_stage_1 176 144
-156 wheat_stage_2 192 144
-157 wheat_stage_3 208 144
-158 wheat_stage_4 224 144
-159 wheat_stage_5 240 144
-160 wheat_stage_6 0 160
-161 wheat_stage_7 16 160
-162 carrots_stage_0 32 160
-163 potatoes_stage_0 48 160
-164 beetroots_stage_0 64 160
-165 carrots_stage_1 80 160
-166 potatoes_stage_1 96 160
-167 beetroots_stage_1 112 160
-168 carrots_stage_2 128 160
-169 potatoes_stage_2 144 160
-170 beetroots_stage_2 160 160
-171 carrots_stage_3 176 160
-172 potatoes_stage_3 192 160
-173 beetroots_stage_3 208 160
-174 wind_hub_side 224 160
-175 wind_hub_front 240 160
-176 wind_hub_back 0 176
-177 wind_blade 16 176
-178 shaft 32 176
-179 generator_side 48 176
-180 generator_back 64 176
-181 generator_front 80 176
-182 generator_top 96 176
-183 coal_generator_front 112 176
-184 coal_generator_front_lit 128 176
-185 coal_generator_side 144 176
-186 coal_generator_top 160 176
-187 gold_cable 176 176
-188 diamond_cable 192 176
-189 superconductor_cable 208 176
-190 transformer_side 224 176
-191 transformer_lv 240 176
-192 transformer_mv 0 192
-193 transformer_hv 16 192
-194 transformer_top 32 192
-195 insulator 48 192
-196 pylon_steel 64 192
-197 power_line 80 192
-198 lamp_off 96 192
-199 lamp_on 112 192
-200 efurnace_front 128 192
-201 efurnace_front_lit 144 192
-202 efurnace_side 160 192
-203 efurnace_top 176 192
-204 motor_front 192 192
-205 motor_side 208 192
-206 motor_back 224 192
-207 solar_cell 240 192
-208 solar_frame 0 208
-209 gearbox 16 208
-210 millstone_stone 32 208
-211 millstone_top 48 208
-212 millstone_base 64 208
-213 sawmill_table 80 208
-214 saw_blade 96 208
-215 mpump_side 112 208
-216 mpump_front 128 208
-217 mpump_back 144 208
-218 tank_wall 160 208
-219 tank_window 176 208
-220 tank_valve 192 208
-221 compressor_side 208 208
-222 compressor_top 224 208
-223 hp_pump_north 240 208
-224 hp_pump_south 0 224
-225 hp_pump_side 16 224
-226 hp_pump_top 32 224
-227 hp_pump_bottom 48 224
-228 pipe_valve 64 224
-229 pipe_valve_front 80 224
-230 miner_side 96 224
-231 miner_bottom 112 224
-232 electrolyzer 128 224
-233 hydrogen_tank 144 224
-234 fuel_cell 160 224
-235 charger 176 224
-236 grow_light_off 192 224
-237 grow_light_on 208 224
-238 sprinkler 224 224
-239 elevator 240 224
-240 item_pipe 0 240
-241 extractor_front 16 240
-242 extractor_side 32 240
-243 conveyor 48 240
-244 status_red 64 240
-245 status_yellow 80 240
-246 status_green 96 240
-247 conveyor_frame 112 240
-248 conveyor_belt 128 240
-249 conveyor_roller 144 240
-250 steel 160 240
-251 steel_dark 176 240
-252 guide_rail 192 240
-253 cable_drum 208 240
-254 cabin_floor 224 240
-255 control_panel 240 240
-256 oil 0 256
-257 liquid_oxygen 16 256
-258 oil_shale 32 256
-259 liquid_pipe 48 256
-260 gas_pipe 64 256
-261 dual_liquid_pipe 80 256
-262 dual_gas_pipe 96 256
-263 gas_tank 112 256
-264 gas_valve 128 256
-265 steel_plate 144 256
-266 copper_plate 160 256
-267 refractory_brick 176 256
-268 coke_brick 192 256
-269 crusher_front 208 256
-270 concentrator_front 224 256
-271 coke_oven_front 240 256
-272 blast_furnace_front 0 272
-273 oxygen_furnace_front 16 272
-274 air_separator_side 32 272
-275 copper_smelter_front 48 272
-276 refinery_front 64 272
-277 plate_mill_front 80 272
-278 rod_mill_front 96 272
-279 tin_ore 112 272
-280 lead_ore 128 272
-281 zinc_ore 144 272
-282 nickel_ore 160 272
-283 ilmenite_ore 176 272
-284 bauxite 192 272
-285 aluminium_plate 208 272
-286 titanium_plate 224 272
-287 nickel_steel_plate 240 272
-288 bronze_plate 0 288
-289 brass_plate 16 288
-290 lead_plate 32 288
-291 aluminium_cable 48 288
-292 electrolysis_cell_front 64 288
-293 gas_tank_valve 80 288
-294 gas_compressor_side 96 288
-295 gas_compressor_front 112 288
-296 gas_compressor_back 128 288
-297 high_pressure_gas_tank 144 288
-298 assembler_front 160 288
-299 assembler_top 176 288
-300 deer_hide 192 288
-301 deer_face 208 288
-302 antler 224 288
-303 rabbit_fur 240 288
-304 boar_hide 0 304
-305 boar_snout 16 304
-306 goat_fur 32 304
-307 duck_feathers 48 304
-308 duck_head 64 304
-309 duck_beak 80 304
-310 bison_body 96 304
-311 bison_face 112 304
-312 horse_body 128 304
-313 horse_face 144 304
-314 sheep_body 160 304
-315 sheep_face 176 304
-316 pheasant_body 192 304
-317 pheasant_face 208 304
-318 fox_body 224 304
-319 fox_face 240 304
-320 squirrel_body 0 320
-321 squirrel_face 16 320
-322 wolf_body 32 320
-323 wolf_face 48 320
-324 moose_body 64 320
-325 moose_face 80 320
-326 arctic_hare_body 96 320
-327 arctic_hare_face 112 320
-328 arctic_fox_body 128 320
-329 arctic_fox_face 144 320
-330 polar_bear_body 160 320
-331 polar_bear_face 176 320
-332 seal_body 192 320
-333 seal_face 208 320
-334 penguin_body 224 320
-335 penguin_face 240 320
-336 camel_body 0 336
-337 camel_face 16 336
-338 fennec_fox_body 32 336
-339 fennec_fox_face 48 336
-340 lizard_body 64 336
-341 lizard_face 80 336
-342 zebra_body 96 336
-343 zebra_face 112 336
-344 elephant_body 128 336
-345 elephant_face 144 336
-346 giraffe_body 160 336
-347 giraffe_face 176 336
-348 ostrich_body 192 336
-349 ostrich_face 208 336
-350 parrot_body 224 336
-351 parrot_face 240 336
-352 tapir_body 0 352
-353 tapir_face 16 352
-354 frog_body 32 352
-355 frog_face 48 352
-356 turtle_body 64 352
-357 turtle_face 80 352
-358 fish_body 96 352
-359 fish_face 112 352
-360 tropical_fish_body 128 352
-361 tropical_fish_face 144 352
-362 beak_yellow 160 352
-363 beak_dark 176 352
-364 hoof 192 352
-365 horn_grey 208 352
-366 mane_dark 224 352
-367 shell 240 352
+{
+  "textures": [
+    {
+      "name": "grass"
+    },
+    {
+      "name": "stone"
+    },
+    {
+      "name": "dirt"
+    },
+    {
+      "name": "oak_log"
+    },
+    {
+      "name": "oak_leaves"
+    },
+    {
+      "name": "ice"
+    },
+    {
+      "name": "sand"
+    },
+    {
+      "name": "snow"
+    },
+    {
+      "name": "water"
+    },
+    {
+      "name": "gravel"
+    },
+    {
+      "name": "sandstone"
+    },
+    {
+      "name": "red_sand"
+    },
+    {
+      "name": "terracotta"
+    },
+    {
+      "name": "orange_terracotta"
+    },
+    {
+      "name": "yellow_terracotta"
+    },
+    {
+      "name": "white_terracotta"
+    },
+    {
+      "name": "red_terracotta"
+    },
+    {
+      "name": "brown_terracotta"
+    },
+    {
+      "name": "jungle_grass"
+    },
+    {
+      "name": "savanna_grass"
+    },
+    {
+      "name": "taiga_grass"
+    },
+    {
+      "name": "swamp_grass"
+    },
+    {
+      "name": "spruce_leaves"
+    },
+    {
+      "name": "jungle_leaves"
+    },
+    {
+      "name": "acacia_leaves"
+    },
+    {
+      "name": "birch_leaves"
+    },
+    {
+      "name": "birch_log"
+    },
+    {
+      "name": "spruce_log"
+    },
+    {
+      "name": "jungle_log"
+    },
+    {
+      "name": "acacia_log"
+    },
+    {
+      "name": "oak_planks"
+    },
+    {
+      "name": "spruce_planks"
+    },
+    {
+      "name": "acacia_planks"
+    },
+    {
+      "name": "jungle_planks"
+    },
+    {
+      "name": "cobblestone"
+    },
+    {
+      "name": "mossy_cobblestone"
+    },
+    {
+      "name": "stone_bricks"
+    },
+    {
+      "name": "glass"
+    },
+    {
+      "name": "cut_sandstone"
+    },
+    {
+      "name": "cactus"
+    },
+    {
+      "name": "hay_bale"
+    },
+    {
+      "name": "red_sandstone"
+    },
+    {
+      "name": "tall_grass"
+    },
+    {
+      "name": "dry_grass"
+    },
+    {
+      "name": "fern"
+    },
+    {
+      "name": "dandelion"
+    },
+    {
+      "name": "poppy"
+    },
+    {
+      "name": "cornflower"
+    },
+    {
+      "name": "allium"
+    },
+    {
+      "name": "dead_bush"
+    },
+    {
+      "name": "vine"
+    },
+    {
+      "name": "cocoa"
+    },
+    {
+      "name": "red_mushroom"
+    },
+    {
+      "name": "brown_mushroom"
+    },
+    {
+      "name": "sugar_cane"
+    },
+    {
+      "name": "pumpkin"
+    },
+    {
+      "name": "melon"
+    },
+    {
+      "name": "coal_ore"
+    },
+    {
+      "name": "iron_ore"
+    },
+    {
+      "name": "gold_ore"
+    },
+    {
+      "name": "diamond_ore"
+    },
+    {
+      "name": "redstone_ore"
+    },
+    {
+      "name": "lapis_ore"
+    },
+    {
+      "name": "copper_ore"
+    },
+    {
+      "name": "emerald_ore"
+    },
+    {
+      "name": "deepslate"
+    },
+    {
+      "name": "deepslate_coal_ore"
+    },
+    {
+      "name": "deepslate_iron_ore"
+    },
+    {
+      "name": "deepslate_gold_ore"
+    },
+    {
+      "name": "deepslate_diamond_ore"
+    },
+    {
+      "name": "deepslate_redstone_ore"
+    },
+    {
+      "name": "deepslate_lapis_ore"
+    },
+    {
+      "name": "deepslate_copper_ore"
+    },
+    {
+      "name": "deepslate_emerald_ore"
+    },
+    {
+      "name": "lava"
+    },
+    {
+      "name": "lush_grass"
+    },
+    {
+      "name": "moss_block"
+    },
+    {
+      "name": "podzol"
+    },
+    {
+      "name": "packed_ice"
+    },
+    {
+      "name": "blue_ice"
+    },
+    {
+      "name": "clay"
+    },
+    {
+      "name": "coral_sand"
+    },
+    {
+      "name": "basalt"
+    },
+    {
+      "name": "volcanic_ash"
+    },
+    {
+      "name": "magma_block"
+    },
+    {
+      "name": "obsidian"
+    },
+    {
+      "name": "prismarine_bricks"
+    },
+    {
+      "name": "sea_lantern"
+    },
+    {
+      "name": "dead_coral_block"
+    },
+    {
+      "name": "cherry_log"
+    },
+    {
+      "name": "cherry_planks"
+    },
+    {
+      "name": "palm_log"
+    },
+    {
+      "name": "palm_planks"
+    },
+    {
+      "name": "cherry_leaves"
+    },
+    {
+      "name": "flowering_azalea_leaves"
+    },
+    {
+      "name": "azalea_leaves"
+    },
+    {
+      "name": "palm_leaves"
+    },
+    {
+      "name": "snowy_spruce_leaves"
+    },
+    {
+      "name": "tube_coral_block"
+    },
+    {
+      "name": "brain_coral_block"
+    },
+    {
+      "name": "bubble_coral_block"
+    },
+    {
+      "name": "fire_coral_block"
+    },
+    {
+      "name": "horn_coral_block"
+    },
+    {
+      "name": "pink_petals"
+    },
+    {
+      "name": "pink_tulip"
+    },
+    {
+      "name": "bluebell"
+    },
+    {
+      "name": "lavender"
+    },
+    {
+      "name": "bamboo"
+    },
+    {
+      "name": "sweet_berry_bush"
+    },
+    {
+      "name": "seagrass"
+    },
+    {
+      "name": "kelp"
+    },
+    {
+      "name": "sea_pickle"
+    },
+    {
+      "name": "tube_coral_fan"
+    },
+    {
+      "name": "brain_coral_fan"
+    },
+    {
+      "name": "bubble_coral_fan"
+    },
+    {
+      "name": "fire_coral_fan"
+    },
+    {
+      "name": "horn_coral_fan"
+    },
+    {
+      "name": "oak_log_top"
+    },
+    {
+      "name": "birch_log_top"
+    },
+    {
+      "name": "spruce_log_top"
+    },
+    {
+      "name": "jungle_log_top"
+    },
+    {
+      "name": "acacia_log_top"
+    },
+    {
+      "name": "cherry_log_top"
+    },
+    {
+      "name": "palm_log_top"
+    },
+    {
+      "name": "oak_door_lower"
+    },
+    {
+      "name": "oak_door_upper"
+    },
+    {
+      "name": "bed_foot_top"
+    },
+    {
+      "name": "bed_head_top"
+    },
+    {
+      "name": "bed_side"
+    },
+    {
+      "name": "chest_front"
+    },
+    {
+      "name": "chest_side"
+    },
+    {
+      "name": "chest_top"
+    },
+    {
+      "name": "furnace_front"
+    },
+    {
+      "name": "furnace_front_lit"
+    },
+    {
+      "name": "furnace_side"
+    },
+    {
+      "name": "furnace_top"
+    },
+    {
+      "name": "oxygen_generator_front"
+    },
+    {
+      "name": "oxygen_generator_side"
+    },
+    {
+      "name": "oxygen_generator_top"
+    },
+    {
+      "name": "copper_cable"
+    },
+    {
+      "name": "water_pipe"
+    },
+    {
+      "name": "turbine_front"
+    },
+    {
+      "name": "machine_intake"
+    },
+    {
+      "name": "turbine_side"
+    },
+    {
+      "name": "machine_top"
+    },
+    {
+      "name": "pump_front"
+    },
+    {
+      "name": "pump_side"
+    },
+    {
+      "name": "battery_top"
+    },
+    {
+      "name": "battery_side"
+    },
+    {
+      "name": "spring_front"
+    },
+    {
+      "name": "drain_front"
+    },
+    {
+      "name": "farmland_dry"
+    },
+    {
+      "name": "farmland_wet"
+    },
+    {
+      "name": "wheat_stage_0"
+    },
+    {
+      "name": "wheat_stage_1"
+    },
+    {
+      "name": "wheat_stage_2"
+    },
+    {
+      "name": "wheat_stage_3"
+    },
+    {
+      "name": "wheat_stage_4"
+    },
+    {
+      "name": "wheat_stage_5"
+    },
+    {
+      "name": "wheat_stage_6"
+    },
+    {
+      "name": "wheat_stage_7"
+    },
+    {
+      "name": "carrots_stage_0"
+    },
+    {
+      "name": "potatoes_stage_0"
+    },
+    {
+      "name": "beetroots_stage_0"
+    },
+    {
+      "name": "carrots_stage_1"
+    },
+    {
+      "name": "potatoes_stage_1"
+    },
+    {
+      "name": "beetroots_stage_1"
+    },
+    {
+      "name": "carrots_stage_2"
+    },
+    {
+      "name": "potatoes_stage_2"
+    },
+    {
+      "name": "beetroots_stage_2"
+    },
+    {
+      "name": "carrots_stage_3"
+    },
+    {
+      "name": "potatoes_stage_3"
+    },
+    {
+      "name": "beetroots_stage_3"
+    },
+    {
+      "name": "wind_hub_side"
+    },
+    {
+      "name": "wind_hub_front"
+    },
+    {
+      "name": "wind_hub_back"
+    },
+    {
+      "name": "wind_blade"
+    },
+    {
+      "name": "shaft"
+    },
+    {
+      "name": "generator_side"
+    },
+    {
+      "name": "generator_back"
+    },
+    {
+      "name": "generator_front"
+    },
+    {
+      "name": "generator_top"
+    },
+    {
+      "name": "coal_generator_front"
+    },
+    {
+      "name": "coal_generator_front_lit"
+    },
+    {
+      "name": "coal_generator_side"
+    },
+    {
+      "name": "coal_generator_top"
+    },
+    {
+      "name": "gold_cable"
+    },
+    {
+      "name": "diamond_cable"
+    },
+    {
+      "name": "superconductor_cable"
+    },
+    {
+      "name": "transformer_side"
+    },
+    {
+      "name": "transformer_lv"
+    },
+    {
+      "name": "transformer_mv"
+    },
+    {
+      "name": "transformer_hv"
+    },
+    {
+      "name": "transformer_top"
+    },
+    {
+      "name": "insulator"
+    },
+    {
+      "name": "pylon_steel"
+    },
+    {
+      "name": "power_line"
+    },
+    {
+      "name": "lamp_off"
+    },
+    {
+      "name": "lamp_on"
+    },
+    {
+      "name": "efurnace_front"
+    },
+    {
+      "name": "efurnace_front_lit"
+    },
+    {
+      "name": "efurnace_side"
+    },
+    {
+      "name": "efurnace_top"
+    },
+    {
+      "name": "motor_front"
+    },
+    {
+      "name": "motor_side"
+    },
+    {
+      "name": "motor_back"
+    },
+    {
+      "name": "solar_cell"
+    },
+    {
+      "name": "solar_frame"
+    },
+    {
+      "name": "gearbox"
+    },
+    {
+      "name": "millstone_stone"
+    },
+    {
+      "name": "millstone_top"
+    },
+    {
+      "name": "millstone_base"
+    },
+    {
+      "name": "sawmill_table"
+    },
+    {
+      "name": "saw_blade"
+    },
+    {
+      "name": "mpump_side"
+    },
+    {
+      "name": "mpump_front"
+    },
+    {
+      "name": "mpump_back"
+    },
+    {
+      "name": "tank_wall"
+    },
+    {
+      "name": "tank_window"
+    },
+    {
+      "name": "tank_valve"
+    },
+    {
+      "name": "compressor_side"
+    },
+    {
+      "name": "compressor_top"
+    },
+    {
+      "name": "hp_pump_north"
+    },
+    {
+      "name": "hp_pump_south"
+    },
+    {
+      "name": "hp_pump_side"
+    },
+    {
+      "name": "hp_pump_top"
+    },
+    {
+      "name": "hp_pump_bottom"
+    },
+    {
+      "name": "pipe_valve"
+    },
+    {
+      "name": "pipe_valve_front"
+    },
+    {
+      "name": "miner_side"
+    },
+    {
+      "name": "miner_bottom"
+    },
+    {
+      "name": "electrolyzer"
+    },
+    {
+      "name": "hydrogen_tank"
+    },
+    {
+      "name": "fuel_cell"
+    },
+    {
+      "name": "charger"
+    },
+    {
+      "name": "grow_light_off"
+    },
+    {
+      "name": "grow_light_on"
+    },
+    {
+      "name": "sprinkler"
+    },
+    {
+      "name": "elevator"
+    },
+    {
+      "name": "item_pipe"
+    },
+    {
+      "name": "extractor_front"
+    },
+    {
+      "name": "extractor_side"
+    },
+    {
+      "name": "conveyor"
+    },
+    {
+      "name": "status_red"
+    },
+    {
+      "name": "status_yellow"
+    },
+    {
+      "name": "status_green"
+    },
+    {
+      "name": "conveyor_frame"
+    },
+    {
+      "name": "conveyor_belt"
+    },
+    {
+      "name": "conveyor_roller"
+    },
+    {
+      "name": "steel"
+    },
+    {
+      "name": "steel_dark"
+    },
+    {
+      "name": "guide_rail"
+    },
+    {
+      "name": "cable_drum"
+    },
+    {
+      "name": "cabin_floor"
+    },
+    {
+      "name": "control_panel"
+    },
+    {
+      "name": "oil"
+    },
+    {
+      "name": "liquid_oxygen"
+    },
+    {
+      "name": "oil_shale"
+    },
+    {
+      "name": "liquid_pipe"
+    },
+    {
+      "name": "gas_pipe"
+    },
+    {
+      "name": "dual_liquid_pipe"
+    },
+    {
+      "name": "dual_gas_pipe"
+    },
+    {
+      "name": "gas_tank"
+    },
+    {
+      "name": "gas_valve"
+    },
+    {
+      "name": "steel_plate"
+    },
+    {
+      "name": "copper_plate"
+    },
+    {
+      "name": "refractory_brick"
+    },
+    {
+      "name": "coke_brick"
+    },
+    {
+      "name": "crusher_front"
+    },
+    {
+      "name": "concentrator_front"
+    },
+    {
+      "name": "coke_oven_front"
+    },
+    {
+      "name": "blast_furnace_front"
+    },
+    {
+      "name": "oxygen_furnace_front"
+    },
+    {
+      "name": "air_separator_side"
+    },
+    {
+      "name": "copper_smelter_front"
+    },
+    {
+      "name": "refinery_front"
+    },
+    {
+      "name": "plate_mill_front"
+    },
+    {
+      "name": "rod_mill_front"
+    },
+    {
+      "name": "tin_ore"
+    },
+    {
+      "name": "lead_ore"
+    },
+    {
+      "name": "zinc_ore"
+    },
+    {
+      "name": "nickel_ore"
+    },
+    {
+      "name": "ilmenite_ore"
+    },
+    {
+      "name": "bauxite"
+    },
+    {
+      "name": "aluminium_plate"
+    },
+    {
+      "name": "titanium_plate"
+    },
+    {
+      "name": "nickel_steel_plate"
+    },
+    {
+      "name": "bronze_plate"
+    },
+    {
+      "name": "brass_plate"
+    },
+    {
+      "name": "lead_plate"
+    },
+    {
+      "name": "aluminium_cable"
+    },
+    {
+      "name": "electrolysis_cell_front"
+    },
+    {
+      "name": "gas_tank_valve"
+    },
+    {
+      "name": "gas_compressor_side"
+    },
+    {
+      "name": "gas_compressor_front"
+    },
+    {
+      "name": "gas_compressor_back"
+    },
+    {
+      "name": "high_pressure_gas_tank"
+    },
+    {
+      "name": "assembler_front"
+    },
+    {
+      "name": "assembler_top"
+    }
+  ]
+}

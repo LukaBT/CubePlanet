@@ -45,6 +45,8 @@ public static partial class Blocks
     public static int Count = 1;
 
     public const int MatSwayLeaves = 1, MatSwayPlant = 2, MatSwayWater = 4, MatEmissive = 8, MatNoShadow = 16, MatIce = 32;
+    /// <summary>Entity skin faces (MovingParts): the texture is the entity skin array, u / v are 8-bit fractions of its layer.</summary>
+    public const int MatSkin = 64;
     static readonly int[] GrayLod = { 128, 128, 128 };
 
     /// <summary>Liquids (model "liquid" with a "level" state: water, lava, oil, liquid oxygen): the liquid simulation moves them.</summary>

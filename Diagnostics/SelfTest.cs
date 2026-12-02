@@ -584,6 +584,15 @@ public static partial class SelfTest
         { fe.Inv("input")[0] = new ItemStack(GameAssets.ItemReg.Id("iron_ore"), 12); fe.Inv("fuel")[0] = new ItemStack(GameAssets.ItemReg.Id("coal"), 8); }
         if (showcase.TryGetValue(Chest, out var cp) && BlockStates.Entity(cp) is { } ce)
             for (int i = 0; i < 9; i++) ce.Inv("slots")[i * 2] = new ItemStack(GameAssets.ItemReg.All[(i * 13) % GameAssets.ItemReg.All.Count].Id, 1 + i * 7);
+        // a row of animals further back, turned a little toward the camera (their skins in a screenshot); they stand still
+        string[] animals = { "deer", "zebra", "goat", "boar", "sheep", "fox", "penguin", "giraffe" };
+        for (int i = 0; i < animals.Length; i++)
+        {
+            if (!GameAssets.EntityReg.Has(animals[i])) continue;
+            V3 p = Ground(ground + fwd * 6 + side * ((i - animals.Length / 2) * 2.6) + up * 8, up);
+            var e = Entities.Spawn(animals[i], p); e.Look = M.Nrm(-fwd + side * .6); e.SetNum("ai_t", 1e9); e.SetNum("walk", 0);
+            if (e.Def.Needs is { } n) { e.SetNum("food", n.FoodCap); e.SetNum("water", n.WaterCap); }
+        }
 
     }
     static readonly Dictionary<int, BlockPos> showcase = new();

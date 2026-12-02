@@ -22,7 +22,7 @@ def check(ok, what):
 p, warnings = ae.load_project(ae.GAME_ASSETS)
 blocks = {d["id_name"]: d for d in p.defs["block"].values()}
 items = {d["id_name"]: d for d in p.defs["item"].values()}
-check(len(blocks) >= 128 and len(items) >= 133, f"game assets load: {len(blocks)} blocks, {len(items)} items, {len(p.defs['ui'])} UIs, "
+check(len(blocks) >= 128 and len(items) >= 133 and len(p.tex["entity"]) >= 30, f"game assets load: {len(blocks)} blocks, {len(items)} items, {len(p.defs['ui'])} UIs, "
       f"{len(p.extra['recipe'])} recipes, {len(p.extra['sound'])} sounds ({len(warnings)} notes)")
 tex = lambda tid: p.tex["block"][tid]["img"] if tid in p.tex["block"] else None
 
@@ -98,11 +98,11 @@ ents = {d["id_name"]: d for d in p.extra["entity"]}
 probs = {n: et.entity_problems(d, p, p.extra["entity"]) for n, d in ents.items()}
 check({"player", "item", "arrow", "deer"} <= set(ents) and not any(probs.values()), f"game entities load and pass the rules ({', '.join(ents)}){'' if not any(probs.values()) else ': ' + str(probs)}")
 bad = copy.deepcopy(ents["deer"]); bad["id"] = ents["item"]["id"]; bad["id_name"] = "deer2"; bad["properties"]["definition"]["behavior"] = "dragon"
-bad["properties"]["definition"]["model"]["boxes"][0]["texture"] = "no_such_texture"; bad["properties"]["definition"]["drops"] = [{"id_name": "unobtainium"}]
+bad["properties"]["definition"]["model"]["texture"] = "no_such_skin"; bad["properties"]["definition"]["drops"] = [{"id_name": "unobtainium"}]
 bad["properties"]["definition"]["hitbox"]["height"] = 0
 bi = copy.deepcopy(ents["item"]); bi["properties"]["instance_state"] = {}
 bp = et.entity_problems(bad, p, p.extra["entity"]) + et.entity_problems(bi, p, [])
-check(len(bp) == 6 and any("twice" in x for x in bp) and any("behavior" in x for x in bp) and any("not a block texture" in x for x in bp) and any("unknown item" in x for x in bp)
+check(len(bp) == 6 and any("twice" in x for x in bp) and any("behavior" in x for x in bp) and any("not an entity texture" in x for x in bp) and any("unknown item" in x for x in bp)
       and any("hitbox" in x for x in bp) and any("inventory field" in x for x in bp), f"entity mistakes are found ({len(bp)}: {'; '.join(bp)})")
 ip = {d["id_name"]: et.item_entity_problems(d, p) for d in p.defs["item"].values()}
 check(not any(ip.values()) and {"bow", "arrow", "rabbit_spawner", "duck_spawner"} <= set(items), f"bows and spawners name real entities{'' if not any(ip.values()) else ': ' + str({k: v for k, v in ip.items() if v})}")
@@ -133,8 +133,27 @@ check(pv.size == (440, 220) and len(set(pv.getdata())) > 6, f"the deer model pre
 
 # ---- export everything
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(tempfile.gettempdir(), "cubeplanet_editor_export")
-p.save(out, project=False, atlases=True)
+import shutil  # noqa: E402
+if os.path.isdir(out): shutil.rmtree(out)
+p.save(out, project=False)
 names = sorted(os.listdir(out))
-check(len([n for n in names if n.endswith(".txt") or n.endswith(".png")]) >= 10, f"export wrote {len(names)} files to {out}")
+counts = {k: len([f for f in os.listdir(os.path.join(out, k + "_textures")) if f.endswith(".png")]) for k in ("block", "item", "entity")}
+check(all(os.path.isfile(os.path.join(out, k + "_texture_definitions.txt")) for k in ("block", "item", "entity")) and not any(n.endswith("atlas.png") for n in names)
+      and counts["block"] >= 280 and counts["item"] >= 90 and counts["entity"] >= 30, f"export wrote 3 texture folders with their definitions, no atlases ({counts})")
+# ---- round trip: the export holds exactly the game's files (same definitions, same texture names in the same order, same pictures)
+import json  # noqa: E402
+def j(d, f): return ae.loads_tolerant(open(os.path.join(d, f), encoding="utf-8").read())
+same = {f: j(out, f) == j(ae.GAME_ASSETS, f) for f in ("entity_definitions.txt", "block_texture_definitions.txt", "item_texture_definitions.txt", "entity_texture_definitions.txt")}
+tex_refs = lambda d: {b["id_name"]: b.get("textures") for b in j(d, "block_definitions.txt")["blocks"]}
+same["block texture references"] = tex_refs(out) == tex_refs(ae.GAME_ASSETS)
+same["items (any order)"] = sorted(map(json.dumps, j(out, "item_definitions.txt")["items"])) == sorted(map(json.dumps, j(ae.GAME_ASSETS, "item_definitions.txt")["items"]))
+check(all(same.values()), f"exported texture lists, texture references, items and entities equal the game's ({', '.join(f for f, v in same.items() if not v) or 'all equal'})")
+from PIL import ImageChops  # noqa: E402
+diff = [f"{k}/{f}" for k in ("block", "item", "entity") for f in os.listdir(os.path.join(ae.GAME_ASSETS, k + "_textures"))
+        if not os.path.exists(os.path.join(out, k + "_textures", f))
+        or ImageChops.difference(ae.Image.open(os.path.join(out, k + "_textures", f)).convert("RGBA"), ae.Image.open(os.path.join(ae.GAME_ASSETS, k + "_textures", f)).convert("RGBA")).getbbox()]
+check(not diff, f"exported pictures equal the game's ({len(diff)} differ: {diff[:5]})")
+p2, w2 = ae.load_project(out)
+check(len(p2.tex["entity"]) == len(p.tex["entity"]) and p2.block_tex_names(p2.defs["block"][1]) == p.block_tex_names(p.defs["block"][1]), "the export loads back (entity skins, block texture names)")
 print("EDITOR TEST " + ("OK" if fails == 0 else f"FAILED ({fails})"))
 sys.exit(1 if fails else 0)

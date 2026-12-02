@@ -9,7 +9,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 1
+        "all": "grass"
       },
       "properties": {
         "definition": {
@@ -94,7 +94,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 2
+        "all": "stone"
       },
       "properties": {
         "definition": {
@@ -149,7 +149,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 258
+        "all": "oil_shale"
       },
       "properties": {
         "definition": {
@@ -204,7 +204,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 3
+        "all": "dirt"
       },
       "properties": {
         "definition": {
@@ -272,9 +272,9 @@
         "log"
       ],
       "textures": {
-        "top": 118,
-        "bottom": 118,
-        "side": 4
+        "top": "oak_log_top",
+        "bottom": "oak_log_top",
+        "side": "oak_log"
       },
       "properties": {
         "definition": {
@@ -335,7 +335,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 5
+        "all": "oak_leaves"
       },
       "properties": {
         "definition": {
@@ -392,7 +392,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 6
+        "all": "ice"
       },
       "properties": {
         "definition": {
@@ -448,7 +448,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 7
+        "all": "sand"
       },
       "properties": {
         "definition": {
@@ -514,7 +514,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 8
+        "all": "snow"
       },
       "properties": {
         "definition": {
@@ -569,7 +569,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 9
+        "all": "water"
       },
       "properties": {
         "definition": {
@@ -614,7 +614,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 256
+        "all": "oil"
       },
       "properties": {
         "definition": {
@@ -660,7 +660,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 257
+        "all": "liquid_oxygen"
       },
       "properties": {
         "definition": {
@@ -706,7 +706,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 10
+        "all": "gravel"
       },
       "properties": {
         "definition": {
@@ -772,7 +772,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 11
+        "all": "sandstone"
       },
       "properties": {
         "definition": {
@@ -827,7 +827,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 12
+        "all": "red_sand"
       },
       "properties": {
         "definition": {
@@ -882,7 +882,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 13
+        "all": "terracotta"
       },
       "properties": {
         "definition": {
@@ -937,7 +937,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 14
+        "all": "orange_terracotta"
       },
       "properties": {
         "definition": {
@@ -992,7 +992,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 15
+        "all": "yellow_terracotta"
       },
       "properties": {
         "definition": {
@@ -1047,7 +1047,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 16
+        "all": "white_terracotta"
       },
       "properties": {
         "definition": {
@@ -1102,7 +1102,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 17
+        "all": "red_terracotta"
       },
       "properties": {
         "definition": {
@@ -1157,7 +1157,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 18
+        "all": "brown_terracotta"
       },
       "properties": {
         "definition": {
@@ -1212,7 +1212,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 19
+        "all": "jungle_grass"
       },
       "properties": {
         "definition": {
@@ -1285,7 +1285,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 20
+        "all": "savanna_grass"
       },
       "properties": {
         "definition": {
@@ -1354,7 +1354,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 21
+        "all": "taiga_grass"
       },
       "properties": {
         "definition": {
@@ -1431,7 +1431,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 22
+        "all": "swamp_grass"
       },
       "properties": {
         "definition": {
@@ -1506,7 +1506,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 23
+        "all": "spruce_leaves"
       },
       "properties": {
         "definition": {
@@ -1565,7 +1565,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 24
+        "all": "jungle_leaves"
       },
       "properties": {
         "definition": {
@@ -1624,7 +1624,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 25
+        "all": "acacia_leaves"
       },
       "properties": {
         "definition": {
@@ -1683,7 +1683,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 26
+        "all": "birch_leaves"
       },
       "properties": {
         "definition": {
@@ -1742,9 +1742,9 @@
         "log"
       ],
       "textures": {
-        "top": 119,
-        "bottom": 119,
-        "side": 27
+        "top": "birch_log_top",
+        "bottom": "birch_log_top",
+        "side": "birch_log"
       },
       "properties": {
         "definition": {
@@ -1805,9 +1805,9 @@
         "log"
       ],
       "textures": {
-        "top": 120,
-        "bottom": 120,
-        "side": 28
+        "top": "spruce_log_top",
+        "bottom": "spruce_log_top",
+        "side": "spruce_log"
       },
       "properties": {
         "definition": {
@@ -1868,9 +1868,9 @@
         "log"
       ],
       "textures": {
-        "top": 121,
-        "bottom": 121,
-        "side": 29
+        "top": "jungle_log_top",
+        "bottom": "jungle_log_top",
+        "side": "jungle_log"
       },
       "properties": {
         "definition": {
@@ -1931,9 +1931,9 @@
         "log"
       ],
       "textures": {
-        "top": 122,
-        "bottom": 122,
-        "side": 30
+        "top": "acacia_log_top",
+        "bottom": "acacia_log_top",
+        "side": "acacia_log"
       },
       "properties": {
         "definition": {
@@ -1992,7 +1992,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 31
+        "all": "oak_planks"
       },
       "properties": {
         "definition": {
@@ -2047,7 +2047,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 32
+        "all": "spruce_planks"
       },
       "properties": {
         "definition": {
@@ -2102,7 +2102,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 33
+        "all": "acacia_planks"
       },
       "properties": {
         "definition": {
@@ -2157,7 +2157,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 34
+        "all": "jungle_planks"
       },
       "properties": {
         "definition": {
@@ -2212,7 +2212,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 35
+        "all": "cobblestone"
       },
       "properties": {
         "definition": {
@@ -2267,7 +2267,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 36
+        "all": "mossy_cobblestone"
       },
       "properties": {
         "definition": {
@@ -2322,7 +2322,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 37
+        "all": "stone_bricks"
       },
       "properties": {
         "definition": {
@@ -2377,7 +2377,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 38
+        "all": "glass"
       },
       "properties": {
         "definition": {
@@ -2433,7 +2433,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 39
+        "all": "cut_sandstone"
       },
       "properties": {
         "definition": {
@@ -2488,7 +2488,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 40
+        "all": "cactus"
       },
       "properties": {
         "definition": {
@@ -2543,7 +2543,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 41
+        "all": "hay_bale"
       },
       "properties": {
         "definition": {
@@ -2598,7 +2598,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 42
+        "all": "red_sandstone"
       },
       "properties": {
         "definition": {
@@ -2653,7 +2653,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 43
+        "all": "tall_grass"
       },
       "properties": {
         "definition": {
@@ -2703,7 +2703,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 44
+        "all": "dry_grass"
       },
       "properties": {
         "definition": {
@@ -2753,7 +2753,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 45
+        "all": "fern"
       },
       "properties": {
         "definition": {
@@ -2803,7 +2803,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 46
+        "all": "dandelion"
       },
       "properties": {
         "definition": {
@@ -2853,7 +2853,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 47
+        "all": "poppy"
       },
       "properties": {
         "definition": {
@@ -2903,7 +2903,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 48
+        "all": "cornflower"
       },
       "properties": {
         "definition": {
@@ -2953,7 +2953,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 49
+        "all": "allium"
       },
       "properties": {
         "definition": {
@@ -3003,7 +3003,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 50
+        "all": "dead_bush"
       },
       "properties": {
         "definition": {
@@ -3053,7 +3053,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 51
+        "all": "vine"
       },
       "properties": {
         "definition": {
@@ -3104,7 +3104,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 52
+        "all": "cocoa"
       },
       "properties": {
         "definition": {
@@ -3154,7 +3154,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 53
+        "all": "red_mushroom"
       },
       "properties": {
         "definition": {
@@ -3203,7 +3203,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 54
+        "all": "brown_mushroom"
       },
       "properties": {
         "definition": {
@@ -3252,7 +3252,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 55
+        "all": "sugar_cane"
       },
       "properties": {
         "definition": {
@@ -3303,7 +3303,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 56
+        "all": "pumpkin"
       },
       "properties": {
         "definition": {
@@ -3358,7 +3358,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 57
+        "all": "melon"
       },
       "properties": {
         "definition": {
@@ -3413,7 +3413,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 58
+        "all": "coal_ore"
       },
       "properties": {
         "definition": {
@@ -3468,7 +3468,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 59
+        "all": "iron_ore"
       },
       "properties": {
         "definition": {
@@ -3523,7 +3523,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 60
+        "all": "gold_ore"
       },
       "properties": {
         "definition": {
@@ -3578,7 +3578,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 61
+        "all": "diamond_ore"
       },
       "properties": {
         "definition": {
@@ -3633,7 +3633,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 62
+        "all": "redstone_ore"
       },
       "properties": {
         "definition": {
@@ -3688,7 +3688,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 63
+        "all": "lapis_ore"
       },
       "properties": {
         "definition": {
@@ -3743,7 +3743,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 64
+        "all": "copper_ore"
       },
       "properties": {
         "definition": {
@@ -3798,7 +3798,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 65
+        "all": "emerald_ore"
       },
       "properties": {
         "definition": {
@@ -3853,7 +3853,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 66
+        "all": "deepslate"
       },
       "properties": {
         "definition": {
@@ -3908,7 +3908,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 67
+        "all": "deepslate_coal_ore"
       },
       "properties": {
         "definition": {
@@ -3963,7 +3963,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 68
+        "all": "deepslate_iron_ore"
       },
       "properties": {
         "definition": {
@@ -4018,7 +4018,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 69
+        "all": "deepslate_gold_ore"
       },
       "properties": {
         "definition": {
@@ -4073,7 +4073,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 70
+        "all": "deepslate_diamond_ore"
       },
       "properties": {
         "definition": {
@@ -4128,7 +4128,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 71
+        "all": "deepslate_redstone_ore"
       },
       "properties": {
         "definition": {
@@ -4183,7 +4183,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 72
+        "all": "deepslate_lapis_ore"
       },
       "properties": {
         "definition": {
@@ -4238,7 +4238,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 73
+        "all": "deepslate_copper_ore"
       },
       "properties": {
         "definition": {
@@ -4293,7 +4293,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 74
+        "all": "deepslate_emerald_ore"
       },
       "properties": {
         "definition": {
@@ -4348,7 +4348,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 75
+        "all": "lava"
       },
       "properties": {
         "definition": {
@@ -4395,7 +4395,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 76
+        "all": "lush_grass"
       },
       "properties": {
         "definition": {
@@ -4480,7 +4480,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 77
+        "all": "moss_block"
       },
       "properties": {
         "definition": {
@@ -4535,7 +4535,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 78
+        "all": "podzol"
       },
       "properties": {
         "definition": {
@@ -4590,7 +4590,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 79
+        "all": "packed_ice"
       },
       "properties": {
         "definition": {
@@ -4645,7 +4645,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 80
+        "all": "blue_ice"
       },
       "properties": {
         "definition": {
@@ -4700,7 +4700,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 81
+        "all": "clay"
       },
       "properties": {
         "definition": {
@@ -4766,7 +4766,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 82
+        "all": "coral_sand"
       },
       "properties": {
         "definition": {
@@ -4821,7 +4821,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 83
+        "all": "basalt"
       },
       "properties": {
         "definition": {
@@ -4876,7 +4876,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 84
+        "all": "volcanic_ash"
       },
       "properties": {
         "definition": {
@@ -4931,7 +4931,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 85
+        "all": "magma_block"
       },
       "properties": {
         "definition": {
@@ -4987,7 +4987,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 86
+        "all": "obsidian"
       },
       "properties": {
         "definition": {
@@ -5042,7 +5042,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 87
+        "all": "prismarine_bricks"
       },
       "properties": {
         "definition": {
@@ -5097,7 +5097,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 88
+        "all": "sea_lantern"
       },
       "properties": {
         "definition": {
@@ -5153,7 +5153,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 89
+        "all": "dead_coral_block"
       },
       "properties": {
         "definition": {
@@ -5210,9 +5210,9 @@
         "log"
       ],
       "textures": {
-        "top": 123,
-        "bottom": 123,
-        "side": 90
+        "top": "cherry_log_top",
+        "bottom": "cherry_log_top",
+        "side": "cherry_log"
       },
       "properties": {
         "definition": {
@@ -5271,7 +5271,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 91
+        "all": "cherry_planks"
       },
       "properties": {
         "definition": {
@@ -5328,9 +5328,9 @@
         "log"
       ],
       "textures": {
-        "top": 124,
-        "bottom": 124,
-        "side": 92
+        "top": "palm_log_top",
+        "bottom": "palm_log_top",
+        "side": "palm_log"
       },
       "properties": {
         "definition": {
@@ -5389,7 +5389,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 93
+        "all": "palm_planks"
       },
       "properties": {
         "definition": {
@@ -5446,7 +5446,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 94
+        "all": "cherry_leaves"
       },
       "properties": {
         "definition": {
@@ -5505,7 +5505,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 95
+        "all": "flowering_azalea_leaves"
       },
       "properties": {
         "definition": {
@@ -5564,7 +5564,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 96
+        "all": "azalea_leaves"
       },
       "properties": {
         "definition": {
@@ -5623,7 +5623,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 97
+        "all": "palm_leaves"
       },
       "properties": {
         "definition": {
@@ -5682,7 +5682,7 @@
         "leaves"
       ],
       "textures": {
-        "all": 98
+        "all": "snowy_spruce_leaves"
       },
       "properties": {
         "definition": {
@@ -5739,7 +5739,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 99
+        "all": "tube_coral_block"
       },
       "properties": {
         "definition": {
@@ -5794,7 +5794,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 100
+        "all": "brain_coral_block"
       },
       "properties": {
         "definition": {
@@ -5849,7 +5849,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 101
+        "all": "bubble_coral_block"
       },
       "properties": {
         "definition": {
@@ -5904,7 +5904,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 102
+        "all": "fire_coral_block"
       },
       "properties": {
         "definition": {
@@ -5959,7 +5959,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 103
+        "all": "horn_coral_block"
       },
       "properties": {
         "definition": {
@@ -6014,7 +6014,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 104
+        "all": "pink_petals"
       },
       "properties": {
         "definition": {
@@ -6064,7 +6064,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 105
+        "all": "pink_tulip"
       },
       "properties": {
         "definition": {
@@ -6114,7 +6114,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 106
+        "all": "bluebell"
       },
       "properties": {
         "definition": {
@@ -6164,7 +6164,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 107
+        "all": "lavender"
       },
       "properties": {
         "definition": {
@@ -6214,7 +6214,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 108
+        "all": "bamboo"
       },
       "properties": {
         "definition": {
@@ -6265,7 +6265,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 109
+        "all": "sweet_berry_bush"
       },
       "properties": {
         "definition": {
@@ -6315,7 +6315,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 110
+        "all": "seagrass"
       },
       "properties": {
         "definition": {
@@ -6367,7 +6367,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 111
+        "all": "kelp"
       },
       "properties": {
         "definition": {
@@ -6419,7 +6419,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 112
+        "all": "sea_pickle"
       },
       "properties": {
         "definition": {
@@ -6470,7 +6470,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 113
+        "all": "tube_coral_fan"
       },
       "properties": {
         "definition": {
@@ -6521,7 +6521,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 114
+        "all": "brain_coral_fan"
       },
       "properties": {
         "definition": {
@@ -6572,7 +6572,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 115
+        "all": "bubble_coral_fan"
       },
       "properties": {
         "definition": {
@@ -6623,7 +6623,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 116
+        "all": "fire_coral_fan"
       },
       "properties": {
         "definition": {
@@ -6674,7 +6674,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 117
+        "all": "horn_coral_fan"
       },
       "properties": {
         "definition": {
@@ -6725,7 +6725,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 31
+        "all": "oak_planks"
       },
       "properties": {
         "definition": {
@@ -6840,7 +6840,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 2
+        "all": "stone"
       },
       "properties": {
         "definition": {
@@ -6955,7 +6955,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 35
+        "all": "cobblestone"
       },
       "properties": {
         "definition": {
@@ -7070,7 +7070,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 31
+        "all": "oak_planks"
       },
       "properties": {
         "definition": {
@@ -7823,7 +7823,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 37
+        "all": "stone_bricks"
       },
       "properties": {
         "definition": {
@@ -8578,7 +8578,7 @@
         "fence"
       ],
       "textures": {
-        "all": 31
+        "all": "oak_planks"
       },
       "properties": {
         "definition": {
@@ -10520,7 +10520,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 125
+        "all": "oak_door_lower"
       },
       "properties": {
         "definition": {
@@ -10603,7 +10603,7 @@
                   "half": "upper"
                 },
                 "textures": {
-                  "all": 126
+                  "all": "oak_door_upper"
                 }
               },
               {
@@ -10677,9 +10677,9 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "top": 127,
-        "side": 129,
-        "bottom": 31
+        "top": "bed_foot_top",
+        "side": "bed_side",
+        "bottom": "oak_planks"
       },
       "properties": {
         "definition": {
@@ -10711,7 +10711,7 @@
               "h": 0.1875,
               "d": 0.1875,
               "textures": {
-                "all": 31
+                "all": "oak_planks"
               }
             },
             {
@@ -10722,7 +10722,7 @@
               "h": 0.1875,
               "d": 0.1875,
               "textures": {
-                "all": 31
+                "all": "oak_planks"
               }
             }
           ],
@@ -10780,7 +10780,7 @@
                   "part": "head"
                 },
                 "textures": {
-                  "top": 128
+                  "top": "bed_head_top"
                 },
                 "boxes": [
                   {
@@ -10799,7 +10799,7 @@
                     "h": 0.1875,
                     "d": 0.1875,
                     "textures": {
-                      "all": 31
+                      "all": "oak_planks"
                     }
                   },
                   {
@@ -10810,7 +10810,7 @@
                     "h": 0.1875,
                     "d": 0.1875,
                     "textures": {
-                      "all": 31
+                      "all": "oak_planks"
                     }
                   }
                 ]
@@ -10847,10 +10847,10 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "north": 130,
-        "side": 131,
-        "top": 132,
-        "bottom": 132
+        "north": "chest_front",
+        "side": "chest_side",
+        "top": "chest_top",
+        "bottom": "chest_top"
       },
       "ui_id": {
         "namespace": "base",
@@ -10934,10 +10934,10 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "north": 133,
-        "side": 135,
-        "top": 136,
-        "bottom": 136
+        "north": "furnace_front",
+        "side": "furnace_side",
+        "top": "furnace_top",
+        "bottom": "furnace_top"
       },
       "ui_id": {
         "namespace": "base",
@@ -10989,7 +10989,7 @@
                   "lit": true
                 },
                 "textures": {
-                  "north": 134
+                  "north": "furnace_front_lit"
                 }
               }
             ]
@@ -11048,7 +11048,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 31
+        "all": "oak_planks"
       },
       "properties": {
         "definition": {
@@ -11119,7 +11119,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 2
+        "all": "stone"
       },
       "properties": {
         "definition": {
@@ -11190,7 +11190,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 35
+        "all": "cobblestone"
       },
       "properties": {
         "definition": {
@@ -11264,7 +11264,7 @@
         "energy"
       ],
       "textures": {
-        "all": 140
+        "all": "copper_cable"
       },
       "properties": {
         "definition": {
@@ -11447,7 +11447,7 @@
         "liquid_pipe"
       ],
       "textures": {
-        "all": 141
+        "all": "water_pipe"
       },
       "properties": {
         "definition": {
@@ -11628,7 +11628,7 @@
         "gas_pipe"
       ],
       "textures": {
-        "all": 260
+        "all": "gas_pipe"
       },
       "properties": {
         "definition": {
@@ -11807,7 +11807,7 @@
         "dual_pipe"
       ],
       "textures": {
-        "all": 262
+        "all": "dual_gas_pipe"
       },
       "properties": {
         "definition": {
@@ -11826,7 +11826,7 @@
               "h": 0.375,
               "d": 0.8,
               "textures": {
-                "all": 251
+                "all": "steel_dark"
               }
             }
           ],
@@ -12040,7 +12040,7 @@
         "dual_pipe"
       ],
       "textures": {
-        "all": 261
+        "all": "dual_liquid_pipe"
       },
       "properties": {
         "definition": {
@@ -12059,7 +12059,7 @@
               "h": 0.375,
               "d": 0.8,
               "textures": {
-                "all": 251
+                "all": "steel_dark"
               }
             }
           ],
@@ -12273,11 +12273,11 @@
         "liquid_pipe"
       ],
       "textures": {
-        "north": 142,
-        "south": 143,
-        "side": 144,
-        "top": 145,
-        "bottom": 145
+        "north": "turbine_front",
+        "south": "machine_intake",
+        "side": "turbine_side",
+        "top": "machine_top",
+        "bottom": "machine_top"
       },
       "properties": {
         "definition": {
@@ -12342,11 +12342,11 @@
         "liquid_pipe"
       ],
       "textures": {
-        "north": 146,
-        "south": 143,
-        "side": 147,
-        "top": 145,
-        "bottom": 145
+        "north": "pump_front",
+        "south": "machine_intake",
+        "side": "pump_side",
+        "top": "machine_top",
+        "bottom": "machine_top"
       },
       "properties": {
         "definition": {
@@ -12416,9 +12416,9 @@
         "energy"
       ],
       "textures": {
-        "top": 148,
-        "bottom": 148,
-        "side": 149
+        "top": "battery_top",
+        "bottom": "battery_top",
+        "side": "battery_side"
       },
       "properties": {
         "definition": {
@@ -12467,10 +12467,10 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "north": 150,
-        "side": 36,
-        "top": 36,
-        "bottom": 36
+        "north": "spring_front",
+        "side": "mossy_cobblestone",
+        "top": "mossy_cobblestone",
+        "bottom": "mossy_cobblestone"
       },
       "properties": {
         "definition": {
@@ -12520,10 +12520,10 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "north": 151,
-        "side": 145,
-        "top": 145,
-        "bottom": 145
+        "north": "drain_front",
+        "side": "machine_top",
+        "top": "machine_top",
+        "bottom": "machine_top"
       },
       "properties": {
         "definition": {
@@ -12573,9 +12573,9 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "top": 152,
-        "side": 3,
-        "bottom": 3
+        "top": "farmland_dry",
+        "side": "dirt",
+        "bottom": "dirt"
       },
       "properties": {
         "definition": {
@@ -12600,7 +12600,7 @@
                   "moisture": 1
                 },
                 "textures": {
-                  "top": 153
+                  "top": "farmland_wet"
                 }
               },
               {
@@ -12608,7 +12608,7 @@
                   "moisture": 2
                 },
                 "textures": {
-                  "top": 153
+                  "top": "farmland_wet"
                 }
               },
               {
@@ -12616,7 +12616,7 @@
                   "moisture": 3
                 },
                 "textures": {
-                  "top": 153
+                  "top": "farmland_wet"
                 }
               },
               {
@@ -12624,7 +12624,7 @@
                   "moisture": 4
                 },
                 "textures": {
-                  "top": 153
+                  "top": "farmland_wet"
                 }
               },
               {
@@ -12632,7 +12632,7 @@
                   "moisture": 5
                 },
                 "textures": {
-                  "top": 153
+                  "top": "farmland_wet"
                 }
               },
               {
@@ -12640,7 +12640,7 @@
                   "moisture": 6
                 },
                 "textures": {
-                  "top": 153
+                  "top": "farmland_wet"
                 }
               },
               {
@@ -12648,7 +12648,7 @@
                   "moisture": 7
                 },
                 "textures": {
-                  "top": 153
+                  "top": "farmland_wet"
                 }
               },
               {
@@ -12656,7 +12656,7 @@
                   "moisture": 8
                 },
                 "textures": {
-                  "top": 153
+                  "top": "farmland_wet"
                 }
               }
             ]
@@ -12710,7 +12710,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 154
+        "all": "wheat_stage_0"
       },
       "properties": {
         "definition": {
@@ -12743,7 +12743,7 @@
                   "age": 0
                 },
                 "textures": {
-                  "all": 154
+                  "all": "wheat_stage_0"
                 }
               },
               {
@@ -12751,7 +12751,7 @@
                   "age": 1
                 },
                 "textures": {
-                  "all": 155
+                  "all": "wheat_stage_1"
                 }
               },
               {
@@ -12759,7 +12759,7 @@
                   "age": 2
                 },
                 "textures": {
-                  "all": 156
+                  "all": "wheat_stage_2"
                 }
               },
               {
@@ -12767,7 +12767,7 @@
                   "age": 3
                 },
                 "textures": {
-                  "all": 157
+                  "all": "wheat_stage_3"
                 }
               },
               {
@@ -12775,7 +12775,7 @@
                   "age": 4
                 },
                 "textures": {
-                  "all": 158
+                  "all": "wheat_stage_4"
                 }
               },
               {
@@ -12783,7 +12783,7 @@
                   "age": 5
                 },
                 "textures": {
-                  "all": 159
+                  "all": "wheat_stage_5"
                 }
               },
               {
@@ -12791,7 +12791,7 @@
                   "age": 6
                 },
                 "textures": {
-                  "all": 160
+                  "all": "wheat_stage_6"
                 }
               },
               {
@@ -12799,7 +12799,7 @@
                   "age": 7
                 },
                 "textures": {
-                  "all": 161
+                  "all": "wheat_stage_7"
                 }
               }
             ]
@@ -12843,7 +12843,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 162
+        "all": "carrots_stage_0"
       },
       "properties": {
         "definition": {
@@ -12871,7 +12871,7 @@
                   "age": 0
                 },
                 "textures": {
-                  "all": 162
+                  "all": "carrots_stage_0"
                 }
               },
               {
@@ -12879,7 +12879,7 @@
                   "age": 1
                 },
                 "textures": {
-                  "all": 162
+                  "all": "carrots_stage_0"
                 }
               },
               {
@@ -12887,7 +12887,7 @@
                   "age": 2
                 },
                 "textures": {
-                  "all": 165
+                  "all": "carrots_stage_1"
                 }
               },
               {
@@ -12895,7 +12895,7 @@
                   "age": 3
                 },
                 "textures": {
-                  "all": 165
+                  "all": "carrots_stage_1"
                 }
               },
               {
@@ -12903,7 +12903,7 @@
                   "age": 4
                 },
                 "textures": {
-                  "all": 168
+                  "all": "carrots_stage_2"
                 }
               },
               {
@@ -12911,7 +12911,7 @@
                   "age": 5
                 },
                 "textures": {
-                  "all": 168
+                  "all": "carrots_stage_2"
                 }
               },
               {
@@ -12919,7 +12919,7 @@
                   "age": 6
                 },
                 "textures": {
-                  "all": 171
+                  "all": "carrots_stage_3"
                 }
               },
               {
@@ -12927,7 +12927,7 @@
                   "age": 7
                 },
                 "textures": {
-                  "all": 171
+                  "all": "carrots_stage_3"
                 }
               }
             ]
@@ -12971,7 +12971,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 163
+        "all": "potatoes_stage_0"
       },
       "properties": {
         "definition": {
@@ -12999,7 +12999,7 @@
                   "age": 0
                 },
                 "textures": {
-                  "all": 163
+                  "all": "potatoes_stage_0"
                 }
               },
               {
@@ -13007,7 +13007,7 @@
                   "age": 1
                 },
                 "textures": {
-                  "all": 163
+                  "all": "potatoes_stage_0"
                 }
               },
               {
@@ -13015,7 +13015,7 @@
                   "age": 2
                 },
                 "textures": {
-                  "all": 166
+                  "all": "potatoes_stage_1"
                 }
               },
               {
@@ -13023,7 +13023,7 @@
                   "age": 3
                 },
                 "textures": {
-                  "all": 166
+                  "all": "potatoes_stage_1"
                 }
               },
               {
@@ -13031,7 +13031,7 @@
                   "age": 4
                 },
                 "textures": {
-                  "all": 169
+                  "all": "potatoes_stage_2"
                 }
               },
               {
@@ -13039,7 +13039,7 @@
                   "age": 5
                 },
                 "textures": {
-                  "all": 169
+                  "all": "potatoes_stage_2"
                 }
               },
               {
@@ -13047,7 +13047,7 @@
                   "age": 6
                 },
                 "textures": {
-                  "all": 172
+                  "all": "potatoes_stage_3"
                 }
               },
               {
@@ -13055,7 +13055,7 @@
                   "age": 7
                 },
                 "textures": {
-                  "all": 172
+                  "all": "potatoes_stage_3"
                 }
               }
             ]
@@ -13099,7 +13099,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 164
+        "all": "beetroots_stage_0"
       },
       "properties": {
         "definition": {
@@ -13132,7 +13132,7 @@
                   "age": 0
                 },
                 "textures": {
-                  "all": 164
+                  "all": "beetroots_stage_0"
                 }
               },
               {
@@ -13140,7 +13140,7 @@
                   "age": 1
                 },
                 "textures": {
-                  "all": 167
+                  "all": "beetroots_stage_1"
                 }
               },
               {
@@ -13148,7 +13148,7 @@
                   "age": 2
                 },
                 "textures": {
-                  "all": 170
+                  "all": "beetroots_stage_2"
                 }
               },
               {
@@ -13156,7 +13156,7 @@
                   "age": 3
                 },
                 "textures": {
-                  "all": 173
+                  "all": "beetroots_stage_3"
                 }
               }
             ]
@@ -13200,11 +13200,11 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "north": 175,
-        "south": 176,
-        "side": 174,
-        "top": 174,
-        "bottom": 174
+        "north": "wind_hub_front",
+        "south": "wind_hub_back",
+        "side": "wind_hub_side",
+        "top": "wind_hub_side",
+        "bottom": "wind_hub_side"
       },
       "properties": {
         "definition": {
@@ -13234,8 +13234,8 @@
                   "h": 0.4,
                   "d": 0.45,
                   "textures": {
-                    "all": 174,
-                    "north": 175
+                    "all": "wind_hub_side",
+                    "north": "wind_hub_front"
                   }
                 },
                 {
@@ -13246,7 +13246,7 @@
                   "h": 2.38,
                   "d": 0.08,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13257,7 +13257,7 @@
                   "h": 2.38,
                   "d": 0.08,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13268,7 +13268,7 @@
                   "h": 0.36,
                   "d": 0.08,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13279,7 +13279,7 @@
                   "h": 0.36,
                   "d": 0.08,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 }
               ]
@@ -13335,7 +13335,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 178
+        "all": "shaft"
       },
       "properties": {
         "definition": {
@@ -13431,11 +13431,11 @@
         "energy"
       ],
       "textures": {
-        "north": 181,
-        "south": 180,
-        "side": 179,
-        "top": 182,
-        "bottom": 182
+        "north": "generator_front",
+        "south": "generator_back",
+        "side": "generator_side",
+        "top": "generator_top",
+        "bottom": "generator_top"
       },
       "properties": {
         "definition": {
@@ -13465,7 +13465,7 @@
                   "h": 0.25,
                   "d": 0.06,
                   "textures": {
-                    "all": 178
+                    "all": "shaft"
                   }
                 },
                 {
@@ -13476,7 +13476,7 @@
                   "h": 0.25,
                   "d": 0.06,
                   "textures": {
-                    "all": 178
+                    "all": "shaft"
                   }
                 }
               ]
@@ -13530,10 +13530,10 @@
         "energy"
       ],
       "textures": {
-        "north": 183,
-        "side": 185,
-        "top": 186,
-        "bottom": 186
+        "north": "coal_generator_front",
+        "side": "coal_generator_side",
+        "top": "coal_generator_top",
+        "bottom": "coal_generator_top"
       },
       "ui_id": {
         "namespace": "base",
@@ -13556,7 +13556,7 @@
                   "lit": true
                 },
                 "textures": {
-                  "north": 184
+                  "north": "coal_generator_front_lit"
                 }
               }
             ]
@@ -13611,11 +13611,11 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "north": 175,
-        "south": 176,
-        "side": 174,
-        "top": 174,
-        "bottom": 174
+        "north": "wind_hub_front",
+        "south": "wind_hub_back",
+        "side": "wind_hub_side",
+        "top": "wind_hub_side",
+        "bottom": "wind_hub_side"
       },
       "properties": {
         "definition": {
@@ -13645,8 +13645,8 @@
                   "h": 0.5,
                   "d": 0.5,
                   "textures": {
-                    "all": 174,
-                    "north": 175
+                    "all": "wind_hub_side",
+                    "north": "wind_hub_front"
                   }
                 },
                 {
@@ -13657,7 +13657,7 @@
                   "h": 3.23,
                   "d": 0.101,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13668,7 +13668,7 @@
                   "h": 3.23,
                   "d": 0.101,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13679,7 +13679,7 @@
                   "h": 0.5,
                   "d": 0.101,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13690,7 +13690,7 @@
                   "h": 0.5,
                   "d": 0.101,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 }
               ]
@@ -13746,11 +13746,11 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "north": 175,
-        "south": 176,
-        "side": 174,
-        "top": 174,
-        "bottom": 174
+        "north": "wind_hub_front",
+        "south": "wind_hub_back",
+        "side": "wind_hub_side",
+        "top": "wind_hub_side",
+        "bottom": "wind_hub_side"
       },
       "properties": {
         "definition": {
@@ -13780,8 +13780,8 @@
                   "h": 0.7,
                   "d": 0.6,
                   "textures": {
-                    "all": 174,
-                    "north": 175
+                    "all": "wind_hub_side",
+                    "north": "wind_hub_front"
                   }
                 },
                 {
@@ -13792,7 +13792,7 @@
                   "h": 5.13,
                   "d": 0.131,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13803,7 +13803,7 @@
                   "h": 5.13,
                   "d": 0.131,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13814,7 +13814,7 @@
                   "h": 0.7,
                   "d": 0.131,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 },
                 {
@@ -13825,7 +13825,7 @@
                   "h": 0.7,
                   "d": 0.131,
                   "textures": {
-                    "all": 177
+                    "all": "wind_blade"
                   }
                 }
               ]
@@ -13884,7 +13884,7 @@
         "energy"
       ],
       "textures": {
-        "all": 187
+        "all": "gold_cable"
       },
       "properties": {
         "definition": {
@@ -14068,7 +14068,7 @@
         "energy"
       ],
       "textures": {
-        "all": 188
+        "all": "diamond_cable"
       },
       "properties": {
         "definition": {
@@ -14252,7 +14252,7 @@
         "energy"
       ],
       "textures": {
-        "all": 189
+        "all": "superconductor_cable"
       },
       "properties": {
         "definition": {
@@ -14437,11 +14437,11 @@
         "energy"
       ],
       "textures": {
-        "north": 192,
-        "south": 191,
-        "side": 190,
-        "top": 194,
-        "bottom": 194
+        "north": "transformer_mv",
+        "south": "transformer_lv",
+        "side": "transformer_side",
+        "top": "transformer_top",
+        "bottom": "transformer_top"
       },
       "properties": {
         "definition": {
@@ -14499,11 +14499,11 @@
         "energy"
       ],
       "textures": {
-        "north": 193,
-        "south": 192,
-        "side": 190,
-        "top": 194,
-        "bottom": 194
+        "north": "transformer_hv",
+        "south": "transformer_mv",
+        "side": "transformer_side",
+        "top": "transformer_top",
+        "bottom": "transformer_top"
       },
       "properties": {
         "definition": {
@@ -14562,8 +14562,8 @@
         "energy"
       ],
       "textures": {
-        "all": 195,
-        "bottom": 194
+        "all": "insulator",
+        "bottom": "transformer_top"
       },
       "properties": {
         "definition": {
@@ -14586,7 +14586,7 @@
               "h": 0.08,
               "d": 0.5,
               "textures": {
-                "all": 194
+                "all": "transformer_top"
               }
             },
             {
@@ -14680,7 +14680,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 196
+        "all": "pylon_steel"
       },
       "properties": {
         "definition": {
@@ -14704,7 +14704,7 @@
               "h": 0.5,
               "d": 0.1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14715,7 +14715,7 @@
               "h": 0.5,
               "d": 0.1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14726,7 +14726,7 @@
               "h": 0.5,
               "d": 0.1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14737,7 +14737,7 @@
               "h": 0.5,
               "d": 0.1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14748,7 +14748,7 @@
               "h": 0.5,
               "d": 0.1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14759,7 +14759,7 @@
               "h": 0.5,
               "d": 0.1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14770,7 +14770,7 @@
               "h": 0.5,
               "d": 0.1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14781,7 +14781,7 @@
               "h": 0.5,
               "d": 0.1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14792,7 +14792,7 @@
               "h": 0.06,
               "d": 0.06,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14803,7 +14803,7 @@
               "h": 0.06,
               "d": 0.06,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14814,7 +14814,7 @@
               "h": 0.06,
               "d": 1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             },
             {
@@ -14825,7 +14825,7 @@
               "h": 0.06,
               "d": 1,
               "textures": {
-                "all": 196
+                "all": "pylon_steel"
               }
             }
           ],
@@ -14909,7 +14909,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -14920,7 +14920,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -14931,7 +14931,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -14942,7 +14942,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -14953,7 +14953,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -14964,7 +14964,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -14975,7 +14975,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -14986,7 +14986,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -14997,7 +14997,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15008,7 +15008,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15019,7 +15019,7 @@
                     "h": 0.06,
                     "d": 1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15030,7 +15030,7 @@
                     "h": 0.06,
                     "d": 1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   }
                 ]
@@ -15048,7 +15048,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15059,7 +15059,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15070,7 +15070,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15081,7 +15081,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15092,7 +15092,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15103,7 +15103,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15114,7 +15114,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15125,7 +15125,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15136,7 +15136,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15147,7 +15147,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15158,7 +15158,7 @@
                     "h": 0.06,
                     "d": 0.84,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15169,7 +15169,7 @@
                     "h": 0.06,
                     "d": 0.84,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   }
                 ]
@@ -15187,7 +15187,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15198,7 +15198,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15209,7 +15209,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15220,7 +15220,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15231,7 +15231,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15242,7 +15242,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15253,7 +15253,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15264,7 +15264,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15275,7 +15275,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15286,7 +15286,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15297,7 +15297,7 @@
                     "h": 0.06,
                     "d": 0.68,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15308,7 +15308,7 @@
                     "h": 0.06,
                     "d": 0.68,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   }
                 ]
@@ -15326,7 +15326,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15337,7 +15337,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15348,7 +15348,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15359,7 +15359,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15370,7 +15370,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15381,7 +15381,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15392,7 +15392,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15403,7 +15403,7 @@
                     "h": 0.5,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15414,7 +15414,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15425,7 +15425,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15436,7 +15436,7 @@
                     "h": 0.06,
                     "d": 0.52,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15447,7 +15447,7 @@
                     "h": 0.06,
                     "d": 0.52,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   }
                 ]
@@ -15465,7 +15465,7 @@
                     "h": 0.3,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15476,7 +15476,7 @@
                     "h": 0.3,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15487,7 +15487,7 @@
                     "h": 0.3,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15498,7 +15498,7 @@
                     "h": 0.3,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15509,7 +15509,7 @@
                     "h": 0.3,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15520,7 +15520,7 @@
                     "h": 0.3,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15531,7 +15531,7 @@
                     "h": 0.3,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15542,7 +15542,7 @@
                     "h": 0.3,
                     "d": 0.1,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15553,7 +15553,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15564,7 +15564,7 @@
                     "h": 0.06,
                     "d": 0.06,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15575,7 +15575,7 @@
                     "h": 0.06,
                     "d": 0.4,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15586,7 +15586,7 @@
                     "h": 0.06,
                     "d": 0.4,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15597,7 +15597,7 @@
                     "h": 0.12,
                     "d": 0.16,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15608,7 +15608,7 @@
                     "h": 0.2,
                     "d": 0.16,
                     "textures": {
-                      "all": 196
+                      "all": "pylon_steel"
                     }
                   },
                   {
@@ -15619,7 +15619,7 @@
                     "h": 0.3,
                     "d": 0.08,
                     "textures": {
-                      "all": 195
+                      "all": "insulator"
                     }
                   },
                   {
@@ -15630,7 +15630,7 @@
                     "h": 0.04,
                     "d": 0.2,
                     "textures": {
-                      "all": 195
+                      "all": "insulator"
                     }
                   },
                   {
@@ -15641,7 +15641,7 @@
                     "h": 0.04,
                     "d": 0.2,
                     "textures": {
-                      "all": 195
+                      "all": "insulator"
                     }
                   }
                 ]
@@ -15696,7 +15696,7 @@
         "energy"
       ],
       "textures": {
-        "all": 198
+        "all": "lamp_off"
       },
       "properties": {
         "definition": {
@@ -15718,7 +15718,7 @@
                   "lit": true
                 },
                 "textures": {
-                  "all": 199
+                  "all": "lamp_on"
                 }
               }
             ]
@@ -15767,10 +15767,10 @@
         "energy"
       ],
       "textures": {
-        "north": 200,
-        "side": 202,
-        "top": 203,
-        "bottom": 203
+        "north": "efurnace_front",
+        "side": "efurnace_side",
+        "top": "efurnace_top",
+        "bottom": "efurnace_top"
       },
       "ui_id": {
         "namespace": "base",
@@ -15797,7 +15797,7 @@
                   "lit": true
                 },
                 "textures": {
-                  "north": 201
+                  "north": "efurnace_front_lit"
                 }
               }
             ]
@@ -15858,11 +15858,11 @@
         "energy"
       ],
       "textures": {
-        "north": 204,
-        "south": 206,
-        "side": 205,
-        "top": 205,
-        "bottom": 205
+        "north": "motor_front",
+        "south": "motor_back",
+        "side": "motor_side",
+        "top": "motor_side",
+        "bottom": "motor_side"
       },
       "properties": {
         "definition": {
@@ -15892,7 +15892,7 @@
                   "h": 0.25,
                   "d": 0.06,
                   "textures": {
-                    "all": 178
+                    "all": "shaft"
                   }
                 }
               ]
@@ -15951,7 +15951,7 @@
         "energy"
       ],
       "textures": {
-        "all": 208
+        "all": "solar_frame"
       },
       "properties": {
         "definition": {
@@ -15993,8 +15993,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 }
               ],
@@ -16010,7 +16010,7 @@
               "h": 0.06,
               "d": 0.4,
               "textures": {
-                "all": 208
+                "all": "solar_frame"
               }
             },
             {
@@ -16021,7 +16021,7 @@
               "h": 0.49,
               "d": 0.12,
               "textures": {
-                "all": 208
+                "all": "solar_frame"
               }
             }
           ],
@@ -16101,7 +16101,7 @@
         "energy"
       ],
       "textures": {
-        "all": 208
+        "all": "solar_frame"
       },
       "properties": {
         "definition": {
@@ -16143,8 +16143,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16155,8 +16155,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16167,8 +16167,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16179,8 +16179,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 }
               ],
@@ -16240,7 +16240,7 @@
               "h": 0.88,
               "d": 0.15,
               "textures": {
-                "all": 208
+                "all": "solar_frame"
               }
             }
           ],
@@ -16279,7 +16279,7 @@
                     "h": 0.88,
                     "d": 0.15,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16297,7 +16297,7 @@
                     "h": 0.88,
                     "d": 0.15,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16315,7 +16315,7 @@
                     "h": 0.88,
                     "d": 0.15,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16333,7 +16333,7 @@
                     "h": 0.88,
                     "d": 0.15,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16404,7 +16404,7 @@
         "energy"
       ],
       "textures": {
-        "all": 208
+        "all": "solar_frame"
       },
       "properties": {
         "definition": {
@@ -16446,8 +16446,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16458,8 +16458,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16470,8 +16470,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16482,8 +16482,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16494,8 +16494,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16506,8 +16506,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16518,8 +16518,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16530,8 +16530,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 },
                 {
@@ -16542,8 +16542,8 @@
                   "h": 0.07,
                   "d": 0.92,
                   "textures": {
-                    "all": 208,
-                    "top": 207
+                    "all": "solar_frame",
+                    "top": "solar_cell"
                   }
                 }
               ],
@@ -16653,7 +16653,7 @@
               "h": 0.08,
               "d": 0.16,
               "textures": {
-                "all": 208
+                "all": "solar_frame"
               }
             }
           ],
@@ -16692,7 +16692,7 @@
                     "h": 0.08,
                     "d": 0.16,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16710,7 +16710,7 @@
                     "h": 0.08,
                     "d": 0.16,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16728,7 +16728,7 @@
                     "h": 0.08,
                     "d": 0.16,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16746,7 +16746,7 @@
                     "h": 0.08,
                     "d": 0.16,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16764,7 +16764,7 @@
                     "h": 0.92,
                     "d": 0.2,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16782,7 +16782,7 @@
                     "h": 0.08,
                     "d": 0.16,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16800,7 +16800,7 @@
                     "h": 0.08,
                     "d": 0.16,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16818,7 +16818,7 @@
                     "h": 0.08,
                     "d": 0.16,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16836,7 +16836,7 @@
                     "h": 0.08,
                     "d": 0.16,
                     "textures": {
-                      "all": 208
+                      "all": "solar_frame"
                     }
                   }
                 ]
@@ -16909,7 +16909,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 209
+        "all": "gearbox"
       },
       "properties": {
         "definition": {
@@ -16958,8 +16958,8 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 212,
-        "top": 211
+        "all": "millstone_base",
+        "top": "millstone_top"
       },
       "ui_id": {
         "namespace": "base",
@@ -16995,7 +16995,7 @@
               "h": 0.12,
               "d": 0.76,
               "textures": {
-                "all": 210
+                "all": "millstone_stone"
               }
             }
           ],
@@ -17039,8 +17039,8 @@
                   "h": 0.32,
                   "d": 0.84,
                   "textures": {
-                    "all": 210,
-                    "top": 211
+                    "all": "millstone_stone",
+                    "top": "millstone_top"
                   }
                 }
               ]
@@ -17429,7 +17429,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 213
+        "all": "sawmill_table"
       },
       "ui_id": {
         "namespace": "base",
@@ -17498,7 +17498,7 @@
                   "h": 0.7,
                   "d": 0.7,
                   "textures": {
-                    "all": 214
+                    "all": "saw_blade"
                   }
                 }
               ]
@@ -17680,11 +17680,11 @@
         "liquid_pipe"
       ],
       "textures": {
-        "north": 216,
-        "south": 217,
-        "side": 215,
-        "top": 215,
-        "bottom": 215
+        "north": "mpump_front",
+        "south": "mpump_back",
+        "side": "mpump_side",
+        "top": "mpump_side",
+        "bottom": "mpump_side"
       },
       "properties": {
         "definition": {
@@ -17762,7 +17762,7 @@
         "liquid_tank_wall"
       ],
       "textures": {
-        "all": 218
+        "all": "tank_wall"
       },
       "properties": {
         "definition": {
@@ -17803,7 +17803,7 @@
         "liquid_tank_wall"
       ],
       "textures": {
-        "all": 219
+        "all": "tank_window"
       },
       "properties": {
         "definition": {
@@ -17845,7 +17845,7 @@
         "liquid_pipe"
       ],
       "textures": {
-        "all": 220
+        "all": "tank_valve"
       },
       "properties": {
         "definition": {
@@ -17893,8 +17893,8 @@
         "gas_pipe"
       ],
       "textures": {
-        "all": 221,
-        "top": 222
+        "all": "compressor_side",
+        "top": "compressor_top"
       },
       "properties": {
         "definition": {
@@ -17952,11 +17952,11 @@
         "liquid_pipe"
       ],
       "textures": {
-        "north": 223,
-        "south": 224,
-        "side": 225,
-        "top": 226,
-        "bottom": 227
+        "north": "hp_pump_north",
+        "south": "hp_pump_south",
+        "side": "hp_pump_side",
+        "top": "hp_pump_top",
+        "bottom": "hp_pump_bottom"
       },
       "properties": {
         "definition": {
@@ -18026,7 +18026,7 @@
         "liquid_pipe"
       ],
       "textures": {
-        "all": 141
+        "all": "water_pipe"
       },
       "properties": {
         "definition": {
@@ -18207,8 +18207,8 @@
         "liquid_pipe"
       ],
       "textures": {
-        "all": 228,
-        "north": 229
+        "all": "pipe_valve",
+        "north": "pipe_valve_front"
       },
       "properties": {
         "definition": {
@@ -18264,9 +18264,9 @@
         "energy"
       ],
       "textures": {
-        "all": 230,
-        "bottom": 231,
-        "top": 231
+        "all": "miner_side",
+        "bottom": "miner_bottom",
+        "top": "miner_bottom"
       },
       "properties": {
         "definition": {
@@ -18352,7 +18352,7 @@
         "liquid_pipe"
       ],
       "textures": {
-        "all": 232
+        "all": "electrolyzer"
       },
       "properties": {
         "definition": {
@@ -18412,7 +18412,7 @@
         "gas_pipe"
       ],
       "textures": {
-        "all": 263
+        "all": "gas_tank"
       },
       "properties": {
         "definition": {
@@ -18472,7 +18472,7 @@
         "gas_pipe"
       ],
       "textures": {
-        "all": 234
+        "all": "fuel_cell"
       },
       "properties": {
         "definition": {
@@ -18519,7 +18519,7 @@
         "energy"
       ],
       "textures": {
-        "all": 235
+        "all": "charger"
       },
       "ui_id": {
         "namespace": "base",
@@ -18586,7 +18586,7 @@
         "energy"
       ],
       "textures": {
-        "all": 236
+        "all": "grow_light_off"
       },
       "properties": {
         "definition": {
@@ -18609,7 +18609,7 @@
                   "lit": true
                 },
                 "textures": {
-                  "all": 237
+                  "all": "grow_light_on"
                 }
               }
             ]
@@ -18659,7 +18659,7 @@
         "liquid_pipe"
       ],
       "textures": {
-        "all": 238
+        "all": "sprinkler"
       },
       "properties": {
         "definition": {
@@ -18760,9 +18760,9 @@
         "energy"
       ],
       "textures": {
-        "all": 251,
-        "top": 253,
-        "bottom": 253
+        "all": "steel_dark",
+        "top": "cable_drum",
+        "bottom": "cable_drum"
       },
       "properties": {
         "definition": {
@@ -18807,7 +18807,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 252
+        "all": "guide_rail"
       },
       "properties": {
         "definition": {
@@ -18850,7 +18850,7 @@
               "h": 1,
               "d": 0.0625,
               "textures": {
-                "all": 251
+                "all": "steel_dark"
               }
             }
           ],
@@ -18872,7 +18872,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 250
+        "all": "steel"
       },
       "properties": {
         "definition": {
@@ -18910,8 +18910,8 @@
               "h": 0.125,
               "d": 1,
               "textures": {
-                "all": 250,
-                "top": 254
+                "all": "steel",
+                "top": "cabin_floor"
               }
             },
             {
@@ -18958,7 +18958,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 250
+        "all": "steel"
       },
       "properties": {
         "definition": {
@@ -18996,8 +18996,8 @@
               "h": 0.125,
               "d": 1,
               "textures": {
-                "all": 250,
-                "top": 254
+                "all": "steel",
+                "top": "cabin_floor"
               }
             },
             {
@@ -19044,7 +19044,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 250
+        "all": "steel"
       },
       "properties": {
         "definition": {
@@ -19082,8 +19082,8 @@
               "h": 0.125,
               "d": 1,
               "textures": {
-                "all": 250,
-                "top": 254
+                "all": "steel",
+                "top": "cabin_floor"
               }
             },
             {
@@ -19130,11 +19130,11 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 250,
-        "north": 255,
-        "south": 255,
-        "east": 255,
-        "west": 255
+        "all": "steel",
+        "north": "control_panel",
+        "south": "control_panel",
+        "east": "control_panel",
+        "west": "control_panel"
       },
       "properties": {
         "definition": {
@@ -19176,8 +19176,8 @@
         "energy"
       ],
       "textures": {
-        "all": 242,
-        "north": 241
+        "all": "extractor_side",
+        "north": "extractor_front"
       },
       "properties": {
         "definition": {
@@ -19231,7 +19231,7 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": 247
+        "all": "conveyor_frame"
       },
       "properties": {
         "definition": {
@@ -19271,7 +19271,7 @@
               "h": 0.125,
               "d": 1,
               "textures": {
-                "top": 249
+                "top": "conveyor_roller"
               }
             }
           ],
@@ -19293,7 +19293,7 @@
                     "h": 0.125,
                     "d": 1,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   },
                   {
@@ -19336,7 +19336,7 @@
                     "h": 0.125,
                     "d": 1,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   },
                   {
@@ -19394,7 +19394,7 @@
                     "h": 0.25,
                     "d": 0.25,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   },
                   {
@@ -19421,7 +19421,7 @@
                     "h": 0.5,
                     "d": 0.25,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   },
                   {
@@ -19448,7 +19448,7 @@
                     "h": 0.75,
                     "d": 0.25,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   },
                   {
@@ -19475,7 +19475,7 @@
                     "h": 1.0,
                     "d": 0.25,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   }
                 ]
@@ -19509,7 +19509,7 @@
                     "h": 0.25,
                     "d": 0.25,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   },
                   {
@@ -19536,7 +19536,7 @@
                     "h": 0.5,
                     "d": 0.25,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   },
                   {
@@ -19563,7 +19563,7 @@
                     "h": 0.75,
                     "d": 0.25,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   },
                   {
@@ -19590,7 +19590,7 @@
                     "h": 1.0,
                     "d": 0.25,
                     "textures": {
-                      "top": 249
+                      "top": "conveyor_roller"
                     }
                   }
                 ]
@@ -19649,7 +19649,7 @@
         "energy"
       ],
       "textures": {
-        "all": 244
+        "all": "status_red"
       },
       "properties": {
         "definition": {
@@ -19667,7 +19667,7 @@
                   "level": 1
                 },
                 "textures": {
-                  "all": 245
+                  "all": "status_yellow"
                 }
               },
               {
@@ -19675,7 +19675,7 @@
                   "level": 2
                 },
                 "textures": {
-                  "all": 246
+                  "all": "status_green"
                 }
               }
             ]
@@ -19722,7 +19722,7 @@
         "metal"
       ],
       "textures": {
-        "all": 265
+        "all": "steel_plate"
       },
       "properties": {
         "definition": {
@@ -19798,7 +19798,7 @@
         "metal"
       ],
       "textures": {
-        "all": 266
+        "all": "copper_plate"
       },
       "properties": {
         "definition": {
@@ -19874,7 +19874,7 @@
         "metal"
       ],
       "textures": {
-        "all": 265
+        "all": "steel_plate"
       },
       "properties": {
         "definition": {
@@ -19950,7 +19950,7 @@
         "metal"
       ],
       "textures": {
-        "all": 266
+        "all": "copper_plate"
       },
       "properties": {
         "definition": {
@@ -20026,10 +20026,10 @@
         "energy"
       ],
       "textures": {
-        "north": 269,
-        "side": 251,
-        "top": 250,
-        "bottom": 250
+        "north": "crusher_front",
+        "side": "steel_dark",
+        "top": "steel",
+        "bottom": "steel"
       },
       "ui_id": {
         "namespace": "base",
@@ -20434,10 +20434,10 @@
         "liquid_pipe"
       ],
       "textures": {
-        "north": 270,
-        "side": 250,
-        "top": 250,
-        "bottom": 250
+        "north": "concentrator_front",
+        "side": "steel",
+        "top": "steel",
+        "bottom": "steel"
       },
       "ui_id": {
         "namespace": "base",
@@ -20724,10 +20724,10 @@
         "energy"
       ],
       "textures": {
-        "north": 272,
-        "side": 267,
-        "top": 251,
-        "bottom": 251
+        "north": "blast_furnace_front",
+        "side": "refractory_brick",
+        "top": "steel_dark",
+        "bottom": "steel_dark"
       },
       "ui_id": {
         "namespace": "base",
@@ -21410,10 +21410,10 @@
         "gas_pipe"
       ],
       "textures": {
-        "north": 273,
-        "side": 251,
-        "top": 251,
-        "bottom": 251
+        "north": "oxygen_furnace_front",
+        "side": "steel_dark",
+        "top": "steel_dark",
+        "bottom": "steel_dark"
       },
       "ui_id": {
         "namespace": "base",
@@ -21666,10 +21666,10 @@
         "energy"
       ],
       "textures": {
-        "north": 277,
-        "side": 251,
-        "top": 250,
-        "bottom": 250
+        "north": "plate_mill_front",
+        "side": "steel_dark",
+        "top": "steel",
+        "bottom": "steel"
       },
       "ui_id": {
         "namespace": "base",
@@ -21878,10 +21878,10 @@
         "energy"
       ],
       "textures": {
-        "north": 278,
-        "side": 251,
-        "top": 250,
-        "bottom": 250
+        "north": "rod_mill_front",
+        "side": "steel_dark",
+        "top": "steel",
+        "bottom": "steel"
       },
       "ui_id": {
         "namespace": "base",
@@ -22059,9 +22059,9 @@
         "gas_pipe"
       ],
       "textures": {
-        "all": 274,
-        "top": 250,
-        "bottom": 250
+        "all": "air_separator_side",
+        "top": "steel",
+        "bottom": "steel"
       },
       "properties": {
         "definition": {
@@ -22114,7 +22114,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 279
+        "all": "tin_ore"
       },
       "properties": {
         "definition": {
@@ -22169,7 +22169,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 280
+        "all": "lead_ore"
       },
       "properties": {
         "definition": {
@@ -22224,7 +22224,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 281
+        "all": "zinc_ore"
       },
       "properties": {
         "definition": {
@@ -22279,7 +22279,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 282
+        "all": "nickel_ore"
       },
       "properties": {
         "definition": {
@@ -22334,7 +22334,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 283
+        "all": "ilmenite_ore"
       },
       "properties": {
         "definition": {
@@ -22389,7 +22389,7 @@
       "stateless": true,
       "group_tags": [],
       "textures": {
-        "all": 284
+        "all": "bauxite"
       },
       "properties": {
         "definition": {
@@ -22446,7 +22446,7 @@
         "metal"
       ],
       "textures": {
-        "all": 285
+        "all": "aluminium_plate"
       },
       "properties": {
         "definition": {
@@ -22522,7 +22522,7 @@
         "metal"
       ],
       "textures": {
-        "all": 286
+        "all": "titanium_plate"
       },
       "properties": {
         "definition": {
@@ -22598,7 +22598,7 @@
         "metal"
       ],
       "textures": {
-        "all": 287
+        "all": "nickel_steel_plate"
       },
       "properties": {
         "definition": {
@@ -22674,7 +22674,7 @@
         "metal"
       ],
       "textures": {
-        "all": 288
+        "all": "bronze_plate"
       },
       "properties": {
         "definition": {
@@ -22750,7 +22750,7 @@
         "metal"
       ],
       "textures": {
-        "all": 289
+        "all": "brass_plate"
       },
       "properties": {
         "definition": {
@@ -22826,7 +22826,7 @@
         "metal"
       ],
       "textures": {
-        "all": 290
+        "all": "lead_plate"
       },
       "properties": {
         "definition": {
@@ -22902,7 +22902,7 @@
         "metal"
       ],
       "textures": {
-        "all": 285
+        "all": "aluminium_plate"
       },
       "properties": {
         "definition": {
@@ -22978,7 +22978,7 @@
         "metal"
       ],
       "textures": {
-        "all": 286
+        "all": "titanium_plate"
       },
       "properties": {
         "definition": {
@@ -23054,7 +23054,7 @@
         "metal"
       ],
       "textures": {
-        "all": 288
+        "all": "bronze_plate"
       },
       "properties": {
         "definition": {
@@ -23130,7 +23130,7 @@
         "metal"
       ],
       "textures": {
-        "all": 289
+        "all": "brass_plate"
       },
       "properties": {
         "definition": {
@@ -23207,7 +23207,7 @@
         "energy"
       ],
       "textures": {
-        "all": 291
+        "all": "aluminium_cable"
       },
       "properties": {
         "definition": {
@@ -23390,10 +23390,10 @@
         "energy"
       ],
       "textures": {
-        "north": 292,
-        "side": 251,
-        "top": 250,
-        "bottom": 250
+        "north": "electrolysis_cell_front",
+        "side": "steel_dark",
+        "top": "steel",
+        "bottom": "steel"
       },
       "ui_id": {
         "namespace": "base",
@@ -23495,11 +23495,11 @@
         "gas_pipe"
       ],
       "textures": {
-        "north": 295,
-        "south": 296,
-        "side": 294,
-        "top": 294,
-        "bottom": 294
+        "north": "gas_compressor_front",
+        "south": "gas_compressor_back",
+        "side": "gas_compressor_side",
+        "top": "gas_compressor_side",
+        "bottom": "gas_compressor_side"
       },
       "properties": {
         "definition": {
@@ -23558,7 +23558,7 @@
         "gas_pipe"
       ],
       "textures": {
-        "all": 293
+        "all": "gas_tank_valve"
       },
       "properties": {
         "definition": {
@@ -23605,7 +23605,7 @@
         "gas_pipe"
       ],
       "textures": {
-        "all": 297
+        "all": "high_pressure_gas_tank"
       },
       "properties": {
         "definition": {
@@ -23662,10 +23662,10 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "north": 298,
-        "side": 251,
-        "top": 299,
-        "bottom": 251
+        "north": "assembler_front",
+        "side": "steel_dark",
+        "top": "assembler_top",
+        "bottom": "steel_dark"
       },
       "ui_id": {
         "namespace": "base",

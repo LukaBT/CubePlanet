@@ -8,7 +8,7 @@ public static partial class SelfTest
     {
         int Item(string n) => GameAssets.ItemReg.Id(n);
         var reg = GameAssets.EntityReg;
-        Check(reg.Has("player") && reg.Get("item").Behavior == "item" && reg.Get("arrow").Behavior == "projectile" && reg.Get("deer").Model.Length > 0 && reg.Get("deer").Model.All(b => b.Tex > 0),
+        Check(reg.Has("player") && reg.Get("item").Behavior == "item" && reg.Get("arrow").Behavior == "projectile" && reg.Get("deer").Model.Length > 0 && reg.Get("deer").SkinLayer > 0,
               $"entity definitions load: {string.Join(", ", reg.All.Select(d => d.IdName + "/" + (d.Behavior == "" ? "-" : d.Behavior)))}");
         Check(!reg.Get("player").Saved && reg.Get("item").Saved, "the player is saved in world.json, not in the entity files");
 

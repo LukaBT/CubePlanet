@@ -19,7 +19,7 @@ public sealed class EntityRegistry
         }
     }
     /// <summary>Resolves model textures (block texture names) and checks drop items (after the block textures and items are loaded).</summary>
-    public void Resolve(ItemRegistry items, BlockRegistry blocks, Func<string, int> blockTex, string file)
+    public void Resolve(ItemRegistry items, BlockRegistry blocks, TextureSet skins, string file)
     {
         int B(string n, string who) => n == "air" || n == "base:air" ? 0 : blocks.Has(n) ? blocks.Id(n) : throw new InvalidDataException($"{file}: entity {who}: unknown block '{n}'");
         foreach (var d in All)
@@ -38,10 +38,15 @@ public sealed class EntityRegistry
             }
             if (d.Spawn != null)
                 foreach (var b in d.Spawn.Biomes) if (Array.IndexOf(TerrainGen.BNM, b) < 0) throw new InvalidDataException($"{file}: entity {d.FullName} spawns in unknown biome '{b}' (biomes: {string.Join(", ", TerrainGen.BNM)})");
-            foreach (var b in d.Model)
-            {
-                b.Tex = blockTex(b.Texture);
-                if (b.Tex == 0) throw new InvalidDataException($"{file}: entity {d.FullName}: model texture '{b.Texture}' is not a block texture");
+            if (d.Model.Length > 0)
+            {   // the skin, and each box's face rectangles in it
+                if (!skins.Has(d.Skin)) throw new InvalidDataException($"{file}: entity {d.FullName}: skin '{d.Skin}' is not an entity texture (entity_textures/{d.Skin}.png)");
+                d.SkinLayer = skins.Layer(d.Skin); (d.SkinW, d.SkinH) = skins.Size.TryGetValue(d.Skin, out var sz) ? sz : (skins.W, skins.H);
+                foreach (var b in d.Model)
+                {
+                    var (w, h, dd) = EntityDefinition.BoxSize(b); b.Faces = EntityDefinition.BoxFaces(b.U, b.V, w, h, dd);
+                    if (b.U + 2 * (w + dd) > d.SkinW || b.V + dd + h > d.SkinH) Console.Error.WriteLine($"warning: entity {d.FullName}: a box at uv {b.U},{b.V} ({w}x{h}x{dd}) reaches past its {d.SkinW}x{d.SkinH} skin");
+                }
             }
             foreach (var (item, _, _) in d.Drops) if (!items.Has(item)) throw new InvalidDataException($"{file}: entity {d.FullName} drops unknown item '{item}'");
             if (d.PickupItem.Length > 0 && !items.Has(d.PickupItem)) throw new InvalidDataException($"{file}: entity {d.FullName}: pickup_item '{d.PickupItem}' is not an item");
