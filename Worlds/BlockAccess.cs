@@ -47,6 +47,18 @@ public static class BlockAccess
 
     // ---------- position <-> block ----------
     /// <summary>Position to band index (or -1 for core/outside); result block coords in PF/PX/PY/PZ.</summary>
+    /// <summary>Like <see cref="P2b"/> but the continuous block-grid coordinates (gx, gy, gz: block x, height, block z) without rounding or
+    /// clamping; -1 outside the bands.</summary>
+    public static int GridAt(double x, double y, double z, out int f, out double gx, out double gy, out double gz)
+    {
+        double r = Math.Sqrt(x * x + y * y + z * z); f = 0; gx = gy = gz = 0;
+        if (r < CORE || r >= OUTER) return -1;
+        int bi = Math.Min(bandOf(r), BC - 1); Band B = bands[bi]; f = FaceOf(x, y, z);
+        V3 n = N[f], u = U[f], v = V[f];
+        double pn = x * n.X + y * n.Y + z * n.Z;
+        gz = (Math.Atan2(x * u.X + y * u.Y + z * u.Z, pn) + PI / 4) / B.d; gx = (Math.Atan2(x * v.X + y * v.Y + z * v.Z, pn) + PI / 4) / B.d; gy = r - B.inner;
+        return bi;
+    }
     public static int P2b(double x, double y, double z)
     {
         double r = Math.Sqrt(x * x + y * y + z * z);

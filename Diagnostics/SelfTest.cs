@@ -65,6 +65,7 @@ public static partial class SelfTest
         Check(frac, "box faces get fractional texture coordinates");
         EditDirtying();
         ShaftSkyLight();
+        FastCollision();
         Icons();
         CaveWater();
         Hydro();
@@ -365,6 +366,28 @@ public static partial class SelfTest
         Check(open > .9 && open < 9 && shut < .05, $"a shaft 60 blocks deep is sky-lit at the bottom ({open:0.00}) and dark once covered ({shut:0.00})");
         foreach (var kv in old) SetCell(bi, f, kv.Key.Item1, kv.Key.Item2, kv.Key.Item3, kv.Value);
         foreach (var c in made) FreeChunk(c);
+    }
+
+    // entity collision's fast path (block grid linearised around the box) agrees with mapping every sample point exactly
+    static void FastCollision()
+    {
+        var (up, _, ground) = SpotInFront(10); var rng = new Random(3); int n = 0, used = 0, differ = 0, hits = 0, linUsed = 0;
+        // some shapes to bump into: a slab, stairs, a wall of stone, a fence
+        for (int k = 0; k < 4000; k++)
+        {
+            V3 g = EntityPhysics.Up(ground); var (a1, a2) = Collision.GridAx(ground, g);
+            V3 p = ground + a1 * (rng.NextDouble() * 40 - 20) + a2 * (rng.NextDouble() * 40 - 20) + g * (rng.NextDouble() * 8 - 4);
+            double hw = .1 + rng.NextDouble() * .7, y0 = .01, y1 = .2 + rng.NextDouble() * 1.6;
+            V3 gp = EntityPhysics.Up(p); var (b1, b2) = Collision.GridAx(p, gp); n++;
+            if (!EntityPhysics.FastSlice(p, gp, b1, b2, hw, y0, y1, out bool fast)) continue;
+            used++; bool exact = EntityPhysics.ExactSlice(p, hw, y0, y1); if (exact) hits++; if (fast != exact) differ++;
+            // the same box through a move's linearised grid set up to 1.1 blocks away
+            EntityPhysics.LinBegin(p + a1 * (rng.NextDouble() * 1.2 - .6) + a2 * (rng.NextDouble() * 1.2 - .6) + g * (rng.NextDouble() * 1.2 - .6));
+            if (EntityPhysics.FastSlice(p, gp, b1, b2, hw, y0, y1, out bool lin)) { linUsed++; if (lin != exact) differ++; }
+            EntityPhysics.LinEnd();
+        }
+        Console.WriteLine($"COLLISION fast path used for {used} of {n} boxes ({linUsed} also linearised from a move's start), {hits} touch blocks, {differ} differ from the exact test");
+        Check(used > n / 2 && hits > used / 10 && differ <= used / 500, $"entity collision fast path: used for {used} of {n} boxes ({hits} touching blocks), {differ} differ from the exact test");
     }
 
     static void EditDirtying()

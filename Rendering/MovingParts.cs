@@ -38,9 +38,16 @@ public static class MovingParts
         quads = AddPlatforms(org, quads);
         quads = AddSprays(org, quads);
         quads = AddBelts(org, quads);
-        long pe = System.Diagnostics.Stopwatch.GetTimestamp(); int q0 = quads; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += quads - q0; EntProfCalls++;
-        if (quads == 0) return;
-        var md = Mesher.Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), ReadOnlySpan<uint>.Empty);
+        long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
+        Flush(org);
+    }
+    static int flushed; static bool noDraw;
+    /// <summary>Draws the quads built so far as one batch (16-bit indices: at most MaxQuads a batch) and empties the list; returns 0 (the new count).</summary>
+    static int Flush(V3 org)
+    {
+        int quads = QN; if (quads == 0) return 0;
+        flushed += quads;
+        if (noDraw) { vs.Clear(); pkN = 0; return 0; }
         if (quadIx == null)
         {
             var ix = new ushort[65536 / 4 * 6]; // 16384 quads x 6 indices (vertices stay below 65536)
@@ -48,7 +55,28 @@ public static class MovingParts
             quadIx = Gpu.Upload(Array.Empty<byte>(), 0, ix, ix.Length);
         }
         Gpu.Push((float)(org.X - C.x), (float)(org.Y - C.y), (float)(org.Z - C.z), 0);
-        Gpu.DrawDynamicIndexedBytes(md.vb, md.vb.Length, quadIx, (uint)(Math.Min(quads, 65536 / 4) * 6));
+        if (vs.Count > 0)
+        {
+            var md = Mesher.Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), ReadOnlySpan<uint>.Empty);
+            Gpu.DrawDynamicIndexedBytes(md.vb, md.vb.Length, quadIx, (uint)(Math.Min(vs.Count / 40, 65536 / 4) * 6)); vs.Clear();
+        }
+        if (pkN > 0) { Gpu.DrawDynamicIndexedBytes(pk, pkN, quadIx, (uint)(Math.Min(pkN / 64, 65536 / 4) * 6)); pkN = 0; }
+        return 0;
+    }
+    /// <summary>Quads waiting to be drawn: float vertices (packed when drawn) and entity quads written straight in the GPU's 16-byte format.</summary>
+    static int QN => vs.Count / 40 + pkN / 64;
+    static byte[] pk = new byte[1 << 18]; static int pkN;
+    /// <summary>One vertex in the packed format (see Mesher.Pack): position x 256, layer, sky 0.9, uv word, normal x 127, material flags.</summary>
+    static unsafe void PV(V3 q, int lay, int uvw, V3 n)
+    {
+        if (pkN + 16 > pk.Length) Array.Resize(ref pk, pk.Length * 2);
+        fixed (byte* b = &pk[pkN])
+        {
+            short* s = (short*)b; s[0] = Mesher.Q16(q.X * 256); s[1] = Mesher.Q16(q.Y * 256); s[2] = Mesher.Q16(q.Z * 256); s[3] = (short)(lay & 0xFFFF);
+            ushort* u = (ushort*)(b + 8); u[0] = 108; u[1] = (ushort)uvw;
+            sbyte* nn = (sbyte*)(b + 12); nn[0] = (sbyte)Math.Round(n.X * 127); nn[1] = (sbyte)Math.Round(n.Y * 127); nn[2] = (sbyte)Math.Round(n.Z * 127); b[15] = (byte)(lay >> 16);
+        }
+        pkN += 16;
     }
 
     // block-local point -> world (the curved block grid), relative to org
@@ -177,10 +205,16 @@ public static class MovingParts
     /// they walk. The player is not drawn (first person).
     /// </summary>
     /// <summary>Builds the entity quads without drawing (--benchlife): how many.</summary>
-    internal static int BuildEntitiesOnly() { vs.Clear(); return AddEntities(new V3(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)), 0); }
+    internal static int BuildEntitiesOnly() { vs.Clear(); noDraw = true; flushed = 0; AddEntities(new V3(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)), 0); int n = flushed + QN; vs.Clear(); pkN = 0; noDraw = false; return n; }
     static int AddEntities(V3 org, int quads)
     {
         V3 cam = new(C.x, C.y, C.z); double time = Environment.TickCount64 / 1000.0;
+        camRel = cam - org; cullBack = true; try { return AddEntitiesIn(org, quads, cam, time); } finally { cullBack = false; }
+    }
+    /// <summary>Entity box faces turned away from the camera are left out (the pipeline would cull them anyway): half the quads to build and send.</summary>
+    static bool cullBack; static V3 camRel;
+    static int AddEntitiesIn(V3 org, int quads, V3 cam, double time)
+    {
         foreach (var e in Entities.All)
         {
             if (e.Removed || e == Entities.Player) continue;
@@ -188,7 +222,7 @@ public static class MovingParts
             V3 rel = ep - cam; double dist = rel.Len, size = e.Def.Width + e.Def.Height;
             if (dist > EntityRange) continue;
             if (dist > size + 2 && M.Dot(rel, C.f) < -size) continue; // behind the camera
-            if (quads + 12 * 6 > MaxQuads) return quads;
+            if (QN + 12 * 6 > MaxQuads) Flush(org);
             V3 g = EntityPhysics.Up(ep);
             if (e.Item is { IsEmpty: false } s)
             {
@@ -219,7 +253,7 @@ public static class MovingParts
             double swing = Math.Sin(e.DrawAnim) * .6; bool far = dist > 32;
             foreach (var b in e.Def.Model)
             {
-                if (quads + 6 > MaxQuads) return quads;
+                if (QN + 6 > MaxQuads) Flush(org);
                 if (far && Math.Max(b.X1 - b.X0, Math.Max(b.Y1 - b.Y0, b.Z1 - b.Z0)) < 3) continue; // ears, horns, tails: not drawn far away
                 skinBox = b; skinDef = e.Def;
                 if (b.Swing == 0) { FrameBox(ep, right, upv, fwd, b.X0 / 16, b.Y0 / 16, b.Z0 / 16, b.X1 / 16, b.Y1 / 16, b.Z1 / 16, null, org); quads += 6; continue; }
@@ -243,7 +277,8 @@ public static class MovingParts
         {   // one side only, wound counter-clockwise seen from outside like the mesher's faces (the pipeline culls back faces)
             var f = BoxFaces[fc]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]];
             V3 outw = (fc >> 1) switch { 0 => ax, 1 => ay, _ => az }; if ((fc & 1) != 0) outw = -outw;
-            V3 n = M.Nrm(M.Cross(q2 - q0, q3 - q1));
+            if (cullBack && M.Dot(outw, camRel - q0) < 0) continue; // turned away from the camera
+            bool ccw = M.Dot(M.Cross(q2 - q0, q3 - q1), outw) >= 0; V3 n = ccw ? outw : -outw; // the frames are orthonormal: the face normal is its axis
             if (lays == null)
             {   // a model box: this face's rectangle of the entity's skin
                 var (fx0, fy0, fx1, fy1) = skinBox.Faces[fc]; double L = GameAssets.EntityTex.W, LH = GameAssets.EntityTex.H;
@@ -261,30 +296,27 @@ public static class MovingParts
                     suv[k] = (float)((fx0 + s * (fx1 - fx0)) / L * 256); svv[k] = (float)((LH - (fy0 + t * (fy1 - fy0))) / LH * 256); // layer rows are flipped (row 0 at the bottom)
                 }
                 float lay = skinDef.SkinLayer | (MatSkin << 16);
-                if (M.Dot(n, outw) >= 0) QuadSkin(q0, q1, q2, q3, n, lay, 0, 1, 2, 3); else QuadSkin(q3, q2, q1, q0, -n, lay, 3, 2, 1, 0);
+                if (ccw) QuadSkin(q0, q1, q2, q3, n, lay, 0, 1, 2, 3); else QuadSkin(q3, q2, q1, q0, -n, lay, 3, 2, 1, 0);
                 continue;
             }
-            if (M.Dot(n, outw) >= 0) QuadOne(q0, q1, q2, q3, n, lays[fc]); else QuadOne(q3, q2, q1, q0, -n, lays[fc]);
+            if (ccw) QuadOne(q0, q1, q2, q3, n, lays[fc]); else QuadOne(q3, q2, q1, q0, -n, lays[fc]);
         }
     }
     static EntityDefinition.ModelBox skinBox; static EntityDefinition skinDef; static readonly float[] suv = new float[4], svv = new float[4];
     static void QuadSkin(V3 a, V3 bb, V3 c, V3 dd, V3 n, float lay, int ka, int kb, int kc, int kd)
     {
-        int[] ks = { ka, kb, kc, kd }; V3[] qs = { a, bb, c, dd };
         for (int k = 0; k < 4; k++)
         {
-            V3 q = qs[k]; int i = ks[k];
-            vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(suv[i]); vs.Add(svv[i]); vs.Add(lay); vs.Add(.9f);
-            vs.Add((float)n.X); vs.Add((float)n.Y); vs.Add((float)n.Z);
+            V3 q = k == 0 ? a : k == 1 ? bb : k == 2 ? c : dd; int i = k == 0 ? ka : k == 1 ? kb : k == 2 ? kc : kd;
+            PV(q, (int)lay, Math.Clamp((int)Math.Round(suv[i]), 0, 255) | Math.Clamp((int)Math.Round(svv[i]), 0, 255) << 8, n);
         }
     }
     static void QuadOne(V3 a, V3 bb, V3 c, V3 dd, V3 n, float lay)
     {
         for (int k = 0; k < 4; k++)
         {
-            V3 q = k == 0 ? a : k == 1 ? bb : k == 2 ? c : dd;
-            vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(cu[k] * 16); vs.Add(cv[k] * 16); vs.Add(lay); vs.Add(.9f);
-            vs.Add((float)n.X); vs.Add((float)n.Y); vs.Add((float)n.Z);
+            V3 q = k == 0 ? a : k == 1 ? bb : k == 2 ? c : dd; int ui = (int)(cu[k] * 16), vi = (int)(cv[k] * 16);
+            PV(q, (int)lay, (ui & 31) | (vi & 31) << 5 | 3 << 10, n);
         }
     }
 

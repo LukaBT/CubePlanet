@@ -749,6 +749,11 @@ GPU-bound on terrain geometry (tens of millions of vertices; resolution made no 
   cells beside each face). Chunks farther than the setting draw it instead: ~1/3 fewer triangles drawn, terrain GPU time 1.38 -> 1.10 ms.
   Fresh world 392 -> 433 FPS with it, looking out from 60 blocks up 259 -> 312 FPS. Far silhouettes can be up to one block taller; it
   never opens holes (cells along chunk borders show a face if any of the real blocks next to it is open). Meshing takes ~10% longer.
+* **Many animals** (`--bench 10 --benchentities N`: N land animals within 70 blocks, most in view): 0 / 100 / 500 / 1000 / 2000 / 3000
+  animals give 399 / 395 / 309 / 203 / 107 / 75 FPS (before: 398 / 318 / 59 / 10 / - / 3). Entity collision maps the box's centre onto
+  the curved block grid once per move and linearises around it (the self-test checks it against the exact test on 4000 boxes), reading
+  each block near the box once instead of ~200 exact lookups (70 -> 8 us per animal tick); animal models skip faces turned away, are
+  written straight in the GPU vertex format, and draw in batches (past ~750 animals in view the rest used to be left out).
 * The facing and dark groups are only an index order inside each mesh: `--meshhash` prints TRIHASH (the set of triangles in any order), unchanged by them.
 * Biggest setting costs that remain: 8x MSAA (~0.8 ms; 4x ~0.3 ms), render distance, shadows and clouds (~0.3 ms each).
 

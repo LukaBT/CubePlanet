@@ -16,6 +16,13 @@ public static class EntityPhysics
     public static bool HitSlice(V3 p, double hw, double y0, double y1)
     {
         V3 g = Up(p); var (a1, a2) = GridAx(p, g);
+        if (FastSlice(p, g, a1, a2, hw, y0, y1, out bool hit)) return hit;
+        return ExactSlice(p, hw, y0, y1);
+    }
+    /// <summary>HitSlice mapping every sample point exactly (the self-test compares the fast path with it).</summary>
+    internal static bool ExactSlice(V3 p, double hw, double y0, double y1)
+    {
+        V3 g = Up(p); var (a1, a2) = GridAx(p, g);
         // sample points: a 3x3 grid across (5x5 for boxes wider than a block's thinnest parts) at heights every <= 0.45 blocks
         int n = hw > .3 ? 2 : 1; int layers = Math.Max(1, (int)Math.Ceiling((y1 - y0) / .45));
         for (int k = 0; k <= layers; k++)
@@ -29,6 +36,101 @@ public static class EntityPhysics
                 }
         }
         return false;
+    }
+
+    /// <summary>
+    /// <see cref="HitSlice"/> without mapping every sample point onto the curved block grid (two arc tangents and a square root each, ~200
+    /// points a step for a walking animal): the grid coordinates of the box's bottom centre and how they change along its three axes
+    /// (central differences half a block out) give each sample's block and its place in it; the error over a box is ~(size)^3 / R^2, far below
+    /// the 0.12-block sample spacing. False (use the exact path) where it cannot be used: near a cube-face edge or band border, in the core,
+    /// with elevator cars moving, or for blocks whose shape depends on their state or that reach up into the cell above (fences).
+    /// </summary>
+    internal static bool FastSlice(V3 p, V3 g, V3 a1, V3 a2, double hw, double y0, double y1, out bool hit)
+    {
+        hit = false;
+        if (!Elevator.Cars.IsEmpty) return false;
+        int bi, f; double cx, cy, cz; Span<double> D = stackalloc double[9]; const double E = .5;
+        V3 dp = p - linP;
+        if (linOn && dp.Len2 < LinReach * LinReach)
+        {   // inside the current move's linearised grid: no arc tangents at all
+            bi = linB; f = linF; var J = linJ;
+            cx = linG[0] + J[0] * dp.X + J[1] * dp.Y + J[2] * dp.Z; cy = linG[1] + J[3] * dp.X + J[4] * dp.Y + J[5] * dp.Z; cz = linG[2] + J[6] * dp.X + J[7] * dp.Y + J[8] * dp.Z;
+            for (int a = 0; a < 3; a++)
+            {
+                V3 ax = a == 0 ? a1 : a == 1 ? a2 : g;
+                for (int k = 0; k < 3; k++) D[a * 3 + k] = J[k * 3] * ax.X + J[k * 3 + 1] * ax.Y + J[k * 3 + 2] * ax.Z;
+            }
+            Band B1 = bands[bi]; double ext1 = hw + 1, top1 = y1 + 1;
+            if (cx < ext1 || cz < ext1 || cx > B1.cols - ext1 || cz > B1.cols - ext1 || cy + y0 < 1 || cy + top1 > B1.rows - 1) return false;
+            return FastCells(bi, f, cx, cy, cz, D, hw, y0, y1, out hit);
+        }
+        bi = BlockAccess.GridAt(p.X, p.Y, p.Z, out f, out cx, out cy, out cz); if (bi < 0) return false;
+        Band B = bands[bi]; double ext = hw + 1, top = y1 + 1;
+        if (cx < ext || cz < ext || cx > B.cols - ext || cz > B.cols - ext || cy + y0 < 1 || cy + top > B.rows - 1) return false;
+        for (int a = 0; a < 3; a++)
+        {
+            V3 ax = a == 0 ? a1 : a == 1 ? a2 : g; V3 qp = p + ax * E, qm = p - ax * E;
+            if (BlockAccess.GridAt(qp.X, qp.Y, qp.Z, out int fp, out double xp, out double yp, out double zp) != bi || fp != f) return false;
+            if (BlockAccess.GridAt(qm.X, qm.Y, qm.Z, out int fm, out double xm, out double ym, out double zm) != bi || fm != f) return false;
+            D[a * 3] = (xp - xm) / (2 * E); D[a * 3 + 1] = (yp - ym) / (2 * E); D[a * 3 + 2] = (zp - zm) / (2 * E);
+        }
+        return FastCells(bi, f, cx, cy, cz, D, hw, y0, y1, out hit);
+    }
+    // ---- one move's linearised block grid: grid coordinates around linP = linG + linJ (world offset); built by LinBegin (6 exact mappings),
+    // used by FastSlice for boxes within LinReach of linP (error ~ reach^2 / R: 0.001 blocks at R 1200)
+    [ThreadStatic] static bool linOn; [ThreadStatic] static V3 linP; [ThreadStatic] static int linB, linF; [ThreadStatic] static double[] linG, linJ; const double LinReach = 1.2;
+    internal static void LinBegin(V3 p)
+    {
+        linOn = false; linP = p; linG ??= new double[3]; linJ ??= new double[9];
+        linB = BlockAccess.GridAt(p.X, p.Y, p.Z, out linF, out linG[0], out linG[1], out linG[2]); if (linB < 0) return;
+        const double E = .5;
+        for (int w = 0; w < 3; w++)
+        {
+            V3 ax = w == 0 ? new V3(1, 0, 0) : w == 1 ? new V3(0, 1, 0) : new V3(0, 0, 1), qp = p + ax * E, qm = p - ax * E;
+            if (BlockAccess.GridAt(qp.X, qp.Y, qp.Z, out int fp, out double xp, out double yp, out double zp) != linB || fp != linF) return;
+            if (BlockAccess.GridAt(qm.X, qm.Y, qm.Z, out int fm, out double xm, out double ym, out double zm) != linB || fm != linF) return;
+            linJ[w] = (xp - xm) / (2 * E); linJ[3 + w] = (yp - ym) / (2 * E); linJ[6 + w] = (zp - zm) / (2 * E);
+        }
+        linOn = true;
+    }
+    internal static void LinEnd() => linOn = false;
+    static bool FastCells(int bi, int f, double cx, double cy, double cz, Span<double> D, double hw, double y0, double y1, out bool hit)
+    {
+        hit = false;
+        // the blocks the box can reach (its corners' extremes; plus the layer below for fences reaching up): read once
+        double mnx = 1e9, mny = 1e9, mnz = 1e9, mxx = -1e9, mxy = -1e9, mxz = -1e9;
+        for (int c = 0; c < 8; c++)
+        {
+            double s = (c & 1) != 0 ? hw : -hw, t = (c & 2) != 0 ? hw : -hw, y = (c & 4) != 0 ? y1 : y0;
+            double gx = cx + D[0] * s + D[3] * t + D[6] * y, gy = cy + D[1] * s + D[4] * t + D[7] * y, gz = cz + D[2] * s + D[5] * t + D[8] * y;
+            mnx = Math.Min(mnx, gx); mxx = Math.Max(mxx, gx); mny = Math.Min(mny, gy); mxy = Math.Max(mxy, gy); mnz = Math.Min(mnz, gz); mxz = Math.Max(mxz, gz);
+        }
+        int x0 = (int)Math.Floor(mnx), y0c = (int)Math.Floor(mny) - 1, z0 = (int)Math.Floor(mnz), nx = (int)Math.Floor(mxx) - x0 + 1, ny = (int)Math.Floor(mxy) - y0c + 1, nz = (int)Math.Floor(mxz) - z0 + 1;
+        if (nx * ny * nz > 96) return false;
+        Span<ushort> ids = stackalloc ushort[nx * ny * nz]; bool anySolid = false;
+        for (int yy = 0; yy < ny; yy++) for (int zz = 0; zz < nz; zz++) for (int xx = 0; xx < nx; xx++)
+                {
+                    int id = Blk(bi, f, x0 + xx, y0c + yy, z0 + zz); Collision.SolidCalls++;
+                    if (id != 0 && (HASVAR[id] || TALL[id])) return false; // shapes that depend on the state, fences: the exact path
+                    ids[(yy * nz + zz) * nx + xx] = (ushort)id; if (id != 0 && yy > 0) anySolid = true;
+                }
+        if (!anySolid) return true; // only air (and see-through plants) around: nothing to hit
+        int n = hw > .3 ? 2 : 1; int layers = Math.Max(1, (int)Math.Ceiling((y1 - y0) / .45));
+        for (int k = 0; k <= layers; k++)
+        {
+            double y = y0 + (y1 - y0) * k / layers;
+            for (int i = -n; i <= n; i++)
+                for (int j = -n; j <= n; j++)
+                {
+                    double s = hw * i / n, t = hw * j / n;
+                    double gx = cx + D[0] * s + D[3] * t + D[6] * y, gy = cy + D[1] * s + D[4] * t + D[7] * y, gz = cz + D[2] * s + D[5] * t + D[8] * y;
+                    int bx = (int)Math.Floor(gx), by = (int)Math.Floor(gy), bz = (int)Math.Floor(gz);
+                    int ix = bx - x0, iy = by - y0c, iz = bz - z0; if ((uint)ix >= nx || (uint)iy >= ny || (uint)iz >= nz) return false;
+                    int lid = ids[(iy * nz + iz) * nx + ix]; if (lid == 0) continue;
+                    if (Collides(lid, gx - bx, gy - by, gz - bz)) { hit = true; return true; }
+                }
+        }
+        return true;
     }
 
     /// <summary>Moves e along a unit axis, stopping at the first contact (refined by halving); false if it was blocked.</summary>
@@ -54,6 +156,11 @@ public static class EntityPhysics
 
     /// <summary>One physics step: forces, then the move with collisions. Sets OnGround, InLiquid, HitWall (blocked sideways), Blocked (any way).</summary>
     public static void Move(Entity e, double dt, double stepUp = 0)
+    {
+        LinBegin(e.Pos);
+        try { MoveIn(e, dt, stepUp); } finally { LinEnd(); }
+    }
+    static void MoveIn(Entity e, double dt, double stepUp)
     {
         var d = e.Def; double hw = e.HalfW, h = d.Height; V3 g = Up(e.Pos); double gs = GravK(e.Pos.Len);
         // checked 4 times a second, not every frame: inside a block (one was placed on it): out the top, like Minecraft pushes items out
