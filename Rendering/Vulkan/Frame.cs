@@ -39,6 +39,7 @@ public static unsafe partial class Gpu
         cb = cbs[fi]; vk.ResetCommandBuffer(cb, 0);
         var bi = new CommandBufferBeginInfo { SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit };
         vk.BeginCommandBuffer(cb, &bi); frameOn = true; ResetBinds();
+        TimerFrameStart();
         return true;
     }
     static void ResetBinds() { boundPipe = null; boundVB = default; boundVBOff = ulong.MaxValue; boundIB = default; boundIBOff = ulong.MaxValue; }
@@ -75,11 +76,13 @@ public static unsafe partial class Gpu
     {
         if (Dx.On) { Dx.PostProcess(doBloom, doClouds); return; }
         EndPass();
+        Mark(5);
         if (doClouds)
         {
             BeginPass(cloudRP, cloudFB, cloudExt, null, 0);
             Bind(pCloud); BindPostSet(12); Push(1f / ext.Width, 1f / ext.Height, 0, 0); DrawFull();
         }
+        EndPass(); Mark(6);
         if (doBloom)
         {
             for (int m = 0; m < BLM; m++)
@@ -96,8 +99,10 @@ public static unsafe partial class Gpu
                 Push(1f / bloomExt[k + 1].Width, 1f / bloomExt[k + 1].Height, 0, k); DrawFull();
             }
         }
+        EndPass(); Mark(7);
         BeginFinal(0, 0, 0);
         Bind(pComposite); BindPostSet(11); Push(1f / sceneExt.Width, 1f / sceneExt.Height, 0, 0); DrawFull();
+        Mark(8);
     }
     /// <summary>Swapchain pass (the start screen draws only this, the game draws its composite into it first). The UI goes on top.</summary>
     public static void BeginFinal(float r, float g, float b)
@@ -111,7 +116,7 @@ public static unsafe partial class Gpu
     {
         if (Dx.On) { Dx.EndFrame(ref ShotPath); return; }
         if (!frameOn) return;
-        EndPass();
+        EndPass(); Mark(9);
         Buffer shotBuf = default; DeviceMemory shotMem = default; string shot = ShotPath; ShotPath = null;
         if (shot != null)
         {

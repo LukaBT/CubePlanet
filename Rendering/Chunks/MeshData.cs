@@ -8,4 +8,4 @@ namespace CubePlanet;
 /// Indices are 16-bit whenever the mesh has fewer than 65536 vertices.
 /// </summary>
 public class MeshData { public byte[] vb; public ushort[] i16; public uint[] i32; public int n; }
-public class BuildResult { public MeshData o, w; public int nw; public V3 org; }
+public class BuildResult { public MeshData o, w; public int nw; public V3 org; public int[] groups; public V3 cen; public V3[] ax; public double[] half; public double ang; }

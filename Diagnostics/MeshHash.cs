@@ -24,8 +24,21 @@ public static class MeshHash
         list.Sort((p, q) => p.key.CompareTo(q.key));
         foreach (var ch in list) { BlockAccess.ResetBlkCache(); World.AddChunk(ch); ChunkGenerator.Ensure(ch); }
         ulong h = 14695981039346656037UL; void Add(byte v) { h ^= v; h *= 1099511628211UL; } long verts = 0;
+        ulong tri = 0; // order-independent: the sum of every triangle's hash (its three vertices' bytes, in winding order)
+        void Tris(MeshData m)
+        {
+            if (m == null) return; int n = m.i16?.Length ?? m.i32?.Length ?? 0;
+            uint I(int k) => m.i16 != null ? m.i16[k] : m.i32[k];
+            for (int t = 0; t + 2 < n; t += 3)
+            {
+                ulong th = 1469598103934665603UL;
+                for (int c = 0; c < 3; c++) { int o = (int)I(t + c) * 16; for (int b = 0; b < 16; b++) { th ^= m.vb[o + b]; th *= 1099511628211UL; } }
+                tri += th * 0x9E3779B97F4A7C15UL;
+            }
+        }
         void AddMesh(MeshData m)
         {
+            Tris(m);
             if (m == null) { Add(0); return; }
             foreach (var b in m.vb) Add(b); verts += m.vb.Length / 16;
             if (m.i16 != null) foreach (var x in m.i16) { Add((byte)x); Add((byte)(x >> 8)); }
@@ -33,6 +46,9 @@ public static class MeshHash
         }
         var sw = System.Diagnostics.Stopwatch.StartNew();
         foreach (var ch in list) { BlockAccess.ResetBlkCache(); var r = Mesher.Build(ch, out _); for (int s = 0; s < 64; s += 8) Add((byte)(ch.key >> s)); if (r == null) { Add(9); continue; } AddMesh(r.o); AddMesh(r.w); }
+        Console.WriteLine($"DARKFACES {Mesher.StatDarkFaces * 100.0 / Math.Max(1, Mesher.StatFaces):0.0}% of {Mesher.StatFaces} opaque cube faces have no sky or block light (dark groups)");
+        Console.WriteLine($"TRIHASH {tri:X16} (the set of triangles, any order)");
+        Console.WriteLine($"MESHSTATS opaque triangles {Mesher.StatAllIdx / 3}, of them plants {Mesher.StatPlantIdx * 100.0 / Math.Max(1, Mesher.StatAllIdx):0.0}%");
         Console.WriteLine($"MESHHASH {list.Count} chunks, {verts} vertices, hash {h:X16} ({sw.ElapsedMilliseconds} ms meshing)");
     }
 }

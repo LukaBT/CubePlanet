@@ -724,6 +724,29 @@ Water goes soil -> plant -> air; nothing is created or lost (Blocks/Behaviors/Fa
 * Chunk vertices are packed into 16 bytes (was 40) and use 16-bit indices when possible: about 2.5x less mesh memory and upload bandwidth.
 * Same view, same settings as the old OpenGL build on an RX 5700 XT: 102 FPS (OpenGL) vs 273 FPS (Vulkan).
 
+## Frame rate (2026-12-02)
+Measured with `--bench N [--world NAME] --novsync`, which now also prints the GPU time of every part of the frame (Vulkan timestamp
+queries, Rendering/Vulkan/GpuTimer.cs: shadows, terrain, LOD + sky + entities, water + glass, clouds, bloom, composite, UI), the CPU phases
+and how many terrain triangles were drawn. With render distance 12, 8x MSAA and every effect on (RX 5700 XT, 1280 x 720) the frame was
+GPU-bound on terrain geometry (tens of millions of vertices; resolution made no difference):
+
+| | before | after |
+|---|---|---|
+| fresh world | 225 FPS | 410 FPS |
+| Steel Demo 2 | 298 FPS | 386 FPS |
+| flying 40 blocks/s | 206 FPS | 311 FPS |
+
+* **Faces turned away** (setting "Skip faces turned away"): each chunk's opaque faces are stored by direction (+y, +x, +z, -y, -x, -z);
+  groups that cannot face the camera (it is behind the plane of the chunk's farthest face in that direction, with room for the planet's
+  curvature) are not drawn, and visible neighbouring groups draw as one range (ChunkMeshes.DrawFacing). ~37% of the triangles in view.
+* **Unlit caves** ("Hide unlit caves far away"): 63% of all block faces get no sky or block light at all (deep in caves; light reaches 15
+  blocks into any opening). They are stored in their own groups and not drawn for chunks farther than 64 blocks while the camera has open
+  sky above it; shadow maps leave them out too. Underground or under a roof everything is drawn. A very long straight tunnel seen from far
+  away could show sky at its dark end. Together with the facing groups, 26% of the triangles in view are drawn.
+* **Plants** have their own group: "Plant distance" draws them only that close (off by default: 160 blocks gives ~3%).
+* Both are only an index order inside each mesh: `--meshhash` prints TRIHASH (the set of triangles in any order), unchanged by them.
+* Biggest setting costs that remain: 8x MSAA (~0.8 ms; 4x ~0.3 ms), render distance, shadows and clouds (~0.3 ms each).
+
 ## Graphics settings (Esc / Tab -> GRAPHICS)
 **Render resolution** (30-100 %, changes live): the 3D world is drawn at a fraction of the window size and upscaled with light sharpening,
 the HUD and menus stay at full resolution. This is the biggest single win on weak / integrated graphics, where the cost scales with pixels.

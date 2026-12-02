@@ -14,12 +14,59 @@ public static class ChunkMeshes
     };
     internal static void DropMesh(Mesh m) { if (m != null) Gpu.Free(m.a); }
     internal static void DrawM(Mesh m, uint count, uint first = 0) => Gpu.DrawMesh(m.a, m.vb, count, first, m.i16 ? IndexType.Uint16 : IndexType.Uint32);
+    /// <summary>
+    /// The opaque mesh without its face groups that point away from the camera (every face of a group faces the same block direction; a
+    /// group is skipped only when the camera is behind the plane of the chunk's farthest face in that direction, with room for the planet's
+    /// curvature). Visible groups next to each other are drawn as one range. Returns the indices drawn.
+    /// </summary>
+    internal static int DrawFacing(Mesh m, double cx, double cy, double cz, bool dark = true, bool plants = true)
+    {
+        var g = m.groups;
+        if (g == null || !FaceCull) { DrawM(m, (uint)m.n); return m.n; }
+        V3 d = new(cx - m.cen.X, cy - m.cen.Y, cz - m.cen.Z); double slack = (d.Len + 28) * m.ang + .5;
+        int runA = -1, runB = -1, drawn = 0;
+        for (int k = 0; k < Mesher.Groups; k++)
+        {
+            int a = g[k], b = g[k + 1]; if (b == a) continue;
+            bool vis = k < 12 && k >= 6 ? dark : k == 13 ? plants : true;
+            if (vis && k < 12) { int fc = Mesher.GroupOrder[k % 6]; V3 n = m.ax[fc >> 1]; double s = M.Dot(d, n); if ((fc & 1) != 0) s = -s; vis = s > -(m.half[fc >> 1] + slack); }
+            if (vis) { if (runB == a) runB = b; else { if (runA >= 0) { DrawM(m, (uint)(runB - runA), (uint)runA); drawn += runB - runA; } runA = a; runB = b; } }
+            else if (runA >= 0) { DrawM(m, (uint)(runB - runA), (uint)runA); drawn += runB - runA; runA = runB = -1; }
+        }
+        if (runA >= 0) { DrawM(m, (uint)(runB - runA), (uint)runA); drawn += runB - runA; }
+        return drawn;
+    }
+    /// <summary>Skip face groups facing away from the camera (--set facecull=0 / Program flag turns it off to compare).</summary>
+    public static bool FaceCull = true;
+    /// <summary>Shadow maps: the mesh without its dark (cave) groups while the camera is outside: those faces lie under the lit surface, which
+    /// always casts the shadow first. Everything otherwise.</summary>
+    internal static void DrawShadowCaster(Mesh m)
+    {
+        var g = m.groups;
+        if (g == null || !DarkCull || !CamOutside) { DrawM(m, (uint)m.n); return; }
+        if (g[6] > 0) DrawM(m, (uint)g[6]);                                   // lit faces
+        if (g[14] > g[12]) DrawM(m, (uint)(g[14] - g[12]), (uint)g[12]);     // box models, plants
+    }
+    /// <summary>Faces in complete darkness (deep in caves) are not drawn for chunks farther than DarkNear blocks while the camera has open sky above
+    /// it (it cannot see into caves that far; light reaches 15 blocks into any opening, so the dark part starts deeper than that).</summary>
+    public static bool DarkCull = true; public static bool CamOutside; public const double DarkNear = 64;
+    /// <summary>Plants (grass tufts, flowers ...) are drawn up to this far (Settings plantdist; 0 = everywhere): farther they are a pixel or two.</summary>
+    public static double PlantDist = 160;
+    static int outsideFrame = -100;
+    /// <summary>Is there open sky above the camera (no opaque block in the 64 cells above it)? Checked every 10 frames.</summary>
+    internal static void UpdateOutside()
+    {
+        if (frameNo - outsideFrame < 10 && frameNo >= outsideFrame) return; outsideFrame = frameNo;
+        V3 c = new(C.x, C.y, C.z), up = M.Nrm(c); bool open = true;
+        for (int k = 0; k < 64 && open; k++) { V3 q = c + up * (k + .5); if (OPQ[GetAt(q.X, q.Y, q.Z)] != 0) open = false; }
+        CamOutside = open && !C.orbit;
+    }
     internal static void Upload(Chunk ch, BuildResult m, List<long> wait, bool clearDirty = true)
     {
         ShadowTouches(ch);
         DropMesh(ch.mesh); DropMesh(ch.wmesh); ch.mesh = ch.wmesh = null; if (clearDirty) ch.dirty = false; ch.built = true; ch.wait = wait; ch.waitStamp = -1; meshVer++;
         if (m == null) return;
-        if (m.o != null) { ch.mesh = MkMesh(m.o); ch.mesh.org = m.org; }
+        if (m.o != null) { ch.mesh = MkMesh(m.o); ch.mesh.org = m.org; ch.mesh.groups = m.groups; ch.mesh.cen = m.cen; ch.mesh.ax = m.ax; ch.mesh.half = m.half; ch.mesh.ang = m.ang; }
         if (m.w != null) { ch.wmesh = MkMesh(m.w); ch.wmesh.org = m.org; ch.wmesh.nw = m.nw; }
     }
     /// <summary>Marks every chunk for a background re-mesh (e.g. after toggling ambient occlusion).</summary>

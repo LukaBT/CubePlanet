@@ -85,6 +85,8 @@ public static class Renderer
     /// <summary>Milliseconds the phases of the last frame took (for the bench's slow-frame report): 0 shadow prep, 1 chunk work (mesh uploads,
     /// main-thread meshes), 2 LOD uploads, 3 LOD collect, 4 shadow pass, 5 scene recording, 6 update (Game), 7 UI, 8 end frame (submit / present).</summary>
     public static readonly double[] Phase = new double[11]; // + 9 begin frame (waiting for the GPU), 10 time between frames
+    /// <summary>Bench statistics: chunks / indices drawn in the opaque pass, and of them those wholly 24+ blocks below sea level.</summary>
+    public static long DrawnChunks, DrawnIdx, AllIdx;
     public static readonly string[] PhaseName = { "shadowprep", "chunkwork", "lodupload", "lodcollect", "shadows", "scene", "update", "ui", "endframe", "gpuwait", "between" };
     public static void Prof(int i, ref long t) { long n = System.Diagnostics.Stopwatch.GetTimestamp(); Phase[i] = (n - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; t = n; }
 
@@ -106,6 +108,8 @@ public static class Renderer
         FillUniforms(fogK, tn, hz);
         ShadowDraw(); Prof(4, ref q0);
 
+        ChunkMeshes.FaceCull = SET.facecull > .5; ChunkMeshes.DarkCull = SET.darkcull > .5; ChunkMeshes.PlantDist = SET.plantdist; ChunkMeshes.UpdateOutside();
+        Gpu.Mark(1);
         Gpu.BeginScene();
         // 1) opaque voxel terrain; remember which chunks are visible for the water/glass passes
         Gpu.Bind(pOpaque); visList.Clear();
@@ -114,15 +118,25 @@ public static class Renderer
             if (ch.mesh == null && ch.wmesh == null) continue;
             if (!Vis(ch.mx, ch.my, ch.mz, ch.cr)) continue;
             visList.Add(ch);
+        }
+        foreach (var ch in visList)
+        {
             if (ch.mesh == null) continue;
             Gpu.Push((float)(ch.mesh.org.X - C.x), (float)(ch.mesh.org.Y - C.y), (float)(ch.mesh.org.Z - C.z), 0);
-            DrawM(ch.mesh, (uint)ch.mesh.n);
+            bool dark = !ChunkMeshes.DarkCull || !ChunkMeshes.CamOutside;
+            if (!dark) { double ddx = ch.mx - C.x, ddy = ch.my - C.y, ddz = ch.mz - C.z; dark = ddx * ddx + ddy * ddy + ddz * ddz < (ChunkMeshes.DarkNear + ch.cr) * (ChunkMeshes.DarkNear + ch.cr); }
+            bool plants = true;
+            if (ChunkMeshes.PlantDist > 0) { double pdx = ch.mx - C.x, pdy = ch.my - C.y, pdz = ch.mz - C.z, pr = ChunkMeshes.PlantDist + ch.cr; plants = pdx * pdx + pdy * pdy + pdz * pdz < pr * pr; }
+            int drawn = ChunkMeshes.DrawFacing(ch.mesh, C.x, C.y, C.z, dark, plants);
+            DrawnChunks++; DrawnIdx += drawn; AllIdx += ch.mesh.n;
         }
+        Gpu.Mark(2);
         MovingParts.Draw(); // blades, shafts: turned to their current angle every frame
         // 2) distant terrain
         DrawLod(pLod);
         // 3) sky last, depth-tested at the far plane: pixels already covered by terrain skip the expensive sky shader entirely
         Gpu.Bind(pSky); Gpu.DrawFull();
+        Gpu.Mark(3);
         // 4) translucent voxel water (writes depth so the LOD sea behind it is rejected), then glass + ice
         Gpu.Bind(pWater);
         foreach (var ch in visList)
@@ -137,6 +151,7 @@ public static class Renderer
             Gpu.Push((float)(w.org.X - C.x), (float)(w.org.Y - C.y), (float)(w.org.Z - C.z), 2); DrawM(w, (uint)(w.n - w.nw), (uint)w.nw);
         }
         DrawLod(pSea);
+        Gpu.Mark(4);
         DrawHighlight();
         // atmosphere limb glow from orbit
         if (alt > .3 * AT) { Gpu.Bind(pGlow); Gpu.DrawFull(); }

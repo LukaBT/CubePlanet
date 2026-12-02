@@ -268,6 +268,7 @@ public class Game : GameWindow
         if (fr.Count == 0) return "no frames"; var s = fr.OrderBy(x => x).ToList();
         return $"{fr.Count} frames, avg {fr.Average():0.0} ms, p99 {s[(int)(s.Count * .99)]:0.0} ms, worst {s[^1]:0.0} ms, over 20 ms {fr.Count(x => x > 20)}, over 33 ms {fr.Count(x => x > 33)}";
     }
+    readonly double[] phaseSum = new double[11];
     long profT, frameEndT; readonly double[] prevPhase = new double[11]; int g0Last = -1, g1Last, g2Last; readonly List<string> slow = new(); int slow25, slow50;
     void BenchStep(double now)
     {
@@ -302,7 +303,7 @@ public class Game : GameWindow
             else if (turned && el < Program.TurnAt + 2 && ft > turnWorst) turnWorst = ft;
         }
         if (loadDoneT < 0) { bool any = false; foreach (var c in World.chunks.Values) if (!c.built) { any = true; break; } if (!any && World.chunks.Count > 100) loadDoneT = (now - benchT0) / 1000; }
-        if (now - benchT0 > 3000) { benchFrames++; benchWorst = Math.Max(benchWorst, ft); } else benchT0 = benchT0 + 0 * ft; // first 3 s = warm-up / loading
+        if (now - benchT0 > 3000) { benchFrames++; benchWorst = Math.Max(benchWorst, ft); for (int i = 0; i < phaseSum.Length; i++) phaseSum[i] += prevPhase[i]; } else benchT0 = benchT0 + 0 * ft; // first 3 s = warm-up / loading
         if (Program.Shot != null && now - benchT0 >= Program.Bench * 1000 + 2900 && !shotDone) { Gpu.ShotPath = Program.Shot; shotDone = true; }
         if (now - benchT0 >= Program.Bench * 1000 + 3000)
         {
@@ -317,6 +318,9 @@ public class Game : GameWindow
             double F = System.Diagnostics.Stopwatch.Frequency / 1000.0;
             Console.WriteLine($"LIFE per frame: Entities.Tick {Entities.ProfTicks / F / Math.Max(1, Entities.ProfCalls):0.000} ms, building entity quads {MovingParts.EntProfTicks / F / Math.Max(1, MovingParts.EntProfCalls):0.000} ms ({MovingParts.EntProfQuads / Math.Max(1, MovingParts.EntProfCalls)} quads), MovingParts.Draw in all {MovingParts.DrawTicks / F / Math.Max(1, MovingParts.DrawCalls):0.000} ms");
             Console.WriteLine($"LIFE {nAnimals} animals, {nItems} item entities, {Entities.All.Count} entities in all; growth changed {BlockGrowth.Changes} blocks ({life})");
+            Console.WriteLine($"DRAWN in all frames: {Renderer.DrawnChunks} chunk draws, {Renderer.DrawnIdx / 3 / 1e6:0.0} M of {Renderer.AllIdx / 3 / 1e6:0.0} M triangles of the meshes in view ({Renderer.DrawnIdx * 100.0 / Math.Max(1, Renderer.AllIdx):0}% drawn, the rest face away)");
+            if (Gpu.GpuFrames > 0) Console.WriteLine("GPU per frame (ms): " + string.Join(", ", Enumerable.Range(1, Gpu.Marks - 1).Select(i => $"{Gpu.GpuSegName[i]} {Gpu.GpuMs[i] / Gpu.GpuFrames:0.00}")) + $" = {Gpu.GpuMs.Sum() / Gpu.GpuFrames:0.00}");
+            Console.WriteLine("PHASES per frame (ms): " + string.Join(", ", Renderer.PhaseName.Select((n, i) => $"{n} {phaseSum[i] / Math.Max(1, benchFrames):0.00}")));
             if (Program.TurnAt >= 0) Console.WriteLine($"TURN worst frame in the 2 s after a 180 degree turn: {turnWorst:0.0} ms");
             Console.WriteLine($"PROF gen {ChunkWorkers.profGenN} chunks, {ms(ChunkWorkers.profGenTicks) / Math.Max(1, ChunkWorkers.profGenN):0.00} ms avg (worker), {ChunkWorkers.profSyncGen} generated synchronously on main thread");
             Console.WriteLine($"PROF mesh (workers) {ChunkWorkers.profMeshN} meshes, {ms(ChunkWorkers.profMeshTicks) / Math.Max(1, ChunkWorkers.profMeshN):0.00} ms avg");

@@ -13,7 +13,17 @@ public static class Mesher
     internal static bool Cul(int v, bool wt, int id) => wt ? (v == id || (id == Water && UWP[v]) || OPQ[v] != 0 || TGR[v] >= 2) : (OPQ[v] != 0 || (TGR[id] != 0 && TGR[v] == TGR[id]));
     // scratch buffers reused by every Build on the same thread (meshing runs on the worker threads) so meshing doesn't churn the GC
     [ThreadStatic] internal static List<float> pVs, pWv, pGv;
+    /// <summary>Statistics: opaque indices emitted in all, and by plants (cross / vine / special models).</summary>
+    public static long StatAllIdx, StatPlantIdx, StatFaces, StatDarkFaces;
     [ThreadStatic] internal static List<uint> pIx, pWi, pGi;
+    /// <summary>Opaque cube faces by direction (+x, -x, +y, -y, +z, -z), then the same six for faces in complete darkness (no sky or block light:
+    /// deep in caves): the mesh lists them grouped so the renderer skips groups facing away, and dark ones far away while the camera is outside.</summary>
+    [ThreadStatic] internal static List<uint>[] pGx; [ThreadStatic] internal static List<uint> pPl;
+    /// <summary>Order of the direction groups in a mesh's index buffer (then group 6: plants, box models), chosen so the groups seen together
+    /// from most places (+y, +x, +z or their opposites) mostly sit next to each other and draw as one or two ranges.</summary>
+    internal static readonly int[] GroupOrder = { 2, 0, 4, 3, 1, 5 };
+    /// <summary>Index groups of an opaque mesh: 6 lit directions, 6 dark directions, box models and the rest, plants.</summary>
+    internal const int Groups = 14;
     [ThreadStatic] internal static byte[] sOp, sLt; [ThreadStatic] internal static int[] sQ; [ThreadStatic] internal static ushort[] sPad; [ThreadStatic] internal static int[] sLow;
     [ThreadStatic] internal static List<long> tWait;
     internal static bool WLGet(long k, out int lv) { if (BlockStates.TryGet(k, out ushort s)) { lv = LevelOf(s); return true; } lv = 0; return false; } // water level (state of a water cell)
@@ -92,7 +102,7 @@ public static class Mesher
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static BuildResult BuildImpl(Chunk ch)
     {
         if (ch.core) return BuildCore(ch);
-        pVs ??= new(1 << 16); pWv ??= new(1 << 12); pGv ??= new(1 << 12); pIx ??= new(1 << 16); pWi ??= new(1 << 12); pGi ??= new(1 << 12);
+        pVs ??= new(1 << 16); pWv ??= new(1 << 12); pGv ??= new(1 << 12); pIx ??= new(1 << 16); pWi ??= new(1 << 12); pGi ??= new(1 << 12); if (pGx == null) { pGx = new List<uint>[12]; for (int g = 0; g < 12; g++) pGx[g] = new(1 << 14); } pPl ??= new(1 << 14);
         bool aoOn = SET.ao > .5;
         Band B = bands[ch.band]; double R0 = B.inner + ch.cy * CS; int f = ch.face; V3 n = N[f], u = U[f], v = V[f];
         bool ed; lock (EditLock) ed = ecount.ContainsKey(ch.key);
@@ -324,6 +334,8 @@ public static class Mesher
         bool topB = ch.band < BC - 1 && (ch.cy + 1) * CS >= B.rows;
         V3 org = Pt(0, 0, 0);
         var vs = pVs; var ix = pIx; var wv = pWv; var wi = pWi; var gv = pGv; var gi2 = pGi; vs.Clear(); ix.Clear(); wv.Clear(); wi.Clear(); gv.Clear(); gi2.Clear();
+        var gx = pGx; foreach (var g in gx) g.Clear();
+        var plantIx = pPl; plantIx.Clear(); List<uint> pqTarget = ix; // plants (cross / vine / special models) get their own group
         V3 Pw(double a, double b, double c) { V3 t = Pt(a, b, c); return new V3(t.X - org.X, t.Y - org.Y, t.Z - org.Z); }
         void PQ(V3[] p, bool rev, float lay, double sky, V3 nn)
         {
@@ -334,7 +346,7 @@ public static class Mesher
                 vs.Add((float)p[i].X); vs.Add((float)p[i].Y); vs.Add((float)p[i].Z); vs.Add(CU[uvi] * 16); vs.Add(CV[uvi] * 16); vs.Add(lay); vs.Add((float)sky);
                 vs.Add((float)nn.X); vs.Add((float)nn.Y); vs.Add((float)nn.Z);
             }
-            ix.Add(first); ix.Add(first + 1); ix.Add(first + 2); ix.Add(first); ix.Add(first + 2); ix.Add(first + 3);
+            var T = pqTarget; T.Add(first); T.Add(first + 1); T.Add(first + 2); T.Add(first); T.Add(first + 2); T.Add(first + 3);
         }
         void PQUV(V3[] p, float lay, double sky, V3 nn, float[] uv)
         {
@@ -494,7 +506,7 @@ public static class Mesher
                     if (MODEL[id] == ModelBoxes) { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); BoxModel(id, x, y, z); long e = System.Diagnostics.Stopwatch.GetTimestamp() - tq; tX += e; Interlocked.Add(ref Prof[3], e); continue; }
                     if (SPC[id] != 0)
                     {
-                        { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); Special(id, x, y, z); long e = System.Diagnostics.Stopwatch.GetTimestamp() - tq; tX += e; Interlocked.Add(ref Prof[3], e); }
+                        { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); int pv0 = plantIx.Count; pqTarget = plantIx; Special(id, x, y, z); pqTarget = ix; Interlocked.Add(ref StatPlantIdx, plantIx.Count - pv0); long e = System.Diagnostics.Stopwatch.GetTimestamp() - tq; tX += e; Interlocked.Add(ref Prof[3], e); }
                         if (!UWP[id]) continue;
                         id = Water; // an underwater plant sits inside water: give its cell the water faces too (otherwise it leaves a hole in the surface)
                     }
@@ -531,7 +543,7 @@ public static class Mesher
                         }
                         if (Cul(nb, lq, id) && !wallW) continue;
                         bool isT = TGR[id] >= 2; // glass / ice
-                        var A = wt ? wv : isT ? gv : vs; var I = wt ? wi : isT ? gi2 : ix;
+                        var A = wt ? wv : isT ? gv : vs; var I = wt ? wi : isT ? gi2 : gx[fc]; // opaque faces: their direction's group
                         uint first = (uint)(A.Count / 10); var c = CN[fc];
                         int ua = lq ? Gb(x, y + 1, z) : 0;
                         bool ab = lq && !Wet(ua) && OPQ[ua] == 0 && TGR[ua] < 2;
@@ -561,7 +573,10 @@ public static class Mesher
                         }
                         else sky = LightAt(nx, ny, nz);
                         if (EMI[id]) sky = 1; // self-lit blocks (lava, magma, sea lanterns)
-                        if (!wt) sky += 100 * BlAt(nx, ny, nz); // block light (lamps), see Pack
+                        bool dark = A == vs && sky <= 0 && !EMI[id];
+                        if (!wt) { int bl = BlAt(nx, ny, nz); sky += 100 * bl; if (bl > 0) dark = false; } // block light (lamps), see Pack
+                        if (dark) { I = gx[fc + 6]; Interlocked.Increment(ref StatDarkFaces); } // no light at all: deep in a cave
+                        if (A == vs) Interlocked.Increment(ref StatFaces);
                         float lay = HASVAR[id] ? LayTex(id, Variant(id, StAt(x, y, z)).Faces[fc]) : Lay(id, fc);
                         int flow = wt && WaterFlow.Cells.Count > 0 ? FlowBits(x, y, z, fc) : 0;
                         // ambient occlusion: per corner, count the opaque blocks touching it in the layer in front of the face (2 sides + diagonal)
@@ -594,9 +609,23 @@ public static class Mesher
                     }
                 }
         }
+        // opaque indices: the six direction groups in GroupOrder, then everything else (plants, box models); group starts kept for the renderer
+        int[] groups = new int[Groups + 1]; int nOpq = ix.Count + plantIx.Count; foreach (var g in gx) nOpq += g.Count;
+        {
+            var all = new List<uint>(nOpq);
+            for (int k = 0; k < 12; k++) { groups[k] = all.Count; all.AddRange(gx[GroupOrder[k % 6] + (k >= 6 ? 6 : 0)]); }
+            groups[12] = all.Count; all.AddRange(ix); groups[13] = all.Count; all.AddRange(plantIx); groups[14] = all.Count;
+            ix.Clear(); ix.AddRange(all);
+        }
+        Interlocked.Add(ref StatAllIdx, ix.Count);
         int nw = wi.Count, goff = wv.Count / 10;
         if (ix.Count == 0 && nw == 0 && gi2.Count == 0) return null;
         var res = new BuildResult { org = org };
+        { // the chunk's block axes in the world at its centre (for the renderer's facing test), its half size along them, its angular size
+            V3 c0 = Pt(16, 16, 16), ex = Pt(17, 16, 16) - Pt(15, 16, 16), ey = Pt(16, 17, 16) - Pt(16, 15, 16), ez = Pt(16, 16, 17) - Pt(16, 16, 15);
+            res.groups = groups; res.cen = c0; res.ax = new[] { M.Nrm(ex), M.Nrm(ey), M.Nrm(ez) }; res.half = new[] { ex.Len * 8 + .1, ey.Len * 8 + .1, ez.Len * 8 + .1 };
+            res.ang = 32 * Math.Max(ex.Len, ez.Len) * .5 / Math.Max(1, c0.Len) * 1.5 + .002;
+        }
         if (ix.Count > 0) { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); res.o = Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ix)); tP += System.Diagnostics.Stopwatch.GetTimestamp() - tq; Interlocked.Add(ref Prof[4], System.Diagnostics.Stopwatch.GetTimestamp() - tq); }
         if (nw > 0 || gi2.Count > 0)
         {

@@ -117,7 +117,7 @@ public static class Shadows
                 {
                     if (ch.mesh == null || !InCasc(cs, ch.mx, ch.my, ch.mz, ch.cr)) continue;
                     Gpu.Push((float)(ch.mesh.org.X - C.x), (float)(ch.mesh.org.Y - C.y), (float)(ch.mesh.org.Z - C.z), k);
-                    DrawM(ch.mesh, (uint)ch.mesh.n);
+                    ChunkMeshes.DrawShadowCaster(ch.mesh);
                 }
             }
             if (k > 0 && lodShQ[k].Count > 0)
