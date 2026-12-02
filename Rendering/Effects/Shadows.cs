@@ -116,8 +116,9 @@ public static class Shadows
                 foreach (var ch in chunks.Values)
                 {
                     if (ch.mesh == null || !InCasc(cs, ch.mx, ch.my, ch.mz, ch.cr)) continue;
-                    Gpu.Push((float)(ch.mesh.org.X - C.x), (float)(ch.mesh.org.Y - C.y), (float)(ch.mesh.org.Z - C.z), k);
-                    ChunkMeshes.DrawShadowCaster(ch.mesh);
+                    var sm = ChunkMeshes.Pick(ch, (ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z));
+                    Gpu.Push((float)(sm.org.X - C.x), (float)(sm.org.Y - C.y), (float)(sm.org.Z - C.z), k);
+                    ChunkMeshes.DrawShadowCaster(sm);
                 }
             }
             if (k > 0 && lodShQ[k].Count > 0)

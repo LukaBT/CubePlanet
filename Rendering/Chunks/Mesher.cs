@@ -14,7 +14,9 @@ public static class Mesher
     // scratch buffers reused by every Build on the same thread (meshing runs on the worker threads) so meshing doesn't churn the GC
     [ThreadStatic] internal static List<float> pVs, pWv, pGv;
     /// <summary>Statistics: opaque indices emitted in all, and by plants (cross / vine / special models).</summary>
-    public static long StatAllIdx, StatPlantIdx, StatFaces, StatDarkFaces;
+    public static long StatAllIdx, StatPlantIdx, StatFaces, StatDarkFaces, StatCoarseIdx;
+    /// <summary>Also build the coarse (2 x 2 x 2) mesh for far away (Settings lodmesh &gt; 0).</summary>
+    public static bool CoarseMeshes = true;
     [ThreadStatic] internal static List<uint> pIx, pWi, pGi;
     /// <summary>Opaque cube faces by direction (+x, -x, +y, -y, +z, -z), then the same six for faces in complete darkness (no sky or block light:
     /// deep in caves): the mesh lists them grouped so the renderer skips groups facing away, and dark ones far away while the camera is outside.</summary>
@@ -627,6 +629,92 @@ public static class Mesher
             res.ang = 32 * Math.Max(ex.Len, ez.Len) * .5 / Math.Max(1, c0.Len) * 1.5 + .002;
         }
         if (ix.Count > 0) { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); res.o = Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ix)); tP += System.Diagnostics.Stopwatch.GetTimestamp() - tq; Interlocked.Add(ref Prof[4], System.Diagnostics.Stopwatch.GetTimestamp() - tq); }
+        // ---- the coarse mesh for far away (ChunkMeshes.CoarseDist): 2 x 2 x 2 blocks a cell, 16^3 cells. A cell is solid when any of its blocks
+        // is (its top half wins: the topmost solid block gives the look), unless its top half holds liquid and no solid block (shallow water
+        // stays water); so coarse terrain covers the real one and a fine chunk next to a coarse one shows no gaps: a face on the chunk border is
+        // drawn whenever any of the 4 real blocks beside it is open. Corners sit on the curved grid at even block positions; textures are
+        // stretched over the 2 blocks; light from the real light grid, ambient occlusion from coarse neighbours; same index groups as above.
+        if (CoarseMeshes && res.o != null)
+        {
+            vs.Clear(); ix.Clear(); foreach (var g in gx) g.Clear(); plantIx.Clear();
+            static bool FS(int id) => id != 0 && !LIQ[id] && TGR[id] < 2 && (OPQ[id] != 0 || LEAFS[id] || (MODEL[id] == ModelBoxes && SPC[id] == 0));
+            const int CW = 18; var cc = new ushort[CW * CW * CW]; // coarse cells -1..16 (the ring around the chunk is the neighbours, coarse too)
+            for (int Y = -1; Y <= 16; Y++) for (int Z = -1; Z <= 16; Z++) for (int X = -1; X <= 16; X++)
+                    {
+                        int top = 0, bot = 0; bool topLiq = false, inside = X >= 0 && X < 16 && Y >= 0 && Y < 16 && Z >= 0 && Z < 16;
+                        if (!inside && (Math.Abs(X - 7.5) > 8 ? 1 : 0) + (Math.Abs(Y - 7.5) > 8 ? 1 : 0) + (Math.Abs(Z - 7.5) > 8 ? 1 : 0) > 1) continue; // edges / corners of the ring: only AO looks there, rarely
+                        for (int dy = 1; dy >= 0; dy--) for (int dz = 0; dz < 2; dz++) for (int dx = 0; dx < 2; dx++)
+                                {
+                                    // ring cells (only ambient occlusion looks at them): the block layer next to the chunk is enough (cached), not two out
+                                    int gx2 = Math.Clamp(X * 2 + dx, -1, CS), gy2 = Math.Clamp(Y * 2 + dy, -1, CS), gz2 = Math.Clamp(Z * 2 + dz, -1, CS);
+                                    int id = Gb(gx2, gy2, gz2);
+                                    if (FS(id)) { if (dy == 1) { if (top == 0) top = id; } else if (bot == 0) bot = id; }
+                                    else if (dy == 1 && LIQ[id]) topLiq = true;
+                                }
+                        cc[(X + 1) + CW * ((Z + 1) + CW * (Y + 1))] = (ushort)(top != 0 ? top : topLiq ? 0 : bot);
+                    }
+            int Cc(int X, int Y, int Z) => (uint)(X + 1) < CW && (uint)(Y + 1) < CW && (uint)(Z + 1) < CW ? cc[(X + 1) + CW * ((Z + 1) + CW * (Y + 1))] : 0;
+            var cq = new double[12];
+            for (int Y = 0; Y < 16; Y++)
+            {
+                if (!ed && (R0 + Y * 2 > R + HMAX || R0 + Y * 2 + 2 < R - DEP)) continue;
+                for (int Z = 0; Z < 16; Z++)
+                    for (int X = 0; X < 16; X++)
+                    {
+                        int id = cc[(X + 1) + CW * ((Z + 1) + CW * (Y + 1))]; if (id == 0) continue;
+                        if (X > 0 && X < 15 && Y > 0 && Y < 15 && Z > 0 && Z < 15 && Cc(X - 1, Y, Z) != 0 && Cc(X + 1, Y, Z) != 0 && Cc(X, Y - 1, Z) != 0 && Cc(X, Y + 1, Z) != 0 && Cc(X, Y, Z - 1) != 0 && Cc(X, Y, Z + 1) != 0) continue; // buried
+                        for (int fc = 0; fc < 6; fc++)
+                        {
+                            int NX = X + DX[fc], NY = Y + DY[fc], NZ = Z + DZ[fc];
+                            bool border = NX < 0 || NX > 15 || NY < 0 || NY > 15 || NZ < 0 || NZ > 15;
+                            // the 4 real blocks beside the face: open ones make it visible (always on the chunk border), and they give its light
+                            int fx0 = DX[fc] > 0 ? X * 2 + 2 : DX[fc] < 0 ? X * 2 - 1 : X * 2, fy0 = DY[fc] > 0 ? Y * 2 + 2 : DY[fc] < 0 ? Y * 2 - 1 : Y * 2, fz0 = DZ[fc] > 0 ? Z * 2 + 2 : DZ[fc] < 0 ? Z * 2 - 1 : Z * 2;
+                            bool anyOpen = false; double sky = 0; int bl = 0;
+                            for (int a = 0; a < 2; a++) for (int b2 = 0; b2 < 2; b2++)
+                                {
+                                    int qx = fx0 + (DX[fc] != 0 ? 0 : a), qy = fy0 + (DY[fc] != 0 ? 0 : (DX[fc] != 0 ? a : b2)), qz = fz0 + (DZ[fc] != 0 ? 0 : b2);
+                                    if (!FS(Gb(qx, qy, qz))) anyOpen = true;
+                                    sky = Math.Max(sky, LightAt(qx, qy, qz)); bl = Math.Max(bl, BlAt(qx, qy, qz));
+                                }
+                            if (border ? !anyOpen : Cc(NX, NY, NZ) != 0) continue;
+                            var c = CN[fc];
+                            for (int i = 0; i < 4; i++) { V3 t = Pt(X * 2 + 2 * c[i * 3], Y * 2 + 2 * c[i * 3 + 1], Z * 2 + 2 * c[i * 3 + 2]); cq[i * 3] = t.X - org.X; cq[i * 3 + 1] = t.Y - org.Y; cq[i * 3 + 2] = t.Z - org.Z; }
+                            double ax = cq[6] - cq[0], ay = cq[7] - cq[1], az = cq[8] - cq[2], bx = cq[9] - cq[3], by = cq[10] - cq[4], bz = cq[11] - cq[5];
+                            double nfx = ay * bz - az * by, nfy = az * bx - ax * bz, nfz = ax * by - ay * bx, nl = Math.Sqrt(nfx * nfx + nfy * nfy + nfz * nfz); nl = 1 / (nl != 0 ? nl : 1); nfx *= nl; nfy *= nl; nfz *= nl;
+                            if (EMI[id]) sky = 1;
+                            bool dark = sky <= 0 && bl == 0 && !EMI[id];
+                            float lay = Lay(id, fc);
+                            if (aoOn && OPQ[id] != 0)
+                            {
+                                int axn = DX[fc] != 0 ? 0 : DY[fc] != 0 ? 1 : 2, t1 = axn == 0 ? 1 : 0, t2 = axn == 2 ? 1 : 2;
+                                for (int i = 0; i < 4; i++)
+                                {
+                                    int s1 = c[i * 3 + t1] == 1 ? 1 : -1, s2 = c[i * 3 + t2] == 1 ? 1 : -1;
+                                    int e1x = t1 == 0 ? s1 : 0, e1y = t1 == 1 ? s1 : 0, e1z = t1 == 2 ? s1 : 0, e2x = t2 == 0 ? s2 : 0, e2y = t2 == 1 ? s2 : 0, e2z = t2 == 2 ? s2 : 0;
+                                    int sA = Cc(NX + e1x, NY + e1y, NZ + e1z) != 0 ? 1 : 0, sB = Cc(NX + e2x, NY + e2y, NZ + e2z) != 0 ? 1 : 0, cr = Cc(NX + e1x + e2x, NY + e1y + e2y, NZ + e1z + e2z) != 0 ? 1 : 0;
+                                    aoq[i] = sA + sB == 2 ? 0 : 3 - (sA + sB + cr);
+                                }
+                            }
+                            else { aoq[0] = aoq[1] = aoq[2] = aoq[3] = 3; }
+                            uint first = (uint)(vs.Count / 10);
+                            int a0 = vs.Count; System.Runtime.InteropServices.CollectionsMarshal.SetCount(vs, a0 + 40); var sa = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs).Slice(a0, 40);
+                            for (int i = 0, o = 0; i < 4; i++, o += 10)
+                            {
+                                sa[o] = (float)cq[i * 3]; sa[o + 1] = (float)cq[i * 3 + 1]; sa[o + 2] = (float)cq[i * 3 + 2]; sa[o + 3] = CU[i] * 16 + 32 * (3 - aoq[i]); sa[o + 4] = CV[i] * 16; sa[o + 5] = lay;
+                                sa[o + 6] = (float)(sky + 100 * bl); sa[o + 7] = (float)nfx; sa[o + 8] = (float)nfy; sa[o + 9] = (float)nfz;
+                            }
+                            var I = gx[fc + (dark ? 6 : 0)]; int i0 = I.Count; System.Runtime.InteropServices.CollectionsMarshal.SetCount(I, i0 + 6); var si = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(I).Slice(i0, 6);
+                            if (aoq[0] + aoq[2] < aoq[1] + aoq[3]) { si[0] = first + 1; si[1] = first + 2; si[2] = first + 3; si[3] = first + 1; si[4] = first + 3; si[5] = first; }
+                            else { si[0] = first; si[1] = first + 1; si[2] = first + 2; si[3] = first; si[4] = first + 2; si[5] = first + 3; }
+                        }
+                    }
+            }
+            var cgroups = new int[Groups + 1]; var callIx = new List<uint>();
+            for (int k = 0; k < 12; k++) { cgroups[k] = callIx.Count; callIx.AddRange(gx[GroupOrder[k % 6] + (k >= 6 ? 6 : 0)]); }
+            cgroups[12] = cgroups[13] = cgroups[14] = callIx.Count;
+            if (callIx.Count > 0) { res.c = Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(callIx)); res.cgroups = cgroups; Interlocked.Add(ref StatCoarseIdx, callIx.Count); }
+        }
+
         if (nw > 0 || gi2.Count > 0)
         {
             var wvs = new float[wv.Count + gv.Count]; wv.CopyTo(wvs, 0); gv.CopyTo(wvs, wv.Count);

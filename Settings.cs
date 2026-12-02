@@ -11,6 +11,7 @@ public class Settings
     public double ao = 1, aniso = 1, bloom = 1, godrays = 1, fxaa = 1, ssr = 1, msaa = 4;
     public double ver; // settings file version (old files: 0)
     public double animals = 1;
+    public double lodmesh = 160; // chunks farther than this draw a coarse 2 x 2 x 2 mesh (0 = off)
     public double plantdist = 0; // plants are drawn up to this many blocks away (0 = all; 160 saves ~3 % on the GPU)
     public double darkcull = 1; // don't draw unlit cave faces far away while the camera is outside (ChunkMeshes.DarkCull)
     public double facecull = 1; // skip chunk faces that point away from the camera (ChunkMeshes.DrawFacing) // animals spawn by themselves (Entities/NaturalSpawn.cs)

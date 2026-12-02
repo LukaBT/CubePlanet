@@ -86,7 +86,7 @@ public static class Renderer
     /// main-thread meshes), 2 LOD uploads, 3 LOD collect, 4 shadow pass, 5 scene recording, 6 update (Game), 7 UI, 8 end frame (submit / present).</summary>
     public static readonly double[] Phase = new double[11]; // + 9 begin frame (waiting for the GPU), 10 time between frames
     /// <summary>Bench statistics: chunks / indices drawn in the opaque pass, and of them those wholly 24+ blocks below sea level.</summary>
-    public static long DrawnChunks, DrawnIdx, AllIdx;
+    public static long DrawnChunks, DrawnIdx, AllIdx, CoarseDrawn; public static readonly long[] DistIdx = new long[8];
     public static readonly string[] PhaseName = { "shadowprep", "chunkwork", "lodupload", "lodcollect", "shadows", "scene", "update", "ui", "endframe", "gpuwait", "between" };
     public static void Prof(int i, ref long t) { long n = System.Diagnostics.Stopwatch.GetTimestamp(); Phase[i] = (n - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; t = n; }
 
@@ -108,7 +108,7 @@ public static class Renderer
         FillUniforms(fogK, tn, hz);
         ShadowDraw(); Prof(4, ref q0);
 
-        ChunkMeshes.FaceCull = SET.facecull > .5; ChunkMeshes.DarkCull = SET.darkcull > .5; ChunkMeshes.PlantDist = SET.plantdist; ChunkMeshes.UpdateOutside();
+        ChunkMeshes.FaceCull = SET.facecull > .5; ChunkMeshes.DarkCull = SET.darkcull > .5; ChunkMeshes.PlantDist = SET.plantdist; ChunkMeshes.CoarseDist = SET.lodmesh; Mesher.CoarseMeshes = SET.lodmesh > 0; ChunkMeshes.UpdateOutside();
         Gpu.Mark(1);
         Gpu.BeginScene();
         // 1) opaque voxel terrain; remember which chunks are visible for the water/glass passes
@@ -122,13 +122,16 @@ public static class Renderer
         foreach (var ch in visList)
         {
             if (ch.mesh == null) continue;
-            Gpu.Push((float)(ch.mesh.org.X - C.x), (float)(ch.mesh.org.Y - C.y), (float)(ch.mesh.org.Z - C.z), 0);
+            double cd2 = (ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z);
+            var cm = ChunkMeshes.Pick(ch, cd2); if (cm != ch.mesh) CoarseDrawn++;
+            Gpu.Push((float)(cm.org.X - C.x), (float)(cm.org.Y - C.y), (float)(cm.org.Z - C.z), 0);
             bool dark = !ChunkMeshes.DarkCull || !ChunkMeshes.CamOutside;
             if (!dark) { double ddx = ch.mx - C.x, ddy = ch.my - C.y, ddz = ch.mz - C.z; dark = ddx * ddx + ddy * ddy + ddz * ddz < (ChunkMeshes.DarkNear + ch.cr) * (ChunkMeshes.DarkNear + ch.cr); }
             bool plants = true;
             if (ChunkMeshes.PlantDist > 0) { double pdx = ch.mx - C.x, pdy = ch.my - C.y, pdz = ch.mz - C.z, pr = ChunkMeshes.PlantDist + ch.cr; plants = pdx * pdx + pdy * pdy + pdz * pdz < pr * pr; }
-            int drawn = ChunkMeshes.DrawFacing(ch.mesh, C.x, C.y, C.z, dark, plants);
-            DrawnChunks++; DrawnIdx += drawn; AllIdx += ch.mesh.n;
+            int drawn = ChunkMeshes.DrawFacing(cm, C.x, C.y, C.z, dark, plants);
+            DrawnChunks++; DrawnIdx += drawn; AllIdx += cm.n;
+            { double dd = Math.Sqrt((ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z)); DistIdx[Math.Min(DistIdx.Length - 1, (int)(dd / 64))] += drawn; }
         }
         Gpu.Mark(2);
         MovingParts.Draw(); // blades, shafts: turned to their current angle every frame

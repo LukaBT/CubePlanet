@@ -32,7 +32,7 @@ public static class World
         ChunkWorkers.SetGenList(Array.Empty<Chunk>()); ChunkWorkers.SetMeshList(Array.Empty<Chunk>());
         try { ChunkLoader.scanTask?.Wait(); } catch { }
         ChunkLoader.scanTask = null; ChunkLoader.pending.Clear(); ChunkLoader.pi = 0; ChunkLoader.lastScan = new V3(1e9, 0, 0);
-        foreach (var ch in chunks.Values) { ChunkMeshes.DropMesh(ch.mesh); ChunkMeshes.DropMesh(ch.wmesh); ch.mesh = ch.wmesh = null; }
+        foreach (var ch in chunks.Values) { ChunkMeshes.DropMesh(ch.mesh); ChunkMeshes.DropMesh(ch.wmesh); ChunkMeshes.DropMesh(ch.cmesh); ch.mesh = ch.wmesh = ch.cmesh = null; }
         chunks.Clear(); chunkMap.Clear(); ResetBlkCache(); ChunkLoader.chunksVer++; ChunkLoader.meshVer++;
         while (ChunkWorkers.meshDone.TryDequeue(out _)) { }
         LodTerrain.Reset();

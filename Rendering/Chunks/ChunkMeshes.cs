@@ -52,6 +52,10 @@ public static class ChunkMeshes
     public static bool DarkCull = true; public static bool CamOutside; public const double DarkNear = 64;
     /// <summary>Plants (grass tufts, flowers ...) are drawn up to this far (Settings plantdist; 0 = everywhere): farther they are a pixel or two.</summary>
     public static double PlantDist = 160;
+    /// <summary>Chunks farther than this draw their coarse (2 x 2 x 2 blocks) mesh (Settings lodmesh; 0 = always the full one).</summary>
+    public static double CoarseDist = 160;
+    /// <summary>The mesh to draw for a chunk at squared distance d2: the coarse one far away when it has one.</summary>
+    internal static Mesh Pick(Chunk ch, double d2) => CoarseDist > 0 && ch.cmesh != null && d2 > (CoarseDist + ch.cr) * (CoarseDist + ch.cr) ? ch.cmesh : ch.mesh;
     static int outsideFrame = -100;
     /// <summary>Is there open sky above the camera (no opaque block in the 64 cells above it)? Checked every 10 frames.</summary>
     internal static void UpdateOutside()
@@ -64,9 +68,10 @@ public static class ChunkMeshes
     internal static void Upload(Chunk ch, BuildResult m, List<long> wait, bool clearDirty = true)
     {
         ShadowTouches(ch);
-        DropMesh(ch.mesh); DropMesh(ch.wmesh); ch.mesh = ch.wmesh = null; if (clearDirty) ch.dirty = false; ch.built = true; ch.wait = wait; ch.waitStamp = -1; meshVer++;
+        DropMesh(ch.mesh); DropMesh(ch.wmesh); DropMesh(ch.cmesh); ch.mesh = ch.wmesh = ch.cmesh = null; if (clearDirty) ch.dirty = false; ch.built = true; ch.wait = wait; ch.waitStamp = -1; meshVer++;
         if (m == null) return;
         if (m.o != null) { ch.mesh = MkMesh(m.o); ch.mesh.org = m.org; ch.mesh.groups = m.groups; ch.mesh.cen = m.cen; ch.mesh.ax = m.ax; ch.mesh.half = m.half; ch.mesh.ang = m.ang; }
+        if (m.c != null) { ch.cmesh = MkMesh(m.c); ch.cmesh.org = m.org; ch.cmesh.groups = m.cgroups; ch.cmesh.cen = m.cen; ch.cmesh.ax = m.ax; ch.cmesh.half = m.half; ch.cmesh.ang = m.ang; }
         if (m.w != null) { ch.wmesh = MkMesh(m.w); ch.wmesh.org = m.org; ch.wmesh.nw = m.nw; }
     }
     /// <summary>Marks every chunk for a background re-mesh (e.g. after toggling ambient occlusion).</summary>
@@ -75,7 +80,7 @@ public static class ChunkMeshes
     {
         GridCache.OnUnload(ch); // power lines and plants keep working while unloaded
         if (ch.mesh != null) ShadowTouches(ch);
-        DropMesh(ch.mesh); DropMesh(ch.wmesh); ch.mesh = ch.wmesh = null; chunks.Remove(ch.key); chunkMap.TryRemove(ch.key, out _); if (blkCh == ch) blkCh = null; chunksVer++; meshVer++;
+        DropMesh(ch.mesh); DropMesh(ch.wmesh); DropMesh(ch.cmesh); ch.mesh = ch.wmesh = ch.cmesh = null; chunks.Remove(ch.key); chunkMap.TryRemove(ch.key, out _); if (blkCh == ch) blkCh = null; chunksVer++; meshVer++;
     }
     /// <summary>Main-thread mesh (edited chunks, core chunks, failed background jobs).</summary>
     internal static void BuildSync(Chunk ch)

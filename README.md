@@ -744,7 +744,12 @@ GPU-bound on terrain geometry (tens of millions of vertices; resolution made no 
   sky above it; shadow maps leave them out too. Underground or under a roof everything is drawn. A very long straight tunnel seen from far
   away could show sky at its dark end. Together with the facing groups, 26% of the triangles in view are drawn.
 * **Plants** have their own group: "Plant distance" draws them only that close (off by default: 160 blocks gives ~3%).
-* Both are only an index order inside each mesh: `--meshhash` prints TRIHASH (the set of triangles in any order), unchanged by them.
+* **Coarse far terrain** ("Coarse terrain beyond", default 160 blocks, 0 = off): every chunk also gets a second mesh built from 2x2x2
+  block cells (a cell is solid if any block in it is; the top half's block gives the texture; light from the brightest of the fine
+  cells beside each face). Chunks farther than the setting draw it instead: ~1/3 fewer triangles drawn, terrain GPU time 1.38 -> 1.10 ms.
+  Fresh world 392 -> 433 FPS with it, looking out from 60 blocks up 259 -> 312 FPS. Far silhouettes can be up to one block taller; it
+  never opens holes (cells along chunk borders show a face if any of the real blocks next to it is open). Meshing takes ~10% longer.
+* The facing and dark groups are only an index order inside each mesh: `--meshhash` prints TRIHASH (the set of triangles in any order), unchanged by them.
 * Biggest setting costs that remain: 8x MSAA (~0.8 ms; 4x ~0.3 ms), render distance, shadows and clouds (~0.3 ms each).
 
 ## Graphics settings (Esc / Tab -> GRAPHICS)

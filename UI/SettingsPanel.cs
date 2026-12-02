@@ -72,7 +72,7 @@ public static partial class UI
         { int pr = SET.Preset(); if (Btn("Preset (click to change)", pr < 0 ? "CUSTOM" : Settings.PresetNames[pr])) SET.ApplyPreset(pr < 0 ? 2 : (pr + 1) % Settings.PresetNames.Length); }
         Slider("Shadows", ref SET.shadows, 0, 3, 1, v => new[] { "off", "near", "medium", "far" }[(int)v]); Slider("Shadow update (s)", ref SET.shInt, 0, 2, .05, v => v == 0 ? "every frame" : v.ToString("0.00") + "s");
         Check("Ambient occlusion (block corners)", ref SET.ao);
-        Check("Skip faces turned away (faster)", ref SET.facecull); Check("Hide unlit caves far away (faster)", ref SET.darkcull); Slider("Plant distance (0 = all)", ref SET.plantdist, 0, 384, 16, v => v < 1 ? "all" : $"{v:0}");
+        Check("Skip faces turned away (faster)", ref SET.facecull); Check("Hide unlit caves far away (faster)", ref SET.darkcull); Slider("Plant distance (0 = all)", ref SET.plantdist, 0, 384, 16, v => v < 1 ? "all" : $"{v:0}"); Slider("Coarse terrain beyond (0 = off)", ref SET.lodmesh, 0, 384, 16, v => v < 1 ? "off" : $"{v:0}");
         Check(Renderer.AnisoOk ? "Anisotropic texture filtering" : "Anisotropic filtering (unsupported)", ref SET.aniso);
         Check("Bloom (glow)", ref SET.bloom); Check("God rays", ref SET.godrays); Check("Water reflections (SSR)", ref SET.ssr); Check("FXAA anti-aliasing", ref SET.fxaa);
         if (Btn($"Renderer (now {(Dx.On ? "DirectX 11" : "Vulkan")}; applies on restart)", SET.renderer > .5 ? "DIRECTX 11" : "VULKAN")) SET.renderer = SET.renderer > .5 ? 0 : 1;
