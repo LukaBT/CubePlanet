@@ -144,7 +144,14 @@ public static class Mesher
             var lowLit = sLow ??= new int[LW * LW];
             var n27 = new Chunk[27]; var n27s = new bool[27];
             LT = lt; tWait = new List<long>();
-            if (R0 + CS + 8 < R + cols.lo - 8) return;
+            if (R0 + CS + 8 < R + cols.lo - 8)
+            { // deep under the generated surface: dark, unless something above was dug (edited or saved chunks between here and the surface)
+                bool dug = false; int cyTop = Math.Min(B.rows / CS - 1, (int)((R + cols.hi - B.inner) / CS) + 1);
+                lock (EditLock)
+                    for (int cy2 = ch.cy + 1; cy2 <= cyTop && !dug; cy2++) for (int dz = -1; dz <= 1 && !dug; dz++) for (int dx = -1; dx <= 1; dx++)
+                                if (ecount.ContainsKey(ck(ch.band, f, ch.cx + dx, cy2, ch.cz + dz))) { dug = true; break; }
+                if (!dug) return;
+            }
             if (R0 - LY > R + cols.hi + 20) { Array.Fill(lt, (byte)15); return; }
             var nch = new Dictionary<long, Chunk>(); var hc = new Dictionary<long, Col>(); int bw = B.cols, nrow = B.rows / CS;
             double HAt(int gx, int gz)
@@ -256,7 +263,9 @@ public static class Mesher
                 for (int gx = -LM; gx < CS + LM; gx++)
                 {
                     int cI = (gz + LM) * LW + gx + LM; lowLit[cI] = LH; // lowest sky-lit cell of the column (LH: none)
-                    if (!(R0 + CS + 7.5 > R + Math.Min(HAt(gx, gz), tpB ? HUp(gx, gz) : 1e9))) continue;
+                    if (op[((LH - 1) * LW + gz + LM) * LW + gx + LM] != 0) continue;
+                    double top = Math.Min(HAt(gx, gz), tpB ? HUp(gx, gz) : 1e9);
+                    if (!(R0 + CS + 7.5 > R + top) && !OpenAbove(gx, gz, top)) continue;
                     for (int gi = LH - 1; gi >= 0; gi--)
                     {
                         int i = (gi * LW + gz + LM) * LW + gx + LM;
@@ -275,6 +284,18 @@ public static class Mesher
                     for (int gi = lo; gi < LH && gi < need; gi++) q[qt++] = gi * LW * LW + cI;
                 }
             int SY = LW * LW;
+            // the box's top lies below the generated surface but its top cell is open (a pit or shaft dug down, a cave opening): the column is
+            // sky-lit if the real blocks above (edits, loaded / saved chunks, else generated) are all see-through up to that surface
+            bool OpenAbove(int gx, int gz, double top)
+            {
+                int bx = ch.cx * CS + gx, bz = ch.cz * CS + gz;
+                for (int gy = CS + 8; gy < CS + 8 + 400; gy++)
+                {
+                    if (R0 + gy > R + top + 1) return true;
+                    if (OPQ[Blk(ch.band, f, bx, ch.cy * CS + gy, bz)] != 0) return false;
+                }
+                return false;
+            }
             void Tn(int j, int val) { if (op[j] == 0 && lt[j] < val) { lt[j] = (byte)val; q[qt++] = j; } }
             while (qh < qt)
             {

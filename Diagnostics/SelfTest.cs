@@ -64,6 +64,7 @@ public static partial class SelfTest
             for (int k = 0; k < r.o.vb.Length / 16; k++) { int u = BitConverter.ToUInt16(r.o.vb, k * 16 + 10); int uu = u & 31, vv = (u >> 5) & 31; if (uu % 16 != 0 || vv % 16 != 0) { frac = true; break; } }
         Check(frac, "box faces get fractional texture coordinates");
         EditDirtying();
+        ShaftSkyLight();
         Icons();
         CaveWater();
         Hydro();
@@ -329,6 +330,43 @@ public static partial class SelfTest
 
     // a block edit re-meshes on the main thread only the chunks whose faces change (its own, a neighbour it touches); chunks merely within
     // skylight reach are re-lit in the background (meshing them all at once froze the game when building fast)
+    // a 3x3 shaft dug 60 blocks down from the surface is sky-lit at the bottom (its chunk's light box ends far below the generated surface;
+    // it used to go dark right where the shaft entered the lower chunk), and filling the top in again darkens it
+    static unsafe void ShaftSkyLight()
+    {
+        var (_, _, g) = SpotInFront(14); int bi = BlockAccess.P2b(g.X, g.Y, g.Z); int f = PF, x = PX, y = PY, z = PZ; Band B = bands[bi];
+        while (OPQ[Blk(bi, f, x, y, z)] != 0) y++;
+        while (y > 0 && OPQ[Blk(bi, f, x, y - 1, z)] == 0) y--; // y: the first open cell above the ground
+        int bot = y - 60; if (bot < 2) { Check(false, "shaft test: band too thin"); return; }
+        var made = new List<Chunk>();
+        for (int cy = (bot >> 5) - 1; cy <= (y >> 5) + 1; cy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                {
+                    long k = ck(bi, f, (x >> 5) + dx, cy, (z >> 5) + dz); if (!chunks.TryGetValue(k, out var c)) { c = new Chunk { key = k, band = bi, face = f, cx = (x >> 5) + dx, cy = cy, cz = (z >> 5) + dz }; AddChunk(c); made.Add(c); }
+                    ChunkGenerator.Ensure(c); c.built = true;
+                }
+        var old = new Dictionary<(int, int, int), int>();
+        for (int yy = bot; yy < y; yy++) for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) { old[(x + a, yy, z + c)] = Blk(bi, f, x + a, yy, z + c); SetCell(bi, f, x + a, yy, z + c, 0); }
+        double FloorSky()
+        {
+            chunks.TryGetValue(ck(bi, f, x >> 5, bot >> 5, z >> 5), out var ch); var r = Mesher.Build(ch, out _);
+            V3 p = Gp(B, f, z + .5, x + .5, B.inner + bot) - r.org; double lo = 9;
+            if (r.o == null) return -1;
+            fixed (byte* pb = r.o.vb)
+                for (int k = 0; k < r.o.vb.Length / 16; k++)
+                {
+                    short* s = (short*)(pb + k * 16); V3 q = new(s[0] / 256.0, s[1] / 256.0, s[2] / 256.0);
+                    if ((q - p).Len < .75) lo = Math.Min(lo, (((ushort*)(pb + k * 16 + 8))[0] & 4095) / 120.0);
+                }
+            return lo;
+        }
+        double open = FloorSky();
+        for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) SetCell(bi, f, x + a, y - 1, z + c, Stone);
+        double shut = FloorSky();
+        Check(open > .9 && open < 9 && shut < .05, $"a shaft 60 blocks deep is sky-lit at the bottom ({open:0.00}) and dark once covered ({shut:0.00})");
+        foreach (var kv in old) SetCell(bi, f, kv.Key.Item1, kv.Key.Item2, kv.Key.Item3, kv.Value);
+        foreach (var c in made) FreeChunk(c);
+    }
+
     static void EditDirtying()
     {
         var (_, _, g) = SpotInFront(9); int bi = BlockAccess.P2b(g.X, g.Y, g.Z); int f = PF, x = PX, y = PY, z = PZ;
