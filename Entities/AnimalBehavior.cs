@@ -20,6 +20,9 @@ namespace CubePlanet;
 public sealed class AnimalBehavior : EntityBehavior
 {
     const int GoalNone = 0, GoalBlock = 1, GoalWater = 2, GoalItem = 3, GoalPrey = 4;
+    /// <summary>Per kind (--watchanimals): 0 thirsty looks, 1 water found, 2 not found, 3 drinks, 4 units taken, 5 meals, 6 died of thirst, 7 of hunger.</summary>
+    public static readonly Dictionary<string, long[]> Stats = new();
+    static void Stat(Entity e, int i, long n = 1) { if (!Stats.TryGetValue(e.Def.IdName, out var a)) Stats[e.Def.IdName] = a = new long[8]; a[i] += n; }
 
     public override void Init(Entity e)
     {
@@ -54,20 +57,27 @@ public sealed class AnimalBehavior : EntityBehavior
                 // giving up: no closer for 5 s, or 25 s in all
                 double dist = to.Len, best = e.Num("gbest"); e.SetNum("gtime", e.Num("gtime") + dt);
                 if (dist < best - .3 || best == 0) { e.SetNum("gbest", dist); e.SetNum("gstuck", 0); } else e.SetNum("gstuck", e.Num("gstuck") + dt);
-                if (e.Num("gstuck") > 5 || e.Num("gtime") > 25) { e.SetNum("goal", goal = GoalNone); e.SetNum("ai_t", 3); e.SetNum("walk", 1); double a = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = tu * Math.Cos(a) + tv * Math.Sin(a); }
+                if (e.Num("gstuck") > 5 || e.Num("gtime") > 25)
+                {   // cannot get there (a high bank, a wall): avoid that spot for a while, forget it if it was a remembered one
+                    e.SetNum("bx", target.X); e.SetNum("by", target.Y); e.SetNum("bz", target.Z); e.SetNum("bt", e.Age + 60);
+                    foreach (var mk in new[] { "w", "f" }) if (e.Num(mk + "mem") > 0 && (new V3(e.Num(mk + "x"), e.Num(mk + "y"), e.Num(mk + "z")) - target).Len < 3) e.SetNum(mk + "mem", 0);
+                    e.SetNum("goal", goal = GoalNone); e.SetNum("ai_t", 3); e.SetNum("walk", 1); double a = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = tu * Math.Cos(a) + tv * Math.Sin(a);
+                }
             }
         }
         else
         {
+            double ex = e.Num("explore");
+            if (ex > 0) { e.SetNum("explore", ex - dt); if (e.HitWall && !e.OnGround) { var (u2, v2) = (tu, tv); double a2 = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = u2 * Math.Cos(a2) + v2 * Math.Sin(a2); } }
             double ai = e.Num("ai_t") - dt;
-            if (ai <= 0)
+            if (ai <= 0 && ex <= 0)
             {   // next idea: stand still or walk somewhere
                 ai = 2 + Entities.Rng.NextDouble() * 5;
                 bool walk = Entities.Rng.NextDouble() < .6; e.SetNum("walk", walk ? 1 : 0);
                 if (walk) { double a = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = tu * Math.Cos(a) + tv * Math.Sin(a); if (d.Aquatic) e.Look += g * (Entities.Rng.NextDouble() - .5); }
             }
             e.SetNum("ai_t", ai);
-            speed = d.WalkSpeed * (e.Num("walk") > 0 ? 1 : 0);
+            speed = d.WalkSpeed * (ex > 0 ? 1.2 : e.Num("walk") > 0 ? 1 : 0);
         }
         if (d.Aquatic && e.InLiquid) swim3d = true;
 
@@ -83,18 +93,39 @@ public sealed class AnimalBehavior : EntityBehavior
         else
         {
             V3 look = e.Look - g * M.Dot(e.Look, g); if (look.Len2 < 1e-6) look = tu; look = M.Nrm(look); e.Look = look;
+            if (!d.Dives && !e.InLiquid && speed > 0 && e.OnGround)
+            {   // land animals do not walk into deep water (a step down into it, nothing to stand on): they turn away
+                V3 ahead = e.Pos + look * (e.HalfW + .5) + g * .3, below = ahead - g * 1.2;
+                bool wetAhead = Blocks.Wet(GetAt(ahead.X, ahead.Y, ahead.Z)), wetBelow = !wetAhead && GetAt(ahead.X, ahead.Y, ahead.Z) == 0 && Blocks.Wet(GetAt(below.X, below.Y, below.Z));
+                if (wetAhead || wetBelow)
+                {
+                    speed = 0;
+                    if ((int)e.Num("goal") == GoalWater && d.Needs is { } nw)
+                    {   // at the water's edge on the way to drink: drink here
+                        V3 at = wetAhead ? ahead : below;
+                        if (BlockPos.TryAt(at.X, at.Y, at.Z, out var wc) && nw.DrinkBlocks.ContainsKey(wc.Id)) { Act(e, GoalWater, wc.Center); e.SetNum("goal", GoalNone); }
+                    }
+                    else if (e.Num("goal") == 0) { double a = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = tu * Math.Cos(a) + tv * Math.Sin(a); }
+                }
+            }
             want = look * speed;
             if (d.Hop && !e.InLiquid)
             {   // hopping: push off from the ground, carried by the jump (no walking in between)
                 if (e.OnGround && speed > 0 && e.HurtT <= .3) { vh = want * 1.3; vu = Math.Sqrt(2 * G * .45); }
                 else if (e.OnGround) vh *= Math.Exp(-12 * dt);
             }
-            else if (e.HurtT <= .3) vh += (want - vh) * (1 - Math.Exp(-(e.OnGround ? 10 : e.InLiquid ? 3 : 1) * dt)); // knock-back first, then walking
+            else if (e.HurtT <= .3) vh += (want - vh) * (1 - Math.Exp(-(e.OnGround ? 10 : 3) * dt)); // knock-back first, then walking (some control in the air: jumps up steps carry on)
             e.Vel = vh + g * vu;
         }
-        EntityPhysics.Move(e, dt);
-        if (!swim3d && speed > 0 && e.HitWall && e.OnGround) e.Vel += g * Math.Sqrt(2 * G * d.JumpHeight); // jump up a step
+        EntityPhysics.Move(e, dt, speed > 0 && !swim3d ? Math.Min(1.05, d.JumpHeight) : 0);
+        if (!swim3d && speed > 0 && e.HitWall && e.OnGround)
+        {   // jump up a step, still walking forward (the wall stopped it: without this it would land where it jumped)
+            V3 lk = e.Look - g * M.Dot(e.Look, g); if (lk.Len2 > 1e-6) lk = M.Nrm(lk);
+            e.Vel = lk * speed + g * Math.Sqrt(2 * G * d.JumpHeight);
+        }
         if (!swim3d && e.InLiquid && !d.Aquatic && M.Dot(e.Vel, g) < 2) e.Vel += g * (G * .6 * dt); // swim up
+        if (!swim3d && e.InLiquid && !d.Aquatic && e.HitWall && M.Dot(e.Vel, g) < 5) e.Vel += g * (5 - M.Dot(e.Vel, g)); // climb out onto the bank (like the player)
+        if (!swim3d && e.InLiquid && !d.Dives && e.Num("goal") == 0 && e.Num("flee") <= 0 && speed == 0) e.SetNum("walk", 1); // land animals do not idle while swimming
         if (d.Aquatic && !e.InLiquid && e.OnGround && Entities.Rng.NextDouble() < dt * 2) e.Vel += g * 3 + tu * (Entities.Rng.NextDouble() * 2 - 1) * 2; // flopping on land
         double hs = (e.Vel - g * M.Dot(e.Vel, g)).Len; e.Anim += hs * dt * 4;
     }
@@ -114,7 +145,9 @@ public sealed class AnimalBehavior : EntityBehavior
         if (d.Needs is not { } n) return;
         double food = Math.Max(0, e.Num("food") - n.FoodKgDay * day), water = Math.Max(0, e.Num("water") - n.WaterUnitsDay * day);
         e.SetNum("food", food); e.SetNum("water", water);
-        if ((n.FoodKgDay > 0 && food <= 0) || (n.WaterUnitsDay > 0 && water <= 0)) Damage(e, d.MaxHealth * day); // starving / dying of thirst: one game day
+        // without water it dies in 2 game days, without food in 5 (after its reserves are used up)
+        bool dry = n.WaterUnitsDay > 0 && water <= 0, starving = n.FoodKgDay > 0 && food <= 0;
+        if (dry || starving) { Damage(e, d.MaxHealth * day * Math.Max(dry ? .5 : 0, starving ? .2 : 0)); if (e.Removed) Stat(e, dry ? 6 : 7); }
     }
     static void Damage(Entity e, double h)
     {
@@ -154,7 +187,12 @@ public sealed class AnimalBehavior : EntityBehavior
         int goal = (int)e.Num("goal"); if (goal != GoalNone) return;
         double ff = FoodFrac(e), wf = WaterFrac(e);
         bool thirsty = n.WaterUnitsDay > 0 && wf < .5, hungry = n.FoodKgDay > 0 && ff < .5;
-        if (thirsty && (!hungry || wf <= ff) && FindWater(e, n, out var wpos)) { SetGoal(e, GoalWater, wpos); return; }
+        if (thirsty && (!hungry || wf <= ff))
+        {
+            Stat(e, 0);
+            if (FindWater(e, n, out var wpos)) { Stat(e, 1); SetGoal(e, GoalWater, wpos); return; }
+            Stat(e, 2); Explore(e, true); return; // nothing in sight: go looking (downhill: water gathers low)
+        }
         if (!hungry) return;
         // food on the ground (meat from a kill, crops, seeds)
         Entity bestItem = null; double bd = n.SenseRadius;
@@ -164,12 +202,41 @@ public sealed class AnimalBehavior : EntityBehavior
         // prey
         if (n.Prey.Count > 0)
         {
-            Entity prey = null; bd = n.SenseRadius;
+            Entity prey = null; bd = n.SenseRadius * 1.5;
             foreach (var o in Entities.All) if (!o.Removed && o != e && n.Prey.Contains(o.Def)) { double dd = (o.Pos - e.Pos).Len; if (dd < bd) { bd = dd; prey = o; } }
             if (prey != null) { SetGoal(e, GoalPrey, prey.Pos); e.SetNum("tuid", prey.Uid); return; }
         }
-        if (FindBlock(e, n.SenseRadius, id => id != 0 && n.FoodBlocks.ContainsKey(id), true, out var fpos)) SetGoal(e, GoalBlock, fpos);
-        else if (thirsty && FindWater(e, n, out wpos)) SetGoal(e, GoalWater, wpos);
+        if (n.FoodBlocks.Count > 0 && FindSurface(e, n.SenseRadius, id => n.FoodBlocks.ContainsKey(id), out var fpos)) { SetGoal(e, GoalBlock, fpos); return; }
+        if (thirsty && FindWater(e, n, out var w2)) { SetGoal(e, GoalWater, w2); return; }
+        Explore(e, false);
+    }
+    /// <summary>
+    /// Nothing to eat or drink in sight: walk one way for 15 s (looking around every second as it goes) instead of idling. Thirsty: the
+    /// remembered water's way, else downhill (the lowest ground 12 blocks away in 8 directions). Hungry: the remembered grazing, else on in
+    /// the way it went, turning off walls.
+    /// </summary>
+    static void Explore(Entity e, bool water)
+    {
+        if (e.Num("explore") > 0) return; // still on its way
+        V3 g = e.Up; var (tu, tv) = GridAx(e.Pos, g); V3 dir = default; bool have = false;
+        string mk = water ? "w" : "f";
+        if (e.Num(mk + "mem") > 0)
+        {
+            V3 m = new(e.Num(mk + "x"), e.Num(mk + "y"), e.Num(mk + "z")), to = m - e.Pos; to -= g * M.Dot(to, g);
+            if (to.Len > 2 && to.Len < 160) { dir = M.Nrm(to); have = true; } else e.SetNum(mk + "mem", 0);
+        }
+        if (!have && water)
+        {
+            double low = double.MaxValue;
+            for (int k = 0; k < 8; k++)
+            {
+                double ang = k * Math.PI / 4 + Entities.Rng.NextDouble() * .3; V3 d = tu * Math.Cos(ang) + tv * Math.Sin(ang);
+                if (!ColumnTop(e, (int)Math.Round(M.Dot(d, tv) * 12), (int)Math.Round(M.Dot(d, tu) * 12), out int top, out _)) continue; // block x runs along tv, z along tu
+                double hgt = top + Entities.Rng.NextDouble() * .5; if (hgt < low) { low = hgt; dir = d; have = true; }
+            }
+        }
+        if (!have) { double ang = Entities.Rng.NextDouble() * 2 * Math.PI; dir = e.Num("walk") > 0 && e.Look.Len2 > 1e-6 ? e.Look : tu * Math.Cos(ang) + tv * Math.Sin(ang); }
+        e.Look = dir; e.SetNum("explore", 15); e.SetNum("walk", 1); e.SetNum("ai_t", 15);
     }
     static void SetGoal(Entity e, int goal, V3 at) { e.SetNum("goal", goal); e.SetNum("tx", at.X); e.SetNum("ty", at.Y); e.SetNum("tz", at.Z); e.SetNum("gbest", 0); e.SetNum("gstuck", 0); e.SetNum("gtime", 0); }
 
@@ -203,19 +270,20 @@ public sealed class AnimalBehavior : EntityBehavior
                 if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; if (!n.FoodBlocks.TryGetValue(id, out var f)) return false;
                 BlockStates.entities.Remove(c.Key); c.Set(f.BecomesId); BlockActions.NotifyNeighbors(c);
                 if (f.BecomesId == Water) WaterSim.Reservoir -= 8; // a water plant eaten: its cell becomes water from the water cycle
-                e.SetNum("food", Math.Min(n.FoodCap, e.Num("food") + f.Kg));
+                e.SetNum("food", Math.Min(n.FoodCap, e.Num("food") + f.Kg)); Stat(e, 5);
+                e.SetNum("fx", t.X); e.SetNum("fy", t.Y); e.SetNum("fz", t.Z); e.SetNum("fmem", 1); e.SetNum("explore", 0); // remember where it grazed
                 return false;
             }
             case GoalWater:
             {
                 if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; if (!n.DrinkBlocks.TryGetValue(id, out var w)) return false;
-                double drank = n.WaterCap - e.Num("water"); e.SetNum("water", n.WaterCap);
+                double drank = n.WaterCap - e.Num("water"); e.SetNum("water", n.WaterCap); Stat(e, 3);
                 double owed = e.Num("owed") + drank;
                 if (w.Liquid && !c.Core)
-                    while (owed >= 1) { int took = WaterSim.TakeWater(Wcell(c.B, c.F, c.X, c.Y, c.Z), 1); if (took == 0) break; owed -= took; WaterSim.Reservoir += took; } // the water goes on into the water cycle
+                    while (owed >= 1) { int took = WaterSim.TakeWater(Wcell(c.B, c.F, c.X, c.Y, c.Z), 1); if (took == 0) break; owed -= took; WaterSim.Reservoir += took; Stat(e, 4, took); } // the water goes on into the water cycle
                 else if (!w.Liquid && owed >= w.Units) { owed -= w.Units; WaterSim.Reservoir += w.Units; c.Set(w.BecomesId); BlockActions.NotifyNeighbors(c); }
                 e.SetNum("owed", owed);
-                e.SetNum("wx", t.X); e.SetNum("wy", t.Y); e.SetNum("wz", t.Z); e.SetNum("wmem", 1); // remember this water
+                e.SetNum("wx", t.X); e.SetNum("wy", t.Y); e.SetNum("wz", t.Z); e.SetNum("wmem", 1); e.SetNum("explore", 0); // remember this water
                 return false;
             }
             case GoalItem:
@@ -237,39 +305,66 @@ public sealed class AnimalBehavior : EntityBehavior
         return false;
     }
 
-    /// <summary>Water it can drink: the remembered spot if it still has water, else the nearest surface water / snow it sees.</summary>
+    /// <summary>Water it can drink: the remembered spot if it still has water, else the nearest it sees (water shows from twice the sense radius).</summary>
     static bool FindWater(Entity e, EntityDefinition.NeedsSpec n, out V3 at)
     {
         at = default;
         if (e.Num("wmem") > 0)
         {
             V3 m = new(e.Num("wx"), e.Num("wy"), e.Num("wz"));
-            if ((m - e.Pos).Len < 64 && BlockPos.TryAt(m.X, m.Y, m.Z, out var c) && c.Loaded && n.DrinkBlocks.ContainsKey(c.Id)) { at = m; return true; }
-            e.SetNum("wmem", 0); // dried up / frozen / built over
+            if ((m - e.Pos).Len < 2 * n.SenseRadius && BlockPos.TryAt(m.X, m.Y, m.Z, out var c) && c.Loaded && n.DrinkBlocks.ContainsKey(c.Id)) { at = m; return true; }
         }
-        return FindBlock(e, n.SenseRadius, id => n.DrinkBlocks.ContainsKey(id), true, out at);
+        return FindSurface(e, Math.Min(48, n.SenseRadius * 2), id => n.DrinkBlocks.ContainsKey(id), out at);
     }
 
     /// <summary>
-    /// The nearest cell within radius whose block matches: the 5 x 5 x 5 cells around it first, then 80 random cells (so a big radius costs
-    /// the same). exposed: the cell above must not be solid ground or the same liquid (it can be reached: grass you can graze, water's surface).
+    /// What an animal sees: the top of the ground in each column around it (the first block from 6 above its feet down to 12 below that is
+    /// not air: a plant, a leaf, water, grass), plus anything wanted on the way down (leaves in a tree crown, grass under tall grass). The 5 x 5
+    /// columns around it, then 64 random columns spread evenly over the disc of the radius; the nearest match wins.
     /// </summary>
-    public static bool FindBlock(Entity e, double radius, Func<int, bool> want, bool exposed, out V3 at)
+    public static bool FindSurface(Entity e, double radius, Func<int, bool> want, out V3 at)
     {
         at = default; V3 g = e.Up; V3 feet = e.Pos + g * .3;
         if (!BlockPos.TryAt(feet.X, feet.Y, feet.Z, out var here)) return false;
-        double best = double.MaxValue; BlockPos found = default; bool any = false; int r = Math.Max(2, (int)radius);
-        void Try(int dx, int dy, int dz)
+        double best = double.MaxValue; BlockPos found = default; bool any = false;
+        bool bad = e.Num("bt") > e.Age; V3 badAt = new(e.Num("bx"), e.Num("by"), e.Num("bz"));
+        void Column(int dx, int dz)
         {
-            double d2 = dx * dx + dz * dz + dy * dy * 2; if (d2 >= best || d2 > radius * radius) return;
-            if (!here.TryOffset(dx, dy, dz, out var q) || !q.Loaded) return;
-            int id = q.Id; if (!want(id)) return;
-            if (exposed && q.TryOffset(0, 1, 0, out var a)) { int ai = a.Id; if (ai == id && LIQ[id] || (ai != 0 && SPC[ai] == 0 && !LIQ[ai] && !LEAFS[ai])) return; }
-            best = d2; found = q; any = true;
+            double d2 = dx * dx + dz * dz; if (d2 >= best || d2 > radius * radius) return;
+            if (!here.TryOffset(dx, 6, dz, out var q) || !q.Loaded) return;
+            for (int dy = 6; dy >= -12; dy--)
+            {
+                int id = q.Id;
+                if (id != 0 && want(id))
+                {
+                    double dd = d2 + dy * dy * 2;
+                    if (dd < best && (!bad || (q.Center - badAt).Len > 2)) { best = dd; found = q; any = true; } // not where it could not get to
+                    return;
+                }
+                if (id != 0 && SPC[id] == 0 && !LEAFS[id]) return; // solid ground / water that is not food: the surface, nothing below is seen
+                if (!q.TryOffset(0, -1, 0, out q) || !q.Loaded) return;
+            }
         }
-        for (int dy = -2; dy <= 2; dy++) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) Try(dx, dy, dz);
-        for (int i = 0; i < 80; i++) Try(Entities.Rng.Next(-r, r + 1), Entities.Rng.Next(-4, 4), Entities.Rng.Next(-r, r + 1));
+        for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) Column(dx, dz);
+        for (int i = 0; i < 64; i++)
+        {
+            double r = radius * Math.Sqrt(Entities.Rng.NextDouble()), a = Entities.Rng.NextDouble() * 2 * Math.PI;
+            Column((int)Math.Round(r * Math.Cos(a)), (int)Math.Round(r * Math.Sin(a)));
+        }
         if (any) at = found.Center;
         return any;
+    }
+    /// <summary>Height of the ground top (relative to the animal's cell) of the column dx, dz away.</summary>
+    static bool ColumnTop(Entity e, int dx, int dz, out int top, out int id)
+    {
+        top = 0; id = 0; V3 feet = e.Pos + e.Up * .3;
+        if (!BlockPos.TryAt(feet.X, feet.Y, feet.Z, out var here) || !here.TryOffset(dx, 8, dz, out var q)) return false;
+        for (int dy = 8; dy >= -24; dy--)
+        {
+            if (!q.Loaded) return false;
+            id = q.Id; if (id != 0 && SPC[id] == 0) { top = dy; return true; }
+            if (!q.TryOffset(0, -1, 0, out q)) return false;
+        }
+        return false;
     }
 }

@@ -26,7 +26,7 @@ public static partial class SelfTest
         Room();
         V3 floor0 = At(0, 0, 0).Center - At(0, 0, 0).Center.Nrm() * .5;
         void Run(double secs) { for (double t = 0; t < secs; t += .05) Entities.Tick(.05); }
-        bool keepOn = P.on; P.on = false; double keepTick = Settings.SET.tick; Entities.Clear();
+        bool keepOn = P.on; P.on = false; double keepDay = Settings.SET.day; Entities.Clear();
         int grass = GameAssets.BlockReg.Id("grass"), dirt = GameAssets.BlockReg.Id("dirt");
 
         // ---- a hungry deer finds grass 8 blocks away, grazes it to dirt and gets fed
@@ -92,13 +92,19 @@ public static partial class SelfTest
         Entities.Clear(); Room();
 
         // ---- starving: no food anywhere, it loses its health over one game day and dies (dropping its drops)
-        Settings.SET.tick = 50; // 50 x faster: one game day = 12 s
+        Settings.SET.day = 12; // a 12 s game day
         deer = Entities.Spawn("deer", floor0); deer.SetNum("food", 0); deer.SetNum("water", dn.WaterCap);
-        Run(3); double hp = deer.Num("health");
-        Check(hp < 10 && hp > 6.5, $"a starving deer loses health over a game day ({hp:0.0} of 10 after a quarter day)");
-        Run(12);
-        Check(deer.Removed && Entities.All.Any(e => e.Item?.Item == GameAssets.ItemReg.Id("raw_meat")), "after a game day without food it dies and leaves its meat");
-        Settings.SET.tick = keepTick; Entities.Clear();
+        void Days(double n) { for (double t = 0; t < n * 12; t += .05) { deer.SetNum("water", dn.WaterCap); Entities.Tick(.05); } } // water kept full: hunger only
+        Days(1); double hp = deer.Num("health");
+        Check(hp < 8.2 && hp > 7.8, $"a starving deer loses a fifth of its health a game day ({hp:0.0} of 10 after a day)");
+        Days(3.8); bool alive = !deer.Removed; Days(.4);
+        Check(alive && deer.Removed && Entities.All.Any(e => e.Item?.Item == GameAssets.ItemReg.Id("raw_meat")), "after 5 game days without food it dies and leaves its meat");
+        Entities.Clear();
+        deer = Entities.Spawn("deer", floor0); deer.SetNum("food", dn.FoodCap); deer.SetNum("water", 0);
+        for (double t = 0; t < 1.9 * 12; t += .05) { deer.SetNum("food", dn.FoodCap); Entities.Tick(.05); } bool alive2 = !deer.Removed;
+        for (double t = 0; t < .2 * 12; t += .05) { deer.SetNum("food", dn.FoodCap); Entities.Tick(.05); }
+        Check(alive2 && deer.Removed, "without water (none in reach) it dies in 2 game days");
+        Settings.SET.day = keepDay; Entities.Clear();
 
         // ---- hunting: a hungry wolf catches a sheep, kills it and eats its meat
         var wolf = Entities.Spawn("wolf", At(-8, 0, -8).Center - At(-8, 0, -8).Center.Nrm() * .5); var wn = wolf.Def.Needs;

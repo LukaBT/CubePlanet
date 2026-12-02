@@ -53,7 +53,7 @@ public static class EntityPhysics
     }
 
     /// <summary>One physics step: forces, then the move with collisions. Sets OnGround, InLiquid, HitWall (blocked sideways), Blocked (any way).</summary>
-    public static void Move(Entity e, double dt)
+    public static void Move(Entity e, double dt, double stepUp = 0)
     {
         var d = e.Def; double hw = e.HalfW, h = d.Height; V3 g = Up(e.Pos); double gs = GravK(e.Pos.Len);
         // checked 4 times a second, not every frame: inside a block (one was placed on it): out the top, like Minecraft pushes items out
@@ -79,7 +79,22 @@ public static class EntityPhysics
         vu = Math.Clamp(vu, -60, 60);
         var (tu, tv) = GridAx(e.Pos, g);
         double uv = M.Dot(tu, tv), c = 1 - uv * uv, bu = M.Dot(vh, tu), bv = M.Dot(vh, tv), ca = (bu - uv * bv) / c, cb = (bv - uv * bu) / c;
+        V3 before = e.Pos;
         bool blockU = Math.Abs(ca) > 1e-9 && !MoveAxis(e, tu, ca * dt, false), blockV = Math.Abs(cb) > 1e-9 && !MoveAxis(e, tv, cb * dt, false);
+        if ((blockU || blockV) && stepUp > 0 && e.OnGround && !e.InLiquid)
+        {   // walking into a ledge up to stepUp high (animals: their jump height, at most 1.05): try the move lifted by it, then settle onto
+            // the step, like the player walks up slabs (the jump alone was too short for a wide animal to clear a 1-block step)
+            V3 blocked = e.Pos; e.Pos = before + g * stepUp;
+            if (Hit(e.Pos, hw, h)) e.Pos = blocked; // no head room
+            else
+            {
+                bool u2 = Math.Abs(ca) > 1e-9 && !MoveAxis(e, tu, ca * dt, false), v2 = Math.Abs(cb) > 1e-9 && !MoveAxis(e, tv, cb * dt, false);
+                V3 gain = e.Pos - (before + g * stepUp); gain -= g * M.Dot(gain, g);
+                V3 had = blocked - before; had -= g * M.Dot(had, g);
+                if (gain.Len > had.Len + .01) { MoveAxis(e, g, -stepUp, true); blockU = u2; blockV = v2; } // up and over
+                else e.Pos = blocked; // the ledge is higher: no progress
+            }
+        }
         if (blockU) vh -= tu * ca;
         if (blockV) vh -= tv * cb;
         g = Up(e.Pos); e.OnGround = false; bool blockY = false;

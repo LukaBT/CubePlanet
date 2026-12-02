@@ -361,7 +361,7 @@
           "needs": {
             "food_kg_day": 2.178,
             "water_units_day": 0.02394,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -540,7 +540,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -726,7 +727,7 @@
           "needs": {
             "food_kg_day": 0.151,
             "water_units_day": 0.00139,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -855,7 +856,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -1075,7 +1077,7 @@
           "needs": {
             "food_kg_day": 2.63,
             "water_units_day": 0.02927,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -1209,7 +1211,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -1429,7 +1432,7 @@
           "needs": {
             "food_kg_day": 1.692,
             "water_units_day": 0.01829,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -1587,7 +1590,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -1742,7 +1746,7 @@
           "needs": {
             "food_kg_day": 0.103,
             "water_units_day": 0.00093,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -1829,7 +1833,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -1890,7 +1895,7 @@
           "needs": {
             "food_kg_day": 12.248,
             "water_units_day": 0.15107,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -1983,7 +1988,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -2200,7 +2206,7 @@
           "needs": {
             "food_kg_day": 9.516,
             "water_units_day": 0.11542,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -2309,7 +2315,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -2540,7 +2547,7 @@
           "needs": {
             "food_kg_day": 2.178,
             "water_units_day": 0.02394,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -2633,7 +2640,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -2825,7 +2833,7 @@
           "needs": {
             "food_kg_day": 0.103,
             "water_units_day": 0.00093,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -2902,7 +2910,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -3064,7 +3073,7 @@
           "needs": {
             "food_kg_day": 0.345,
             "water_units_day": 0.00335,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -3091,7 +3100,8 @@
               "base:pheasant",
               "base:duck"
             ],
-            "attack": 3
+            "attack": 3,
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -3286,7 +3296,7 @@
           "needs": {
             "food_kg_day": 0.054,
             "water_units_day": 0.00046,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -3317,7 +3327,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -3516,7 +3527,7 @@
           "needs": {
             "food_kg_day": 1.431,
             "water_units_day": 0.0153,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 24,
             "foods": [
               {
@@ -3540,7 +3551,8 @@
               "base:goat",
               "base:arctic_hare"
             ],
-            "attack": 4
+            "attack": 4,
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -3745,7 +3757,7 @@
           "needs": {
             "food_kg_day": 8.793,
             "water_units_day": 0.10609,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -3898,7 +3910,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -4130,7 +4143,7 @@
           "needs": {
             "food_kg_day": 0.255,
             "water_units_day": 0.00243,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -4203,7 +4216,8 @@
                 "units": 1.6,
                 "becomes": "air"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -4390,7 +4404,7 @@
           "needs": {
             "food_kg_day": 0.255,
             "water_units_day": 0.00243,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -4416,7 +4430,8 @@
               "base:arctic_hare",
               "base:penguin"
             ],
-            "attack": 3
+            "attack": 3,
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -4621,7 +4636,7 @@
           "needs": {
             "food_kg_day": 8.793,
             "water_units_day": 0.10609,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 24,
             "foods": [
               {
@@ -4648,7 +4663,8 @@
               "base:arctic_hare",
               "base:fish"
             ],
-            "attack": 8
+            "attack": 8,
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -4840,7 +4856,7 @@
           "needs": {
             "food_kg_day": 2.846,
             "water_units_day": 0.03185,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -4861,7 +4877,8 @@
             "hunts": [
               "base:fish"
             ],
-            "attack": 4
+            "attack": 4,
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -4985,7 +5002,7 @@
           "needs": {
             "food_kg_day": 0.851,
             "water_units_day": 0.00879,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -5006,7 +5023,8 @@
             "hunts": [
               "base:fish"
             ],
-            "attack": 2
+            "attack": 2,
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -5170,7 +5188,7 @@
           "needs": {
             "food_kg_day": 9.516,
             "water_units_day": 0.03462,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 24,
             "foods": [
               {
@@ -5213,7 +5231,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -5438,7 +5457,7 @@
           "needs": {
             "food_kg_day": 0.103,
             "water_units_day": 0.00019,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -5473,7 +5492,8 @@
             "hunts": [
               "base:lizard"
             ],
-            "attack": 2
+            "attack": 2,
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -5671,7 +5691,7 @@
           "needs": {
             "food_kg_day": 0.054,
             "water_units_day": 5e-05,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -5694,7 +5714,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -5874,7 +5895,7 @@
           "needs": {
             "food_kg_day": 7.283,
             "water_units_day": 0.08676,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -5967,7 +5988,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -6194,7 +6216,7 @@
           "needs": {
             "food_kg_day": 45.268,
             "water_units_day": 0.60917,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 32,
             "foods": [
               {
@@ -6352,7 +6374,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -6594,7 +6617,7 @@
           "needs": {
             "food_kg_day": 16.005,
             "water_units_day": 0.20095,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 24,
             "foods": [
               {
@@ -6632,7 +6655,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -6847,7 +6871,7 @@
           "needs": {
             "food_kg_day": 2.846,
             "water_units_day": 0.01592,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -6963,7 +6987,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -7123,7 +7148,7 @@
           "needs": {
             "food_kg_day": 0.045,
             "water_units_day": 0.00038,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -7149,7 +7174,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -7316,7 +7342,7 @@
           "needs": {
             "food_kg_day": 5.658,
             "water_units_day": 0.06629,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -7469,7 +7495,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -7662,7 +7689,7 @@
           "needs": {
             "food_kg_day": 0.016,
             "water_units_day": 0.00013,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -7680,7 +7707,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -7789,7 +7817,7 @@
           "needs": {
             "food_kg_day": 3.858,
             "water_units_day": 0.04405,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -7807,7 +7835,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -7968,7 +7997,7 @@
           "needs": {
             "food_kg_day": 0.054,
             "water_units_day": 0.00046,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -7986,7 +8015,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [
@@ -8100,7 +8130,7 @@
           "needs": {
             "food_kg_day": 0.027,
             "water_units_day": 0.00022,
-            "reserve_days": 1,
+            "reserve_days": 3,
             "sense_radius": 16,
             "foods": [
               {
@@ -8118,7 +8148,8 @@
               {
                 "block": "base:water"
               }
-            ]
+            ],
+            "water_reserve_days": 1.5
           },
           "spawn": {
             "biomes": [

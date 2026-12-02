@@ -118,7 +118,7 @@ Player storage keys: `hotbar[i]` (0..9), `main[i]` (0..26). Block storage keys: 
 field `item`; `pickup_delay`, `pickup_radius`, `merge_radius`, `despawn_time`), `projectile` (`damage` at 20 blocks/s, `pickup_item` given
 back when a stuck one is walked over), `animal` (`walk_speed`, `max_health`, `jump_height`, `hop`, `flee_radius`, `drops`
 [{id_name, min, max}] or [{id_name, count}], `aquatic`, `dives`, `needs`, `spawn`) or none (a plain physics body).
-`needs`: `food_kg_day`, `water_units_day` (1 unit = 125 L), `reserve_days`, `sense_radius`, `attack`, `foods` ([{block, kg, becomes}
+`needs`: `food_kg_day`, `water_units_day` (1 unit = 125 L), `reserve_days` (food, default 3), `water_reserve_days` (default 1.5), `sense_radius`, `attack`, `foods` ([{block, kg, becomes}
 | {item, kg}]), `drinks` ([{block: base:water} | {block, units, becomes}]), `hunts` (entities). `spawn`: `biomes` (the game's biome names),
 `weight`, `group` [min, max], `max_near`, `on` (ground / water / underwater). The tab checks blocks, items, prey and biome names. `hitbox` in blocks (the box stands on the
 entity's feet), `mass` kg, `gravity`, `floats` (rises in liquids), `drag` / `friction` (1/s), `saved` (false: never written to the world's

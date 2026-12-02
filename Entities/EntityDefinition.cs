@@ -19,8 +19,8 @@ namespace CubePlanet;
 ///   animal:       walk_speed (blocks/s), jump_height (blocks it jumps up, default 1.3), hop (moves in hops like a rabbit),
 ///                 flee_radius (runs from a player or a hunter closer than this; 0 = only when hit), drops [{"id_name", "min", "max"} or {"id_name", "count"}],
 ///                 aquatic (lives in water: swims in 3D, suffocates on land), dives (swims down to food / prey under water)
-///   needs         {"food_kg_day", "water_units_day" (1 unit = 125 L), "reserve_days" (how long a full belly lasts, default 1),
-///                  "sense_radius" (blocks, default 16), "attack" (damage per bite when hunting, default 3),
+///   needs         {"food_kg_day", "water_units_day" (1 unit = 125 L), "reserve_days" (how long a full belly lasts, default 3),
+///                  "water_reserve_days" (default 1.5; food: reserve_days, default 3), "sense_radius" (blocks, default 16; water is seen from twice as far), "attack" (damage per bite when hunting, default 3),
 ///                  "foods": [{"block", "kg", "becomes" (default air)} | {"item", "kg"}] (eaten blocks grow back by BlockGrowth rules),
 ///                  "drinks": [{"block": "base:water"} | {"block": "base:snow", "units": 1.6, "becomes": "air"}],
 ///                  "hunts": ["base:rabbit", ...]}   no "needs": never hungry or thirsty
@@ -56,12 +56,12 @@ public sealed class EntityDefinition
     /// <summary>Hunger and thirst: amounts per game day (Settings day length, sped up by the tick speed).</summary>
     public sealed class NeedsSpec
     {
-        public double FoodKgDay, WaterUnitsDay, ReserveDays = 1, SenseRadius = 16, Attack = 3;
+        public double FoodKgDay, WaterUnitsDay, ReserveDays = 3, WaterReserveDays = 1.5, SenseRadius = 16, Attack = 3;
         public List<Food> Foods = new(); public List<Drink> Drinks = new(); public string[] Hunts = Array.Empty<string>();
         public readonly HashSet<EntityDefinition> Prey = new();
         /// <summary>Foods / drinks by block or item id (filled by the registry): lookups instead of list scans.</summary>
         public readonly Dictionary<int, Food> FoodBlocks = new(), FoodItems = new(); public readonly Dictionary<int, Drink> DrinkBlocks = new();
-        public double FoodCap => FoodKgDay * ReserveDays; public double WaterCap => WaterUnitsDay * ReserveDays;
+        public double FoodCap => FoodKgDay * ReserveDays; public double WaterCap => WaterUnitsDay * WaterReserveDays;
     }
     public sealed class SpawnSpec { public string[] Biomes = Array.Empty<string>(); public double Weight = 1; public int GroupMin = 1, GroupMax = 1, MaxNear = 6; public string On = "ground"; }
 
@@ -108,8 +108,8 @@ public sealed class EntityDefinition
         }
         if (Get(e, D + "needs") is { ValueKind: JsonValueKind.Object } nd)
         {
-            var n = d.Needs = new NeedsSpec { FoodKgDay = Num(nd, "food_kg_day"), WaterUnitsDay = Num(nd, "water_units_day"), ReserveDays = Num(nd, "reserve_days", 1), SenseRadius = Num(nd, "sense_radius", 16), Attack = Num(nd, "attack", 3) };
-            if (n.FoodKgDay < 0 || n.WaterUnitsDay < 0 || n.ReserveDays <= 0 || n.SenseRadius <= 0 || n.SenseRadius > 64) throw new InvalidDataException($"{who}: needs: amounts must be >= 0, reserve_days > 0, sense_radius 1..64");
+            var n = d.Needs = new NeedsSpec { FoodKgDay = Num(nd, "food_kg_day"), WaterUnitsDay = Num(nd, "water_units_day"), ReserveDays = Num(nd, "reserve_days", 3), WaterReserveDays = Num(nd, "water_reserve_days", 1.5), SenseRadius = Num(nd, "sense_radius", 16), Attack = Num(nd, "attack", 3) };
+            if (n.FoodKgDay < 0 || n.WaterUnitsDay < 0 || n.ReserveDays <= 0 || n.WaterReserveDays <= 0 || n.SenseRadius <= 0 || n.SenseRadius > 64) throw new InvalidDataException($"{who}: needs: amounts must be >= 0, reserve_days > 0, sense_radius 1..64");
             if (Get(nd, "foods") is { ValueKind: JsonValueKind.Array } fs)
                 foreach (var x in fs.EnumerateArray())
                 {

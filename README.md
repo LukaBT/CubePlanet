@@ -192,19 +192,26 @@ types as blocks; numbers and inventories are saved with each entity).
   from a player or one of their hunters closer than `flee_radius`; `hop` animals move in little jumps, `aquatic` ones (fish) swim in 3D
   and suffocate on land, `dives` ones swim down to food and prey. Killed, they drop `min`..`max` of each drop. Spawner items (palette)
   place one with a right click; LMB hits (2 damage). Looking at an animal shows its health, food, water and what it is doing.
-* **Hunger and thirst** (`needs`, Entities/AnimalBehavior.cs). Amounts are per game day (the day length setting, faster with the tick
-  speed), from real animals: food ~ 0.09 x mass^0.75 kg (deer 70 kg: 2.2 kg, rabbit 0.15 kg, elephant 45 kg), water ~ 0.1 x mass^0.8
+* **Hunger and thirst** (`needs`, Entities/AnimalBehavior.cs). Amounts are per game day (the day length setting; the tick speed slider
+  does not speed animals up, it is for crops), from real animals: food ~ 0.09 x mass^0.75 kg (deer 70 kg: 2.2 kg, rabbit 0.15 kg, elephant 45 kg), water ~ 0.1 x mass^0.8
   litres in water units (1 unit = 125 L: a deer drinks 0.024 units, one unit every ~40 game days; desert animals 0.1-0.5 of that). The
-  belly holds one day (`reserve_days`). Below half, about once a second the animal looks around within `sense_radius` (the cells nearby,
-  then 80 random ones; the water it drank from last is remembered): water for thirst; for hunger food items lying on the ground (meat
-  from a kill, crops, seeds), then prey it `hunts`, then food blocks. It walks (divers swim) there and:
+  belly holds 3 days of food (`reserve_days`) and 1.5 of water (`water_reserve_days`). Below half, about once a second the animal looks
+  around: it sees the top of the ground in each column (the 5 x 5 around it and 64 columns spread over its `sense_radius`; water from
+  twice as far), and remembers where it last drank and grazed: water for thirst; for hunger food items lying on the ground (meat from a
+  kill, crops, seeds), then prey it `hunts`, then food blocks. Nothing in sight: it sets off one way for 15 s (towards what it remembers,
+  else downhill for water), looking as it goes. It walks (divers swim) there, walking up 1-block steps (like the player's step-up, up to
+  its `jump_height`), not into deep water (it drinks at the edge; one that fell in climbs out onto the bank), and avoids for a minute a
+  spot it could not get to. There it:
   * **grazes / browses** a block: grass becomes dirt (0.3 kg), tall grass, flowers, leaves become air (0.15 / 0.05 / 0.2 kg), crops are
     eaten for good; water plants become water. Nothing is remembered: the world grows it back by its own rules (see Plant growth).
     Fence your farms.
   * **drinks** to full; what it drank is owed and taken from the water cell a whole unit at a time, the unit going on into the water
     cycle (reservoir), so no water is made or lost. Polar animals also eat snow (a snow block = 1.6 units, then it is gone).
   * **hunts**: a predator chases its prey (2.4 x walking speed), bites once a second (`attack`), and eats the meat its kill drops.
-  * With no food or no water left it loses its health over one game day and dies. Unloaded animals wait (they neither eat nor starve).
+  * With no water left it dies in 2 game days, with no food in 5. Unloaded animals wait (they neither eat nor starve).
+  * `--watchanimals NAME [--days N]` (no window) lets a saved world's animals live N game days and reports how often they found water
+    and food, drank, ate, and died of thirst or hunger, and what food and water is really around them. In Steel Demo 2 (70 animals) the
+    first version lost 63 in 3 days (weak senses, no exploring, a zebra stuck at a 1-block slope); now all 70 live.
 * **Natural spawning** (Entities/NaturalSpawn.cs, Esc > settings "Animals spawn naturally"): every 1.5 s one spot 24-72 blocks from you
   (loaded land) is tried: its biome from the terrain generator and its surface (ground, water surface, under water) pick an animal by
   `spawn.weight` among those listing that biome, in a group of `spawn.group`. Nothing spawns with 24 animals within 96 blocks or when that
