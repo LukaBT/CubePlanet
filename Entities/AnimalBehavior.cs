@@ -31,12 +31,15 @@ public sealed class AnimalBehavior : EntityBehavior
         { e.SetNum("food", n.FoodCap * (.6 + Entities.Rng.NextDouble() * .4)); e.SetNum("water", n.WaterCap * (.6 + Entities.Rng.NextDouble() * .4)); }
     }
 
+    /// <summary>Bench: animal ticks, time in Think and in EntityPhysics.Move (Stopwatch ticks), block lookups the moves made.</summary>
+    public static long ProfAnimalTicks, ProfThink, ProfMove, ProfMoveSolid;
     public override void Tick(Entity e, double dt)
     {
         var d = e.Def; V3 g = e.Up; var (tu, tv) = GridAx(e.Pos, g);
         double flee = e.Num("flee"); if (flee > 0) e.SetNum("flee", flee -= dt);
         e.ThinkT -= dt;
-        if (e.ThinkT <= 0) { e.ThinkT = .8 + Entities.Rng.NextDouble() * .4; Think(e); flee = e.Num("flee"); }
+        if (e.ThinkT <= 0) { e.ThinkT = .8 + Entities.Rng.NextDouble() * .4; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Think(e); ProfThink += System.Diagnostics.Stopwatch.GetTimestamp() - t0; flee = e.Num("flee"); }
+        ProfAnimalTicks++;
         Metabolism(e, dt);
         if (e.Removed) return;
 
@@ -117,7 +120,9 @@ public sealed class AnimalBehavior : EntityBehavior
             else if (e.HurtT <= .3) vh += (want - vh) * (1 - Math.Exp(-(e.OnGround ? 10 : 3) * dt)); // knock-back first, then walking (some control in the air: jumps up steps carry on)
             e.Vel = vh + g * vu;
         }
+        long m0 = System.Diagnostics.Stopwatch.GetTimestamp(); long s0 = Collision.SolidCalls;
         EntityPhysics.Move(e, dt, speed > 0 && !swim3d ? Math.Min(1.05, d.JumpHeight) : 0);
+        ProfMove += System.Diagnostics.Stopwatch.GetTimestamp() - m0; ProfMoveSolid += Collision.SolidCalls - s0;
         if (!swim3d && speed > 0 && e.HitWall && e.OnGround)
         {   // jump up a step, still walking forward (the wall stopped it: without this it would land where it jumped)
             V3 lk = e.Look - g * M.Dot(e.Look, g); if (lk.Len2 > 1e-6) lk = M.Nrm(lk);

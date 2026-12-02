@@ -12,8 +12,10 @@ public static class Collision
     internal static readonly double[] RCS = Enumerable.Range(0, 12).Select(k => Math.Cos(k * PI / 6)).ToArray(), RSN = Enumerable.Range(0, 12).Select(k => Math.Sin(k * PI / 6)).ToArray();
 
     // solid = inside one of the block's collision boxes (geometry.collision; full block for cubes, nothing for plants and liquids)
+    public static long SolidCalls; // bench: block collision lookups
     internal static bool SolidAt(double x, double y, double z)
     {
+        SolidCalls++;
         if (!Elevator.Cars.IsEmpty && Elevator.SolidAt(x, y, z)) return true; // moving elevator cars
         int b = LocalAt(x, y, z, out double lx, out double ly, out double lz);
         if (HASVAR[b] ? (BlockPos.TryAt(x, y, z, out var p) && Collides(b, p.State, lx, ly, lz)) : Collides(b, lx, ly, lz)) return true; // doors, stairs: geometry depends on the state

@@ -270,6 +270,23 @@ public class Game : GameWindow
     }
     readonly double[] phaseSum = new double[11];
     long profT, frameEndT; readonly double[] prevPhase = new double[11]; int g0Last = -1, g1Last, g2Last; readonly List<string> slow = new(); int slow25, slow50;
+    bool entSpawned;
+    /// <summary>--benchentities N: N land animals (a mix of the kinds that live on ground) on the ground 6..70 blocks around the camera, most of
+    /// them in front of it; placed, not wild, so nothing thins them out. Spawned 1.5 s into the warm-up.</summary>
+    static void SpawnBenchAnimals(int n)
+    {
+        var defs = GameAssets.EntityReg.All.Where(d => d.Behavior == "animal" && d.Spawn is { On: "ground" }).ToList(); if (defs.Count == 0 || n <= 0) return;
+        var rng = new Random(7); V3 c = new(C.x, C.y, C.z), up = M.Nrm(c), fw = M.Nrm(C.f - up * M.Dot(C.f, up)), rt = M.Nrm(M.Cross(fw, up)); int made = 0, tries = 0;
+        while (made < n && tries++ < n * 20)
+        {
+            double a = (rng.NextDouble() - .5) * (tries % 4 == 0 ? 2 * Math.PI : 1.6), dist = 6 + rng.NextDouble() * 64;
+            V3 dir = M.Nrm(c + (fw * Math.Cos(a) + rt * Math.Sin(a)) * dist);
+            if (!NaturalSpawn.Surface(dir, c.Len, out var cell, out string on) || on != "ground") continue;
+            var def = defs[made % defs.Count]; V3 g = EntityPhysics.Up(cell.Center), p = cell.Center - g * .49;
+            Entities.Spawn(def, p); made++;
+        }
+        Console.WriteLine($"BENCHENTITIES spawned {made} of {n} animals ({defs.Count} kinds)");
+    }
     void BenchStep(double now)
     {
         if (benchT0 < 0)
@@ -294,6 +311,7 @@ public class Game : GameWindow
                          $" | gc0 +{g0 - g0Last} gc1 +{g1 - g1Last} gc2 +{g2 - g2Last} | chunks {World.chunks.Count}");
         }
         g0Last = g0; g1Last = g1; g2Last = g2;
+        if (Program.BenchEntities >= 0 && !entSpawned && now - benchT0 > 1500) { entSpawned = true; SpawnBenchAnimals(Program.BenchEntities); }
         if (Program.BenchEdits) BenchEdit(now, ft);
         if (Program.BenchLeave) BenchLeaveStep(now);
         if (Program.TurnAt >= 0)
@@ -317,6 +335,8 @@ public class Game : GameWindow
             Console.WriteLine($"LIFE wild {an.Count(x => x.Num("natural") > 0)}, placed {an.Count(x => x.Num("natural") <= 0)}, within 128 of the camera {an.Count(x => (x.Pos - camP).Len < 128)}; kinds {string.Join(", ", an.GroupBy(x => x.Def.IdName).Select(g => g.Key + " " + g.Count()))}");
             double F = System.Diagnostics.Stopwatch.Frequency / 1000.0;
             Console.WriteLine($"LIFE per frame: Entities.Tick {Entities.ProfTicks / F / Math.Max(1, Entities.ProfCalls):0.000} ms, building entity quads {MovingParts.EntProfTicks / F / Math.Max(1, MovingParts.EntProfCalls):0.000} ms ({MovingParts.EntProfQuads / Math.Max(1, MovingParts.EntProfCalls)} quads), MovingParts.Draw in all {MovingParts.DrawTicks / F / Math.Max(1, MovingParts.DrawCalls):0.000} ms");
+            { long at = Math.Max(1, AnimalBehavior.ProfAnimalTicks), all = Entities.ProfTicks; double us(long t) => t * 1e6 / System.Diagnostics.Stopwatch.Frequency;
+              Console.WriteLine($"LIFE per animal tick: {us(all) / at:0.0} us in all, Think {us(AnimalBehavior.ProfThink) / at:0.0} us, physics Move {us(AnimalBehavior.ProfMove) / at:0.0} us ({AnimalBehavior.ProfMoveSolid / at} block collision lookups), {at} animal ticks"); }
             Console.WriteLine($"LIFE {nAnimals} animals, {nItems} item entities, {Entities.All.Count} entities in all; growth changed {BlockGrowth.Changes} blocks ({life})");
             Console.WriteLine($"DRAWN in all frames: {Renderer.DrawnChunks} chunk draws, {Renderer.DrawnIdx / 3 / 1e6:0.0} M of {Renderer.AllIdx / 3 / 1e6:0.0} M triangles of the meshes in view ({Renderer.DrawnIdx * 100.0 / Math.Max(1, Renderer.AllIdx):0}% drawn, the rest face away)");
             if (Gpu.GpuFrames > 0) Console.WriteLine("GPU per frame (ms): " + string.Join(", ", Enumerable.Range(1, Gpu.Marks - 1).Select(i => $"{Gpu.GpuSegName[i]} {Gpu.GpuMs[i] / Gpu.GpuFrames:0.00}")) + $" = {Gpu.GpuMs.Sum() / Gpu.GpuFrames:0.00}");
