@@ -7,7 +7,8 @@ namespace CubePlanet;
 public static partial class SelfTest
 {
     static int fails, checks;
-    static void Check(bool ok, string what) { checks++; if (!ok) { fails++; Console.WriteLine("FAIL " + what); } }
+    static readonly bool verbose = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") == "1"; // print passing checks too
+    static void Check(bool ok, string what) { checks++; if (!ok) { fails++; Console.WriteLine("FAIL " + what); } else if (verbose) Console.WriteLine("ok   " + what); }
 
     public static int Run()
     {

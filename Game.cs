@@ -432,7 +432,7 @@ public class Game : GameWindow
         if (!Captured) Bow.DrawT = 0; // a window opened while drawing: no shot
         if (!Camera.C.orbit && Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
         if ((L || Rt) && editT <= 0 && !Camera.C.orbit) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
-        if (Camera.C.orbit) Highlight.TG = null; else if (ChunkLoader.frameNo % 2 == 0) Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10);
+        if (Camera.C.orbit) { Highlight.TG = null; Highlight.VT = null; } else if (ChunkLoader.frameNo % 2 == 0) { Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10); Vessels.Target(PlayerPhysics.P.on ? 6 : 10); }
 
         Renderer.Prof(6, ref profT);
         long sceneT = System.Diagnostics.Stopwatch.GetTimestamp(); Renderer.Render(); Renderer.Phase[5] = 0; Renderer.Prof(5, ref sceneT);

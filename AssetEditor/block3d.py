@@ -19,7 +19,7 @@ BEHAVIORS = ["", "door", "bed", "container", "smelting", "stairs", "connecting",
              "drain", "farmland", "wind_turbine", "shaft", "generator", "coal_generator", "transformer", "lamp", "electric_furnace", "motor",
              "solar_panel", "gearbox", "processor", "industry", "air_separator", "mechanical_pump", "tank_valve", "compressor",
              "gas_room_valve", "pipe_valve", "miner", "electrolyzer", "hydrogen_tank", "gas_tank", "fuel_cell", "charger", "sprinkler",
-             "elevator", "elevator_stop", "elevator_car", "extractor", "conveyor", "status_lamp", "crop"]
+             "elevator", "elevator_stop", "elevator_car", "extractor", "conveyor", "status_lamp", "crop", "command_pod"]
 FIELD_TYPES = ["boolean", "string", "integer", "number", "inventory"]
 SOUND_SLOTS = ["break", "place", "step", "use"]
 

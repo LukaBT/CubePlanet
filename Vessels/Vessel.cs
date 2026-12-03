@@ -1,0 +1,125 @@
+namespace CubePlanet;
+
+/// <summary>16^3 cells of a vessel: block ids, state words (null while all are 0) and how many cells are not air.</summary>
+public sealed class VesselChunk
+{
+    public const int S = 16;
+    public readonly int CX, CY, CZ;
+    public readonly ushort[] Ids = new ushort[S * S * S];
+    public ushort[] St;
+    public int Count;
+    public VesselChunk(int cx, int cy, int cz) { CX = cx; CY = cy; CZ = cz; }
+    public static int Index(int x, int y, int z) => (x & 15) + S * ((z & 15) + S * (y & 15));
+}
+
+/// <summary>
+/// A set of blocks cut out of the planet grid that moves as one rigid body (VESSELS.md). It has its own grid of true 1 m cubes, kept as sparse
+/// 16^3 chunks: cell (x, y, z) is block-local east, up, south as it was on the planet when it was assembled. Its frame: the world position of
+/// local point (0, 0, 0) and the world directions of the local axes (orthonormal; they may be left-handed, the planet grid can be).
+/// Mass, centre of mass and inertia are running sums, updated per cell change.
+/// </summary>
+public sealed class Vessel
+{
+    public int Id; public string Name = "Vessel";
+    public readonly Dictionary<long, VesselChunk> Chunks = new();
+    /// <summary>Block entities of cells (chests, tanks), by <see cref="CellKey"/>. Their Pos is where the block was on the planet.</summary>
+    public readonly Dictionary<long, BlockEntity> Ents = new();
+    public V3 Pos, Ex = new(1, 0, 0), Ey = new(0, 1, 0), Ez = new(0, 0, 1);
+    public V3 Vel, AngVel;
+    /// <summary>Where it was assembled: planet cell of local (0, 0, 0); Home = it has not moved since (it can be put back block for block).</summary>
+    public bool Home; public int HomeB, HomeF, HomeX, HomeY, HomeZ;
+    public int Count;
+    public int MinX = int.MaxValue, MinY = int.MaxValue, MinZ = int.MaxValue, MaxX = int.MinValue, MaxY = int.MinValue, MaxZ = int.MinValue;
+    /// <summary>Goes up with every cell change (the drawn mesh is rebuilt when it differs).</summary>
+    public int Ver;
+    internal int MeshVer = -1; internal List<VesselMesh.LQ> Mesh;
+
+    // ---------- cells ----------
+    public static long CellKey(int x, int y, int z) => ((long)(x & 0x1FFFFF) << 42) | ((long)(y & 0x1FFFFF) << 21) | (long)(z & 0x1FFFFF);
+    VesselChunk ChunkOf(int x, int y, int z, bool make)
+    {
+        int cx = x >> 4, cy = y >> 4, cz = z >> 4; long k = CellKey(cx, cy, cz);
+        if (Chunks.TryGetValue(k, out var c) || !make) return c;
+        c = new VesselChunk(cx, cy, cz); Chunks[k] = c; return c;
+    }
+    public int Get(int x, int y, int z) => ChunkOf(x, y, z, false) is { } c ? c.Ids[VesselChunk.Index(x, y, z)] : 0;
+    public int StateAt(int x, int y, int z) => ChunkOf(x, y, z, false) is { St: { } st } ? st[VesselChunk.Index(x, y, z)] : 0;
+    public BlockEntity Entity(int x, int y, int z) => Ents.TryGetValue(CellKey(x, y, z), out var e) ? e : null;
+
+    /// <summary>Sets a cell (id 0 = air), its state word and block entity; keeps the mass sums.</summary>
+    public void Set(int x, int y, int z, int id, int state = 0, BlockEntity e = null)
+    {
+        var c = ChunkOf(x, y, z, id != 0); if (c == null) return;
+        int i = VesselChunk.Index(x, y, z); long key = CellKey(x, y, z);
+        int old = c.Ids[i];
+        if (old != 0) { AddMass(x, y, z, -CellMass(old, Entity(x, y, z))); c.Count--; Count--; }
+        Ents.Remove(key);
+        c.Ids[i] = (ushort)id;
+        if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
+        if (id != 0)
+        {
+            if (e != null) Ents[key] = e;
+            AddMass(x, y, z, CellMass(id, e)); c.Count++; Count++;
+            MinX = Math.Min(MinX, x); MinY = Math.Min(MinY, y); MinZ = Math.Min(MinZ, z); MaxX = Math.Max(MaxX, x); MaxY = Math.Max(MaxY, y); MaxZ = Math.Max(MaxZ, z);
+        }
+        else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
+        Ver++;
+    }
+    public IEnumerable<(int x, int y, int z, int id, int state)> Cells()
+    {
+        foreach (var c in Chunks.Values)
+            for (int i = 0; i < c.Ids.Length; i++)
+                if (c.Ids[i] != 0) yield return (c.CX * 16 + (i & 15), c.CY * 16 + (i >> 8), c.CZ * 16 + ((i >> 4) & 15), c.Ids[i], c.St?[i] ?? 0);
+    }
+
+    // ---------- mass ----------
+    /// <summary>kg in one cell: the block (a multiblock's mass shared by its parts) and what its block entity holds (items, tank propellant).</summary>
+    public static double CellMass(int id, BlockEntity e)
+    {
+        var d = id > 0 && id < DEFS.Length ? DEFS[id] : null; if (d == null) return 0;
+        double m = d.Mass / Math.Max(1, d.Parts.Length);
+        if (e != null) { foreach (var s in e.AllItems()) m += CubePlanet.Mass.Of(s); if (d.Vessel?.Tank != null) m += e.Num("fill"); }
+        return m;
+    }
+    public double Mass; double sx, sy, sz, qxx, qyy, qzz, qxy, qxz, qyz; // sum m, sum m c, sum m c c^T (c = cell centre, local)
+    void AddMass(int x, int y, int z, double m)
+    {
+        double cx = x + .5, cy = y + .5, cz = z + .5;
+        Mass += m; sx += m * cx; sy += m * cy; sz += m * cz;
+        qxx += m * cx * cx; qyy += m * cy * cy; qzz += m * cz * cz; qxy += m * cx * cy; qxz += m * cx * cz; qyz += m * cy * cz;
+    }
+    /// <summary>Centre of mass in local coordinates (cells are 1 m; cell (x, y, z) spans x..x+1).</summary>
+    public V3 CoM => Mass > 0 ? new V3(sx / Mass, sy / Mass, sz / Mass) : new V3();
+    /// <summary>Inertia tensor about the centre of mass in local axes (kg m^2): every cell a uniform 1 m cube.</summary>
+    public double[,] Inertia()
+    {
+        V3 g = CoM; double m = Mass, self = Mass / 6;
+        // about the local origin: sum m (|c|^2 1 - c c^T) + cube self-inertia; then the parallel axis theorem to the centre of mass
+        double ixx = qyy + qzz + self - m * (g.Y * g.Y + g.Z * g.Z), iyy = qxx + qzz + self - m * (g.X * g.X + g.Z * g.Z), izz = qxx + qyy + self - m * (g.X * g.X + g.Y * g.Y);
+        double ixy = -(qxy - m * g.X * g.Y), ixz = -(qxz - m * g.X * g.Z), iyz = -(qyz - m * g.Y * g.Z);
+        return new[,] { { ixx, ixy, ixz }, { ixy, iyy, iyz }, { ixz, iyz, izz } };
+    }
+
+    // ---------- frame ----------
+    public V3 ToWorld(double x, double y, double z) => Pos + Ex * x + Ey * y + Ez * z;
+    public V3 ToWorld(V3 l) => ToWorld(l.X, l.Y, l.Z);
+    public V3 ToLocal(V3 w) { V3 d = w - Pos; return new V3(M.Dot(d, Ex), M.Dot(d, Ey), M.Dot(d, Ez)); }
+    public V3 DirToWorld(V3 l) => Ex * l.X + Ey * l.Y + Ez * l.Z;
+    public V3 BoundsCentre => ToWorld((MinX + MaxX + 1) * .5, (MinY + MaxY + 1) * .5, (MinZ + MaxZ + 1) * .5);
+    public double BoundsRadius => .5 * Math.Sqrt(Sq(MaxX - MinX + 1) + Sq(MaxY - MinY + 1) + Sq(MaxZ - MinZ + 1)) + .5;
+    static double Sq(double v) => v * v;
+
+    /// <summary>Inside one of the collision boxes of a vessel block (world point).</summary>
+    public bool SolidAt(V3 w)
+    {
+        V3 l = ToLocal(w); int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z);
+        int id = Get(x, y, z); if (id == 0) return false;
+        return Collides(id, HASVAR[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
+    }
+    public bool SelectsAt(V3 l, out int x, out int y, out int z)
+    {
+        x = (int)Math.Floor(l.X); y = (int)Math.Floor(l.Y); z = (int)Math.Floor(l.Z);
+        int id = Get(x, y, z); if (id == 0) return false;
+        return Selects(id, HASVAR[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
+    }
+}

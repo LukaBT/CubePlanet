@@ -1,0 +1,102 @@
+using System.IO.Compression;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace CubePlanet;
+
+/// <summary>
+/// Vessels are saved apart from the planet's regions, in &lt;world&gt;/vessels/: vessels.json (per vessel: id, name, frame, velocities, where it
+/// was built) and v.&lt;id&gt;.bin (gzip: its 16^3 chunks with block ids, state words, then its block entities). Block ids are the world's
+/// (world.json block_ids remaps them on load like the regions).
+/// </summary>
+public static class VesselSave
+{
+    const int Magic = 0x31565043; // "CPV1"
+    public sealed class Snap { public byte[] Json; public Dictionary<int, byte[]> Bins = new(); }
+
+    /// <summary>On the main thread: everything to write (the vessels may change while an autosave writes).</summary>
+    public static Snap Take(Action<BinaryWriter, BlockEntity> writeEntity)
+    {
+        var s = new Snap(); var list = new JsonArray();
+        JsonArray Vec(V3 v) => new(v.X, v.Y, v.Z);
+        foreach (var v in Vessels.All)
+        {
+            list.Add(new JsonObject
+            {
+                ["id"] = v.Id, ["name"] = v.Name, ["state"] = "landed", ["pos"] = Vec(v.Pos), ["ex"] = Vec(v.Ex), ["ey"] = Vec(v.Ey), ["ez"] = Vec(v.Ez),
+                ["vel"] = Vec(v.Vel), ["ang_vel"] = Vec(v.AngVel), ["blocks"] = v.Count, ["mass"] = v.Mass,
+                ["home"] = v.Home ? new JsonObject { ["band"] = v.HomeB, ["face"] = v.HomeF, ["x"] = v.HomeX, ["y"] = v.HomeY, ["z"] = v.HomeZ } : null,
+            });
+            using var ms = new MemoryStream();
+            using (var gz = new GZipStream(ms, CompressionLevel.Fastest, true))
+            using (var w = new BinaryWriter(gz))
+            {
+                w.Write(Magic); w.Write(v.Chunks.Count);
+                foreach (var c in v.Chunks.Values)
+                {
+                    w.Write(c.CX); w.Write(c.CY); w.Write(c.CZ);
+                    foreach (var id in c.Ids) w.Write(id);
+                    bool st = c.St != null && c.St.AsSpan().IndexOfAnyExcept((ushort)0) >= 0; w.Write(st);
+                    if (st) foreach (var x in c.St) w.Write(x);
+                }
+                w.Write(v.Ents.Count);
+                foreach (var (k, e) in v.Ents)
+                {
+                    int x = (int)(k >> 42), y = (int)((k >> 21) & 0x1FFFFF), z = (int)(k & 0x1FFFFF);
+                    w.Write(Signed(x)); w.Write(Signed(y)); w.Write(Signed(z)); writeEntity(w, e);
+                }
+            }
+            s.Bins[v.Id] = ms.ToArray();
+        }
+        s.Json = System.Text.Encoding.UTF8.GetBytes(new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list }.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        return s;
+    }
+    static int Signed(int v21) => (v21 << 11) >> 11;
+
+    public static void Write(string folder, Snap s, Action<string, byte[]> writeAtomic)
+    {
+        string dir = Path.Combine(folder, "vessels"); Directory.CreateDirectory(dir);
+        foreach (var (id, b) in s.Bins) writeAtomic(Path.Combine(dir, $"v.{id}.bin"), b);
+        writeAtomic(Path.Combine(dir, "vessels.json"), s.Json);
+        foreach (var f in Directory.GetFiles(dir, "v.*.bin")) // vessels that are gone (put back into the ground)
+            if (!int.TryParse(Path.GetFileName(f)[2..^4], out int id) || !s.Bins.ContainsKey(id)) File.Delete(f);
+    }
+
+    public static void Load(string folder, Func<int, int> mapBlock, Func<BinaryReader, BlockEntity> readEntity)
+    {
+        Vessels.Clear();
+        string dir = Path.Combine(folder, "vessels"), jf = Path.Combine(dir, "vessels.json");
+        if (!File.Exists(jf)) return;
+        var j = JsonNode.Parse(File.ReadAllText(jf));
+        V3 Vec(JsonNode a) => a is JsonArray v ? new V3((double)v[0], (double)v[1], (double)v[2]) : new V3();
+        foreach (var n in j["vessels"]?.AsArray() ?? new JsonArray())
+        {
+            int id = (int)n["id"]; string bf = Path.Combine(dir, $"v.{id}.bin"); if (!File.Exists(bf)) continue;
+            var v = new Vessel { Id = id, Name = (string)n["name"] ?? "Vessel " + id, Pos = Vec(n["pos"]), Ex = Vec(n["ex"]), Ey = Vec(n["ey"]), Ez = Vec(n["ez"]),
+                                 Vel = Vec(n["vel"]), AngVel = Vec(n["ang_vel"]) };
+            if (n["home"] is JsonObject h) { v.Home = true; v.HomeB = (int)h["band"]; v.HomeF = (int)h["face"]; v.HomeX = (int)h["x"]; v.HomeY = (int)h["y"]; v.HomeZ = (int)h["z"]; }
+            var cells = new List<(int x, int y, int z, int id, int st)>(); var ents = new Dictionary<long, BlockEntity>();
+            using (var r = new BinaryReader(new GZipStream(File.OpenRead(bf), CompressionMode.Decompress)))
+            {
+                if (r.ReadInt32() != Magic) continue;
+                int nc = r.ReadInt32(); var ids = new ushort[4096]; var sts = new ushort[4096];
+                for (int c = 0; c < nc; c++)
+                {
+                    int cx = r.ReadInt32(), cy = r.ReadInt32(), cz = r.ReadInt32();
+                    for (int i = 0; i < 4096; i++) ids[i] = r.ReadUInt16();
+                    bool hasSt = r.ReadBoolean(); for (int i = 0; i < 4096; i++) sts[i] = hasSt ? r.ReadUInt16() : (ushort)0;
+                    for (int i = 0; i < 4096; i++)
+                    {
+                        int b = mapBlock(ids[i]); if (b == 0) continue;
+                        cells.Add((cx * 16 + (i & 15), cy * 16 + (i >> 8), cz * 16 + ((i >> 4) & 15), b, sts[i]));
+                    }
+                }
+                int ne = r.ReadInt32();
+                for (int i = 0; i < ne; i++) { int x = r.ReadInt32(), y = r.ReadInt32(), z = r.ReadInt32(); var e = readEntity(r); if (e != null) ents[Vessel.CellKey(x, y, z)] = e; }
+            }
+            foreach (var c in cells) v.Set(c.x, c.y, c.z, c.id, c.st, ents.TryGetValue(Vessel.CellKey(c.x, c.y, c.z), out var e) && e.BlockId == c.id ? e : null);
+            Vessels.Add(v);
+        }
+        if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
+    }
+}

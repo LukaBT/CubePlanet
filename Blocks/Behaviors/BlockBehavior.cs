@@ -75,6 +75,7 @@ public abstract class BlockBehavior
         ["conveyor"] = () => new ConveyorBehavior(),
         ["status_lamp"] = () => new StatusLampBehavior(),
         ["crop"] = () => new CropBehavior(),
+        ["command_pod"] = () => new CommandPodBehavior(),
     };
     public static BlockBehavior Create(string name, string owner) =>
         Known.TryGetValue(name, out var f) ? f() : throw new InvalidDataException($"{owner}: unknown behavior '{name}' (known: {string.Join(", ", Known.Keys)})");

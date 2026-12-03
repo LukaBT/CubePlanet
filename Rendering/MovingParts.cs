@@ -20,7 +20,7 @@ public static class MovingParts
     }
     static void DrawInner()
     {
-        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && Tanks.All.Count == 0 && Entities.All.Count <= 1) || C.orbit) return;
+        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && Tanks.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0) || C.orbit) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
         foreach (var e in BlockStates.entities.Values)
@@ -38,6 +38,7 @@ public static class MovingParts
         quads = AddPlatforms(org, quads);
         quads = AddSprays(org, quads);
         quads = AddBelts(org, quads);
+        AddVessels(org);
         long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
         Flush(org);
     }
@@ -141,6 +142,28 @@ public static class MovingParts
         V3[] c = new V3[8];
         for (int i = 0; i < 8; i++) c[i] = World(a, (i & 1) != 0 ? x1 : x0, (i & 2) != 0 ? y1 : y0, (i & 4) != 0 ? z1 : z0, org);
         for (int fc = 0; fc < 6; fc++) { var f = BoxFaces[fc]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]]; Quad(q0, q1, q2, q3, M.Nrm(M.Cross(q2 - q0, q3 - q1)), lays[fc]); }
+    }
+
+    /// <summary>Vessels (VesselMesh): each drawn as its own batches around its own origin, so a rocket far away is drawn too (the packed
+    /// vertex format reaches 128 blocks from the batch origin).</summary>
+    public const double VesselRange = 3000;
+    static void AddVessels(V3 org)
+    {
+        if (Vessels.All.Count == 0) return;
+        Flush(org); var cam = new V3(C.x, C.y, C.z);
+        foreach (var v in Vessels.All)
+        {
+            if (v.Count == 0) continue;
+            V3 c = v.BoundsCentre; if ((c - cam).Len > VesselRange + v.BoundsRadius) continue;
+            var mesh = VesselMesh.Get(v); V3 vorg = new(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), b = v.Pos - vorg;
+            V3 W(V3 l) => b + v.Ex * l.X + v.Ey * l.Y + v.Ez * l.Z;
+            foreach (var q in mesh)
+            {
+                if (QN + 2 > MaxQuads) Flush(vorg);
+                QuadUV(W(q.A), W(q.B), W(q.C), W(q.D), v.DirToWorld(q.N), q.Lay, q.U0, q.V0, q.U1, q.V1);
+            }
+            Flush(vorg);
+        }
     }
 
     /// <summary>Conveyor belts (<see cref="Conveyor"/>): the belt surface moving along the belt's path (its texture scrolls) and the items riding on it.</summary>

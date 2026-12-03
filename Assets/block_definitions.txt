@@ -26167,6 +26167,7 @@
         "definition": {
           "model": "cube",
           "rotation": "horizontal",
+          "behavior": "command_pod",
           "render": {
             "layer": "opaque"
           },

@@ -74,7 +74,7 @@ public static class WorldSave
 
     public static void SaveTo(string folder, string name) { WaitPending(); Write(Snapshot(folder, name)); }
 
-    sealed class SaveSnap { public string Folder; public List<RegionFile.Record> Recs = new(); public byte[] Core, Json; public Dictionary<string, (int count, byte[] data)> Entities; }
+    sealed class SaveSnap { public string Folder; public List<RegionFile.Record> Recs = new(); public byte[] Core, Json; public Dictionary<string, (int count, byte[] data)> Entities; public VesselSave.Snap Vessels; }
 
     static SaveSnap Snapshot(string folder, string name)
     {
@@ -109,6 +109,7 @@ public static class WorldSave
             w.Flush(); snap.Core = ms.ToArray();
         }
         snap.Entities = EntitySave.Snapshot(); // dropped items, animals, projectiles (not the player: world.json)
+        snap.Vessels = VesselSave.Take(WriteEntity); // rockets: vessels/ (their own chunks)
         snap.Json = System.Text.Encoding.UTF8.GetBytes(WorldJson(name).ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return snap;
     }
@@ -131,6 +132,7 @@ public static class WorldSave
         foreach (var (rn, recs) in regions) RegionFile.Write(Path.Combine(snap.Folder, "regions", rn), recs, WriteEntity);
         WriteAtomic(Path.Combine(snap.Folder, "core.bin"), snap.Core);
         EntitySave.Write(snap.Folder, snap.Entities);
+        VesselSave.Write(snap.Folder, snap.Vessels, WriteAtomic);
         WriteAtomic(Path.Combine(snap.Folder, "world.json"), snap.Json); // last: a world.json on disk means the rest is there
     }
     static bool IsCoreKey(long k) => k >= long.MinValue + 1 && k < long.MinValue + 1 + (1L << 24);
@@ -254,6 +256,7 @@ public static class WorldSave
                 }
             // entities (dropped items, animals ...): their own files, type IDs remapped by name like blocks
             EntitySave.Load(folder, j["entity_ids"] as JsonObject, MapItem);
+            VesselSave.Load(folder, MapBlock, r => ReadEntity(r, default));
             if (j["entity_next_uid"] is JsonNode nu) Entities.NextUid = Math.Max(Entities.NextUid, (long)nu);
         }
         finally { blockMap = itemMap = null; }
@@ -289,7 +292,7 @@ public static class WorldSave
     {
         WaitPending();
         lock (EditLock) { edits.Clear(); ecount.Clear(); BlockStates.states.Clear(); saved.Clear(); }
-        BlockStates.entities.Clear(); Entities.Clear(); CoreGrid.coreEd.Clear(); WaterFlow.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 0; Kinetics.Natural(); Wires.Reset(); GridCache.Reset(); BlockLights.Reset(); Tanks.Reset(); Atmosphere.Index = 0; GrowLights.Lit.Clear();
+        BlockStates.entities.Clear(); Entities.Clear(); Vessels.Clear(); CoreGrid.coreEd.Clear(); WaterFlow.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 0; Kinetics.Natural(); Wires.Reset(); GridCache.Reset(); BlockLights.Reset(); Tanks.Reset(); Atmosphere.Index = 0; GrowLights.Lit.Clear();
         foreach (var ch in chunks.Values) { ch.d = null; ch.st = null; ch.gst = 0; }
     }
 

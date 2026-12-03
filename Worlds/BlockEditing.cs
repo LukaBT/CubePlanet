@@ -41,6 +41,12 @@ public static class BlockEditing
     {
         var held = PlayerInventory.Held;
         var T = Raycast(P.on ? 6 : 10);
+        // a vessel block nearer than the planet block: vessels have their own uses (nothing is placed or broken on them yet)
+        if (Vessels.All.Count > 0 && Vessels.Raycast(new V3(C.x, C.y, C.z), C.f, P.on ? 6 : 10) is { } vh && (T == null || vh.Dist < (new V3(T.x, T.y, T.z) - new V3(C.x, C.y, C.z)).Len))
+        {
+            if (plc && useClick) Vessels.Use(vh); else if (brk) UI.Note("Vessel blocks can't be broken yet", 1.5);
+            return;
+        }
         if (plc && !sneaking && T != null && BlockActions.CanUse(T.id)) { if (useClick) BlockActions.Use(BlockPos.Of(T)); return; }
         if (held is { IsEmpty: false } && held.Def?.Behavior == "bucket") { BucketUse(held, brk, plc); return; }
         if (brk && T != null && held is { IsEmpty: false } && held.Def?.Behavior == "drill") { Tools.Drill(held, BlockPos.Of(T), C.f); return; }

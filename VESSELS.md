@@ -198,6 +198,11 @@ through open hatches become one; their gases mix). Remember the pair of ports, s
    **Done (2026-12-04)**: Vessels/VesselPart.cs reads the keys; 12 part blocks (pod, hydrogen and oxygen tanks, sea-level and vacuum
    H2/O2 engines, decoupler, nose cone, fin, launch pad, launch clamp, docking port, reaction wheel) with items and assembler recipes;
    the table is in README (Rocket parts).
+   **Phase 1 done (2026-12-04)**: Vessels/ (Vessel, VesselAssembly, VesselMesh, VesselSave, CommandPodBehavior). Assembly is two passes:
+   the first finds the pad cells the rocket stands on (reached by a step down), the second takes everything above their top. Drawing is a
+   per-vessel quad list in local coordinates, moved to the vessel's frame each frame in the moving-parts batch (one batch origin per vessel);
+   collision goes through Collision.SolidAt like elevator cars. Blocks with behaviours that keep planet-cell registries (machines, pipes,
+   cables, tanks' rooms) are refused for now. A vessel that has not moved can be put back into the ground.
 1. Vessel grid + assembly + save / load + drawing; it just stands where it was built. Tests: round trip, mass / CoM / inertia vs hand sums.
 2. Rigid-body flight: gravity, thrust, fuel, drag, ground contact, seated player, staging / splitting. Tests: Tsiolkovsky, terminal
    velocity, ballistic range, split conserves momentum.

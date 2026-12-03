@@ -602,6 +602,26 @@ Hydrogen is the light one: one oxygen tank needs 2.7 hydrogen tanks at O/F 6. A 
 tank burns 28 s for 2.7 km/s in vacuum, enough for orbit on the default radius-300,000 world (about 2.2 km/s with losses).
 The self-test checks every block has both keys, the part numbers (thrust, flow, tank contents) and that rocket by Tsiolkovsky.
 
+## Vessels: assembling a rocket (Vessels/)
+Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was built (it does not fly yet).
+* Build a floor of **Launch Pad** blocks, build the rocket on it with a **Command Pod** in it, and right-click the pod. Everything that
+  would become the rocket is outlined for 6 seconds with its block count, mass and the height of its centre of mass above the pad; right-click
+  the pod again within those seconds to assemble it.
+* What it takes: from the pod, every block touching it (and touching those, and so on), any kind of block, but never a launch pad or clamp and
+  never anything at or below the top of the pad it stands on. Air and liquids don't connect. A ladder or tower touching the rocket comes along.
+* Refused, with the place outlined in red: a block that touches it but was not placed by a player (the ground beside the pad: leave a gap
+  or make it a pad block); a block that can't be on a vessel yet (machines, pipes, cables: only plain blocks, doors, beds, chests, stairs,
+  fences and rocket parts for now); no pad under it; a band border or cube edge of the planet grid; more than 20,000 blocks.
+* The vessel has its own grid of true 1 m cubes in sparse 16^3 chunks, so it gets a little narrower than it was on the curved planet grid.
+  Its mass, centre of mass and inertia (kg m^2) are kept as running sums, including chest contents and tank propellant.
+* You can stand and walk on it (it collides like the ground) and it is drawn up to 3 km away. Its blocks can't be broken or used yet,
+  except the pod: right-click it twice to put the whole vessel back into the ground block for block, chests and tanks with their
+  contents (only while it has not moved).
+* Saved in the world folder, apart from the regions: `vessels/vessels.json` (name, frame, velocities, where it was built) and
+  `vessels/v.<id>.bin` (its chunks and block entities, gzip).
+* Self-test: the three refusals, what assembly takes, mass / centre of mass / inertia against sums by hand, the frame, collision, a ray
+  hitting the nose cone, hidden faces, saving and loading, putting it back. `SELFTEST_VERBOSE=1` prints every passing check with its numbers.
+
 ## Metal processing (Energy/Industry.cs)
 The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus optional extras that give more metal or work faster. Electric
 machines with three input and three output slots (industry key: power + recipes); the first recipe whose items are there runs (one that needs

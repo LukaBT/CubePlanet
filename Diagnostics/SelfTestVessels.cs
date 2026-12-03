@@ -38,5 +38,100 @@ public static partial class SelfTest
         double dry = DEFS[Id("rocket_engine")].Mass + 3 * DEFS[Id("liquid_hydrogen_tank")].Mass + DEFS[Id("liquid_oxygen_tank")].Mass + DEFS[Id("command_pod")].Mass;
         double used = burn * en.MassFlow, dv = en.IspVac * VesselPart.G0 * Math.Log((dry + fuel + ox) / (dry + fuel + ox - used));
         Check(burn > 10 && burn < 60 && dv > 1000 && dv < 4000, $"a pod on 1 engine, 3 hydrogen tanks and 1 oxygen tank: burns {burn:0.0} s, {dv:0} m/s in vacuum (Tsiolkovsky)");
+        VesselGrid();
+    }
+
+    // VESSELS.md phase 1: assembling from a launch pad, the vessel grid, mass sums, collision, drawing quads, saving, putting it back
+    static void VesselGrid()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n); int Item(string n) => GameAssets.ItemReg.Id(n);
+        var (_, _, g0) = SpotInFront(40); int bi = BlockAccess.P2b(g0.X, g0.Y, g0.Z); int f = PF, x0 = PX, y0 = PY + 40, z0 = PZ;
+        for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                {
+                    long k = ck(bi, f, (x0 >> 5) + dx, (y0 >> 5) + dy, (z0 >> 5) + dz);
+                    if (!chunks.TryGetValue(k, out var c)) { c = new Chunk { key = k, band = bi, face = f, cx = (x0 >> 5) + dx, cy = (y0 >> 5) + dy, cz = (z0 >> 5) + dz }; AddChunk(c); }
+                    ChunkGenerator.Ensure(c); c.built = true;
+                }
+        BlockPos At(int x, int y, int z) => new(false, bi, f, x0 + x, y0 + y, z0 + z);
+        int W(string block, string json) => (int)DEFS[Id(block)].State.Apply(0, System.Text.Json.JsonDocument.Parse(json).RootElement);
+        for (int y = -1; y <= 7; y++) for (int z = -3; z <= 3; z++) for (int x = -3; x <= 8; x++) At(x, y, z).Set(0);
+        // pad 3 x 3, a stone under it, a rocket on it: engine (facing down), hydrogen tank, oxygen tank (500 kg in), pod, nose cone;
+        // a chest on the side of the hydrogen tank, a planks "ladder" beside the engine; planks 3 blocks away (not touching)
+        for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++) At(x, 0, z).Set(Id("launch_pad"));
+        At(0, -1, 0).Set(Id("stone"));
+        At(0, 1, 0).Set(Id("rocket_engine"), W("rocket_engine", "{\"facing\": \"down\"}"));
+        At(0, 2, 0).Set(Id("liquid_hydrogen_tank")); At(0, 3, 0).Set(Id("liquid_oxygen_tank")); At(0, 4, 0).Set(Id("command_pod")); At(0, 5, 0).Set(Id("nose_cone"));
+        BlockStates.EntityOrNew(At(0, 3, 0), Id("liquid_oxygen_tank")).SetNum("fill", 500);
+        At(1, 2, 0).Set(Id("chest")); BlockStates.EntityOrNew(At(1, 2, 0), Id("chest")).Inv("slots")[0] = new ItemStack(Item("steel_ingot"), 3);
+        for (int y = 1; y <= 3; y++) At(-1, y, 0).Set(Id("oak_planks"));
+        At(3, 1, 0).Set(Id("oak_planks"));
+        var pod = At(0, 4, 0);
+        // ---- refused: a ground block (not placed by a player) touching it; a machine; no pad under it
+        var gp = At(2, 2, 0); var gch = chunks[ck(bi, f, gp.X >> 5, gp.Y >> 5, gp.Z >> 5)]; int gi = (gp.X & 31) + 32 * ((gp.Z & 31) + 32 * (gp.Y & 31));
+        gch.d[gi] = (ushort)Id("stone"); // as if generated: in the chunk, not in the player's edits
+        var bad = VesselAssembly.Make(pod);
+        Check(!bad.Ok && bad.Bad is BlockPos bp && bp.Equals(gp) && bad.Why.Contains("ground"), $"assembling refused where it touches the ground beside the pad ({bad.Why})");
+        gch.d[gi] = 0;
+        At(1, 3, 0).Set(Id("furnace")); var badM = VesselAssembly.Make(pod); At(1, 3, 0).Set(0);
+        Check(!badM.Ok && badM.Why.Contains("can't be on a vessel"), $"assembling refused with a machine on it ({badM.Why})");
+        At(6, 0, 0).Set(Id("stone")); At(6, 1, 0).Set(Id("command_pod")); var badP = VesselAssembly.Make(At(6, 1, 0));
+        Check(!badP.Ok && badP.Why.Contains("launch pad"), $"a pod not on a launch pad is refused ({badP.Why})");
+        // ---- the plan: 5 rocket blocks + chest + 3 planks; not the pad, the stone under it, nor the planks 3 blocks away
+        var plan = VesselAssembly.Make(pod);
+        var want = new[] { At(0, 1, 0), At(0, 2, 0), At(0, 3, 0), At(0, 4, 0), At(0, 5, 0), At(1, 2, 0), At(-1, 1, 0), At(-1, 2, 0), At(-1, 3, 0) };
+        double handMass = 0; foreach (var p in want) handMass += Vessel.CellMass(p.Id, BlockStates.Entity(p));
+        double expect = 450 + 35 + 60 + 500 + 900 + 60 + DEFS[Id("chest")].Mass + 3 * CubePlanet.Mass.OfItem(Item("steel_ingot")) + 3 * DEFS[Id("oak_planks")].Mass;
+        Check(plan.Ok && plan.Cells.Count == 9 && want.All(plan.Cells.Contains) && Math.Abs(plan.Mass - expect) < 1e-6 && Math.Abs(handMass - expect) < 1e-6,
+              $"assembly takes the rocket, the chest and the ladder touching it, not the pad, the ground or the planks apart ({plan.Cells.Count} blocks, {plan.Mass:0} kg, expected {expect:0} kg{(plan.Ok ? "" : ": " + plan.Why)})");
+        if (!plan.Ok) return;
+        var worldWas = want.ToDictionary(p => p, p => (p.Id, p.State));
+        var v = VesselAssembly.Execute(plan);
+        Check(want.All(p => p.Id == 0) && At(0, 0, 0).Id == Id("launch_pad") && At(3, 1, 0).Id == Id("oak_planks") && Vessels.All.Contains(v) && v.Count == 9
+              && v.Get(0, 0, 0) == Id("command_pod") && v.Get(0, -3, 0) == Id("rocket_engine") && v.StateAt(0, -3, 0) == worldWas[At(0, 1, 0)].State
+              && v.Entity(1, -2, 0)?.Inv("slots")?[0]?.Count == 3 && BlockStates.Entity(At(1, 2, 0)) == null,
+              $"assembled: the cells became air, the vessel holds 9 blocks with their states and the chest's items ({v.Count} blocks)");
+        // ---- mass, centre of mass and inertia against sums over the cells by hand
+        double m = 0; V3 s = new(); foreach (var (x, y, z, id, _) in v.Cells()) { double cm = Vessel.CellMass(id, v.Entity(x, y, z)); m += cm; s += new V3(x + .5, y + .5, z + .5) * cm; }
+        V3 com = s * (1 / m); var I = new double[3, 3];
+        foreach (var (x, y, z, id, _) in v.Cells())
+        {
+            double cm = Vessel.CellMass(id, v.Entity(x, y, z)); var r = new[] { x + .5 - com.X, y + .5 - com.Y, z + .5 - com.Z }; double r2 = r[0] * r[0] + r[1] * r[1] + r[2] * r[2];
+            for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) I[a, b] += cm * ((a == b ? r2 : 0) - r[a] * r[b]) + (a == b ? cm / 6 : 0);
+        }
+        var vi = v.Inertia(); double err = 0; for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) err = Math.Max(err, Math.Abs(vi[a, b] - I[a, b]));
+        Check(Math.Abs(v.Mass - m) < 1e-6 && (v.CoM - com).Len < 1e-9 && err < 1e-6 * (1 + I[0, 0]),
+              $"vessel mass {v.Mass:0} kg, centre of mass ({v.CoM.X:0.000}, {v.CoM.Y:0.000}, {v.CoM.Z:0.000}), inertia ({vi[0, 0]:0}, {vi[1, 1]:0}, {vi[2, 2]:0}) kg m^2 match sums by hand (max diff {err:0.0e0})");
+        // ---- frame: orthonormal, the pod where the pod was, neighbours within half a block of their planet cells
+        double orth = Math.Abs(M.Dot(v.Ex, v.Ey)) + Math.Abs(M.Dot(v.Ex, v.Ez)) + Math.Abs(M.Dot(v.Ey, v.Ez)) + Math.Abs(v.Ex.Len - 1) + Math.Abs(v.Ey.Len - 1) + Math.Abs(v.Ez.Len - 1);
+        double podErr = (v.ToWorld(.5, .5, .5) - pod.Center).Len, nbErr = Math.Max((v.ToWorld(1.5, -1.5, .5) - At(1, 2, 0).Center).Len, (v.ToWorld(-.5, -2.5, .5) - At(-1, 1, 0).Center).Len);
+        Check(orth < 1e-9 && podErr < 1e-9 && nbErr < .5, $"vessel frame orthonormal; the pod stays put, its neighbours move {nbErr:0.00} m (true 1 m cubes on a {bands[bi].d * bands[bi].inner:0.00}..{bands[bi].d * (bands[bi].inner * 2):0.00} m grid)");
+        // ---- collision and targeting
+        V3 tank = v.ToWorld(.5, -1.5, .5), beside = v.ToWorld(1.5, -.5, .5), cone = v.ToWorld(.5, 1.2, .5), coneTip = v.ToWorld(.1, 1.95, .1);
+        Check(Collision.SolidAt(tank.X, tank.Y, tank.Z) && !Collision.SolidAt(beside.X, beside.Y, beside.Z) && Collision.SolidAt(cone.X, cone.Y, cone.Z) && !Collision.SolidAt(coneTip.X, coneTip.Y, coneTip.Z),
+              "vessel blocks are solid where their collision boxes are (tank, nose cone base), not beside them nor around the cone's tip");
+        V3 eye = v.ToWorld(.5, 4, .5); var hit = Vessels.Raycast(eye, -v.Ey, 6);
+        Check(hit != null && hit.V == v && hit.X == 0 && hit.Y == 1 && hit.Z == 0 && Math.Abs(hit.Dist - 2) < .06, $"a ray from above hits the nose cone's tip ({(hit == null ? "nothing" : $"{BN[hit.Id]} at {hit.Dist:0.00} m")})");
+        // ---- drawing: faces between touching cubes are left out
+        var mesh = VesselMesh.Build(v);
+        Check(mesh.Count > 20 && mesh.Count < 9 * 6 + 20, $"vessel mesh: {mesh.Count} quads (hidden faces between touching cubes left out)");
+        // ---- save, clear, load: the same vessel
+        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_vessels"); if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        string Dump(Vessel q) => string.Join(";", q.Cells().OrderBy(c => (c.x, c.y, c.z)).Select(c => $"{c.x},{c.y},{c.z}:{c.id}/{c.state}")) + $"|{q.Mass:0.###}|{q.Pos}|{q.Ex}{q.Ey}{q.Ez}|{q.Name}";
+        string before = Dump(v); int vid = v.Id;
+        WorldSave.SaveTo(dir, "vessels");
+        bool files = File.Exists(Path.Combine(dir, "vessels", "vessels.json")) && File.Exists(Path.Combine(dir, "vessels", $"v.{vid}.bin"));
+        Vessels.Clear(); WorldSave.LoadInto(dir, restorePlayer: false);
+        var v2 = Vessels.All.FirstOrDefault(q => q.Id == vid);
+        Check(files && v2 != null && Dump(v2) == before && v2.Entity(1, -2, 0)?.Inv("slots")?[0]?.Count == 3 && v2.Entity(0, -1, 0)?.Num("fill") == 500 && v2.Home,
+              $"vessel saved to vessels/ and loaded back: same blocks, states, frame, mass, chest items and tank contents{(v2 == null ? " (missing)" : "")}");
+        if (v2 == null) return;
+        // ---- put back: block for block where it was, chest and tank with their contents
+        Check(Vessels.PutBack(v2, out string why) && want.All(p => p.Id == worldWas[p].Id && p.State == worldWas[p].State) && !Vessels.All.Contains(v2)
+              && BlockStates.Entity(At(1, 2, 0))?.Inv("slots")?[0]?.Count == 3 && BlockStates.Entity(At(0, 3, 0))?.Num("fill") == 500,
+              $"a vessel that has not moved goes back into the ground block for block ({why ?? "ok"})");
+        WorldSave.SaveTo(dir, "vessels");
+        Check(!Directory.GetFiles(Path.Combine(dir, "vessels"), "v.*.bin").Any(), "saving again removes the file of the vessel that is gone");
+        Directory.Delete(dir, true);
+        for (int y = -1; y <= 7; y++) for (int z = -3; z <= 3; z++) for (int x = -3; x <= 8; x++) { BlockStates.entities.Remove(At(x, y, z).Key); At(x, y, z).Set(0); }
     }
 }
