@@ -14,7 +14,7 @@ namespace CubePlanet;
 /// factor for 9.81 m/s^2, so GM = 9.81 R^2 and g falls as 1 / r^2): p = p0 exp(-(GM M / R T) (1 / R - 1 / r)); close to the ground the
 /// usual p0 exp(-h / H), H = R T / (M g) = 8.6 km for air at 20 C (blocks are metres). Underground gravity falls linearly and the
 /// pressure rises: p0 exp((g0 M / R T) (R^2 - r^2) / 2R).</item>
-/// <item>A game fade: the air ends at the top of the drawn sky (<see cref="Top"/>, 0.22 R or above the clouds). Up to
+/// <item>A game fade: the air ends at its own height (<see cref="Top"/>, 0.22 R or above the clouds; the sky is drawn from this air). Up to
 /// <see cref="FadeFrom"/> (40%) of that height nothing changes; above it the pressure is also multiplied by
 /// exp(-5 (x - 0.4) / (1 - x)), x = height / top, which falls smoothly to exactly 0 at the top. Without it a small planet with Earth's
 /// gravity never gets a vacuum (the real formula levels off at p0 exp(-R / 8.6 km): 0.88 bar at radius 1200, 0.03 bar at 30,000), so
@@ -74,9 +74,17 @@ public static class Atmosphere
         return new Air(pl.Bar * Ratio(r, R, Top, CubePlanet.Gas.MolarMass[pl.Gas], pl.T), pl.T, pl.Gas, false);
     }
 
+    /// <summary>How much air is above a point r from the centre, as a share of the planet's own surface (0..1, more underground): the
+    /// pressure ratio (pressure is the weight of the air above). The sky's brightness, haze, sunset colour and the glow seen from space
+    /// follow it. A planet without air is drawn with an air-like sky (its pressure ratio as if it had air).</summary>
+    public static double SkyAir(double r)
+    {
+        var pl = Planet; int gas = pl.Gas > 0 ? pl.Gas : CubePlanet.Gas.Air;
+        return Ratio(r, R, Top, CubePlanet.Gas.MolarMass[gas], pl.T);
+    }
     /// <summary>Share of the air's height where the game fade starts, and its steepness.</summary>
     public const double FadeFrom = .4, FadeK = 5;
-    /// <summary>Height of the top of the air above the surface (m): the top of the drawn sky, 0.22 R or above the clouds.</summary>
+    /// <summary>Height of the top of the air above the surface (m): 0.22 R, or above the clouds on small planets.</summary>
     public static double Top => TopFor(R, HMAX);
     public static double TopFor(double radius, double hmax)
     {

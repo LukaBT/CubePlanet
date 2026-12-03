@@ -465,9 +465,11 @@ the planet's atmosphere, worked out from the planet (Worlds/PlanetBody.cs): it h
 gives 9.81 m/s^2 at the surface (radius 1200: ~5,300 times), so its mass is 9.81 R^2 / G and gravity above the ground falls as 1 / r^2.
 The preset's pressure is at the surface; above it the real isothermal barometric formula with that gravity,
 p = p0 exp(-(GM M / R T) (1 / R - 1 / r)) (near the ground p0 exp(-h / 8.6 km) for air at 20 C; underground the pressure rises), times a
-game fade: the air ends at the top of the drawn sky (0.22 R, or above the clouds on small planets). Up to 40% of that height the
+game fade: the air ends at its own height, 0.22 R (or above the clouds on small planets). Up to 40% of that height the
 pressure is exactly the real one; above, it is also multiplied by exp(-5 (x - 0.4) / (1 - x)) (x = height / top), down to exactly 0 at
-the top. Without the fade a small planet never gets a vacuum (the real air levels off at 0.88 bar around a radius 1200 planet, 0.03 bar
+the top. The sky is drawn from the same air: its brightness, the haze, the sunset colour and the glow seen
+from space follow the pressure ratio (pressure is the weight of the air above you), so the sky is black exactly where the air is gone.
+Without the fade a small planet never gets a vacuum (the real air levels off at 0.88 bar around a radius 1200 planet, 0.03 bar
 at 30,000), so there would be no space. Space (under a millionth of a bar) starts at about 0.84 of the top: 295 m up at radius 1200
 (352 m sky), 5.5 km at 30,000 (6.6 km sky), 91 km at 600,000 (132 km sky, where everything above 0.0035 bar is the real air). The air
 pressure where you are (or the sealed room's gas) is shown under the compass. **Settings -> PLANET AIR** sets it per world: Earth-like air (1 bar), Mars-like

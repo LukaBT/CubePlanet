@@ -29,6 +29,9 @@ public static partial class SelfTest
               && space.Bar == 0 && far.Bar == 0 && space.IsVacuum && falls && Math.Abs(deep.Bar - wantDeep) < 1e-9
               && sea.Gas == Gas.Air && Math.Abs(sea.Density - 1.205) < .01 && Math.Abs(sea.O2Bar - .2123) < .001,
               $"atmosphere: {sea.Bar:0.000} bar of air at sea level ({sea.Density:0.000} kg/m3, {sea.O2Bar:0.000} bar oxygen), {low.Bar:0.0000} bar 100 up (scale height {H:0} m), real up to 40% of the sky ({lower.Bar:0.000} bar at {.3 * top:0}), {mid.Bar:0.000} bar at {.6 * top:0}, {high.Bar:0.0e0} at {.9 * top:0}, a vacuum above {top:0}, {deep.Bar:0.000} bar 300 down");
+        // the sky is drawn from the same air: full at the ground, the pressure ratio above, nothing above the air
+        Check(Math.Abs(Atmosphere.SkyAir(R) - 1) < 1e-12 && Math.Abs(Atmosphere.SkyAir(R + .6 * top) - mid.Bar / 1.01325) < 1e-9 && Atmosphere.SkyAir(R + top) == 0,
+              $"the sky follows the air ({Atmosphere.SkyAir(R + .6 * top):0.000} of the ground's at {.6 * top:0} m, none above {top:0} m)");
         // a big planet (radius 600,000): the fade leaves everything above 0.0035 bar real, and the air at 13 km is a quarter of the ground's
         double bigTop = Atmosphere.TopFor(600000, 252);
         double bigR(double h) => Atmosphere.Ratio(600000 + h, 600000, bigTop, mA, 293); double realR(double h) => Atmosphere.RealRatio(600000 + h, 600000, mA, 293);

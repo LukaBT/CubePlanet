@@ -6,7 +6,7 @@ layout(std140,set=0,binding=0) uniform Frame{
  float uWA,uWL,uWK,uWD,uWTm,uWR0,uSea,uWR,uWF,uWC,uOvc,uStorm,uFlash,uSnow,uWet,uCov,uShOn,uCsOn,uWnd,uD,uNear,uRW,uCN,uCF;
  mat4 uPVP; mat4 uLV1; mat4 uLV2;
  vec3 uPC; float uSsr; vec2 uSunUV; float uRayK; float uBloomK;
- float uFxaa; float uShN; float uRS; float uPad1;
+ float uFxaa; float uShN; float uRS; float uAir;
  vec3 uWindW; float uCloudQ; vec3 uWindD; float uCloudOn;
 };
 layout(push_constant) uniform PC{ vec3 uO; float uWt; vec4 uK; };

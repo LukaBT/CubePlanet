@@ -10,7 +10,9 @@ public static class Renderer
     internal static Pipe pOpaque, pWater, pGlass, pShadow, pLod, pSea, pSky, pGlow, pHlTri, pHlLine;
     internal static GAlloc hlIdx, lodIdx; internal static uint lodN;
     internal const int SMS = Gpu.SMS; internal const double SHE = 112;
-    public static double AT = 300, RC0, RC1, HA, lodDelta;
+    public static double RC0, RC1, HA, lodDelta;
+    /// <summary>Air above the camera this frame (Atmosphere.SkyAir, 0..1): sky brightness, haze, sunset colour, the glow from space.</summary>
+    public static double Air = 1;
     public static bool LODON = true; public static double LODK = 1;
     internal static bool shOn; internal static Pipe pLodShadow; internal static double lastAO = -1, lastSh = -1;
     internal static readonly float[] UB = new float[Gpu.UBO_FLOATS];
@@ -93,7 +95,8 @@ public static class Renderer
     /// <summary>Records the 3D part of the frame: uploads + shadow pass, then the main render pass (the UI is drawn into it afterwards).</summary>
     public static void Render()
     {
-        double t0 = NowMs, tn = t0 / 1000, r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), alt = Math.Max(r - R, 0), hz = 1 - M.Sm(.15 * AT, AT, alt);
+        double t0 = NowMs, tn = t0 / 1000, r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), alt = Math.Max(r - R, 0);
+        Air = Math.Clamp(Atmosphere.SkyAir(Math.Max(r, R)), 0, 1); double hz = Air; // haze thins with the air
         double fogK = (SET.fog / (R * .5 + 250)) * hz;
         if (lastAO >= 0 && (SET.ao > .5) != (lastAO > .5)) RemeshAll();
         lastAO = SET.ao; Gpu.SetAniso(SET.aniso > .5);
@@ -157,7 +160,7 @@ public static class Renderer
         Gpu.Mark(4);
         DrawHighlight();
         // atmosphere limb glow from orbit
-        if (alt > .3 * AT) { Gpu.Bind(pGlow); Gpu.DrawFull(); }
+        if (Air < .1) { Gpu.Bind(pGlow); Gpu.DrawFull(); }
         // post-processing: bloom chain, then the composite (FXAA, bloom, god rays) into the swapchain; the UI is drawn on top of it
         Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0);
         if (frameNo % 120 == 0)

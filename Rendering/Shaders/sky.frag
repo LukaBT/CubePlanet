@@ -1,7 +1,7 @@
 out vec4 o;layout(location=1) out float oD;
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 void main(){vec3 d=viewRay();float r=length(uC);vec3 up=uC/r;float alt=max(r-uR,0.);
- float dens=1.-smoothstep(.15*uAT,uAT,alt),se=dot(uS,up),mu=dot(d,up);
+ float dens=sqrt(clamp(uAir,0.,1.)),se=dot(uS,up),mu=dot(d,up);
  vec3 col=skyCol(d,up,uS)*dens;
  vec3 sp=d*170.,ip=floor(sp),fp=fract(sp)-.5;float hv=h13(ip);
  float star=step(.985,hv)*(1.-smoothstep(.08,.3,length(fp)))*(.55+.45*sin(uTime*2.5+hv*80.));

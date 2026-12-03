@@ -213,10 +213,10 @@ precision at planet scale, which a library would not give us anyway; the rigid b
 
 1. **Real engines**, real physics: real thrust and Isp. Small planets make orbits cheap; big planets are the hard mode.
 2. **Air from the planet** (done, Worlds/PlanetBody.cs + Energy/Atmosphere.cs): Earth's density x the factor for 9.81 m/s^2, 1 atm at the
-   surface, the real barometric formula with 1 / r^2 gravity, times a game fade above 40% of the drawn sky's height down to exactly 0 at
-   its top (the real formula alone never reaches a vacuum on small planets). Space (under 1e-6 bar) and orbit speed:
+   surface, the real barometric formula with 1 / r^2 gravity, times a game fade above 40% of the air's height (0.22 R) down to exactly 0 at
+   its top; the sky is drawn from the same air (the real formula alone never reaches a vacuum on small planets). Space (under 1e-6 bar) and orbit speed:
 
-   | radius | sky top | space from | orbit speed |
+   | radius | air height | space from | orbit speed |
    |---|---|---|---|
    | 1,200 | 352 m | 295 m | 98 m/s |
    | 30,000 | 6.6 km | 5.5 km | 500 m/s |
