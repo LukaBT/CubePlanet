@@ -11,6 +11,8 @@ public sealed class BlockVariant
     public int[] Faces;
     /// <summary>Moving parts turned with the block's facing (boxes, axis and pivot).</summary>
     public BlockDefinition.MovingPart[] Moving = Array.Empty<BlockDefinition.MovingPart>();
+    /// <summary>Blocks.SealedFaces cache: face mask + 1 (0 = not worked out yet).</summary>
+    internal int SealedPlus1;
 
     public static BlockVariant Compute(BlockDefinition d, uint word)
     {

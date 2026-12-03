@@ -1,0 +1,222 @@
+# Vessels: design (rockets first; later planes, ships, submarines, trains)
+
+A **vessel** is a set of blocks cut out of the planet grid that moves as one rigid body with its own small Cartesian block grid.
+Nothing here is built yet: this is the plan to agree on first. Open questions for the user are at the end.
+
+---
+
+## 1. What the planet gives us already (and what it forces)
+
+* **The planet grid is curved.** Above the core, blocks live in bands on a cube-sphere: each cell is a wedge, about 0.8-1.6 m wide
+  depending on height and band (at R = 1200 near the surface ~1.2 m), 1 m tall. Only the core is Cartesian. A vessel tilts and rotates,
+  so it can't stay in that grid: it gets its **own grid of true 1 m cubes** (Mass.cs already says "a block is 1 m^3", so masses stay right).
+  Consequence: a rocket gets a little narrower (up to ~20%) at the moment it becomes a vessel. Hiding that pop: a short fade/flash at launch.
+* **Mass**: every block and item already has `mass` (Items/Mass.cs). Vessel mass = blocks + their contents (tank gas, chest items).
+* **Gravity**: g(r) = 9.81 x GravK(r) = 9.81 (R / r)^2 above the surface: exactly a point mass, mu = 9.81 R^2. So Kepler orbits are exact.
+* **Air**: Atmosphere.Outside(r).Density already gives kg/m^3 by height. (But see question 2: the sky is thin compared to the scale height.)
+* **Gases**: hydrogen / oxygen / liquid oxygen, gas tanks with pV = nRT, gas rooms. Rocket propellant reuses them.
+* **Precedents**: the core is already a second grid kind next to the bands (BlockPos.Core); elevator cars are already moving solid
+  geometry hooked into Collision.SolidAt and drawn by MovingParts; GasRooms already tracks a sealed room's gas.
+
+## 2. Data: the vessel grid
+
+```
+Vessel
+  Id, Name, State (Landed / Flying / OnRails / Docked-into-another)
+  Grid: Dictionary<(cx,cy,cz), VesselChunk>   sparse 16^3 chunks
+        VesselChunk = ushort[4096] ids + state words + block entities (same layout and serialisation as world chunks)
+  Pose: Pos (double V3, planet-centred, of grid cell 0,0,0), Rot (double quaternion)
+  Vel, AngVel (world frame)
+  Mass, CoM (local), Inertia tensor (local)   kept as running sums: m, sum m r, sum m r r^T -> O(1) per block change or fuel burnt
+  Aero: per face direction (6) the exposed area and its centre of pressure (recomputed when blocks change)
+  Shell: outer surface sample points for collision (recomputed when blocks change)
+  Cabins: list of sealed air spaces (section 7)
+  Orbit (when OnRails): state vector at epoch (r0, v0, t0) + derived elements
+  Parts: index of engines, tanks, decouplers, docking ports, command blocks, reaction wheels (found when blocks change)
+```
+
+* **Why chunks, why 16.** The options were:
+  * one dense array over the bounding box: simplest and fastest for one rocket, but it must be re-allocated whenever something is built
+    outside the box, and docking long arms at right angles makes a mostly empty box (a 200 x 200 x 10 L-shaped station = 400,000 cells
+    for a few thousand blocks);
+  * a dictionary of single blocks: no wasted space, but slow for meshing and flood fills, and each block costs ~40 bytes instead of 2;
+  * sparse chunks: small vessels touch a few chunks, huge stations / ships only allocate where blocks are, an edit re-meshes only its chunk,
+    and saving / state words / block entities reuse the world chunk code.
+  16 rather than 32: a 3 x 3 x 30 rocket in 32^3 chunks is 2 chunks x 32,768 cells (99% air) and every edit re-meshes 32,768 cells;
+  in 16^3 it is 2-4 chunks of 4,096 cells. 8^3 would make the per-chunk overhead and the chunk-border handling dominate.
+* **BlockPos gets a third kind**: vessel id + local x, y, z (today: band cell or core cell). Then `Id`, `State`, `TryOffset`, block entities
+  and behaviours work inside a vessel unchanged: a chest, a tank, later a generator inside a rocket. 323 uses of BlockPos: phase 1 only
+  makes the read/write paths vessel-aware; machine behaviours are checked one by one later.
+* **Saving**: a new folder in the world, `<world>/vessels/`: `vessels.json` (id, name, state, pose, velocities, orbit + epoch, cabin gas, docking history, stages) and one
+  `vessels/v.<id>.bin` per vessel (its chunks, deflate, the RegionFile chunk format). The world clock must be saved exactly (orbits are
+  functions of time).
+* Vessels are never "terrain" again. A landed rocket stays a vessel lying on the ground (like KSP). An explicit "weld into the world"
+  could come later, only when it sits within a few degrees of the local grid.
+
+## 3. Making a vessel (assembly)
+
+To the game the rocket and the ground are both just blocks, and blocks that touch are connected. The **launch pad** gives the rule:
+
+1. Build a floor of **launch pad** blocks (any shape, at least under the rocket) and build the rocket on top of it. Launch clamps (pad blocks
+   that stand up and hold the rocket's side) count as pad too.
+2. Place a **command block** (pod / control seat) in the rocket and use it: "Assemble".
+3. Flood fill from the command block through face-connected non-air blocks, in the planet grid. The fill never enters a pad block, and never
+   goes to a cell at or below the pad's top layer (local y <= pad y): everything below the pad surface is the world, whatever it is.
+4. Everything else it reaches is rocket, any block type. So a ladder or tower beside the rocket that touches it is pulled in too, and
+   through it the fill may reach the terrain beside the pad.
+5. Refused, with the place highlighted ("this ladder touches the rocket"), when the fill reaches a block no player placed (not in
+   World.edits: generated terrain), more than a size cap (e.g. 20,000 blocks), or when the rocket does not stand on a pad block at all.
+   Fix: leave a 1-block gap, or make that block a pad / clamp.
+6. Before confirming, the whole set is outlined with its block count, mass and centre of mass, so a mistake is seen before anything moves.
+7. The local frame = the planet grid's axes at the command block (GridAx u, v and radial up), so block facings (engines, stairs,
+   decouplers) map 1:1.
+8. Blocks, states and block entities move from the world into the vessel grid; the world cells become air. Each cell keeps its integer
+   (x, y, z) in the planet grid, so the shape is the same block for block, only reshaped: curved wedges become exact 1 m cubes.
+9. One band and one cube face only: a build across a band boundary (columns don't line up there: 1 below = 2 above) or a face seam is
+   refused. At R = 1200 the surface band runs from 768 to 1536, so only very tall towers ever hit this.
+
+## 4. Flight physics (rigid body)
+
+Fixed step 50 Hz (substeps under high thrust or near contact), double precision, planet-centred non-rotating frame (the planet does not spin;
+the sun moves). Forces each step:
+
+* **Gravity**: m g(r) toward the centre at the CoM (no torque).
+* **Thrust**: each active engine pushes along its facing at its block position -> force + torque (off-centre engines make it turn; that is the
+  point). Engine keys: thrust and Isp at sea level and in vacuum (interpolated by outside pressure), propellant mix (e.g. H2 + O2, mass ratio),
+  gimbal angle, throttle. Mass flow = F / (Isp g0), taken from tanks it can reach (same stage: connected without crossing a decoupler).
+  Fuel burnt changes Mass / CoM / Inertia (running sums).
+* **Drag** (flat-plate / Newtonian per face): for each of the 6 local face directions, the exposed area A_n (faces with no vessel block
+  further out along that line: the silhouette from that side) and its centre of pressure. With air velocity v (vessel velocity; later minus
+  wind), for each n facing the flow: F = -1/2 rho |v|^2 Cd A_n (n . v_hat) v_hat at that centre of pressure, plus a small skin-friction term
+  on faces parallel to the flow. O(6) per step. Torque comes out for free, so fins behind the CoM stabilise and a nose-heavy rocket flies
+  straight: real aerodynamic stability without special cases. Nose cone / slope blocks have a lower `drag_cd`.
+* **Steering**: reaction wheels (torque, electric), engine gimbal, later RCS thrusters (small engines, same code). An SAS in the command block
+  holds attitude (PD controller on angular velocity / heading).
+* **Contacts**: shell sample points (corners / face centres of exposed faces, in the world frame) tested against Collision.SolidAt (the
+  curved terrain) -> impulse along the terrain normal + friction, at the point (gives torque: a rocket tips over). Impact speed above a
+  block's `crash_speed` destroys it (-> may split, section 5). A vessel resting with tiny velocities is put to sleep.
+* Entities and the player collide with vessels the way they collide with elevator cars (a SolidAt hook that tests the point in each nearby
+  vessel's local frame).
+
+## 5. Splitting: decouplers, broken blocks
+
+One routine for every case where blocks leave a vessel (decoupler fired, block broken, block destroyed in a crash):
+
+1. Remove the block(s) (a decoupler goes with one chosen side, or is used up).
+2. Flood fill the vessel grid from one remaining block; if not everything is reached, each connected component becomes its own vessel.
+3. Each new vessel keeps the pose, and gets v_i = v + omega x (CoM_i - CoM) and the same omega (momentum and angular momentum are conserved
+   automatically). A decoupler adds a small separation impulse, equal and opposite on both parts.
+4. Stages: the command block holds an ordered list of actions (engines on, decouplers fire); Space fires the next stage.
+
+## 6. Orbits "on rails" (Kepler), and switching
+
+While a vessel is not thrusting, above the atmosphere (r > R + AT), not touching anything and no other vessel near, it goes **on rails**:
+
+* Store the state vector at an epoch (r0, v0, t0) and the derived elements (a, e, i, argument of periapsis, ascending node, mean anomaly at
+  epoch). Position at any time t = Kepler(t): solve Kepler's equation by Newton iteration (universal variables, so ellipses, parabolas and
+  escape hyperbolas all work with one code path). Nothing is integrated, nothing drifts, time warp is free and exact, an orbit costs
+  nothing when unloaded.
+* When the time when the path enters the atmosphere (r = R + AT) or hits the surface can be solved in advance from the elements, the
+  vessel wakes up exactly then.
+* **Thrust or any force** -> leave rails: the current state vector from the elements becomes the physics state; the 50 Hz integrator takes
+  over; when the burn ends (and the other conditions hold) the new elements are computed once from (r, v) at that moment. So the elements
+  change only when something acts on the vessel, never each frame.
+* The game shows the predicted path, apoapsis / periapsis, period, and later manoeuvre nodes, all straight from the elements.
+* Rotation on rails: keep omega and integrate it analytically (torque-free); or simpler, stop spinning on rails like KSP.
+
+Self-check targets: after one period the position returns within 1e-6 m; physics -> rails -> physics gives no jump; a vacuum ballistic shot
+matches the closed formula; a vertical climb matches Tsiolkovsky's dv = Isp g0 ln(m0 / m1) when gravity and drag are subtracted; a falling
+block reaches the analytic terminal velocity.
+
+## 7. Cabins: air inside
+
+* Each block definition gets `airtight` (default: true for full solid cubes, false for chests, fences, leaves, plants, open doors,
+  anything with holes); shaped blocks can give a per-face mask (a slab is sealed on its flat face). A hatch is airtight when closed.
+* Flood fill over the vessel's bounding box + 1: start from the outside, walk through air cells and non-airtight blocks. Everything reached is
+  outside. Every air cell not reached belongs to a sealed **cabin**; each connected group is one cabin (volume = its cells; a non-airtight
+  block inside a cabin counts as part of it).
+* Each cabin is a gas store like GasRoom (gas, mol, T, pV = nRT): Atmosphere.At answers with the cabin's air for the player and machines
+  inside. A cabin made on the ground holds the outside air it enclosed.
+* A block change only re-runs the fill when it touches a cabin or opens one to the outside. A new hole = the cabin is no longer sealed:
+  the gas leaks out through the hole as choked orifice flow (seconds, not instant), then the cabin is gone until sealed again.
+* The same code later does submarine and ship hulls (water instead of air floods in) and could replace GasRooms' cuboid-only rule on the
+  planet (any sealed room becomes a habitat).
+
+## 8. Docking
+
+Docking port blocks (a facing, a ring). Two ports of different vessels dock when all hold for ~0.5 s:
+
+* distance between port faces < 0.3 m and sideways offset < 0.2 m;
+* facings opposite within 5 degrees;
+* roll about the port axis within 5 degrees of a multiple of 90 (needed so the two grids line up: the merged grid has to be one of the
+  24 cube rotations of the other);
+* relative velocity < 0.3 m/s, relative angular velocity < 2 degrees/s.
+
+Then: compute the integer transform (one of the 24 rotations + integer offset) that puts vessel B's grid into A's; check every B block lands
+on an empty A cell (else refuse: "the vessels would overlap"); snap B onto A (the small correction), copy B's blocks into A. New velocity
+= total momentum / total mass; new omega = I_new^-1 x total angular momentum about the new CoM. Cabins are re-filled (two cabins joined
+through open hatches become one; their gases mix). Remember the pair of ports, so "Undock" is a split at that port (section 5) with a small push.
+
+## 9. Rendering
+
+* Each vessel chunk is meshed in its local Cartesian frame with the existing mesher's Cartesian path (the core already uses one) and drawn
+  with a model matrix (rotation + position relative to the camera; the renderer is camera-relative already). Re-mesh only on block change.
+* Lighting: sky light from above in local space is wrong when the rocket tilts; first version uses full sky light outside, dark inside
+  sealed cabins, block lights as usual. Shadow pass includes vessels.
+* Engine flames (animated quads scaled by throttle), later re-entry glow.
+
+## 10. The player
+
+* Phase one: the player **sits** in the command block (camera follows the vessel, keys steer, Space stages, X cuts throttle). Leaving
+  the seat on the ground is fine; in flight it means walking / floating in space (EVA), which needs the next point.
+* Later (needed for ships, trains and big stations): **walking on a moving vessel**: when the player stands on or is inside a vessel,
+  their position is kept in that vessel's local frame and their physics runs there, with gravity rotated into it plus the vessel's
+  acceleration (so in orbit everything inside floats, under thrust you are pressed to the floor).
+* Building onto a vessel: block ray cast in the vessel's local frame; placing / breaking goes through the vessel-kind BlockPos.
+
+## 11. Unloaded and far vessels
+
+* On rails: always correct, loaded or not.
+* Landed / sleeping: frozen while its chunks are unloaded (like entities).
+* In the air when the player leaves: simulate as a point mass with drag until it lands at the terrain height (Terrain() gives the ground
+  without loading chunks) and freeze it there (KSP deletes them instead).
+
+## 12. Later vehicles on the same core
+
+* **Planes**: wing / control-surface blocks with an airfoil lift model (CL = 2 pi alpha up to stall, then drop), propellers / jets as
+  engines that take air (oxygen from the atmosphere: none on a vacuum planet).
+* **Ships / submarines**: buoyancy: for each block below the water surface (world water cells / sea level), rho_water g V at its centre:
+  righting torque for free; ballast tanks change mass; hull flooding = the cabin fill with water.
+* **Trains**: wheel blocks constrained to rail blocks (kinematic along the track), couplers = docking ports.
+
+## 13. Order of work (each phase ends with self-tests and a demo world)
+
+0. Block keys: `airtight`, `drag_cd`, `crash_speed`, `engine{}`, `fuel_tank{}`, `decoupler`, `docking_port`, `command`, `reaction_wheel`;
+   first part blocks (pod, H2/O2 tanks, engine, decoupler, nose cone, fin, launch clamp) with real masses. Each key is set on every
+   existing block by a content script (e.g. airtight: stone, planks, glass, metal true; chest, fence, leaves, plants, machines with vents
+   false), gets a field in the AssetEditor block form, a line in README's definition key list, and a self-test that every block has it.
+1. Vessel grid + assembly + save / load + drawing; it just stands where it was built. Tests: round trip, mass / CoM / inertia vs hand sums.
+2. Rigid-body flight: gravity, thrust, fuel, drag, ground contact, seated player, staging / splitting. Tests: Tsiolkovsky, terminal
+   velocity, ballistic range, split conserves momentum.
+3. Rails: Kepler orbits, path display, time warp, rails <-> physics. Tests: period closure, no jump on switch.
+4. Cabins and air (airtightness, leaks).
+5. Docking.
+6. Walking / building on moving vessels, vessel-vessel collision, crash damage.
+7. Planes, ships / submarines, trains.
+
+Own physics code rather than a library (BepuPhysics2): our hard parts are voxel contacts against the curved planet grid and double
+precision at planet scale, which a library would not give us anyway; the rigid body itself is small.
+
+---
+
+## Open questions
+
+1. **Planet size vs real engines.** Orbit speed is sqrt(g R): ~100 m/s at R = 1200 (one orbit ~100 s), ~750 m/s at R = 70,000. Earth needs
+   ~9,400 m/s. A real hydrogen engine (Isp ~450 s) reaches orbit on R = 1200 with ~5% of its mass as fuel. Keep real engines and real
+   physics (orbit is easy, big planets are the hard mode), or scale engines down KSP-style?
+2. **Air thickness.** The sky shell is only ~0.22 R tall (264 m at R = 1200) but the real scale height is 8.6 km, so the air stays at
+   ~1 bar almost to the top and then fades out quickly. Make the air thin out over the sky shell (scale height ~ AT / 6) for vessels (and
+   machines, which would then see thinner air higher up)?
+3. **Block size at launch**: true 1 m cubes (recommended, the rocket narrows slightly when it lifts off) or keep the launch site's cell size
+   per vessel (no pop, but vessels built in different places can't dock into one grid)?
+4. **Time warp**: one world clock for everything (crops, machines, animals speed up too while warping) or warp only allowed in space?

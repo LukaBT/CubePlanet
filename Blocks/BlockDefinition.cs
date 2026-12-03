@@ -24,6 +24,8 @@ namespace CubePlanet;
 ///   waterlogged [false]   sits inside water (underwater plants: water faces next to it are hidden, breaking it leaves water)
 ///   lod_color [r,g,b]     colour of this block as a surface block on distant LOD terrain
 ///   mass                  kg of the whole block (every block has one, see Mass: density x the volume it really fills)
+///   airtight              does its material hold air (every block says; false: leaves, sand, chests, machines with vents or intakes);
+///                         which faces seal comes from its collision boxes in that state (Blocks.SealedFaces: a plate seals one face)
 ///   render.layer [opaque] opaque (hides neighbour faces) | cutout | translucent | liquid
 ///   render.connect_group  faces between two blocks of the same group are hidden (leaves, glass, ice)
 ///   render.sway [none]    none | leaves | plant | underwater (vertex animation in the shader)
@@ -72,6 +74,8 @@ public sealed class BlockDefinition
     public double Emissive, Hardness = 1;
     /// <summary>Mass in kg of the whole block (a multiblock: all its parts), properties.definition.mass; see <see cref="Mass"/>.</summary>
     public double Mass;
+    /// <summary>properties.definition.airtight: the material holds air (see <see cref="Blocks.SealedFaces"/>); AirtightSet: the key is there.</summary>
+    public bool Airtight, AirtightSet;
     public int[] LodColor = { 128, 128, 128 };
     public JsonElement Json; // the full definition, for keys other systems read
     /// <summary>Do some states look or collide differently (rotation, overrides)? Then the game looks up a variant per state word.</summary>
@@ -152,6 +156,7 @@ public sealed class BlockDefinition
         b.RenderLayer = Str(e, D + "render.layer", b.Model == "cube" ? "opaque" : b.Model == "liquid" ? "liquid" : "cutout");
         b.ConnectGroup = Str(e, D + "render.connect_group"); b.Sway = Str(e, D + "render.sway", "none");
         b.Emissive = Num(e, D + "render.emissive"); b.CastsShadow = Bool(e, D + "render.casts_shadow", true); b.Hardness = Num(e, D + "hardness", 1); b.Mass = Num(e, D + "mass");
+        b.AirtightSet = Get(e, D + "airtight") is { ValueKind: JsonValueKind.True or JsonValueKind.False }; b.Airtight = Bool(e, D + "airtight");
         if (Get(e, D + "lod_color") is { ValueKind: JsonValueKind.Array } lc && lc.GetArrayLength() >= 3) b.LodColor = lc.EnumerateArray().Take(3).Select(v => v.GetInt32()).ToArray();
         string[] models = { "cube", "cross", "liquid", "attached", "boxes" }, layers = { "opaque", "cutout", "translucent", "liquid" }, sways = { "none", "leaves", "plant", "underwater" };
         if (Array.IndexOf(models, b.Model) < 0) throw new InvalidDataException($"{who}: unknown model '{b.Model}' (use {string.Join(", ", models)})");

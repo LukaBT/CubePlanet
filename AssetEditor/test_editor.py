@@ -124,6 +124,11 @@ check(len(nb) == 6 and any("moon_cheese" in x for x in nb) and any("unicorn" in 
 gp = {d["id_name"]: et.block_growth_problems(d, p) for d in p.defs["block"].values()}
 grown = [n for n, d in blocks.items() if d["properties"]["definition"].get("growth")]
 check(not any(gp.values()) and {"grass", "oak_log", "sand"} <= set(grown), f"{len(grown)} blocks have growth rules and pass{'' if not any(gp.values()) else ': ' + str({k: v for k, v in gp.items() if v})}")
+pp = {d["id_name"]: et.block_physical_problems(d) for d in p.defs["block"].values()}
+check(not any(pp.values()) and blocks["stone"]["properties"]["definition"]["airtight"] is True and blocks["chest"]["properties"]["definition"]["airtight"] is False,
+      f"every block has a mass and says whether it is airtight{'' if not any(pp.values()) else ': ' + str({k: v for k, v in pp.items() if v})}")
+bp = copy.deepcopy(blocks["stone"]); del bp["properties"]["definition"]["airtight"]; bp["properties"]["definition"]["mass"] = 0
+check(len(et.block_physical_problems(bp)) == 2, "a block without airtight and mass is reported")
 bg = copy.deepcopy(blocks["grass"]); g2 = bg["properties"]["definition"]["growth"]
 g2["spreads_into"].append("base:moon_dust"); g2["sprouts"].append({"block": "base:space_tulip", "weight": 1}); g2["sprout_in"] = "lava"; g2["sprout_max"] = 40
 gb = et.block_growth_problems(bg, p)

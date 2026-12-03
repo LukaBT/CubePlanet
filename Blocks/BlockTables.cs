@@ -80,10 +80,56 @@ public static partial class Blocks
     public static bool Selects(int id, double x, double y, double z) => In(SEL[id], x, y, z);
     public static bool Selects(int id, int state, double x, double y, double z) => In(SelectionOf(id, state), x, y, z);
 
+    /// <summary>The block's material holds air (definition key "airtight"). Unknown IDs act like stone: airtight. Air is not.</summary>
+    public static readonly bool[] AIRT = new bool[N];
+    static readonly byte[] SEALF = new byte[N];
+    /// <summary>Faces a block seals against air in a state, bits in the mesher order +x, -x, +y (top), -y, +z, -z: an airtight block seals a
+    /// face its collision boxes cover completely (a full block: all six, a bottom slab: -y, a steel plate: the one it lies on, a closed door:
+    /// its side, open: the other). Air passes between two cells unless one of them seals the face between them (vessel cabins, VESSELS.md).</summary>
+    public static int SealedFaces(int id, int state)
+    {
+        if (!AIRT[id]) return 0;
+        if (!HASVAR[id]) return SEALF[id];
+        var v = Variant(id, state); if (v.SealedPlus1 == 0) v.SealedPlus1 = FaceMask(v.Collision) + 1;
+        return v.SealedPlus1 - 1;
+    }
+    /// <summary>Faces of the cell completely covered by the boxes (null = full block: all six), tested on a 16 x 16 grid (block geometry is in
+    /// sixteenths).</summary>
+    public static int FaceMask(BlockBox[] boxes)
+    {
+        if (boxes == null) return 63;
+        int mask = 0; const float lo = 1e-4f, hi = 1 - 1e-4f;
+        for (int f = 0; f < 6; f++)
+        {
+            bool all = true;
+            for (int i = 0; i < 16 && all; i++)
+                for (int j = 0; j < 16 && all; j++)
+                {
+                    double a = (i + .5) / 16, b = (j + .5) / 16; bool hit = false;
+                    foreach (var x in boxes)
+                    {
+                        hit = f switch
+                        {
+                            0 => x.X1 >= hi && a >= x.Y0 && a < x.Y1 && b >= x.Z0 && b < x.Z1,
+                            1 => x.X0 <= lo && a >= x.Y0 && a < x.Y1 && b >= x.Z0 && b < x.Z1,
+                            2 => x.Y1 >= hi && x.Y0 < hi && a >= x.X0 && a < x.X1 && b >= x.Z0 && b < x.Z1,
+                            3 => x.Y0 <= lo && a >= x.X0 && a < x.X1 && b >= x.Z0 && b < x.Z1,
+                            4 => x.Z1 >= hi && a >= x.X0 && a < x.X1 && b >= x.Y0 && b < x.Y1,
+                            _ => x.Z0 <= lo && a >= x.X0 && a < x.X1 && b >= x.Y0 && b < x.Y1,
+                        };
+                        if (hit) break;
+                    }
+                    all = hit;
+                }
+            if (all) mask |= 1 << f;
+        }
+        return mask;
+    }
+
     public static void Build(BlockRegistry reg)
     {
         Count = reg.Size; BN = new string[Count]; BN[0] = "air";
-        Array.Fill(OPQ, (byte)1); OPQ[0] = 0; // unknown IDs act like stone (opaque, solid) and show the checkerboard texture
+        Array.Fill(OPQ, (byte)1); OPQ[0] = 0; Array.Fill(AIRT, true); AIRT[0] = false; Array.Fill(SEALF, (byte)63); SEALF[0] = 0; // unknown IDs act like stone (opaque, solid) and show the checkerboard texture
         COLL[0] = SEL[0] = Array.Empty<BlockBox>();
         var groups = new Dictionary<string, byte> { ["leaves"] = 1, ["glass"] = 2, ["ice"] = 3 };
         foreach (var b in reg.All)
@@ -103,6 +149,7 @@ public static partial class Blocks
             MODEL[i] = b.Model switch { "cross" => ModelCross, "liquid" => ModelLiquid, "attached" => ModelAttached, "boxes" => ModelBoxes, _ => ModelCube };
             MBOX[i] = b.Model == "boxes" ? b.Boxes : null;
             COLL[i] = b.Collision; SEL[i] = b.Selection; DEFS[i] = b;
+            AIRT[i] = b.Airtight; SEALF[i] = (byte)(b.Airtight ? FaceMask(b.Collision) : 0);
             HASVAR[i] = b.HasVariants;
             TALL[i] = (b.Collision?.Any(c => c.Y1 > 1) ?? false) || b.Overrides.Any(o => o.Collision?.Any(c => c.Y1 > 1) ?? false); AnyTall |= TALL[i];
             BEH[i] = b.Behavior.Length > 0 ? BlockBehavior.Create(b.Behavior, $"{AssetPaths.BlockDefinitions}: block {b.FullName}") : null;

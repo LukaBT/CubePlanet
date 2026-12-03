@@ -428,7 +428,7 @@ class Project:
             d.update(group_tags=[], properties={"definition": {"stack_size": 64}, "instance_state": {}})
         elif kind == "block":
             d.update(stateless=True, group_tags=[], textures={}, properties={
-                "definition": {"default_state": "normal", "hardness": 1.0,
+                "definition": {"default_state": "normal", "hardness": 1.0, "airtight": True,
                                "geometry": copy.deepcopy(GEOMETRY_PRESETS["Full block"]),
                                "drops": [{"namespace": ns, "id_name": name, "count": 1}]},
                 "instance_state": {}})
@@ -1479,7 +1479,7 @@ class DefEditor(ttk.Frame):
                 messagebox.showwarning("UI problems", "\n".join(probs))
         if self.kind == "block" and self.cur is not None:
             d = self.parse(quiet=True)
-            probs = editor3d_tabs.block_growth_problems(d, self.p) if d else []
+            probs = editor3d_tabs.block_physical_problems(d) + editor3d_tabs.block_growth_problems(d, self.p) if d else []
             if probs:
                 messagebox.showwarning("Block problems", "\n".join(probs))
         if self.kind == "item" and self.cur is not None:

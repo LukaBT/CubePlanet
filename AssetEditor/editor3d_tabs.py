@@ -81,6 +81,12 @@ class BlockDesigner(ttk.Frame):
             var = tk.BooleanVar(value=dflt); self.chk[key] = (var, dflt)
             ttk.Checkbutton(rf, text=label, variable=var, command=lambda k=key: self.changed(k)).grid(row=1, column=2 + i, padx=4, sticky="w")
 
+        phf = ttk.LabelFrame(mid, text="Physical (vessels; airtight: the material holds air, the faces its collision boxes cover seal)"); phf.pack(fill="x", pady=4)
+        combo(phf, "mass", "mass (kg)", [], 0, 0, 10, readonly=False)
+        self.v_air = tk.BooleanVar(value=True)
+        ttk.Checkbutton(phf, text="airtight (false: leaves, sand, chests, machines with vents)", variable=self.v_air,
+                        command=lambda: self.changed("airtight")).grid(row=0, column=2, padx=8, sticky="w")
+
         gf = ttk.LabelFrame(mid, text="Geometry preset (writes model, boxes, collision / selection; doors and beds also parts and state)")
         gf.pack(fill="x", pady=4)
         self.c_preset = ttk.Combobox(gf, values=list(b3.GEOMETRY_PRESETS_3D), state="readonly", width=24); self.c_preset.current(0)
@@ -147,6 +153,7 @@ class BlockDesigner(ttk.Frame):
             elif key.startswith("sounds."): cb.set(_get(pd, key, ""))
             else: cb.set(str(_get(pd, key, {"model": "cube", "rotation": "none", "placement_facing": "toward_player", "render.layer": "opaque" if pd.get("model", "cube") == "cube" else "cutout", "render.sway": "none", "render.emissive": "0"}.get(key, ""))))
         for key, (var, dflt) in self.chk.items(): var.set(bool(_get(pd, key, dflt)))
+        self.v_air.set(bool(pd.get("airtight", True)))
         tex = d.get("textures", {}) or {}
         self.v_texmode.set("six faces" if any(n in tex for n in ("north", "south", "east", "west")) else "top / side / bottom" if any(n in tex for n in ("top", "side", "bottom")) else "all")
         self.loading = False
@@ -161,6 +168,7 @@ class BlockDesigner(ttk.Frame):
         d = self.d; pd = d.setdefault("properties", {}).setdefault("definition", {})
         if key in self.chk:
             var, dflt = self.chk[key]; _set(pd, key, None if var.get() == dflt else var.get())
+        elif key == "airtight": pd["airtight"] = bool(self.v_air.get())
         elif key == "ui_id":
             n = self.v[key].get(); d.pop("ui_id", None)
             if n: d["ui_id"] = {"namespace": self.p.s["namespace"], "id_name": n}
@@ -171,6 +179,9 @@ class BlockDesigner(ttk.Frame):
                 except ValueError: val = 0.0
                 _set(pd, key, val or None)
             elif key == "attach": _set(pd, key, val or None)
+            elif key == "mass":
+                try: _set(pd, key, float(val) if float(val) != int(float(val)) else int(float(val)))
+                except ValueError: _set(pd, key, None)
             elif key.startswith("sounds.") or key in ("behavior", "render.connect_group"): _set(pd, key, val or None)
             else: _set(pd, key, val)
             if key == "model" and val == "boxes" and not pd.get("boxes"): pd["boxes"] = [b3.box(0, 0, 0, 1, 1, 1)]
@@ -468,6 +479,15 @@ def entity_problems(d, project, others=()):
         if not (isinstance(g, list) and len(g) == 2 and 1 <= g[0] <= g[1]): out.append("spawn.group must be [min, max] with 1 <= min <= max")
         if sp.get("on", "ground") not in SPAWN_ON: out.append(f"spawn.on must be one of {', '.join(SPAWN_ON)}")
         if not sp.get("weight", 1) > 0: out.append("spawn.weight must be > 0")
+    return out
+
+
+def block_physical_problems(block):
+    """Keys every block must have for vessels: mass (kg, > 0) and airtight (true / false)."""
+    out, df = [], _get(block, "properties.definition", {}) or {}
+    m = df.get("mass")
+    if not isinstance(m, (int, float)) or isinstance(m, bool) or m <= 0: out.append("mass: every block needs its mass in kg (> 0)")
+    if not isinstance(df.get("airtight"), bool): out.append("airtight: every block must say true or false (does its material hold air?)")
     return out
 
 

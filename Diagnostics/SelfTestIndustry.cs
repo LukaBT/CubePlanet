@@ -12,6 +12,26 @@ public static partial class SelfTest
         for (int i = 1; i < DEFS.Length; i++) if (DEFS[i] != null && DEFS[i].Mass <= 0) noMass.Add(DEFS[i].IdName);
         foreach (var it in GameAssets.ItemReg.All) if (Mass.OfItem(it.Id) <= 0) noMass.Add("item " + it.IdName);
         Check(noMass.Count == 0, $"every block and item has a mass ({(noMass.Count == 0 ? "all" : "missing: " + string.Join(", ", noMass.Take(12)))})");
+        // ----- airtight: every block says; which faces seal follows the collision boxes in each state
+        var noAir = new List<string>();
+        for (int i = 1; i < DEFS.Length; i++) if (DEFS[i] != null && !DEFS[i].AirtightSet) noAir.Add(DEFS[i].IdName);
+        Check(noAir.Count == 0, $"every block says whether it is airtight ({(noAir.Count == 0 ? "all" : "missing: " + string.Join(", ", noAir.Take(12)))})");
+        int W(string block, string json) => (int)DEFS[Id(block)].State.Apply(0, System.Text.Json.JsonDocument.Parse(json).RootElement);
+        int Seal(string block, string json = "{}") => Blocks.SealedFaces(Id(block), W(block, json));
+        const int PX = 1, NX = 2, PY = 4, NY = 8, PZ = 16, NZ = 32;
+        var seals = new (string block, string state, int want)[]
+        {
+            ("stone", "{}", 63), ("glass", "{}", 63), ("oak_planks", "{}", 63), ("sand", "{}", 0), ("oak_leaves", "{}", 0), ("chest", "{}", 0),
+            ("water", "{}", 0), ("oak_fence", "{}", 0), ("steel_rod", "{}", 0), ("furnace", "{}", 0),
+            ("oak_slab", "{\"half\": \"bottom\"}", NY), ("oak_slab", "{\"half\": \"top\"}", PY),
+            ("steel_plate", "{\"facing\": \"north\"}", NZ), ("oak_vertical_slab", "{}", NZ),
+            ("oak_stairs", "{}", NY | NZ), ("oak_door", "{}", NZ), ("oak_door", "{\"open\": true}", NX),
+        };
+        var badSeal = seals.Where(t => Seal(t.block, t.state) != t.want).Select(t => $"{t.block} {t.state}: {Seal(t.block, t.state)} not {t.want}").ToList();
+        // a plate turned to every facing seals exactly one face, a different one each time
+        var plateFaces = new[] { "north", "east", "south", "west", "up", "down" }.Select(f => Seal("steel_plate", $"{{\"facing\": \"{f}\"}}")).ToList();
+        Check(badSeal.Count == 0 && plateFaces.All(m => m != 0 && (m & (m - 1)) == 0) && plateFaces.Aggregate(0, (x, m) => x | m) == 63,
+              $"sealed faces follow the collision boxes ({(badSeal.Count == 0 ? "stone all, slab its flat side, plate its own face in all 6 facings, door closed / open, chest none" : string.Join("; ", badSeal))}; plate {string.Join(",", plateFaces)})");
         var made = new List<string>(); int nr = 0;
         bool Bad(double inKg, double outKg) => outKg > inKg * (1 + 1e-9) + 1e-6;
         foreach (var r in GameAssets.RecipeReg.SmeltingRecipes) { nr++; if (Bad(Mass.OfItem(r.Input), Mass.OfItem(r.Output) * r.Count)) made.Add(r.IdName); }

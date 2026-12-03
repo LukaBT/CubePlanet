@@ -51,6 +51,7 @@
             }
           ],
           "mass": 1500,
+          "airtight": true,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -135,7 +136,8 @@
               "count": 1
             }
           ],
-          "mass": 2700
+          "mass": 2700,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -190,7 +192,8 @@
               "count": 1
             }
           ],
-          "mass": 2300
+          "mass": 2300,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -246,6 +249,7 @@
             }
           ],
           "mass": 1500,
+          "airtight": true,
           "growth": {
             "sprouts": [
               {
@@ -316,6 +320,7 @@
             }
           ],
           "mass": 750,
+          "airtight": true,
           "growth": {
             "leaves": "base:oak_leaves",
             "leaf_max": 45
@@ -378,7 +383,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -434,7 +440,8 @@
               "count": 1
             }
           ],
-          "mass": 917
+          "mass": 917,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -490,6 +497,7 @@
             }
           ],
           "mass": 1600,
+          "airtight": false,
           "growth": {
             "sprouts": [
               {
@@ -555,7 +563,8 @@
               "count": 1
             }
           ],
-          "mass": 400
+          "mass": 400,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -593,7 +602,8 @@
           "liquid": {
             "density": 1000
           },
-          "mass": 1000
+          "mass": 1000,
+          "airtight": false
         },
         "instance_state": {
           "level": {
@@ -639,7 +649,8 @@
             "density": 850,
             "viscosity": 2
           },
-          "mass": 870
+          "mass": 870,
+          "airtight": false
         },
         "instance_state": {
           "level": {
@@ -685,7 +696,8 @@
             "density": 1141,
             "boil": 0.2
           },
-          "mass": 1141
+          "mass": 1141,
+          "airtight": false
         },
         "instance_state": {
           "level": {
@@ -748,6 +760,7 @@
             }
           ],
           "mass": 1700,
+          "airtight": false,
           "growth": {
             "sprouts": [
               {
@@ -813,7 +826,8 @@
               "count": 1
             }
           ],
-          "mass": 2300
+          "mass": 2300,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -868,7 +882,8 @@
               "count": 1
             }
           ],
-          "mass": 1600
+          "mass": 1600,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -923,7 +938,8 @@
               "count": 1
             }
           ],
-          "mass": 1800
+          "mass": 1800,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -978,7 +994,8 @@
               "count": 1
             }
           ],
-          "mass": 1800
+          "mass": 1800,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -1033,7 +1050,8 @@
               "count": 1
             }
           ],
-          "mass": 1800
+          "mass": 1800,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -1088,7 +1106,8 @@
               "count": 1
             }
           ],
-          "mass": 1800
+          "mass": 1800,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -1143,7 +1162,8 @@
               "count": 1
             }
           ],
-          "mass": 1800
+          "mass": 1800,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -1198,7 +1218,8 @@
               "count": 1
             }
           ],
-          "mass": 1800
+          "mass": 1800,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -1254,6 +1275,7 @@
             }
           ],
           "mass": 1500,
+          "airtight": true,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1327,6 +1349,7 @@
             }
           ],
           "mass": 1500,
+          "airtight": true,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1396,6 +1419,7 @@
             }
           ],
           "mass": 1500,
+          "airtight": true,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1473,6 +1497,7 @@
             }
           ],
           "mass": 1500,
+          "airtight": true,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1549,7 +1574,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -1608,7 +1634,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -1667,7 +1694,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -1726,7 +1754,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -1786,6 +1815,7 @@
             }
           ],
           "mass": 670,
+          "airtight": true,
           "growth": {
             "leaves": "base:birch_leaves",
             "leaf_max": 45
@@ -1849,6 +1879,7 @@
             }
           ],
           "mass": 450,
+          "airtight": true,
           "growth": {
             "leaves": "base:spruce_leaves",
             "leaf_max": 45
@@ -1912,6 +1943,7 @@
             }
           ],
           "mass": 650,
+          "airtight": true,
           "growth": {
             "leaves": "base:jungle_leaves",
             "leaf_max": 45
@@ -1975,6 +2007,7 @@
             }
           ],
           "mass": 830,
+          "airtight": true,
           "growth": {
             "leaves": "base:acacia_leaves",
             "leaf_max": 45
@@ -2033,7 +2066,8 @@
               "count": 1
             }
           ],
-          "mass": 750
+          "mass": 750,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2088,7 +2122,8 @@
               "count": 1
             }
           ],
-          "mass": 450
+          "mass": 450,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2143,7 +2178,8 @@
               "count": 1
             }
           ],
-          "mass": 830
+          "mass": 830,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2198,7 +2234,8 @@
               "count": 1
             }
           ],
-          "mass": 650
+          "mass": 650,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2253,7 +2290,8 @@
               "count": 1
             }
           ],
-          "mass": 2400
+          "mass": 2400,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2308,7 +2346,8 @@
               "count": 1
             }
           ],
-          "mass": 2400
+          "mass": 2400,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2363,7 +2402,8 @@
               "count": 1
             }
           ],
-          "mass": 2400
+          "mass": 2400,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2419,7 +2459,8 @@
               "count": 1
             }
           ],
-          "mass": 2500
+          "mass": 2500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2474,7 +2515,8 @@
               "count": 1
             }
           ],
-          "mass": 2300
+          "mass": 2300,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2529,7 +2571,8 @@
               "count": 1
             }
           ],
-          "mass": 700
+          "mass": 700,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2584,7 +2627,8 @@
               "count": 1
             }
           ],
-          "mass": 160
+          "mass": 160,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -2639,7 +2683,8 @@
               "count": 1
             }
           ],
-          "mass": 2300
+          "mass": 2300,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -2689,7 +2734,8 @@
               "count": 1
             }
           ],
-          "mass": 0.5
+          "mass": 0.5,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -2739,7 +2785,8 @@
               "count": 1
             }
           ],
-          "mass": 0.3
+          "mass": 0.3,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -2789,7 +2836,8 @@
               "count": 1
             }
           ],
-          "mass": 0.5
+          "mass": 0.5,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -2839,7 +2887,8 @@
               "count": 1
             }
           ],
-          "mass": 0.05
+          "mass": 0.05,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -2889,7 +2938,8 @@
               "count": 1
             }
           ],
-          "mass": 0.05
+          "mass": 0.05,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -2939,7 +2989,8 @@
               "count": 1
             }
           ],
-          "mass": 0.05
+          "mass": 0.05,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -2989,7 +3040,8 @@
               "count": 1
             }
           ],
-          "mass": 0.05
+          "mass": 0.05,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -3039,7 +3091,8 @@
               "count": 1
             }
           ],
-          "mass": 0.5
+          "mass": 0.5,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -3090,7 +3143,8 @@
               "count": 1
             }
           ],
-          "mass": 1
+          "mass": 1,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -3140,7 +3194,8 @@
               "count": 1
             }
           ],
-          "mass": 1.5
+          "mass": 1.5,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -3189,7 +3244,8 @@
               "count": 1
             }
           ],
-          "mass": 0.1
+          "mass": 0.1,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -3238,7 +3294,8 @@
               "count": 1
             }
           ],
-          "mass": 0.1
+          "mass": 0.1,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -3289,7 +3346,8 @@
               "count": 1
             }
           ],
-          "mass": 6
+          "mass": 6,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -3344,7 +3402,8 @@
               "count": 1
             }
           ],
-          "mass": 600
+          "mass": 600,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3399,7 +3458,8 @@
               "count": 1
             }
           ],
-          "mass": 950
+          "mass": 950,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3454,7 +3514,8 @@
               "count": 1
             }
           ],
-          "mass": 1600
+          "mass": 1600,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3509,7 +3570,8 @@
               "count": 1
             }
           ],
-          "mass": 4000
+          "mass": 4000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3564,7 +3626,8 @@
               "count": 1
             }
           ],
-          "mass": 2900
+          "mass": 2900,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3619,7 +3682,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3674,7 +3738,8 @@
               "count": 1
             }
           ],
-          "mass": 2900
+          "mass": 2900,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3729,7 +3794,8 @@
               "count": 1
             }
           ],
-          "mass": 2800
+          "mass": 2800,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3784,7 +3850,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3839,7 +3906,8 @@
               "count": 1
             }
           ],
-          "mass": 2800
+          "mass": 2800,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3894,7 +3962,8 @@
               "count": 1
             }
           ],
-          "mass": 2900
+          "mass": 2900,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -3949,7 +4018,8 @@
               "count": 1
             }
           ],
-          "mass": 1700
+          "mass": 1700,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4004,7 +4074,8 @@
               "count": 1
             }
           ],
-          "mass": 4000
+          "mass": 4000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4059,7 +4130,8 @@
               "count": 1
             }
           ],
-          "mass": 2900
+          "mass": 2900,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4114,7 +4186,8 @@
               "count": 1
             }
           ],
-          "mass": 3200
+          "mass": 3200,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4169,7 +4242,8 @@
               "count": 1
             }
           ],
-          "mass": 3100
+          "mass": 3100,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4224,7 +4298,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4279,7 +4354,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4334,7 +4410,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4374,7 +4451,8 @@
             "density": 3100,
             "viscosity": 6
           },
-          "mass": 2600
+          "mass": 2600,
+          "airtight": false
         },
         "instance_state": {
           "level": {
@@ -4437,6 +4515,7 @@
             }
           ],
           "mass": 1500,
+          "airtight": true,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -4521,7 +4600,8 @@
               "count": 1
             }
           ],
-          "mass": 1300
+          "mass": 1300,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4576,7 +4656,8 @@
               "count": 1
             }
           ],
-          "mass": 1400
+          "mass": 1400,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4631,7 +4712,8 @@
               "count": 1
             }
           ],
-          "mass": 920
+          "mass": 920,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4686,7 +4768,8 @@
               "count": 1
             }
           ],
-          "mass": 925
+          "mass": 925,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4742,6 +4825,7 @@
             }
           ],
           "mass": 2000,
+          "airtight": true,
           "growth": {
             "sprouts": [
               {
@@ -4807,7 +4891,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -4862,7 +4947,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -4917,7 +5003,8 @@
               "count": 1
             }
           ],
-          "mass": 1000
+          "mass": 1000,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -4973,7 +5060,8 @@
               "count": 1
             }
           ],
-          "mass": 2700
+          "mass": 2700,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5028,7 +5116,8 @@
               "count": 1
             }
           ],
-          "mass": 2400
+          "mass": 2400,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5083,7 +5172,8 @@
               "count": 1
             }
           ],
-          "mass": 2600
+          "mass": 2600,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5139,7 +5229,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5194,7 +5285,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5254,6 +5346,7 @@
             }
           ],
           "mass": 630,
+          "airtight": true,
           "growth": {
             "leaves": "base:cherry_leaves",
             "leaf_max": 45
@@ -5312,7 +5405,8 @@
               "count": 1
             }
           ],
-          "mass": 630
+          "mass": 630,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5372,6 +5466,7 @@
             }
           ],
           "mass": 550,
+          "airtight": true,
           "growth": {
             "leaves": "base:palm_leaves",
             "leaf_max": 45
@@ -5430,7 +5525,8 @@
               "count": 1
             }
           ],
-          "mass": 550
+          "mass": 550,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5489,7 +5585,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -5548,7 +5645,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -5607,7 +5705,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -5666,7 +5765,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -5725,7 +5825,8 @@
               "count": 1
             }
           ],
-          "mass": 60
+          "mass": 60,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -5780,7 +5881,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5835,7 +5937,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5890,7 +5993,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -5945,7 +6049,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -6000,7 +6105,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -6050,7 +6156,8 @@
               "count": 1
             }
           ],
-          "mass": 0.05
+          "mass": 0.05,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6100,7 +6207,8 @@
               "count": 1
             }
           ],
-          "mass": 0.05
+          "mass": 0.05,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6150,7 +6258,8 @@
               "count": 1
             }
           ],
-          "mass": 0.05
+          "mass": 0.05,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6200,7 +6309,8 @@
               "count": 1
             }
           ],
-          "mass": 0.1
+          "mass": 0.1,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6251,7 +6361,8 @@
               "count": 1
             }
           ],
-          "mass": 8
+          "mass": 8,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6301,7 +6412,8 @@
               "count": 1
             }
           ],
-          "mass": 2
+          "mass": 2,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6353,7 +6465,8 @@
               "count": 1
             }
           ],
-          "mass": 0.5
+          "mass": 0.5,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6405,7 +6518,8 @@
               "count": 1
             }
           ],
-          "mass": 1
+          "mass": 1,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6456,7 +6570,8 @@
               "count": 1
             }
           ],
-          "mass": 0.2
+          "mass": 0.2,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6507,7 +6622,8 @@
               "count": 1
             }
           ],
-          "mass": 0.3
+          "mass": 0.3,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6558,7 +6674,8 @@
               "count": 1
             }
           ],
-          "mass": 0.3
+          "mass": 0.3,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6609,7 +6726,8 @@
               "count": 1
             }
           ],
-          "mass": 0.3
+          "mass": 0.3,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6660,7 +6778,8 @@
               "count": 1
             }
           ],
-          "mass": 0.3
+          "mass": 0.3,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6711,7 +6830,8 @@
               "count": 1
             }
           ],
-          "mass": 0.3
+          "mass": 0.3,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -6817,7 +6937,8 @@
               "count": 1
             }
           ],
-          "mass": 375
+          "mass": 375,
+          "airtight": true
         },
         "instance_state": {
           "half": {
@@ -6932,7 +7053,8 @@
               "count": 1
             }
           ],
-          "mass": 1350
+          "mass": 1350,
+          "airtight": true
         },
         "instance_state": {
           "half": {
@@ -7047,7 +7169,8 @@
               "count": 1
             }
           ],
-          "mass": 1200
+          "mass": 1200,
+          "airtight": true
         },
         "instance_state": {
           "half": {
@@ -7789,7 +7912,8 @@
           ],
           "placement_facing": "away",
           "behavior": "stairs",
-          "mass": 562.5
+          "mass": 562.5,
+          "airtight": true
         },
         "instance_state": {
           "half": {
@@ -8542,7 +8666,8 @@
           ],
           "placement_facing": "away",
           "behavior": "stairs",
-          "mass": 1800
+          "mass": 1800,
+          "airtight": true
         },
         "instance_state": {
           "half": {
@@ -10489,7 +10614,8 @@
           "connects_to": [
             "fence"
           ],
-          "mass": 60
+          "mass": 60,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -10650,7 +10776,8 @@
               "count": 1
             }
           ],
-          "mass": 281
+          "mass": 281,
+          "airtight": true
         },
         "instance_state": {
           "half": {
@@ -10824,7 +10951,8 @@
               "count": 1
             }
           ],
-          "mass": 80
+          "mass": 80,
+          "airtight": false
         },
         "instance_state": {
           "part": {
@@ -10915,7 +11043,8 @@
               "count": 1
             }
           ],
-          "mass": 60
+          "mass": 60,
+          "airtight": false
         },
         "instance_state": {
           "slots": {
@@ -11001,7 +11130,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": false
         },
         "instance_state": {
           "lit": {
@@ -11105,7 +11235,8 @@
               "count": 1
             }
           ],
-          "mass": 375
+          "mass": 375,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -11176,7 +11307,8 @@
               "count": 1
             }
           ],
-          "mass": 1350
+          "mass": 1350,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -11247,7 +11379,8 @@
               "count": 1
             }
           ],
-          "mass": 1200
+          "mass": 1200,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -11406,7 +11539,8 @@
             "loss": 0.003,
             "max_voltage": "LV"
           },
-          "mass": 12
+          "mass": 12,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -11587,7 +11721,8 @@
           "pipe": {
             "diameter": 0.35
           },
-          "mass": 37
+          "mass": 37,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -11765,7 +11900,8 @@
               "count": 1
             }
           ],
-          "mass": 20
+          "mass": 20,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -11998,7 +12134,8 @@
           "pipe": {
             "diameter": 0.35
           },
-          "mass": 40
+          "mass": 40,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -12231,7 +12368,8 @@
           "pipe": {
             "diameter": 0.35
           },
-          "mass": 74
+          "mass": 74,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -12304,7 +12442,8 @@
               "count": 1
             }
           ],
-          "mass": 1500
+          "mass": 1500,
+          "airtight": false
         },
         "instance_state": {
           "mode": {
@@ -12379,7 +12518,8 @@
             "flow": 16,
             "efficiency": 0.75
           },
-          "mass": 600
+          "mass": 600,
+          "airtight": false
         },
         "instance_state": {
           "mode": {
@@ -12444,7 +12584,8 @@
               "count": 1
             }
           ],
-          "mass": 2000
+          "mass": 2000,
+          "airtight": true
         },
         "instance_state": {
           "energy": {
@@ -12497,7 +12638,8 @@
               "count": 1
             }
           ],
-          "mass": 500
+          "mass": 500,
+          "airtight": false
         },
         "instance_state": {
           "rate": {
@@ -12550,7 +12692,8 @@
               "count": 1
             }
           ],
-          "mass": 500
+          "mass": 500,
+          "airtight": false
         },
         "instance_state": {
           "flow": {
@@ -12681,7 +12824,8 @@
             90,
             50
           ],
-          "mass": 1400
+          "mass": 1400,
+          "airtight": false
         },
         "instance_state": {
           "moisture": {
@@ -12814,7 +12958,8 @@
             90,
             50
           ],
-          "mass": 2
+          "mass": 2,
+          "airtight": false
         },
         "instance_state": {
           "age": {
@@ -12942,7 +13087,8 @@
             90,
             50
           ],
-          "mass": 2
+          "mass": 2,
+          "airtight": false
         },
         "instance_state": {
           "age": {
@@ -13070,7 +13216,8 @@
             90,
             50
           ],
-          "mass": 2
+          "mass": 2,
+          "airtight": false
         },
         "instance_state": {
           "age": {
@@ -13171,7 +13318,8 @@
             90,
             50
           ],
-          "mass": 2
+          "mass": 2,
+          "airtight": false
         },
         "instance_state": {
           "age": {
@@ -13304,7 +13452,8 @@
             "diameter": 5,
             "power": 10
           },
-          "mass": 1500
+          "mass": 1500,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -13406,7 +13555,8 @@
               "count": 1
             }
           ],
-          "mass": 90
+          "mass": 90,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -13497,7 +13647,8 @@
               "count": 1
             }
           ],
-          "mass": 2500
+          "mass": 2500,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -13576,7 +13727,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": false
         },
         "instance_state": {
           "lit": {
@@ -13715,7 +13867,8 @@
             "diameter": 7,
             "power": 20
           },
-          "mass": 6000
+          "mass": 6000,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -13850,7 +14003,8 @@
             "diameter": 11,
             "power": 48
           },
-          "mass": 15000
+          "mass": 15000,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -14026,7 +14180,8 @@
             "loss": 0.002,
             "max_voltage": "LV"
           },
-          "mass": 15
+          "mass": 15,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -14210,7 +14365,8 @@
             "loss": 0.001,
             "max_voltage": "MV"
           },
-          "mass": 12
+          "mass": 12,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -14396,7 +14552,8 @@
             "max_voltage": "MV",
             "upkeep": 0.05
           },
-          "mass": 25
+          "mass": 25,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -14474,7 +14631,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {
           "flow": {
@@ -14536,7 +14694,8 @@
               "count": 1
             }
           ],
-          "mass": 6000
+          "mass": 6000,
+          "airtight": true
         },
         "instance_state": {
           "flow": {
@@ -14666,7 +14825,8 @@
               "count": 1
             }
           ],
-          "mass": 30
+          "mass": 30,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -15668,7 +15828,8 @@
               "count": 1
             }
           ],
-          "mass": 2000
+          "mass": 2000,
+          "airtight": false
         },
         "instance_state": {
           "section": {
@@ -15738,7 +15899,8 @@
               "count": 1
             }
           ],
-          "mass": 20
+          "mass": 20,
+          "airtight": true
         },
         "instance_state": {
           "lit": {
@@ -15817,7 +15979,8 @@
               "count": 1
             }
           ],
-          "mass": 2500
+          "mass": 2500,
+          "airtight": false
         },
         "instance_state": {
           "lit": {
@@ -15913,7 +16076,8 @@
               "count": 1
             }
           ],
-          "mass": 800
+          "mass": 800,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -16059,7 +16223,8 @@
               "count": 1
             }
           ],
-          "mass": 40
+          "mass": 40,
+          "airtight": false
         },
         "instance_state": {
           "mode": {
@@ -16352,7 +16517,8 @@
               "count": 1
             }
           ],
-          "mass": 150
+          "mass": 150,
+          "airtight": false
         },
         "instance_state": {
           "mode": {
@@ -16855,7 +17021,8 @@
               "count": 1
             }
           ],
-          "mass": 400
+          "mass": 400,
+          "airtight": false
         },
         "instance_state": {
           "mode": {
@@ -16935,7 +17102,8 @@
               "count": 1
             }
           ],
-          "mass": 600
+          "mass": 600,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -17386,7 +17554,8 @@
               "count": 1
             }
           ],
-          "mass": 1960
+          "mass": 1960,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -17635,7 +17804,8 @@
               "count": 1
             }
           ],
-          "mass": 1000
+          "mass": 1000,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -17717,7 +17887,8 @@
             "flow": 16,
             "efficiency": 0.75
           },
-          "mass": 500
+          "mass": 500,
+          "airtight": false
         },
         "instance_state": {
           "angle": {
@@ -17787,7 +17958,8 @@
               "count": 1
             }
           ],
-          "mass": 400
+          "mass": 400,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -17828,7 +18000,8 @@
               "count": 1
             }
           ],
-          "mass": 300
+          "mass": 300,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -17871,7 +18044,8 @@
               "count": 1
             }
           ],
-          "mass": 450
+          "mass": 450,
+          "airtight": true
         },
         "instance_state": {
           "form_t": {
@@ -17921,6 +18095,7 @@
             }
           ],
           "mass": 1200,
+          "airtight": false,
           "compressor": {
             "intake": 0.5,
             "max_power": 25,
@@ -17989,7 +18164,8 @@
             "flow": 4,
             "efficiency": 0.85
           },
-          "mass": 1500
+          "mass": 1500,
+          "airtight": false
         },
         "instance_state": {
           "mode": {
@@ -18166,7 +18342,8 @@
           "pipe": {
             "diameter": 0.8
           },
-          "mass": 150
+          "mass": 150,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -18235,7 +18412,8 @@
               "count": 1
             }
           ],
-          "mass": 80
+          "mass": 80,
+          "airtight": true
         },
         "instance_state": {
           "closed": {
@@ -18297,7 +18475,8 @@
               "count": 1
             }
           ],
-          "mass": 4000
+          "mass": 4000,
+          "airtight": false
         },
         "instance_state": {
           "cx": {
@@ -18379,7 +18558,8 @@
               "count": 1
             }
           ],
-          "mass": 2000
+          "mass": 2000,
+          "airtight": false
         },
         "instance_state": {
           "water": {
@@ -18439,6 +18619,7 @@
             }
           ],
           "mass": 800,
+          "airtight": true,
           "gas_tank": {
             "volume": 1,
             "max_bar": 30
@@ -18498,7 +18679,8 @@
               "count": 1
             }
           ],
-          "mass": 1200
+          "mass": 1200,
+          "airtight": false
         },
         "instance_state": {
           "power": {
@@ -18549,7 +18731,8 @@
               "count": 1
             }
           ],
-          "mass": 80
+          "mass": 80,
+          "airtight": false
         },
         "instance_state": {
           "slot": {
@@ -18629,7 +18812,8 @@
               "count": 1
             }
           ],
-          "mass": 25
+          "mass": 25,
+          "airtight": true
         },
         "instance_state": {
           "lit": {
@@ -18727,7 +18911,8 @@
               "count": 1
             }
           ],
-          "mass": 15
+          "mass": 15,
+          "airtight": false
         },
         "instance_state": {
           "timer": {
@@ -18788,7 +18973,8 @@
               "count": 1
             }
           ],
-          "mass": 2500
+          "mass": 2500,
+          "airtight": false
         },
         "instance_state": {
           "energy": {
@@ -18858,7 +19044,8 @@
             "collision": "boxes",
             "selection": "boxes"
           },
-          "mass": 60
+          "mass": 60,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -18944,7 +19131,8 @@
             "collision": "boxes",
             "selection": "boxes"
           },
-          "mass": 400
+          "mass": 400,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -19030,7 +19218,8 @@
             "collision": "boxes",
             "selection": "boxes"
           },
-          "mass": 1500
+          "mass": 1500,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -19116,7 +19305,8 @@
             "collision": "boxes",
             "selection": "boxes"
           },
-          "mass": 3500
+          "mass": 3500,
+          "airtight": false
         },
         "instance_state": {}
       }
@@ -19160,7 +19350,8 @@
               "count": 1
             }
           ],
-          "mass": 40
+          "mass": 40,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -19204,7 +19395,8 @@
               "count": 1
             }
           ],
-          "mass": 250
+          "mass": 250,
+          "airtight": false
         },
         "instance_state": {
           "acc": {
@@ -19610,7 +19802,8 @@
             }
           ],
           "behavior": "conveyor",
-          "mass": 120
+          "mass": 120,
+          "airtight": false
         },
         "instance_state": {
           "shape": {
@@ -19695,7 +19888,8 @@
               "count": 1
             }
           ],
-          "mass": 8
+          "mass": 8,
+          "airtight": true
         },
         "instance_state": {
           "level": {
@@ -19751,6 +19945,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 490.625,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -19827,6 +20022,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 560.0,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -19903,6 +20099,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 30.6640625,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -19979,6 +20176,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 35.0,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -20051,6 +20249,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 5000,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },
@@ -20459,6 +20658,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 3000,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },
@@ -20749,6 +20949,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 6000,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },
@@ -21435,6 +21636,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 4000,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },
@@ -21691,6 +21893,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 6000,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },
@@ -21903,6 +22106,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 4000,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },
@@ -22078,6 +22282,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 2500,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },
@@ -22155,7 +22360,8 @@
               "count": 1
             }
           ],
-          "mass": 2900
+          "mass": 2900,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -22210,7 +22416,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -22265,7 +22472,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -22320,7 +22528,8 @@
               "count": 1
             }
           ],
-          "mass": 3000
+          "mass": 3000,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -22375,7 +22584,8 @@
               "count": 1
             }
           ],
-          "mass": 3500
+          "mass": 3500,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -22430,7 +22640,8 @@
               "count": 1
             }
           ],
-          "mass": 2400
+          "mass": 2400,
+          "airtight": true
         },
         "instance_state": {}
       }
@@ -22475,6 +22686,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 168.75,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -22551,6 +22763,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 281.625,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -22627,6 +22840,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 493.75,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -22703,6 +22917,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 550.0,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -22779,6 +22994,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 531.25,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -22855,6 +23071,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 708.75,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -22931,6 +23148,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 10.546875,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -23007,6 +23225,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 17.6015625,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -23083,6 +23302,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 34.375,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -23159,6 +23379,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 33.203125,
+          "airtight": true,
           "sounds": {
             "break": "stone_break"
           },
@@ -23349,7 +23570,8 @@
             "loss": 0.0048,
             "max_voltage": "LV"
           },
-          "mass": 4
+          "mass": 4,
+          "airtight": false
         },
         "instance_state": {
           "north": {
@@ -23415,6 +23637,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 5000,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },
@@ -23526,6 +23749,7 @@
             }
           ],
           "mass": 1500,
+          "airtight": false,
           "compressor": {
             "intake": 0.5,
             "max_power": 80,
@@ -23584,7 +23808,8 @@
               "count": 1
             }
           ],
-          "mass": 450
+          "mass": 450,
+          "airtight": true
         },
         "instance_state": {
           "form_t": {
@@ -23632,6 +23857,7 @@
             }
           ],
           "mass": 2400,
+          "airtight": true,
           "gas_tank": {
             "volume": 1,
             "max_bar": 200
@@ -23687,6 +23913,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 4000,
+          "airtight": false,
           "sounds": {
             "break": "stone_break"
           },

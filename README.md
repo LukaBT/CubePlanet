@@ -99,7 +99,7 @@ stops the game with a message naming the file and the problem, and so does an un
 * Game keys in `properties.definition` (all optional): `model` (cube / cross / liquid / attached + `attach`: vine / pod / boxes), `random_offset`,
   `waterlogged` (underwater plants), `lod_color`, `render.layer` (opaque / cutout / translucent / liquid), `render.connect_group`
   (faces between equal groups are hidden: leaves, glass, ice), `render.sway` (none / leaves / plant / underwater), `render.emissive`,
-  `render.casts_shadow`. `group_tags` used: `log`, `leaves`. The full key list with defaults is the comment at the top of `Blocks/BlockDefinition.cs`.
+  `render.casts_shadow`; required on every block: `mass` (kg) and `airtight` (true / false, see Airtight). `group_tags` used: `log`, `leaves`. The full key list with defaults is the comment at the top of `Blocks/BlockDefinition.cs`.
 * Textures: `all`, or `top` / `bottom` / `side`, or per face `north` (-z) / `south` (+z) / `east` (+x) / `west` (-x) / `top` / `bottom`
   (a face uses its own slot, then `side`, then `all`). Logs use this for their ring tops.
 * 3D shapes: `"model": "boxes"` with `"boxes": [{"x","y","z","w","h","d", "textures": {...}}]` in block units (0..1, y = up). Boxes are drawn
@@ -543,6 +543,16 @@ Every block and item has a mass in kg (shown in its tooltip), for rockets later 
   rest is what the real process loses (CO2, SO2, water, dust). Counts can be fractions (0.6 planks a log): the machine keeps the fraction and
   hands out a whole item when it adds up. The self-test checks every recipe and that every block and item has a mass.
 * Fuel energy (fuel_time) is not by mass yet: a coal lump and a log still burn for the old times.
+
+## Airtight (Blocks.SealedFaces)
+Every block says whether its material holds air (`airtight`, a checkbox in the AssetEditor block form next to `mass`), for sealed rooms
+and vessel cabins (VESSELS.md). Which faces seal follows from its collision boxes in its state, turned with its facing: a full block seals
+all six faces, a bottom slab its bottom, a steel plate the face it lies on (a plate hull holds air), a closed door its side and an open one
+the other side. Air passes between two cells unless one of them seals the face between them. Not airtight: leaves, plants, liquids, loose
+sand / gravel / snow / hay, farmland, fences, beds, chests, cables and pipes, and machines with vents, intakes or moving parts (furnaces,
+generators, motors, pumps, compressors, the industry machines). Airtight: stone, soil, logs, planks, glass, ice, metal plates, slabs and
+stairs, tank walls / windows / valves, gas tanks, batteries, transformers, lamps. The self-test checks every block has the key and the
+sealed faces of stone, slabs, stairs, plates in all six facings, doors and chests.
 
 ## Metal processing (Energy/Industry.cs)
 The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus optional extras that give more metal or work faster. Electric
