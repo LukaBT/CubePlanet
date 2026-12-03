@@ -215,7 +215,19 @@ precision at planet scale, which a library would not give us anyway; the rigid b
 2. **Air from the planet** (done, Worlds/PlanetBody.cs + Energy/Atmosphere.cs): Earth's density x the factor for 9.81 m/s^2, 1 atm at the
    surface, barometric formula with 1 / r^2 gravity. Consequence: no vacuum anywhere: far out the air levels off at p0 exp(-R / 8.6 km)
    (radius 1200: 0.87 bar, 20,000: 0.10 bar, 70,000: 0.0003 bar; at the top of the drawn sky 0.97 / 0.66 / 0.23 bar). On small worlds a
-   rocket can't hold an orbit (drag at ~100 m/s in ~0.9 bar air stops it in seconds): space flight needs a big radius (around 100,000+)
-   or a thinner preset (Mars, none).
+   rocket can't hold an orbit (drag at ~100 m/s in ~0.9 bar air stops it in seconds).
+   **Decision: rockets are for big planets.** The physics stays real; the world radius is the difficulty. Where the air drops below
+   1 millionth of a bar (practically space) and the orbit speed there (sea level 1 atm, air at 20 C):
+
+   | radius | air at the drawn sky top (1.22 R) | space starts | orbit speed |
+   |---|---|---|---|
+   | 1,200 / 20,000 / 100,000 | 0.99 / 0.67 / 0.12 bar | never (far out 0.88 / 0.098 / 9e-6 bar) | 98 / 401 / 897 m/s |
+   | 200,000 | 0.015 bar | 1.45 R up | 1.3 km/s |
+   | 300,000 | 0.0018 bar | 0.65 R up | 1.6 km/s |
+   | 400,000 | 0.0002 bar | 0.42 R up | 1.8 km/s |
+   | 600,000 (Kerbin's size and gravity) | 3e-6 bar | 0.25 R up | 2.2 km/s |
+
+   Recommended for rocket worlds: radius 400,000-600,000. The start screen takes up to 10,000,000; generation works there
+   (`--fingerprint --radius 600000`: 1.9 s); drawing, LOD and flying at that size still need a look in the game window.
 3. **1 x 1 x 1 cubes**: at assembly every block becomes an exact 1 m cube (the rocket jumps to that shape).
 4. **Time warp** (done, Worlds/TimeWarp.cs): one world clock for everything; vessels will warp with it (on rails at any warp).
