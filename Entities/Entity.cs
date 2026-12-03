@@ -21,6 +21,8 @@ public sealed class Entity
     public double Anim, HurtT, ThinkT;
     /// <summary>Is its land loaded (checked twice a second, not every frame).</summary>
     internal bool LoadedNow; internal double LoadCheckT;
+    /// <summary>Item merging: where the stack was and how big when it was last compared with its neighbours (unchanged pairs are not compared again).</summary>
+    internal V3 MergePos; internal int MergeCount = -1;
     /// <summary>Time saved up while far from the camera (ticked 20 times a second there instead of every frame).</summary>
     internal double Pending, CheckT;
     /// <summary>Position, facing and walk phase before the last tick: drawing blends to the current ones (ticks are 20 a second).</summary>

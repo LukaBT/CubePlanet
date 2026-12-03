@@ -754,6 +754,10 @@ GPU-bound on terrain geometry (tens of millions of vertices; resolution made no 
   the curved block grid once per move and linearises around it (the self-test checks it against the exact test on 4000 boxes), reading
   each block near the box once instead of ~200 exact lookups (70 -> 8 us per animal tick); animal models skip faces turned away, are
   written straight in the GPU vertex format, and draw in batches (past ~750 animals in view the rest used to be left out).
+* **Many dropped items** (`--benchitems N`: N stacks of different items lying within 70 blocks): 300 / 1000 / 3000 / 10000 stacks give
+  393 / 391 / 331 / 153 FPS (before: 386 / 370 / 203 / 64, with 53 ms stutters from merging). Merging compares only pairs where a stack
+  moved, is new or changed (nothing when everything lies still); resting items look for water 4 times a second and set up no collision
+  grid; stacks farther than 24 blocks draw as one copy instead of up to five.
 * The facing and dark groups are only an index order inside each mesh: `--meshhash` prints TRIHASH (the set of triangles in any order), unchanged by them.
 * Biggest setting costs that remain: 8x MSAA (~0.8 ms; 4x ~0.3 ms), render distance, shadows and clouds (~0.3 ms each).
 

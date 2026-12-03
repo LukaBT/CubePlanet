@@ -87,7 +87,7 @@ public static class Entities
     // ---------- tick ----------
     static double mergeT;
     /// <summary>Time spent (Stopwatch ticks) and calls, for the bench report.</summary>
-    public static long ProfTicks, ProfCalls;
+    public static long ProfTicks, ProfCalls, MergeMaxTicks, MergeTicks, MergePasses; public static int MergeLastMoving;
     public static void Tick(double dt)
     {
         long prof0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { TickInner(dt); } finally { ProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - prof0; ProfCalls++; }
@@ -119,7 +119,7 @@ public static class Entities
                 if (++steps >= 3) { e.Pending = 0; break; } // a long frame: catch up at most 3 ticks
             }
         }
-        mergeT += dt; if (mergeT >= .25) { mergeT = 0; MergeItems(); }
+        mergeT += dt; if (mergeT >= .25) { mergeT = 0; long m0 = System.Diagnostics.Stopwatch.GetTimestamp(); MergeItems(); long mt = System.Diagnostics.Stopwatch.GetTimestamp() - m0; MergeMaxTicks = Math.Max(MergeMaxTicks, mt); MergeTicks += mt; MergePasses++; MergeLastMoving = mergeMoving.Count; }
         GameClock.Tick(dt);
         if (All.Any(e => e.Removed)) { foreach (var e in All) if (e.Removed) byUid.Remove(e.Uid); All.RemoveAll(e => e.Removed); }
     }
@@ -131,23 +131,36 @@ public static class Entities
     /// </summary>
     public static int MergeItems()
     {
-        int merged = 0; var grid = new Dictionary<(int, int, int), List<Entity>>();
+        // stacks in a grid of 1-block cells (lists reused between passes); a stack that has not moved or changed since the last pass is
+        // "still": two still stacks were already compared then, so only pairs with at least one moving / new / changed stack are compared
+        int merged = 0; var grid = mergeGrid;
+        var moving = mergeMoving; moving.Clear();
+        foreach (var e in All)
+            if (!e.Removed && e.Def.Behavior == "item" && e.Item is { IsEmpty: false } s2 && s2.Count < s2.MaxStack)
+            {
+                bool still = e.MergeCount == s2.Count && (e.Pos - e.MergePos).Len2 < 1e-4;
+                e.MergePos = e.Pos; e.MergeCount = s2.Count; if (!still) moving.Add(e);
+            }
+        if (moving.Count == 0) return 0; // everything lies still: nothing new to compare
+        foreach (var l in grid.Values) { l.Clear(); mergePool.Push(l); }
+        grid.Clear();
+        static long Key(int x, int y, int z) => ((long)(x & 0x1FFFFF) << 42) | ((long)(y & 0x1FFFFF) << 21) | (long)(z & 0x1FFFFF);
         foreach (var e in All)
         {
             if (e.Removed || e.Def.Behavior != "item" || e.Item is not { IsEmpty: false } s || s.Count >= s.MaxStack) continue;
-            var k = ((int)Math.Floor(e.Pos.X), (int)Math.Floor(e.Pos.Y), (int)Math.Floor(e.Pos.Z));
-            if (!grid.TryGetValue(k, out var l)) grid[k] = l = new(); l.Add(e);
+            long k = Key((int)Math.Floor(e.Pos.X), (int)Math.Floor(e.Pos.Y), (int)Math.Floor(e.Pos.Z));
+            if (!grid.TryGetValue(k, out var l)) grid[k] = l = mergePool.Count > 0 ? mergePool.Pop() : new(); l.Add(e);
         }
-        foreach (var (k, l) in grid)
-            foreach (var a in l)
+        foreach (var a in moving)
             {
                 if (a.Removed) continue;
+                int ax = (int)Math.Floor(a.Pos.X), ay = (int)Math.Floor(a.Pos.Y), az = (int)Math.Floor(a.Pos.Z);
                 for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++)
                         {
-                            if (!grid.TryGetValue((k.Item1 + dx, k.Item2 + dy, k.Item3 + dz), out var l2)) continue;
+                            if (!grid.TryGetValue(Key(ax + dx, ay + dy, az + dz), out var l2)) continue;
                             foreach (var b in l2)
                             {
-                                if (b == a || b.Removed || a.Removed || b.Uid < a.Uid) continue;
+                                if (b == a || b.Removed || a.Removed) continue;
                                 ItemStack sa = a.Item, sb = b.Item;
                                 if (sa == null || sb == null || !sa.Stacks(sb) || (a.Pos - b.Pos).Len > Math.Min(a.Def.MergeRadius, b.Def.MergeRadius)) continue;
                                 var (big, small) = sa.Count >= sb.Count ? (a, b) : (b, a);
@@ -155,11 +168,13 @@ public static class Entities
                                 big.Item.Count += m; small.Item.Count -= m; merged++;
                                 big.SetNum("pickup", Math.Max(big.Num("pickup"), small.Num("pickup"))); big.Age = Math.Min(big.Age, small.Age); // the joined stack lasts as long as the newest part
                                 if (small.Item.Count <= 0) { small.Item = null; small.Removed = true; }
+                                big.MergeCount = -1; // changed: compared again next pass
                             }
                         }
             }
         return merged;
     }
+    static readonly Dictionary<long, List<Entity>> mergeGrid = new(); static readonly Stack<List<Entity>> mergePool = new(); static readonly List<Entity> mergeMoving = new();
 
     // ---------- looking at entities ----------
     /// <summary>The nearest living entity (one with health) on the ray within reach, and its distance; null if none.</summary>

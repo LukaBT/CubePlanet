@@ -270,7 +270,23 @@ public class Game : GameWindow
     }
     readonly double[] phaseSum = new double[11];
     long profT, frameEndT; readonly double[] prevPhase = new double[11]; int g0Last = -1, g1Last, g2Last; readonly List<string> slow = new(); int slow25, slow50;
-    bool entSpawned;
+    bool entSpawned, itemsSpawned;
+    /// <summary>--benchitems N: N item stacks dropped 1 block above the ground 3..70 blocks around the camera (most in front), cycling through
+    /// every item (neighbours differ, so few merge), 1..64 each; they fall and settle during the warm-up.</summary>
+    static void SpawnBenchItems(int n)
+    {
+        var items = GameAssets.ItemReg.All.Where(d => d != null && d.Id > 0).ToList(); if (items.Count == 0 || n <= 0) return;
+        var rng = new Random(11); V3 c = new(C.x, C.y, C.z), up = M.Nrm(c), fw = M.Nrm(C.f - up * M.Dot(C.f, up)), rt = M.Nrm(M.Cross(fw, up)); int made = 0, tries = 0;
+        while (made < n && tries++ < n * 20)
+        {
+            double a = (rng.NextDouble() - .5) * (tries % 4 == 0 ? 2 * Math.PI : 1.6), dist = 3 + rng.NextDouble() * 67;
+            V3 dir = M.Nrm(c + (fw * Math.Cos(a) + rt * Math.Sin(a)) * dist);
+            if (!NaturalSpawn.Surface(dir, c.Len, out var cell, out string on) || on != "ground") continue;
+            var it = items[made % items.Count]; V3 g = EntityPhysics.Up(cell.Center);
+            Entities.DropItem(new ItemStack(it.Id, 1 + rng.Next(Math.Max(1, it.StackSize))), cell.Center + g * .6, new V3(), 2); made++;
+        }
+        Console.WriteLine($"BENCHITEMS dropped {made} of {n} item stacks ({items.Count} kinds)");
+    }
     /// <summary>--benchentities N: N land animals (a mix of the kinds that live on ground) on the ground 6..70 blocks around the camera, most of
     /// them in front of it; placed, not wild, so nothing thins them out. Spawned 1.5 s into the warm-up.</summary>
     static void SpawnBenchAnimals(int n)
@@ -312,6 +328,7 @@ public class Game : GameWindow
         }
         g0Last = g0; g1Last = g1; g2Last = g2;
         if (Program.BenchEntities >= 0 && !entSpawned && now - benchT0 > 1500) { entSpawned = true; SpawnBenchAnimals(Program.BenchEntities); }
+        if (Program.BenchItems >= 0 && !itemsSpawned && now - benchT0 > 1500) { itemsSpawned = true; SpawnBenchItems(Program.BenchItems); }
         if (Program.BenchEdits) BenchEdit(now, ft);
         if (Program.BenchLeave) BenchLeaveStep(now);
         if (Program.TurnAt >= 0)
@@ -321,6 +338,7 @@ public class Game : GameWindow
             else if (turned && el < Program.TurnAt + 2 && ft > turnWorst) turnWorst = ft;
         }
         if (loadDoneT < 0) { bool any = false; foreach (var c in World.chunks.Values) if (!c.built) { any = true; break; } if (!any && World.chunks.Count > 100) loadDoneT = (now - benchT0) / 1000; }
+        if (now - benchT0 > 3000 && benchFrames == 0) { Entities.MergeMaxTicks = Entities.MergeTicks = Entities.MergePasses = 0; } // the slowest merge after the warm-up
         if (now - benchT0 > 3000) { benchFrames++; benchWorst = Math.Max(benchWorst, ft); for (int i = 0; i < phaseSum.Length; i++) phaseSum[i] += prevPhase[i]; } else benchT0 = benchT0 + 0 * ft; // first 3 s = warm-up / loading
         if (Program.Shot != null && now - benchT0 >= Program.Bench * 1000 + 2900 && !shotDone) { Gpu.ShotPath = Program.Shot; shotDone = true; }
         if (now - benchT0 >= Program.Bench * 1000 + 3000)
@@ -337,6 +355,7 @@ public class Game : GameWindow
             Console.WriteLine($"LIFE per frame: Entities.Tick {Entities.ProfTicks / F / Math.Max(1, Entities.ProfCalls):0.000} ms, building entity quads {MovingParts.EntProfTicks / F / Math.Max(1, MovingParts.EntProfCalls):0.000} ms ({MovingParts.EntProfQuads / Math.Max(1, MovingParts.EntProfCalls)} quads), MovingParts.Draw in all {MovingParts.DrawTicks / F / Math.Max(1, MovingParts.DrawCalls):0.000} ms");
             { long at = Math.Max(1, AnimalBehavior.ProfAnimalTicks), all = Entities.ProfTicks; double us(long t) => t * 1e6 / System.Diagnostics.Stopwatch.Frequency;
               Console.WriteLine($"LIFE per animal tick: {us(all) / at:0.0} us in all, Think {us(AnimalBehavior.ProfThink) / at:0.0} us, physics Move {us(AnimalBehavior.ProfMove) / at:0.0} us ({AnimalBehavior.ProfMoveSolid / at} block collision lookups), {at} animal ticks"); }
+            Console.WriteLine($"LIFE item merging: slowest pass after the warm-up {Entities.MergeMaxTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.00} ms, average {Entities.MergeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, Entities.MergePasses):0.00} ms ({Entities.MergePasses} passes, {Entities.MergeLastMoving} stacks moving or changed in the last)");
             Console.WriteLine($"LIFE {nAnimals} animals, {nItems} item entities, {Entities.All.Count} entities in all; growth changed {BlockGrowth.Changes} blocks ({life})");
             Console.WriteLine($"DRAWN in all frames: {Renderer.DrawnChunks} chunk draws, {Renderer.DrawnIdx / 3 / 1e6:0.0} M of {Renderer.AllIdx / 3 / 1e6:0.0} M triangles of the meshes in view ({Renderer.DrawnIdx * 100.0 / Math.Max(1, Renderer.AllIdx):0}% drawn, the rest face away)");
             if (Gpu.GpuFrames > 0) Console.WriteLine("GPU per frame (ms): " + string.Join(", ", Enumerable.Range(1, Gpu.Marks - 1).Select(i => $"{Gpu.GpuSegName[i]} {Gpu.GpuMs[i] / Gpu.GpuFrames:0.00}")) + $" = {Gpu.GpuMs.Sum() / Gpu.GpuFrames:0.00}");

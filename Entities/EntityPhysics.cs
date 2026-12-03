@@ -50,6 +50,7 @@ public static class EntityPhysics
         hit = false;
         if (!Elevator.Cars.IsEmpty) return false;
         int bi, f; double cx, cy, cz; Span<double> D = stackalloc double[9]; const double E = .5;
+        if (linPending) { linPending = false; LinBegin(linP); } // the move's first collision test: set up its linearised grid now
         V3 dp = p - linP;
         if (linOn && dp.Len2 < LinReach * LinReach)
         {   // inside the current move's linearised grid: no arc tangents at all
@@ -78,7 +79,7 @@ public static class EntityPhysics
     }
     // ---- one move's linearised block grid: grid coordinates around linP = linG + linJ (world offset); built by LinBegin (6 exact mappings),
     // used by FastSlice for boxes within LinReach of linP (error ~ reach^2 / R: 0.001 blocks at R 1200)
-    [ThreadStatic] static bool linOn; [ThreadStatic] static V3 linP; [ThreadStatic] static int linB, linF; [ThreadStatic] static double[] linG, linJ; const double LinReach = 1.2;
+    [ThreadStatic] static bool linOn, linPending; [ThreadStatic] static V3 linP; [ThreadStatic] static int linB, linF; [ThreadStatic] static double[] linG, linJ; const double LinReach = 1.2;
     internal static void LinBegin(V3 p)
     {
         linOn = false; linP = p; linG ??= new double[3]; linJ ??= new double[9];
@@ -93,7 +94,7 @@ public static class EntityPhysics
         }
         linOn = true;
     }
-    internal static void LinEnd() => linOn = false;
+    internal static void LinEnd() => linOn = linPending = false;
     static bool FastCells(int bi, int f, double cx, double cy, double cz, Span<double> D, double hw, double y0, double y1, out bool hit)
     {
         hit = false;
@@ -157,7 +158,7 @@ public static class EntityPhysics
     /// <summary>One physics step: forces, then the move with collisions. Sets OnGround, InLiquid, HitWall (blocked sideways), Blocked (any way).</summary>
     public static void Move(Entity e, double dt, double stepUp = 0)
     {
-        LinBegin(e.Pos);
+        linOn = false; linPending = true; linP = e.Pos; // set up only if the move tests collisions (resting items mostly do not)
         try { MoveIn(e, dt, stepUp); } finally { LinEnd(); }
     }
     static void MoveIn(Entity e, double dt, double stepUp)
@@ -170,8 +171,9 @@ public static class EntityPhysics
             for (double u = .05; u <= 1.6; u += .05) if (!Hit(e.Pos + g * u, hw, h)) { e.Pos += g * u; break; }
             g = Up(e.Pos);
         }
-        V3 mid = e.Pos + g * Math.Min(h * .5, .3); e.InLiquid = Blocks.Wet(GetAt(mid.X, mid.Y, mid.Z));
         double vu = M.Dot(e.Vel, g); V3 vh = e.Vel - g * vu;
+        // in water? resting things look only on the 4-a-second check (water flowing over them still lifts them within a quarter second)
+        if (check || !e.OnGround || vu > 0 || vh.Len2 >= 1e-4) { V3 mid = e.Pos + g * Math.Min(h * .5, .3); e.InLiquid = Blocks.Wet(GetAt(mid.X, mid.Y, mid.Z)); }
         // resting on the ground and not pushed: nothing to do (most dropped items most of the time)
         if (e.OnGround && !e.InLiquid && vu <= 0 && vh.Len2 < 1e-4 && (!check || HitSlice(e.Pos - g * .03, hw * .9, .01, .04)))
         { e.Vel = new V3(); e.HitWall = e.Blocked = false; return; }

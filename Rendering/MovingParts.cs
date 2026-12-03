@@ -228,7 +228,7 @@ public static class MovingParts
             {
                 double spin = time * 1.6 + (e.Uid % 64) * .7, bob = .12 + Math.Sin(time * 2.4 + e.Uid) * .05;
                 var (a1, a2) = GridAx(ep, g); V3 fx = a1 * Math.Cos(spin) + a2 * Math.Sin(spin), fz = M.Cross(fx, g);
-                int copies = s.Count > 48 ? 5 : s.Count > 32 ? 4 : s.Count > 16 ? 3 : s.Count > 1 ? 2 : 1;
+                int copies = dist > 24 ? 1 : s.Count > 48 ? 5 : s.Count > 32 ? 4 : s.Count > 16 ? 3 : s.Count > 1 ? 2 : 1; // the stacked copies only up close
                 int bid = s.Def?.PlacesBlockId ?? 0; float il = GameAssets.ItemWorldLayer(s.Item);
                 var lays = itemLays; Array.Clear(lays);
                 if (bid > 0 && (SPC[bid] != 0 || LIQ[bid] || s.Def.Icon == "texture"))

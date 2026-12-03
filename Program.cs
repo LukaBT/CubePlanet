@@ -6,7 +6,7 @@ public static class Program
     public static readonly List<string> Overrides = new(); public static bool SyncMesh, BenchEdits, EditSync, ForceDx, ForceVk, BenchLeave; public static double Hour = -1, Yaw, Pitch, Up, TurnAt = -1; // bench camera: --hour 18 --yaw 90 --pitch -20 // --syncmesh: mesh on the main thread (debug)
     public static bool Showcase; // --showcase: bench places example blocks in front of the camera
     public static bool BenchSave; // --benchsave: a bench run with --world saves the world when it ends
-    public static int BenchEntities = -1; // --benchentities N
+    public static int BenchEntities = -1, BenchItems = -1; // --benchentities N, --benchitems N
     public static bool BenchPlayer; // --benchplayer: a bench run with --world keeps the player mode the world was saved in
     public static bool BenchLife; // --benchanimals: a bench run also spawns animals and runs plant growth (normally off for repeatable runs)
     public static string WorldArg; // --world NAME: play that saved world right away (created with --radius / --seed if missing)
@@ -37,6 +37,7 @@ public static class Program
             if (args[i] == "--hour") double.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture, out Hour);
             if (args[i] == "--yaw") double.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture, out Yaw);
             if (args[i] == "--up") double.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture, out Up);
+            if (args[i] == "--benchitems") int.TryParse(args[i + 1], out BenchItems); // bench: N dropped item stacks (every kind of item, so they cannot merge) around the camera
             if (args[i] == "--benchentities") int.TryParse(args[i + 1], out BenchEntities); // bench: N land animals around the camera (how many before the frame rate drops)
             if (args[i] == "--turnat") double.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture, out TurnAt); // bench: turn 180 degrees after N seconds, report the worst frame after it
             if (args[i] == "--pitch") double.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture, out Pitch);
