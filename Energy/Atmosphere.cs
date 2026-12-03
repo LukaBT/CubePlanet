@@ -8,13 +8,19 @@ namespace CubePlanet;
 /// <item>Inside a sealed gas room (a big gas tank, see <see cref="GasRooms"/>) it is that room's gas: pump one empty and it is a vacuum
 /// chamber, fill it with air and it is a habitat.</item>
 /// <item>Outside it is the planet's atmosphere (a world setting: Earth-like air, thin Mars-like carbon dioxide, crushing hot Venus-like
-/// carbon dioxide, or none), worked out from the world itself (<see cref="PlanetBody"/>): the planet has Earth's density times the
-/// factor that makes surface gravity 9.81 m/s^2, so g(r) = GM / r^2 above the ground (GM = 9.81 R^2) and g0 r / R below it. The preset's
-/// pressure is at the surface (r = R); everywhere else the isothermal barometric formula with that gravity (dp / dr = -rho g, rho = p M / R T):
-/// above the ground p = p0 exp(-(GM M / R T) (1 / R - 1 / r)), below it p = p0 exp((g0 M / R T) (R^2 - r^2) / 2R). Close to the ground this is
-/// the usual p0 exp(-h / H), H = R T / (M g) = 8.6 km for air at 20 C (blocks are metres). It never reaches a vacuum: far out it tends to
-/// p0 exp(-R / 8.6 km) (0.87 bar on a radius 1200 planet, 0.0003 bar at radius 70,000): a small planet with Earth's gravity really does keep
-/// thick air far above it.</item>
+/// carbon dioxide, or none). The preset's pressure is at the surface (r = R). Above it, two parts:
+/// <list type="number">
+/// <item>The real isothermal barometric formula in the planet's own gravity (<see cref="PlanetBody"/>: Earth's density times the
+/// factor for 9.81 m/s^2, so GM = 9.81 R^2 and g falls as 1 / r^2): p = p0 exp(-(GM M / R T) (1 / R - 1 / r)); close to the ground the
+/// usual p0 exp(-h / H), H = R T / (M g) = 8.6 km for air at 20 C (blocks are metres). Underground gravity falls linearly and the
+/// pressure rises: p0 exp((g0 M / R T) (R^2 - r^2) / 2R).</item>
+/// <item>A game fade: the air ends at the top of the drawn sky (<see cref="Top"/>, 0.22 R or above the clouds). Up to
+/// <see cref="FadeFrom"/> (40%) of that height nothing changes; above it the pressure is also multiplied by
+/// exp(-5 (x - 0.4) / (1 - x)), x = height / top, which falls smoothly to exactly 0 at the top. Without it a small planet with Earth's
+/// gravity never gets a vacuum (the real formula levels off at p0 exp(-R / 8.6 km): 0.88 bar at radius 1200, 0.03 bar at 30,000), so
+/// there would be no space to fly to. Space (under a millionth of a bar) starts at about 0.84 of the top on small planets. On big
+/// ones the real air is already thin there and the fade changes little: at radius 600,000 nothing above 0.0035 bar changes.</item>
+/// </list></item>
 /// </list>
 /// </summary>
 public static class Atmosphere
@@ -65,15 +71,35 @@ public static class Atmosphere
     public static Air Outside(double r)
     {
         var pl = Planet; if (pl.Bar <= 0 || pl.Gas <= 0) return new Air(0, pl.T, 0, false);
-        return new Air(pl.Bar * PressureRatio(r, CubePlanet.Gas.MolarMass[pl.Gas], pl.T), pl.T, pl.Gas, false);
+        return new Air(pl.Bar * Ratio(r, R, Top, CubePlanet.Gas.MolarMass[pl.Gas], pl.T), pl.T, pl.Gas, false);
     }
-    /// <summary>p(r) / p(R) for an isothermal gas of molar mass m (kg/mol) at temperature t (K) in the planet's gravity (see the class
-    /// comment): inverse square above the ground, linear below it.</summary>
-    public static double PressureRatio(double r, double m, double t)
+
+    /// <summary>Share of the air's height where the game fade starts, and its steepness.</summary>
+    public const double FadeFrom = .4, FadeK = 5;
+    /// <summary>Height of the top of the air above the surface (m): the top of the drawn sky, 0.22 R or above the clouds.</summary>
+    public static double Top => TopFor(R, HMAX);
+    public static double TopFor(double radius, double hmax)
     {
-        double k = m / (8.314 * t), rr = Math.Max(R, 1);
-        double e = r >= rr ? -k * PlanetBody.Mu * (1 / rr - 1 / r) : k * PlanetBody.G0 * (rr * rr - r * r) / (2 * rr);
+        double cloudBase = hmax * 1.05 + 12, cloudThick = Math.Max(90, hmax * .9);
+        return Math.Max(radius * .22, cloudBase + cloudThick + 90);
+    }
+    /// <summary>p(r) / p(R) on a planet of radius rad with the air ending at top (m above the surface), for a gas of molar mass m (kg/mol)
+    /// at temperature t (K): the real barometric formula times the game fade (see the class comment).</summary>
+    public static double Ratio(double r, double rad, double top, double m, double t) => RealRatio(r, rad, m, t) * Fade(r - rad, top);
+    /// <summary>The real isothermal barometric formula with GM = 9.81 rad^2 (1 / r^2 above the ground, linear below).</summary>
+    public static double RealRatio(double r, double rad, double m, double t)
+    {
+        double k = m / (8.314 * t); rad = Math.Max(rad, 1);
+        double e = r >= rad ? -k * PlanetBody.G0 * rad * rad * (1 / rad - 1 / r) : k * PlanetBody.G0 * (rad * rad - r * r) / (2 * rad);
         return Math.Exp(Math.Min(e, 700));
+    }
+    /// <summary>The game fade at height h (m) under an air top of top (m): 1 up to FadeFrom of it, then smoothly to exactly 0 at the top.</summary>
+    public static double Fade(double h, double top)
+    {
+        double x = h / Math.Max(top, 1);
+        if (x <= FadeFrom) return 1;
+        if (x >= 1) return 0;
+        return Math.Exp(-FadeK * (x - FadeFrom) / (1 - x));
     }
 
     /// <summary>Can fire burn here (enough oxygen around)?</summary>

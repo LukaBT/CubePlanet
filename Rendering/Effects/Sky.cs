@@ -24,7 +24,7 @@ public static class Sky
     public static void MakeAtmosphereResources()
     {
         double CH = HMAX * 1.05 + 12, CT = Math.Max(90, HMAX * .9); // cloud layer thick enough for towering cumulus
-        RC0 = R + CH; RC1 = RC0 + CT; AT = Math.Max(R * .22, CH + CT + 90);
+        RC0 = R + CH; RC1 = RC0 + CT; AT = Atmosphere.TopFor(R, HMAX); // where the air ends (the same height the atmosphere uses)
     }
 
     /// <summary>Ambient drift of clouds and the wind direction vector in the camera's local frame (fixed light breeze).</summary>
