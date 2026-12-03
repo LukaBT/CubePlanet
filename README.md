@@ -39,6 +39,9 @@ mouse wheel or 1-9,0 hotbar, LMB break (hold repeats), RMB place / use (doors, b
 Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level), O planet orbit view
 (wheel / W,S zoom, zoom in to land), E inventory + item palette, Esc or Tab settings (Esc closes an open window first),
 F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
+Time warp: . faster, , slower, / back to 1x (1, 2, 5, 10, 50, 100, 1000x; Worlds/TimeWarp.cs): one world clock for the sun, clouds,
+machines, animals, items and plant growth; you and the camera move at normal speed, water at its own rate. When the machines and animals
+can't keep up, the warp actually run backs off (the readout under the compass says "RUNNING 240X").
 In windows: LMB pick up / put down / swap a stack, RMB take half / put one, Shift + LMB move a stack between the block and
 your inventory; in the palette LMB takes a full stack, RMB one item, clicking it with a stack on the mouse deletes that stack, the wheel
 scrolls, and the search box (click it, type; Esc / Enter leaves it) filters blocks and items by name.
@@ -458,8 +461,13 @@ which takes a compressor.
 
 ## The atmosphere (Energy/Atmosphere.cs)
 Machines no longer assume 1 bar of air outside; they ask what is around them: inside a big gas tank it is that tank's gas, outside it is
-the planet's atmosphere, which thins with height (barometric formula, scale height R T / M g = 8.6 km for air at 20 C) and fades to
-vacuum over the top fifth of the sky (a simplification). **Settings -> PLANET AIR** sets it per world: Earth-like air (1 bar), Mars-like
+the planet's atmosphere, worked out from the planet (Worlds/PlanetBody.cs): it has Earth's density (5,514 kg/m^3) times the factor that
+gives 9.81 m/s^2 at the surface (radius 1200: ~5,300 times), so its mass is 9.81 R^2 / G and gravity above the ground falls as 1 / r^2.
+The preset's pressure is at the surface; at any height the isothermal barometric formula with that gravity gives it:
+p = p0 exp(-(GM M / R T) (1 / R - 1 / r)) (near the ground p0 exp(-h / 8.6 km) for air at 20 C; underground gravity falls linearly and
+the pressure rises). It never reaches a vacuum: far out it levels off at p0 exp(-R / 8.6 km): **0.87 bar around a radius 1200 planet**,
+0.56 at 5,000, 0.10 at 20,000, 0.0003 bar at 70,000 (a small planet with Earth's gravity really keeps thick air far above it). The air
+pressure where you are (or the sealed room's gas) is shown under the compass. **Settings -> PLANET AIR** sets it per world: Earth-like air (1 bar), Mars-like
 (0.006 bar of carbon dioxide, -63 C), Venus-like (92 bar of carbon dioxide, 464 C) or none (vacuum). What follows the air:
 * **Fire** (furnace, coal generator, smelter, oxygen generator) needs 0.1 bar of oxygen around it: none on Mars, Venus, in a vacuum or in
   a room full of hydrogen.

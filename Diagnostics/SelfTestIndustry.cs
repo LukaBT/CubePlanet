@@ -18,14 +18,14 @@ public static partial class SelfTest
         Check(noAir.Count == 0, $"every block says whether it is airtight ({(noAir.Count == 0 ? "all" : "missing: " + string.Join(", ", noAir.Take(12)))})");
         int W(string block, string json) => (int)DEFS[Id(block)].State.Apply(0, System.Text.Json.JsonDocument.Parse(json).RootElement);
         int Seal(string block, string json = "{}") => Blocks.SealedFaces(Id(block), W(block, json));
-        const int PX = 1, NX = 2, PY = 4, NY = 8, PZ = 16, NZ = 32;
+        const int SealNX = 2, SealPY = 4, SealNY = 8, SealNZ = 32; // (not PX / PY / PZ: those are BlockAccess's)
         var seals = new (string block, string state, int want)[]
         {
             ("stone", "{}", 63), ("glass", "{}", 63), ("oak_planks", "{}", 63), ("sand", "{}", 0), ("oak_leaves", "{}", 0), ("chest", "{}", 0),
             ("water", "{}", 0), ("oak_fence", "{}", 0), ("steel_rod", "{}", 0), ("furnace", "{}", 0),
-            ("oak_slab", "{\"half\": \"bottom\"}", NY), ("oak_slab", "{\"half\": \"top\"}", PY),
-            ("steel_plate", "{\"facing\": \"north\"}", NZ), ("oak_vertical_slab", "{}", NZ),
-            ("oak_stairs", "{}", NY | NZ), ("oak_door", "{}", NZ), ("oak_door", "{\"open\": true}", NX),
+            ("oak_slab", "{\"half\": \"bottom\"}", SealNY), ("oak_slab", "{\"half\": \"top\"}", SealPY),
+            ("steel_plate", "{\"facing\": \"north\"}", SealNZ), ("oak_vertical_slab", "{}", SealNZ),
+            ("oak_stairs", "{}", SealNY | SealNZ), ("oak_door", "{}", SealNZ), ("oak_door", "{\"open\": true}", SealNX),
         };
         var badSeal = seals.Where(t => Seal(t.block, t.state) != t.want).Select(t => $"{t.block} {t.state}: {Seal(t.block, t.state)} not {t.want}").ToList();
         // a plate turned to every facing seals exactly one face, a different one each time

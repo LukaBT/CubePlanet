@@ -28,7 +28,7 @@ public static class World
     /// machines, water, power lines, tanks, elevators. The caller saves the world first.</summary>
     public static void Leave()
     {
-        Started = false;
+        Started = false; TimeWarp.Reset();
         ChunkWorkers.SetGenList(Array.Empty<Chunk>()); ChunkWorkers.SetMeshList(Array.Empty<Chunk>());
         try { ChunkLoader.scanTask?.Wait(); } catch { }
         ChunkLoader.scanTask = null; ChunkLoader.pending.Clear(); ChunkLoader.pi = 0; ChunkLoader.lastScan = new V3(1e9, 0, 0);

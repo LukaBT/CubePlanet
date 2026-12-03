@@ -7,12 +7,30 @@ public static partial class SelfTest
     static void GasTest()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n); int Item(string n) => GameAssets.ItemReg.Id(n);
-        // ----- the planet's air: 1 atm at sea level, 1/e one scale height up (8.6 km for air at 20 C), nothing above the sky
+        // ----- the planet's air, from the planet: Earth's density x the factor for 9.81 m/s^2 at the surface, 1 atm at sea level, the
+        // barometric formula with gravity GM / r^2 (8.6 km scale height near the ground), never a vacuum (radius 1200: 0.87 bar far out)
         int oldAtmo = Atmosphere.Index; Atmosphere.Index = 0;
-        double H = 8.314 * 293 / (Gas.MolarMass[Gas.Air] * WaterMachines.G0);
-        var sea = Atmosphere.Outside(R); var up = Atmosphere.Outside(R + AT * .5); var space = Atmosphere.Outside(R + AT + 10);
-        Check(Math.Abs(sea.Bar - 1.01325) < 1e-9 && Math.Abs(up.Bar - 1.01325 * Math.Exp(-AT * .5 / H)) < 1e-9 && space.IsVacuum && sea.Gas == Gas.Air && Math.Abs(sea.Density - 1.205) < .01 && Math.Abs(sea.O2Bar - .2123) < .001,
-              $"atmosphere: {sea.Bar:0.000} bar of air at sea level ({sea.Density:0.000} kg/m3, {sea.O2Bar:0.000} bar oxygen), {up.Bar:0.000} bar {AT * .5:0} blocks up (scale height {H:0} m), a vacuum above the sky");
+        double H = 8.314 * 293 / (Gas.MolarMass[Gas.Air] * WaterMachines.G0), kA = Gas.MolarMass[Gas.Air] / (8.314 * 293);
+        double gSurf = PlanetBody.G * PlanetBody.Mass / (R * R);
+        Check(Math.Abs(gSurf - 9.81) < 1e-9 && Math.Abs(PlanetBody.Mu - 9.81 * R * R) < 1e-3 * R * R && Math.Abs(PlanetBody.Gravity(2 * R) - 9.81 / 4) < 1e-9
+              && Math.Abs(PlanetBody.Gravity(R) - 9.81 * PlayerPhysics.GravK(R)) < 1e-9 && Math.Abs(PlanetBody.Gravity(3 * R) - 9.81 * PlayerPhysics.GravK(3 * R)) < 1e-9,
+              $"planet body: {PlanetBody.Mass:0.###e0} kg ({PlanetBody.DensityFactor:0} x Earth's density) gives {gSurf:0.000} m/s2 at the surface, the same falloff as the player's gravity; orbit {PlanetBody.OrbitSpeed(R):0} m/s, escape {PlanetBody.EscapeSpeed(R):0} m/s");
+        var sea = Atmosphere.Outside(R); var up = Atmosphere.Outside(R + AT * .5); var far = Atmosphere.Outside(1e12); var low = Atmosphere.Outside(R + 100);
+        var deep = Atmosphere.Outside(R - 300);
+        double wantUp = 1.01325 * Math.Exp(-kA * PlanetBody.Mu * (1 / R - 1 / (R + AT * .5))), wantFar = 1.01325 * Math.Exp(-kA * PlanetBody.Mu / R);
+        double wantDeep = 1.01325 * Math.Exp(kA * 9.81 * (R * R - (R - 300) * (R - 300)) / (2 * R));
+        Check(Math.Abs(sea.Bar - 1.01325) < 1e-9 && Math.Abs(up.Bar - wantUp) < 1e-9 && Math.Abs(far.Bar - wantFar) < 1e-6 && !far.IsVacuum && Math.Abs(deep.Bar - wantDeep) < 1e-9
+              && Math.Abs(low.Bar / (1.01325 * Math.Exp(-100 / H)) - 1) < 1e-3 && sea.Gas == Gas.Air && Math.Abs(sea.Density - 1.205) < .01 && Math.Abs(sea.O2Bar - .2123) < .001,
+              $"atmosphere: {sea.Bar:0.000} bar of air at sea level ({sea.Density:0.000} kg/m3, {sea.O2Bar:0.000} bar oxygen), {low.Bar:0.0000} bar 100 up (scale height {H:0} m), {up.Bar:0.000} bar {AT * .5:0} up, {far.Bar:0.000} bar far out, {deep.Bar:0.000} bar 300 down");
+
+        // ----- time warp: ramps up to the chosen warp while the simulation keeps up, backs off when a frame's simulation is over budget
+        TimeWarp.Reset(); TimeWarp.Faster(); TimeWarp.Faster(); TimeWarp.Faster(); TimeWarp.Faster(); // 50x
+        for (int i = 0; i < 200; i++) TimeWarp.Measured(1);
+        double ramped = TimeWarp.Actual, game = TimeWarp.SimDt(.02);
+        for (int i = 0; i < 5; i++) TimeWarp.Measured(TimeWarp.BudgetMs * 2);
+        double backed = TimeWarp.Actual; string txt = TimeWarp.Text; TimeWarp.Stop(); double offDt = TimeWarp.SimDt(.02);
+        Check(TimeWarp.Levels[4] == 50 && Math.Abs(ramped - 50) < 1e-9 && Math.Abs(game - 1) < 1e-9 && backed < 30 && txt.Contains("RUNNING") && offDt == .02 && TimeWarp.Text == null,
+              $"time warp: 50x gives {game:0.00} game s in a 20 ms frame, backs off to {backed:0}x over budget ({txt}), / stops it");
 
         // ----- a test site in the air
         var (_, _, g0) = SpotInFront(16); int bi = BlockAccess.P2b(g0.X, g0.Y, g0.Z); int f = PF, x0 = PX, y0 = PY + 24, z0 = PZ;

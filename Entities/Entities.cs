@@ -108,7 +108,7 @@ public static class Entities
             if (e == Player) { e.Beh.Tick(e, dt); continue; } // the player's body follows the player physics every frame
             // everything else: fixed 20 ticks a second like Minecraft (ticks spread over the frames by each entity's start offset), drawn
             // between its last two positions, so the cost does not grow with the frame rate
-            e.Pending += dt; int steps = 0;
+            e.Pending += dt; int steps = 0, maxSteps = Math.Max(3, (int)Math.Ceiling(dt / Step) + 1); // time warp: as many ticks as the game time needs
             while (e.Pending >= Step && !e.Removed)
             {
                 e.PrevPos = e.Pos; e.PrevLook = e.Look; e.PrevAnim = e.Anim;
@@ -116,7 +116,7 @@ public static class Entities
                 e.Beh.Tick(e, Step); e.Pending -= Step;
                 if (e.Def.DespawnTime > 0 && e.Age > e.Def.DespawnTime) e.Removed = true;
                 if (e.Pos.Len < 1 || double.IsNaN(e.Pos.X)) e.Removed = true; // fell to the planet's centre / broke
-                if (++steps >= 3) { e.Pending = 0; break; } // a long frame: catch up at most 3 ticks
+                if (++steps >= maxSteps) { e.Pending = 0; break; } // a long frame: catch up at most 3 ticks more
             }
         }
         mergeT += dt; if (mergeT >= .25) { mergeT = 0; long m0 = System.Diagnostics.Stopwatch.GetTimestamp(); MergeItems(); long mt = System.Diagnostics.Stopwatch.GetTimestamp() - m0; MergeMaxTicks = Math.Max(MergeMaxTicks, mt); MergeTicks += mt; MergePasses++; MergeLastMoving = mergeMoving.Count; }

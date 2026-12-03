@@ -118,8 +118,15 @@ public static class BlockActions
     public static readonly long[] Prof = new long[5];
     public static void Tick(double dt)
     {
-        tickAcc += dt; if (tickAcc < .1) return; double step = tickAcc; tickAcc = 0;
+        tickAcc += dt; if (tickAcc < .1) return; double all = tickAcc; tickAcc = 0;
         if (BlockStates.entities.Count == 0) return;
+        // time warp: game time in steps of at most a quarter second, so machines and tanks see the same small steps as at 1x
+        int n = (int)Math.Ceiling(all / MaxStep - 1e-9); for (int i = 0; i < n; i++) TickStep(all / n);
+    }
+    /// <summary>Longest machine step (s).</summary>
+    public const double MaxStep = .25;
+    static void TickStep(double step)
+    {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         Tanks.Tick(step); // tanks with a broken shell burst
         GasRooms.Tick(step); // big gas tanks: broken ones let their gas out, the others recount their room

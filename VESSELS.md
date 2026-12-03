@@ -209,14 +209,13 @@ precision at planet scale, which a library would not give us anyway; the rigid b
 
 ---
 
-## Open questions
+## Decisions (2026-12-03)
 
-1. **Planet size vs real engines.** Orbit speed is sqrt(g R): ~100 m/s at R = 1200 (one orbit ~100 s), ~750 m/s at R = 70,000. Earth needs
-   ~9,400 m/s. A real hydrogen engine (Isp ~450 s) reaches orbit on R = 1200 with ~5% of its mass as fuel. Keep real engines and real
-   physics (orbit is easy, big planets are the hard mode), or scale engines down KSP-style?
-2. **Air thickness.** The sky shell is only ~0.22 R tall (264 m at R = 1200) but the real scale height is 8.6 km, so the air stays at
-   ~1 bar almost to the top and then fades out quickly. Make the air thin out over the sky shell (scale height ~ AT / 6) for vessels (and
-   machines, which would then see thinner air higher up)?
-3. **Block size at launch**: true 1 m cubes (recommended, the rocket narrows slightly when it lifts off) or keep the launch site's cell size
-   per vessel (no pop, but vessels built in different places can't dock into one grid)?
-4. **Time warp**: one world clock for everything (crops, machines, animals speed up too while warping) or warp only allowed in space?
+1. **Real engines**, real physics: real thrust and Isp. Small planets make orbits cheap; big planets are the hard mode.
+2. **Air from the planet** (done, Worlds/PlanetBody.cs + Energy/Atmosphere.cs): Earth's density x the factor for 9.81 m/s^2, 1 atm at the
+   surface, barometric formula with 1 / r^2 gravity. Consequence: no vacuum anywhere: far out the air levels off at p0 exp(-R / 8.6 km)
+   (radius 1200: 0.87 bar, 20,000: 0.10 bar, 70,000: 0.0003 bar; at the top of the drawn sky 0.97 / 0.66 / 0.23 bar). On small worlds a
+   rocket can't hold an orbit (drag at ~100 m/s in ~0.9 bar air stops it in seconds): space flight needs a big radius (around 100,000+)
+   or a thinner preset (Mars, none).
+3. **1 x 1 x 1 cubes**: at assembly every block becomes an exact 1 m cube (the rocket jumps to that shape).
+4. **Time warp** (done, Worlds/TimeWarp.cs): one world clock for everything; vessels will warp with it (on rails at any warp).

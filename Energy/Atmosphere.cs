@@ -8,9 +8,13 @@ namespace CubePlanet;
 /// <item>Inside a sealed gas room (a big gas tank, see <see cref="GasRooms"/>) it is that room's gas: pump one empty and it is a vacuum
 /// chamber, fill it with air and it is a habitat.</item>
 /// <item>Outside it is the planet's atmosphere (a world setting: Earth-like air, thin Mars-like carbon dioxide, crushing hot Venus-like
-/// carbon dioxide, or none). It thins with height by the barometric formula, p = p0 exp(-h / H), H = R T / (M g) (8.6 km for air at
-/// 20 C; blocks are metres), and ends at the top of the sky shell: over its last fifth it fades out to vacuum (a game simplification: a
-/// planet this small with full gravity would really hold its air much further out).</item>
+/// carbon dioxide, or none), worked out from the world itself (<see cref="PlanetBody"/>): the planet has Earth's density times the
+/// factor that makes surface gravity 9.81 m/s^2, so g(r) = GM / r^2 above the ground (GM = 9.81 R^2) and g0 r / R below it. The preset's
+/// pressure is at the surface (r = R); everywhere else the isothermal barometric formula with that gravity (dp / dr = -rho g, rho = p M / R T):
+/// above the ground p = p0 exp(-(GM M / R T) (1 / R - 1 / r)), below it p = p0 exp((g0 M / R T) (R^2 - r^2) / 2R). Close to the ground this is
+/// the usual p0 exp(-h / H), H = R T / (M g) = 8.6 km for air at 20 C (blocks are metres). It never reaches a vacuum: far out it tends to
+/// p0 exp(-R / 8.6 km) (0.87 bar on a radius 1200 planet, 0.0003 bar at radius 70,000): a small planet with Earth's gravity really does keep
+/// thick air far above it.</item>
 /// </list>
 /// </summary>
 public static class Atmosphere
@@ -61,13 +65,15 @@ public static class Atmosphere
     public static Air Outside(double r)
     {
         var pl = Planet; if (pl.Bar <= 0 || pl.Gas <= 0) return new Air(0, pl.T, 0, false);
-        double top = R + Math.Max(AT, 1), h = r - R;
-        if (r >= top) return new Air(0, pl.T, 0, false);
-        double H = 8.314 * pl.T / (CubePlanet.Gas.MolarMass[pl.Gas] * WaterMachines.G0);
-        double bar = pl.Bar * Math.Exp(-Math.Clamp(h, -3 * H, 1e9) / H);
-        double fade0 = R + .8 * Math.Max(AT, 1);
-        if (r > fade0) { double t = (r - fade0) / (top - fade0); bar *= 1 - t * t * (3 - 2 * t); }
-        return new Air(bar, pl.T, pl.Gas, false);
+        return new Air(pl.Bar * PressureRatio(r, CubePlanet.Gas.MolarMass[pl.Gas], pl.T), pl.T, pl.Gas, false);
+    }
+    /// <summary>p(r) / p(R) for an isothermal gas of molar mass m (kg/mol) at temperature t (K) in the planet's gravity (see the class
+    /// comment): inverse square above the ground, linear below it.</summary>
+    public static double PressureRatio(double r, double m, double t)
+    {
+        double k = m / (8.314 * t), rr = Math.Max(R, 1);
+        double e = r >= rr ? -k * PlanetBody.Mu * (1 / rr - 1 / r) : k * PlanetBody.G0 * (rr * rr - r * r) / (2 * rr);
+        return Math.Exp(Math.Min(e, 700));
     }
 
     /// <summary>Can fire burn here (enough oxygen around)?</summary>

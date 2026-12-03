@@ -27,6 +27,23 @@ public static partial class UI
         Text(label, sx, ly, S * 1.1, r, g, b, a, true); Text(sub, sx, ly + (sy > h / 2 && !on ? -14 * S : 14 * S), S * .8, r, g, b, a * .8f, true);
     }
     static readonly string[] BN8 = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+    static string airText; static int airFrame = -100;
+    /// <summary>The air where the camera is (a sealed room's gas, else the planet's air at that height), looked up every 10 frames.</summary>
+    static string AirLine()
+    {
+        if (airText != null && (uint)(ChunkLoader.frameNo - airFrame) < 10) return airText;
+        airFrame = ChunkLoader.frameNo; var C = Camera.C;
+        var a = BlockPos.TryAt(C.x, C.y, C.z, out var bp) ? Atmosphere.At(bp) : Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
+        return airText = a.Bar <= 0 ? "VACUUM" : $"{(a.Gas > 0 ? CubePlanet.Gas.Name(a.Gas).ToUpperInvariant() + " " : "")}{BarText(a.Bar)} BAR{(a.Indoor ? " (SEALED ROOM)" : "")}";
+    }
+    /// <summary>A pressure with about 4 significant digits: "1.013", "92.000", "0.0003", "2.10E-5".</summary>
+    public static string BarText(double bar) => bar >= 1000 ? bar.ToString("0") : bar >= 1 ? bar.ToString("0.000") : bar >= 1e-3 ? bar.ToString("0.0000") : bar.ToString("0.00E0");
+    /// <summary>Air pressure and the time warp under the compass.</summary>
+    static void DrawAirAndWarp(double y)
+    {
+        Text(AirLine(), W / 2.0, y, S * .8, .78f, .9f, 1, .95f, true);
+        if (TimeWarp.Text is { } wt) Text(wt, W / 2.0, y + 13 * S, S * .9, 1, .85f, .3f, 1, true);
+    }
     static void DrawNav()
     {
         var C = Camera.C; if (C.orbit || !World.Started) return;
@@ -37,10 +54,11 @@ public static partial class UI
             NavMark(g, "UP", "surface " + Math.Max(0, Math.Round(World.R - r)), new[] { .56f, .89f, .53f }, al);
             NavMark(-g, "DOWN", "centre " + Math.Round(r), new[] { 1f, .7f, .42f }, al);
             if (r < 4) Text("PLANET CENTRE - WEIGHTLESS", W / 2.0, 34, S * 1.2, 1, 1, 1, 1, true);
+            DrawAirAndWarp(52 * S * .7);
             return;
         }
         double d = g.Y; V3 n = new(-g.X * d, 1 - g.Y * d, -g.Z * d); double nl = n.Len, cy = 34 * S * .7;
-        if (nl < .02) { Text("POLE", W / 2.0, cy, S * 1.2, 1, 1, 1, 1, true); return; }
+        if (nl < .02) { Text("POLE", W / 2.0, cy, S * 1.2, 1, 1, 1, 1, true); DrawAirAndWarp(cy + 18 * S); return; }
         n = n / nl; V3 e = M.Cross(n, g); double hd = ((Math.Atan2(M.Dot(C.f, e), M.Dot(C.f, n)) * 180 / Math.PI) + 360) % 360, sc = Math.Min(4, W * .42 / 80) * S * .6;
         Rect(W / 2.0 - 80 * sc, cy - 15 * S * .6, 160 * sc, 30 * S * .6, 0, 0, 0, .28f);
         for (int b = 0; b < 360; b += 15)
@@ -51,5 +69,6 @@ public static partial class UI
         }
         Tri(W / 2.0, cy + 17 * S * .6, W / 2.0 - 5 * S * .6, cy + 25 * S * .6, W / 2.0 + 5 * S * .6, cy + 25 * S * .6, 1, 1, 1, 1);
         Text(BN8[(int)Math.Round(hd / 45) % 8] + " " + Math.Round(hd) + "\u00B0", W / 2.0, cy + 30 * S * .6, S * .9, 1, 1, 1, 1, true);
+        DrawAirAndWarp(cy + 30 * S * .6 + 14 * S);
     }
 }
