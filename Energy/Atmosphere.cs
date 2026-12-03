@@ -14,12 +14,13 @@ namespace CubePlanet;
 /// factor for 9.81 m/s^2, so GM = 9.81 R^2 and g falls as 1 / r^2): p = p0 exp(-(GM M / R T) (1 / R - 1 / r)); close to the ground the
 /// usual p0 exp(-h / H), H = R T / (M g) = 8.6 km for air at 20 C (blocks are metres). Underground gravity falls linearly and the
 /// pressure rises: p0 exp((g0 M / R T) (R^2 - r^2) / 2R).</item>
-/// <item>A game fade: the air ends at its own height (<see cref="Top"/>, 0.22 R or above the clouds; the sky is drawn from this air). Up to
-/// <see cref="FadeFrom"/> (40%) of that height nothing changes; above it the pressure is also multiplied by
-/// exp(-5 (x - 0.4) / (1 - x)), x = height / top, which falls smoothly to exactly 0 at the top. Without it a small planet with Earth's
-/// gravity never gets a vacuum (the real formula levels off at p0 exp(-R / 8.6 km): 0.88 bar at radius 1200, 0.03 bar at 30,000), so
-/// there would be no space to fly to. Space (under a millionth of a bar) starts at about 0.84 of the top on small planets. On big
-/// ones the real air is already thin there and the fade changes little: at radius 600,000 nothing above 0.0035 bar changes.</item>
+/// <item>A top: the air ends at a height and is exactly 0 above it (<see cref="Top"/>). The top is where the real formula falls to
+/// <see cref="CutRatio"/> (a 100,000th) of the surface pressure: on an Earth-sized planet (radius 6,371 km) that is 100 km, where it
+/// jumps from 0.00001 bar to nothing. A small planet with Earth's gravity never gets that thin (the real air levels off at
+/// p0 exp(-R / 8.6 km): 0.88 bar at radius 1200), so there the top is a game height instead: 0.22 R, or above the clouds; whichever
+/// is lower. Below 40% of the top the pressure is the real one; above it is also multiplied by (cut / real(top))^(s^2),
+/// s = (x - 0.4) / 0.6, x = height / top, which brings it smoothly down to the same 0.00001 of the surface at the top. Where the real
+/// air already reaches that at the top (radius over about 550 km) nothing is changed: the real air, cut at the top.</item>
 /// </list></item>
 /// </list>
 /// </summary>
@@ -82,32 +83,40 @@ public static class Atmosphere
         var pl = Planet; int gas = pl.Gas > 0 ? pl.Gas : CubePlanet.Gas.Air;
         return Ratio(r, R, Top, CubePlanet.Gas.MolarMass[gas], pl.T);
     }
-    /// <summary>Share of the air's height where the game fade starts, and its steepness.</summary>
-    public const double FadeFrom = .4, FadeK = 5;
-    /// <summary>Height of the top of the air above the surface (m): 0.22 R, or above the clouds on small planets.</summary>
-    public static double Top => TopFor(R, HMAX);
-    public static double TopFor(double radius, double hmax)
+    /// <summary>Above the top the air is 0; just under it, this share of the surface pressure. The fade starts at FadeFrom of the top.</summary>
+    public const double CutRatio = 1e-5, FadeFrom = .4;
+    /// <summary>Height of the top of the air above the surface (m) for this planet and its air.</summary>
+    public static double Top => TopFor(R, HMAX, MolarMassOf(Planet), Planet.T);
+    static double MolarMassOf(Preset pl) => CubePlanet.Gas.MolarMass[pl.Gas > 0 ? pl.Gas : CubePlanet.Gas.Air];
+    /// <summary>Where the real formula falls to CutRatio of the surface (radius rad, gas of molar mass m at t K), but never above the game
+    /// height (0.22 rad, or above the clouds for terrain up to hmax).</summary>
+    public static double TopFor(double rad, double hmax, double m, double t)
     {
         double cloudBase = hmax * 1.05 + 12, cloudThick = Math.Max(90, hmax * .9);
-        return Math.Max(radius * .22, cloudBase + cloudThick + 90);
+        double game = Math.Max(rad * .22, cloudBase + cloudThick + 90);
+        double k = m * PlanetBody.G0 * rad / (8.314 * t), need = Math.Log(1 / CutRatio); // the real ratio far out is exp(-k)
+        return k > need ? Math.Min(game, rad / (1 - need / k) - rad) : game;
     }
-    /// <summary>p(r) / p(R) on a planet of radius rad with the air ending at top (m above the surface), for a gas of molar mass m (kg/mol)
-    /// at temperature t (K): the real barometric formula times the game fade (see the class comment).</summary>
-    public static double Ratio(double r, double rad, double top, double m, double t) => RealRatio(r, rad, m, t) * Fade(r - rad, top);
+    /// <summary>p(r) / p(R) on a planet of radius rad whose air ends at top (m above the surface), for a gas of molar mass m (kg/mol) at
+    /// temperature t (K): the real formula, brought down above 40% of the top to CutRatio at the top where it does not get there by itself,
+    /// and 0 from the top up (see the class comment).</summary>
+    public static double Ratio(double r, double rad, double top, double m, double t)
+    {
+        if (r >= rad + top) return 0; // (not r - rad >= top: that rounds below top at r = rad + top)
+        double h = r - rad;
+        double real = RealRatio(r, rad, m, t), x = h / Math.Max(top, 1);
+        if (x <= FadeFrom) return real;
+        double atTop = RealRatio(rad + top, rad, m, t);
+        if (atTop <= CutRatio) return real;
+        double sq = (x - FadeFrom) / (1 - FadeFrom); sq *= sq;
+        return real * Math.Pow(CutRatio / atTop, sq);
+    }
     /// <summary>The real isothermal barometric formula with GM = 9.81 rad^2 (1 / r^2 above the ground, linear below).</summary>
     public static double RealRatio(double r, double rad, double m, double t)
     {
         double k = m / (8.314 * t); rad = Math.Max(rad, 1);
         double e = r >= rad ? -k * PlanetBody.G0 * rad * rad * (1 / rad - 1 / r) : k * PlanetBody.G0 * (rad * rad - r * r) / (2 * rad);
         return Math.Exp(Math.Min(e, 700));
-    }
-    /// <summary>The game fade at height h (m) under an air top of top (m): 1 up to FadeFrom of it, then smoothly to exactly 0 at the top.</summary>
-    public static double Fade(double h, double top)
-    {
-        double x = h / Math.Max(top, 1);
-        if (x <= FadeFrom) return 1;
-        if (x >= 1) return 0;
-        return Math.Exp(-FadeK * (x - FadeFrom) / (1 - x));
     }
 
     /// <summary>Can fire burn here (enough oxygen around)?</summary>

@@ -15,29 +15,31 @@ public static partial class SelfTest
         Check(Math.Abs(gSurf - 9.81) < 1e-9 && Math.Abs(PlanetBody.Mu - 9.81 * R * R) < 1e-3 * R * R && Math.Abs(PlanetBody.Gravity(2 * R) - 9.81 / 4) < 1e-9
               && Math.Abs(PlanetBody.Gravity(R) - 9.81 * PlayerPhysics.GravK(R)) < 1e-9 && Math.Abs(PlanetBody.Gravity(3 * R) - 9.81 * PlayerPhysics.GravK(3 * R)) < 1e-9,
               $"planet body: {PlanetBody.Mass:0.###e0} kg ({PlanetBody.DensityFactor:0} x Earth's density) gives {gSurf:0.000} m/s2 at the surface, the same falloff as the player's gravity; orbit {PlanetBody.OrbitSpeed(R):0} m/s, escape {PlanetBody.EscapeSpeed(R):0} m/s");
-        // the air: the real formula up to 40% of the sky's height, then the game fade to exactly nothing at its top
+        // the air: the real formula up to 40% of its top, then brought down to 0.00001 of the surface at the top, nothing above
         double top = Atmosphere.Top, mA = Gas.MolarMass[Gas.Air];
         double Real(double h) => 1.01325 * Math.Exp(-kA * PlanetBody.Mu * (1 / R - 1 / (R + h)));
         var sea = Atmosphere.Outside(R); var low = Atmosphere.Outside(R + 100); var lower = Atmosphere.Outside(R + .3 * top);
-        var mid = Atmosphere.Outside(R + .6 * top); var high = Atmosphere.Outside(R + .9 * top); var space = Atmosphere.Outside(R + top + 1); var far = Atmosphere.Outside(1e12);
+        var mid = Atmosphere.Outside(R + .7 * top); var under = Atmosphere.Outside(R + top - 1e-6); var space = Atmosphere.Outside(R + top); var far = Atmosphere.Outside(1e12);
         var deep = Atmosphere.Outside(R - 300);
         double wantDeep = 1.01325 * Math.Exp(kA * 9.81 * (R * R - (R - 300) * (R - 300)) / (2 * R));
+        double atTop = Real(top) / 1.01325, wantMid = Real(.7 * top) * Math.Pow(1e-5 / atTop, .25);
         bool falls = true; double prev = 2;
-        for (int i = 0; i <= 200; i++) { double b = Atmosphere.Outside(R + top * i / 200.0).Bar; falls &= b <= prev; prev = b; }
+        for (int i = 0; i <= 400; i++) { double b = Atmosphere.Outside(R + top * i / 400.0).Bar; falls &= b <= prev; prev = b; }
         Check(Math.Abs(sea.Bar - 1.01325) < 1e-9 && Math.Abs(low.Bar - Real(100)) < 1e-9 && Math.Abs(low.Bar / (1.01325 * Math.Exp(-100 / H)) - 1) < 1e-3
-              && Math.Abs(lower.Bar - Real(.3 * top)) < 1e-9 && Math.Abs(mid.Bar - Real(.6 * top) * Math.Exp(-2.5)) < 1e-9 && high.Bar < 1e-6 && high.Bar > 0
-              && space.Bar == 0 && far.Bar == 0 && space.IsVacuum && falls && Math.Abs(deep.Bar - wantDeep) < 1e-9
+              && Math.Abs(lower.Bar - Real(.3 * top)) < 1e-9 && Math.Abs(mid.Bar - wantMid) < 1e-9 && Math.Abs(under.Bar / 1.01325e-5 - 1) < 1e-3
+              && space.Bar == 0 && far.Bar == 0 && space.IsVacuum && falls && Math.Abs(deep.Bar - wantDeep) < 1e-9 && Math.Abs(top - Atmosphere.TopFor(R, HMAX, mA, 293)) < 1e-9
               && sea.Gas == Gas.Air && Math.Abs(sea.Density - 1.205) < .01 && Math.Abs(sea.O2Bar - .2123) < .001,
-              $"atmosphere: {sea.Bar:0.000} bar of air at sea level ({sea.Density:0.000} kg/m3, {sea.O2Bar:0.000} bar oxygen), {low.Bar:0.0000} bar 100 up (scale height {H:0} m), real up to 40% of the sky ({lower.Bar:0.000} bar at {.3 * top:0}), {mid.Bar:0.000} bar at {.6 * top:0}, {high.Bar:0.0e0} at {.9 * top:0}, a vacuum above {top:0}, {deep.Bar:0.000} bar 300 down");
+              $"atmosphere: {sea.Bar:0.000} bar of air at sea level ({sea.Density:0.000} kg/m3, {sea.O2Bar:0.000} bar oxygen), {low.Bar:0.0000} bar 100 up (scale height {H:0} m), real up to 40% of the top ({lower.Bar:0.000} bar at {.3 * top:0}), {mid.Bar:0.0000} bar at {.7 * top:0}, {under.Bar:0.0e0} just under the top at {top:0} m, nothing above");
         // the sky is drawn from the same air: full at the ground, the pressure ratio above, nothing above the air
-        Check(Math.Abs(Atmosphere.SkyAir(R) - 1) < 1e-12 && Math.Abs(Atmosphere.SkyAir(R + .6 * top) - mid.Bar / 1.01325) < 1e-9 && Atmosphere.SkyAir(R + top) == 0,
-              $"the sky follows the air ({Atmosphere.SkyAir(R + .6 * top):0.000} of the ground's at {.6 * top:0} m, none above {top:0} m)");
-        // a big planet (radius 600,000): the fade leaves everything above 0.0035 bar real, and the air at 13 km is a quarter of the ground's
-        double bigTop = Atmosphere.TopFor(600000, 252);
+        Check(Math.Abs(Atmosphere.SkyAir(R) - 1) < 1e-12 && Math.Abs(Atmosphere.SkyAir(R + .7 * top) - mid.Bar / 1.01325) < 1e-9 && Atmosphere.SkyAir(R + top) == 0,
+              $"the sky follows the air ({Atmosphere.SkyAir(R + .7 * top):0.000} of the ground's at {.7 * top:0} m, none above {top:0} m)");
+        // big planets: the real air, cut where it reaches 0.00001 of the surface: Earth's radius 100 km up, radius 600,000 118 km
+        double earthTop = Atmosphere.TopFor(6371000, 252, mA, 293), bigTop = Atmosphere.TopFor(600000, 252, mA, 293);
         double bigR(double h) => Atmosphere.Ratio(600000 + h, 600000, bigTop, mA, 293); double realR(double h) => Atmosphere.RealRatio(600000 + h, 600000, mA, 293);
-        Check(Math.Abs(bigTop - 132000) < 1 && bigR(.4 * bigTop) == realR(.4 * bigTop) && bigR(.4 * bigTop) * 1.01325 < .0036 && Math.Abs(bigR(13200) * 1.01325 - .225) < .001
-              && bigR(.7 * bigTop) * 1.01325 < 1e-6 && bigR(bigTop) == 0,
-              $"big planet (radius 600,000): air top {bigTop:0} m, {bigR(13200) * 1.01325:0.000} bar at 13.2 km (real), real up to {.4 * bigTop:0} m ({bigR(.4 * bigTop) * 1.01325:0.0000} bar), space from 0.7 of the top");
+        double earthUnder = Atmosphere.Ratio(6371000 + earthTop - 1, 6371000, earthTop, mA, 293) * 1.01325;
+        Check(Math.Abs(earthTop - 100000) < 1000 && earthUnder > .9e-5 && earthUnder < 1.1e-5 && Atmosphere.Ratio(6371000 + earthTop, 6371000, earthTop, mA, 293) == 0
+              && Math.Abs(bigTop - 118100) < 200 && bigR(.9 * bigTop) == realR(.9 * bigTop) && Math.Abs(bigR(13200) * 1.01325 - .225) < .001 && bigR(bigTop) == 0,
+              $"big planets: the real air up to where it is 0.00001 of the surface, then nothing: Earth's radius {earthTop / 1000:0.0} km ({earthUnder:0.0e0} bar just under), radius 600,000 {bigTop / 1000:0.0} km ({bigR(13200) * 1.01325:0.000} bar at 13.2 km)");
 
         // ----- time warp: ramps up to the chosen warp while the simulation keeps up, backs off when a frame's simulation is over budget
         TimeWarp.Reset(); TimeWarp.Faster(); TimeWarp.Faster(); TimeWarp.Faster(); TimeWarp.Faster(); // 50x

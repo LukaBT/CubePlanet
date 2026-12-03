@@ -213,15 +213,16 @@ precision at planet scale, which a library would not give us anyway; the rigid b
 
 1. **Real engines**, real physics: real thrust and Isp. Small planets make orbits cheap; big planets are the hard mode.
 2. **Air from the planet** (done, Worlds/PlanetBody.cs + Energy/Atmosphere.cs): Earth's density x the factor for 9.81 m/s^2, 1 atm at the
-   surface, the real barometric formula with 1 / r^2 gravity, times a game fade above 40% of the air's height (0.22 R) down to exactly 0 at
-   its top; the sky is drawn from the same air (the real formula alone never reaches a vacuum on small planets). Space (under 1e-6 bar) and orbit speed:
+   surface, the real barometric formula with 1 / r^2 gravity, and a top: where the real air falls to 0.00001 of the surface (Earth's
+   radius: 100 km), or on small planets, which never get that thin, a game height (0.22 R or above the clouds) with the air brought
+   smoothly down to the same 0.00001 above 40% of it. Above the top: nothing. The sky is drawn from the same air.
 
-   | radius | air height | space from | orbit speed |
+   | radius | air top | at 70% of the top | orbit speed just above the top |
    |---|---|---|---|
-   | 1,200 | 352 m | 295 m | 98 m/s |
-   | 30,000 | 6.6 km | 5.5 km | 500 m/s |
-   | 600,000 (Kerbin's size and gravity) | 132 km | 91 km (real air above 0.0035 bar) | 2.2 km/s |
+   | 1,200 | 352 m (game) | 0.056 bar | 95 m/s |
+   | 30,000 | 6.6 km (game) | 0.042 bar | 491 m/s |
+   | 600,000 (Kerbin's size and gravity) | 118 km (real) | 0.0002 bar | 2.2 km/s |
+   | 6,371,000 (Earth) | 100 km (real) | 0.0003 bar | 7.8 km/s |
 
-   So every planet has space; small ones are easy, big ones are the hard mode, and big ones keep the real air where it matters.
 3. **1 x 1 x 1 cubes**: at assembly every block becomes an exact 1 m cube (the rocket jumps to that shape).
 4. **Time warp** (done, Worlds/TimeWarp.cs): one world clock for everything; vessels will warp with it (on rails at any warp).
