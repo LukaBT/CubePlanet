@@ -195,6 +195,9 @@ through open hatches become one; their gases mix). Remember the pair of ports, s
    first part blocks (pod, H2/O2 tanks, engine, decoupler, nose cone, fin, launch clamp) with real masses. Each key is set on every
    existing block by a content script (e.g. airtight: stone, planks, glass, metal true; chest, fence, leaves, plants, machines with vents
    false), gets a field in the AssetEditor block form, a line in README's definition key list, and a self-test that every block has it.
+   **Done (2026-12-04)**: Vessels/VesselPart.cs reads the keys; 12 part blocks (pod, hydrogen and oxygen tanks, sea-level and vacuum
+   H2/O2 engines, decoupler, nose cone, fin, launch pad, launch clamp, docking port, reaction wheel) with items and assembler recipes;
+   the table is in README (Rocket parts).
 1. Vessel grid + assembly + save / load + drawing; it just stands where it was built. Tests: round trip, mass / CoM / inertia vs hand sums.
 2. Rigid-body flight: gravity, thrust, fuel, drag, ground contact, seated player, staging / splitting. Tests: Tsiolkovsky, terminal
    velocity, ballistic range, split conserves momentum.

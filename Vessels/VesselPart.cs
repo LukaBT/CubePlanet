@@ -1,0 +1,94 @@
+using System.Text.Json;
+using static CubePlanet.DefinitionFile;
+
+namespace CubePlanet;
+
+/// <summary>
+/// What a block does as a rocket part (VESSELS.md), from its properties.definition keys. All numbers are real SI units.
+/// <list type="bullet">
+/// <item>engine {"fuel", "oxidizer", "mix", "thrust_vac", "isp_sea", "isp_vac", "gimbal"}: a rocket engine; it pushes away from its north face
+///   (the nozzle; with rotation "all" and placement "away" the nozzle points away from whoever places it). thrust_vac in N, isp in s,
+///   mix = oxidizer mass / fuel mass, gimbal in degrees. Mass flow is the same at any pressure (thrust_vac / (isp_vac g0)); thrust falls
+///   with the outside pressure as the Isp does.</item>
+/// <item>fuel_tank {"propellant", "volume"}: holds volume m^3 of a propellant (liquid_hydrogen, liquid_oxygen); full = volume x its density.
+///   The block's mass is the empty tank.</item>
+/// <item>decoupler {"impulse"}: splits the vessel here; pushes both sides apart with impulse N s.</item>
+/// <item>docking_port {"size"}: joins two vessels port to port (size 1 = a 1 m ring).</item>
+/// <item>command {"crew", "sas"}: a seat to fly from (crew seats); sas: it can hold the attitude.</item>
+/// <item>reaction_wheel {"torque", "power"}: turns the vessel with torque N m about any axis, using power W while it does.</item>
+/// <item>group tag "launch_pad": launch pad and launch clamps; assembling a vessel stops at them (VESSELS.md section 3).</item>
+/// </list>
+/// </summary>
+public sealed class VesselPart
+{
+    public const double G0 = 9.80665, SeaBar = 1.01325;
+    public sealed class EngineDef
+    {
+        public string Fuel = "liquid_hydrogen", Oxidizer = "liquid_oxygen";
+        public double Mix = 6, ThrustVac, IspSea, IspVac, Gimbal;
+        /// <summary>kg/s of propellant at full throttle (fuel + oxidizer).</summary>
+        public double MassFlow => ThrustVac / (IspVac * G0);
+        /// <summary>Isp at an outside pressure (bar): straight line from vacuum to sea level, never below zero.</summary>
+        public double Isp(double bar) => Math.Max(0, IspVac - (IspVac - IspSea) * bar / SeaBar);
+        /// <summary>Thrust in N at full throttle at an outside pressure (bar).</summary>
+        public double Thrust(double bar) => MassFlow * Isp(bar) * G0;
+        public double FuelFlow => MassFlow / (1 + Mix);
+        public double OxidizerFlow => MassFlow * Mix / (1 + Mix);
+    }
+    public sealed class TankDef { public string Propellant = ""; public double Volume; public double Capacity => Volume * Propellants.Density(Propellant); }
+
+    public EngineDef Engine; public TankDef Tank;
+    public double DecouplerImpulse, DockingSize, WheelTorque, WheelPower;
+    public bool Decoupler, DockingPort, Command, Sas, LaunchPad;
+    public int Crew;
+
+    /// <summary>The part keys of a block, or null when it has none. Bad numbers throw (the game refuses to start, like other bad content).</summary>
+    public static VesselPart Parse(JsonElement e, string who, string[] tags)
+    {
+        const string D = "properties.definition.";
+        var p = new VesselPart(); bool any = false;
+        if (Get(e, D + "engine") is { ValueKind: JsonValueKind.Object } en)
+        {
+            any = true;
+            p.Engine = new EngineDef
+            {
+                Fuel = Str(en, "fuel", "liquid_hydrogen"), Oxidizer = Str(en, "oxidizer", "liquid_oxygen"), Mix = Num(en, "mix", 6),
+                ThrustVac = Num(en, "thrust_vac"), IspSea = Num(en, "isp_sea"), IspVac = Num(en, "isp_vac"), Gimbal = Num(en, "gimbal"),
+            };
+            var g = p.Engine;
+            if (g.ThrustVac <= 0 || g.IspVac <= 0 || g.IspSea < 0 || g.IspSea > g.IspVac || g.Mix < 0 || g.Gimbal < 0 || g.Gimbal > 30)
+                throw new InvalidDataException($"{who}: engine needs thrust_vac > 0, 0 <= isp_sea <= isp_vac, mix >= 0, gimbal 0..30");
+            if (!Propellants.Known(g.Fuel) || (g.Mix > 0 && !Propellants.Known(g.Oxidizer)))
+                throw new InvalidDataException($"{who}: engine burns an unknown propellant ({g.Fuel} / {g.Oxidizer})");
+        }
+        if (Get(e, D + "fuel_tank") is { ValueKind: JsonValueKind.Object } tk)
+        {
+            any = true; p.Tank = new TankDef { Propellant = Str(tk, "propellant"), Volume = Num(tk, "volume") };
+            if (!Propellants.Known(p.Tank.Propellant) || p.Tank.Volume <= 0 || p.Tank.Volume > 1)
+                throw new InvalidDataException($"{who}: fuel_tank needs a known propellant and volume 0..1 m^3");
+        }
+        if (Get(e, D + "decoupler") is { ValueKind: JsonValueKind.Object } dc) { any = p.Decoupler = true; p.DecouplerImpulse = Num(dc, "impulse", 1000); }
+        if (Get(e, D + "docking_port") is { ValueKind: JsonValueKind.Object } dp) { any = p.DockingPort = true; p.DockingSize = Num(dp, "size", 1); }
+        if (Get(e, D + "command") is { ValueKind: JsonValueKind.Object } cm) { any = p.Command = true; p.Crew = (int)Num(cm, "crew", 1); p.Sas = Bool(cm, "sas", true); }
+        if (Get(e, D + "reaction_wheel") is { ValueKind: JsonValueKind.Object } rw)
+        {
+            any = true; p.WheelTorque = Num(rw, "torque"); p.WheelPower = Num(rw, "power");
+            if (p.WheelTorque <= 0) throw new InvalidDataException($"{who}: reaction_wheel needs torque > 0");
+        }
+        if (Array.IndexOf(tags, "launch_pad") >= 0) { any = p.LaunchPad = true; }
+        return any ? p : null;
+    }
+}
+
+/// <summary>Rocket propellants: density in kg/m^3 of the liquid as it is stored.</summary>
+public static class Propellants
+{
+    static readonly Dictionary<string, double> Rho = new()
+    {
+        ["liquid_hydrogen"] = 70.85, // at 20 K, 1 bar
+        ["liquid_oxygen"] = 1141,    // at 90 K, 1 bar
+    };
+    public static bool Known(string name) => name != null && Rho.ContainsKey(name);
+    public static double Density(string name) => name != null && Rho.TryGetValue(name, out double d) ? d : 0;
+    public static IEnumerable<string> All => Rho.Keys;
+}

@@ -428,7 +428,7 @@ class Project:
             d.update(group_tags=[], properties={"definition": {"stack_size": 64}, "instance_state": {}})
         elif kind == "block":
             d.update(stateless=True, group_tags=[], textures={}, properties={
-                "definition": {"default_state": "normal", "hardness": 1.0, "airtight": True,
+                "definition": {"default_state": "normal", "hardness": 1.0, "airtight": True, "drag_cd": 1.05, "crash_speed": 15,
                                "geometry": copy.deepcopy(GEOMETRY_PRESETS["Full block"]),
                                "drops": [{"namespace": ns, "id_name": name, "count": 1}]},
                 "instance_state": {}})

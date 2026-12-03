@@ -80,6 +80,7 @@ public static partial class SelfTest
         PumpTest();
         Utilities();
         Industry();
+        VesselParts();
         LiquidTest();
         Phase4(up, fwd);
         EntityTest();

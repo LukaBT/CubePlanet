@@ -26,6 +26,9 @@ namespace CubePlanet;
 ///   mass                  kg of the whole block (every block has one, see Mass: density x the volume it really fills)
 ///   airtight              does its material hold air (every block says; false: leaves, sand, chests, machines with vents or intakes);
 ///                         which faces seal comes from its collision boxes in that state (Blocks.SealedFaces: a plate seals one face)
+///   drag_cd [1.05]        drag coefficient of its faces that meet the air on a vessel (flat 1.05, nose cone 0.3)
+///   crash_speed [10]      impact speed in m/s that breaks it on a vessel (glass 6, plants 5, soil 8, wood 12, stone 15, metal 20)
+///   engine, fuel_tank, decoupler, docking_port, command, reaction_wheel: rocket parts, see <see cref="VesselPart"/>
 ///   render.layer [opaque] opaque (hides neighbour faces) | cutout | translucent | liquid
 ///   render.connect_group  faces between two blocks of the same group are hidden (leaves, glass, ice)
 ///   render.sway [none]    none | leaves | plant | underwater (vertex animation in the shader)
@@ -76,6 +79,11 @@ public sealed class BlockDefinition
     public double Mass;
     /// <summary>properties.definition.airtight: the material holds air (see <see cref="Blocks.SealedFaces"/>); AirtightSet: the key is there.</summary>
     public bool Airtight, AirtightSet;
+    /// <summary>properties.definition.drag_cd: drag coefficient of its exposed faces (a flat face 1.05, a nose cone less); crash_speed: m/s
+    /// of impact that breaks it. Every block says both (DragSet / CrashSet: the key is there).</summary>
+    public double DragCd = 1.05, CrashSpeed = 10; public bool DragSet, CrashSet;
+    /// <summary>Rocket part keys (engine, fuel_tank, decoupler, docking_port, command, reaction_wheel; the "launch_pad" group tag); null: none.</summary>
+    public VesselPart Vessel;
     public int[] LodColor = { 128, 128, 128 };
     public JsonElement Json; // the full definition, for keys other systems read
     /// <summary>Do some states look or collide differently (rotation, overrides)? Then the game looks up a variant per state word.</summary>
@@ -157,6 +165,9 @@ public sealed class BlockDefinition
         b.ConnectGroup = Str(e, D + "render.connect_group"); b.Sway = Str(e, D + "render.sway", "none");
         b.Emissive = Num(e, D + "render.emissive"); b.CastsShadow = Bool(e, D + "render.casts_shadow", true); b.Hardness = Num(e, D + "hardness", 1); b.Mass = Num(e, D + "mass");
         b.AirtightSet = Get(e, D + "airtight") is { ValueKind: JsonValueKind.True or JsonValueKind.False }; b.Airtight = Bool(e, D + "airtight");
+        b.DragSet = Get(e, D + "drag_cd") is { ValueKind: JsonValueKind.Number }; b.DragCd = Num(e, D + "drag_cd", 1.05);
+        b.CrashSet = Get(e, D + "crash_speed") is { ValueKind: JsonValueKind.Number }; b.CrashSpeed = Num(e, D + "crash_speed", 10);
+        b.Vessel = VesselPart.Parse(e, who, b.Tags);
         if (Get(e, D + "lod_color") is { ValueKind: JsonValueKind.Array } lc && lc.GetArrayLength() >= 3) b.LodColor = lc.EnumerateArray().Take(3).Select(v => v.GetInt32()).ToArray();
         string[] models = { "cube", "cross", "liquid", "attached", "boxes" }, layers = { "opaque", "cutout", "translucent", "liquid" }, sways = { "none", "leaves", "plant", "underwater" };
         if (Array.IndexOf(models, b.Model) < 0) throw new InvalidDataException($"{who}: unknown model '{b.Model}' (use {string.Join(", ", models)})");

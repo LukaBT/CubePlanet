@@ -52,6 +52,8 @@
           ],
           "mass": 1500,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -137,7 +139,9 @@
             }
           ],
           "mass": 2700,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -193,7 +197,9 @@
             }
           ],
           "mass": 2300,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -250,6 +256,8 @@
           ],
           "mass": 1500,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "sprouts": [
               {
@@ -321,6 +329,8 @@
           ],
           "mass": 750,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
           "growth": {
             "leaves": "base:oak_leaves",
             "leaf_max": 45
@@ -384,7 +394,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -441,7 +453,9 @@
             }
           ],
           "mass": 917,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {}
       }
@@ -498,6 +512,8 @@
           ],
           "mass": 1600,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "sprouts": [
               {
@@ -564,7 +580,9 @@
             }
           ],
           "mass": 400,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
         },
         "instance_state": {}
       }
@@ -603,7 +621,9 @@
             "density": 1000
           },
           "mass": 1000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 100
         },
         "instance_state": {
           "level": {
@@ -650,7 +670,9 @@
             "viscosity": 2
           },
           "mass": 870,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 100
         },
         "instance_state": {
           "level": {
@@ -697,7 +719,9 @@
             "boil": 0.2
           },
           "mass": 1141,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 100
         },
         "instance_state": {
           "level": {
@@ -761,6 +785,8 @@
           ],
           "mass": 1700,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "sprouts": [
               {
@@ -827,7 +853,9 @@
             }
           ],
           "mass": 2300,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -883,7 +911,9 @@
             }
           ],
           "mass": 1600,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
         },
         "instance_state": {}
       }
@@ -939,7 +969,9 @@
             }
           ],
           "mass": 1800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -995,7 +1027,9 @@
             }
           ],
           "mass": 1800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -1051,7 +1085,9 @@
             }
           ],
           "mass": 1800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -1107,7 +1143,9 @@
             }
           ],
           "mass": 1800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -1163,7 +1201,9 @@
             }
           ],
           "mass": 1800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -1219,7 +1259,9 @@
             }
           ],
           "mass": 1800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -1276,6 +1318,8 @@
           ],
           "mass": 1500,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1350,6 +1394,8 @@
           ],
           "mass": 1500,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1420,6 +1466,8 @@
           ],
           "mass": 1500,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1498,6 +1546,8 @@
           ],
           "mass": 1500,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1575,7 +1625,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -1635,7 +1687,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -1695,7 +1749,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -1755,7 +1811,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -1816,6 +1874,8 @@
           ],
           "mass": 670,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
           "growth": {
             "leaves": "base:birch_leaves",
             "leaf_max": 45
@@ -1880,6 +1940,8 @@
           ],
           "mass": 450,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
           "growth": {
             "leaves": "base:spruce_leaves",
             "leaf_max": 45
@@ -1944,6 +2006,8 @@
           ],
           "mass": 650,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
           "growth": {
             "leaves": "base:jungle_leaves",
             "leaf_max": 45
@@ -2008,6 +2072,8 @@
           ],
           "mass": 830,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
           "growth": {
             "leaves": "base:acacia_leaves",
             "leaf_max": 45
@@ -2067,7 +2133,9 @@
             }
           ],
           "mass": 750,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {}
       }
@@ -2123,7 +2191,9 @@
             }
           ],
           "mass": 450,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {}
       }
@@ -2179,7 +2249,9 @@
             }
           ],
           "mass": 830,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {}
       }
@@ -2235,7 +2307,9 @@
             }
           ],
           "mass": 650,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {}
       }
@@ -2291,7 +2365,9 @@
             }
           ],
           "mass": 2400,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -2347,7 +2423,9 @@
             }
           ],
           "mass": 2400,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -2403,7 +2481,9 @@
             }
           ],
           "mass": 2400,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -2460,7 +2540,9 @@
             }
           ],
           "mass": 2500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {}
       }
@@ -2516,7 +2598,9 @@
             }
           ],
           "mass": 2300,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -2572,7 +2656,9 @@
             }
           ],
           "mass": 700,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -2628,7 +2714,9 @@
             }
           ],
           "mass": 160,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -2684,7 +2772,9 @@
             }
           ],
           "mass": 2300,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -2735,7 +2825,9 @@
             }
           ],
           "mass": 0.5,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -2786,7 +2878,9 @@
             }
           ],
           "mass": 0.3,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -2837,7 +2931,9 @@
             }
           ],
           "mass": 0.5,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -2888,7 +2984,9 @@
             }
           ],
           "mass": 0.05,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -2939,7 +3037,9 @@
             }
           ],
           "mass": 0.05,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -2990,7 +3090,9 @@
             }
           ],
           "mass": 0.05,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3041,7 +3143,9 @@
             }
           ],
           "mass": 0.05,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3092,7 +3196,9 @@
             }
           ],
           "mass": 0.5,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3144,7 +3250,9 @@
             }
           ],
           "mass": 1,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3195,7 +3303,9 @@
             }
           ],
           "mass": 1.5,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3245,7 +3355,9 @@
             }
           ],
           "mass": 0.1,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3295,7 +3407,9 @@
             }
           ],
           "mass": 0.1,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3347,7 +3461,9 @@
             }
           ],
           "mass": 6,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3403,7 +3519,9 @@
             }
           ],
           "mass": 600,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3459,7 +3577,9 @@
             }
           ],
           "mass": 950,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -3515,7 +3635,9 @@
             }
           ],
           "mass": 1600,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -3571,7 +3693,9 @@
             }
           ],
           "mass": 4000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -3627,7 +3751,9 @@
             }
           ],
           "mass": 2900,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -3683,7 +3809,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -3739,7 +3867,9 @@
             }
           ],
           "mass": 2900,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -3795,7 +3925,9 @@
             }
           ],
           "mass": 2800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -3851,7 +3983,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -3907,7 +4041,9 @@
             }
           ],
           "mass": 2800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -3963,7 +4099,9 @@
             }
           ],
           "mass": 2900,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4019,7 +4157,9 @@
             }
           ],
           "mass": 1700,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4075,7 +4215,9 @@
             }
           ],
           "mass": 4000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4131,7 +4273,9 @@
             }
           ],
           "mass": 2900,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4187,7 +4331,9 @@
             }
           ],
           "mass": 3200,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4243,7 +4389,9 @@
             }
           ],
           "mass": 3100,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4299,7 +4447,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4355,7 +4505,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4411,7 +4563,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -4452,7 +4606,9 @@
             "viscosity": 6
           },
           "mass": 2600,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 100
         },
         "instance_state": {
           "level": {
@@ -4516,6 +4672,8 @@
           ],
           "mass": 1500,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -4601,7 +4759,9 @@
             }
           ],
           "mass": 1300,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8
         },
         "instance_state": {}
       }
@@ -4657,7 +4817,9 @@
             }
           ],
           "mass": 1400,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8
         },
         "instance_state": {}
       }
@@ -4713,7 +4875,9 @@
             }
           ],
           "mass": 920,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {}
       }
@@ -4769,7 +4933,9 @@
             }
           ],
           "mass": 925,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {}
       }
@@ -4826,6 +4992,8 @@
           ],
           "mass": 2000,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
           "growth": {
             "sprouts": [
               {
@@ -4892,7 +5060,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
         },
         "instance_state": {}
       }
@@ -4948,7 +5118,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -5004,7 +5176,9 @@
             }
           ],
           "mass": 1000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
         },
         "instance_state": {}
       }
@@ -5061,7 +5235,9 @@
             }
           ],
           "mass": 2700,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -5117,7 +5293,9 @@
             }
           ],
           "mass": 2400,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -5173,7 +5351,9 @@
             }
           ],
           "mass": 2600,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -5230,7 +5410,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {}
       }
@@ -5286,7 +5468,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -5347,6 +5531,8 @@
           ],
           "mass": 630,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
           "growth": {
             "leaves": "base:cherry_leaves",
             "leaf_max": 45
@@ -5406,7 +5592,9 @@
             }
           ],
           "mass": 630,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {}
       }
@@ -5467,6 +5655,8 @@
           ],
           "mass": 550,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
           "growth": {
             "leaves": "base:palm_leaves",
             "leaf_max": 45
@@ -5526,7 +5716,9 @@
             }
           ],
           "mass": 550,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {}
       }
@@ -5586,7 +5778,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -5646,7 +5840,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -5706,7 +5902,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -5766,7 +5964,9 @@
             }
           ],
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -5826,7 +6026,9 @@
             }
           ],
           "mass": 60,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -5882,7 +6084,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -5938,7 +6142,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -5994,7 +6200,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -6050,7 +6258,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -6106,7 +6316,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -6157,7 +6369,9 @@
             }
           ],
           "mass": 0.05,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6208,7 +6422,9 @@
             }
           ],
           "mass": 0.05,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6259,7 +6475,9 @@
             }
           ],
           "mass": 0.05,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6310,7 +6528,9 @@
             }
           ],
           "mass": 0.1,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6362,7 +6582,9 @@
             }
           ],
           "mass": 8,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6413,7 +6635,9 @@
             }
           ],
           "mass": 2,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6466,7 +6690,9 @@
             }
           ],
           "mass": 0.5,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6519,7 +6745,9 @@
             }
           ],
           "mass": 1,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6571,7 +6799,9 @@
             }
           ],
           "mass": 0.2,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6623,7 +6853,9 @@
             }
           ],
           "mass": 0.3,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6675,7 +6907,9 @@
             }
           ],
           "mass": 0.3,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6727,7 +6961,9 @@
             }
           ],
           "mass": 0.3,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6779,7 +7015,9 @@
             }
           ],
           "mass": 0.3,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6831,7 +7069,9 @@
             }
           ],
           "mass": 0.3,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {}
       }
@@ -6938,7 +7178,9 @@
             }
           ],
           "mass": 375,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {
           "half": {
@@ -7054,7 +7296,9 @@
             }
           ],
           "mass": 1350,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {
           "half": {
@@ -7170,7 +7414,9 @@
             }
           ],
           "mass": 1200,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {
           "half": {
@@ -7913,7 +8159,9 @@
           "placement_facing": "away",
           "behavior": "stairs",
           "mass": 562.5,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {
           "half": {
@@ -8667,7 +8915,9 @@
           "placement_facing": "away",
           "behavior": "stairs",
           "mass": 1800,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {
           "half": {
@@ -10615,7 +10865,9 @@
             "fence"
           ],
           "mass": 60,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {
           "north": {
@@ -10777,7 +11029,9 @@
             }
           ],
           "mass": 281,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {
           "half": {
@@ -10952,7 +11206,9 @@
             }
           ],
           "mass": 80,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {
           "part": {
@@ -11044,7 +11300,9 @@
             }
           ],
           "mass": 60,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {
           "slots": {
@@ -11131,7 +11389,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {
           "lit": {
@@ -11236,7 +11496,9 @@
             }
           ],
           "mass": 375,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
         },
         "instance_state": {}
       }
@@ -11308,7 +11570,9 @@
             }
           ],
           "mass": 1350,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -11380,7 +11644,9 @@
             }
           ],
           "mass": 1200,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -11540,7 +11806,9 @@
             "max_voltage": "LV"
           },
           "mass": 12,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -11722,7 +11990,9 @@
             "diameter": 0.35
           },
           "mass": 37,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -11901,7 +12171,9 @@
             }
           ],
           "mass": 20,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -12135,7 +12407,9 @@
             "diameter": 0.35
           },
           "mass": 40,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -12369,7 +12643,9 @@
             "diameter": 0.35
           },
           "mass": 74,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -12443,7 +12719,9 @@
             }
           ],
           "mass": 1500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "mode": {
@@ -12519,7 +12797,9 @@
             "efficiency": 0.75
           },
           "mass": 600,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "mode": {
@@ -12585,7 +12865,9 @@
             }
           ],
           "mass": 2000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "energy": {
@@ -12639,7 +12921,9 @@
             }
           ],
           "mass": 500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "rate": {
@@ -12693,7 +12977,9 @@
             }
           ],
           "mass": 500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "flow": {
@@ -12825,7 +13111,9 @@
             50
           ],
           "mass": 1400,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
         },
         "instance_state": {
           "moisture": {
@@ -12959,7 +13247,9 @@
             50
           ],
           "mass": 2,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {
           "age": {
@@ -13088,7 +13378,9 @@
             50
           ],
           "mass": 2,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {
           "age": {
@@ -13217,7 +13509,9 @@
             50
           ],
           "mass": 2,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {
           "age": {
@@ -13319,7 +13613,9 @@
             50
           ],
           "mass": 2,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5
         },
         "instance_state": {
           "age": {
@@ -13453,7 +13749,9 @@
             "power": 10
           },
           "mass": 1500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -13556,7 +13854,9 @@
             }
           ],
           "mass": 90,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -13648,7 +13948,9 @@
             }
           ],
           "mass": 2500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -13728,7 +14030,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "lit": {
@@ -13868,7 +14172,9 @@
             "power": 20
           },
           "mass": 6000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -14004,7 +14310,9 @@
             "power": 48
           },
           "mass": 15000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -14181,7 +14489,9 @@
             "max_voltage": "LV"
           },
           "mass": 15,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -14366,7 +14676,9 @@
             "max_voltage": "MV"
           },
           "mass": 12,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -14553,7 +14865,9 @@
             "upkeep": 0.05
           },
           "mass": 25,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -14632,7 +14946,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "flow": {
@@ -14695,7 +15011,9 @@
             }
           ],
           "mass": 6000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "flow": {
@@ -14826,7 +15144,9 @@
             }
           ],
           "mass": 30,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {}
       }
@@ -15829,7 +16149,9 @@
             }
           ],
           "mass": 2000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "section": {
@@ -15900,7 +16222,9 @@
             }
           ],
           "mass": 20,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {
           "lit": {
@@ -15980,7 +16304,9 @@
             }
           ],
           "mass": 2500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {
           "lit": {
@@ -16077,7 +16403,9 @@
             }
           ],
           "mass": 800,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -16224,7 +16552,9 @@
             }
           ],
           "mass": 40,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "mode": {
@@ -16518,7 +16848,9 @@
             }
           ],
           "mass": 150,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "mode": {
@@ -17022,7 +17354,9 @@
             }
           ],
           "mass": 400,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "mode": {
@@ -17103,7 +17437,9 @@
             }
           ],
           "mass": 600,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -17555,7 +17891,9 @@
             }
           ],
           "mass": 1960,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {
           "angle": {
@@ -17805,7 +18143,9 @@
             }
           ],
           "mass": 1000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -17888,7 +18228,9 @@
             "efficiency": 0.75
           },
           "mass": 500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "angle": {
@@ -17959,7 +18301,9 @@
             }
           ],
           "mass": 400,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {}
       }
@@ -18001,7 +18345,9 @@
             }
           ],
           "mass": 300,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {}
       }
@@ -18045,7 +18391,9 @@
             }
           ],
           "mass": 450,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "form_t": {
@@ -18096,6 +18444,8 @@
           ],
           "mass": 1200,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "compressor": {
             "intake": 0.5,
             "max_power": 25,
@@ -18165,7 +18515,9 @@
             "efficiency": 0.85
           },
           "mass": 1500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "mode": {
@@ -18343,7 +18695,9 @@
             "diameter": 0.8
           },
           "mass": 150,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -18413,7 +18767,9 @@
             }
           ],
           "mass": 80,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "closed": {
@@ -18476,7 +18832,9 @@
             }
           ],
           "mass": 4000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "cx": {
@@ -18559,7 +18917,9 @@
             }
           ],
           "mass": 2000,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "water": {
@@ -18620,6 +18980,8 @@
           ],
           "mass": 800,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "gas_tank": {
             "volume": 1,
             "max_bar": 30
@@ -18680,7 +19042,9 @@
             }
           ],
           "mass": 1200,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "power": {
@@ -18732,7 +19096,9 @@
             }
           ],
           "mass": 80,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "slot": {
@@ -18813,7 +19179,9 @@
             }
           ],
           "mass": 25,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {
           "lit": {
@@ -18912,7 +19280,9 @@
             }
           ],
           "mass": 15,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "timer": {
@@ -18974,7 +19344,9 @@
             }
           ],
           "mass": 2500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "energy": {
@@ -19045,7 +19417,9 @@
             "selection": "boxes"
           },
           "mass": 60,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {}
       }
@@ -19132,7 +19506,9 @@
             "selection": "boxes"
           },
           "mass": 400,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {}
       }
@@ -19219,7 +19595,9 @@
             "selection": "boxes"
           },
           "mass": 1500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {}
       }
@@ -19306,7 +19684,9 @@
             "selection": "boxes"
           },
           "mass": 3500,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {}
       }
@@ -19351,7 +19731,9 @@
             }
           ],
           "mass": 40,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {}
       }
@@ -19396,7 +19778,9 @@
             }
           ],
           "mass": 250,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "acc": {
@@ -19803,7 +20187,9 @@
           ],
           "behavior": "conveyor",
           "mass": 120,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "shape": {
@@ -19889,7 +20275,9 @@
             }
           ],
           "mass": 8,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
         },
         "instance_state": {
           "level": {
@@ -19946,6 +20334,8 @@
           "hardness": 1.0,
           "mass": 490.625,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -20023,6 +20413,8 @@
           "hardness": 1.0,
           "mass": 560.0,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -20100,6 +20492,8 @@
           "hardness": 1.0,
           "mass": 30.6640625,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -20177,6 +20571,8 @@
           "hardness": 1.0,
           "mass": 35.0,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -20250,6 +20646,8 @@
           "hardness": 1.0,
           "mass": 5000,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -20659,6 +21057,8 @@
           "hardness": 1.0,
           "mass": 3000,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
           "sounds": {
             "break": "stone_break"
           },
@@ -20950,6 +21350,8 @@
           "hardness": 1.0,
           "mass": 6000,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -21637,6 +22039,8 @@
           "hardness": 1.0,
           "mass": 4000,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -21894,6 +22298,8 @@
           "hardness": 1.0,
           "mass": 6000,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -22107,6 +22513,8 @@
           "hardness": 1.0,
           "mass": 4000,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -22283,6 +22691,8 @@
           "hardness": 1.0,
           "mass": 2500,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -22361,7 +22771,9 @@
             }
           ],
           "mass": 2900,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -22417,7 +22829,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -22473,7 +22887,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -22529,7 +22945,9 @@
             }
           ],
           "mass": 3000,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -22585,7 +23003,9 @@
             }
           ],
           "mass": 3500,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -22641,7 +23061,9 @@
             }
           ],
           "mass": 2400,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
         },
         "instance_state": {}
       }
@@ -22687,6 +23109,8 @@
           "hardness": 1.0,
           "mass": 168.75,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -22764,6 +23188,8 @@
           "hardness": 1.0,
           "mass": 281.625,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -22841,6 +23267,8 @@
           "hardness": 1.0,
           "mass": 493.75,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -22918,6 +23346,8 @@
           "hardness": 1.0,
           "mass": 550.0,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -22995,6 +23425,8 @@
           "hardness": 1.0,
           "mass": 531.25,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -23072,6 +23504,8 @@
           "hardness": 1.0,
           "mass": 708.75,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -23149,6 +23583,8 @@
           "hardness": 1.0,
           "mass": 10.546875,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -23226,6 +23662,8 @@
           "hardness": 1.0,
           "mass": 17.6015625,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -23303,6 +23741,8 @@
           "hardness": 1.0,
           "mass": 34.375,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -23380,6 +23820,8 @@
           "hardness": 1.0,
           "mass": 33.203125,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -23571,7 +24013,9 @@
             "max_voltage": "LV"
           },
           "mass": 4,
-          "airtight": false
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -23638,6 +24082,8 @@
           "hardness": 1.0,
           "mass": 5000,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -23750,6 +24196,8 @@
           ],
           "mass": 1500,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "compressor": {
             "intake": 0.5,
             "max_power": 80,
@@ -23809,7 +24257,9 @@
             }
           ],
           "mass": 450,
-          "airtight": true
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
         },
         "instance_state": {
           "form_t": {
@@ -23858,6 +24308,8 @@
           ],
           "mass": 2400,
           "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "gas_tank": {
             "volume": 1,
             "max_bar": 200
@@ -23914,6 +24366,8 @@
           "hardness": 1.0,
           "mass": 4000,
           "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
           "sounds": {
             "break": "stone_break"
           },
@@ -25435,6 +25889,226 @@
                   ]
                 ],
                 "time": 0
+              },
+              {
+                "name": "COMMAND POD",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    4
+                  ],
+                  [
+                    "titanium_plate",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "command_pod",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LIQUID HYDROGEN TANK",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_hydrogen_tank",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LIQUID OXYGEN TANK",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_oxygen_tank",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "ROCKET ENGINE (H2/O2)",
+                "in": [
+                  [
+                    "nickel_steel_plate",
+                    1
+                  ],
+                  [
+                    "titanium_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "rocket_engine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "VACUUM ENGINE (H2/O2)",
+                "in": [
+                  [
+                    "titanium_plate",
+                    1
+                  ],
+                  [
+                    "titanium_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "vacuum_engine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DECOUPLER",
+                "in": [
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "decoupler",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "NOSE CONE",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "nose_cone",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "FIN",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "fin",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LAUNCH PAD",
+                "in": [
+                  [
+                    "steel_plate",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "launch_pad",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LAUNCH CLAMP",
+                "in": [
+                  [
+                    "steel_rod",
+                    20
+                  ]
+                ],
+                "out": [
+                  [
+                    "launch_clamp",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DOCKING PORT",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ],
+                  [
+                    "titanium_rod",
+                    5
+                  ]
+                ],
+                "out": [
+                  [
+                    "docking_port",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "REACTION WHEEL",
+                "in": [
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "aluminium_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "reaction_wheel",
+                    1
+                  ]
+                ],
+                "time": 0
               }
             ]
           }
@@ -25473,6 +26147,1018 @@
             "default": 0
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "command_pod",
+      "id": 233,
+      "name": "Command Pod",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "north": "command_pod_window",
+        "side": "command_pod_side",
+        "top": "command_pod_top",
+        "bottom": "command_pod_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            232,
+            232,
+            236
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "command_pod",
+              "count": 1
+            }
+          ],
+          "mass": 900,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 14,
+          "command": {
+            "crew": 1,
+            "sas": true
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "liquid_hydrogen_tank",
+      "id": 234,
+      "name": "Liquid Hydrogen Tank",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "side": "lh2_tank_side",
+        "top": "rocket_tank_top",
+        "bottom": "rocket_tank_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            232,
+            232,
+            236
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "liquid_hydrogen_tank",
+              "count": 1
+            }
+          ],
+          "mass": 35,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "fuel_tank": {
+            "propellant": "liquid_hydrogen",
+            "volume": 0.95
+          }
+        },
+        "instance_state": {
+          "fill": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "liquid_oxygen_tank",
+      "id": 235,
+      "name": "Liquid Oxygen Tank",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "side": "lox_tank_side",
+        "top": "rocket_tank_top",
+        "bottom": "rocket_tank_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            232,
+            232,
+            236
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "liquid_oxygen_tank",
+              "count": 1
+            }
+          ],
+          "mass": 60,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "fuel_tank": {
+            "propellant": "liquid_oxygen",
+            "volume": 0.95
+          }
+        },
+        "instance_state": {
+          "fill": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "rocket_engine",
+      "id": 236,
+      "name": "Rocket Engine (H2/O2)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "engine_bell"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.75,
+              "w": 1,
+              "h": 1,
+              "d": 0.25,
+              "textures": {
+                "all": "engine_mount"
+              }
+            },
+            {
+              "x": 0.3125,
+              "y": 0.3125,
+              "z": 0.45,
+              "w": 0.375,
+              "h": 0.375,
+              "d": 0.3
+            },
+            {
+              "x": 0.125,
+              "y": 0.125,
+              "z": 0,
+              "w": 0.75,
+              "h": 0.75,
+              "d": 0.45
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            70,
+            72,
+            78
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "rocket_engine",
+              "count": 1
+            }
+          ],
+          "mass": 450,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "engine": {
+            "fuel": "liquid_hydrogen",
+            "oxidizer": "liquid_oxygen",
+            "mix": 6,
+            "thrust_vac": 200000,
+            "isp_sea": 366,
+            "isp_vac": 452,
+            "gimbal": 6
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "vacuum_engine",
+      "id": 237,
+      "name": "Vacuum Engine (H2/O2)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "vacuum_engine_bell"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.8,
+              "w": 1,
+              "h": 1,
+              "d": 0.2,
+              "textures": {
+                "all": "engine_mount"
+              }
+            },
+            {
+              "x": 0.375,
+              "y": 0.375,
+              "z": 0.6,
+              "w": 0.25,
+              "h": 0.25,
+              "d": 0.2
+            },
+            {
+              "x": 0.0625,
+              "y": 0.0625,
+              "z": 0,
+              "w": 0.875,
+              "h": 0.875,
+              "d": 0.6
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            45,
+            42,
+            48
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "vacuum_engine",
+              "count": 1
+            }
+          ],
+          "mass": 300,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "engine": {
+            "fuel": "liquid_hydrogen",
+            "oxidizer": "liquid_oxygen",
+            "mix": 5.5,
+            "thrust_vac": 110000,
+            "isp_sea": 200,
+            "isp_vac": 465,
+            "gimbal": 4
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "decoupler",
+      "id": 238,
+      "name": "Decoupler",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "side": "decoupler_side",
+        "north": "decoupler_end",
+        "south": "decoupler_end"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            200,
+            170,
+            50
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "decoupler",
+              "count": 1
+            }
+          ],
+          "mass": 50,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "decoupler": {
+            "impulse": 2500
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "nose_cone",
+      "id": 239,
+      "name": "Nose Cone",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "nose_cone"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.35,
+              "d": 1
+            },
+            {
+              "x": 0.125,
+              "y": 0.35,
+              "z": 0.125,
+              "w": 0.75,
+              "h": 0.3,
+              "d": 0.75
+            },
+            {
+              "x": 0.3125,
+              "y": 0.65,
+              "z": 0.3125,
+              "w": 0.375,
+              "h": 0.25,
+              "d": 0.375
+            },
+            {
+              "x": 0.4375,
+              "y": 0.9,
+              "z": 0.4375,
+              "w": 0.125,
+              "h": 0.1,
+              "d": 0.125
+            }
+          ],
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            240,
+            240,
+            244
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.35,
+                "d": 1
+              },
+              {
+                "x": 0.125,
+                "y": 0.35,
+                "z": 0.125,
+                "w": 0.75,
+                "h": 0.3,
+                "d": 0.75
+              },
+              {
+                "x": 0.3125,
+                "y": 0.65,
+                "z": 0.3125,
+                "w": 0.375,
+                "h": 0.25,
+                "d": 0.375
+              },
+              {
+                "x": 0.4375,
+                "y": 0.9,
+                "z": 0.4375,
+                "w": 0.125,
+                "h": 0.1,
+                "d": 0.125
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.35,
+                "d": 1
+              },
+              {
+                "x": 0.125,
+                "y": 0.35,
+                "z": 0.125,
+                "w": 0.75,
+                "h": 0.3,
+                "d": 0.75
+              },
+              {
+                "x": 0.3125,
+                "y": 0.65,
+                "z": 0.3125,
+                "w": 0.375,
+                "h": 0.25,
+                "d": 0.375
+              },
+              {
+                "x": 0.4375,
+                "y": 0.9,
+                "z": 0.4375,
+                "w": 0.125,
+                "h": 0.1,
+                "d": 0.125
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "nose_cone",
+              "count": 1
+            }
+          ],
+          "mass": 60,
+          "airtight": true,
+          "drag_cd": 0.3,
+          "crash_speed": 12
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "fin",
+      "id": 240,
+      "name": "Fin",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "fin"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.46875,
+              "y": 0,
+              "z": 0,
+              "w": 0.0625,
+              "h": 1,
+              "d": 1
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            200,
+            204,
+            210
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.46875,
+                "y": 0,
+                "z": 0,
+                "w": 0.0625,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.46875,
+                "y": 0,
+                "z": 0,
+                "w": 0.0625,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "fin",
+              "count": 1
+            }
+          ],
+          "mass": 80,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "launch_pad",
+      "id": 241,
+      "name": "Launch Pad",
+      "stateless": true,
+      "group_tags": [
+        "launch_pad"
+      ],
+      "textures": {
+        "top": "launch_pad_top",
+        "side": "launch_pad_side",
+        "bottom": "launch_pad_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            120,
+            122,
+            126
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "launch_pad",
+              "count": 1
+            }
+          ],
+          "mass": 1900,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "launch_clamp",
+      "id": 242,
+      "name": "Launch Clamp",
+      "stateless": false,
+      "group_tags": [
+        "launch_pad"
+      ],
+      "textures": {
+        "all": "launch_clamp"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.25,
+              "y": 0,
+              "z": 0.5,
+              "w": 0.5,
+              "h": 1,
+              "d": 0.5
+            },
+            {
+              "x": 0.375,
+              "y": 0.75,
+              "z": 0,
+              "w": 0.25,
+              "h": 0.25,
+              "d": 0.5
+            }
+          ],
+          "rotation": "horizontal",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            180,
+            50,
+            40
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.25,
+                "y": 0,
+                "z": 0.5,
+                "w": 0.5,
+                "h": 1,
+                "d": 0.5
+              },
+              {
+                "x": 0.375,
+                "y": 0.75,
+                "z": 0,
+                "w": 0.25,
+                "h": 0.25,
+                "d": 0.5
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.25,
+                "y": 0,
+                "z": 0.5,
+                "w": 0.5,
+                "h": 1,
+                "d": 0.5
+              },
+              {
+                "x": 0.375,
+                "y": 0.75,
+                "z": 0,
+                "w": 0.25,
+                "h": 0.25,
+                "d": 0.5
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "launch_clamp",
+              "count": 1
+            }
+          ],
+          "mass": 600,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "docking_port",
+      "id": 243,
+      "name": "Docking Port",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "docking_port"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.75,
+              "w": 1,
+              "h": 1,
+              "d": 0.25
+            },
+            {
+              "x": 0.125,
+              "y": 0.125,
+              "z": 0,
+              "w": 0.75,
+              "h": 0.1875,
+              "d": 0.75
+            },
+            {
+              "x": 0.125,
+              "y": 0.6875,
+              "z": 0,
+              "w": 0.75,
+              "h": 0.1875,
+              "d": 0.75
+            },
+            {
+              "x": 0.125,
+              "y": 0.3125,
+              "z": 0,
+              "w": 0.1875,
+              "h": 0.375,
+              "d": 0.75
+            },
+            {
+              "x": 0.6875,
+              "y": 0.3125,
+              "z": 0,
+              "w": 0.1875,
+              "h": 0.375,
+              "d": 0.75
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            180,
+            180,
+            186
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.75,
+                "w": 1,
+                "h": 1,
+                "d": 0.25
+              },
+              {
+                "x": 0.125,
+                "y": 0.125,
+                "z": 0,
+                "w": 0.75,
+                "h": 0.1875,
+                "d": 0.75
+              },
+              {
+                "x": 0.125,
+                "y": 0.6875,
+                "z": 0,
+                "w": 0.75,
+                "h": 0.1875,
+                "d": 0.75
+              },
+              {
+                "x": 0.125,
+                "y": 0.3125,
+                "z": 0,
+                "w": 0.1875,
+                "h": 0.375,
+                "d": 0.75
+              },
+              {
+                "x": 0.6875,
+                "y": 0.3125,
+                "z": 0,
+                "w": 0.1875,
+                "h": 0.375,
+                "d": 0.75
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.75,
+                "w": 1,
+                "h": 1,
+                "d": 0.25
+              },
+              {
+                "x": 0.125,
+                "y": 0.125,
+                "z": 0,
+                "w": 0.75,
+                "h": 0.1875,
+                "d": 0.75
+              },
+              {
+                "x": 0.125,
+                "y": 0.6875,
+                "z": 0,
+                "w": 0.75,
+                "h": 0.1875,
+                "d": 0.75
+              },
+              {
+                "x": 0.125,
+                "y": 0.3125,
+                "z": 0,
+                "w": 0.1875,
+                "h": 0.375,
+                "d": 0.75
+              },
+              {
+                "x": 0.6875,
+                "y": 0.3125,
+                "z": 0,
+                "w": 0.1875,
+                "h": 0.375,
+                "d": 0.75
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "docking_port",
+              "count": 1
+            }
+          ],
+          "mass": 250,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
+          "docking_port": {
+            "size": 1
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "reaction_wheel",
+      "id": 244,
+      "name": "Reaction Wheel",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "side": "reaction_wheel_side",
+        "top": "reaction_wheel_top",
+        "bottom": "reaction_wheel_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            154,
+            160
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "reaction_wheel",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "reaction_wheel": {
+            "torque": 5000,
+            "power": 300
+          }
+        },
+        "instance_state": {}
       }
     }
   ]

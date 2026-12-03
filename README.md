@@ -103,7 +103,7 @@ stops the game with a message naming the file and the problem, and so does an un
 * Game keys in `properties.definition` (all optional): `model` (cube / cross / liquid / attached + `attach`: vine / pod / boxes), `random_offset`,
   `waterlogged` (underwater plants), `lod_color`, `render.layer` (opaque / cutout / translucent / liquid), `render.connect_group`
   (faces between equal groups are hidden: leaves, glass, ice), `render.sway` (none / leaves / plant / underwater), `render.emissive`,
-  `render.casts_shadow`; required on every block: `mass` (kg) and `airtight` (true / false, see Airtight). `group_tags` used: `log`, `leaves`. The full key list with defaults is the comment at the top of `Blocks/BlockDefinition.cs`.
+  `render.casts_shadow`; required on every block: `mass` (kg), `airtight` (true / false, see Airtight), `drag_cd` and `crash_speed` (see Rocket parts). `group_tags` used: `log`, `leaves`. The full key list with defaults is the comment at the top of `Blocks/BlockDefinition.cs`.
 * Textures: `all`, or `top` / `bottom` / `side`, or per face `north` (-z) / `south` (+z) / `east` (+x) / `west` (-x) / `top` / `bottom`
   (a face uses its own slot, then `side`, then `all`). Logs use this for their ring tops.
 * 3D shapes: `"model": "boxes"` with `"boxes": [{"x","y","z","w","h","d", "textures": {...}}]` in block units (0..1, y = up). Boxes are drawn
@@ -569,6 +569,38 @@ sand / gravel / snow / hay, farmland, fences, beds, chests, cables and pipes, an
 generators, motors, pumps, compressors, the industry machines). Airtight: stone, soil, logs, planks, glass, ice, metal plates, slabs and
 stairs, tank walls / windows / valves, gas tanks, batteries, transformers, lamps. The self-test checks every block has the key and the
 sealed faces of stone, slabs, stairs, plates in all six facings, doors and chests.
+
+## Rocket parts (Vessels/VesselPart.cs; the plan is VESSELS.md)
+Phase 0 of the vessel plan: the blocks and keys a rocket needs. Nothing flies yet: assembling, flight and orbits are the next phases.
+Every block now also says `drag_cd` (drag coefficient of its faces that meet the air: a flat face 1.05, the nose cone 0.3) and
+`crash_speed` (impact in m/s that breaks it: plants 5, glass and ice 6, loose soil 8, wood 12, stone 15, metal 20); both are fields in the
+AssetEditor block form next to `mass`. Part keys, all in real units:
+* `engine` {fuel, oxidizer, mix (oxidizer / fuel by mass), thrust_vac (N), isp_sea, isp_vac (s), gimbal (degrees)}: the nozzle is the
+  north face, placed "away" (it points away from you: place it looking down and it fires down). Propellant flow is the same at any
+  pressure; thrust falls with the outside pressure as the Isp does.
+* `fuel_tank` {propellant, volume (m^3)}: liquid hydrogen 70.85 kg/m^3, liquid oxygen 1,141 kg/m^3. The block's `mass` is the empty tank.
+* `decoupler` {impulse (N s)}, `docking_port` {size}, `command` {crew, sas}, `reaction_wheel` {torque (N m), power (W)}; group tag
+  `launch_pad`: launch pad and clamps, where assembling a rocket will stop.
+
+| block | mass | what it does |
+|---|---|---|
+| Command Pod | 900 kg | 1 seat, SAS; airtight |
+| Liquid Hydrogen Tank | 35 kg empty | 67.3 kg of hydrogen (0.95 m^3) |
+| Liquid Oxygen Tank | 60 kg empty | 1,084 kg of oxygen (0.95 m^3) |
+| Rocket Engine (H2/O2) | 450 kg | 200 kN in vacuum / 162 kN at sea level, Isp 452 / 366 s, 45 kg/s, O/F 6, gimbal 6 degrees |
+| Vacuum Engine (H2/O2) | 300 kg | 110 kN in vacuum, Isp 465 s, only 47 kN at sea level, O/F 5.5, gimbal 4 degrees |
+| Decoupler | 50 kg | splits the rocket, 2,500 N s push; stays with its south side |
+| Nose Cone | 60 kg | drag_cd 0.3 |
+| Fin | 80 kg | a thin plate standing out from the side you place it on |
+| Launch Pad | 1,900 kg | the floor a rocket is built on |
+| Launch Clamp | 600 kg | a post with an arm that holds the rocket's side; counts as pad |
+| Docking Port | 250 kg | a ring on its north face |
+| Reaction Wheel | 120 kg | 5,000 N m, 300 W |
+
+All are made in the assembler from metal parts (aluminium for tanks, cones, fins and the pod, nickel steel and titanium for engines).
+Hydrogen is the light one: one oxygen tank needs 2.7 hydrogen tanks at O/F 6. A pod on one engine, three hydrogen tanks and one oxygen
+tank burns 28 s for 2.7 km/s in vacuum, enough for orbit on the default radius-300,000 world (about 2.2 km/s with losses).
+The self-test checks every block has both keys, the part numbers (thrust, flow, tank contents) and that rocket by Tsiolkovsky.
 
 ## Metal processing (Energy/Industry.cs)
 The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus optional extras that give more metal or work faster. Electric

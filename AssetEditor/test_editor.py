@@ -128,7 +128,10 @@ pp = {d["id_name"]: et.block_physical_problems(d) for d in p.defs["block"].value
 check(not any(pp.values()) and blocks["stone"]["properties"]["definition"]["airtight"] is True and blocks["chest"]["properties"]["definition"]["airtight"] is False,
       f"every block has a mass and says whether it is airtight{'' if not any(pp.values()) else ': ' + str({k: v for k, v in pp.items() if v})}")
 bp = copy.deepcopy(blocks["stone"]); del bp["properties"]["definition"]["airtight"]; bp["properties"]["definition"]["mass"] = 0
-check(len(et.block_physical_problems(bp)) == 2, "a block without airtight and mass is reported")
+del bp["properties"]["definition"]["drag_cd"]; bp["properties"]["definition"]["crash_speed"] = -1
+check(len(et.block_physical_problems(bp)) == 4, "a block without airtight, mass, drag_cd and crash speed is reported")
+eng = copy.deepcopy(blocks["rocket_engine"]); eng["properties"]["definition"]["engine"]["isp_sea"] = 900; eng["properties"]["definition"]["engine"]["fuel"] = "petrol"
+check(not et.block_physical_problems(blocks["rocket_engine"]) and len(et.block_physical_problems(eng)) == 2, "rocket engine keys are checked (Isp, propellant)")
 bg = copy.deepcopy(blocks["grass"]); g2 = bg["properties"]["definition"]["growth"]
 g2["spreads_into"].append("base:moon_dust"); g2["sprouts"].append({"block": "base:space_tulip", "weight": 1}); g2["sprout_in"] = "lava"; g2["sprout_max"] = 40
 gb = et.block_growth_problems(bg, p)

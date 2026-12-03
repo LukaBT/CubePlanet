@@ -86,6 +86,8 @@ class BlockDesigner(ttk.Frame):
         self.v_air = tk.BooleanVar(value=True)
         ttk.Checkbutton(phf, text="airtight (false: leaves, sand, chests, machines with vents)", variable=self.v_air,
                         command=lambda: self.changed("airtight")).grid(row=0, column=2, padx=8, sticky="w")
+        combo(phf, "drag_cd", "drag_cd", ["1.05", "0.3"], 1, 0, 10, readonly=False)
+        combo(phf, "crash_speed", "crash speed (m/s)", ["5", "6", "8", "12", "15", "20"], 1, 2, 10, readonly=False)
 
         gf = ttk.LabelFrame(mid, text="Geometry preset (writes model, boxes, collision / selection; doors and beds also parts and state)")
         gf.pack(fill="x", pady=4)
@@ -179,7 +181,7 @@ class BlockDesigner(ttk.Frame):
                 except ValueError: val = 0.0
                 _set(pd, key, val or None)
             elif key == "attach": _set(pd, key, val or None)
-            elif key == "mass":
+            elif key in ("mass", "drag_cd", "crash_speed"):
                 try: _set(pd, key, float(val) if float(val) != int(float(val)) else int(float(val)))
                 except ValueError: _set(pd, key, None)
             elif key.startswith("sounds.") or key in ("behavior", "render.connect_group"): _set(pd, key, val or None)
@@ -482,12 +484,34 @@ def entity_problems(d, project, others=()):
     return out
 
 
+PROPELLANTS = ("liquid_hydrogen", "liquid_oxygen")
+
+
 def block_physical_problems(block):
-    """Keys every block must have for vessels: mass (kg, > 0) and airtight (true / false)."""
+    """Keys every block must have for vessels: mass (kg, > 0), airtight (true / false), drag_cd (0..2), crash_speed (m/s, > 0);
+    and the rocket part keys when it has them (engine, fuel_tank, reaction_wheel: see VesselPart.cs)."""
     out, df = [], _get(block, "properties.definition", {}) or {}
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     m = df.get("mass")
-    if not isinstance(m, (int, float)) or isinstance(m, bool) or m <= 0: out.append("mass: every block needs its mass in kg (> 0)")
+    if not num(m) or m <= 0: out.append("mass: every block needs its mass in kg (> 0)")
     if not isinstance(df.get("airtight"), bool): out.append("airtight: every block must say true or false (does its material hold air?)")
+    if not num(df.get("drag_cd")) or not 0 < df["drag_cd"] <= 2: out.append("drag_cd: every block needs a drag coefficient 0..2 (flat face 1.05)")
+    if not num(df.get("crash_speed")) or df["crash_speed"] <= 0: out.append("crash_speed: every block needs the impact speed in m/s that breaks it")
+    en = df.get("engine")
+    if en is not None:
+        if not isinstance(en, dict): out.append("engine must be an object")
+        else:
+            tv, isea, ivac = en.get("thrust_vac"), en.get("isp_sea", 0), en.get("isp_vac")
+            if not (num(tv) and tv > 0 and num(ivac) and ivac > 0 and num(isea) and 0 <= isea <= ivac):
+                out.append("engine: needs thrust_vac (N) > 0 and 0 <= isp_sea <= isp_vac (s)")
+            if not 0 <= en.get("gimbal", 0) <= 30: out.append("engine: gimbal is 0..30 degrees")
+            if en.get("fuel", "liquid_hydrogen") not in PROPELLANTS or (en.get("mix", 6) > 0 and en.get("oxidizer", "liquid_oxygen") not in PROPELLANTS):
+                out.append(f"engine: propellants are {', '.join(PROPELLANTS)}")
+    tk = df.get("fuel_tank")
+    if tk is not None and (not isinstance(tk, dict) or tk.get("propellant") not in PROPELLANTS or not num(tk.get("volume")) or not 0 < tk["volume"] <= 1):
+        out.append(f"fuel_tank: needs propellant ({', '.join(PROPELLANTS)}) and volume 0..1 m^3")
+    rw = df.get("reaction_wheel")
+    if rw is not None and (not isinstance(rw, dict) or not num(rw.get("torque")) or rw["torque"] <= 0): out.append("reaction_wheel: needs torque (N m) > 0")
     return out
 
 

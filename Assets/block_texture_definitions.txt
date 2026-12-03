@@ -896,6 +896,63 @@
     },
     {
       "name": "assembler_top"
+    },
+    {
+      "name": "lh2_tank_side"
+    },
+    {
+      "name": "lox_tank_side"
+    },
+    {
+      "name": "rocket_tank_top"
+    },
+    {
+      "name": "command_pod_window"
+    },
+    {
+      "name": "command_pod_side"
+    },
+    {
+      "name": "command_pod_top"
+    },
+    {
+      "name": "engine_bell"
+    },
+    {
+      "name": "engine_mount"
+    },
+    {
+      "name": "vacuum_engine_bell"
+    },
+    {
+      "name": "decoupler_side"
+    },
+    {
+      "name": "decoupler_end"
+    },
+    {
+      "name": "nose_cone"
+    },
+    {
+      "name": "fin"
+    },
+    {
+      "name": "launch_pad_top"
+    },
+    {
+      "name": "launch_pad_side"
+    },
+    {
+      "name": "launch_clamp"
+    },
+    {
+      "name": "docking_port"
+    },
+    {
+      "name": "reaction_wheel_side"
+    },
+    {
+      "name": "reaction_wheel_top"
     }
   ]
 }
