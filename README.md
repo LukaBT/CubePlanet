@@ -7,7 +7,8 @@ and radial-gravity player physics.
 
 ## Run
 The start screen lists saved worlds (PLAY / DELETE, delete asks for a second click) and creates new ones (name, radius, seed; Tab switches
-field, Enter creates). Worlds are saved every minute, from the settings panel (SAVE NOW) and when the game closes. Esc > **Leave world**
+field, Enter creates). A new world defaults to radius 300,000: Earth gravity, the air up to 66 km, 1.55 km/s orbits (benches and
+tools without `--radius` still use 1200). Worlds are saved every minute, from the settings panel (SAVE NOW) and when the game closes. Esc > **Leave world**
 saves the world and goes back to this start screen (`--benchleave` with `--bench` tests leaving and loading worlds).
 ```
 dotnet run -c Release                       # start screen lets you type radius + seed

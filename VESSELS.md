@@ -224,5 +224,8 @@ precision at planet scale, which a library would not give us anyway; the rigid b
    | 600,000 (Kerbin's size and gravity) | 118 km (real) | 0.0002 bar | 2.2 km/s |
    | 6,371,000 (Earth) | 100 km (real) | 0.0003 bar | 7.8 km/s |
 
+   **Default world: radius 300,000** (2026-12-04): 1,885 km around, real air up to 26 km, the air top at 66 km, 1.55 km/s orbits
+   (about 2.2 km/s to orbit with losses). Smaller worlds are the easy mode, 600,000 (Kerbin-like) the hard one. Surface gravity stays
+   9.81 m/s^2 (a gravity world setting would be the other way to faster orbits on smaller planets).
 3. **1 x 1 x 1 cubes**: at assembly every block becomes an exact 1 m cube (the rocket jumps to that shape).
 4. **Time warp** (done, Worlds/TimeWarp.cs): one world clock for everything; vessels will warp with it (on rails at any warp).

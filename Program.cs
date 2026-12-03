@@ -82,6 +82,9 @@ public static class Program
             Fingerprint.Run(double.TryParse(UI.radiusStr, out var fr) ? fr : 1200, int.TryParse(UI.seedStr, out var fs) && fs != 0 ? fs : 1337, fprd);
             return;
         }
+        // a new world made on the start screen defaults to radius 300,000 (Earth gravity, space at 66 km, 1.55 km/s orbits: VESSELS.md);
+        // benches and tools keep 1200 unless --radius is given, so their reference numbers stay comparable
+        if (Bench <= 0 && Array.IndexOf(args, "--radius") < 0) UI.radiusStr = UI.NewWorldRadius;
         using var game = new Game();
         game.Run();
     }
