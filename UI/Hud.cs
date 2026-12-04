@@ -23,7 +23,7 @@ public static class Hud
         string mode = C.orbit ? "ORBIT" : P.on ? (P.fly ? "PLAYER FLY" : P.wet ? "SWIM" : P.gnd ? "WALK" : "AIR") : (C.lvl ? "FREECAM LEVEL" : "FREECAM");
         return $"{mode}  ALT {(r - R):0.0}  R {R}  {(P.on && !C.orbit ? "" : "SPEED x" + spd.ToString("0.00"))}\n" +
                $"LAT {Math.Asin(C.y / r) * 180 / PI:0.0}  LON {Math.Atan2(C.x, C.z) * 180 / PI:0.0}  {(int)h:00}:{(int)((h % 1) * 60):00}\n" +
-               $"RD {RD}  G {GravK(r) * PlayerPhysics.Gravity:0.00}  CHUNKS {chunks.Count}  LOD {lodDrawn}  {fps:0} FPS {(SET.vsync > .5 ? "VSYNC" : "UNCAPPED")}\n{LocInfo()}{Pilot.HudLine() ?? PlayerPhysics.SpaceHud() ?? Riding.Hud() ?? Animal() ?? Target()}{VesselEditing.HudLine()}{Breathing.Hud()}";
+               $"RD {RD}  G {GravK(r) * PlayerPhysics.Gravity:0.00}  CHUNKS {chunks.Count}  LOD {lodDrawn}  {fps:0} FPS {(SET.vsync > .5 ? "VSYNC" : "UNCAPPED")}\n{LocInfo()}{Pilot.HudLine() ?? PlayerPhysics.SpaceHud() ?? Riding.Hud()}{Animal() ?? Target()}{VesselEditing.HudLine()}{Breathing.Hud()}";
     }
     /// <summary>The animal the player looks at: health, how fed and watered it is, what it is doing.</summary>
     static string Animal()
@@ -37,17 +37,19 @@ public static class Hud
     /// <summary>The targeted block and its state (doors: half / open / facing, water: level ...).</summary>
     static string Target()
     {
-        var t = TG; if (t == null || t.id == 0) return "";
-        var d = DEFS[t.id]; string st = d == null || d.State.Packed.Count == 0 ? "" : " " + d.State.Describe((uint)t.state).ToUpperInvariant();
+        BlockPos tp; int id, state; string where = "";
+        if (TG is { id: not 0 } t) { tp = BlockPos.Of(t); id = t.id; state = t.state; }
+        else if (Highlight.VP is { } vp && vp.Vessel is { } vv && vp.Id != 0) { tp = vp; id = vp.Id; state = vv.StateAt(vp.X, vp.Y, vp.Z); where = $" (ON {vv.Name.ToUpperInvariant()})"; }
+        else return "";
+        var d = DEFS[id]; string st = d == null || d.State.Packed.Count == 0 ? "" : " " + d.State.Describe((uint)state).ToUpperInvariant();
         string more = "";
-        if (BEH[t.id] != null && (BlockStates.entities.TryGetValue(BlockPos.Of(t).Key, out var be) || BlockStates.entities.TryGetValue(Electric.MainPart(BlockPos.Of(t)).Key, out be))) { string s = BEH[t.id].Describe(be); if (s.Length > 0) more = "\n" + s; }
-        var tp = BlockPos.Of(t);
+        if (BEH[id] != null && (BlockStates.entities.TryGetValue(tp.Key, out var be) || BlockStates.entities.TryGetValue(Electric.MainPart(tp).Key, out be))) { string s = BEH[id].Describe(be); if (s.Length > 0) more = "\n" + s; }
         if (Wires.IsAnchor(tp)) more += "\n" + Wires.Describe(tp);
-        else if (EnergyNet.IsCable(t.id)) more += "\n" + EnergyNet.DescribeCable(tp);
+        else if (EnergyNet.IsCable(id)) more += "\n" + EnergyNet.DescribeCable(tp);
         if (Multimeter.Held) more += Multimeter.Report(tp);
         more += Tools.Hud(PlayerInventory.Held);
         if (EnergyNet.WrongVoltage.TryGetValue(tp.Key, out var wv)) more += $"\nWRONG VOLTAGE ({Voltage.Name(wv)}): MACHINES RUN ON LV, PUT A TRANSFORMER BETWEEN";
-        return $"\nTARGET {(d?.Name ?? BN[t.id]).ToUpperInvariant()}{st}{more}";
+        return $"\nTARGET {(d?.Name ?? BN[id]).ToUpperInvariant()}{where}{st}{more}";
     }
     public static void UpdateFps(double dt) { fps += (1 / Math.Max(dt, 1e-3) - fps) * .05; }
 }

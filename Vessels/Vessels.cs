@@ -12,6 +12,7 @@ public static class Vessels
         All.Add(v); v.Listed = true;
         foreach (var (k, e) in v.Ents) { var (x, y, z) = Vessel.Unkey(k); e.Pos = v.At(x, y, z); BlockStates.entities[e.Pos.Key] = e; }
         if (v.Ents.Count > 0) EnergyNet.Changed();
+        VesselEditing.Reconnect(v);
         return v;
     }
     /// <summary>Takes a vessel out of the world (docked into another, put back, broken up): its block entities leave the block entity table
@@ -80,10 +81,10 @@ public static class Vessels
     /// <summary>Points the block outline at the vessel block in view when it is nearer than the planet block (Highlight.TG), else clears it.</summary>
     public static void Target(double reach)
     {
-        Highlight.VT = null; if (All.Count == 0) return;
+        Highlight.VT = null; Highlight.VP = null; if (All.Count == 0) return;
         var cam = new V3(C.x, C.y, C.z); var h = Raycast(cam, C.f, reach); var tg = Highlight.TG;
         if (h == null || (tg != null && (new V3(tg.x, tg.y, tg.z) - cam).Len < h.Dist)) return;
-        Highlight.TG = null; Highlight.VT = CellCorners(h.V, h.X, h.Y, h.Z);
+        Highlight.TG = null; Highlight.VT = CellCorners(h.V, h.X, h.Y, h.Z); Highlight.VP = h.V.At(h.X, h.Y, h.Z);
     }
 
     /// <summary>World corners of a vessel cell (for outlines), in the order Highlight uses (bit 0: x, bit 1: y, bit 2: z).</summary>

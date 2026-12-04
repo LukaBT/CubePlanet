@@ -27,9 +27,12 @@ public sealed class Entity
     internal double Pending, CheckT;
     /// <summary>Position, facing and walk phase before the last tick: drawing blends to the current ones (ticks are 20 a second).</summary>
     public V3 PrevPos, PrevLook; public double PrevAnim;
+    /// <summary>Aboard a vessel (<see cref="EntityRiding"/>): its position, the one before the last tick and velocity in the vessel's grid,
+    /// and its up there (a local axis and sign); Pos and Vel follow from them every frame. Rail: its orbit while coasting in space.</summary>
+    public Vessel Ride; public V3 LPos, PrevL, LVel; public int RideAxis = 1, RideSign = 1; public Kepler.Rail Rail;
     /// <summary>How far between its last tick and the next one the entity is (0..1), for drawing.</summary>
     public double Blend => Math.Clamp(Pending / Entities.Step, 0, 1);
-    public V3 DrawPos => PrevPos + (Pos - PrevPos) * Blend;
+    public V3 DrawPos => Ride is { } rv ? rv.ToWorld(PrevL + (LPos - PrevL) * Blend) : PrevPos + (Pos - PrevPos) * Blend;
     public V3 DrawLook { get { var l = PrevLook + (Look - PrevLook) * Blend; return l.Len2 > 1e-9 ? l : Look; } }
     public double DrawAnim => PrevAnim + (Anim - PrevAnim) * Blend;
 
@@ -47,7 +50,7 @@ public sealed class Entity
     public ItemStack[] Inv(string name) => Inventories.TryGetValue(name, out var a) ? a : null;
     /// <summary>An item entity's stack (null for other entities).</summary>
     public ItemStack Item { get => Inv("item")?[0]; set { var a = Inv("item"); if (a != null) a[0] = value; } }
-    public V3 Up => EntityPhysics.Up(Pos);
+    public V3 Up => Ride is { } rv ? rv.DirToWorld(EntityRiding.LocalUp(this)) : EntityPhysics.Up(Pos);
     public V3 Center => Pos + Up * (Def.Height * .5);
     public double HalfW => Def.Width * .5;
     /// <summary>Mass in kg: an item entity weighs what its stack does.</summary>

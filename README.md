@@ -725,6 +725,12 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   water the crops give off; a 120 m truss with 24 tracking solar panels feeding 21 batteries. After saving it runs the station for S
   seconds (600) without a window and reports its air, power, crops and water (not saved). `--benchworld` and the demos take
   `--demoroot DIR` to use another worlds folder.
+* Aboard a vessel: items of a block broken there (and Q) ride along with it, floating in orbit and slowed by the cabin air; out of its
+  bounds they fly on, in space on their own orbit, and board a vessel they drift into. Cables and pipes join their neighbours on vessels.
+  The HUD names the vessel block in view (with its machine line). V (free camera) aboard moves the camera in the vessel's frame and
+  leaves the body aboard; back as the player you are aboard where the camera is (if that is free). The planet's limb glow is drawn
+  before the vessels, so their walls hide it. Bench `--stationcheck <prefix>` with `--world NAME --benchplayer` on a `--demostation`
+  world: a scripted look around the station, a picture each step.
 * `--demoorbit NAME`: a radius-300,000 world with a Station and a Shuttle (8 RCS thrusters, you seated) in the same circular orbit
   90 km up, 25 m apart, ports facing; it then docks them once without a window and reports (the saved world is not changed). Open it
   and press Y to dock, or fly it yourself. Bench `--dockdemo <prefix>` with `--world NAME`: the autopilot docks, pictures every 8 s.

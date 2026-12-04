@@ -5,6 +5,7 @@ public static class Program
     public static int Msaa = -1; // -1 = use the settings value
     public static readonly List<string> Overrides = new(); public static bool SyncMesh, BenchEdits, EditSync, ForceDx, ForceVk, BenchLeave; public static double Hour = -1, Yaw, Pitch, Up, TurnAt = -1; // bench camera: --hour 18 --yaw 90 --pitch -20 // --syncmesh: mesh on the main thread (debug)
     public static bool Showcase; // --showcase: bench places example blocks in front of the camera
+    public static string StationCheck; // --stationcheck prefix (with --world of a --demostation world, --benchplayer): a scripted look around the station, prefix_N.png
     public static string EvaDemo; // --evademo prefix (with --world of a --demoorbit world): leaves the seat at 3 s and floats beside the ship; prefix_N.png every 4 s
     public static string DockDemo; // --dockdemo prefix (with --world of a --demoorbit world): the docking autopilot flies the seated vessel to the other's port; prefix_N.png every 8 s
     public static string FlyRocket; // --flyrocket prefix: --showrocket, then the assembled rocket is flown (seated, staged when it burns out); prefix_N.png every few seconds
@@ -37,6 +38,7 @@ public static class Program
             if (args[i] == "--shot") Shot = args[i + 1];
             if (args[i] == "--dockdemo") DockDemo = args[i + 1];
             if (args[i] == "--evademo") EvaDemo = args[i + 1];
+            if (args[i] == "--stationcheck") StationCheck = args[i + 1];
             if (args[i] == "--flyrocket") { FlyRocket = args[i + 1]; ShowRocket = true; }
             if (args[i] == "--showui") ShowUi = args[i + 1];
             if (args[i] == "--world") WorldArg = args[i + 1];

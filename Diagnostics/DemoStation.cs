@@ -78,7 +78,6 @@ public static partial class DemoWorld
 
         // ---- the habitat: the command pod, beds, chests, a charger
         Put(-2, -2, 2, "command_pod");
-        foreach (int z in new[] { 5, 7, 14, 16 }) Put(-2, -2, z, "red_bed");
         Put(2, -2, 18, "chest"); Put(1, -2, 18, "chest"); Put(2, -1, 3, "charger");
         // ---- the lab: an electric furnace, a charger, chests, reaction wheels (attitude control)
         Put(-2, -2, -18, "electric_furnace"); Put(-1, -2, -18, "charger"); Put(2, -2, -18, "chest"); Put(2, -2, -17, "chest");
@@ -122,6 +121,15 @@ public static partial class DemoWorld
         Vessels.Add(v);
         int big = GameAssets.BlockReg.Id("solar_panel_large"); bool onWas = P.on; P.on = false; int placed = 0;
         foreach (var (x, y, z) in panels) if (VesselEditing.Place(v, x, y, z, big, -v.Ey, out _)) placed++;
+        // beds (two cells each: the foot by the aisle, the head against the hull), placed as a player would
+        int bed = GameAssets.BlockReg.Id("red_bed"), beds = 0;
+        foreach (int z in new[] { 5, 7, 14, 16 })
+            foreach (var look in new[] { -v.Ex, v.Ex, v.Ez, -v.Ez })
+            {
+                if (!VesselEditing.Place(v, -1, -2, z, bed, look, out _)) continue;
+                if (v.Get(-2, -2, z) == bed) { beds++; break; }
+                foreach (var (cx, cy, cz) in VesselEditing.Parts(v, -1, -2, z)) v.Set(cx, cy, cz, 0); // the wrong way round: again
+            }
         P.on = onWas;
         foreach (var e in v.Ents.Values)
         {
@@ -145,7 +153,7 @@ public static partial class DemoWorld
         Riding.Board(v, Vessels.PointVel(v, P.p)); Camera.CamUpdate(0);
         int crops = v.Cells().Count(q => BEH[q.id] is CropBehavior);
         string report = $"DEMOSTATION radius {R:0} m, orbit {h / 1000:0} km up, {v.Vel.Len:0} m/s, {2 * Math.PI * r / v.Vel.Len / 60:0.0} min a lap; Station {v.Count} blocks, {Mass.Text(v.Mass)}, " +
-                        $"{v.MaxX - v.MinX + 1} x {v.MaxY - v.MinY + 1} x {v.MaxZ - v.MinZ + 1} m; {placed} of {panels.Count} solar panels; {crops} crops; room {room.Free:0} m3 at {room.Bar:0.000} bar; " +
+                        $"{v.MaxX - v.MinX + 1} x {v.MaxY - v.MinY + 1} x {v.MaxZ - v.MinZ + 1} m; {placed} of {panels.Count} solar panels; {beds} beds; {crops} crops; room {room.Free:0} m3 at {room.Bar:0.000} bar; " +
                         $"water tank {tank.Water:0} units at {tank.Bar:0.0} bar";
         WorldSave.SaveTo(folder, name);
         Console.WriteLine(report); Console.WriteLine($"DEMOSTATION saved '{name}' in {folder}");

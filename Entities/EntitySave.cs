@@ -34,6 +34,12 @@ public static class EntitySave
         foreach (var e in Entities.All)
         {
             if (e.Removed || !e.Def.Saved) continue;
+            if (e.Ride is { } rv)
+            {   // aboard a vessel: its place in the vessel's grid (put aboard again when loaded), not where the vessel happens to be
+                double[] vals = { rv.Id, e.LPos.X, e.LPos.Y, e.LPos.Z, e.LVel.X, e.LVel.Y, e.LVel.Z, e.RideAxis, e.RideSign };
+                for (int i = 0; i < vals.Length; i++) e.SetNum(Entities.RideKeys[i], vals[i]);
+            }
+            else foreach (var k in Entities.RideKeys) e.Numbers.Remove(k);
             string f = FileOf(e.Pos);
             if (!groups.TryGetValue(f, out var g)) { var ms = new MemoryStream(); groups[f] = g = (0, ms, new BinaryWriter(ms)); }
             WriteRecord(g.w, e); groups[f] = (g.count + 1, g.ms, g.w);

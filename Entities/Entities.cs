@@ -59,7 +59,11 @@ public static class Entities
         return a * (Rng.NextDouble() * 2.4 - 1.2) + b * (Rng.NextDouble() * 2.4 - 1.2) + up * (2 + Rng.NextDouble() * 1.5);
     }
     /// <summary>Items from a broken block, popping out of its cell.</summary>
-    public static void DropAt(BlockPos p, IEnumerable<ItemStack> stacks) => DropAt(p.Center, stacks);
+    public static void DropAt(BlockPos p, IEnumerable<ItemStack> stacks)
+    {
+        if (p.Vessel is { } v) { if (DropsOn) EntityRiding.DropAt(v, p.X, p.Y, p.Z, stacks); } // they ride the vessel
+        else DropAt(p.Center, stacks);
+    }
     /// <summary>Items popping out of a world point (a vessel block broken).</summary>
     public static void DropAt(V3 c, IEnumerable<ItemStack> stacks)
     {
@@ -81,8 +85,10 @@ public static class Entities
     {
         var h = PlayerInventory.Held; if (h == null || h.IsEmpty || ItemDef == null) return false;
         int n = all ? h.Count : 1; var s = new ItemStack(h.Item, n, h.State); h.Count -= n; if (h.Count <= 0) PlayerInventory.Hotbar[PlayerInventory.Selected] = null;
-        V3 eye = new(C.x, C.y, C.z), g = EntityPhysics.Up(eye);
-        DropItem(s, eye - g * .35 - g * (ItemDef.Height * .5), C.f * 5 + g * 1.5, HandDropDelay);
+        V3 eye = new(C.x, C.y, C.z), g = PlayerPhysics.P.ride != null ? PlayerPhysics.P.gv : EntityPhysics.Up(eye);
+        bool floating = PlayerPhysics.P.ride != null && Riding.Floating;
+        var e = DropItem(s, eye - g * .35 - g * (ItemDef.Height * .5), Riding.WorldVel() * (PlayerPhysics.P.ride != null || PlayerPhysics.P.space ? 1 : 0) + C.f * (floating ? 2 : 5) + g * (floating ? 0 : 1.5), HandDropDelay);
+        if (e != null && PlayerPhysics.P.ride is { } v) EntityRiding.Board(e, v); // thrown aboard: it moves with the vessel
         return true;
     }
 
@@ -104,8 +110,9 @@ public static class Entities
             var e = All[i]; if (e.Removed) continue;
             if (e != Player)
             {   // frozen in unloaded land (like Minecraft); whether it is loaded is checked twice a second (thousands of saved animals cost little)
-                if ((e.LoadCheckT -= dt) <= 0) { e.LoadCheckT = .5; e.LoadedNow = LoadedAt(e.Pos); }
-                if (!e.LoadedNow) continue;
+                if (e.Ride == null && e.Num("ride") > 0) Reboard(e);
+                if ((e.LoadCheckT -= dt) <= 0) { e.LoadCheckT = .5; e.LoadedNow = e.Ride != null || LoadedAt(e.Pos); }
+                if (!e.LoadedNow && !EntityRiding.InSpace(e)) continue; // aboard a vessel and in space it always moves
             }
             if (e == Player) { e.Beh.Tick(e, dt); continue; } // the player's body follows the player physics every frame
             // everything else: fixed 20 ticks a second like Minecraft (ticks spread over the frames by each entity's start offset), drawn
@@ -113,18 +120,29 @@ public static class Entities
             e.Pending += dt; int steps = 0, maxSteps = Math.Max(3, (int)Math.Ceiling(dt / Step) + 1); // time warp: as many ticks as the game time needs
             while (e.Pending >= Step && !e.Removed)
             {
-                e.PrevPos = e.Pos; e.PrevLook = e.Look; e.PrevAnim = e.Anim;
+                e.PrevPos = e.Pos; e.PrevLook = e.Look; e.PrevAnim = e.Anim; e.PrevL = e.LPos;
                 e.Age += Step; if (e.HurtT > 0) e.HurtT -= Step;
                 e.Beh.Tick(e, Step); e.Pending -= Step;
                 if (e.Def.DespawnTime > 0 && e.Age > e.Def.DespawnTime) e.Removed = true;
                 if (e.Pos.Len < 1 || double.IsNaN(e.Pos.X)) e.Removed = true; // fell to the planet's centre / broke
                 if (++steps >= maxSteps) { e.Pending = 0; break; } // a long frame: catch up at most 3 ticks more
             }
+            EntityRiding.Sync(e); // aboard: where the vessel is now (it moved since the tick)
         }
         mergeT += dt; if (mergeT >= .25) { mergeT = 0; long m0 = System.Diagnostics.Stopwatch.GetTimestamp(); MergeItems(); long mt = System.Diagnostics.Stopwatch.GetTimestamp() - m0; MergeMaxTicks = Math.Max(MergeMaxTicks, mt); MergeTicks += mt; MergePasses++; MergeLastMoving = mergeMoving.Count; }
         GameClock.Tick(dt);
         if (All.Any(e => e.Removed)) { foreach (var e in All) if (e.Removed) byUid.Remove(e.Uid); All.RemoveAll(e => e.Removed); }
     }
+    /// <summary>A saved entity that was aboard a vessel: aboard it again once it is loaded (its place in the vessel's grid).</summary>
+    static void Reboard(Entity e)
+    {
+        if (Vessels.ById((int)e.Num("ride")) is not { } v) return;
+        e.Ride = v; e.LPos = new V3(e.Num("ride_x"), e.Num("ride_y"), e.Num("ride_z")); e.PrevL = e.LPos;
+        e.LVel = new V3(e.Num("ride_vx"), e.Num("ride_vy"), e.Num("ride_vz")); e.RideAxis = (int)e.Num("ride_axis"); e.RideSign = e.Num("ride_sign") < 0 ? -1 : 1;
+        foreach (var k in RideKeys) e.Numbers.Remove(k);
+        EntityRiding.Sync(e); e.PrevPos = e.Pos;
+    }
+    internal static readonly string[] RideKeys = { "ride", "ride_x", "ride_y", "ride_z", "ride_vx", "ride_vy", "ride_vz", "ride_axis", "ride_sign" };
     static bool LoadedAt(V3 p) => BlockPos.TryAt(p.X, p.Y, p.Z, out var bp) && bp.Loaded;
 
     /// <summary>

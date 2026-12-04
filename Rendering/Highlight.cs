@@ -9,6 +9,8 @@ public static class Highlight
     public static RayHit TG;
     /// <summary>The targeted vessel block (world corners, see Vessels.CellCorners) when it is nearer than any planet block; else null.</summary>
     public static V3[] VT;
+    /// <summary>The vessel block VT outlines (its HUD line), or null.</summary>
+    public static BlockPos? VP;
     internal static readonly float[] hlV = new float[24]; internal static readonly V3[] hlP = new V3[8];
 
     // ---------- marks: outlined cells for a few seconds (what assembling would take, the block that stops it) ----------

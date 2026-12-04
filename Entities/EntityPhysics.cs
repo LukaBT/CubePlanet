@@ -158,6 +158,8 @@ public static class EntityPhysics
     /// <summary>One physics step: forces, then the move with collisions. Sets OnGround, InLiquid, HitWall (blocked sideways), Blocked (any way).</summary>
     public static void Move(Entity e, double dt, double stepUp = 0)
     {
+        if (e.Ride != null) { EntityRiding.Step(e, dt); return; }
+        if (EntityRiding.InSpace(e)) { EntityRiding.SpaceStep(e, dt); return; }
         linOn = false; linPending = true; linP = e.Pos; // set up only if the move tests collisions (resting items mostly do not)
         try { MoveIn(e, dt, stepUp); } finally { LinEnd(); }
     }

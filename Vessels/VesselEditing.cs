@@ -49,14 +49,14 @@ public static class VesselEditing
         int id = v.Get(x, y, z); if (id == 0) return;
         var cells = Parts(v, x, y, z); var drops = ItemsUtil.PlainDrops(id);
         foreach (var (cx, cy, cz) in cells) if (v.Entity(cx, cy, cz) is { } e) drops.AddRange(e.AllItems().Select(s => s.Clone()));
-        V3 at = v.ToWorld(x + .5, y + .5, z + .5);
         foreach (var c in cells)
         {
             if (Pilot.V == v && c == (Pilot.PX, Pilot.PY, Pilot.PZ)) Pilot.Leave();
             v.Engines.Remove(Vessel.CellKey(c.x, c.y, c.z)); v.Set(c.x, c.y, c.z, 0);
         }
         if (GridCache.IsGridId(id)) EnergyNet.Changed();
-        Entities.DropAt(at, drops);
+        if (Entities.DropsOn) EntityRiding.DropAt(v, x, y, z, drops); // they ride the vessel
+        Neighbours(v, cells);
         if (v.Count == 0) { Vessels.Remove(v); return; }
         v.RecomputeBounds();
         foreach (var p in VesselSplit.Split(v, null)) p.Asleep = false;
@@ -93,9 +93,28 @@ public static class VesselEditing
         foreach (var c in cells) v.Set(c.x, c.y, c.z, id, (int)c.w, d.State.Entity.Count > 0 && d.Parts.Length == 0 ? new BlockEntity(default, id, d.State) : null);
         if (P.on && Collision.Pcol(P.p, PlayerPhysics.HW) && !Pilot.Seated) { foreach (var c in cells) v.Set(c.x, c.y, c.z, 0); v.RecomputeBounds(); why = "You are in the way"; return false; }
         BEH[id]?.OnPlace(v.At(x, y, z), id);
+        Neighbours(v, cells.Select(c => (c.x, c.y, c.z)).ToList());
         if (GridCache.IsGridId(id)) EnergyNet.Changed();
         v.Asleep = false; v.SleepT = 0;
         return true;
+    }
+
+    /// <summary>The blocks next to changed cells hear of it, as on the planet (cables and fences join or let go of their neighbours).</summary>
+    public static void Neighbours(Vessel v, List<(int x, int y, int z)> cells)
+    {
+        foreach (var c in cells)
+            for (int k = 0; k < 6; k++)
+            {
+                int nx = c.x + DX[k], ny = c.y + DY[k], nz = c.z + DZ[k], nid = v.Get(nx, ny, nz);
+                if (nid == 0 || BEH[nid] is not { } b || cells.Contains((nx, ny, nz))) continue;
+                b.OnNeighborChanged(v.At(nx, ny, nz), nid, v.At(c.x, c.y, c.z));
+            }
+    }
+    /// <summary>Cables, pipes and fences of a vessel joined to the neighbours they have in its grid (a vessel built or loaded: the states it
+    /// was saved or assembled with may point at blocks that are not there).</summary>
+    public static void Reconnect(Vessel v)
+    {
+        foreach (var (x, y, z, id, _) in v.Cells().ToList()) if (BEH[id] is ConnectingBehavior cb) cb.OnPlace(v.At(x, y, z), id);
     }
 
     /// <summary>Right click on a vessel block that has a use: a door opens / closes, a chest (any block with a window) opens with its contents.</summary>

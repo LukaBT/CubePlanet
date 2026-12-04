@@ -21,6 +21,10 @@ public static class Riding
     /// <summary>Gravity felt in the vessel (local, m/s^2).</summary>
     public static V3 Felt;
     static V3 ex0, ey0, ez0, vel0, com0; static bool have0;
+    /// <summary>Free camera aboard (V): the camera's place in the vessel's grid and in the world after the last frame (it moves with the
+    /// vessel, the free-camera keys move it from there).</summary>
+    static V3 camL, camW; static bool camHave;
+    public static void ForgetCam() => camHave = false;
 
     static V3 Ax(int a) => a == 0 ? new V3(1, 0, 0) : a == 1 ? new V3(0, 1, 0) : new V3(0, 0, 1);
     static V3 With(V3 v, int a, double x) => a == 0 ? new V3(x, v.Y, v.Z) : a == 1 ? new V3(v.X, x, v.Z) : new V3(v.X, v.Y, x);
@@ -81,7 +85,7 @@ public static class Riding
     public static void Tick(double dt, double fw, double sd, bool jump, bool sneak, bool ctrl)
     {
         var v = P.ride; if (v == null || dt <= 0) return;
-        if (!Vessels.All.Contains(v) || !P.on || P.fly) { Unboard(); return; }
+        if (!Vessels.All.Contains(v) || P.on && P.fly) { Unboard(); return; }
         V3 com = v.ToWorld(v.CoM);
         // the vessel's own acceleration apart from gravity: its velocity change less the gravity it fell in (trapezoid); landed it holds
         // the player up against gravity
@@ -93,6 +97,13 @@ public static class Riding
             C.f = M.Nrm(Turn(C.f)); C.u = M.Nrm(Turn(C.u));
         }
         ex0 = v.Ex; ey0 = v.Ey; ez0 = v.Ez; vel0 = v.Vel; com0 = com; have0 = true;
+        if (!P.on)
+        {   // free camera: the body stays where it is aboard; the camera is carried along with the vessel and the keys move it from there
+            P.p = v.ToWorld(P.lp); P.gv = v.DirToWorld(Up); P.lv = new V3();
+            V3 cam = new(C.x, C.y, C.z); if (camHave) cam = v.ToWorld(camL) + (cam - camW);
+            C.x = cam.X; C.y = cam.Y; C.z = cam.Z; camL = v.ToLocal(cam); camW = cam; camHave = true;
+            return;
+        }
         V3 wp = v.ToWorld(P.lp); Felt = Loc(v, VesselPhysics.GravityAt(wp) - VesselPhysics.GravityAt(com) - aNg);
         if (v.Asleep) Felt = Loc(v, VesselPhysics.GravityAt(wp));
         Floating = Felt.Len < Weightless;
@@ -135,8 +146,20 @@ public static class Riding
         P.lv = lv;
         P.p = v.ToWorld(P.lp); V3 uw = v.DirToWorld(u); P.gv = uw; P.vh = new V3(); P.vu = 0;
         V3 eye = P.p + uw * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+        camL = v.ToLocal(eye); camW = eye; camHave = true; // a switch to the free camera next frame starts here (the vessel moves first)
         if (!Near(v, P.p, Reach)) Unboard();
         else if (v.Asleep && v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && !Near(v, P.p, .5)) Unboard(); // stepped off a landed vessel
+    }
+
+    /// <summary>Back from the free camera (V) aboard: the player is put where the camera is when that is aboard and free, else back in their
+    /// body where they left it.</summary>
+    public static void FromCamera()
+    {
+        camHave = false; if (P.ride is not { } v) return;
+        V3 feet = v.ToLocal(new V3(C.x, C.y, C.z)) - Up * PlayerPhysics.EYE;
+        if (Near(v, v.ToWorld(feet), 0) && !Col(v, feet)) P.lp = feet;
+        P.lv = new V3(); P.p = v.ToWorld(P.lp);
+        V3 eye = P.p + v.DirToWorld(Up) * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
     }
 
     /// <summary>What is around the player's head aboard: a sealed room of the vessel (its cabin) or the outside.</summary>

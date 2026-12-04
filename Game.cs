@@ -386,6 +386,7 @@ public class Game : GameWindow
         if (Program.FlyRocket != null && rocketShown) FlyRocketStep((now - benchT0) / 1000);
         if (Program.DockDemo != null) DockDemoStep((now - benchT0) / 1000);
         if (Program.EvaDemo != null) EvaDemoStep((now - benchT0) / 1000);
+        if (Program.StationCheck != null) StationCheck.Step((now - benchT0) / 1000);
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
@@ -486,7 +487,12 @@ public class Game : GameWindow
             if (yaw != 0 || pit != 0) Camera.Turn(yaw * 1.8 * dt, pit * 1.8 * dt);
             if (Pilot.Seated) Pilot.Controls(kb, dt, menu);
             else if (PlayerPhysics.P.on && !PlayerPhysics.P.space && PlayerPhysics.P.ride == null) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
-            else { double alt = Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z) - World.R, s = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * (ctrl ? 5 : 1); Camera.CamMove(fw * s, sd * s, up * s, Camera.C.lvl); }
+            else if (!PlayerPhysics.P.on)
+            {   // free camera; aboard a vessel or beside the body in free flight it moves in that frame, at walking-scale speeds
+                bool framed = PlayerPhysics.P.ride != null || PlayerPhysics.P.space;
+                double alt = framed ? 0 : Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z) - World.R, s = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * (ctrl ? 5 : 1);
+                Camera.CamMove(fw * s, sd * s, up * s, Camera.C.lvl && !framed);
+            }
         }
         // vessels move before the camera follows them: at orbital speed (1.5 km/s) a camera one step behind is metres off, by a varying
         // amount each frame (the ships shake back and forth)

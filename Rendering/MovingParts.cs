@@ -263,11 +263,11 @@ public static class MovingParts
             if (dist > EntityRange) continue;
             if (dist > size + 2 && M.Dot(rel, C.f) < -size) continue; // behind the camera
             if (QN + 12 * 6 > MaxQuads) Flush(org);
-            V3 g = EntityPhysics.Up(ep);
+            V3 g = e.Ride != null ? e.Up : EntityPhysics.Up(ep);
             if (e.Item is { IsEmpty: false } s)
             {
                 double spin = time * 1.6 + (e.Uid % 64) * .7, bob = .12 + Math.Sin(time * 2.4 + e.Uid) * .05;
-                var (a1, a2) = GridAx(ep, g); V3 fx = a1 * Math.Cos(spin) + a2 * Math.Sin(spin), fz = M.Cross(fx, g);
+                var (a1, a2) = e.Ride is { } rv ? (rv.DirToWorld(new V3(e.RideAxis == 0 ? 0 : 1, 0, e.RideAxis == 0 ? 1 : 0)), rv.DirToWorld(new V3(0, e.RideAxis == 1 ? 0 : 1, e.RideAxis == 1 ? 1 : 0))) : GridAx(ep, g); V3 fx = a1 * Math.Cos(spin) + a2 * Math.Sin(spin), fz = M.Cross(fx, g);
                 int copies = dist > 24 ? 1 : s.Count > 48 ? 5 : s.Count > 32 ? 4 : s.Count > 16 ? 3 : s.Count > 1 ? 2 : 1; // the stacked copies only up close
                 int bid = s.Def?.PlacesBlockId ?? 0; float il = GameAssets.ItemWorldLayer(s.Item);
                 var lays = itemLays; Array.Clear(lays);

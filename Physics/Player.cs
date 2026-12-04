@@ -43,7 +43,16 @@ public static class PlayerPhysics
         for (int i = 0; i < 400 && Pcol(P.p, HW); i++) { V3 q = M.Nrm(P.p); P.p = P.p + q * .5; }
         SyncCam();
     }
-    public static void SetMode(bool on) { P.on = on; if (P.on && !C.orbit && P.ready) ToPlayer(); }
+    /// <summary>V: player or free camera. Aboard a vessel or flying freely in space the body stays in that frame while the camera is free
+    /// (it does not stop dead in space); back as the player, aboard: at the camera if that place is aboard and free, else back in the body;
+    /// in free flight: at the camera with the body's velocity; elsewhere at the camera, as always.</summary>
+    public static void SetMode(bool on)
+    {
+        P.on = on; if (!P.on || C.orbit || !P.ready) return;
+        if (P.ride != null) Riding.FromCamera();
+        else if (P.space) { P.p = new V3(C.x, C.y, C.z) - C.u * EYE; }
+        else ToPlayer();
+    }
 
     // inside the Cartesian core walls are world-axis aligned but gravity is radial: move one world axis at a time (a blocked axis only cancels its own part -> sliding).
     internal static void CoreMove(double dt, V3 g, V3 vh, bool moving)
@@ -153,8 +162,17 @@ public static class PlayerPhysics
     public static void SpaceTick(double dt, double fw, double sd, bool jump, bool sneak)
     {
         if (!P.space || dt <= 0) return;
-        if (P.fly || !P.on) { EndSpace(true); return; }
+        if (P.on) { SpaceStep(dt, fw, sd, jump, sneak); return; }
+        // free camera (V): the body coasts on its trajectory and the camera keeps its place beside it (both fly at orbital speed)
+        V3 b0 = P.p, cam = new(C.x, C.y, C.z); SpaceStep(dt, 0, 0, false, false);
+        cam += P.p - b0; C.x = cam.X; C.y = cam.Y; C.z = cam.Z;
+        if (P.ride != null) Riding.ForgetCam(); // boarded a vessel: the camera goes on from here in its frame
+    }
+    static void SpaceStep(double dt, double fw, double sd, bool jump, bool sneak)
+    {
+        if (P.fly && P.on) { EndSpace(true); return; }
         V3 push = C.f * fw + C.rt * sd + C.up * ((jump ? 1 : 0) - (sneak ? 1 : 0)); if (push.Len > 1) push = M.Nrm(push); push = push * SuitAccel;
+        if (!P.on) push = new V3(); // free camera: the body coasts on (the camera moves along with it, below)
         double m = Math.Max(1, Pilot.Mass()); V3 p0 = P.p;
         int n = Math.Clamp((int)Math.Ceiling(dt / VesselPhysics.Step), 1, 250); double h = Math.Min(dt / n, .1);
         // high up: on the orbit (as vessels); coasting there (no push, no air) in one step however long

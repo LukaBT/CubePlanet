@@ -332,3 +332,7 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    room (a tank inside the station) was taken for that room's wall; GasRooms now indexes every valve to its own room first. A run of
    30 minutes: the orbit holds to the millimetre, the air at 1.013 bar, the batteries carry the eclipse, the crops ripen without
    wilting and the water goes round tank -> sprinklers -> soil -> crops -> air -> regulator -> tank. Built for the user as "Space Station".
+   After the user played it: free camera aboard left the ship behind, dropped items were left behind (frozen in space), cables did not
+   join on vessels, the demo's beds were one cell, the HUD showed nothing aboard, the limb glow showed through the hull. All fixed
+   (Entities/EntityRiding.cs, Riding free camera, VesselEditing.Neighbours/Reconnect, Hud, render order); "Space Station 2" rebuilt.
+   Open: placing blocks any way up (beds and farmland on walls), see section 15 when decided.

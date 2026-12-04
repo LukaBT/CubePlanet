@@ -137,11 +137,15 @@ public static class Renderer
             { double dd = Math.Sqrt((ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z)); DistIdx[Math.Min(DistIdx.Length - 1, (int)(dd / 64))] += drawn; }
         }
         Gpu.Mark(2);
-        MovingParts.Draw(); // blades, shafts: turned to their current angle every frame
         // 2) distant terrain
         DrawLod(pLod);
         // 3) sky last, depth-tested at the far plane: pixels already covered by terrain skip the expensive sky shader entirely
         Gpu.Bind(pSky); Gpu.DrawFull();
+        // the atmosphere's limb glow from orbit (added over the sky and the planet), then what moves: blades, shafts, vessels, entities.
+        // These come after the glow (it has no depth test) so a vessel's walls hide it from inside; they are opaque and depth-tested, so
+        // drawing them after the planet and the sky changes nothing else
+        if (Air < .1) { Gpu.Bind(pGlow); Gpu.DrawFull(); }
+        Gpu.Bind(pOpaque); MovingParts.Draw();
         Gpu.Mark(3);
         // 4) translucent voxel water (writes depth so the LOD sea behind it is rejected), then glass + ice
         Gpu.Bind(pWater);
@@ -159,8 +163,6 @@ public static class Renderer
         DrawLod(pSea);
         Gpu.Mark(4);
         DrawHighlight();
-        // atmosphere limb glow from orbit
-        if (Air < .1) { Gpu.Bind(pGlow); Gpu.DrawFull(); }
         // post-processing: bloom chain, then the composite (FXAA, bloom, god rays) into the swapchain; the UI is drawn on top of it
         Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0);
         if (frameNo % 120 == 0)
