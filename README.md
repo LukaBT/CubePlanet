@@ -659,7 +659,10 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   collide in its grid and the view turns with it. You feel gravity minus the vessel's own acceleration: in orbit nothing, so you
   **float** (**W A S D / Space / Shift** push you along the view up to 3 m/s, Ctrl twice as fast; let go and the cabin air slows you
   down); under thrust or landed you are pressed to the face it pushes you toward and **walk** on it. The HUD says which. More than 3 m out
-  of its bounds you fly freely.
+  of its bounds you fly freely. The HUD shows the air around your head: a sealed room of the vessel or the vacuum outside.
+* **Rooms on vessels**: a Valve in the wall of a closed space of a vessel makes it a room as on the planet (no liquid pool yet). Built
+  on the ground it holds the air it closed around, launched it keeps it; formed in orbit it starts as a vacuum. Docking two vessels
+  mixes rooms that become one; a room split off goes with its valve; a hole lets the air out into space.
 * **Free flight**: you keep the velocity you had (the spot beside the pod: the ship's, its spin included) and fall on your own
   trajectory, with the same gravity, air drag and 50 Hz steps as vessels: out of a ship in orbit you orbit beside it. **W A S D / Space /
   Shift** push you gently (1.5 m/s^2) along the view. Coming within 1 m of a moving vessel slower than 3 m/s against it you are aboard

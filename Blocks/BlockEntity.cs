@@ -6,15 +6,17 @@ namespace CubePlanet;
 /// </summary>
 public sealed class BlockEntity
 {
-    /// <summary>Its cell (a vessel's block entities move with their cells: assembly, docking, splitting, putting back).</summary>
-    public BlockPos Pos { get; internal set; }
+    /// <summary>Its cell (a vessel's block entities move with their cells: assembly, docking, splitting, putting back; a valve's room goes
+    /// with it, <see cref="GasRooms.ValveMoved"/>).</summary>
+    public BlockPos Pos { get => pos; internal set { var old = pos; pos = value; if (!old.Equals(value)) GasRooms.ValveMoved(this, old); } }
+    BlockPos pos;
     public readonly int BlockId;
     public readonly Dictionary<string, ItemStack[]> Inventories = new();
     public readonly Dictionary<string, double> Numbers = new();
 
     public BlockEntity(BlockPos pos, int blockId, StateSchema schema)
     {
-        Pos = pos; BlockId = blockId;
+        this.pos = pos; BlockId = blockId;
         foreach (var f in schema.Entity)
         {
             if (f.Type == "inventory") Inventories[f.Name] = new ItemStack[f.Slots];

@@ -139,10 +139,17 @@ public static class Riding
         else if (v.Asleep && v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && !Near(v, P.p, .5)) Unboard(); // stepped off a landed vessel
     }
 
+    /// <summary>What is around the player's head aboard: a sealed room of the vessel (its cabin) or the outside.</summary>
+    public static Atmosphere.Air Air()
+    {
+        if (P.ride is not { } v) return Atmosphere.Outside(P.p.Len);
+        V3 head = P.lp + Up * (H - .3);
+        return Atmosphere.At(v.At((int)Math.Floor(head.X), (int)Math.Floor(head.Y), (int)Math.Floor(head.Z)));
+    }
     /// <summary>HUD line aboard.</summary>
     public static string Hud()
     {
         if (P.ride is not { } v) return null;
-        return $"\nABOARD {v.Name.ToUpperInvariant()}  {(Floating ? "FLOATING (W A S D / SPACE / SHIFT: PUSH, CTRL: FASTER)" : $"WALKING  {Felt.Len:0.00} M/S^2")}  SPEED HERE {P.lv.Len:0.0} M/S";
+        return $"\nABOARD {v.Name.ToUpperInvariant()}  {(Floating ? "FLOATING (W A S D / SPACE / SHIFT: PUSH, CTRL: FASTER)" : $"WALKING  {Felt.Len:0.00} M/S^2")}  SPEED HERE {P.lv.Len:0.0} M/S  {Air().Text}";
     }
 }

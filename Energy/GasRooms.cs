@@ -89,7 +89,7 @@ public sealed class GasRoom : GasStore
     public double G => WaterMachines.G(Valve);
     /// <summary>The level a turbine / pump effectively sees (block Y): the surface plus the gas pressure's head.</summary>
     public double Level => SurfaceY + Gauge / (Rho * Math.Max(G, 1e-6));
-    public bool AcceptsLiquid(int liquid) => Holds == 0 || Holds == liquid;
+    public bool AcceptsLiquid(int liquid) => (Holds == 0 || Holds == liquid) && Valve.V == 0; // no pool on a vessel yet (which way is down?)
     /// <summary>Units of liquid that still fit: vented to the brim; sealed until the gas above is squeezed to what the walls hold.</summary>
     public int LiquidRoom()
     {
@@ -163,8 +163,10 @@ public static class GasRooms
     // ---------- where block edits happened (rooms fill again only when one touched them) ----------
     static readonly object editLock = new();
     static readonly (int b, int f, int x, int y, int z)[] ring = new (int, int, int, int, int)[8192]; static long seq;
-    /// <summary>A block or its state changed (BlockAccess.SetCell, BlockStates.Set).</summary>
+    /// <summary>A block or its state changed (BlockAccess.SetCell, BlockStates.Set; a vessel's cells: b = -its id).</summary>
     public static void Edited(int b, int f, int x, int y, int z) { lock (editLock) { ring[seq & 8191] = (b, f, x, y, z); seq++; } }
+    /// <summary>The band of a cell as the edit ring and boxes count it: a vessel's cells are "band" -its id.</summary>
+    static int BandOf(BlockPos p) => p.V != 0 ? -p.V : p.B;
     static long Seq { get { lock (editLock) return seq; } }
     /// <summary>Cells a flood fill looked at: one band / face's box, or anywhere once it crossed a seam.</summary>
     internal struct Box { public int B, F, X0, Y0, Z0, X1, Y1, Z1; public bool Wide, Set; }
@@ -197,16 +199,18 @@ public static class GasRooms
     }
     static int Mask(BlockPos p, int id) => id != 0 && AIRT[id] ? SealedFaces(id, p.State) : 0;
     /// <summary>Air can be in this cell (some face of it is not sealed).</summary>
-    public static bool Passable(BlockPos p) => !p.Core && Mask(p, p.Id) != 63;
+    public static bool Passable(BlockPos p) => !p.InCore && Mask(p, p.Id) != 63;
+    /// <summary>A vessel cell beyond its blocks' bounds: open space all around the vessel.</summary>
+    static bool Beyond(BlockPos p) => p.V != 0 && (p.Vessel is not { } v || p.X < v.MinX || p.X > v.MaxX || p.Y < v.MinY || p.Y > v.MaxY || p.Z < v.MinZ || p.Z > v.MaxZ);
 
     /// <summary>Every cell air reaches from start (without crossing a sealed face), the walls around them and what they hold; all at once.</summary>
     internal static Fill Flood(BlockPos start) { var fl = new Fill(); var it = FloodSteps(fl, start); while (it.MoveNext()) { } return fl; }
     /// <summary>The flood fill a piece at a time: it stops after every <see cref="Slice"/> cells (or walls) looked at, until fl is done.</summary>
     internal static IEnumerator<bool> FloodSteps(Fill fl, BlockPos start)
     {
-        var q = new Queue<BlockPos>(); var box = new Box { B = start.B, F = start.F, X0 = start.X, Y0 = start.Y, Z0 = start.Z, X1 = start.X, Y1 = start.Y, Z1 = start.Z, Set = true };
+        var q = new Queue<BlockPos>(); var box = new Box { B = BandOf(start), F = start.F, X0 = start.X, Y0 = start.Y, Z0 = start.Z, X1 = start.X, Y1 = start.Y, Z1 = start.Z, Set = true };
         fl.Box = box;
-        if (!Passable(start)) { fl.State = 1; yield break; }
+        if (!Passable(start) || Beyond(start)) { fl.State = 1; yield break; }
         q.Enqueue(start); fl.Keys.Add(start.Key); fl.List.Add(start);
         int work = 0;
         while (q.Count > 0)
@@ -214,13 +218,14 @@ public static class GasRooms
             if (++work % Slice == 0) { fl.Box = box; yield return false; }
             var a = q.Dequeue(); int ida = a.Id, ma = Mask(a, ida);
             fl.Free += ida == 0 || LIQ[ida] ? 1 : .5;
-            if (a.B != box.B || a.F != box.F) box.Wide = true;
+            if (BandOf(a) != box.B || a.F != box.F) box.Wide = true;
             else { box.X0 = Math.Min(box.X0, a.X); box.X1 = Math.Max(box.X1, a.X); box.Y0 = Math.Min(box.Y0, a.Y); box.Y1 = Math.Max(box.Y1, a.Y); box.Z0 = Math.Min(box.Z0, a.Z); box.Z1 = Math.Max(box.Z1, a.Z); }
             for (int d = 0; d < 6; d++)
             {
                 if (!a.TryOffset(DX[d], DY[d], DZ[d], out var b)) { fl.State = 1; fl.Box = box; yield break; } // the edge of the world
                 if (fl.Keys.Contains(b.Key)) continue;
-                if (b.Core) { fl.Walls.TryAdd(b.Key, b); continue; } // the core: solid
+                if (b.InCore) { fl.Walls.TryAdd(b.Key, b); continue; } // the core: solid
+                if (Beyond(b)) { fl.State = 1; fl.Box = box; yield break; } // out of a vessel into space
                 int idb = b.Id, mb = Mask(b, idb);
                 bool sa = (ma >> d & 1) != 0, sb = (mb >> (d ^ 1) & 1) != 0;
                 if (!sa && !sb)
@@ -238,12 +243,12 @@ public static class GasRooms
         foreach (var w in fl.Walls.Values.ToArray())
         {
             if (++work % Slice == 0) yield return false;
-            if (w.Core || fl.Keys.Contains(w.Key) || Mask(w, w.Id) != 63) continue;
+            if (w.InCore || fl.Keys.Contains(w.Key) || Mask(w, w.Id) != 63) continue;
             bool loaded = false;
             for (int d = 0; d < 6 && !loaded; d++)
             {
                 if (!w.TryOffset(DX[d], DY[d], DZ[d], out var n)) { loaded = true; break; }
-                if (n.Core || fl.Keys.Contains(n.Key)) continue;
+                if (n.InCore || fl.Keys.Contains(n.Key)) continue;
                 if (Mask(n, n.Id) != 63) loaded = true;
             }
             if (loaded) fl.Barrier(w, Rating(w.Id)); else fl.Inner.Add(w.Key);
@@ -282,7 +287,7 @@ public static class GasRooms
         bool took = false;
         foreach (var c in fl.List)
         {
-            int id = c.Id; if (!LIQ[id] || (r.Holds != 0 && r.Holds != id)) continue;
+            int id = c.Id; if (!LIQ[id] || (r.Holds != 0 && r.Holds != id) || c.V != 0) continue;
             var w = Wcell(c.B, c.F, c.X, c.Y, c.Z); if (!w.ok || !LIQ[w.id]) continue;
             int u = Wl(w); if (u <= 0) continue;
             r.Liquid = w.id; r.Water += u; Wput(w, 0); took = true;
@@ -312,7 +317,7 @@ public static class GasRooms
         int liq = r.Holds; double left = r.Water;
         foreach (var c in r.Cells.List.OrderBy(c => c.Y))
         {
-            if (left < 1) break;
+            if (left < 1 || c.V != 0) break;
             var w = Wcell(c.B, c.F, c.X, c.Y, c.Z); if (!w.ok || !(Wfree(w.id) || w.id == liq)) continue;
             int put = (int)Math.Min(8 - (w.id == liq ? Wl(w) : 0), Math.Floor(left)); if (put <= 0) continue;
             AddLiquid(w, put, liq); left -= put;
@@ -346,7 +351,8 @@ public static class GasRooms
     {
         var r = new GasRoom { Valve = valve, Start = start, Seen = s0 }; Apply(r, fl);
         var air = Atmosphere.Outside(valve);
-        if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
+        if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); } // its gas came with the valve
+        else if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
         failed.Remove(valve.Key); jobs.RemoveAll(j => j.Room == null && j.Valve.Key == valve.Key); All[r.Key] = r; Reindex(); return r;
     }
 
@@ -354,7 +360,7 @@ public static class GasRooms
     /// tank). It starts with the outside's gas at the outside's pressure.</summary>
     public static GasRoom Form(BlockPos valve)
     {
-        if (valve.Core || !valve.Loaded) return null;
+        if (valve.InCore || !valve.Loaded) return null;
         var old = Of(valve); if (old != null) return old;
         if (failed.TryGetValue(valve.Key, out var fd) && !EditedIn(fd.seen, fd.box)) return null;
         long s0 = Seq; Box seen = default; var looked = new List<Fill>();
@@ -370,12 +376,13 @@ public static class GasRooms
     /// <summary>Starts forming a room behind a valve, a piece every step (the valve asks every second while it has none).</summary>
     public static void Request(BlockPos valve)
     {
-        if (valve.Core || !valve.Loaded || Of(valve) != null || Busy(valve.Key) || legacy > 0) return;
+        if (valve.InCore || !valve.Loaded || Busy(valve.Key) || legacy > 0) return;
+        if (Of(valve) is { } of) { if (carried.Remove(valve.Key, out var was) && of.Key != valve.Key) Mix(of, was); return; } // two rooms joined (docked)
         foreach (var r in All.Values) if (r.Cells == null && r.Valve.Loaded) return; // a loaded room not filled yet: it may be this valve's
         if (failed.TryGetValue(valve.Key, out var fd) && !EditedIn(fd.seen, fd.box)) return;
         var j = new Job { Valve = valve, Seq0 = Seq };
         foreach (var s in Sides(valve)) { var fl = new Fill(); j.Parts.Add((s, fl, FloodSteps(fl, s))); }
-        if (j.Parts.Count == 0) { failed[valve.Key] = (j.Seq0, new Box { B = valve.B, F = valve.F, X0 = valve.X, Y0 = valve.Y, Z0 = valve.Z, X1 = valve.X, Y1 = valve.Y, Z1 = valve.Z, Set = true }); return; }
+        if (j.Parts.Count == 0) { failed[valve.Key] = (j.Seq0, new Box { B = BandOf(valve), F = valve.F, X0 = valve.X, Y0 = valve.Y, Z0 = valve.Z, X1 = valve.X, Y1 = valve.Y, Z1 = valve.Z, Set = true }); return; }
         jobs.Add(j);
     }
     /// <summary>Starts filling a room again (after an edit near it, or loading).</summary>
@@ -423,6 +430,26 @@ public static class GasRooms
             }
         }
     }
+    // ---------- a valve that moved (built on the ground and launched, docked, split off, put back): its room's gas goes with it and fills
+    // the room it forms next (two rooms that are now one mix) ----------
+    static readonly Dictionary<long, GasRoom> carried = new();
+    /// <summary>A block entity changed cells (BlockEntity.Pos): a valve's room is let go and its gas waits for the valve's next room.</summary>
+    public static void ValveMoved(BlockEntity e, BlockPos old)
+    {
+        if (!IsValve(e.BlockId)) return;
+        jobs.RemoveAll(j => j.Valve.Key == old.Key); failed.Remove(old.Key); failed.Remove(e.Pos.Key);
+        if (!All.TryGetValue(old.Key, out var r) || r.Valve.Key != old.Key) return;
+        All.Remove(old.Key);
+        if (!r.Leaking && r.Mol > 0) carried[e.Pos.Key] = r;
+        Reindex();
+    }
+    static void Mix(GasRoom r, GasRoom with)
+    {
+        var cc = r.C; var w = with.C;
+        for (int i = 0; i < cc.G.Length; i++) { cc.G[i] += w.G[i]; cc.L[i] += w.L[i]; }
+        cc.Equilibrate(r.Volume); r.Write(cc);
+    }
+
     static Box Join(Box a, Box b)
     {
         if (!a.Set) return b; if (!b.Set) return a;
@@ -492,6 +519,7 @@ public static class GasRooms
             clock = 0;
             foreach (var r in All.Values.ToArray())
             {
+                if (r.Valve.V != 0 && r.Valve.Vessel == null) { Remove(r); continue; } // its vessel is gone (broken up)
                 if (!All.ContainsKey(r.Key) || !r.Valve.Loaded) continue;
                 if (r.Legacy != null) continue;
                 if (!Busy(r.Key) && (r.Cells == null || EditedIn(r.Seen, r.Box))) StartRefill(r);
@@ -506,17 +534,17 @@ public static class GasRooms
     public static JsonArray Save()
     {
         var a = new JsonArray();
-        static JsonArray P(BlockPos p) => new() { p.B, p.F, p.X, p.Y, p.Z };
+        static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.B, p.F, p.X, p.Y, p.Z }; // a vessel's: its id last
         foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent });
         return a;
     }
     public static void Load(JsonNode n)
     {
-        All.Clear(); failed.Clear(); jobs.Clear(); legacy = 0;
+        All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); legacy = 0;
         if (n is JsonArray a)
             foreach (var x in a)
             {
-                static BlockPos P(JsonNode j) => new(false, (int)j[0], (int)j[1], (int)j[2], (int)j[3], (int)j[4]);
+                static BlockPos P(JsonNode j) => j.AsArray().Count > 5 ? BlockPos.InVessel((int)j[5], (int)j[2], (int)j[3], (int)j[4]) : new(false, (int)j[0], (int)j[1], (int)j[2], (int)j[3], (int)j[4]);
                 GasRoom r;
                 if (x["valve"] != null) r = new GasRoom { Valve = P(x["valve"]), Start = P(x["start"]), Leaking = (bool?)x["leaking"] ?? false, Holes = (int?)x["holes"] ?? 0 };
                 else
@@ -555,7 +583,7 @@ public static class GasRooms
         if (!found || !sf) { Reindex(); return; }
         r.Valve = v; r.Start = s; All[r.Key] = r; Reindex();
     }
-    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); legacy = 0; Reindex(); }
+    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); legacy = 0; Reindex(); }
 }
 
 /// <summary>Valve: in a room's wall it is where gas and liquid pipes, machines, pumps, turbines and compressors connect to the room (a liquid

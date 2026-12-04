@@ -88,7 +88,7 @@ public sealed class Vessel
             MinX = Math.Min(MinX, x); MinY = Math.Min(MinY, y); MinZ = Math.Min(MinZ, z); MaxX = Math.Max(MaxX, x); MaxY = Math.Max(MaxY, y); MaxZ = Math.Max(MaxZ, z);
         }
         else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
-        Ver++;
+        Ver++; if (Listed) GasRooms.Edited(-Id, 0, x, y, z);
     }
     /// <summary>Sets a cell as a block position does (BlockPos.Set): its block entity stays when the block does not change.</summary>
     public void SetKeep(int x, int y, int z, int id, int state)
@@ -102,7 +102,7 @@ public sealed class Vessel
     {
         var c = ChunkOf(x, y, z, false); if (c == null) return; int i = VesselChunk.Index(x, y, z);
         if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
-        Ver++;
+        Ver++; if (Listed) GasRooms.Edited(-Id, 0, x, y, z); // a door opening or closing
     }
     /// <summary>Gives a cell its block entity (made after the block was set); false when the cell holds another block.</summary>
     public bool Attach(int x, int y, int z, BlockEntity e)

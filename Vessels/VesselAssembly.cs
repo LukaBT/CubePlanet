@@ -14,7 +14,7 @@ public static class VesselAssembly
     /// there and energy networks join through cables in it; machines that need planet water, wind, rooms, pipes or power lines (registries
     /// of planet cells) are let on one kind at a time as they are made to work (VESSELS.md section 14).</summary>
     static readonly HashSet<string> Allowed = new() { "", "door", "bed", "container", "stairs", "connecting", "command_pod",
-        "battery", "solar_panel", "lamp", "status_lamp", "electric_furnace", "charger" };
+        "battery", "solar_panel", "lamp", "status_lamp", "electric_furnace", "charger", "gas_room_valve" };
 
     public sealed class Plan
     {

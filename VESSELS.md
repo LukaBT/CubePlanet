@@ -296,6 +296,11 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    out of the bounds unboards. Not yet: spin (centrifugal / Coriolis: the player turns with the vessel as if held), other vessels
    bumping a rider, items and animals aboard.
 3. Rooms in vessels: GasRooms' flood fill over vessel cells; air for the player and the machines inside; holes leak into vacuum.
+   **Done (2026-12-04)**: the Valve may be on a vessel; the flood fill walks vessel cells (a cell beyond the vessel's bounds is open
+   space: the room is open at once), vessel edits go into the edit ring as band -id; a room closes with the outside's air (in orbit: a
+   vacuum). A valve that changes cells (assembled on the ground, docked, split off, put back) takes its room's gas along
+   (GasRooms.ValveMoved) into the room it forms next; two rooms that become one mix. Saved with the vessel's id. No liquid pool on a
+   vessel yet. The HUD aboard shows the air around the player's head (cabin or vacuum); breathing is still to do (step 4).
 4. Life support: electrolyzer fed from water tanks, the Valve regulator (FLUIDS.md step 3) holding oxygen and total pressure; water only
    in tanks and rooms (no loose water in free fall); farms: crops growing on a vessel, watered from pipes.
 5. The station: `--demostation NAME` builds the world and the station in orbit, with the player in it.
