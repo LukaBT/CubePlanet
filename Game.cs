@@ -308,7 +308,7 @@ public class Game : GameWindow
         }
         Console.WriteLine($"BENCHENTITIES spawned {made} of {n} animals ({defs.Count} kinds)");
     }
-    bool rocketShown; int flyShots; double flyLog; bool dockOn, dockDone;
+    bool rocketShown; int flyShots; double flyLog; bool dockOn, dockDone; readonly Dictionary<Vessel, V3> shakePrev = new(); double shakeMax;
     /// <summary>--dockdemo: at 3 s the docking autopilot takes the seated vessel; status every 2 s, a picture every 8 s and 2 s after docking.</summary>
     void DockDemoStep(double el)
     {
@@ -319,7 +319,10 @@ public class Game : GameWindow
         }
         if (!dockOn && el > 3 && Pilot.Seated) { dockOn = true; Console.WriteLine("DOCK start: " + VesselDocking.StartAssist(Pilot.V) + $" ({Vessels.All.Count} vessels)"); flyLog = el; }
         if (!dockOn) return;
-        if (el >= flyLog) { flyLog = el + 2; Console.WriteLine($"DOCK {el:0.0}s {(VesselDocking.Assist != null ? VesselDocking.AssistState : VesselDocking.LastMessage)} | vessels {Vessels.All.Count}"); }
+        // shake: how far each vessel jumps on screen (relative to the camera) from one drawn frame to the next
+        var cam = new V3(Camera.C.x, Camera.C.y, Camera.C.z);
+        foreach (var v in Vessels.All) { V3 d = v.BoundsCentre - cam; if (el > 4 && shakePrev.TryGetValue(v, out var pd)) shakeMax = Math.Max(shakeMax, (d - pd).Len); shakePrev[v] = d; }
+        if (el >= flyLog) { flyLog = el + 2; Console.WriteLine($"DOCK {el:0.0}s {(VesselDocking.Assist != null ? VesselDocking.AssistState : VesselDocking.LastMessage)} | vessels {Vessels.All.Count} | most a vessel moved on screen in one frame: {shakeMax * 1000:0.0} mm"); shakeMax = 0; }
         if (!dockDone && VesselDocking.Assist == null && Vessels.All.Count == 1) { dockDone = true; flyShots = Math.Max(flyShots, (int)((el - 3.5) / 8) + 1); Console.WriteLine($"DOCK {el:0.0}s docked: {VesselDocking.LastMessage}"); }
         if (el > 3.5 + flyShots * 8 && Gpu.ShotPath == null) { Gpu.ShotPath = $"{Program.DockDemo}_{flyShots}.png"; flyShots++; }
     }
