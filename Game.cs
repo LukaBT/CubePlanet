@@ -306,6 +306,7 @@ public class Game : GameWindow
         }
         Console.WriteLine($"BENCHENTITIES spawned {made} of {n} animals ({defs.Count} kinds)");
     }
+    bool rocketShown;
     void BenchStep(double now)
     {
         if (benchT0 < 0)
@@ -319,6 +320,7 @@ public class Game : GameWindow
             return;
         }
         double ft = now - benchLast; benchLast = now;
+        if (Program.ShowRocket && !rocketShown && now - benchT0 > 2500) { rocketShown = true; SelfTest.ShowRocket(); } // a vessel and an assembly preview, once the chunks around are loaded
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);

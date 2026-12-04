@@ -48,7 +48,7 @@ public static class VesselMesh
             int ia = k == 0 ? 2 : 0, ib = k == 1 ? 2 : 1; // face plane axes: x -> (z, y), y -> (x, z), z -> (x, y)
             V3 P(double a, double bb) { var q = new double[3]; q[k] = c; q[ia] = a; q[ib] = bb; return new V3(x + q[0], y + q[1], z + q[2]); }
             double a0 = lo[ia], a1 = hi[ia], b0 = lo[ib], b1 = hi[ib];
-            float V(double t) => (float)((k == 1 ? t : 1 - t) * 16);
+            float V(double t) => (float)(t * 16); // this pipeline: v = 0 at the bottom of a side face (as MovingParts boxes)
             var n = new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0);
             Add(o, P(a0, b0), P(a0, b1), P(a1, b1), P(a1, b0), n, LayTex(id, faces[fc]), (float)(a0 * 16), V(b0), (float)(a1 * 16), V(b1));
         }

@@ -41,6 +41,40 @@ public static partial class SelfTest
         VesselGrid();
     }
 
+    /// <summary>Bench --showrocket: two rockets on launch pads in front of the camera; the left one assembled into a vessel, the right one
+    /// outlined as assembling would take it (the white marks).</summary>
+    public static void ShowRocket()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n);
+        var (up, fwd, ground) = SpotInFront(14); V3 side = M.Nrm(M.Cross(fwd, up));
+        foreach (int s in new[] { -1, 1 })
+        {
+            V3 g = Ground(ground + side * (s * 4) + up * 6, up) + up * .5;
+            if (!BlockPos.TryAt(g.X, g.Y, g.Z, out var b)) continue;
+            BlockPos O(int x, int y, int z) => b.TryOffset(x, y, z, out var q) ? q : b;
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) { O(x, 0, z).Set(Id("launch_pad")); for (int y = 1; y <= 12; y++) O(x, y, z).Set(0); }
+            O(2, 0, 0).Set(Id("launch_pad")); O(2, 1, 0).Set(0);
+            BlockActions.Place(O(0, 1, 0), Id("rocket_engine"), -up, out _);
+            string[] stack = { "liquid_hydrogen_tank", "liquid_hydrogen_tank", "liquid_hydrogen_tank", "liquid_oxygen_tank", "decoupler", "vacuum_engine", "liquid_hydrogen_tank", "liquid_oxygen_tank", "command_pod", "nose_cone" };
+            for (int i = 0; i < stack.Length; i++) BlockActions.Place(O(0, 2 + i, 0), Id(stack[i]), stack[i].Contains("engine") || stack[i] == "decoupler" ? -up : fwd, out _);
+            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {   // fins on the lowest tank, standing out from it
+                var fin = O(dx, 2, dz); var (ax, _, az) = fin.Axes();
+                BlockActions.Place(fin, Id("fin"), M.Nrm(ax * -dx + az * -dz), out _);
+            }
+            BlockActions.Place(O(2, 1, 0), Id("launch_clamp"), M.Nrm(-fin0(b)), out _);
+            var plan = VesselAssembly.Make(O(0, 10, 0));
+            Console.WriteLine($"SHOWROCKET {(s < 0 ? "left" : "right")}: {(plan.Ok ? $"{plan.Cells.Count} blocks, {plan.Mass:0} kg, CoM {plan.CoMHeight:0.0} m above the pad" : plan.Why)}");
+            if (!plan.Ok) continue;
+            if (s < 0) VesselAssembly.Execute(plan);
+            else foreach (var c in plan.Cells) Highlight.Mark(Highlight.CellCorners(c), 1f, 1f, 1f, 600);
+        }
+        // the camera on the ground 18 m back, looking at the middle of the two rockets
+        V3 target = ground + side * -4 + up * 5, eye = Ground(ground - fwd * 9 + side * -4 + up * 20, up) + up * 2.5; eye = eye + up * Math.Max(0, M.Dot(ground - eye, up) + 2);
+        C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.f = M.Nrm(target - eye); C.u = M.Nrm(up - C.f * M.Dot(up, C.f));
+        static V3 fin0(BlockPos b) => b.Axes().x; // the clamp's arm reaches toward the rocket (-x)
+    }
+
     // VESSELS.md phase 1: assembling from a launch pad, the vessel grid, mass sums, collision, drawing quads, saving, putting it back
     static void VesselGrid()
     {

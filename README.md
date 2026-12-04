@@ -621,6 +621,7 @@ Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was bu
   `vessels/v.<id>.bin` (its chunks and block entities, gzip).
 * Self-test: the three refusals, what assembly takes, mass / centre of mass / inertia against sums by hand, the frame, collision, a ray
   hitting the nose cone, hidden faces, saving and loading, putting it back. `SELFTEST_VERBOSE=1` prints every passing check with its numbers.
+* Bench `--showrocket`: two rockets on pads in front of the camera, the left one assembled, the right one outlined as assembling would take it.
 
 ## Metal processing (Energy/Industry.cs)
 The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus optional extras that give more metal or work faster. Electric
