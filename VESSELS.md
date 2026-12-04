@@ -303,4 +303,10 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    vessel yet. The HUD aboard shows the air around the player's head (cabin or vacuum); breathing is still to do (step 4).
 4. Life support: electrolyzer fed from water tanks, the Valve regulator (FLUIDS.md step 3) holding oxygen and total pressure; water only
    in tanks and rooms (no loose water in free fall); farms: crops growing on a vessel, watered from pipes.
+   Split into 4a gas machines, 4b water (liquid pipes, water tanks in the vessel's frame), 4c Valve regulator and breathing, 4d farms.
+   **4a done (2026-12-04)**: no new machine code: the gas machines' code already works through block positions, so they only had to be
+   allowed on vessels (VesselAssembly.Allowed: gas_tank, hydrogen_tank, compressor, electrolyzer, fuel_cell, air_separator) and a
+   vessel edit bumps BlockAccess.EditVer like a world edit (the gas pipe network cache keys on it). Self-test: a fuel cell powers a
+   compressor that moves 1000 mol of oxygen from a tank through gas pipes into a cabin in orbit. Still planet-only: the fuel cell's
+   water goes into the planet's water cycle; the electrolyzer's water needs liquid pipes on vessels (4b).
 5. The station: `--demostation NAME` builds the world and the station in orbit, with the player in it.

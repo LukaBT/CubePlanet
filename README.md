@@ -663,6 +663,9 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * **Rooms on vessels**: a Valve in the wall of a closed space of a vessel makes it a room as on the planet (no liquid pool yet). Built
   on the ground it holds the air it closed around, launched it keeps it; formed in orbit it starts as a vacuum. Docking two vessels
   mixes rooms that become one; a room split off goes with its valve; a hole lets the air out into space.
+* **Gas on vessels**: tanks, gas pipes, gas compressors, fuel cells, electrolyzers and air separators work on a vessel exactly as on the
+  planet (the same code: a vessel's cells are block positions). Out in the vacuum a fuel cell takes its oxygen from tanks on its pipes;
+  a compressor fills a cabin from a tank through its Valve. Water on vessels (liquid pipes, water tanks) is still to come.
 * **Free flight**: you keep the velocity you had (the spot beside the pod: the ship's, its spin included) and fall on your own
   trajectory, with the same gravity, air drag and 50 Hz steps as vessels: out of a ship in orbit you orbit beside it. **W A S D / Space /
   Shift** push you gently (1.5 m/s^2) along the view. Coming within 1 m of a moving vessel slower than 3 m/s against it you are aboard
