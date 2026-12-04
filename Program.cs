@@ -40,6 +40,7 @@ public static class Program
             if (args[i] == "--dockdemo") DockDemo = args[i + 1];
             if (args[i] == "--evademo") EvaDemo = args[i + 1];
             if (args[i] == "--stationcheck") StationCheck = args[i + 1];
+            if (args[i] == "--demoroot") WorldSave.Root = args[i + 1]; // a bench's --world from another worlds folder
             if (args[i] == "--flyrocket") { FlyRocket = args[i + 1]; ShowRocket = true; }
             if (args[i] == "--showui") ShowUi = args[i + 1];
             if (args[i] == "--world") WorldArg = args[i + 1];

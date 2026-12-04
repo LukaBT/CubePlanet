@@ -657,9 +657,11 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   altitude, speed, vertical speed, mass, throttle, burning engines, hydrogen and oxygen left, air pressure, gravity and orbit speed there.
 * **Aboard a moving vessel** (Physics/Riding.cs): leaving the seat (F) in flight you stay aboard, in the vessel's frame: you move and
   collide in its grid and the view turns with it. You feel gravity minus the vessel's own acceleration: in orbit nothing, so you
-  **float** (**W A S D / Space / Shift** push you along the view up to 3 m/s, Ctrl twice as fast; let go and the cabin air slows you
-  down); under thrust or landed you are pressed to the face it pushes you toward and **walk** on it. The HUD says which. More than 3 m out
-  of its bounds you fly freely. The HUD shows the air around your head: a sealed room of the vessel or the vacuum outside.
+  **float** (**W A S D / Space / Shift** push you along the view up to 3 m/s, Ctrl twice as fast; let go and you steady yourself within
+  about 2 s); under thrust or landed you are pressed to the face it pushes you toward and **walk** on it. The HUD says which. Flying (F,
+  double Space) is off aboard a moving vessel and in free flight: you already float, and it would leave you standing still over the
+  ground while the vessel flies on (aboard a landed one it takes you off it as usual). More than 3 m out of its bounds you fly freely.
+  Benches take `--demoroot DIR` for `--world` from another worlds folder. The HUD shows the air around your head: a sealed room of the vessel or the vacuum outside.
 * **Rooms on vessels**: a Valve in the wall of a closed space of a vessel makes it a room as on the planet (no liquid pool yet). Built
   on the ground it holds the air it closed around, launched it keeps it; formed in orbit it starts as a vacuum. Docking two vessels
   mixes rooms that become one; a room split off goes with its valve; a hole lets the air out into space.

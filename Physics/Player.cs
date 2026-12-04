@@ -43,6 +43,17 @@ public static class PlayerPhysics
         for (int i = 0; i < 400 && Pcol(P.p, HW); i++) { V3 q = M.Nrm(P.p); P.p = P.p + q * .5; }
         SyncCam();
     }
+    /// <summary>In free fall with a moving vessel or on an orbit (aboard a vessel that is not landed, or flying freely in space)?
+    /// Flying (F, double Space) is off there: the player already floats, and flying would drop them out of the vessel's frame at a
+    /// standstill over the ground while it flies on.</summary>
+    public static bool FreeFall => P.space || P.ride is { Asleep: false };
+    /// <summary>F / double Space: flying on or off (not in free fall: a note instead).</summary>
+    public static void ToggleFly()
+    {
+        if (!P.on) return;
+        if (FreeFall && !P.fly) { UI.Note("No flying here: you float along" + (P.ride != null ? " with " + P.ride.Name : "") + " (W A S D / Space / Shift push you)", 3); return; }
+        P.fly = !P.fly; P.vu = 0;
+    }
     /// <summary>V: player or free camera. Aboard a vessel or flying freely in space the body stays in that frame while the camera is free
     /// (it does not stop dead in space); back as the player, aboard: at the camera if that place is aboard and free, else back in the body;
     /// in free flight: at the camera with the body's velocity; elsewhere at the camera, as always.</summary>
@@ -170,7 +181,7 @@ public static class PlayerPhysics
     }
     static void SpaceStep(double dt, double fw, double sd, bool jump, bool sneak)
     {
-        if (P.fly && P.on) { EndSpace(true); return; }
+        if (P.fly) P.fly = false; // no flying on an orbit (ToggleFly): it would stop the player dead over the ground
         V3 push = C.f * fw + C.rt * sd + C.up * ((jump ? 1 : 0) - (sneak ? 1 : 0)); if (push.Len > 1) push = M.Nrm(push); push = push * SuitAccel;
         if (!P.on) push = new V3(); // free camera: the body coasts on (the camera moves along with it, below)
         double m = Math.Max(1, Pilot.Mass()); V3 p0 = P.p;

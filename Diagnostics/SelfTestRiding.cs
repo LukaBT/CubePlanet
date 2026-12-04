@@ -35,6 +35,15 @@ public static partial class SelfTest
             double reachX = P.lp.X, speedX = P.lv.X;
             Check(floating && drift < .01 && reachX > 5.6 && reachX < 5.8 && Math.Abs(speedX) < 1e-9 && !Riding.Col(v, P.lp),
                   $"in a closed cabin in orbit the player floats (drifted {drift:0.0000} m in 2 s), pushes along the view and stops at the wall (feet at x {reachX:0.00}, inside 1..6)");
+            // a push up, then let go: they steady themselves within 2 s (not on into the ceiling); flying is refused aboard, and a flying
+            // flag from before (a saved world) is dropped: it would leave them at a standstill over the ground while the cabin flies on
+            P.lp = new V3(reachX, 2, 3.5); P.lv = new V3(0, 1.5, 0);
+            for (int i = 0; i < 40; i++) Step(.05);
+            double rose = P.lp.Y - 2, left = P.lv.Len;
+            PlayerPhysics.ToggleFly(); bool refused = !P.fly; P.fly = true;
+            for (int i = 0; i < 20; i++) Step(.05);
+            Check(rose > .5 && rose < 1 && left < .05 && refused && !P.fly && P.ride == v && P.lv.Len < .05,
+                  $"floating, a push up at 1.5 m/s carries the player {rose:0.00} m and they steady themselves ({left:0.000} m/s left after 2 s); flying is refused aboard and they stay in the cabin");
             // the engines push the cabin up at 3 m/s^2: the player lands on its floor, then walks
             for (int i = 0; i < 60; i++) Step(.05, accel: 3);
             bool landed = !Riding.Floating && Riding.Ground && Riding.UpAxis == 1 && Riding.UpSign == 1 && Math.Abs(P.lp.Y - 1) < .05;

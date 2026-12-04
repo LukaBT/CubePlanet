@@ -185,9 +185,9 @@ public class Game : GameWindow
         double t = Renderer.NowMs;
         switch (e.Key)
         {
-            case Keys.F: if (PlayerPhysics.P.on) PlayerPhysics.P.fly = !PlayerPhysics.P.fly; else Camera.C.lvl = !Camera.C.lvl; break;
+            case Keys.F: if (PlayerPhysics.P.on) PlayerPhysics.ToggleFly(); else Camera.C.lvl = !Camera.C.lvl; break;
             case Keys.V: PlayerPhysics.SetMode(!PlayerPhysics.P.on); break;
-            case Keys.Space: if (PlayerPhysics.P.on && t - lastSpace < 300) { PlayerPhysics.P.fly = !PlayerPhysics.P.fly; PlayerPhysics.P.vu = 0; } lastSpace = t; break;
+            case Keys.Space: if (PlayerPhysics.P.on && t - lastSpace < 300) PlayerPhysics.ToggleFly(); lastSpace = t; break;
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
             case Keys.O: Camera.SetOrbit(!Camera.C.orbit); break;
             case Keys.G: VesselEditing.ToggleGrid(); break;

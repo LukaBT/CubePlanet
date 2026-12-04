@@ -10,9 +10,10 @@ namespace CubePlanet;
 /// </summary>
 public static class Riding
 {
-    /// <summary>Floating: top speed (m/s) and how fast it is reached (1/s); how fast drifting slows (1/s); below this felt gravity
+    /// <summary>Floating: top speed (m/s) and how fast it is reached (1/s); how fast you steady yourself with no key pressed (1/s: from
+    /// 3 m/s to a stop in about 2 s, so a push up does not carry you on into the ceiling); below this felt gravity
     /// (m/s^2) the player floats; reach (m) out of the bounds before free flight; body height (m) along the up axis.</summary>
-    public const double FloatSpeed = 3, FloatResponse = 1.5, FloatDrag = .3, Weightless = .3, Reach = 3, H = 1.8, BoardSpeed = 3;
+    public const double FloatSpeed = 3, FloatResponse = 1.5, FloatDrag = 2, Weightless = .3, Reach = 3, H = 1.8, BoardSpeed = 3;
     public static Vessel V => P.ride;
     /// <summary>The local axis (0 x, 1 y, 2 z) and its sign the player's head points along: away from the felt gravity (the vessel's up
     /// while floating).</summary>
@@ -84,7 +85,9 @@ public static class Riding
     /// the camera turned with the vessel and put at the eyes.</summary>
     public static void Tick(double dt, double fw, double sd, bool jump, bool sneak, bool ctrl)
     {
-        var v = P.ride; if (v == null || dt <= 0) return;
+        var v = P.ride;
+        if (v == null || dt <= 0) return;
+        if (P.fly && !v.Asleep) P.fly = false; // no flying in free fall (PlayerPhysics.ToggleFly): you float with the vessel
         if (!Vessels.All.Contains(v) || P.on && P.fly) { Unboard(); return; }
         V3 com = v.ToWorld(v.CoM);
         // the vessel's own acceleration apart from gravity: its velocity change less the gravity it fell in (trapezoid); landed it holds
