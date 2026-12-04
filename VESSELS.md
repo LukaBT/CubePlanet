@@ -309,4 +309,10 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    vessel edit bumps BlockAccess.EditVer like a world edit (the gas pipe network cache keys on it). Self-test: a fuel cell powers a
    compressor that moves 1000 mol of oxygen from a tank through gas pipes into a cabin in orbit. Still planet-only: the fuel cell's
    water goes into the planet's water cycle; the electrolyzer's water needs liquid pipes on vessels (4b).
+   **4b done (2026-12-04)**: Vessel.Accel (thrust + drag / mass, set each physics step) and VesselPhysics.FeltAt (resting: the
+   planet's gravity; flying: gravity less the centre's, less Accel). WaterMachines.G on a vessel = the felt gravity along its -y (the
+   way its pools layer), so in orbit liquids have no head and only pressure moves them. Rooms on vessels take a pool; pools are drawn
+   in the vessel's grid (MovingParts.World). Allowed: pump, pipe_valve. Self-test: two tanks in free fall, 2 bar and 1 bar, level out
+   their pressures through a pipe valve; an electrolyzer on the pipes splits the water. Not yet: a pool's mass in the vessel's mass,
+   pools pressed sideways (thrust along x or z still layers them along y), fuel cell water kept aboard (4c).
 5. The station: `--demostation NAME` builds the world and the station in orbit, with the player in it.

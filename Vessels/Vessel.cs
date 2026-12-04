@@ -31,6 +31,9 @@ public sealed class Vessel
     public V3 Pos, Ex = new(1, 0, 0), Ey = new(0, 1, 0), Ez = new(0, 0, 1);
     /// <summary>Velocity of the centre of mass and angular velocity (rad/s about a world axis), both in the planet-centred world frame.</summary>
     public V3 Vel, AngVel;
+    /// <summary>Its acceleration from every force but gravity (thrust, drag; world frame, m/s^2), set by each physics step: what makes
+    /// the gravity felt aboard (VesselPhysics.FeltAt).</summary>
+    public V3 Accel;
     /// <summary>Its orbit while above the ground's reach (VesselPhysics.OnRails), else null.</summary>
     public Kepler.Rail Rail;
     /// <summary>Not simulated: resting on the ground with no engine burning (every vessel starts so when assembled). Woken by thrust,

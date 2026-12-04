@@ -89,7 +89,7 @@ public sealed class GasRoom : GasStore
     public double G => WaterMachines.G(Valve);
     /// <summary>The level a turbine / pump effectively sees (block Y): the surface plus the gas pressure's head.</summary>
     public double Level => SurfaceY + Gauge / (Rho * Math.Max(G, 1e-6));
-    public bool AcceptsLiquid(int liquid) => (Holds == 0 || Holds == liquid) && Valve.V == 0; // no pool on a vessel yet (which way is down?)
+    public bool AcceptsLiquid(int liquid) => Holds == 0 || Holds == liquid; // on a vessel the pool settles toward its -y (in free fall it has no head: G = 0)
     /// <summary>Units of liquid that still fit: vented to the brim; sealed until the gas above is squeezed to what the walls hold.</summary>
     public int LiquidRoom()
     {

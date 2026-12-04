@@ -190,6 +190,9 @@ public static class VesselPhysics
     public static readonly Telemetry Last = new();
 
     /// <summary>Gravity (m/s^2) at a world point: what vessels and the player in free flight fall with.</summary>
+    /// <summary>Gravity felt aboard at world point w (m/s^2, world frame): a vessel at rest on the ground feels the planet's pull, a flying
+    /// one only what its thrust and drag add (minus a tiny tidal part): nothing in orbit.</summary>
+    public static V3 FeltAt(Vessel v, V3 w) => v.Asleep ? GravityAt(w) : GravityAt(w) - GravityAt(v.ToWorld(v.CoM)) - v.Accel;
     public static V3 GravityAt(V3 p) => GravityOverride?.Invoke(p) ?? p / -p.Len * PlanetBody.Gravity(p.Len);
     /// <summary>mu (m^3/s^2) of the gravity orbits follow; 0 when gravity is not mu / r^2 (a test's uniform pull).</summary>
     public static double RailMu => GravityOverride == null ? PlanetBody.Mu : MuOverride ?? 0;
@@ -249,6 +252,7 @@ public static class VesselPhysics
             if (u.Len2 > 1e-9) T += v.DirToWorld(u) * tmax;
             else if (v.Sas) { V3 damp = Mul(Iw, w) * (-1 / .3); double dl = damp.Len; T += dl > tmax ? damp * (tmax / dl) : damp; }
         }
+        v.Accel = F / m;
         // ---- integrate: on rails the centre of mass follows its orbit exactly (the other forces change the orbit); lower, semi-implicit Euler
         if (OnRails(comW, v.BoundsRadius * 2)) Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, F * (h / m), h, RailMu);
         else { v.Rail = null; v.Vel += (g * m + F) * (h / m); comW += v.Vel * h; }

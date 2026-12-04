@@ -40,7 +40,9 @@ public static class WaterMachines
     // ---- hydraulics with real numbers: water 1000 kg/m^3, 1 unit = 125 kg, gravity g = 9.81 m/s^2 x the planet's gravity factor where the
     // machine is (full at the surface, less inside the planet and out in space); 1 E = 12,262 J (one unit falling 10 blocks on the surface; one block gives K = 0.1 E)
     public const double Rho = 1000, G0 = 9.81, UnitKg = 125, Patm = 101325, Pvap = 2340, Npshr = 25000;
-    public static double G(BlockPos p) => G0 * GravK(p.Center.Len);
+    /// <summary>On a vessel: the gravity felt aboard along its down (-y) axis, the way its pools settle (none in orbit: only pressure
+    /// moves liquid there).</summary>
+    public static double G(BlockPos p) => p.V == 0 ? G0 * GravK(p.Center.Len) : p.Vessel is { } v ? Math.Max(0, -M.Dot(VesselPhysics.FeltAt(v, p.Center), v.Ey)) : 0;
     /// <summary>Energy per kg water gains going from src to dst (J/kg): g x the height difference + the pressure difference / density.</summary>
     public static double SpecificEnergy(WaterEnd src, WaterEnd dst, double g) => g * (dst.OutletSurface - src.SourceSurface) + (dst.Gauge - src.Gauge) / src.Rho;
     /// <summary>E per unit (1/8 m^3) of a liquid of density rho given J/kg: oil (850 kg/m^3) gives less than water for the same drop.</summary>

@@ -83,6 +83,7 @@ public static class MovingParts
     // block-local point -> world (the curved block grid), relative to org
     static V3 World(BlockPos p, double lx, double ly, double lz, V3 org)
     {
+        if (p.V != 0) return p.Vessel is { } v ? v.ToWorld(p.X + lx, p.Y + ly, p.Z + lz) - org : -org; // on a vessel: its grid, as it moves
         Band B = bands[p.B]; V3 w = Gp(B, p.F, p.Z + lz, p.X + lx, B.inner + p.Y + ly); return w - org;
     }
     /// <summary>A part's axis as the world turns it: always pointing toward +x / +y / +z, so every part of a line (shafts placed either way
@@ -455,7 +456,7 @@ public static class MovingParts
         var key = (r.Cells, (int)Math.Round(r.SurfaceY * 16));
         if (r.DrawFaces != null && Equals(r.DrawKey, key)) return r.DrawFaces;
         var list = new List<(BlockPos, int, double)>(); double s = r.SurfaceY; var keys = r.Cells.Keys;
-        bool SeeThrough(BlockPos n) => !n.Core && OPQ[n.Id] == 0;
+        bool SeeThrough(BlockPos n) => !n.InCore && OPQ[n.Id] == 0;
         foreach (var c in r.Cells.List)
         {
             double h = Math.Clamp(s - c.Y, 0, 1); if (h <= 1e-3) continue;
