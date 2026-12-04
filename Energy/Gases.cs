@@ -361,7 +361,7 @@ public sealed class GasTankBehavior : BlockBehavior
     {
         var s = new TankStore(e); int g = s.Gas, f = s.Filter;
         string what = s.Mol <= 1e-9 ? "EMPTY" : $"{s.What} ({s.Mol:0} MOL)";
-        string extra = g == Gas.Hydrogen && s.Mol > 0 ? $"  FUEL CELL ENERGY ~{s.Mol * Gas.MolarMass[1] * Hydrogen.Lhv * FuelCellBehavior.Efficiency / Tank.JoulesPerE:0} E" : "";
+        string extra = g == Gas.Hydrogen && s.Mol > 0 ? $"  FUEL CELL ENERGY ~{s.Mol * Gas.MolarMass[1] * Hydrogen.Lhv * FuelCellBehavior.Efficiency / WaterMachines.JoulesPerE:0} E" : "";
         return $"{what}  {s.Bar:0.0} / {s.MaxBar:0} BAR  {s.Volume:0.##} M3  TAKES {(f == 0 ? "ANY GAS" : Gas.Name(f).ToUpperInvariant())}{extra}";
     }
 }

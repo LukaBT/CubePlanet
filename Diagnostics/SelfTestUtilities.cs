@@ -43,7 +43,7 @@ public static partial class SelfTest
         Put(0, 8, 1, "gas_pipe"); Put(0, 8, 2, "gas_pipe"); Put(0, 8, 3, "tank"); // hydrogen out of the front (up) into a tank, oxygen out of a side along a gas pipe
         var el = E(0, 8, 0); var ht = E(0, 9, 0); var og = E(1, 10, 0); var ot = E(0, 8, 3); og.SetNum("mode", 1); // a lamp (on) the fuel cell lights
         Ticks(100);
-        double kgExpect = ElectrolyzerBehavior.Power * 10 * Tank.JoulesPerE * ElectrolyzerBehavior.Efficiency / Hydrogen.Hhv;
+        double kgExpect = ElectrolyzerBehavior.Power * 10 * WaterMachines.JoulesPerE * ElectrolyzerBehavior.Efficiency / Hydrogen.Hhv;
         double o2Expect = el.Num("made_kg") / Hydrogen.MolarMass / 2; // 2 H2O -> 2 H2 + O2
         Check(Math.Abs(el.Num("made_kg") - kgExpect) < kgExpect * .05 && og.Num("on") > 0 && Wl(Wcell(bi, f, x0, y0 + 6, z0)) <= 7 && (int)ht.Num("gas") == Gas.Hydrogen
               && (int)ot.Num("gas") == Gas.Oxygen && Math.Abs(ot.Num("mol") - o2Expect) < o2Expect * .02,

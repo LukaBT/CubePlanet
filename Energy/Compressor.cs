@@ -42,7 +42,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         var f = DEFS[id].State.Find("facing"); string now = f.Values[f.Index((uint)p.State)];
         bool GasEnd(BlockPos q) => q.Loaded && (GasNet.IsStore(q) || GasNet.IsPipe(q.Id) || GasRooms.IsValve(q.Id) || BEH[q.Id] is GasTankBehavior); // a valve counts before its tank has formed
         if (Side(p, now, -1) is { } back && GasEnd(back)) return;
-        if (Side(p, now, 1) is { } front && (GasEnd(front) || Tanks.IsValve(front.Id))) return; // it faces a tank on purpose: it fills it
+        if (Side(p, now, 1) is { } front && GasEnd(front)) return; // it faces a tank on purpose: it fills it
         foreach (var dir in new[] { "north", "south", "east", "west", "up", "down" })
         {
             if (Array.IndexOf(f.Values, dir) < 0 || Side(p, dir, -1) is not { } q || !GasEnd(q)) continue;
@@ -57,7 +57,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         var p = e.Pos; if (!p.Loaded || p.Id != e.BlockId || !GameAssets.BlockReg.Has("gas_compressor")) return;
         int gid = GameAssets.BlockReg.Id("gas_compressor"); var f = DEFS[gid].State.Find("facing");
-        bool Fed(BlockPos q) => q.Loaded && (Tanks.IsValve(q.Id) || GasRooms.IsValve(q.Id) || GasNet.IsStore(q) || GasNet.IsPipe(q.Id) || BEH[q.Id] is GasTankBehavior);
+        bool Fed(BlockPos q) => q.Loaded && (GasRooms.IsValve(q.Id) || GasNet.IsStore(q) || GasNet.IsPipe(q.Id) || BEH[q.Id] is GasTankBehavior);
         bool OpenBack(string dir) => Side(p, dir, -1) is { } b && (Open(b) || Fed(b));
         // prefer a side it feeds whose opposite side is open (its intake needs air there)
         string best = null;
@@ -88,8 +88,8 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     /// <summary>One side of a compressor: where gas comes from / goes.</summary>
     sealed class End
     {
-        public int Kind; // 0 none (blocked), 1 the surroundings (planet air or a sealed room), 2 gas stores (through pipes), 3 a water tank's air cushion
-        public BlockPos Cell; public Atmosphere.Air Air; public GasRoom Room; public Tank Tank; public List<BlockPos> Starts = new();
+        public int Kind; // 0 none (blocked), 1 the surroundings (planet air or a sealed room), 2 gas stores (through pipes or a valve)
+        public BlockPos Cell; public Atmosphere.Air Air; public GasRoom Room; public List<BlockPos> Starts = new();
         public string Why = "";
     }
     static BlockPos? Side(BlockEntity e, int sign) { var (dx, dy, dz) = WaterMachines.Dir(e); return e.Pos.TryOffset(sign * dx, sign * dy, sign * dz, out var n) ? n : null; }
@@ -111,21 +111,13 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         if (!s.Directional)
         {
-            var t = TankOf(e); if (t != null) return new End { Kind = 3, Tank = t };
             var en = new End { Kind = 2 }; foreach (var side in GasNet.Sides(e)) if (GasNet.IsStore(side) || GasNet.IsPipe(side.Id)) en.Starts.Add(side);
-            return en.Starts.Count > 0 ? en : new End { Why = "NOT ON A TANK VALVE, GAS TANK OR GAS PIPE" };
+            return en.Starts.Count > 0 ? en : new End { Why = "NOT ON A VALVE, TANK OR GAS PIPE" };
         }
         var f = Side(e, 1); if (f == null || !f.Value.Loaded) return new End { Why = "NOTHING AT ITS FRONT" };
-        if (Tanks.IsValve(GridCache.At(f.Value).id)) { var t = Tanks.Of(f.Value); if (t != null) return new End { Kind = 3, Tank = t }; }
         if (GasNet.IsStore(f.Value) || GasNet.IsPipe(f.Value.Id)) { var en = new End { Kind = 2, Cell = f.Value }; en.Starts.Add(f.Value); return en; }
         if (Open(f.Value)) return Around(f.Value);
         return new End { Why = "ITS FRONT IS BLOCKED" };
-    }
-    /// <summary>The water tank whose valve the (air) compressor touches.</summary>
-    public static Tank TankOf(BlockEntity e)
-    {
-        foreach (var n in GasNet.Sides(e)) if (Tanks.IsValve(GridCache.At(n).id)) { var t = Tanks.Of(n); if (t != null) return t; }
-        return null;
     }
     static List<GasStore> Stores(BlockEntity e, End end, int gas)
     {
@@ -157,7 +149,6 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         bool vent = outl.Kind == 1;
         double pout = 0, room = double.MaxValue;
         if (outl.Kind == 1) pout = outl.Air.Bar;
-        else if (outl.Kind == 3) pout = outl.Tank.Pressure;
         else if (outl.Kind == 2 && gas > 0) { var st = Stores(e, outl, gas).Where(t => t.Accepts(gas, target)).ToList(); room = st.Sum(t => t.Room(gas, target)); pout = st.Count > 0 ? st.Min(t => t.Bar) : 0; }
         e.SetNum("p_in", pin); e.SetNum("p_out", pout); e.SetNum("vent", vent ? 1 : 0);
         int status = 0;
@@ -166,7 +157,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         else if (outl.Kind == 0) status = 4;
         else if (gas == 0 || pin < MinIntake) status = 5;
         else if (vent ? pin <= target + 1e-9 : pout >= target - 1e-9) status = 2;
-        else if (outl.Kind == 3 && outl.Tank.Vent) status = 6;
+        else if (outl.Kind == 2 && gas > 0 && Stores(e, outl, gas).Any(t => t is GasRoom { Vent: true })) status = 6;
         else if (outl.Kind == 2 && room <= 1e-6) status = Stores(e, outl, gas).Any(t => t.Gas != gas && t.Gas > 0 && !t.Empty && (t.Filter == 0 || t.Filter == gas)) ? 10 : 7;
         else if (vent && inl.Kind == 1 && inl.Room == outl.Room) status = 8; // from the surroundings back into them
         else if (inl.Kind == 1 && inl.Room != null && inl.Room.MinBar > 0 && pin <= inl.Room.MinBar + 1e-6) status = 11; // its walls hold no lower
@@ -175,16 +166,16 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         double nVol = s.Intake * pin * 1e5 / (Gas.R * tin);
         if (vent) srcMol = Math.Min(srcMol, inl.Kind == 2 ? Stores(e, inl, gas).Where(t => t.Gas == gas).Sum(t => Math.Max(0, t.Mol - t.MolAt(target))) : inl.Room != null ? Math.Max(0, inl.Room.Mol - inl.Room.MolAt(Math.Max(target, inl.Room.MinBar))) : 0);
         double w = Gas.R * tin * Math.Log(Math.Max(pout, pin) / pin) / s.Efficiency + BaseJPerMol;
-        double nPow = s.MaxPower * Tank.JoulesPerE / w;
+        double nPow = s.MaxPower * WaterMachines.JoulesPerE / w;
         double n = Math.Min(Math.Min(nVol, nPow) * dt, Math.Min(srcMol, room));
         if (n <= 1e-12) { e.SetNum("status", 5); return; }
-        e.SetNum("plan_n", n); e.SetNum("plan_w", w); pl.Demand = n * w / Tank.JoulesPerE;
+        e.SetNum("plan_n", n); e.SetNum("plan_w", w); pl.Demand = n * w / WaterMachines.JoulesPerE;
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         WaterMachines.Show(e, "power", got / dt);
         double n = e.Num("plan_n"), w = e.Num("plan_w"); if (n <= 0 || got <= 0 || w <= 0) { if (n > 0 && got <= 0) e.SetNum("status", 9); return; }
-        n = Math.Min(n, got * Tank.JoulesPerE / w);
+        n = Math.Min(n, got * WaterMachines.JoulesPerE / w);
         var s = SpecOf(e.BlockId); double target = Math.Clamp(Target(e), MinIntake, s.MaxBar); int gas = (int)e.Num("gas");
         var inl = Intake(e, s); var outl = Outlet(e, s);
         // take it in (a mixture comes as it is: what came out of the stores, or the air around it)
@@ -194,8 +185,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         double[] comp = tally.Sum() > 1e-15 ? tally : inl.Kind == 1 ? inl.Air.Comp ?? Gas.CompOf(gas) : Gas.CompOf(gas);
         // push it out (what does not fit goes back where it came from)
         double put = taken;
-        if (outl.Kind == 3) { outl.Tank.Air += taken * Gas.R * 293 / 1e5; outl.Tank.Settle(); }
-        else if (outl.Kind == 2) { put = 0; foreach (var st in outl.Starts) { if (taken - put <= 1e-12) break; put += GasNet.Push(st, e.Pos, gas, taken - put, target, comp); } }
+        if (outl.Kind == 2) { put = 0; foreach (var st in outl.Starts) { if (taken - put <= 1e-12) break; put += GasNet.Push(st, e.Pos, gas, taken - put, target, comp); } }
         else if (outl.Kind == 1 && outl.Room != null) put = outl.Room.Put(gas, taken, double.MaxValue, comp);
         double back = taken - put;
         if (back > 1e-12) { if (inl.Kind == 1 && inl.Room != null) inl.Room.Put(gas, back, double.MaxValue, comp); else if (inl.Kind == 2) foreach (var st in inl.Starts) back -= GasNet.Push(st, e.Pos, gas, back, double.MaxValue, comp); }
@@ -233,7 +223,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         else if (key == "gas_filter") e.SetNum("gas_filter", ((int)Math.Round(v) % Gas.Names.Length + Gas.Names.Length) % Gas.Names.Length);
         else { Target(e); e.SetNum(key, v); }
     }
-    static string EndName(End en) => en.Kind switch { 1 => en.Room != null ? "THE SEALED ROOM IT IS IN" : "OPEN AIR", 2 => "GAS PIPE / TANK", 3 => "WATER TANK", _ => "BLOCKED" };
+    static string EndName(End en) => en.Kind switch { 1 => en.Room != null ? "THE SEALED ROOM IT IS IN" : "OPEN AIR", 2 => "GAS PIPE / TANK", _ => "BLOCKED" };
     static string Status(BlockEntity e) => (int)e.Num("status") switch
     {
         1 => "OFF",
@@ -241,7 +231,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         3 => SpecOf(e.BlockId).Directional ? "NO INTAKE: PUT A GAS PIPE, TANK OR VALVE AT ITS BACK (OR LEAVE IT OPEN)" : "NO INTAKE",
         4 => SpecOf(e.BlockId).Directional ? "NO OUTLET: GAS PIPE, GAS TANK, TANK VALVE OR OPEN AIR AT ITS FRONT" : "NO OUTLET: PUT IT ON A TANK VALVE, GAS TANK OR GAS PIPE",
         5 => e.Num("p_in") < MinIntake ? "NOTHING TO TAKE IN (VACUUM OR EMPTY)" : "NOTHING TO MOVE",
-        6 => "THE WATER TANK IS VENTED: SEAL IT (RIGHT CLICK A VALVE) TO BUILD PRESSURE",
+        6 => "THE ROOM IS VENTED: SEAL IT (RIGHT CLICK ITS VALVE) TO BUILD PRESSURE",
         7 => $"THE OUTLET TAKES NO {Gas.Name((int)e.Num("gas")).ToUpperInvariant()} (FULL, OR SET TO ANOTHER GAS)",
         8 => "IT WOULD ONLY BLOW THE AIR AROUND",
         9 => "NO POWER",

@@ -52,15 +52,15 @@ public static partial class SelfTest
                         bool inside = x >= 1 && x <= 3 && y >= 4 && y <= 6 && z >= 1 && z <= 3;
                         SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : Id("tank_wall"));
                     }
-            Put(2, 3, 2, "liquid_tank_valve"); var t = Tanks.Form(At(2, 3, 2)); t.Vent = false; t.Water = 0; t.Air = 27;
+            Put(2, 3, 2, "valve"); var t = GasRooms.Form(At(2, 3, 2)); t.Vent = false; t.Water = 0; t.SetAir(1);
             for (int z = -1; z <= 5; z++) for (int x = -1; x <= 5; x++) { SetCell(bi, f, x0 + x, y0 - 2, z0 + z, Stone); bool rim = x == -1 || x == 5 || z == -1 || z == 5; for (int y = -1; y <= 0; y++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, rim ? Stone : Water, rim ? 0 : 8); } // a walled pool
             Put(2, 1, 2, pump, "up"); E(2, 1, 2).SetNum("mode", 1); Put(2, 2, 2, "liquid_pipe"); Power(2, 1, 2);
             for (int i = 0; i < 40 && t.Water < 215; i++) { Ticks(40); for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++) { SetCell(bi, f, x0 + x, y0 - 1, z0 + z, Water, 8); SetCell(bi, f, x0 + x, y0, z0 + z, Water, 8); } } // keep the pool topped up
-            return t.Pressure;
+            return t.Bar;
         }
         double pCentri = Fill("liquid_pump"); string whyC = PumpBehavior.Why(E(2, 1, 2));
         double pPiston = Fill("high_pressure_pump");
-        double centriMax = 1 + PumpBehavior.SpecOf(Id("liquid_pump")).MaxSpecific * WaterMachines.Rho / Tank.P0; // ~6.9 bar if there were no height
+        double centriMax = 1 + PumpBehavior.SpecOf(Id("liquid_pump")).MaxSpecific * WaterMachines.Rho / WaterMachines.P0; // ~6.9 bar if there were no height
         Check(pCentri > 4 && pCentri < centriMax && whyC.Contains("TOO HIGH") && pPiston > 18,
               $"filling a sealed tank: the centrifugal pump stalls at {pCentri:0.0} bar (its 60-block head; {whyC.Trim()}), the piston pump reaches {pPiston:0.0} bar");
         // ----- gravity: at half gravity a centrifugal pump lifts twice as high, suction reaches twice as far, a turbine gets half from the same drop
@@ -78,7 +78,7 @@ public static partial class SelfTest
         Check(gGame == 30 && gReal == 9.81 && hGame > 1.2 && hReal > 1.2 && tReal > tGame * 1.5,
               $"player gravity: game {gGame} m/s2 (jump {hGame:0.00} blocks, {tGame:0.00} s in the air), realistic {gReal} m/s2 (jump {hReal:0.00} blocks, {tReal:0.00} s)");
         // ----- pipe friction: a turbine fed from a sealed tank at 2 bar through 20 small pipes vs 20 large ones
-        Tank PipeTank(double bar)
+        GasRoom PipeTank(double bar)
         {
             Clear();
             for (int y = 3; y <= 7; y++) for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++)
@@ -86,7 +86,7 @@ public static partial class SelfTest
                         bool inside = x >= 1 && x <= 3 && y >= 4 && y <= 6 && z >= 1 && z <= 3;
                         SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : Id("tank_wall"));
                     }
-            Put(4, 4, 2, "liquid_tank_valve"); var tk = Tanks.Form(At(4, 4, 2)); tk.Vent = false; tk.Water = 108; tk.Air = bar * (27 - 13.5); return tk;
+            Put(4, 4, 2, "valve"); var tk = GasRooms.Form(At(4, 4, 2)); tk.Vent = false; tk.Water = 108; tk.SetAir(bar); return tk;
         }
         double TurbineFlow(string pipe)
         {
@@ -100,14 +100,14 @@ public static partial class SelfTest
         // ----- pipe valve: a sealed tank at 3 bar pushes water 13 blocks up a pipe into a basin, with no pump, until its pressure balances the height
         {
             var tk = PipeTank(3); SetCell(bi, f, x0 + 4, y0 + 4, z0 + 2, Id("tank_wall")); BlockStates.entities.Remove(At(4, 4, 2).Key);
-            Put(2, 7, 2, "liquid_tank_valve"); Tanks.Reset(); tk = Tanks.Form(At(2, 7, 2)); tk.Vent = false; tk.Water = 108; tk.Air = 3 * (27 - 13.5);
+            Put(2, 7, 2, "valve"); Tanks.Reset(); tk = GasRooms.Form(At(2, 7, 2)); tk.Vent = false; tk.Water = 108; tk.SetAir(3);
             Put(2, 8, 2, "liquid_pipe"); Put(2, 9, 2, "liquid_pipe_valve", "up"); for (int y = 10; y <= 17; y++) Put(2, y, 2, "liquid_pipe");
             for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++) { if (!(x == 2 && z == 2)) SetCell(bi, f, x0 + x, y0 + 17, z0 + z, Stone); if (x == 0 || x == 4 || z == 0 || z == 4) for (int y = 18; y <= 19; y++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, Stone); }
-            double p0 = tk.Pressure, w0 = tk.Water; Ticks(300);
+            double p0 = tk.Bar, w0 = tk.Water; Ticks(300);
             int basin = 0; for (int y = 18; y <= 19; y++) for (int z = 1; z <= 3; z++) for (int x = 1; x <= 3; x++) basin += Wl(Wcell(bi, f, x0 + x, y0 + y, z0 + z));
-            double height = y0 + 18 - (tk.Y0 + tk.Depth), pEq = 1 + height * g * 1000 / 1e5; var vv = E(2, 9, 2);
-            Check(basin > 5 && Math.Abs(basin - (w0 - tk.Water)) < 1.01 && Math.Abs(tk.Pressure - pEq) < .15 && vv.Num("q") < .5,
-                  $"a pipe valve lets a 3 bar tank push {basin} units {height:0} blocks up into a basin with no pump; it stops at {tk.Pressure:0.00} bar (balance {pEq:0.00})");
+            double height = y0 + 18 - tk.SurfaceY, pEq = 1 + height * g * 1000 / 1e5; var vv = E(2, 9, 2);
+            Check(basin > 5 && Math.Abs(basin - (w0 - tk.Water)) < 1.01 && Math.Abs(tk.Bar - pEq) < .15 && vv.Num("q") < .5,
+                  $"a pipe valve lets a 3 bar tank push {basin} units {height:0} blocks up into a basin with no pump; it stops at {tk.Bar:0.00} bar (balance {pEq:0.00})");
             vv.SetNum("closed", 1); double wc = tk.Water; Ticks(10); Check(tk.Water == wc, "a closed valve stops it");
         }
         Console.WriteLine($"PUMPS suction limit {maxS:0.0} blocks; centrifugal stalls at {pCentri:0.0} bar, piston {pPiston:0.0} bar; g here {g:0.00}");

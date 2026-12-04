@@ -43,14 +43,14 @@ public static partial class SelfTest
         Clear();
         for (int y = 8; y <= 12; y++) for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++)
                 { bool inside = x >= 1 && x <= 3 && y >= 9 && y <= 11 && z >= 1 && z <= 3; Cell(x, y, z, inside ? 0 : Id("tank_wall")); }
-        Put(2, 8, 2, "liquid_tank_valve"); var t = Tanks.Form(At(2, 8, 2));
+        Put(2, 8, 2, "valve"); var t = GasRooms.Form(At(2, 8, 2));
         for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++) { Cell(x, 4, z, Stone); Cell(x, 5, z, x == 0 || x == 4 || z == 0 || z == 4 ? Stone : Oil, 8); }
         Put(2, 6, 2, "liquid_pump", "up"); Put(2, 7, 2, "liquid_pipe"); E(2, 6, 2).SetNum("mode", 1);
         for (int x = -2; x <= 0; x++) { Put(x, 6, 2, x == 0 ? "copper_cable" : "coal_generator", "north"); if (x < 0) E(x, 6, 2).Inv("fuel")[0] = new ItemStack(GameAssets.ItemReg.Id("coal"), 16); }
         Put(1, 6, 2, "copper_cable");
         for (int i = 0; i < 60; i++) { BlockActions.Tick(.1); if ((i & 1) == 1) WaterSim.WaterStep(); }
-        int water = t?.Put(5, Water) ?? -1;
-        Check(t != null && t.Holds == Oil && t.Water > 10 && water == 0, $"a pump fills a tank with oil ({t?.Water:0} units of {(t?.Holds > 0 ? DEFS[t.Holds].IdName : "nothing")}); the oil tank takes no water ({water})");
+        int water = t?.PutLiquid(5, Water) ?? -1;
+        Check(t != null && t.Holds == Oil && t.Water > 10 && water == 0, $"a pump fills a tank with oil ({t?.Water:0} units of {(t?.Holds > 0 ? DEFS[t.Holds].IdName : "nothing")}); the oil room takes no water ({water})");
         // oil reservoirs: generate the ground under the nearest oil site and find its oil and cap rock
         int oilCells = 0, shale = 0; bool site = false;
         for (int r = 0; r <= 4 && !site; r++)

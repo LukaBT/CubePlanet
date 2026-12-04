@@ -18355,57 +18355,6 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "liquid_tank_valve",
-      "id": 169,
-      "name": "Liquid Tank Valve",
-      "stateless": false,
-      "group_tags": [
-        "tank_wall",
-        "liquid_pipe"
-      ],
-      "textures": {
-        "all": "tank_valve"
-      },
-      "properties": {
-        "definition": {
-          "model": "cube",
-          "behavior": "tank_valve",
-          "lod_color": [
-            120,
-            130,
-            140
-          ],
-          "render": {
-            "layer": "opaque"
-          },
-          "default_state": "normal",
-          "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "liquid_tank_valve",
-              "count": 1
-            }
-          ],
-          "mass": 450,
-          "airtight": true,
-          "drag_cd": 1.05,
-          "crash_speed": 20
-        },
-        "instance_state": {
-          "form_t": {
-            "type": "number",
-            "default": 0
-          }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
       "id_name": "compressor",
       "id": 170,
       "name": "Air Compressor (old: becomes a Gas Compressor)",
@@ -24227,7 +24176,8 @@
       "stateless": false,
       "group_tags": [
         "tank_wall",
-        "gas_pipe"
+        "gas_pipe",
+        "liquid_pipe"
       ],
       "textures": {
         "all": "gas_tank_valve"
@@ -25057,22 +25007,6 @@
                 "out": [
                   [
                     "tank_wall",
-                    1
-                  ]
-                ],
-                "time": 0
-              },
-              {
-                "name": "LIQUID TANK VALVE",
-                "in": [
-                  [
-                    "steel_plate",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "liquid_tank_valve",
                     1
                   ]
                 ],

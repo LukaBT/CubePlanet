@@ -417,22 +417,26 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
 * The HUD on a pump says why it stops: too high a suction ("CAN'T PULL WATER UP MORE THAN X BLOCKS HERE") or too much head ("TOO HIGH").
   Definition key "pump": {"type": "centrifugal" / "piston", "max_head" (blocks at surface gravity), "flow", "efficiency"}.
 
-## Water tanks, pressure and the compressor (Energy/Tanks.cs)
-* **A tank** is a cuboid room up to 12 x 12 x 12 whose six faces are tank blocks (**Tank Wall**, **Tank Window**, **Liquid Tank Valve**); edges and
-  corners do not matter. A valve forms it (right after placing, then every second; water already inside is taken in). 1 block = 1 m^3 =
-  8 units (1 unit = 125 l). Pipes and machines connect at valves (a valve right behind / in front of a turbine or pump, or at the end of
-  its pipes). The water is drawn inside, seen through windows; the HUD on a valve shows the tank.
-* **Real physics**: a sealed tank holds water and an air cushion following Boyle's law (p x V_air = constant at one temperature), so
-  pumping water into it squeezes the air and raises the pressure (half full from empty at 1 bar = 2 bar). Water itself barely
-  compresses (bulk modulus 2.2 GPa: half a unit more in a full 27 m^3 tank = 52 bar), so **pressure stores energy, not water**: every
-  bar over the outside air is 10.2 blocks of head for a turbine taking from it, and the same lift for a pump pushing into it.
-* A **safety valve** lets air out above 20 bar over the outside (the walls carry the difference); a sealed tank can only be filled until
-  then. Right click a valve: **VENTED** (open to the outside, at the outside's pressure, fills to the brim) / **SEALED**.
-* **Gas Compressor** with its front on a tank valve and its back in the open: pumps 0.5 m^3 of the air around it a second into the sealed
-  tank, up to its target, using energy for the isothermal compression work at 70 % (about 13 E/s at 10 bar). (The old Air Compressor is
-  gone: one in a saved world turns into a gas compressor aimed the same way, or keeps working the old way where its back faces a wall.) The air
-  gives that energy back as head: water leaving the tank lets the air expand, the pressure falls.
-* Breaking a face (or putting a block inside) **bursts** the tank: its water spills into the room.
+## Water tanks, pressure and the compressor (Energy/GasRooms.cs, WaterMachines.cs)
+* **A water tank is a room** (see Rooms below) with water in it: put a **Valve** in the wall of a closed space walled with tank blocks
+  (**Tank Wall**, **Tank Window**, the Valve; any shape, up to 20,000 m^3). Its liquid lies at the bottom as a pool, layer by layer
+  from the lowest cells up, the gas above it. 1 block = 1 m^3 = 8 units (1 unit = 125 l). Water already inside (poured in, or a liquid
+  pipe at the valve) is taken in. Pipes and machines connect at valves (a valve right behind / in front of a turbine or pump, or at the
+  end of its pipes). The pool is drawn inside, seen through windows; the HUD on a valve shows the room, its pool and the level.
+* **Real physics**: a sealed room holds the pool and a gas cushion following Boyle's law (p x V_gas = constant at one temperature), so
+  pumping water in squeezes the gas and raises the pressure (half full from empty at 1 bar = 2 bar). Water itself barely compresses,
+  so **pressure stores energy, not water**: every bar over the outside air is 10.2 blocks of head for a turbine taking from it, and the
+  same lift for a pump pushing into it. The water's own weight presses on the walls under its surface too: a wall 9 blocks under the
+  surface carries ~0.9 bar more than the gas alone.
+* The walls hold what they are rated for (tank blocks 20 bar over the outside); a sealed room is filled only up to that. A little more
+  (up to 5 % over, an old save, the outside air thinning) is let out by the valve like a relief valve; more than that **bursts** the
+  weakest wall. Right click a valve: **SEALED** (takes any gas) / **VENTED** (open to the outside, at the outside's pressure, fills to the
+  brim) / **SEALED** for one gas only, and round again.
+* **Gas Compressor** with its front on a valve and its back in the open: pumps 0.5 m^3 of the air around it a second into the sealed
+  room, up to its target (a vented room: it says to seal it first), using energy for the isothermal compression work at 70 % (about
+  13 E/s at 10 bar). The air gives that energy back as head: water leaving the room lets the air expand, the pressure falls.
+* Breaking a wall bursts the room: its water spills out through the hole into the world.
+* Old saves: a liquid tank becomes a room with its water and air; the Liquid Tank Valve and the Gas Tank Valve are the Valve.
 * `--demotank NAME [--demosecs S]` (no window) builds a pumped-storage plant: a sealed 5 x 5 x 5 tank at 8 bar with windows, a pump
   lifting water from a pool into it with a high-pressure (piston) pump (coal powered), a compressor on its top valve, and a turbine on its low valve sending the water back
   down into the pool and charging batteries; the hotbar has a multimeter.
@@ -465,6 +469,7 @@ which takes a compressor.
     closes again with what is left; once equal, the room is gone.
   * The flood fill runs again only after a block (or a door) changes near the room, a piece a step (a valve in the open floods 20,000
     cells: 20-30 ms at once, ~3 ms a step spread over ten steps). Old saves: a big gas tank becomes a room with the same gas.
+  * **A pool**: a room may hold a liquid at the bottom (Water tanks above); the gas has the space the liquid leaves.
 * **Gas Compressor** (faces a way): takes in at its back (gas pipes, a tank, a valve, or the open air), pushes out of its
   front. It takes in 0.5 m^3 a second at the intake's pressure (so it moves little in thin air and a lot from a full tank), costs the
   isothermal work R T ln(p_out / p_in) a mol at 70 % (up to 80 E/s), up to 250 bar. With its front in the open it is a **vacuum pump**:
@@ -503,14 +508,14 @@ pressure where you are (or the sealed room's gas) is shown under the compass. **
   none inside a sealed room.
 * **Solar panels**: more light without air (x1.36: the full 1361 W/m^2), almost none under Venus's 92 bar.
 * **Pumps**: suction is the outside pressure pushing water up their pipe: ~7.9 blocks on Earth, none in thin air or a vacuum.
-* **Water tanks**: vented = the outside's pressure; the rating, head and stored air energy count from the outside's pressure.
+* **Water tanks** (rooms with a pool): vented = the outside's pressure; the rating, head and stored air energy count from the outside's pressure.
 * **Compressors** take in the air around them (carbon dioxide on Mars and Venus, nothing in a vacuum).
 Not yet: water boiling in thin air or heat, breathing for the player.
 
 ## Machines that use energy (Energy/Utilities.cs)
 * **Automatic Miner** (20 E/s): digs the 9 x 9 area under it layer by layer (48 deep) into a chest touching it; 2 E + 6 E x hardness
   a block; leaves machines, water and air alone; stops when the chest is full. Right click: ON / OFF.
-* **Electrolyzer** (100 E/s) + **Tank** + **Fuel Cell**: water from a liquid pipe or tank valve at the electrolyzer's back (not loose
+* **Electrolyzer** (100 E/s) + **Tank** + **Fuel Cell**: water from a liquid pipe or a valve at the electrolyzer's back (not loose
   water) is split with real numbers (141.8 MJ per kg of hydrogen, 70 %, 9 kg of water per kg): **hydrogen** leaves through its front,
   **oxygen** (half as many mol) through its sides, each along **Gas Pipes** into gas tanks (or a tank touching that side); with no oxygen line
   the oxygen goes into the air. A gas tank is 1 m^3 up to 30 bar (~1230 mol), one gas at a time; right click sets which gas it takes. The fuel
@@ -523,7 +528,7 @@ Not yet: water boiling in thin air or heat, breathing for the player.
   95 %). The drill digs 3 x 3 across the face you look at (2 E + 6 E x hardness a block), the chainsaw fells a whole tree (2 E a block);
   what they dig goes into your inventory. The HUD shows the charge of the tool in your hand.
 * **Grow Light** (1 E/s): a lamp; while lit, crops within 4 blocks grow twice as fast.
-* **Sprinkler**: takes water only from a liquid pipe (with water) at its back (the pipe's far end in water or at a tank valve). The water needs pressure:
+* **Sprinkler**: takes water only from a liquid pipe (with water) at its back (the pipe's far end in water or at a valve). The water needs pressure:
   the source's surface (plus a tank's air pressure) must stand above the nozzle, so feed it from a higher basin or a pressurised tank.
   Every 4 s it checks the farmland within a radius of 4 blocks (its row and two below); when any of it is at moisture 6 of 8 or less it
   sprays (you see the drops), filling the dry farmland back to 8: 1 unit of water per moisture level, 0.3 E a unit. Wet soil: no spray.
@@ -789,7 +794,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   east end: conveyor belts (270) bring it the steel plates and rods, copper (+ the anode slime's gold), gold and silver from the lines'
   product chests (an extractor with its own coal generator at each); in the hall a row of chests joined by extractors feeds, in the order
   parts are made, a rod mill (copper rods) and assemblers for copper coils, circuit boards, extractors, ore concentrators, smelters, gas
-  tanks and liquid tank walls. Parts go back into the row for the machines further on; finished things stay in each machine's own chest
+  tanks and tank walls. Parts go back into the row for the machines further on; finished things stay in each machine's own chest
   (a full chest stops only that machine); what no machine took ends in the last 12 chests. In 30 minutes: 38 extractors, 20 ore
   concentrators, 12 smelters, 34 gas tanks, 51 tank walls.
 

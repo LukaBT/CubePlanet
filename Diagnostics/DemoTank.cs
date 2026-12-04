@@ -20,9 +20,9 @@ public static partial class DemoWorld
                     bool inside = x >= 2 && x <= 6 && y >= 1 && y <= 5 && z >= 2 && z <= 6; if (inside) continue;
                     Cell(x, y, z, z == 1 && x >= 2 && x <= 6 && y >= 1 && y <= 5 ? window : wall);
                 }
-        Put(1, 1, 4, "liquid_tank_valve"); Put(1, 4, 3, "liquid_tank_valve"); Put(4, 6, 4, "liquid_tank_valve");
-        var t = Tanks.Form(At(1, 1, 4));
-        if (t != null) { t.Vent = false; t.Water = 500; t.Air = 8 * (t.Volume - 500 * Tank.Unit); t.Settle(); }
+        Put(1, 1, 4, "valve"); Put(1, 4, 3, "valve"); Put(4, 6, 4, "valve");
+        var t = GasRooms.Form(At(1, 1, 4));
+        if (t != null) { t.Vent = false; t.Water = 500; t.SetAir(8); }
         // pool west of it
         for (int y = -6; y <= -2; y++) for (int z = 1; z <= 7; z++) for (int x = -8; x <= -1; x++) Cell(x, y, z, Water, 8); // the top layer (y -1) left free for returning water
         for (int z = 1; z <= 7; z++) for (int x = -8; x <= -1; x++) Cell(x, -1, z, 0);
@@ -40,10 +40,10 @@ public static partial class DemoWorld
         for (int x = -8; x <= 8; x++) Put(x, 0, -1, "gold_cable");
         Put(-4, 0, 0, "gold_cable"); Put(-4, 0, 1, "gold_cable"); Put(-4, 0, 2, "gold_cable"); // to the pump
         Put(8, 0, 0, "gold_cable"); for (int y = 1; y <= 7; y++) Put(8, y, 0, "gold_cable"); for (int z = 1; z <= 4; z++) Put(8, 7, z, "gold_cable"); for (int x = 5; x <= 7; x++) Put(x, 7, 4, "gold_cable"); // to the compressor
-        string[] give = { "tank_wall", "tank_window", "liquid_tank_valve", "gas_compressor", "high_pressure_pump", "liquid_turbine", "liquid_pipe", "multimeter", "bucket" };
+        string[] give = { "tank_wall", "tank_window", "valve", "gas_compressor", "high_pressure_pump", "liquid_turbine", "liquid_pipe", "multimeter", "bucket" };
         for (int i = 0; i < give.Length; i++) PlayerInventory.Hotbar[i] = new ItemStack(GameAssets.ItemReg.Id(give[i]), give[i] == "multimeter" || give[i] == "bucket" ? 1 : 64);
         PlayerInventory.Selected = 7; WaterSim.WAct.Clear(); WaterSim.wactQ.Clear();
-        double w0 = t?.Water ?? 0, p0 = t?.Pressure ?? 0;
+        double w0 = t?.Water ?? 0, p0 = t?.Bar ?? 0;
         int ticks = (int)(secs * 10);
         for (int i = 0; i < ticks; i++) { BlockActions.Tick(.1); if ((i & 1) == 1) WaterSim.WaterStep(); }
         var tb = E(0, 1, 4); var pu = E(-4, 0, 3);

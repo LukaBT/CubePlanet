@@ -71,7 +71,7 @@ public static partial class DemoWorld
         Cell(ccx, -1, ccz, stone); Cell(ccx, 0, ccz, Water, 8); Put(ccx, 1, ccz, "sprinkler", "up");
 
         // hotbar
-        string[] give = { "sprinkler", "liquid_pipe", "tank_wall", "liquid_tank_valve", "spring", "coal_generator", "gold_cable", "wheat_seeds", "hoe" };
+        string[] give = { "sprinkler", "liquid_pipe", "tank_wall", "valve", "spring", "coal_generator", "gold_cable", "wheat_seeds", "hoe" };
         for (int i = 0; i < 9; i++) PlayerInventory.Hotbar[i] = null;
         int slot = 0; foreach (var g in give) if (GameAssets.ItemReg.Has(g) && slot < 9) PlayerInventory.Hotbar[slot++] = new ItemStack(GameAssets.ItemReg.Id(g), GameAssets.ItemReg.All.First(it => it?.IdName == g).StackSize > 1 ? 64 : 1);
         PlayerInventory.Selected = 0; WaterSim.WAct.Clear(); WaterSim.wactQ.Clear();

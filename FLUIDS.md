@@ -69,11 +69,15 @@ Cold-gas RCS from compressed nitrogen and cabin air from the same stores come wi
    renames (Tank Wall, Tank Window, Tank, High-Pressure Tank) and old saves. **Done (2026-12-04)**: Energy/Fluids.cs; every gas store
    (tank blocks, big gas tanks) holds Contents; the air separator keeps nitrogen in tanks set to it; the liquid (water) tank, the valves
    and the rocket tanks are unchanged until steps 2 and 4. Stores stay at 20 C until step 4 gives them heat.
-2. Rooms by flood fill, ratings, blowouts and leaks, one Valve; the liquid tank becomes a room with a liquid in it. **Gas rooms done
-   (2026-12-04)**: the Gas Tank Valve is the Valve; any closed space behind it is a room (flood fill up to 20,000 cells, a piece a step);
-   ratings 20 / 1.5 / 0.3 bar (tank blocks / other airtight / glass, windows, doors) on the walls with something open behind them;
-   blowouts, choked-flow leaks through holes, a hole plugged closes the room again. Still to do: the liquid (water) tank as a room with a
-   liquid in it, and the Liquid Tank Valve folded into the Valve; rooms inside vessels.
+2. Rooms by flood fill, ratings, blowouts and leaks, one Valve; the liquid tank becomes a room with a liquid in it. **Done
+   (2026-12-04)**: the Gas Tank Valve and the Liquid Tank Valve are the Valve; any closed space behind it is a room (flood fill up to
+   20,000 cells, a piece a step); ratings 20 / 1.5 / 0.3 bar (tank blocks / other airtight / glass, windows, doors) on the walls with
+   something open behind them; blowouts (past 5 % over the rating; up to that the valve relieves it), choked-flow leaks through holes,
+   a hole plugged closes the room again. A room holds a liquid pool (water, in 125 l units) at the bottom, filled layer by layer; the
+   gas has the space it leaves; the pool's head counts against the walls under it; liquid poured in is taken in, a burst spills it.
+   Right click: sealed (any gas) / vented / sealed for one gas. Old saves: liquid tanks and big gas tanks become rooms. Still to do:
+   rooms inside vessels; the pool is a world liquid (water) while Contents holds substances, so liquid oxygen and the like come
+   together with it in step 4.
 3. The Valve regulator, breathing; a habitat demo on a planet without air.
 4. Heat and boil-off, the Liquefier, the Cryogenic Tank; rocket tanks become cryogenic tanks filled from the pad.
 5. Later: room heating and cooling, CO2 scrubbers, suits.

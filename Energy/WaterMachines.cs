@@ -7,27 +7,27 @@ namespace CubePlanet;
 /// a lake), the outlet uses the highest open end (a pipe column lifting water up to a tank).
 /// Energy: one unit of water (1/8 block) dropping one block = <see cref="K"/> E.
 /// </summary>
-/// <summary>Where a machine takes water from / puts it: a water (or air) cell, or a tank (through its valve).</summary>
+/// <summary>Where a machine takes water from / puts it: a water (or air) cell, or a room's pool (through its valve).</summary>
 public readonly struct WaterEnd
 {
-    public readonly WC Cell; public readonly Tank Tank;
+    public readonly WC Cell; public readonly GasRoom Pool;
     /// <summary>Friction of the pipe path to this end: the loss in J/kg is K x (units/s)^2 (0 without pipes).</summary>
     public readonly double K;
-    public WaterEnd(WC c, double k = 0) { Cell = c; Tank = null; K = k; }
-    public WaterEnd(Tank t, double k = 0) { Cell = default; Tank = t; K = k; }
-    public bool Ok => Tank != null || Cell.ok;
-    /// <summary>Water surface height as a source (block Y; a tank: its water surface).</summary>
-    public double SourceSurface => Tank != null ? Tank.Y0 + Tank.Depth : Surface(Cell);
-    /// <summary>Height water must reach to get in (a tank: its water surface; an air cell: its floor).</summary>
-    public double OutletSurface => Tank != null ? Tank.Y0 + Tank.Depth : WaterMachines.OutletLevel(Cell);
-    /// <summary>Pressure above the outside air at that surface, Pa (a sealed tank's air cushion; open water: 0).</summary>
-    public double Gauge => Tank != null ? (Tank.Pressure - Tank.Amb) * Tank.P0 : 0;
-    public int Available => Tank != null ? (int)Math.Floor(Tank.Water + 1e-9) : WaterMachines.Column(Cell);
+    public WaterEnd(WC c, double k = 0) { Cell = c; Pool = null; K = k; }
+    public WaterEnd(GasRoom t, double k = 0) { Cell = default; Pool = t; K = k; }
+    public bool Ok => Pool != null || Cell.ok;
+    /// <summary>Liquid surface height as a source (block Y; a room: its pool's surface).</summary>
+    public double SourceSurface => Pool != null ? Pool.SurfaceY : Surface(Cell);
+    /// <summary>Height liquid must reach to get in (a room: its pool's surface; an air cell: its floor).</summary>
+    public double OutletSurface => Pool != null ? Pool.SurfaceY : WaterMachines.OutletLevel(Cell);
+    /// <summary>Pressure above the outside air at that surface, Pa (a sealed room's gas; open water: 0).</summary>
+    public double Gauge => Pool != null ? Pool.Gauge : 0;
+    public int Available => Pool != null ? (int)Math.Floor(Pool.Water + 1e-9) : WaterMachines.Column(Cell);
     public int Room => RoomFor(Liquid > 0 ? Liquid : Water);
-    /// <summary>Units of this liquid that still fit (a tank holding another liquid, or a cell of another liquid: none).</summary>
-    public int RoomFor(int liquid) => Tank != null ? (Tank.Accepts(liquid) ? Tank.Room() : 0) : WaterMachines.Room(Cell, liquid);
-    /// <summary>The liquid there (a liquid cell's block, a tank's contents; 0 for air / an empty tank).</summary>
-    public int Liquid => Tank != null ? Tank.Holds : (LIQ[Cell.id] ? Cell.id : 0);
+    /// <summary>Units of this liquid that still fit (a room holding another liquid, or a cell of another liquid: none).</summary>
+    public int RoomFor(int liquid) => Pool != null ? (Pool.AcceptsLiquid(liquid) ? Pool.LiquidRoom() : 0) : WaterMachines.Room(Cell, liquid);
+    /// <summary>The liquid there (a liquid cell's block, a room's pool; 0 for air / an empty room).</summary>
+    public int Liquid => Pool != null ? Pool.Holds : (LIQ[Cell.id] ? Cell.id : 0);
     /// <summary>Density of that liquid, kg/m^3 (water if none).</summary>
     public double Rho => Liquid > 0 ? LiquidDensity[Liquid] : WaterMachines.Rho;
 }
@@ -35,6 +35,8 @@ public readonly struct WaterEnd
 public static class WaterMachines
 {
     public const double K = .1;
+    /// <summary>Joules in 1 E (one unit of water falling 10 blocks at the surface: 125 kg x 9.81 x 10) and 1 bar in Pa.</summary>
+    public const double JoulesPerE = 125 * 9.81 / K, P0 = 1e5;
     // ---- hydraulics with real numbers: water 1000 kg/m^3, 1 unit = 125 kg, gravity g = 9.81 m/s^2 x the planet's gravity factor where the
     // machine is (full at the surface, less inside the planet and out in space); 1 E = 12,262 J (one unit falling 10 blocks on the surface; one block gives K = 0.1 E)
     public const double Rho = 1000, G0 = 9.81, UnitKg = 125, Patm = 101325, Pvap = 2340, Npshr = 25000;
@@ -42,7 +44,7 @@ public static class WaterMachines
     /// <summary>Energy per kg water gains going from src to dst (J/kg): g x the height difference + the pressure difference / density.</summary>
     public static double SpecificEnergy(WaterEnd src, WaterEnd dst, double g) => g * (dst.OutletSurface - src.SourceSurface) + (dst.Gauge - src.Gauge) / src.Rho;
     /// <summary>E per unit (1/8 m^3) of a liquid of density rho given J/kg: oil (850 kg/m^3) gives less than water for the same drop.</summary>
-    public static double EPerUnit(double jPerKg, double rho = Rho) => jPerKg * rho * UnitM3 / Tank.JoulesPerE;
+    public static double EPerUnit(double jPerKg, double rho = Rho) => jPerKg * rho * UnitM3 / WaterMachines.JoulesPerE;
     /// <summary>The highest a pump can pull water up to itself (blocks): the outside air (plus a source's pressure) pushes water up its
     /// intake, less the water's vapour pressure (it would boil) and a margin against cavitation, over rho x g. patm: the air pressure there
     /// (Pa; sea level on Earth if not given): in thin air a pump barely sucks, in a vacuum not at all.</summary>
@@ -124,7 +126,7 @@ public static class WaterMachines
             foreach (var o in N6)
             {
                 if (!p.TryOffset(o[0], o[1], o[2], out var n) || !n.Loaded || !IsPipe(n.Id)) continue; // pipes and pipe machines (tag liquid_pipe)
-                if (Tanks.IsValve(n.Id) && n.Key != machine.Key) { yield return (p, n, kp + km); continue; } // a pipe into a tank valve: the tank
+                if (GasRooms.IsValve(n.Id) && n.Key != machine.Key) { yield return (p, n, kp + km); continue; } // a pipe into a valve: the room
                 links++; lx = o[0]; ly = o[1]; lz = o[2];
                 if (!seen.Contains(n.Key) && !BlockStates.entities.ContainsKey(n.Key) && (liquid <= 0 || PipeContents.CanCarry(n, liquid))) { seen.Add(n.Key); pathK[n.Key] = kp + PipeK(n.Id); parentOf[n.Key] = p; q.Enqueue(n); }
             }
@@ -143,7 +145,7 @@ public static class WaterMachines
         }
     }
 
-    static bool ValveAt(BlockPos p, out Tank t) { t = null; if (!p.Loaded || !Tanks.IsValve(p.Id)) return false; t = Tanks.Of(p); return t != null; }
+    static bool ValveAt(BlockPos p, out GasRoom t) { t = null; if (!p.Loaded || !GasRooms.IsValve(p.Id)) return false; t = GasRooms.Of(p); return t != null && t.Cells != null && !t.Leaking; }
     /// <summary>Like Intake, but a tank behind the machine (its valve) or at the end of its pipes counts too: the highest source wins.</summary>
     public static WaterEnd IntakeEnd(BlockEntity e)
     {
@@ -160,7 +162,7 @@ public static class WaterMachines
             foreach (var (pipe, n, pk) in PipeEnds(b, e.Pos, only))
             {
                 WaterEnd c = ValveAt(n, out var t) ? (t.Water >= 1 ? new WaterEnd(t, pk) : default) : new WaterEnd(Cell(n), pk);
-                if (!c.Ok || (c.Tank == null && !LIQ[c.Cell.id]) || (only > 0 && c.Liquid != only)) continue;
+                if (!c.Ok || (c.Pool == null && !LIQ[c.Cell.id]) || (only > 0 && c.Liquid != only)) continue;
                 double h = c.SourceSurface + c.Gauge / (c.Rho * Math.Max(G(e.Pos), 1e-6)); if (h > bestH) { bestH = h; best = c; bestPipe = pipe; }
             }
         }
@@ -174,15 +176,15 @@ public static class WaterMachines
         if (liquid <= 0) liquid = Water;
         var (dx, dy, dz) = Dir(e);
         if (!e.Pos.TryOffset(dx, dy, dz, out var f) || !f.Loaded) return default;
-        if (ValveAt(f, out var tf)) return tf.Accepts(liquid) ? new WaterEnd(tf) : default;
+        if (ValveAt(f, out var tf)) return tf.AcceptsLiquid(liquid) ? new WaterEnd(tf) : default;
         int id = f.Id;
         if (id == liquid || Wfree(id)) return new WaterEnd(Cell(f));
         if (!IsPipe(id)) return default;
         WaterEnd best = default; double bestH = double.NegativeInfinity; BlockPos bestPipe = default; parentOf.Clear();
         foreach (var (pipe, n, pk) in PipeEnds(f, e.Pos, liquid))
         {
-            WaterEnd c = ValveAt(n, out var t) ? (t.Accepts(liquid) ? new WaterEnd(t, pk) : default) : new WaterEnd(Cell(n), pk);
-            if (!c.Ok || (c.Tank == null && c.Cell.id != liquid && !Wfree(c.Cell.id))) continue;
+            WaterEnd c = ValveAt(n, out var t) ? (t.AcceptsLiquid(liquid) ? new WaterEnd(t, pk) : default) : new WaterEnd(Cell(n), pk);
+            if (!c.Ok || (c.Pool == null && c.Cell.id != liquid && !Wfree(c.Cell.id))) continue;
             if (n.Y > bestH) { bestH = n.Y; best = c; bestPipe = pipe; }
         }
         if (best.Ok) ClaimPath(bestPipe, f, liquid);
@@ -192,14 +194,14 @@ public static class WaterMachines
     public static int Move(WaterEnd from, WaterEnd to, int n, (int x, int y, int z) dir)
     {
         if (n <= 0 || !from.Ok || !to.Ok) return 0;
-        if (from.Tank == null && to.Tank == null) return Move(from.Cell, to.Cell, n, dir);
+        if (from.Pool == null && to.Pool == null) return Move(from.Cell, to.Cell, n, dir);
         int liq = from.Liquid; if (liq <= 0) return 0;
-        int took = from.Tank != null ? from.Tank.Take(n) : TakeWater(from.Cell, n); if (took == 0) return 0;
+        int took = from.Pool != null ? from.Pool.TakeLiquid(n) : TakeWater(from.Cell, n); if (took == 0) return 0;
         int put;
-        if (to.Tank != null) put = to.Tank.Put(took, liq);
+        if (to.Pool != null) put = to.Pool.PutLiquid(took, liq);
         else { var t2 = Wcell(to.Cell.b, to.Cell.F, to.Cell.X, to.Cell.Y, to.Cell.Z); put = StackAdd(t2, took, liq); if (put < took) put += SpreadAdd(t2, took - put); if (put > 0) WaterFlow.AddCell(to.Cell.k, to.Cell.b, to.Cell.F, to.Cell.X, to.Cell.Y, to.Cell.Z, dir.x, dir.y, dir.z, put); }
-        if (put < took) { if (from.Tank != null) from.Tank.Put(took - put, liq); else AddLiquid(Wcell(from.Cell.b, from.Cell.F, from.Cell.X, from.Cell.Y, from.Cell.Z), took - put, liq); }
-        if (put > 0 && from.Tank == null) WaterFlow.AddCell(from.Cell.k, from.Cell.b, from.Cell.F, from.Cell.X, from.Cell.Y, from.Cell.Z, dir.x, dir.y, dir.z, put);
+        if (put < took) { if (from.Pool != null) from.Pool.PutLiquid(took - put, liq); else AddLiquid(Wcell(from.Cell.b, from.Cell.F, from.Cell.X, from.Cell.Y, from.Cell.Z), took - put, liq); }
+        if (put > 0 && from.Pool == null) WaterFlow.AddCell(from.Cell.k, from.Cell.b, from.Cell.F, from.Cell.X, from.Cell.Y, from.Cell.Z, dir.x, dir.y, dir.z, put);
         return put;
     }
     /// <summary>Moves up to n units from 'from' to 'to'; returns the units that arrived (the rest goes back).</summary>

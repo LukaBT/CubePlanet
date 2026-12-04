@@ -6,56 +6,127 @@ namespace CubePlanet;
 /// A sealed room (FLUIDS.md section 3): the space behind a Valve that air cannot leave, found by a flood fill from the valve through every
 /// cell air can pass (up to <see cref="GasRoom.MaxCells"/>): its walls are airtight blocks, faces sealed by slabs, plates and closed doors
 /// count (<see cref="Blocks.SealedFaces"/>). Any shape, blocks inside are fine (a cell with a block that lets air through counts half). It
-/// holds <see cref="Contents"/>, and is what the machines inside breathe (<see cref="Atmosphere.At"/>): a habitat, a vacuum chamber, a
-/// big tank, a Mars chamber are the same thing with different contents.
+/// holds <see cref="Contents"/> (its gas) and a pool of a liquid at the bottom, and is what the machines inside breathe
+/// (<see cref="Atmosphere.At"/>): a habitat, a vacuum chamber, a water tank, a big gas tank, a Mars chamber are the same thing with
+/// different contents.
 /// <list type="bullet">
-/// <item>When it closes it holds the outside air that was in it (a vacuum if there is none).</item>
+/// <item>When it closes it holds the outside air that was in it (a vacuum if there is none), and the liquid in it becomes its pool.</item>
+/// <item>The pool (water, oil, lava, liquid oxygen; 1 unit = 125 l) fills it from its lowest cells up; its gas is in the space above, so
+/// pumping liquid into a sealed room squeezes the gas (Boyle), and the gas pushes the liquid out to a turbine. VENTED (the valve open to
+/// the outside) its gas is the outside's at the outside's pressure, and it fills to the brim.</item>
 /// <item>Every wall block holds some pressure difference (<see cref="GasRooms.Rating"/>: tank blocks 20 bar, glass, windows and doors
-/// 0.3, other airtight blocks 1.5). Only walls with something open behind them carry it; a thick wall of earth holds whatever it must.
-/// Machines fill and empty it only within what its weakest wall holds; past that (the air outside changes, a weaker block goes in) that
-/// block blows out.</item>
-/// <item>A hole (a wall broken or opened) lets the gas leak out, or the air in, over seconds (choked flow through the hole); when the
-/// pressure is the outside's the room is gone.</item>
+/// 0.3, other airtight blocks 1.5); the liquid above a wall adds its weight (rho g h). Only walls with something open behind them carry
+/// it; a thick wall of earth holds whatever it must. Machines fill and empty it only within what its weakest wall holds; past that (the
+/// air outside changes, a weaker block goes in) that block blows out.</item>
+/// <item>A hole (a wall broken or opened) spills the pool and lets the gas leak out, or the air in, over seconds (choked flow through the
+/// hole); when the pressure is the outside's the room is gone.</item>
 /// <item>Another gas can go in once it is nearly empty (under 0.05 bar): the rest is let out (a purge).</item>
 /// </list>
 /// </summary>
 public sealed class GasRoom : GasStore
 {
-    public const int MaxCells = 20000; public const double PurgeBar = .05, MaxRating = 200;
+    public const int MaxCells = 20000; public const double PurgeBar = .05, MaxRating = 200, Unit = .125;
     /// <summary>The valve that formed it (its key is the room's key) and a cell inside where the flood fill starts.</summary>
     public BlockPos Valve, Start;
     int filter; Contents c = new();
-    /// <summary>Room for gas (m^3).</summary>
+    /// <summary>Room for gas and liquid (m^3).</summary>
     public double Free;
-    /// <summary>What its weakest load-carrying wall holds (bar of difference) and where it is (none: dug into the ground).</summary>
+    /// <summary>What its weakest load-carrying wall holds (bar of difference, less the liquid's weight on it) and where it is (none: dug
+    /// into the ground).</summary>
     public double WeakRating = MaxRating; public BlockPos Weak; public bool HasWeak;
+    /// <summary>What its weakest wall holds against a lower pressure inside (no liquid helps there).</summary>
+    public double WeakIn = MaxRating;
     /// <summary>Open somewhere: the gas goes out (or the air in) through Holes m^2 of holes.</summary>
     public bool Leaking; public int Holes;
+    /// <summary>The pool: units of liquid (125 l each) and which liquid (a liquid block; 0 = water).</summary>
+    public double Water; public int Liquid;
+    /// <summary>VENTED: the valve open to the outside (the outside's gas at its pressure; liquid fills to the brim).</summary>
+    public bool Vent;
     internal GasRooms.Fill Cells;   // null until filled (after loading)
     internal GasRooms.Box Box; internal long Seen;
+    internal List<(BlockPos p, int face, double h)> DrawFaces; internal object DrawKey; // the pool's faces to draw (MovingParts)
+    internal int[] LayerY; internal double[] LayerA; // room per layer of cells, from the bottom up (for the pool's surface)
     internal (int b, int f, int x0, int y0, int z0, int x1, int y1, int z1)? Legacy; // an old save's cuboid tank until it is loaded
     public override long Key => Valve.Key;
     public override Contents C => c;
     public override void Write(Contents n) => c = n;
-    public override double Volume => Math.Max(Free, .5);
+    /// <summary>The gas's space: what the pool leaves.</summary>
+    public override double Volume => Math.Max(Free - PoolVolume, 1e-3);
     public override int Filter => filter;
     public void SetFilter(int f) => filter = f;
     /// <summary>Pressure outside the walls (bar).</summary>
     public double Outside => Atmosphere.Outside(Valve).Bar;
-    public override double MaxBar => Leaking ? Outside : Outside + WeakRating;
-    public override double MinBar => Leaking ? 0 : Math.Max(0, Outside - WeakRating);
+    public override double MaxBar => Leaking || Vent ? Outside : Outside + WeakRating;
+    public override double MinBar => Leaking ? 0 : Vent ? Outside : Math.Max(0, Outside - WeakIn);
     public override bool Empty => Mol <= 1e-9 || Bar < PurgeBar;
     /// <summary>A cell of it, or one of its walls (the valve's room).</summary>
     public bool Contains(BlockPos p) => Cells != null ? Cells.Keys.Contains(p.Key) || Cells.Walls.ContainsKey(p.Key) : p.Key == Valve.Key;
     /// <summary>Inside it: a cell of it, or a block with only the room around it.</summary>
     public bool Inside(BlockPos p) => Cells != null && (Cells.Keys.Contains(p.Key) || Cells.Inner.Contains(p.Key));
     public int CellCount => Cells?.List.Count ?? 0;
+
+    // ---------- the pool ----------
+    /// <summary>The liquid it holds (0 when none).</summary>
+    public int Holds => Water >= 1e-9 ? (Liquid > 0 ? Liquid : CubePlanet.Blocks.Water) : 0;
+    public double Rho => Holds > 0 ? LiquidDensity[Holds] : 1000;
+    public double PoolVolume => Water * Unit;
+    /// <summary>Its lowest layer of cells (block Y).</summary>
+    public double BottomY => LayerY is { Length: > 0 } ? LayerY[0] : Start.Y;
+    /// <summary>The pool's surface (block Y): its layers filled from the bottom up.</summary>
+    public double SurfaceY
+    {
+        get
+        {
+            if (LayerY is not { Length: > 0 }) return Start.Y + Math.Min(1, PoolVolume / Math.Max(Free, 1e-9));
+            double left = PoolVolume;
+            for (int i = 0; i < LayerY.Length; i++) { if (left <= LayerA[i]) return LayerY[i] + left / LayerA[i]; left -= LayerA[i]; }
+            return LayerY[^1] + 1;
+        }
+    }
+    public double Depth => SurfaceY - BottomY;
+    /// <summary>Pressure on the pool's surface above the outside (Pa): what pushes the liquid out of a valve besides its height.</summary>
+    public double Gauge => (Bar - Outside) * 1e5;
+    public double G => WaterMachines.G(Valve);
+    /// <summary>The level a turbine / pump effectively sees (block Y): the surface plus the gas pressure's head.</summary>
+    public double Level => SurfaceY + Gauge / (Rho * Math.Max(G, 1e-6));
+    public bool AcceptsLiquid(int liquid) => Holds == 0 || Holds == liquid;
+    /// <summary>Units of liquid that still fit: vented to the brim; sealed until the gas above is squeezed to what the walls hold.</summary>
+    public int LiquidRoom()
+    {
+        if (Leaking || Cells == null) return 0;
+        double gasMin = Vent || Mol <= 1e-12 ? 0 : Mol * CubePlanet.Gas.R * T / (Math.Max(MaxBar, 1e-6) * 1e5);
+        return Math.Max(0, (int)Math.Floor((Free - gasMin) / Unit - Water + 1e-9));
+    }
+    public int TakeLiquid(int n)
+    {
+        int t = Math.Max(0, Math.Min(n, (int)Math.Floor(Water + 1e-9))); if (t <= 0) return 0;
+        Water -= t; if (Water < 1e-9) { Water = 0; Liquid = 0; } PoolChanged(); return t;
+    }
+    public int PutLiquid(int n, int liquid = 0)
+    {
+        if (liquid <= 0) liquid = CubePlanet.Blocks.Water; if (!AcceptsLiquid(liquid)) return 0;
+        int t = Math.Max(0, Math.Min(n, LiquidRoom())); if (t <= 0) return 0;
+        Liquid = liquid; Water += t; PoolChanged(); return t;
+    }
+    /// <summary>The gas space changed: vented, the outside's air fills it; sealed, the same gas at a new pressure.</summary>
+    public void PoolChanged() { if (Vent) Breathe(); else { var cc = C; cc.Equilibrate(Volume); Write(cc); } }
+    /// <summary>Vented: its gas is the outside's at the outside's pressure.</summary>
+    public void Breathe()
+    {
+        var air = Atmosphere.Outside(Valve);
+        if (air.IsVacuum || air.Gas <= 0) Set(0, 0); else Set(air.Gas, MolAt(air.Bar), air.Comp);
+    }
+    /// <summary>Fills its gas space with air at this pressure (tests, demos).</summary>
+    public void SetAir(double bar) => Set(CubePlanet.Gas.Air, MolAt(bar));
+
     public string Describe()
     {
         string what = Mol <= 1e-9 || Gas == 0 ? "VACUUM" : $"{What} ({Mol:0} MOL)";
+        string pool = Water >= 1e-9 ? $"  {DEFS[Holds]?.Name.ToUpperInvariant()} {Water:0} UNITS ({PoolVolume / Math.Max(Free, 1e-9) * 100:0}%) LEVEL Y {SurfaceY:0.0}" : "";
         string weak = HasWeak ? $"WEAKEST WALL {DEFS[Weak.Id]?.Name.ToUpperInvariant() ?? "?"} HOLDS {WeakRating:0.0##} BAR" : "WALLS HOLD ANY PRESSURE";
         if (Leaking) return $"ROOM LEAKING ({Holes} M2 OF HOLES)  {what}  {Bar:0.000} BAR  OUTSIDE {Outside:0.000} BAR";
-        return $"ROOM {Free:0} M3  {what}  {Bar:0.000} BAR ({MinBar:0.00}..{MaxBar:0.00})  OUTSIDE {Outside:0.000} BAR  {weak}  TAKES {(Filter == 0 ? "ANY GAS" : CubePlanet.Gas.Name(Filter).ToUpperInvariant())}";
+        string mode = Vent ? "VENTED" : $"SEALED {Bar:0.000} BAR ({MinBar:0.00}..{MaxBar:0.00})";
+        return $"ROOM {Free:0} M3{pool}  {what}  {mode}  OUTSIDE {Outside:0.000} BAR  {weak}  TAKES {(Filter == 0 ? "ANY GAS" : CubePlanet.Gas.Name(Filter).ToUpperInvariant())}";
     }
 }
 
@@ -120,7 +191,8 @@ public static class GasRooms
         /// block): a room is the same whether or not the player is near.</summary>
         public int State; public double Free; public Box Box;
         public double Weakest = GasRoom.MaxRating; public BlockPos Weak; public bool HasWeak, Done;
-        public void Barrier(BlockPos p, double r) { if (r < Weakest || !HasWeak) { Weakest = Math.Min(r, Weakest); Weak = p; HasWeak = true; } }
+        public readonly List<(BlockPos p, double r)> Barriers = new(); // the walls that carry the difference, and what each holds
+        public void Barrier(BlockPos p, double r) { Barriers.Add((p, r)); if (r < Weakest || !HasWeak) { Weakest = Math.Min(r, Weakest); Weak = p; HasWeak = true; } }
         public bool Has(Func<int, bool> kind) { foreach (var w in Walls.Values) if (kind(w.Id)) return true; return false; }
     }
     static int Mask(BlockPos p, int id) => id != 0 && AIRT[id] ? SealedFaces(id, p.State) : 0;
@@ -141,7 +213,7 @@ public static class GasRooms
         {
             if (++work % Slice == 0) { fl.Box = box; yield return false; }
             var a = q.Dequeue(); int ida = a.Id, ma = Mask(a, ida);
-            fl.Free += ida == 0 ? 1 : .5;
+            fl.Free += ida == 0 || LIQ[ida] ? 1 : .5;
             if (a.B != box.B || a.F != box.F) box.Wide = true;
             else { box.X0 = Math.Min(box.X0, a.X); box.X1 = Math.Max(box.X1, a.X); box.Y0 = Math.Min(box.Y0, a.Y); box.Y1 = Math.Max(box.Y1, a.Y); box.Z0 = Math.Min(box.Z0, a.Z); box.Z1 = Math.Max(box.Z1, a.Z); }
             for (int d = 0; d < 6; d++)
@@ -199,10 +271,54 @@ public static class GasRooms
     /// <summary>The room this block is inside of (not its walls), if any.</summary>
     public static GasRoom Around(BlockPos p) => inside.Count == 0 ? null : inside.GetValueOrDefault(p.Key);
 
+    /// <summary>A room takes the shape a flood fill found: its layers (for the pool's surface), the liquid in it (it becomes its pool), its
+    /// weakest wall.</summary>
     static void Apply(GasRoom r, Fill fl)
     {
         r.Cells = fl; r.Free = fl.Free; r.Box = fl.Box; r.Leaking = false; r.Holes = 0;
-        r.WeakRating = fl.HasWeak ? fl.Weakest : GasRoom.MaxRating; r.Weak = fl.Weak; r.HasWeak = fl.HasWeak;
+        var lay = new SortedDictionary<int, double>();
+        foreach (var c in fl.List) { int id = c.Id; lay[c.Y] = lay.GetValueOrDefault(c.Y) + (id == 0 || LIQ[id] ? 1 : .5); }
+        r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
+        bool took = false;
+        foreach (var c in fl.List)
+        {
+            int id = c.Id; if (!LIQ[id] || (r.Holds != 0 && r.Holds != id)) continue;
+            var w = Wcell(c.B, c.F, c.X, c.Y, c.Z); if (!w.ok || !LIQ[w.id]) continue;
+            int u = Wl(w); if (u <= 0) continue;
+            r.Liquid = w.id; r.Water += u; Wput(w, 0); took = true;
+        }
+        if (r.PoolVolume > r.Free) { double over = r.Water - r.Free / GasRoom.Unit; r.Water -= over; if (r.Holds == CubePlanet.Blocks.Water) WaterSim.Reservoir += over; } // no room for it all
+        if (took) r.Seen = Seq; // its own edits
+        UpdateWeak(r);
+    }
+    /// <summary>The weakest wall counting the liquid's weight on it: a wall under h blocks of liquid holds rho g h less against the gas.</summary>
+    static void UpdateWeak(GasRoom r)
+    {
+        var fl = r.Cells; if (fl == null) return;
+        if (!fl.HasWeak) { r.HasWeak = false; r.WeakRating = r.WeakIn = GasRoom.MaxRating; return; }
+        double s = r.SurfaceY, bottom = r.BottomY, k = r.Water > 1e-9 ? r.Rho * r.G / 1e5 : 0, best = double.MaxValue, plain = double.MaxValue; BlockPos at = fl.Weak;
+        foreach (var (p, rt) in fl.Barriers)
+        {
+            plain = Math.Min(plain, rt);
+            double eff = rt - (k > 0 ? k * Math.Max(0, Math.Min(s - p.Y, s - bottom)) : 0);
+            if (eff < best) { best = eff; at = p; }
+        }
+        r.WeakRating = Math.Max(0, best); r.Weak = at; r.HasWeak = true; r.WeakIn = plain;
+    }
+    /// <summary>Opened: the pool pours out into its cells, lowest first (what does not fit: water goes to the planet's reservoir).</summary>
+    static void Spill(GasRoom r)
+    {
+        if (r.Water < 1e-9 || r.Cells == null) return;
+        int liq = r.Holds; double left = r.Water;
+        foreach (var c in r.Cells.List.OrderBy(c => c.Y))
+        {
+            if (left < 1) break;
+            var w = Wcell(c.B, c.F, c.X, c.Y, c.Z); if (!w.ok || !(Wfree(w.id) || w.id == liq)) continue;
+            int put = (int)Math.Min(8 - (w.id == liq ? Wl(w) : 0), Math.Floor(left)); if (put <= 0) continue;
+            AddLiquid(w, put, liq); left -= put;
+        }
+        if (liq == CubePlanet.Blocks.Water) WaterSim.Reservoir += left;
+        r.Water = 0; r.Liquid = 0;
     }
 
     // a valve that found no room remembers what its flood looked at, and tries again only after an edit there (a valve in the open would
@@ -221,7 +337,7 @@ public static class GasRooms
     /// <summary>Flood fills under way (tests, benches).</summary>
     public static int Jobs => jobs.Count;
     static bool Busy(long key) { foreach (var j in jobs) if (j.Key == key) return true; return false; }
-    static bool Usable(Fill fl) => fl.State == 0 && !fl.Has(Tanks.IsValve); // closed, and not a liquid tank
+    static bool Usable(Fill fl) => fl.State == 0; // closed
     static IEnumerable<BlockPos> Sides(BlockPos valve)
     {
         for (int d = 0; d < 6; d++) if (valve.TryOffset(DX[d], DY[d], DZ[d], out var s) && Passable(s) && !inside.ContainsKey(s.Key)) yield return s;
@@ -254,7 +370,8 @@ public static class GasRooms
     /// <summary>Starts forming a room behind a valve, a piece every step (the valve asks every second while it has none).</summary>
     public static void Request(BlockPos valve)
     {
-        if (valve.Core || !valve.Loaded || Of(valve) != null || Busy(valve.Key)) return;
+        if (valve.Core || !valve.Loaded || Of(valve) != null || Busy(valve.Key) || legacy > 0) return;
+        foreach (var r in All.Values) if (r.Cells == null && r.Valve.Loaded) return; // a loaded room not filled yet: it may be this valve's
         if (failed.TryGetValue(valve.Key, out var fd) && !EditedIn(fd.seen, fd.box)) return;
         var j = new Job { Valve = valve, Seq0 = Seq };
         foreach (var s in Sides(valve)) { var fl = new Fill(); j.Parts.Add((s, fl, FloodSteps(fl, s))); }
@@ -274,12 +391,12 @@ public static class GasRooms
     {
         if (!All.ContainsKey(r.Key)) return;
         r.Seen = s0; r.Start = start;
-        if (fl.State == 0) { Apply(r, fl); Reindex(); Blowout(r); return; }
+        if (fl.State == 0) { Apply(r, fl); r.PoolChanged(); Reindex(); Blowout(r); return; }
         if (r.Cells == null) { Remove(r); return; } // loaded, and open already
         // open: the walls that are gone are its holes (1 m^2 each)
         int holes = 0; foreach (var w in r.Cells.Walls.Values) if (Passable(w)) holes++;
         bool was = r.Leaking; r.Leaking = true; r.Holes = Math.Max(1, holes); r.Box = Join(r.Box, fl.Box);
-        if (!was) Ver++;
+        if (!was) { Spill(r); r.Seen = Seq; Ver++; }
     }
     /// <summary>Works on the flood fills under way: up to <see cref="Budget"/> slices in all, round the jobs and their parts in turn.</summary>
     static void RunJobs(int budget)
@@ -313,7 +430,11 @@ public static class GasRooms
         return new Box { B = a.B, F = a.F, X0 = Math.Min(a.X0, b.X0), Y0 = Math.Min(a.Y0, b.Y0), Z0 = Math.Min(a.Z0, b.Z0), X1 = Math.Max(a.X1, b.X1), Y1 = Math.Max(a.Y1, b.Y1), Z1 = Math.Max(a.Z1, b.Z1), Wide = a.Wide || b.Wide, Set = true };
     }
 
-    static void Remove(GasRoom r) { All.Remove(r.Key); failed.Remove(r.Key); jobs.RemoveAll(j => j.Room == r); Reindex(); }
+    static void Remove(GasRoom r)
+    {
+        if (r.Holds == CubePlanet.Blocks.Water) WaterSim.Reservoir += r.Water; r.Water = 0;
+        All.Remove(r.Key); failed.Remove(r.Key); jobs.RemoveAll(j => j.Room == r); Reindex();
+    }
 
     /// <summary>Gas through the holes over dt: choked flow, n -> n outside with rate Cd A c 0.58 / V (c: the speed of sound in the gas that
     /// flows). Air coming in is the outside's.</summary>
@@ -329,11 +450,19 @@ public static class GasRooms
         if (Math.Abs(r.Bar - outAir.Bar) < .002 + .001 * outAir.Bar) Remove(r); // the same as outside: no room any more
     }
 
-    /// <summary>A pressure difference past what the weakest wall holds breaks it.</summary>
+    /// <summary>Walls hold their rating with a margin (<see cref="Margin"/>): a little more pressure than they are rated for is let out by
+    /// the valve (a relief valve, like any pressure vessel's); past the margin (a weaker block put in, the outside's pressure gone at once)
+    /// the weakest wall breaks.</summary>
+    public const double Margin = 1.05;
     static void Blowout(GasRoom r)
     {
         if (!r.HasWeak || r.Leaking || r.Cells == null) return;
-        double d = r.Bar - r.Outside; if (Math.Abs(d) <= r.WeakRating * 1.0001 + 1e-9) return;
+        double d = r.Bar - r.Outside;
+        if (d <= r.WeakRating * Margin + 1e-9 && -d <= r.WeakIn * Margin + 1e-9)
+        {
+            if (d > r.WeakRating + 1e-9) r.Settle(); // the relief valve: down to what the walls are rated for
+            return;
+        }
         var p = r.Weak; int id = p.Id; if (id == 0) return;
         string name = DEFS[id]?.Name ?? "a wall";
         p.Set(0); BlockActions.NotifyNeighbors(p); BlowOuts++;
@@ -343,12 +472,18 @@ public static class GasRooms
     /// <summary>Walls that blew out (tests).</summary>
     public static int BlowOuts;
 
-    static double clock;
+    static double clock; static int legacy; // old saves' tanks not found yet
     /// <summary>Every step open rooms leak (and look again at once after an edit: a hole plugged); once a second the others fill again
     /// after an edit near them and blow out a wall past its rating. Then the flood fills under way go on a piece.</summary>
     public static void Tick(double dt)
     {
         if (All.Count == 0 && jobs.Count == 0) return;
+        if (legacy > 0) // old saves' tanks: found as rooms as soon as they are loaded (before their valves look for rooms of their own)
+        {
+            legacy = 0;
+            foreach (var r in All.Values.ToArray())
+                if (r.Legacy is { } lg) { if (r.Valve.Loaded && new BlockPos(false, lg.b, lg.f, lg.x1, lg.y1, lg.z1).Loaded) FromLegacy(r); else legacy++; }
+        }
         foreach (var r in All.Values.ToArray())
             if (r.Leaking && r.Valve.Loaded && All.ContainsKey(r.Key)) { Leak(r, dt); if (All.ContainsKey(r.Key) && !Busy(r.Key) && EditedIn(r.Seen, r.Box)) StartRefill(r); }
         clock += dt;
@@ -358,9 +493,11 @@ public static class GasRooms
             foreach (var r in All.Values.ToArray())
             {
                 if (!All.ContainsKey(r.Key) || !r.Valve.Loaded) continue;
-                if (r.Legacy is { } lg) { if (new BlockPos(false, lg.b, lg.f, lg.x1, lg.y1, lg.z1).Loaded) FromLegacy(r); continue; }
+                if (r.Legacy != null) continue;
                 if (!Busy(r.Key) && (r.Cells == null || EditedIn(r.Seen, r.Box))) StartRefill(r);
-                if (All.ContainsKey(r.Key)) Blowout(r);
+                if (!All.ContainsKey(r.Key) || r.Cells == null || r.Leaking) continue;
+                if (r.Vent) r.Breathe(); // the outside's air, at the outside's pressure now
+                UpdateWeak(r); Blowout(r);
             }
         }
         RunJobs(Budget);
@@ -370,12 +507,12 @@ public static class GasRooms
     {
         var a = new JsonArray();
         static JsonArray P(BlockPos p) => new() { p.B, p.F, p.X, p.Y, p.Z };
-        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes });
+        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent });
         return a;
     }
     public static void Load(JsonNode n)
     {
-        All.Clear(); failed.Clear(); jobs.Clear();
+        All.Clear(); failed.Clear(); jobs.Clear(); legacy = 0;
         if (n is JsonArray a)
             foreach (var x in a)
             {
@@ -391,9 +528,20 @@ public static class GasRooms
                 if (x["contents"] != null) r.Write(Contents.FromJson(x["contents"]));
                 else r.Set((int?)x["gas"] ?? 0, (double?)x["mol"] ?? 0); // saved before the contents: that much of that gas
                 r.SetFilter((int?)x["filter"] ?? 0);
-                All[r.Key] = r;
+                r.Water = (double?)x["water"] ?? 0; r.Vent = (bool?)x["vent"] ?? false;
+                string ln = (string)x["liquid"] ?? ""; if (ln.Length > 0 && GameAssets.BlockReg.Has(ln)) r.Liquid = GameAssets.BlockReg.Id(ln);
+                All[r.Key] = r; if (r.Legacy != null) legacy++;
             }
         Reindex();
+    }
+    /// <summary>An old save's water tank (a cuboid of tank blocks holding a liquid and an air cushion of air bar x m^3): a room with that
+    /// pool and that much air, found again once it is loaded.</summary>
+    public static void AddLegacyTank(int b, int f, int x0, int y0, int z0, int x1, int y1, int z1, double water, int liquid, double air, bool vent)
+    {
+        var r = new GasRoom { Valve = new(false, b, f, x0, y0, z0), Start = new(false, b, f, x0, y0, z0), Legacy = (b, f, x0, y0, z0, x1, y1, z1),
+            Free = (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1), Water = water, Liquid = liquid, Vent = vent };
+        if (air > 0) r.Set(CubePlanet.Gas.Air, air * 1e5 / (CubePlanet.Gas.R * 293.15));
+        All[r.Key] = r; legacy++; Reindex();
     }
     /// <summary>An old save's cuboid tank, until its chunks are loaded: then its valve is found in its faces.</summary>
     internal static void FromLegacy(GasRoom r)
@@ -407,11 +555,12 @@ public static class GasRooms
         if (!found || !sf) { Reindex(); return; }
         r.Valve = v; r.Start = s; All[r.Key] = r; Reindex();
     }
-    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); Reindex(); }
+    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); legacy = 0; Reindex(); }
 }
 
-/// <summary>Valve: in a room's wall it is where gas pipes, machines and compressors connect to the room; forms the room (right after
-/// placing, then every second). Right click: which gas it takes. The HUD shows the room.</summary>
+/// <summary>Valve: in a room's wall it is where gas and liquid pipes, machines, pumps, turbines and compressors connect to the room (a liquid
+/// pipe draws from the pool, a gas pipe from the gas); forms the room (right after placing, then every second). Right click: SEALED / VENTED
+/// and which gas it takes. The HUD shows the room.</summary>
 public sealed class GasRoomValveBehavior : BlockBehavior
 {
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
@@ -420,8 +569,10 @@ public sealed class GasRoomValveBehavior : BlockBehavior
     {
         var r = GasRooms.Of(p) ?? GasRooms.Form(p);
         if (r == null) { UI.Note($"No room: the valve must be in a wall of a closed room (up to {GasRoom.MaxCells} m3) walled with airtight blocks, without liquid tank valves", 3); return true; }
-        int f = (r.Filter + 1) % Gas.Names.Length; r.SetFilter(f);
-        UI.Note(f == 0 ? "Room: takes any gas" : $"Room: takes only {Gas.Name(f)}", 1.5); return true;
+        // SEALED (any gas) -> VENTED -> SEALED, only hydrogen -> only oxygen -> ...
+        int n = Gas.Names.Length, mode = r.Vent ? 1 : r.Filter == 0 ? 0 : r.Filter + 1; mode = (mode + 1) % (n + 1);
+        r.Vent = mode == 1; r.SetFilter(mode >= 2 ? mode - 1 : 0); if (r.Vent) r.Breathe();
+        UI.Note(r.Vent ? "Room VENTED: open to the outside air (liquid fills it to the brim)" : r.Filter == 0 ? "Room SEALED: takes any gas" : $"Room SEALED: takes only {Gas.Name(r.Filter)}", 2); return true;
     }
     public override void OnTick(BlockEntity e, double dt)
     {

@@ -117,9 +117,6 @@ public static partial class SelfTest
         var room = GasRooms.Form(At(1, 8, 0)); var outside = Atmosphere.Outside(At(1, 8, 0));
         Check(room != null && room.Free == 7 && room.Gas == Gas.Air && Math.Abs(room.Bar - outside.Bar) < 1e-9 && Math.Abs(room.MaxBar - (outside.Bar + 20)) < 1e-9 && Atmosphere.At(At(2, 8, -1)).Indoor,
               $"a 2x2x2 room walled with tank blocks and a valve forms a room ({room?.Free} m3 free: a stone inside takes 1), full of the outside air at {room?.Bar:0.000} bar, rated {room?.MaxBar:0.0} bar");
-        // a liquid tank valve in the same shell: no water tank forms there
-        Put(4, 8, 0, "liquid_tank_valve"); bool noLiquid = Tanks.Form(At(4, 8, 0)) == null; SetCell(bi, f, x0 + 4, y0 + 8, z0 + 0, Id("tank_wall")); BlockStates.entities.Remove(At(4, 8, 0).Key);
-        Check(noLiquid, "a liquid tank valve on a gas tank's shell forms no water tank (one kind of tank per room)");
 
         // ----- vacuum pump: a gas compressor with its back on the valve and its front in the open pumps the room down to its target
         void Power(int x, int y, int z, int n) { for (int k = 0; k < n; k++) { Put(x, y + k, z, "coal_generator", "north"); E(x, y + k, z).Inv("fuel")[0] = new ItemStack(Item("coal"), 64); } }

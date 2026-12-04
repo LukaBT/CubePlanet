@@ -20,7 +20,7 @@ public static class MovingParts
     }
     static void DrawInner()
     {
-        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && Tanks.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0) || C.orbit) return;
+        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0) || C.orbit) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
         foreach (var e in BlockStates.entities.Values)
@@ -425,23 +425,52 @@ public static class MovingParts
         return quads;
     }
 
-    /// <summary>The water inside tanks (seen through tank windows): a box of the room's footprint up to the water's depth.</summary>
+    /// <summary>The liquid in rooms (<see cref="GasRoom"/>): its surface, and its sides where a wall lets you see in (tank windows, glass).</summary>
     static int AddTanks(V3 org, int quads)
     {
-        if (Tanks.All.Count == 0) return quads;
-        V3 cam = new(C.x, C.y, C.z); float lay = TEXF[Water * 6 + 2];
-        foreach (var t in Tanks.All.Values)
+        if (GasRooms.All.Count == 0) return quads;
+        V3 cam = new(C.x, C.y, C.z);
+        int[][] F = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } };
+        foreach (var r in GasRooms.All.Values)
         {
-            if (t.Water < 1 || quads + 12 > MaxQuads) continue;
-            var a = t.Anchor; if (!a.Loaded || (a.Center - cam).Len > Range * 2) continue;
-            double h = Math.Max(.02, t.Depth - .02), w = t.W - .02, d = t.D - .02;
-            V3 P(double x, double y, double z) => World(a, .01 + x, y, .01 + z, org);
-            V3[] c = { P(0, 0, 0), P(w, 0, 0), P(0, h, 0), P(w, h, 0), P(0, 0, d), P(w, 0, d), P(0, h, d), P(w, h, d) };
-            int[][] F = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } };
-            foreach (var f in F) { V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]]; Quad(q0, q1, q2, q3, M.Nrm(M.Cross(q2 - q0, q3 - q1)), lay); }
-            quads += 12;
+            if (r.Water < 1 || r.Cells == null || r.Leaking || !r.Valve.Loaded || (r.Valve.Center - cam).Len > Range * 2 + Math.Sqrt(r.Free)) continue;
+            int liq = r.Holds; float lay = LayTex(liq, TEXF[liq * 6 + 2]);
+            foreach (var (p, face, h) in PoolFaces(r))
+            {
+                if (quads + 2 > MaxQuads) return quads;
+                double e = .01, hh = Math.Max(.02, h - .02);
+                V3 P(double x, double y, double z) => World(p, x, y, z, org);
+                V3[] c = { P(e, 0, e), P(1 - e, 0, e), P(e, hh, e), P(1 - e, hh, e), P(e, 0, 1 - e), P(1 - e, 0, 1 - e), P(e, hh, 1 - e), P(1 - e, hh, 1 - e) };
+                var f = F[face]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]];
+                Quad(q0, q1, q2, q3, M.Nrm(M.Cross(q2 - q0, q3 - q1)), lay); quads += 2;
+            }
         }
         return quads;
+    }
+    /// <summary>The pool's faces to draw (cell, face in the order +x -x +y -y +z -z, liquid height in it), kept until the room or its level
+    /// changes: the top where the liquid ends (under the room's gas, or under a wall you can see through), the sides and bottom against a
+    /// wall you can see through.</summary>
+    static List<(BlockPos p, int face, double h)> PoolFaces(GasRoom r)
+    {
+        var key = (r.Cells, (int)Math.Round(r.SurfaceY * 16));
+        if (r.DrawFaces != null && Equals(r.DrawKey, key)) return r.DrawFaces;
+        var list = new List<(BlockPos, int, double)>(); double s = r.SurfaceY; var keys = r.Cells.Keys;
+        bool SeeThrough(BlockPos n) => !n.Core && OPQ[n.Id] == 0;
+        foreach (var c in r.Cells.List)
+        {
+            double h = Math.Clamp(s - c.Y, 0, 1); if (h <= 1e-3) continue;
+            if (c.TryOffset(0, 1, 0, out var up))
+            {
+                bool inRoom = keys.Contains(up.Key);
+                if (h < 1 - 1e-6 || (inRoom ? s - (c.Y + 1) <= 1e-3 : SeeThrough(up))) list.Add((c, 2, h));
+            }
+            for (int d = 0; d < 6; d++)
+            {
+                if (d == 2 || !c.TryOffset(DX[d], DY[d], DZ[d], out var n) || keys.Contains(n.Key)) continue;
+                if (SeeThrough(n)) list.Add((c, d, h));
+            }
+        }
+        r.DrawFaces = list; r.DrawKey = key; return list;
     }
 
     /// <summary>Power line wires (<see cref="Wires"/>): a sagging line between the two attach points, as two crossed thin ribbons in 16 pieces.</summary>

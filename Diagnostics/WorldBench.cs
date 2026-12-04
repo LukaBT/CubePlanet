@@ -41,6 +41,7 @@ public static class WorldBench
         foreach (var (what, t) in EnergyNet.TypeProf.OrderByDescending(kv => kv.Value).Take(14))
             Console.WriteLine($"  {what,-34} {t / F / ticks:0.000} ms a tick");
         EnergyNet.TypeProf = null;
+        foreach (var r in GasRooms.All.Values.Take(12)) Console.WriteLine($"  room at {r.Valve}: {r.Describe()}"); // sealed rooms and old tanks as they loaded
         return 0;
     }
 }

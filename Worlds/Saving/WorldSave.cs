@@ -152,8 +152,7 @@ public static class WorldSave
             ["water_reservoir"] = WaterSim.Reservoir, // water cycle: units in the sea / air (springs draw from it)
             ["wires"] = Wires.Save(), // power lines between pylons / connectors
             ["grid_cache"] = GridCache.Save(), // grid blocks of unloaded land
-            ["tanks"] = Tanks.Save(), // water tanks: bounds, water, air
-            ["gas_rooms"] = GasRooms.Save(), // big gas tanks: bounds, gas, mol
+            ["gas_rooms"] = GasRooms.Save(), // sealed rooms: valve, gas, pool
             ["atmosphere"] = Atmosphere.Save(), // the planet's air (earth / mars / venus / none)
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
@@ -202,7 +201,7 @@ public static class WorldSave
     {
         ["base:water_pipe"] = "base:liquid_pipe", ["base:water_turbine"] = "base:liquid_turbine", ["base:water_pump"] = "base:liquid_pump",
         ["base:large_pipe"] = "base:large_liquid_pipe", ["base:pipe_valve"] = "base:liquid_pipe_valve", ["base:liquid_tank_wall"] = "base:tank_wall",
-        ["base:liquid_tank_window"] = "base:tank_window", ["base:tank_valve"] = "base:liquid_tank_valve", ["base:hydrogen_tank"] = "base:tank", ["base:gas_tank"] = "base:tank", ["base:high_pressure_gas_tank"] = "base:high_pressure_tank", ["base:gas_tank_valve"] = "base:valve",
+        ["base:liquid_tank_window"] = "base:tank_window", ["base:tank_valve"] = "base:valve", ["base:liquid_tank_valve"] = "base:valve", ["base:hydrogen_tank"] = "base:tank", ["base:gas_tank"] = "base:tank", ["base:high_pressure_gas_tank"] = "base:high_pressure_tank", ["base:gas_tank_valve"] = "base:valve",
         ["base:elevator_3x3"] = "base:elevator_car_3x3", ["base:elevator_5x5"] = "base:elevator_car_5x5",
         ["base:blast_furnace"] = "base:smelter", ["base:copper_smelter"] = "base:smelter", ["base:oxygen_furnace"] = "base:refiner",
         ["base:electrolytic_refinery"] = "base:refiner", ["base:coke"] = "base:coal",
@@ -264,7 +263,7 @@ public static class WorldSave
         WaterSim.Reservoir = j["water_reservoir"] is JsonNode wr ? (double)wr : WaterSim.DefaultReservoir; Kinetics.Clock = j["wind_clock"] is JsonNode wc ? (double)wc : 0;
         if (j["wind_set"] is JsonObject ws) Kinetics.SetWind((double)ws["speed"], (double)ws["from"]); else Kinetics.Natural();
         GameClock.Load(j["animal_clock"]);
-        Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); Tanks.Load(j["tanks"]); GasRooms.Load(j["gas_rooms"]); Atmosphere.Load(j["atmosphere"]);
+        Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); GasRooms.Load(j["gas_rooms"]); Tanks.Load(j["tanks"]); Atmosphere.Load(j["atmosphere"]);
         if (!restorePlayer) return;
         // player, camera, time, inventory
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);

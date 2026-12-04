@@ -3279,24 +3279,6 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "liquid_tank_valve",
-      "id": 181,
-      "name": "Liquid Tank Valve",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "liquid_tank_valve"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
       "id_name": "high_pressure_pump",
       "id": 183,
       "name": "High-Pressure Pump",

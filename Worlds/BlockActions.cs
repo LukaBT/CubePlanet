@@ -128,7 +128,6 @@ public static class BlockActions
     static void TickStep(double step)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        Tanks.Tick(step); // tanks with a broken shell burst
         GasRooms.Tick(step); // sealed rooms: leaks through holes, flood fills after edits, walls blowing out
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); Kinetics.Tick(step); // rotation first: generators know their input before the energy networks balance
         long t2 = System.Diagnostics.Stopwatch.GetTimestamp(); EnergyNet.Tick(step);

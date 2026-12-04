@@ -143,7 +143,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < r.GasInMol - 1e-6) { e.SetNum("status", 2); return false; }
         if (r.Water > 0) { src = ElectrolyzerBehavior.WaterIn(e); if (!src.Ok || src.Available < r.Water) { e.SetNum("status", 3); return false; } }
         if (r.GasIn > 0) Processing.GasPull(e, r.GasIn, r.GasInMol);
-        if (r.Water > 0) { if (src.Tank != null) src.Tank.Take(r.Water); else TakeWater(src.Cell, r.Water); }
+        if (r.Water > 0) { if (src.Pool != null) src.Pool.TakeLiquid(r.Water); else TakeWater(src.Cell, r.Water); }
         Processing.Consume(e.Inv("input"), r); Processing.GiveAll(e, e.Inv("output"), r);
         if (r.GasOut > 0) { double vent = Processing.GasPush(e, r.GasOut, r.GasOutMol); e.SetNum("vented", vent > 1e-9 ? 1 : 0); e.SetNum("gas_out_kg", e.Num("gas_out_kg") + (r.GasOutMol - vent) * Gas.MolarMass[r.GasOut]); }
         e.SetNum("batches", e.Num("batches") + 1); e.SetNum("status", 0);
@@ -244,7 +244,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
 /// </summary>
 public sealed class AirSeparatorBehavior : BlockBehavior, IEnergyMachine
 {
-    public const double Power = 100, EPerMol = 32000 / Tank.JoulesPerE;
+    public const double Power = 100, EPerMol = 32000 / WaterMachines.JoulesPerE;
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     static double Room(BlockEntity e)
     {

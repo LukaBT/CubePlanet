@@ -224,7 +224,7 @@ public sealed class ElectrolyzerBehavior : BlockBehavior, IEnergyMachine
         if (e.Num("water") < 1 && e.Pos.Loaded)
         {   // take a unit of water (125 kg) into its tank
             var src = WaterIn(e);
-            if (src.Ok && src.Available >= 1) { int got = src.Tank != null ? src.Tank.Take(1) : TakeWater(src.Cell, 1); e.SetNum("water", e.Num("water") + got); }
+            if (src.Ok && src.Available >= 1) { int got = src.Pool != null ? src.Pool.TakeLiquid(1) : TakeWater(src.Cell, 1); e.SetNum("water", e.Num("water") + got); }
         }
         if (e.Num("water") <= 0) { e.SetNum("status", 3); return; }
         e.SetNum("status", 0); p.Demand = Power * dt;
@@ -233,7 +233,7 @@ public sealed class ElectrolyzerBehavior : BlockBehavior, IEnergyMachine
     {
         WaterMachines.Show(e, "power", got / dt); if (got <= 0) return;
         var f = Front(e); if (f == null) return;
-        double mol = got * Tank.JoulesPerE * Efficiency / Hydrogen.Hhv / Hydrogen.MolarMass;
+        double mol = got * WaterMachines.JoulesPerE * Efficiency / Hydrogen.Hhv / Hydrogen.MolarMass;
         mol = GasNet.Push(f.Value, e.Pos, Gas.Hydrogen, mol);
         e.SetNum("water", Math.Max(0, e.Num("water") - mol * Hydrogen.MolarMass * 9 / 125)); // 9 kg of water per kg of hydrogen
         e.SetNum("made_kg", e.Num("made_kg") + mol * Hydrogen.MolarMass);
@@ -243,7 +243,7 @@ public sealed class ElectrolyzerBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e) => (int)e.Num("status") switch
     {
         1 => "NO HYDROGEN TANK: A GAS TANK (OR GAS PIPES TO ONE) AT ITS FRONT", 2 => "HYDROGEN TANKS FULL", 3 => "NO WATER: A LIQUID PIPE OR TANK VALVE WITH WATER AT ITS BACK",
-        _ => $"MAKING {e.Num("power") * Tank.JoulesPerE * Efficiency / Hydrogen.Hhv * 3600:0.00} KG HYDROGEN AN HOUR  {e.Num("power"):0.0} E/S  WATER {e.Num("water") * 125:0.0} KG  OXYGEN {(e.Num("o2_vent") > 0 ? "INTO THE AIR (NO OXYGEN LINE AT ITS SIDES)" : $"{e.Num("o2_kg"):0.00} KG STORED")}"
+        _ => $"MAKING {e.Num("power") * WaterMachines.JoulesPerE * Efficiency / Hydrogen.Hhv * 3600:0.00} KG HYDROGEN AN HOUR  {e.Num("power"):0.0} E/S  WATER {e.Num("water") * 125:0.0} KG  OXYGEN {(e.Num("o2_vent") > 0 ? "INTO THE AIR (NO OXYGEN LINE AT ITS SIDES)" : $"{e.Num("o2_kg"):0.00} KG STORED")}"
     };
 }
 
@@ -254,7 +254,7 @@ public sealed class FuelCellBehavior : BlockBehavior, IEnergyMachine
 {
     public const double Power = 40, Efficiency = .55;
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
-    static double EPerMol => Hydrogen.MolarMass * Hydrogen.Lhv * Efficiency / Tank.JoulesPerE;
+    static double EPerMol => Hydrogen.MolarMass * Hydrogen.Lhv * Efficiency / WaterMachines.JoulesPerE;
     static double Stored(BlockEntity e)
     {
         return GasNet.StoredAround(e, Gas.Hydrogen);
@@ -410,7 +410,7 @@ public sealed class SprinklerBehavior : BlockBehavior, IEnergyMachine
         // energy that arrives short (cable losses) adds up until it pays for a whole unit
         double paid = e.Num("paid") + got; int n = (int)Math.Min(e.Num("job"), Math.Floor(paid / EPerUnit + 1e-9)); e.SetNum("paid", Math.Min(paid - n * EPerUnit, EPerUnit * 2)); if (n <= 0) return;
         var src = Source(e, out int status); if (status != 0) return;
-        int took = src.Tank != null ? src.Tank.Take(n) : TakeWater(src.Cell, n), used = took;
+        int took = src.Pool != null ? src.Pool.TakeLiquid(n) : TakeWater(src.Cell, n), used = took;
         foreach (var c in Thirsty(e).OrderBy(c => Farming.MoistureAt(c)).ToList())
         {
             if (took <= 0) break; int m = Farming.MoistureAt(c), add = Math.Min(8 - m, took); Farming.SetMoisture(c, m + add); took -= add;
@@ -630,7 +630,7 @@ public static class Elevator
         return false;
     }
     /// <summary>Energy (E) to lift the player h blocks at gravity g (negative h: what going down gives back).</summary>
-    public static double Cost(double h, double g) => h >= 0 ? PlayerKg * g * h / MotorEff / Tank.JoulesPerE : PlayerKg * g * h * Regen / Tank.JoulesPerE;
+    public static double Cost(double h, double g) => h >= 0 ? PlayerKg * g * h / MotorEff / WaterMachines.JoulesPerE : PlayerKg * g * h * Regen / WaterMachines.JoulesPerE;
     static bool lastJump, lastSneak;
     /// <summary>Moves the cars (and the player standing in one) and reads jump / sneak in a car. Called every frame before the player's
     /// physics; bit 1: the jump was used to ride (the player does not jump), bit 2: the sneak too (a flying rider does not sink).</summary>
