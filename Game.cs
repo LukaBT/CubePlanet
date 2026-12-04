@@ -181,6 +181,7 @@ public class Game : GameWindow
         if (e.Key == Keys.F11) { UI.OnFullscreen?.Invoke(); return; }
         if (e.Key == Keys.F10 && !e.IsRepeat) { Settings.SET.vsync = Settings.SET.vsync > .5 ? 0 : 1; UI.Note(Settings.SET.vsync > .5 ? "VSync ON" : "VSync OFF (uncapped FPS)", 2); return; }
         if (e.IsRepeat) return;
+        if (Pilot.Seated && Pilot.Key(e.Key)) return; // flying a vessel: Space stages, Z / X throttle, T SAS, C camera, F leave
         double t = Renderer.NowMs;
         switch (e.Key)
         {
@@ -419,11 +420,12 @@ public class Game : GameWindow
         else
         {
             if (yaw != 0 || pit != 0) Camera.Turn(yaw * 1.8 * dt, pit * 1.8 * dt);
-            if (PlayerPhysics.P.on) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
+            if (Pilot.Seated) Pilot.Controls(kb, dt, menu);
+            else if (PlayerPhysics.P.on) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
             else { double alt = Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z) - World.R, s = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * (ctrl ? 5 : 1); Camera.CamMove(fw * s, sd * s, up * s, Camera.C.lvl); }
         }
-        Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep(); long simT = System.Diagnostics.Stopwatch.GetTimestamp();
-        WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
+        Pilot.Follow(); Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep(); long simT = System.Diagnostics.Stopwatch.GetTimestamp();
+        WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); Entities.Tick(dtW); VesselPhysics.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
         TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
@@ -433,7 +435,7 @@ public class Game : GameWindow
         if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }
         if (!Captured) Bow.DrawT = 0; // a window opened while drawing: no shot
         if (!Camera.C.orbit && Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
-        if ((L || Rt) && editT <= 0 && !Camera.C.orbit) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
+        if ((L || Rt) && editT <= 0 && !Camera.C.orbit && !Pilot.Seated) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
         if (Camera.C.orbit) { Highlight.TG = null; Highlight.VT = null; } else if (ChunkLoader.frameNo % 2 == 0) { Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10); Vessels.Target(PlayerPhysics.P.on ? 6 : 10); }
 
         Renderer.Prof(6, ref profT);

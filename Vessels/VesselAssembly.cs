@@ -85,6 +85,7 @@ public static class VesselAssembly
         var (ax, up, az) = pod.Axes();
         V3 ey = M.Nrm(up), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = az - ey * M.Dot(az, ey); ez = M.Nrm(ez - ex * M.Dot(ez, ex));
         v.Ex = ex; v.Ey = ey; v.Ez = ez; v.Pos = pod.Center - (ex + ey + ez) * .5;
+        foreach (var p in pl.Cells) if (DEFS[p.Id]?.Vessel?.Tank != null) BlockStates.EntityOrNew(p, p.Id); // tanks carry their propellant as block entity numbers
         foreach (var p in pl.Cells) v.Set(p.X - pod.X, p.Y - pod.Y, p.Z - pod.Z, p.Id, p.State, BlockStates.Entity(p));
         foreach (var p in pl.Cells) { BlockStates.entities.Remove(p.Key); p.Set(0); }
         foreach (var p in pl.Cells) BlockActions.NotifyNeighbors(p);

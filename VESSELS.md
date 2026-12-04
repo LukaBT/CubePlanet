@@ -203,6 +203,11 @@ through open hatches become one; their gases mix). Remember the pair of ports, s
    per-vessel quad list in local coordinates, moved to the vessel's frame each frame in the moving-parts batch (one batch origin per vessel);
    collision goes through Collision.SolidAt like elevator cars. Blocks with behaviours that keep planet-cell registries (machines, pipes,
    cables, tanks' rooms) are refused for now. A vessel that has not moved can be put back into the ground.
+   **Phase 2 done (2026-12-04)**: Vessels/VesselPhysics.cs (rigid body: semi-implicit Euler in 0.02 s steps, gravity, engines draining
+   the tanks of their own segment with Isp falling with pressure, flat-plate drag per face direction at its centre of pressure plus a
+   damping term from the drag spread along the vessel, reaction wheel / gimbal steering with SAS, ground contacts at the shell corners
+   with friction, crash breaks, sleeping), VesselSplit.cs (flood fill split, momentum and angular momentum kept, decoupler impulse at
+   its face; staging), Pilot.cs (seat, keys, chase camera, HUD). Tanks are placed full until fueling exists.
 1. Vessel grid + assembly + save / load + drawing; it just stands where it was built. Tests: round trip, mass / CoM / inertia vs hand sums.
 2. Rigid-body flight: gravity, thrust, fuel, drag, ground contact, seated player, staging / splitting. Tests: Tsiolkovsky, terminal
    velocity, ballistic range, split conserves momentum.

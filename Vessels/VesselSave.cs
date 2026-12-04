@@ -23,8 +23,10 @@ public static class VesselSave
         {
             list.Add(new JsonObject
             {
-                ["id"] = v.Id, ["name"] = v.Name, ["state"] = "landed", ["pos"] = Vec(v.Pos), ["ex"] = Vec(v.Ex), ["ey"] = Vec(v.Ey), ["ez"] = Vec(v.Ez),
+                ["id"] = v.Id, ["name"] = v.Name, ["state"] = v.Asleep ? "landed" : "flying", ["pos"] = Vec(v.Pos), ["ex"] = Vec(v.Ex), ["ey"] = Vec(v.Ey), ["ez"] = Vec(v.Ez),
                 ["vel"] = Vec(v.Vel), ["ang_vel"] = Vec(v.AngVel), ["blocks"] = v.Count, ["mass"] = v.Mass,
+                ["asleep"] = v.Asleep, ["throttle"] = v.Throttle, ["sas"] = v.Sas,
+                ["engines"] = new JsonArray(v.Engines.Select(k => (JsonNode)new JsonArray(Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)))).ToArray()),
                 ["home"] = v.Home ? new JsonObject { ["band"] = v.HomeB, ["face"] = v.HomeF, ["x"] = v.HomeX, ["y"] = v.HomeY, ["z"] = v.HomeZ } : null,
             });
             using var ms = new MemoryStream();
@@ -74,6 +76,8 @@ public static class VesselSave
             int id = (int)n["id"]; string bf = Path.Combine(dir, $"v.{id}.bin"); if (!File.Exists(bf)) continue;
             var v = new Vessel { Id = id, Name = (string)n["name"] ?? "Vessel " + id, Pos = Vec(n["pos"]), Ex = Vec(n["ex"]), Ey = Vec(n["ey"]), Ez = Vec(n["ez"]),
                                  Vel = Vec(n["vel"]), AngVel = Vec(n["ang_vel"]) };
+            v.Asleep = n["asleep"] is JsonNode sl ? (bool)sl : true; v.Throttle = n["throttle"] is JsonNode th ? (double)th : 0; v.Sas = n["sas"] is not JsonNode sa || (bool)sa;
+            if (n["engines"] is JsonArray ea) foreach (var a in ea) v.Engines.Add(Vessel.CellKey((int)a[0], (int)a[1], (int)a[2]));
             if (n["home"] is JsonObject h) { v.Home = true; v.HomeB = (int)h["band"]; v.HomeF = (int)h["face"]; v.HomeX = (int)h["x"]; v.HomeY = (int)h["y"]; v.HomeZ = (int)h["z"]; }
             var cells = new List<(int x, int y, int z, int id, int st)>(); var ents = new Dictionary<long, BlockEntity>();
             using (var r = new BinaryReader(new GZipStream(File.OpenRead(bf), CompressionMode.Decompress)))

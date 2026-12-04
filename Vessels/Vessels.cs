@@ -5,7 +5,7 @@ public static class Vessels
 {
     public static readonly List<Vessel> All = new();
     public static int NextId = 1;
-    public static void Clear() { All.Clear(); NextId = 1; Highlight.VT = null; }
+    public static void Clear() { All.Clear(); NextId = 1; Highlight.VT = null; Pilot.V = null; }
     public static Vessel Add(Vessel v) { if (v.Id == 0) v.Id = NextId++; else NextId = Math.Max(NextId, v.Id + 1); All.Add(v); return v; }
 
     /// <summary>Inside a vessel block's collision box (players and animals stand on vessels this way, like on elevator cars).</summary>
@@ -60,17 +60,19 @@ public static class Vessels
 
     // ---------- using a vessel's blocks ----------
     static long putBackAsk; static int putBackId;
-    /// <summary>Right click on a vessel block: the command pod of a vessel still where it was built puts it back into the planet grid (twice: confirm).</summary>
-    public static void Use(Hit h)
+    /// <summary>Right click on a vessel block: the command pod seats the player (<see cref="Pilot"/>); sneak + right click (twice) on the pod
+    /// of a vessel still where it was built puts it back into the planet grid.</summary>
+    public static void Use(Hit h, bool sneaking = false)
     {
         var d = DEFS[h.Id];
         if (d?.Vessel is not { Command: true }) { UI.Note("Vessel blocks can't be used or changed yet", 2); return; }
+        if (!sneaking) { Pilot.Sit(h.V, h.X, h.Y, h.Z); return; }
         if (!h.V.Home) { UI.Note("This vessel has moved: it can't go back into the ground", 2.5); return; }
         long now = Environment.TickCount64;
         if (putBackId != h.V.Id || now - putBackAsk > 5000)
         {
             putBackId = h.V.Id; putBackAsk = now;
-            UI.Note($"{h.V.Name}: {h.V.Count} blocks, {Mass.Text(h.V.Mass)}. Use the pod again to put it back into the ground", 5); return;
+            UI.Note($"{h.V.Name}: {h.V.Count} blocks, {Mass.Text(h.V.Mass)}. Sneak + right-click the pod again to put it back into the ground", 5); return;
         }
         putBackId = 0;
         if (!PutBack(h.V, out string why)) UI.Note(why, 3); else UI.Note($"{h.V.Name} is part of the ground again", 3);

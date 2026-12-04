@@ -603,7 +603,7 @@ tank burns 28 s for 2.7 km/s in vacuum, enough for orbit on the default radius-3
 The self-test checks every block has both keys, the part numbers (thrust, flow, tank contents) and that rocket by Tsiolkovsky.
 
 ## Vessels: assembling a rocket (Vessels/)
-Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was built (it does not fly yet).
+Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was built (flying it: next section).
 * Build a floor of **Launch Pad** blocks, build the rocket on it with a **Command Pod** in it, and right-click the pod. Everything that
   would become the rocket is outlined for 6 seconds with its block count, mass and the height of its centre of mass above the pad; right-click
   the pod again within those seconds to assemble it.
@@ -622,6 +622,27 @@ Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was bu
 * Self-test: the three refusals, what assembly takes, mass / centre of mass / inertia against sums by hand, the frame, collision, a ray
   hitting the nose cone, hidden faces, saving and loading, putting it back. `SELFTEST_VERBOSE=1` prints every passing check with its numbers.
 * Bench `--showrocket`: two rockets on pads in front of the camera, the left one assembled, the right one outlined as assembling would take it.
+
+## Vessels: flying (Vessels/VesselPhysics.cs, VesselSplit.cs, Pilot.cs)
+Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
+* Right-click its command pod to sit in it (sneak + right-click still puts an unmoved vessel back). While seated: **W / S** pitch,
+  **A / D** yaw, **Q / E** roll, **Shift / Ctrl** throttle up / down, **Z** full throttle, **X** cut, **Space** next stage, **T** SAS
+  on / off (holds the attitude when no steering key is held), **C** chase camera / inside the pod, **F** leave the seat. The HUD shows
+  altitude, speed, vertical speed, mass, throttle, burning engines, hydrogen and oxygen left, air pressure, gravity and orbit speed there.
+* Staging (Space): first the engines of the lowest part with engines light (throttle to full if it was off); after that each press
+  fires the lowest decouplers, the part below flies off as its own vessel, and the next engines up light. A decoupler stays with the part
+  on its south side and pushes both apart.
+* Engines burn hydrogen and oxygen from the tanks of their own stage (not across a decoupler), at the real flow; thrust and Isp fall with
+  air pressure from vacuum to sea level. Tanks are placed **full** for now (filling them is later work).
+* Gravity weakens with height like the planet's; drag uses each block's `drag_cd` over the vessel's silhouette from each side, so fins at
+  the tail keep it pointing into the air. The air thins with height (`Atmosphere`).
+* Ground: the vessel's outer corners collide with the planet's blocks (bounce and friction); a block that hits faster than its
+  `crash_speed` breaks, and what is no longer attached flies off as its own vessel. A vessel at rest goes to sleep (no cost) until its
+  engines are lit.
+* Saved with the vessel: awake or asleep, throttle, SAS and which engines are lit; tank contents are in the tanks' block entities.
+* Self-test: Tsiolkovsky (dv and burn time in empty space), terminal velocity of a falling block, a 45 degree ballistic shot, a spinning
+  vessel split by a decoupler (momentum and angular momentum kept, separation speed from the impulse), the staging order, fins turning a
+  beam into a wind, a vessel landing and going to sleep, a glass block breaking on the ground.
 
 ## Metal processing (Energy/Industry.cs)
 The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus optional extras that give more metal or work faster. Electric

@@ -25,7 +25,16 @@ public sealed class Vessel
     /// <summary>Block entities of cells (chests, tanks), by <see cref="CellKey"/>. Their Pos is where the block was on the planet.</summary>
     public readonly Dictionary<long, BlockEntity> Ents = new();
     public V3 Pos, Ex = new(1, 0, 0), Ey = new(0, 1, 0), Ez = new(0, 0, 1);
+    /// <summary>Velocity of the centre of mass and angular velocity (rad/s about a world axis), both in the planet-centred world frame.</summary>
     public V3 Vel, AngVel;
+    /// <summary>Not simulated: resting on the ground with no engine burning (every vessel starts so when assembled). Woken by thrust,
+    /// staging, splitting.</summary>
+    public bool Asleep = true;
+    /// <summary>Flight controls: throttle 0..1, SAS (hold attitude), steering -1..1 about the local x (pitch), z (yaw) and y (roll) axes.</summary>
+    public double Throttle; public bool Sas = true; public double Pitch, Yaw, Roll;
+    /// <summary>Ignited engines (cell keys); they burn at the throttle until their propellant runs out.</summary>
+    public readonly HashSet<long> Engines = new();
+    internal VesselPhysics.Info InfoCache; internal double SleepT;
     /// <summary>Where it was assembled: planet cell of local (0, 0, 0); Home = it has not moved since (it can be put back block for block).</summary>
     public bool Home; public int HomeB, HomeF, HomeX, HomeY, HomeZ;
     public int Count;
@@ -72,6 +81,16 @@ public sealed class Vessel
                 if (c.Ids[i] != 0) yield return (c.CX * 16 + (i & 15), c.CY * 16 + (i >> 8), c.CZ * 16 + ((i >> 4) & 15), c.Ids[i], c.St?[i] ?? 0);
     }
 
+    /// <summary>Changes the kg a cell holds (propellant burnt) without changing the block: mass sums only.</summary>
+    public void AdjustMass(int x, int y, int z, double dm) => AddMass(x, y, z, dm);
+    /// <summary>Shrinks the bounds to the cells there are (after cells left: splitting, breaking).</summary>
+    public void RecomputeBounds()
+    {
+        MinX = MinY = MinZ = int.MaxValue; MaxX = MaxY = MaxZ = int.MinValue;
+        foreach (var (x, y, z, _, _) in Cells()) { MinX = Math.Min(MinX, x); MinY = Math.Min(MinY, y); MinZ = Math.Min(MinZ, z); MaxX = Math.Max(MaxX, x); MaxY = Math.Max(MaxY, y); MaxZ = Math.Max(MaxZ, z); }
+        if (Count == 0) MinX = MinY = MinZ = MaxX = MaxY = MaxZ = 0;
+    }
+
     // ---------- mass ----------
     /// <summary>kg in one cell: the block (a multiblock's mass shared by its parts) and what its block entity holds (items, tank propellant).</summary>
     public static double CellMass(int id, BlockEntity e)
@@ -79,6 +98,7 @@ public sealed class Vessel
         var d = id > 0 && id < DEFS.Length ? DEFS[id] : null; if (d == null) return 0;
         double m = d.Mass / Math.Max(1, d.Parts.Length);
         if (e != null) { foreach (var s in e.AllItems()) m += CubePlanet.Mass.Of(s); if (d.Vessel?.Tank != null) m += e.Num("fill"); }
+        else if (d.Vessel?.Tank != null) m += d.State.Find("fill")?.DefNumber ?? 0; // a tank with no block entity yet holds its default (full)
         return m;
     }
     public double Mass; double sx, sy, sz, qxx, qyy, qzz, qxy, qxz, qyz; // sum m, sum m c, sum m c c^T (c = cell centre, local)

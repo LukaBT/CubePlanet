@@ -44,7 +44,7 @@ public static class BlockEditing
         // a vessel block nearer than the planet block: vessels have their own uses (nothing is placed or broken on them yet)
         if (Vessels.All.Count > 0 && Vessels.Raycast(new V3(C.x, C.y, C.z), C.f, P.on ? 6 : 10) is { } vh && (T == null || vh.Dist < (new V3(T.x, T.y, T.z) - new V3(C.x, C.y, C.z)).Len))
         {
-            if (plc && useClick) Vessels.Use(vh); else if (brk) UI.Note("Vessel blocks can't be broken yet", 1.5);
+            if (plc && useClick) Vessels.Use(vh, sneaking); else if (brk) UI.Note("Vessel blocks can't be broken yet", 1.5);
             return;
         }
         if (plc && !sneaking && T != null && BlockActions.CanUse(T.id)) { if (useClick) BlockActions.Use(BlockPos.Of(T)); return; }

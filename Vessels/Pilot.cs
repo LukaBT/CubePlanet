@@ -1,0 +1,90 @@
+using OpenTK.Windowing.GraphicsLibraryFramework;
+
+namespace CubePlanet;
+
+/// <summary>
+/// The player seated in a vessel's command pod (right-click the pod). W / S pitch, A / D yaw, Q / E roll, Shift / Ctrl throttle up / down,
+/// Z full throttle, X cut, Space next stage, T SAS on / off, C chase camera / inside the pod, F leave the seat. The mouse looks around as
+/// usual; the chase camera sits behind the vessel along the view.
+/// </summary>
+public static class Pilot
+{
+    public static Vessel V; public static int PX, PY, PZ; public static bool Chase = true;
+    public static bool Seated => V != null && Vessels.All.Contains(V) && V.Get(PX, PY, PZ) != 0;
+
+    public static void Sit(Vessel v, int x, int y, int z)
+    {
+        V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0;
+        UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, C camera, F leave", 8);
+    }
+
+    /// <summary>Out of the seat: the player stands beside the pod (the first free spot around it, else on top of the vessel).</summary>
+    public static void Leave()
+    {
+        var v = V; V = null; if (v == null) return;
+        v.Pitch = v.Yaw = v.Roll = 0;
+        if (!P.on) return;
+        V3 c = v.ToWorld(PX + .5, PY + .5, PZ + .5), up = M.Nrm(c);
+        var tries = new List<V3>();
+        foreach (var d in new[] { v.Ex, -v.Ex, v.Ez, -v.Ez }) for (double k = 1.3; k <= 4; k += .9) tries.Add(c + d * k - up * .5);
+        tries.Add(v.BoundsCentre + up * (v.BoundsRadius + 1));
+        foreach (var t in tries) if (!Collision.Pcol(t, PlayerPhysics.HW)) { P.p = t; break; }
+        P.vh = new V3(); P.vu = 0; PlayerPhysics.SyncCam();
+    }
+
+    /// <summary>Held keys each frame: steering and throttle (menu: nothing held).</summary>
+    public static void Controls(KeyboardState kb, double dt, bool menu)
+    {
+        if (!Seated) return;
+        if (menu) { V.Pitch = V.Yaw = V.Roll = 0; return; }
+        double K(Keys a, Keys b) => (kb.IsKeyDown(a) ? 1 : 0) - (kb.IsKeyDown(b) ? 1 : 0);
+        V.Pitch = K(Keys.S, Keys.W); V.Yaw = K(Keys.A, Keys.D); V.Roll = K(Keys.E, Keys.Q);
+        double thr = K(Keys.LeftShift, Keys.LeftControl); if (thr != 0) V.Throttle = Math.Clamp(V.Throttle + thr * dt * .6, 0, 1);
+    }
+
+    /// <summary>A key pressed while seated; true when it was a flight key.</summary>
+    public static bool Key(Keys k)
+    {
+        if (!Seated) return false;
+        switch (k)
+        {
+            case Keys.Space: UI.Note(VesselSplit.Stage(V), 3); return true;
+            case Keys.Z: V.Throttle = 1; return true;
+            case Keys.X: V.Throttle = 0; return true;
+            case Keys.T: V.Sas = !V.Sas; UI.Note(V.Sas ? "SAS on: holds the attitude" : "SAS off", 2); return true;
+            case Keys.C: Chase = !Chase; return true;
+            case Keys.F: Leave(); return true;
+            case Keys.Q: case Keys.E: return true; // roll (held), not drop / inventory
+        }
+        return false;
+    }
+
+    /// <summary>Before the camera update: the camera behind the vessel (chase) or in the pod; the player's body goes with the seat.</summary>
+    public static void Follow()
+    {
+        if (V != null && !Seated) { Leave(); return; }
+        if (!Seated) return;
+        V3 seat = V.ToWorld(PX + .5, PY + .5, PZ + .5), cam = seat;
+        if (Chase) { double d = V.BoundsRadius * 2.2 + 4; cam = V.BoundsCentre - C.f * d; }
+        C.x = cam.X; C.y = cam.Y; C.z = cam.Z;
+        P.p = seat - M.Nrm(seat) * .5; P.vh = new V3(); P.vu = 0;
+    }
+
+    /// <summary>HUD lines while flying.</summary>
+    public static string HudLine()
+    {
+        if (!Seated) return null;
+        var v = V; var inf = VesselPhysics.Get(v); V3 com = v.ToWorld(v.CoM); double r = com.Len, alt = r - R, vs = M.Dot(v.Vel, com / r);
+        double h2 = 0, o2 = 0, h2c = 0, o2c = 0;
+        foreach (var t in inf.Tanks)
+        {
+            double f = v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0, cap = DEFS[v.Get(t.X, t.Y, t.Z)]?.Vessel?.Tank?.Capacity ?? 0;
+            if (t.Prop == "liquid_hydrogen") { h2 += f; h2c += cap; } else { o2 += f; o2c += cap; }
+        }
+        int burning = inf.Engines.Count(e => v.Engines.Contains(e.Key) && !e.Out);
+        string pct(double a, double b) => b > 0 ? $"{a / b * 100:0}%" : "-";
+        return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {Mass.Text(v.Mass)}" +
+               $"\nTHROTTLE {v.Throttle * 100:0}%  ENGINES {burning}/{inf.Engines.Count}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {(v.Sas ? "ON" : "OFF")}  {(v.Asleep ? "LANDED" : "FLYING")}" +
+               $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S";
+    }
+}

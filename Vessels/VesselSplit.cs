@@ -1,0 +1,118 @@
+namespace CubePlanet;
+
+/// <summary>
+/// Blocks leaving a vessel (VESSELS.md section 5): a decoupler fired, blocks broken in a crash. The rest is flood filled; every part that is no
+/// longer connected becomes its own vessel with the same frame, moving as it moved at that point: v + w x (its centre of mass - the old one),
+/// the same w (momentum and angular momentum are conserved). A fired decoupler stays with its south side and pushes both parts apart with
+/// its impulse, equal and opposite. Staging (Space) is worked out from the vessel's shape: see <see cref="Stage"/>.
+/// </summary>
+public static class VesselSplit
+{
+    /// <summary>Removes the cells (broken in a crash: their contents are lost) and splits off what is no longer attached.</summary>
+    public static void Break(Vessel v, IEnumerable<(int x, int y, int z)> cells)
+    {
+        foreach (var (x, y, z) in cells)
+        {
+            if (Pilot.Seated && Pilot.V == v && (x, y, z) == (Pilot.PX, Pilot.PY, Pilot.PZ)) Pilot.Leave();
+            v.Engines.Remove(Vessel.CellKey(x, y, z)); v.Set(x, y, z, 0);
+        }
+        if (v.Count == 0) { Vessels.All.Remove(v); return; }
+        Split(v, null);
+    }
+
+    /// <summary>Splits v into its connected parts, the decouplers in fired cut on their north side. Returns the vessels (v first).</summary>
+    public static List<Vessel> Split(Vessel v, List<VesselPhysics.DecouplerCell> fired)
+    {
+        var cutSet = new HashSet<(long, long)>();
+        if (fired != null)
+            foreach (var d in fired)
+            {
+                long a = Vessel.CellKey(d.X, d.Y, d.Z), b = Vessel.CellKey(d.X + (int)Math.Round(d.North.X), d.Y + (int)Math.Round(d.North.Y), d.Z + (int)Math.Round(d.North.Z));
+                cutSet.Add((a, b)); cutSet.Add((b, a));
+            }
+        // connected parts
+        var part = new Dictionary<long, int>(); var parts = new List<List<(int x, int y, int z, int id, int st)>>();
+        foreach (var c in v.Cells())
+        {
+            long k0 = Vessel.CellKey(c.x, c.y, c.z); if (part.ContainsKey(k0)) continue;
+            int pi = parts.Count; var list = new List<(int, int, int, int, int)>(); parts.Add(list); part[k0] = pi;
+            var q = new Queue<(int x, int y, int z)>(); q.Enqueue((c.x, c.y, c.z));
+            while (q.Count > 0)
+            {
+                var (x, y, z) = q.Dequeue(); list.Add((x, y, z, v.Get(x, y, z), v.StateAt(x, y, z))); long k = Vessel.CellKey(x, y, z);
+                for (int i = 0; i < 6; i++)
+                {
+                    int nx = x + DX[i], ny = y + DY[i], nz = z + DZ[i]; long nk = Vessel.CellKey(nx, ny, nz);
+                    if (v.Get(nx, ny, nz) == 0 || part.ContainsKey(nk) || cutSet.Contains((k, nk))) continue;
+                    part[nk] = pi; q.Enqueue((nx, ny, nz));
+                }
+            }
+        }
+        var result = new List<Vessel> { v };
+        V3 com0 = v.ToWorld(v.CoM), vel0 = v.Vel, w0 = v.AngVel;
+        if (parts.Count > 1)
+        {
+            // the part with the pilot's seat keeps the vessel (else the biggest)
+            int keep = 0;
+            if (Pilot.Seated && Pilot.V == v && part.TryGetValue(Vessel.CellKey(Pilot.PX, Pilot.PY, Pilot.PZ), out int pp)) keep = pp;
+            else for (int i = 1; i < parts.Count; i++) if (parts[i].Count > parts[keep].Count) keep = i;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (i == keep) continue;
+                var nv = new Vessel { Pos = v.Pos, Ex = v.Ex, Ey = v.Ey, Ez = v.Ez, Throttle = v.Throttle, Sas = false, Asleep = false, Home = false, Name = v.Name + " part" };
+                foreach (var (x, y, z, id, st) in parts[i])
+                {
+                    long k = Vessel.CellKey(x, y, z);
+                    nv.Set(x, y, z, id, st, v.Entity(x, y, z));
+                    if (v.Engines.Remove(k)) nv.Engines.Add(k);
+                    v.Set(x, y, z, 0);
+                }
+                Vessels.Add(nv); result.Add(nv);
+            }
+            v.RecomputeBounds(); v.Home = false;
+        }
+        foreach (var p in result) { p.Vel = vel0 + M.Cross(w0, p.ToWorld(p.CoM) - com0); p.AngVel = w0; p.Asleep = false; p.SleepT = 0; }
+        // the decouplers' push, equal and opposite on the two sides
+        if (fired != null)
+            foreach (var d in fired)
+            {
+                Vessel Holder(int x, int y, int z) => result.FirstOrDefault(p => p.Get(x, y, z) != 0);
+                var a = Holder(d.X, d.Y, d.Z); var b = Holder(d.X + (int)Math.Round(d.North.X), d.Y + (int)Math.Round(d.North.Y), d.Z + (int)Math.Round(d.North.Z));
+                if (a == null || b == null || a == b) continue;
+                // at the face between them, so the pair's angular momentum is kept too
+                V3 n = v.DirToWorld(d.North), at = v.ToWorld(new V3(d.X + .5, d.Y + .5, d.Z + .5) + d.North * .5);
+                foreach (var (q, sgn) in new[] { (a, -1.0), (b, 1.0) })
+                {
+                    V3 j = n * (sgn * d.Impulse); q.Vel += j * (1 / q.Mass);
+                    q.AngVel += VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(q)), M.Cross(at - q.ToWorld(q.CoM), j));
+                }
+            }
+        return result;
+    }
+
+    /// <summary>
+    /// Space: the next stage. If the lowest segment (the part below the lowest decouplers) that has engines has some not burning, they are
+    /// ignited (throttle to full if it was off); otherwise the lowest decouplers fire, and the engines of the new lowest segment ignite.
+    /// Returns what happened (for the HUD).
+    /// </summary>
+    public static string Stage(Vessel v)
+    {
+        var inf = VesselPhysics.Get(v);
+        string ignite = Ignite(v, inf); if (ignite != null) return ignite;
+        if (inf.Decouplers.Count == 0) return "No more stages";
+        int low = inf.Decouplers.Min(d => d.Y); var fire = inf.Decouplers.Where(d => d.Y == low).ToList();
+        var parts = Split(v, fire);
+        string next = Ignite(v, VesselPhysics.Get(v));
+        return $"Stage: {parts.Count - 1} part(s) let go" + (next != null ? "; " + next : "");
+    }
+    static string Ignite(Vessel v, VesselPhysics.Info inf)
+    {
+        var withEngines = inf.Engines.Select(e => e.Seg).Distinct().ToList(); if (withEngines.Count == 0) return null;
+        int seg = withEngines.OrderBy(s => inf.SegMinY[s]).First();
+        var lit = inf.Engines.Where(e => e.Seg == seg && !v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0) return null;
+        foreach (var e in lit) v.Engines.Add(e.Key);
+        if (v.Throttle <= 0) v.Throttle = 1;
+        v.Asleep = false;
+        return $"Stage: {lit.Count} engine(s) ignited";
+    }
+}
