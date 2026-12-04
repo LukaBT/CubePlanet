@@ -413,7 +413,7 @@ public static class MovingParts
         V3 cam = new(C.x, C.y, C.z); double t = Environment.TickCount64 / 1000.0; float lay = LayTex(Water, TEXF[Water * 6 + 2]);
         foreach (var e in BlockStates.entities.Values)
         {
-            if (e.Num("spray") <= 0 || BEH[e.BlockId] is not SprinklerBehavior || e.Pos.Core || !e.Pos.Loaded || (e.Pos.Center - cam).Len > Range) continue;
+            if (e.Num("spray") <= 0 || BEH[e.BlockId] is not SprinklerBehavior || e.Pos.InCore || !e.Pos.Loaded || (e.Pos.Center - cam).Len > Range) continue;
             const int N = 40;
             for (int i = 0; i < N; i++)
             {

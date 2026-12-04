@@ -364,8 +364,8 @@ public static class GrowLights
     public const int Reach = 4;
     public static double Boost(BlockPos p)
     {
-        if (Lit.IsEmpty || p.Core) return 1;
-        foreach (var l in Lit.Values) if (l.B == p.B && l.F == p.F && Math.Abs(l.X - p.X) <= Reach && Math.Abs(l.Y - p.Y) <= Reach && Math.Abs(l.Z - p.Z) <= Reach) return 2;
+        if (Lit.IsEmpty || p.InCore) return 1;
+        foreach (var l in Lit.Values) if (l.V == p.V && l.B == p.B && l.F == p.F && Math.Abs(l.X - p.X) <= Reach && Math.Abs(l.Y - p.Y) <= Reach && Math.Abs(l.Z - p.Z) <= Reach) return 2;
         return 1;
     }
 }

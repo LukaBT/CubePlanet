@@ -85,6 +85,7 @@ public static class VesselEditing
             if (v.Get(c.x, c.y, c.z) != 0) { why = $"{d.Name} needs {cells.Count} free cells"; return false; }
             V3 w = v.ToWorld(c.x + .5, c.y + .5, c.z + .5); if (Collision.TerrainSolidAt(w.X, w.Y, w.Z)) { why = "The ground is in the way"; return false; }
         }
+        if (BEH[id] is { } beh && !beh.CanPlaceAt(v.At(x, y, z), id, out var cant)) { why = cant; return false; } // seeds need farmland
         bool touches = false;
         foreach (var c in cells) for (int k = 0; k < 6 && !touches; k++) { int nx = c.x + DX[k], ny = c.y + DY[k], nz = c.z + DZ[k]; touches = v.Get(nx, ny, nz) != 0 && !cells.Any(o => (o.x, o.y, o.z) == (nx, ny, nz)); }
         if (!touches) { why = "It must touch the vessel with a whole face"; return false; }

@@ -54,6 +54,7 @@ public static class BlockEditing
                 return;
             }
             if (brk) { VesselEditing.Break(v, vh.X, vh.Y, vh.Z); return; }
+            if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "hoe") { if (useClick && !Farming.Till(v.At(vh.X, vh.Y, vh.Z))) UI.Note("A hoe tills dirt or grass with air above it", 1.5); return; } // farming aboard
             if (!plc) return;
             int put = PlayerInventory.HeldBlock; if (put == 0) return;
             V3 before = vh.Point - C.f * .06; string why;

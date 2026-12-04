@@ -44,6 +44,25 @@ public static class Farming
         return true;
     }
 
+    /// <summary>A growing stage fixes this much carbon dioxide (mol) and gives off as much oxygen: about 1 kg of plant (CH2O) a square metre over
+    /// its stages, as wheat makes. Crops grow far faster than real ones, so a few blocks of them keep up with one person's breath.</summary>
+    public const double CO2PerStage = 5;
+    /// <summary>The water a crop drank leaves through its leaves: on the planet into the water cycle; aboard a vessel into the air of the room
+    /// it grows in (the room's vapour, which its regulator condenses into a water tank), or lost to space outside one.</summary>
+    public static void Transpire(BlockPos p, double units)
+    {
+        if (p.V == 0) { WaterSim.Reservoir += units; return; }
+        if (GasRooms.Around(p) is { } r) r.Vapour += units;
+    }
+    /// <summary>In a sealed room a growing stage takes carbon dioxide out of its air and puts the same mol of oxygen in (6 CO2 + 6 H2O ->
+    /// C6H12O6 + 6 O2), as much as there is up to <see cref="CO2PerStage"/>; the planet's open air is too big to change.</summary>
+    public static void Photosynthesis(BlockPos p)
+    {
+        if (GasRooms.Around(p) is not { Leaking: false } r) return;
+        var c = r.C; double n = Math.Min(CO2PerStage, c.G[Substance.CO2]); if (n <= 1e-12) return;
+        c.G[Substance.CO2] -= n; c.G[Substance.O2] += n; c.Equilibrate(r.Volume); r.Write(c);
+    }
+
     /// <summary>Nearest water cell within <see cref="Reach"/> blocks sideways, on the farmland's row or one below.</summary>
     public static WC WaterNear(BlockPos p)
     {
@@ -131,7 +150,7 @@ public sealed class CropBehavior : BlockBehavior
         int m = Farming.MoistureAt(soil);
         if (m >= 1)
         {   // drink 1 unit, grow a stage; the water leaves through the plant into the water cycle
-            Farming.SetMoisture(soil, m - 1); WaterSim.Reservoir += 1;
+            Farming.SetMoisture(soil, m - 1); Farming.Transpire(p, 1); Farming.Photosynthesis(p);
             BlockStates.Set(p, (int)Age(id).With((uint)p.State, age + 1 - Age(id).Min), true); e.SetNum("dry", 0);
             return;
         }

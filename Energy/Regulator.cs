@@ -19,6 +19,11 @@ public static class Regulator
         if (r.Leaking || r.Vent || r.Cells == null || dt <= 0) return;
         double perBar = 1e5 * r.Volume / (Contents.R * r.T), budget = Flow * dt, top = Math.Min(r.RegBar, r.MaxBar);
         int shortOf = 0;
+        // the dehumidifier: whole units of the vapour in its air into a water tank on its liquid pipes
+        if (r.Vapour >= 1 && WaterMachines.PoolAround(e) is { } tank && tank != r)
+        {
+            int put = tank.PutLiquid((int)Math.Floor(r.Vapour)); r.Vapour -= put; e.SetNum("condensed", e.Num("condensed") + put);
+        }
         // oxygen up to its partial pressure (not past what the walls hold)
         double pO2 = r.C.PartialBar(Substance.O2, r.Volume);
         if (r.RegO2 - pO2 > Dead) e.SetNum("fill_o2", 1);
@@ -57,6 +62,7 @@ public static class Regulator
     {
         int s = (int)e.Num("short");
         string sup = $"  GIVEN {e.Num("o2_kg"):0.00} KG OXYGEN, {e.Num("n2_kg"):0.00} KG NITROGEN, {e.Num("air_kg"):0.00} KG AIR";
+        if (e.Num("condensed") > 0) sup += $"  {e.Num("condensed"):0} UNITS OF WATER CONDENSED";
         return sup + ((s & 1) != 0 ? "  NO OXYGEN: PUT OXYGEN TANKS ON ITS GAS PIPES" : "") + ((s & 2) != 0 ? "  SHORT OF GAS: PUT NITROGEN OR AIR TANKS ON ITS GAS PIPES" : "");
     }
 }

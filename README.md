@@ -676,6 +676,11 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   oxygen back, the carbon dioxide stays for now. The HUD warns in thin air (oxygen under 0.16 bar), with no air (under 0.10 or a
   vacuum) and in stale air (1 % carbon dioxide). There is no health yet. On a vessel a fuel cell's water goes into a water tank on its
   liquid pipes (on the planet into the water cycle as before).
+* **Farms on vessels**: farmland, crops and sprinklers work aboard (till with the hoe; seeds only on farmland). A sprinkler there is fed
+  by a water tank's air pressure; grow lights aboard speed up crops near them. In any sealed room (on the planet too) each stage a crop
+  grows turns up to 5 mol of carbon dioxide into the same amount of oxygen, so crops take back what you breathe out. Aboard, the water a
+  crop drinks goes into the room's air as vapour, and a REGULATED valve condenses it into a water tank on its liquid pipes: water goes
+  round tank -> sprinkler -> soil -> crop -> air -> tank.
 * **Free flight**: you keep the velocity you had (the spot beside the pod: the ship's, its spin included) and fall on your own
   trajectory, with the same gravity, air drag and 50 Hz steps as vessels: out of a ship in orbit you orbit beside it. **W A S D / Space /
   Shift** push you gently (1.5 m/s^2) along the view. Coming within 1 m of a moving vessel slower than 3 m/s against it you are aboard

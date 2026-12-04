@@ -16,7 +16,8 @@ public static class VesselAssembly
     static readonly HashSet<string> Allowed = new() { "", "door", "bed", "container", "stairs", "connecting", "command_pod",
         "battery", "solar_panel", "lamp", "status_lamp", "electric_furnace", "charger", "gas_room_valve",
         "gas_tank", "hydrogen_tank", "compressor", "electrolyzer", "fuel_cell", "air_separator", // gas machines on gas pipes (section 14 step 4a)
-        "pump", "pipe_valve" }; // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
+        "pump", "pipe_valve", // liquid pumps and the pipe valve (4b)
+        "farmland", "crop", "sprinkler" }; // farms (4d) // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
 
     public sealed class Plan
     {

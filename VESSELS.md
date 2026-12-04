@@ -320,4 +320,10 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    (the room at the player's head, aboard or on the planet: oxygen out, carbon dioxide in at real rates; HUD warnings), the fuel cell's
    water into a tank on its liquid pipes on a vessel (WaterMachines.PoolAround). Not yet: anything taking carbon dioxide out (farms,
    4d; scrubbers), health and suits, typed targets (a screen) for the regulator.
+   **4d done (2026-12-04)**: farmland, crop and sprinkler allowed on vessels; VesselEditing.Place asks the behaviour's CanPlaceAt (seeds
+   need farmland); the hoe tills vessel blocks; GrowLights compare the vessel id; sprays are drawn in the vessel's grid. Farming.Photosynthesis:
+   a crop stage in a sealed room turns up to 5 mol of CO2 into O2 (planet rooms too). Farming.Transpire: aboard, a stage's water goes
+   into GasRoom.Vapour (saved; mixed when rooms join), which the Regulator condenses into a tank on its liquid pipes (PoolAround). Self-test:
+   9 wheat in a cabin in orbit, a sprinkler from a tank, a grow light. Not yet: crops needing light (they grow in the dark, as on the
+   planet), exhaled water, food.
 5. The station: `--demostation NAME` builds the world and the station in orbit, with the player in it.
