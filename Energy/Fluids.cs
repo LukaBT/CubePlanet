@@ -39,7 +39,7 @@ public static class Substance
 /// <summary>
 /// What a store holds: mol of each substance as gas and as liquid, and its temperature. The gas is ideal and fills the space the liquid
 /// leaves; whatever would be above its vapour pressure is liquid (each substance condenses on its own curve, mixtures are not
-/// modelled further). One store keeps this in a gas tank block's numbers or in a big gas tank (FLUIDS.md).
+/// modelled further). One store keeps this in a gas tank block's numbers or in a room (FLUIDS.md).
 /// </summary>
 public sealed class Contents
 {

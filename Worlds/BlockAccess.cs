@@ -144,7 +144,7 @@ public static class BlockAccess
     public static void SetCell(int bi, int f, int bx, int by, int bz, int id, int lvl = 0, int state = 0, bool background = false)
     {
         if (!Norm(bi, f, bx, by, bz)) return;
-        bi = NB; f = NF; bx = NX; by = NY; bz = NZ; Interlocked.Increment(ref EditVer);
+        bi = NB; f = NF; bx = NX; by = NY; bz = NZ; Interlocked.Increment(ref EditVer); GasRooms.Edited(bi, f, bx, by, bz);
         long kk = ek();
         long k = ck(bi, f, bx >> 5, by >> 5, bz >> 5);
         lock (EditLock) { if (!chunks.ContainsKey(k) && (GridCache.IsGridId(id) || (edits.TryGetValue(kk, out ushort was) && GridCache.IsGridId(was)))) EnergyNet.Changed(); edits[kk] = (ushort)id; ecount[k] = (ecount.TryGetValue(k, out int ec) ? ec : 0) + 1; }

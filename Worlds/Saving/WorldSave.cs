@@ -202,7 +202,7 @@ public static class WorldSave
     {
         ["base:water_pipe"] = "base:liquid_pipe", ["base:water_turbine"] = "base:liquid_turbine", ["base:water_pump"] = "base:liquid_pump",
         ["base:large_pipe"] = "base:large_liquid_pipe", ["base:pipe_valve"] = "base:liquid_pipe_valve", ["base:liquid_tank_wall"] = "base:tank_wall",
-        ["base:liquid_tank_window"] = "base:tank_window", ["base:tank_valve"] = "base:liquid_tank_valve", ["base:hydrogen_tank"] = "base:tank", ["base:gas_tank"] = "base:tank", ["base:high_pressure_gas_tank"] = "base:high_pressure_tank",
+        ["base:liquid_tank_window"] = "base:tank_window", ["base:tank_valve"] = "base:liquid_tank_valve", ["base:hydrogen_tank"] = "base:tank", ["base:gas_tank"] = "base:tank", ["base:high_pressure_gas_tank"] = "base:high_pressure_tank", ["base:gas_tank_valve"] = "base:valve",
         ["base:elevator_3x3"] = "base:elevator_car_3x3", ["base:elevator_5x5"] = "base:elevator_car_5x5",
         ["base:blast_furnace"] = "base:smelter", ["base:copper_smelter"] = "base:smelter", ["base:oxygen_furnace"] = "base:refiner",
         ["base:electrolytic_refinery"] = "base:refiner", ["base:coke"] = "base:coal",

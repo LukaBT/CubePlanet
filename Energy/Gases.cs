@@ -84,7 +84,7 @@ public static class PipeContents
 }
 
 /// <summary>
-/// Somewhere gas is kept: a tank block (1 m^3) or a big gas tank (a sealed room, <see cref="GasRoom"/>). It holds <see cref="Contents"/>:
+/// Somewhere gas is kept: a tank block (1 m^3) or a sealed room (<see cref="GasRoom"/>). It holds <see cref="Contents"/>:
 /// real substances as gas and liquid at its temperature (carbon dioxide squeezed past 57 bar at 20 C turns liquid). Machines and pipes
 /// deal in one gas label at a time (<see cref="CubePlanet.Gas"/>): a store takes a label it holds, or any once it is empty. MaxBar is the
 /// highest absolute pressure it takes.
@@ -94,6 +94,8 @@ public abstract class GasStore
     public abstract long Key { get; }
     public abstract double Volume { get; }
     public abstract double MaxBar { get; }
+    /// <summary>The lowest absolute pressure it may be pumped down to (a room: what its weakest wall holds against the outside).</summary>
+    public virtual double MinBar => 0;
     /// <summary>Which gas it is set to take (0 = any).</summary>
     public abstract int Filter { get; }
     /// <summary>The contents now (for a tank block read from its numbers: change it through Put / Take / Set, or Write it back).</summary>
@@ -131,6 +133,7 @@ public abstract class GasStore
     /// <summary>Takes up to mol out of its gas (the liquid boils to make up for it); the substances taken are added to got when given.</summary>
     public double Take(double mol, double[] got = null)
     {
+        if (MinBar > 0) mol = Math.Min(mol, Math.Max(0, Mol - MolAt(MinBar)));
         if (mol <= 0) return 0;
         var c = C; double m = c.Take(Volume, mol, got); if (c.Mol <= 1e-9) c.Clear(); Write(c); return m;
     }
@@ -176,7 +179,7 @@ public sealed class TankStore : GasStore
 }
 
 /// <summary>
-/// Gas pipes (group tag "gas_pipe", no block entity) join machines to gas stores: gas tanks, and big gas tanks through their gas tank valves.
+/// Gas pipes (group tag "gas_pipe", no block entity) join machines to gas stores: tanks, and rooms through their valves.
 /// Machines push what they make into the stores reachable through the pipes (or one touching them) and pull what they use out of them.
 /// Gas goes where the pressure is lowest first, the way real gas flows.
 /// </summary>
@@ -187,7 +190,7 @@ public static class GasNet
     public const double MachineBar = 30;
     public static bool IsPipe(int id) => id > 0 && (DEFS[id]?.HasTag("gas_pipe") ?? false) && (BEH[id] == null || BEH[id] is ConnectingBehavior);
     static readonly (int x, int y, int z)[] N6 = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
-    /// <summary>The store at a cell: a gas tank block, or the big gas tank whose valve this is.</summary>
+    /// <summary>The store at a cell: a gas tank block, or the room whose valve this is.</summary>
     public static GasStore StoreAt(BlockPos p)
     {
         if (!BlockStates.entities.TryGetValue(p.Key, out var t)) return null;
@@ -205,7 +208,7 @@ public static class GasNet
         return NetOf(start, gas).From(start);
     }
     /// <summary>A connected gas pipe network (for one gas): its pipes as a tree (each pipe's parent toward where the search began) and the
-    /// stores at its ends. Every machine on it shares one search, done again when a block, a pipe's content or a big gas tank changes and
+    /// stores at its ends. Every machine on it shares one search, done again when a block, a pipe's content or a room changes and
     /// every 1-2 game seconds (claims run out with time); a machine's paths to the stores (the pipes its gas really goes through, which it
     /// claims) come from the tree and are kept per machine until then.</summary>
     sealed class PipeNet

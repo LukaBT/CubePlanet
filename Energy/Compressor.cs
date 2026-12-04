@@ -14,7 +14,7 @@ namespace CubePlanet;
 /// </list>
 /// Air compressor (no facing): takes in what is around it (the planet's air, or the gas of the sealed room it stands in) and pushes it into a
 /// water tank valve it touches (the air cushion) or into gas stores on any side. Gas compressor (faces a way): takes in from its back (gas
-/// pipes, a gas tank, a big gas tank's valve, or what is around it if the back is open) and pushes out of its front.
+/// pipes, a tank, a room's valve, or what is around it if the back is open) and pushes out of its front.
 /// </summary>
 public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
 {
@@ -37,7 +37,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         var e0 = BlockStates.EntityOrNew(p, id);
         if (!SpecOf(id).Directional) { if (e0 != null) Upgrade(e0); return; }
-        // placed against a gas tank valve, gas tank or gas pipe: its intake (back) goes there, whichever way the player was looking (looking
+        // placed against a valve, tank or gas pipe: its intake (back) goes there, whichever way the player was looking (looking
         // down at the floor in front of a valve would otherwise turn it to face up, its intake into the ground)
         var f = DEFS[id].State.Find("facing"); string now = f.Values[f.Index((uint)p.State)];
         bool GasEnd(BlockPos q) => q.Loaded && (GasNet.IsStore(q) || GasNet.IsPipe(q.Id) || GasRooms.IsValve(q.Id) || BEH[q.Id] is GasTankBehavior); // a valve counts before its tank has formed
@@ -50,7 +50,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         }
     }
     /// <summary>The old air compressor (no facing) is gone: one in a saved world turns into a gas compressor as soon as it touches what it
-    /// fed (a water tank valve, a gas tank valve, a gas tank or a gas pipe) with open air (or gas) on the opposite side: its outlet (front)
+    /// fed (a water tank valve, a valve, a tank or a gas pipe) with open air (or gas) on the opposite side: its outlet (front)
     /// toward that, its intake (back) away from it, its settings kept. Until then (or where its back would face a wall) it works the old way.</summary>
     public override void OnTick(BlockEntity e, double dt) { if (!SpecOf(e.BlockId).Directional) Upgrade(e); }
     static void Upgrade(BlockEntity e)
@@ -152,7 +152,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         var inl = Intake(e, s); var outl = Outlet(e, s); int gas = GasOf(e, inl); e.SetNum("gas", gas);
         // pressures at both ends
         double pin = 0, tin = 293, srcMol = double.MaxValue;
-        if (inl.Kind == 1) { pin = inl.Air.Bar; tin = inl.Air.T; if (inl.Room != null) srcMol = inl.Room.Mol; }
+        if (inl.Kind == 1) { pin = inl.Air.Bar; tin = inl.Air.T; if (inl.Room != null) srcMol = Math.Max(0, inl.Room.Mol - inl.Room.MolAt(inl.Room.MinBar)); }
         else if (inl.Kind == 2 && gas > 0) { var st = Stores(e, inl, gas).Where(t => t.Gas == gas && t.Mol > 0).ToList(); pin = st.Count > 0 ? st.Max(t => t.Bar) : 0; srcMol = st.Sum(t => t.Mol); }
         bool vent = outl.Kind == 1;
         double pout = 0, room = double.MaxValue;
@@ -169,10 +169,11 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         else if (outl.Kind == 3 && outl.Tank.Vent) status = 6;
         else if (outl.Kind == 2 && room <= 1e-6) status = Stores(e, outl, gas).Any(t => t.Gas != gas && t.Gas > 0 && !t.Empty && (t.Filter == 0 || t.Filter == gas)) ? 10 : 7;
         else if (vent && inl.Kind == 1 && inl.Room == outl.Room) status = 8; // from the surroundings back into them
+        else if (inl.Kind == 1 && inl.Room != null && inl.Room.MinBar > 0 && pin <= inl.Room.MinBar + 1e-6) status = 11; // its walls hold no lower
         e.SetNum("status", status); if (status != 0) return;
         // how much: its intake volume, what the source has, what fits, its power
         double nVol = s.Intake * pin * 1e5 / (Gas.R * tin);
-        if (vent) srcMol = Math.Min(srcMol, inl.Kind == 2 ? Stores(e, inl, gas).Where(t => t.Gas == gas).Sum(t => Math.Max(0, t.Mol - t.MolAt(target))) : inl.Room != null ? Math.Max(0, inl.Room.Mol - inl.Room.MolAt(target)) : 0);
+        if (vent) srcMol = Math.Min(srcMol, inl.Kind == 2 ? Stores(e, inl, gas).Where(t => t.Gas == gas).Sum(t => Math.Max(0, t.Mol - t.MolAt(target))) : inl.Room != null ? Math.Max(0, inl.Room.Mol - inl.Room.MolAt(Math.Max(target, inl.Room.MinBar))) : 0);
         double w = Gas.R * tin * Math.Log(Math.Max(pout, pin) / pin) / s.Efficiency + BaseJPerMol;
         double nPow = s.MaxPower * Tank.JoulesPerE / w;
         double n = Math.Min(Math.Min(nVol, nPow) * dt, Math.Min(srcMol, room));
@@ -237,14 +238,15 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         1 => "OFF",
         2 => e.Num("vent") > .5 ? "DONE: THE INTAKE IS DOWN TO THE TARGET" : "DONE: THE OUTLET IS AT THE TARGET",
-        3 => SpecOf(e.BlockId).Directional ? "NO INTAKE: PUT A GAS PIPE, GAS TANK OR VALVE AT ITS BACK (OR LEAVE IT OPEN)" : "NO INTAKE",
+        3 => SpecOf(e.BlockId).Directional ? "NO INTAKE: PUT A GAS PIPE, TANK OR VALVE AT ITS BACK (OR LEAVE IT OPEN)" : "NO INTAKE",
         4 => SpecOf(e.BlockId).Directional ? "NO OUTLET: GAS PIPE, GAS TANK, TANK VALVE OR OPEN AIR AT ITS FRONT" : "NO OUTLET: PUT IT ON A TANK VALVE, GAS TANK OR GAS PIPE",
         5 => e.Num("p_in") < MinIntake ? "NOTHING TO TAKE IN (VACUUM OR EMPTY)" : "NOTHING TO MOVE",
         6 => "THE WATER TANK IS VENTED: SEAL IT (RIGHT CLICK A VALVE) TO BUILD PRESSURE",
         7 => $"THE OUTLET TAKES NO {Gas.Name((int)e.Num("gas")).ToUpperInvariant()} (FULL, OR SET TO ANOTHER GAS)",
         8 => "IT WOULD ONLY BLOW THE AIR AROUND",
         9 => "NO POWER",
-        10 => "THE OUTLET HOLDS ANOTHER GAS: EMPTY IT FIRST (A BIG GAS TANK: PUMP IT BELOW 0.05 BAR)",
+        10 => "THE OUTLET HOLDS ANOTHER GAS: EMPTY IT FIRST (A ROOM: PUMP IT BELOW 0.05 BAR)",
+        11 => "THE ROOM'S WEAKEST WALL HOLDS NO LOWER PRESSURE (USE TANK WALLS / TANK WINDOWS)",
         _ => $"RUNNING: {e.Num("flow"):0.0} MOL/S ({e.Num("flow") * (e.Num("kg_mol") > 0 ? e.Num("kg_mol") : Gas.MolarMass[Math.Max(0, (int)e.Num("gas"))]) * 3600:0} KG AN HOUR)",
     };
     public override string Describe(BlockEntity e)

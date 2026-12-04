@@ -4824,16 +4824,16 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "gas_tank_valve",
+      "id_name": "valve",
       "id": 282,
-      "name": "Gas Tank Valve",
+      "name": "Valve",
       "group_tags": [],
       "properties": {
         "definition": {
           "stack_size": 64,
           "places_block": {
             "namespace": "base",
-            "id_name": "gas_tank_valve"
+            "id_name": "valve"
           }
         },
         "instance_state": {}

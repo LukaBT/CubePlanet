@@ -105,7 +105,7 @@ public static partial class SelfTest
         void Clear() { Tanks.Reset(); for (int y = 3; y <= 14; y++) for (int z = -4; z <= 6; z++) for (int x = -6; x <= 8; x++) { var p = At(x, y, z); BlockStates.entities.Remove(p.Key); SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0); } PipeContents.Reset(); }
         BlockEntity E(int x, int y, int z) => BlockStates.entities[At(x, y, z).Key];
         void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
-        // a 2 x 2 x 2 room (x 2..3, y 8..9, z -1..0) walled with tank walls, a gas tank valve on its west face at (1,8,0)
+        // a 2 x 2 x 2 room (x 2..3, y 8..9, z -1..0) walled with tank walls, a valve on its west face at (1,8,0)
         Clear();
         for (int y = 7; y <= 10; y++) for (int z = -2; z <= 1; z++) for (int x = 1; x <= 4; x++)
                 {
@@ -113,10 +113,10 @@ public static partial class SelfTest
                     SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : Id("tank_wall"));
                 }
         SetCell(bi, f, x0 + 3, y0 + 9, z0 + 0, Stone); // a block inside takes up room
-        Put(1, 8, 0, "gas_tank_valve");
+        Put(1, 8, 0, "valve");
         var room = GasRooms.Form(At(1, 8, 0)); var outside = Atmosphere.Outside(At(1, 8, 0));
         Check(room != null && room.Free == 7 && room.Gas == Gas.Air && Math.Abs(room.Bar - outside.Bar) < 1e-9 && Math.Abs(room.MaxBar - (outside.Bar + 20)) < 1e-9 && Atmosphere.At(At(2, 8, -1)).Indoor,
-              $"a 2x2x2 room walled with tank blocks and a gas tank valve forms a big gas tank ({room?.Free} m3 free: a stone inside takes 1), full of the outside air at {room?.Bar:0.000} bar, rated {room?.MaxBar:0.0} bar");
+              $"a 2x2x2 room walled with tank blocks and a valve forms a room ({room?.Free} m3 free: a stone inside takes 1), full of the outside air at {room?.Bar:0.000} bar, rated {room?.MaxBar:0.0} bar");
         // a liquid tank valve in the same shell: no water tank forms there
         Put(4, 8, 0, "liquid_tank_valve"); bool noLiquid = Tanks.Form(At(4, 8, 0)) == null; SetCell(bi, f, x0 + 4, y0 + 8, z0 + 0, Id("tank_wall")); BlockStates.entities.Remove(At(4, 8, 0).Key);
         Check(noLiquid, "a liquid tank valve on a gas tank's shell forms no water tank (one kind of tank per room)");
@@ -169,9 +169,43 @@ public static partial class SelfTest
 
         // ----- save / load, then a broken wall lets the gas out
         var js = GasRooms.Save(); GasRooms.Load(System.Text.Json.Nodes.JsonNode.Parse(js.ToJsonString())); var r2 = GasRooms.Of(At(1, 8, 0));
-        Check(r2 != null && Math.Abs(r2.Mol - room.Mol) < 1e-9 && r2.Gas == room.Gas && r2.Free == 7, "big gas tanks save and load");
-        SetCell(bi, f, x0 + 2, y0 + 10, z0 + 0, 0); Ticks(12);
-        Check(GasRooms.All.Count == 0 && !Atmosphere.At(At(2, 8, -1)).Indoor, "breaking a wall lets the gas out (the room is open again)");
+        Check(r2 != null && Math.Abs(r2.Mol - room.Mol) < 1e-9 && r2.Gas == room.Gas && r2.Free == 7, "rooms save and load");
+        Ticks(11); bool filledAgain = r2.CellCount == 7 && Atmosphere.At(At(2, 8, -1)).Indoor; double barBefore = r2.Bar;
+        SetCell(bi, f, x0 + 2, y0 + 10, z0 + 0, 0); int leakTicks = 0; while (GasRooms.All.Count > 0 && leakTicks < 100) { Ticks(1); leakTicks++; }
+        Check(filledAgain && GasRooms.All.Count == 0 && !Atmosphere.At(At(2, 8, -1)).Indoor && leakTicks > 2,
+              $"a loaded room fills again; breaking a wall lets the gas out through the hole ({barBefore:0.00} bar to the outside's in {leakTicks / 10.0:0.0} s), then the room is open");
+
+        // ----- FLUIDS.md step 2: a room of any shape found by a flood fill, the pressure its walls hold, a blowout, a leak, a hole plugged
+        {
+            Clear(); Atmosphere.Index = 3; // a planet without air
+            // an L-shaped room of ordinary stone: inside x 0..4, z 0..1 and x 0..1, z 2..4, y 8..9; the valve in the west wall
+            bool In(int x, int y, int z) => y >= 8 && y <= 9 && ((x >= 0 && x <= 4 && z >= 0 && z <= 1) || (x >= 0 && x <= 1 && z >= 2 && z <= 4));
+            for (int y = 7; y <= 10; y++) for (int z = -1; z <= 5; z++) for (int x = -1; x <= 5; x++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, In(x, y, z) ? 0 : Stone);
+            Put(-1, 8, 0, "valve");
+            var lr = GasRooms.Form(At(-1, 8, 0));
+            Check(lr != null && lr.Free == 32 && lr.Mol == 0 && lr.HasWeak && Math.Abs(lr.WeakRating - 1.5) < 1e-9 && Atmosphere.At(At(1, 9, 4)).Indoor && Atmosphere.At(At(4, 8, 1)).Indoor && !Atmosphere.At(At(3, 12, 3)).Indoor,
+                  $"an L-shaped room of stone forms behind a valve ({lr?.Free} m3, a vacuum on a planet without air); its stone walls hold {lr?.WeakRating:0.0} bar");
+            lr.Set(Gas.Air, lr.MolAt(1)); int b0 = GasRooms.BlowOuts; Ticks(11);
+            bool held = GasRooms.BlowOuts == b0 && !lr.Leaking && Math.Abs(lr.Bar - 1) < 1e-9 && Atmosphere.CanBurn(At(1, 9, 3));
+            // a glass block in its ceiling holds only 0.3 bar: it blows out, the air leaks into space
+            SetCell(bi, f, x0 + 3, y0 + 10, z0 + 0, Id("glass")); int n = 0; while (!lr.Leaking && n < 20) { Ticks(1); n++; }
+            double atBlow = lr.Bar; Ticks(1); double after = lr.Bar;
+            double snd = Math.Sqrt(1.4 * Gas.R * 293.15 / Gas.MolarMass[Gas.Air]), expect = Math.Exp(-.6 * snd * .5787 / 32 * .1);
+            bool blown = GasRooms.BlowOuts == b0 + 1 && At(3, 10, 0).Id == 0 && lr.Holes == 1;
+            n = 0; while (GasRooms.All.ContainsKey(lr.Key) && n < 100) { Ticks(1); n++; }
+            Check(held && blown && Math.Abs(after / atBlow - expect) < .01 && !GasRooms.All.ContainsKey(lr.Key) && !Atmosphere.At(At(1, 9, 3)).Indoor,
+                  $"1 bar of air in it holds; a glass block put into its ceiling blows out (0.3 bar), the air rushes out through the 1 m2 hole: {atBlow:0.00} -> {after:0.00} bar in 0.1 s (choked flow: x{expect:0.000}), gone in {n / 10.0 + .1:0.0} s");
+            // on Earth: with a glass window it can be pumped down only to 0.3 bar under the outside; a hole lets the air in, plugging it closes the room again
+            Atmosphere.Index = 0; SetCell(bi, f, x0 + 3, y0 + 10, z0 + 0, Id("glass"));
+            lr = GasRooms.Form(At(-1, 8, 0)); double outsideBar = lr?.Outside ?? 0;
+            double got = lr?.Take(1e9) ?? 0;
+            bool floor = lr != null && Math.Abs(lr.WeakRating - .3) < 1e-9 && Math.Abs(lr.Bar - (outsideBar - .3)) < 1e-6 && got > 0;
+            SetCell(bi, f, x0 + 4, y0 + 10, z0 + 1, 0); n = 0; while (lr != null && !lr.Leaking && n < 20) { Ticks(1); n++; }
+            bool leaking = lr != null && lr.Leaking; Ticks(1); double rising = lr?.Bar ?? 0;
+            SetCell(bi, f, x0 + 4, y0 + 10, z0 + 1, Stone); n = 0; while (lr != null && lr.Leaking && n < 20) { Ticks(1); n++; }
+            Check(floor && leaking && rising > outsideBar - .3 && lr != null && GasRooms.All.ContainsKey(lr.Key) && !lr.Leaking && lr.Gas == Gas.Air,
+                  $"on Earth a room with a glass window empties only to {outsideBar - .3:0.00} bar (outside {outsideBar:0.00}, the window holds 0.3); a hole lets air in ({rising:0.00} bar after 0.1 s), a block put back closes it at {lr?.Bar:0.000} bar");
+        }
 
         // ----- a vacuum chamber built the way a player builds it: every block placed by BlockActions.Place while looking at it (the valve
         // early, the shell closed last), the compressor placed from outside in front of the valve, a coal generator beside it, the screen
@@ -183,7 +217,7 @@ public static partial class SelfTest
             V3 Look(double dx, double dy, double dz) => M.Nrm(ax * dx + ay * dy + az * dz);
             var east = Look(1, -down, 0); int wallId = Id("tank_wall");
             // the room: inside x 2..4, y 8..10, z -1..1; the valve in the middle of its west face (1, 9, 0)
-            BlockActions.Place(At(1, 9, 0), Id("gas_tank_valve"), east, out _);
+            BlockActions.Place(At(1, 9, 0), Id("valve"), east, out _);
             for (int y = 7; y <= 11; y++) for (int z = -2; z <= 2; z++) for (int x = 1; x <= 5; x++)
                     {
                         bool shell = x == 1 || x == 5 || y == 7 || y == 11 || z == -2 || z == 2;

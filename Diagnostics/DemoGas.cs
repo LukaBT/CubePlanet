@@ -3,7 +3,7 @@ namespace CubePlanet;
 public static partial class DemoWorld
 {
     // ---------- --demoaddgas NAME [--demosecs S]: adds a gas yard to a saved metal works (--demometals) world, south of the factory ----------
-    // Three big gas tanks (4 x 6 x 4 inside, 96 m^3, tank walls with a window face), each with a gas tank valve, a pipe to a manifold and the
+    // Three big gas tanks (4 x 6 x 4 inside, 96 m^3, tank walls with a window face), each with a valve, a pipe to a manifold and the
     // machines that fill it:
     //   air:      6 gas compressors taking the open air in at their backs, target 20 bar;
     //   oxygen:   2 gas compressors as vacuum pumps (the tank closes full of air: another gas goes in once it is under 0.05 bar), then 6 air
@@ -55,7 +55,7 @@ public static partial class DemoWorld
                         bool face = z == zt && x > X && x < X + 5 && y > 1 && y < 7; // windows in the face toward the machines
                         Cell(x, y, z, !shell ? 0 : face ? window : wall);
                     }
-            Put(X + 2, 1, zt, "gas_tank_valve"); Put(X + 2, 1, zt - 1, "gas_pipe"); Put(X + 2, 1, zt - 2, "gas_pipe");
+            Put(X + 2, 1, zt, "valve"); Put(X + 2, 1, zt - 1, "gas_pipe"); Put(X + 2, 1, zt - 2, "gas_pipe");
             int lo = machines.Concat(pumps).Append(X + 2).Min(), hi = machines.Concat(pumps).Append(X + 2).Max();
             for (int x = lo; x <= hi; x++) Put(x, 1, Zy + 3, "gas_pipe");
             foreach (int x in machines)

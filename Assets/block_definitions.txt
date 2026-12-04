@@ -24221,9 +24221,9 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "gas_tank_valve",
+      "id_name": "valve",
       "id": 230,
-      "name": "Gas Tank Valve",
+      "name": "Valve",
       "stateless": false,
       "group_tags": [
         "tank_wall",
@@ -24252,7 +24252,7 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "gas_tank_valve",
+              "id_name": "valve",
               "count": 1
             }
           ],
@@ -25151,7 +25151,7 @@
                 "time": 0
               },
               {
-                "name": "GAS TANK VALVE",
+                "name": "VALVE",
                 "in": [
                   [
                     "steel_plate",
@@ -25160,7 +25160,7 @@
                 ],
                 "out": [
                   [
-                    "gas_tank_valve",
+                    "valve",
                     1
                   ]
                 ],

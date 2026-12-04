@@ -17,7 +17,7 @@ public static partial class DemoWorld
         // the tank: inside x 1..10, y 1..10, z 21..30; the valve in its north face
         for (int y = 0; y <= 11; y++) for (int z = 20; z <= 31; z++) for (int x = 0; x <= 11; x++)
                     Cell(x, y, z, x == 0 || x == 11 || y == 0 || y == 11 || z == 20 || z == 31 ? wall : 0);
-        Put(5, 1, 20, "gas_tank_valve"); var room = GasRooms.Form(At(5, 1, 20));
+        Put(5, 1, 20, "valve"); var room = GasRooms.Form(At(5, 1, 20));
         Put(5, 1, 19, "gas_pipe"); Put(5, 1, 18, "gas_pipe");
         int xa = 5 - n / 2;
         for (int x = Math.Min(xa, 5); x <= Math.Max(xa + n - 1, 5); x++) Put(x, 1, 17, "gas_pipe");
@@ -27,6 +27,16 @@ public static partial class DemoWorld
             for (int z = 12; z <= 16; z++) { Put(x, 0, z, "coal_generator", "north"); E(x, 0, z).Inv("fuel")[0] = new ItemStack(It("coal"), 64); }
         }
         Console.WriteLine($"BENCHGAS {n} gas compressors on one manifold into a {room?.Free:0} m3 tank");
+        { // the worst flood fill: from a valve standing in the open (it stops at GasRoom.MaxCells)
+            GasRooms.Flood(At(5, 3, 10)); // warm up (JIT)
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var fl = GasRooms.Flood(At(5, 3, 10)); double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var fr = GasRooms.Flood(At(5, 5, 25)); double msr = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            // the same a piece at a time, the way a valve standing in the open looks for its room: the worst step
+            Put(5, 3, 10, "valve"); GasRooms.Request(At(5, 3, 10)); double worst = 0; int steps = 0; var stepMs = new List<double>();
+            while (GasRooms.Jobs > 0 && steps < 1000) { t0 = System.Diagnostics.Stopwatch.GetTimestamp(); GasRooms.Tick(.1); double sm = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; stepMs.Add(sm); worst = Math.Max(worst, sm); steps++; }
+            Cell(5, 3, 10, 0);
+            Console.WriteLine($"BENCHGAS flood fill in the open: {fl.List.Count} cells, state {fl.State}, {ms:0.0} ms at once; a piece a step: {steps} steps, worst {worst:0.00} ms ({string.Join(" ", stepMs.Select(x => x.ToString("0.0")))}); the {fr.List.Count} m3 tank: {msr:0.00} ms");
+        }
         for (int i = 0; i < 30; i++) BlockActions.Tick(.1);
         double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; var times = new List<double>(); var searches = new List<int>(); var gcs = new List<string>();
         EnergyNet.TypeProf = new();

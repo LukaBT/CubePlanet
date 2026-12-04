@@ -441,7 +441,7 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
 Why not a liquid pump: liquids barely squeeze, so a pump only pushes them along. Gas has to be squeezed into a smaller volume to be stored,
 which takes a compressor.
 * **Gas stores**: the **Tank (30 bar)** (1 m^3, ~1230 mol), the **High-Pressure Tank (200 bar)** (1 m^3, 6.7 times as much; only
-  a compressor fills it past 30 bar) and **big gas tanks**. Machines deliver their gas at up to 30 bar (real PEM electrolyzers and air
+  a compressor fills it past 30 bar) and **rooms**. Machines deliver their gas at up to 30 bar (real PEM electrolyzers and air
   separation plants do), into the store with the lowest pressure first.
 * **What a store holds** (Energy/Fluids.cs, FLUIDS.md): real substances (hydrogen, oxygen, nitrogen, argon, carbon dioxide) as gas and
   liquid at its temperature. Air is a real mixture (78.08 % nitrogen, 20.95 % oxygen, 0.93 % argon, 0.04 % carbon dioxide); Mars-like
@@ -450,25 +450,35 @@ which takes a compressor.
   and hydrogen stay gas at any pressure at 20 C (they need cooling). Pipes and machines carry one gas at a time by its label: hydrogen,
   oxygen, air, carbon dioxide, nitrogen, argon (95 % or more of one substance, or air), or mixed gas; a compressor moves a mixture as it
   is. The HUD shows what is in a store ("CARBON DIOXIDE 773 KG, 773 KG OF IT LIQUID"). Old saves: their tanks keep their gas.
-* **Big gas tank**: build it like a water tank (a cuboid room up to 12 x 12 x 12, every face tank walls / windows) with a **Gas Tank
-  Valve** in a face instead of a liquid one (not both). One gas, up to 20 bar over the outside: a full 12^3 holds 1.42 million mol (2.9 t
-  of hydrogen, 45 t of oxygen). It may have blocks inside (they take up room): it is also a sealed room, and what is inside it breathes its
-  gas. It closes full of the outside air; another gas goes in once it is under 0.05 bar (the rest is purged). Breaking a face lets the gas
-  out. Right click the valve: which gas it takes.
-* **Gas Compressor** (faces a way): takes in at its back (gas pipes, a gas tank, a gas tank valve, or the open air), pushes out of its
+* **Rooms** (FLUIDS.md step 2): put a **Valve** in a wall of any closed space: a flood fill from the valve finds every cell air reaches
+  (up to 20,000 m^3, any shape; walls are airtight blocks, faces sealed by slabs, plates and closed doors count, see Airtight below).
+  A habitat, a vacuum chamber, a big gas tank and a Mars chamber are the same thing with different contents; what is inside breathes
+  its gas. It closes full of the outside air; another gas goes in once it is under 0.05 bar (the rest is purged). Right click the
+  valve: which gas it takes.
+  * **Walls hold a pressure difference**: tank walls, tank windows and valves 20 bar, glass, windows and doors 0.3 bar, other airtight
+    blocks 1.5 bar (1 atm with a margin: a habitat of ordinary blocks holds air on a planet without; `pressure_rating` in a block's
+    definition overrides it). Only walls with something open behind them count: a thick wall of earth holds any pressure. Machines and
+    compressors fill and empty a room only within what its weakest wall holds (the HUD names it, the compressor says so); past that (the
+    air outside changes, a weaker block goes in) that block **blows out**.
+  * **Holes leak**: break or open a wall and the gas rushes out (or the air in) through the hole, choked flow at the speed of sound:
+    a 32 m^3 room loses 31 % of its pressure difference in 0.1 s per m^2 of hole. Put a block back before it is equal and the room
+    closes again with what is left; once equal, the room is gone.
+  * The flood fill runs again only after a block (or a door) changes near the room, a piece a step (a valve in the open floods 20,000
+    cells: 20-30 ms at once, ~3 ms a step spread over ten steps). Old saves: a big gas tank becomes a room with the same gas.
+* **Gas Compressor** (faces a way): takes in at its back (gas pipes, a tank, a valve, or the open air), pushes out of its
   front. It takes in 0.5 m^3 a second at the intake's pressure (so it moves little in thin air and a lot from a full tank), costs the
   isothermal work R T ln(p_out / p_in) a mol at 70 % (up to 80 E/s), up to 250 bar. With its front in the open it is a **vacuum pump**:
-  it vents what it takes in and the target is how far it pumps its intake down (a big gas tank pumped empty is a vacuum chamber).
+  it vents what it takes in and the target is how far it pumps its intake down (a room pumped empty is a vacuum chamber).
 * **Compressor screen** (right click it): type the exact target pressure (absolute bar; Enter sets, Esc cancels; or the
   - / + ends or the mouse wheel), preset buttons (0.01 / 1 / 5 / 10 / 20 / 30 / 200 bar), ON/OFF, which gas it moves (any / one), and
   live intake and outlet pressure, gas, flow, power and status.
-  A gas compressor placed against a gas tank valve, gas tank or gas pipe turns its intake (back) toward it, whichever way you were
+  A gas compressor placed against a valve, tank or gas pipe turns its intake (back) toward it, whichever way you were
   looking (looking down at the floor would otherwise point it up); the screen shows what its intake and outlet are on and has **Turn
-  around** (swap them: a vacuum pump becomes a filler). **A vacuum chamber**: a big gas tank, a gas compressor with its back on the valve
+  around** (swap them: a vacuum pump becomes a filler). **A vacuum chamber**: a room walled with tank blocks, a gas compressor with its back on the valve
   and its front in the open, power, a low target (0.01 bar).
 
 ## The atmosphere (Energy/Atmosphere.cs)
-Machines no longer assume 1 bar of air outside; they ask what is around them: inside a big gas tank it is that tank's gas, outside it is
+Machines no longer assume 1 bar of air outside; they ask what is around them: inside a sealed room it is that room's gas, outside it is
 the planet's atmosphere, worked out from the planet (Worlds/PlanetBody.cs): it has Earth's density (5,514 kg/m^3) times the factor that
 gives 9.81 m/s^2 at the surface (radius 1200: ~5,300 times), so its mass is 9.81 R^2 / G and gravity above the ground falls as 1 / r^2.
 The preset's pressure is at the surface; above it the real isothermal barometric formula with that gravity,

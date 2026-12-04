@@ -5,7 +5,7 @@ namespace CubePlanet;
 /// <summary>
 /// What surrounds a block: pressure, temperature and which gas. Machines ask this instead of assuming 1 bar of air:
 /// <list type="bullet">
-/// <item>Inside a sealed gas room (a big gas tank, see <see cref="GasRooms"/>) it is that room's gas: pump one empty and it is a vacuum
+/// <item>Inside a sealed room (behind a valve, see <see cref="GasRooms"/>) it is that room's gas: pump one empty and it is a vacuum
 /// chamber, fill it with air and it is a habitat.</item>
 /// <item>Outside it is the planet's atmosphere (a world setting: Earth-like air, thin Mars-like carbon dioxide, crushing hot Venus-like
 /// carbon dioxide, or none). The preset's pressure is at the surface (r = R). Above it, two parts:
@@ -130,7 +130,7 @@ public static class Atmosphere
     /// <summary>CanBurn for a machine, looked up again once a second (thousands of coal generators ask every tick).</summary>
     public static bool CanBurn(BlockEntity e)
     {
-        double now = Kinetics.Clock; int stamp = Index * 1000000 + GasRooms.All.Count; // the planet's air or the sealed rooms changed: look again
+        double now = Kinetics.Clock; int stamp = Index * 1000000 + GasRooms.Ver % 1000000; // the planet's air or the sealed rooms changed: look again
         lock (burnCache)
         {
             if (burnCache.TryGetValue(e.Pos.Key, out var c) && now >= c.t && now - c.t < 1 && c.stamp == stamp) return c.ok;

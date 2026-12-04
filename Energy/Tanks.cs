@@ -145,7 +145,7 @@ public static class Tanks
         var old = Of(valve); if (old != null) return old;
         foreach (var (b, f, x0, y0, z0, x1, y1, z1) in Rooms(valve, id => id == 0 || LIQ[id]))
         {
-            if (ShellHas(b, f, x0, y0, z0, x1, y1, z1, GasRooms.IsValve)) continue; // a big gas tank
+            if (ShellHas(b, f, x0, y0, z0, x1, y1, z1, GasRooms.IsValve)) continue; // a gas room (a valve in its shell)
             var t = new Tank { B = b, F = f, X0 = x0, X1 = x1, Y0 = y0, Y1 = y1, Z0 = z0, Z1 = z1 };
             // liquid already in the room becomes the tank's (one liquid: the first found)
             for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
