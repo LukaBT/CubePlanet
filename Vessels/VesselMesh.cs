@@ -22,13 +22,15 @@ public static class VesselMesh
         foreach (var (x, y, z, id, state) in v.Cells())
         {
             var d = DEFS[id]; if (d == null || LIQ[id]) continue;
-            var va = HASVAR[id] ? Variant(id, state) : null;
+            var va = Varies(id, state) ? Variant(id, state) : null;
             var faces = va?.Faces ?? d.Faces;
             if (d.Model == "cross")
-            {
-                float lay = LayTex(id, faces[0]);
-                Add(o, new V3(x, y, z), new V3(x, y + 1, z), new V3(x + 1, y + 1, z + 1), new V3(x + 1, y, z + 1), M.Nrm(new V3(1, 0, -1)), lay, 0, 16, 16, 0);
-                Add(o, new V3(x + 1, y, z), new V3(x + 1, y + 1, z), new V3(x, y + 1, z + 1), new V3(x, y, z + 1), M.Nrm(new V3(1, 0, 1)), lay, 0, 16, 16, 0);
+            {   // crossed quads, turned with the block any way up (a crop on farmland on a wall)
+                int po = ORIENT[id] ? BlockOrient.Of(state) : 0;
+                float lay = LayTex(id, (HASVAR[id] ? Variant(id, state & ~BlockOrient.Mask).Faces : d.Faces)[0]);
+                V3 T(double a, double b, double c) { var t = BlockOrient.TurnPoint(po, a, b, c); return new V3(x + t.X, y + t.Y, z + t.Z); }
+                Add(o, T(0, 0, 0), T(0, 1, 0), T(1, 1, 1), T(1, 0, 1), M.Nrm(BlockOrient.Turn(po, new V3(1, 0, -1))), lay, 0, 16, 16, 0);
+                Add(o, T(1, 0, 0), T(1, 1, 0), T(0, 1, 1), T(0, 0, 1), M.Nrm(BlockOrient.Turn(po, new V3(1, 0, 1))), lay, 0, 16, 16, 0);
                 continue;
             }
             if (d.Model == "boxes") { foreach (var mb in va?.Boxes ?? d.Boxes) Box(o, v, x, y, z, mb.Box, mb.Faces, id); continue; }

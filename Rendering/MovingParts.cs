@@ -27,7 +27,7 @@ public static class MovingParts
         {
             var d = DEFS[e.BlockId]; if (d == null || d.MovingParts.Length == 0 || e.Pos.Core) continue;
             var p = e.Pos; V3 c = p.Center; if ((c - new V3(C.x, C.y, C.z)).Len > Range || !p.Loaded) continue;
-            var v = HASVAR[e.BlockId] ? Variant(e.BlockId, p.State) : null;
+            int pst = p.State; var v = Varies(e.BlockId, pst) ? Variant(e.BlockId, pst) : null;
             var parts = v?.Moving ?? d.MovingParts;
             double ang = e.Num("angle") + e.Num("speed") * since;
             double ang2 = e.Num("angle2");

@@ -731,6 +731,15 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   leaves the body aboard; back as the player you are aboard where the camera is (if that is free). The planet's limb glow is drawn
   before the vessels, so their walls hide it. Bench `--stationcheck <prefix>` with `--world NAME --benchplayer` on a `--demostation`
   world: a scripted look around the station, a picture each step.
+* **Blocks any way up** (VESSELS.md section 15), on the planet and on vessels: a block's top can point any of six ways (bits 13..15 of
+  its state; old saves are all upright). Its look, collision, selection, airtight faces and multiblock parts turn with it. **R** cycles
+  how blocks are placed: AUTO (onto the face you click when floating aboard or in free flight, else upright), UPRIGHT (against the
+  gravity felt; aboard, the way you stand), ONTO THE FACE YOU CLICK. Seeds always go onto the farmland's face, and a crop grows out of its
+  farmland's top, so a farm can be on a wall or a ceiling; hoes till a block's own top. Blocks that join or work by up stay upright:
+  cables, pipes and fences, stairs, belts, elevators, pumps and drains, turbines, shafts, gearboxes, generators, motors, springs, solar
+  panels; so do liquids, vines and blocks that already face all six ways (engines, ports, sprinklers) and vessel parts. Bench
+  `--orientshow` builds a stone wall in front of the camera with farmland and wheat, a bed, a log, a furnace, a chest, a slab and stairs
+  placed onto it. Self-test: the turn maths, turned collision, part offsets and crops on the planet and aboard.
 * `--demoorbit NAME`: a radius-300,000 world with a Station and a Shuttle (8 RCS thrusters, you seated) in the same circular orbit
   90 km up, 25 m apart, ports facing; it then docks them once without a window and reports (the saved world is not changed). Open it
   and press Y to dock, or fly it yourself. Bench `--dockdemo <prefix>` with `--world NAME`: the autopilot docks, pictures every 8 s.

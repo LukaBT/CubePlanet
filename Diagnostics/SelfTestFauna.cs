@@ -76,7 +76,7 @@ public static partial class SelfTest
         // ---- seagrass sprouts on a sand floor under water; the water it takes stays in the water cycle
         int sand = GameAssets.BlockReg.Id("sand");
         for (int z = -9; z <= -5; z++) for (int x = 5; x <= 9; x++) { SetCell(bi, f, x0 + x, y0 - 2, z0 + z, sand); SetCell(bi, f, x0 + x, y0 - 1, z0 + z, Water, 8); SetCell(bi, f, x0 + x, y0, z0 + z, Water, 8); }
-        double res1 = WaterSim.Reservoir; Grow(40000, 5, 9, -9, -5, -2, -2);
+        BlockGrowth.Reseed(4242); double res1 = WaterSim.Reservoir; Grow(40000, 5, 9, -9, -5, -2, -2);
         int sea = 0; for (int z = -9; z <= -5; z++) for (int x = 5; x <= 9; x++) if (UWP[At(x, -1, z).Id]) sea++;
         Check(sea >= 1 && sea <= 8 && Math.Abs(WaterSim.Reservoir - res1 - 8 * sea) < 1e-9, $"seagrass sprouts under water ({sea} on 25 sand), its cells' water goes to the reservoir (+{WaterSim.Reservoir - res1:0})");
         WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); Room();

@@ -191,6 +191,7 @@ public class Game : GameWindow
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
             case Keys.O: Camera.SetOrbit(!Camera.C.orbit); break;
             case Keys.G: VesselEditing.ToggleGrid(); break;
+            case Keys.R: BlockOrient.ToggleMode(); break;
             case Keys.Period: TimeWarp.Faster(); break;
             case Keys.Comma: TimeWarp.Slower(); break;
             case Keys.Slash: TimeWarp.Stop(); break;
@@ -378,6 +379,7 @@ public class Game : GameWindow
             if (Program.Up != 0) Camera.CamMove(0, 0, Program.Up, false);
             if (Program.Yaw != 0 || Program.Pitch != 0) Camera.Turn(Program.Yaw * Math.PI / 180, Program.Pitch * Math.PI / 180);
             if (Program.Showcase) SelfTest.Showcase(); // example blocks in front of the camera
+            if (Program.OrientShow) SelfTest.OrientShow(); // blocks turned onto a wall's face
             if (Program.ShowUi != null) SelfTest.ShowUi(Program.ShowUi);
             return;
         }

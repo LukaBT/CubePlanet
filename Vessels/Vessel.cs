@@ -198,12 +198,12 @@ public sealed class Vessel
     {
         V3 l = ToLocal(w); int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z);
         int id = Get(x, y, z); if (id == 0) return false;
-        return Collides(id, HASVAR[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
+        return Collides(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
     }
     public bool SelectsAt(V3 l, out int x, out int y, out int z)
     {
         x = (int)Math.Floor(l.X); y = (int)Math.Floor(l.Y); z = (int)Math.Floor(l.Z);
         int id = Get(x, y, z); if (id == 0) return false;
-        return Selects(id, HASVAR[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
+        return Selects(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
     }
 }

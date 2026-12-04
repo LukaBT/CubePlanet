@@ -57,7 +57,7 @@ public static class BlockGrowth
         }
     }
 
-    static double acc; static readonly Random rng = new(4242); static readonly List<Chunk> near = new();
+    static double acc; static Random rng = new(4242); static readonly List<Chunk> near = new();
     /// <summary>Changes made by random ticks so far (tests, HUD).</summary>
     public static long Changes;
     /// <summary>Changes by kind: 0 grass died, 1 spread, 2 sprouted, 3 leaf grew.</summary>
@@ -79,6 +79,8 @@ public static class BlockGrowth
     }
 
     /// <summary>n random cells of one chunk get a tick.</summary>
+    /// <summary>Restarts the growth dice (self-tests: a check's result then does not depend on the checks run before it).</summary>
+    internal static void Reseed(int seed) => rng = new Random(seed);
     public static void RandomTicks(Chunk ch, int n)
     {
         var d = ch.d; if (d == null) return;

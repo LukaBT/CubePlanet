@@ -37,10 +37,10 @@ public static class Farming
         int id = p.Id, fl = FarmlandId; if (fl < 0) return false;
         var d = DEFS[id];
         bool soil = id == Dirt || id == Grass || (d != null && d.Model == "cube" && (d.IdName.EndsWith("grass") || d.IdName == "podzol" || d.IdName == "moss_block"));
-        if (!soil || !p.TryOffset(0, 1, 0, out var up)) return false;
+        if (!soil || !BlockOrient.Above(p, out var up)) return false; // its own top (dirt on a wall: the side facing out)
         int u = up.Id; if (u != 0 && SPC[u] == 0) return false;
         if (u != 0) up.Set(0);
-        p.Set(fl, 0); BEH[fl]?.OnPlace(p, fl); BlockActions.NotifyNeighbors(p);
+        p.Set(fl, ORIENT[fl] ? BlockOrient.Keep(p.State, 0) : 0); BEH[fl]?.OnPlace(p, fl); BlockActions.NotifyNeighbors(p);
         return true;
     }
 
@@ -94,7 +94,7 @@ public sealed class FarmlandBehavior : BlockBehavior
             var w = Farming.WaterNear(p);
             if (w.ok) { int took = TakeWater(w, 1); if (took > 0) Farming.SetMoisture(p, m += took); }
         }
-        bool crop = p.TryOffset(0, 1, 0, out var up) && BEH[up.Id] is CropBehavior;
+        bool crop = BlockOrient.Above(p, out var up) && BEH[up.Id] is CropBehavior;
         if (m == 0)
         {
             double dry = e.Num("dry") + 1; e.SetNum("dry", dry);
@@ -132,12 +132,14 @@ public sealed class CropBehavior : BlockBehavior
     public override bool CanPlaceAt(BlockPos at, int id, out string why)
     {
         why = $"{DEFS[id].Name} needs farmland (till dirt with a hoe)";
-        return at.TryOffset(0, -1, 0, out var below) && Farming.IsFarmland(below.Id);
+        // on farmland's top, grown the same way up (on farmland on a wall: out of the wall)
+        int mine = at.Id == id ? BlockOrient.Of(at.State) : BlockOrient.Placing;
+        return BlockOrient.Below(at, out var below, id) && Farming.IsFarmland(below.Id) && BlockOrient.Of(below.State) == mine;
     }
     public override void OnPlace(BlockPos p, int id) { var e = BlockStates.EntityOrNew(p, id); if (e != null) e.SetNum("timer", Farming.Next(Farming.CropMin, Farming.CropMax)); }
     public override void OnNeighborChanged(BlockPos p, int id, BlockPos from)
     {
-        if (p.TryOffset(0, -1, 0, out var below) && !Farming.IsFarmland(below.Id) && below.Loaded) BlockActions.Break(p); // its farmland is gone
+        if (BlockOrient.Below(p, out var below) && !Farming.IsFarmland(below.Id) && below.Loaded) BlockActions.Break(p); // its farmland is gone
     }
     public override void OnTick(BlockEntity e, double dt)
     {
@@ -146,7 +148,7 @@ public sealed class CropBehavior : BlockBehavior
         e.SetNum("timer", Farming.Next(Farming.CropMin, Farming.CropMax));
         int id = p.Id; if (BEH[id] is not CropBehavior) return;
         int age = AgeOf(id, p.State), max = MaxAge(id); if (age >= max) return; // ripe: no more water
-        if (!p.TryOffset(0, -1, 0, out var soil) || !Farming.IsFarmland(soil.Id)) return;
+        if (!BlockOrient.Below(p, out var soil) || !Farming.IsFarmland(soil.Id)) return;
         int m = Farming.MoistureAt(soil);
         if (m >= 1)
         {   // drink 1 unit, grow a stage; the water leaves through the plant into the water cycle

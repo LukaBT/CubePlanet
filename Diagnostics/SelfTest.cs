@@ -624,6 +624,9 @@ public static partial class SelfTest
         Check(WaterSim.LevelOf(w0.State) == 3, $"water level 3 is stored as state ({StateText(w0)})");
         SetCell(w0.B, w0.F, w0.X, w0.Y, w0.Z, Water, 8);
         Check(w0.State == 0, "a full water cell has no state word");
+
+        // ---- any way up (VESSELS.md section 15): a farm and a bed on a wall
+        OrientMathTest(); OrientPlanetTest(Spot(47, 0));
     }
 
     /// <summary>Bench: a row of example blocks on the ground in front of the camera (slabs, stairs, fence posts, logs).</summary>

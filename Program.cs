@@ -4,6 +4,7 @@ public static class Program
 {
     public static int Msaa = -1; // -1 = use the settings value
     public static readonly List<string> Overrides = new(); public static bool SyncMesh, BenchEdits, EditSync, ForceDx, ForceVk, BenchLeave; public static double Hour = -1, Yaw, Pitch, Up, TurnAt = -1; // bench camera: --hour 18 --yaw 90 --pitch -20 // --syncmesh: mesh on the main thread (debug)
+    public static bool OrientShow; // --orientshow: bench builds a wall in front of the camera with blocks placed onto its face
     public static bool Showcase; // --showcase: bench places example blocks in front of the camera
     public static string StationCheck; // --stationcheck prefix (with --world of a --demostation world, --benchplayer): a scripted look around the station, prefix_N.png
     public static string EvaDemo; // --evademo prefix (with --world of a --demoorbit world): leaves the seat at 3 s and floats beside the ship; prefix_N.png every 4 s
@@ -29,7 +30,7 @@ public static class Program
             Environment.ExitCode = 1; return;
         }
         // optional: CubePlanet --radius 1200 --seed 1337 --msaa 0|2|4|8 --novsync
-        foreach (var a in args) { if (a == "--novsync") NoVsync = true; if (a == "--syncmesh") SyncMesh = true; if (a == "--benchedits") BenchEdits = true; if (a == "--dx11") ForceDx = true; if (a == "--benchleave") BenchLeave = true; if (a == "--vulkan") ForceVk = true; if (a == "--editsync") EditSync = true; if (a == "--showcase") Showcase = true; if (a == "--showrocket") ShowRocket = true; if (a == "--benchsave") BenchSave = true; if (a == "--benchanimals") BenchLife = true; if (a == "--benchplayer") BenchPlayer = true; if (a == "--showsettings") UI.settingsOpen = true; }
+        foreach (var a in args) { if (a == "--novsync") NoVsync = true; if (a == "--syncmesh") SyncMesh = true; if (a == "--benchedits") BenchEdits = true; if (a == "--dx11") ForceDx = true; if (a == "--benchleave") BenchLeave = true; if (a == "--vulkan") ForceVk = true; if (a == "--editsync") EditSync = true; if (a == "--showcase") Showcase = true; if (a == "--orientshow") OrientShow = true; if (a == "--showrocket") ShowRocket = true; if (a == "--benchsave") BenchSave = true; if (a == "--benchanimals") BenchLife = true; if (a == "--benchplayer") BenchPlayer = true; if (a == "--showsettings") UI.settingsOpen = true; }
         for (int i = 0; i + 1 < args.Length; i++)
         {
             if (args[i] == "--radius") UI.radiusStr = args[i + 1];

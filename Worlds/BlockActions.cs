@@ -11,10 +11,11 @@ public static class BlockActions
     public static bool Replaceable(int id) => id == 0 || LIQ[id] || (SPC[id] != 0);
 
     /// <summary>Facing index for a block placed while looking along look (see placement_facing).</summary>
-    public static int FacingFor(BlockDefinition d, BlockPos p, V3 look)
+    public static int FacingFor(BlockDefinition d, BlockPos p, V3 look, int orient = 0)
     {
         var f = d.State.Find("facing"); if (f == null) return 0;
-        var (ax, ay, az) = p.Axes(); double x = M.Dot(look, ax), y = M.Dot(look, ay), z = M.Dot(look, az);
+        var (ax, ay, az) = p.Axes(); V3 l = BlockOrient.Back(orient, new V3(M.Dot(look, ax), M.Dot(look, ay), M.Dot(look, az))); // in the block's own frame
+        double x = l.X, y = l.Y, z = l.Z;
         string dir = Math.Abs(x) > Math.Abs(z) ? (x > 0 ? "east" : "west") : (z > 0 ? "south" : "north");
         if (Array.IndexOf(f.Values, "up") >= 0 && Math.Abs(y) > Math.Max(Math.Abs(x), Math.Abs(z))) dir = y > 0 ? "up" : "down";
         if (!d.FacingAway) dir = dir switch { "east" => "west", "west" => "east", "north" => "south", "south" => "north", "up" => "down", _ => "up" };
@@ -28,26 +29,35 @@ public static class BlockActions
         into.Clear(); var d = DEFS[id];
         if (d == null || d.Parts.Length == 0) { into.Add((p, -1)); return true; }
         int me = d.PartOf((uint)state); if (me < 0) { into.Add((p, -1)); return false; }
-        string face = FacingName(d, state);
-        var (ox, oy, oz) = BlockVariant.TurnOffset(face, d.Parts[me].X, d.Parts[me].Y, d.Parts[me].Z);
+        string face = FacingName(d, state); int o = ORIENT[id] ? BlockOrient.Of(state) : 0;
+        var (ox, oy, oz) = PartOffset(face, o, d.Parts[me]);
         if (!p.TryOffset(-ox, -oy, -oz, out var origin)) return false;
         for (int i = 0; i < d.Parts.Length; i++)
         {
-            var (x, y, z) = BlockVariant.TurnOffset(face, d.Parts[i].X, d.Parts[i].Y, d.Parts[i].Z);
+            var (x, y, z) = PartOffset(face, o, d.Parts[i]);
             if (origin.TryOffset(x, y, z, out var q)) into.Add((q, i));
         }
         return true;
     }
 
+    /// <summary>A multiblock part's offset turned by the facing, then by the way up (<see cref="BlockOrient"/>).</summary>
+    public static (int x, int y, int z) PartOffset(string facing, int orient, BlockDefinition.Part part)
+    {
+        var (x, y, z) = BlockVariant.TurnOffset(facing, part.X, part.Y, part.Z);
+        return BlockOrient.Turn(orient, x, y, z);
+    }
+
     /// <summary>Places block id at cell 'at' as a player looking along 'look' would. Returns false (with a reason) if it does not fit.</summary>
     /// <param name="upperHalf">the click was on the upper half of a side face or on the underside of a block: blocks with a "half" field
     /// (values bottom / top) are placed upside down, like Minecraft stairs</param>
-    public static bool Place(BlockPos at, int id, V3 look, out string why, bool upperHalf = false)
+    /// <param name="orient">which way its top points (<see cref="BlockOrient"/>; 0 = up)</param>
+    public static bool Place(BlockPos at, int id, V3 look, out string why, bool upperHalf = false, int orient = 0)
     {
         why = null; var d = DEFS[id];
         if (d == null) { at.Set(id); return true; }
-        int facing = FacingFor(d, at, look); var ff = d.State.Find("facing");
-        uint baseWord = ff != null ? ff.With(0, facing) : 0;
+        if (!ORIENT[id]) orient = 0;
+        int facing = FacingFor(d, at, look, orient); var ff = d.State.Find("facing");
+        uint baseWord = (uint)BlockOrient.With(ff != null ? (int)ff.With(0, facing) : 0, orient);
         var hf = d.State.Find("half");
         if (hf != null && hf.Packed && hf.Values != null && Array.IndexOf(hf.Values, "top") >= 0 && Array.IndexOf(hf.Values, "bottom") >= 0)
             baseWord = hf.With(baseWord, Array.IndexOf(hf.Values, upperHalf ? "top" : "bottom"));
@@ -58,13 +68,14 @@ public static class BlockActions
             string face = ff != null ? ff.Values[facing] : "north";
             foreach (var part in d.Parts)
             {
-                var (x, y, z) = BlockVariant.TurnOffset(face, part.X, part.Y, part.Z);
+                var (x, y, z) = PartOffset(face, orient, part);
                 if (!at.TryOffset(x, y, z, out var q)) { why = "Does not fit here"; return false; }
                 cells.Add((q, d.State.Apply(baseWord, part.State)));
             }
         }
         foreach (var (q, _) in cells) if (!Replaceable(q.Id)) { why = $"{d.Name} needs {cells.Count} free cells"; return false; }
-        if (BEH[id] != null && !BEH[id].CanPlaceAt(at, id, out why)) return false;
+        BlockOrient.Placing = orient; bool can = BEH[id] == null || BEH[id].CanPlaceAt(at, id, out why); BlockOrient.Placing = 0;
+        if (!can) return false;
         foreach (var (q, w) in cells) q.Set(id, (int)w);
         BEH[id]?.OnPlace(at, id);
         foreach (var (q, _) in cells) NotifyNeighbors(q);

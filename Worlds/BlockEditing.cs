@@ -18,7 +18,7 @@ public static class BlockEditing
             {
                 int ci = (int)Math.Floor(x), cj = (int)Math.Floor(y), ck = (int)Math.Floor(z); long key = long.MinValue + 1 + cEk(ci, cj, ck); // core cells, kept apart from the band cell hashes
                 if (key != cell) { px = lx0; py = ly0; pz = lz0; cell = key; }
-                int id = CoreAt(x, y, z), st = HASVAR[id] ? BlockStates.Get(new BlockPos(true, 0, 0, ci, cj, ck)) : 0;
+                int id = CoreAt(x, y, z), st = VARG[id] ? BlockStates.Get(new BlockPos(true, 0, 0, ci, cj, ck)) : 0;
                 if (Selects(id, st, x - ci, y - cj, z - ck)) return new RayHit { x = x, y = y, z = z, px = px, py = py, pz = pz, core = true, id = id, state = st, ci = ci, cj = cj, ck = ck };
                 lx0 = x; ly0 = y; lz0 = z; continue;
             }
@@ -28,7 +28,7 @@ public static class BlockEditing
                 int f = PF, bx = PX, by = PY, bz = PZ; double fx = PFX, fy = PFY, fz = PFZ;
                 long key = Mix(bi * 6 + f, bx, by, bz);
                 if (key != cell) { px = lx0; py = ly0; pz = lz0; cell = key; }
-                int hb = Blk(bi, f, bx, by, bz), st = HASVAR[hb] ? BlockStates.GetCell(bi, f, bx, by, bz) : 0;
+                int hb = Blk(bi, f, bx, by, bz), st = VARG[hb] ? BlockStates.GetCell(bi, f, bx, by, bz) : 0;
                 if (Selects(hb, st, fx, fy, fz)) return new RayHit { x = x, y = y, z = z, px = px, py = py, pz = pz, id = hb, state = st, bi = bi, f = f, bx = bx, by = by, bz = bz };
             }
             lx0 = x; ly0 = y; lz0 = z;
@@ -69,7 +69,8 @@ public static class BlockEditing
             int tx = (int)Math.Floor(bl.X), ty = (int)Math.Floor(bl.Y), tz = (int)Math.Floor(bl.Z);
             if ((tx, ty, tz) == (vh.X, vh.Y, vh.Z)) return;
             bool upperV = ty < vh.Y || (ty == vh.Y && hl.Y - Math.Floor(hl.Y) > .5);
-            if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV)) UI.Note(why, 1.5);
+            int vo = BlockOrient.ForPlacing(put, tx - vh.X, ty - vh.Y, tz - vh.Z, VesselEditing.Upright(v, tx, ty, tz), BEH[put] is CropBehavior); // any way up
+            if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV, vo)) UI.Note(why, 1.5);
             return;
         }
         if (plc && !sneaking && T != null && BlockActions.CanUse(T.id)) { if (useClick) BlockActions.Use(BlockPos.Of(T)); return; }
@@ -112,7 +113,10 @@ public static class BlockEditing
                 if (at.TryOffset(0, 1, 0, out var above) && above.Equals(hitPos)) upper = true;
                 else if (at.TryOffset(0, -1, 0, out var below) && below.Equals(hitPos)) upper = false;
                 else { LocalAt(T.x, T.y, T.z, out _, out double hy, out _); upper = hy > .5; }
-                if (!BlockActions.Place(at, sel, C.f, out string why, upper)) { UI.Note(why, 1.5); return; }
+                // any way up: the clicked face's direction in the new cell's axes (none when a plant there is replaced)
+                int po = 0;
+                if (!rp) { var (ax, ay, az) = at.Axes(); V3 dd = at.Center - hitPos.Center; po = BlockOrient.ForPlacing(sel, Math.Sign(Math.Round(M.Dot(dd, ax))), Math.Sign(Math.Round(M.Dot(dd, ay))), Math.Sign(Math.Round(M.Dot(dd, az))), 0, BEH[sel] is CropBehavior); }
+                if (!BlockActions.Place(at, sel, C.f, out string why, upper, po)) { UI.Note(why, 1.5); return; }
                 if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(at); // would trap the player: undo (no drops)
             }
         }

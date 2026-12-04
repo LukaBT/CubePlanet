@@ -32,6 +32,12 @@ public static partial class Blocks
     public static readonly BlockDefinition[] DEFS = new BlockDefinition[N];
     /// <summary>Blocks whose look / geometry depends on their state word (rotation, state_overrides): use <see cref="Variant"/>.</summary>
     public static readonly bool[] HASVAR = new bool[N];
+    /// <summary>Blocks that can be placed any way up (<see cref="BlockOrient"/>: all but liquids, vines / pods, connecting blocks and blocks
+    /// whose own state needs more than 13 bits); VARG: their collision / selection depends on the state word (HASVAR, or turned and not a
+    /// full cube), so collision code must read it.</summary>
+    public static readonly bool[] ORIENT = new bool[N], VARG = new bool[N];
+    /// <summary>Does this block in this state look different from its plain tables (a variant, or turned any way up)?</summary>
+    public static bool Varies(int id, int state) => HASVAR[id] || (state & BlockOrient.Mask) != 0 && ORIENT[id];
     /// <summary>Blocks with collision boxes above y = 1 (fences): they also block the lower part of the cell above. AnyTall: some block has them.</summary>
     public static readonly bool[] TALL = new bool[N]; public static bool AnyTall;
     static readonly BlockVariant[][] VARS = new BlockVariant[N][];
@@ -67,11 +73,12 @@ public static partial class Blocks
     public static BlockVariant Variant(int id, int state)
     {
         var a = VARS[id]; if (a == null) return null;
-        state &= a.Length - 1;
-        return a[state] ??= BlockVariant.Compute(DEFS[id], (uint)state);
+        int low = a.Length >> 3, o = ORIENT[id] ? BlockOrient.Of(state) : 0; // 8 orientation slots of the block's own states (low = 1 << its bits)
+        int idx = (state & (low - 1)) | (o * low);
+        return a[idx] ??= BlockVariant.Compute(DEFS[id], (uint)((state & (low - 1)) | (o << BlockOrient.Shift)));
     }
-    public static BlockBox[] CollisionOf(int id, int state) => HASVAR[id] ? Variant(id, state).Collision : COLL[id];
-    public static BlockBox[] SelectionOf(int id, int state) => HASVAR[id] ? Variant(id, state).Selection : SEL[id];
+    public static BlockBox[] CollisionOf(int id, int state) => Varies(id, state) ? Variant(id, state).Collision : COLL[id];
+    public static BlockBox[] SelectionOf(int id, int state) => Varies(id, state) ? Variant(id, state).Selection : SEL[id];
     static bool In(BlockBox[] c, double x, double y, double z) { if (c == null) return true; foreach (var b in c) if (b.Contains(x, y, z)) return true; return false; }
     /// <summary>Is the block-local point (0..1 in each axis) inside the block's collision boxes?</summary>
     public static bool Collides(int id, double x, double y, double z) => In(COLL[id], x, y, z);
@@ -89,7 +96,7 @@ public static partial class Blocks
     public static int SealedFaces(int id, int state)
     {
         if (!AIRT[id]) return 0;
-        if (!HASVAR[id]) return SEALF[id];
+        if (!Varies(id, state)) return SEALF[id];
         var v = Variant(id, state); if (v.SealedPlus1 == 0) v.SealedPlus1 = FaceMask(v.Collision) + 1;
         return v.SealedPlus1 - 1;
     }
@@ -153,9 +160,10 @@ public static partial class Blocks
             HASVAR[i] = b.HasVariants;
             TALL[i] = (b.Collision?.Any(c => c.Y1 > 1) ?? false) || b.Overrides.Any(o => o.Collision?.Any(c => c.Y1 > 1) ?? false); AnyTall |= TALL[i];
             BEH[i] = b.Behavior.Length > 0 ? BlockBehavior.Create(b.Behavior, $"{AssetPaths.BlockDefinitions}: block {b.FullName}") : null;
+            ORIENT[i] = b.Model != "liquid" && b.Model != "attached" && b.State.Bits <= BlockOrient.Shift && b.Rotation != "all" && b.Vessel == null && !BlockOrient.Upright.Contains(b.Behavior);
+            if (HASVAR[i] || ORIENT[i]) VARS[i] = new BlockVariant[(1 << Math.Max(1, b.State.Bits)) * 8];
             if (HASVAR[i])
             {   // the default state (word 0) also fills the plain tables, so code that ignores state still sees the default look
-                VARS[i] = new BlockVariant[1 << Math.Max(1, b.State.Bits)];
                 var v0 = Variant(i, 0); MBOX[i] = b.Model == "boxes" ? v0.Boxes : null; COLL[i] = v0.Collision; SEL[i] = v0.Selection;
                 for (int fc = 0; fc < 6; fc++) TEXF[i * 6 + fc] = v0.Faces[fc];
             }
@@ -165,7 +173,7 @@ public static partial class Blocks
             LIQ[i] = b.Model == "liquid" && b.State.Find("level") != null;
             LiquidDensity[i] = Electric.Key(null, i, "liquid", "density", 1000); LiquidVisc[i] = Math.Max(1, (int)Electric.Key(null, i, "liquid", "viscosity", 1)); LiquidBoil[i] = Electric.Key(null, i, "liquid", "boil", 0);
         }
-        for (int i = 1; i < Count; i++) BN[i] ??= "unknown_" + i;
+        for (int i = 1; i < Count; i++) { BN[i] ??= "unknown_" + i; VARG[i] = HASVAR[i] || ORIENT[i] && (COLL[i] != null || SEL[i] != null); }
         ResolveNames(reg);
     }
 }

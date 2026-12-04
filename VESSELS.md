@@ -335,4 +335,24 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    After the user played it: free camera aboard left the ship behind, dropped items were left behind (frozen in space), cables did not
    join on vessels, the demo's beds were one cell, the HUD showed nothing aboard, the limb glow showed through the hull. All fixed
    (Entities/EntityRiding.cs, Riding free camera, VesselEditing.Neighbours/Reconnect, Hud, render order); "Space Station 2" rebuilt.
-   Open: placing blocks any way up (beds and farmland on walls), see section 15 when decided.
+   Placing blocks any way up (beds and farmland on walls): section 15.
+
+## 15. Blocks any way up (decided 2026-12-04)
+
+The user: in zero gravity a bed or farmland should go on a wall, and since a ship that lands joins the planet's grid, every block should
+be placeable any way up, on the planet too. One rule for both grids:
+
+- Every block has an orientation: which of its cell's six directions its own top points to (up, down, north, south, east, west). It is the
+  top 3 bits of the 16-bit state word (bits 13..15; 0 = up, so every saved state stays as it was); a block's own state fields use at most
+  13 bits. Blocks that join or work by up stay upright (BlockOrient.Upright): connecting blocks (cables, pipes, fences: they join all
+  round anyway), stairs, conveyors, elevators, turbines and wind turbines, shafts, gearboxes, generators, motors, mechanical pumps,
+  pumps, drains, springs, solar panels. So do liquids, vines / pods (attached), blocks with rotation "all" (they already face all six
+  ways), vessel parts and blocks whose own state needs more than 13 bits.
+- Its look, collision, selection, airtight faces and multiblock part offsets are turned with it (BlockVariant after the facing turn;
+  Blocks/BlockOrient.cs). Its facing is chosen in its own frame (the look direction turned back by the orientation).
+- Placing (R cycles the mode, the HUD shows it): AUTO = onto the face you click when floating (aboard in free fall, free flight), upright
+  otherwise; UPRIGHT = up the way gravity pulls (the planet's up; aboard: the felt gravity, or the way the player stands); ONTO THE FACE =
+  the block's top points out of the face clicked (its bottom against the block clicked). Seeds always grow out of their farmland's top.
+- Things that hang on up/down follow the block's own up: a crop grows out of its farmland's top, farmland waters the crop on its top, a
+  hoe tills a block's top. Natural things (grass spreading, falling, water) keep the planet's up.
+- A ship put back into the planet grid keeps its blocks' orientations (it can only be put back where it was built, so the grids agree).

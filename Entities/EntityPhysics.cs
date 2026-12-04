@@ -112,7 +112,7 @@ public static class EntityPhysics
         for (int yy = 0; yy < ny; yy++) for (int zz = 0; zz < nz; zz++) for (int xx = 0; xx < nx; xx++)
                 {
                     int id = Blk(bi, f, x0 + xx, y0c + yy, z0 + zz); Collision.SolidCalls++;
-                    if (id != 0 && (HASVAR[id] || TALL[id])) return false; // shapes that depend on the state, fences: the exact path
+                    if (id != 0 && (VARG[id] || TALL[id])) return false; // shapes that depend on the state, fences: the exact path
                     ids[(yy * nz + zz) * nx + xx] = (ushort)id; if (id != 0 && yy > 0) anySolid = true;
                 }
         if (!anySolid) return true; // only air (and see-through plants) around: nothing to hit

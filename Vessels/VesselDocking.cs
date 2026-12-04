@@ -95,8 +95,20 @@ public static class VesselDocking
     /// <summary>A block's state word turned by r: its facing (when the turned direction is one it can have) and, upside down, top / bottom halves.</summary>
     public static int TurnState(int id, int state, int[,] r)
     {
-        var d = DEFS[id]; if (d == null || state == 0 && d.State.Find("facing") == null) return state;
+        var d = DEFS[id]; if (d == null || state == 0 && d.State.Find("facing") == null && !ORIENT[id]) return state;
         uint w = (uint)state;
+        if (ORIENT[id])
+        {   // any way up (BlockOrient): its top turned by r; its facing then found in its new frame
+            int o = BlockOrient.Of(state); var (ux, uy, uz) = BlockOrient.Dir[o];
+            V3 up = Mul(r, new V3(ux, uy, uz)); int o2 = BlockOrient.FromDir(up.X, up.Y, up.Z);
+            if (d.State.Find("facing") is { } ff)
+            {
+                V3 n = BlockOrient.Back(o2, Mul(r, BlockOrient.Turn(o, VesselPhysics.NorthDir(d, state & ~BlockOrient.Mask))));
+                int k = Array.FindIndex(FaceDirs, q => (q - n).Len2 < 1e-6), idx = k >= 0 ? Array.IndexOf(ff.Values, FaceNames[k]) : -1;
+                if (idx >= 0) w = ff.With(w, idx);
+            }
+            return BlockOrient.With((int)w, o2);
+        }
         if (d.State.Find("facing") is { } f)
         {
             V3 n = Mul(r, VesselPhysics.NorthDir(d, state)); int k = Array.FindIndex(FaceDirs, q => (q - n).Len2 < 1e-6);

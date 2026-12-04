@@ -402,7 +402,8 @@ public static class Mesher
         void BoxModel(int id, int x, int y, int z)
         {
             var q = new[] { new double[3], new double[3], new double[3], new double[3] }; var uv = new float[8];
-            foreach (var mb in HASVAR[id] ? Variant(id, StAt(x, y, z)).Boxes : MBOX[id])
+            int bst = StAt(x, y, z);
+            foreach (var mb in Varies(id, bst) ? Variant(id, bst).Boxes : MBOX[id])
                 for (int fc = 0; fc < 6; fc++)
                 {
                     if (!BoxFaceInfo(mb.Box, fc, out bool edge)) continue;
@@ -420,7 +421,8 @@ public static class Mesher
         {
             double sky = LightAt(x, y, z) + 100 * BlAt(x, y, z); V3 up = M.Nrm(Pt(x + .5, y + .5, z + .5));
             // plants with state (crop stages): the texture of their current state, not the base one
-            float lay = HASVAR[id] ? LayTex(id, Variant(id, StAt(x, y, z)).Faces[2]) : Lay(id);
+            int pst = StAt(x, y, z), po = ORIENT[id] ? BlockOrient.Of(pst) : 0;
+            float lay = HASVAR[id] ? LayTex(id, Variant(id, pst & ~BlockOrient.Mask).Faces[2]) : Lay(id);
             if (ATT[id] == 1) // vine
             {
                 bool any = false;
@@ -464,6 +466,14 @@ public static class Mesher
             else
             {
                 double jit = JIT[id] ? .3 : 0, X = (HH(f, ch.cx * CS + x, ch.cz * CS + z, 77) - .5) * jit, Z = (HH(f, ch.cx * CS + x, ch.cz * CS + z, 78) - .5) * jit, lo = .1, hi = .9;
+                if (po != 0)
+                {   // turned any way up (a crop on farmland on a wall): the same quads turned about the cell's centre, lit along its own up
+                    V3 Tp(double a, double b, double c) { var t = BlockOrient.TurnPoint(po, a, b, c); return Pw(x + t.X, y + t.Y, z + t.Z); }
+                    var (ux, uy, uz) = BlockOrient.Dir[po]; V3 tu = M.Nrm(Pw(x + .5 + ux, y + .5 + uy, z + .5 + uz) - Pw(x + .5, y + .5, z + .5));
+                    Two(new[] { Tp(lo + X, 0, lo + Z), Tp(hi + X, 0, hi + Z), Tp(hi + X, 1, hi + Z), Tp(lo + X, 1, lo + Z) }, lay, sky, tu);
+                    Two(new[] { Tp(lo + X, 0, hi + Z), Tp(hi + X, 0, lo + Z), Tp(hi + X, 1, lo + Z), Tp(lo + X, 1, hi + Z) }, lay, sky, tu);
+                    return;
+                }
                 Two(new[] { Pw(x + lo + X, y, z + lo + Z), Pw(x + hi + X, y, z + hi + Z), Pw(x + hi + X, y + 1, z + hi + Z), Pw(x + lo + X, y + 1, z + lo + Z) }, lay, sky, up);
                 Two(new[] { Pw(x + lo + X, y, z + hi + Z), Pw(x + hi + X, y, z + lo + Z), Pw(x + hi + X, y + 1, z + lo + Z), Pw(x + lo + X, y + 1, z + hi + Z) }, lay, sky, up);
             }
@@ -600,7 +610,7 @@ public static class Mesher
                         if (!wt) { int bl = BlAt(nx, ny, nz); sky += 100 * bl; if (bl > 0) dark = false; } // block light (lamps), see Pack
                         if (dark) { I = gx[fc + 6]; Interlocked.Increment(ref StatDarkFaces); } // no light at all: deep in a cave
                         if (A == vs) Interlocked.Increment(ref StatFaces);
-                        float lay = HASVAR[id] ? LayTex(id, Variant(id, StAt(x, y, z)).Faces[fc]) : Lay(id, fc);
+                        int fst = StAt(x, y, z); float lay = Varies(id, fst) ? LayTex(id, Variant(id, fst).Faces[fc]) : Lay(id, fc);
                         int flow = wt && WaterFlow.Cells.Count > 0 ? FlowBits(x, y, z, fc) : 0;
                         // ambient occlusion: per corner, count the opaque blocks touching it in the layer in front of the face (2 sides + diagonal)
                         bool doAO = aoOn && !wt && !isT && OPQ[id] != 0;
@@ -781,7 +791,8 @@ public static class Mesher
                     if (id == 0 || id == Water) continue;
                     if (MODEL[id] == ModelBoxes)
                     {
-                        foreach (var mb in HASVAR[id] ? Variant(id, ch.st?[x + 32 * (z + 32 * y)] ?? 0).Boxes : MBOX[id])
+                        int cst = ch.st?[x + 32 * (z + 32 * y)] ?? 0;
+                        foreach (var mb in Varies(id, cst) ? Variant(id, cst).Boxes : MBOX[id])
                             for (int fc = 0; fc < 6; fc++)
                             {
                                 if (!BoxFaceInfo(mb.Box, fc, out bool edge) || (edge && OPQ[Nb(x + DX[fc], y + DY[fc], z + DZ[fc])] != 0)) continue;
@@ -805,7 +816,8 @@ public static class Mesher
                         if (OPQ[nb] != 0 || (TGR[id] != 0 && TGR[nb] == TGR[id])) continue;
                         var cn = CN[fc]; var pp = new double[4][];
                         for (int i = 0; i < 4; i++) pp[i] = new double[] { x + cn[i * 3] - 16, y + cn[i * 3 + 1] - 16, z + cn[i * 3 + 2] - 16 };
-                        Quad(pp, HASVAR[id] ? LayTex(id, Variant(id, ch.st?[x + 32 * (z + 32 * y)] ?? 0).Faces[fc]) : Lay(id, fc), DX[fc], DY[fc], DZ[fc], false);
+                        int qst = ch.st?[x + 32 * (z + 32 * y)] ?? 0;
+                        Quad(pp, Varies(id, qst) ? LayTex(id, Variant(id, qst).Faces[fc]) : Lay(id, fc), DX[fc], DY[fc], DZ[fc], false);
                     }
                 }
         if (ix.Count == 0) return null;

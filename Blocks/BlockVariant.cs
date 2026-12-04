@@ -40,6 +40,9 @@ public sealed class BlockVariant
             for (int i = 0; i < ups; i++) v.Turn(BoxUp, UpFace);
             for (int i = 0; i < turns; i++) v.Turn(BoxCw, CwFace);
         }
+        // any way up (BlockOrient): the block's top turned to its direction, after its own facing
+        int o = BlockOrient.Of((int)word);
+        if (o != 0) { var from = new int[6]; for (int i = 0; i < 6; i++) from[BlockOrient.TurnFace(o, i)] = i; v.Turn(b => BlockOrient.TurnBox(o, b), from); }
         return v;
     }
 

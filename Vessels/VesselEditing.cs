@@ -33,11 +33,11 @@ public static class VesselEditing
         int id = v.Get(x, y, z), st = v.StateAt(x, y, z); var d = DEFS[id]; var o = new List<(int, int, int)>();
         int me = d == null || d.Parts.Length == 0 ? -1 : d.PartOf((uint)st);
         if (me < 0) { o.Add((x, y, z)); return o; }
-        string face = FacingName(d, st);
-        var (ox, oy, oz) = BlockVariant.TurnOffset(face, d.Parts[me].X, d.Parts[me].Y, d.Parts[me].Z);
+        string face = FacingName(d, st); int turn = ORIENT[id] ? BlockOrient.Of(st) : 0;
+        var (ox, oy, oz) = BlockActions.PartOffset(face, turn, d.Parts[me]);
         for (int i = 0; i < d.Parts.Length; i++)
         {
-            var (px, py, pz) = BlockVariant.TurnOffset(face, d.Parts[i].X, d.Parts[i].Y, d.Parts[i].Z);
+            var (px, py, pz) = BlockActions.PartOffset(face, turn, d.Parts[i]);
             int qx = x - ox + px, qy = y - oy + py, qz = z - oz + pz; if (v.Get(qx, qy, qz) == id) o.Add((qx, qy, qz));
         }
         return o;
@@ -63,13 +63,15 @@ public static class VesselEditing
     }
 
     /// <summary>Places block id into vessel cell (x, y, z) as a player looking along look would; false with a reason if it can't go there.</summary>
-    public static bool Place(Vessel v, int x, int y, int z, int id, V3 look, out string why, bool upperHalf = false)
+    /// <param name="orient">which way its top points in the vessel's grid (<see cref="BlockOrient"/>; 0 = the vessel's up)</param>
+    public static bool Place(Vessel v, int x, int y, int z, int id, V3 look, out string why, bool upperHalf = false, int orient = 0)
     {
         why = null; var d = DEFS[id]; if (d == null || id == 0) { why = "Nothing to place"; return false; }
         if (LIQ[id]) { why = "Liquids can't be poured onto a vessel"; return false; }
         if (!VesselAssembly.CanBeOnVessel(d)) { why = $"{d.Name} can't be on a vessel yet"; return false; }
-        var ff = d.State.Find("facing"); int facing = FacingFor(d, Local(v, look));
-        uint word = ff != null ? ff.With(0, facing) : 0;
+        if (!ORIENT[id]) orient = 0;
+        var ff = d.State.Find("facing"); int facing = FacingFor(d, BlockOrient.Back(orient, Local(v, look))); // in the block's own frame
+        uint word = (uint)BlockOrient.With(ff != null ? (int)ff.With(0, facing) : 0, orient);
         var hf = d.State.Find("half");
         if (hf != null && hf.Packed && hf.Values != null && Array.IndexOf(hf.Values, "top") >= 0 && Array.IndexOf(hf.Values, "bottom") >= 0)
             word = hf.With(word, Array.IndexOf(hf.Values, upperHalf ? "top" : "bottom"));
@@ -78,14 +80,15 @@ public static class VesselEditing
         else
         {
             string face = ff != null ? ff.Values[facing] : "north";
-            foreach (var part in d.Parts) { var (ox, oy, oz) = BlockVariant.TurnOffset(face, part.X, part.Y, part.Z); cells.Add((x + ox, y + oy, z + oz, d.State.Apply(word, part.State))); }
+            foreach (var part in d.Parts) { var (ox, oy, oz) = BlockActions.PartOffset(face, orient, part); cells.Add((x + ox, y + oy, z + oz, d.State.Apply(word, part.State))); }
         }
         foreach (var c in cells)
         {
             if (v.Get(c.x, c.y, c.z) != 0) { why = $"{d.Name} needs {cells.Count} free cells"; return false; }
             V3 w = v.ToWorld(c.x + .5, c.y + .5, c.z + .5); if (Collision.TerrainSolidAt(w.X, w.Y, w.Z)) { why = "The ground is in the way"; return false; }
         }
-        if (BEH[id] is { } beh && !beh.CanPlaceAt(v.At(x, y, z), id, out var cant)) { why = cant; return false; } // seeds need farmland
+        string cant = null; BlockOrient.Placing = orient; bool can = BEH[id] is not { } beh || beh.CanPlaceAt(v.At(x, y, z), id, out cant); BlockOrient.Placing = 0;
+        if (!can) { why = cant; return false; } // seeds need farmland
         bool touches = false;
         foreach (var c in cells) for (int k = 0; k < 6 && !touches; k++) { int nx = c.x + DX[k], ny = c.y + DY[k], nz = c.z + DZ[k]; touches = v.Get(nx, ny, nz) != 0 && !cells.Any(o => (o.x, o.y, o.z) == (nx, ny, nz)); }
         if (!touches) { why = "It must touch the vessel with a whole face"; return false; }
@@ -97,6 +100,15 @@ public static class VesselEditing
         if (GridCache.IsGridId(id)) EnergyNet.Changed();
         v.Asleep = false; v.SleepT = 0;
         return true;
+    }
+
+    /// <summary>The orientation "upright" means in a vessel cell: the way the player aboard stands (or floated last); otherwise against the
+    /// gravity felt there (landed: the planet's up), or the vessel's own up in free fall.</summary>
+    public static int Upright(Vessel v, int x, int y, int z)
+    {
+        if (P.ride == v) { var (a, s) = (Riding.UpAxis, Riding.UpSign); return BlockOrient.FromDir(a == 0 ? s : 0, a == 1 ? s : 0, a == 2 ? s : 0); }
+        V3 g = Local(v, VesselPhysics.FeltAt(v, v.ToWorld(x + .5, y + .5, z + .5)));
+        return g.Len < Riding.Weightless ? 0 : BlockOrient.FromDir(-g.X, -g.Y, -g.Z);
     }
 
     /// <summary>The blocks next to changed cells hear of it, as on the planet (cables and fences join or let go of their neighbours).</summary>
