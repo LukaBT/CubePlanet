@@ -628,6 +628,11 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   **A / D** yaw, **Q / E** roll, **Shift / Ctrl** throttle up / down, **Z** full throttle, **X** cut, **Space** next stage, **T** SAS
   on / off (holds the attitude when no steering key is held), **C** chase camera / inside the pod, **F** leave the seat. The HUD shows
   altitude, speed, vertical speed, mass, throttle, burning engines, hydrogen and oxygen left, air pressure, gravity and orbit speed there.
+* Leaving the seat (F) in flight: you keep the velocity of the spot beside the pod (the ship's, its spin included) and then fall on your
+  own trajectory, with the same gravity, air drag and 50 Hz steps as vessels: out of a ship in orbit you orbit beside it. **W A S D /
+  Space / Shift** push you gently (1.5 m/s^2) along the view; drifting into a vessel you stop against it and move with it. The HUD shows
+  your height and speed and the nearest vessel's distance and relative speed. Hitting the ground stops you; double Space (flying) ends free
+  flight. Out of a vessel slower than 2 m/s (landed) you just walk. Free flight is saved with the world.
 * Staging (Space): first the engines of the lowest part with engines light (throttle to full if it was off); after that each press
   fires the lowest decouplers, the part below flies off as its own vessel, and the next engines up light. A decoupler stays with the part
   on its south side and pushes both apart.

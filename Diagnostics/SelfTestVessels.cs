@@ -42,6 +42,7 @@ public static partial class SelfTest
         VesselFlight();
         VesselEditingTest();
         VesselDockingTest();
+        SpaceWalkTest();
     }
 
     // docking: two ships in orbit (gravity of a radius-300,000 world, no air); the merge keeps momentum, turns the blocks; undocking; the autopilot
@@ -89,6 +90,48 @@ public static partial class SelfTest
                   $"in orbit 150 km up, the docking autopilot flies the shuttle from 25 m onto the station's port in {took:0} s ({VesselDocking.LastMessage}); still in orbit ({dk?.Vel.Len:0.00} m/s, circular {vc:0.00}), {dk?.Count} of {n} blocks, {Vessels.All.Count} vessel, spin {dk?.AngVel.Len * 180 / Math.PI:0.000} deg/s");
         }
         finally { Vessels.Clear(); VesselDocking.StopAssist(); VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null; }
+    }
+
+    // leaving a ship in orbit: the player keeps the seat's velocity (spin included) and then orbits beside the ship on their own; drifting
+    // into the ship they take on its velocity and ride along
+    static void SpaceWalkTest()
+    {
+        double Rw = 300000, gm = 9.81 * Rw * Rw; V3 face = new V3(0, Rw + 150000, 0), along = new V3(1, 0, 0);
+        V3 pWas = P.p, pvh = P.vh; double pvu = P.vu, cx = C.x, cy = C.y, cz = C.z; V3 cf = C.f, cu = C.u; bool onWas = P.on, flyWas = P.fly, coreWas = P.core;
+        VesselPhysics.NoContacts = true; VesselPhysics.DensityOverride = 0; VesselPhysics.BarOverride = 0; VesselPhysics.GravityOverride = p => p * (-gm / Math.Pow(p.Len, 3));
+        try
+        {
+            Vessels.Clear(); P.on = true; P.fly = false; P.core = false;
+            var (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(), 0);
+            // spinning ship: the spot beside the pod moves with the spin too
+            Pilot.Sit(sh, 0, 4, 0); sh.AngVel = new V3(0, 0, .05); Pilot.Leave();
+            V3 spot = P.p + M.Nrm(P.p) * .9, want = sh.Vel + M.Cross(sh.AngVel, spot - sh.ToWorld(sh.CoM));
+            Check(P.space && (P.vel - want).Len < 1e-9 && (P.vel - sh.Vel).Len > .01 && !Pilot.Seated && Math.Abs(sh.RiderMass) < 1e-9,
+                $"out of a spinning ship in orbit: free flight at the seat spot's velocity ({P.vel.Len:0.000} m/s, {(P.vel - sh.Vel).Len:0.000} m/s of it from the spin)");
+            // still ship: the player floats beside it for a minute, falling around the planet with it
+            Pilot.Sit(sh, 0, 4, 0); sh.AngVel = new V3(); Pilot.Leave();
+            V3 Off() => P.p - sh.ToWorld(sh.CoM); V3 off0 = Off(); double r0 = P.p.Len, fall = 0;
+            for (double t = 0; t < 60; t += .05) { VesselPhysics.Tick(.05); PlayerPhysics.SpaceTick(.05, 0, 0, false, false); }
+            V3 sv = Vessels.PointVel(sh, P.p); fall = r0 - P.p.Len;
+            Check(P.space && (Off() - off0).Len < .3 && (P.vel - sv).Len < .02 && Math.Abs(fall) < 2 && (P.p - face).Len > 50000,
+                $"a minute later the player is still {off0.Len:0.00} m from the ship's centre (moved {(Off() - off0).Len:0.000} m relative to it, {(P.vel - sv).Len:0.0000} m/s), " +
+                $"{(P.p - face).Len / 1000:0} km along the orbit and {fall:0.00} m lower (falling straight it would be {.5 * 9.81 * 3600 * Rw * Rw / (r0 * r0) / 1000:0.0} km)");
+            // drifting into the ship's side at 1 m/s: stops against it and rides along
+            V3 com = sh.ToWorld(sh.CoM); P.p = com + sh.Ez * 3 - M.Nrm(com) * .9; P.vel = sh.Vel - sh.Ez * 1; bool touched = false;
+            for (double t = 0; t < 8; t += .05)
+            {
+                VesselPhysics.Tick(.05); PlayerPhysics.SpaceTick(.05, 0, 0, false, false);
+                if ((P.vel - Vessels.PointVel(sh, P.p)).Len < .01) touched = true;
+            }
+            double side = M.Dot(P.p - sh.ToWorld(sh.CoM), sh.Ez);
+            Check(touched && P.space && !Collision.Pcol(P.p, PlayerPhysics.HW) && side > .6 && side < 2.2 && (P.vel - Vessels.PointVel(sh, P.p)).Len < .01,
+                $"drifting into the ship at 1 m/s: stopped against its side ({side:0.00} m from its middle), moving with it at {P.vel.Len:0.0} m/s");
+        }
+        finally
+        {
+            Pilot.V = null; Vessels.Clear(); P.space = false; P.vel = new V3(); P.on = onWas; P.fly = flyWas; P.core = coreWas; P.p = pWas; P.vh = pvh; P.vu = pvu; C.x = cx; C.y = cy; C.z = cz; C.f = cf; C.u = cu;
+            VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null;
+        }
     }
 
     // breaking, placing and using blocks on a vessel; its mass follows chests' contents and the seated player

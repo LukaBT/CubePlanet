@@ -126,4 +126,87 @@ public static class PlayerPhysics
         stepLag *= Math.Exp(-dt * 14); if (stepLag < 1e-3) stepLag = 0;
         SyncCam();
     }
+    // ---------- free flight (out of a flying vessel) ----------
+    /// <summary>Suit push (m/s^2) with W A S D / Space / Shift in free flight, along the view; drag area (m^2, drag coefficient included).</summary>
+    public const double SuitAccel = 1.5, SpaceCdA = .8;
+    /// <summary>Out of a vessel moving at vel: below 2 m/s the player walks as usual, faster they fly freely with that velocity.</summary>
+    public static void StartSpace(V3 vel)
+    {
+        P.vel = vel;
+        if (vel.Len > 2 && !P.fly) { P.space = true; P.vh = new V3(); P.vu = 0; P.gnd = false; }
+        else EndSpace(true);
+    }
+    /// <summary>Back to walking: keep the velocity (as the falling and sideways speed walking knows) or stop dead (hit the ground).</summary>
+    public static void EndSpace(bool keep)
+    {
+        P.space = false; V3 g = UpVec(P.p);
+        if (!keep) { P.vh = new V3(); P.vu = 0; P.vel = new V3(); return; }
+        P.vu = Math.Clamp(M.Dot(P.vel, g), -55, 55); P.vh = P.vel - g * M.Dot(P.vel, g); P.vel = new V3();
+    }
+    /// <summary>
+    /// Free flight, after the vessels moved (Game): the player falls on their own trajectory, with the vessels' gravity, air and steps
+    /// (VesselPhysics.GravityAt, Step, semi-implicit Euler), so leaving a ship in orbit puts the player in the same orbit beside it. The
+    /// path is swept against the planet (hitting it stops the player, who walks again); bumping into a vessel takes on its velocity there
+    /// (standing on it: it carries the player along; landed: walking again). Flying (double Space) ends free flight.
+    /// </summary>
+    public static void SpaceTick(double dt, double fw, double sd, bool jump, bool sneak)
+    {
+        if (!P.space || dt <= 0) return;
+        if (P.fly || !P.on) { EndSpace(true); return; }
+        V3 push = C.f * fw + C.rt * sd + C.up * ((jump ? 1 : 0) - (sneak ? 1 : 0)); if (push.Len > 1) push = M.Nrm(push); push = push * SuitAccel;
+        double m = Math.Max(1, Pilot.Mass()); V3 p0 = P.p;
+        int n = Math.Clamp((int)Math.Ceiling(dt / VesselPhysics.Step), 1, 250); double h = Math.Min(dt / n, .1);
+        for (int i = 0; i < n; i++)
+        {
+            V3 g = VesselPhysics.GravityAt(P.p); double k = .5 * VesselPhysics.DensityAt(P.p) * P.vel.Len * SpaceCdA / m;
+            P.vel += (g + push) * h; P.vel = P.vel * (1 - Math.Min(k * h, .5)); P.p += P.vel * h;
+        }
+        // the planet: sweep the path in steps of 0.3 m when anywhere near the ground (vessels are tested where they are now, below)
+        V3 d = P.p - p0; double far = Math.Min(p0.Len, P.p.Len) - R;
+        if (far < 8000)
+        {
+            Collision.SkipVessels = true;
+            try
+            {
+                int ns = Math.Max(1, (int)Math.Ceiling(d.Len / .3)); V3 last = p0;
+                for (int i = 1; i <= ns; i++)
+                {
+                    V3 q = p0 + d * ((double)i / ns);
+                    if (!Pcol(q, HW)) { last = q; continue; }
+                    double lo = 0, hi = 1; V3 a = last, b = q;
+                    for (int j = 0; j < 8; j++) { double mid = (lo + hi) / 2; if (Pcol(a + (b - a) * mid, HW)) hi = mid; else lo = mid; }
+                    P.p = a + (b - a) * lo; EndSpace(false); SyncCam(); return;
+                }
+            }
+            finally { Collision.SkipVessels = false; }
+        }
+        // a vessel: back out along the way the player moved relative to it, then move with it
+        if (Pcol(P.p, HW))
+        {
+            var v = Vessels.All.Where(q => q.Count > 0 && (q.BoundsCentre - P.p).Len < q.BoundsRadius + 2.5).OrderBy(q => (q.BoundsCentre - P.p).Len).FirstOrDefault();
+            if (v != null)
+            {
+                V3 rel = (P.vel - Vessels.PointVel(v, P.p)) * dt, b = P.p, a = P.p - rel;
+                if (!Pcol(a, HW))
+                {
+                    double lo = 0, hi = 1; for (int j = 0; j < 10; j++) { double mid = (lo + hi) / 2; if (Pcol(a + (b - a) * mid, HW)) hi = mid; else lo = mid; }
+                    P.p = a + (b - a) * lo;
+                }
+                else { V3 out_ = M.Nrm(P.p - v.BoundsCentre); for (int j = 0; j < 80 && Pcol(P.p, HW); j++) P.p += out_ * .1; }
+                P.vel = Vessels.PointVel(v, P.p);
+                if (v.Asleep || P.vel.Len < 2) { EndSpace(true); SyncCam(); return; }
+            }
+        }
+        SyncCam();
+    }
+    /// <summary>HUD line in free flight: height, speed, the nearest vessel and how fast it moves relative to the player.</summary>
+    public static string SpaceHud()
+    {
+        if (!P.space) return null;
+        double r = P.p.Len; V3 up = P.p / r;
+        string s = $"\nFREE FLIGHT  ALT {r - R:0} M  SPEED {P.vel.Len:0.0} M/S  VERT {M.Dot(P.vel, up):+0.0;-0.0} M/S  (W A S D / SPACE / SHIFT: SUIT PUSH)";
+        var v = Vessels.All.Where(q => q.Count > 0).OrderBy(q => (q.BoundsCentre - P.p).Len).FirstOrDefault();
+        if (v != null) s += $"\n{v.Name.ToUpperInvariant()} {Math.Max(0, (v.BoundsCentre - P.p).Len - v.BoundsRadius):0.0} M AWAY  RELATIVE SPEED {(P.vel - Vessels.PointVel(v, P.p)).Len:0.00} M/S";
+        return s;
+    }
 }

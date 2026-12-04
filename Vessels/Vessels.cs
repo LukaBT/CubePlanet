@@ -22,6 +22,20 @@ public static class Vessels
         return false;
     }
 
+    /// <summary>The vessel with a solid block at world point w, or null.</summary>
+    public static Vessel At(V3 w)
+    {
+        foreach (var v in All)
+        {
+            if (v.Count == 0) continue;
+            V3 c = v.BoundsCentre; double r = v.BoundsRadius;
+            if ((w - c).Len2 <= r * r && v.SolidAt(w)) return v;
+        }
+        return null;
+    }
+    /// <summary>Velocity of the vessel's material at world point w (its centre of mass's velocity and its spin).</summary>
+    public static V3 PointVel(Vessel v, V3 w) => v.Vel + M.Cross(v.AngVel, w - v.ToWorld(v.CoM));
+
     public sealed class Hit { public Vessel V; public int X, Y, Z; public double Dist; public V3 Point; public int Id; }
     /// <summary>The first vessel block whose selection box the ray enters within reach (steps of 0.05 m), or null.</summary>
     public static Hit Raycast(V3 from, V3 dir, double reach)

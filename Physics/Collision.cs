@@ -13,11 +13,13 @@ public static class Collision
 
     // solid = inside one of the block's collision boxes (geometry.collision; full block for cubes, nothing for plants and liquids)
     public static long SolidCalls; // bench: block collision lookups
+    /// <summary>Collision tests ignore vessels (free flight sweeps its path against the planet alone).</summary>
+    internal static bool SkipVessels;
     internal static bool SolidAt(double x, double y, double z)
     {
         SolidCalls++;
         if (!Elevator.Cars.IsEmpty && Elevator.SolidAt(x, y, z)) return true; // moving elevator cars
-        if (Vessels.All.Count > 0 && Vessels.SolidAt(x, y, z)) return true; // vessels (rockets)
+        if (Vessels.All.Count > 0 && !SkipVessels && Vessels.SolidAt(x, y, z)) return true; // vessels (rockets)
         return TerrainSolidAt(x, y, z);
     }
     /// <summary>The planet's blocks only (what vessels land on).</summary>

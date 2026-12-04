@@ -212,6 +212,9 @@ through open hatches become one; their gases mix). Remember the pair of ports, s
    is counted at its snapped place, else a few cm of snap at orbital speed reads as a fast spin), RCS thruster block (engine key
    "rcs"), docking autopilot (Y), Diagnostics/DemoOrbit.cs. Orbits are integrated by the 50 Hz physics (semi-implicit Euler keeps them
    closed well enough for now); rails (phase 3) are still to do. Walking on moving vessels / vessel-vessel collision: not yet.
+   **Leaving the seat in flight (2026-12-04)**: the player keeps the seat spot's velocity and flies freely (PlayerPhysics.SpaceTick:
+   VesselPhysics.GravityAt / DensityAt, the same steps, run after the vessels), a small suit push, bumping into a vessel matches its
+   velocity there; hitting the ground ends it. A first step of section 10's EVA (no walking in a moving vessel's frame yet).
 1. Vessel grid + assembly + save / load + drawing; it just stands where it was built. Tests: round trip, mass / CoM / inertia vs hand sums.
 2. Rigid-body flight: gravity, thrust, fuel, drag, ground contact, seated player, staging / splitting. Tests: Tsiolkovsky, terminal
    velocity, ballistic range, split conserves momentum.

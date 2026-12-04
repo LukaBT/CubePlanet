@@ -168,11 +168,16 @@ public static class VesselPhysics
     public sealed class Telemetry { public double Bar, Rho, Thrust, Drag; public int Contacts; }
     public static readonly Telemetry Last = new();
 
+    /// <summary>Gravity (m/s^2) at a world point: what vessels and the player in free flight fall with.</summary>
+    public static V3 GravityAt(V3 p) => GravityOverride?.Invoke(p) ?? p / -p.Len * PlanetBody.Gravity(p.Len);
+    /// <summary>Air density (kg/m^3) at a world point.</summary>
+    public static double DensityAt(V3 p) => DensityOverride ?? Atmosphere.Outside(p.Len).Density;
+
     public static void StepOnce(Vessel v, double h)
     {
         var inf = Get(v); double m = v.Mass; if (m <= 0 || v.Count == 0) return;
         V3 comL = v.CoM, comW = v.ToWorld(comL); double r = comW.Len; V3 up = comW / r;
-        V3 g = GravityOverride?.Invoke(comW) ?? up * -PlanetBody.Gravity(r);
+        V3 g = GravityAt(comW);
         double rho, bar;
         if (DensityOverride.HasValue && BarOverride.HasValue) { rho = DensityOverride.Value; bar = BarOverride.Value; }
         else { var air = Atmosphere.Outside(r); rho = DensityOverride ?? air.Density; bar = BarOverride ?? air.Bar; }

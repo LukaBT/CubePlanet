@@ -147,7 +147,7 @@ public static class WorldSave
         {
             ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["saved"] = DateTime.Now.ToString("s"),
             ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u), ["orbit"] = C.orbit },
-            ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["selected"] = PlayerInventory.Selected },
+            ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space, ["vel"] = V(P.vel), ["selected"] = PlayerInventory.Selected },
             ["sun_angle"] = SUNA,
             ["water_reservoir"] = WaterSim.Reservoir, // water cycle: units in the sea / air (springs draw from it)
             ["wires"] = Wires.Save(), // power lines between pylons / connectors
@@ -271,7 +271,7 @@ public static class WorldSave
         V3 Vec(JsonNode a) => new((double)a[0], (double)a[1], (double)a[2]);
         var cam = j["camera"]; var cp = Vec(cam["pos"]); C.x = cp.X; C.y = cp.Y; C.z = cp.Z; C.f = Vec(cam["forward"]); C.u = Vec(cam["up"]);
         var pl = j["player"]; P.on = (bool)pl["on"]; P.fly = (bool)pl["fly"]; P.p = Vec(pl["pos"]); PlayerInventory.Selected = Math.Clamp((int)pl["selected"], 0, 9);
-        P.vh = new V3(); P.vu = 0; if (P.on) SyncCam();
+        P.vh = new V3(); P.vu = 0; P.space = (bool?)pl["space"] ?? false; P.vel = pl["vel"] != null ? Vec(pl["vel"]) : new V3(); if (P.on) SyncCam();
         SUNA = (double)j["sun_angle"]; SunVec();
         void Stacks(JsonNode a, ItemStack[] into)
         {
