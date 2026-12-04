@@ -25,7 +25,7 @@ public static partial class UI
         public string Id = "", Key = "", Action = "", Unit = ""; public double Min, Hi = 1e9, Step = 1; public int Decimals = 2;
         public int Cols = 1, Rows = 1, Scroll; public double Size = 18;
     }
-    sealed class Screen { public string Title; public double W, H; public readonly List<Widget> Widgets = new(); public BlockPos Pos; public int BlockId; public BlockEntity Entity; public bool Palette; }
+    sealed class Screen { public string Title; public double W, H; public readonly List<Widget> Widgets = new(); public BlockPos Pos; public int BlockId; public BlockEntity Entity; public bool Palette; public Func<bool> Alive; }
 
     static Screen screen;
     /// <summary>The stack held by the mouse while a window is open.</summary>
@@ -48,6 +48,12 @@ public static partial class UI
         settingsOpen = false;
         var e = BlockStates.EntityOrNew(p, id);
         screen = Build(GameAssets.UiReg.Get(ui), e, p, id); recipeSearch = ""; recipeSearchFocus = false;
+    }
+    /// <summary>A block window for a block entity that is not in a planet cell (a chest on a vessel); alive: is the block still there.</summary>
+    public static void OpenEntityUi(string ui, BlockEntity e, int id, Func<bool> alive)
+    {
+        settingsOpen = false;
+        screen = Build(GameAssets.UiReg.Get(ui), e, default, id); screen.Alive = alive; recipeSearch = ""; recipeSearchFocus = false;
     }
     public static void CloseScreen()
     {
@@ -178,7 +184,7 @@ public static partial class UI
     static void DrawScreen()
     {
         var s = screen; if (s == null) return;
-        if (s.Entity != null && (s.Pos.Id != s.BlockId)) { CloseScreen(); return; } // the block was removed
+        if (s.Entity != null && (s.Alive != null ? !s.Alive() : s.Pos.Id != s.BlockId)) { CloseScreen(); return; } // the block was removed
         Rect(0, 0, W, H, 0, 0, 0, .45f);
         double k = Math.Max(1, Math.Min(2 * S, Math.Min(W * .9 / (s.W + (s.Palette ? 230 : 0)), H * .9 / s.H)));
         double pw = s.Palette ? 220 * k : 0, wx = (W - s.W * k - pw) / 2 + pw, wy = (H - s.H * k) / 2;

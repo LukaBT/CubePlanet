@@ -59,10 +59,12 @@ public static class Entities
         return a * (Rng.NextDouble() * 2.4 - 1.2) + b * (Rng.NextDouble() * 2.4 - 1.2) + up * (2 + Rng.NextDouble() * 1.5);
     }
     /// <summary>Items from a broken block, popping out of its cell.</summary>
-    public static void DropAt(BlockPos p, IEnumerable<ItemStack> stacks)
+    public static void DropAt(BlockPos p, IEnumerable<ItemStack> stacks) => DropAt(p.Center, stacks);
+    /// <summary>Items popping out of a world point (a vessel block broken).</summary>
+    public static void DropAt(V3 c, IEnumerable<ItemStack> stacks)
     {
         if (!DropsOn) return;
-        V3 c = p.Center, g = EntityPhysics.Up(c); var (a, b) = Collision.GridAx(c, g);
+        V3 g = EntityPhysics.Up(c); var (a, b) = Collision.GridAx(c, g);
         foreach (var s in stacks)
         {
             if (s == null || s.IsEmpty) continue;

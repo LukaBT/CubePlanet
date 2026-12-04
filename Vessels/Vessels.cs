@@ -36,7 +36,7 @@ public static class Vessels
             double t0 = Math.Max(0, along - r), t1 = Math.Min(reach, along + r);
             if (best != null) t1 = Math.Min(t1, best.Dist);
             for (double t = t0; t <= t1; t += .05)
-                if (v.SelectsAt(lo + ld * t, out int x, out int y, out int z)) { best = new Hit { V = v, X = x, Y = y, Z = z, Dist = t, Point = from + dir * t, Id = v.Get(x, y, z) }; break; }
+                if (v.SelectsAt(lo + ld * t, out int x, out int y, out int z) && !(Pilot.V == v && (x, y, z) == (Pilot.PX, Pilot.PY, Pilot.PZ))) { best = new Hit { V = v, X = x, Y = y, Z = z, Dist = t, Point = from + dir * t, Id = v.Get(x, y, z) }; break; }
         }
         return best;
     }
@@ -65,7 +65,7 @@ public static class Vessels
     public static void Use(Hit h, bool sneaking = false)
     {
         var d = DEFS[h.Id];
-        if (d?.Vessel is not { Command: true }) { UI.Note("Vessel blocks can't be used or changed yet", 2); return; }
+        if (d?.Vessel is not { Command: true }) { VesselEditing.Use(h.V, h.X, h.Y, h.Z); return; }
         if (!sneaking) { Pilot.Sit(h.V, h.X, h.Y, h.Z); return; }
         if (!h.V.Home) { UI.Note("This vessel has moved: it can't go back into the ground", 2.5); return; }
         long now = Environment.TickCount64;

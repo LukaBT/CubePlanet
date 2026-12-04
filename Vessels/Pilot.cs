@@ -14,7 +14,8 @@ public static class Pilot
 
     public static void Sit(Vessel v, int x, int y, int z)
     {
-        V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0;
+        if (V != null && V != v) Leave();
+        V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z);
         UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, C camera, F leave", 8);
     }
 
@@ -22,7 +23,7 @@ public static class Pilot
     public static void Leave()
     {
         var v = V; V = null; if (v == null) return;
-        v.Pitch = v.Yaw = v.Roll = 0;
+        v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(0, 0, 0, 0);
         if (!P.on) return;
         V3 c = v.ToWorld(PX + .5, PY + .5, PZ + .5), up = M.Nrm(c);
         var tries = new List<V3>();
@@ -31,6 +32,17 @@ public static class Pilot
         foreach (var t in tries) if (!Collision.Pcol(t, PlayerPhysics.HW)) { P.p = t; break; }
         P.vh = new V3(); P.vu = 0; PlayerPhysics.SyncCam();
     }
+
+    /// <summary>The player's kg: the body (the player entity's mass) and everything carried (hotbar, main inventory, the stack on the mouse).</summary>
+    public static double Mass()
+    {
+        double m = GameAssets.EntityReg.All.FirstOrDefault(d => d.IdName == "player")?.Mass ?? 70;
+        foreach (var s in PlayerInventory.Hotbar) m += CubePlanet.Mass.Of(s);
+        foreach (var s in PlayerInventory.Main) m += CubePlanet.Mass.Of(s);
+        return m + CubePlanet.Mass.Of(UI.cursor);
+    }
+    /// <summary>Each frame: the seat carries what the player carries now.</summary>
+    public static void UpdateMass() { if (Seated && Math.Abs(V.RiderMass - Mass()) > 1e-9) V.SetRider(Mass(), PX, PY, PZ); }
 
     /// <summary>Held keys each frame: steering and throttle (menu: nothing held).</summary>
     public static void Controls(KeyboardState kb, double dt, bool menu)
@@ -83,7 +95,7 @@ public static class Pilot
         }
         int burning = inf.Engines.Count(e => v.Engines.Contains(e.Key) && !e.Out);
         string pct(double a, double b) => b > 0 ? $"{a / b * 100:0}%" : "-";
-        return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {Mass.Text(v.Mass)}" +
+        return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {CubePlanet.Mass.Text(v.Mass)} (YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
                $"\nTHROTTLE {v.Throttle * 100:0}%  ENGINES {burning}/{inf.Engines.Count}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {(v.Sas ? "ON" : "OFF")}  {(v.Asleep ? "LANDED" : "FLYING")}" +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S";
     }

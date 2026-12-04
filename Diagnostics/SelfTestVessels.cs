@@ -40,6 +40,48 @@ public static partial class SelfTest
         Check(burn > 10 && burn < 60 && dv > 1000 && dv < 4000, $"a pod on 1 engine, 3 hydrogen tanks and 1 oxygen tank: burns {burn:0.0} s, {dv:0} m/s in vacuum (Tsiolkovsky)");
         VesselGrid();
         VesselFlight();
+        VesselEditingTest();
+    }
+
+    // breaking, placing and using blocks on a vessel; its mass follows chests' contents and the seated player
+    static void VesselEditingTest()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n); int Item(string n) => GameAssets.ItemReg.Id(n);
+        var v = new Vessel { Pos = new V3(0, 9 * R, 0) }; Vessels.Add(v);
+        for (int y = 0; y < 4; y++) v.Set(0, y, 0, Id("oak_planks"));
+        v.Set(0, 4, 0, Id("command_pod"));
+        V3 pWas = P.p, pvh = P.vh; double pvu = P.vu, cx = C.x, cy = C.y, cz = C.z; V3 cf = C.f, cu = C.u; bool dropsWas = Entities.DropsOn; Entities.DropsOn = false;
+        double Hand() { double m = v.RiderMass; foreach (var (x, y, z, id, _) in v.Cells()) m += Vessel.CellMass(id, v.Entity(x, y, z)); return m; }
+        try
+        {
+            bool okChest = VesselEditing.Place(v, 1, 1, 0, Id("chest"), new V3(-1, 0, 0), out string w1);
+            bool farOff = VesselEditing.Place(v, 3, 1, 0, Id("stone"), new V3(-1, 0, 0), out string w2);
+            bool machine = VesselEditing.Place(v, -1, 1, 0, Id("furnace"), new V3(1, 0, 0), out string w3);
+            Check(okChest && v.Get(1, 1, 0) == Id("chest") && v.Entity(1, 1, 0) != null && !farOff && !machine && Math.Abs(v.Mass - Hand()) < 1e-6,
+                  $"placing on a vessel: a chest goes on ({v.Count} blocks); a block not touching it is refused ({w2}), a machine too ({w3})");
+            double m0 = v.Mass; V3 c0 = v.CoM;
+            v.Entity(1, 1, 0).Inv("slots")[0] = new ItemStack(Item("steel_ingot"), 10);
+            double ingots = CubePlanet.Mass.OfItem(Item("steel_ingot")) * 10; bool changed = v.RefreshContents();
+            Check(changed && Math.Abs(v.Mass - m0 - ingots) < 1e-6 && Math.Abs(v.Mass - Hand()) < 1e-6 && v.CoM.X > c0.X && !v.RefreshContents(),
+                  $"10 steel ingots put into the vessel's chest add {ingots:0.#} kg to it ({CubePlanet.Mass.Text(m0)} -> {CubePlanet.Mass.Text(v.Mass)}), the centre of mass moves toward the chest");
+            double before = v.Mass; Pilot.Sit(v, 0, 4, 0); double you = Pilot.Mass(), seated = v.Mass;
+            PlayerInventory.Main[0] = new ItemStack(Item("steel_ingot"), 5); Pilot.UpdateMass(); double carried = v.Mass;
+            PlayerInventory.Main[0] = null; Pilot.UpdateMass(); Pilot.Leave(); double after = v.Mass;
+            Check(Math.Abs(seated - before - you) < 1e-6 && you >= 70 && Math.Abs(carried - seated - CubePlanet.Mass.OfItem(Item("steel_ingot")) * 5) < 1e-6 && Math.Abs(after - before) < 1e-6,
+                  $"the seated player counts with the vessel: body and inventory {CubePlanet.Mass.Text(you)}, 5 more ingots in the inventory add their mass; leaving takes it all off again");
+            VesselEditing.Break(v, 1, 1, 0);
+            Check(v.Get(1, 1, 0) == 0 && Math.Abs(v.Mass - Hand()) < 1e-6 && Math.Abs(v.Mass - (m0 - Vessel.CellMass(Id("chest"), null))) < 1e-6,
+                  $"breaking the chest takes it and its ingots off the vessel ({CubePlanet.Mass.Text(v.Mass)})");
+            bool door = VesselEditing.Place(v, 1, 0, 0, Id("oak_door"), new V3(-1, 0, 0), out string wd);
+            int dSt = v.StateAt(1, 0, 0); if (door) VesselEditing.Use(v, 1, 0, 0);
+            Check(door && v.Get(1, 1, 0) == Id("oak_door") && v.StateAt(1, 0, 0) != dSt && VesselEditing.Parts(v, 1, 1, 0).Count == 2,
+                  $"a door placed on a vessel takes 2 cells and opens with a click ({wd})");
+            VesselEditing.Break(v, 0, 2, 0); var parts = Vessels.All.Where(q => q == v || q.Name.StartsWith(v.Name + " part")).ToList();
+            Check(parts.Count == 2 && v.Get(0, 4, 0) == Id("command_pod") == (v.Get(0, 0, 0) == 0),
+                  $"breaking the middle of a vessel's column splits it in 2 vessels ({parts.Count})");
+            foreach (var q in parts) Vessels.All.Remove(q);
+        }
+        finally { Pilot.V = null; Vessels.All.Remove(v); P.p = pWas; P.vh = pvh; P.vu = pvu; C.x = cx; C.y = cy; C.z = cz; C.f = cf; C.u = cu; Entities.DropsOn = dropsWas; }
     }
 
     // VESSELS.md phase 2: flight against closed formulas (overridden gravity / air, no ground), splitting, staging, landing, crashing

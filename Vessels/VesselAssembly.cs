@@ -23,6 +23,8 @@ public static class VesselAssembly
         public double CoMHeight;
     }
 
+    /// <summary>Can this kind of block be part of a vessel (built on before assembly, or placed onto one)?</summary>
+    public static bool CanBeOnVessel(BlockDefinition d) => d != null && Allowed.Contains(d.Behavior ?? "");
     static bool Placed(BlockPos p) { lock (EditLock) return edits.TryGetValue(p.Key, out ushort e) && e != 0; }
     static bool Connects(int id) => id != 0 && !LIQ[id];
     static bool IsPad(int id) => DEFS[id]?.Vessel is { LaunchPad: true };

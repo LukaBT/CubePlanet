@@ -24,6 +24,10 @@ public sealed class Vessel
     public readonly Dictionary<long, VesselChunk> Chunks = new();
     /// <summary>Block entities of cells (chests, tanks), by <see cref="CellKey"/>. Their Pos is where the block was on the planet.</summary>
     public readonly Dictionary<long, BlockEntity> Ents = new();
+    /// <summary>kg each block entity cell is counted with in the sums (its contents change without a cell change: <see cref="RefreshContents"/>).</summary>
+    readonly Dictionary<long, double> entMass = new();
+    /// <summary>The seated player (body + everything carried), counted at the seat's cell.</summary>
+    public double RiderMass; int rx, ry, rz;
     public V3 Pos, Ex = new(1, 0, 0), Ey = new(0, 1, 0), Ez = new(0, 0, 1);
     /// <summary>Velocity of the centre of mass and angular velocity (rad/s about a world axis), both in the planet-centred world frame.</summary>
     public V3 Vel, AngVel;
@@ -61,14 +65,15 @@ public sealed class Vessel
         var c = ChunkOf(x, y, z, id != 0); if (c == null) return;
         int i = VesselChunk.Index(x, y, z); long key = CellKey(x, y, z);
         int old = c.Ids[i];
-        if (old != 0) { AddMass(x, y, z, -CellMass(old, Entity(x, y, z))); c.Count--; Count--; }
-        Ents.Remove(key);
+        if (old != 0) { AddMass(x, y, z, -(entMass.TryGetValue(key, out double em) ? em : CellMass(old, null))); c.Count--; Count--; }
+        Ents.Remove(key); entMass.Remove(key);
         c.Ids[i] = (ushort)id;
         if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
         if (id != 0)
         {
-            if (e != null) Ents[key] = e;
-            AddMass(x, y, z, CellMass(id, e)); c.Count++; Count++;
+            double m = CellMass(id, e);
+            if (e != null) { Ents[key] = e; entMass[key] = m; }
+            AddMass(x, y, z, m); c.Count++; Count++;
             MinX = Math.Min(MinX, x); MinY = Math.Min(MinY, y); MinZ = Math.Min(MinZ, z); MaxX = Math.Max(MaxX, x); MaxY = Math.Max(MaxY, y); MaxZ = Math.Max(MaxZ, z);
         }
         else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
@@ -82,7 +87,29 @@ public sealed class Vessel
     }
 
     /// <summary>Changes the kg a cell holds (propellant burnt) without changing the block: mass sums only.</summary>
-    public void AdjustMass(int x, int y, int z, double dm) => AddMass(x, y, z, dm);
+    public void AdjustMass(int x, int y, int z, double dm)
+    {
+        AddMass(x, y, z, dm); long k = CellKey(x, y, z); if (entMass.ContainsKey(k)) entMass[k] += dm;
+    }
+    /// <summary>Recounts what the block entities hold (chests filled or emptied through their window, tanks): returns true if the mass changed.</summary>
+    public bool RefreshContents()
+    {
+        bool changed = false;
+        foreach (var (k, e) in Ents)
+        {
+            int x = (int)(k >> 42), y = (int)((k >> 21) & 0x1FFFFF), z = (int)(k & 0x1FFFFF); x = (x << 11) >> 11; y = (y << 11) >> 11; z = (z << 11) >> 11;
+            double now = CellMass(Get(x, y, z), e), was = entMass.TryGetValue(k, out double w) ? w : 0;
+            if (Math.Abs(now - was) > 1e-9) { AddMass(x, y, z, now - was); entMass[k] = now; changed = true; }
+        }
+        return changed;
+    }
+    /// <summary>The seated player's kg at seat cell (x, y, z) (0: nobody seated).</summary>
+    public void SetRider(double kg, int x, int y, int z)
+    {
+        if (RiderMass != 0) AddMass(rx, ry, rz, -RiderMass);
+        RiderMass = kg; rx = x; ry = y; rz = z;
+        if (kg != 0) AddMass(x, y, z, kg);
+    }
     /// <summary>Shrinks the bounds to the cells there are (after cells left: splitting, breaking).</summary>
     public void RecomputeBounds()
     {

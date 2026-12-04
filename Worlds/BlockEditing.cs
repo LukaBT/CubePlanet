@@ -41,13 +41,42 @@ public static class BlockEditing
     {
         var held = PlayerInventory.Held;
         var T = Raycast(P.on ? 6 : 10);
-        // a vessel block nearer than the planet block: vessels have their own uses (nothing is placed or broken on them yet)
+        // a vessel block nearer than the planet block: use it, break it, or place against it (into the vessel's grid, or the planet's with G)
         if (Vessels.All.Count > 0 && Vessels.Raycast(new V3(C.x, C.y, C.z), C.f, P.on ? 6 : 10) is { } vh && (T == null || vh.Dist < (new V3(T.x, T.y, T.z) - new V3(C.x, C.y, C.z)).Len))
         {
-            if (plc && useClick) Vessels.Use(vh, sneaking); else if (brk) UI.Note("Vessel blocks can't be broken yet", 1.5);
+            var v = vh.V;
+            bool pod = DEFS[vh.Id]?.Vessel?.Command == true;
+            // the pod: right click sits, sneak + right click puts an unmoved vessel back; doors and chests: right click uses them;
+            // sneak + right click places against them
+            if (plc && (pod ? !sneaking || v.Home : !sneaking && VesselEditing.CanUse(v, vh.X, vh.Y, vh.Z)))
+            {
+                if (useClick) { if (pod) Vessels.Use(vh, sneaking); else VesselEditing.Use(v, vh.X, vh.Y, vh.Z); }
+                return;
+            }
+            if (brk) { VesselEditing.Break(v, vh.X, vh.Y, vh.Z); return; }
+            if (!plc) return;
+            int put = PlayerInventory.HeldBlock; if (put == 0) return;
+            V3 before = vh.Point - C.f * .06; string why;
+            if (VesselEditing.Grid == 1)
+            {   // into the planet's grid, at the cell in front of the vessel face
+                if (!BlockPos.TryAt(before.X, before.Y, before.Z, out var wat) || !BlockActions.Replaceable(wat.Id)) return;
+                if (Vessels.SolidAt(wat.Center.X, wat.Center.Y, wat.Center.Z)) { UI.Note("A vessel is in the way", 1.5); return; }
+                if (!BlockActions.Place(wat, put, C.f, out why)) UI.Note(why, 1.5); else if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(wat);
+                return;
+            }
+            V3 bl = v.ToLocal(before), hl = v.ToLocal(vh.Point);
+            int tx = (int)Math.Floor(bl.X), ty = (int)Math.Floor(bl.Y), tz = (int)Math.Floor(bl.Z);
+            if ((tx, ty, tz) == (vh.X, vh.Y, vh.Z)) return;
+            bool upperV = ty < vh.Y || (ty == vh.Y && hl.Y - Math.Floor(hl.Y) > .5);
+            if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV)) UI.Note(why, 1.5);
             return;
         }
         if (plc && !sneaking && T != null && BlockActions.CanUse(T.id)) { if (useClick) BlockActions.Use(BlockPos.Of(T)); return; }
+        if (plc && T != null && VesselEditing.Grid == 2 && PlayerInventory.HeldBlock is int vb && vb != 0 && !LIQ[vb])
+        {   // G: into a vessel's grid, against the planet block aimed at
+            if (!VesselEditing.PlaceNear(new V3(T.px, T.py, T.pz), vb, C.f, out string vwhy)) UI.Note(vwhy, 1.5);
+            return;
+        }
         if (held is { IsEmpty: false } && held.Def?.Behavior == "bucket") { BucketUse(held, brk, plc); return; }
         if (brk && T != null && held is { IsEmpty: false } && held.Def?.Behavior == "drill") { Tools.Drill(held, BlockPos.Of(T), C.f); return; }
         if (brk && T != null && held is { IsEmpty: false } && held.Def?.Behavior == "chainsaw") { Tools.Chainsaw(held, BlockPos.Of(T)); return; }
@@ -76,6 +105,7 @@ public static class BlockEditing
             if ((X - C.x) * (X - C.x) + (Y - C.y) * (Y - C.y) + (Z - C.z) * (Z - C.z) > 1 && BlockPos.TryAt(X, Y, Z, out var at))
             {
                 if (LIQ[sel]) { PlaceLiquid(X, Y, Z, 8, sel); return; }
+                if (Vessels.All.Count > 0 && Vessels.SolidAt(at.Center.X, at.Center.Y, at.Center.Z)) { UI.Note("A vessel is in the way", 1.5); return; }
                 // upper half like Minecraft: clicked the underside of a block, or the upper half of a side face
                 bool upper; var hitPos = BlockPos.Of(T);
                 if (at.TryOffset(0, 1, 0, out var above) && above.Equals(hitPos)) upper = true;

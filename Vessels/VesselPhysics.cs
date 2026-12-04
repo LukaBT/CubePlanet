@@ -148,6 +148,7 @@ public static class VesselPhysics
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
+            v.RefreshContents(); if (Pilot.V == v) Pilot.UpdateMass();
             if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0)) continue;
             v.Asleep = false;
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);

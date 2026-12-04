@@ -1,0 +1,134 @@
+namespace CubePlanet;
+
+/// <summary>
+/// Breaking, placing and using blocks on vessels, at any time (standing, seated in the pod view, landed or flying). Placing goes into the
+/// grid of the block aimed at; G switches to always the planet's grid or always a vessel's grid (<see cref="Grid"/>): building a tower
+/// beside a rocket, or adding to a rocket by clicking the ground next to it. Only blocks that can be on a vessel (see VesselAssembly) go
+/// into a vessel's grid. Items from a broken block (and a chest's contents) drop where it was; what no longer touches the rest flies off.
+/// </summary>
+public static class VesselEditing
+{
+    /// <summary>0: the grid of the block aimed at; 1: always the planet's grid; 2: always a vessel's grid.</summary>
+    public static int Grid;
+    static readonly string[] GridNames = { "the grid of the block you aim at", "the planet's grid", "a vessel's grid" };
+    public static void ToggleGrid() { Grid = (Grid + 1) % 3; UI.Note("Placing into " + GridNames[Grid] + " (G to change)", 3); }
+    public static string HudLine() => Grid == 0 || Vessels.All.Count == 0 && Grid == 1 ? "" : Grid == 1 ? "\nPLACING INTO THE PLANET GRID (G)" : "\nPLACING INTO A VESSEL GRID (G)";
+
+    static V3 Local(Vessel v, V3 dir) => new(M.Dot(dir, v.Ex), M.Dot(dir, v.Ey), M.Dot(dir, v.Ez));
+    static string FacingName(BlockDefinition d, int state) { var f = d.State.Find("facing"); return f == null ? "north" : f.Values[f.Index((uint)state)]; }
+
+    /// <summary>Facing index of a block placed in a vessel while looking along the local direction l (BlockActions.FacingFor in the vessel's axes).</summary>
+    public static int FacingFor(BlockDefinition d, V3 l)
+    {
+        var f = d.State.Find("facing"); if (f == null) return 0;
+        string dir = Math.Abs(l.X) > Math.Abs(l.Z) ? (l.X > 0 ? "east" : "west") : (l.Z > 0 ? "south" : "north");
+        if (Array.IndexOf(f.Values, "up") >= 0 && Math.Abs(l.Y) > Math.Max(Math.Abs(l.X), Math.Abs(l.Z))) dir = l.Y > 0 ? "up" : "down";
+        if (!d.FacingAway) dir = dir switch { "east" => "west", "west" => "east", "north" => "south", "south" => "north", "up" => "down", _ => "up" };
+        return Math.Max(0, Array.IndexOf(f.Values, dir));
+    }
+
+    /// <summary>Cells of the multiblock that (x, y, z) belongs to (just that cell for normal blocks).</summary>
+    public static List<(int x, int y, int z)> Parts(Vessel v, int x, int y, int z)
+    {
+        int id = v.Get(x, y, z), st = v.StateAt(x, y, z); var d = DEFS[id]; var o = new List<(int, int, int)>();
+        int me = d == null || d.Parts.Length == 0 ? -1 : d.PartOf((uint)st);
+        if (me < 0) { o.Add((x, y, z)); return o; }
+        string face = FacingName(d, st);
+        var (ox, oy, oz) = BlockVariant.TurnOffset(face, d.Parts[me].X, d.Parts[me].Y, d.Parts[me].Z);
+        for (int i = 0; i < d.Parts.Length; i++)
+        {
+            var (px, py, pz) = BlockVariant.TurnOffset(face, d.Parts[i].X, d.Parts[i].Y, d.Parts[i].Z);
+            int qx = x - ox + px, qy = y - oy + py, qz = z - oz + pz; if (v.Get(qx, qy, qz) == id) o.Add((qx, qy, qz));
+        }
+        return o;
+    }
+
+    /// <summary>Breaks a vessel block: its items (and a chest's contents) drop there, the rest splits into what still holds together.</summary>
+    public static void Break(Vessel v, int x, int y, int z)
+    {
+        int id = v.Get(x, y, z); if (id == 0) return;
+        var cells = Parts(v, x, y, z); var drops = ItemsUtil.PlainDrops(id);
+        foreach (var (cx, cy, cz) in cells) if (v.Entity(cx, cy, cz) is { } e) drops.AddRange(e.AllItems().Select(s => s.Clone()));
+        V3 at = v.ToWorld(x + .5, y + .5, z + .5);
+        foreach (var c in cells)
+        {
+            if (Pilot.V == v && c == (Pilot.PX, Pilot.PY, Pilot.PZ)) Pilot.Leave();
+            v.Engines.Remove(Vessel.CellKey(c.x, c.y, c.z)); v.Set(c.x, c.y, c.z, 0);
+        }
+        Entities.DropAt(at, drops);
+        if (v.Count == 0) { Vessels.All.Remove(v); return; }
+        v.RecomputeBounds();
+        foreach (var p in VesselSplit.Split(v, null)) p.Asleep = false;
+    }
+
+    /// <summary>Places block id into vessel cell (x, y, z) as a player looking along look would; false with a reason if it can't go there.</summary>
+    public static bool Place(Vessel v, int x, int y, int z, int id, V3 look, out string why, bool upperHalf = false)
+    {
+        why = null; var d = DEFS[id]; if (d == null || id == 0) { why = "Nothing to place"; return false; }
+        if (LIQ[id]) { why = "Liquids can't be poured onto a vessel"; return false; }
+        if (!VesselAssembly.CanBeOnVessel(d)) { why = $"{d.Name} can't be on a vessel yet"; return false; }
+        var ff = d.State.Find("facing"); int facing = FacingFor(d, Local(v, look));
+        uint word = ff != null ? ff.With(0, facing) : 0;
+        var hf = d.State.Find("half");
+        if (hf != null && hf.Packed && hf.Values != null && Array.IndexOf(hf.Values, "top") >= 0 && Array.IndexOf(hf.Values, "bottom") >= 0)
+            word = hf.With(word, Array.IndexOf(hf.Values, upperHalf ? "top" : "bottom"));
+        var cells = new List<(int x, int y, int z, uint w)>();
+        if (d.Parts.Length == 0) cells.Add((x, y, z, word));
+        else
+        {
+            string face = ff != null ? ff.Values[facing] : "north";
+            foreach (var part in d.Parts) { var (ox, oy, oz) = BlockVariant.TurnOffset(face, part.X, part.Y, part.Z); cells.Add((x + ox, y + oy, z + oz, d.State.Apply(word, part.State))); }
+        }
+        foreach (var c in cells)
+        {
+            if (v.Get(c.x, c.y, c.z) != 0) { why = $"{d.Name} needs {cells.Count} free cells"; return false; }
+            V3 w = v.ToWorld(c.x + .5, c.y + .5, c.z + .5); if (Collision.TerrainSolidAt(w.X, w.Y, w.Z)) { why = "The ground is in the way"; return false; }
+        }
+        bool touches = false;
+        foreach (var c in cells) for (int k = 0; k < 6 && !touches; k++) { int nx = c.x + DX[k], ny = c.y + DY[k], nz = c.z + DZ[k]; touches = v.Get(nx, ny, nz) != 0 && !cells.Any(o => (o.x, o.y, o.z) == (nx, ny, nz)); }
+        if (!touches) { why = "It must touch the vessel with a whole face"; return false; }
+        foreach (var c in cells) v.Set(c.x, c.y, c.z, id, (int)c.w, d.State.Entity.Count > 0 ? new BlockEntity(default, id, d.State) : null);
+        if (P.on && Collision.Pcol(P.p, PlayerPhysics.HW) && !Pilot.Seated) { foreach (var c in cells) v.Set(c.x, c.y, c.z, 0); v.RecomputeBounds(); why = "You are in the way"; return false; }
+        v.Asleep = false; v.SleepT = 0;
+        return true;
+    }
+
+    /// <summary>Right click on a vessel block that has a use: a door opens / closes, a chest (any block with a window) opens with its contents.</summary>
+    public static bool CanUse(Vessel v, int x, int y, int z)
+    {
+        var d = DEFS[v.Get(x, y, z)]; if (d == null) return false;
+        return d.Vessel?.Command == true || d.UiId.Length > 0 || d.Behavior == "door";
+    }
+    public static void Use(Vessel v, int x, int y, int z)
+    {
+        int id = v.Get(x, y, z); var d = DEFS[id]; if (d == null) return;
+        if (d.Behavior == "door" && d.State.Find("open") is { } f)
+        {
+            int open = f.Index((uint)v.StateAt(x, y, z)) == 0 ? 1 : 0;
+            foreach (var (cx, cy, cz) in Parts(v, x, y, z)) v.Set(cx, cy, cz, id, (int)f.With((uint)v.StateAt(cx, cy, cz), open), v.Entity(cx, cy, cz));
+            return;
+        }
+        if (d.UiId.Length > 0)
+        {
+            var e = v.Entity(x, y, z);
+            if (e == null) { e = new BlockEntity(default, id, d.State); v.Set(x, y, z, id, v.StateAt(x, y, z), e); }
+            UI.OpenEntityUi(d.UiId, e, id, () => Vessels.All.Contains(v) && v.Entity(x, y, z) == e);
+        }
+    }
+
+    /// <summary>Grid 2: a block placed against the planet goes into the vessel whose grid has an empty cell there touching it.</summary>
+    public static bool PlaceNear(V3 at, int id, V3 look, out string why)
+    {
+        why = "No vessel next to that place";
+        foreach (var v in Vessels.All.OrderBy(q => (q.BoundsCentre - at).Len))
+        {
+            if ((v.BoundsCentre - at).Len > v.BoundsRadius + 2) continue;
+            V3 l = v.ToLocal(at); int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z);
+            if (v.Get(x, y, z) != 0) continue;
+            bool near = false; for (int k = 0; k < 6 && !near; k++) near = v.Get(x + DX[k], y + DY[k], z + DZ[k]) != 0;
+            if (!near) continue;
+            return Place(v, x, y, z, id, look, out why);
+        }
+        return false;
+    }
+}

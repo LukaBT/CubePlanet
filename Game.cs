@@ -190,6 +190,7 @@ public class Game : GameWindow
             case Keys.Space: if (PlayerPhysics.P.on && t - lastSpace < 300) { PlayerPhysics.P.fly = !PlayerPhysics.P.fly; PlayerPhysics.P.vu = 0; } lastSpace = t; break;
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
             case Keys.O: Camera.SetOrbit(!Camera.C.orbit); break;
+            case Keys.G: VesselEditing.ToggleGrid(); break;
             case Keys.Period: TimeWarp.Faster(); break;
             case Keys.Comma: TimeWarp.Slower(); break;
             case Keys.Slash: TimeWarp.Stop(); break;
@@ -449,7 +450,7 @@ public class Game : GameWindow
         if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }
         if (!Captured) Bow.DrawT = 0; // a window opened while drawing: no shot
         if (!Camera.C.orbit && Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
-        if ((L || Rt) && editT <= 0 && !Camera.C.orbit && !Pilot.Seated) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
+        if ((L || Rt) && editT <= 0 && !Camera.C.orbit) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
         if (Camera.C.orbit) { Highlight.TG = null; Highlight.VT = null; } else if (ChunkLoader.frameNo % 2 == 0) { Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10); Vessels.Target(PlayerPhysics.P.on ? 6 : 10); }
 
         Renderer.Prof(6, ref profT);

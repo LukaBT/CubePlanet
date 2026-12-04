@@ -614,9 +614,8 @@ Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was bu
   fences and rocket parts for now); no pad under it; a band border or cube edge of the planet grid; more than 20,000 blocks.
 * The vessel has its own grid of true 1 m cubes in sparse 16^3 chunks, so it gets a little narrower than it was on the curved planet grid.
   Its mass, centre of mass and inertia (kg m^2) are kept as running sums, including chest contents and tank propellant.
-* You can stand and walk on it (it collides like the ground) and it is drawn up to 3 km away. Its blocks can't be broken or used yet,
-  except the pod: right-click it twice to put the whole vessel back into the ground block for block, chests and tanks with their
-  contents (only while it has not moved).
+* You can stand and walk on it (it collides like the ground) and it is drawn up to 3 km away. Sneak + right-click the pod twice to put the
+  whole vessel back into the ground block for block, chests and tanks with their contents (only while it has not moved).
 * Saved in the world folder, apart from the regions: `vessels/vessels.json` (name, frame, velocities, where it was built) and
   `vessels/v.<id>.bin` (its chunks and block entities, gzip).
 * Self-test: the three refusals, what assembly takes, mass / centre of mass / inertia against sums by hand, the frame, collision, a ray
@@ -639,6 +638,14 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * Ground: the vessel's outer corners collide with the planet's blocks (bounce and friction); a block that hits faster than its
   `crash_speed` breaks, and what is no longer attached flies off as its own vessel. A vessel at rest goes to sleep (no cost) until its
   engines are lit.
+* Editing, any time (standing on it, seated in the pod view, landed or flying): break its blocks (items and a chest's contents drop
+  out; what no longer touches the rest flies off as its own vessel), place blocks against it (they go into the vessel's grid and must
+  touch it with a whole face; machines can't go on yet), right-click chests to open them and doors to open them. **G** chooses where
+  placed blocks go: the grid of the block you aim at (default), always the planet's grid (building beside a rocket), or always a
+  vessel's grid (adding to a rocket by clicking the ground next to it); the HUD says which when it is not the default.
+* Mass: every block, everything in its chests (any block with an inventory) and its tanks' propellant, kept up to date as you fill or
+  empty them, plus the seated player: 70 kg of body and everything carried (hotbar, inventory). The HUD shows both (MASS ... (YOU ...)).
+  Creative stacks are heavy: 64 stone is 173 t, too much for a small rocket.
 * Saved with the vessel: awake or asleep, throttle, SAS and which engines are lit; tank contents are in the tanks' block entities.
 * Self-test: Tsiolkovsky (dv and burn time in empty space), terminal velocity of a falling block, a 45 degree ballistic shot, a spinning
   vessel split by a decoupler (momentum and angular momentum kept, separation speed from the impulse), the staging order, fins turning a
