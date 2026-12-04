@@ -312,6 +312,11 @@ public class Game : GameWindow
     /// <summary>--dockdemo: at 3 s the docking autopilot takes the seated vessel; status every 2 s, a picture every 8 s and 2 s after docking.</summary>
     void DockDemoStep(double el)
     {
+        if (!dockOn && el > 3 && Pilot.Seated)
+        {   // the chase camera from the side and a little above, so both ships show (along the docking axis one hides the other)
+            V3 up = M.Nrm(Pilot.V.BoundsCentre), side = M.Nrm(M.Cross(Camera.C.f, up));
+            Camera.C.f = M.Nrm(Camera.C.f * .55 + side * .75 - up * .35); Camera.C.u = M.Nrm(up - Camera.C.f * M.Dot(up, Camera.C.f));
+        }
         if (!dockOn && el > 3 && Pilot.Seated) { dockOn = true; Console.WriteLine("DOCK start: " + VesselDocking.StartAssist(Pilot.V) + $" ({Vessels.All.Count} vessels)"); flyLog = el; }
         if (!dockOn) return;
         if (el >= flyLog) { flyLog = el + 2; Console.WriteLine($"DOCK {el:0.0}s {(VesselDocking.Assist != null ? VesselDocking.AssistState : VesselDocking.LastMessage)} | vessels {Vessels.All.Count}"); }

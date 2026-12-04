@@ -214,7 +214,7 @@ public static class VesselDocking
         // ---- translation: where my port face is against the target's
         V3 fa = aTarget.Face, fb = aMine.Face, d = fb - fa; double gap = M.Dot(d, nT); V3 lat = d - nT * gap;
         V3 va = t.Vel + M.Cross(t.AngVel, fa - t.ToWorld(t.CoM)), vb = v.Vel + M.Cross(v.AngVel, fb - v.ToWorld(v.CoM)), vr = vb - va;
-        double approach = aligned > 3 || lat.Len > .5 ? Math.Max(0, gap - 3) * .1 : Math.Min(.5, .08 + .15 * Math.Max(0, gap - 1));
+        double approach = aligned > 3 || lat.Len > .5 ? Math.Min(.5, Math.Max(0, gap - 3) * .1) : Math.Min(.5, .08 + .15 * Math.Max(0, gap - 1));
         if (gap < .05) approach = 0;
         V3 vWant = -nT * Math.Min(approach, Math.Max(0, gap) * 2 + .02) - lat * .25;
         V3 acc = (vWant - vr) * 1.0, accL = new(M.Dot(acc, v.Ex), M.Dot(acc, v.Ey), M.Dot(acc, v.Ez));
