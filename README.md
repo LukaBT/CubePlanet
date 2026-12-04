@@ -643,6 +643,8 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * Self-test: Tsiolkovsky (dv and burn time in empty space), terminal velocity of a falling block, a 45 degree ballistic shot, a spinning
   vessel split by a decoupler (momentum and angular momentum kept, separation speed from the impulse), the staging order, fins turning a
   beam into a wind, a vessel landing and going to sleep, a glass block breaking on the ground.
+* Bench `--flyrocket <prefix>` (with `--bench 40`): `--showrocket`, then sits in the assembled rocket at 5 s, stages it, stages again
+  when it burns out; a picture `<prefix>_N.png` every 4 s and the HUD in the console every second.
 
 ## Metal processing (Energy/Industry.cs)
 The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus optional extras that give more metal or work faster. Electric

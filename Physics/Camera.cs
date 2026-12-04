@@ -67,6 +67,11 @@ public static class Camera
                 }
             }
             C.near = P.on ? (P.fly ? .2 : .1) : Math.Max(.1, Math.Abs(alt) * .015); if (r < CORE + 40) C.near = .1; C.far = r + R + 100;
+            foreach (var v in Vessels.All) // a vessel near the camera high up (chase camera) must not be cut by a near plane grown with the height
+            {
+                double gap = (v.BoundsCentre - new V3(C.x, C.y, C.z)).Len - v.BoundsRadius;
+                if (gap < C.near * 2) C.near = Math.Max(.1, Math.Min(C.near, gap * .5));
+            }
         }
         C.rt = M.Nrm(M.Cross(C.f, C.u)); C.up = M.Cross(C.rt, C.f);
         visTan = Math.Tan(C.fov / 2);

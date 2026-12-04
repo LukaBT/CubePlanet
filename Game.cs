@@ -307,7 +307,20 @@ public class Game : GameWindow
         }
         Console.WriteLine($"BENCHENTITIES spawned {made} of {n} animals ({defs.Count} kinds)");
     }
-    bool rocketShown;
+    bool rocketShown; int flyShots; double flyLog;
+    /// <summary>--flyrocket: sits in the assembled rocket at 5 s, stages it, stages again when its engines burn out; a picture every 4 s, the HUD in the console.</summary>
+    void FlyRocketStep(double el)
+    {
+        var v = Vessels.All.FirstOrDefault(); if (v == null && !Pilot.Seated) return;
+        if (!Pilot.Seated && el > 5 && v != null && flyShots == 0) { Pilot.Sit(v, 0, 0, 0); Console.WriteLine("FLY " + VesselSplit.Stage(v)); }
+        if (Pilot.Seated)
+        {
+            var inf = VesselPhysics.Get(Pilot.V);
+            if (Pilot.V.Engines.Count > 0 && inf.Engines.Where(e => Pilot.V.Engines.Contains(e.Key)).All(e => e.Out)) Console.WriteLine($"FLY {el:0.0}s " + VesselSplit.Stage(Pilot.V));
+            if (el >= flyLog) { flyLog = Math.Floor(el) + 1; Console.WriteLine($"FLY {el:0.0}s" + Pilot.HudLine()?.Replace("\n", " | ")); }
+        }
+        if (el > 5.5 + flyShots * 4 && Gpu.ShotPath == null) { Gpu.ShotPath = $"{Program.FlyRocket}_{flyShots}.png"; flyShots++; }
+    }
     void BenchStep(double now)
     {
         if (benchT0 < 0)
@@ -322,6 +335,7 @@ public class Game : GameWindow
         }
         double ft = now - benchLast; benchLast = now;
         if (Program.ShowRocket && !rocketShown && now - benchT0 > 2500) { rocketShown = true; SelfTest.ShowRocket(); } // a vessel and an assembly preview, once the chunks around are loaded
+        if (Program.FlyRocket != null && rocketShown) FlyRocketStep((now - benchT0) / 1000);
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);

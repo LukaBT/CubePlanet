@@ -5,6 +5,7 @@ public static class Program
     public static int Msaa = -1; // -1 = use the settings value
     public static readonly List<string> Overrides = new(); public static bool SyncMesh, BenchEdits, EditSync, ForceDx, ForceVk, BenchLeave; public static double Hour = -1, Yaw, Pitch, Up, TurnAt = -1; // bench camera: --hour 18 --yaw 90 --pitch -20 // --syncmesh: mesh on the main thread (debug)
     public static bool Showcase; // --showcase: bench places example blocks in front of the camera
+    public static string FlyRocket; // --flyrocket prefix: --showrocket, then the assembled rocket is flown (seated, staged when it burns out); prefix_N.png every few seconds
     public static bool ShowRocket; // --showrocket: bench builds two rockets in front of the camera, assembles one, outlines the other
     public static bool BenchSave; // --benchsave: a bench run with --world saves the world when it ends
     public static int BenchEntities = -1, BenchItems = -1; // --benchentities N, --benchitems N
@@ -32,6 +33,7 @@ public static class Program
             if (args[i] == "--seed") UI.seedStr = args[i + 1];
             if (args[i] == "--msaa" && int.TryParse(args[i + 1], out int ms)) Msaa = Math.Max(0, ms);
             if (args[i] == "--shot") Shot = args[i + 1];
+            if (args[i] == "--flyrocket") { FlyRocket = args[i + 1]; ShowRocket = true; }
             if (args[i] == "--showui") ShowUi = args[i + 1];
             if (args[i] == "--world") WorldArg = args[i + 1];
             if (args[i] == "--startshot") StartShot = args[i + 1];
