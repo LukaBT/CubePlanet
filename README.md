@@ -669,6 +669,13 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   and press Y to dock, or fly it yourself. Bench `--dockdemo <prefix>` with `--world NAME`: the autopilot docks, pictures every 8 s.
 * Self-test: docking joins the grids (an engine turned with them), momentum and angular momentum kept; undocking; rolled ports refused;
   the autopilot docking in orbit.
+* **Orbits on rails** (Vessels/Kepler.cs): above the highest ground a vessel's centre of mass (and the player in free flight) follows its
+  Kepler orbit exactly, worked out from the orbit's start each step, so nothing drifts however long it coasts. Thrust, RCS, drag and a
+  suit push change the orbit (it starts again from there with the new velocity); a docking, a contact or loading a world does too.
+  Coasting (no engine, steering, air or spin) moves in one step a frame at any time warp. Lower down the 50 Hz steps of before take
+  over (ground contacts), with no jump between the two. The flight HUD shows apoapsis and periapsis (ESCAPING on a hyperbola).
+  Self-test: the propagator against closed forms, a whole orbit coming back to where it started, a 10 s burn against the rocket
+  equation, two bodies 8 m apart on one orbit for an hour, crossing between rails and steps.
 * Bench `--flyrocket <prefix>` (with `--bench 40`): `--showrocket`, then sits in the assembled rocket at 5 s, stages it, stages again
   when it burns out; a picture `<prefix>_N.png` every 4 s and the HUD in the console every second.
 

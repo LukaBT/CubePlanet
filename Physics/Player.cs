@@ -132,7 +132,7 @@ public static class PlayerPhysics
     /// <summary>Out of a vessel moving at vel: below 2 m/s the player walks as usual, faster they fly freely with that velocity.</summary>
     public static void StartSpace(V3 vel)
     {
-        P.vel = vel;
+        P.vel = vel; P.rail = null;
         if (vel.Len > 2 && !P.fly) { P.space = true; P.vh = new V3(); P.vu = 0; P.gnd = false; }
         else EndSpace(true);
     }
@@ -156,10 +156,13 @@ public static class PlayerPhysics
         V3 push = C.f * fw + C.rt * sd + C.up * ((jump ? 1 : 0) - (sneak ? 1 : 0)); if (push.Len > 1) push = M.Nrm(push); push = push * SuitAccel;
         double m = Math.Max(1, Pilot.Mass()); V3 p0 = P.p;
         int n = Math.Clamp((int)Math.Ceiling(dt / VesselPhysics.Step), 1, 250); double h = Math.Min(dt / n, .1);
+        // high up: on the orbit (as vessels); coasting there (no push, no air) in one step however long
+        if (VesselPhysics.OnRails(P.p, 2) && push.Len2 == 0 && VesselPhysics.DensityAt(P.p) == 0) { n = 1; h = dt; }
         for (int i = 0; i < n; i++)
         {
-            V3 g = VesselPhysics.GravityAt(P.p); double k = .5 * VesselPhysics.DensityAt(P.p) * P.vel.Len * SpaceCdA / m;
-            P.vel += (g + push) * h; P.vel = P.vel * (1 - Math.Min(k * h, .5)); P.p += P.vel * h;
+            double k = .5 * VesselPhysics.DensityAt(P.p) * P.vel.Len * SpaceCdA / m; V3 dv = push * h - P.vel * Math.Min(k * h, .5);
+            if (VesselPhysics.OnRails(P.p, 2)) Kepler.Advance(ref P.rail, ref P.p, ref P.vel, dv, h, VesselPhysics.RailMu);
+            else { P.rail = null; P.vel += VesselPhysics.GravityAt(P.p) * h + dv; P.p += P.vel * h; }
         }
         // the planet: sweep the path in steps of 0.3 m when anywhere near the ground (vessels are tested where they are now, below)
         V3 d = P.p - p0; double far = Math.Min(p0.Len, P.p.Len) - R;
@@ -199,12 +202,19 @@ public static class PlayerPhysics
         }
         SyncCam();
     }
+    /// <summary>" AP 120.0 KM  PE 95.3 KM" (heights above the ground of the orbit's highest and lowest point; ESCAPING when it leaves).</summary>
+    public static string OrbitText(V3 r, V3 v)
+    {
+        if (r.Len < R) return "";
+        var o = Kepler.Shape(r, v, PlanetBody.Mu);
+        return o.e >= 1 ? $"  PE {(o.peri - R) / 1000:0.0} KM  ESCAPING" : $"  AP {(o.apo - R) / 1000:0.0} KM  PE {(o.peri - R) / 1000:0.0} KM";
+    }
     /// <summary>HUD line in free flight: height, speed, the nearest vessel and how fast it moves relative to the player.</summary>
     public static string SpaceHud()
     {
         if (!P.space) return null;
         double r = P.p.Len; V3 up = P.p / r;
-        string s = $"\nFREE FLIGHT  ALT {r - R:0} M  SPEED {P.vel.Len:0.0} M/S  VERT {M.Dot(P.vel, up):+0.0;-0.0} M/S  (W A S D / SPACE / SHIFT: SUIT PUSH)";
+        string s = $"\nFREE FLIGHT  ALT {r - R:0} M  SPEED {P.vel.Len:0.0} M/S  VERT {M.Dot(P.vel, up):+0.0;-0.0} M/S{OrbitText(P.p, P.vel)}  (W A S D / SPACE / SHIFT: SUIT PUSH)";
         var v = Vessels.All.Where(q => q.Count > 0).OrderBy(q => (q.BoundsCentre - P.p).Len).FirstOrDefault();
         if (v != null) s += $"\n{v.Name.ToUpperInvariant()} {Math.Max(0, (v.BoundsCentre - P.p).Len - v.BoundsRadius):0.0} M AWAY  RELATIVE SPEED {(P.vel - Vessels.PointVel(v, P.p)).Len:0.00} M/S";
         return s;

@@ -12,6 +12,8 @@ public static class VesselPhysics
     public const double Step = .02, Bounce = .1, Friction = .8;
     /// <summary>Test hooks: gravity as a function of the world point, air density (kg/m^3) and pressure (bar); no ground contact.</summary>
     public static Func<V3, V3> GravityOverride; public static double? DensityOverride, BarOverride; public static bool NoContacts;
+    /// <summary>Tests with GravityOverride: its mu when it is an inverse-square pull (orbits on rails); null: never on rails.</summary>
+    public static double? MuOverride;
 
     public sealed class EngineCell { public int X, Y, Z; public long Key; public VesselPart.EngineDef D; public V3 Dir, At; public int Seg; public bool Out; public double Fire; }
     public sealed class TankCell { public int X, Y, Z; public string Prop; public int Seg; }
@@ -158,10 +160,29 @@ public static class VesselPhysics
             v.RefreshContents(); if (Pilot.V == v) Pilot.UpdateMass();
             if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) continue;
             v.Asleep = false;
+            if (CanCoast(v)) { Coast(v, dt); continue; }
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
             for (int i = 0; i < n && !v.Asleep && Vessels.All.Contains(v); i++) StepOnce(v, h);
         }
         VesselDocking.Tick(dt);
+    }
+
+    /// <summary>Coasting on rails: no engine, RCS, steering or autopilot, no air, not turning (nothing for SAS to do).</summary>
+    static bool CanCoast(Vessel v)
+    {
+        if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
+        if (v.AngVel.Len2 > 1e-12 || v.Count == 0 || v.Mass <= 0) return false;
+        V3 c = v.ToWorld(v.CoM); return OnRails(c, v.BoundsRadius * 2) && DensityAt(c) == 0;
+    }
+    /// <summary>A coasting vessel moves along its orbit in one step however long (time warp), turning at its (tiny) spin.</summary>
+    static void Coast(Vessel v, double dt)
+    {
+        V3 comL = v.CoM, comW = v.ToWorld(comL);
+        Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, new V3(), dt, RailMu);
+        V3 w = v.AngVel; double ang = w.Len * dt;
+        if (ang > 1e-14) { V3 ax = w / w.Len; v.Ex = M.Rot(v.Ex, ax, ang); v.Ey = M.Rot(v.Ey, ax, ang); v.Ez = M.Rot(v.Ez, ax, ang); }
+        Orthonormalise(v); v.Pos = comW - v.DirToWorld(comL); v.Home = false;
+        foreach (var e in Get(v).Engines) e.Fire = 0;
     }
 
     /// <summary>What the last step saw (HUD, tests): outside pressure (bar), air density, thrust (N), ground contacts.</summary>
@@ -170,6 +191,11 @@ public static class VesselPhysics
 
     /// <summary>Gravity (m/s^2) at a world point: what vessels and the player in free flight fall with.</summary>
     public static V3 GravityAt(V3 p) => GravityOverride?.Invoke(p) ?? p / -p.Len * PlanetBody.Gravity(p.Len);
+    /// <summary>mu (m^3/s^2) of the gravity orbits follow; 0 when gravity is not mu / r^2 (a test's uniform pull).</summary>
+    public static double RailMu => GravityOverride == null ? PlanetBody.Mu : MuOverride ?? 0;
+    /// <summary>Above the highest ground (plus the body's size and a margin), gravity is exactly mu / r^2 and nothing can touch the
+    /// ground: the centre of mass follows its orbit (Kepler.Advance) instead of steps. Lower, the steps of before (ground contacts).</summary>
+    public static bool OnRails(V3 com, double size) => RailMu > 0 && com.Len - size > R + HMAX + 64;
     /// <summary>Air density (kg/m^3) at a world point.</summary>
     public static double DensityAt(V3 p) => DensityOverride ?? Atmosphere.Outside(p.Len).Density;
 
@@ -181,7 +207,8 @@ public static class VesselPhysics
         double rho, bar;
         if (DensityOverride.HasValue && BarOverride.HasValue) { rho = DensityOverride.Value; bar = BarOverride.Value; }
         else { var air = Atmosphere.Outside(r); rho = DensityOverride ?? air.Density; bar = BarOverride ?? air.Bar; }
-        V3 F = g * m, T = new(); V3 w = v.AngVel; double thrustSum = 0, gimbalTorque = 0, dragSum = 0;
+        // F: every force but gravity (gravity is the orbit's, or added when integrating below)
+        V3 F = new(), T = new(); V3 w = v.AngVel; double thrustSum = 0, gimbalTorque = 0, dragSum = 0;
         // ---- engines: propellant from the tanks of their own segment, thrust at the engine
         bool rcs = v.Trans.Len2 > 1e-12;
         if ((v.Engines.Count > 0 && v.Throttle > 0) || rcs)
@@ -222,10 +249,10 @@ public static class VesselPhysics
             if (u.Len2 > 1e-9) T += v.DirToWorld(u) * tmax;
             else if (v.Sas) { V3 damp = Mul(Iw, w) * (-1 / .3); double dl = damp.Len; T += dl > tmax ? damp * (tmax / dl) : damp; }
         }
-        // ---- integrate (semi-implicit Euler)
-        v.Vel += F * (h / m);
+        // ---- integrate: on rails the centre of mass follows its orbit exactly (the other forces change the orbit); lower, semi-implicit Euler
+        if (OnRails(comW, v.BoundsRadius * 2)) Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, F * (h / m), h, RailMu);
+        else { v.Rail = null; v.Vel += (g * m + F) * (h / m); comW += v.Vel * h; }
         w += Mul(Ii, T - M.Cross(w, Mul(Iw, w))) * h; v.AngVel = w;
-        comW += v.Vel * h;
         double ang = w.Len * h;
         if (ang > 1e-14) { V3 ax = w / w.Len; v.Ex = M.Rot(v.Ex, ax, ang); v.Ey = M.Rot(v.Ey, ax, ang); v.Ez = M.Rot(v.Ez, ax, ang); }
         Orthonormalise(v);

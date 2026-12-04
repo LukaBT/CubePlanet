@@ -215,6 +215,12 @@ through open hatches become one; their gases mix). Remember the pair of ports, s
    **Leaving the seat in flight (2026-12-04)**: the player keeps the seat spot's velocity and flies freely (PlayerPhysics.SpaceTick:
    VesselPhysics.GravityAt / DensityAt, the same steps, run after the vessels), a small suit push, bumping into a vessel matches its
    velocity there; hitting the ground ends it. A first step of section 10's EVA (no walking in a moving vessel's frame yet).
+   **Phase 3 rails, first part (2026-12-04)**: Vessels/Kepler.cs (universal variables, Stumpff functions). Unlike section 6 as written,
+   a vessel does not leave rails to burn: every step above R + HMAX + 64 (+ its size) its centre of mass is propagated from the orbit's
+   epoch, and all forces but gravity are a velocity change that starts a new epoch (so docking with RCS in orbit works on rails too).
+   Any other change of state (contacts, docking, editing, loading) is noticed as a state other than the last one handed out, and also
+   starts a new epoch; nothing needs saving. Coasting vessels take one step per frame (time warp). Player free flight likewise.
+   Still to do: path display, waking up at the atmosphere / the ground in advance, far / unloaded vessels (section 11).
 1. Vessel grid + assembly + save / load + drawing; it just stands where it was built. Tests: round trip, mass / CoM / inertia vs hand sums.
 2. Rigid-body flight: gravity, thrust, fuel, drag, ground contact, seated player, staging / splitting. Tests: Tsiolkovsky, terminal
    velocity, ballistic range, split conserves momentum.
