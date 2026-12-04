@@ -32,6 +32,7 @@ public static partial class SelfTest
             // the farm cabin (5 x 5 x 5 inside) with 9 wheat on farmland; its regulator valve has a liquid pipe to a water tank behind it
             Shell(0, 0, 0, 6, 6, 6, stone);
             for (int x = 2; x <= 4; x++) for (int z = 2; z <= 4; z++) { Put(x, 1, z, "farmland"); Put(x, 2, z, "wheat"); }
+            Shell(1, 3, 1, 3, 5, 3, wall); Put(3, 4, 2, "valve"); // a small tank inside the cabin: its valve is also a wall of the cabin
             Put(3, 3, 6, "valve"); Put(3, 3, 7, "liquid_pipe"); Shell(1, 1, 8, 5, 5, 12, wall); Put(3, 3, 8, "valve");
             // a sprinkler below, fed from a second water tank, by dry farmland
             Shell(0, -14, 0, 4, -10, 4, wall); Put(4, -12, 2, "valve"); Put(5, -12, 2, "liquid_pipe"); Put(6, -12, 2, "sprinkler", "east");
@@ -39,6 +40,9 @@ public static partial class SelfTest
             Vessels.Add(v);
             var cabin = GasRooms.Form(v.At(3, 3, 6)); var tank = GasRooms.Form(v.At(3, 3, 8)); var src = GasRooms.Form(v.At(4, -12, 2));
             if (cabin == null || tank == null || src == null) { Check(false, "the farm vessel's cabin and tanks form rooms"); return; }
+            var inner = GasRooms.Form(v.At(3, 4, 2));
+            Check(inner != null && inner != cabin && inner.Free == 1 && GasRooms.Of(v.At(3, 4, 2)) == inner && GasNet.StoreAt(v.At(3, 4, 2)) == inner && GasRooms.Around(v.At(4, 4, 2)) == cabin,
+                  $"a tank inside a cabin: its valve, also in the cabin's wall, forms the tank's own room ({inner?.Free:0} m3) and pipes at it reach the tank, not the cabin");
             for (int x = 2; x <= 4; x++) for (int z = 2; z <= 4; z++) Farming.SetMoisture(v.At(x, 1, z), 8);
             Farming.SetMoisture(v.At(7, -12, 2), 8); Farming.SetMoisture(v.At(8, -12, 2), 8); // wet until the sprinkler's turn (dry bare farmland turns back to dirt)
             cabin.SetAir(1); { var c = cabin.C; c.G[Substance.CO2] += 60; c.Equilibrate(cabin.Volume); cabin.Write(c); }

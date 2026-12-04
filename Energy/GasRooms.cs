@@ -270,9 +270,10 @@ public static class GasRooms
     static void Reindex()
     {
         var ins = new Dictionary<long, GasRoom>(); var wl = new Dictionary<long, GasRoom>();
+        foreach (var r in All.Values) wl[r.Valve.Key] = r; // a valve is its own room's first, also where it is a wall of another (a tank inside a room)
         foreach (var r in All.Values)
         {
-            if (r.Cells == null) { wl[r.Valve.Key] = r; continue; }
+            if (r.Cells == null) continue;
             foreach (var k in r.Cells.Keys) ins[k] = r; foreach (var k in r.Cells.Inner) ins[k] = r; foreach (var k in r.Cells.Walls.Keys) wl.TryAdd(k, r);
         }
         inside = ins; walls = wl; Ver++;
@@ -367,7 +368,7 @@ public static class GasRooms
     public static GasRoom Form(BlockPos valve)
     {
         if (valve.InCore || !valve.Loaded) return null;
-        var old = Of(valve); if (old != null) return old;
+        var old = Of(valve); if (old != null && old.Key == valve.Key) return old; // a wall of another room: its own room is on its other side
         if (failed.TryGetValue(valve.Key, out var fd) && !EditedIn(fd.seen, fd.box)) return null;
         long s0 = Seq; Box seen = default; var looked = new List<Fill>();
         foreach (var start in Sides(valve))
@@ -383,7 +384,7 @@ public static class GasRooms
     public static void Request(BlockPos valve)
     {
         if (valve.InCore || !valve.Loaded || Busy(valve.Key) || legacy > 0) return;
-        if (Of(valve) is { } of) { if (carried.Remove(valve.Key, out var was) && of.Key != valve.Key) Mix(of, was); return; } // two rooms joined (docked)
+        if (Of(valve) is { } of && (of.Key == valve.Key || carried.ContainsKey(valve.Key))) { if (carried.Remove(valve.Key, out var was) && of.Key != valve.Key) Mix(of, was); return; } // two rooms joined (docked)
         foreach (var r in All.Values) if (r.Cells == null && r.Valve.Loaded) return; // a loaded room not filled yet: it may be this valve's
         if (failed.TryGetValue(valve.Key, out var fd) && !EditedIn(fd.seen, fd.box)) return;
         var j = new Job { Valve = valve, Seq0 = Seq };

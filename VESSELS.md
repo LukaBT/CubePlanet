@@ -326,4 +326,9 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    into GasRoom.Vapour (saved; mixed when rooms join), which the Regulator condenses into a tank on its liquid pipes (PoolAround). Self-test:
    9 wheat in a cabin in orbit, a sprinkler from a tank, a grow light. Not yet: crops needing light (they grow in the dark, as on the
    planet), exhaled water, food.
-5. The station: `--demostation NAME` builds the world and the station in orbit, with the player in it.
+5. The station: `--demostation NAME` builds the world and the station in orbit, with the player in it. **Done (2026-12-04)**:
+   Diagnostics/DemoStation.cs (layout in its summary; one vessel of 4,307 blocks, 1.43 kt; one room of 1,930 m^3 through open
+   hatches, since a door between two rooms would count as a wall against the vacuum). Found on the way: a valve in the wall of another
+   room (a tank inside the station) was taken for that room's wall; GasRooms now indexes every valve to its own room first. A run of
+   30 minutes: the orbit holds to the millimetre, the air at 1.013 bar, the batteries carry the eclipse, the crops ripen without
+   wilting and the water goes round tank -> sprinklers -> soil -> crops -> air -> regulator -> tank. Built for the user as "Space Station".

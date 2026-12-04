@@ -718,6 +718,13 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   momentum are kept. **U** in the seat, or right-clicking a docked port, undocks with a small push. **Y** in the seat: the docking
   autopilot lines your grid up with the nearest free port within 500 m and brings yours in with RCS (holds 3 m out until lined up,
   then at most 0.5 m/s, slowing to 0.08 m/s for the last metre); the HUD shows gap, offset, closing speed and alignment.
+* `--demostation NAME [--demosecs S]`: a radius-300,000 world with an ISS-like space station (4,300 blocks, 121 x 11 x 104 m) in a
+  circular orbit 90 km up (1,505 m/s, 27 minutes a lap) and you floating in its habitat. Five modules joined by open hatches into one
+  1,930 m^3 room (lab, habitat with beds and the command pod, life support, two farms of 156 crops with sprinklers and grow lights); a
+  REGULATED valve with oxygen and nitrogen bottles outside; a 102 m^3 water tank on a water main that the regulator refills with the
+  water the crops give off; a 120 m truss with 24 tracking solar panels feeding 21 batteries. After saving it runs the station for S
+  seconds (600) without a window and reports its air, power, crops and water (not saved). `--benchworld` and the demos take
+  `--demoroot DIR` to use another worlds folder.
 * `--demoorbit NAME`: a radius-300,000 world with a Station and a Shuttle (8 RCS thrusters, you seated) in the same circular orbit
   90 km up, 25 m apart, ports facing; it then docks them once without a window and reports (the saved world is not changed). Open it
   and press Y to dock, or fly it yourself. Bench `--dockdemo <prefix>` with `--world NAME`: the autopilot docks, pictures every 8 s.
