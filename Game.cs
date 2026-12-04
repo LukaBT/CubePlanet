@@ -326,6 +326,36 @@ public class Game : GameWindow
         if (!dockDone && VesselDocking.Assist == null && Vessels.All.Count == 1) { dockDone = true; flyShots = Math.Max(flyShots, (int)((el - 3.5) / 8) + 1); Console.WriteLine($"DOCK {el:0.0}s docked: {VesselDocking.LastMessage}"); }
         if (el > 3.5 + flyShots * 8 && Gpu.ShotPath == null) { Gpu.ShotPath = $"{Program.DockDemo}_{flyShots}.png"; flyShots++; }
     }
+    Vessel evaShip; V3 evaOff0;
+    /// <summary>--evademo: at 3 s the player leaves the seat in orbit and looks back at the ship; distance and relative speed every 2 s, how
+    /// far the ship jumps on screen per frame, a picture every 4 s.</summary>
+    void EvaDemoStep(double el)
+    {
+        if (evaShip == null && el > 1.5 && !Pilot.Seated)
+        {   // not seated in the saved world: into the shuttle's (else any vessel's) pod first
+            foreach (var v in Vessels.All.OrderBy(q => q.Name == "Shuttle" ? 0 : 1))
+                foreach (var (x, y, z, id, _) in v.Cells()) if (DEFS[id]?.Vessel?.Command == true && !Pilot.Seated) { Pilot.Sit(v, x, y, z); Console.WriteLine($"EVA {el:0.0}s seated in {v.Name}"); }
+        }
+        if (evaShip == null && el > 3 && Pilot.Seated)
+        {
+            evaShip = Pilot.V; Pilot.Leave(); var P = PlayerPhysics.P; evaOff0 = P.p - evaShip.ToWorld(evaShip.CoM);
+            V3 up = M.Nrm(P.p), to = M.Nrm(evaShip.BoundsCentre - (P.p + up * PlayerPhysics.EYE));
+            Camera.C.f = to; Camera.C.u = M.Nrm(up - to * M.Dot(up, to));
+            Console.WriteLine($"EVA {el:0.0}s out of {evaShip.Name}: free flight {P.space}, speed {P.vel.Len:0.00} m/s, ship {evaShip.Vel.Len:0.00} m/s, relative {(P.vel - Vessels.PointVel(evaShip, P.p)).Len:0.0000} m/s");
+            flyLog = el; return;
+        }
+        if (evaShip == null) return;
+        var p = PlayerPhysics.P; var cam = new V3(Camera.C.x, Camera.C.y, Camera.C.z);
+        { V3 d = evaShip.BoundsCentre - cam; if (shakePrev.TryGetValue(evaShip, out var pd)) shakeMax = Math.Max(shakeMax, (d - pd).Len); shakePrev[evaShip] = d; }
+        if (el >= flyLog)
+        {
+            flyLog = el + 2; V3 off = p.p - evaShip.ToWorld(evaShip.CoM);
+            Console.WriteLine($"EVA {el:0.0}s free flight {p.space} | alt {p.p.Len - World.R:0} m, speed {p.vel.Len:0.00} m/s | {off.Len:0.00} m from the ship's centre, moved {(off - evaOff0).Len:0.000} m relative to it, " +
+                              $"relative speed {(p.vel - Vessels.PointVel(evaShip, p.p)).Len:0.0000} m/s | most the ship jumped on screen in one frame: {shakeMax * 1000:0.0} mm");
+            shakeMax = 0;
+        }
+        if (el > 4 + flyShots * 4 && Gpu.ShotPath == null) { Gpu.ShotPath = $"{Program.EvaDemo}_{flyShots}.png"; flyShots++; }
+    }
     /// <summary>--flyrocket: sits in the assembled rocket at 5 s, stages it, stages again when its engines burn out; a picture every 4 s, the HUD in the console.</summary>
     void FlyRocketStep(double el)
     {
@@ -355,6 +385,7 @@ public class Game : GameWindow
         if (Program.ShowRocket && !rocketShown && now - benchT0 > 2500) { rocketShown = true; SelfTest.ShowRocket(); } // a vessel and an assembly preview, once the chunks around are loaded
         if (Program.FlyRocket != null && rocketShown) FlyRocketStep((now - benchT0) / 1000);
         if (Program.DockDemo != null) DockDemoStep((now - benchT0) / 1000);
+        if (Program.EvaDemo != null) EvaDemoStep((now - benchT0) / 1000);
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
