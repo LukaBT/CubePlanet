@@ -454,8 +454,11 @@ public class Game : GameWindow
             else if (PlayerPhysics.P.on) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
             else { double alt = Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z) - World.R, s = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * (ctrl ? 5 : 1); Camera.CamMove(fw * s, sd * s, up * s, Camera.C.lvl); }
         }
-        Pilot.Follow(); Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep(); long simT = System.Diagnostics.Stopwatch.GetTimestamp();
-        WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); Entities.Tick(dtW); VesselPhysics.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
+        // vessels move before the camera follows them: at orbital speed (1.5 km/s) a camera one step behind is metres off, by a varying
+        // amount each frame (the ships shake back and forth)
+        long simT = System.Diagnostics.Stopwatch.GetTimestamp(); VesselPhysics.Tick(dtW);
+        Pilot.Follow(); Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep();
+        WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
         TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
