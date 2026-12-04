@@ -3243,16 +3243,16 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "liquid_tank_wall",
+      "id_name": "tank_wall",
       "id": 179,
-      "name": "Liquid Tank Wall",
+      "name": "Tank Wall",
       "group_tags": [],
       "properties": {
         "definition": {
           "stack_size": 64,
           "places_block": {
             "namespace": "base",
-            "id_name": "liquid_tank_wall"
+            "id_name": "tank_wall"
           }
         },
         "instance_state": {}
@@ -3261,16 +3261,16 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "liquid_tank_window",
+      "id_name": "tank_window",
       "id": 180,
-      "name": "Liquid Tank Window",
+      "name": "Tank Window",
       "group_tags": [],
       "properties": {
         "definition": {
           "stack_size": 64,
           "places_block": {
             "namespace": "base",
-            "id_name": "liquid_tank_window"
+            "id_name": "tank_window"
           }
         },
         "instance_state": {}
@@ -3433,16 +3433,16 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "gas_tank",
+      "id_name": "tank",
       "id": 190,
-      "name": "Gas Tank (30 bar)",
+      "name": "Tank (30 bar)",
       "group_tags": [],
       "properties": {
         "definition": {
           "stack_size": 64,
           "places_block": {
             "namespace": "base",
-            "id_name": "gas_tank"
+            "id_name": "tank"
           }
         },
         "instance_state": {}
@@ -4842,16 +4842,16 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "high_pressure_gas_tank",
+      "id_name": "high_pressure_tank",
       "id": 283,
-      "name": "High-Pressure Gas Tank (200 bar)",
+      "name": "High-Pressure Tank (200 bar)",
       "group_tags": [],
       "properties": {
         "definition": {
           "stack_size": 64,
           "places_block": {
             "namespace": "base",
-            "id_name": "high_pressure_gas_tank"
+            "id_name": "high_pressure_tank"
           }
         },
         "instance_state": {}

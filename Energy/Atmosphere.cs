@@ -27,12 +27,16 @@ namespace CubePlanet;
 public static class Atmosphere
 {
     /// <summary>A planet's atmosphere at sea level: pressure (bar), temperature (K), the gas, how strong its natural wind is.</summary>
-    public sealed record Preset(string Key, string Name, double Bar, double T, int Gas, double Wind);
+    /// <summary>Comp: what it is made of (fractions by mol of hydrogen, oxygen, nitrogen, argon, carbon dioxide; null: the label's own).</summary>
+    public sealed record Preset(string Key, string Name, double Bar, double T, int Gas, double Wind, double[] Comp = null)
+    {
+        public double[] Make => Comp ?? CubePlanet.Gas.CompOf(Gas) ?? new double[Substance.Count];
+    }
     public static readonly Preset[] Presets =
     {
         new("earth", "Earth-like air (1 bar)", 1.01325, 293, CubePlanet.Gas.Air, 1),
-        new("mars", "Mars-like (0.006 bar CO2)", .006, 210, CubePlanet.Gas.CarbonDioxide, 1),
-        new("venus", "Venus-like (92 bar CO2, 464 C)", 92, 737, CubePlanet.Gas.CarbonDioxide, .1),
+        new("mars", "Mars-like (0.006 bar CO2)", .006, 210, CubePlanet.Gas.CarbonDioxide, 1, new[] { 0, .0013, .027, .02, .9517 }),
+        new("venus", "Venus-like (92 bar CO2, 464 C)", 92, 737, CubePlanet.Gas.CarbonDioxide, .1, new[] { 0, 0, .035, .0001, .9649 }),
         new("none", "None (vacuum)", 0, 293, 0, 0),
     };
     public static int Index;
@@ -43,13 +47,15 @@ public static class Atmosphere
     public const double BurnO2 = .1;
 
     /// <summary>The surroundings at one place.</summary>
-    public readonly record struct Air(double Bar, double T, int Gas, bool Indoor)
+    /// <summary>Comp: the gas's make-up (fractions by mol; null: its label's own).</summary>
+    public readonly record struct Air(double Bar, double T, int Gas, bool Indoor, double[] Comp = null)
     {
         public bool IsVacuum => Bar < Vacuum;
+        double[] Make => Comp ?? CubePlanet.Gas.CompOf(Gas);
         /// <summary>Partial pressure of oxygen (bar).</summary>
-        public double O2Bar => Gas > 0 ? Bar * CubePlanet.Gas.O2Fraction[Gas] : 0;
+        public double O2Bar => Gas > 0 && Make is { } c ? Bar * c[Substance.O2] / Math.Max(1e-12, c.Sum()) : 0;
         /// <summary>Density, kg/m^3 (pV = nRT).</summary>
-        public double Density => Gas > 0 ? Bar * 1e5 * CubePlanet.Gas.MolarMass[Gas] / (8.314 * T) : 0;
+        public double Density => Gas > 0 ? Bar * 1e5 * (Make is { } c ? Substance.MolarMass(c) : CubePlanet.Gas.MolarMass[Gas]) / (8.314 * T) : 0;
         /// <summary>Gas per m^3, mol.</summary>
         public double MolPerM3 => Bar * 1e5 / (8.314 * T);
         public string Text => IsVacuum ? "VACUUM" : $"{CubePlanet.Gas.Name(Gas).ToUpperInvariant()} {Bar:0.00} BAR {T - 273.15:0} C{(Indoor ? " (SEALED ROOM)" : "")}";
@@ -62,7 +68,7 @@ public static class Atmosphere
     public static Air At(BlockPos p)
     {
         var room = GasRooms.Around(p);
-        if (room != null) return new Air(room.Bar, room.T, room.Mol > 0 ? room.Gas : 0, true);
+        if (room != null) return new Air(room.Bar, room.T, room.Mol > 0 ? room.Gas : 0, true, room.Mol > 0 ? room.C.GasComp() : null);
         return Outside(p);
     }
 
@@ -72,7 +78,7 @@ public static class Atmosphere
     public static Air Outside(double r)
     {
         var pl = Planet; if (pl.Bar <= 0 || pl.Gas <= 0) return new Air(0, pl.T, 0, false);
-        return new Air(pl.Bar * Ratio(r, R, Top, CubePlanet.Gas.MolarMass[pl.Gas], pl.T), pl.T, pl.Gas, false);
+        return new Air(pl.Bar * Ratio(r, R, Top, CubePlanet.Gas.MolarMass[pl.Gas], pl.T), pl.T, pl.Gas, false, pl.Make);
     }
 
     /// <summary>How much air is above a point r from the centre, as a share of the planet's own surface (0..1, more underground): the

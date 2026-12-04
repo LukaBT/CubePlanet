@@ -68,7 +68,7 @@ public static partial class DemoWorld
         for (int x = lead.x; x < beltX; x++) Belt(x, southZ, "east");
         Cell(beltX, 1, zb, 0); // the belt runs through the factory's south wall (laying it cleared the bottom block)
         // ----- the hall: a row of chests flowing west from the hub (the belt's end)
-        string[] north = { "rod_mill", "copper_coil", "extractor", "smelter" }, south = { "liquid_tank_wall", "circuit_board", "ore_concentrator", "gas_tank" };
+        string[] north = { "rod_mill", "copper_coil", "extractor", "smelter" }, south = { "tank_wall", "circuit_board", "ore_concentrator", "tank" };
         var parts = new HashSet<string> { "rod_mill", "copper_coil", "circuit_board" }; // what goes back into the row for later machines; the rest stays in its own chest
         int machines = north.Length, chestsN = HallChests; // + 12 storage chests at the end (what no machine took)
         int X(int i) => HubX - 2 * i;

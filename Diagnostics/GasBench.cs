@@ -12,7 +12,7 @@ public static partial class DemoWorld
         World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         int x0b = -n / 2 - 4, x1b = n / 2 + 16;
         if (!FindBigSite(x0b, x1b, 8, 34)) { Console.WriteLine("BENCHGAS no site"); return; }
-        int stone = Id("stone_bricks"), wall = Id("liquid_tank_wall"); int It(string s) => GameAssets.ItemReg.Id(s);
+        int stone = Id("stone_bricks"), wall = Id("tank_wall"); int It(string s) => GameAssets.ItemReg.Id(s);
         for (int y = -2; y <= 14; y++) for (int z = 8; z <= 34; z++) for (int x = x0b; x <= x1b; x++) Cell(x, y, z, y <= -1 ? stone : 0);
         // the tank: inside x 1..10, y 1..10, z 21..30; the valve in its north face
         for (int y = 0; y <= 11; y++) for (int z = 20; z <= 31; z++) for (int x = 0; x <= 11; x++)

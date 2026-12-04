@@ -44,7 +44,7 @@ public static partial class DemoWorld
         Extractor(11, 0, "east"); Belts(12, 13);
         // refiner: limestone in a slot, oxygen from two tanks on a gas pipe that the air separation unit fills
         Put(14, 0, 0, "refiner", "south"); E(14, 0, 0).Inv("input")[0] = new ItemStack(It("crushed_limestone"), 64);
-        Put(14, 1, 0, "gas_pipe"); Put(14, 1, -1, "gas_pipe"); Put(13, 1, 0, "gas_tank"); Put(15, 1, 0, "gas_tank");
+        Put(14, 1, 0, "gas_pipe"); Put(14, 1, -1, "gas_pipe"); Put(13, 1, 0, "tank"); Put(15, 1, 0, "tank");
         foreach (var t in new[] { E(13, 1, 0), E(15, 1, 0) }) t.SetNum("filter", Gas.Oxygen);
         Put(14, 0, -1, "air_separator");
         Extractor(15, 0, "east"); Belts(16, 17);

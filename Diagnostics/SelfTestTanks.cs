@@ -31,7 +31,7 @@ public static partial class SelfTest
             for (int y = 8; y <= 12; y++) for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++)
                     {
                         bool inside = x >= 1 && x <= 3 && y >= 9 && y <= 11 && z >= 1 && z <= 3;
-                        SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : y == 12 ? Id("liquid_tank_window") : Id("liquid_tank_wall"));
+                        SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : y == 12 ? Id("tank_window") : Id("tank_wall"));
                     }
             Put(2, 8, 2, "liquid_tank_valve"); Put(4, 9, 2, "liquid_tank_valve");
         }

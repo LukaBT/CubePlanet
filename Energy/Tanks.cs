@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace CubePlanet;
 
 /// <summary>
-/// A sealed liquid tank (multiblock): a cuboid room up to 12 x 12 x 12 whose six faces are tank blocks (group tag "liquid_tank_wall": tank walls,
+/// A sealed liquid tank (multiblock): a cuboid room up to 12 x 12 x 12 whose six faces are tank blocks (group tag "tank_wall": tank walls,
 /// tank windows, tank valves). It holds water and an air cushion; 1 block = 1 m^3 = 8 units, 1 unit = 125 l. Real physics:
 /// <list type="bullet">
 /// <item>The air follows Boyle's law (isothermal): p x V_air = Air (bar x m^3: m^3 of air at 1 bar). Pumping water into a sealed tank squeezes the
@@ -97,7 +97,7 @@ public static class Tanks
 {
     public const int MaxSide = 12;
     public static readonly Dictionary<long, Tank> All = new();
-    public static bool IsWall(int id) => DEFS[id]?.HasTag("liquid_tank_wall") ?? false;
+    public static bool IsWall(int id) => DEFS[id]?.HasTag("tank_wall") ?? false;
     public static bool IsValve(int id) => BEH[id] is TankValveBehavior;
     /// <summary>The tank whose shell holds this block (a valve), if any.</summary>
     public static Tank Of(BlockPos p) { foreach (var t in All.Values) if (t.Contains(p)) return t; return null; }

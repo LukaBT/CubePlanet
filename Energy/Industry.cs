@@ -101,7 +101,7 @@ public static class Processing
     }
     public static double GasPull(BlockEntity e, int gas, double mol) { double got = 0; foreach (var side in GasNet.Sides(e)) { if (mol - got <= 1e-9) break; got += GasNet.Pull(side, e.Pos, gas, mol - got); } return got; }
     /// <summary>Pushes gas into the tanks on any side; returns what did not fit (it goes into the air).</summary>
-    public static double GasPush(BlockEntity e, int gas, double mol) { foreach (var side in GasNet.Sides(e)) { if (mol <= 1e-9) break; mol -= GasNet.Push(side, e.Pos, gas, mol); } return Math.Max(0, mol); }
+    public static double GasPush(BlockEntity e, int gas, double mol, bool onlySetToIt = false) { foreach (var side in GasNet.Sides(e)) { if (mol <= 1e-9) break; mol -= GasNet.Push(side, e.Pos, gas, mol, GasNet.MachineBar, null, onlySetToIt); } return Math.Max(0, mol); }
 }
 
 /// <summary>
@@ -239,7 +239,8 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
 /// Air separation unit: cools air until it turns liquid and distils it (oxygen boils at -183 C, nitrogen at -196 C), the way nearly all
 /// industrial oxygen is made. Real cost ~0.4 kWh per m^3 of oxygen (~32 kJ a mol, 2.6 E): with 100 E/s it makes ~38 mol (1.2 kg) of
 /// oxygen a second, 25 times what an electrolyzer of the same power gives as its by-product. The oxygen goes into gas tanks on gas pipes at
-/// any side; the nitrogen goes back into the air. Stops when the tanks are full.
+/// any side; the nitrogen (3.7 mol for each of oxygen) into tanks set to take nitrogen (right click a tank), else back into the air. Stops
+/// when the oxygen tanks are full.
 /// </summary>
 public sealed class AirSeparatorBehavior : BlockBehavior, IEnergyMachine
 {
@@ -263,7 +264,9 @@ public sealed class AirSeparatorBehavior : BlockBehavior, IEnergyMachine
         WaterMachines.Show(e, "power", got / dt); if (got <= 0) return;
         double mol = got / EPerMol, left = Processing.GasPush(e, Gas.Oxygen, mol);
         e.SetNum("o2_kg", e.Num("o2_kg") + (mol - left) * Gas.MolarMass[Gas.Oxygen]);
+        double n2 = (mol - left) * Gas.AirComp[Substance.N2] / Gas.AirComp[Substance.O2], n2Left = Processing.GasPush(e, Gas.Nitrogen, n2, true);
+        e.SetNum("n2_kg", e.Num("n2_kg") + (n2 - n2Left) * Gas.MolarMass[Gas.Nitrogen]);
     }
     public override string Describe(BlockEntity e) => e.Num("room") < 0 ? $"NO OXYGEN IN THE AIR HERE ({Atmosphere.At(e.Pos).Text})" : e.Num("room") <= 1e-6 ? "NO ROOM: NEEDS A GAS TANK (OR GAS PIPES TO ONE) THAT TAKES OXYGEN" :
-        $"MAKING {e.Num("power") / EPerMol:0.0} MOL ({e.Num("power") / EPerMol * Gas.MolarMass[Gas.Oxygen] * 3600:0} KG AN HOUR) OF OXYGEN  {e.Num("power"):0.0} / {Power:0} E/S  {e.Num("o2_kg"):0.0} KG MADE";
+        $"MAKING {e.Num("power") / EPerMol:0.0} MOL ({e.Num("power") / EPerMol * Gas.MolarMass[Gas.Oxygen] * 3600:0} KG AN HOUR) OF OXYGEN  {e.Num("power"):0.0} / {Power:0} E/S  {e.Num("o2_kg"):0.0} KG MADE{(e.Num("n2_kg") > 0 ? $", {e.Num("n2_kg"):0.0} KG OF NITROGEN KEPT" : "")}";
 }

@@ -42,7 +42,7 @@ public static partial class SelfTest
         // a pump lifts oil from a basin into a tank; the tank then holds oil and takes no water
         Clear();
         for (int y = 8; y <= 12; y++) for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++)
-                { bool inside = x >= 1 && x <= 3 && y >= 9 && y <= 11 && z >= 1 && z <= 3; Cell(x, y, z, inside ? 0 : Id("liquid_tank_wall")); }
+                { bool inside = x >= 1 && x <= 3 && y >= 9 && y <= 11 && z >= 1 && z <= 3; Cell(x, y, z, inside ? 0 : Id("tank_wall")); }
         Put(2, 8, 2, "liquid_tank_valve"); var t = Tanks.Form(At(2, 8, 2));
         for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++) { Cell(x, 4, z, Stone); Cell(x, 5, z, x == 0 || x == 4 || z == 0 || z == 4 ? Stone : Oil, 8); }
         Put(2, 6, 2, "liquid_pump", "up"); Put(2, 7, 2, "liquid_pipe"); E(2, 6, 2).SetNum("mode", 1);

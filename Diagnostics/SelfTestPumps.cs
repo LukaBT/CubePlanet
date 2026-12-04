@@ -50,7 +50,7 @@ public static partial class SelfTest
             for (int y = 3; y <= 7; y++) for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++)
                     {
                         bool inside = x >= 1 && x <= 3 && y >= 4 && y <= 6 && z >= 1 && z <= 3;
-                        SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : Id("liquid_tank_wall"));
+                        SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : Id("tank_wall"));
                     }
             Put(2, 3, 2, "liquid_tank_valve"); var t = Tanks.Form(At(2, 3, 2)); t.Vent = false; t.Water = 0; t.Air = 27;
             for (int z = -1; z <= 5; z++) for (int x = -1; x <= 5; x++) { SetCell(bi, f, x0 + x, y0 - 2, z0 + z, Stone); bool rim = x == -1 || x == 5 || z == -1 || z == 5; for (int y = -1; y <= 0; y++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, rim ? Stone : Water, rim ? 0 : 8); } // a walled pool
@@ -84,7 +84,7 @@ public static partial class SelfTest
             for (int y = 3; y <= 7; y++) for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++)
                     {
                         bool inside = x >= 1 && x <= 3 && y >= 4 && y <= 6 && z >= 1 && z <= 3;
-                        SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : Id("liquid_tank_wall"));
+                        SetCell(bi, f, x0 + x, y0 + y, z0 + z, inside ? 0 : Id("tank_wall"));
                     }
             Put(4, 4, 2, "liquid_tank_valve"); var tk = Tanks.Form(At(4, 4, 2)); tk.Vent = false; tk.Water = 108; tk.Air = bar * (27 - 13.5); return tk;
         }
@@ -99,7 +99,7 @@ public static partial class SelfTest
         Check(qSmall < 8 && qLarge > 14 && lossSmall > .3 && lossLarge < .15, $"pipe friction: 20 small pipes let a turbine take {qSmall:0.0} u/s (friction {lossSmall * 100:0}% of the head), 20 large pipes {qLarge:0.0} u/s ({lossLarge * 100:0}%)");
         // ----- pipe valve: a sealed tank at 3 bar pushes water 13 blocks up a pipe into a basin, with no pump, until its pressure balances the height
         {
-            var tk = PipeTank(3); SetCell(bi, f, x0 + 4, y0 + 4, z0 + 2, Id("liquid_tank_wall")); BlockStates.entities.Remove(At(4, 4, 2).Key);
+            var tk = PipeTank(3); SetCell(bi, f, x0 + 4, y0 + 4, z0 + 2, Id("tank_wall")); BlockStates.entities.Remove(At(4, 4, 2).Key);
             Put(2, 7, 2, "liquid_tank_valve"); Tanks.Reset(); tk = Tanks.Form(At(2, 7, 2)); tk.Vent = false; tk.Water = 108; tk.Air = 3 * (27 - 13.5);
             Put(2, 8, 2, "liquid_pipe"); Put(2, 9, 2, "liquid_pipe_valve", "up"); for (int y = 10; y <= 17; y++) Put(2, y, 2, "liquid_pipe");
             for (int z = 0; z <= 4; z++) for (int x = 0; x <= 4; x++) { if (!(x == 2 && z == 2)) SetCell(bi, f, x0 + x, y0 + 17, z0 + z, Stone); if (x == 0 || x == 4 || z == 0 || z == 4) for (int y = 18; y <= 19; y++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, Stone); }

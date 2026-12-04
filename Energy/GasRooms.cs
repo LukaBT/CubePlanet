@@ -19,10 +19,10 @@ public sealed class GasRoom : GasStore
 {
     public const double Rating = 20, PurgeBar = .05;
     public int B, F, X0, Y0, Z0, X1, Y1, Z1;
-    int gas, filter; double mol; public double Free;
+    int filter; public double Free; Contents c = new();
     public override long Key => Anchor.Key;
-    public override int Gas { get => gas; set => gas = value; }
-    public override double Mol { get => mol; set => mol = value; }
+    public override Contents C => c;
+    public override void Write(Contents n) => c = n;
     public override double Volume => Free;
     public override int Filter => filter;
     public void SetFilter(int f) => filter = f;
@@ -43,11 +43,9 @@ public sealed class GasRoom : GasStore
         for (int y = Y0; y <= Y1; y++) for (int z = Z0; z <= Z1; z++) for (int x = X0; x <= X1; x++) if (new BlockPos(false, B, F, x, y, z).Id == 0) n++;
         Free = n;
     }
-    /// <summary>The safety valve: lets out what is above the rating.</summary>
-    public void Settle() { double max = MolAt(MaxBar); if (Mol > max) Mol = max; }
     public string Describe()
     {
-        string what = Mol <= 1e-9 || Gas == 0 ? "VACUUM" : $"{CubePlanet.Gas.Name(Gas).ToUpperInvariant()} {CubePlanet.Mass.Text(Kg)} ({Mol:0} MOL)";
+        string what = Mol <= 1e-9 || Gas == 0 ? "VACUUM" : $"{What} ({Mol:0} MOL)";
         return $"GAS TANK {W}X{H}X{D} ({Free:0} M3 FREE)  {what}  {Bar:0.000} / {MaxBar:0.0} BAR  OUTSIDE {Outside:0.000} BAR  TAKES {(Filter == 0 ? "ANY GAS" : CubePlanet.Gas.Name(Filter).ToUpperInvariant())}";
     }
 }
@@ -75,7 +73,7 @@ public static class GasRooms
             var r = new GasRoom { B = b, F = f, X0 = x0, Y0 = y0, Z0 = z0, X1 = x1, Y1 = y1, Z1 = z1 };
             r.Recount();
             var air = Atmosphere.Outside(r.Anchor);
-            if (!air.IsVacuum && air.Gas > 0) { r.Gas = air.Gas; r.Mol = r.MolAt(air.Bar); }
+            if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
             All[r.Key] = r; Ver++; return r;
         }
         return null;
@@ -95,7 +93,7 @@ public static class GasRooms
     public static JsonArray Save()
     {
         var a = new JsonArray();
-        foreach (var r in All.Values) a.Add(new JsonObject { ["b"] = r.B, ["f"] = r.F, ["min"] = new JsonArray { r.X0, r.Y0, r.Z0 }, ["max"] = new JsonArray { r.X1, r.Y1, r.Z1 }, ["gas"] = r.Gas, ["mol"] = r.Mol, ["filter"] = r.Filter, ["free"] = r.Free });
+        foreach (var r in All.Values) a.Add(new JsonObject { ["b"] = r.B, ["f"] = r.F, ["min"] = new JsonArray { r.X0, r.Y0, r.Z0 }, ["max"] = new JsonArray { r.X1, r.Y1, r.Z1 }, ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free });
         return a;
     }
     public static void Load(JsonNode n)
@@ -104,7 +102,9 @@ public static class GasRooms
         foreach (var x in a)
         {
             var r = new GasRoom { B = (int)x["b"], F = (int)x["f"], X0 = (int)x["min"][0], Y0 = (int)x["min"][1], Z0 = (int)x["min"][2], X1 = (int)x["max"][0], Y1 = (int)x["max"][1], Z1 = (int)x["max"][2], Free = (double)x["free"] };
-            r.Gas = (int)x["gas"]; r.Mol = (double)x["mol"]; r.SetFilter((int)x["filter"]);
+            if (x["contents"] != null) r.Write(Contents.FromJson(x["contents"]));
+            else r.Set((int?)x["gas"] ?? 0, (double?)x["mol"] ?? 0); // saved before the contents: that much of that gas
+            r.SetFilter((int)x["filter"]);
             All[r.Key] = r;
         }
     }

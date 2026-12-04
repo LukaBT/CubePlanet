@@ -186,18 +186,20 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         n = Math.Min(n, got * Tank.JoulesPerE / w);
         var s = SpecOf(e.BlockId); double target = Math.Clamp(Target(e), MinIntake, s.MaxBar); int gas = (int)e.Num("gas");
         var inl = Intake(e, s); var outl = Outlet(e, s);
-        // take it in
-        double taken = n;
-        if (inl.Kind == 1 && inl.Room != null) taken = inl.Room.Take(n);
-        else if (inl.Kind == 2) { taken = 0; foreach (var st in inl.Starts) { if (n - taken <= 1e-12) break; taken += GasNet.Pull(st, e.Pos, gas, n - taken); } }
+        // take it in (a mixture comes as it is: what came out of the stores, or the air around it)
+        double taken = n; var tally = GasNet.NewTally();
+        if (inl.Kind == 1 && inl.Room != null) taken = inl.Room.Take(n, tally);
+        else if (inl.Kind == 2) { taken = 0; foreach (var st in inl.Starts) { if (n - taken <= 1e-12) break; taken += GasNet.Pull(st, e.Pos, gas, n - taken, tally); } }
+        double[] comp = tally.Sum() > 1e-15 ? tally : inl.Kind == 1 ? inl.Air.Comp ?? Gas.CompOf(gas) : Gas.CompOf(gas);
         // push it out (what does not fit goes back where it came from)
         double put = taken;
         if (outl.Kind == 3) { outl.Tank.Air += taken * Gas.R * 293 / 1e5; outl.Tank.Settle(); }
-        else if (outl.Kind == 2) { put = 0; foreach (var st in outl.Starts) { if (taken - put <= 1e-12) break; put += GasNet.Push(st, e.Pos, gas, taken - put, target); } }
-        else if (outl.Kind == 1 && outl.Room != null) put = outl.Room.Put(gas, taken, double.MaxValue);
+        else if (outl.Kind == 2) { put = 0; foreach (var st in outl.Starts) { if (taken - put <= 1e-12) break; put += GasNet.Push(st, e.Pos, gas, taken - put, target, comp); } }
+        else if (outl.Kind == 1 && outl.Room != null) put = outl.Room.Put(gas, taken, double.MaxValue, comp);
         double back = taken - put;
-        if (back > 1e-12) { if (inl.Kind == 1 && inl.Room != null) inl.Room.Put(gas, back); else if (inl.Kind == 2) foreach (var st in inl.Starts) back -= GasNet.Push(st, e.Pos, gas, back, double.MaxValue); }
-        e.SetNum("flow", put / dt); e.SetNum("moved_kg", e.Num("moved_kg") + put * Gas.MolarMass[Math.Max(0, gas)]);
+        if (back > 1e-12) { if (inl.Kind == 1 && inl.Room != null) inl.Room.Put(gas, back, double.MaxValue, comp); else if (inl.Kind == 2) foreach (var st in inl.Starts) back -= GasNet.Push(st, e.Pos, gas, back, double.MaxValue, comp); }
+        double kgMol = comp != null ? Substance.MolarMass(comp) : Gas.MolarMass[Math.Max(0, gas)];
+        e.SetNum("flow", put / dt); e.SetNum("moved_kg", e.Num("moved_kg") + put * kgMol); e.SetNum("kg_mol", kgMol);
     }
 
     // ---- the screen (ui "compressor") and the HUD
@@ -243,7 +245,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         8 => "IT WOULD ONLY BLOW THE AIR AROUND",
         9 => "NO POWER",
         10 => "THE OUTLET HOLDS ANOTHER GAS: EMPTY IT FIRST (A BIG GAS TANK: PUMP IT BELOW 0.05 BAR)",
-        _ => $"RUNNING: {e.Num("flow"):0.0} MOL/S ({e.Num("flow") * Gas.MolarMass[Math.Max(0, (int)e.Num("gas"))] * 3600:0} KG AN HOUR)",
+        _ => $"RUNNING: {e.Num("flow"):0.0} MOL/S ({e.Num("flow") * (e.Num("kg_mol") > 0 ? e.Num("kg_mol") : Gas.MolarMass[Math.Max(0, (int)e.Num("gas"))]) * 3600:0} KG AN HOUR)",
     };
     public override string Describe(BlockEntity e)
     {

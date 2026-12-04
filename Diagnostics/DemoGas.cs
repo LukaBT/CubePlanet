@@ -28,7 +28,7 @@ public static partial class DemoWorld
         { Console.WriteLine("DEMOWORLD this world has no metal works where --demometals builds it: not touching it"); return 1; }
         if (GasRooms.All.Count > 0) { Console.WriteLine("DEMOWORLD this world already has big gas tanks: not touching it"); return 1; }
         if (Atmosphere.Index != 0) { Console.WriteLine($"GASYARD the planet's air was {Atmosphere.Planet.Key}: set back to earth (fire, air and oxygen to collect)"); Atmosphere.Index = 0; }
-        int stone = Id("stone_bricks"), wall = Id("liquid_tank_wall"), window = Id("liquid_tank_window"); int It(string n) => GameAssets.ItemReg.Id(n);
+        int stone = Id("stone_bricks"), wall = Id("tank_wall"), window = Id("tank_window"); int It(string n) => GameAssets.ItemReg.Id(n);
         bool wet = false;
         for (int y = ya; y <= 12; y++) for (int z = Zy; z <= Zy + 14; z++) for (int x = -4; x <= 46; x++) if (Blk(bi, f, x0 + x, y0 + y, z0 + z) == Water) wet = true;
         // clear the yard (a wall around it, so a lake next to it stays out), a door through the factory's south wall

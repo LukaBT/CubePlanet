@@ -1,17 +1,39 @@
 namespace CubePlanet;
 
-/// <summary>The gases machines make, use and store. Ids: 1 hydrogen, 2 oxygen, 3 air (what a compressor takes in on Earth), 4 carbon dioxide
-/// (the air of Mars- and Venus-like planets).</summary>
+/// <summary>
+/// What pipes and machines call a gas (its label): 1 hydrogen, 2 oxygen, 3 air, 4 carbon dioxide, 5 nitrogen, 6 argon, 7 mixed gas. A store
+/// holds real substances (<see cref="Contents"/>); its label is the substance that makes up 95 % or more of it, else air when it is air
+/// (78.08 % nitrogen, 20.95 % oxygen, 0.93 % argon, 0.04 % carbon dioxide), else mixed gas. A pipe carries one label at a time, a mixture
+/// as it is.
+/// </summary>
 public static class Gas
 {
-    public const int Hydrogen = 1, Oxygen = 2, Air = 3, CarbonDioxide = 4;
-    public static readonly string[] Names = { "", "hydrogen", "oxygen", "air", "carbon dioxide" };
-    /// <summary>kg per mol.</summary>
-    public static readonly double[] MolarMass = { 0, .002016, .032, .02897, .04401 };
+    public const int Hydrogen = 1, Oxygen = 2, Air = 3, CarbonDioxide = 4, Nitrogen = 5, Argon = 6, Mixed = 7;
+    public static readonly string[] Names = { "", "hydrogen", "oxygen", "air", "carbon dioxide", "nitrogen", "argon", "mixed gas" };
+    /// <summary>Earth's dry air by mol (hydrogen, oxygen, nitrogen, argon, carbon dioxide).</summary>
+    public static readonly double[] AirComp = { 0, .20946, .78084, .00934, .00036 };
+    static double[] Pure(int i) { var c = new double[Substance.Count]; c[i] = 1; return c; }
+    static readonly double[][] comps = { null, Pure(Substance.H2), Pure(Substance.O2), AirComp, Pure(Substance.CO2), Pure(Substance.N2), Pure(Substance.Ar), null };
+    static readonly int[] labelOf = { Hydrogen, Oxygen, Nitrogen, Argon, CarbonDioxide };
+    /// <summary>The make-up of a label (fractions by mol); null for mixed gas (it has none of its own).</summary>
+    public static double[] CompOf(int g) => g > 0 && g < comps.Length ? comps[g] : null;
+    /// <summary>The label of the substance i.</summary>
+    public static int Of(int substance) => labelOf[substance];
+    /// <summary>kg per mol (mixed gas: about air's; a mixture's own is Substance.MolarMass of its make-up).</summary>
+    public static readonly double[] MolarMass = Enumerable.Range(0, 8).Select(g => comps[g] != null ? Substance.MolarMass(comps[g]) : g == Mixed ? .029 : 0).ToArray();
     /// <summary>Share of oxygen in it (by mol).</summary>
-    public static readonly double[] O2Fraction = { 0, 0, 1, .2095, 0 };
+    public static readonly double[] O2Fraction = Enumerable.Range(0, 8).Select(g => comps[g]?[Substance.O2] ?? 0).ToArray();
     public static string Name(int g) => g > 0 && g < Names.Length ? Names[g] : "nothing";
     public const double R = 8.314;
+    /// <summary>The label of a make-up (fractions by mol, any total).</summary>
+    public static int LabelOf(double[] comp)
+    {
+        double s = comp.Sum(); if (s <= 0) return 0;
+        int best = 0; for (int i = 1; i < comp.Length; i++) if (comp[i] > comp[best]) best = i;
+        if (comp[best] / s >= .95) return labelOf[best];
+        double d = 0; for (int i = 0; i < comp.Length; i++) d += Math.Abs(comp[i] / s - AirComp[i]);
+        return d <= .03 ? Air : Mixed;
+    }
 }
 
 /// <summary>
@@ -62,53 +84,95 @@ public static class PipeContents
 }
 
 /// <summary>
-/// Somewhere gas is kept: a gas tank block (1 m^3) or a big gas tank (a sealed room, <see cref="GasRoom"/>). One gas at a time, ideal gas at a
-/// fixed temperature (pV = nRT). MaxBar is the highest absolute pressure it takes.
+/// Somewhere gas is kept: a tank block (1 m^3) or a big gas tank (a sealed room, <see cref="GasRoom"/>). It holds <see cref="Contents"/>:
+/// real substances as gas and liquid at its temperature (carbon dioxide squeezed past 57 bar at 20 C turns liquid). Machines and pipes
+/// deal in one gas label at a time (<see cref="CubePlanet.Gas"/>): a store takes a label it holds, or any once it is empty. MaxBar is the
+/// highest absolute pressure it takes.
 /// </summary>
 public abstract class GasStore
 {
     public abstract long Key { get; }
-    public abstract int Gas { get; set; }
-    public abstract double Mol { get; set; }
     public abstract double Volume { get; }
     public abstract double MaxBar { get; }
     /// <summary>Which gas it is set to take (0 = any).</summary>
     public abstract int Filter { get; }
-    public virtual double T => 293;
-    public double Bar => Volume > 0 ? Mol * CubePlanet.Gas.R * T / Volume / 1e5 : 0;
+    /// <summary>The contents now (for a tank block read from its numbers: change it through Put / Take / Set, or Write it back).</summary>
+    public abstract Contents C { get; }
+    public abstract void Write(Contents c);
+    /// <summary>Its label (0 when empty).</summary>
+    public int Gas => C.Label;
+    /// <summary>Everything in it, gas and liquid (mol).</summary>
+    public double Mol => C.Mol;
+    public double T => C.T;
+    public double Bar => C.Bar(Volume);
+    public double Kg => C.Kg;
+    /// <summary>Mol of an ideal gas that fill it (empty) to bar.</summary>
     public double MolAt(double bar) => bar * 1e5 * Volume / (CubePlanet.Gas.R * T);
     /// <summary>Counts as empty, so another gas may go in (what little is left is let out first: a purge).</summary>
     public virtual bool Empty => Mol <= 1e-9;
+    static double[] CompFor(int gas, double[] comp) => comp ?? CubePlanet.Gas.CompOf(gas) ?? CubePlanet.Gas.AirComp;
     /// <summary>May this gas go in (right gas or empty, the filter allows it, not full)?</summary>
-    public bool Accepts(int gas, double upTo = double.MaxValue) => (Filter == 0 || Filter == gas) && (Gas == gas || Gas == 0 || Empty) && Mol < MolAt(Math.Min(MaxBar, upTo)) - 1e-6;
+    public bool Accepts(int gas, double upTo = double.MaxValue, double[] comp = null) => gas > 0 && (Filter == 0 || Filter == gas) && (Gas == gas || Gas == 0 || Empty) && Fits(gas, upTo, comp) > 1e-6;
+    double Fits(int gas, double upTo, double[] comp)
+    {
+        var c = C; double bar = Math.Min(MaxBar, upTo);
+        if (Gas != gas) { c = new Contents { T = c.T }; } // empty enough: it is purged first
+        return c.MolUntil(Volume, CompFor(gas, comp), bar);
+    }
     /// <summary>Mol of this gas that still fit, up to a pressure (and its own limit).</summary>
-    public double Room(int gas, double upTo = double.MaxValue) => Accepts(gas, upTo) ? MolAt(Math.Min(MaxBar, upTo)) - (Gas == gas ? Mol : 0) : 0;
-    public double Put(int gas, double mol, double upTo = double.MaxValue)
+    public double Room(int gas, double upTo = double.MaxValue, double[] comp = null) => Accepts(gas, upTo, comp) ? Fits(gas, upTo, comp) : 0;
+    /// <summary>Puts mol of a gas in (its make-up: the label's own, or comp for a mixture), up to upTo bar; returns what went in.</summary>
+    public double Put(int gas, double mol, double upTo = double.MaxValue, double[] comp = null)
     {
-        double m = Math.Min(mol, Room(gas, upTo)); if (m <= 0) return 0;
-        if (Gas != gas) { Gas = gas; Mol = 0; } // empty enough: what was left goes out (purge)
-        Mol += m; return m;
+        double m = Math.Min(mol, Room(gas, upTo, comp)); if (m <= 0) return 0;
+        var c = C; if (c.Label != gas) c.Clear(); // empty enough: what was left goes out (purge)
+        c.Add(CompFor(gas, comp), m); c.Equilibrate(Volume); Write(c); return m;
     }
-    public double Take(double mol)
+    /// <summary>Takes up to mol out of its gas (the liquid boils to make up for it); the substances taken are added to got when given.</summary>
+    public double Take(double mol, double[] got = null)
     {
-        double m = Math.Min(mol, Mol); if (m <= 0) return 0;
-        Mol -= m; if (Mol <= 1e-9) { Mol = 0; if (Filter == 0) Gas = 0; }
-        return m;
+        if (mol <= 0) return 0;
+        var c = C; double m = c.Take(Volume, mol, got); if (c.Mol <= 1e-9) c.Clear(); Write(c); return m;
     }
-    public double Kg => Gas > 0 ? Mol * CubePlanet.Gas.MolarMass[Gas] : 0;
+    /// <summary>Holds just mol of this gas (tests, demos, a room closing around the outside air).</summary>
+    public void Set(int gas, double mol, double[] comp = null)
+    {
+        var c = C; c.Clear(); if (gas > 0 && mol > 0) { c.Add(CompFor(gas, comp), mol); c.Equilibrate(Volume); } Write(c);
+    }
+    /// <summary>The safety valve: lets out what is above MaxBar.</summary>
+    public void Settle() { var c = C; if (c.Bar(Volume) > MaxBar) { c.VentTo(Volume, MaxBar); Write(c); } }
+    /// <summary>"OXYGEN 12.3 KG" and so on (<see cref="Contents.Text"/>).</summary>
+    public string What => C.Text();
 }
 
-/// <summary>A gas tank block (its block entity: numbers "gas", "mol", "filter").</summary>
+/// <summary>
+/// A tank block (its block entity: the contents in numbers "fg0".."fl4", "ft"; "filter"). It also keeps "gas" (its label) and "mol" up to
+/// date; a save from before the contents (or a test) that sets only "gas" and "mol" gets that much of that gas.
+/// </summary>
 public sealed class TankStore : GasStore
 {
     public readonly BlockEntity E;
     public TankStore(BlockEntity e) => E = e;
     public override long Key => E.Pos.Key;
-    public override int Gas { get => (int)E.Num("gas"); set => E.SetNum("gas", value); }
-    public override double Mol { get => E.Num("mol"); set => E.SetNum("mol", value); }
     public override double Volume => GasTankBehavior.SpecOf(E.BlockId).Volume;
     public override double MaxBar => GasTankBehavior.SpecOf(E.BlockId).MaxBar;
     public override int Filter => (int)E.Num("filter");
+    public override Contents C
+    {
+        get
+        {
+            if (E.Num("gas") == E.Num("c_gas") && E.Num("mol") == E.Num("c_mol")) return Contents.LoadFrom(E);
+            // only "gas" and "mol" (an old save, or set directly): that much of that gas
+            var c = new Contents(); int g = (int)E.Num("gas"); double n = E.Num("mol");
+            if (g > 0 && n > 0 && CubePlanet.Gas.CompOf(g) is { } comp) { c.Add(comp, n); c.Equilibrate(Volume); }
+            return c;
+        }
+    }
+    public override void Write(Contents c)
+    {
+        c.SaveTo(E); int g = c.Label; double n = c.Mol;
+        E.SetNum("gas", g); E.SetNum("mol", n); E.SetNum("c_gas", g); E.SetNum("c_mol", n);
+    }
 }
 
 /// <summary>
@@ -212,26 +276,28 @@ public static class GasNet
     public static double Room(BlockPos start, BlockPos machine, int gas, double upTo = MachineBar) => Reach(start, machine, gas).Sum(r => r.store.Room(gas, upTo));
     /// <summary>How many mol of this gas the reachable stores hold.</summary>
     public static double Stored(BlockPos start, BlockPos machine, int gas) => Reach(start, machine, gas).Where(r => r.store.Gas == gas).Sum(r => r.store.Mol);
+    /// <summary>Make-up of what came out: mol of each substance (add up what Pull and Take give).</summary>
+    public static double[] NewTally() => new double[Substance.Count];
     /// <summary>Puts up to mol of a gas into the reachable stores (lowest pressure first, up to upTo bar); returns what went in.</summary>
-    public static double Push(BlockPos start, BlockPos machine, int gas, double mol, double upTo = MachineBar)
+    public static double Push(BlockPos start, BlockPos machine, int gas, double mol, double upTo = MachineBar, double[] comp = null, bool onlySetToIt = false)
     {
         double put = 0;
-        foreach (var (t, path) in Reach(start, machine, gas).Where(r => r.store.Accepts(gas, upTo)).OrderBy(r => r.store.Bar))
+        foreach (var (t, path) in Reach(start, machine, gas).Where(r => (!onlySetToIt || r.store.Filter == gas) && r.store.Accepts(gas, upTo, comp)).OrderBy(r => r.store.Bar))
         {
             if (mol - put <= 1e-12) break;
-            double m = t.Put(gas, mol - put, upTo); if (m <= 0) continue;
+            double m = t.Put(gas, mol - put, upTo, comp); if (m <= 0) continue;
             put += m; Claim(path, gas);
         }
         return put;
     }
     /// <summary>Takes up to mol of a gas out of the reachable stores (highest pressure first); returns what came out.</summary>
-    public static double Pull(BlockPos start, BlockPos machine, int gas, double mol)
+    public static double Pull(BlockPos start, BlockPos machine, int gas, double mol, double[] tally = null)
     {
         double got = 0;
         foreach (var (t, path) in Reach(start, machine, gas).Where(r => r.store.Gas == gas).OrderByDescending(r => r.store.Bar))
         {
             if (mol - got <= 1e-12) break;
-            double m = t.Take(mol - got); if (m <= 0) continue;
+            double m = t.Take(mol - got, tally); if (m <= 0) continue;
             got += m; Claim(path, gas);
         }
         return got;
@@ -291,7 +357,7 @@ public sealed class GasTankBehavior : BlockBehavior
     public override string Describe(BlockEntity e)
     {
         var s = new TankStore(e); int g = s.Gas, f = s.Filter;
-        string what = s.Mol <= 1e-9 ? "EMPTY" : $"{Gas.Name(g).ToUpperInvariant()} {s.Kg:0.000} KG ({s.Mol:0} MOL)";
+        string what = s.Mol <= 1e-9 ? "EMPTY" : $"{s.What} ({s.Mol:0} MOL)";
         string extra = g == Gas.Hydrogen && s.Mol > 0 ? $"  FUEL CELL ENERGY ~{s.Mol * Gas.MolarMass[1] * Hydrogen.Lhv * FuelCellBehavior.Efficiency / Tank.JoulesPerE:0} E" : "";
         return $"{what}  {s.Bar:0.0} / {s.MaxBar:0} BAR  {s.Volume:0.##} M3  TAKES {(f == 0 ? "ANY GAS" : Gas.Name(f).ToUpperInvariant())}{extra}";
     }

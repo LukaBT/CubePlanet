@@ -39,8 +39,8 @@ public static partial class SelfTest
         // ----- hydrogen: coal -> electrolyzer (water below it) -> tank -> fuel cell -> oxygen generator
         Clear(); SetCell(bi, f, x0, y0 + 5, z0, Stone); SetCell(bi, f, x0, y0 + 6, z0, Water, 8); for (int k = 0; k < 4; k++) { var (ax, az) = k switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) }; SetCell(bi, f, x0 + ax, y0 + 6, z0 + az, Stone); }
         Put(0, 7, 0, "liquid_pipe"); // the electrolyzer takes water only from a pipe or tank
-        Put(0, 8, 0, "electrolyzer", "up"); Put(0, 9, 0, "gas_tank"); Coal(-1, 8, 0, 5); Put(1, 9, 0, "fuel_cell"); Put(1, 10, 0, "electric_lamp");
-        Put(0, 8, 1, "gas_pipe"); Put(0, 8, 2, "gas_pipe"); Put(0, 8, 3, "gas_tank"); // hydrogen out of the front (up) into a tank, oxygen out of a side along a gas pipe
+        Put(0, 8, 0, "electrolyzer", "up"); Put(0, 9, 0, "tank"); Coal(-1, 8, 0, 5); Put(1, 9, 0, "fuel_cell"); Put(1, 10, 0, "electric_lamp");
+        Put(0, 8, 1, "gas_pipe"); Put(0, 8, 2, "gas_pipe"); Put(0, 8, 3, "tank"); // hydrogen out of the front (up) into a tank, oxygen out of a side along a gas pipe
         var el = E(0, 8, 0); var ht = E(0, 9, 0); var og = E(1, 10, 0); var ot = E(0, 8, 3); og.SetNum("mode", 1); // a lamp (on) the fuel cell lights
         Ticks(100);
         double kgExpect = ElectrolyzerBehavior.Power * 10 * Tank.JoulesPerE * ElectrolyzerBehavior.Efficiency / Hydrogen.Hhv;
@@ -52,7 +52,7 @@ public static partial class SelfTest
         Clear(); SetCell(bi, f, x0, y0 + 5, z0, Stone); SetCell(bi, f, x0, y0 + 6, z0, Water, 8); for (int k = 0; k < 4; k++) { var (ax, az) = k switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) }; SetCell(bi, f, x0 + ax, y0 + 6, z0 + az, Stone); }
         Put(0, 7, 0, "liquid_pipe"); Put(0, 8, 0, "electrolyzer", "up"); Coal(-1, 8, 0, 5);
         Put(0, 9, 0, "dual_gas_pipe"); Put(0, 9, 1, "dual_gas_pipe"); Put(0, 8, 1, "dual_gas_pipe"); Put(0, 9, 2, "dual_gas_pipe");
-        Put(0, 9, 3, "gas_pipe"); Put(0, 9, 4, "gas_tank"); Put(1, 9, 2, "gas_pipe"); Put(2, 9, 2, "gas_tank");
+        Put(0, 9, 3, "gas_pipe"); Put(0, 9, 4, "tank"); Put(1, 9, 2, "gas_pipe"); Put(2, 9, 2, "tank");
         Ticks(60); var ta = E(0, 9, 4); var tb2 = E(2, 9, 2); var el2 = E(0, 8, 0);
         bool split = ta.Num("mol") > 0 && tb2.Num("mol") > 0 && (int)ta.Num("gas") != (int)tb2.Num("gas") && el2.Num("o2_vent") == 0;
         bool singleOne = !PipeContents.CanCarry(At(0, 9, 3), 10000 + (3 - (int)ta.Num("gas"))) && PipeContents.CanCarry(At(0, 9, 1), 10000 + Gas.Hydrogen) && PipeContents.CanCarry(At(0, 9, 1), 10000 + Gas.Oxygen);

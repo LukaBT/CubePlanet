@@ -25,8 +25,8 @@ public static partial class DemoWorld
         Column(2, -10, -9); Put(2, 0, -8, "charger"); E(2, 0, -8).Inv("slot")[0] = new ItemStack(GameAssets.ItemReg.Id("electric_drill"), 1);
         // hydrogen: a water basin under the electrolyzer
         for (int z = -1; z <= 1; z++) for (int x = 11; x <= 13; x++) Cell(x, -1, z, Water, 8);
-        Cell(12, -2, 0, Water, 8); Put(12, -1, 0, "liquid_pipe"); Column(12, -10, -2); Put(12, 0, -1, "gold_cable"); Put(12, 0, 0, "electrolyzer", "up"); Put(12, 1, 0, "gas_tank"); Put(13, 1, 0, "fuel_cell"); Put(13, 2, 0, "electric_lamp"); E(13, 2, 0).SetNum("mode", 1);
-        Put(12, 0, 1, "gas_pipe"); Put(12, 0, 2, "gas_pipe"); Put(12, 0, 3, "gas_tank"); E(12, 0, 3).SetNum("filter", Gas.Oxygen); // oxygen line
+        Cell(12, -2, 0, Water, 8); Put(12, -1, 0, "liquid_pipe"); Column(12, -10, -2); Put(12, 0, -1, "gold_cable"); Put(12, 0, 0, "electrolyzer", "up"); Put(12, 1, 0, "tank"); Put(13, 1, 0, "fuel_cell"); Put(13, 2, 0, "electric_lamp"); E(13, 2, 0).SetNum("mode", 1);
+        Put(12, 0, 1, "gas_pipe"); Put(12, 0, 2, "gas_pipe"); Put(12, 0, 3, "tank"); E(12, 0, 3).SetNum("filter", Gas.Oxygen); // oxygen line
         // greenhouse
         for (int z = 0; z <= 4; z++) for (int x = 18; x <= 22; x++)
             {
@@ -51,7 +51,7 @@ public static partial class DemoWorld
         var drillItem = new ItemStack(GameAssets.ItemReg.Id("electric_drill"), 1); Tools.SetCharge(drillItem, 4000);
         var sawItem = new ItemStack(GameAssets.ItemReg.Id("chainsaw"), 1); Tools.SetCharge(sawItem, 4000);
         PlayerInventory.Hotbar[0] = drillItem; PlayerInventory.Hotbar[1] = sawItem;
-        string[] give = { "multimeter", "miner", "guide_rail", "conveyor_belt", "extractor", "electrolyzer", "gas_tank" };
+        string[] give = { "multimeter", "miner", "guide_rail", "conveyor_belt", "extractor", "electrolyzer", "tank" };
         for (int i = 0; i < give.Length; i++) PlayerInventory.Hotbar[i + 2] = new ItemStack(GameAssets.ItemReg.Id(give[i]), give[i] == "multimeter" ? 1 : 64);
         PlayerInventory.Selected = 0; WaterSim.WAct.Clear(); WaterSim.wactQ.Clear();
         int ticks = (int)(secs * 10);

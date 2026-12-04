@@ -18267,12 +18267,12 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "liquid_tank_wall",
+      "id_name": "tank_wall",
       "id": 167,
-      "name": "Liquid Tank Wall",
+      "name": "Tank Wall",
       "stateless": true,
       "group_tags": [
-        "liquid_tank_wall"
+        "tank_wall"
       ],
       "textures": {
         "all": "tank_wall"
@@ -18296,7 +18296,7 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "liquid_tank_wall",
+              "id_name": "tank_wall",
               "count": 1
             }
           ],
@@ -18311,12 +18311,12 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "liquid_tank_window",
+      "id_name": "tank_window",
       "id": 168,
-      "name": "Liquid Tank Window",
+      "name": "Tank Window",
       "stateless": true,
       "group_tags": [
-        "liquid_tank_wall"
+        "tank_wall"
       ],
       "textures": {
         "all": "tank_window"
@@ -18340,7 +18340,7 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "liquid_tank_window",
+              "id_name": "tank_window",
               "count": 1
             }
           ],
@@ -18360,7 +18360,7 @@
       "name": "Liquid Tank Valve",
       "stateless": false,
       "group_tags": [
-        "liquid_tank_wall",
+        "tank_wall",
         "liquid_pipe"
       ],
       "textures": {
@@ -18944,9 +18944,9 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "gas_tank",
+      "id_name": "tank",
       "id": 176,
-      "name": "Gas Tank (30 bar)",
+      "name": "Tank (30 bar)",
       "stateless": false,
       "group_tags": [
         "gas_pipe"
@@ -18974,7 +18974,7 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "gas_tank",
+              "id_name": "tank",
               "count": 1
             }
           ],
@@ -24226,7 +24226,7 @@
       "name": "Gas Tank Valve",
       "stateless": false,
       "group_tags": [
-        "liquid_tank_wall",
+        "tank_wall",
         "gas_pipe"
       ],
       "textures": {
@@ -24272,9 +24272,9 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "high_pressure_gas_tank",
+      "id_name": "high_pressure_tank",
       "id": 231,
-      "name": "High-Pressure Gas Tank (200 bar)",
+      "name": "High-Pressure Tank (200 bar)",
       "stateless": false,
       "group_tags": [
         "gas_pipe"
@@ -24302,7 +24302,7 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "high_pressure_gas_tank",
+              "id_name": "high_pressure_tank",
               "count": 1
             }
           ],
@@ -25047,7 +25047,7 @@
                 "time": 0
               },
               {
-                "name": "LIQUID TANK WALL",
+                "name": "TANK WALL",
                 "in": [
                   [
                     "steel_rod",
@@ -25056,7 +25056,7 @@
                 ],
                 "out": [
                   [
-                    "liquid_tank_wall",
+                    "tank_wall",
                     1
                   ]
                 ],
@@ -25115,7 +25115,7 @@
                 "time": 0
               },
               {
-                "name": "GAS TANK (30 BAR)",
+                "name": "TANK (30 BAR)",
                 "in": [
                   [
                     "steel_plate",
@@ -25128,14 +25128,14 @@
                 ],
                 "out": [
                   [
-                    "gas_tank",
+                    "tank",
                     1
                   ]
                 ],
                 "time": 0
               },
               {
-                "name": "HIGH-PRESSURE GAS TANK (200 BAR)",
+                "name": "HIGH-PRESSURE TANK (200 BAR)",
                 "in": [
                   [
                     "titanium_plate",
@@ -25144,7 +25144,7 @@
                 ],
                 "out": [
                   [
-                    "high_pressure_gas_tank",
+                    "high_pressure_tank",
                     1
                   ]
                 ],

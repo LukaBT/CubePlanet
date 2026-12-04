@@ -71,7 +71,7 @@ public static partial class SelfTest
             for (int k = 0; k < input.Length; k++) m.Inv("input")[k] = new ItemStack(Item(input[k].item), input[k].n);
             return m;
         }
-        BlockEntity O2Tank(int x, int y, int z, double mol) { Put(x, y, z, "gas_tank"); var t = E(x, y, z); t.SetNum("gas", Gas.Oxygen); t.SetNum("mol", mol); return t; }
+        BlockEntity O2Tank(int x, int y, int z, double mol) { Put(x, y, z, "tank"); var t = E(x, y, z); t.SetNum("gas", Gas.Oxygen); t.SetNum("mol", mol); return t; }
 
         // crusher: an iron ore block (4 t) -> 16 crushed iron ore (250 kg each)
         var cr = Machine("jaw_crusher", 2, ("iron_ore", 1)); Ticks(140);
@@ -90,9 +90,14 @@ public static partial class SelfTest
         var sg = Machine("smelter", 3, ("gold_ore", 1), ("coal", 2)); Ticks(320);
         Check(CountIn(sg.Inv("output"), "gold_ingot") == 2, $"smelter: a raw gold ore block + 2 coal -> {CountIn(sg.Inv("output"), "gold_ingot")} gold bars");
         // air separation unit: 100 E/s -> ~38 mol of oxygen a second into a tank
-        Clear(); Put(0, 8, 0, "air_separator"); Coal(-1, 8, 0, 5); Put(0, 9, 0, "gas_tank"); var at = E(0, 9, 0); Ticks(100);
+        Clear(); Put(0, 8, 0, "air_separator"); Coal(-1, 8, 0, 5); Put(0, 9, 0, "tank"); var at = E(0, 9, 0); Ticks(100);
         double expect = AirSeparatorBehavior.Power * 10 / AirSeparatorBehavior.EPerMol;
         Check((int)at.Num("gas") == Gas.Oxygen && Math.Abs(at.Num("mol") - expect) < expect * .05, $"air separation unit: {at.Num("mol"):0} mol of oxygen in 10 s at 100 E/s (expected {expect:0})");
+        // with a tank set to take nitrogen beside it, it keeps the nitrogen too (3.7 mol for each of oxygen)
+        Clear(); Put(0, 8, 0, "air_separator"); Coal(-1, 8, 0, 5); Put(0, 9, 0, "tank"); Put(1, 8, 0, "tank"); E(1, 8, 0).SetNum("filter", Gas.Nitrogen); var nt = E(1, 8, 0); var ot2 = E(0, 9, 0); Ticks(50);
+        double nRatio = nt.Num("mol") / Math.Max(1e-9, ot2.Num("mol"));
+        Check((int)nt.Num("gas") == Gas.Nitrogen && (int)ot2.Num("gas") == Gas.Oxygen && Math.Abs(nRatio - .78084 / .20946) < .01,
+              $"air separation unit with a nitrogen tank: {ot2.Num("mol"):0} mol of oxygen and {nt.Num("mol"):0} mol of nitrogen ({nRatio:0.00} to 1, air has {.78084 / .20946:0.00})");
         // refiner: with 2,200 mol of oxygen on its tanks it makes steel in 10 s; with too little (one tank) it uses the arc furnace (30 s)
         var ro = Machine("refiner", 4, ("pig_iron", 8), ("crushed_limestone", 1)); var t1 = O2Tank(1, 8, 0, 1200); var t2 = O2Tank(0, 9, 0, 1200); Ticks(110);
         Check(CountIn(ro.Inv("output"), "steel_ingot") == 6 && Math.Abs(t1.Num("mol") + t2.Num("mol") - 200) < 1e-6,

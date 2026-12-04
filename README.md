@@ -418,7 +418,7 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
   Definition key "pump": {"type": "centrifugal" / "piston", "max_head" (blocks at surface gravity), "flow", "efficiency"}.
 
 ## Water tanks, pressure and the compressor (Energy/Tanks.cs)
-* **A tank** is a cuboid room up to 12 x 12 x 12 whose six faces are tank blocks (**Liquid Tank Wall**, **Liquid Tank Window**, **Liquid Tank Valve**); edges and
+* **A tank** is a cuboid room up to 12 x 12 x 12 whose six faces are tank blocks (**Tank Wall**, **Tank Window**, **Liquid Tank Valve**); edges and
   corners do not matter. A valve forms it (right after placing, then every second; water already inside is taken in). 1 block = 1 m^3 =
   8 units (1 unit = 125 l). Pipes and machines connect at valves (a valve right behind / in front of a turbine or pump, or at the end of
   its pipes). The water is drawn inside, seen through windows; the HUD on a valve shows the tank.
@@ -440,9 +440,16 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
 ## Gas storage and compressors (Energy/Gases.cs, GasRooms.cs, Compressor.cs)
 Why not a liquid pump: liquids barely squeeze, so a pump only pushes them along. Gas has to be squeezed into a smaller volume to be stored,
 which takes a compressor.
-* **Gas stores**: the **Gas Tank (30 bar)** (1 m^3, ~1230 mol), the **High-Pressure Gas Tank (200 bar)** (1 m^3, 6.7 times as much; only
+* **Gas stores**: the **Tank (30 bar)** (1 m^3, ~1230 mol), the **High-Pressure Tank (200 bar)** (1 m^3, 6.7 times as much; only
   a compressor fills it past 30 bar) and **big gas tanks**. Machines deliver their gas at up to 30 bar (real PEM electrolyzers and air
-  separation plants do), into the store with the lowest pressure first. Gases: hydrogen, oxygen, air, carbon dioxide.
+  separation plants do), into the store with the lowest pressure first.
+* **What a store holds** (Energy/Fluids.cs, FLUIDS.md): real substances (hydrogen, oxygen, nitrogen, argon, carbon dioxide) as gas and
+  liquid at its temperature. Air is a real mixture (78.08 % nitrogen, 20.95 % oxygen, 0.93 % argon, 0.04 % carbon dioxide); Mars-like
+  air 95.2 % carbon dioxide, Venus-like 96.5 %. Each substance has a critical point and a vapour pressure curve: carbon dioxide squeezed
+  past ~57 bar at 20 C turns liquid (a High-Pressure Tank holds 773 kg of it that way, against ~100 kg as gas), while oxygen, nitrogen
+  and hydrogen stay gas at any pressure at 20 C (they need cooling). Pipes and machines carry one gas at a time by its label: hydrogen,
+  oxygen, air, carbon dioxide, nitrogen, argon (95 % or more of one substance, or air), or mixed gas; a compressor moves a mixture as it
+  is. The HUD shows what is in a store ("CARBON DIOXIDE 773 KG, 773 KG OF IT LIQUID"). Old saves: their tanks keep their gas.
 * **Big gas tank**: build it like a water tank (a cuboid room up to 12 x 12 x 12, every face tank walls / windows) with a **Gas Tank
   Valve** in a face instead of a liquid one (not both). One gas, up to 20 bar over the outside: a full 12^3 holds 1.42 million mol (2.9 t
   of hydrogen, 45 t of oxygen). It may have blocks inside (they take up room): it is also a sealed room, and what is inside it breathes its
@@ -480,7 +487,8 @@ pressure where you are (or the sealed room's gas) is shown under the compass. **
 * **Fire** (furnace, coal generator, smelter, oxygen generator) needs 0.1 bar of oxygen around it: none on Mars, Venus, in a vacuum or in
   a room full of hydrogen.
 * **Fuel cell**: oxygen from the air, or from oxygen tanks on its gas pipes where there is none (half a mol per mol of hydrogen).
-* **Air separator**: makes oxygen in proportion to the oxygen in the air around it (nothing in a vacuum or carbon dioxide).
+* **Air separator**: makes oxygen in proportion to the oxygen in the air around it (nothing in a vacuum or carbon dioxide); the nitrogen
+  (3.7 mol for each of oxygen) goes into tanks set to take nitrogen (right click a tank), else back into the air.
 * **Wind turbines**: power follows the air's density (Mars: 1.2 % of Earth's; Venus: 55 times, with its natural wind 10 times weaker);
   none inside a sealed room.
 * **Solar panels**: more light without air (x1.36: the full 1361 W/m^2), almost none under Venus's 92 bar.
@@ -492,7 +500,7 @@ Not yet: water boiling in thin air or heat, breathing for the player.
 ## Machines that use energy (Energy/Utilities.cs)
 * **Automatic Miner** (20 E/s): digs the 9 x 9 area under it layer by layer (48 deep) into a chest touching it; 2 E + 6 E x hardness
   a block; leaves machines, water and air alone; stops when the chest is full. Right click: ON / OFF.
-* **Electrolyzer** (100 E/s) + **Gas Tank** + **Fuel Cell**: water from a liquid pipe or tank valve at the electrolyzer's back (not loose
+* **Electrolyzer** (100 E/s) + **Tank** + **Fuel Cell**: water from a liquid pipe or tank valve at the electrolyzer's back (not loose
   water) is split with real numbers (141.8 MJ per kg of hydrogen, 70 %, 9 kg of water per kg): **hydrogen** leaves through its front,
   **oxygen** (half as many mol) through its sides, each along **Gas Pipes** into gas tanks (or a tank touching that side); with no oxygen line
   the oxygen goes into the air. A gas tank is 1 m^3 up to 30 bar (~1230 mol), one gas at a time; right click sets which gas it takes. The fuel
