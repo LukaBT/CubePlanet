@@ -135,7 +135,7 @@ public static class VesselDocking
             if (b.Engines.Contains(Vessel.CellKey(c.x, c.y, c.z))) a.Engines.Add(Vessel.CellKey(x + tx, y + ty, z + tz));
         }
         if (moveSeat) { Pilot.V = a; (Pilot.PX, Pilot.PY, Pilot.PZ) = seat; a.SetRider(rider, seat.x, seat.y, seat.z); }
-        Vessels.All.Remove(b);
+        Vessels.Remove(b);
         double m = a.Mass; V3 com = a.ToWorld(a.CoM); a.Vel = p * (1 / m);
         a.AngVel = VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(a)), l - M.Cross(com, p));
         a.Asleep = false; a.Home = false; a.SleepT = 0;

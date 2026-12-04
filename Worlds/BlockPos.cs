@@ -1,13 +1,24 @@
 namespace CubePlanet;
 
 /// <summary>
-/// One block cell, either in a band (B, F = band / cube face, X / Z along the block grid, Y radial) or in the Cartesian core (X, Y, Z world grid).
-/// Used by behaviours, multiblocks and block entities, so they work the same everywhere on the planet.
+/// One block cell, either in a band (B, F = band / cube face, X / Z along the block grid, Y radial), in the Cartesian core (X, Y, Z world
+/// grid) or in a vessel (V = its id, X, Y, Z its local cell). Used by behaviours, multiblocks and block entities, so they work the same
+/// everywhere on the planet and on vessels.
 /// </summary>
 public readonly struct BlockPos : IEquatable<BlockPos>
 {
     public readonly bool Core; public readonly int B, F, X, Y, Z;
-    public BlockPos(bool core, int b, int f, int x, int y, int z) { Core = core; B = b; F = f; X = x; Y = y; Z = z; }
+    /// <summary>The vessel the cell is in (0: the planet). A vessel cell has Core set too: it is not a band cell, so code for band cells
+    /// (planet water, light, terrain) skips it; Id, State, Set, TryOffset, Key, Center and Axes go through the vessel.</summary>
+    public readonly int V;
+    public BlockPos(bool core, int b, int f, int x, int y, int z) { Core = core; B = b; F = f; X = x; Y = y; Z = z; V = 0; }
+    BlockPos(int vessel, int x, int y, int z) { Core = true; B = F = 0; X = x; Y = y; Z = z; V = vessel; }
+    /// <summary>Cell (x, y, z) of the vessel with this id.</summary>
+    public static BlockPos InVessel(int vessel, int x, int y, int z) => new(vessel, x, y, z);
+    public bool InAVessel => V != 0;
+    /// <summary>The planet's core grid (not a vessel).</summary>
+    public bool InCore => Core && V == 0;
+    public Vessel Vessel => V != 0 ? Vessels.ById(V) : null;
 
     /// <summary>The cell containing a world point (false outside the world).</summary>
     public static bool TryAt(double x, double y, double z, out BlockPos p)
@@ -20,31 +31,34 @@ public readonly struct BlockPos : IEquatable<BlockPos>
     /// <summary>Neighbour cell in block-local directions (x = east, y = up, z = south); wraps across cube-face seams and band borders.</summary>
     public bool TryOffset(int dx, int dy, int dz, out BlockPos p)
     {
+        if (V != 0) { p = new BlockPos(V, X + dx, Y + dy, Z + dz); return true; }
         if (Core) { p = new BlockPos(true, 0, 0, X + dx, Y + dy, Z + dz); return true; }
         if (!Norm(B, F, X + dx, Y + dy, Z + dz)) { p = default; return false; }
         p = new BlockPos(false, NB, NF, NX, NY, NZ); return true;
     }
-    public int Id => Core ? CoreCell(X, Y, Z) : Blk(B, F, X, Y, Z);
+    public int Id => V != 0 ? Vessels.ById(V)?.Get(X, Y, Z) ?? 0 : Core ? CoreCell(X, Y, Z) : Blk(B, F, X, Y, Z);
     /// <summary>The cell's chunk is loaded (reading Id elsewhere would generate terrain for that one cell).</summary>
-    public bool Loaded => Core || (chunks.TryGetValue(ck(B, F, X >> 5, Y >> 5, Z >> 5), out var ch) && ch.d != null);
+    public bool Loaded => V != 0 ? Vessels.ById(V) != null : Core || (chunks.TryGetValue(ck(B, F, X >> 5, Y >> 5, Z >> 5), out var ch) && ch.d != null);
     public int State => BlockStates.Get(this);
     /// <summary>Same key as the player-edit / state / entity tables (band cells: Mix hash; core cells: a separate range).</summary>
-    public long Key => Core ? long.MinValue + 1 + cEk(X, Y, Z) : Mix(B * 6 + F, X, Y, Z);
-    public V3 Center => Core ? new V3(X + .5, Y + .5, Z + .5) : Gp(bands[B], F, Z + .5, X + .5, bands[B].inner + Y + .5);
+    public long Key => V != 0 ? Mix(-2 - V, X, Y, Z) : Core ? long.MinValue + 1 + cEk(X, Y, Z) : Mix(B * 6 + F, X, Y, Z);
+    public V3 Center => V != 0 ? Vessels.ById(V)?.ToWorld(X + .5, Y + .5, Z + .5) ?? new V3() : Core ? new V3(X + .5, Y + .5, Z + .5) : Gp(bands[B], F, Z + .5, X + .5, bands[B].inner + Y + .5);
     /// <summary>World directions of the block-local axes x (east), y (up) and z (south).</summary>
     public (V3 x, V3 y, V3 z) Axes()
     {
+        if (V != 0) return Vessels.ById(V) is { } v ? (v.Ex, v.Ey, v.Ez) : (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
         if (Core) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
         V3 c = Center, up = M.Nrm(c); var (az, ax) = GridAx(c, up); return (ax, up, az);
     }
     /// <summary>Sets the block (and its state word); clears the block entity of the old block.</summary>
     public void Set(int id, int state = 0)
     {
-        if (Core) CoreGrid.CoreSetCell(X, Y, Z, id, state);
+        if (V != 0) Vessels.ById(V)?.SetKeep(X, Y, Z, id, state);
+        else if (Core) CoreGrid.CoreSetCell(X, Y, Z, id, state);
         else SetCell(B, F, X, Y, Z, id, 0, state);
     }
-    public bool Equals(BlockPos o) => Core == o.Core && B == o.B && F == o.F && X == o.X && Y == o.Y && Z == o.Z;
+    public bool Equals(BlockPos o) => Core == o.Core && V == o.V && B == o.B && F == o.F && X == o.X && Y == o.Y && Z == o.Z;
     public override bool Equals(object o) => o is BlockPos p && Equals(p);
     public override int GetHashCode() => Key.GetHashCode();
-    public override string ToString() => Core ? $"core {X},{Y},{Z}" : $"band {B} face {F} {X},{Y},{Z}";
+    public override string ToString() => V != 0 ? $"vessel {V} {X},{Y},{Z}" : Core ? $"core {X},{Y},{Z}" : $"band {B} face {F} {X},{Y},{Z}";
 }

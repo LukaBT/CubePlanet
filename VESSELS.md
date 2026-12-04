@@ -255,3 +255,41 @@ precision at planet scale, which a library would not give us anyway; the rigid b
    9.81 m/s^2 (a gravity world setting would be the other way to faster orbits on smaller planets).
 3. **1 x 1 x 1 cubes**: at assembly every block becomes an exact 1 m cube (the rocket jumps to that shape).
 4. **Time warp** (done, Worlds/TimeWarp.cs): one world clock for everything; vessels will warp with it (on rails at any warp).
+
+---
+
+## 14. The space station (decided 2026-12-04)
+
+A big station in orbit, in a new radius-300,000 world (orbit ~90 km up, 20 km above the air, 1.5 km/s, 27 min a lap), where people
+can live: panels, water, air, rooms, farms. The user chose to make every system work on a vessel first and build the station after.
+
+**Size** (ISS-like, ~5,000 blocks, ~2,000 m^3 under pressure, crew of ~6):
+
+```
+  [solar wing]             [solar wing]
+  ============ TRUSS 120 m ============
+  [solar wing]      |      [solar wing]
+                    |
+  HAB --- NODE --- LIFE SUPPORT --- LAB
+           |          FARM 1  FARM 2        (docking ports on the node)
+```
+
+* Modules 7 x 7 x 20 m (5 x 5 inside): habitat (6 beds, galley, chests), two farms (~360 m^2 of crops under grow lights: ~6 people),
+  life support (a water tank room ~20 m^3, oxygen and nitrogen tanks, electrolyzer), lab / workshop. 1 bar of air.
+* Power: 4 wings of 6 large solar panels (~1,200 E/s in sun: x1.36 without air), batteries for the half of each orbit in shadow.
+
+**Order of work** (each ends with self-tests):
+
+1. Vessel cells are block positions: BlockPos gets a vessel kind (vessel id + local x, y, z), so Id, State, Set, TryOffset, Key, Center
+   and Axes work in a vessel; its block entities sit in the same table as the planet's and tick the same way. Machines, cables, pipes and
+   tanks are allowed on vessels one kind at a time, each with a self-test (a solar panel is lit by the sun as the vessel faces it).
+   **Done for electric machines (2026-12-04)**: BlockPos.V (vessel cells have Core set too, so band-only code skips them); a listed
+   vessel's block entities are in BlockStates.entities under their vessel cell keys (Vessels.Add / Remove keep that; Vessel.Set, Attach
+   and SetKeep move them with their cells); cables, batteries, solar panels (planet shadow, own blocks, no sky light), lamps (no world
+   light yet), electric furnaces and chargers may be on vessels. Pipes, tanks, gas and water machines next.
+2. Walking / floating inside a vessel (section 10): the player kept in the vessel's frame; in orbit everything floats (push off walls,
+   a suit push), under thrust or on the ground you stand on its floor.
+3. Rooms in vessels: GasRooms' flood fill over vessel cells; air for the player and the machines inside; holes leak into vacuum.
+4. Life support: electrolyzer fed from water tanks, the Valve regulator (FLUIDS.md step 3) holding oxygen and total pressure; water only
+   in tanks and rooms (no loose water in free fall); farms: crops growing on a vessel, watered from pipes.
+5. The station: `--demostation NAME` builds the world and the station in orbit, with the player in it.

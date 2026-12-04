@@ -55,8 +55,9 @@ public static class VesselEditing
             if (Pilot.V == v && c == (Pilot.PX, Pilot.PY, Pilot.PZ)) Pilot.Leave();
             v.Engines.Remove(Vessel.CellKey(c.x, c.y, c.z)); v.Set(c.x, c.y, c.z, 0);
         }
+        if (GridCache.IsGridId(id)) EnergyNet.Changed();
         Entities.DropAt(at, drops);
-        if (v.Count == 0) { Vessels.All.Remove(v); return; }
+        if (v.Count == 0) { Vessels.Remove(v); return; }
         v.RecomputeBounds();
         foreach (var p in VesselSplit.Split(v, null)) p.Asleep = false;
     }
@@ -87,8 +88,11 @@ public static class VesselEditing
         bool touches = false;
         foreach (var c in cells) for (int k = 0; k < 6 && !touches; k++) { int nx = c.x + DX[k], ny = c.y + DY[k], nz = c.z + DZ[k]; touches = v.Get(nx, ny, nz) != 0 && !cells.Any(o => (o.x, o.y, o.z) == (nx, ny, nz)); }
         if (!touches) { why = "It must touch the vessel with a whole face"; return false; }
-        foreach (var c in cells) v.Set(c.x, c.y, c.z, id, (int)c.w, d.State.Entity.Count > 0 ? new BlockEntity(default, id, d.State) : null);
+        // one block entity for a single block; a multiblock's machine makes its own on its main part (OnPlace), as on the planet
+        foreach (var c in cells) v.Set(c.x, c.y, c.z, id, (int)c.w, d.State.Entity.Count > 0 && d.Parts.Length == 0 ? new BlockEntity(default, id, d.State) : null);
         if (P.on && Collision.Pcol(P.p, PlayerPhysics.HW) && !Pilot.Seated) { foreach (var c in cells) v.Set(c.x, c.y, c.z, 0); v.RecomputeBounds(); why = "You are in the way"; return false; }
+        BEH[id]?.OnPlace(v.At(x, y, z), id);
+        if (GridCache.IsGridId(id)) EnergyNet.Changed();
         v.Asleep = false; v.SleepT = 0;
         return true;
     }
@@ -98,7 +102,7 @@ public static class VesselEditing
     {
         var d = DEFS[v.Get(x, y, z)]; if (d == null) return false;
         if (d.Vessel?.DockingPort == true) return VesselDocking.Docked(v, x, y, z, VesselPhysics.NorthDir(d, v.StateAt(x, y, z)));
-        return d.Vessel?.Command == true || d.UiId.Length > 0 || d.Behavior == "door";
+        return d.Vessel?.Command == true || d.UiId.Length > 0 || d.Behavior == "door" || (BEH[v.Get(x, y, z)]?.Usable ?? false);
     }
     public static void Use(Vessel v, int x, int y, int z)
     {
@@ -110,6 +114,7 @@ public static class VesselEditing
             foreach (var (cx, cy, cz) in Parts(v, x, y, z)) v.Set(cx, cy, cz, id, (int)f.With((uint)v.StateAt(cx, cy, cz), open), v.Entity(cx, cy, cz));
             return;
         }
+        if (d.UiId.Length == 0) { BEH[id]?.OnUse(v.At(x, y, z), id, v.StateAt(x, y, z)); return; } // a machine's own use (a solar panel's mode)
         if (d.UiId.Length > 0)
         {
             var e = v.Entity(x, y, z);

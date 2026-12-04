@@ -16,7 +16,7 @@ public static class VesselSplit
             if (Pilot.Seated && Pilot.V == v && (x, y, z) == (Pilot.PX, Pilot.PY, Pilot.PZ)) Pilot.Leave();
             v.Engines.Remove(Vessel.CellKey(x, y, z)); v.Set(x, y, z, 0);
         }
-        if (v.Count == 0) { Vessels.All.Remove(v); return; }
+        if (v.Count == 0) { Vessels.Remove(v); return; }
         Split(v, null);
     }
 

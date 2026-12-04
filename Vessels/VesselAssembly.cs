@@ -10,8 +10,11 @@ namespace CubePlanet;
 public static class VesselAssembly
 {
     public const int MaxBlocks = 20000;
-    /// <summary>Behaviours whose blocks may go on a vessel now (no machine networks, pipes or registries that remember planet cells).</summary>
-    static readonly HashSet<string> Allowed = new() { "", "door", "bed", "container", "stairs", "connecting", "command_pod" };
+    /// <summary>Behaviours whose blocks may go on a vessel now. A vessel's cells are block positions (BlockPos.InVessel), so machines tick
+    /// there and energy networks join through cables in it; machines that need planet water, wind, rooms, pipes or power lines (registries
+    /// of planet cells) are let on one kind at a time as they are made to work (VESSELS.md section 14).</summary>
+    static readonly HashSet<string> Allowed = new() { "", "door", "bed", "container", "stairs", "connecting", "command_pod",
+        "battery", "solar_panel", "lamp", "status_lamp", "electric_furnace", "charger" };
 
     public sealed class Plan
     {

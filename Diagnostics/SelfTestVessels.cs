@@ -44,6 +44,7 @@ public static partial class SelfTest
         VesselDockingTest();
         SpaceWalkTest();
         RailsTest();
+        VesselMachinesTest();
     }
 
     // docking: two ships in orbit (gravity of a radius-300,000 world, no air); the merge keeps momentum, turns the blocks; undocking; the autopilot
@@ -141,7 +142,7 @@ public static partial class SelfTest
             Check(dvT > 1 && Math.Abs(dvM / dvT - 1) < .01 && o1.apo > o0.apo + 1000 && Math.Abs(o1.peri - r1.Len) < 1000,
                 $"a 10 s burn on rails: {dvM:0.00} m/s gained (rocket equation {dvT:0.00} m/s, burnt {m0 - m1:0.0} kg); apoapsis {(o0.apo - Rw) / 1000:0.0} -> {(o1.apo - Rw) / 1000:0.0} km, periapsis {(o1.peri - Rw) / 1000:0.0} km");
             // an hour on one orbit: the station and the player 8 m ahead of it on the same circle
-            Vessels.Clear(); (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(), 0); Vessels.All.Remove(sh);
+            Vessels.Clear(); (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(), 0); Vessels.Remove(sh);
             V3 cs = st.ToWorld(st.CoM), axis = M.Nrm(M.Cross(cs, st.Vel)); double ang = 8 / cs.Len;
             P.on = true; P.fly = false; P.core = false; P.space = true; P.rail = null; P.p = M.Rot(cs, axis, ang); P.vel = M.Rot(st.Vel, axis, ang);
             V3 pp0 = P.p, pv0 = P.vel, sp0 = cs, sv0 = st.Vel; double d0 = (P.p - cs).Len, dDev = 0;
@@ -264,9 +265,9 @@ public static partial class SelfTest
             VesselEditing.Break(v, 0, 2, 0); var parts = Vessels.All.Where(q => q == v || q.Name.StartsWith(v.Name + " part")).ToList();
             Check(parts.Count == 2 && v.Get(0, 4, 0) == Id("command_pod") == (v.Get(0, 0, 0) == 0),
                   $"breaking the middle of a vessel's column splits it in 2 vessels ({parts.Count})");
-            foreach (var q in parts) Vessels.All.Remove(q);
+            foreach (var q in parts) Vessels.Remove(q);
         }
-        finally { Pilot.V = null; Vessels.All.Remove(v); P.p = pWas; P.vh = pvh; P.vu = pvu; C.x = cx; C.y = cy; C.z = cz; C.f = cf; C.u = cu; Entities.DropsOn = dropsWas; }
+        finally { Pilot.V = null; Vessels.Remove(v); P.p = pWas; P.vh = pvh; P.vu = pvu; C.x = cx; C.y = cy; C.z = cz; C.f = cf; C.u = cu; Entities.DropsOn = dropsWas; }
     }
 
     // VESSELS.md phase 2: flight against closed formulas (overridden gravity / air, no ground), splitting, staging, landing, crashing
@@ -299,13 +300,13 @@ public static partial class SelfTest
             double m1 = rk.Mass, dv = rk.Vel.Len, want = isp * VesselPart.G0 * Math.Log(m0 / m1);
             Check(Math.Abs(dv - want) / want < .005 && Math.Abs(t - 28.0) < .2 && M.Dot(M.Nrm(rk.Vel), rk.Ey) > .9999 && rk.AngVel.Len < 1e-9,
                   $"Tsiolkovsky in empty space: {dv:0.0} m/s for {want:0.0} m/s (m {m0:0} -> {m1:0} kg, Isp {isp} s), burnt {t:0.00} s (the oxygen runs out at 28.0 s), straight along the rocket ({st1})");
-            Vessels.All.Remove(rk);
+            Vessels.Remove(rk);
             // ---- terminal velocity: a planks cube falling through air of 1.2 kg/m^3: v = sqrt(2 m g / (rho Cd A))
             Free(1.2, 1, new V3(0, -9.81, 0));
             var cube = Make(far, (0, 0, 0, "oak_planks", null)); double mc = cube.Mass, vt = Math.Sqrt(2 * mc * 9.81 / (1.2 * DEFS[Id("oak_planks")].DragCd));
             for (t = 0; t < 60; t += h) VesselPhysics.StepOnce(cube, h);
             Check(Math.Abs(cube.Vel.Len - vt) / vt < .005 && cube.AngVel.Len < 1e-9, $"terminal velocity of a falling planks block: {cube.Vel.Len:0.00} m/s for {vt:0.00} m/s ({mc} kg, Cd {DEFS[Id("oak_planks")].DragCd}, 1 m^2)");
-            Vessels.All.Remove(cube);
+            Vessels.Remove(cube);
             // ---- ballistic range in vacuum under even gravity: v0^2 sin(2a) / g
             Free(0, 0, new V3(0, -9.81, 0));
             var ball = Make(far, (0, 0, 0, "stone", null)); V3 s0 = ball.ToWorld(ball.CoM); double v0 = 50;
@@ -313,7 +314,7 @@ public static partial class SelfTest
             int nst = (int)Math.Round(tf / h); for (int i = 0; i < nst; i++) VesselPhysics.StepOnce(ball, h);
             V3 dsp = ball.ToWorld(ball.CoM) - s0; double range = v0 * v0 / 9.81;
             Check(Math.Abs(dsp.X - range) < .05 * 1 + range * 1e-3 && Math.Abs(dsp.Y) < 1, $"ballistic shot at 45 degrees, 50 m/s: lands {dsp.X:0.00} m away for {range:0.00} m (height {dsp.Y:+0.00;-0.00} m at {tf:0.00} s)");
-            Vessels.All.Remove(ball);
+            Vessels.Remove(ball);
             // ---- a spinning, moving vessel split by a decoupler: momentum and angular momentum kept, the parts pushed apart by its impulse
             Free();
             var sp = Make(far + new V3(3, -2, 5), (0, 0, 0, "liquid_oxygen_tank", null), (0, 1, 0, "liquid_hydrogen_tank", null), (0, 2, 0, "decoupler", "down"),
@@ -329,7 +330,7 @@ public static partial class SelfTest
             Check(parts.Count == 2 && upper.Get(0, 2, 0) == Id("decoupler") && lower.Get(0, 2, 0) == 0 && (p1 - p0).Len < 1e-6 * p0.Len && (l1 - l0).Len < 1e-6 * l0.Len
                   && Math.Abs(M.Dot(rel, axis) - sepWant) < 1e-6,
                   $"a decoupler splits a spinning vessel in 2 (it stays with the upper part): momentum kept to {(p1 - p0).Len:0.0e0}, angular momentum to {(l1 - l0).Len / l0.Len:0.0e0}; parts part at {M.Dot(rel, axis):0.000} m/s ({sepWant:0.000})");
-            foreach (var q in parts) Vessels.All.Remove(q);
+            foreach (var q in parts) Vessels.Remove(q);
             // ---- staging: Space lights the lowest engines, then lets the lower stage go and lights the next
             var two = Make(far, (0, 0, 0, "rocket_engine", "down"), (0, 1, 0, "liquid_oxygen_tank", null), (0, 2, 0, "decoupler", "down"),
                           (0, 3, 0, "vacuum_engine", "down"), (0, 4, 0, "liquid_hydrogen_tank", null), (0, 5, 0, "command_pod", null));
@@ -337,7 +338,7 @@ public static partial class SelfTest
             var lowerStage = Vessels.All.FirstOrDefault(q => q != two && q.Get(0, 0, 0) == Id("rocket_engine"));
             Check(lit1 == 1 && two.Get(0, 0, 0) == 0 && two.Get(0, 3, 0) == Id("vacuum_engine") && two.Engines.Count == 1 && two.Engines.Contains(Vessel.CellKey(0, 3, 0)) && lowerStage != null && lowerStage.Engines.Count == 1,
                   $"staging: '{a1}', then '{a2}': the pod's vessel keeps the vacuum engine burning, the lower stage flies off on its own");
-            Vessels.All.Remove(two); if (lowerStage != null) Vessels.All.Remove(lowerStage);
+            Vessels.Remove(two); if (lowerStage != null) Vessels.Remove(lowerStage);
             // ---- fins behind the centre of mass: a beam of planks flying sideways through the air turns the end without fins into the flow
             Free(1.2, 1, new V3());
             Vessel Dart(int fy)
@@ -347,7 +348,7 @@ public static partial class SelfTest
                 return Make(far, cs.ToArray());
             }
             // in a wind tunnel: held at 60 m/s sideways, the swing dies down (the air at the ends moving with the turn damps it)
-            double Fly(Vessel d) { for (t = 0; t < 60; t += h) { d.Vel = new V3(60, 0, 0); VesselPhysics.StepOnce(d, h); } Vessels.All.Remove(d); return M.Dot(d.Ey, M.Nrm(d.Vel)); }
+            double Fly(Vessel d) { for (t = 0; t < 60; t += h) { d.Vel = new V3(60, 0, 0); VesselPhysics.StepOnce(d, h); } Vessels.Remove(d); return M.Dot(d.Ey, M.Nrm(d.Vel)); }
             double tail = Fly(Dart(0)), nose = Fly(Dart(4));
             Check(tail > .99 && nose < -.99, $"a beam of 5 planks with 4 fins at one end, held broadside in a 60 m/s wind, turns the other end into it (top end into the wind: fins at the bottom {tail:+0.00;-0.00}, fins at the top {nose:+0.00;-0.00} after 60 s)");
             Normal();
@@ -361,11 +362,11 @@ public static partial class SelfTest
             for (t = 0; t < 8 && !pl.Asleep; t += h) VesselPhysics.StepOnce(pl, h);
             V3 foot = pl.ToWorld(.5, 0, .5); double gapH = M.Dot(foot - ground, up);
             Check(pl.Asleep && M.Dot(pl.Ey, up) > .995 && Math.Abs(gapH) < .25 && pl.Count == 11, $"a vessel dropped 2 m lands upright and rests ({(pl.Asleep ? $"asleep after {t:0.0} s" : "still moving")}, base {gapH:+0.00;-0.00} m from the ground, tilt {Math.Acos(Math.Min(1, M.Dot(pl.Ey, up))) * 180 / Math.PI:0.0} deg)");
-            Vessels.All.Remove(pl);
+            Vessels.Remove(pl);
             var gl = Make(ground + up * 25, (0, 0, 0, "glass", null)); gl.Ex = ex; gl.Ey = ey; gl.Ez = ez; gl.Pos = ground + up * 25;
             for (t = 0; t < 5 && Vessels.All.Contains(gl); t += h) VesselPhysics.StepOnce(gl, h);
             Check(!Vessels.All.Contains(gl), $"a glass block falling 25 m breaks on the ground (crash speed {DEFS[Id("glass")].CrashSpeed} m/s)");
-            Vessels.All.Remove(gl);
+            Vessels.Remove(gl);
         }
         finally { Normal(); }
     }

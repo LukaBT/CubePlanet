@@ -82,7 +82,7 @@ public static class WorldSave
         // touched band chunks: edited (ecount > 0) or loaded from the save
         var keys = new HashSet<long>();
         lock (EditLock) { foreach (var kv in ecount) if (kv.Value > 0) keys.Add(kv.Key); foreach (var k in saved.Keys) keys.Add(k); }
-        var ents = BlockStates.entities.Values.GroupBy(e => e.Pos.Core ? long.MinValue : ck(e.Pos.B, e.Pos.F, e.Pos.X >> 5, e.Pos.Y >> 5, e.Pos.Z >> 5)).ToDictionary(g => g.Key, g => g.ToList());
+        var ents = BlockStates.entities.Values.Where(e => e.Pos.V == 0).GroupBy(e => e.Pos.Core ? long.MinValue : ck(e.Pos.B, e.Pos.F, e.Pos.X >> 5, e.Pos.Y >> 5, e.Pos.Z >> 5)).ToDictionary(g => g.Key, g => g.ToList());
         foreach (long k in keys)
         {
             var (bf, cx, cy, cz) = DecodeKey(k); int b = bf / 6, f = bf % 6;

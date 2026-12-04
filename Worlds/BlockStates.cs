@@ -15,6 +15,7 @@ public static class BlockStates
 
     public static int Get(BlockPos p)
     {
+        if (p.V != 0) return p.Vessel?.StateAt(p.X, p.Y, p.Z) ?? 0;
         if (p.Core)
         {
             if (chunks.TryGetValue(cKey(p.X >> 5, p.Y >> 5, p.Z >> 5), out var cc) && cc.d != null) return cc.st?[(p.X & 31) + 32 * ((p.Z & 31) + 32 * (p.Y & 31))] ?? 0;
@@ -31,6 +32,12 @@ public static class BlockStates
     /// <param name="background">re-mesh on the worker threads (automatic changes such as crops growing), not on the main thread this frame</param>
     public static void Set(BlockPos p, int state, bool background = false)
     {
+        if (p.V != 0)
+        {
+            p.Vessel?.SetState(p.X, p.Y, p.Z, state);
+            { int id = p.Id; if (BEH[id] is TransformerBehavior || Wires.HasAnchor(id)) EnergyNet.Changed(); }
+            return;
+        }
         lock (EditLock) { if (state != 0) states[p.Key] = (ushort)state; else states.Remove(p.Key); }
         if (!p.Core) GasRooms.Edited(p.B, p.F, p.X, p.Y, p.Z); // a door opening or closing can open or close a room
         { int id = p.Id; if (BEH[id] is TransformerBehavior || Wires.HasAnchor(id)) EnergyNet.Changed(); } // their state (facing, pylon part) shapes the network
@@ -52,6 +59,8 @@ public static class BlockStates
     {
         if (entities.TryGetValue(p.Key, out var e) && e.BlockId == id) return e;
         var d = DEFS[id]; if (d == null || d.State.Entity.Count == 0) return null;
-        e = new BlockEntity(p, id, d.State); entities[p.Key] = e; return e;
+        e = new BlockEntity(p, id, d.State);
+        if (p.V != 0) { if (p.Vessel is not { } v || !v.Attach(p.X, p.Y, p.Z, e)) return null; return e; } // the vessel keeps it (mass) and lists it here
+        entities[p.Key] = e; return e;
     }
 }

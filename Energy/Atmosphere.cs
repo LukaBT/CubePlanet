@@ -73,7 +73,7 @@ public static class Atmosphere
     }
 
     /// <summary>The planet's atmosphere at a block (ignores rooms).</summary>
-    public static Air Outside(BlockPos p) => p.Core ? Outside(R * .5) : Outside(p.Center.Len);
+    public static Air Outside(BlockPos p) => p.InCore ? Outside(R * .5) : Outside(p.Center.Len);
     /// <summary>The planet's atmosphere at a distance r from the planet's centre.</summary>
     public static Air Outside(double r)
     {

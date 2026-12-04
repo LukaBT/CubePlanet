@@ -127,6 +127,7 @@ public static class Wires
     /// <summary>World position of an anchor's attach point.</summary>
     public static V3 AttachPoint(BlockPos p, V3 local)
     {
+        if (p.V != 0) return p.Vessel?.ToWorld(p.X + local.X, p.Y + local.Y, p.Z + local.Z) ?? new V3();
         if (p.Core) return new V3(p.X + local.X, p.Y + local.Y, p.Z + local.Z);
         Band B = bands[p.B]; return Gp(B, p.F, p.Z + local.Z, p.X + local.X, B.inner + p.Y + local.Y);
     }
@@ -135,7 +136,7 @@ public static class Wires
     static double Dist(BlockPos a, BlockPos b)
     {
         IsAnchor(a, out var la); IsAnchor(b, out var lb);
-        if (a.Core == b.Core && a.B == b.B && a.F == b.F)
+        if (a.Core == b.Core && a.V == b.V && a.B == b.B && a.F == b.F)
         {
             double dx = b.X + lb.X - a.X - la.X, dy = b.Y + lb.Y - a.Y - la.Y, dz = b.Z + lb.Z - a.Z - la.Z;
             return Math.Sqrt(dx * dx + dy * dy + dz * dz);

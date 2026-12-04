@@ -62,6 +62,12 @@ public sealed class Vessel
     public int Get(int x, int y, int z) => ChunkOf(x, y, z, false) is { } c ? c.Ids[VesselChunk.Index(x, y, z)] : 0;
     public int StateAt(int x, int y, int z) => ChunkOf(x, y, z, false) is { St: { } st } ? st[VesselChunk.Index(x, y, z)] : 0;
     public BlockEntity Entity(int x, int y, int z) => Ents.TryGetValue(CellKey(x, y, z), out var e) ? e : null;
+    public static (int x, int y, int z) Unkey(long k) => ((int)(k >> 42) << 11 >> 11, (int)((k >> 21) & 0x1FFFFF) << 11 >> 11, (int)(k & 0x1FFFFF) << 11 >> 11);
+    /// <summary>Its cell as a block position (behaviours, block entities).</summary>
+    public BlockPos At(int x, int y, int z) => BlockPos.InVessel(Id, x, y, z);
+    /// <summary>In <see cref="Vessels.All"/>: its block entities are in BlockStates.entities too, by their vessel cell's key, so they tick and
+    /// are found like the planet's.</summary>
+    internal bool Listed;
 
     /// <summary>Sets a cell (id 0 = air), its state word and block entity; keeps the mass sums.</summary>
     public void Set(int x, int y, int z, int id, int state = 0, BlockEntity e = null)
@@ -70,18 +76,42 @@ public sealed class Vessel
         int i = VesselChunk.Index(x, y, z); long key = CellKey(x, y, z);
         int old = c.Ids[i];
         if (old != 0) { AddMass(x, y, z, -(entMass.TryGetValue(key, out double em) ? em : CellMass(old, null))); c.Count--; Count--; }
-        Ents.Remove(key); entMass.Remove(key);
+        if (Ents.Remove(key, out var was) && Listed && BlockStates.entities.TryGetValue(At(x, y, z).Key, out var g) && g == was) BlockStates.entities.Remove(At(x, y, z).Key);
+        entMass.Remove(key);
         c.Ids[i] = (ushort)id;
         if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
         if (id != 0)
         {
             double m = CellMass(id, e);
-            if (e != null) { Ents[key] = e; entMass[key] = m; }
+            if (e != null) { Ents[key] = e; entMass[key] = m; if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e; }
             AddMass(x, y, z, m); c.Count++; Count++;
             MinX = Math.Min(MinX, x); MinY = Math.Min(MinY, y); MinZ = Math.Min(MinZ, z); MaxX = Math.Max(MaxX, x); MaxY = Math.Max(MaxY, y); MaxZ = Math.Max(MaxZ, z);
         }
         else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
         Ver++;
+    }
+    /// <summary>Sets a cell as a block position does (BlockPos.Set): its block entity stays when the block does not change.</summary>
+    public void SetKeep(int x, int y, int z, int id, int state)
+    {
+        var e = Entity(x, y, z); int old = Get(x, y, z);
+        Set(x, y, z, id, state, e?.BlockId == id ? e : null);
+        if (GridCache.IsGridId(id) || GridCache.IsGridId(old)) EnergyNet.Changed();
+    }
+    /// <summary>Changes only the state word of a cell (doors, facing, a machine's part).</summary>
+    public void SetState(int x, int y, int z, int state)
+    {
+        var c = ChunkOf(x, y, z, false); if (c == null) return; int i = VesselChunk.Index(x, y, z);
+        if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
+        Ver++;
+    }
+    /// <summary>Gives a cell its block entity (made after the block was set); false when the cell holds another block.</summary>
+    public bool Attach(int x, int y, int z, BlockEntity e)
+    {
+        if (Get(x, y, z) != e.BlockId) return false;
+        long key = CellKey(x, y, z); double was = entMass.TryGetValue(key, out double w) ? w : CellMass(e.BlockId, null), now = CellMass(e.BlockId, e);
+        AddMass(x, y, z, now - was); Ents[key] = e; entMass[key] = now;
+        if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e;
+        return true;
     }
     public IEnumerable<(int x, int y, int z, int id, int state)> Cells()
     {
@@ -101,7 +131,7 @@ public sealed class Vessel
         bool changed = false;
         foreach (var (k, e) in Ents)
         {
-            int x = (int)(k >> 42), y = (int)((k >> 21) & 0x1FFFFF), z = (int)(k & 0x1FFFFF); x = (x << 11) >> 11; y = (y << 11) >> 11; z = (z << 11) >> 11;
+            var (x, y, z) = Unkey(k);
             double now = CellMass(Get(x, y, z), e), was = entMass.TryGetValue(k, out double w) ? w : 0;
             if (Math.Abs(now - was) > 1e-9) { AddMass(x, y, z, now - was); entMass[k] = now; changed = true; }
         }

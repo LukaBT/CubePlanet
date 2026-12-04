@@ -5,8 +5,30 @@ public static class Vessels
 {
     public static readonly List<Vessel> All = new();
     public static int NextId = 1;
-    public static void Clear() { All.Clear(); NextId = 1; Highlight.VT = null; Pilot.V = null; }
-    public static Vessel Add(Vessel v) { if (v.Id == 0) v.Id = NextId++; else NextId = Math.Max(NextId, v.Id + 1); All.Add(v); return v; }
+    public static void Clear() { foreach (var v in All.ToArray()) Remove(v); NextId = 1; Highlight.VT = null; Pilot.V = null; }
+    public static Vessel Add(Vessel v)
+    {
+        if (v.Id == 0) v.Id = NextId++; else NextId = Math.Max(NextId, v.Id + 1);
+        All.Add(v); v.Listed = true;
+        foreach (var (k, e) in v.Ents) { var (x, y, z) = Vessel.Unkey(k); e.Pos = v.At(x, y, z); BlockStates.entities[e.Pos.Key] = e; }
+        if (v.Ents.Count > 0) EnergyNet.Changed();
+        return v;
+    }
+    /// <summary>Takes a vessel out of the world (docked into another, put back, broken up): its block entities leave the block entity table
+    /// (those that moved on to another vessel or the planet already have their new cells there).</summary>
+    public static void Remove(Vessel v)
+    {
+        if (!All.Remove(v)) return;
+        v.Listed = false;
+        foreach (var (k, e) in v.Ents)
+        {
+            var (x, y, z) = Vessel.Unkey(k); long key = v.At(x, y, z).Key;
+            if (BlockStates.entities.TryGetValue(key, out var g) && g == e) BlockStates.entities.Remove(key);
+        }
+        if (v.Ents.Count > 0) EnergyNet.Changed();
+    }
+    /// <summary>The vessel with this id (null: none).</summary>
+    public static Vessel ById(int id) { var a = All; for (int i = 0; i < a.Count; i++) if (a[i].Id == id) return a[i]; return null; }
 
     /// <summary>Inside a vessel block's collision box (players and animals stand on vessels this way, like on elevator cars).</summary>
     public static bool SolidAt(double x, double y, double z)
@@ -107,8 +129,9 @@ public static class Vessels
             cells.Add((p, id, state, v.Entity(x, y, z)));
         }
         foreach (var c in cells) c.p.Set(c.id, c.state);
-        foreach (var c in cells) if (c.e != null) BlockStates.entities[c.p.Key] = c.e;
+        Remove(v);
+        foreach (var c in cells) if (c.e != null) { c.e.Pos = c.p; BlockStates.entities[c.p.Key] = c.e; }
         foreach (var c in cells) BlockActions.NotifyNeighbors(c.p);
-        All.Remove(v); return true;
+        return true;
     }
 }

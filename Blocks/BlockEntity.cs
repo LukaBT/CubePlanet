@@ -6,7 +6,9 @@ namespace CubePlanet;
 /// </summary>
 public sealed class BlockEntity
 {
-    public readonly BlockPos Pos; public readonly int BlockId;
+    /// <summary>Its cell (a vessel's block entities move with their cells: assembly, docking, splitting, putting back).</summary>
+    public BlockPos Pos { get; internal set; }
+    public readonly int BlockId;
     public readonly Dictionary<string, ItemStack[]> Inventories = new();
     public readonly Dictionary<string, double> Numbers = new();
 

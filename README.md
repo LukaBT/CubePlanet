@@ -633,8 +633,12 @@ Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was bu
 * What it takes: from the pod, every block touching it (and touching those, and so on), any kind of block, but never a launch pad or clamp and
   never anything at or below the top of the pad it stands on. Air and liquids don't connect. A ladder or tower touching the rocket comes along.
 * Refused, with the place outlined in red: a block that touches it but was not placed by a player (the ground beside the pad: leave a gap
-  or make it a pad block); a block that can't be on a vessel yet (machines, pipes, cables: only plain blocks, doors, beds, chests, stairs,
-  fences and rocket parts for now); no pad under it; a band border or cube edge of the planet grid; more than 20,000 blocks.
+  or make it a pad block); a block that can't be on a vessel yet (plain blocks, doors, beds, chests, stairs, fences, rocket parts, cables,
+  batteries, solar panels, lamps, electric furnaces and chargers can; other machines, pipes and tanks not yet); no pad under it; a band
+  border or cube edge of the planet grid; more than 20,000 blocks.
+* **Machines on a vessel** work as on the planet: they join through its cables into energy networks. A solar panel there gets the full
+  sun without air (x1.37), nothing in the planet's shadow or behind the vessel's own blocks, and no sky light when shaded. Lamps on a
+  vessel do not light the world yet.
 * The vessel has its own grid of true 1 m cubes in sparse 16^3 chunks, so it gets a little narrower than it was on the curved planet grid.
   Its mass, centre of mass and inertia (kg m^2) are kept as running sums, including chest contents and tank propellant.
 * You can stand and walk on it (it collides like the ground) and it is drawn up to 3 km away. Sneak + right-click the pod twice to put the

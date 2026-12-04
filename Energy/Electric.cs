@@ -190,7 +190,7 @@ public sealed class SolarPanelBehavior : BlockBehavior, IEnergyMachine
     public static double OnPanel(BlockPos p, double a, double b = 0)
     {
         var (s, el) = SunLocal(p); if (el <= 0) return 0;
-        double fade = Math.Clamp(el / .12, 0, 1); fade = fade * fade * (3 - 2 * fade);
+        double fade = p.V != 0 ? 1 : Math.Clamp(el / .12, 0, 1); fade = fade * fade * (3 - 2 * fade); // on a vessel "up" is no horizon
         return Math.Max(0, M.Dot(Normal(a, b), s)) * fade;
     }
     /// <summary>Do the panel's corners stay above the ground at these tilts? (lowest corner = pivot height - half width x (|sin a| + |sin b| cos a))</summary>
@@ -215,20 +215,44 @@ public sealed class SolarPanelBehavior : BlockBehavior, IEnergyMachine
         e.SetNum("angle", a); e.SetNum("angle2", b); e.SetNum("speed", 0);
         double t = e.Num("shade_t") - dt; if (t <= 0) { t = ShadeEvery; e.SetNum("sunlit", el > 0 ? Sunlit(e) : 1); } e.SetNum("shade_t", t);
         double lit = e.Num("shade_t") > 0 && e.Numbers.ContainsKey("sunlit") ? e.Num("sunlit") : 1;
-        double light = OnPanel(e.Pos, a, b) * (lit + (1 - lit) * Diffuse) * Atmosphere.SunThrough(e.Pos), pw = Rated(id) * light - (track && light > 0 ? TrackCost * mode * Rated(id) : 0);
+        double light = OnPanel(e.Pos, a, b) * (lit + (1 - lit) * (e.Pos.V != 0 ? 0 : Diffuse)) * Atmosphere.SunThrough(e.Pos), pw = Rated(id) * light - (track && light > 0 ? TrackCost * mode * Rated(id) : 0);
         e.SetNum("light", light); p.Fixed = Math.Max(0, pw) * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got) => WaterMachines.Show(e, "power", made / dt);
     /// <summary>Share of the panel (3 sample points across it) with a clear line to the sun.</summary>
     public static double Sunlit(BlockEntity e)
     {
-        var d = DEFS[e.BlockId]; var p = e.Pos; if (p.Core) return 1;
+        var d = DEFS[e.BlockId]; var p = e.Pos;
+        if (p.V != 0) return p.Vessel is { } v ? VesselSunlit(v, p, d) : 0;
+        if (p.Core) return 1;
         V3 pv = d.MovingParts.Length > 0 ? d.MovingParts[0].Pivot : new V3(.5, .5, .5); double half = Math.Max(.5, pv.X) * .7;
         Band B = bands[p.B]; V3 up = M.Nrm(p.Center); int clear = 0;
         foreach (double ox in new[] { -half, 0, half })
         {
             V3 o = Gp(B, p.F, p.Z + pv.Z, p.X + pv.X + ox, B.inner + p.Y + pv.Y) + up * .25;
             if (!Blocked(o, Sky.SUN)) clear++;
+        }
+        return clear / 3.0;
+    }
+    /// <summary>A panel on a vessel: in the planet's shadow (the sun's ray from it meets the ground, or air thick enough to dim it), or
+    /// behind the vessel's own blocks (3 sample points across it, as on the planet).</summary>
+    static double VesselSunlit(Vessel v, BlockPos p, BlockDefinition d)
+    {
+        V3 sun = Sky.SUN, ls = new(M.Dot(sun, v.Ex), M.Dot(sun, v.Ey), M.Dot(sun, v.Ez));
+        V3 c = p.Center; double along = M.Dot(c, sun), r2 = c.Len2 - along * along, rr = R + Math.Min(Atmosphere.Top, 2000) * .5;
+        if (along < 0 && r2 < rr * rr) return 0; // the planet is between it and the sun
+        V3 pv = d.MovingParts.Length > 0 ? d.MovingParts[0].Pivot : new V3(.5, .5, .5); double half = Math.Max(.5, pv.X) * .7, reach = 2 * v.BoundsRadius + 2;
+        int clear = 0;
+        foreach (double ox in new[] { -half, 0, half })
+        {
+            V3 o = new V3(p.X + pv.X + ox, p.Y + pv.Y + .25, p.Z + pv.Z); bool hit = false;
+            for (double t = .6; t < reach && !hit; t += .5)
+            {
+                V3 q = o + ls * t; int x = (int)Math.Floor(q.X), y = (int)Math.Floor(q.Y), z = (int)Math.Floor(q.Z);
+                if ((x, y, z) == (p.X, p.Y, p.Z)) continue;
+                int id = v.Get(x, y, z); if (id != 0 && (OPQ[id] != 0 || LEAFS[id])) hit = true;
+            }
+            if (!hit) clear++;
         }
         return clear / 3.0;
     }
