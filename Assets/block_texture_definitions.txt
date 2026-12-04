@@ -953,6 +953,9 @@
     },
     {
       "name": "reaction_wheel_top"
+    },
+    {
+      "name": "rcs_thruster"
     }
   ]
 }

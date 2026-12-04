@@ -13,7 +13,7 @@ public static class VesselPhysics
     /// <summary>Test hooks: gravity as a function of the world point, air density (kg/m^3) and pressure (bar); no ground contact.</summary>
     public static Func<V3, V3> GravityOverride; public static double? DensityOverride, BarOverride; public static bool NoContacts;
 
-    public sealed class EngineCell { public int X, Y, Z; public long Key; public VesselPart.EngineDef D; public V3 Dir, At; public int Seg; public bool Out; }
+    public sealed class EngineCell { public int X, Y, Z; public long Key; public VesselPart.EngineDef D; public V3 Dir, At; public int Seg; public bool Out; public double Fire; }
     public sealed class TankCell { public int X, Y, Z; public string Prop; public int Seg; }
     public sealed class DecouplerCell { public int X, Y, Z; public V3 North; public double Impulse; }
     /// <summary>What a vessel is made of, worked out again whenever its cells change (Vessel.Ver).</summary>
@@ -32,6 +32,10 @@ public static class VesselPhysics
         public readonly List<(V3 p, int x, int y, int z)> Shell = new();
         public double WheelTorque;
         public (int x, int y, int z)? Pod;
+        /// <summary>Docking ports: cell and the local direction of the docking face.</summary>
+        public readonly List<(int x, int y, int z, V3 n)> Ports = new();
+        /// <summary>Most acceleration RCS gives along +x, -x, +y, -y, +z, -z per kg of vessel (N; divide by the mass).</summary>
+        public readonly double[] RcsForce = new double[6];
     }
     public static Info Get(Vessel v) => v.InfoCache != null && v.InfoCache.Ver == v.Ver ? v.InfoCache : v.InfoCache = Analyse(v);
 
@@ -64,6 +68,7 @@ public static class VesselPhysics
             if (p.Tank != null) inf.Tanks.Add(new TankCell { X = x, Y = y, Z = z, Prop = p.Tank.Propellant });
             if (p.Decoupler) inf.Decouplers.Add(new DecouplerCell { X = x, Y = y, Z = z, North = NorthDir(d, st), Impulse = p.DecouplerImpulse });
             if (p.Command && inf.Pod == null) inf.Pod = (x, y, z);
+            if (p.DockingPort) inf.Ports.Add((x, y, z, NorthDir(d, st)));
             inf.WheelTorque += p.WheelTorque;
         }
         // segments: flood fill with every decoupler's north face cut
@@ -83,6 +88,7 @@ public static class VesselPhysics
             }
         }
         foreach (var e in inf.Engines) e.Seg = inf.Seg[e.Key];
+        foreach (var e in inf.Engines) if (e.D.Rcs) for (int k = 0; k < 6; k++) inf.RcsForce[k] += e.D.ThrustVac * Math.Max(0, M.Dot(e.Dir, Dirs[k]));
         foreach (var t in inf.Tanks) t.Seg = inf.Seg[Vessel.CellKey(t.X, t.Y, t.Z)];
         // drag: for each face direction the outermost cell of every line of cells along it (the silhouette from that side)
         for (int k = 0; k < 6; k++)
@@ -145,15 +151,17 @@ public static class VesselPhysics
     public static void Tick(double dt)
     {
         if (Vessels.All.Count == 0 || dt <= 0) return;
+        VesselDocking.AssistStep(dt);
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
             v.RefreshContents(); if (Pilot.V == v) Pilot.UpdateMass();
-            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0)) continue;
+            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) continue;
             v.Asleep = false;
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
             for (int i = 0; i < n && !v.Asleep && Vessels.All.Contains(v); i++) StepOnce(v, h);
         }
+        VesselDocking.Tick(dt);
     }
 
     /// <summary>What the last step saw (HUD, tests): outside pressure (bar), air density, thrust (N), ground contacts.</summary>
@@ -170,19 +178,23 @@ public static class VesselPhysics
         else { var air = Atmosphere.Outside(r); rho = DensityOverride ?? air.Density; bar = BarOverride ?? air.Bar; }
         V3 F = g * m, T = new(); V3 w = v.AngVel; double thrustSum = 0, gimbalTorque = 0, dragSum = 0;
         // ---- engines: propellant from the tanks of their own segment, thrust at the engine
-        if (v.Engines.Count > 0 && v.Throttle > 0)
+        bool rcs = v.Trans.Len2 > 1e-12;
+        if ((v.Engines.Count > 0 && v.Throttle > 0) || rcs)
             foreach (var e in inf.Engines)
             {
-                if (!v.Engines.Contains(e.Key)) continue;
-                double thr = Math.Clamp(v.Throttle, 0, 1), needF = e.D.FuelFlow * thr * h, needO = e.D.OxidizerFlow * thr * h;
+                // RCS: in proportion to how much the commanded translation points its way; engines: lit ones at the throttle
+                double thr = e.D.Rcs ? Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) : v.Engines.Contains(e.Key) ? Math.Clamp(v.Throttle, 0, 1) : 0;
+                e.Fire = 0; if (thr <= 0) continue;
+                double needF = e.D.FuelFlow * thr * h, needO = e.D.OxidizerFlow * thr * h;
                 double frac = Math.Min(Available(v, inf, e.Seg, e.D.Fuel) / Math.Max(needF, 1e-12), needO > 0 ? Available(v, inf, e.Seg, e.D.Oxidizer) / needO : 1);
                 frac = Math.Clamp(frac, 0, 1); e.Out = frac <= 0;
                 if (frac <= 0) continue;
                 Drain(v, inf, e.Seg, e.D.Fuel, needF * frac); if (needO > 0) Drain(v, inf, e.Seg, e.D.Oxidizer, needO * frac);
-                double f = e.D.Thrust(bar) * thr * frac; thrustSum += f;
+                double f = e.D.Thrust(bar) * thr * frac; e.Fire = thr * frac; if (!e.D.Rcs) thrustSum += f;
                 V3 dirW = v.DirToWorld(e.Dir), at = v.ToWorld(e.At); F += dirW * f; T += M.Cross(at - comW, dirW * f);
                 gimbalTorque += f * Math.Sin(e.D.Gimbal * Math.PI / 180) * (e.At - comL).Len;
             }
+        else foreach (var e in inf.Engines) e.Fire = 0;
         // ---- drag: each face direction the flow meets, at its centre of pressure (its own velocity there), and the damping of the drag
         //      spread along the vessel: -1/2 rho |v| c Spread w (limited so it never more than halves the spin in one step)
         V3 wl = new(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)), Td = new();

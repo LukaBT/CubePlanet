@@ -97,11 +97,13 @@ public static class VesselEditing
     public static bool CanUse(Vessel v, int x, int y, int z)
     {
         var d = DEFS[v.Get(x, y, z)]; if (d == null) return false;
+        if (d.Vessel?.DockingPort == true) return VesselDocking.Docked(v, x, y, z, VesselPhysics.NorthDir(d, v.StateAt(x, y, z)));
         return d.Vessel?.Command == true || d.UiId.Length > 0 || d.Behavior == "door";
     }
     public static void Use(Vessel v, int x, int y, int z)
     {
         int id = v.Get(x, y, z); var d = DEFS[id]; if (d == null) return;
+        if (d.Vessel?.DockingPort == true) { if (VesselDocking.Undock(v, (x, y, z)) > 0) UI.Note("Undocked", 2); return; }
         if (d.Behavior == "door" && d.State.Find("open") is { } f)
         {
             int open = f.Index((uint)v.StateAt(x, y, z)) == 0 ? 1 : 0;

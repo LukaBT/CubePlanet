@@ -50,7 +50,9 @@ public static class VesselSave
             }
             s.Bins[v.Id] = ms.ToArray();
         }
-        s.Json = System.Text.Encoding.UTF8.GetBytes(new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list }.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        var root = new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list };
+        if (Pilot.Seated) root["pilot"] = new JsonObject { ["vessel"] = Pilot.V.Id, ["x"] = Pilot.PX, ["y"] = Pilot.PY, ["z"] = Pilot.PZ }; // seated when saved: seated again on load
+        s.Json = System.Text.Encoding.UTF8.GetBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return s;
     }
     static int Signed(int v21) => (v21 << 11) >> 11;
@@ -102,5 +104,7 @@ public static class VesselSave
             Vessels.Add(v);
         }
         if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
+        if (j["pilot"] is JsonObject pj && Vessels.All.FirstOrDefault(v => v.Id == (int)pj["vessel"]) is { } pv && pv.Get((int)pj["x"], (int)pj["y"], (int)pj["z"]) != 0)
+            Pilot.Sit(pv, (int)pj["x"], (int)pj["y"], (int)pj["z"]);
     }
 }

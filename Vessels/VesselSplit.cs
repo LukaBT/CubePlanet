@@ -107,9 +107,9 @@ public static class VesselSplit
     }
     static string Ignite(Vessel v, VesselPhysics.Info inf)
     {
-        var withEngines = inf.Engines.Select(e => e.Seg).Distinct().ToList(); if (withEngines.Count == 0) return null;
+        var withEngines = inf.Engines.Where(e => !e.D.Rcs).Select(e => e.Seg).Distinct().ToList(); if (withEngines.Count == 0) return null;
         int seg = withEngines.OrderBy(s => inf.SegMinY[s]).First();
-        var lit = inf.Engines.Where(e => e.Seg == seg && !v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0) return null;
+        var lit = inf.Engines.Where(e => e.Seg == seg && !e.D.Rcs && !v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0) return null;
         foreach (var e in lit) v.Engines.Add(e.Key);
         if (v.Throttle <= 0) v.Throttle = 1;
         v.Asleep = false;

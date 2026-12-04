@@ -308,7 +308,16 @@ public class Game : GameWindow
         }
         Console.WriteLine($"BENCHENTITIES spawned {made} of {n} animals ({defs.Count} kinds)");
     }
-    bool rocketShown; int flyShots; double flyLog;
+    bool rocketShown; int flyShots; double flyLog; bool dockOn, dockDone;
+    /// <summary>--dockdemo: at 3 s the docking autopilot takes the seated vessel; status every 2 s, a picture every 8 s and 2 s after docking.</summary>
+    void DockDemoStep(double el)
+    {
+        if (!dockOn && el > 3 && Pilot.Seated) { dockOn = true; Console.WriteLine("DOCK start: " + VesselDocking.StartAssist(Pilot.V) + $" ({Vessels.All.Count} vessels)"); flyLog = el; }
+        if (!dockOn) return;
+        if (el >= flyLog) { flyLog = el + 2; Console.WriteLine($"DOCK {el:0.0}s {(VesselDocking.Assist != null ? VesselDocking.AssistState : VesselDocking.LastMessage)} | vessels {Vessels.All.Count}"); }
+        if (!dockDone && VesselDocking.Assist == null && Vessels.All.Count == 1) { dockDone = true; flyShots = Math.Max(flyShots, (int)((el - 3.5) / 8) + 1); Console.WriteLine($"DOCK {el:0.0}s docked: {VesselDocking.LastMessage}"); }
+        if (el > 3.5 + flyShots * 8 && Gpu.ShotPath == null) { Gpu.ShotPath = $"{Program.DockDemo}_{flyShots}.png"; flyShots++; }
+    }
     /// <summary>--flyrocket: sits in the assembled rocket at 5 s, stages it, stages again when its engines burn out; a picture every 4 s, the HUD in the console.</summary>
     void FlyRocketStep(double el)
     {
@@ -337,6 +346,7 @@ public class Game : GameWindow
         double ft = now - benchLast; benchLast = now;
         if (Program.ShowRocket && !rocketShown && now - benchT0 > 2500) { rocketShown = true; SelfTest.ShowRocket(); } // a vessel and an assembly preview, once the chunks around are loaded
         if (Program.FlyRocket != null && rocketShown) FlyRocketStep((now - benchT0) / 1000);
+        if (Program.DockDemo != null) DockDemoStep((now - benchT0) / 1000);
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);

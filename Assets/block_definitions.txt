@@ -26109,6 +26109,26 @@
                   ]
                 ],
                 "time": 0
+              },
+              {
+                "name": "RCS THRUSTER (H2/O2)",
+                "in": [
+                  [
+                    "titanium_rod",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "rcs_thruster",
+                    1
+                  ]
+                ],
+                "time": 0
               }
             ]
           }
@@ -27157,6 +27177,109 @@
           "reaction_wheel": {
             "torque": 5000,
             "power": 300
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "rcs_thruster",
+      "id": 245,
+      "name": "RCS Thruster (H2/O2)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "rcs_thruster"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.75,
+              "w": 1,
+              "h": 1,
+              "d": 0.25
+            },
+            {
+              "x": 0.3125,
+              "y": 0.3125,
+              "z": 0.5,
+              "w": 0.375,
+              "h": 0.375,
+              "d": 0.25
+            },
+            {
+              "x": 0.25,
+              "y": 0.25,
+              "z": 0.25,
+              "w": 0.5,
+              "h": 0.5,
+              "d": 0.25
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            150,
+            154,
+            160
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "rcs_thruster",
+              "count": 1
+            }
+          ],
+          "mass": 40,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "engine": {
+            "fuel": "liquid_hydrogen",
+            "oxidizer": "liquid_oxygen",
+            "mix": 5,
+            "thrust_vac": 450,
+            "isp_sea": 120,
+            "isp_vac": 300,
+            "gimbal": 0,
+            "rcs": true
           }
         },
         "instance_state": {}

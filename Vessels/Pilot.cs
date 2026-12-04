@@ -16,7 +16,7 @@ public static class Pilot
     {
         if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z);
-        UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, C camera, F leave", 8);
+        UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, C camera, F leave", 8);
     }
 
     /// <summary>Out of the seat: the player stands beside the pod (the first free spot around it, else on top of the vessel).</summary>
@@ -50,7 +50,9 @@ public static class Pilot
         if (!Seated) return;
         if (menu) { V.Pitch = V.Yaw = V.Roll = 0; return; }
         double K(Keys a, Keys b) => (kb.IsKeyDown(a) ? 1 : 0) - (kb.IsKeyDown(b) ? 1 : 0);
+        if (VesselDocking.Assist == V) return; // the docking autopilot has the controls
         V.Pitch = K(Keys.S, Keys.W); V.Yaw = K(Keys.A, Keys.D); V.Roll = K(Keys.E, Keys.Q);
+        if (VesselDocking.Assist != V) V.Trans = new V3(K(Keys.L, Keys.J), K(Keys.H, Keys.N), K(Keys.K, Keys.I));
         double thr = K(Keys.LeftShift, Keys.LeftControl); if (thr != 0) V.Throttle = Math.Clamp(V.Throttle + thr * dt * .6, 0, 1);
     }
 
@@ -66,7 +68,12 @@ public static class Pilot
             case Keys.T: V.Sas = !V.Sas; UI.Note(V.Sas ? "SAS on: holds the attitude" : "SAS off", 2); return true;
             case Keys.C: Chase = !Chase; return true;
             case Keys.F: Leave(); return true;
-            case Keys.Q: case Keys.E: return true; // roll (held), not drop / inventory
+            case Keys.Y:
+                if (VesselDocking.Assist == V) { VesselDocking.StopAssist(); UI.Note("Docking autopilot off", 2); }
+                else UI.Note(VesselDocking.StartAssist(V) ? "Docking autopilot on: flying to the nearest free docking port (Y: off)" : "No free docking port within 500 m", 3);
+                return true;
+            case Keys.U: { int n = VesselDocking.Undock(V); UI.Note(n > 0 ? $"Undocked ({n})" : "Not docked", 2); return true; }
+            case Keys.Q: case Keys.E: case Keys.H: case Keys.N: case Keys.J: case Keys.L: case Keys.I: case Keys.K: return true; // roll, RCS (held)
         }
         return false;
     }
@@ -93,10 +100,11 @@ public static class Pilot
             double f = v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0, cap = DEFS[v.Get(t.X, t.Y, t.Z)]?.Vessel?.Tank?.Capacity ?? 0;
             if (t.Prop == "liquid_hydrogen") { h2 += f; h2c += cap; } else { o2 += f; o2c += cap; }
         }
-        int burning = inf.Engines.Count(e => v.Engines.Contains(e.Key) && !e.Out);
+        int burning = inf.Engines.Count(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out), all = inf.Engines.Count(e => !e.D.Rcs), rcs = inf.Engines.Count(e => e.D.Rcs);
         string pct(double a, double b) => b > 0 ? $"{a / b * 100:0}%" : "-";
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {CubePlanet.Mass.Text(v.Mass)} (YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
-               $"\nTHROTTLE {v.Throttle * 100:0}%  ENGINES {burning}/{inf.Engines.Count}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {(v.Sas ? "ON" : "OFF")}  {(v.Asleep ? "LANDED" : "FLYING")}" +
+               $"\nTHROTTLE {v.Throttle * 100:0}%  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {(v.Sas ? "ON" : "OFF")}  {(v.Asleep ? "LANDED" : "FLYING")}" +
+               (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S";
     }
 }

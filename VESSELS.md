@@ -208,6 +208,10 @@ through open hatches become one; their gases mix). Remember the pair of ports, s
    damping term from the drag spread along the vessel, reaction wheel / gimbal steering with SAS, ground contacts at the shell corners
    with friction, crash breaks, sleeping), VesselSplit.cs (flood fill split, momentum and angular momentum kept, decoupler impulse at
    its face; staging), Pilot.cs (seat, keys, chase camera, HUD). Tanks are placed full until fueling exists.
+   **Phase 5 docking done early (2026-12-04)**, without rails or cabins: Vessels/VesselDocking.cs (section 8 as written; B's momentum
+   is counted at its snapped place, else a few cm of snap at orbital speed reads as a fast spin), RCS thruster block (engine key
+   "rcs"), docking autopilot (Y), Diagnostics/DemoOrbit.cs. Orbits are integrated by the 50 Hz physics (semi-implicit Euler keeps them
+   closed well enough for now); rails (phase 3) are still to do. Walking on moving vessels / vessel-vessel collision: not yet.
 1. Vessel grid + assembly + save / load + drawing; it just stands where it was built. Tests: round trip, mass / CoM / inertia vs hand sums.
 2. Rigid-body flight: gravity, thrust, fuel, drag, ground contact, seated player, staging / splitting. Tests: Tsiolkovsky, terminal
    velocity, ballistic range, split conserves momentum.

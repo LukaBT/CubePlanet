@@ -650,6 +650,20 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * Self-test: Tsiolkovsky (dv and burn time in empty space), terminal velocity of a falling block, a 45 degree ballistic shot, a spinning
   vessel split by a decoupler (momentum and angular momentum kept, separation speed from the impulse), the staging order, fins turning a
   beam into a wind, a vessel landing and going to sleep, a glass block breaking on the ground.
+* **RCS thrusters** (RCS Thruster block, 40 kg, 450 N, H2/O2 from the same tanks): they push away from their nozzle and fire when you
+  translate: **H / N** along the nose, **J / L** along local x, **I / K** along local z (only those pointing the right way fire). Staging
+  and the throttle leave them alone.
+* **Docking**: two Docking Ports of different vessels join when their faces are within 0.3 m (0.2 m sideways), the two grids line up
+  within 5 degrees (faces opposite, roll a multiple of 90 degrees) and they move alike (0.3 m/s, 2 degrees/s) for half a second. The
+  seated pilot's vessel (else the heavier) takes the other's blocks into its grid, turned with their facings; momentum and angular
+  momentum are kept. **U** in the seat, or right-clicking a docked port, undocks with a small push. **Y** in the seat: the docking
+  autopilot lines your grid up with the nearest free port within 500 m and brings yours in with RCS (holds 3 m out until lined up,
+  then at most 0.5 m/s, slowing to 0.08 m/s for the last metre); the HUD shows gap, offset, closing speed and alignment.
+* `--demoorbit NAME`: a radius-300,000 world with a Station and a Shuttle (8 RCS thrusters, you seated) in the same circular orbit
+  90 km up, 25 m apart, ports facing; it then docks them once without a window and reports (the saved world is not changed). Open it
+  and press Y to dock, or fly it yourself. Bench `--dockdemo <prefix>` with `--world NAME`: the autopilot docks, pictures every 8 s.
+* Self-test: docking joins the grids (an engine turned with them), momentum and angular momentum kept; undocking; rolled ports refused;
+  the autopilot docking in orbit.
 * Bench `--flyrocket <prefix>` (with `--bench 40`): `--showrocket`, then sits in the assembled rocket at 5 s, stages it, stages again
   when it burns out; a picture `<prefix>_N.png` every 4 s and the HUD in the console every second.
 

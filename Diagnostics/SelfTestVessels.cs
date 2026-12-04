@@ -41,6 +41,54 @@ public static partial class SelfTest
         VesselGrid();
         VesselFlight();
         VesselEditingTest();
+        VesselDockingTest();
+    }
+
+    // docking: two ships in orbit (gravity of a radius-300,000 world, no air); the merge keeps momentum, turns the blocks; undocking; the autopilot
+    static void VesselDockingTest()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n);
+        double Rw = 300000, gm = 9.81 * Rw * Rw; V3 face = new V3(0, Rw + 150000, 0), along = new V3(1, 0, 0);
+        VesselPhysics.NoContacts = true; VesselPhysics.DensityOverride = 0; VesselPhysics.BarOverride = 0; VesselPhysics.GravityOverride = p => p * (-gm / Math.Pow(p.Len, 3));
+        (V3 p, V3 l) Mom(IEnumerable<Vessel> vs) { V3 p = new(), l = new(); foreach (var q in vs) { V3 c = q.ToWorld(q.CoM); p += q.Vel * q.Mass; l += M.Cross(c, q.Vel * q.Mass) + VesselPhysics.SpinMomentum(q); } return (p, l); }
+        try
+        {
+            // ---- the join itself: ports 0.1 m apart, lined up, a little relative motion
+            Vessels.Clear();
+            var (st, sh) = DemoWorld.OrbitShips(face, along, gm, 0, new V3(), 0);
+            sh.Vel += new V3(.05, .02, -.03); sh.AngVel = new V3(0, .001, 0); int n = st.Count + sh.Count;
+            var pa = VesselDocking.Ports(st).First(); var pb = VesselDocking.Ports(sh).First();
+            bool ready = VesselDocking.Ready(pa, pb, out string notWhy);
+            var (p0, l0) = Mom(new[] { st, sh });
+            var m = VesselDocking.Dock(pa, pb, out string why);
+            var (p1, l1) = Mom(Vessels.All);
+            // the heavier one (the station, with its chest) keeps its grid; the shuttle's engine (nozzle down in its grid) is now nozzle up, 10 cells out
+            var keep = m; int engine = m?.Get(0, 10, 0) ?? 0; V3 nozzle = engine != 0 ? VesselPhysics.NorthDir(DEFS[engine], m.StateAt(0, 10, 0)) : new V3();
+            Check(ready && m == st && Vessels.All.Count == 1 && m.Count == n && engine == Id("vacuum_engine") && (nozzle - new V3(0, 1, 0)).Len < 1e-9
+                  && (p1 - p0).Len < 1e-9 * p0.Len && (l1 - l0).Len < 1e-9 * l0.Len && VesselDocking.Docked(m, 0, 4, 0, new V3(0, 1, 0)),
+                  $"docking joins the shuttle into the station's grid ({m?.Count} blocks, spin {m?.AngVel.Len * 180 / Math.PI:0.000} deg/s, its engine turned to nozzle up at (0, 10, 0)); momentum kept to {(p1 - p0).Len / p0.Len:0.0e0}, angular momentum to {(l1 - l0).Len / l0.Len:0.0e0} {why}{notWhy}");
+            // ---- undocking: two vessels again, pushed apart along the ports, momentum kept
+            int off = m == null ? 0 : VesselDocking.Undock(m); var (p2, l2) = Mom(Vessels.All);
+            var other = Vessels.All.FirstOrDefault(v => v != m);
+            double sep = other == null ? 0 : M.Dot(other.Vel - m.Vel, M.Nrm(other.ToWorld(other.CoM) - m.ToWorld(m.CoM)));
+            Check(off == 1 && Vessels.All.Count == 2 && Math.Min(other.Count, m.Count) == 6 && other.Count + m.Count == n && sep > 0 && (p2 - p1).Len < 1e-9 * p1.Len && (l2 - l1).Len < 1e-9 * l1.Len,
+                  $"undocking splits them at the ports again ({other?.Count} blocks come off, {sep:0.000} m/s apart), momentum kept");
+            // ---- refused: not lined up (a quarter of a quarter turn of roll)
+            Vessels.Clear();
+            (st, sh) = DemoWorld.OrbitShips(face, along, gm, .1, new V3(), 0);
+            V3 c = sh.ToWorld(sh.CoM); double a = 22.5 * Math.PI / 180; sh.Ex = M.Rot(sh.Ex, sh.Ey, a); sh.Ez = M.Rot(sh.Ez, sh.Ey, a); sh.Pos = c - sh.DirToWorld(sh.CoM);
+            bool rolled = VesselDocking.Ready(VesselDocking.Ports(st).First(), VesselDocking.Ports(sh).First(), out string rollWhy);
+            Check(!rolled && rollWhy.Contains("roll"), $"ports rolled 22.5 degrees against each other don't dock ({rollWhy})");
+            // ---- the autopilot: 25 m behind, 1.5 m up, 1 m to the side, turned 6 degrees; RCS and reaction wheel bring it in, in orbit
+            Vessels.Clear();
+            (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(0, 1.5, 0) + new V3(0, 0, 1), 6);
+            double fuel0 = sh.Mass; n = st.Count + sh.Count; double took = 0;
+            var dk = DemoWorld.FlyDocking(sh, 900, .1, t => took = t);
+            V3 cc = dk?.ToWorld(dk.CoM) ?? new V3(); double vc = Math.Sqrt(gm / Math.Max(1, cc.Len));
+            Check(dk != null && dk.Count == n && Vessels.All.Count == 1 && Math.Abs(dk.Vel.Len - vc) < 1 && dk.AngVel.Len < .01,
+                  $"in orbit 150 km up, the docking autopilot flies the shuttle from 25 m onto the station's port in {took:0} s ({VesselDocking.LastMessage}); still in orbit ({dk?.Vel.Len:0.00} m/s, circular {vc:0.00}), {dk?.Count} of {n} blocks, {Vessels.All.Count} vessel, spin {dk?.AngVel.Len * 180 / Math.PI:0.000} deg/s");
+        }
+        finally { Vessels.Clear(); VesselDocking.StopAssist(); VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null; }
     }
 
     // breaking, placing and using blocks on a vessel; its mass follows chests' contents and the seated player

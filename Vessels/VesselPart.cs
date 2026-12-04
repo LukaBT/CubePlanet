@@ -9,7 +9,8 @@ namespace CubePlanet;
 /// <item>engine {"fuel", "oxidizer", "mix", "thrust_vac", "isp_sea", "isp_vac", "gimbal"}: a rocket engine; it pushes away from its north face
 ///   (the nozzle; with rotation "all" and placement "away" the nozzle points away from whoever places it). thrust_vac in N, isp in s,
 ///   mix = oxidizer mass / fuel mass, gimbal in degrees. Mass flow is the same at any pressure (thrust_vac / (isp_vac g0)); thrust falls
-///   with the outside pressure as the Isp does.</item>
+///   with the outside pressure as the Isp does. "rcs": true makes it an RCS thruster: it fires when the pilot translates (H / N, J / L,
+///   I / K) in its pushing direction, from the same tanks, and is not lit by staging.</item>
 /// <item>fuel_tank {"propellant", "volume"}: holds volume m^3 of a propellant (liquid_hydrogen, liquid_oxygen); full = volume x its density.
 ///   The block's mass is the empty tank.</item>
 /// <item>decoupler {"impulse"}: splits the vessel here; pushes both sides apart with impulse N s.</item>
@@ -26,6 +27,8 @@ public sealed class VesselPart
     {
         public string Fuel = "liquid_hydrogen", Oxidizer = "liquid_oxygen";
         public double Mix = 6, ThrustVac, IspSea, IspVac, Gimbal;
+        /// <summary>An RCS thruster: fires for translation (and never with the throttle or staging).</summary>
+        public bool Rcs;
         /// <summary>kg/s of propellant at full throttle (fuel + oxidizer).</summary>
         public double MassFlow => ThrustVac / (IspVac * G0);
         /// <summary>Isp at an outside pressure (bar): straight line from vacuum to sea level, never below zero.</summary>
@@ -53,7 +56,7 @@ public sealed class VesselPart
             p.Engine = new EngineDef
             {
                 Fuel = Str(en, "fuel", "liquid_hydrogen"), Oxidizer = Str(en, "oxidizer", "liquid_oxygen"), Mix = Num(en, "mix", 6),
-                ThrustVac = Num(en, "thrust_vac"), IspSea = Num(en, "isp_sea"), IspVac = Num(en, "isp_vac"), Gimbal = Num(en, "gimbal"),
+                ThrustVac = Num(en, "thrust_vac"), IspSea = Num(en, "isp_sea"), IspVac = Num(en, "isp_vac"), Gimbal = Num(en, "gimbal"), Rcs = Bool(en, "rcs", false),
             };
             var g = p.Engine;
             if (g.ThrustVac <= 0 || g.IspVac <= 0 || g.IspSea < 0 || g.IspSea > g.IspVac || g.Mix < 0 || g.Gimbal < 0 || g.Gimbal > 30)

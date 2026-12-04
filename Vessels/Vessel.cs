@@ -36,6 +36,8 @@ public sealed class Vessel
     public bool Asleep = true;
     /// <summary>Flight controls: throttle 0..1, SAS (hold attitude), steering -1..1 about the local x (pitch), z (yaw) and y (roll) axes.</summary>
     public double Throttle; public bool Sas = true; public double Pitch, Yaw, Roll;
+    /// <summary>RCS translation command -1..1 along the local x, y, z axes.</summary>
+    public V3 Trans;
     /// <summary>Ignited engines (cell keys); they burn at the throttle until their propellant runs out.</summary>
     public readonly HashSet<long> Engines = new();
     internal VesselPhysics.Info InfoCache; internal double SleepT;

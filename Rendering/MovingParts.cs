@@ -163,15 +163,15 @@ public static class MovingParts
                 QuadUV(W(q.A), W(q.B), W(q.C), W(q.D), v.DirToWorld(q.N), q.Lay, q.U0, q.V0, q.U1, q.V1);
             }
             // flames of the burning engines: a glowing box out of the nozzle, longer with the throttle (flickering)
-            if (v.Engines.Count > 0 && v.Throttle > 0)
+            if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0)
             {
                 var inf = VesselPhysics.Get(v); float fl = LayTex(Lava, TEXF[Lava * 6]); double flick = .85 + .15 * Math.Sin(Environment.TickCount64 * .05 + v.Id);
                 foreach (var e in inf.Engines)
                 {
-                    if (!v.Engines.Contains(e.Key) || e.Out) continue;
+                    if (e.Fire <= 0) continue;
                     if (QN + 12 > MaxQuads) Flush(vorg);
                     V3 n = -e.Dir, c0 = e.At + n * .5, a = Math.Abs(n.X) > .5 ? new V3(0, 1, 0) : new V3(1, 0, 0), bb = M.Cross(n, a);
-                    double len = (.6 + 2.4 * v.Throttle) * flick, wid = .28;
+                    double len = (e.D.Rcs ? .3 + .5 * e.Fire : .6 + 2.4 * e.Fire) * flick, wid = e.D.Rcs ? .1 : .28;
                     var cs = new V3[8];
                     for (int i = 0; i < 8; i++) { double t = (i & 4) != 0 ? len : 0, s = (i & 4) != 0 ? wid * .4 : wid; cs[i] = W(c0 + n * t + a * ((i & 1) != 0 ? s : -s) + bb * ((i & 2) != 0 ? s : -s)); }
                     int[][] F = { new[] { 0, 1, 5, 4 }, new[] { 2, 3, 7, 6 }, new[] { 0, 2, 6, 4 }, new[] { 1, 3, 7, 5 }, new[] { 4, 5, 7, 6 } };
