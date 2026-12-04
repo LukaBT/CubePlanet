@@ -15,12 +15,12 @@ public static class Pilot
     public static void Sit(Vessel v, int x, int y, int z)
     {
         if (V != null && V != v) Leave();
-        V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false;
+        V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
         UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, C camera, F leave", 8);
     }
 
     /// <summary>Out of the seat: the player stands beside the pod (the first free spot around it, else on top of the vessel), moving as the
-    /// vessel moves there; in flight they then fly freely (PlayerPhysics.SpaceTick).</summary>
+    /// vessel moves there; in flight they stay aboard in its frame (Riding: floating in orbit), out of reach of it they fly freely.</summary>
     public static void Leave()
     {
         var v = V; V = null; if (v == null) return;
@@ -32,7 +32,9 @@ public static class Pilot
         tries.Add(v.BoundsCentre + up * (v.BoundsRadius + 1));
         foreach (var t in tries) if (!Collision.Pcol(t, PlayerPhysics.HW)) { P.p = t; break; }
         // the player keeps the velocity of the seat's spot on the vessel (its spin included) and from now on falls on their own
-        PlayerPhysics.StartSpace(Vessels.PointVel(v, P.p + up * .9)); PlayerPhysics.SyncCam();
+        V3 vel = Vessels.PointVel(v, P.p + up * .9);
+        if (!v.Asleep && Riding.Near(v, P.p, Riding.Reach)) { Riding.Board(v, vel); return; }
+        PlayerPhysics.StartSpace(vel); PlayerPhysics.SyncCam();
     }
 
     /// <summary>The player's kg: the body (the player entity's mass) and everything carried (hotbar, main inventory, the stack on the mouse).</summary>

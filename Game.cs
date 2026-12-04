@@ -341,7 +341,7 @@ public class Game : GameWindow
             evaShip = Pilot.V; Pilot.Leave(); var P = PlayerPhysics.P; evaOff0 = P.p - evaShip.ToWorld(evaShip.CoM);
             V3 up = M.Nrm(P.p), to = M.Nrm(evaShip.BoundsCentre - (P.p + up * PlayerPhysics.EYE));
             Camera.C.f = to; Camera.C.u = M.Nrm(up - to * M.Dot(up, to));
-            Console.WriteLine($"EVA {el:0.0}s out of {evaShip.Name}: free flight {P.space}, speed {P.vel.Len:0.00} m/s, ship {evaShip.Vel.Len:0.00} m/s, relative {(P.vel - Vessels.PointVel(evaShip, P.p)).Len:0.0000} m/s");
+            Console.WriteLine($"EVA {el:0.0}s out of {evaShip.Name}: free flight {P.space}, aboard {P.ride != null}, speed {Riding.WorldVel().Len:0.00} m/s, ship {evaShip.Vel.Len:0.00} m/s, relative {(Riding.WorldVel() - Vessels.PointVel(evaShip, P.p)).Len:0.0000} m/s");
             flyLog = el; return;
         }
         if (evaShip == null) return;
@@ -350,8 +350,8 @@ public class Game : GameWindow
         if (el >= flyLog)
         {
             flyLog = el + 2; V3 off = p.p - evaShip.ToWorld(evaShip.CoM);
-            Console.WriteLine($"EVA {el:0.0}s free flight {p.space} | alt {p.p.Len - World.R:0} m, speed {p.vel.Len:0.00} m/s | {off.Len:0.00} m from the ship's centre, moved {(off - evaOff0).Len:0.000} m relative to it, " +
-                              $"relative speed {(p.vel - Vessels.PointVel(evaShip, p.p)).Len:0.0000} m/s | most the ship jumped on screen in one frame: {shakeMax * 1000:0.0} mm");
+            Console.WriteLine($"EVA {el:0.0}s free flight {p.space}, aboard {p.ride != null} | alt {p.p.Len - World.R:0} m, speed {Riding.WorldVel().Len:0.00} m/s | {off.Len:0.00} m from the ship's centre, moved {(off - evaOff0).Len:0.000} m relative to it, " +
+                              $"relative speed {(Riding.WorldVel() - Vessels.PointVel(evaShip, p.p)).Len:0.0000} m/s | most the ship jumped on screen in one frame: {shakeMax * 1000:0.0} mm");
             shakeMax = 0;
         }
         if (el > 4 + flyShots * 4 && Gpu.ShotPath == null) { Gpu.ShotPath = $"{Program.EvaDemo}_{flyShots}.png"; flyShots++; }
@@ -485,13 +485,16 @@ public class Game : GameWindow
         {
             if (yaw != 0 || pit != 0) Camera.Turn(yaw * 1.8 * dt, pit * 1.8 * dt);
             if (Pilot.Seated) Pilot.Controls(kb, dt, menu);
-            else if (PlayerPhysics.P.on && !PlayerPhysics.P.space) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
+            else if (PlayerPhysics.P.on && !PlayerPhysics.P.space && PlayerPhysics.P.ride == null) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
             else { double alt = Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z) - World.R, s = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * (ctrl ? 5 : 1); Camera.CamMove(fw * s, sd * s, up * s, Camera.C.lvl); }
         }
         // vessels move before the camera follows them: at orbital speed (1.5 km/s) a camera one step behind is metres off, by a varying
         // amount each frame (the ships shake back and forth)
         long simT = System.Diagnostics.Stopwatch.GetTimestamp(); VesselPhysics.Tick(dtW);
-        if (!Camera.C.orbit && !Pilot.Seated) PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak); // free flight: after the vessels, with their steps
+        if (!Camera.C.orbit && !Pilot.Seated) // free flight or aboard a moving vessel: after the vessels, with their steps
+        {
+            if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
+        }
         Pilot.Follow(); Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep();
         WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
         TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);

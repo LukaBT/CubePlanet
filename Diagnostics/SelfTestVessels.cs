@@ -45,6 +45,7 @@ public static partial class SelfTest
         SpaceWalkTest();
         RailsTest();
         VesselMachinesTest();
+        RidingTest();
     }
 
     // docking: two ships in orbit (gravity of a radius-300,000 world, no air); the merge keeps momentum, turns the blocks; undocking; the autopilot
@@ -201,26 +202,27 @@ public static partial class SelfTest
             // spinning ship: the spot beside the pod moves with the spin too
             Pilot.Sit(sh, 0, 4, 0); sh.AngVel = new V3(0, 0, .05); Pilot.Leave();
             V3 spot = P.p + M.Nrm(P.p) * .9, want = sh.Vel + M.Cross(sh.AngVel, spot - sh.ToWorld(sh.CoM));
-            Check(P.space && (P.vel - want).Len < 1e-9 && (P.vel - sh.Vel).Len > .01 && !Pilot.Seated && Math.Abs(sh.RiderMass) < 1e-9,
-                $"out of a spinning ship in orbit: free flight at the seat spot's velocity ({P.vel.Len:0.000} m/s, {(P.vel - sh.Vel).Len:0.000} m/s of it from the spin)");
+            Check(P.ride == sh && (Riding.WorldVel() - want).Len < 1e-9 && (Riding.WorldVel() - sh.Vel).Len > .01 && !Pilot.Seated && Math.Abs(sh.RiderMass) < 1e-9,
+                $"out of a spinning ship in orbit: aboard it at the seat spot's velocity ({Riding.WorldVel().Len:0.000} m/s, {(Riding.WorldVel() - sh.Vel).Len:0.000} m/s of it from the spin)");
             // still ship: the player floats beside it for a minute, falling around the planet with it
             Pilot.Sit(sh, 0, 4, 0); sh.AngVel = new V3(); Pilot.Leave();
             V3 Off() => P.p - sh.ToWorld(sh.CoM); V3 off0 = Off(); double r0 = P.p.Len, fall = 0;
-            for (double t = 0; t < 60; t += .05) { VesselPhysics.Tick(.05); PlayerPhysics.SpaceTick(.05, 0, 0, false, false); }
+            for (double t = 0; t < 60; t += .05) { VesselPhysics.Tick(.05); Riding.Tick(.05, 0, 0, false, false, false); }
             V3 sv = Vessels.PointVel(sh, P.p); fall = r0 - P.p.Len;
-            Check(P.space && (Off() - off0).Len < .3 && (P.vel - sv).Len < .02 && Math.Abs(fall) < 2 && (P.p - face).Len > 50000,
-                $"a minute later the player is still {off0.Len:0.00} m from the ship's centre (moved {(Off() - off0).Len:0.000} m relative to it, {(P.vel - sv).Len:0.0000} m/s), " +
+            Check(P.ride == sh && Riding.Floating && (Off() - off0).Len < .3 && (Riding.WorldVel() - sv).Len < .02 && Math.Abs(fall) < 2 && (P.p - face).Len > 50000,
+                $"a minute later the player floats {off0.Len:0.00} m from the ship's centre (moved {(Off() - off0).Len:0.000} m relative to it, {(Riding.WorldVel() - sv).Len:0.0000} m/s), " +
                 $"{(P.p - face).Len / 1000:0} km along the orbit and {fall:0.00} m lower (falling straight it would be {.5 * 9.81 * 3600 * Rw * Rw / (r0 * r0) / 1000:0.0} km)");
-            // drifting into the ship's side at 1 m/s: stops against it and rides along
-            V3 com = sh.ToWorld(sh.CoM); P.p = com + sh.Ez * 3 - M.Nrm(com) * .9; P.vel = sh.Vel - sh.Ez * 1; bool touched = false;
-            for (double t = 0; t < 8; t += .05)
+            // free flight 8 m out, drifting toward the ship at 1 m/s: boards it close by, stops against its side and rides along
+            P.ride = null; V3 com = sh.ToWorld(sh.CoM); P.p = com + sh.Ez * 8 - M.Nrm(com) * .9; P.vel = sh.Vel - sh.Ez * 1; P.space = true; bool touched = false, flew = false;
+            for (double t = 0; t < 12; t += .05)
             {
-                VesselPhysics.Tick(.05); PlayerPhysics.SpaceTick(.05, 0, 0, false, false);
-                if ((P.vel - Vessels.PointVel(sh, P.p)).Len < .01) touched = true;
+                VesselPhysics.Tick(.05);
+                if (P.ride != null) Riding.Tick(.05, 0, 0, false, false, false); else { flew = true; PlayerPhysics.SpaceTick(.05, 0, 0, false, false); }
+                if (P.ride == sh && (Riding.WorldVel() - Vessels.PointVel(sh, P.p)).Len < .01) touched = true;
             }
             double side = M.Dot(P.p - sh.ToWorld(sh.CoM), sh.Ez);
-            Check(touched && P.space && !Collision.Pcol(P.p, PlayerPhysics.HW) && side > .6 && side < 2.2 && (P.vel - Vessels.PointVel(sh, P.p)).Len < .01,
-                $"drifting into the ship at 1 m/s: stopped against its side ({side:0.00} m from its middle), moving with it at {P.vel.Len:0.0} m/s");
+            Check(flew && touched && P.ride == sh && !Riding.Col(sh, P.lp) && side > .6 && side < 2.2 && (Riding.WorldVel() - Vessels.PointVel(sh, P.p)).Len < .01,
+                $"drifting toward the ship at 1 m/s: aboard it near its side, stopped against it ({side:0.00} m from its middle), moving with it at {Riding.WorldVel().Len:0.0} m/s");
         }
         finally
         {

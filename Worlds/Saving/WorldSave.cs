@@ -147,7 +147,7 @@ public static class WorldSave
         {
             ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["saved"] = DateTime.Now.ToString("s"),
             ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u), ["orbit"] = C.orbit },
-            ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space, ["vel"] = V(P.vel), ["selected"] = PlayerInventory.Selected },
+            ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space || P.ride != null, ["vel"] = V(Riding.WorldVel()), ["selected"] = PlayerInventory.Selected },
             ["sun_angle"] = SUNA,
             ["water_reservoir"] = WaterSim.Reservoir, // water cycle: units in the sea / air (springs draw from it)
             ["wires"] = Wires.Save(), // power lines between pylons / connectors

@@ -288,7 +288,13 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    and SetKeep move them with their cells); cables, batteries, solar panels (planet shadow, own blocks, no sky light), lamps (no world
    light yet), electric furnaces and chargers may be on vessels. Pipes, tanks, gas and water machines next.
 2. Walking / floating inside a vessel (section 10): the player kept in the vessel's frame; in orbit everything floats (push off walls,
-   a suit push), under thrust or on the ground you stand on its floor.
+   a suit push), under thrust or on the ground you stand on its floor. **Done (2026-12-04)**: Physics/Riding.cs. P.ride / lp / lv:
+   feet and velocity in the vessel's grid; felt gravity = gravity at the player - gravity at the centre of mass - the vessel's other
+   acceleration (its velocity change less the gravity it fell in, trapezoid, so time warp on rails gives no false weight); the player
+   stands on the local axis face it presses them toward, floats below 0.3 m/s^2; box collisions against its cells (and the ground when
+   low); the camera turned by the vessel's turn each frame. Leaving the seat boards; free flight within 1 m and under 3 m/s boards; 3 m
+   out of the bounds unboards. Not yet: spin (centrifugal / Coriolis: the player turns with the vessel as if held), other vessels
+   bumping a rider, items and animals aboard.
 3. Rooms in vessels: GasRooms' flood fill over vessel cells; air for the player and the machines inside; holes leak into vacuum.
 4. Life support: electrolyzer fed from water tanks, the Valve regulator (FLUIDS.md step 3) holding oxygen and total pressure; water only
    in tanks and rooms (no loose water in free fall); farms: crops growing on a vessel, watered from pipes.

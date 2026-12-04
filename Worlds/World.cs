@@ -38,7 +38,7 @@ public static class World
         LodTerrain.Reset();
         foreach (var c in Shadows.cas) c.valid = false;
         WorldSave.ResetWorldState();
-        Elevator.Cars.Clear(); Conveyor.Later.Clear(); PipeContents.Reset(); WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); Highlight.TG = null; Vessels.Clear(); P.space = false; Highlight.ClearMarks();
+        Elevator.Cars.Clear(); Conveyor.Later.Clear(); PipeContents.Reset(); WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); Highlight.TG = null; Vessels.Clear(); P.space = false; P.ride = null; Highlight.ClearMarks();
         ClearFeatCaches(); // new generation: patches and caches of this world are not used by the next one
     }
 
