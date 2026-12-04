@@ -315,4 +315,9 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
    in the vessel's grid (MovingParts.World). Allowed: pump, pipe_valve. Self-test: two tanks in free fall, 2 bar and 1 bar, level out
    their pressures through a pipe valve; an electrolyzer on the pipes splits the water. Not yet: a pool's mass in the vessel's mass,
    pools pressed sideways (thrust along x or z still layers them along y), fuel cell water kept aboard (4c).
+   **4c done (2026-12-04)**: Energy/Regulator.cs (the Valve's REGULATED mode: 1.013 bar total, 0.21 oxygen, from oxygen then nitrogen
+   then air tanks on its pipes, 20 mol/s, a latch per gas so it fills right up to the target; saved with the room), Physics/Breathing.cs
+   (the room at the player's head, aboard or on the planet: oxygen out, carbon dioxide in at real rates; HUD warnings), the fuel cell's
+   water into a tank on its liquid pipes on a vessel (WaterMachines.PoolAround). Not yet: anything taking carbon dioxide out (farms,
+   4d; scrubbers), health and suits, typed targets (a screen) for the regulator.
 5. The station: `--demostation NAME` builds the world and the station in orbit, with the player in it.

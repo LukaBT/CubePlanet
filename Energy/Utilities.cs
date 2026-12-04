@@ -274,7 +274,16 @@ public sealed class FuelCellBehavior : BlockBehavior, IEnergyMachine
         double want = made / EPerMol, took = 0;
         foreach (var side in GasNet.Sides(e)) { if (want - took <= 1e-12) break; took += GasNet.Pull(side, e.Pos, Gas.Hydrogen, want - took); }
         if (e.Num("air_o2") < .5) Processing.GasPull(e, Gas.Oxygen, took / 2);
-        WaterSim.Reservoir += took * Hydrogen.MolarMass * 9 / 125; // the water it makes goes into the air (the water cycle)
+        KeepWater(e, took * Hydrogen.MolarMass * 9 / 125);
+    }
+    /// <summary>The water it makes (units): on the planet into the air (the water cycle); on a vessel, in whole units, into a water tank on
+    /// liquid pipes at its sides (with none, or a full one, it goes overboard as vapour).</summary>
+    static void KeepWater(BlockEntity e, double units)
+    {
+        if (e.Pos.V == 0) { WaterSim.Reservoir += units; return; }
+        double w = e.Num("water_out") + units;
+        if (w >= 1) { int put = WaterMachines.PoolAround(e)?.PutLiquid((int)w) ?? 0; e.SetNum("water_kept", e.Num("water_kept") + put); w -= Math.Floor(w); }
+        e.SetNum("water_out", w);
     }
     public override string Describe(BlockEntity e) => e.Num("h2") <= 1e-9 ? "NO HYDROGEN: A GAS TANK WITH HYDROGEN TOUCHING IT OR ON ITS GAS PIPES" :
         e.Num("air_o2") < .5 && e.Num("o2") <= 1e-9 ? $"NO OXYGEN: NONE IN THE AIR HERE ({Atmosphere.At(e.Pos).Text}); PUT AN OXYGEN TANK ON ITS GAS PIPES" :

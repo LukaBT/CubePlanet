@@ -192,6 +192,20 @@ public static class WaterMachines
         if (best.Ok) ClaimPath(bestPipe, f, liquid);
         return best;
     }
+    /// <summary>A room that takes this liquid (water if not given) through a valve at a side of the machine or at the end of liquid pipes there.</summary>
+    public static GasRoom PoolAround(BlockEntity e, int liquid = 0)
+    {
+        if (liquid <= 0) liquid = Water;
+        foreach (var o in N6)
+        {
+            if (!e.Pos.TryOffset(o[0], o[1], o[2], out var s) || !s.Loaded) continue;
+            if (ValveAt(s, out var t)) { if (t.AcceptsLiquid(liquid)) return t; continue; }
+            if (!IsPipe(s.Id) || BlockStates.entities.ContainsKey(s.Key)) continue;
+            parentOf.Clear();
+            foreach (var (pipe, n, _) in PipeEnds(s, e.Pos, liquid)) if (ValveAt(n, out var t2) && t2.AcceptsLiquid(liquid)) { ClaimPath(pipe, s, liquid); return t2; }
+        }
+        return null;
+    }
     /// <summary>Move between water ends (cells or tanks); returns the units that arrived (the rest goes back).</summary>
     public static int Move(WaterEnd from, WaterEnd to, int n, (int x, int y, int z) dir)
     {

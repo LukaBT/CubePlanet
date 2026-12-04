@@ -78,6 +78,7 @@ Cold-gas RCS from compressed nitrogen and cabin air from the same stores come wi
    Right click: sealed (any gas) / vented / sealed for one gas. Old saves: liquid tanks and big gas tanks become rooms. Still to do:
    rooms inside vessels; the pool is a world liquid (water) while Contents holds substances, so liquid oxygen and the like come
    together with it in step 4.
-3. The Valve regulator, breathing; a habitat demo on a planet without air.
+3. The Valve regulator, breathing; a habitat demo on a planet without air. **Regulator and breathing done (2026-12-04)** with the
+   station work (VESSELS.md section 14 step 4c): Energy/Regulator.cs, Physics/Breathing.cs. The habitat demo is the space station.
 4. Heat and boil-off, the Liquefier, the Cryogenic Tank; rocket tanks become cryogenic tanks filled from the pad.
 5. Later: room heating and cooling, CO2 scrubbers, suits.

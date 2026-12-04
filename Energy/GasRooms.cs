@@ -42,6 +42,9 @@ public sealed class GasRoom : GasStore
     public double Water; public int Liquid;
     /// <summary>VENTED: the valve open to the outside (the outside's gas at its pressure; liquid fills to the brim).</summary>
     public bool Vent;
+    /// <summary>REGULATED (a habitat): the valve holds the total pressure and the oxygen's partial pressure (bar) from the gas tanks on its
+    /// pipes (see <see cref="Regulator"/>).</summary>
+    public bool Regulate; public double RegBar = Regulator.Bar, RegO2 = Regulator.O2;
     internal GasRooms.Fill Cells;   // null until filled (after loading)
     internal GasRooms.Box Box; internal long Seen;
     internal List<(BlockPos p, int face, double h)> DrawFaces; internal object DrawKey; // the pool's faces to draw (MovingParts)
@@ -125,7 +128,7 @@ public sealed class GasRoom : GasStore
         string pool = Water >= 1e-9 ? $"  {DEFS[Holds]?.Name.ToUpperInvariant()} {Water:0} UNITS ({PoolVolume / Math.Max(Free, 1e-9) * 100:0}%) LEVEL Y {SurfaceY:0.0}" : "";
         string weak = HasWeak ? $"WEAKEST WALL {DEFS[Weak.Id]?.Name.ToUpperInvariant() ?? "?"} HOLDS {WeakRating:0.0##} BAR" : "WALLS HOLD ANY PRESSURE";
         if (Leaking) return $"ROOM LEAKING ({Holes} M2 OF HOLES)  {what}  {Bar:0.000} BAR  OUTSIDE {Outside:0.000} BAR";
-        string mode = Vent ? "VENTED" : $"SEALED {Bar:0.000} BAR ({MinBar:0.00}..{MaxBar:0.00})";
+        string mode = Vent ? "VENTED" : $"{(Regulate ? $"REGULATED TO {RegBar:0.000} BAR, OXYGEN {RegO2:0.00}: OXYGEN {C.PartialBar(Substance.O2, Volume):0.000}  CO2 {C.PartialBar(Substance.CO2, Volume):0.0000}  " : "")}SEALED {Bar:0.000} BAR ({MinBar:0.00}..{MaxBar:0.00})";
         return $"ROOM {Free:0} M3{pool}  {what}  {mode}  OUTSIDE {Outside:0.000} BAR  {weak}  TAKES {(Filter == 0 ? "ANY GAS" : CubePlanet.Gas.Name(Filter).ToUpperInvariant())}";
     }
 }
@@ -351,7 +354,7 @@ public static class GasRooms
     {
         var r = new GasRoom { Valve = valve, Start = start, Seen = s0 }; Apply(r, fl);
         var air = Atmosphere.Outside(valve);
-        if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); } // its gas came with the valve
+        if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); } // its gas came with the valve
         else if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
         failed.Remove(valve.Key); jobs.RemoveAll(j => j.Room == null && j.Valve.Key == valve.Key); All[r.Key] = r; Reindex(); return r;
     }
@@ -535,7 +538,7 @@ public static class GasRooms
     {
         var a = new JsonArray();
         static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.B, p.F, p.X, p.Y, p.Z }; // a vessel's: its id last
-        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent });
+        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2 });
         return a;
     }
     public static void Load(JsonNode n)
@@ -557,6 +560,7 @@ public static class GasRooms
                 else r.Set((int?)x["gas"] ?? 0, (double?)x["mol"] ?? 0); // saved before the contents: that much of that gas
                 r.SetFilter((int?)x["filter"] ?? 0);
                 r.Water = (double?)x["water"] ?? 0; r.Vent = (bool?)x["vent"] ?? false;
+                r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2;
                 string ln = (string)x["liquid"] ?? ""; if (ln.Length > 0 && GameAssets.BlockReg.Has(ln)) r.Liquid = GameAssets.BlockReg.Id(ln);
                 All[r.Key] = r; if (r.Legacy != null) legacy++;
             }
@@ -597,15 +601,17 @@ public sealed class GasRoomValveBehavior : BlockBehavior
     {
         var r = GasRooms.Of(p) ?? GasRooms.Form(p);
         if (r == null) { UI.Note($"No room: the valve must be in a wall of a closed room (up to {GasRoom.MaxCells} m3) walled with airtight blocks, without liquid tank valves", 3); return true; }
-        // SEALED (any gas) -> VENTED -> SEALED, only hydrogen -> only oxygen -> ...
-        int n = Gas.Names.Length, mode = r.Vent ? 1 : r.Filter == 0 ? 0 : r.Filter + 1; mode = (mode + 1) % (n + 1);
-        r.Vent = mode == 1; r.SetFilter(mode >= 2 ? mode - 1 : 0); if (r.Vent) r.Breathe();
-        UI.Note(r.Vent ? "Room VENTED: open to the outside air (liquid fills it to the brim)" : r.Filter == 0 ? "Room SEALED: takes any gas" : $"Room SEALED: takes only {Gas.Name(r.Filter)}", 2); return true;
+        // SEALED (any gas) -> VENTED -> REGULATED -> SEALED, only hydrogen -> only oxygen -> ...
+        int n = Gas.Names.Length, mode = r.Vent ? 1 : r.Regulate ? 2 : r.Filter == 0 ? 0 : r.Filter + 2; mode = (mode + 1) % (n + 2);
+        r.Vent = mode == 1; r.Regulate = mode == 2; r.SetFilter(mode >= 3 ? mode - 2 : 0); if (r.Vent) r.Breathe();
+        UI.Note(r.Vent ? "Room VENTED: open to the outside air (liquid fills it to the brim)" : r.Regulate ? $"Room REGULATED: held at {r.RegBar:0.000} bar with {r.RegO2:0.00} bar of oxygen from the gas tanks on its pipes" :
+            r.Filter == 0 ? "Room SEALED: takes any gas" : $"Room SEALED: takes only {Gas.Name(r.Filter)}", 2); return true;
     }
     public override void OnTick(BlockEntity e, double dt)
     {
+        if (GasRooms.Of(e.Pos) is { Regulate: true } reg && reg.Valve.Key == e.Pos.Key) Regulator.Step(e, reg, dt);
         double c = e.Num("form_t") - dt; if (c > 0) { e.SetNum("form_t", c); return; }
         e.SetNum("form_t", 1); GasRooms.Request(e.Pos);
     }
-    public override string Describe(BlockEntity e) => GasRooms.Of(e.Pos)?.Describe() ?? "NO ROOM: PUT ME IN A WALL OF A CLOSED ROOM (AIRTIGHT BLOCKS)";
+    public override string Describe(BlockEntity e) => GasRooms.Of(e.Pos) is { } r ? r.Describe() + (r.Regulate ? Regulator.Status(e) : "") : "NO ROOM: PUT ME IN A WALL OF A CLOSED ROOM (AIRTIGHT BLOCKS)";
 }

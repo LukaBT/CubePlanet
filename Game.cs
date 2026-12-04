@@ -496,7 +496,7 @@ public class Game : GameWindow
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
         Pilot.Follow(); Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep();
-        WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
+        Breathing.Tick(dtW); WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
         TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);

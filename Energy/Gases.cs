@@ -294,10 +294,10 @@ public static class GasNet
         return put;
     }
     /// <summary>Takes up to mol of a gas out of the reachable stores (highest pressure first); returns what came out.</summary>
-    public static double Pull(BlockPos start, BlockPos machine, int gas, double mol, double[] tally = null)
+    public static double Pull(BlockPos start, BlockPos machine, int gas, double mol, double[] tally = null, long except = long.MinValue)
     {
         double got = 0;
-        foreach (var (t, path) in Reach(start, machine, gas).Where(r => r.store.Gas == gas).OrderByDescending(r => r.store.Bar))
+        foreach (var (t, path) in Reach(start, machine, gas).Where(r => r.store.Gas == gas && r.store.Key != except).OrderByDescending(r => r.store.Bar))
         {
             if (mol - got <= 1e-12) break;
             double m = t.Take(mol - got, tally); if (m <= 0) continue;

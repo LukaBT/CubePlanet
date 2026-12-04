@@ -49,6 +49,7 @@ public static partial class SelfTest
         VesselRoomsTest();
         VesselGasTest();
         VesselWaterTest();
+        VesselLifeTest();
     }
 
     // docking: two ships in orbit (gravity of a radius-300,000 world, no air); the merge keeps momentum, turns the blocks; undocking; the autopilot

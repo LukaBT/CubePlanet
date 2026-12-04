@@ -670,6 +670,12 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   The gravity that counts is the one felt aboard: none in orbit (only the gas pressure above a pool pushes water: a tank at 2 bar
   empties into one at 1 bar until the two meet), the planet's when it rests on the ground, the push of the engines under thrust. No loose
   water on a vessel: an open pipe end there pours nothing.
+* **Life support**: right click a room's Valve to **REGULATED** (after VENTED): it holds the room at 1.013 bar with 0.21 bar of oxygen
+  from the gas tanks on its gas pipes (oxygen first, then nitrogen, then air; up to 20 mol a second; a dual gas pipe carries two). You
+  breathe the room around your head at real rates (0.84 kg of oxygen in, 1.0 kg of carbon dioxide out a day); the regulator puts the
+  oxygen back, the carbon dioxide stays for now. The HUD warns in thin air (oxygen under 0.16 bar), with no air (under 0.10 or a
+  vacuum) and in stale air (1 % carbon dioxide). There is no health yet. On a vessel a fuel cell's water goes into a water tank on its
+  liquid pipes (on the planet into the water cycle as before).
 * **Free flight**: you keep the velocity you had (the spot beside the pod: the ship's, its spin included) and fall on your own
   trajectory, with the same gravity, air drag and 50 Hz steps as vessels: out of a ship in orbit you orbit beside it. **W A S D / Space /
   Shift** push you gently (1.5 m/s^2) along the view. Coming within 1 m of a moving vessel slower than 3 m/s against it you are aboard

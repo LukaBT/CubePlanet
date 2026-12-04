@@ -75,8 +75,8 @@ public static partial class SelfTest
         double wBefore = t.Water; SetCell(bi, f, x0 + 3, y0 + 11, z0 + 3, Water, 8); Ticks(12);
         Check(Math.Abs(t.Water - wBefore - 8) < 1e-9 && At(3, 11, 3).Id == 0, $"water poured into a room joins its pool ({wBefore:0} -> {t.Water:0} units)");
         // right click the valve: VENTED (the outside's air at its pressure), then sealed again
-        bool used1 = BlockActions.Use(At(2, 8, 2)); bool vented = t.Vent && Math.Abs(t.Bar - t.Outside) < 1e-9; BlockActions.Use(At(2, 8, 2));
-        Check(used1 && vented && !t.Vent && t.Filter == Gas.Hydrogen, $"right click on the valve: VENTED ({t.Outside:0.00} bar, the outside's), again: SEALED taking only {Gas.Name(t.Filter)}");
+        bool used1 = BlockActions.Use(At(2, 8, 2)); bool vented = t.Vent && Math.Abs(t.Bar - t.Outside) < 1e-9; BlockActions.Use(At(2, 8, 2)); bool regulated = t.Regulate && !t.Vent; BlockActions.Use(At(2, 8, 2));
+        Check(used1 && vented && regulated && !t.Vent && !t.Regulate && t.Filter == Gas.Hydrogen, $"right click on the valve: VENTED ({t.Outside:0.00} bar, the outside's), again: REGULATED, again: SEALED taking only {Gas.Name(t.Filter)}");
         t.SetFilter(0);
         // save / load
         co.SetNum("on", 0); var js = GasRooms.Save(); double wS = t.Water; t.SetAir(3); double bS = t.Bar; js = GasRooms.Save(); GasRooms.Load(System.Text.Json.Nodes.JsonNode.Parse(js.ToJsonString())); var t2 = GasRooms.Of(At(2, 8, 2));
