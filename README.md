@@ -730,7 +730,8 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   The HUD names the vessel block in view (with its machine line). V (free camera) aboard moves the camera in the vessel's frame and
   leaves the body aboard; back as the player you are aboard where the camera is (if that is free). The planet's limb glow is drawn
   before the vessels, so their walls hide it. Bench `--stationcheck <prefix>` with `--world NAME --benchplayer` on a `--demostation`
-  world: a scripted look around the station, a picture each step.
+  world: a scripted look around the station, a picture each step; at the end it makes a wall farm the player's way (right clicks: dirt
+  onto the hull wall, a hoe, seeds) and puts a bed onto the wall.
 * **Blocks any way up** (VESSELS.md section 15), on the planet and on vessels: a block's top can point any of six ways (bits 13..15 of
   its state; old saves are all upright). Its look, collision, selection, airtight faces and multiblock parts turn with it. **R** cycles
   how blocks are placed: AUTO (onto the face you click when floating aboard or in free flight, else upright), UPRIGHT (against the

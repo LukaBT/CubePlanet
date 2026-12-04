@@ -4,7 +4,8 @@ namespace CubePlanet;
 /// --stationcheck prefix (a bench with --world of a --demostation world and --benchplayer): a scripted look around the station in a window,
 /// a picture (prefix_N.png) and the HUD in the console at each step: the beds, the cable main and its HUD line, the regulator valve, a hull
 /// wall (no planet glow through it), the planet through the cupola window, a block broken (its item floats along), the free camera (V)
-/// backed off 3 m (it must stay put in the station), and back as the player.
+/// backed off 3 m (it must stay put in the station), back as the player; then a wall farm made the player's way (right clicks: dirt onto
+/// the hull wall, tilled, seeds) and a bed onto the wall (blocks any way up, VESSELS.md section 15).
 /// </summary>
 public static class StationCheck
 {
@@ -24,6 +25,19 @@ public static class StationCheck
         Console.WriteLine($"STATIONCHECK {shot}: {what} | aboard {PlayerPhysics.P.ride != null}, free camera {!PlayerPhysics.P.on}{(i >= 0 ? " | " + hud[(i + 1)..].Replace("\n", " | ") : "")}");
     }
     static void Stand(double x, double y, double z) { PlayerPhysics.P.lp = new V3(x, y, z); PlayerPhysics.P.lv = new V3(); }
+    /// <summary>A right click aimed where the camera looks with item in hand, as the player does; reports what is in the cell in front.</summary>
+    static void Click(string item)
+    {
+        PlayerInventory.Hotbar[PlayerInventory.Selected] = new ItemStack(GameAssets.ItemReg.Id(item), item == "wooden_hoe" ? 1 : 64);
+        var h = Vessels.Raycast(new V3(C.x, C.y, C.z), C.f, 6);
+        BlockEditing.Edit(false, true, false, true);
+        if (h == null) { Console.WriteLine($"STATIONCHECK {item}: aimed at nothing"); return; }
+        string Cell(int x, int y, int z) { int id = v.Get(x, y, z), st = v.StateAt(x, y, z); return id == 0 ? "air" : $"{BN[id]} way up {BlockOrient.Names[ORIENT[id] ? BlockOrient.Of(st) : 0]}"; }
+        V3 bl = v.ToLocal(h.Point - C.f * .06), back = new V3(M.Dot(C.f, v.Ex), M.Dot(C.f, v.Ey), M.Dot(C.f, v.Ez)) * -.05;
+        int tx, ty, tz, k = 0;
+        do { (tx, ty, tz) = ((int)Math.Floor(bl.X), (int)Math.Floor(bl.Y), (int)Math.Floor(bl.Z)); bl += back; } while ((tx, ty, tz) == (h.X, h.Y, h.Z) && ++k < 20);
+        Console.WriteLine($"STATIONCHECK {item} at {h.X},{h.Y},{h.Z}: that cell {Cell(h.X, h.Y, h.Z)}; in front ({tx},{ty},{tz}) {Cell(tx, ty, tz)}; floating {Riding.Floating}; note {UI.toast}");
+    }
 
     public static void Step(double el)
     {
@@ -52,7 +66,19 @@ public static class StationCheck
                 double moved = (v.ToLocal(new V3(C.x, C.y, C.z)) - camL0).Len;
                 Shot($"free camera 4 s later: moved {moved:0.000} m in the station"); next = el + 1.5; return;
             case 8: PlayerPhysics.SetMode(true); next = el + 1; shot = 80; return;
-            case 80: shot = 8; Shot("back as the player"); next = 1e9; return;
+            case 80: shot = 8; Shot("back as the player"); next = el + 1; Stand(.5, -2, 10.5); lookAt = new V3(-3, -1.5, 11.5); looking = true; return;
+            case 9: Click("dirt"); next = el + .5; shot = 90; return;
+            case 90: Click("wooden_hoe"); next = el + .5; lookAt = new V3(-1.2, -1.5, 11.5); shot = 91; return; // then the farmland's face
+            case 91: Click("wheat_seeds"); next = el + .5; lookAt = new V3(-3, -.5, 8.5); shot = 92; return; // then along the wall
+            case 92:
+                Click("wheat_seeds"); // onto the bare wall: refused (no farmland)
+                Click("red_bed"); next = el + .5; shot = 93; return;
+            case 93:
+                for (int x = -2; x <= 1; x++) for (int y = -3; y <= 0; y++) for (int z = 8; z <= 13; z++) // ripen what grew from the wall, so it shows
+                            if (BN[v.Get(x, y, z)] == "wheat") { var age = DEFS[v.Get(x, y, z)].State.Find("age"); BlockStates.Set(v.At(x, y, z), (int)age.With((uint)v.StateAt(x, y, z), age.Count - 1)); }
+                Stand(1.5, -1.5, 13); lookAt = new V3(-2, -1.5, 10.5); next = el + 1.5; shot = 94; return;
+            case 94: shot = 9; Shot("the wall farm and the bed on the habitat wall"); next = el + 1.5; return;
+            case 10: lookAt = new V3(-1.5, -1.5, 11.5); Shot("the wheat up close (its HUD line)"); next = 1e9; return;
         }
     }
 }

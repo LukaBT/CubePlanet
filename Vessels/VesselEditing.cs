@@ -94,7 +94,8 @@ public static class VesselEditing
         if (!touches) { why = "It must touch the vessel with a whole face"; return false; }
         // one block entity for a single block; a multiblock's machine makes its own on its main part (OnPlace), as on the planet
         foreach (var c in cells) v.Set(c.x, c.y, c.z, id, (int)c.w, d.State.Entity.Count > 0 && d.Parts.Length == 0 ? new BlockEntity(default, id, d.State) : null);
-        if (P.on && Collision.Pcol(P.p, PlayerPhysics.HW) && !Pilot.Seated) { foreach (var c in cells) v.Set(c.x, c.y, c.z, 0); v.RecomputeBounds(); why = "You are in the way"; return false; }
+        // in the way: aboard this vessel the player's box stands in its grid (Riding), else the planet's up
+        if (P.on && !Pilot.Seated && (P.ride == v ? Riding.Col(v, P.lp) : Collision.Pcol(P.p, PlayerPhysics.HW))) { foreach (var c in cells) v.Set(c.x, c.y, c.z, 0); v.RecomputeBounds(); why = "You are in the way"; return false; }
         BEH[id]?.OnPlace(v.At(x, y, z), id);
         Neighbours(v, cells.Select(c => (c.x, c.y, c.z)).ToList());
         if (GridCache.IsGridId(id)) EnergyNet.Changed();
