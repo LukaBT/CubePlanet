@@ -42,6 +42,7 @@ public static partial class SelfTest
         VesselFlight();
         VesselEditingTest();
         VesselDockingTest();
+        DockTurnTest();
         SpaceWalkTest();
         RailsTest();
         VesselMachinesTest();

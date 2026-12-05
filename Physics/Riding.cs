@@ -64,6 +64,18 @@ public static class Riding
         UpAxis = a; UpSign = gl[a] > 0 ? -1 : 1;
     }
 
+    /// <summary>Floating, the body's up is the vessel axis nearest the view's up (the view turns freely, Camera.Weightless): turn the view
+    /// past about 40 degrees toward another of the six and that way becomes up, so any face can be the floor. The body turns about its
+    /// middle, and only where it fits.</summary>
+    static void FollowView(Vessel v)
+    {
+        V3 cu = Loc(v, C.u); int a = Math.Abs(cu.X) >= Math.Abs(cu.Y) && Math.Abs(cu.X) >= Math.Abs(cu.Z) ? 0 : Math.Abs(cu.Y) >= Math.Abs(cu.Z) ? 1 : 2, s = cu[a] > 0 ? 1 : -1;
+        if ((a, s) == (UpAxis, UpSign) || Math.Abs(cu[a]) < .77) return;
+        V3 mid = P.lp + Up * (H / 2); var (ua, us) = (UpAxis, UpSign); (UpAxis, UpSign) = (a, s);
+        V3 feet = mid - Up * (H / 2); if (Col(v, feet)) { (UpAxis, UpSign) = (ua, us); return; }
+        P.lp = feet;
+    }
+
     /// <summary>The player's box (feet at local point f, H tall along the up axis, HW half wide) overlaps a vessel block (or the ground,
     /// when the vessel is low).</summary>
     public static bool Col(Vessel v, V3 f)
@@ -111,6 +123,7 @@ public static class Riding
         if (v.Asleep) Felt = Loc(v, VesselPhysics.GravityAt(wp));
         Floating = Felt.Len < Weightless;
         if (!Floating) { var (ua, us) = (UpAxis, UpSign); Orient(Felt); if ((ua, us) != (UpAxis, UpSign) && Col(v, P.lp)) (UpAxis, UpSign) = (ua, us); }
+        else FollowView(v);
 
         V3 u = Up, lf = Loc(v, C.f), lr = Loc(v, C.rt), lu = Loc(v, C.up); V3 lv = P.lv;
         int n = Math.Max(1, (int)Math.Ceiling(dt / .017)); double h = dt / n;

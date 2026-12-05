@@ -55,8 +55,10 @@ public static class Pilot
         if (menu) { V.Pitch = V.Yaw = V.Roll = 0; return; }
         double K(Keys a, Keys b) => (kb.IsKeyDown(a) ? 1 : 0) - (kb.IsKeyDown(b) ? 1 : 0);
         if (VesselDocking.Assist == V) return; // the docking autopilot has the controls
-        V.Pitch = K(Keys.S, Keys.W); V.Yaw = K(Keys.A, Keys.D); V.Roll = K(Keys.E, Keys.Q);
-        if (VesselDocking.Assist != V) V.Trans = new V3(K(Keys.L, Keys.J), K(Keys.H, Keys.N), K(Keys.K, Keys.I));
+        // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
+        var (px, py, pz) = PodFrame(); V3 u = px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
+        V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z;
+        if (VesselDocking.Assist != V) V.Trans = px * K(Keys.L, Keys.J) + py * K(Keys.H, Keys.N) + pz * K(Keys.K, Keys.I);
         double thr = K(Keys.LeftShift, Keys.LeftControl); if (thr != 0) V.Throttle = Math.Clamp(V.Throttle + thr * dt * .6, 0, 1);
     }
 
@@ -82,6 +84,15 @@ public static class Pilot
         return false;
     }
 
+    /// <summary>The seat's pod axes in its vessel's grid (right, up, back: the grid's own axes for an upright pod; turned with it when it was
+    /// docked into another vessel's grid).</summary>
+    public static (V3 x, V3 y, V3 z) PodFrame()
+    {
+        if (V == null) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
+        int id = V.Get(PX, PY, PZ), o = BlockOrient.Can(id) ? BlockOrient.Of(V.StateAt(PX, PY, PZ)) : 0;
+        return (BlockOrient.Turn(o, new V3(1, 0, 0)), BlockOrient.Turn(o, new V3(0, 1, 0)), BlockOrient.Turn(o, new V3(0, 0, 1)));
+    }
+
     /// <summary>Before the camera update: the camera behind the vessel (chase) or in the pod; the player's body goes with the seat.</summary>
     public static void Follow()
     {
@@ -90,7 +101,8 @@ public static class Pilot
         V3 seat = V.ToWorld(PX + .5, PY + .5, PZ + .5), cam = seat;
         if (Chase) { double d = V.BoundsRadius * 2.2 + 4; cam = V.BoundsCentre - C.f * d; }
         C.x = cam.X; C.y = cam.Y; C.z = cam.Z;
-        P.p = seat - M.Nrm(seat) * .5; P.vh = new V3(); P.vu = 0;
+        P.gv = V.DirToWorld(PodFrame().y); // the view levels to the pod's up
+        P.p = seat - P.gv * .5; P.vh = new V3(); P.vu = 0;
     }
 
     /// <summary>HUD lines while flying.</summary>

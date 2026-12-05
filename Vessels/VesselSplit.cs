@@ -69,7 +69,7 @@ public static class VesselSplit
                 }
                 Vessels.Add(nv); result.Add(nv);
             }
-            v.RecomputeBounds(); v.Home = false;
+            v.RecomputeBounds(); v.Home = false; VesselEditing.Reconnect(v); // its cables let go of the parts that left
         }
         foreach (var p in result) { p.Vel = vel0 + M.Cross(w0, p.ToWorld(p.CoM) - com0); p.AngVel = w0; p.Asleep = false; p.SleepT = 0; }
         // the decouplers' push, equal and opposite on the two sides

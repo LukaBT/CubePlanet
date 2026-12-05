@@ -164,6 +164,7 @@ public static class VesselDocking
             if (b.Engines.Contains(Vessel.CellKey(c.x, c.y, c.z))) a.Engines.Add(Vessel.CellKey(x + tx, y + ty, z + tz));
         }
         foreach (var g in groups) Relabel(a, g);
+        VesselEditing.Reconnect(a); // cables: the moved ones' links were in B's grid, and the two ships' cables may meet at the join
         if (moveSeat) { Pilot.V = a; (Pilot.PX, Pilot.PY, Pilot.PZ) = seat; a.SetRider(rider, seat.x, seat.y, seat.z); }
         Vessels.Remove(b);
         double m = a.Mass; V3 com = a.ToWorld(a.CoM); a.Vel = p * (1 / m);

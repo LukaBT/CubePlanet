@@ -458,3 +458,10 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   control building. The user's own try of "Launch Demo 2" was saved with stage 2 on the ground beside the pad and no mission (the
   autopilot had given up, then said nothing): the HUD now shows LAUNCH AUTOPILOT FAILED and the cause. "Launch Demo 3" is a fresh copy.
   The pod is boxed in by tanks, wheels and the docking port, so a player cannot get into it to ride along.
+- After docking (the user, 2026-12-05): the pod's up and the camera were the station's, not the pod's, and wires were not connected.
+  Fixed: vessel parts that are not "rotation all" (pod, tanks, reaction wheels, nose cones, fins) can now be any way up (ORIENT), so
+  docking turns them with their ship (TurnState); docking and splitting call VesselEditing.Reconnect, so cables join across the join and
+  let go of parts that left; seated, Pilot.PodFrame turns the keys and the view's up into the pod's frame. Weightless the view turns freely
+  (Camera.Weightless, like the core) and floating aboard the body's up follows the view (Riding.FollowView: the vessel axis nearest the
+  view's up, past about 40 degrees, where the body fits). Self-test DockTurnTest; in a window `--dockview` with `--playlaunch` (put
+  `--dockview` first) sits in the docked pod, floats out, turns the view and looks at the lab's cables.

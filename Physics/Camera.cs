@@ -9,10 +9,13 @@ public static class Camera
 
     // ---------- camera ----------
     public static bool CoreView() => P.on && P.ready ? P.core : Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z) < CORE;
+    /// <summary>Weightless (free flight in space, or floating aboard a vessel in orbit; not seated, not watching the launch): no up to
+    /// level the view to, so it turns freely as inside the core.</summary>
+    public static bool Weightless() => P.on && P.ready && !Pilot.Seated && !LaunchAutopilot.Watching && (P.space || P.ride != null && Riding.Floating);
     public static void Turn(double yaw, double pitch)
     {
         C.f = M.Rot(C.f, C.u, -yaw); V3 r = M.Nrm(M.Cross(C.f, C.u));
-        if (!C.orbit && CoreView()) // inside the core there is no fixed horizon: look anywhere, pitch is not clamped
+        if (!C.orbit && (CoreView() || Weightless())) // inside the core there is no fixed horizon: look anywhere, pitch is not clamped
         {
             C.f = M.Nrm(M.Rot(C.f, r, pitch)); C.u = M.Nrm(M.Rot(C.u, r, pitch));
             double dd = M.Dot(C.u, C.f); C.u = M.Nrm(C.u - C.f * dd); return;
@@ -54,7 +57,8 @@ public static class Camera
         else
         {
             V3? gT = null;
-            if ((P.on || P.ride != null) && P.ready && !LaunchAutopilot.Watching) { if (!P.core) gT = P.gv; } // free camera aboard: up is the vessel's
+            if (Weightless()) { } // nothing levels the view
+            else if ((P.on || P.ride != null) && P.ready && !LaunchAutopilot.Watching) { if (!P.core) gT = P.gv; } // free camera aboard: up is the vessel's
             else if (r >= CORE) gT = new V3(C.x / r, C.y / r, C.z / r);
             if (gT.HasValue)
             {

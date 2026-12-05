@@ -160,7 +160,7 @@ public static partial class Blocks
             HASVAR[i] = b.HasVariants;
             TALL[i] = (b.Collision?.Any(c => c.Y1 > 1) ?? false) || b.Overrides.Any(o => o.Collision?.Any(c => c.Y1 > 1) ?? false); AnyTall |= TALL[i];
             BEH[i] = b.Behavior.Length > 0 ? BlockBehavior.Create(b.Behavior, $"{AssetPaths.BlockDefinitions}: block {b.FullName}") : null;
-            ORIENT[i] = b.Model != "liquid" && b.Model != "attached" && b.State.Bits <= BlockOrient.Shift && b.Rotation != "all" && b.Vessel == null && !BlockOrient.Upright.Contains(b.Behavior);
+            ORIENT[i] = b.Model != "liquid" && b.Model != "attached" && b.State.Bits <= BlockOrient.Shift && b.Rotation != "all" && !BlockOrient.Upright.Contains(b.Behavior); // vessel parts too: docked sideways, a pod or a tank turns with its rocket
             if (HASVAR[i] || ORIENT[i]) VARS[i] = new BlockVariant[(1 << Math.Max(1, b.State.Bits)) * 8];
             if (HASVAR[i])
             {   // the default state (word 0) also fills the plain tables, so code that ignores state still sees the default look

@@ -41,6 +41,10 @@ Shift + RMB places against them), MMB pick block, V player / free camera, F fly 
 (wheel / W,S zoom, zoom in to land), E inventory + item palette, Esc or Tab settings (Esc closes an open window first),
 F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
 M watches the launch autopilot's rocket (the camera behind it, the mouse turns the view; M again back to where you were).
+Weightless (flying freely in space, or floating aboard a vessel in orbit) the view turns freely, as in the planet's core: nothing
+levels it. Floating aboard, your body's down is the vessel direction nearest the view's down: turn the view past about 40 degrees toward
+another of the six and that face becomes the floor (where your body fits). Seated, the view and W/S A/D Q/E and the RCS keys follow the
+pod's own frame, also when the pod was docked sideways into another vessel's grid.
 Time warp: . faster, , slower, / back to 1x (1, 2, 5, 10, 50, 100, 1000x; Worlds/TimeWarp.cs): one world clock for the sun, clouds,
 machines, animals, items and plant growth; you and the camera move at normal speed, water at its own rate. When the machines and animals
 can't keep up, the warp actually run backs off (the readout under the compass says "RUNNING 240X").

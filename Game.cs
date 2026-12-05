@@ -344,10 +344,54 @@ public class Game : GameWindow
             case LaunchAutopilot.Docking: if (TimeWarp.Level != 2) WarpTo(2); Shot("docking at 5x"); playNext = el + 5; return false;
             default:
                 if (TimeWarp.Level != 0) { WarpTo(0); Shot(ph == LaunchAutopilot.Done ? "docked" : "FAILED"); playNext = el + 2; return false; }
+                if (Program.DockView && ph == LaunchAutopilot.Done) return DockViewStep(el, Press, Shot);
                 if (LaunchAutopilot.Watching) { Press(Keys.M); playNext = el + 2; return false; }
                 Shot("pressed M: back in the control building"); Console.WriteLine("PLAY log: " + string.Join(" / ", LaunchAutopilot.Log.Where(l => l.Contains("staging") || l.Contains("parking") || l.Contains("Docked") || l.Contains("out of") || l.Contains("gave up"))));
                 playNext = el + 1e9; return true;
         }
+    }
+    /// <summary>--dockview, after --playlaunch docked: seated in the docked rocket's pod (chase camera, then C: inside), out of the seat
+    /// floating aboard, the view turned 90 degrees up twice (the body's down follows it), then aboard the lab looking at its cables beside
+    /// the docking port. Returns true when done.</summary>
+    int dvStep; Vessel dvV; (int x, int y, int z) dvPod, dvPort;
+    bool DockViewStep(double el, Action<Keys, int> press, Action<string> shot)
+    {
+        var Pp = PlayerPhysics.P; var cam = Camera.C;
+        string Frame() => $"view up . pod up {(dvV == null ? 0 : M.Dot(cam.u, dvV.DirToWorld(BlockOrient.Turn(BlockOrient.Of(dvV.StateAt(dvPod.x, dvPod.y, dvPod.z)), new V3(0, 1, 0))))):0.00}; " +
+                         $"body up axis {"xyz"[Riding.UpAxis]}{(Riding.UpSign > 0 ? "+" : "-")}, floating {Riding.Floating}, weightless view {Camera.Weightless()}, aboard {Pp.ride?.Name ?? "-"}, seated {Pilot.Seated}";
+        switch (dvStep)
+        {
+            case 0:
+                if (LaunchAutopilot.Watching) press(Keys.M, 1);
+                dvV = LaunchAutopilot.Target; int podId = GameAssets.BlockReg.Id("command_pod"), portId = GameAssets.BlockReg.Id("docking_port");
+                foreach (var (x, y, z, id, st) in dvV.Cells()) { if (id == podId && BlockOrient.Of(st) != 0) dvPod = (x, y, z); if (id == portId && VesselDocking.Docked(dvV, x, y, z, VesselPhysics.NorthDir(DEFS[id], st)) && y == 0) dvPort = (x, y, z); }
+                Console.WriteLine($"PLAY dockview: the rocket's pod at {dvPod} way up {BlockOrient.Names[BlockOrient.Of(dvV.StateAt(dvPod.x, dvPod.y, dvPod.z))]}, the lab's docked port at {dvPort}");
+                Pilot.Sit(dvV, dvPod.x, dvPod.y, dvPod.z); playNext = el + 2; dvStep = 1; return false;
+            case 1: shot("seated in the docked rocket's pod, chase camera | " + Frame()); press(Keys.C, 1); playNext = el + 2; dvStep = 2; return false;
+            case 2: shot("C: the view from the pod | " + Frame()); press(Keys.C, 1); press(Keys.F, 1); playNext = el + 2; dvStep = 3; return false;
+            case 3: shot("F: out of the seat, floating aboard | " + Frame()); playNext = el + .1; dvStep = 4; return false;
+            case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: // the view pitched up 90 degrees over 10 frames
+                Camera.Turn(0, Math.PI / 20); playNext = el + .05; dvStep++; return false;
+            case 14: shot("the view turned 90 degrees up: down follows it | " + Frame()); playNext = el + .1; dvStep = 15; return false;
+            case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24:
+                Camera.Turn(0, Math.PI / 20); playNext = el + .05; dvStep++; return false;
+            case 25: shot("another 90 degrees up | " + Frame()); playNext = el + .5; dvStep = 26; return false;
+            case 26:
+            {   // aboard the lab, three cells in from its docked port, looking at the port and the ceiling's cables
+                V3 inside = new(dvPort.x + .5, -2, dvPort.z + 4.5); Pp.p = dvV.ToWorld(inside); Riding.Board(dvV, Vessels.PointVel(dvV, Pp.p)); Pp.lp = inside;
+                V3 eye = dvV.ToWorld(inside + new V3(0, PlayerPhysics.EYE, 0)), look = dvV.ToWorld(new V3(dvPort.x + .5, 1.5, dvPort.z + .5));
+                cam.x = eye.X; cam.y = eye.Y; cam.z = eye.Z; cam.f = M.Nrm(look - eye); V3 up = dvV.Ey; cam.u = M.Nrm(up - cam.f * M.Dot(up, cam.f));
+                playNext = el + 2; dvStep = 27; return false;
+            }
+            case 27:
+            {
+                var cab = GameAssets.BlockReg.Id("gold_cable"); int seen = 0, joined = 0;
+                foreach (var (x, y, z, id, st) in dvV.Cells()) if (id == cab && Math.Abs(z - dvPort.z) < 6) { seen++; var d = DEFS[id]; foreach (var n in new[] { "north", "east", "south", "west", "up", "down" }) if (d.State.Find(n) is { } f && f.Index((uint)st) == 1) { joined++; break; } }
+                shot($"aboard the lab, the docked port and the ceiling cables ({joined} of {seen} gold cables near it joined to a neighbour) | " + Frame());
+                playNext = el + 1e9; return true;
+            }
+        }
+        return false;
     }
     bool rocketShown; int flyShots; double flyLog; bool dockOn, dockDone; readonly Dictionary<Vessel, V3> shakePrev = new(); double shakeMax;
     /// <summary>--dockdemo: at 3 s the docking autopilot takes the seated vessel; status every 2 s, a picture every 8 s and 2 s after docking.</summary>
