@@ -16,12 +16,18 @@ namespace CubePlanet;
 /// sun) on gold booms and a diamond main; a battery in the hull passes it to the bank of 20 batteries inside; a copper cable along the
 /// ceiling feeds the lamps, grow lights and sprinklers.</item>
 /// </list>
+/// <item>Hatches (section 16): an airlock on the lab's -x side (a 3 x 3 x 3 chamber outside the hull, a 2 x 2 Pressure Hatch into the lab,
+/// another out to space, the Airlock Panel in the hull between them on the lab's power) and a 3 x 3 Docking Hatch in farm B's end cap
+/// with the Ferry docked on it (a 3 x 3 x 3 cabin with its own air, a command pod, a reaction wheel and RCS: U in its seat undocks it,
+/// Y docks it again).</item>
 /// After saving it runs the station without a window for a while (not saved) and reports how its systems keep up.
 /// </summary>
 public static partial class DemoWorld
 {
     /// <summary>Builds the station (not yet listed; the caller places it and adds it) and where its solar panels go (each one's corner:
     /// placed once it is listed, as a player would).</summary>
+    /// <summary>The station's far end cap (farm B's end), where the docking hatch is.</summary>
+    const int Z1Station = 81;
     public static (Vessel v, List<(int x, int y, int z)> panels) BuildStation()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
@@ -32,7 +38,7 @@ public static partial class DemoWorld
             int id = Id(n); var d = DEFS[id];
             v.Set(x, y, z, id, (int)(Facing(id, facing) | extra), d.State.Entity.Count > 0 ? new BlockEntity(default, id, d.State) : null);
         }
-        const int Z0 = -21, Z1 = 81; // end caps
+        const int Z0 = -21, Z1 = Z1Station; // end caps
         // ---- the hull (tank walls, 20 bar), end caps, bulkheads with open hatches (the same room on both sides: what is in them may leak)
         for (int z = Z0; z <= Z1; z++)
             for (int x = -3; x <= 3; x++) for (int y = -3; y <= 3; y++)
@@ -44,6 +50,15 @@ public static partial class DemoWorld
         for (int x = -1; x <= 1; x++) for (int z = 8; z <= 12; z++) Put(x, -3, z, "tank_window");
         foreach (int z in new[] { 4, 8, 12, 16, -16, -10, -4 }) { Put(-3, 0, z, "tank_window"); Put(3, 0, z, "tank_window"); Put(-3, 1, z, "tank_window"); Put(3, 1, z, "tank_window"); }
         Put(0, 0, Z0 - 1, "docking_port", "north");
+        // ---- the airlock on the lab's -x side: a chamber x -6..-4, y -2..0, z -14..-12 inside walls outside the hull; the openings for
+        //      its hatches (y -2..-1, z -14..-13) in the hull and its outer wall and the panel's place are left for placing (BuildHatches)
+        for (int x = -7; x <= -3; x++) for (int y = -3; y <= 1; y++) for (int z = -15; z <= -11; z++)
+                    if ((x is -7 or -3 || y is -3 or 1 || z is -15 or -11) && v.Get(x, y, z) == 0) Put(x, y, z, "tank_wall");
+        foreach (int x in new[] { -3, -7 }) for (int y = -2; y <= -1; y++) for (int z = -14; z <= -13; z++) v.Set(x, y, z, 0);
+        v.Set(-3, 0, -12, 0);
+        foreach (var (x, y) in new[] { (-2, 0), (-2, 1), (-2, 2), (-1, 2), (0, 2) }) Put(x, y, -12, "copper_cable"); // to the lamp on the main
+        // ---- the docking hatch's opening in farm B's end cap
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) v.Set(x, y, Z1, 0);
 
         // ---- power inside: the copper main along the ceiling corner (through the bulkheads), lamps beside it, the battery bank
         for (int z = Z0 + 1; z < Z1; z++) Put(2, 2, z, "copper_cable");
@@ -106,6 +121,57 @@ public static partial class DemoWorld
         return (v, panels);
     }
 
+    /// <summary>The Ferry (not yet listed): a 5 x 5 x 5 hull of tank walls (a 3 x 3 x 3 cabin) with the opening for its docking hatch in its
+    /// z = 0 wall, a valve, a command pod, a reaction wheel, hydrogen and oxygen tanks and 8 RCS thrusters.</summary>
+    public static Vessel BuildFerry()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n);
+        var v = new Vessel { Name = "Ferry", Asleep = false, Sas = true };
+        void Put(int x, int y, int z, string n, string facing = null)
+        {
+            int id = Id(n); var d = DEFS[id]; var ff = d.State.Find("facing"); int i = ff == null || facing == null ? -1 : Array.IndexOf(ff.Values, facing);
+            v.Set(x, y, z, id, i < 0 ? 0 : (int)ff.With(0, i), d.State.Entity.Count > 0 ? new BlockEntity(default, id, d.State) : null);
+        }
+        for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) for (int z = 0; z <= 4; z++)
+                    if ((Math.Max(Math.Abs(x), Math.Abs(y)) == 2 || z is 0 or 4) && !(z == 0 && Math.Abs(x) <= 1 && Math.Abs(y) <= 1)) Put(x, y, z, "tank_wall");
+        Put(2, 0, 2, "valve"); Put(-2, 0, 2, "tank_window"); Put(0, 0, 4, "tank_window");
+        Put(-1, 0, 4, "liquid_hydrogen_tank"); Put(1, 0, 4, "liquid_oxygen_tank"); Put(0, 1, 4, "reaction_wheel");
+        Put(0, -1, 3, "command_pod", "north");
+        foreach (var (x, y, z, f) in new[] { (3, 0, 2, "east"), (-3, 0, 2, "west"), (0, 3, 2, "up"), (0, -3, 2, "down"), (0, 0, 5, "south"), (0, -1, 5, "south"), (3, -1, 0, "north"), (-3, -1, 0, "north") })
+            Put(x, y, z, "rcs_thruster", f);
+        return v;
+    }
+    /// <summary>Places an n x n hatch in the opening whose corner cells are given, as a player looking along look would (it grows from the
+    /// placed cell along its own right and up: each corner is tried). True when all its cells are in.</summary>
+    static bool PlaceHatch(Vessel v, string block, (int x, int y, int z)[] corners, V3 look)
+    {
+        int id = GameAssets.BlockReg.Id(block);
+        foreach (var (x, y, z) in corners)
+        {
+            if (!VesselEditing.Place(v, x, y, z, id, look, out _)) continue;
+            int n = DEFS[id].Parts.Length; if (VesselEditing.Parts(v, x, y, z).Count == n) return true;
+            foreach (var (cx, cy, cz) in VesselEditing.Parts(v, x, y, z)) v.Set(cx, cy, cz, 0); // grew the wrong way: again
+        }
+        return false;
+    }
+    /// <summary>The station listed: its airlock's hatches and panel and its docking hatch placed as a player would; the Ferry built, listed,
+    /// its docking hatch placed, and docked on the station's (returns the station with it, or null and why).</summary>
+    public static Vessel BuildHatches(Vessel v, out string why)
+    {
+        why = null;
+        bool ok = PlaceHatch(v, "pressure_hatch_2", new[] { (-3, -2, -14), (-3, -2, -13), (-3, -1, -14), (-3, -1, -13) }, -v.Ex) // from the lab, looking out
+               && PlaceHatch(v, "pressure_hatch_2", new[] { (-7, -2, -14), (-7, -2, -13), (-7, -1, -14), (-7, -1, -13) }, -v.Ex) // from the chamber
+               && VesselEditing.Place(v, -3, 0, -12, GameAssets.BlockReg.Id("airlock_panel"), v.Ex, out _) // from the chamber, looking at the hull
+               && PlaceHatch(v, "docking_hatch_3", new[] { (-1, -1, 81), (1, -1, 81), (-1, 1, 81), (1, 1, 81) }, v.Ez); // from farm B, looking out
+        if (!ok) { why = "the airlock's or the docking hatch's blocks did not go in"; return null; }
+        var f = BuildFerry(); f.Ex = v.Ex; f.Ey = v.Ey; f.Ez = v.Ez; f.Pos = v.Pos; Vessels.Add(f);
+        if (!PlaceHatch(f, "docking_hatch_3", new[] { (-1, -1, 0), (1, -1, 0), (-1, 1, 0), (1, 1, 0) }, -f.Ez)) { why = "the Ferry's docking hatch did not go in"; return null; }
+        var pa = VesselDocking.Ports(v).FirstOrDefault(p => p.Size == 3); var pb = VesselDocking.Ports(f).FirstOrDefault(p => p.Size == 3);
+        if (pa == null || pb == null) { why = "no 3 x 3 docking ports"; return null; }
+        f.Pos += pa.Face - pb.Face; f.Vel = v.Vel; f.AngVel = v.AngVel;
+        return VesselDocking.Dock(pa, pb, out why);
+    }
+
     public static int RunStation(string name, double secs)
     {
         string folder = WorldSave.FolderFor(name);
@@ -130,7 +196,9 @@ public static partial class DemoWorld
                 if (v.Get(-2, -2, z) == bed) { beds++; break; }
                 foreach (var (cx, cy, cz) in VesselEditing.Parts(v, -1, -2, z)) v.Set(cx, cy, cz, 0); // the wrong way round: again
             }
+        var joined = BuildHatches(v, out string hatchWhy);
         P.on = onWas;
+        if (joined != v) { Console.WriteLine($"DEMOSTATION the hatches or the Ferry: {hatchWhy}"); return 1; }
         foreach (var e in v.Ents.Values)
         {
             var beh = BEH[e.BlockId];
@@ -140,6 +208,11 @@ public static partial class DemoWorld
         var room = GasRooms.Form(v.At(3, -2, 26)); var tank = GasRooms.Form(v.At(1, -2, 30));
         if (room == null || tank == null) { Console.WriteLine($"DEMOSTATION the station's rooms did not form (station {room != null}, tank {tank != null})"); return 1; }
         room.SetAir(Regulator.Bar); room.Regulate = true;
+        int valve = GameAssets.BlockReg.Id("valve");
+        var lockRoom = GasRooms.Form(v.At(-3, 0, -12)); var ferryValve = v.Cells().FirstOrDefault(q => q.id == valve && q.z > Z1Station);
+        var ferryRoom = ferryValve.id == valve ? GasRooms.Form(v.At(ferryValve.x, ferryValve.y, ferryValve.z)) : null;
+        if (lockRoom == null || ferryRoom == null) { Console.WriteLine($"DEMOSTATION the airlock's or the Ferry's room did not form (airlock {lockRoom != null}, Ferry {ferryRoom != null})"); return 1; }
+        lockRoom.SetAir(Regulator.Bar); ferryRoom.SetAir(Regulator.Bar);
         tank.PutLiquid(700); tank.SetAir(1);
         foreach (var e in v.Ents.Values)
             if (DEFS[e.BlockId].IdName == "high_pressure_tank")
@@ -154,7 +227,7 @@ public static partial class DemoWorld
         int crops = v.Cells().Count(q => BEH[q.id] is CropBehavior);
         string report = $"DEMOSTATION radius {R:0} m, orbit {h / 1000:0} km up, {v.Vel.Len:0} m/s, {2 * Math.PI * r / v.Vel.Len / 60:0.0} min a lap; Station {v.Count} blocks, {Mass.Text(v.Mass)}, " +
                         $"{v.MaxX - v.MinX + 1} x {v.MaxY - v.MinY + 1} x {v.MaxZ - v.MinZ + 1} m; {placed} of {panels.Count} solar panels; {beds} beds; {crops} crops; room {room.Free:0} m3 at {room.Bar:0.000} bar; " +
-                        $"water tank {tank.Water:0} units at {tank.Bar:0.0} bar";
+                        $"water tank {tank.Water:0} units at {tank.Bar:0.0} bar; airlock chamber {lockRoom.Free:0} m3, Ferry docked ({ferryRoom.Free:0} m3 cabin)";
         WorldSave.SaveTo(folder, name);
         Console.WriteLine(report); Console.WriteLine($"DEMOSTATION saved '{name}' in {folder}");
 

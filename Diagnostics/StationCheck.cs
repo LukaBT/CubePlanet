@@ -5,11 +5,17 @@ namespace CubePlanet;
 /// a picture (prefix_N.png) and the HUD in the console at each step: the beds, the cable main and its HUD line, the regulator valve, a hull
 /// wall (no planet glow through it), the planet through the cupola window, a block broken (its item floats along), the free camera (V)
 /// backed off 3 m (it must stay put in the station), back as the player; then a wall farm made the player's way (right clicks: dirt onto
-/// the hull wall, tilled, seeds) and a bed onto the wall (blocks any way up, VESSELS.md section 15).
+/// the hull wall, tilled, seeds) and a bed onto the wall (blocks any way up, VESSELS.md section 15); then the airlock (section 16): its
+/// inner hatch opened from the lab, the panel, a click on the outer hatch cycling out and one on the inner hatch cycling back in; the two
+/// docking hatches opened into the Ferry; the Ferry and the airlock seen from outside.
 /// </summary>
 public static class StationCheck
 {
-    static int shot = -1; static double next; static Vessel v; static V3 lookAt; static bool looking; static V3 camL0;
+    static int shot = -1; static double next; static Vessel v; static V3 lookAt; static bool looking; static V3 camL0; static double waitFrom;
+    static BlockEntity Panel => v?.Entity(-3, 0, -12);
+    static string Hatch(int x, int y, int z) => HatchBehavior.IsOpen(v.At(x, y, z)) ? "open" : "shut";
+    /// <summary>The free camera put at a point of the vessel, looking at another.</summary>
+    static void CamAt(V3 local, V3 at) { V3 w = v.ToWorld(local); C.x = w.X; C.y = w.Y; C.z = w.Z; Look(at); }
 
     static void Look(V3 local)
     {
@@ -58,7 +64,8 @@ public static class StationCheck
                 lookAt = new V3(2, 1.5, 13.5); Shot("a cable just broken: its item"); next = el + 4; return;
             case 5:
                 var it = Entities.All.FirstOrDefault(e => e.Ride == v && e.Item != null);
-                Shot($"4 s later: the item {(it == null ? "GONE" : $"aboard at {it.LPos.X:0.00}, {it.LPos.Y:0.00}, {it.LPos.Z:0.00}")}"); next = el + 1.5; return;
+                Shot($"4 s later: the item {(it == null ? "GONE" : $"aboard at {it.LPos.X:0.00}, {it.LPos.Y:0.00}, {it.LPos.Z:0.00}")}"); next = el + 1.5;
+                v.Set(2, 2, 13, GameAssets.BlockReg.Id("copper_cable")); VesselEditing.Reconnect(v); return; // the main mended (the airlock's panel runs on it)
             case 6:
                 looking = false; PlayerPhysics.SetMode(false); Camera.CamMove(-3, 0, 0, false); next = el + .5; shot = 60; return;
             case 60: camL0 = v.ToLocal(new V3(C.x, C.y, C.z)); shot = 6; Shot("free camera, backed off 3 m"); next = el + 4; return;
@@ -78,7 +85,39 @@ public static class StationCheck
                             if (BN[v.Get(x, y, z)] == "wheat") { var age = DEFS[v.Get(x, y, z)].State.Find("age"); BlockStates.Set(v.At(x, y, z), (int)age.With((uint)v.StateAt(x, y, z), age.Count - 1)); }
                 Stand(1.5, -1.5, 13); lookAt = new V3(-2, -1.5, 10.5); next = el + 1.5; shot = 94; return;
             case 94: shot = 9; Shot("the wall farm and the bed on the habitat wall"); next = el + 1.5; return;
-            case 10: lookAt = new V3(-1.5, -1.5, 11.5); Shot("the wheat up close (its HUD line)"); next = 1e9; return;
+            case 10: lookAt = new V3(-1.5, -1.5, 11.5); Shot("the wheat up close (its HUD line)"); next = el + 1.5; Stand(-.5, -2, -10.5); lookAt = new V3(-2.9, -1, -13); return;
+            case 11: Shot($"the lab: the airlock's inner hatch ({Hatch(-3, -1, -13)})"); VesselEditing.Use(v, -3, -1, -13); next = el + 3; lookAt = new V3(-5, -1, -13); return;
+            case 12: Shot($"clicked: the inner hatch {Hatch(-3, -1, -13)}, the chamber and its outer hatch"); next = el + 1.5; Stand(-4.5, -2, -12.5); lookAt = new V3(-2.95, .5, -11.5); return;
+            case 13: Shot("in the chamber: the Airlock Panel (its HUD line)"); next = el + 1; lookAt = new V3(-6.9, -1, -13); return;
+            case 14:
+                VesselEditing.Use(v, -7, -1, -13); Console.WriteLine($"STATIONCHECK clicked the outer hatch: note '{UI.toast}', panel step {Panel?.Num("step")}");
+                next = el + 4; lookAt = new V3(-2.95, .5, -11.5); waitFrom = el; shot = 140; return;
+            case 140: shot = 14; Shot($"cycling out (inner hatch {Hatch(-3, -1, -13)}): the panel"); next = el + 2; return;
+            case 15:
+                if (Panel?.Num("step") != 0 && el - waitFrom < 200)
+                {
+                    next = el + 2;
+                    if ((int)(el - waitFrom) % 20 < 2)
+                    {
+                        var net = EnergyNet.NetOf.GetValueOrDefault(Panel.Pos.Key);
+                        Console.WriteLine($"STATIONCHECK {el - waitFrom:0} s: {BEH[Panel.BlockId].Describe(Panel)} | its network: {(net == null ? "NONE" : $"{net.Machines.Count} machines, supply {net.Supply:0.0}, demand {net.Demand:0.0}, stored {net.Stored:0}, got {net.Got:0.0} E/s")}");
+                    }
+                    return;
+                }
+                Console.WriteLine($"STATIONCHECK cycled out in {el - waitFrom:0} s"); lookAt = new V3(-6.9, -1, -13); shot = 150; next = el + 3; return;
+            case 150: shot = 15; Shot($"cycled out: the outer hatch {Hatch(-7, -1, -13)}, space beyond"); next = el + 1.5; lookAt = new V3(-2.95, -1, -13); return;
+            case 16:
+                VesselEditing.Use(v, -3, -1, -13); Console.WriteLine($"STATIONCHECK clicked the inner hatch: note '{UI.toast}'"); waitFrom = el; next = el + 2; shot = 160; return;
+            case 160:
+                if (Panel?.Num("step") != 0 && el - waitFrom < 120) { next = el + 2; return; }
+                Console.WriteLine($"STATIONCHECK cycled in in {el - waitFrom:0} s"); shot = 161; next = el + 3; return;
+            case 161: shot = 16; Shot($"cycled in: the inner hatch {Hatch(-3, -1, -13)}, the outer {Hatch(-7, -1, -13)}"); next = el + 1.5; Stand(.5, 0, 77.5); lookAt = new V3(.5, .5, 81); return;
+            case 17: Shot("farm B's end: the docking hatch (its HUD line)"); VesselEditing.Use(v, 0, 0, 81); next = el + 3; return;
+            case 18: VesselEditing.Use(v, 0, 0, 82); Console.WriteLine($"STATIONCHECK the Ferry's hatch: note '{UI.toast}'"); next = el + 3; lookAt = new V3(.5, .5, 85); shot = 180; return;
+            case 180: shot = 18; Shot($"both docking hatches ({Hatch(0, 0, 81)}, {Hatch(0, 0, 82)}): the Ferry's cabin"); next = el + 1.5; return;
+            case 19: looking = false; PlayerPhysics.SetMode(false); next = el + .5; shot = 190; return;
+            case 190: CamAt(new V3(9, 4, 93), new V3(0, 0, 83)); shot = 19; Shot("outside: the Ferry docked on farm B's end"); next = el + 1.5; return;
+            case 20: CamAt(new V3(-14, 3, -6), new V3(-7, -1, -13)); Shot("outside: the airlock's outer hatch"); next = 1e9; return;
         }
     }
 }

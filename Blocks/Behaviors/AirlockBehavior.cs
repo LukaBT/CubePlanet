@@ -81,7 +81,7 @@ public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
             if (room != null && !room.Leaking) { ch.Inner.Add(h); ch.InnerRoom ??= room; }
             else { ch.Outer.Add(h); ch.OuterSide ??= other; }
         }
-        var own = GasRooms.Of(panel); ch.Room = own != null && own.Valve.Key == panel.Key && own.Cells != null && !own.Leaking ? own : null;
+        var own = GasRooms.All.GetValueOrDefault(panel.Key); ch.Room = own != null && own.Cells != null && !own.Leaking ? own : null; // its own (it may be a wall of the room behind it too)
         return ch;
     }
     /// <summary>The outside's pressure (bar) beyond the outer hatches, and its air.</summary>

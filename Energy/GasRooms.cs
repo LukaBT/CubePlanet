@@ -432,7 +432,8 @@ public static class GasRooms
                     }
                     j.Parts.RemoveAt(i--); j.Seen = Join(j.Seen, fl.Box);
                     if (j.Room != null) { jobs.Remove(j); Refilled(j.Room, start, fl, j.Seq0); break; }
-                    if (Usable(fl) && !inside.ContainsKey(start.Key) && Of(j.Valve) == null) { jobs.Remove(j); Create(j.Valve, start, fl, j.Seq0); break; }
+                    // (the valve may be a wall of another room too, on its other side: an airlock panel with a cable behind it)
+                    if (Usable(fl) && !inside.ContainsKey(start.Key) && !All.ContainsKey(j.Valve.Key)) { jobs.Remove(j); Create(j.Valve, start, fl, j.Seq0); break; }
                     if (j.Parts.Count == 0) { jobs.Remove(j); failed[j.Valve.Key] = (j.Seq0, j.Seen); }
                 }
                 if (budget <= 0) break;
