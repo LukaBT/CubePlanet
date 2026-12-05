@@ -735,7 +735,7 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   pod and RCS: U in its seat undocks it, Y docks it again) docked on a 3 x 3 Docking Hatch at farm B's end. After saving it runs the station for S
   seconds (600) without a window and reports its air, power, crops and water (not saved). `--benchworld` and the demos take
   `--demoroot DIR` to use another worlds folder.
-* `--demolaunch NAME [--demosecs S]`: the `--demostation` station in its orbit, and on the ground below its orbit (in its orbit plane:
+* `--demolaunch NAME [--demosecs S] [--payload KG]` (`--payload`: cargo of aluminium plates under the nose, for the payload test): the `--demostation` station in its orbit, and on the ground below its orbit (in its orbit plane:
   the planet does not turn) a ground station: a levelled apron, a 5 x 5 launch pad, a service tower, propellant tanks and a control
   building with a glass front, you standing in it. On the pad an uncrewed two-stage rocket (76 blocks, 21.1 t, 13.9 t of liquid hydrogen
   and oxygen, 8 m tall): stage 1 five sea-level engines under 27 tanks; a decoupler; stage 2 one more sea-level engine (thrust to

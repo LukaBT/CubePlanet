@@ -13,6 +13,9 @@ public static partial class DemoWorld
 {
     /// <summary>Seconds from the world's start to the launch window.</summary>
     public const double Countdown = 60;
+    /// <summary>--payload KG: cargo for the payload test, aluminium plates (168.75 kg each) in 3 x 3 layers between the pod and the nose,
+    /// placed in opposite pairs (the centre when the count is odd) so the centre of mass stays on the axis. 0: the rocket as it was.</summary>
+    public static double Payload;
 
     static void LoadSite(int xa, int xb, int ya, int yb, int za, int zb)
     {
@@ -98,8 +101,17 @@ public static partial class DemoWorld
             {
                 if (x != 0 || z != 0) P(x, 5, z, x != 0 && z == 0 ? "liquid_oxygen_tank" : "liquid_hydrogen_tank");
                 if (Math.Abs(x) == 1 && Math.Abs(z) == 1) P(x, 6, z, "liquid_hydrogen_tank");
-                P(x, 7, z, x == 0 && z == 0 ? "docking_port" : "nose_cone", x == 0 && z == 0 ? "up" : null);
             }
+        // the cargo (the payload test), then the nose: nose cones round the docking port
+        int plates = (int)Math.Round(Payload / DEFS[Id("aluminium_plate")].Mass), layers = (plates + 8) / 9;
+        for (int l = 0; l < layers; l++)
+        {
+            int n = Math.Min(9, plates - l * 9);
+            if (n % 2 == 1) P(0, 7 + l, 0, "aluminium_plate");
+            var pairs = new[] { (1, 0), (0, 1), (1, 1), (1, -1) };
+            for (int k = 0; k < n / 2; k++) { var (x, z) = pairs[k]; P(x, 7 + l, z, "aluminium_plate"); P(-x, 7 + l, -z, "aluminium_plate"); }
+        }
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) P(x, 7 + layers, z, x == 0 && z == 0 ? "docking_port" : "nose_cone", x == 0 && z == 0 ? "up" : null);
         P(0, 6, 0, "command_pod"); P(1, 6, 0, "reaction_wheel"); P(-1, 6, 0, "reaction_wheel"); P(0, 6, 1, "liquid_oxygen_tank"); P(0, 6, -1, "liquid_oxygen_tank");
         foreach (int y in new[] { 5, 7 }) { P(2, y, 0, "rcs_thruster", "east"); P(-2, y, 0, "rcs_thruster", "west"); P(0, y, 2, "rcs_thruster", "south"); P(0, y, -2, "rcs_thruster", "north"); }
         P(2, 6, 0, "rcs_thruster", "down"); P(-2, 6, 0, "rcs_thruster", "down"); P(0, 6, 2, "rcs_thruster", "up"); P(0, 6, -2, "rcs_thruster", "up");
@@ -131,7 +143,7 @@ public static partial class DemoWorld
         double tanks = VesselPhysics.Get(rocket).Tanks.Sum(t => rocket.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0);
         string report = $"DEMOLAUNCH radius {R:0} m; Station {st.Count} blocks, {Mass.Text(st.Mass)}, {(r2 - R) / 1000:0} km up; ground station {tries - 1} tries on " +
                         $"({(ang - (tries - 1) * .004) * 180 / Math.PI:0.0} deg behind it, ground {(At(0, 0, 0).Center.Len - R):0} m); Rocket {rocket.Count} blocks, {Mass.Text(rocket.Mass)} ({Mass.Text(tanks)} propellant), " +
-                        $"{rocket.MaxY - rocket.MinY + 1} m tall; launch window in about {Countdown + (tries - 1) * .004 / n2:0} s";
+                        $"{rocket.MaxY - rocket.MinY + 1} m tall; payload {Mass.Text(rocket.Cells().Count(c => c.id == Id("aluminium_plate")) * DEFS[Id("aluminium_plate")].Mass)}; launch window in about {Countdown + (tries - 1) * .004 / n2:0} s";
         // the launch autopilot is started before saving: the world opens with its countdown running
         if (!LaunchAutopilot.Start(rocket, st)) { Console.WriteLine("DEMOLAUNCH the rocket has no pod"); return 1; }
         WorldSave.SaveTo(folder, name);

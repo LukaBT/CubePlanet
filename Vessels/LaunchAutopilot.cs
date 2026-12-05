@@ -226,6 +226,9 @@ public static class LaunchAutopilot
             case Circularise:
             {
                 V3 dv = east * Math.Sqrt(Mu / r.Len) - vel; State = $"CIRCULARISE: {dv.Len:0.0} M/S TO GO  {orbit}";
+                var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+                if (dv.Len > 1.5 && lit.Count > 0 && lit.All(e => e.Out)) // the tanks ran dry short of the orbit (too much cargo): it falls back
+                { Quiet(v); Note($"out of propellant {dv.Len:0} m/s short of the parking orbit ({(peri - R) / 1000:0.0} x {(apo - R) / 1000:0.0} km): too heavy for this rocket"); Go(Failed); Abort(); return; }
                 if (!Burn(v, dv)) { Quiet(v); Note($"parking orbit {(peri - R) / 1000:0.0} x {(apo - R) / 1000:0.0} km, target {phi * 180 / Math.PI:0.00} deg ahead, {DvLeft(v):0} m/s left"); Go(Phasing); }
                 return;
             }
@@ -253,6 +256,9 @@ public static class LaunchAutopilot
             {
                 var port = PortOf(Target); if (port == null) { Go(Failed); Note("no free docking port on the target"); Abort(); return; }
                 V3 P = port.Value.at + port.Value.n * Standoff, rho = r - P, vrel = vel - vt;
+                var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+                if (vrel.Len > 3 && lit.Count > 0 && lit.All(e => e.Out)) // dry with more to cancel than the RCS thrusters can: it would drift on for ever
+                { Quiet(v); Note($"out of propellant {rho.Len / 1000:0.0} km from the target, still {vrel.Len:0} m/s off its speed: too heavy for this rocket"); Go(Failed); Abort(); return; }
                 if (Phase == Stop || rho.Len < 40)
                 {
                     if (Phase != Stop) Go(Stop);

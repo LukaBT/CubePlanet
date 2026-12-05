@@ -452,6 +452,14 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
 - Numbers (headless run): liftoff at 130 s, staging at 21.0 km and 559 m/s, engines off at 48.1 km and 995 m/s (lofted), parking
   orbit 71.5 x 71.7 km at 414 s with 1,097 m/s left in stage 2, transfer burn 18.6 m/s, rendezvous from 8 km at 1,005 s, standoff
   point at 1,241 s, docked at 1,486 s. Stage 1 falls back to the ground.
+- Payload (the user asked how much one rocket can take up, 2026-12-05): `--payload KG` adds aluminium plates (168.75 kg) in 3 x 3
+  layers under the nose, in opposite pairs so the centre of mass stays on the axis. Headless missions, delta-v left in the parking orbit:
+  0 t 1,097 m/s (docked), 0.51 t 719 (docked), 1.01 t 457 (docked), 1.52 t 172 (docked), 1.69 t 113 (docked), 1.86 t 62 (reached orbit,
+  dry 0.5 km from the station still 34 m/s off its speed), 2.03 t (dry 61 m/s short of the parking orbit, fell back), 3.04 t (same).
+  So about 1.7 t to the station (8 % of the rocket); the transfer, rendezvous and docking take about 70-110 m/s. The ascent spends about
+  4.9 km/s where about 2.5 would do (throttled to 30 kPa low down, then a lofted climb), the obvious lever for more payload.
+  Both overloaded cases used to hang (circularising on the ground, stopping for ever): the autopilot now fails with "out of propellant
+  ...: too heavy for this rocket" when the main engines are dry in the circularisation, or in the rendezvous with over 3 m/s to cancel.
 - M (on foot or in the free camera) watches: the camera behind the rocket (after docking, the station), the player waiting where they
   stand; M again goes back.
 - Played as a player (2026-12-05, `--playlaunch`: M, time warp keys through OnKeyDown) on a fresh world: docked; M back to the
