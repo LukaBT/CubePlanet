@@ -426,7 +426,7 @@ cycle, docking hatches come in 2 x 2 and 3 x 3 (the 1 x 1 Docking Port stays as 
 The user asked for a ground station with a big rocket that is "remote controlled" up to the station until it docks. Taken as: an
 uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that only uses what a pilot has: throttle, staging
 (VesselSplit.Stage), steering torque (Pitch / Yaw / Roll: wheels and engine gimbal) and RCS translation; the docking autopilot
-(section 8) flies the last 115 m. Demo `--demolaunch` (Diagnostics/DemoLaunch.cs), world "Launch Demo".
+(section 8) flies the last 115 m. Demo `--demolaunch` (Diagnostics/DemoLaunch.cs), worlds "Launch Demo" and "Launch Demo 2" (the stage 2 fix).
 
 - Phases: Pad (launch window), Ascent, coast to apoapsis, Circularise, Phasing, Transfer, Rendezvous, Stop, Docking, Done / Failed.
   The HUD line shows the phase and its numbers; the mission (both vessels' ids, phase, clocks, the pod's cell) is saved in
@@ -436,7 +436,7 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   liftoff to the parking orbit, measured with the demo rocket; Margin (0.05 rad) leaves about 3 minutes of phasing.
 - Ascent: vertical to 600 m, then a fixed turn to 60 degrees from vertical by 22 km with the throttle held to 30 kPa of dynamic
   pressure (first tried at 20 kPa: too slow off the pad); above 22 km a closed loop: the vertical speed wanted falls toward the
-  parking height ((72 km - alt) / 40, at most 250 m/s), the tilt is what gives that vertical acceleration (gravity minus the
+  parking height ((72 km - alt) / 25, at most 500 m/s: out of the air fast, then a long circularisation burn), the tilt is what gives that vertical acceleration (gravity minus the
   centrifugal part included), the rest of the thrust goes along the orbit. Engines off once the apoapsis reaches 72.3 km. (A 45
   degree tilt floor made the TWR-1 upper stage fall back; cutting on the periapsis never triggered.)
 - Burns: the nose turned onto the velocity change (a spin that brakes in time from the torque there is), the throttle only when
@@ -447,8 +447,10 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   autopilot starts.
 - Time warp: VesselPhysics.Tick splits a frame into steps of LaunchAutopilot.MaxDt (0.1 s while it flies, up to 1 s while it only
   waits or coasts). The same mission docks with 1 s frames and with 20 s frames (1000x warp).
-- Numbers (headless run): liftoff at 130 s, staging at 21.2 km and 560 m/s, engines off at 51.8 km and 1,439 m/s, parking orbit
-  71.7 x 72.0 km at 531 s with 762 m/s left in stage 2, transfer burn 18.7 m/s, rendezvous from 8 km at 1,145 s, standoff point at
-  1,384 s, docked at 1,625 s. Stage 1 falls back to the ground.
+- Stage 2 first had a vacuum engine: thrust to weight 1.47 at 21 km (the autopilot made it), 0.6 lit at sea level. The user's try
+  fell back after staging, so stage 2 got a sea-level engine instead (2.0 at sea level, 2.73 at staging, 3 % less vacuum Isp).
+- Numbers (headless run): liftoff at 130 s, staging at 21.0 km and 559 m/s, engines off at 48.1 km and 995 m/s (lofted), parking
+  orbit 71.5 x 71.7 km at 414 s with 1,097 m/s left in stage 2, transfer burn 18.6 m/s, rendezvous from 8 km at 1,005 s, standoff
+  point at 1,241 s, docked at 1,486 s. Stage 1 falls back to the ground.
 - M (on foot or in the free camera) watches: the camera behind the rocket (after docking, the station), the player waiting where they
   stand; M again goes back.
