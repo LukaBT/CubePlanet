@@ -359,7 +359,7 @@ public class Game : GameWindow
     {
         var Pp = PlayerPhysics.P; var cam = Camera.C;
         string Frame() => $"view up . pod up {(dvV == null ? 0 : M.Dot(cam.u, dvV.DirToWorld(BlockOrient.Turn(BlockOrient.Of(dvV.StateAt(dvPod.x, dvPod.y, dvPod.z)), new V3(0, 1, 0))))):0.00}; " +
-                         $"body up axis {"xyz"[Riding.UpAxis]}{(Riding.UpSign > 0 ? "+" : "-")}, floating {Riding.Floating}, weightless view {Camera.Weightless()}, aboard {Pp.ride?.Name ?? "-"}, seated {Pilot.Seated}";
+                         $"tilt {Math.Asin(Math.Clamp(Math.Abs(M.Dot(M.Nrm(M.Cross(cam.f, cam.u)), Pp.gv)), 0, 1)) * 180 / Math.PI:0.0} deg; body up axis {"xyz"[Riding.UpAxis]}{(Riding.UpSign > 0 ? "+" : "-")}, floating {Riding.Floating}, weightless view {Camera.Weightless()}, aboard {Pp.ride?.Name ?? "-"}, seated {Pilot.Seated}";
         switch (dvStep)
         {
             case 0:
@@ -378,7 +378,10 @@ public class Game : GameWindow
             case 15: // then look the station's -y way (its bottom face) and press B
                 { V3 f = -dvV.Ey; cam.f = f; V3 u = dvV.Ez - f * M.Dot(dvV.Ez, f); cam.u = M.Nrm(u); }
                 press(Keys.B, 1); playNext = el + 1; dvStep = 25; return false;
-            case 25: shot($"looked at the bottom face, pressed B ({UI.toast}) | " + Frame()); playNext = el + .5; dvStep = 26; return false;
+            case 25: shot($"looked at the bottom face, pressed B ({UI.toast}) | " + Frame()); playNext = el + .5; dvStep = 40; return false;
+            case 40: case 41: case 42: case 43: case 44: case 45: case 46: case 47: case 48: case 49: case 50: case 51: case 52: case 53: case 54: case 55: case 56: case 57: case 58: case 59:
+                Camera.Turn(dvStep % 2 == 0 ? .25 : -.1, dvStep % 4 < 2 ? .15 : -.12); playNext = el + .05; dvStep++; return false; // looking around with the mouse
+            case 60: shot("after looking around with the mouse (20 moves) | " + Frame()); playNext = el + .5; dvStep = 26; return false;
             case 26:
             {   // aboard the lab, three cells in from its docked port, looking at the port and the ceiling's cables
                 V3 inside = new(dvPort.x + .5, -2, dvPort.z + 4.5); Pp.p = dvV.ToWorld(inside); Riding.Board(dvV, Vessels.PointVel(dvV, Pp.p)); Pp.lp = inside;

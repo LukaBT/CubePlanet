@@ -9,9 +9,10 @@ public static class Camera
 
     // ---------- camera ----------
     public static bool CoreView() => P.on && P.ready ? P.core : Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z) < CORE;
-    /// <summary>Weightless (free flight in space, or floating aboard a vessel in orbit; not seated, not watching the launch): no up to
-    /// level the view to, so it turns freely as inside the core.</summary>
-    public static bool Weightless() => P.on && P.ready && !Pilot.Seated && !LaunchAutopilot.Watching && (P.space || P.ride != null && Riding.Floating);
+    /// <summary>Weightless free flight in space (no vessel aboard, not seated, not watching the launch): no up to level the view to, so it
+    /// turns freely as inside the core. Floating aboard a vessel the view stays level to the floor chosen with B (P.gv), like walking:
+    /// a free look there rolls a little with every diagonal mouse move and the picture ends up tilted.</summary>
+    public static bool Weightless() => P.on && P.ready && !Pilot.Seated && !LaunchAutopilot.Watching && P.space && P.ride == null;
     public static void Turn(double yaw, double pitch)
     {
         C.f = M.Rot(C.f, C.u, -yaw); V3 r = M.Nrm(M.Cross(C.f, C.u));
