@@ -33,7 +33,7 @@ public static class Pilot
         foreach (var t in tries) if (!Collision.Pcol(t, PlayerPhysics.HW)) { P.p = t; break; }
         // the player keeps the velocity of the seat's spot on the vessel (its spin included) and from now on falls on their own
         V3 vel = Vessels.PointVel(v, P.p + up * .9);
-        if (!v.Asleep && Riding.Near(v, P.p, Riding.Reach)) { Riding.Board(v, vel); return; }
+        if (!v.Asleep && Riding.Near(v, P.p, Riding.Reach)) { var podUp = PodUp(v); Riding.Board(v, vel); Riding.TryUp(podUp); return; } // floating: the pod's floor
         PlayerPhysics.StartSpace(vel); PlayerPhysics.SyncCam();
     }
 
@@ -86,6 +86,7 @@ public static class Pilot
 
     /// <summary>The seat's pod axes in its vessel's grid (right, up, back: the grid's own axes for an upright pod; turned with it when it was
     /// docked into another vessel's grid).</summary>
+    static V3 PodUp(Vessel v) { int id = v.Get(PX, PY, PZ); return BlockOrient.Turn(BlockOrient.Can(id) ? BlockOrient.Of(v.StateAt(PX, PY, PZ)) : 0, new V3(0, 1, 0)); }
     public static (V3 x, V3 y, V3 z) PodFrame()
     {
         if (V == null) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));

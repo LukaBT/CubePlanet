@@ -462,6 +462,6 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   Fixed: vessel parts that are not "rotation all" (pod, tanks, reaction wheels, nose cones, fins) can now be any way up (ORIENT), so
   docking turns them with their ship (TurnState); docking and splitting call VesselEditing.Reconnect, so cables join across the join and
   let go of parts that left; seated, Pilot.PodFrame turns the keys and the view's up into the pod's frame. Weightless the view turns freely
-  (Camera.Weightless, like the core) and floating aboard the body's up follows the view (Riding.FollowView: the vessel axis nearest the
-  view's up, past about 40 degrees, where the body fits). Self-test DockTurnTest; in a window `--dockview` with `--playlaunch` (put
+  (Camera.Weightless, like the core) and floating aboard B picks the floor (the user did not want it to switch by itself): the face you
+  look at, i.e. the vessel direction nearest the view, where the body fits (Riding.SetFloor); leaving a pod you float with its floor. Self-test DockTurnTest; in a window `--dockview` with `--playlaunch` (put
   `--dockview` first) sits in the docked pod, floats out, turns the view and looks at the lab's cables.

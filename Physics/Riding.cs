@@ -64,17 +64,32 @@ public static class Riding
         UpAxis = a; UpSign = gl[a] > 0 ? -1 : 1;
     }
 
-    /// <summary>Floating, the body's up is the vessel axis nearest the view's up (the view turns freely, Camera.Weightless): turn the view
-    /// past about 40 degrees toward another of the six and that way becomes up, so any face can be the floor. The body turns about its
-    /// middle, and only where it fits.</summary>
-    static void FollowView(Vessel v)
+    /// <summary>B while floating aboard: the face you look at becomes the floor. Down is the vessel direction nearest the view (its axis and
+    /// sign), the body turns about its middle (only where it fits) and the view rolls so that floor is at the bottom of the screen. Nothing
+    /// else changes the floor while floating; felt gravity (thrust, landed) still decides it.</summary>
+    public static void SetFloor()
     {
-        V3 cu = Loc(v, C.u); int a = Math.Abs(cu.X) >= Math.Abs(cu.Y) && Math.Abs(cu.X) >= Math.Abs(cu.Z) ? 0 : Math.Abs(cu.Y) >= Math.Abs(cu.Z) ? 1 : 2, s = cu[a] > 0 ? 1 : -1;
-        if ((a, s) == (UpAxis, UpSign) || Math.Abs(cu[a]) < .77) return;
-        V3 mid = P.lp + Up * (H / 2); var (ua, us) = (UpAxis, UpSign); (UpAxis, UpSign) = (a, s);
-        V3 feet = mid - Up * (H / 2); if (Col(v, feet)) { (UpAxis, UpSign) = (ua, us); return; }
-        P.lp = feet;
+        if (P.ride is not { } v || !P.on) { UI.Note("B picks the floor while floating aboard a vessel", 2); return; }
+        if (!Floating) { UI.Note("Not weightless here: the floor is where the felt gravity pulls", 2); return; }
+        V3 cf = Loc(v, C.f); int a = Math.Abs(cf.X) >= Math.Abs(cf.Y) && Math.Abs(cf.X) >= Math.Abs(cf.Z) ? 0 : Math.Abs(cf.Y) >= Math.Abs(cf.Z) ? 1 : 2, s = cf[a] > 0 ? -1 : 1;
+        if ((a, s) != (UpAxis, UpSign))
+        {
+            V3 mid = P.lp + Up * (H / 2); var (ua, us) = (UpAxis, UpSign); (UpAxis, UpSign) = (a, s);
+            V3 feet = mid - Up * (H / 2); if (Col(v, feet)) { (UpAxis, UpSign) = (ua, us); UI.Note("No room to turn that way here", 2); return; }
+            P.lp = feet;
+        }
+        // the view rolled (about where it looks) so the new up is up on screen; looking straight at the floor it keeps its roll
+        V3 uw = v.DirToWorld(Up), u2 = uw - C.f * M.Dot(uw, C.f); if (u2.Len > .05) C.u = M.Nrm(u2);
+        UI.Note($"Floor: the {Names[a * 2 + (s > 0 ? 1 : 0)]} face of {v.Name} (B: the face you look at)", 2);
     }
+    /// <summary>Stand with up along the local direction u (the nearest axis) when the body fits that way (leaving a pod: its floor).</summary>
+    public static void TryUp(V3 u)
+    {
+        if (P.ride is not { } v) return;
+        int a = Math.Abs(u.X) >= Math.Abs(u.Y) && Math.Abs(u.X) >= Math.Abs(u.Z) ? 0 : Math.Abs(u.Y) >= Math.Abs(u.Z) ? 1 : 2, s = u[a] > 0 ? 1 : -1;
+        var (ua, us) = (UpAxis, UpSign); (UpAxis, UpSign) = (a, s); if (Col(v, P.lp)) (UpAxis, UpSign) = (ua, us);
+    }
+    static readonly string[] Names = { "east", "west", "top", "bottom", "south", "north" }; // the floor's face: down along +x, -x, +y, -y, +z, -z
 
     /// <summary>The player's box (feet at local point f, H tall along the up axis, HW half wide) overlaps a vessel block (or the ground,
     /// when the vessel is low).</summary>
@@ -123,7 +138,6 @@ public static class Riding
         if (v.Asleep) Felt = Loc(v, VesselPhysics.GravityAt(wp));
         Floating = Felt.Len < Weightless;
         if (!Floating) { var (ua, us) = (UpAxis, UpSign); Orient(Felt); if ((ua, us) != (UpAxis, UpSign) && Col(v, P.lp)) (UpAxis, UpSign) = (ua, us); }
-        else FollowView(v);
 
         V3 u = Up, lf = Loc(v, C.f), lr = Loc(v, C.rt), lu = Loc(v, C.up); V3 lv = P.lv;
         int n = Math.Max(1, (int)Math.Ceiling(dt / .017)); double h = dt / n;

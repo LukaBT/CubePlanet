@@ -191,6 +191,7 @@ public class Game : GameWindow
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
             case Keys.O: Camera.SetOrbit(!Camera.C.orbit); break;
             case Keys.M: LaunchAutopilot.ToggleWatch(); break; // watch the launch autopilot's rocket
+            case Keys.B: Riding.SetFloor(); break; // floating aboard: the face you look at becomes the floor
             case Keys.G: VesselEditing.ToggleGrid(); break;
             case Keys.R: BlockOrient.ToggleMode(); break;
             case Keys.Period: TimeWarp.Faster(); break;
@@ -351,7 +352,7 @@ public class Game : GameWindow
         }
     }
     /// <summary>--dockview, after --playlaunch docked: seated in the docked rocket's pod (chase camera, then C: inside), out of the seat
-    /// floating aboard, the view turned 90 degrees up twice (the body's down follows it), then aboard the lab looking at its cables beside
+    /// floating aboard, B pressed looking at two faces (each becomes the floor), then aboard the lab looking at its cables beside
     /// the docking port. Returns true when done.</summary>
     int dvStep; Vessel dvV; (int x, int y, int z) dvPod, dvPort;
     bool DockViewStep(double el, Action<Keys, int> press, Action<string> shot)
@@ -370,12 +371,14 @@ public class Game : GameWindow
             case 1: shot("seated in the docked rocket's pod, chase camera | " + Frame()); press(Keys.C, 1); playNext = el + 2; dvStep = 2; return false;
             case 2: shot("C: the view from the pod | " + Frame()); press(Keys.C, 1); press(Keys.F, 1); playNext = el + 2; dvStep = 3; return false;
             case 3: shot("F: out of the seat, floating aboard | " + Frame()); playNext = el + .1; dvStep = 4; return false;
-            case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: // the view pitched up 90 degrees over 10 frames
-                Camera.Turn(0, Math.PI / 20); playNext = el + .05; dvStep++; return false;
-            case 14: shot("the view turned 90 degrees up: down follows it | " + Frame()); playNext = el + .1; dvStep = 15; return false;
-            case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24:
-                Camera.Turn(0, Math.PI / 20); playNext = el + .05; dvStep++; return false;
-            case 25: shot("another 90 degrees up | " + Frame()); playNext = el + .5; dvStep = 26; return false;
+            case 4: // look along the station's +x (its east face) and press B: that face becomes the floor
+                { V3 f = dvV.DirToWorld(new V3(1, 0, 0)); cam.f = f; V3 u = dvV.Ey - f * M.Dot(dvV.Ey, f); cam.u = M.Nrm(u); }
+                press(Keys.B, 1); playNext = el + 1; dvStep = 14; return false;
+            case 14: shot($"looked at the east face, pressed B ({UI.toast}) | " + Frame()); playNext = el + .5; dvStep = 15; return false;
+            case 15: // then look the station's -y way (its bottom face) and press B
+                { V3 f = -dvV.Ey; cam.f = f; V3 u = dvV.Ez - f * M.Dot(dvV.Ez, f); cam.u = M.Nrm(u); }
+                press(Keys.B, 1); playNext = el + 1; dvStep = 25; return false;
+            case 25: shot($"looked at the bottom face, pressed B ({UI.toast}) | " + Frame()); playNext = el + .5; dvStep = 26; return false;
             case 26:
             {   // aboard the lab, three cells in from its docked port, looking at the port and the ceiling's cables
                 V3 inside = new(dvPort.x + .5, -2, dvPort.z + 4.5); Pp.p = dvV.ToWorld(inside); Riding.Board(dvV, Vessels.PointVel(dvV, Pp.p)); Pp.lp = inside;
