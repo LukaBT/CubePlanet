@@ -454,3 +454,7 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   point at 1,241 s, docked at 1,486 s. Stage 1 falls back to the ground.
 - M (on foot or in the free camera) watches: the camera behind the rocket (after docking, the station), the player waiting where they
   stand; M again goes back.
+- Played as a player (2026-12-05, `--playlaunch`: M, time warp keys through OnKeyDown) on a fresh world: docked; M back to the
+  control building. The user's own try of "Launch Demo 2" was saved with stage 2 on the ground beside the pad and no mission (the
+  autopilot had given up, then said nothing): the HUD now shows LAUNCH AUTOPILOT FAILED and the cause. "Launch Demo 3" is a fresh copy.
+  The pod is boxed in by tanks, wheels and the docking port, so a player cannot get into it to ride along.

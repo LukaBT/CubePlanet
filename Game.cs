@@ -146,7 +146,7 @@ public class Game : GameWindow
     protected override void OnKeyDown(KeyboardKeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (Program.Bench > 0) return;
+        if (Program.Bench > 0 && Program.PlayLaunch == null) return; // benches ignore keys (--playlaunch presses its own)
         if (UI.NumEditing)
         {   // a number box in a block's window has the keyboard: digits are text, Enter sets, Esc cancels
             if (e.Key == Keys.Backspace) UI.NumBackspace();
@@ -310,6 +310,45 @@ public class Game : GameWindow
         }
         Console.WriteLine($"BENCHENTITIES spawned {made} of {n} animals ({defs.Count} kinds)");
     }
+    /// <summary>--playlaunch: the launch demo played as a player would, every action a key press through OnKeyDown (M watches, . , / time
+    /// warp): a look from the control building, M, the countdown at 10x, liftoff at 1x, the climb at 5x, the coast at 10x, the orbit at
+    /// 50x, the approach at 10x and the docking at 5x, M back to the building. A picture with the HUD at each step; true when done.</summary>
+    int playShot, playPh = -1; double playNext = 3, playPhAt;
+    bool PlayLaunchStep(double el)
+    {
+        void Press(Keys k, int n = 1) { for (int i = 0; i < n; i++) OnKeyDown(new KeyboardKeyEventArgs(k, 0, 0, false)); }
+        void WarpTo(int level) { Press(Keys.Slash); Press(Keys.Period, level); }
+        void Shot(string what)
+        {
+            Gpu.ShotPath = $"{Program.PlayLaunch}_{playShot}.png";
+            string hud = Hud.HudText(); int i = hud.IndexOf("LAUNCH AUTOPILOT", StringComparison.Ordinal);
+            Console.WriteLine($"PLAY {el:0.0}s shot {playShot}: {what} | {TimeWarp.Text ?? "no warp"} | watching {LaunchAutopilot.Watching} | {(i >= 0 ? hud[i..].Split('\n')[0] : "no autopilot line")}{(hud.Contains("NO AIR") ? " | HUD: NO AIR" : "")}");
+            playShot++;
+        }
+        int ph = LaunchAutopilot.Phase;
+        if (ph != playPh) { playPh = ph; playPhAt = el; Console.WriteLine($"PLAY {el:0.0}s phase {ph}"); }
+        if (Gpu.ShotPath != null || el < playNext) return false;
+        if (playShot == 0) { Shot("the pad from the control building"); playNext = el + 1; return false; }
+        if (!LaunchAutopilot.Watching && ph < LaunchAutopilot.Done) { Press(Keys.M); WarpTo(3); Shot("pressed M (watch) and . three times (10x)"); playNext = el + 4; return false; }
+        switch (ph)
+        {
+            case LaunchAutopilot.Pad: Shot("the countdown"); playNext = el + 4; return false;
+            case LaunchAutopilot.Ascent:
+                if (el - playPhAt < 1.5) { WarpTo(0); playNext = el + 1; Console.WriteLine("PLAY / (warp off) for liftoff"); return false; }
+                if (el - playPhAt < 12) { Shot("liftoff at 1x"); playNext = el + 3; return false; }
+                if (TimeWarp.Level != 2) WarpTo(2);
+                Shot("the climb at 5x"); playNext = el + 4; return false;
+            case LaunchAutopilot.ToApo: case LaunchAutopilot.Circularise: if (TimeWarp.Level != 3) WarpTo(3); Shot("coasting up / circularising at 10x"); playNext = el + 5; return false;
+            case LaunchAutopilot.Phasing: case LaunchAutopilot.Transfer: if (TimeWarp.Level != 4) WarpTo(4); Shot("in orbit at 50x"); playNext = el + 5; return false;
+            case LaunchAutopilot.Rendezvous: case LaunchAutopilot.Stop: if (TimeWarp.Level != 3) WarpTo(3); Shot("the approach at 10x"); playNext = el + 4; return false;
+            case LaunchAutopilot.Docking: if (TimeWarp.Level != 2) WarpTo(2); Shot("docking at 5x"); playNext = el + 5; return false;
+            default:
+                if (TimeWarp.Level != 0) { WarpTo(0); Shot(ph == LaunchAutopilot.Done ? "docked" : "FAILED"); playNext = el + 2; return false; }
+                if (LaunchAutopilot.Watching) { Press(Keys.M); playNext = el + 2; return false; }
+                Shot("pressed M: back in the control building"); Console.WriteLine("PLAY log: " + string.Join(" / ", LaunchAutopilot.Log.Where(l => l.Contains("staging") || l.Contains("parking") || l.Contains("Docked") || l.Contains("out of") || l.Contains("gave up"))));
+                playNext = el + 1e9; return true;
+        }
+    }
     bool rocketShown; int flyShots; double flyLog; bool dockOn, dockDone; readonly Dictionary<Vessel, V3> shakePrev = new(); double shakeMax;
     /// <summary>--dockdemo: at 3 s the docking autopilot takes the seated vessel; status every 2 s, a picture every 8 s and 2 s after docking.</summary>
     void DockDemoStep(double el)
@@ -391,6 +430,7 @@ public class Game : GameWindow
         if (Program.DockDemo != null) DockDemoStep((now - benchT0) / 1000);
         if (Program.EvaDemo != null) EvaDemoStep((now - benchT0) / 1000);
         if (Program.StationCheck != null) StationCheck.Step((now - benchT0) / 1000);
+        if (Program.PlayLaunch != null && PlayLaunchStep((now - benchT0) / 1000)) { Close(); return; }
         if (Program.LaunchCheck != null) { LaunchCheck.Step((now - benchT0) / 1000); if (LaunchCheck.Finished && Gpu.ShotPath == null) { Close(); return; } }
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);

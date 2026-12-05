@@ -744,7 +744,9 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   replanned as it closes), stops there and hands over to the docking autopilot: docked about 25 minutes after the world opens (time
   warp works: the autopilot steps itself in tenths of a second). The HUD shows each step; **M** puts the camera behind the rocket. The
   mission is saved with the world. After saving the command flies it once without a window (not saved) and reports each step. Bench
-  `--launchcheck <prefix>` with `--world NAME --benchplayer` on a `--demolaunch` world: the mission watched, a picture at each step.
+  `--launchcheck <prefix>` with `--world NAME --benchplayer` on a `--demolaunch` world: the mission watched, a picture at each step;
+  `--playlaunch <prefix>` plays it as a player, every action a key press through the game's own key handling (M, `.`, `,`, `/`).
+  If the autopilot gives up (the pod broken off, out of propellant, the station gone) the HUD says LAUNCH AUTOPILOT FAILED and why.
 * Aboard a vessel: items of a block broken there (and Q) ride along with it, floating in orbit and slowed by the cabin air; out of its
   bounds they fly on, in space on their own orbit, and board a vessel they drift into. Cables and pipes join their neighbours on vessels.
   The HUD names the vessel block in view (with its machine line). V (free camera) aboard moves the camera in the vessel's frame and

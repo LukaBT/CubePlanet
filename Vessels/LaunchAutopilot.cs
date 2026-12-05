@@ -163,7 +163,7 @@ public static class LaunchAutopilot
         if (!Vessels.All.Contains(V))
         {
             if (Phase == Docking) { Go(Done); Note(VesselDocking.LastMessage ?? "docked"); V = null; State = "DOCKED"; return; }
-            var found = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId); if (found == null) { Go(Failed); V = null; return; }
+            var found = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId); if (found == null) { Go(Failed); Note("the rocket's command pod is gone (broken off or crashed)"); V = null; return; }
             V = found;
         }
         if (!Vessels.All.Contains(Target)) { Go(Failed); Note("the target is gone"); Abort(); return; }
@@ -292,7 +292,15 @@ public static class LaunchAutopilot
         }
     }
 
-    public static string HudLine() => V == null && Phase != Done ? null : $"\nLAUNCH AUTOPILOT ({V?.Name.ToUpperInvariant() ?? "DONE"}): {names[Phase]}  {State}  (M: {(Watching ? "BACK" : "WATCH")})";
+    public static string HudLine() => V == null && Phase == Failed && Log.Count > 0 ? "\nLAUNCH AUTOPILOT FAILED: " + FailReason() : V == null && Phase != Done ? null : $"\nLAUNCH AUTOPILOT ({V?.Name.ToUpperInvariant() ?? "DONE"}): {names[Phase]}  {State}  (M: {(Watching ? "BACK" : "WATCH")})";
+
+    /// <summary>Why the mission stopped: the last notes after the FAILED one, upper case for the HUD.</summary>
+    static string FailReason()
+    {
+        int i = Log.FindLastIndex(l => l.EndsWith(names[Failed], StringComparison.Ordinal));
+        var after = Log.Skip(i + 1).Concat(i > 0 ? new[] { Log[i - 1] } : Array.Empty<string>()).Take(1).ToList();
+        return after.Count == 0 ? "" : after[0][(after[0].IndexOf(" s  ", StringComparison.Ordinal) + 4)..].ToUpperInvariant();
+    }
 
     // ---------- watching from the ground: M puts the camera behind the rocket (the mouse turns it round), M again back ----------
     public static bool Watching; static V3 camBack; static bool hadCam;
