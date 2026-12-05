@@ -391,7 +391,7 @@ public class Game : GameWindow
         if (Program.DockDemo != null) DockDemoStep((now - benchT0) / 1000);
         if (Program.EvaDemo != null) EvaDemoStep((now - benchT0) / 1000);
         if (Program.StationCheck != null) StationCheck.Step((now - benchT0) / 1000);
-        if (Program.LaunchCheck != null) LaunchCheck.Step((now - benchT0) / 1000);
+        if (Program.LaunchCheck != null) { LaunchCheck.Step((now - benchT0) / 1000); if (LaunchCheck.Finished && Gpu.ShotPath == null) { Close(); return; } }
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);

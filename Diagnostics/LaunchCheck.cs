@@ -8,6 +8,8 @@ namespace CubePlanet;
 /// </summary>
 public static class LaunchCheck
 {
+    /// <summary>Set once the mission has ended and its last pictures are taken: the game closes the window.</summary>
+    public static bool Finished;
     static int shot; static double next = 3, lastPhase = -1, phaseAt; static bool watching, staged;
 
     static void Shot(string what)
@@ -45,7 +47,7 @@ public static class LaunchCheck
             case LaunchAutopilot.Docking: Warp(2); Shot("docking: the docking autopilot flying the last metres"); next = el + 3; return;
             default:
                 Warp(0); Shot(ph == LaunchAutopilot.Done ? "docked at the station" : "the mission failed");
-                next = el + 2; if (shot > 60 || el - phaseAt > 5) { Console.WriteLine($"LAUNCHCHECK done at {el:0}s: {string.Join(" / ", LaunchAutopilot.Log.Where(l => !l.Contains("  ") || l.Contains("staging") || l.Contains("orbit") || l.Contains("Docked")).TakeLast(6))}"); next = 1e9; }
+                next = el + 2; if (shot > 60 || el - phaseAt > 5) { Console.WriteLine($"LAUNCHCHECK done at {el:0}s: {string.Join(" / ", LaunchAutopilot.Log.Where(l => !l.Contains("  ") || l.Contains("staging") || l.Contains("orbit") || l.Contains("Docked")).TakeLast(6))}"); next = 1e9; Finished = true; }
                 return;
         }
     }

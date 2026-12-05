@@ -22,11 +22,13 @@ public static class Breathing
             V3 h = P.lp + new V3(Riding.UpAxis == 0 ? 1 : 0, Riding.UpAxis == 1 ? 1 : 0, Riding.UpAxis == 2 ? 1 : 0) * (Riding.UpSign * (Riding.H - .3));
             p = v.At((int)Math.Floor(h.X), (int)Math.Floor(h.Y), (int)Math.Floor(h.Z)); return true;
         }
-        return BlockPos.TryAt(C.x, C.y, C.z, out p);
+        V3 e = HeadAt(); return BlockPos.TryAt(e.X, e.Y, e.Z, out p);
     }
+    /// <summary>Where the player's head is: the camera, unless the camera is away watching the launch while the player waits.</summary>
+    static V3 HeadAt() => LaunchAutopilot.Watching && P.on && !P.space && P.ride == null ? P.p + M.Nrm(P.p) * PlayerPhysics.EYE : new V3(C.x, C.y, C.z);
     public static GasRoom Room() => Head(out var p) ? GasRooms.Around(p) : null;
     /// <summary>The air the player breathes.</summary>
-    public static Atmosphere.Air Air() => Head(out var p) ? Atmosphere.At(p) : Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
+    public static Atmosphere.Air Air() => Head(out var p) ? Atmosphere.At(p) : Atmosphere.Outside(HeadAt().Len);
 
     public static void Tick(double dt) { if (P.on && dt > 0 && Room() is { } r) Breathe(r, dt); }
 
