@@ -48,7 +48,7 @@ public static partial class SelfTest
             }
             var mainI = CubePlanet.Electric.MainPart(v.At(6, 1, 1)); var mainO = CubePlanet.Electric.MainPart(v.At(10, 1, 1));
             double back = (room.Mol - n0) / c0, used = e0 - (bat?.Num("energy") ?? 0), kwh = used * WaterMachines.JoulesPerE / 3.6e6;
-            Check(joinedUp && HatchBehavior.IsOpen(mainO) && !HatchBehavior.IsOpen(mainI) && back > .85 && back < .91 && Math.Abs(atPumpEnd - .1) < .01 && pumpT > 300 && pumpT < 1200 && used > 0,
+            Check(joinedUp && HatchBehavior.IsOpen(mainO) && !HatchBehavior.IsOpen(mainI) && back > .85 && back < .91 && Math.Abs(atPumpEnd - .1) < .01 && pumpT > 120 && pumpT < 400 && used > 0,
                   $"cycling out from the inner hatch open (joined {joinedUp}): it shuts, {pumpT / 10.0:0} s pumping the chamber down to {atPumpEnd:0.000} bar puts {back * 100:0.0} % of its air back in the room ({room.Bar:0.000} bar now) for {used:0} E ({kwh:0.00} kWh), the rest vented, the outer hatch open ({t / 10.0:0} s in all)");
 
             // in: the inner hatch (1.1 bar against the open chamber) asks to cycle in; outer shuts, air comes in, inner opens

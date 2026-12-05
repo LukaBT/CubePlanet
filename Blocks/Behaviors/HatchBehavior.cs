@@ -99,11 +99,11 @@ public sealed class HatchBehavior : BlockBehavior
         return a == null || b == null || a == b ? null : (a, b);
     }
     /// <summary>Gas through a small valve between two rooms over dt: toward equal pressure with time constant 2 s + 0.1 s per m^3 of the
-    /// smaller room's share (a 27 m^3 airlock against a station: about 5 s).</summary>
-    public static void Flow(GasRoom a, GasRoom b, double dt)
+    /// smaller room's share (a 27 m^3 airlock against a station: about 5 s); or a given time constant (an airlock panel's bigger valve).</summary>
+    public static void Flow(GasRoom a, GasRoom b, double dt, double tauGiven = 0)
     {
         var ca = a.C; var cb = b.C; double na = ca.GasMol, nb = cb.GasMol, va = a.Volume, vb = b.Volume;
-        double want = (na + nb) * va / (va + vb), tau = 2 + va * vb / (va + vb) * .1, move = (na - want) * (1 - Math.Exp(-dt / tau));
+        double want = (na + nb) * va / (va + vb), tau = tauGiven > 0 ? tauGiven : 2 + va * vb / (va + vb) * .1, move = (na - want) * (1 - Math.Exp(-dt / tau));
         if (Math.Abs(move) < 1e-12) return;
         var (src, dst, n) = move > 0 ? (ca, cb, na) : (cb, ca, nb); double frac = Math.Min(1, Math.Abs(move) / Math.Max(n, 1e-12));
         for (int i = 0; i < src.G.Length; i++) { double m = src.G[i] * frac; src.G[i] -= m; dst.G[i] += m; }

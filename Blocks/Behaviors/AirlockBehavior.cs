@@ -10,8 +10,8 @@ namespace CubePlanet;
 /// <item>Out (toward an outer hatch): the inner hatches shut; the chamber's gas is pumped back into the room behind them down to "pump_to"
 /// bar (a compressor's physics: a fixed volume a second at the chamber's pressure, the isothermal work 70 % efficient, on the panel's power;
 /// without power it waits); the rest is vented (or the outside's air let in, on a planet); the outer hatches open.</item>
-/// <item>In (toward an inner hatch): the outer hatches shut; gas comes in from the room behind the inner hatch through its valve; the
-/// inner hatches open.</item>
+/// <item>In (toward an inner hatch): the outer hatches shut; gas comes in from the room behind the inner hatch through the panel's
+/// repressurisation valve ("fill_tau": its time constant); the inner hatches open.</item>
 /// </list>
 /// Right click on the panel cycles toward the side that is shut (both shut: away from where the chamber's pressure is); right click on a
 /// hatch of its chamber that the pressure holds shut cycles toward that hatch (<see cref="HatchBehavior.Airlock"/>).
@@ -21,7 +21,7 @@ public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
     public const int MaxCells = 125;
     /// <summary>Seconds over which venting (or the outside's air coming in) closes in on the outside's pressure.</summary>
     public const double VentTau = 1;
-    public sealed class Spec { public double Intake = 1, MaxPower = 10, Efficiency = .7, PumpTo = .1; }
+    public sealed class Spec { public double Intake = 3, MaxPower = 30, Efficiency = .7, PumpTo = .1, FillTau = 1.5; }
     static readonly Dictionary<int, Spec> specs = new();
     public static Spec SpecOf(int id)
     {
@@ -30,7 +30,10 @@ public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
             if (specs.TryGetValue(id, out var s)) return s;
             s = new Spec();
             if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.airlock") is { ValueKind: System.Text.Json.JsonValueKind.Object } j)
-            { s.Intake = DefinitionFile.Num(j, "intake", 1); s.MaxPower = DefinitionFile.Num(j, "max_power", 10); s.Efficiency = DefinitionFile.Num(j, "efficiency", .7); s.PumpTo = DefinitionFile.Num(j, "pump_to", .1); }
+            {
+                s.Intake = DefinitionFile.Num(j, "intake", 3); s.MaxPower = DefinitionFile.Num(j, "max_power", 30); s.Efficiency = DefinitionFile.Num(j, "efficiency", .7);
+                s.PumpTo = DefinitionFile.Num(j, "pump_to", .1); s.FillTau = DefinitionFile.Num(j, "fill_tau", 1.5);
+            }
             return specs[id] = s;
         }
     }
@@ -163,7 +166,7 @@ public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
             case 12: // gas in from the room behind the inner hatch, through its valve
                 if (ch.Room == null) { Go(e, 11); return; }
                 if (ch.InnerRoom == null) { Go(e, 0); e.SetNum("status", 1); return; }
-                HatchBehavior.Flow(ch.InnerRoom, ch.Room, dt);
+                HatchBehavior.Flow(ch.InnerRoom, ch.Room, dt, SpecOf(e.BlockId).FillTau); // its own repressurisation valve
                 if (Math.Abs(ch.InnerRoom.Bar - ch.Room.Bar) < HatchBehavior.MaxDiff * .4) Go(e, 13);
                 return;
             case 13: foreach (var h in ch.Inner) HatchBehavior.OpenNow(h); Go(e, 0); return;

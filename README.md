@@ -747,7 +747,8 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   `--orientshow` builds a stone wall in front of the camera with farmland and wheat, a bed, a log, a furnace, a chest, a slab and stairs
   placed onto it. Self-test: the turn maths, turned collision, part offsets and crops on the planet and aboard.
 * **Pressure Hatches** (VESSELS.md section 16; 2 x 2 and 3 x 3, any of six ways, on the planet and on vessels; rated 20 bar): right
-  click swings the leaf 180 degrees in 2 s to lie flat against the wall beside the opening; closed it seals the room side of its cells.
+  click swings the leaf 180 degrees in 2 s to lie flat against the wall beside the opening; closed it seals the room side of its cells;
+  open, its thin frame (1/16 m) leaves a 2 x 2 hatch 1.875 m clear (the player is 1.8 m).
   It opens only while the two sides differ by less than 0.05 bar; click again within 3 s to equalise two rooms through its small valve,
   then it opens (never toward the open: an airlock cycles that). Rooms joined through an open hatch (or a broken wall) become one, their
   gases mixed; shut again, each gets its share back at the same pressure. Bench `--hatchshow`: three hatches in a wall, closed,
@@ -759,8 +760,9 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * **Airlock Panel**: put it in a wall of a small room (at most 125 m^3) with hatches in its walls, its front in that room: it is the
   chamber's valve and runs the cycle. A hatch with a room behind it is the inner one, one without (space, the planet's air) the outer.
   Click the panel, or a hatch of its chamber that the pressure holds shut: cycling out shuts the inner hatch, pumps the chamber's air
-  back inside down to 0.1 bar (a compressor's physics on the panel's power, up to 10 E/s: about 70 s and 1.2 kWh for 27 m^3), vents the
-  rest and opens the outer hatch; cycling in shuts the outer hatch, lets air in from inside and opens the inner one. Without power it
+  back inside down to 0.1 bar (a vacuum pump taking in 3 m^3 a second at the chamber's pressure, on the panel's power, up to 30 E/s:
+  about 22 s and 1.2 kWh for 27 m^3), vents the rest and opens the outer hatch (about 27 s in all); cycling in shuts the outer hatch,
+  lets air in from inside through its repressurisation valve (time constant 1.5 s) and opens the inner one (about 9 s). Without power it
   waits; its HUD line shows the step, the chamber's pressure and both hatches.
 * `--demoorbit NAME`: a radius-300,000 world with a Station and a Shuttle (8 RCS thrusters, you seated) in the same circular orbit
   90 km up, 25 m apart, ports facing; it then docks them once without a window and reports (the saved world is not changed). Open it

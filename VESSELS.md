@@ -399,8 +399,10 @@ cycle, docking hatches come in 2 x 2 and 3 x 3 (the 1 x 1 Docking Port stays as 
   - Without power it waits (the HUD says so). The HUD on the panel shows the chamber's pressure, which hatch is open, and the step.
   - Built (2026-12-05): the panel faces into the chamber (placed from inside it); the chamber is the closed space in front of it, at
     most 125 cells, its hatches counted as walls open or shut. Clicking the panel cycles toward the side that is shut (both shut: away
-    from where the chamber's pressure is). Numbers (self-test): a 27 m^3 chamber against a 44 m^3 room: 67 s of pumping, 90 % of its
-    air back, 1.2 kWh; in: 20 s. In the station demo it takes about 76 s on the station's main. The panel is also a wall of the room
+    from where the chamber's pressure is). Numbers (self-test): a 27 m^3 chamber against a 44 m^3 room: 22 s of pumping (3 m^3/s,
+    up to 30 E/s; first built at 1 m^3/s: 67 s, the user found it slow), 90 % of its air back, 1.2 kWh, 27 s in all; in: 9 s (its
+    own repressurisation valve, time constant 1.5 s). In the station demo: out 30 s, in 10 s. Hatch frames and docking collars are
+    1/16 m thick so an open 2 x 2 leaves 1.875 m for the 1.8 m player (at 1/8 m it was 1.75 m: the player did not fit). The panel is also a wall of the room
     behind it when a cable is at its back: rooms now form for a valve that is another room's wall too.
 - There is no space suit or health yet: outside the player only gets the HUD's NO AIR warning, as now.
 - Order of work: 1) Pressure Hatch blocks (definitions, textures, swing, sealing, safety, equalising) with rooms joining and parting;

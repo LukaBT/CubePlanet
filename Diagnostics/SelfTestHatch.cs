@@ -47,6 +47,13 @@ public static partial class SelfTest
             Check(Math.Abs(e.Num("angle") - Math.PI) < 1e-9 && e.Num("speed") == 0 && SealedFaces(hatch, v.StateAt(4, 2, 2)) == 0 && joinedUp && Math.Abs(one.Mol - n0) < 1e-6,
                   $"the leaf swings 180 degrees in {HatchBehavior.SwingTime:0} s and seals nothing; the two rooms are one ({one?.Volume:0} m^3, {one?.Bar:0.000} bar, all the gas)");
 
+            // the player (1.8 m, standing on the floor at y = 1, feet on the frame's bottom bar) fits through the open 2 x 2 opening
+            int ua = Riding.UpAxis, us = Riding.UpSign; Riding.UpAxis = 1; Riding.UpSign = 1;
+            bool fits = Enumerable.Range(0, 11).All(k => !Riding.Col(v, new V3(3.5 + k * .2, 1.07, 2)));
+            bool frame = Enumerable.Range(0, 11).Any(k => Riding.Col(v, new V3(3.5 + k * .2, 1.25, 2))); // 18 cm higher the head hits the top bar
+            Riding.UpAxis = ua; Riding.UpSign = us;
+            Check(fits && frame, $"the player (1.8 m) floats through the open 2 x 2 hatch without touching its frame (1.875 m clear)");
+
             // shut again: two rooms, each with its share of the gas at the same pressure
             VesselEditing.Use(v, 4, 1, 2); Ticks(60);
             var w2 = GasRooms.Around(v.At(2, 2, 2)); var e2 = GasRooms.Around(v.At(6, 2, 2)); double p1 = one?.Bar ?? 0;
