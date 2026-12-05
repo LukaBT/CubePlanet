@@ -720,11 +720,13 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   momentum are kept. **U** in the seat, or right-clicking a docked port, undocks with a small push. **Y** in the seat: the docking
   autopilot lines your grid up with the nearest free port within 500 m and brings yours in with RCS (holds 3 m out until lined up,
   then at most 0.5 m/s, slowing to 0.08 m/s for the last metre); the HUD shows gap, offset, closing speed and alignment.
-* `--demostation NAME [--demosecs S]`: a radius-300,000 world with an ISS-like space station (4,300 blocks, 121 x 11 x 104 m) in a
+* `--demostation NAME [--demosecs S]`: a radius-300,000 world with an ISS-like space station (4,500 blocks, 121 x 11 x 110 m) in a
   circular orbit 90 km up (1,505 m/s, 27 minutes a lap) and you floating in its habitat. Five modules joined by open hatches into one
   1,930 m^3 room (lab, habitat with beds and the command pod, life support, two farms of 156 crops with sprinklers and grow lights); a
   REGULATED valve with oxygen and nitrogen bottles outside; a 102 m^3 water tank on a water main that the regulator refills with the
-  water the crops give off; a 120 m truss with 24 tracking solar panels feeding 21 batteries. After saving it runs the station for S
+  water the crops give off; a 120 m truss with 24 tracking solar panels feeding 21 batteries; an airlock on the lab's side (a 3 x 3 x 3
+  chamber, inner and outer 2 x 2 hatches, the Airlock Panel on the lab's power) and the Ferry (a 3 x 3 x 3 cabin with its own air, a
+  pod and RCS: U in its seat undocks it, Y docks it again) docked on a 3 x 3 Docking Hatch at farm B's end. After saving it runs the station for S
   seconds (600) without a window and reports its air, power, crops and water (not saved). `--benchworld` and the demos take
   `--demoroot DIR` to use another worlds folder.
 * Aboard a vessel: items of a block broken there (and Q) ride along with it, floating in orbit and slowed by the cabin air; out of its
@@ -733,7 +735,8 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   leaves the body aboard; back as the player you are aboard where the camera is (if that is free). The planet's limb glow is drawn
   before the vessels, so their walls hide it. Bench `--stationcheck <prefix>` with `--world NAME --benchplayer` on a `--demostation`
   world: a scripted look around the station, a picture each step; at the end it makes a wall farm the player's way (right clicks: dirt
-  onto the hull wall, a hoe, seeds) and puts a bed onto the wall.
+  onto the hull wall, a hoe, seeds) and puts a bed onto the wall; then it cycles the airlock out and back in, opens the two docking
+  hatches into the Ferry and looks at the Ferry and the airlock from outside.
 * **Blocks any way up** (VESSELS.md section 15), on the planet and on vessels: a block's top can point any of six ways (bits 13..15 of
   its state; old saves are all upright). Its look, collision, selection, airtight faces and multiblock parts turn with it. **R** cycles
   how blocks are placed: AUTO (onto the face you click when floating aboard or in free flight, else upright), UPRIGHT (against the
@@ -748,7 +751,17 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   It opens only while the two sides differ by less than 0.05 bar; click again within 3 s to equalise two rooms through its small valve,
   then it opens (never toward the open: an airlock cycles that). Rooms joined through an open hatch (or a broken wall) become one, their
   gases mixed; shut again, each gets its share back at the same pressure. Bench `--hatchshow`: three hatches in a wall, closed,
-  opening and half way.
+  opening and half way, and a Docking Hatch showing its collar.
+* **Docking Hatches** (2 x 2, 3 x 3): a Pressure Hatch that is also a docking port, its square collar on the docking side. Only the same
+  size docks, on the middle of its square, any quarter-turn of roll. Docked, each hatch opens into the small closed space between the
+  two (it counts as the same pressure), so the two cabins become one room (the second hatch equalises first if their pressures differ).
+  Undocking (U in the seat) is refused while a hatch is open; hull pressed against hull round the hatches comes apart with them.
+* **Airlock Panel**: put it in a wall of a small room (at most 125 m^3) with hatches in its walls, its front in that room: it is the
+  chamber's valve and runs the cycle. A hatch with a room behind it is the inner one, one without (space, the planet's air) the outer.
+  Click the panel, or a hatch of its chamber that the pressure holds shut: cycling out shuts the inner hatch, pumps the chamber's air
+  back inside down to 0.1 bar (a compressor's physics on the panel's power, up to 10 E/s: about 70 s and 1.2 kWh for 27 m^3), vents the
+  rest and opens the outer hatch; cycling in shuts the outer hatch, lets air in from inside and opens the inner one. Without power it
+  waits; its HUD line shows the step, the chamber's pressure and both hatches.
 * `--demoorbit NAME`: a radius-300,000 world with a Station and a Shuttle (8 RCS thrusters, you seated) in the same circular orbit
   90 km up, 25 m apart, ports facing; it then docks them once without a window and reports (the saved world is not changed). Open it
   and press Y to dock, or fly it yourself. Bench `--dockdemo <prefix>` with `--world NAME`: the autopilot docks, pictures every 8 s.
