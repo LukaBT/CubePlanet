@@ -30944,7 +30944,7 @@
       "stateless": false,
       "group_tags": [
         "tank_wall",
-        "energy"
+        "gas_pipe"
       ],
       "textures": {
         "north": "airlock_panel_front",
@@ -30983,10 +30983,8 @@
           "drag_cd": 1.05,
           "crash_speed": 20,
           "airlock": {
-            "intake": 3,
-            "max_power": 30,
-            "efficiency": 0.7,
             "pump_to": 0.1,
+            "fill_rate": 10,
             "fill_tau": 1.5
           }
         },
@@ -30999,23 +30997,27 @@
             "type": "number",
             "default": 0
           },
-          "plan_n": {
-            "type": "number",
-            "default": 0
-          },
-          "plan_w": {
-            "type": "number",
-            "default": 0
-          },
-          "power": {
-            "type": "number",
-            "default": 0
-          },
           "status": {
             "type": "number",
             "default": 0
           },
           "t": {
+            "type": "number",
+            "default": 0
+          },
+          "pump_to": {
+            "type": "number",
+            "default": 0
+          },
+          "ran_at": {
+            "type": "number",
+            "default": 0
+          },
+          "wait_at": {
+            "type": "number",
+            "default": 0
+          },
+          "filled": {
             "type": "number",
             "default": 0
           }

@@ -196,6 +196,8 @@ public static class GasNet
         if (!BlockStates.entities.TryGetValue(p.Key, out var t)) return null;
         if (BEH[t.BlockId] is GasTankBehavior) return new TankStore(t);
         if (BEH[t.BlockId] is GasRoomValveBehavior) return GasRooms.Of(p);
+        // an Airlock Panel: its chamber while that is a room of its own (not while it is joined to the room behind an open inner hatch)
+        if (BEH[t.BlockId] is AirlockBehavior) return GasRooms.All.GetValueOrDefault(p.Key) is { Cells: not null, Leaking: false } r ? r : null;
         return null;
     }
     public static bool IsStore(BlockPos p) => StoreAt(p) != null;

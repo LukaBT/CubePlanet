@@ -1,27 +1,30 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Airlock Panel (VESSELS.md section 16; key "airlock": {"intake", "max_power", "efficiency", "pump_to"}): a block in a wall of an airlock
-/// chamber, its front (its facing) in the chamber. It is the chamber's valve (it forms the chamber's room) and it runs the cycle. The
-/// chamber is the closed space in front of it (at most <see cref="MaxCells"/> cells, its hatches counted as walls whether open or not); its
-/// hatches are the Pressure and Docking Hatches in the chamber's walls: an inner one has a room on its other side, an outer one has not
-/// (space, the planet's air, the small space in front of a docking hatch).
+/// Airlock Panel (VESSELS.md section 16; key "airlock": {"pump_to", "fill_rate", "fill_tau"}): a block in a wall of an airlock chamber, its
+/// front (its facing) in the chamber. It is the chamber's valve (it forms the chamber's room, and on a gas pipe it is that room's store) and
+/// it runs the cycle. The chamber is the closed space in front of it (at most <see cref="MaxCells"/> cells, its hatches counted as walls
+/// whether open or not); its hatches are the Pressure and Docking Hatches in the chamber's walls: an inner one has a room on its other side,
+/// an outer one has not (space, the planet's air, the small space in front of a docking hatch).
 /// <list type="bullet">
-/// <item>Out (toward an outer hatch): the inner hatches shut; the chamber's gas is pumped back into the room behind them down to "pump_to"
-/// bar (a compressor's physics: a fixed volume a second at the chamber's pressure, the isothermal work 70 % efficient, on the panel's power;
-/// without power it waits); the rest is vented (or the outside's air let in, on a planet); the outer hatches open.</item>
-/// <item>In (toward an inner hatch): the outer hatches shut; gas comes in from the room behind the inner hatch through the panel's
-/// repressurisation valve ("fill_tau": its time constant); the inner hatches open.</item>
+/// <item>Out (toward an outer hatch): the inner hatches shut; the Gas Compressors whose intake is the panel (or its gas pipe) pump the
+/// chamber's gas into the tanks at their outlet, down to "pump_to" bar (they run only now: <see cref="CompressorBehavior"/>; switched off
+/// or without power the panel waits for them; with none, or none that can take more, the air is vented); the rest is vented (or the
+/// outside's air let in, on a planet); the outer hatches open.</item>
+/// <item>In (toward an inner hatch): the outer hatches shut; the tanks those compressors fill (and any on the panel's own pipe) give their
+/// gas back through its valve, choked flow ("fill_rate" mol a second per bar in the tanks: from 150 bar about a second); without tanks, or
+/// once they are down to the chamber's pressure, gas comes in from the room behind the inner hatch ("fill_tau": its time constant); the
+/// inner hatches open.</item>
 /// </list>
 /// Right click on the panel cycles toward the side that is shut (both shut: away from where the chamber's pressure is); right click on a
 /// hatch of its chamber that the pressure holds shut cycles toward that hatch (<see cref="HatchBehavior.Airlock"/>).
 /// </summary>
-public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
+public sealed class AirlockBehavior : BlockBehavior
 {
     public const int MaxCells = 125;
     /// <summary>Seconds over which venting (or the outside's air coming in) closes in on the outside's pressure.</summary>
     public const double VentTau = 1;
-    public sealed class Spec { public double Intake = 3, MaxPower = 30, Efficiency = .7, PumpTo = .1, FillTau = 1.5; }
+    public sealed class Spec { public double PumpTo = .1, FillRate = 10, FillTau = 1.5; }
     static readonly Dictionary<int, Spec> specs = new();
     public static Spec SpecOf(int id)
     {
@@ -31,8 +34,7 @@ public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
             s = new Spec();
             if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.airlock") is { ValueKind: System.Text.Json.JsonValueKind.Object } j)
             {
-                s.Intake = DefinitionFile.Num(j, "intake", 3); s.MaxPower = DefinitionFile.Num(j, "max_power", 30); s.Efficiency = DefinitionFile.Num(j, "efficiency", .7);
-                s.PumpTo = DefinitionFile.Num(j, "pump_to", .1); s.FillTau = DefinitionFile.Num(j, "fill_tau", 1.5);
+                s.PumpTo = DefinitionFile.Num(j, "pump_to", .1); s.FillRate = DefinitionFile.Num(j, "fill_rate", 10); s.FillTau = DefinitionFile.Num(j, "fill_tau", 1.5);
             }
             return specs[id] = s;
         }
@@ -95,13 +97,13 @@ public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
     // ---------- the cycle: "step" 0 ready; out 1 shutting the inner hatches, 2 pumping back, 3 venting, 4 opening the outer ones;
     // in 11 shutting the outer hatches, 12 filling, 13 opening the inner ones ----------
     const int Out = 1, In = 11;
-    static void Go(BlockEntity e, int step) { e.SetNum("step", step); e.SetNum("t", 0); e.SetNum("status", 0); }
+    static void Go(BlockEntity e, int step) { e.SetNum("step", step); e.SetNum("t", 0); e.SetNum("status", 0); e.SetNum("ran_at", -9); e.SetNum("wait_at", -9); }
     static void Start(BlockEntity e, int dir)
     {
         if (e.Num("step") != 0) { UI.Note($"The airlock is cycling: {StepText(e)}", 3); return; }
         Go(e, dir);
-        UI.Note(dir == Out ? "Airlock cycling out: the inner hatch shuts, the air is pumped back inside, then the outer hatch opens"
-                           : "Airlock cycling in: the outer hatch shuts, air comes in from inside, then the inner hatch opens", 4);
+        UI.Note(dir == Out ? "Airlock cycling out: the inner hatch shuts, its compressors pump the air into the tanks, then the outer hatch opens"
+                           : "Airlock cycling in: the outer hatch shuts, the tanks fill the chamber, then the inner hatch opens", 4);
     }
     public override bool OnUse(BlockPos p, int id, int state)
     {
@@ -143,18 +145,23 @@ public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
                 if (step == 1) foreach (var h in ch.Outer) HatchBehavior.CloseNow(h); // (shut already)
                 if (shut.Any(HatchBehavior.IsOpen) || ch.Room == null) return;
                 Go(e, step + 1); return;
-            case 2: // pumping back (Plan / Settle) until the chamber is down to the target
+            case 2: // its compressors pump the chamber down (they report each tick they ran, or that they wait: off or no power)
+            {
                 if (ch.Room == null) { Go(e, 1); return; }
-                if (ch.InnerRoom == null || ch.Room.Bar <= PumpTarget(e, ch) + 1e-4) Go(e, 3);
-                else if (e.Num("t") > .5 && e.Num("power") < 1e-9) e.SetNum("status", 2); // no power: it waits
-                else e.SetNum("status", 0);
+                double to = PumpTarget(e, ch), t = e.Num("t"); e.SetNum("pump_to", to);
+                if (ch.Room.Bar <= to + 1e-4) { Go(e, 3); return; }
+                if (t - e.Num("ran_at") < .35) e.SetNum("status", 0);
+                else if (t - e.Num("wait_at") < .35) e.SetNum("status", 2);
+                else if (t > 1) { Go(e, 3); e.SetNum("status", 3); } // none on its pipe, or none can take more: the air goes out
                 return;
+            }
             case 3: // the rest goes out (or, below the outside's pressure, the outside's air comes in)
             {
                 if (ch.Room == null) { Go(e, 1); return; }
                 var air = Outside(ch); double po = air.IsVacuum ? 0 : air.Bar, frac = 1 - Math.Exp(-dt / VentTau), r = ch.Room.Bar;
                 if (Math.Abs(r - po) < HatchBehavior.MaxDiff * .4)
                 {
+                    if ((int)e.Num("status") == 3) UI.Note("The airlock had no compressor to pump its air into tanks: the air was vented", 4);
                     if (po <= 0 || air.Gas <= 0) ch.Room.Set(0, 0); else ch.Room.Set(air.Gas, ch.Room.MolAt(po), air.Comp);
                     Go(e, 4); return;
                 }
@@ -163,51 +170,74 @@ public sealed class AirlockBehavior : BlockBehavior, IEnergyMachine
                 return;
             }
             case 4: foreach (var h in ch.Outer) HatchBehavior.OpenNow(h); Go(e, 0); return;
-            case 12: // gas in from the room behind the inner hatch, through its valve
+            case 12: // gas in from the tanks (choked flow through its valve), else from the room behind the inner hatch
+            {
                 if (ch.Room == null) { Go(e, 11); return; }
                 if (ch.InnerRoom == null) { Go(e, 0); e.SetNum("status", 1); return; }
-                HatchBehavior.Flow(ch.InnerRoom, ch.Room, dt, SpecOf(e.BlockId).FillTau); // its own repressurisation valve
-                if (Math.Abs(ch.InnerRoom.Bar - ch.Room.Bar) < HatchBehavior.MaxDiff * .4) Go(e, 13);
+                if (Math.Abs(ch.InnerRoom.Bar - ch.Room.Bar) < HatchBehavior.MaxDiff * .4) { Go(e, 13); return; }
+                double got = ch.Room.Bar < ch.InnerRoom.Bar ? FromTanks(e, ch, dt) : 0;
+                e.SetNum("status", got > 0 ? 4 : 0); e.SetNum("filled", e.Num("filled") + got);
+                if (got <= 0) HatchBehavior.Flow(ch.InnerRoom, ch.Room, dt, SpecOf(e.BlockId).FillTau); // its own repressurisation valve
                 return;
+            }
             case 13: foreach (var h in ch.Inner) HatchBehavior.OpenNow(h); Go(e, 0); return;
             default: Go(e, 0); return;
         }
     }
 
-    // ---------- its pump: the chamber's gas back into the room behind the inner hatch ----------
-    public void Plan(BlockEntity e, double dt, ref EnergyPlan pl)
+    // ---------- filling from the tanks ----------
+    /// <summary>The tanks that give their gas back: those at the outlets of the Gas Compressors whose intake is the panel or its gas pipe,
+    /// and those on the panel's own pipe (not the chamber itself).</summary>
+    public static List<GasStore> Tanks(BlockPos panel, int gas)
     {
-        e.SetNum("plan_n", 0);
-        if ((int)e.Num("step") != 2 || !e.Pos.Loaded) return;
-        var ch = Find(e.Pos); if (ch?.Room == null || ch.InnerRoom == null) return;
-        var s = SpecOf(e.BlockId); double pin = ch.Room.Bar, target = PumpTarget(e, ch); if (pin <= target || pin <= 1e-9) return;
-        double t = ch.Room.T, pout = Math.Max(ch.InnerRoom.Bar, pin);
-        double nVol = s.Intake * pin * 1e5 / (Gas.R * t), w = Gas.R * t * Math.Log(pout / pin) / s.Efficiency + CompressorBehavior.BaseJPerMol;
-        double n = Math.Min(Math.Min(nVol, s.MaxPower * WaterMachines.JoulesPerE / w) * dt, ch.Room.Mol - ch.Room.MolAt(target));
-        if (n <= 1e-12) return;
-        e.SetNum("plan_n", n); e.SetNum("plan_w", w); pl.Demand = n * w / WaterMachines.JoulesPerE;
+        var res = new List<GasStore>(); var keys = new HashSet<long> { panel.Key };
+        void Add(BlockPos start, BlockPos machine) { foreach (var (t, _) in GasNet.Reach(start, machine, gas)) if (keys.Add(t.Key)) res.Add(t); }
+        void Compressor(BlockPos c, BlockPos from)
+        {
+            if (!BlockStates.entities.TryGetValue(c.Key, out var ce) || BEH[ce.BlockId] is not CompressorBehavior || !CompressorBehavior.SpecOf(ce.BlockId).Directional) return;
+            var (dx, dy, dz) = WaterMachines.Dir(ce);
+            if (c.TryOffset(-dx, -dy, -dz, out var back) && back.Key == from.Key && c.TryOffset(dx, dy, dz, out var front)) Add(front, c);
+        }
+        // the panel's pipe: walk it, every compressor with its back on it (or on the panel)
+        var seen = new HashSet<long> { panel.Key }; var q = new Queue<BlockPos>(); q.Enqueue(panel);
+        while (q.Count > 0 && seen.Count < 4096)
+        {
+            var p = q.Dequeue();
+            for (int k = 0; k < 6; k++)
+            {
+                if (!p.TryOffset(DX[k], DY[k], DZ[k], out var n) || !n.Loaded || seen.Contains(n.Key)) continue;
+                if (BEH[n.Id] is CompressorBehavior) { Compressor(n, p); continue; }
+                if (GasNet.IsPipe(n.Id)) { seen.Add(n.Key); q.Enqueue(n); }
+                else if (p.Key != panel.Key && GasNet.StoreAt(n) is { } st && keys.Add(st.Key)) res.Add(st);
+            }
+        }
+        return res;
     }
-    public void Settle(BlockEntity e, double dt, double made, double got)
+    /// <summary>One tick of gas from the tanks into the chamber, up to the inner room's pressure: choked flow through its valve, "fill_rate"
+    /// mol a second per bar in the fullest tank, each tank giving only what it holds above the chamber's pressure. Returns the mol.</summary>
+    static double FromTanks(BlockEntity e, Chamber ch, double dt)
     {
-        e.SetNum("power", dt > 0 ? got / dt : 0);
-        double n = e.Num("plan_n"), w = e.Num("plan_w"); if (n <= 0 || w <= 0 || got <= 0) return;
-        n = Math.Min(n, got * WaterMachines.JoulesPerE / w);
-        var ch = Find(e.Pos); if (ch?.Room == null || ch.InnerRoom == null || n <= 1e-12) return;
-        int gas = ch.Room.Gas; var tally = GasNet.NewTally(); double taken = ch.Room.Take(n, tally);
-        double[] comp = tally.Sum() > 1e-15 ? tally : null;
-        double put = ch.InnerRoom.Put(gas, taken, double.MaxValue, comp);
-        if (taken - put > 1e-12) ch.Room.Put(gas, taken - put, double.MaxValue, comp); // no room for it inside: back
+        int gas = ch.InnerRoom.Gas; if (gas <= 0) return 0;
+        double want = ch.Room.MolAt(ch.InnerRoom.Bar) - ch.Room.Mol; if (want <= 1e-12) return 0;
+        var tanks = Tanks(e.Pos, gas).Where(t => t.Gas == gas && t.Bar > ch.Room.Bar + HatchBehavior.MaxDiff).OrderByDescending(t => t.Bar).ToList();
+        if (tanks.Count == 0) return 0;
+        double n = Math.Min(want, SpecOf(e.BlockId).FillRate * tanks[0].Bar * dt), got = 0; var tally = GasNet.NewTally();
+        foreach (var t in tanks) { if (n - got <= 1e-12) break; got += t.Take(Math.Min(n - got, Math.Max(0, t.Mol - t.MolAt(ch.Room.Bar))), tally); }
+        if (got <= 1e-12) return 0;
+        double put = ch.Room.Put(gas, got, double.MaxValue, tally.Sum() > 1e-15 ? tally : null);
+        if (got - put > 1e-12) tanks[0].Put(gas, got - put, double.MaxValue, tally.Sum() > 1e-15 ? tally : null);
+        return put;
     }
 
     static string StepText(BlockEntity e) => (int)e.Num("step") switch
     {
         0 => (int)e.Num("status") == 1 ? "STOPPED: NOT AN AIRLOCK ANY MORE" : "READY (CLICK TO CYCLE)",
         1 => "CYCLING OUT: SHUTTING THE INNER HATCH",
-        2 => (int)e.Num("status") == 2 ? "CYCLING OUT: NO POWER, WAITING" : $"CYCLING OUT: PUMPING THE AIR BACK INSIDE ({e.Num("power"):0.0} E/S)",
-        3 => "CYCLING OUT: VENTING",
+        2 => (int)e.Num("status") == 2 ? "CYCLING OUT: WAITING FOR ITS COMPRESSORS (OFF OR NO POWER)" : "CYCLING OUT: COMPRESSORS PUMPING THE AIR INTO THE TANKS",
+        3 => (int)e.Num("status") == 3 ? "CYCLING OUT: NO COMPRESSOR PUMPING, VENTING THE AIR" : "CYCLING OUT: VENTING THE REST",
         4 => "CYCLING OUT: OPENING THE OUTER HATCH",
         11 => "CYCLING IN: SHUTTING THE OUTER HATCH",
-        12 => "CYCLING IN: LETTING AIR IN",
+        12 => (int)e.Num("status") == 4 ? "CYCLING IN: AIR IN FROM THE TANKS" : "CYCLING IN: LETTING AIR IN FROM INSIDE",
         13 => "CYCLING IN: OPENING THE INNER HATCH",
         _ => "",
     };

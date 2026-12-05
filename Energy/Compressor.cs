@@ -103,7 +103,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         if (!s.Directional) return Around(e.Pos);
         var b = Side(e, -1); if (b == null || !b.Value.Loaded) return new End { Why = "NOTHING AT ITS BACK" };
-        if (GasNet.IsStore(b.Value) || GasNet.IsPipe(b.Value.Id)) { var en = new End { Kind = 2, Cell = b.Value }; en.Starts.Add(b.Value); return en; }
+        if (GasNet.IsStore(b.Value) || GasNet.IsPipe(b.Value.Id) || BEH[b.Value.Id] is AirlockBehavior) { var en = new End { Kind = 2, Cell = b.Value }; en.Starts.Add(b.Value); return en; } // a panel: also while its chamber is joined to the room
         if (Open(b.Value)) return Around(b.Value);
         return new End { Why = "ITS BACK IS BLOCKED (GAS PIPE, GAS TANK OR OPEN AIR THERE)" };
     }
@@ -125,6 +125,25 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         foreach (var st in end.Starts) foreach (var (t, _) in GasNet.Reach(st, e.Pos, gas)) if (seen.Add(t.Key)) res.Add(t);
         return res;
     }
+    /// <summary>An Airlock Panel's chamber at the intake (the panel itself, or on the intake's gas pipe): the compressor pumps it down for
+    /// the panel, only while the panel cycles out (step 2), down to the panel's "pump_to"; it reports to the panel whether it ran. Room is
+    /// null while the chamber is not a room of its own (joined to the room behind an open inner hatch).</summary>
+    sealed class Lock { public BlockEntity Panel; public GasRoom Room; }
+    static Lock LockOf(BlockEntity e, End inl)
+    {
+        if (inl.Kind != 2) return null;
+        foreach (var st in inl.Starts)
+        {
+            if (st.Loaded && BEH[st.Id] is AirlockBehavior) return Found(st);
+            if (!GasNet.IsPipe(st.Id)) continue;
+            for (int g = 1; g < Gas.Names.Length; g++)
+                foreach (var (t, _) in GasNet.Reach(st, e.Pos, g)) if (t is GasRoom r && r.Valve.Loaded && BEH[r.Valve.Id] is AirlockBehavior) return Found(r.Valve);
+        }
+        return null;
+        static Lock Found(BlockPos p) => BlockStates.entities.TryGetValue(p.Key, out var pe) ? new Lock { Panel = pe, Room = GasNet.StoreAt(p) as GasRoom } : null;
+    }
+    static void Report(Lock lk, string what) => lk?.Panel.SetNum(what, lk.Panel.Num("t"));
+
     /// <summary>Which gas the intake gives: the surroundings' gas, or (stores) the filter's gas or the one there is most of.</summary>
     static int GasOf(BlockEntity e, End inl)
     {
@@ -141,10 +160,12 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         var s = SpecOf(e.BlockId); double target = Math.Clamp(Target(e), MinIntake, s.MaxBar);
         e.SetNum("plan_n", 0); e.SetNum("flow", 0);
         e.SetNum("ambient", Atmosphere.At(e.Pos).Bar); e.SetNum("max_bar", s.MaxBar); e.SetNum("max_power", s.MaxPower);
-        var inl = Intake(e, s); var outl = Outlet(e, s); int gas = GasOf(e, inl); e.SetNum("gas", gas);
+        var inl = Intake(e, s); var outl = Outlet(e, s); var lk = LockOf(e, inl); int gas = lk != null ? lk.Room?.Gas ?? 0 : GasOf(e, inl); e.SetNum("gas", gas);
+        bool lockWaits = lk != null && ((int)lk.Panel.Num("step") != 2 || lk.Room == null); double lockTo = lk != null ? lk.Panel.Num("pump_to") : 0;
         // pressures at both ends
         double pin = 0, tin = 293, srcMol = double.MaxValue;
         if (inl.Kind == 1) { pin = inl.Air.Bar; tin = inl.Air.T; if (inl.Room != null) srcMol = Math.Max(0, inl.Room.Mol - inl.Room.MolAt(inl.Room.MinBar)); }
+        if (lk?.Room != null) { pin = lk.Room.Bar; tin = lk.Room.T; srcMol = Math.Max(0, lk.Room.Mol - lk.Room.MolAt(lockTo)); }
         else if (inl.Kind == 2 && gas > 0) { var st = Stores(e, inl, gas).Where(t => t.Gas == gas && t.Mol > 0).ToList(); pin = st.Count > 0 ? st.Max(t => t.Bar) : 0; srcMol = st.Sum(t => t.Mol); }
         bool vent = outl.Kind == 1;
         double pout = 0, room = double.MaxValue;
@@ -152,19 +173,22 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         else if (outl.Kind == 2 && gas > 0) { var st = Stores(e, outl, gas).Where(t => t.Accepts(gas, target)).ToList(); room = st.Sum(t => t.Room(gas, target)); pout = st.Count > 0 ? st.Min(t => t.Bar) : 0; }
         e.SetNum("p_in", pin); e.SetNum("p_out", pout); e.SetNum("vent", vent ? 1 : 0);
         int status = 0;
-        if (!On(e)) status = 1;
+        if (lockWaits) status = 12;
+        else if (!On(e)) status = 1;
         else if (inl.Kind == 0) status = 3;
         else if (outl.Kind == 0) status = 4;
         else if (gas == 0 || pin < MinIntake) status = 5;
-        else if (vent ? pin <= target + 1e-9 : pout >= target - 1e-9) status = 2;
+        else if (lk != null ? pin <= lockTo + 1e-4 || (!vent && pout >= target - 1e-9) : vent ? pin <= target + 1e-9 : pout >= target - 1e-9) status = 2;
         else if (outl.Kind == 2 && gas > 0 && Stores(e, outl, gas).Any(t => t is GasRoom { Vent: true })) status = 6;
         else if (outl.Kind == 2 && room <= 1e-6) status = Stores(e, outl, gas).Any(t => t.Gas != gas && t.Gas > 0 && !t.Empty && (t.Filter == 0 || t.Filter == gas)) ? 10 : 7;
         else if (vent && inl.Kind == 1 && inl.Room == outl.Room) status = 8; // from the surroundings back into them
         else if (inl.Kind == 1 && inl.Room != null && inl.Room.MinBar > 0 && pin <= inl.Room.MinBar + 1e-6) status = 11; // its walls hold no lower
-        e.SetNum("status", status); if (status != 0) return;
+        e.SetNum("status", status);
+        if (status == 1) Report(lk, "wait_at"); // switched off: its airlock waits for it
+        if (status != 0) return;
         // how much: its intake volume, what the source has, what fits, its power
         double nVol = s.Intake * pin * 1e5 / (Gas.R * tin);
-        if (vent) srcMol = Math.Min(srcMol, inl.Kind == 2 ? Stores(e, inl, gas).Where(t => t.Gas == gas).Sum(t => Math.Max(0, t.Mol - t.MolAt(target))) : inl.Room != null ? Math.Max(0, inl.Room.Mol - inl.Room.MolAt(Math.Max(target, inl.Room.MinBar))) : 0);
+        if (vent && lk == null) srcMol = Math.Min(srcMol, inl.Kind == 2 ? Stores(e, inl, gas).Where(t => t.Gas == gas).Sum(t => Math.Max(0, t.Mol - t.MolAt(target))) : inl.Room != null ? Math.Max(0, inl.Room.Mol - inl.Room.MolAt(Math.Max(target, inl.Room.MinBar))) : 0);
         double w = Gas.R * tin * Math.Log(Math.Max(pout, pin) / pin) / s.Efficiency + BaseJPerMol;
         double nPow = s.MaxPower * WaterMachines.JoulesPerE / w;
         double n = Math.Min(Math.Min(nVol, nPow) * dt, Math.Min(srcMol, room));
@@ -174,13 +198,15 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         WaterMachines.Show(e, "power", got / dt);
-        double n = e.Num("plan_n"), w = e.Num("plan_w"); if (n <= 0 || got <= 0 || w <= 0) { if (n > 0 && got <= 0) e.SetNum("status", 9); return; }
+        double n = e.Num("plan_n"), w = e.Num("plan_w"); if (n <= 0 || w <= 0) return;
+        var s = SpecOf(e.BlockId); var inl = Intake(e, s); var lk = LockOf(e, inl);
+        if (got <= 0) { e.SetNum("status", 9); Report(lk, "wait_at"); return; } // no power: its airlock waits for it
         n = Math.Min(n, got * WaterMachines.JoulesPerE / w);
-        var s = SpecOf(e.BlockId); double target = Math.Clamp(Target(e), MinIntake, s.MaxBar); int gas = (int)e.Num("gas");
-        var inl = Intake(e, s); var outl = Outlet(e, s);
+        double target = Math.Clamp(Target(e), MinIntake, s.MaxBar); int gas = (int)e.Num("gas"); var outl = Outlet(e, s);
         // take it in (a mixture comes as it is: what came out of the stores, or the air around it)
         double taken = n; var tally = GasNet.NewTally();
-        if (inl.Kind == 1 && inl.Room != null) taken = inl.Room.Take(n, tally);
+        if (lk != null) taken = lk.Room?.Take(n, tally) ?? 0;
+        else if (inl.Kind == 1 && inl.Room != null) taken = inl.Room.Take(n, tally);
         else if (inl.Kind == 2) { taken = 0; foreach (var st in inl.Starts) { if (n - taken <= 1e-12) break; taken += GasNet.Pull(st, e.Pos, gas, n - taken, tally); } }
         double[] comp = tally.Sum() > 1e-15 ? tally : inl.Kind == 1 ? inl.Air.Comp ?? Gas.CompOf(gas) : Gas.CompOf(gas);
         // push it out (what does not fit goes back where it came from)
@@ -188,8 +214,9 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         if (outl.Kind == 2) { put = 0; foreach (var st in outl.Starts) { if (taken - put <= 1e-12) break; put += GasNet.Push(st, e.Pos, gas, taken - put, target, comp); } }
         else if (outl.Kind == 1 && outl.Room != null) put = outl.Room.Put(gas, taken, double.MaxValue, comp);
         double back = taken - put;
-        if (back > 1e-12) { if (inl.Kind == 1 && inl.Room != null) inl.Room.Put(gas, back, double.MaxValue, comp); else if (inl.Kind == 2) foreach (var st in inl.Starts) back -= GasNet.Push(st, e.Pos, gas, back, double.MaxValue, comp); }
+        if (back > 1e-12) { if (lk != null) lk.Room?.Put(gas, back, double.MaxValue, comp); else if (inl.Kind == 1 && inl.Room != null) inl.Room.Put(gas, back, double.MaxValue, comp); else if (inl.Kind == 2) foreach (var st in inl.Starts) back -= GasNet.Push(st, e.Pos, gas, back, double.MaxValue, comp); }
         double kgMol = comp != null ? Substance.MolarMass(comp) : Gas.MolarMass[Math.Max(0, gas)];
+        if (put > 1e-12) Report(lk, "ran_at");
         e.SetNum("flow", put / dt); e.SetNum("moved_kg", e.Num("moved_kg") + put * kgMol); e.SetNum("kg_mol", kgMol);
     }
 
@@ -237,6 +264,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         9 => "NO POWER",
         10 => "THE OUTLET HOLDS ANOTHER GAS: EMPTY IT FIRST (A ROOM: PUMP IT BELOW 0.05 BAR)",
         11 => "THE ROOM'S WEAKEST WALL HOLDS NO LOWER PRESSURE (USE TANK WALLS / TANK WINDOWS)",
+        12 => "WAITING FOR ITS AIRLOCK TO CYCLE OUT (IT PUMPS THE CHAMBER DOWN THEN)",
         _ => $"RUNNING: {e.Num("flow"):0.0} MOL/S ({e.Num("flow") * (e.Num("kg_mol") > 0 ? e.Num("kg_mol") : Gas.MolarMass[Math.Max(0, (int)e.Num("gas"))]) * 3600:0} KG AN HOUR)",
     };
     public override string Describe(BlockEntity e)
