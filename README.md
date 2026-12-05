@@ -733,14 +733,15 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   `--demoroot DIR` to use another worlds folder.
 * `--demolaunch NAME [--demosecs S]`: the `--demostation` station in its orbit, and on the ground below its orbit (in its orbit plane:
   the planet does not turn) a ground station: a levelled apron, a 5 x 5 launch pad, a service tower, propellant tanks and a control
-  building with a glass front, you standing in it. On the pad an uncrewed two-stage rocket (76 blocks, 20.9 t, 13.9 t of liquid hydrogen
-  and oxygen, 8 m tall): stage 1 five sea-level engines under 27 tanks; a decoupler; stage 2 a vacuum engine, 14 tanks, the command pod
+  building with a glass front, you standing in it. On the pad an uncrewed two-stage rocket (76 blocks, 21.1 t, 13.9 t of liquid hydrogen
+  and oxygen, 8 m tall): stage 1 five sea-level engines under 27 tanks; a decoupler; stage 2 one more sea-level engine (thrust to
+  weight 2.7 when it lights; a vacuum engine had 1.5 there and 0.6 lit low, and fell back), 14 tanks, the command pod
   with two reaction wheels, 12 RCS thrusters, nose cones round a docking port. The **launch autopilot** (Vessels/LaunchAutopilot.cs,
   VESSELS.md section 17) flies it with only a pilot's controls (throttle, staging, steering, RCS): it waits for the launch window
   (about 2 minutes after the world opens), climbs with a gravity turn (throttle held to 30 kPa of dynamic pressure), drops stage 1 at
   21 km, coasts to a 72 km apoapsis and circularises, waits in the parking orbit until the station is the Hohmann angle ahead, burns
   up to the station's 90 km orbit, steers onto a point 150 m out from the lab's free docking port (Clohessy-Wiltshire targeting,
-  replanned as it closes), stops there and hands over to the docking autopilot: docked about 27 minutes after the world opens (time
+  replanned as it closes), stops there and hands over to the docking autopilot: docked about 25 minutes after the world opens (time
   warp works: the autopilot steps itself in tenths of a second). The HUD shows each step; **M** puts the camera behind the rocket. The
   mission is saved with the world. After saving the command flies it once without a window (not saved) and reports each step. Bench
   `--launchcheck <prefix>` with `--world NAME --benchplayer` on a `--demolaunch` world: the mission watched, a picture at each step.

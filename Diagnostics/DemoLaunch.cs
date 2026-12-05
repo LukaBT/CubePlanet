@@ -3,7 +3,7 @@ namespace CubePlanet;
 /// <summary>
 /// --demolaunch NAME [--demosecs S]: the space station of --demostation in its orbit 90 km up, and on the ground below its orbit a ground
 /// station with a two-stage rocket on its launch pad, the player standing in the control building looking at it. The rocket (about 22 t,
-/// 8 m tall, 3 x 3): stage 1 has 5 sea-level engines under 27 hydrogen / oxygen tanks; a decoupler; stage 2 a vacuum engine, 14 tanks,
+/// 8 m tall, 3 x 3): stage 1 has 5 sea-level engines under 27 hydrogen / oxygen tanks; a decoupler; stage 2 one more of those engines, 14 tanks,
 /// the command pod with two reaction wheels, 12 RCS thrusters, nose cones and a docking port on its nose. It is uncrewed: the launch autopilot
 /// (<see cref="LaunchAutopilot"/>) flies it to the station and docks it at the lab's docking port. The pad lies in the station's orbit plane
 /// so the launch window opens about a minute after the world starts (later when the first spot there is wet or steep). The autopilot is started before saving (the save keeps its mission,
@@ -90,9 +90,10 @@ public static partial class DemoWorld
         for (int y = 1; y <= 3; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
                     P(x, y, z, (x == 0 && z == 0) || (y == 2 && Math.Abs(x) + Math.Abs(z) == 1) ? "liquid_oxygen_tank" : "liquid_hydrogen_tank");
         P(0, 4, 0, "decoupler", "up");
-        // stage 2: the vacuum engine in the middle of its lowest layer, 14 tanks (4 oxygen) round it and the pod; the pod with two
+        // stage 2: a sea-level engine (a vacuum engine has too little thrust lit low in the air: thrust to weight 0.6 at sea level, 1.5 at
+        // 21 km; this one 2.0 and 2.4 for 3 % less Isp in vacuum) in the middle of its lowest layer, 14 tanks (4 oxygen) round it and the pod; the pod with two
         // reaction wheels; 12 RCS thrusters; the nose: nose cones round the docking port
-        P(0, 5, 0, "vacuum_engine", "down");
+        P(0, 5, 0, "rocket_engine", "down");
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
             {
                 if (x != 0 || z != 0) P(x, 5, z, x != 0 && z == 0 ? "liquid_oxygen_tank" : "liquid_hydrogen_tank");

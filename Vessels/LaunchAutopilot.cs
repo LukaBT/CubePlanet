@@ -192,7 +192,8 @@ public static class LaunchAutopilot
                     string s = VesselSplit.Stage(v); if (s.StartsWith("No more")) { Quiet(v); Note($"out of propellant at {alt / 1000:0.0} km, {vel.Len:0} m/s"); Go(Failed); Abort(); return; }
                     var upper = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId);
                     if (upper != null && upper != v) { V = v = upper; s += "; " + VesselSplit.Stage(v); }
-                    Note($"staging at {alt / 1000:0.0} km, {vel.Len:0} m/s: {s}"); return;
+                    double twr = MaxThrust(v) / (v.Mass * PlanetBody.Gravity(r.Len));
+                    Note($"staging at {alt / 1000:0.0} km, {vel.Len:0} m/s: {s}; the next stage {Mass.Text(v.Mass)}, thrust to weight {twr:0.00} here"); return;
                 }
                 // in the thick air a fixed turn (60 degrees from vertical by 22 km), the throttle held to 30 kPa of dynamic pressure; above,
                 // a climb toward the parking height (the vertical speed wanted falls as it nears it) while the rest of the thrust goes
@@ -203,7 +204,7 @@ public static class LaunchAutopilot
                 if (alt < 22000) tilt = alt < 600 ? 0 : Math.Pow((alt - 600) / 21400, .7) * 60 * Math.PI / 180;
                 else
                 {
-                    double vsWant = Math.Clamp((ParkAlt - alt) / 40, 0, 250), aUp = (vsWant - vs) / 8 + g - vh * vh / r.Len;
+                    double vsWant = Math.Clamp((ParkAlt - alt) / 25, 0, 500), aUp = (vsWant - vs) / 8 + g - vh * vh / r.Len;
                     tilt = Math.Acos(Math.Clamp(aT > 0 ? aUp / Math.Min(aT, maxA) : 1, -.4, 1));
                 }
                 Aim(v, up * Math.Cos(tilt) + east * Math.Sin(tilt));
