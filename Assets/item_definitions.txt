@@ -5895,6 +5895,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "airlock_panel",
+      "id": 342,
+      "name": "Airlock Panel",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 16,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "airlock_panel"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

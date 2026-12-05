@@ -29,7 +29,7 @@ public sealed class HatchBehavior : BlockBehavior
     public static bool IsOpen(BlockPos p) => DEFS[p.Id]?.State.Find("open") is { } f && f.Index((uint)p.State) == 1;
     /// <summary>The direction (cell axes) from the hatch's room side to its other side (its facing).</summary>
     public static V3 Normal(BlockPos p) => VesselPhysics.NorthDir(DEFS[p.Id], p.State);
-    static BlockPos? Step(BlockPos p, V3 n, int k) => p.TryOffset((int)Math.Round(n.X) * k, (int)Math.Round(n.Y) * k, (int)Math.Round(n.Z) * k, out var q) ? q : null;
+    public static BlockPos? Step(BlockPos p, V3 n, int k) => p.TryOffset((int)Math.Round(n.X) * k, (int)Math.Round(n.Y) * k, (int)Math.Round(n.Z) * k, out var q) ? q : null;
 
     /// <summary>The cell on the leaf's side (the room it swings into) and the hatch cell (on the other side of the leaf).</summary>
     public static (BlockPos? near, BlockPos far) Sides(BlockPos main) => (Step(main, Normal(main), -1), main);
@@ -86,6 +86,10 @@ public sealed class HatchBehavior : BlockBehavior
         return true;
     }
     static void Open(BlockPos main, int id, BlockEntity e) { SetOpen(main, id, true); e.SetNum("target", Math.PI); e.SetNum("eq", 0); e.SetNum("asked", 0); }
+    /// <summary>Opens it whatever the pressures (an airlock's panel, once it has made them equal).</summary>
+    public static void OpenNow(BlockPos main) { if (!IsOpen(main) && BlockStates.EntityOrNew(main, main.Id) is { } e) Open(main, main.Id, e); }
+    /// <summary>Starts closing it (it is open until the leaf is shut).</summary>
+    public static void CloseNow(BlockPos main) { if (IsOpen(main) && BlockStates.EntityOrNew(main, main.Id) is { } e) { e.SetNum("target", 0); e.SetNum("eq", 0); } }
 
     /// <summary>The two rooms an equalising valve joins (near, far), or null when one side is not a room.</summary>
     static (GasRoom a, GasRoom b)? Equaliser(BlockPos main)

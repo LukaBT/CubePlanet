@@ -30934,6 +30934,92 @@
           }
         }
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "airlock_panel",
+      "id": 250,
+      "name": "Airlock Panel",
+      "stateless": false,
+      "group_tags": [
+        "tank_wall",
+        "energy"
+      ],
+      "textures": {
+        "north": "airlock_panel_front",
+        "south": "gas_tank_valve",
+        "side": "gas_tank_valve",
+        "top": "gas_tank_valve",
+        "bottom": "gas_tank_valve"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "airlock",
+          "rotation": "all",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            110,
+            120,
+            118
+          ],
+          "default_state": "normal",
+          "hardness": 1.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "airlock_panel",
+              "count": 1
+            }
+          ],
+          "mass": 300,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "airlock": {
+            "intake": 1,
+            "max_power": 10,
+            "efficiency": 0.7,
+            "pump_to": 0.1
+          }
+        },
+        "instance_state": {
+          "form_t": {
+            "type": "number",
+            "default": 0
+          },
+          "step": {
+            "type": "number",
+            "default": 0
+          },
+          "plan_n": {
+            "type": "number",
+            "default": 0
+          },
+          "plan_w": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 0
+          },
+          "t": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
     }
   ]
 }

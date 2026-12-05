@@ -141,7 +141,7 @@ public static class GasRooms
     public static readonly Dictionary<long, GasRoom> All = new();
     /// <summary>Goes up when a room forms, changes shape, opens or closes, or is loaded.</summary>
     public static int Ver;
-    public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior;
+    public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior or AirlockBehavior;
 
     // ---------- pressure ratings ----------
     static double[] rating;

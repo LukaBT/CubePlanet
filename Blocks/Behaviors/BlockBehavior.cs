@@ -33,6 +33,7 @@ public abstract class BlockBehavior
     {
         ["door"] = () => new DoorBehavior(),
         ["hatch"] = () => new HatchBehavior(),
+        ["airlock"] = () => new AirlockBehavior(),
         ["bed"] = () => new BedBehavior(),
         ["container"] = () => new ContainerBehavior(),
         ["smelting"] = () => new SmeltingBehavior(),

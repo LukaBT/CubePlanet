@@ -965,6 +965,9 @@
     },
     {
       "name": "docking_hatch"
+    },
+    {
+      "name": "airlock_panel_front"
     }
   ]
 }
