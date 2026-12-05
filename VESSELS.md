@@ -404,6 +404,18 @@ cycle, docking hatches come in 2 x 2 and 3 x 3 (the 1 x 1 Docking Port stays as 
     own repressurisation valve, time constant 1.5 s). In the station demo: out 30 s, in 10 s. Hatch frames and docking collars are
     1/16 m thick so an open 2 x 2 leaves 1.875 m for the 1.8 m player (at 1/8 m it was 1.75 m: the player did not fit). The panel is also a wall of the room
     behind it when a cable is at its back: rooms now form for a valve that is another room's wall too.
+  - Changed (2026-12-05, the user: the compressors should do the pumping, and the air should come back fast from the 200 bar tanks):
+    the panel has no pump and no power of its own. It joins gas pipes, its chamber being the store there (while it is a room of its
+    own). Gas Compressors whose intake is the panel, or a pipe that reaches it, pump only while the panel is at "pumping" (otherwise
+    status 12, WAITING FOR ITS AIRLOCK), from the chamber alone, down to the panel's pump_to; each tick they report to the panel that they
+    ran, or that they wait (off, no power). The panel waits for waiting ones and, after 1 s with none running, vents. Filling, it
+    takes gas from the tanks at those compressors' outlets (and on its own pipe): choked flow through its valve, fill_rate 10 mol/s per
+    bar in the fullest tank (a 4 cm line; choked all the way, since a 1 bar chamber is far below half the tank's pressure), each tank
+    giving only what it holds above the chamber's pressure; without tanks, from the room behind the inner hatch as before. Self-test:
+    one compressor and one bottle at 150 bar: 134 s pumping, 90 % of the chamber's air into the bottle (176 bar), 1,900 E; in: 0.9 s
+    filling from the bottle, 3.8 s in all. Station demo ("Space Station 5"): 6 compressors and 6 air bottles at 150 bar in the lab
+    behind the panel, 4 batteries; out 25-30 s, in 4 s. Its ceiling main is now gold (256 E/s): through copper (64 E/s) the network's
+    balance kept the airlock's own batteries idle while the cable starved the compressors.
 - There is no space suit or health yet: outside the player only gets the HUD's NO AIR warning, as now.
 - Order of work: 1) Pressure Hatch blocks (definitions, textures, swing, sealing, safety, equalising) with rooms joining and parting;
   2) Docking Hatches; 3) the Airlock Panel; 4) the station demo gets an airlock module and a docking hatch, and a ship to dock with it.

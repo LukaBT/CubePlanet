@@ -724,8 +724,9 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   circular orbit 90 km up (1,505 m/s, 27 minutes a lap) and you floating in its habitat. Five modules joined by open hatches into one
   1,930 m^3 room (lab, habitat with beds and the command pod, life support, two farms of 156 crops with sprinklers and grow lights); a
   REGULATED valve with oxygen and nitrogen bottles outside; a 102 m^3 water tank on a water main that the regulator refills with the
-  water the crops give off; a 120 m truss with 24 tracking solar panels feeding 21 batteries; an airlock on the lab's side (a 3 x 3 x 3
-  chamber, inner and outer 2 x 2 hatches, the Airlock Panel on the lab's power) and the Ferry (a 3 x 3 x 3 cabin with its own air, a
+  water the crops give off; a 120 m truss with 24 tracking solar panels feeding 21 batteries on a gold ceiling main; an airlock on the lab's
+  side (a 3 x 3 x 3 chamber, inner and outer 2 x 2 hatches, the Airlock Panel, behind it in the lab 6 Gas Compressors on its gas pipe
+  each filling a 200 bar bottle of air: out in 25-30 s, in about 4 s) and the Ferry (a 3 x 3 x 3 cabin with its own air, a
   pod and RCS: U in its seat undocks it, Y docks it again) docked on a 3 x 3 Docking Hatch at farm B's end. After saving it runs the station for S
   seconds (600) without a window and reports its air, power, crops and water (not saved). `--benchworld` and the demos take
   `--demoroot DIR` to use another worlds folder.
@@ -759,11 +760,15 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   Undocking (U in the seat) is refused while a hatch is open; hull pressed against hull round the hatches comes apart with them.
 * **Airlock Panel**: put it in a wall of a small room (at most 125 m^3) with hatches in its walls, its front in that room: it is the
   chamber's valve and runs the cycle. A hatch with a room behind it is the inner one, one without (space, the planet's air) the outer.
-  Click the panel, or a hatch of its chamber that the pressure holds shut: cycling out shuts the inner hatch, pumps the chamber's air
-  back inside down to 0.1 bar (a vacuum pump taking in 3 m^3 a second at the chamber's pressure, on the panel's power, up to 30 E/s:
-  about 22 s and 1.2 kWh for 27 m^3), vents the rest and opens the outer hatch (about 27 s in all); cycling in shuts the outer hatch,
-  lets air in from inside through its repressurisation valve (time constant 1.5 s) and opens the inner one (about 9 s). Without power it
-  waits; its HUD line shows the step, the chamber's pressure and both hatches.
+  It has no pump of its own: put Gas Compressors with their intake (back) on the panel or on a gas pipe from it, and tanks (200 bar
+  bottles) at their outlets. Click the panel, or a hatch of its chamber that the pressure holds shut: cycling out shuts the inner hatch,
+  and the compressors (only now; otherwise they say WAITING FOR ITS AIRLOCK) pump the chamber's air into the bottles down to 0.1 bar,
+  then the rest is vented and the outer hatch opens. One compressor (0.5 m^3/s) takes about 2 minutes for 27 m^3 into 150 bar bottles
+  (about 1,900 E: squeezing to 150 bar costs far more than to 1 bar); six take about 25 s. Switched off or without power the panel waits
+  for them; with none at all it vents the air. Cycling in shuts the outer hatch, the bottles give the air back through its valve as
+  choked flow (10 mol/s per bar in the bottles: from 150 bar the chamber fills in under a second) and the inner hatch opens (about 4 s
+  in all); without bottles air comes in from inside (time constant 1.5 s). Its HUD line shows the step, the chamber's pressure and both
+  hatches.
 * `--demoorbit NAME`: a radius-300,000 world with a Station and a Shuttle (8 RCS thrusters, you seated) in the same circular orbit
   90 km up, 25 m apart, ports facing; it then docks them once without a window and reports (the saved world is not changed). Open it
   and press Y to dock, or fly it yourself. Bench `--dockdemo <prefix>` with `--world NAME`: the autopilot docks, pictures every 8 s.

@@ -13,11 +13,13 @@ namespace CubePlanet;
 /// <item>Water: the main tank (102 m^3: 700 units of 125 l under 1 bar of air, squeezed to about 7 bar) on the water main, a liquid pipe along the floor corner of every module to the
 /// farms' sprinklers.</item>
 /// <item>Power: a 120 m truss across the life-support module carries 4 wings of 6 large solar panels (tracking the sun; 864 E/s in full
-/// sun) on gold booms and a diamond main; a battery in the hull passes it to the bank of 20 batteries inside; a copper cable along the
+/// sun) on gold booms and a diamond main; a battery in the hull passes it to the bank of 20 batteries inside; a gold cable (256 E/s) along the
 /// ceiling feeds the lamps, grow lights and sprinklers.</item>
 /// </list>
 /// <item>Hatches (section 16): an airlock on the lab's -x side (a 3 x 3 x 3 chamber outside the hull, a 2 x 2 Pressure Hatch into the lab,
-/// another out to space, the Airlock Panel in the hull between them on the lab's power) and a 3 x 3 Docking Hatch in farm B's end cap
+/// another out to space, the Airlock Panel in the hull between them; behind it in the lab a gas pipe to 6 Gas Compressors, each filling a
+/// 200 bar bottle of air above it (150 bar to start), 4 batteries beside them on the lab's power: cycling out the compressors pump the
+/// chamber's air into the bottles, cycling in the bottles fill it again in about a second) and a 3 x 3 Docking Hatch in farm B's end cap
 /// with the Ferry docked on it (a 3 x 3 x 3 cabin with its own air, a command pod, a reaction wheel and RCS: U in its seat undocks it,
 /// Y docks it again).</item>
 /// After saving it runs the station without a window for a while (not saved) and reports how its systems keep up.
@@ -56,12 +58,17 @@ public static partial class DemoWorld
                     if ((x is -7 or -3 || y is -3 or 1 || z is -15 or -11) && v.Get(x, y, z) == 0) Put(x, y, z, "tank_wall");
         foreach (int x in new[] { -3, -7 }) for (int y = -2; y <= -1; y++) for (int z = -14; z <= -13; z++) v.Set(x, y, z, 0);
         v.Set(-3, 0, -12, 0);
-        foreach (var (x, y) in new[] { (-2, 0), (-2, 1), (-2, 2), (-1, 2), (0, 2) }) Put(x, y, -12, "copper_cable"); // to the lamp on the main
+        // behind the panel in the lab (along the hull wall x = -2): a gas pipe at y 0 (z -15..-10), above it 6 Gas Compressors facing up
+        // (their intake on the pipe), above each a 200 bar bottle; 4 batteries beside them, a gold cable from the last to the main
+        for (int z = -15; z <= -10; z++) { Put(-2, 0, z, "gas_pipe"); Put(-2, 1, z, "gas_compressor", "up"); Put(-2, 2, z, "high_pressure_tank"); }
+        foreach (var (x, z) in new[] { (-2, -16), (-2, -9), (-1, -14), (-1, -11) }) Put(x, 1, z, "battery");
+        foreach (var (x, y) in new[] { (-2, 2), (-1, 2), (0, 2), (1, 2) }) Put(x, y, -9, "gold_cable");
         // ---- the docking hatch's opening in farm B's end cap
         for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) v.Set(x, y, Z1, 0);
 
-        // ---- power inside: the copper main along the ceiling corner (through the bulkheads), lamps beside it, the battery bank
-        for (int z = Z0 + 1; z < Z1; z++) Put(2, 2, z, "copper_cable");
+        // ---- power inside: the gold main along the ceiling corner (through the bulkheads; copper's 64 E/s would starve the airlock's
+        //      compressors), lamps beside it, the battery bank
+        for (int z = Z0 + 1; z < Z1; z++) Put(2, 2, z, "gold_cable");
         for (int x = -2; x <= 2; x++) for (int z = 26; z <= 29; z++) Put(x, 2, z, "battery");
         Put(0, 3, 29, "battery"); // in the hull: passes the solar power in (airtight)
         foreach (int z in new[] { -18, -12, -6, 3, 9, 15, 23, 33, 37 }) Put(1, 2, z, "electric_lamp");
@@ -217,8 +224,12 @@ public static partial class DemoWorld
         foreach (var e in v.Ents.Values)
             if (DEFS[e.BlockId].IdName == "high_pressure_tank")
             {
-                bool ox = e.Pos.X == 5; var s = new TankStore(e); s.Set(ox ? Gas.Oxygen : Gas.Nitrogen, s.MolAt(150));
+                var s = new TankStore(e);
+                if (e.Pos.X == -2) s.Set(3, s.MolAt(150), Gas.AirComp); // the airlock's bottles: air
+                else s.Set(e.Pos.X == 5 ? Gas.Oxygen : Gas.Nitrogen, s.MolAt(150));
             }
+            else if (BEH[e.BlockId] is CompressorBehavior) { e.SetNum("target", 200); e.SetNum("on", 1); } // the airlock's: up to 200 bar
+            else if (BEH[e.BlockId] is BatteryBehavior && e.Pos.X < 0 && e.Pos.Y == 1 && e.Pos.Z < -8) e.SetNum("energy", 2000); // the airlock's: charged
         // circular orbit at the centre of mass
         V3 c = v.ToWorld(v.CoM); double r = c.Len; v.Vel = M.Nrm(along - c / r * M.Dot(along, c / r)) * Math.Sqrt(gm / r);
         // the player floats in the habitat, looking along the station
@@ -237,9 +248,19 @@ public static partial class DemoWorld
         int Stages() => v.Cells().Where(q => BEH[q.id] is CropBehavior).Sum(q => CropBehavior.AgeOf(q.id, q.state));
         double e0 = E(), w0 = tank.Water; int s0 = Stages(); double h0 = (v.ToWorld(v.CoM).Len - R) / 1000;
         var reg = BlockStates.Entity(v.At(3, -2, 26));
+        // the airlock cycled out once from the start (both hatches shut), to time its compressors
+        var lockPanel = v.Entity(-3, 0, -12); var lockComps = v.Ents.Values.Where(e => BEH[e.BlockId] is CompressorBehavior).ToList(); double lockT = -1;
+        if (lockPanel != null) BEH[lockPanel.BlockId].OnUse(lockPanel.Pos, lockPanel.BlockId, lockPanel.Pos.State);
         for (double t = 0, log = 0; t < secs; t += .1)
         {
             VesselPhysics.Tick(.1); Riding.Tick(.1, 0, 0, false, false, false); Breathing.Tick(.1); BlockActions.Tick(.1);
+            if (lockPanel != null && lockT < 0 && (lockPanel.Num("step") == 0 || (t % 5 < .1 && t > .1)))
+            {
+                var net = EnergyNet.NetOf.GetValueOrDefault(lockComps[0].Pos.Key);
+                Console.WriteLine($"DEMOSTATION airlock {t,5:0.0} s: {BEH[lockPanel.BlockId].Describe(lockPanel)} | compressors {lockComps.Sum(e => e.Num("power")):0.0} E/s, {lockComps.Sum(e => e.Num("flow")):0.0} mol/s | " +
+                                  $"network: {(net == null ? "NONE" : $"{net.Machines.Count} machines, supply {net.Supply:0.0}, demand {net.Demand:0.0}, stored {net.Stored:0}, got {net.Got:0.0} E/s")}");
+                if (lockPanel.Num("step") == 0) lockT = t;
+            }
             if (t >= log)
             {
                 log += 60; double sun = v.Ents.Values.Where(e => BEH[e.BlockId] is SolarPanelBehavior).Sum(e => e.Num("power"));

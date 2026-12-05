@@ -55,7 +55,7 @@ public static class StationCheck
         {
             case -1: Stand(.5, -2, 9.5); lookAt = new V3(-1.5, -1.6, 6); looking = true; next = el + 1.5; shot = -2; return; // settle, then the first picture
             case -2: shot = -1; Shot("the beds (two cells each)"); next = el + 1.5; lookAt = new V3(2.5, 2.5, 8.5); return;
-            case 0: Shot("the copper main on the ceiling (joined to its neighbours; its HUD line)"); next = el + 1.5; Stand(.5, -2, 23.5); lookAt = new V3(3.2, -1.5, 26.5); return;
+            case 0: Shot("the gold main on the ceiling (joined to its neighbours; its HUD line)"); next = el + 1.5; Stand(.5, -2, 23.5); lookAt = new V3(3.2, -1.5, 26.5); return;
             case 1: Shot("the regulator valve (its HUD line)"); next = el + 1.5; Stand(.5, -2, 10.5); lookAt = new V3(-3, .5, 10.5); return;
             case 2: Shot("a hull wall toward the planet's limb (no glow through it)"); next = el + 1.5; lookAt = new V3(.2, -3.5, 10.5); return;
             case 3: Shot("down through the cupola window"); next = el + 1.5; lookAt = new V3(2.5, 2.5, 13.5); return;
@@ -65,7 +65,7 @@ public static class StationCheck
             case 5:
                 var it = Entities.All.FirstOrDefault(e => e.Ride == v && e.Item != null);
                 Shot($"4 s later: the item {(it == null ? "GONE" : $"aboard at {it.LPos.X:0.00}, {it.LPos.Y:0.00}, {it.LPos.Z:0.00}")}"); next = el + 1.5;
-                v.Set(2, 2, 13, GameAssets.BlockReg.Id("copper_cable")); VesselEditing.Reconnect(v); return; // the main mended (the airlock's panel runs on it)
+                v.Set(2, 2, 13, GameAssets.BlockReg.Id("gold_cable")); VesselEditing.Reconnect(v); return; // the main mended (the airlock's compressors charge from it)
             case 6:
                 looking = false; PlayerPhysics.SetMode(false); Camera.CamMove(-3, 0, 0, false); next = el + .5; shot = 60; return;
             case 60: camL0 = v.ToLocal(new V3(C.x, C.y, C.z)); shot = 6; Shot("free camera, backed off 3 m"); next = el + 4; return;
@@ -99,8 +99,9 @@ public static class StationCheck
                     next = el + 2;
                     if ((int)(el - waitFrom) % 20 < 2)
                     {
-                        var net = EnergyNet.NetOf.GetValueOrDefault(Panel.Pos.Key);
-                        Console.WriteLine($"STATIONCHECK {el - waitFrom:0} s: {BEH[Panel.BlockId].Describe(Panel)} | its network: {(net == null ? "NONE" : $"{net.Machines.Count} machines, supply {net.Supply:0.0}, demand {net.Demand:0.0}, stored {net.Stored:0}, got {net.Got:0.0} E/s")}");
+                        var cs = v.Ents.Values.Where(e => BEH[e.BlockId] is CompressorBehavior).ToList();
+                        var bottles = AirlockBehavior.Tanks(Panel.Pos, 3);
+                        Console.WriteLine($"STATIONCHECK {el - waitFrom:0} s: {BEH[Panel.BlockId].Describe(Panel)} | {cs.Count} compressors {cs.Sum(e => e.Num("power")):0.0} E/s ({BEH[cs[0].BlockId].UiText(cs[0], "status")}), {bottles.Count} bottles {bottles.Average(t => t.Bar):0.0} bar");
                     }
                     return;
                 }
@@ -110,7 +111,7 @@ public static class StationCheck
                 VesselEditing.Use(v, -3, -1, -13); Console.WriteLine($"STATIONCHECK clicked the inner hatch: note '{UI.toast}'"); waitFrom = el; next = el + 2; shot = 160; return;
             case 160:
                 if (Panel?.Num("step") != 0 && el - waitFrom < 120) { next = el + 2; return; }
-                Console.WriteLine($"STATIONCHECK cycled in in {el - waitFrom:0} s"); shot = 161; next = el + 3; return;
+                Console.WriteLine($"STATIONCHECK cycled in in {el - waitFrom:0} s ({Panel?.Num("filled"):0} mol from the bottles)"); shot = 161; next = el + 3; return;
             case 161: shot = 16; Shot($"cycled in: the inner hatch {Hatch(-3, -1, -13)}, the outer {Hatch(-7, -1, -13)}"); next = el + 1.5; Stand(.5, 0, 77.5); lookAt = new V3(.5, .5, 81); return;
             case 17: Shot("farm B's end: the docking hatch (its HUD line)"); VesselEditing.Use(v, 0, 0, 81); next = el + 3; return;
             case 18: VesselEditing.Use(v, 0, 0, 82); Console.WriteLine($"STATIONCHECK the Ferry's hatch: note '{UI.toast}'"); next = el + 3; lookAt = new V3(.5, .5, 85); shot = 180; return;
