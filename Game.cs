@@ -190,6 +190,7 @@ public class Game : GameWindow
             case Keys.Space: if (PlayerPhysics.P.on && t - lastSpace < 300) PlayerPhysics.ToggleFly(); lastSpace = t; break;
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
             case Keys.O: Camera.SetOrbit(!Camera.C.orbit); break;
+            case Keys.M: LaunchAutopilot.ToggleWatch(); break; // watch the launch autopilot's rocket
             case Keys.G: VesselEditing.ToggleGrid(); break;
             case Keys.R: BlockOrient.ToggleMode(); break;
             case Keys.Period: TimeWarp.Faster(); break;
@@ -390,6 +391,7 @@ public class Game : GameWindow
         if (Program.DockDemo != null) DockDemoStep((now - benchT0) / 1000);
         if (Program.EvaDemo != null) EvaDemoStep((now - benchT0) / 1000);
         if (Program.StationCheck != null) StationCheck.Step((now - benchT0) / 1000);
+        if (Program.LaunchCheck != null) LaunchCheck.Step((now - benchT0) / 1000);
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
@@ -489,6 +491,7 @@ public class Game : GameWindow
         {
             if (yaw != 0 || pit != 0) Camera.Turn(yaw * 1.8 * dt, pit * 1.8 * dt);
             if (Pilot.Seated) Pilot.Controls(kb, dt, menu);
+            else if (LaunchAutopilot.Watching) { } // watching the launch: the player waits where they stand
             else if (PlayerPhysics.P.on && !PlayerPhysics.P.space && PlayerPhysics.P.ride == null) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
             else if (!PlayerPhysics.P.on)
             {   // free camera; aboard a vessel or beside the body in free flight it moves in that frame, at walking-scale speeds
@@ -500,11 +503,11 @@ public class Game : GameWindow
         // vessels move before the camera follows them: at orbital speed (1.5 km/s) a camera one step behind is metres off, by a varying
         // amount each frame (the ships shake back and forth)
         long simT = System.Diagnostics.Stopwatch.GetTimestamp(); VesselPhysics.Tick(dtW);
-        if (!Camera.C.orbit && !Pilot.Seated) // free flight or aboard a moving vessel: after the vessels, with their steps
+        if (!Camera.C.orbit && !Pilot.Seated && !LaunchAutopilot.Watching) // free flight or aboard a moving vessel: after the vessels, with their steps
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
-        Pilot.Follow(); Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep();
+        Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep();
         Breathing.Tick(dtW); WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
         TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         if (Program.Bench <= 0) WorldSave.Tick(dt);

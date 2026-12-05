@@ -179,13 +179,12 @@ public static partial class DemoWorld
         return VesselDocking.Dock(pa, pb, out why);
     }
 
-    public static int RunStation(string name, double secs)
+    /// <summary>The station built, listed (with the Ferry docked) and set up (air, water, bottles, lamps, the airlock's compressors) in a
+    /// circular orbit h m up over up, moving along along; null and why when something did not go in.</summary>
+    public sealed class StationParts { public Vessel V; public GasRoom Room, Tank, Lock, Ferry; public int Placed, Panels, Beds; }
+    public static StationParts MakeStation(V3 up, V3 along, double h, out string why)
     {
-        string folder = WorldSave.FolderFor(name);
-        if (Directory.Exists(folder)) { Console.WriteLine($"DEMOSTATION a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
-        double h = 50000; while (h < 1e6 && Atmosphere.Outside(R + h).Bar > 1e-9) h += 5000; h += 20000; // above the air, as --demoorbit
-        V3 up = M.Nrm(new V3(C.x, C.y, C.z)), along = M.Nrm(M.Cross(up, Math.Abs(up.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0)));
+        why = null;
         double gm = PlanetBody.Gravity(R + h) * (R + h) * (R + h);
         Vessels.Clear(); GasRooms.Reset();
         var (v, panels) = BuildStation();
@@ -205,7 +204,7 @@ public static partial class DemoWorld
             }
         var joined = BuildHatches(v, out string hatchWhy);
         P.on = onWas;
-        if (joined != v) { Console.WriteLine($"DEMOSTATION the hatches or the Ferry: {hatchWhy}"); return 1; }
+        if (joined != v) { why = $"the hatches or the Ferry: {hatchWhy}"; return null; }
         foreach (var e in v.Ents.Values)
         {
             var beh = BEH[e.BlockId];
@@ -213,12 +212,12 @@ public static partial class DemoWorld
         }
         // the air: the whole station first (the water tank's valve then finds only its tank), sea-level air, regulated
         var room = GasRooms.Form(v.At(3, -2, 26)); var tank = GasRooms.Form(v.At(1, -2, 30));
-        if (room == null || tank == null) { Console.WriteLine($"DEMOSTATION the station's rooms did not form (station {room != null}, tank {tank != null})"); return 1; }
+        if (room == null || tank == null) { why = $"the station's rooms did not form (station {room != null}, tank {tank != null})"; return null; }
         room.SetAir(Regulator.Bar); room.Regulate = true;
         int valve = GameAssets.BlockReg.Id("valve");
         var lockRoom = GasRooms.Form(v.At(-3, 0, -12)); var ferryValve = v.Cells().FirstOrDefault(q => q.id == valve && q.z > Z1Station);
         var ferryRoom = ferryValve.id == valve ? GasRooms.Form(v.At(ferryValve.x, ferryValve.y, ferryValve.z)) : null;
-        if (lockRoom == null || ferryRoom == null) { Console.WriteLine($"DEMOSTATION the airlock's or the Ferry's room did not form (airlock {lockRoom != null}, Ferry {ferryRoom != null})"); return 1; }
+        if (lockRoom == null || ferryRoom == null) { why = $"the airlock's or the Ferry's room did not form (airlock {lockRoom != null}, Ferry {ferryRoom != null})"; return null; }
         lockRoom.SetAir(Regulator.Bar); ferryRoom.SetAir(Regulator.Bar);
         tank.PutLiquid(700); tank.SetAir(1);
         foreach (var e in v.Ents.Values)
@@ -232,6 +231,20 @@ public static partial class DemoWorld
             else if (BEH[e.BlockId] is BatteryBehavior && e.Pos.X < 0 && e.Pos.Y == 1 && e.Pos.Z < -8) e.SetNum("energy", 2000); // the airlock's: charged
         // circular orbit at the centre of mass
         V3 c = v.ToWorld(v.CoM); double r = c.Len; v.Vel = M.Nrm(along - c / r * M.Dot(along, c / r)) * Math.Sqrt(gm / r);
+        return new StationParts { V = v, Room = room, Tank = tank, Lock = lockRoom, Ferry = ferryRoom, Placed = placed, Panels = panels.Count, Beds = beds };
+    }
+
+    public static int RunStation(string name, double secs)
+    {
+        string folder = WorldSave.FolderFor(name);
+        if (Directory.Exists(folder)) { Console.WriteLine($"DEMOSTATION a world folder '{folder}' already exists: not touching it"); return 1; }
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        double h = 50000; while (h < 1e6 && Atmosphere.Outside(R + h).Bar > 1e-9) h += 5000; h += 20000; // above the air, as --demoorbit
+        V3 up = M.Nrm(new V3(C.x, C.y, C.z)), along = M.Nrm(M.Cross(up, Math.Abs(up.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0)));
+        var sp = MakeStation(up, along, h, out string why);
+        if (sp == null) { Console.WriteLine($"DEMOSTATION {why}"); return 1; }
+        var (v, room, tank, lockRoom, ferryRoom, placed, beds) = (sp.V, sp.Room, sp.Tank, sp.Lock, sp.Ferry, sp.Placed, sp.Beds); var panels = new List<int>(new int[sp.Panels]);
+        V3 c = v.ToWorld(v.CoM); double r = c.Len;
         // the player floats in the habitat, looking along the station
         P.on = true; P.fly = false; P.space = false; P.p = v.ToWorld(.5, -2, 10.5); C.f = v.Ez; C.u = v.Ey; C.orbit = false;
         Riding.Board(v, Vessels.PointVel(v, P.p)); Camera.CamUpdate(0);

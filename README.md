@@ -40,6 +40,7 @@ mouse wheel or 1-9,0 hotbar, LMB break (hold repeats), RMB place / use (doors, b
 Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level), O planet orbit view
 (wheel / W,S zoom, zoom in to land), E inventory + item palette, Esc or Tab settings (Esc closes an open window first),
 F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
+M watches the launch autopilot's rocket (the camera behind it, the mouse turns the view; M again back to where you were).
 Time warp: . faster, , slower, / back to 1x (1, 2, 5, 10, 50, 100, 1000x; Worlds/TimeWarp.cs): one world clock for the sun, clouds,
 machines, animals, items and plant growth; you and the camera move at normal speed, water at its own rate. When the machines and animals
 can't keep up, the warp actually run backs off (the readout under the compass says "RUNNING 240X").
@@ -730,6 +731,19 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   pod and RCS: U in its seat undocks it, Y docks it again) docked on a 3 x 3 Docking Hatch at farm B's end. After saving it runs the station for S
   seconds (600) without a window and reports its air, power, crops and water (not saved). `--benchworld` and the demos take
   `--demoroot DIR` to use another worlds folder.
+* `--demolaunch NAME [--demosecs S]`: the `--demostation` station in its orbit, and on the ground below its orbit (in its orbit plane:
+  the planet does not turn) a ground station: a levelled apron, a 5 x 5 launch pad, a service tower, propellant tanks and a control
+  building with a glass front, you standing in it. On the pad an uncrewed two-stage rocket (76 blocks, 20.9 t, 13.9 t of liquid hydrogen
+  and oxygen, 8 m tall): stage 1 five sea-level engines under 27 tanks; a decoupler; stage 2 a vacuum engine, 14 tanks, the command pod
+  with two reaction wheels, 12 RCS thrusters, nose cones round a docking port. The **launch autopilot** (Vessels/LaunchAutopilot.cs,
+  VESSELS.md section 17) flies it with only a pilot's controls (throttle, staging, steering, RCS): it waits for the launch window
+  (about 2 minutes after the world opens), climbs with a gravity turn (throttle held to 30 kPa of dynamic pressure), drops stage 1 at
+  21 km, coasts to a 72 km apoapsis and circularises, waits in the parking orbit until the station is the Hohmann angle ahead, burns
+  up to the station's 90 km orbit, steers onto a point 150 m out from the lab's free docking port (Clohessy-Wiltshire targeting,
+  replanned as it closes), stops there and hands over to the docking autopilot: docked about 27 minutes after the world opens (time
+  warp works: the autopilot steps itself in tenths of a second). The HUD shows each step; **M** puts the camera behind the rocket. The
+  mission is saved with the world. After saving the command flies it once without a window (not saved) and reports each step. Bench
+  `--launchcheck <prefix>` with `--world NAME --benchplayer` on a `--demolaunch` world: the mission watched, a picture at each step.
 * Aboard a vessel: items of a block broken there (and Q) ride along with it, floating in orbit and slowed by the cabin air; out of its
   bounds they fly on, in space on their own orbit, and board a vessel they drift into. Cables and pipes join their neighbours on vessels.
   The HUD names the vessel block in view (with its machine line). V (free camera) aboard moves the camera in the vessel's frame and

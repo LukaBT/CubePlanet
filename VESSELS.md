@@ -420,3 +420,35 @@ cycle, docking hatches come in 2 x 2 and 3 x 3 (the 1 x 1 Docking Port stays as 
 - Order of work: 1) Pressure Hatch blocks (definitions, textures, swing, sealing, safety, equalising) with rooms joining and parting;
   2) Docking Hatches; 3) the Airlock Panel; 4) the station demo gets an airlock module and a docking hatch, and a ship to dock with it.
   Each step: self-tests, an in-game look, commit. All four done 2026-12-05 (commits 1227c36, bc1bed7, 0844a4d, 00dca65).
+
+## 17. Ground station, big rocket and the launch autopilot (2026-12-05)
+
+The user asked for a ground station with a big rocket that is "remote controlled" up to the station until it docks. Taken as: an
+uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that only uses what a pilot has: throttle, staging
+(VesselSplit.Stage), steering torque (Pitch / Yaw / Roll: wheels and engine gimbal) and RCS translation; the docking autopilot
+(section 8) flies the last 115 m. Demo `--demolaunch` (Diagnostics/DemoLaunch.cs), world "Launch Demo".
+
+- Phases: Pad (launch window), Ascent, coast to apoapsis, Circularise, Phasing, Transfer, Rendezvous, Stop, Docking, Done / Failed.
+  The HUD line shows the phase and its numbers; the mission (both vessels' ids, phase, clocks, the pod's cell) is saved in
+  vessels.json as `launch_autopilot` and flies on after loading.
+- Window: the planet does not turn and the pad lies in the station's orbit plane, so it is only a phase angle. Liftoff when the
+  station leads by HohmannLead(parking, station) - AscentDrift + Margin: AscentDrift (0.637 rad) is how much the lead grows from
+  liftoff to the parking orbit, measured with the demo rocket; Margin (0.05 rad) leaves about 3 minutes of phasing.
+- Ascent: vertical to 600 m, then a fixed turn to 60 degrees from vertical by 22 km with the throttle held to 30 kPa of dynamic
+  pressure (first tried at 20 kPa: too slow off the pad); above 22 km a closed loop: the vertical speed wanted falls toward the
+  parking height ((72 km - alt) / 40, at most 250 m/s), the tilt is what gives that vertical acceleration (gravity minus the
+  centrifugal part included), the rest of the thrust goes along the orbit. Engines off once the apoapsis reaches 72.3 km. (A 45
+  degree tilt floor made the TWR-1 upper stage fall back; cutting on the periapsis never triggered.)
+- Burns: the nose turned onto the velocity change (a spin that brakes in time from the torque there is), the throttle only when
+  within 0.05 rad and for about 0.4 s of the change at a time (at most 2.5 g); under 1.5 m/s RCS translation does it.
+- Rendezvous: from 8 km (or 120 s before the transfer's apoapsis) Clohessy-Wiltshire targeting in the station's turning frame: the
+  velocity that reaches the standoff point (150 m out along the port's normal) in T = clamp(d / (2 + d / 150), 40, 900) s, burnt
+  as above and planned again when under 12 s remain; within 40 m of the point the relative velocity is nulled and the docking
+  autopilot starts.
+- Time warp: VesselPhysics.Tick splits a frame into steps of LaunchAutopilot.MaxDt (0.1 s while it flies, up to 1 s while it only
+  waits or coasts). The same mission docks with 1 s frames and with 20 s frames (1000x warp).
+- Numbers (headless run): liftoff at 130 s, staging at 21.2 km and 560 m/s, engines off at 51.8 km and 1,439 m/s, parking orbit
+  71.7 x 72.0 km at 531 s with 762 m/s left in stage 2, transfer burn 18.7 m/s, rendezvous from 8 km at 1,145 s, standoff point at
+  1,384 s, docked at 1,625 s. Stage 1 falls back to the ground.
+- M (on foot or in the free camera) watches: the camera behind the rocket (after docking, the station), the player waiting where they
+  stand; M again goes back.

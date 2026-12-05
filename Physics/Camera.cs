@@ -54,7 +54,7 @@ public static class Camera
         else
         {
             V3? gT = null;
-            if ((P.on || P.ride != null) && P.ready) { if (!P.core) gT = P.gv; } // free camera aboard: up is the vessel's
+            if ((P.on || P.ride != null) && P.ready && !LaunchAutopilot.Watching) { if (!P.core) gT = P.gv; } // free camera aboard: up is the vessel's
             else if (r >= CORE) gT = new V3(C.x / r, C.y / r, C.z / r);
             if (gT.HasValue)
             {

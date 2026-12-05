@@ -6,7 +6,7 @@ namespace CubePlanet;
 
 /// <summary>
 /// Vessels are saved apart from the planet's regions, in &lt;world&gt;/vessels/: vessels.json (per vessel: id, name, frame, velocities, where it
-/// was built) and v.&lt;id&gt;.bin (gzip: its 16^3 chunks with block ids, state words, then its block entities). Block ids are the world's
+/// was built; the seated pilot; a launch autopilot mission) and v.&lt;id&gt;.bin (gzip: its 16^3 chunks with block ids, state words, then its block entities). Block ids are the world's
 /// (world.json block_ids remaps them on load like the regions).
 /// </summary>
 public static class VesselSave
@@ -51,6 +51,7 @@ public static class VesselSave
             s.Bins[v.Id] = ms.ToArray();
         }
         var root = new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list };
+        if (LaunchAutopilot.Save() is { } ap) root["launch_autopilot"] = ap; // a mission flying when saved flies on after loading
         if (Pilot.Seated) root["pilot"] = new JsonObject { ["vessel"] = Pilot.V.Id, ["x"] = Pilot.PX, ["y"] = Pilot.PY, ["z"] = Pilot.PZ }; // seated when saved: seated again on load
         s.Json = System.Text.Encoding.UTF8.GetBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return s;
@@ -104,6 +105,7 @@ public static class VesselSave
             Vessels.Add(v);
         }
         if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
+        LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject);
         if (j["pilot"] is JsonObject pj && Vessels.All.FirstOrDefault(v => v.Id == (int)pj["vessel"]) is { } pv && pv.Get((int)pj["x"], (int)pj["y"], (int)pj["z"]) != 0)
             Pilot.Sit(pv, (int)pj["x"], (int)pj["y"], (int)pj["z"]);
     }
