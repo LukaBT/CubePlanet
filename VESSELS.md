@@ -433,9 +433,10 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   vessels.json as `launch_autopilot` and flies on after loading.
 - Window: the planet does not turn and the pad lies in the station's orbit plane, so it is only a phase angle. Liftoff when the
   station leads by HohmannLead(parking, station) - AscentDrift + Margin: AscentDrift (0.637 rad) is how much the lead grows from
-  liftoff to the parking orbit, measured with the demo rocket; Margin (0.05 rad) leaves about 3 minutes of phasing.
-- Ascent: vertical to 600 m, then a fixed turn to 60 degrees from vertical by 22 km with the throttle held to 30 kPa of dynamic
-  pressure (first tried at 20 kPa: too slow off the pad); above 22 km a closed loop: the vertical speed wanted falls toward the
+  liftoff to the parking orbit, measured with the demo rocket; Margin (0.075 rad) leaves about 4 minutes of phasing empty and
+  still covers a rocket slowed by cargo up to the payload limit (it reaches the orbit with the target about 0.05 rad less far ahead).
+- Ascent: vertical to 600 m, then a turn to 40 degrees from vertical by 40 km (tilt ~ ((alt - 600) / 39,400)^0.7; TurnFrom, TurnTo,
+  TurnTilt) with the throttle held to 30 kPa of dynamic pressure and 2.5 g; above 40 km (rarely reached: the engines stop first) a closed loop: the vertical speed wanted falls toward the
   parking height ((72 km - alt) / 25, at most 500 m/s: out of the air fast, then a long circularisation burn), the tilt is what gives that vertical acceleration (gravity minus the
   centrifugal part included), the rest of the thrust goes along the orbit. Engines off once the apoapsis reaches 72.3 km. (A 45
   degree tilt floor made the TWR-1 upper stage fall back; cutting on the periapsis never triggered.)
@@ -449,7 +450,7 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   waits or coasts). The same mission docks with 1 s frames and with 20 s frames (1000x warp).
 - Stage 2 first had a vacuum engine: thrust to weight 1.47 at 21 km (the autopilot made it), 0.6 lit at sea level. The user's try
   fell back after staging, so stage 2 got a sea-level engine instead (2.0 at sea level, 2.73 at staging, 3 % less vacuum Isp).
-- Numbers (headless run): liftoff at 130 s, staging at 21.0 km and 559 m/s, engines off at 48.1 km and 995 m/s (lofted), parking
+- Numbers with the first climb (60 degrees by 22 km; the tuned climb below): liftoff at 130 s, staging at 21.0 km and 559 m/s, engines off at 48.1 km and 995 m/s (lofted), parking
   orbit 71.5 x 71.7 km at 414 s with 1,097 m/s left in stage 2, transfer burn 18.6 m/s, rendezvous from 8 km at 1,005 s, standoff
   point at 1,241 s, docked at 1,486 s. Stage 1 falls back to the ground.
 - Payload (the user asked how much one rocket can take up, 2026-12-05): `--payload KG` adds aluminium plates (168.75 kg) in 3 x 3
@@ -458,6 +459,16 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   dry 0.5 km from the station still 34 m/s off its speed), 2.03 t (dry 61 m/s short of the parking orbit, fell back), 3.04 t (same).
   So about 1.7 t to the station (8 % of the rocket); the transfer, rendezvous and docking take about 70-110 m/s. The ascent spends about
   4.9 km/s where about 2.5 would do (throttled to 30 kPa low down, then a lofted climb), the obvious lever for more payload.
+- Ascent tuned for payload (the user's go, 2026-12-05): headless missions with the climb's numbers varied, delta-v left in the parking
+  orbit (empty). Flatter and earlier is worse (60 degrees by 22 km with a slower climb above: out of propellant at 45 km): the rocket is
+  short and wide (3 x 3 m for 21 t), so drag, not gravity, is the big loss. Steeper and later is better: 45 degrees by 22 km 1,707 m/s,
+  30 by 30 km 1,940, 30 by 40 km 1,995, 40 by 40 km 2,005, 35 by 40 km 2,003, 20 by 45 km 1,951. Peak acceleration: 15 m/s^2 1,221
+  (gravity), 21 1,940, 25 2,005, 28 1,919, 35 1,783, 50 1,629 (drag); the 30 kPa limit never binds on these climbs. Chosen 40 degrees by
+  40 km at 2.5 g. Now: liftoff 138 s, staging at 27.1 km and 614 m/s, engines off at 39.0 km and 813 m/s, parking orbit 71.0 x 71.2 km
+  at 380 s with 2,003 m/s left (was 1,097), docked at 1,541 s. Payload, full missions: 3.04 t docked (410 m/s left in the parking orbit),
+  3.38 t docked (299), 3.88 t docked (149), 4.22 t dry 0.5 km from the station, 4.56 t dry 27 m/s short of orbit. So about 3.9 t
+  (23 plates, 18 % of the rocket), 2.3 times the 1.7 t of the first climb. With 3 t the target was only 6.5 degrees ahead in the
+  parking orbit (the transfer needs 6.7): Margin raised from 0.05 to 0.075 rad.
   Both overloaded cases used to hang (circularising on the ground, stopping for ever): the autopilot now fails with "out of propellant
   ...: too heavy for this rocket" when the main engines are dry in the circularisation, or in the rendezvous with over 3 m/s to cancel.
 - M (on foot or in the free camera) watches: the camera behind the rocket (after docking, the station), the player waiting where they

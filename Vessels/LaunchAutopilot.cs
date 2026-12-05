@@ -30,8 +30,14 @@ public static class LaunchAutopilot
     /// <summary>Parking orbit height (m); the rendezvous standoff from the port (m); where the transfer aims behind the target (m).</summary>
     public const double ParkAlt = 72000, Standoff = 150, ArriveBehind = 3000, MaxAccel = 25;
     /// <summary>Measured for the demo rocket: how much the target's lead grows from liftoff to the parking orbit (rad; the target flies
-    /// on while the rocket climbs and turns); how much farther ahead than the transfer needs it should be in the parking orbit (rad).</summary>
-    public const double AscentDrift = .637, Margin = .05;
+    /// on while the rocket climbs and turns); how much farther ahead than the transfer needs it should be in the parking orbit (rad): a
+    /// rocket slowed by cargo reaches the orbit with the target about 0.05 rad less far ahead (3 t: 6.5 deg, empty 9.4), so the margin
+    /// covers loads up to the payload limit (about 4 minutes of phasing empty).</summary>
+    public const double AscentDrift = .637, Margin = .075;
+    /// <summary>The climb (tuned in headless missions, VESSELS.md section 17): straight up to TurnFrom, then the tilt from vertical grows
+    /// as ((alt - TurnFrom) / (TurnTo - TurnFrom))^0.7 to TurnTilt at TurnTo; above, a closed loop. The demo rocket is short and wide
+    /// (3 x 3 m for 21 t), so the air brakes it hard: climbing steeply out of it first and turning late saves about 900 m/s.</summary>
+    public const double TurnFrom = 600, TurnTo = 40000, TurnTilt = 40, MaxQ = 30000;
     static int podX, podY, podZ, podId, dockCount; static double arriveAt = double.NaN;
     static double Mu => VesselPhysics.RailMu;
     static double calm; // seconds before the program next has to act (waiting, coasting), else 0
@@ -195,13 +201,13 @@ public static class LaunchAutopilot
                     double twr = MaxThrust(v) / (v.Mass * PlanetBody.Gravity(r.Len));
                     Note($"staging at {alt / 1000:0.0} km, {vel.Len:0} m/s: {s}; the next stage {Mass.Text(v.Mass)}, thrust to weight {twr:0.00} here"); return;
                 }
-                // in the thick air a fixed turn (60 degrees from vertical by 22 km), the throttle held to 30 kPa of dynamic pressure; above,
+                // steeply out of the thick air, a late turn (TurnTilt from vertical by TurnTo), the throttle held to MaxQ of dynamic pressure; above,
                 // a climb toward the parking height (the vertical speed wanted falls as it nears it) while the rest of the thrust goes
                 // into the orbit's direction; engines off once the apoapsis is at the parking height
                 double vs = M.Dot(vel, up), vh = (vel - up * vs).Len, g = PlanetBody.Gravity(r.Len), F = MaxThrust(v), aT = F > 0 ? F / v.Mass : 0;
-                double q = .5 * Atmosphere.Outside(r.Len).Density * vel.Len2, maxA = q > 30000 ? Math.Max(1.3 * g, MaxAccel * 30000 / q) : MaxAccel;
+                double q = .5 * Atmosphere.Outside(r.Len).Density * vel.Len2, maxA = q > MaxQ ? Math.Max(1.3 * g, MaxAccel * MaxQ / q) : MaxAccel;
                 double tilt;
-                if (alt < 22000) tilt = alt < 600 ? 0 : Math.Pow((alt - 600) / 21400, .7) * 60 * Math.PI / 180;
+                if (alt < TurnTo) tilt = alt < TurnFrom ? 0 : Math.Pow((alt - TurnFrom) / (TurnTo - TurnFrom), .7) * TurnTilt * Math.PI / 180;
                 else
                 {
                     double vsWant = Math.Clamp((ParkAlt - alt) / 25, 0, 500), aUp = (vsWant - vs) / 8 + g - vh * vh / r.Len;

@@ -742,8 +742,8 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   weight 2.7 when it lights; a vacuum engine had 1.5 there and 0.6 lit low, and fell back), 14 tanks, the command pod
   with two reaction wheels, 12 RCS thrusters, nose cones round a docking port. The **launch autopilot** (Vessels/LaunchAutopilot.cs,
   VESSELS.md section 17) flies it with only a pilot's controls (throttle, staging, steering, RCS): it waits for the launch window
-  (about 2 minutes after the world opens), climbs with a gravity turn (throttle held to 30 kPa of dynamic pressure), drops stage 1 at
-  21 km, coasts to a 72 km apoapsis and circularises, waits in the parking orbit until the station is the Hohmann angle ahead, burns
+  (about 2 minutes after the world opens), climbs steeply out of the thick air and turns late (40 degrees from vertical by 40 km), drops stage 1 at
+  27 km, coasts to a 72 km apoapsis and circularises, waits in the parking orbit until the station is the Hohmann angle ahead, burns
   up to the station's 90 km orbit, steers onto a point 150 m out from the lab's free docking port (Clohessy-Wiltshire targeting,
   replanned as it closes), stops there and hands over to the docking autopilot: docked about 25 minutes after the world opens (time
   warp works: the autopilot steps itself in tenths of a second). The HUD shows each step; **M** puts the camera behind the rocket. The
