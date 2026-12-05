@@ -17,8 +17,16 @@ public static class VesselDocking
     static readonly HashSet<(int, int)> apart = new();
     public static string LastMessage;
 
-    public sealed class Port { public Vessel V; public int X, Y, Z; public V3 N; public V3 Face => V.ToWorld(new V3(X + .5, Y + .5, Z + .5) + N * .5); public V3 NW => V.DirToWorld(N); }
-    public static IEnumerable<Port> Ports(Vessel v) => VesselPhysics.Get(v).Ports.Select(p => new Port { V = v, X = p.x, Y = p.y, Z = p.z, N = p.n });
+    /// <summary>A docking port: its cell (a Docking Hatch's main part), the local direction of its docking face, the middle of its face's
+    /// cells C (a Docking Hatch docks on the middle of its square) and its size (only the same size docks).</summary>
+    public sealed class Port
+    {
+        public Vessel V; public int X, Y, Z, Size = 1; public V3 N, C;
+        public V3 Face => V.ToWorld(C + new V3(.5, .5, .5) + N * .5); public V3 NW => V.DirToWorld(N);
+    }
+    public static IEnumerable<Port> Ports(Vessel v) => VesselPhysics.Get(v).Ports.Select(p => new Port { V = v, X = p.x, Y = p.y, Z = p.z, N = p.n, C = p.c, Size = p.size });
+    /// <summary>Why the last <see cref="Undock"/> left a docked pair joined (null: it didn't).</summary>
+    public static string UndockRefused;
     /// <summary>A port whose docking face touches another port of the same vessel (a docked pair).</summary>
     public static bool Docked(Vessel v, int x, int y, int z, V3 n)
     {
@@ -43,6 +51,7 @@ public static class VesselDocking
     {
         Vessel a = pa.V, b = pb.V; V3 fa = pa.Face, fb = pb.Face, na = pa.NW, d = fb - fa; double gap = M.Dot(d, na), side = (d - na * gap).Len;
         why = null;
+        if (pa.Size != pb.Size) { why = $"the ports differ in size ({pa.Size} m and {pb.Size} m)"; return false; }
         if (gap > MaxGap || gap < -MaxGap) { why = $"gap {gap:0.00} m"; return false; }
         if (side > MaxSide) { why = $"{side:0.00} m off to the side"; return false; }
         if (M.Dot(na, pb.NW) > -Math.Cos(MaxAngle * Math.PI / 180)) { why = $"facing {Math.Acos(Math.Clamp(-M.Dot(na, pb.NW), -1, 1)) * 180 / Math.PI:0.0} degrees off"; return false; }
@@ -130,8 +139,8 @@ public static class VesselDocking
         if (Pilot.V == pb.V || (Pilot.V != pa.V && pb.V.Mass > pa.V.Mass)) (pa, pb) = (pb, pa);
         Vessel a = pa.V, b = pb.V; var r = GridTurn(a, b, out _);
         if (Det(r) != 1) { why = "Can't dock: the two grids mirror each other"; return null; }
-        // B's cell c goes to r c + t, with B's port landing on the cell in front of A's port
-        var (rx, ry, rz) = Mul(r, pb.X, pb.Y, pb.Z); int tx = pa.X + (int)Math.Round(pa.N.X) - rx, ty = pa.Y + (int)Math.Round(pa.N.Y) - ry, tz = pa.Z + (int)Math.Round(pa.N.Z) - rz;
+        // B's cell c goes to r c + t, with the middle of B's port landing on the middle of the cells in front of A's port
+        V3 tt = pa.C + pa.N - Mul(r, pb.C); int tx = (int)Math.Round(tt.X), ty = (int)Math.Round(tt.Y), tz = (int)Math.Round(tt.Z);
         var cells = b.Cells().ToList();
         foreach (var c in cells) { var (x, y, z) = Mul(r, c.x, c.y, c.z); if (a.Get(x + tx, y + ty, z + tz) != 0) { why = "Can't dock: the vessels would overlap"; return null; } }
         // momentum and angular momentum (about the planet's centre) of both, kept through the join; B counted where the snap puts it (at
@@ -140,12 +149,21 @@ public static class VesselDocking
         V3 l = M.Cross(a.ToWorld(a.CoM), a.Vel * a.Mass) + VesselPhysics.SpinMomentum(a) + M.Cross(cb, b.Vel * b.Mass) + VesselPhysics.SpinMomentum(b);
         double rider = 0; (int x, int y, int z) seat = default; bool moveSeat = Pilot.V == b;
         if (moveSeat) { rider = b.RiderMass; b.SetRider(0, 0, 0, 0); var (sx, sy, sz) = Mul(r, Pilot.PX, Pilot.PY, Pilot.PZ); seat = (sx + tx, sy + ty, sz + tz); }
+        // B's multiblocks (a Docking Hatch), where their cells land: their part names are put right after the move (Relabel)
+        var groups = new List<List<(int x, int y, int z)>>(); var grouped = new HashSet<long>();
+        foreach (var c in cells)
+        {
+            if (DEFS[c.id] is not { Parts.Length: > 0 } || grouped.Contains(Vessel.CellKey(c.x, c.y, c.z))) continue;
+            var g = VesselEditing.Parts(b, c.x, c.y, c.z); foreach (var q in g) grouped.Add(Vessel.CellKey(q.x, q.y, q.z));
+            groups.Add(g.Select(q => { var (x, y, z) = Mul(r, q.x, q.y, q.z); return (x + tx, y + ty, z + tz); }).ToList());
+        }
         foreach (var c in cells)
         {
             var (x, y, z) = Mul(r, c.x, c.y, c.z);
             a.Set(x + tx, y + ty, z + tz, c.id, TurnState(c.id, c.state, r), b.Entity(c.x, c.y, c.z));
             if (b.Engines.Contains(Vessel.CellKey(c.x, c.y, c.z))) a.Engines.Add(Vessel.CellKey(x + tx, y + ty, z + tz));
         }
+        foreach (var g in groups) Relabel(a, g);
         if (moveSeat) { Pilot.V = a; (Pilot.PX, Pilot.PY, Pilot.PZ) = seat; a.SetRider(rider, seat.x, seat.y, seat.z); }
         Vessels.Remove(b);
         double m = a.Mass; V3 com = a.ToWorld(a.CoM); a.Vel = p * (1 / m);
@@ -155,20 +173,70 @@ public static class VesselDocking
         return a;
     }
 
-    /// <summary>Undocks every docked port pair of v (right-click on a docked port: just that pair). Returns how many vessels came off.</summary>
+    /// <summary>The cells beside a docked port's face (in its plane, reached from it cell by cell, at most 4096) that touch a block across
+    /// the docking plane: where the two hulls press together.</summary>
+    static List<(int x, int y, int z)> Contact(Vessel v, List<(int x, int y, int z)> face, V3 n)
+    {
+        int nx = (int)Math.Round(n.X), ny = (int)Math.Round(n.Y), nz = (int)Math.Round(n.Z);
+        var seen = new HashSet<(int, int, int)>(face); var q = new Queue<(int x, int y, int z)>(face); var o = new List<(int, int, int)>();
+        while (q.Count > 0 && seen.Count < 4096)
+        {
+            var (x, y, z) = q.Dequeue();
+            for (int k = 0; k < 6; k++)
+            {
+                if (DX[k] * nx + DY[k] * ny + DZ[k] * nz != 0) continue; // in the plane only
+                var c = (x: x + DX[k], y: y + DY[k], z: z + DZ[k]);
+                if (seen.Contains(c) || v.Get(c.x, c.y, c.z) == 0 || v.Get(c.x + nx, c.y + ny, c.z + nz) == 0) continue;
+                seen.Add(c); q.Enqueue(c); o.Add(c);
+            }
+        }
+        return o;
+    }
+
+    /// <summary>A multiblock moved into a turned grid: its facing turned with it, but a turn about its facing (a roll) its state can't hold,
+    /// so its cells get the part names its facing lays out over the same cells (when its shape allows: a square hatch always does); the
+    /// block entity goes to the new main part.</summary>
+    static void Relabel(Vessel v, List<(int x, int y, int z)> g)
+    {
+        if (g.Count < 2) return;
+        var (x0, y0, z0) = g[0]; int id = v.Get(x0, y0, z0); var d = DEFS[id]; if (d == null || d.Parts.Length != g.Count) return;
+        var set = g.ToHashSet(); string face = d.State.Find("facing") is { } f ? f.Values[f.Index((uint)v.StateAt(x0, y0, z0))] : "north";
+        var offs = d.Parts.Select(p => BlockActions.PartOffset(face, 0, p)).ToArray();
+        foreach (var (mx, my, mz) in g)
+        {
+            var at = offs.Select(o => (x: mx + o.x - offs[0].x, y: my + o.y - offs[0].y, z: mz + o.z - offs[0].z)).ToArray();
+            if (!at.All(set.Contains)) continue;
+            if (at.Select((q, i) => d.PartOf((uint)v.StateAt(q.x, q.y, q.z)) == i).All(b => b)) return; // already right
+            var ent = g.Select(q => v.Entity(q.x, q.y, q.z)).FirstOrDefault(e => e != null);
+            var st = at.Select((q, i) => (int)d.State.Apply((uint)v.StateAt(q.x, q.y, q.z), d.Parts[i].State)).ToArray();
+            for (int i = 0; i < at.Length; i++) v.Set(at[i].x, at[i].y, at[i].z, id, st[i], i == 0 ? ent : null);
+            return;
+        }
+    }
+
+    /// <summary>Undocks every docked port pair of v (right-click on a docked 1 m port: just that pair). A pair with a hatch open stays
+    /// (<see cref="UndockRefused"/> says why). Returns how many vessels came off.</summary>
     public static int Undock(Vessel v, (int x, int y, int z)? only = null)
     {
-        var cuts = new List<VesselPhysics.DecouplerCell>();
+        var cuts = new List<VesselPhysics.DecouplerCell>(); UndockRefused = null;
         foreach (var p in VesselPhysics.Get(v).Ports)
         {
             if (!Docked(v, p.x, p.y, p.z, p.n)) continue;
             var other = (p.x + (int)Math.Round(p.n.X), p.y + (int)Math.Round(p.n.Y), p.z + (int)Math.Round(p.n.Z));
             if (only is { } o && o != (p.x, p.y, p.z) && o != other) continue;
             if (cuts.Any(c => (c.X, c.Y, c.Z) == other)) continue; // the pair once
-            cuts.Add(new VesselPhysics.DecouplerCell { X = p.x, Y = p.y, Z = p.z, North = p.n, Impulse = UndockImpulse });
+            var here = v.At(p.x, p.y, p.z); var there = v.At(other.Item1, other.Item2, other.Item3);
+            if (HatchBehavior.IsHatch(here.Id) && HatchBehavior.IsOpen(here) || HatchBehavior.IsHatch(there.Id) && HatchBehavior.IsOpen(there))
+            { UndockRefused = "Can't undock: close the hatches first"; continue; }
+            // a Docking Hatch comes apart along its whole face, its push shared out; and so does hull pressed against hull all round it (a
+            // hatch in a wall: the two walls touch), as far as the touching goes on in the docking plane
+            var face = VesselEditing.Parts(v, p.x, p.y, p.z);
+            foreach (var (x, y, z) in face) cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = p.n, Impulse = UndockImpulse / face.Count });
+            foreach (var (x, y, z) in Contact(v, face, p.n)) cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = p.n });
         }
         if (cuts.Count == 0) return 0;
         var parts = VesselSplit.Split(v, cuts);
+        if (parts.Count == 1) UndockRefused = "Can't undock: the two hulls still touch beside the ports";
         for (int i = 1; i < parts.Count; i++) { parts[i].Name = "Vessel " + parts[i].Id; apart.Add(Key(v, parts[i])); }
         return parts.Count - 1;
     }
@@ -186,7 +254,7 @@ public static class VesselDocking
             foreach (var q in Ports(o))
             {
                 if (Docked(o, q.X, q.Y, q.Z, q.N)) continue;
-                foreach (var m in Ports(v)) { if (Docked(v, m.X, m.Y, m.Z, m.N)) continue; double d = (q.Face - m.Face).Len; if (d < bd) { bd = d; best = q; mine = m; } }
+                foreach (var m in Ports(v)) { if (m.Size != q.Size || Docked(v, m.X, m.Y, m.Z, m.N)) continue; double d = (q.Face - m.Face).Len; if (d < bd) { bd = d; best = q; mine = m; } }
             }
         }
         if (best == null) return false;

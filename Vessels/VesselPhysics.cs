@@ -34,8 +34,9 @@ public static class VesselPhysics
         public readonly List<(V3 p, int x, int y, int z)> Shell = new();
         public double WheelTorque;
         public (int x, int y, int z)? Pod;
-        /// <summary>Docking ports: cell and the local direction of the docking face.</summary>
-        public readonly List<(int x, int y, int z, V3 n)> Ports = new();
+        /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
+        /// of its face (cell coordinates; a 1 m port: its own cell) and its size (m).</summary>
+        public readonly List<(int x, int y, int z, V3 n, V3 c, int size)> Ports = new();
         /// <summary>Most acceleration RCS gives along +x, -x, +y, -y, +z, -z per kg of vessel (N; divide by the mass).</summary>
         public readonly double[] RcsForce = new double[6];
     }
@@ -70,7 +71,12 @@ public static class VesselPhysics
             if (p.Tank != null) inf.Tanks.Add(new TankCell { X = x, Y = y, Z = z, Prop = p.Tank.Propellant });
             if (p.Decoupler) inf.Decouplers.Add(new DecouplerCell { X = x, Y = y, Z = z, North = NorthDir(d, st), Impulse = p.DecouplerImpulse });
             if (p.Command && inf.Pod == null) inf.Pod = (x, y, z);
-            if (p.DockingPort) inf.Ports.Add((x, y, z, NorthDir(d, st)));
+            if (p.DockingPort && (d.Parts.Length == 0 || d.PartOf((uint)st) == 0))
+            {
+                V3 c = new(x, y, z);
+                if (d.Parts.Length > 0) { var ps = VesselEditing.Parts(v, x, y, z); c = new V3(ps.Average(q => q.x), ps.Average(q => q.y), ps.Average(q => q.z)); }
+                inf.Ports.Add((x, y, z, NorthDir(d, st), c, Math.Max(1, (int)Math.Round(p.DockingSize))));
+            }
             inf.WheelTorque += p.WheelTorque;
         }
         // segments: flood fill with every decoupler's north face cut

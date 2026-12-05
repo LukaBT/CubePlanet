@@ -5859,6 +5859,42 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "docking_hatch_2",
+      "id": 340,
+      "name": "Docking Hatch (2x2)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 16,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "docking_hatch_2"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "docking_hatch_3",
+      "id": 341,
+      "name": "Docking Hatch (3x3)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 16,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "docking_hatch_3"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

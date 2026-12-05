@@ -76,7 +76,7 @@ public static class Pilot
                 if (VesselDocking.Assist == V) { VesselDocking.StopAssist(); UI.Note("Docking autopilot off", 2); }
                 else UI.Note(VesselDocking.StartAssist(V) ? "Docking autopilot on: flying to the nearest free docking port (Y: off)" : "No free docking port within 500 m", 3);
                 return true;
-            case Keys.U: { int n = VesselDocking.Undock(V); UI.Note(n > 0 ? $"Undocked ({n})" : "Not docked", 2); return true; }
+            case Keys.U: { int n = VesselDocking.Undock(V); UI.Note(n > 0 ? $"Undocked ({n})" : VesselDocking.UndockRefused ?? "Not docked", 2); return true; }
             case Keys.Q: case Keys.E: case Keys.H: case Keys.N: case Keys.J: case Keys.L: case Keys.I: case Keys.K: return true; // roll, RCS (held)
         }
         return false;

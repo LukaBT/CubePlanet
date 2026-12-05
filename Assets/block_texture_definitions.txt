@@ -962,6 +962,9 @@
     },
     {
       "name": "hatch_frame"
+    },
+    {
+      "name": "docking_hatch"
     }
   ]
 }

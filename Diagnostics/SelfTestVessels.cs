@@ -51,6 +51,7 @@ public static partial class SelfTest
         VesselWaterTest();
         VesselLifeTest();
         HatchTest();
+        DockingHatchTest();
         VesselFarmTest();
         VesselAboardTest();
         OrientVesselTest();
