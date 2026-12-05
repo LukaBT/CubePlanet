@@ -5823,6 +5823,42 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "pressure_hatch_2",
+      "id": 338,
+      "name": "Pressure Hatch (2x2)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 16,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "pressure_hatch_2"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "pressure_hatch_3",
+      "id": 339,
+      "name": "Pressure Hatch (3x3)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 16,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "pressure_hatch_3"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

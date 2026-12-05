@@ -743,6 +743,12 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   panels; so do liquids, vines and blocks that already face all six ways (engines, ports, sprinklers) and vessel parts. Bench
   `--orientshow` builds a stone wall in front of the camera with farmland and wheat, a bed, a log, a furnace, a chest, a slab and stairs
   placed onto it. Self-test: the turn maths, turned collision, part offsets and crops on the planet and aboard.
+* **Pressure Hatches** (VESSELS.md section 16; 2 x 2 and 3 x 3, any of six ways, on the planet and on vessels; rated 20 bar): right
+  click swings the leaf 180 degrees in 2 s to lie flat against the wall beside the opening; closed it seals the room side of its cells.
+  It opens only while the two sides differ by less than 0.05 bar; click again within 3 s to equalise two rooms through its small valve,
+  then it opens (never toward the open: an airlock cycles that). Rooms joined through an open hatch (or a broken wall) become one, their
+  gases mixed; shut again, each gets its share back at the same pressure. Bench `--hatchshow`: three hatches in a wall, closed,
+  opening and half way.
 * `--demoorbit NAME`: a radius-300,000 world with a Station and a Shuttle (8 RCS thrusters, you seated) in the same circular orbit
   90 km up, 25 m apart, ports facing; it then docks them once without a window and reports (the saved world is not changed). Open it
   and press Y to dock, or fly it yourself. Bench `--dockdemo <prefix>` with `--world NAME`: the autopilot docks, pictures every 8 s.

@@ -30,7 +30,7 @@ public sealed class BlockVariant
         if (d.SelectBoxes) sel = boxes.Select(m => m.Box).ToArray();
         var v = new BlockVariant { Collision = coll, Selection = sel, Faces = BlockDefinition.FacesOf(tex) };
         v.Boxes = boxes.Select(mb => new BlockDefinition.ModelBox { Box = mb.Box, Tex = mb.Tex, Faces = BlockDefinition.FacesOf(mb.Tex == null ? tex : BlockDefinition.Merge(tex, mb.Tex)) }).ToArray();
-        v.Moving = d.MovingParts.Select(m => new BlockDefinition.MovingPart { Axis = m.Axis, Axis2 = m.Axis2, Pivot = m.Pivot, Speed = m.Speed,
+        v.Moving = d.MovingParts.Select(m => new BlockDefinition.MovingPart { Axis = m.Axis, Axis2 = m.Axis2, Pivot = m.Pivot, Speed = m.Speed, HideAtRest = m.HideAtRest,
             Boxes = m.Boxes.Select(mb => new BlockDefinition.ModelBox { Box = mb.Box, Tex = mb.Tex, Faces = (int[])mb.Faces.Clone() }).ToArray() }).ToArray();
         var facing = d.Rotation != "none" ? d.State.Find("facing") : null;
         if (facing != null)

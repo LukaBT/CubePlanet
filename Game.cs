@@ -380,6 +380,7 @@ public class Game : GameWindow
             if (Program.Yaw != 0 || Program.Pitch != 0) Camera.Turn(Program.Yaw * Math.PI / 180, Program.Pitch * Math.PI / 180);
             if (Program.Showcase) SelfTest.Showcase(); // example blocks in front of the camera
             if (Program.OrientShow) SelfTest.OrientShow(); // blocks turned onto a wall's face
+            if (Program.HatchShow) SelfTest.HatchShow(); // pressure hatches in a wall: closed, opening, half way
             if (Program.ShowUi != null) SelfTest.ShowUi(Program.ShowUi);
             return;
         }

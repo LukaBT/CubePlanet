@@ -356,3 +356,40 @@ be placeable any way up, on the planet too. One rule for both grids:
 - Things that hang on up/down follow the block's own up: a crop grows out of its farmland's top, farmland waters the crop on its top, a
   hoe tills a block's top. Natural things (grass spreading, falling, water) keep the planet's up.
 - A ship put back into the planet grid keeps its blocks' orientations (it can only be put back where it was built, so the grids agree).
+
+## 16. Hatches, docking hatches and airlocks (decided 2026-12-05)
+
+The user: a pressurised way into a docked ship's compartment, a new docking port in 2 x 2 and 3 x 3 with an animated hatch, and an
+airlock to go out on a space walk: a small room that is depressurised and pressurised while you wait in it. Decided: the air is pumped
+back into the station (only the rest is vented), hatches do not open against a pressure difference and an Airlock Panel runs the
+cycle, docking hatches come in 2 x 2 and 3 x 3 (the 1 x 1 Docking Port stays as it is, without a passage).
+
+- **Pressure Hatch** (2 x 2, 3 x 3): a square multiblock in one plane, any of the six ways (rotation "all"), on the planet and on
+  vessels. Closed, its leaf seals the face of each cell on its back side (a room's wall, rated 20 bar like tank walls); open, the cells
+  are free to pass and air goes through. Right click opens / closes it: the leaf swings 180 degrees about its hinge edge (about 2 s,
+  drawn as a moving part) and comes to lie flat against the wall beside the opening; it is open (passable, not sealing) from the moment
+  it starts to move until it is shut again.
+- **Safety**: a closed hatch opens only when the pressures on its two sides differ by less than 0.05 bar. Otherwise the HUD says the
+  difference. Sneak + right click opens its small equalisation valve (as on the ISS): gas flows through it (choked orifice flow,
+  seconds) until both sides are equal; then the hatch opens.
+- **Rooms joined by an open hatch**: a room whose flood fill reaches another room's cells takes that room in (their gases mix: one
+  room, one pressure). When the hatch closes and they part again, each takes the share of the gas of the cells it gets back (by volume),
+  so closing a hatch keeps the pressure on both sides.
+- **Docking Hatch** (2 x 2, 3 x 3): a Docking Port with a hatch in it. Only the same size docks; it docks on its centre (the face's
+  middle, 0.2 m sideways at most, as now), any quarter-turn of roll. Docked, both hatches face each other and each opens into its own
+  side; an undocked hatch faces space, so the safety keeps it shut while the cabin holds air. Undocking is refused while either hatch is
+  open ("close the hatches first").
+- **Airlock Panel**: a block in an airlock chamber's wall. It is the chamber's valve (its room: the side that is not already another
+  room), and it runs the cycle. Its hatches are the hatches in the chamber's walls: the inner one has a room behind it, the outer one
+  space (or the planet's air). Right click on the panel, or on a hatch of its chamber that the safety keeps shut, cycles toward that
+  hatch:
+  - out: close the inner hatch; pump the chamber's gas back into the room behind the inner hatch (a compressor's physics: a fixed
+    volume a second, the isothermal work, 70 % efficient, on the panel's power, cables or the vessel's batteries) down to 0.1 bar, which
+    takes about a minute for a 3 x 3 x 3 chamber; vent the rest (about 10 % of its air); open the outer hatch.
+  - in: close the outer hatch; let gas in from behind the inner hatch through its equalisation valve (the room's regulator refills it
+    from the tanks); open the inner hatch.
+  - Without power it waits (the HUD says so). The HUD on the panel shows the chamber's pressure, which hatch is open, and the step.
+- There is no space suit or health yet: outside the player only gets the HUD's NO AIR warning, as now.
+- Order of work: 1) Pressure Hatch blocks (definitions, textures, swing, sealing, safety, equalising) with rooms joining and parting;
+  2) Docking Hatches; 3) the Airlock Panel; 4) the station demo gets an airlock module and a docking hatch, and a ship to dock with it.
+  Each step: self-tests, an in-game look, commit.

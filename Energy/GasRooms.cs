@@ -360,6 +360,8 @@ public static class GasRooms
         var air = Atmosphere.Outside(valve);
         if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); } // its gas came with the valve
         else if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
+        if (joined.Remove(valve.Key, out var jn)) { r.SetFilter(jn.Filter); r.Vent = jn.Vent; r.Regulate = jn.Regulate; r.RegBar = jn.RegBar; r.RegO2 = jn.RegO2; Claim(r, fl); } // parted from the room it was joined to
+        else Claim(r, fl);
         failed.Remove(valve.Key); jobs.RemoveAll(j => j.Room == null && j.Valve.Key == valve.Key); All[r.Key] = r; Reindex(); return r;
     }
 
@@ -405,7 +407,7 @@ public static class GasRooms
     {
         if (!All.ContainsKey(r.Key)) return;
         r.Seen = s0; r.Start = start;
-        if (fl.State == 0) { Apply(r, fl); r.PoolChanged(); Reindex(); Blowout(r); return; }
+        if (fl.State == 0) { Part(r, fl); Join(r, fl); Apply(r, fl); r.PoolChanged(); Reindex(); Blowout(r); return; }
         if (r.Cells == null) { Remove(r); return; } // loaded, and open already
         // open: the walls that are gone are its holes (1 m^2 each)
         int holes = 0; foreach (var w in r.Cells.Walls.Values) if (Passable(w)) holes++;
@@ -457,6 +459,65 @@ public static class GasRooms
         cc.Equilibrate(r.Volume); r.Write(cc); r.Vapour += with.Vapour;
     }
 
+    // ---------- rooms joined through an opening (a hatch opened, a wall broken: VESSELS.md section 16) ----------
+    /// <summary>A valve whose room another room took in: which room, and its own settings (it gets them back when they part).</summary>
+    internal sealed class Joined { public long Into; public BlockPos Valve; public int Filter; public bool Vent, Regulate; public double RegBar = Regulator.Bar, RegO2 = Regulator.O2; }
+    static readonly Dictionary<long, Joined> joined = new();
+    /// <summary>The gas of cells a room gave up as it parted from a room it had taken in, until that room forms again and takes it.</summary>
+    sealed class Parted { public GasRoom From; public HashSet<long> Cells; public Contents Gas; public double Vapour, Age; }
+    static readonly List<Parted> parted = new();
+    /// <summary>Seconds parted gas waits for its room to form again before it goes back to the room it came from.</summary>
+    public const double PartedWait = 20;
+    /// <summary>The valves joined into r.</summary>
+    public static IEnumerable<BlockPos> JoinedInto(GasRoom r) => joined.Values.Where(j => j.Into == r.Key).Select(j => j.Valve);
+
+    /// <summary>r's new shape reaches into other rooms: it takes them in (their gases mix; each valve keeps its settings for later).</summary>
+    static void Join(GasRoom r, Fill fl)
+    {
+        foreach (var o in All.Values.ToArray())
+        {
+            if (o == r || o.Cells == null || !o.Cells.Keys.Overlaps(fl.Keys)) continue;
+            Mix(r, o);
+            joined[o.Valve.Key] = new Joined { Into = r.Key, Valve = o.Valve, Filter = o.Filter, Vent = o.Vent, Regulate = o.Regulate, RegBar = o.RegBar, RegO2 = o.RegO2 };
+            foreach (var j in joined.Values) if (j.Into == o.Key) j.Into = r.Key; // what o had taken in is r's now
+            Remove(o);
+        }
+    }
+    /// <summary>r shrinks while rooms are joined into it (a hatch between them closed): the cells it gives up keep their share of its gas
+    /// (by volume), so the pressure stays the same on both sides; the room that forms there again takes it (<see cref="Claim"/>).</summary>
+    static void Part(GasRoom r, Fill fl)
+    {
+        if (r.Cells == null || r.Free <= 0 || fl.Free >= r.Free || !joined.Values.Any(j => j.Into == r.Key)) return;
+        var lost = new HashSet<long>(r.Cells.Keys); lost.ExceptWith(fl.Keys); if (lost.Count == 0) return;
+        double frac = Math.Clamp((r.Free - fl.Free) / r.Free, 0, 1); var cc = r.C; var g = new Contents { T = cc.T };
+        for (int i = 0; i < cc.G.Length; i++) { g.G[i] = cc.G[i] * frac; cc.G[i] -= g.G[i]; }
+        r.Write(cc); double vap = r.Vapour * frac; r.Vapour -= vap;
+        parted.Add(new Parted { From = r, Cells = lost, Gas = g, Vapour = vap });
+        foreach (var j in joined.Values) if (j.Into == r.Key) failed.Remove(j.Valve.Key); // they look for their rooms again now
+    }
+    /// <summary>A room forms: it takes the parted gas of the cells it covers.</summary>
+    static void Claim(GasRoom r, Fill fl)
+    {
+        foreach (var pt in parted.ToArray())
+        {
+            int n = pt.Cells.Count(fl.Keys.Contains); if (n == 0) continue;
+            double share = (double)n / pt.Cells.Count; var cc = r.C;
+            for (int i = 0; i < cc.G.Length; i++) { double m = pt.Gas.G[i] * share; cc.G[i] += m; pt.Gas.G[i] -= m; }
+            cc.Equilibrate(r.Volume); r.Write(cc); r.Vapour += pt.Vapour * share; pt.Vapour -= pt.Vapour * share;
+            pt.Cells.ExceptWith(fl.Keys); if (pt.Cells.Count == 0) parted.Remove(pt);
+        }
+    }
+    /// <summary>Parted gas nobody took within <see cref="PartedWait"/> s goes back to its room.</summary>
+    static void AgeParted(double dt)
+    {
+        foreach (var pt in parted.ToArray())
+        {
+            pt.Age += dt; if (pt.Age < PartedWait) continue;
+            parted.Remove(pt); if (!All.ContainsKey(pt.From.Key)) continue;
+            var cc = pt.From.C; for (int i = 0; i < cc.G.Length; i++) cc.G[i] += pt.Gas.G[i]; cc.Equilibrate(pt.From.Volume); pt.From.Write(cc); pt.From.Vapour += pt.Vapour;
+        }
+    }
+
     static Box Join(Box a, Box b)
     {
         if (!a.Set) return b; if (!b.Set) return a;
@@ -468,6 +529,7 @@ public static class GasRooms
     {
         if (r.Holds == CubePlanet.Blocks.Water) WaterSim.Reservoir += r.Water; r.Water = 0;
         All.Remove(r.Key); failed.Remove(r.Key); jobs.RemoveAll(j => j.Room == r); Reindex();
+        foreach (var k in joined.Where(j => j.Value.Into == r.Key).Select(j => j.Key).ToArray()) joined.Remove(k);
     }
 
     /// <summary>Gas through the holes over dt: choked flow, n -> n outside with rate Cd A c 0.58 / V (c: the speed of sound in the gas that
@@ -520,6 +582,7 @@ public static class GasRooms
         }
         foreach (var r in All.Values.ToArray())
             if (r.Leaking && r.Valve.Loaded && All.ContainsKey(r.Key)) { Leak(r, dt); if (All.ContainsKey(r.Key) && !Busy(r.Key) && EditedIn(r.Seen, r.Box)) StartRefill(r); }
+        if (parted.Count > 0) AgeParted(dt);
         clock += dt;
         if (clock >= 1)
         {
@@ -542,12 +605,18 @@ public static class GasRooms
     {
         var a = new JsonArray();
         static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.B, p.F, p.X, p.Y, p.Z }; // a vessel's: its id last
-        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2, ["vapour"] = r.Vapour });
+        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2, ["vapour"] = r.Vapour, ["joined"] = JoinedJson(r, P) });
+        return a;
+    }
+    static JsonArray JoinedJson(GasRoom r, Func<BlockPos, JsonArray> P)
+    {
+        var a = new JsonArray();
+        foreach (var j in joined.Values.Where(j => j.Into == r.Key)) a.Add(new JsonObject { ["valve"] = P(j.Valve), ["filter"] = j.Filter, ["vent"] = j.Vent, ["reg"] = j.Regulate, ["reg_bar"] = j.RegBar, ["reg_o2"] = j.RegO2 });
         return a;
     }
     public static void Load(JsonNode n)
     {
-        All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); legacy = 0;
+        All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0;
         if (n is JsonArray a)
             foreach (var x in a)
             {
@@ -565,6 +634,8 @@ public static class GasRooms
                 r.SetFilter((int?)x["filter"] ?? 0);
                 r.Water = (double?)x["water"] ?? 0; r.Vent = (bool?)x["vent"] ?? false;
                 r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2; r.Vapour = (double?)x["vapour"] ?? 0;
+                if (x["joined"] is JsonArray ja)
+                    foreach (var jj in ja) { var jv = P(jj["valve"]); joined[jv.Key] = new Joined { Into = r.Key, Valve = jv, Filter = (int?)jj["filter"] ?? 0, Vent = (bool?)jj["vent"] ?? false, Regulate = (bool?)jj["reg"] ?? false, RegBar = (double?)jj["reg_bar"] ?? Regulator.Bar, RegO2 = (double?)jj["reg_o2"] ?? Regulator.O2 }; }
                 string ln = (string)x["liquid"] ?? ""; if (ln.Length > 0 && GameAssets.BlockReg.Has(ln)) r.Liquid = GameAssets.BlockReg.Id(ln);
                 All[r.Key] = r; if (r.Legacy != null) legacy++;
             }
@@ -591,7 +662,7 @@ public static class GasRooms
         if (!found || !sf) { Reindex(); return; }
         r.Valve = v; r.Start = s; All[r.Key] = r; Reindex();
     }
-    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); legacy = 0; Reindex(); }
+    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0; Reindex(); }
 }
 
 /// <summary>Valve: in a room's wall it is where gas and liquid pipes, machines, pumps, turbines and compressors connect to the room (a liquid

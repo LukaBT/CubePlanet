@@ -31,7 +31,11 @@ public static class MovingParts
             var parts = v?.Moving ?? d.MovingParts;
             double ang = e.Num("angle") + e.Num("speed") * since;
             double ang2 = e.Num("angle2");
-            foreach (var m in parts) foreach (var mb in m.Boxes) { if (quads + 12 > MaxQuads) break; AddBox(p, mb, m, ang * m.Speed, org, ang2); quads += 12; }
+            foreach (var m in parts)
+            {
+                if (m.HideAtRest && Math.Abs(ang) < 1e-6 && e.Num("speed") == 0) continue;
+                foreach (var mb in m.Boxes) { if (quads + 12 > MaxQuads) break; AddBox(p, mb, m, ang * m.Speed, org, ang2); quads += 12; }
+            }
         }
         quads = AddWires(org, quads);
         quads = AddTanks(org, quads);
