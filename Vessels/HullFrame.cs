@@ -1,0 +1,247 @@
+namespace CubePlanet;
+
+/// <summary>
+/// The Hull Frame (VESSELS.md section 19, step 4): a block under the middle of a rocket's bottom that builds a round hull up from it: the
+/// thin skin (RingBand.HullSkin, its axis up through the frame), round end caps, and decks and bulkheads at the levels its screen marks
+/// (level n: n m up the hull, on the floor of its layer n). Caps, decks and bulkheads are aluminium plates lying on their cells' floors,
+/// those in the cells the skin cuts trimmed to it (Vessel.CutsToSkin), so they meet the skin all round: a bulkhead seals two tanks apart,
+/// a deck is a floor without gaps at its edge.
+/// <list type="bullet">
+/// <item>Tanks: the spaces between bulkheads (and the caps) with no deck in them. Each gets a Tank Port in its floor on the axis
+/// (alternately liquid oxygen and liquid methane from the bottom: the screen of each port changes it); liquid pipes join them up the axis
+/// through the tanks below, down to the frame, which is the hull's fuel manifold (engines against it, or piped from it, draw from all).</item>
+/// <item>Crew spaces: those with decks. A ladder runs up through them, through a hole in each deck.</item>
+/// </list>
+/// Free under creative rules, or taking its blocks from its slots and the vessel's chests, as the Ring Frame does. Built on the ground
+/// (a rocket on its pad) or in orbit.
+/// </summary>
+public sealed class HullFrameBehavior : BlockBehavior
+{
+    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
+    public const int PerTick = 400, MaxLength = 150;
+    public const double MinDiameter = 2, MaxDiameter = 18;
+    /// <summary>A level's mark: nothing, a deck, a bulkhead.</summary>
+    public const int None = 0, Deck = 1, Bulkhead = 2;
+    public static int Mark(BlockEntity e, int level) => (int)e.Num("lv" + level);
+
+    public sealed class Plan
+    {
+        public string Key, Why; public Vessel V; public RingBand Band; public double D; public int L; public bool Top;
+        public int Panels, Plates, Ports, Pipes, Ladders, Whole, Inside;
+        /// <summary>From the bottom: each space between sealed levels, its layers lo .. hi - 1, whether it has decks (crew), its volume (m3)
+        /// and its propellant (a tank's: TankPortBehavior.Props index; -1 crew or open).</summary>
+        public readonly List<(int lo, int hi, bool crew, double m3, int prop)> Spaces = new();
+        public readonly List<(int x, int y, int z, int id, int st, int prop)> Cells = new();
+    }
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BlockEntity, Plan> plans = new();
+    static int Id(string n) => GameAssets.BlockReg.Id(n);
+
+    public static double Diameter(BlockEntity e) => Math.Clamp(Math.Round(e.Num("diameter") * 2) / 2, MinDiameter, MaxDiameter);
+    public static int Length(BlockEntity e) => (int)Math.Clamp(Math.Round(e.Num("length")), 3, MaxLength);
+
+    public static Plan PlanOf(BlockEntity e)
+    {
+        var p = e.Pos; var v = p.Vessel; double D = Diameter(e); int L = Length(e); bool top = e.Num("open_top") < .5;
+        var marks = new int[L + 1]; for (int n = 1; n < L; n++) marks[n] = Mark(e, n);
+        string key = $"{p.Key} {p.State} {v?.Id} {v?.Ring?.N} {D} {L} {top} {string.Join("", marks)}";
+        if (plans.TryGetValue(e, out var old) && old.Key == key) return old;
+        var pl = Make(p, v, D, L, top, marks); pl.Key = key; plans.AddOrUpdate(e, pl); return pl;
+    }
+
+    static Plan Make(BlockPos p, Vessel v, double D, int L, bool top, int[] marks)
+    {
+        var pl = new Plan { V = v, D = D, L = L, Top = top };
+        if (v == null) { pl.Why = "A hull frame builds on a vessel: put it under the middle of a rocket's bottom and assemble it"; return pl; }
+        if (v.InRing(p.X)) { pl.Why = "It goes on a straight cell, not on a curved band"; return pl; }
+        int cx = p.X, cz = p.Z, y0 = p.Y + 1;
+        var band = pl.Band = RingBand.HullSkin(D / 2, L, cx + .5, cz + .5, y0);
+        if (v.Ring is { } vr && (!vr.Hull || (vr.N, vr.W, vr.Rout, vr.Cx, vr.Cy, vr.Z0) != (band.N, band.W, band.Rout, band.Cx, band.Cy, band.Z0)))
+        { pl.Why = vr.Hull ? $"This vessel has a hull already ({2 * vr.Rout:0.#} m across): one a vessel (for now)" : "This vessel has a ring: one curved band a vessel (for now)"; return pl; }
+        if (top && marks[L - 1] != None) { pl.Why = $"Level {L - 1} is the top cap's layer: mark it lower"; return pl; }
+
+        // the cells of one layer inside the skin: whole ones, and those it cuts with room for a trimmed plate
+        int n = (int)Math.Ceiling(D / 2) + 1; var disk = new List<(int x, int z)>();
+        for (int x = cx - n; x <= cx + n; x++) for (int z = cz - n; z <= cz + n; z++)
+            {
+                var (near, far) = Reach(band, x, z);
+                if (far <= band.Rin + .02) { disk.Add((x, z)); pl.Whole++; } else if (near < band.Rin - .05) disk.Add((x, z));
+                if (band.Inside(new V3(x + .5, y0 + .5, z + .5))) pl.Inside++;
+            }
+        disk.Sort((a, b) => (Sq(a.x - cx) + Sq(a.z - cz)).CompareTo(Sq(b.x - cx) + Sq(b.z - cz))); // from the middle out: each touches the last
+        bool Whole(int x, int z) => Reach(band, x, z).far <= band.Rin + .02;
+
+        // the spaces between sealed levels (the caps and the bulkheads), from the bottom; those with decks are crew spaces
+        var seals = new List<int> { 0 }; for (int k = 1; k < L; k++) if (marks[k] == Bulkhead) seals.Add(k); seals.Add(L);
+        int prop = 1, topTank = -1; // oxygen first, then methane, alternately
+        for (int i = 0; i + 1 < seals.Count; i++)
+        {
+            int lo = seals[i], hi = seals[i + 1]; bool crew = false; for (int k = lo + 1; k < hi; k++) crew |= marks[k] == Deck;
+            bool open = hi == L && !top; double m3 = (hi - lo - .5) * pl.Inside - 1; // (a cell with a plate in it is half room, as GasRooms counts it; less its port)
+            int pr = crew || open ? -1 : prop; if (pr >= 0) { prop = prop == 1 ? 2 : 1; topTank = lo; }
+            pl.Spaces.Add((lo, hi, crew, m3, pr));
+        }
+        // the fuel line up the axis: a port on each sealed level up to the top tank's floor (a pass-through where it crosses a crew space's
+        // floor), pipes between, the frame under it all
+        bool line = topTank >= 0; int ladderX = cx, ladderZ = cz;
+        var map = new Dictionary<(int, int, int), (int id, int st, int prop)>(); var order = new List<(int, int, int)>();
+        int plate = DemoWorld.Plate(), skin = Id("hull_skin"), port = Id("tank_port"), pipe = Id("liquid_pipe"), ladder = Id("ladder");
+        int down = DemoWorld.PlateFacing(plate, "down"), up = DemoWorld.PlateFacing(plate, "up"), lst = LadderState(ladder);
+        void Put(int x, int y, int z, int id, int st, int pr = -1) { var c = (x, y, z); if (map.ContainsKey(c)) return; map[c] = (id, st, pr); order.Add(c); }
+        void Floor(int k, int st, (int x, int z)? hole)
+        {
+            foreach (var (x, z) in disk) if (hole is not { } h || (h.x, h.z) != (x, z)) Put(x, y0 + k, z, plate, st);
+        }
+        int Prop(int k) { foreach (var s in pl.Spaces) if (s.lo == k) return s.prop; return -1; }
+        for (int k = 0; k < L; k++)
+        {
+            bool sealed_ = k == 0 || marks[k] == Bulkhead;
+            if (sealed_ && line && k <= topTank) Put(cx, y0 + k, cz, port, 0, Math.Max(0, Prop(k)));
+            else if (line && k < topTank) Put(cx, y0 + k, cz, pipe, 0);
+            // a crew space's ladder: up the axis where the fuel line isn't, else beside it if that cell is whole
+            var sp = pl.Spaces.First(s => k >= s.lo && k < s.hi); int dmax = -1; for (int j = sp.lo + 1; j < sp.hi; j++) if (marks[j] == Deck) dmax = j;
+            (int x, int z)? lc = null;
+            if (sp.crew)
+            {
+                if (!(line && sp.lo < topTank)) lc = (cx, cz); else if (Whole(cx + 1, cz)) lc = (cx + 1, cz);
+                if (lc is { } l && k > sp.lo && k <= dmax) { Put(l.x, y0 + k, l.z, ladder, lst); (ladderX, ladderZ) = l; }
+            }
+            if (sealed_) Floor(k, down, null); else if (marks[k] == Deck) Floor(k, down, lc);
+            for (int i = 0; i < band.N; i++) Put(Vessel.RX + i, 0, k, skin, 0);
+        }
+        if (top) Floor(L - 1, up, null);
+        foreach (var c in order)
+        {
+            var (id, st, pr) = map[c]; pl.Cells.Add((c.Item1, c.Item2, c.Item3, id, st, pr));
+            if (id == plate) pl.Plates++; else if (id == skin) pl.Panels++; else if (id == port) pl.Ports++; else if (id == pipe) pl.Pipes++; else if (id == ladder) pl.Ladders++;
+        }
+        return pl;
+    }
+    static double Sq(double a) => a * a;
+    /// <summary>How near and how far from a hull's axis straight column (x, z) reaches (m).</summary>
+    public static (double near, double far) Reach(RingBand b, int x, int z)
+    {
+        double p0 = z - b.Cx, p1 = z + 1 - b.Cx, q0 = x - b.Cy, q1 = x + 1 - b.Cy;
+        double np = p0 > 0 ? p0 : p1 < 0 ? -p1 : 0, nq = q0 > 0 ? q0 : q1 < 0 ? -q1 : 0;
+        return (Math.Sqrt(np * np + nq * nq), Math.Sqrt(Sq(Math.Max(Math.Abs(p0), Math.Abs(p1))) + Sq(Math.Max(Math.Abs(q0), Math.Abs(q1)))));
+    }
+    static int LadderState(int ladder) { var ff = DEFS[ladder].State.Find("facing"); return ff == null ? 0 : (int)ff.With(0, Math.Max(0, Array.IndexOf(ff.Values, "south"))); }
+
+    /// <summary>Where the methane-oxygen bulkhead goes in tanks filling the hull's layers 0 .. span - 1 (oxygen below, 3.6 kg of it a kg of
+    /// methane: the oxygen tank's room, its lowest layer half plates, to the methane's as their volumes for those masses).</summary>
+    public static int BestSplit(int span)
+    {
+        double vO = 3.6 / Propellants.Density("liquid_oxygen"), vM = 1 / Propellants.Density("liquid_methane");
+        return Math.Clamp((int)Math.Round(vO / (vO + vM) * (span - 1) + .5), 1, Math.Max(1, span - 1));
+    }
+    /// <summary>The layers the tanks may take: below the bulkhead under the lowest deck (the crew space on top), else the whole hull.</summary>
+    public static int TankSpan(BlockEntity e)
+    {
+        int L = Length(e), deck = -1; for (int n = 1; n < L && deck < 0; n++) if (Mark(e, n) == Deck) deck = n;
+        if (deck < 0) return L;
+        int b = 0; for (int n = 1; n < deck; n++) if (Mark(e, n) == Bulkhead) b = n; return b;
+    }
+
+    // ---------- building ----------
+    static int ItemOf(int block) => GameAssets.ItemReg.Id(DEFS[block].IdName);
+    static IEnumerable<ItemStack[]> Stores(BlockEntity e, Vessel v)
+    {
+        if (e.Inv("input") is { } own) yield return own;
+        foreach (var be in v.Ents.Values) if (be != e && be.Inv("slots") is { } s) yield return s;
+    }
+    static int Count(BlockEntity e, Vessel v, int item) { int n = 0; foreach (var s in Stores(e, v)) foreach (var st in s) if (st != null && !st.IsEmpty && st.Item == item) n += st.Count; return n; }
+    static bool Take(BlockEntity e, Vessel v, int item)
+    {
+        foreach (var s in Stores(e, v))
+            for (int i = 0; i < s.Length; i++)
+                if (s[i] is { IsEmpty: false } st && st.Item == item) { st.Count--; if (st.Count <= 0) s[i] = null; return true; }
+        return false;
+    }
+
+    public override void OnTick(BlockEntity e, double dt)
+    {
+        if (e.Num("build") < .5) return;
+        var pl = PlanOf(e); e.SetNum("total", pl.Cells.Count);
+        if (pl.Why != null) { e.SetNum("build", 0); UI.Note(pl.Why, 4); return; }
+        var v = pl.V; v.Ring ??= pl.Band; v.Home = false; // its skin's curved cells can be placed now (and can't go back into the ground)
+        bool use = e.Num("use_materials") > .5; int done = (int)e.Num("done"), put = 0;
+        while (done < pl.Cells.Count && put < PerTick)
+        {
+            var c = pl.Cells[done];
+            if (v.Get(c.x, c.y, c.z) == 0)
+            {
+                if (use && !Take(e, v, ItemOf(c.id))) { e.SetNum("waiting", c.id); break; }
+                var d = DEFS[c.id]; v.Set(c.x, c.y, c.z, c.id, c.st, d.State.Entity.Count > 0 && d.Parts.Length == 0 ? new BlockEntity(default, c.id, d.State) : null); put++;
+                if (c.prop >= 0 && v.Entity(c.x, c.y, c.z) is { } pe) pe.SetNum("prop", c.prop);
+            }
+            done++; e.SetNum("waiting", 0);
+        }
+        e.SetNum("done", done);
+        if (put > 0) { v.Asleep = false; v.SleepT = 0; }
+        if (done >= pl.Cells.Count)
+        {
+            e.SetNum("build", 0); VesselEditing.Reconnect(v); EnergyNet.Changed();
+            int tanks = pl.Spaces.Count(s => s.prop >= 0);
+            UI.Note($"Hull built: {pl.D:0.#} m across, {pl.L} m long, {tanks} tank{(tanks == 1 ? "" : "s")}; {v.Name} is {Mass.Text(v.Mass)} (fill the tanks at their ports on the axis)", 5);
+        }
+    }
+
+    public override void UiSet(BlockEntity e, string key, double val)
+    {
+        bool started = e.Num("done") > 0;
+        if (key is "diameter" or "length" or "open_top" or "mark" && started) { UI.Note("Its hull is started: the plan stays as it is (break the frame and put a new one for another)", 3); return; }
+        if (key == "mark")
+        {
+            int lv = (int)Math.Round(e.Num("level")), L = Length(e);
+            if (lv < 1 || lv >= L) { UI.Note($"A level is 1 to {L - 1} (m up the hull)", 2.5); return; }
+            e.SetNum("lv" + lv, val); return;
+        }
+        if (key == "best")
+        {   // one bulkhead between oxygen and methane in the tanks' part (below a crew space's bulkhead, which stays)
+            int span = TankSpan(e); if (span < 3) { UI.Note("No room for two tanks below the decks", 2.5); return; }
+            for (int n = 1; n < span; n++) if (Mark(e, n) == Bulkhead) e.SetNum("lv" + n, None);
+            e.SetNum("lv" + BestSplit(span), Bulkhead); return;
+        }
+        if (key == "build" && val > .5 && PlanOf(e).Why is string why) { UI.Note(why, 4); return; }
+        e.SetNum(key, val);
+    }
+
+    public override string UiText(BlockEntity e, string key)
+    {
+        var pl = PlanOf(e); e.SetNum("total", pl.Cells.Count);
+        bool use = e.Num("use_materials") > .5; int done = (int)e.Num("done");
+        switch (key)
+        {
+            case "top_text": return pl.Top ? "TOP: CAPPED" : "TOP: OPEN";
+            case "materials_text": return use ? "USE MATERIALS (CHESTS)" : "FREE (CREATIVE RULES)";
+            case "build_text": return e.Num("build") > .5 ? "STOP" : done >= pl.Cells.Count && done > 0 ? "BUILT" : done > 0 ? "GO ON" : "BUILD";
+            case "level_text":
+                int lv = (int)Math.Round(e.Num("level")); int mk = lv >= 1 && lv < pl.L ? Mark(e, lv) : 0;
+                return $"Level {lv}: {(mk == Deck ? "a deck" : mk == Bulkhead ? "a bulkhead" : "nothing")}";
+            case "plan":
+                if (pl.Band == null) return "";
+                return $"{pl.D:0.#} m across, {pl.L} m long: {pl.Band.N} skin panels round, {pl.Inside} cells a layer inside ({pl.Whole} whole)";
+            case "levels":
+                var dk = new List<int>(); var bh = new List<int>(); for (int n = 1; n < pl.L; n++) { int m = Mark(e, n); if (m == Deck) dk.Add(n); else if (m == Bulkhead) bh.Add(n); }
+                return $"Bulkheads at {(bh.Count > 0 ? string.Join(", ", bh) : "none")}. Decks at {(dk.Count > 0 ? string.Join(", ", dk) : "none")}";
+            case "tanks":
+                if (pl.Band == null) return "";
+                var parts = pl.Spaces.Select(s => s.prop >= 0 ? $"{(s.prop == 1 ? "LOX" : "CH4")} {s.m3:N0} m3 {Mass.Text(s.m3 * Propellants.Density(TankPortBehavior.Props[s.prop]))}" : s.crew ? $"crew {s.hi - s.lo} m" : $"open {s.hi - s.lo} m");
+                return "From the bottom: " + string.Join(", ", parts);
+            case "best": int sp = TankSpan(e); return sp < 3 ? "" : $"Methane-oxygen at 3.6: one bulkhead at level {BestSplit(sp)} below {(sp == pl.L ? "the top" : $"level {sp}")} (BEST SPLIT)";
+            case "bom":
+                if (pl.Band == null) return "";
+                return $"Needs {pl.Panels:N0} skin panels, {pl.Plates:N0} plates, {pl.Ports} tank ports, {pl.Pipes} pipes, {pl.Ladders} ladders";
+            case "bom2":
+                if (pl.Band == null || !use || pl.V == null) return use ? "" : "Free: creative rules (USE MATERIALS takes them from its slots and chests)";
+                return $"Has {Count(e, pl.V, ItemOf(Id("hull_skin"))):N0} panels and {Count(e, pl.V, ItemOf(DemoWorld.Plate())):N0} plates in its slots and the vessel's chests";
+            case "status":
+                if (pl.Why != null) return pl.Why;
+                if (done >= pl.Cells.Count && done > 0) return $"Built ({pl.Cells.Count:N0} blocks): fill its tanks at their ports, engines against the frame";
+                if (e.Num("waiting") > 0) return $"Waiting for {DEFS[(int)e.Num("waiting")].Name.ToLowerInvariant()}: put more in its slots or a chest";
+                if (e.Num("build") > .5) return $"Building: {done:N0} of {pl.Cells.Count:N0} blocks";
+                return done > 0 ? $"Stopped at {done:N0} of {pl.Cells.Count:N0} blocks" : "Ready to build (the hull goes up from the frame's top)";
+        }
+        return null;
+    }
+    public override string Describe(BlockEntity e) => UiText(e, "status") is string s ? "HULL FRAME: " + s.ToUpperInvariant() : "";
+}

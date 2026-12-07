@@ -540,6 +540,24 @@ public static class MovingParts
                 if (quads + 2 > MaxQuads) return quads;
                 double e = .01, hh = Math.Max(.02, h - .02);
                 V3 P(double x, double y, double z) => World(p, x, y, z, org);
+                if (p.V != 0 && p.Vessel is { Ring: { Hull: true } hr } hv && !hv.InRing(p.X) && hv.CutBySkin(p.X, p.Y, p.Z))
+                {   // a cell a hull's skin cuts: only its surface, trimmed to the skin's inner face (strips 1/8 m wide), as the blocks there are
+                    if (face != 2) continue;
+                    double ri = hr.Rin, ax = hr.Cy - p.X, az = hr.Cx - p.Z; double Hc(double d) => d * d >= ri * ri ? 0 : Math.Sqrt(ri * ri - d * d);
+                    double db = az < 0 ? -az : az > 1 ? az - 1 : 0; if (db >= ri) continue;
+                    double ext = Math.Sqrt(ri * ri - db * db), xa = Math.Max(0, ax - ext), xb = Math.Min(1, ax + ext); if (xb - xa < 1e-4) continue;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        if (quads + 2 > MaxQuads) return quads;
+                        double s0 = xa + (xb - xa) * i / 8, s1 = xa + (xb - xa) * (i + 1) / 8, h0 = Hc(s0 - ax), h1 = Hc(s1 - ax);
+                        double l0 = Math.Max(0, az - h0), u0 = Math.Min(1, az + h0), l1 = Math.Max(0, az - h1), u1 = Math.Min(1, az + h1);
+                        if (u0 <= l0 && u1 <= l1) continue;
+                        if (u0 < l0) l0 = u0 = Math.Clamp(az, 0, 1); if (u1 < l1) l1 = u1 = Math.Clamp(az, 0, 1);
+                        V3 a0 = P(s0, hh, l0), a1 = P(s0, hh, u0), a2 = P(s1, hh, u1), a3 = P(s1, hh, l1);
+                        Quad(a0, a1, a2, a3, M.Nrm(hv.DirToWorld(new V3(0, 1, 0))), lay); quads += 2;
+                    }
+                    continue;
+                }
                 V3[] c = { P(e, 0, e), P(1 - e, 0, e), P(e, hh, e), P(1 - e, hh, e), P(e, 0, 1 - e), P(1 - e, 0, 1 - e), P(e, hh, 1 - e), P(1 - e, hh, 1 - e) };
                 var f = F[face]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]];
                 Quad(q0, q1, q2, q3, M.Nrm(M.Cross(q2 - q0, q3 - q1)), lay); quads += 2;

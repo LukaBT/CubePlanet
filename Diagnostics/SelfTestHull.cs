@@ -11,7 +11,7 @@ public static partial class SelfTest
     /// </summary>
     static void HullTest()
     {
-        int Id(string n) => GameAssets.BlockReg.Id(n); static double Sq(double a) => a * a;
+        int Id(string n) => GameAssets.BlockReg.Id(n);
         const int RX = Vessel.RX; const double Rh = 4.5; const int L = 12;
         string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_hulltest_" + Environment.ProcessId);
         bool onWas = P.on; P.on = false; bool dropsWas = Entities.DropsOn; Entities.DropsOn = false;
@@ -51,10 +51,12 @@ public static partial class SelfTest
             bool stoneRefused = !VesselEditing.Place(v, RX + 7, 0, 2, stone, look, out string whyStone);
             bool skinBack = VesselEditing.Place(v, RX + 7, 0, 2, skin, look, out string whySkin) && v.Get(RX + 7, 0, 2) == skin;
             bool skinOutRefused = !VesselEditing.Place(v, 0, 13, 0, skin, look, out string whySkinOut);
-            bool cutRefused = !VesselEditing.Place(v, 4, 5, 0, stone, look, out string whyCut);
+            bool cutRefused = !VesselEditing.Place(v, 4, 5, 0, port, look, out string whyCut); // a machine can't be cut to it
+            bool cutStone = VesselEditing.Place(v, 4, 5, 0, stone, look, out _) && v.Get(4, 5, 0) == stone // a plain block can: trimmed
+                            && v.SolidLocal(new V3(4.2, 5.5, .5)) && !v.SolidLocal(new V3(4.9, 5.5, .99)); v.Set(4, 5, 0, 0);
             bool finOk = !v.CutBySkin(4, 5, 4) && v.CutBySkin(4, 5, 0) && !v.CutBySkin(5, 5, 0) && !v.CutBySkin(3, 5, 0) && !v.CutBySkin(4, -1, 0);
-            Check(stoneRefused && skinBack && skinOutRefused && cutRefused && finOk && inside == 44 && cut == 16,
-                  $"placing: a stone in the skin refused (\"{whyStone}\"), a panel there fits back; a panel off the skin refused (\"{whySkinOut}\"); a block in a cell the skin cuts refused (\"{whyCut}\"); {inside} whole cells a deck inside, {cut} cut cells round them left open; blocks outside it (fins) and past its ends free");
+            Check(stoneRefused && skinBack && skinOutRefused && cutRefused && cutStone && finOk && inside == 44 && cut == 16,
+                  $"placing: a stone in the skin refused (\"{whyStone}\"), a panel there fits back; a panel off the skin refused (\"{whySkinOut}\"); a machine in a cell the skin cuts refused (\"{whyCut}\"), a plain block there trimmed to the skin (solid inside it, not past it); {inside} whole cells a layer inside, {cut} cut by the skin; blocks outside it (fins) and past its ends free");
 
             // ---- the inside sealed: square caps of tank walls at both ends, a Tank Port in the bottom one: one tank of the circle's cells
             for (int x = -5; x <= 4; x++) for (int z = -5; z <= 4; z++) { v.Set(x, -1, z, wall); v.Set(x, L, z, wall); }

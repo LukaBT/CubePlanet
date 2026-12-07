@@ -1010,6 +1010,12 @@
     },
     {
       "name": "hull_skin"
+    },
+    {
+      "name": "hull_frame_top"
+    },
+    {
+      "name": "hull_frame_side"
     }
   ]
 }

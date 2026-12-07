@@ -6093,6 +6093,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "hull_frame",
+      "id": 353,
+      "name": "Hull Frame",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "hull_frame"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

@@ -1010,3 +1010,34 @@ Needs along the way: several curved bands on one vessel (a round rocket docking 
   skins. Their ends are stepped disks of tank walls: round bulkheads and decks are step 4.
 - Not yet: one curved band a vessel (a hull docking at a ring station needs several); decks and bulkheads to the skin (step 4: the
   cells the skin cuts need blocks cut to it); the Hull Frame to build a skin in game (step 4: until then only the demo makes one).
+
+### Step 4: the Hull Frame, round decks and bulkheads (2026-12-08)
+- **Blocks cut to the skin** (Vessel.CutsToSkin: plain blocks, no machine or multiblock): in a cell the skin cuts they are trimmed to its
+  inner face. Drawn (VesselMesh.CutBox: faces across the axis in 1/8 m strips, each a trapezoid to the circle; faces along it cut
+  straight; the curved cut is against the skin, not drawn), collided with and picked (Vessel.PastSkin: not past the inner face). Their
+  mass is a whole block's (a plate: 169 kg). Machines there are still refused.
+- **Hull Frame** (block 263, behaviour hull_frame, screen 25): under the middle of a rocket's bottom, on a vessel (assembled on its pad,
+  or in orbit). Its screen: diameter (2-18 m), length (3-150 m), a level with DECK / BULKHEAD / CLEAR, TOP: CAPPED / OPEN, BEST SPLIT,
+  materials. It builds, bottom up: the skin (its axis up through the frame, from the frame's top), round caps, bulkheads and decks of
+  aluminium plates on their cells' floors (the cut ones trimmed), so they meet the skin all round.
+  - Tanks: the spaces between sealed levels (caps, bulkheads) with no deck. Each gets a Tank Port in its floor on the axis (liquid
+    oxygen, then methane, alternately from the bottom); liquid pipes join them up the axis through the tanks below, to the frame, which
+    is the hull's **fuel manifold** (VesselPhysics.FuelGroups: it conducts): engines against it or piped from it draw from every tank.
+  - Crew spaces: those with decks; a ladder up through a hole in each deck (on the axis, or beside the fuel line).
+  - BEST SPLIT: one bulkhead between oxygen below and methane above, their rooms' volumes as 3.6 kg of oxygen to 1 of methane (1.33:1),
+    in the tanks' part (below a crew space's bulkhead, which stays).
+  - Its plan text: the panels round, the cells a layer inside, each tank's volume and what it holds full, the bill of materials.
+- **Rooms**: a flood fill stepping out of a vessel's box left a room open even through a face the cell's own block sealed (a plate on
+  its outer side): now only through an open face (GasRooms.FloodSteps). The crew space under the top cap was "leaking" by that.
+- **Liquid surfaces** in cells the skin cuts are trimmed to it too (MovingParts.AddTanks): a full tank's surface poked through the skin.
+- **Tank Port and Hull Frame on vessels by hand**: the Tank Port's behaviour was missing from the blocks a vessel may hold (step 1: it
+  could only be put on by code); both are allowed now.
+- Test (HullFrameTest): a 9 m hull 26 m long, bulkheads at 8 and 19, a deck at 22: the plan (oxygen 456 m3, methane 640 m3, a crew
+  space; 728 panels, 382 plates, 2 ports, 7 pipes, 3 ladders); built (1,123 blocks, 96 t); nothing drawn between the skin's faces but
+  the skin, the deck covering the circle less its ladder hole (60.7 of 60.9 m2); the two tanks sealed apart and the crew space sealed;
+  an engine against the frame drawing oxygen and methane from both at 3.6; BEST SPLIT below the crew space. HullTest: a plain block in a
+  cut cell is trimmed (solid inside the skin, not past it), a machine refused.
+- `--demohullframe NAME`: on a pad, a 9 m stage built by its frame: 30 m, oxygen to 13 m and methane to 22 m (1,088 t, full), a crew
+  space with decks at 25 and 28 m and the pod, 8 Methane Engines on pipes from the frame (1,210 t, thrust to weight 1.26). Beside it a
+  5 m frame not built yet (14 m, a bulkhead at 8 m): BUILD on its screen. Built there (headless) it settles on its pad.
+- Not yet: nose cones (step 5: until then the top is a flat cap); one curved band a vessel; cut blocks weigh a whole block.

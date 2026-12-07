@@ -2523,6 +2523,304 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "hull_frame",
+      "id": 25,
+      "name": "Hull Frame",
+      "window": {
+        "width": 410,
+        "height": 316,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "HULL FRAME: builds a round hull up from its top",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "diameter",
+          "name": "Diameter (m)",
+          "key": "block.diameter",
+          "min": 2,
+          "max": 18,
+          "step": 0.5,
+          "decimals": 1,
+          "unit": "",
+          "position": {
+            "x": 8,
+            "y": 24
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "length",
+          "name": "Length (m)",
+          "key": "block.length",
+          "min": 3,
+          "max": 150,
+          "step": 1,
+          "decimals": 0,
+          "unit": "",
+          "position": {
+            "x": 112,
+            "y": 24
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "materials",
+          "text": "{block.materials_text}",
+          "action": "toggle:use_materials",
+          "position": {
+            "x": 216,
+            "y": 24
+          },
+          "size": {
+            "width": 136,
+            "height": 12
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "level",
+          "name": "Level (m up)",
+          "key": "block.level",
+          "min": 1,
+          "max": 149,
+          "step": 1,
+          "decimals": 0,
+          "unit": "",
+          "position": {
+            "x": 8,
+            "y": 50
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "deck",
+          "text": "DECK",
+          "action": "set:mark=1",
+          "position": {
+            "x": 112,
+            "y": 50
+          },
+          "size": {
+            "width": 44,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "bulkhead",
+          "text": "BULKHEAD",
+          "action": "set:mark=2",
+          "position": {
+            "x": 160,
+            "y": 50
+          },
+          "size": {
+            "width": 64,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "clear",
+          "text": "CLEAR",
+          "action": "set:mark=0",
+          "position": {
+            "x": 228,
+            "y": 50
+          },
+          "size": {
+            "width": 48,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "top",
+          "text": "{block.top_text}",
+          "action": "toggle:open_top",
+          "position": {
+            "x": 280,
+            "y": 50
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "level_text",
+          "text": "{block.level_text}",
+          "position": {
+            "x": 8,
+            "y": 68
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "best",
+          "text": "BEST SPLIT",
+          "action": "set:best=1",
+          "position": {
+            "x": 280,
+            "y": 66
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "plan",
+          "text": "{block.plan}",
+          "position": {
+            "x": 8,
+            "y": 84
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "levels",
+          "text": "{block.levels}",
+          "position": {
+            "x": 8,
+            "y": 94
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "tanks",
+          "text": "{block.tanks}",
+          "position": {
+            "x": 8,
+            "y": 106
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "best",
+          "text": "{block.best}",
+          "position": {
+            "x": 8,
+            "y": 116
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "bom",
+          "text": "{block.bom}",
+          "position": {
+            "x": 8,
+            "y": 128
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "bom2",
+          "text": "{block.bom2}",
+          "position": {
+            "x": 8,
+            "y": 138
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 150
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "build",
+          "text": "{block.build_text}",
+          "action": "toggle:build",
+          "position": {
+            "x": 8,
+            "y": 162
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "progress_bar",
+          "id_name": "progress",
+          "position": {
+            "x": 112,
+            "y": 164
+          },
+          "size": {
+            "width": 240,
+            "height": 8
+          },
+          "current_from": "block.done",
+          "orientation": "horizontal",
+          "max_from": "block.total",
+          "color": [
+            120,
+            170,
+            230
+          ]
+        },
+        {
+          "type": "slot_grid",
+          "id_name": "input",
+          "position": {
+            "x": 8,
+            "y": 178
+          },
+          "rows": 2,
+          "columns": 9,
+          "slot_size": 18,
+          "id_name_pattern": "input_{index}",
+          "storage": {
+            "scope": "block",
+            "key_pattern": "input[{index}]"
+          }
+        },
+        {
+          "type": "ui_panel",
+          "id_name": "player",
+          "position": {
+            "x": 0,
+            "y": 216
+          },
+          "ui_id": {
+            "namespace": "base",
+            "id_name": "player_inventory"
+          }
+        }
+      ]
     }
   ]
 }

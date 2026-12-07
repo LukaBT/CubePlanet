@@ -31939,6 +31939,90 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "hull_frame",
+      "id": 263,
+      "name": "Hull Frame",
+      "stateless": false,
+      "group_tags": [
+        "fuel"
+      ],
+      "textures": {
+        "top": "hull_frame_top",
+        "bottom": "hull_frame_side",
+        "side": "hull_frame_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "hull_frame",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            196,
+            200,
+            204
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "hull_frame",
+              "count": 1
+            }
+          ],
+          "mass": 2000,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "input": {
+            "type": "inventory",
+            "slots": 18
+          },
+          "diameter": {
+            "type": "number",
+            "default": 9
+          },
+          "length": {
+            "type": "number",
+            "default": 20
+          },
+          "level": {
+            "type": "number",
+            "default": 1
+          },
+          "open_top": {
+            "type": "number",
+            "default": 0
+          },
+          "use_materials": {
+            "type": "number",
+            "default": 0
+          },
+          "build": {
+            "type": "number",
+            "default": 0
+          },
+          "done": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "hull_frame"
+      }
     }
   ]
 }

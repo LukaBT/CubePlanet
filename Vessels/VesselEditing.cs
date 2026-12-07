@@ -100,7 +100,11 @@ public static class VesselEditing
                                       : "Outside the ring's band"; return false;
             }
             if (v.Get(c.x, c.y, c.z) != 0) { why = $"{d.Name} needs {cells.Count} free cells"; return false; }
-            if (v.InBand(c.x, c.y, c.z)) { why = v.Ring.Hull ? "Too close to the hull's skin: a whole block there would poke through it (the cells it cuts stay open)" : "That is in the ring's band: only its curved blocks go there (place against the ring's cells)"; return false; }
+            if (v.Ring is { Hull: true } && !v.InRing(c.x) && v.CutBySkin(c.x, c.y, c.z) && Vessel.CutsToSkin(d))
+            {   // a plain block cut to the skin (a deck's or a bulkhead's edge)
+                if (!v.CutFits(c.x, c.y, c.z)) { why = "No room there: the skin fills that cell"; return false; }
+            }
+            else if (v.InBand(c.x, c.y, c.z)) { why = v.Ring.Hull ? "Too close to the hull's skin: only plain blocks go there, cut to it (not machines)" : "That is in the ring's band: only its curved blocks go there (place against the ring's cells)"; return false; }
             V3 w = v.ToWorld(c.x + .5, c.y + .5, c.z + .5); if (Collision.TerrainSolidAt(w.X, w.Y, w.Z)) { why = "The ground is in the way"; return false; }
         }
         string cant = null; BlockOrient.Placing = orient; bool can = BEH[id] is not { } beh || beh.CanPlaceAt(v.At(x, y, z), id, out cant); BlockOrient.Placing = 0;

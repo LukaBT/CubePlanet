@@ -82,7 +82,7 @@ public static class VesselPhysics
     static void FuelGroups(Vessel v, Info inf)
     {
         var group = new Dictionary<long, int>(); var nb = new List<(int x, int y, int z)>(); int n = 0;
-        bool Conducts(int x, int y, int z) { int id = v.Get(x, y, z); return id > 0 && (DEFS[id]?.Vessel?.Tank != null || IsFuelLine(id) || BEH[id] is TankPortBehavior); }
+        bool Conducts(int x, int y, int z) { int id = v.Get(x, y, z); return id > 0 && (DEFS[id]?.Vessel?.Tank != null || IsFuelLine(id) || BEH[id] is TankPortBehavior or HullFrameBehavior); } // (a hull frame: its hull's fuel manifold)
         var seeds = inf.Tanks.Select(t => (t.X, t.Y, t.Z)).Concat(inf.FuelPorts.Select(p => (p.x, p.y, p.z))).ToList();
         foreach (var (sx0, sy0, sz0) in seeds)
         {

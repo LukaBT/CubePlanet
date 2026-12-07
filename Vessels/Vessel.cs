@@ -411,16 +411,30 @@ public sealed class Vessel
     /// <summary>Would a whole block in straight cell (x, y, z) poke through a hull's skin (more than 2 cm into it from either side)? Inside
     /// the circle the cells it cuts stay open (VESSELS.md section 19: the gaps hide behind the smooth skin); outside it fins and the like
     /// may stand against it.</summary>
-    public bool CutBySkin(int x, int y, int z)
+    public bool CutBySkin(int x, int y, int z) => CutBySkin(x, y, z, out _);
+    /// <param name="near">how near the axis the cell comes (m)</param>
+    public bool CutBySkin(int x, int y, int z, out double near)
     {
-        var r = Ring; if (r is not { Hull: true }) return false;
+        near = 0; var r = Ring; if (r is not { Hull: true }) return false;
         V3 lo = r.FromVessel(new V3(x, y, z)), hi = r.FromVessel(new V3(x + 1, y + 1, z + 1));
         if (hi.Z <= r.Z0 + .02 || lo.Z >= r.Z0 + r.W - .02) return false; // above or below it
         double p0 = lo.X - r.Cx, p1 = hi.X - r.Cx, q0 = lo.Y - r.Cy, q1 = hi.Y - r.Cy;
         double np = p0 > 0 ? p0 : p1 < 0 ? -p1 : 0, nq = q0 > 0 ? q0 : q1 < 0 ? -q1 : 0; // the box's nearest and farthest from the axis
         double fp = Math.Max(Math.Abs(p0), Math.Abs(p1)), fq = Math.Max(Math.Abs(q0), Math.Abs(q1));
-        double near = Math.Sqrt(np * np + nq * nq), far = Math.Sqrt(fp * fp + fq * fq);
+        near = Math.Sqrt(np * np + nq * nq); double far = Math.Sqrt(fp * fp + fq * fq);
         return far > r.Rin + .02 && near < r.Rout - .02;
+    }
+    /// <summary>A block cut to the skin: a plain one (no machine, no multiblock), which in a cell the skin cuts is trimmed to the skin's inner
+    /// face (drawn, collided with, selected), so a deck or a bulkhead of plates meets the skin all round (VESSELS.md section 19, step 4).</summary>
+    public static bool CutsToSkin(BlockDefinition d) => d != null && string.IsNullOrEmpty(d.Behavior) && d.Parts.Length == 0 && d.Model is "cube" or "boxes" && !d.HasTag("hull_skin");
+    /// <summary>Is there room for a block cut to the skin in straight cell (x, y, z): the skin cuts it and some of it is inside (5 cm or more).</summary>
+    public bool CutFits(int x, int y, int z) => CutBySkin(x, y, z, out double near) && near < Ring.Rin - .05;
+    /// <summary>Is local point l in a hull's skin or beyond its inner face, within its length (where a cut block is trimmed away)?</summary>
+    public bool PastSkin(V3 l)
+    {
+        if (Ring is not { Hull: true } r) return false;
+        V3 b = r.FromVessel(l); double dp = b.X - r.Cx, dq = b.Y - r.Cy;
+        return b.Z > r.Z0 && b.Z < r.Z0 + r.W && dp * dp + dq * dq > r.Rin * r.Rin;
     }
 
     // ---------- frame ----------
@@ -444,7 +458,7 @@ public sealed class Vessel
     public bool SolidLocal(V3 l)
     {
         int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z), id = Get(x, y, z);
-        if (id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z)) return true;
+        if (id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z) && !(PastSkin(l) && CutBySkin(x, y, z))) return true; // (a block cut to a hull's skin: not past it)
         if (Ring == null || !RingCellAt(l, out x, out y, out z, out var f)) return false;
         id = Get(x, y, z); return id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, f.X, f.Y, f.Z);
     }
@@ -452,7 +466,7 @@ public sealed class Vessel
     {
         if (Ring != null && RingCellAt(l, out x, out y, out z, out var f) && Get(x, y, z) is int rid && rid != 0 && Selects(rid, VARG[rid] ? StateAt(x, y, z) : 0, f.X, f.Y, f.Z)) return true;
         x = (int)Math.Floor(l.X); y = (int)Math.Floor(l.Y); z = (int)Math.Floor(l.Z);
-        int id = Get(x, y, z); if (id == 0) return false;
+        int id = Get(x, y, z); if (id == 0 || PastSkin(l) && CutBySkin(x, y, z)) return false;
         return Selects(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
     }
 }

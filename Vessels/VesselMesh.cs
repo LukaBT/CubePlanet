@@ -78,6 +78,7 @@ public static class VesselMesh
     static void Box(List<LQ> o, Vessel v, int x, int y, int z, BlockBox b, int[] faces, int id, int state)
     {
         double[] lo = { b.X0, b.Y0, b.Z0 }, hi = { b.X1, b.Y1, b.Z1 };
+        if (v.Ring is { Hull: true } && !v.InRing(x) && v.CutBySkin(x, y, z)) { CutBox(o, v, x, y, z, lo, hi, faces, id, state); return; }
         for (int fc = 0; fc < 6; fc++)
         {
             int k = fc / 2; bool pos = fc % 2 == 0; double c = pos ? hi[k] : lo[k];
@@ -96,6 +97,46 @@ public static class VesselMesh
             float V(double t) => (float)(t * 16); // this pipeline: v = 0 at the bottom of a side face (as MovingParts boxes)
             var n = v.CellDir(x, y, z, new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0));
             Add(o, P(a0, b0), P(a0, b1), P(a1, b1), P(a1, b0), n, LayTex(id, faces[fc]), (float)(a0 * 16), V(b0), (float)(a1 * 16), V(b1));
+        }
+    }
+    /// <summary>A box in a straight cell the hull's skin cuts, trimmed to the skin's inner face (a deck's or a bulkhead's edge: VESSELS.md
+    /// section 19, step 4). Its faces across the axis (a deck's top and bottom) in strips 1/8 m wide, each a trapezoid to the circle; its faces
+    /// along the axis cut straight where they meet it. The curved cut itself is against the skin: not drawn.</summary>
+    static void CutBox(List<LQ> o, Vessel v, int x, int y, int z, double[] lo, double[] hi, int[] faces, int id, int state)
+    {
+        var r = v.Ring; double ri = r.Rin, ax = r.Cy - x, az = r.Cx - z; // the axis in the cell's own 0..1 coordinates (x, z: a hull's axis is y)
+        double H(double d) => d * d >= ri * ri ? 0 : Math.Sqrt(ri * ri - d * d); // half the circle's chord at distance d from the axis
+        for (int fc = 0; fc < 6; fc++)
+        {
+            int k = fc / 2; bool pos = fc % 2 == 0; double c = pos ? hi[k] : lo[k];
+            if (pos && c >= 1 || !pos && c <= 0)
+            {
+                int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc], nid = v.Get(nx, ny, nz);
+                if (nid == id && lo[k] <= 0 && hi[k] >= 1 && v.StateAt(nx, ny, nz) == state) continue; // (an opaque neighbour may itself be cut: drawn)
+            }
+            int ia = k == 0 ? 2 : 0, ib = k == 1 ? 2 : 1;
+            V3 P(double a, double bb) { var q = new double[3]; q[k] = c; q[ia] = a; q[ib] = bb; return new V3(x + q[0], y + q[1], z + q[2]); }
+            var n = new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0); float lay = LayTex(id, faces[fc]);
+            double a0 = lo[ia], a1 = hi[ia], b0 = lo[ib], b1 = hi[ib];
+            if (k == 0 || k == 2)
+            {   // along the axis: a plane at x (or z) = c, the circle cuts it to a band of z (or x)
+                double h = H(c - (k == 0 ? ax : az)), m = k == 0 ? az : ax; a0 = Math.Max(a0, m - h); a1 = Math.Min(a1, m + h);
+                if (a1 - a0 < 1e-4) continue;
+                Add(o, P(a0, b0), P(a0, b1), P(a1, b1), P(a1, b0), n, lay, (float)(a0 * 16), (float)(b0 * 16), (float)(a1 * 16), (float)(b1 * 16)); continue;
+            }
+            // across the axis (x = a, z = b): strips along x, each a trapezoid in z to the circle's chord, only where the chord reaches the
+            // face's z range (at its ends it just touches the range's edge nearest the axis)
+            double db = az < b0 ? b0 - az : az > b1 ? az - b1 : 0; if (db >= ri) continue;
+            double ext = Math.Sqrt(ri * ri - db * db); a0 = Math.Max(a0, ax - ext); a1 = Math.Min(a1, ax + ext); if (a1 - a0 < 1e-4) continue;
+            int ns = Math.Max(1, (int)Math.Ceiling((a1 - a0) * 8));
+            for (int i = 0; i < ns; i++)
+            {
+                double s0 = a0 + (a1 - a0) * i / ns, s1 = a0 + (a1 - a0) * (i + 1) / ns, h0 = H(s0 - ax), h1 = H(s1 - ax);
+                double l0 = Math.Max(b0, az - h0), u0 = Math.Min(b1, az + h0), l1 = Math.Max(b0, az - h1), u1 = Math.Min(b1, az + h1);
+                if (u0 <= l0 && u1 <= l1) continue;
+                if (u0 < l0) l0 = u0 = Math.Clamp(az, b0, b1); if (u1 < l1) l1 = u1 = Math.Clamp(az, b0, b1); // (rounding: the chord just at the range's edge)
+                Add(o, P(s0, l0), P(s0, u0), P(s1, u1), P(s1, l1), n, lay, (float)(s0 * 16), (float)((l0 + l1) * 8), (float)(s1 * 16), (float)((u0 + u1) * 8));
+            }
         }
     }
     static void Add(List<LQ> o, V3 a, V3 b, V3 c, V3 d, V3 n, float lay, float u0, float v0, float u1, float v1) =>
