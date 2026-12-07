@@ -53,6 +53,7 @@ public static partial class SelfTest
         RingFrameTest();
         BearingTest();
         TankRoomTest();
+        HullTest();
         VesselRoomsTest();
         VesselGasTest();
         VesselWaterTest();

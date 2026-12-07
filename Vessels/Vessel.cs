@@ -178,8 +178,8 @@ public sealed class Vessel
     {
         if (InRing(x))
         {
-            var r = Ring; int x0 = (int)Math.Floor(r.Cx - r.Rout), x1 = (int)Math.Ceiling(r.Cx + r.Rout) - 1, y0 = (int)Math.Floor(r.Cy - r.Rout), y1 = (int)Math.Ceiling(r.Cy + r.Rout) - 1;
-            int z0 = (int)Math.Floor(r.Z0), z1 = (int)Math.Ceiling(r.Z0 + r.W) - 1;
+            var r = Ring; V3 lo = r.ToVessel(r.Cx - r.Rout, r.Cy - r.Rout, r.Z0), hi = r.ToVessel(r.Cx + r.Rout, r.Cy + r.Rout, r.Z0 + r.W);
+            int x0 = (int)Math.Floor(lo.X), x1 = (int)Math.Ceiling(hi.X) - 1, y0 = (int)Math.Floor(lo.Y), y1 = (int)Math.Ceiling(hi.Y) - 1, z0 = (int)Math.Floor(lo.Z), z1 = (int)Math.Ceiling(hi.Z) - 1;
             MinX = Math.Min(MinX, x0); MinY = Math.Min(MinY, y0); MinZ = Math.Min(MinZ, z0); MaxX = Math.Max(MaxX, x1); MaxY = Math.Max(MaxY, y1); MaxZ = Math.Max(MaxZ, z1);
             return;
         }
@@ -244,7 +244,7 @@ public sealed class Vessel
     /// <summary>Centre of mass in local coordinates (cells are 1 m; cell (x, y, z) spans x..x+1). A ring vessel's is held on its ring's axis
     /// (where its Ring Frame was), wherever its blocks are: only where it is along the axis is its own. So a ring never shakes or wobbles
     /// however its mass lies, and a ship with a ring on it handles as if balanced.</summary>
-    public V3 CoM => Mass <= 0 ? new V3() : Ring is { } r ? new V3(r.Cx, r.Cy, sz / Mass) : new V3(sx / Mass, sy / Mass, sz / Mass);
+    public V3 CoM => Mass <= 0 ? new V3() : Ring is { Hull: false } r ? new V3(r.Cx, r.Cy, sz / Mass) : new V3(sx / Mass, sy / Mass, sz / Mass);
     /// <summary>Inertia tensor about the centre of mass in local axes (kg m^2): every cell a uniform 1 m cube. A ring vessel's is about its
     /// held centre of mass and made even about its ring's axis (z: the two moments across it averaged, no products), so that axis is
     /// always a principal one: its spin about it stays put (no wobble).</summary>
@@ -254,7 +254,7 @@ public sealed class Vessel
         // about the local origin: sum m (|c|^2 1 - c c^T) + cube self-inertia; then the parallel axis theorem to the centre of mass
         double ixx = qyy + qzz + self - m * (g.Y * g.Y + g.Z * g.Z), iyy = qxx + qzz + self - m * (g.X * g.X + g.Z * g.Z), izz = qxx + qyy + self - m * (g.X * g.X + g.Y * g.Y);
         double ixy = -(qxy - m * g.X * g.Y), ixz = -(qxz - m * g.X * g.Z), iyz = -(qyz - m * g.Y * g.Z);
-        if (Ring != null) { double t = (ixx + iyy) / 2; ixx = iyy = t; ixy = ixz = iyz = 0; }
+        if (Ring is { Hull: false }) { double t = (ixx + iyy) / 2; ixx = iyy = t; ixy = ixz = iyz = 0; }
         return new[,] { { ixx, ixy, ixz }, { ixy, iyy, iyz }, { ixz, iyz, izz } };
     }
 
@@ -275,17 +275,17 @@ public sealed class Vessel
     public V3 Point(double x, double y, double z)
     {
         if (x < RX / 2 || Ring is not { } r) return new V3(x, y, z);
-        double a = (x - RX) * r.Da, rho = r.Rout - y;
-        return new V3(r.Cx + rho * Math.Cos(a), r.Cy + rho * Math.Sin(a), r.Z0 + z);
+        double a = (x - RX) * r.Da, rho = r.Rout - y * r.Th;
+        return r.ToVessel(r.Cx + rho * Math.Cos(a), r.Cy + rho * Math.Sin(a), r.Z0 + z);
     }
     public V3 Point(V3 g) => Point(g.X, g.Y, g.Z);
     /// <summary>Ring coordinates of a point in the vessel's frame (continuous: x RX .. RX + N, y = layers in from the outer face, z along the
     /// axis), whether or not a ring cell is there.</summary>
     public V3 RingCoords(V3 l)
     {
-        var r = Ring; double dx = l.X - r.Cx, dy = l.Y - r.Cy, a = Math.Atan2(dy, dx); if (a < 0) a += 2 * Math.PI;
+        var r = Ring; V3 b = r.FromVessel(l); double dx = b.X - r.Cx, dy = b.Y - r.Cy, a = Math.Atan2(dy, dx); if (a < 0) a += 2 * Math.PI;
         double u = a / r.Da; if (u >= r.N) u -= r.N;
-        return new V3(RX + u, r.Rout - Math.Sqrt(dx * dx + dy * dy), l.Z - r.Z0);
+        return new V3(RX + u, (r.Rout - Math.Sqrt(dx * dx + dy * dy)) / r.Th, b.Z - r.Z0);
     }
     /// <summary>Cell coordinates of a local point in the grid of a ring cell (ring: true) or of a straight one: where a block goes next to one.</summary>
     public V3 GridCoords(V3 l, bool ring) => ring && Ring != null ? RingCoords(l) : l;
@@ -308,8 +308,8 @@ public sealed class Vessel
     public (V3 x, V3 y, V3 z) CellAxes(int x, int y, int z)
     {
         if (!InRing(x)) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
-        double a = (Wrap(x) - RX + .5) * Ring.Da, c = Math.Cos(a), s = Math.Sin(a);
-        return (new V3(-s, c, 0), new V3(-c, -s, 0), new V3(0, 0, 1));
+        double a = (Wrap(x) - RX + .5) * Ring.Da, c = Math.Cos(a), s = Math.Sin(a); var r = Ring;
+        return (r.ToVessel(-s, c, 0), r.ToVessel(-c, -s, 0), r.ToVessel(0, 0, 1));
     }
     /// <summary>A direction in a cell's block-local axes, in the vessel's frame.</summary>
     public V3 CellDir(int x, int y, int z, V3 d) { var (a, b, c) = CellAxes(x, y, z); return a * d.X + b * d.Y + c * d.Z; }
@@ -347,11 +347,19 @@ public sealed class Vessel
         {
             int ny = y + DY[k], nz = z + DZ[k];
             if (ny >= 0 && ny < r.T && nz >= 0 && nz < r.W) return (Wrap(x + DX[k]), ny, nz);
-            V3 p = Point(x + .5 + DX[k], y + .5 + DY[k], z + .5 + DZ[k]); // a cell beyond this face's middle, out of the band
+            V3 p = Point(x + .5 + DX[k], y + .5 + DY[k] * (.5 + .5 / r.Th), z + .5 + DZ[k]); // half a metre beyond this face's middle, out of the band
             back = FaceOf(-CellDir(x, y, z, Unit(k)));
             return ((int)Math.Floor(p.X), (int)Math.Floor(p.Y), (int)Math.Floor(p.Z));
         }
         int sx = x + DX[k], sy = y + DY[k], sz = z + DZ[k];
+        if (r.Hull)
+        {   // a hull's skin: a step from inside its circle to outside (or back) goes through it (the skin cell there)
+            if (RingCount == 0 || DY[k] != 0 && r.Axis == 1 || r.Inside(new V3(x + .5, y + .5, z + .5)) == r.Inside(new V3(sx + .5, sy + .5, sz + .5))) return (sx, sy, sz);
+            V3 mid = new(x + .5 + DX[k] * .5, y + .5 + DY[k] * .5, z + .5 + DZ[k] * .5); V3 g = RingCoords(mid);
+            int hk = (int)Math.Floor(g.Z); if (hk < 0 || hk >= r.W) return (sx, sy, sz); // past its ends
+            int hx = Wrap((int)Math.Floor(g.X)); var (a, b, c) = CellAxes(hx, 0, hk); V3 d = -Unit(k);
+            back = FaceOf(new V3(M.Dot(d, a), M.Dot(d, b), M.Dot(d, c))); return (hx, 0, hk);
+        }
         if (RingCount > 0 && RingCellAt(new V3(sx + .5, sy + .5, sz + .5), out int rx, out int ry, out int rz, out _))
         {
             var (a, b, c) = CellAxes(rx, ry, rz); V3 d = -Unit(k);
@@ -367,7 +375,7 @@ public sealed class Vessel
         if (Ring is not { } r) return false;
         if (InRing(x)) return SMaxX >= SMinX && (y == 0 || y == r.T - 1 || z == 0 || z == r.W - 1);
         if (RingCount == 0) return false;
-        double dx = x + .5 - r.Cx, dy = y + .5 - r.Cy, rho = Math.Sqrt(dx * dx + dy * dy), zz = z + .5 - r.Z0;
+        V3 b = r.FromVessel(new V3(x + .5, y + .5, z + .5)); double dx = b.X - r.Cx, dy = b.Y - r.Cy, rho = Math.Sqrt(dx * dx + dy * dy), zz = b.Z - r.Z0;
         return rho > r.Rin - 1.5 && rho < r.Rout + 1.5 && zz > -1.5 && zz < r.W + 1.5;
     }
     /// <summary>Every cell sharing a face with (x, y, z), into o (cleared; it may repeat one): the six <see cref="Next"/>, and at the seam also
@@ -394,9 +402,25 @@ public sealed class Vessel
     public bool InBand(int x, int y, int z)
     {
         if (Ring == null || InRing(x)) return false;
+        if (Ring.Hull) return CutBySkin(x, y, z);
         for (int i = 0; i < 27; i++)
             if (RingCellAt(new V3(x + .1 + .4 * (i % 3), y + .1 + .4 * (i / 3 % 3), z + .1 + .4 * (i / 9)), out _, out _, out _, out _)) return true;
         return false;
+    }
+
+    /// <summary>Would a whole block in straight cell (x, y, z) poke through a hull's skin (more than 2 cm into it from either side)? Inside
+    /// the circle the cells it cuts stay open (VESSELS.md section 19: the gaps hide behind the smooth skin); outside it fins and the like
+    /// may stand against it.</summary>
+    public bool CutBySkin(int x, int y, int z)
+    {
+        var r = Ring; if (r is not { Hull: true }) return false;
+        V3 lo = r.FromVessel(new V3(x, y, z)), hi = r.FromVessel(new V3(x + 1, y + 1, z + 1));
+        if (hi.Z <= r.Z0 + .02 || lo.Z >= r.Z0 + r.W - .02) return false; // above or below it
+        double p0 = lo.X - r.Cx, p1 = hi.X - r.Cx, q0 = lo.Y - r.Cy, q1 = hi.Y - r.Cy;
+        double np = p0 > 0 ? p0 : p1 < 0 ? -p1 : 0, nq = q0 > 0 ? q0 : q1 < 0 ? -q1 : 0; // the box's nearest and farthest from the axis
+        double fp = Math.Max(Math.Abs(p0), Math.Abs(p1)), fq = Math.Max(Math.Abs(q0), Math.Abs(q1));
+        double near = Math.Sqrt(np * np + nq * nq), far = Math.Sqrt(fp * fp + fq * fq);
+        return far > r.Rin + .02 && near < r.Rout - .02;
     }
 
     // ---------- frame ----------

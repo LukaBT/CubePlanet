@@ -42,7 +42,7 @@ public static class Riding
     /// <summary>Up toward the ring's axis at local point lp (false: no ring, or too near its axis for a direction).</summary>
     public static bool RingUp(Vessel v, V3 lp, out V3 u)
     {
-        u = default; if (v.Ring is not { } r) return false;
+        u = default; if (v.Ring is not { Hull: false } r) return false; // a hull's skin: no ring up
         double dx = r.Cx - lp.X, dy = r.Cy - lp.Y, d = Math.Sqrt(dx * dx + dy * dy); if (d < RingAxisClear) return false;
         u = new V3(dx / d, dy / d, 0); return true;
     }

@@ -154,22 +154,28 @@ public static class VesselPhysics
     {
         for (int k = 0; k < 6; k++)
         {
-            int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z)>();
-            foreach (var (x, y, z, _, _) in v.Cells())
+            int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z, double cd)>();
+            foreach (var (x0, y0, z0, cid, _) in v.Cells())
             {
-                if (v.InRing(x)) continue; // a ring's band: no air drag (it lives in vacuum; its cells are not lines along the vessel's axes)
+                int x = x0, y = y0, z = z0;
+                if (v.InRing(x))
+                {
+                    if (!v.Ring.Hull) continue; // a ring's band: no air drag (it lives in vacuum)
+                    V3 m = v.Point(x + .5, y + .5, z + .5); x = (int)Math.Floor(m.X); y = (int)Math.Floor(m.Y); z = (int)Math.Floor(m.Z); // a hull's skin: as the straight cell its middle is in
+                }
                 int along = ax == 0 ? x : ax == 1 ? y : z; var line = ax == 0 ? (y, z) : ax == 1 ? (x, z) : (x, y);
-                if (!ends.TryGetValue(line, out var e)) { ends[line] = (x, y, z); continue; }
+                double ccd = DEFS[cid]?.DragCd ?? 1.05;
+                if (!ends.TryGetValue(line, out var e)) { ends[line] = (x, y, z, ccd); continue; }
                 int ea = ax == 0 ? e.x : ax == 1 ? e.y : e.z;
-                if (pos ? along > ea : along < ea) ends[line] = (x, y, z);
+                if (pos ? along > ea : along < ea) ends[line] = (x, y, z, ccd);
             }
             double sum = 0; V3 c = new();
-            foreach (var (x, y, z) in ends.Values) { double cd = DEFS[v.Get(x, y, z)]?.DragCd ?? 1.05; sum += cd; c += (new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5) * cd; }
+            foreach (var (x, y, z, cd) in ends.Values) { sum += cd; c += (new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5) * cd; }
             CdA[k] = sum; Cp[k] = sum > 0 ? c / sum : new V3();
             var J = new double[3, 3];
-            foreach (var (x, y, z) in ends.Values)
+            foreach (var (x, y, z, cd) in ends.Values)
             {
-                double cd = DEFS[v.Get(x, y, z)]?.DragCd ?? 1.05; V3 d = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5 - Cp[k];
+                V3 d = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5 - Cp[k];
                 double[] a = { d.X, d.Y, d.Z }; double d2 = d.Len2;
                 for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) J[i, j] += cd * ((i == j ? d2 : 0) - a[i] * a[j]);
             }

@@ -144,7 +144,7 @@ public static class VesselDocking
         }
         else if (pb.V.Ring != null)
         {   // a ring's band can't be turned into another grid: the other one comes into the ring's grid
-            if (pa.V.Ring != null) { why = "Can't dock: two rings can't share one grid yet"; return null; }
+            if (pa.V.Ring != null) { why = "Can't dock: two curved bands (rings or hull skins) can't share one grid yet"; return null; }
             (pa, pb) = (pb, pa);
         }
         Vessel a = pa.V, b = pb.V; var r = GridTurn(a, b, out _); V3 aSpin = a.AngVel;

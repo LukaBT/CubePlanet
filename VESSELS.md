@@ -985,3 +985,28 @@ Needs along the way: several curved bands on one vessel (a round rocket docking 
 - **Methane Engine** (block 260, like Raptor): 2,000 kN in vacuum, Isp 327 s at sea level and 350 s in vacuum, 3.6 kg of oxygen a kg
   of methane, gimbal 15 degrees, 1.6 t. One block, though the real one is 1.3 x 3 m: a Starship-sized stage takes about 30.
 - Test: the tanker with methane below: 54 m3 is 22.8 t (hydrogen 3.8 t); burnt with oxygen at 3.60, 1,105 m/s for Tsiolkovsky's 1,105.
+
+### Step 3: the thin hull skin (2026-12-08)
+- **RingBand.HullSkin(r, length, ax, az, y0)**: the ring's curved band made a hull's skin. One layer, 1/16 m thick (RingBand.Th; a
+  ring's layers are 1 m), round the vessel's **y** axis (RingBand.Axis: the band's plane and along coordinates are a cyclic turn of the
+  vessel's, so every ring formula works unchanged), from 2 m across (MinHullRadius 1 m: no narrowing limit, the skin is thin). Its
+  cells are ring cells (x = RX + i around, y = 0, z = along the axis), so storage, saving, meshing, collision, picking, splitting work
+  as for a ring. Saved with "hull": true.
+- None of a ring's ways: the centre of mass is where the mass is (not held on the axis), the inertia is the real one, no ring up aboard
+  (the six-axis floors as in any ship), no bearing or Ring Frame on it, and it takes **air drag** (each panel as the straight cell its
+  middle is in: from the side a 9 x 12 m hull is about 117 m2 of Cd x area).
+- **Hull Skin** (block 261, steel, 40 kg a panel: about 5 mm of stainless with its stiffeners) and **Hull Window** (262, 45 kg): the
+  only blocks a skin cell takes; they go nowhere else. A cube drawn squeezed into the skin's thickness.
+- **Inside**: the cube grid up to the skin. A whole block may not poke more than 2 cm into it (Vessel.CutBySkin), so the cells it
+  cuts stay open (a 9 m hull: 44 whole cells a layer and 16 cut round them); outside it (fins) and past its ends blocks are free.
+- **Sealing** (Vessel.Next): a step from a straight cell whose middle is inside the skin's circle to one outside (or back) goes through
+  the skin cell there. So the space inside is closed by the skin: a room is the cells whose middle is inside (60 a layer at 9 m:
+  about the circle's area). A panel out is a hole.
+- Test (HullTest): 9 m x 12 m: 28 panels 1.008 m wide, 4.5 to 4.4375 m out, back and forth exact, solid only in its thickness; its mass
+  the panels' (13.45 t; whole blocks would be 907 t), its middle where the mass is; placing rules; with square caps of tank walls and a
+  Tank Port it is one 720 m3 tank (304 t of methane); a panel out leaks, back in seals; drag; saved and loaded; cut all the way round it
+  comes apart in two.
+- `--demohull NAME`: a 9 m stage (20 m methane tank, 12 Methane Engines) and a 3.7 m one (12 m, 4 engines) in orbit, windows in their
+  skins. Their ends are stepped disks of tank walls: round bulkheads and decks are step 4.
+- Not yet: one curved band a vessel (a hull docking at a ring station needs several); decks and bulkheads to the skin (step 4: the
+  cells the skin cuts need blocks cut to it); the Hull Frame to build a skin in game (step 4: until then only the demo makes one).

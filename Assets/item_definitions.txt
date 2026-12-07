@@ -6057,6 +6057,42 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "hull_skin",
+      "id": 351,
+      "name": "Hull Skin",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "hull_skin"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "hull_window",
+      "id": 352,
+      "name": "Hull Window",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "hull_window"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

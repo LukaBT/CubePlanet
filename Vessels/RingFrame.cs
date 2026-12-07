@@ -87,6 +87,7 @@ public sealed class RingFrameBehavior : BlockBehavior
         // square end meets it evenly); the band centred on the hub, 2 cells in front of the frame's face
         int hz = p.Z + 2 * f, z0 = hz - (W - 1) / 2; double cx = p.X + .5, cy = p.Y + .5;
         try { pl.Band = new RingBand(R + .5, T, W, cx, cy, z0); } catch (ArgumentException ex) { pl.Why = ex.Message; return pl; }
+        if (v.Ring is { Hull: true }) { pl.Why = "This vessel has a hull skin: one curved band a vessel (for now)"; return pl; }
         if (v.Ring is { } vr && (vr.N, vr.T, vr.W, vr.Rout, vr.Cx, vr.Cy, vr.Z0) != (pl.Band.N, pl.Band.T, pl.Band.W, pl.Band.Rout, pl.Band.Cx, pl.Band.Cy, pl.Band.Z0))
         { pl.Why = $"This vessel has a ring already (radius {vr.Rout:0} m): one ring a vessel"; return pl; }
         int plate = Plate(), glass = Glass(); if (glass <= 0) glass = GameAssets.BlockReg.Id("glass");

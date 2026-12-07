@@ -85,15 +85,22 @@ public static class VesselEditing
             string face = ff != null ? ff.Values[facing] : "north";
             foreach (var part in d.Parts) { var (ox, oy, oz) = BlockActions.PartOffset(face, orient, part); cells.Add((x + ox, y + oy, z + oz, d.State.Apply(word, part.State))); }
         }
+        bool skin = d.HasTag("hull_skin");
         foreach (var c in cells)
         {
+            if (v.InRing(c.x) && v.Ring.Hull)
+            {   // a hull's skin: one thin layer of panels
+                if (c.y != 0 || c.z < 0 || c.z >= v.Ring.W) { why = "Outside the hull's skin"; return false; }
+                if (!skin) { why = "Only hull skin panels go in a hull's skin (blocks go inside it, on the grid)"; return false; }
+            }
+            else if (skin) { why = $"{d.Name} goes only in a hull's curved skin (a Hull Frame builds one)"; return false; }
             if (v.InRing(c.x) && (c.y < 0 || c.y >= v.Ring.T || c.z < 0 || c.z >= v.Ring.W))
             {   // the ring's curved cells only exist in its band, where they are close to 1 m wide
                 why = c.y >= v.Ring.T ? $"Too close to the axis for the ring's curved blocks (its band is {v.Ring.Rin:0} to {v.Ring.Rout:0} m out): this needs a straight section"
                                       : "Outside the ring's band"; return false;
             }
             if (v.Get(c.x, c.y, c.z) != 0) { why = $"{d.Name} needs {cells.Count} free cells"; return false; }
-            if (v.InBand(c.x, c.y, c.z)) { why = "That is in the ring's band: only its curved blocks go there (place against the ring's cells)"; return false; }
+            if (v.InBand(c.x, c.y, c.z)) { why = v.Ring.Hull ? "Too close to the hull's skin: a whole block there would poke through it (the cells it cuts stay open)" : "That is in the ring's band: only its curved blocks go there (place against the ring's cells)"; return false; }
             V3 w = v.ToWorld(c.x + .5, c.y + .5, c.z + .5); if (Collision.TerrainSolidAt(w.X, w.Y, w.Z)) { why = "The ground is in the way"; return false; }
         }
         string cant = null; BlockOrient.Placing = orient; bool can = BEH[id] is not { } beh || beh.CanPlaceAt(v.At(x, y, z), id, out cant); BlockOrient.Placing = 0;

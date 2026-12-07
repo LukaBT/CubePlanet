@@ -31,6 +31,37 @@ public sealed class RingBand
         if (w < 1) throw new ArgumentException("a ring needs a width");
         Rout = rout; T = t; W = w; Cx = cx; Cy = cy; Z0 = z0; N = n > 0 ? n : CellsAround(rout); Da = 2 * Math.PI / N;
     }
+
+    // ---------- a hull's thin skin (VESSELS.md section 19, step 3) ----------
+    /// <summary>A hull's skin, not a ring: one layer <see cref="Th"/> thick round the rocket's long axis (the vessel's local y), with the
+    /// cube grid inside right up to it. Nothing of a ring's: it doesn't pin the centre of mass, its up isn't toward the axis, it takes air drag.</summary>
+    public readonly bool Hull;
+    /// <summary>Thickness of a layer (m): 1 for a ring's band, <see cref="SkinThickness"/> for a hull's skin.</summary>
+    public readonly double Th = 1;
+    /// <summary>The vessel axis the band goes round: 2 = z (rings), 1 = y (hulls: a rocket's long axis is its up). The band's own plane
+    /// coordinates (p, q) and its along coordinate w are the vessel's (x, y, z) for z, (z, x, y) for y (cyclic: right-handed both).
+    /// <see cref="Cx"/> and <see cref="Cy"/> are the axis' p and q, <see cref="Z0"/> where it starts along w.</summary>
+    public readonly int Axis = 2;
+    /// <summary>A hull skin is a 1/16 m panel (as thick as a plate: thicker than a step aboard, so nothing slips through it).</summary>
+    public const double SkinThickness = 1.0 / 16;
+    /// <summary>The thinnest hull: 2 m across.</summary>
+    public const double MinHullRadius = 1;
+    /// <summary>A hull's skin of radius r (to its outer face) and length w (cells along its axis, the vessel's y), its axis through vessel
+    /// (x, z) = (ax, az) and starting at y = y0.</summary>
+    public static RingBand HullSkin(double r, int w, double ax, double az, double y0, int n = 0) => new(r, w, ax, az, y0, n);
+    RingBand(double r, int w, double ax, double az, double y0, int n)
+    {
+        if (r < MinHullRadius) throw new ArgumentException($"a hull needs a radius of at least {MinHullRadius} m ({2 * MinHullRadius:0} m across)");
+        if (w < 1) throw new ArgumentException("a hull needs a length");
+        Hull = true; Th = SkinThickness; Axis = 1; Rout = r; T = 1; W = w; Cx = az; Cy = ax; Z0 = y0; N = n > 0 ? n : CellsAround(r); Da = 2 * Math.PI / N;
+    }
+    /// <summary>The band's (p, q, w) to the vessel's (x, y, z).</summary>
+    public V3 ToVessel(double p, double q, double w) => Axis == 2 ? new V3(p, q, w) : new V3(q, w, p);
+    /// <summary>The vessel's (x, y, z) to the band's (p, q, w).</summary>
+    public V3 FromVessel(V3 l) => Axis == 2 ? l : new V3(l.Z, l.X, l.Y);
+    /// <summary>Is a straight cell's middle (vessel frame) inside the skin's circle (nearer the axis than its middle)?</summary>
+    public bool Inside(V3 l) { V3 b = FromVessel(l); double dp = b.X - Cx, dq = b.Y - Cy; return dp * dp + dq * dq < Sq(Rout - Th / 2); }
+    static double Sq(double v) => v * v;
     /// <summary>Cells around a ring of outer radius r: its outer cells ~1 m wide.</summary>
     public static int CellsAround(double r) => (int)Math.Round(2 * Math.PI * r);
     /// <summary>Most layers a ring of outer radius r can have while its inner cells are at most `narrowing` narrower than its outer ones.</summary>
@@ -38,5 +69,5 @@ public sealed class RingBand
     /// <summary>Width (m, around) of a cell at distance rho from the axis.</summary>
     public double CellWidth(double rho) => rho * Da;
     /// <summary>Inner radius of the band (m).</summary>
-    public double Rin => Rout - T;
+    public double Rin => Rout - T * Th;
 }

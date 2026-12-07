@@ -255,7 +255,7 @@ public static class Bearings
     public static Bearing Engage(Vessel v, int x, int y, int z, out string why)
     {
         why = null; var rb = v.Ring;
-        if (rb == null) { why = "A ring bearing goes on a ring station's axis (this vessel has no ring)"; return null; }
+        if (rb == null || rb.Hull) { why = "A ring bearing goes on a ring station's axis (this vessel has no ring)"; return null; }
         if (v.InRing(x)) { why = "It goes on the hub (a straight cell) on the ring's axis, not on the band"; return null; }
         if (Of(v) != null) { why = "This station has a bearing already"; return null; }
         double dx = x + .5 - rb.Cx, dy = y + .5 - rb.Cy; if (dx * dx + dy * dy > (Bearing.Seal - .5) * (Bearing.Seal - .5)) { why = $"It must be within {Bearing.Seal - .5:0} m of the ring's axis, in the hub (it is {Math.Sqrt(dx * dx + dy * dy):0.0} m off it)"; return null; }
