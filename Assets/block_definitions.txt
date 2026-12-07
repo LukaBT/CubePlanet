@@ -736,6 +736,55 @@
     {
       "type": "block",
       "namespace": "base",
+      "id_name": "liquid_hydrogen",
+      "id": 256,
+      "name": "Liquid Hydrogen",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "liquid_hydrogen"
+      },
+      "properties": {
+        "definition": {
+          "model": "liquid",
+          "render": {
+            "layer": "liquid"
+          },
+          "lod_color": [
+            150,
+            200,
+            245
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [],
+            "selection": [],
+            "state_overrides": []
+          },
+          "drops": [],
+          "liquid": {
+            "density": 70.85,
+            "boil": 0.5
+          },
+          "mass": 70.85,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 100
+        },
+        "instance_state": {
+          "level": {
+            "type": "integer",
+            "min": 1,
+            "max": 8,
+            "default": 8
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
       "id_name": "gravel",
       "id": 10,
       "name": "Gravel",
@@ -11916,7 +11965,8 @@
           "model": "boxes",
           "behavior": "connecting",
           "connects_to": [
-            "liquid_pipe"
+            "liquid_pipe",
+            "fuel"
           ],
           "connect_solid": false,
           "boxes": [
@@ -12051,7 +12101,7 @@
           },
           "mass": 37,
           "airtight": false,
-          "drag_cd": 1.05,
+          "drag_cd": 0.15,
           "crash_speed": 20
         },
         "instance_state": {
@@ -12518,7 +12568,8 @@
           "model": "boxes",
           "behavior": "connecting",
           "connects_to": [
-            "liquid_pipe"
+            "liquid_pipe",
+            "fuel"
           ],
           "connect_solid": false,
           "boxes": [
@@ -12704,7 +12755,7 @@
           },
           "mass": 74,
           "airtight": false,
-          "drag_cd": 1.05,
+          "drag_cd": 0.2,
           "crash_speed": 20
         },
         "instance_state": {
@@ -18570,7 +18621,8 @@
           "model": "boxes",
           "behavior": "connecting",
           "connects_to": [
-            "liquid_pipe"
+            "liquid_pipe",
+            "fuel"
           ],
           "connect_solid": false,
           "boxes": [
@@ -18705,7 +18757,7 @@
           },
           "mass": 150,
           "airtight": false,
-          "drag_cd": 1.05,
+          "drag_cd": 0.4,
           "crash_speed": 20
         },
         "instance_state": {
@@ -26289,7 +26341,9 @@
       "id": 234,
       "name": "Liquid Hydrogen Tank",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "fuel"
+      ],
       "textures": {
         "side": "lh2_tank_side",
         "top": "rocket_tank_top",
@@ -26342,7 +26396,9 @@
       "id": 235,
       "name": "Liquid Oxygen Tank",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "fuel"
+      ],
       "textures": {
         "side": "lox_tank_side",
         "top": "rocket_tank_top",
@@ -26395,7 +26451,9 @@
       "id": 236,
       "name": "Rocket Engine (H2/O2)",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "fuel"
+      ],
       "textures": {
         "all": "engine_bell"
       },
@@ -26500,7 +26558,9 @@
       "id": 237,
       "name": "Vacuum Engine (H2/O2)",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "fuel"
+      ],
       "textures": {
         "all": "vacuum_engine_bell"
       },
@@ -27251,7 +27311,9 @@
       "id": 245,
       "name": "RCS Thruster (H2/O2)",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "fuel"
+      ],
       "textures": {
         "all": "rcs_thruster"
       },
@@ -31230,6 +31292,10 @@
             "type": "number",
             "default": 0
           },
+          "power": {
+            "type": "number",
+            "default": 2
+          },
           "use_materials": {
             "type": "number",
             "default": 0
@@ -31256,7 +31322,10 @@
       "id": 253,
       "name": "Ring Bearing",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "energy_cable",
+        "energy"
+      ],
       "textures": {
         "north": "ring_bearing_face",
         "south": "ring_bearing_face",
@@ -31292,7 +31361,12 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "rotation": "all"
+          "rotation": "all",
+          "cable": {
+            "capacity": 1024,
+            "loss": 0.001,
+            "max_voltage": "HV"
+          }
         },
         "instance_state": {
           "target_g": {
@@ -31308,6 +31382,441 @@
       "ui_id": {
         "namespace": "base",
         "id_name": "ring_bearing"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "slip_ring",
+      "id": 254,
+      "name": "Slip Ring",
+      "stateless": false,
+      "group_tags": [
+        "energy_cable",
+        "energy"
+      ],
+      "textures": {
+        "north": "slip_ring_face",
+        "south": "slip_ring_face",
+        "side": "slip_ring_side",
+        "top": "slip_ring_side",
+        "bottom": "slip_ring_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            184,
+            115,
+            51
+          ],
+          "default_state": "normal",
+          "hardness": 3.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "slip_ring",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "rotation": "all",
+          "cable": {
+            "capacity": 1024,
+            "loss": 0.001,
+            "max_voltage": "HV"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "ladder",
+      "id": 255,
+      "name": "Ladder",
+      "stateless": false,
+      "group_tags": [
+        "ladder"
+      ],
+      "textures": {
+        "all": "ladder"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.125,
+              "y": 0,
+              "z": 0,
+              "w": 0.125,
+              "h": 1,
+              "d": 0.09
+            },
+            {
+              "x": 0.75,
+              "y": 0,
+              "z": 0,
+              "w": 0.125,
+              "h": 1,
+              "d": 0.09
+            },
+            {
+              "x": 0.25,
+              "y": 0.1,
+              "z": 0.015,
+              "w": 0.5,
+              "h": 0.07,
+              "d": 0.06
+            },
+            {
+              "x": 0.25,
+              "y": 0.35,
+              "z": 0.015,
+              "w": 0.5,
+              "h": 0.07,
+              "d": 0.06
+            },
+            {
+              "x": 0.25,
+              "y": 0.6,
+              "z": 0.015,
+              "w": 0.5,
+              "h": 0.07,
+              "d": 0.06
+            },
+            {
+              "x": 0.25,
+              "y": 0.85,
+              "z": 0.015,
+              "w": 0.5,
+              "h": 0.07,
+              "d": 0.06
+            }
+          ],
+          "rotation": "horizontal",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            150,
+            150,
+            156
+          ],
+          "default_state": "normal",
+          "hardness": 0.5,
+          "mass": 8,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "ladder",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tank_port",
+      "id": 257,
+      "name": "Tank Port",
+      "stateless": false,
+      "group_tags": [
+        "fuel",
+        "tank_wall"
+      ],
+      "textures": {
+        "north": "tank_port_face",
+        "south": "tank_port_face",
+        "side": "tank_port_face",
+        "top": "tank_port_face",
+        "bottom": "tank_port_face"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "tank_port",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            170,
+            172,
+            180
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tank_port",
+              "count": 1
+            }
+          ],
+          "mass": 250,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "prop": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "tank_port"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "liquid_methane",
+      "id": 258,
+      "name": "Liquid Methane",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "liquid_methane"
+      },
+      "properties": {
+        "definition": {
+          "model": "liquid",
+          "render": {
+            "layer": "liquid"
+          },
+          "lod_color": [
+            150,
+            200,
+            245
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [],
+            "selection": [],
+            "state_overrides": []
+          },
+          "drops": [],
+          "liquid": {
+            "density": 422.6,
+            "boil": 0.3
+          },
+          "mass": 422.6,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 100
+        },
+        "instance_state": {
+          "level": {
+            "type": "integer",
+            "min": 1,
+            "max": 8,
+            "default": 8
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "liquid_methane_tank",
+      "id": 259,
+      "name": "Liquid Methane Tank",
+      "stateless": false,
+      "group_tags": [
+        "fuel"
+      ],
+      "textures": {
+        "side": "ch4_tank_side",
+        "top": "rocket_tank_top",
+        "bottom": "rocket_tank_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            232,
+            232,
+            236
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "liquid_methane_tank",
+              "count": 1
+            }
+          ],
+          "mass": 35,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "fuel_tank": {
+            "propellant": "liquid_methane",
+            "volume": 0.95
+          }
+        },
+        "instance_state": {
+          "fill": {
+            "type": "number",
+            "default": 67.3075
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "methane_engine",
+      "id": 260,
+      "name": "Rocket Engine (H2/O2)",
+      "stateless": false,
+      "group_tags": [
+        "fuel"
+      ],
+      "textures": {
+        "all": "methane_engine_bell"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.75,
+              "w": 1,
+              "h": 1,
+              "d": 0.25,
+              "textures": {
+                "all": "engine_mount"
+              }
+            },
+            {
+              "x": 0.3125,
+              "y": 0.3125,
+              "z": 0.45,
+              "w": 0.375,
+              "h": 0.375,
+              "d": 0.3
+            },
+            {
+              "x": 0.125,
+              "y": 0.125,
+              "z": 0,
+              "w": 0.75,
+              "h": 0.75,
+              "d": 0.45
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            70,
+            72,
+            78
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "methane_engine",
+              "count": 1
+            }
+          ],
+          "mass": 1600,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "engine": {
+            "fuel": "liquid_methane",
+            "oxidizer": "liquid_oxygen",
+            "mix": 3.6,
+            "thrust_vac": 2000000,
+            "isp_sea": 327,
+            "isp_vac": 350,
+            "gimbal": 15
+          }
+        },
+        "instance_state": {}
       }
     }
   ]

@@ -201,7 +201,7 @@ public static partial class DemoWorld
         var e = v.Entity(0, 0, 0);
         if (built)
         {
-            if (spin || spinUp) { e.SetNum("bearing", 1); e.SetNum("rcs", 1); } // with its bearing (the spine's vestibule past the hub, a docking port, a reaction wheel) and RCS with fuel
+            if (spin || spinUp) { e.SetNum("bearing", 1); e.SetNum("rcs", 2); } // with its bearing (the spine's vestibule past the hub, a docking port, a reaction wheel) and spin engines with their fuel
             if (spinUp)
             {   // built and engaged, not spinning: the player floats in the hub by the bearing, looking at it (right click it: SPIN UP)
                 e.SetNum("build", 1); for (int t = 0; t < 2000 && e.Num("build") > .5; t++) BEH[frame].OnTick(e, .1);
@@ -211,7 +211,7 @@ public static partial class DemoWorld
                 P.on = true; P.fly = false; P.space = false; P.p = feet;
                 C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(rv, Vessels.PointVel(rv, P.p));
                 Camera.CamUpdate(0); WorldSave.SaveTo(folder, name);
-                Console.WriteLine($"DEMOFRAME spin-up: {rv.Count} + {bs.Spine.Count} blocks, {Mass.Text(rv.Mass + bs.Spine.Mass)}, the ring still; saved '{name}' in {folder}"); return 0;
+                var spl = RingFrameBehavior.PlanOf(e); Console.WriteLine($"DEMOFRAME spin-up: {rv.Count} + {bs.Spine.Count} blocks, {Mass.Text(rv.Mass + bs.Spine.Mass)}, the ring still; {spl.Thrusters} spin engines, {spl.TanksH} hydrogen + {spl.TanksO} oxygen tanks ({Mass.Text(spl.PropHeld)}; 1 g takes {Mass.Text(spl.PropNeed / 1.2)}), 1 g in about {spl.SpinTime / 60:0.0} min at full thrust; saved '{name}' in {folder}"); return 0;
             }
             e.SetNum("build", 1); var beh = BEH[frame]; for (int t = 0; t < 2000 && e.Num("build") > .5; t++) beh.OnTick(e, .1);
             if (spin)
@@ -219,6 +219,13 @@ public static partial class DemoWorld
                 var b = Bearings.Of(v); if (b == null) { Console.WriteLine("DEMOFRAME the bearing didn't engage"); return 1; }
                 b.Hr = b.Ia * Math.Sqrt(9.81 / (b.Ring.Ring.Rout - 1)); for (int t = 0; t < 600; t++) VesselPhysics.Tick(.1);
                 v = b.Ring;
+                if (Environment.GetEnvironmentVariable("CP_SPOKE_VIEW") is string)
+                {   // the free camera in the +x spoke, looking at its ladder on the wall toward the spine (a look at how it stands)
+                    V3 feet = v.ToWorld(12, .75, 2.9), hu = M.Nrm(v.DirToWorld(new V3(-1, 0, 0))), eye = feet + hu * PlayerPhysics.EYE, look = M.Nrm(v.DirToWorld(new V3(-.45, .25, 1)));
+                    P.on = true; P.fly = false; P.space = false; P.p = feet; Riding.Board(v, Vessels.PointVel(v, P.p)); // on its ladder, holding on
+                    C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+                    Camera.CamUpdate(0); WorldSave.SaveTo(folder, name); Console.WriteLine($"DEMOFRAME in the spoke; saved '{name}' in {folder}"); return 0;
+                }
                 if (inHub)
                 {   // floating in the hub, looking along the axis through the bearing's passage into the spine's vestibule (--angle DEG: the
                     // ring held still that far round against the spine, to look at the joint)

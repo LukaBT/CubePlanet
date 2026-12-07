@@ -979,6 +979,30 @@
       "name": "ring_frame_side"
     },
     {
+      "name": "slip_ring_face"
+    },
+    {
+      "name": "slip_ring_side"
+    },
+    {
+      "name": "ladder"
+    },
+    {
+      "name": "liquid_hydrogen"
+    },
+    {
+      "name": "tank_port_face"
+    },
+    {
+      "name": "ch4_tank_side"
+    },
+    {
+      "name": "liquid_methane"
+    },
+    {
+      "name": "methane_engine_bell"
+    },
+    {
       "name": "ring_bearing_face"
     },
     {

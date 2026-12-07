@@ -82,6 +82,7 @@ public static class BlockOrient
     public static int ForPlacing(int id, int fx, int fy, int fz, int upright, bool support)
     {
         if (!Can(id)) return 0;
+        if (DEFS[id].HasTag("ladder")) return upright; // a ladder's rails run the way the player stands (up a spoke: toward the axis), floating too
         bool onto = support || Mode == 2 || Mode == 0 && Floating;
         return onto && (fx, fy, fz) != (0, 0, 0) ? FromDir(fx, fy, fz) : upright;
     }

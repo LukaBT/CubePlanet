@@ -147,7 +147,7 @@ public static class GasRooms
     public static readonly Dictionary<long, GasRoom> All = new();
     /// <summary>Goes up when a room forms, changes shape, opens or closes, or is loaded.</summary>
     public static int Ver;
-    public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior or AirlockBehavior;
+    public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior or AirlockBehavior or TankPortBehavior;
 
     // ---------- pressure ratings ----------
     static double[] rating;
@@ -587,6 +587,7 @@ public static class GasRooms
     static void Spill(GasRoom r)
     {
         if (r.Water < 1e-9 || r.Cells == null) return;
+        if (r.Valve.Loaded && BEH[r.Valve.Id] is TankPortBehavior) return; // a propellant tank vents through its holes over time (its port), not all at once
         int liq = r.Holds; double left = r.Water;
         foreach (var c in r.Cells.List.OrderBy(c => c.Y))
         {

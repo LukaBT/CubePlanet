@@ -8,7 +8,7 @@ namespace CubePlanet;
 public sealed class ConnectingBehavior : BlockBehavior
 {
     static readonly string[] Dirs = { "north", "east", "south", "west", "up", "down" };
-    static readonly (int x, int y, int z)[] Off = { (0, 0, -1), (1, 0, 0), (0, 0, 1), (-1, 0, 0), (0, 1, 0), (0, -1, 0) };
+    static readonly int[] Face = { 5, 0, 4, 1, 2, 3 }; // each of Dirs as a face (DX / DY / DZ order)
 
     public override void OnPlace(BlockPos p, int id) => Update(p, id);
     public override void OnNeighborChanged(BlockPos p, int id, BlockPos from) => Update(p, id);
@@ -25,10 +25,11 @@ public sealed class ConnectingBehavior : BlockBehavior
     static void Update(BlockPos p, int id)
     {
         var d = DEFS[id]; uint st = (uint)p.State, want = st;
+        var touch = new List<(BlockPos n, int face)>(); p.Touching(touch); // (across a vessel's seam, the cells whose step lands here too)
         for (int i = 0; i < Dirs.Length; i++)
         {
             var f = d.State.Find(Dirs[i]); if (f == null) continue;
-            bool c = p.TryOffset(Off[i].x, Off[i].y, Off[i].z, out var q) && Connects(d, q.Id);
+            bool c = false; foreach (var (q, face) in touch) if (face == Face[i] && Connects(d, q.Id)) { c = true; break; }
             want = f.With(want, c ? 1 : 0);
         }
         if (want != st) BlockStates.Set(p, (int)want);

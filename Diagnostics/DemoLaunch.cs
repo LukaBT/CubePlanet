@@ -76,7 +76,7 @@ public static partial class DemoWorld
 
     /// <summary>The rocket as a vessel standing on the pad (its cell (0, 0, 0) on pad cell (0, 1, 0)), in the planet grid's frame there as
     /// assembling would give it.</summary>
-    static Vessel BuildRocket()
+    internal static Vessel BuildRocket()
     {
         var b = At(0, 1, 0); var v = new Vessel { Name = "Rocket", Sas = true, Asleep = true };
         var (ax, upg, az) = b.Axes();
@@ -115,6 +115,8 @@ public static partial class DemoWorld
         P(0, 6, 0, "command_pod"); P(1, 6, 0, "reaction_wheel"); P(-1, 6, 0, "reaction_wheel"); P(0, 6, 1, "liquid_oxygen_tank"); P(0, 6, -1, "liquid_oxygen_tank");
         foreach (int y in new[] { 5, 7 }) { P(2, y, 0, "rcs_thruster", "east"); P(-2, y, 0, "rcs_thruster", "west"); P(0, y, 2, "rcs_thruster", "south"); P(0, y, -2, "rcs_thruster", "north"); }
         P(2, 6, 0, "rcs_thruster", "down"); P(-2, 6, 0, "rcs_thruster", "down"); P(0, 6, 2, "rcs_thruster", "up"); P(0, 6, -2, "rcs_thruster", "up");
+        // fuel lines: the RCS beside the pod and by the nose touch no tank: pipes from the corner hydrogen tanks (y 6) out to them
+        foreach (var (x, z) in new[] { (2, 1), (-2, -1), (-1, 2), (1, -2) }) { P(x, 6, z, "liquid_pipe"); P(x, 7, z, "liquid_pipe"); }
         Vessels.Add(v); return v;
     }
 

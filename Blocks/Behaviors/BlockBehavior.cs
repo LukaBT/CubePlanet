@@ -34,6 +34,7 @@ public abstract class BlockBehavior
         ["door"] = () => new DoorBehavior(),
         ["ring_frame"] = () => new RingFrameBehavior(),
         ["ring_bearing"] = () => new RingBearingBehavior(),
+        ["tank_port"] = () => new TankPortBehavior(),
         ["hatch"] = () => new HatchBehavior(),
         ["airlock"] = () => new AirlockBehavior(),
         ["bed"] = () => new BedBehavior(),

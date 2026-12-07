@@ -176,6 +176,66 @@ public static partial class SelfTest
             cv.Set(7, 1, 1, stone); GasRooms.Work(0);
             Check(leaks && !cr.Leaking && cr.CellCount == 6, $"the corridor's end wall broken, it leaks; shut off one cell further out, the pocket joins and it is closed the next frame ({cr.CellCount} cells)");
             GasRooms.Reset();
+
+            // ---- cables across the seam: in the --demoring hall (radius 60, its spoke 2 x 3 inside) a battery in the spoke, a cableId in its last
+            // cell, a cable in the ring cell past it and a battery beyond: each of the six columns one network, the cables' arms joined both
+            // ways (the grids' cells are not the same size, so a ring cell's step may land on another spoke cell than the oneNet stepping here)
+            {
+                var hv = DemoWorld.BuildRing(60, 11); var hr = hv.Ring; hv.Ey = M.Nrm(face); hv.Ex = along; hv.Ez = M.Cross(hv.Ex, hv.Ey); hv.Pos = face; Vessels.Add(hv);
+                int cableId = Id("copper_cable"), battery = Id("battery"), hcz = hr.W / 2, hrin = (int)Math.Round(hr.Rin);
+                var cdef = DEFS[cableId]; var fUp = cdef.State.Find("up"); var fDown = cdef.State.Find("down");
+                var cols = new List<string>(); int good = 0;
+                foreach (int cx in new[] { -1, 0 })
+                    for (int czz = hcz - 1; czz <= hcz + 1; czz++)
+                    {
+                        var sc = (x: cx, y: -hrin, z: czz); var (rx2, ry2, rz2) = hv.Next(sc.x, sc.y, sc.z, 3); // the spoke's last cell, the ring cell past its -y face
+                        var (bx, by, bz) = hv.Next(rx2, ry2, rz2, 3); // and oneNet further out, in the ring
+                        hv.Set(sc.x, sc.y + 1, sc.z, battery, 0, new BlockEntity(default, battery, DEFS[battery].State));
+                        hv.Set(bx, by, bz, battery, 0, new BlockEntity(default, battery, DEFS[battery].State));
+                        hv.Set(sc.x, sc.y, sc.z, cableId); hv.Set(rx2, ry2, rz2, cableId);
+                        var ps = hv.At(sc.x, sc.y, sc.z); var pr = hv.At(rx2, ry2, rz2); BEH[cableId].OnPlace(ps, cableId); BEH[cableId].OnPlace(pr, cableId);
+                        bool armS = fDown != null && fDown.Value((uint)ps.State) == 1, armR = fUp != null && fUp.Value((uint)pr.State) == 1;
+                        EnergyNet.Changed(); EnergyNet.Tick(.05);
+                        var na = EnergyNet.NetOf.GetValueOrDefault(hv.At(sc.x, sc.y + 1, sc.z).Key); var nb = EnergyNet.NetOf.GetValueOrDefault(hv.At(bx, by, bz).Key);
+                        bool oneNet = na != null && na == nb; if (oneNet && armS && armR) good++;
+                        cols.Add($"{cx},{czz}: {(oneNet ? "one net" : "TWO NETS")}{(armS && armR ? "" : $" (arms {(armS ? "" : "spoke cable not down ")}{(armR ? "" : "ring cable not up")})")}");
+                        foreach (var c in new[] { (sc.x, sc.y + 1, sc.z), (bx, by, bz), (sc.x, sc.y, sc.z), (rx2, ry2, rz2) }) hv.Set(c.Item1, c.Item2, c.Item3, 0);
+                    }
+                EnergyNet.Changed(); EnergyNet.Tick(.05);
+                Check(good == 6, $"a cable run across the seam between the spoke and the ring joins: battery, cable in the spoke, cable in the ring, battery, in each of the spoke's 6 columns one network with the cables' arms joined ({string.Join("; ", cols)})");
+                // at the spoke's edges the steps are lopsided (the ring's cells are narrower): a ring cell's step toward the axis lands on a spoke
+                // cell whose own step lands on the next ring cell, or the other way round. Each such pair, cabled, joins both ways too
+                var pairs = new List<((int x, int y, int z) s, (int x, int y, int z) r)>();
+                for (int i = 0; i < hr.N; i++) for (int z = 0; z < hr.W; z++)
+                    {
+                        var rc = (x: Vessel.RX + i, y: hr.T - 1, z); var sc2 = hv.Next(rc.x, rc.y, rc.z, 2);
+                        if (!hv.InRing(sc2.x) && sc2.y < 0 && Math.Abs(sc2.x) < 6 && hv.Next(sc2.x, sc2.y, sc2.z, 3) != rc) pairs.Add((sc2, rc));
+                    }
+                for (int x = -5; x <= 5; x++) for (int z = 0; z < hr.W; z++)
+                    {
+                        var sc2 = (x, y: -hrin, z); var rc = hv.Next(x, -hrin, z, 3);
+                        if (hv.InRing(rc.x) && hv.Next(rc.x, rc.y, rc.z, 2) != sc2 && !pairs.Contains((sc2, rc))) pairs.Add((sc2, rc));
+                    }
+                int joined = 0; var bad = new List<string>(); var tl = new List<(BlockPos n, int face)>();
+                foreach (var (sc2, rc) in pairs)
+                {
+                    var (bx, by, bz) = hv.Next(rc.x, rc.y, rc.z, 3);
+                    hv.Set(sc2.x, sc2.y + 1, sc2.z, battery, 0, new BlockEntity(default, battery, DEFS[battery].State));
+                    hv.Set(bx, by, bz, battery, 0, new BlockEntity(default, battery, DEFS[battery].State));
+                    hv.Set(sc2.x, sc2.y, sc2.z, cableId); hv.Set(rc.x, rc.y, rc.z, cableId);
+                    var ps = hv.At(sc2.x, sc2.y, sc2.z); var pr = hv.At(rc.x, rc.y, rc.z); BEH[cableId].OnPlace(ps, cableId); BEH[cableId].OnPlace(pr, cableId);
+                    bool armS = fDown.Value((uint)ps.State) == 1, armR = fUp.Value((uint)pr.State) == 1;
+                    ps.Touching(tl); bool sSees = tl.Exists(t => t.n.Equals(pr)); pr.Touching(tl); bool rSees = tl.Exists(t => t.n.Equals(ps));
+                    EnergyNet.Changed(); EnergyNet.Tick(.05);
+                    var na = EnergyNet.NetOf.GetValueOrDefault(hv.At(sc2.x, sc2.y + 1, sc2.z).Key); var nb = EnergyNet.NetOf.GetValueOrDefault(hv.At(bx, by, bz).Key);
+                    if (na != null && na == nb && armS && armR && sSees && rSees) joined++;
+                    else bad.Add($"spoke {sc2.x},{sc2.y},{sc2.z} / ring {rc.x - Vessel.RX},{rc.y},{rc.z}: {(na != null && na == nb ? "" : "two nets ")}{(armS ? "" : "no down arm ")}{(armR ? "" : "no up arm ")}{(sSees && rSees ? "" : "not touching both ways")}");
+                    foreach (var c in new[] { (sc2.x, sc2.y + 1, sc2.z), (bx, by, bz), (sc2.x, sc2.y, sc2.z), (rc.x, rc.y, rc.z) }) hv.Set(c.Item1, c.Item2, c.Item3, 0);
+                }
+                EnergyNet.Changed(); EnergyNet.Tick(.05);
+                Check(pairs.Count > 0 && joined == pairs.Count,
+                      $"at the spoke's edges, where a ring cell's step and the spoke cell's step don't land on each other (the ring's cells are narrower), a cable through each such pair joins both ways: {joined} of {pairs.Count} pairs one network, both arms out, each touching the other{(bad.Count > 0 ? ": " + string.Join("; ", bad.Take(6)) : "")}");
+            }
         }
         finally
         {

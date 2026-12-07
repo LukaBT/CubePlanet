@@ -39,6 +39,9 @@ public static partial class DemoWorld
             (0, 4, 0, "command_pod", null), (0, 5, 0, "docking_port", "up"),
             (1, 3, 0, "rcs_thruster", "east"), (-1, 3, 0, "rcs_thruster", "west"), (0, 3, 1, "rcs_thruster", "south"), (0, 3, -1, "rcs_thruster", "north"),
             (1, 2, 0, "rcs_thruster", "down"), (-1, 2, 0, "rcs_thruster", "down"), (0, 2, 1, "rcs_thruster", "up"), (0, 2, -1, "rcs_thruster", "up"),
+            // fuel lines: from the hydrogen tank out and up past the lower thrusters to the upper ones (beside the reaction wheel: no fuel there)
+            (1, 1, 0, "liquid_pipe", null), (1, 1, 1, "liquid_pipe", null), (1, 2, 1, "liquid_pipe", null), (1, 3, 1, "liquid_pipe", null),
+            (-1, 1, 0, "liquid_pipe", null), (-1, 1, -1, "liquid_pipe", null), (-1, 2, -1, "liquid_pipe", null), (-1, 3, -1, "liquid_pipe", null),
         }, stationFace - along * gap + sideOffset, new V3(.5, 6, .5));
         if (turnDeg != 0)
         {   // turned a little about the shuttle's own centre of mass

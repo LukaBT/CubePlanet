@@ -52,6 +52,7 @@ public static partial class SelfTest
         SeamTest();
         RingFrameTest();
         BearingTest();
+        TankRoomTest();
         VesselRoomsTest();
         VesselGasTest();
         VesselWaterTest();
@@ -319,6 +320,27 @@ public static partial class SelfTest
             Check(Math.Abs(dv - want) / want < .005 && Math.Abs(t - 28.0) < .2 && M.Dot(M.Nrm(rk.Vel), rk.Ey) > .9999 && rk.AngVel.Len < 1e-9,
                   $"Tsiolkovsky in empty space: {dv:0.0} m/s for {want:0.0} m/s (m {m0:0} -> {m1:0} kg, Isp {isp} s), burnt {t:0.00} s (the oxygen runs out at 28.0 s), straight along the rocket ({st1})");
             Vessels.Remove(rk);
+            // ---- fuel lines: an engine burns only what reaches it. Tanks two cells from it (a stone between) feed it nothing; a liquid pipe round
+            // the stone joins them (its arms turn to the tank and the engine), and it burns; the pipe broken, it stops again
+            Free();
+            var fl = Make(far, (0, 0, 0, "rocket_engine", "down"), (0, 1, 0, "stone", null), (0, 2, 0, "liquid_hydrogen_tank", null), (0, 3, 0, "liquid_oxygen_tank", null), (0, 4, 0, "command_pod", null));
+            fl.Engines.Add(Vessel.CellKey(0, 0, 0)); fl.Throttle = 1;
+            double Burn1() { double v0 = fl.Vel.Len; for (int i = 0; i < 20; i++) VesselPhysics.StepOnce(fl, h); return fl.Vel.Len - v0; }
+            double cut = Burn1(); bool fedNot = VesselPhysics.Get(fl).Engines[0].Fuel.Length == 0;
+            int pipeId = Id("liquid_pipe");
+            foreach (var (x, y) in new[] { (1, 0), (1, 1), (1, 2) }) fl.Set(x, y, 0, pipeId);
+            VesselEditing.Reconnect(fl);
+            var pf = DEFS[pipeId].State; bool armWest = pf.Find("west").Value((uint)fl.StateAt(1, 0, 0)) == 1 && pf.Find("west").Value((uint)fl.StateAt(1, 2, 0)) == 1;
+            double piped = Burn1(); bool fed = VesselPhysics.Get(fl).Engines[0].Fuel.Length == 1;
+            fl.Set(1, 1, 0, 0); double broken = Burn1();
+            Check(fedNot && cut < 1e-9 && fed && piped > .01 && armWest && broken < 1e-9,
+                  $"fuel lines: an engine with its tanks two cells away (stone between) burns nothing (+{cut:0.000} m/s); a liquid pipe round the stone (its arms joined to the tank and the engine) feeds it (+{piped:0.00} m/s in {20 * h:0.00} s); the pipe broken, nothing again (+{broken:0.000} m/s)");
+            Vessels.Remove(fl);
+            // every engine and RCS thruster of the demo craft (the launch rocket, the ferry) reaches both its propellants
+            string Unfed(Vessel cv) { var ci = VesselPhysics.Get(cv); var bad = ci.Engines.Where(e => VesselPhysics.Available(cv, ci, e, e.D.Fuel) <= 0 || e.D.Oxidizer != null && VesselPhysics.Available(cv, ci, e, e.D.Oxidizer) <= 0).ToList(); return $"{cv.Name}: {ci.Engines.Count - bad.Count} of {ci.Engines.Count} fed{(bad.Count > 0 ? " (not: " + string.Join(" ", bad.Select(e => $"{e.X},{e.Y},{e.Z}")) + ")" : "")}"; }
+            var demoRocket = DemoWorld.BuildRocket(); string ur = Unfed(demoRocket); Vessels.Remove(demoRocket);
+            string uf = Unfed(DemoWorld.BuildFerry());
+            Check(!ur.Contains("(not") && !uf.Contains("(not"), $"the demo craft's engines and thrusters all reach their fuel: {ur}; {uf}");
             // ---- terminal velocity: a planks cube falling through air of 1.2 kg/m^3: v = sqrt(2 m g / (rho Cd A))
             Free(1.2, 1, new V3(0, -9.81, 0));
             var cube = Make(far, (0, 0, 0, "oak_planks", null)); double mc = cube.Mass, vt = Math.Sqrt(2 * mc * 9.81 / (1.2 * DEFS[Id("oak_planks")].DragCd));

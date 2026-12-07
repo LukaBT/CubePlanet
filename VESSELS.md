@@ -848,3 +848,140 @@ way round). There a move along x or y went partly into the floor and was stopped
 player now moves along its own directions: up, round it and along its axis. A step round it may lift the body up to
 `Riding.RingRise` (3 cm, under a plate's thickness) to go on over the floor, which curves up ahead and rises at each cell's edge.
 RingTest walks 2 s each way from 8 places round the spun demo hall. It now goes 8.3 m from every one (before: 0.0-5.8 m).
+
+**Crossing the bearing while the ring turns (2026-12-07).** Crossing the seal plane put the player on the other half with up snapped
+to that half's nearest axis. The halves are turned against each other, so that could be 45-90 degrees off, and the body swung
+about its feet into the passage's wall. Board's Unstick then moved it up to 2.5 m up or down, sometimes through the floor to
+outside. The crossing also worked out the new velocity from where the body was last frame (the station had moved on hundreds of
+metres since), so it flung the player at up to ~27 m/s. Now:
+- `Riding.Cross` turns the body about its middle to the other half's way up nearest the old one, or the next nearest that fits
+  (checked every 5 cm up the body). It never calls Unstick. Where nothing fits yet it stays on this half and tries again next frame.
+- `PushOut`: the other half's walls turning into a body standing across the plane push it out the shortest way (back to its own
+  side, in toward the axis, or up), never through its own half's walls.
+- `Funnel`: a step blocked only by the other half's lip (where the two square passages don't line up) slides in toward the axis.
+- Leaving a ring's "up toward its axis" mode (within 3 m of it, where the hub meets the spokes) turns the body only where it fits.
+BearingTest floats back and forth through the passage 16 times from all over it with the ring turning at 0.4 rad/s. All 32
+crossings go through: no step inside a wall, the body's middle never more than 1.78 m from the axis at the joint, 3.1 m/s at
+most. Before: 783 steps in walls, out to 4.29 m.
+
+**Cables and pipes across the seam (2026-12-07).** The ring's cells are narrower than the spoke's (0.87 m against 1 m), so steps
+across the seam are not one to one. Down the middle of a spoke, a spoke cell and the ring cell under it step onto each other. At
+the spoke's edges they don't: a ring cell's step toward the axis lands on a spoke cell whose own step lands on the next ring cell.
+Cables (their arms and the power network's search), gas pipes and water pipes found neighbours by stepping only, so through such a
+pair they joined from one side only: an arm on one cable and not the other, and a network that depended on where its search began.
+Neighbour updates on vessels already used the two-sided `Vessel.Around`. `BlockPos.Touching` now gives a cell's neighbours with the
+face each touches: the six steps, plus by the seam the other grid's cells whose step lands here. ConnectingBehavior, EnergyNet's
+network search, the gas pipe network and the water pipe ends all go by it. SeamTest cables a battery to a battery across the seam
+in each of the demo spoke's 6 columns and through each of the 22 lopsided pairs at its edges: all one network, both arms out.
+Before: 0 of the 22 pairs had both arms. Hanging wires between anchors still cross anywhere.
+
+**Power across the bearing, ladders, the frame's fittings (2026-12-07).**
+- *Slip ring.* The Ring Bearing blocks and the new Slip Ring block (a whole copper-ringed block) carry power: tags energy_cable and
+  energy, rated 1,024 E/s (65,536 at HV). Every contact (bearing or slip ring) on one half by the seal plane is joined to every
+  contact on the other half (`Bearings.Contacts`, used by EnergyNet's network search). The network doesn't change as the ring turns.
+  Engage marks the networks changed.
+- *Ladder* (new block). Real rails and rungs (boxes, no collision), with four facings round its own up and any way up. Its top
+  follows the way the player stands (ladders always use upright, floating too), so up a spoke its rails run toward the hub. The
+  vessel mesher lays textures out along a cell's axes, so a picture of a ladder on a turned panel would show sideways; real boxes
+  turn. Riding: at a ladder (within 15 cm of the body) forward or jump climbs at 2.5 m/s, sneak goes down, and nothing held stays
+  put. Climbing moves along the ladder itself, not straight at the ring's axis: up a spoke off its middle those lines meet at the
+  axis and the body drifted off the ladder. The hands hold against Coriolis.
+- *Collision aboard.* The body is tested every 0.2 m up its height (was 0.6 m: a 25 cm cable could slip between). In a ring, a move
+  blocked along its own ways slides along the vessel's axes first, so a body falling down a spoke off its middle slides down the
+  wall instead of hanging on it.
+- *Ring Frame.* A POWER setting (off / copper / gold / diamond, default gold): the trunk runs round the back of the hub, down each
+  spoke's back wall and down through the ceiling's opening to the hall floor. With a bearing, a cable from each bearing to the trunk,
+  and two Slip Rings in the spine's collar across from them. Ladders up every spoke (in its corner round the ring, the same on every
+  spoke so the ring stays balanced) and from the hall floor through the opening, placed 0.55 m off the spoke's middle so the head
+  clears the opening's edge. The bill of materials lists ladders, cables and slip rings, and USE MATERIALS takes them from chests.
+- Tests: a battery on the spine's slip ring and one on the trunk in the hall form one network, still with the ring turning;
+  spun to 1 g the player climbs from the hall floor to the hub (36 m in 13.8 s) and back down; the frame's 66 spoke ladders and one
+  placed by hand point at the hub, on the right wall. 472 checks.
+
+**No wobble; a frame put back; the power setting (2026-12-07).**
+- A ring vessel's centre of mass is held on its ring's axis (Vessel.CoM: the ring's Cx, Cy; only z is its own), and its inertia
+  is made even about that axis (the two moments across it averaged, no products). However its load lies, the ring neither
+  shakes nor wobbles, and a ship with a ring on it handles as if balanced. The bearing's balance readout now just says so.
+  BearingTest: 10 t on one side of the hall, spun a minute: the hub keeps its place to 0.01 cm and the spine stays still.
+- A Ring Frame broken and put back on a built station (on its ring, where the bearing has split the spine off, or on the spine)
+  planned the station that was already there in the other vessel. It built it again, two blocks in every cell (the test without
+  the fix: the spine grew from 122 to 7,960 blocks, 6,771 cells shared). Now BUILD checks what is left of the plan against every
+  other vessel near (`RingFrameBehavior.Overlap`) and refuses, and while building each block is checked before it goes in (a
+  vessel come near since: it stops). The vessel takes the ring's band only once that check passes.
+- The plan is in two parts: the ring's shape (cached by its settings) and its fittings (ladders, the power trunk, slip rings). The
+  power setting puts only the fittings in again: 2 ms on a 200 m ring 100 wide, down from about half a second. The other settings
+  (radius, width, ...) still work the whole plan out again, which takes about half a second at that size.
+
+**Spin engines (2026-12-07).** The frame's RCS + FUEL button is now SPIN: OFF / RCS (SLOW) / ENGINES. ENGINES puts vacuum engines
+(110 kN, Isp 465) by each spoke's outer end, in rows of three along the axis each side, as many rows as a spin-up to 1 g in about
+30 minutes takes (`SpinUpTarget`, at most 8 rows). A ring of 200 m, 200 wide, 40 layers (115 kt): 72 engines, 21 min, 1.34 kt of
+propellant (with RCS: 32 days, 2.06 kt). Fuel depends only on the angular momentum, the arm and Isp, not on thrust.
+- The bearing's autopilot has its own command, `Vessel.SpinTurn`: every engine on the ring whose push turns it the commanded way
+  fires, RCS or main. The pilot's turn keys (RcsTurn) still light RCS only.
+- The autopilot eases in from the torque its thrusters really give (`Bearings.SpinTorque`): flat out, then over the last
+  `EaseTime` (10 s) in proportion to what is left, decided again every physics step (time warp too). Before, a least push of 2%
+  of big engines overshot the target every step, and it rocked round it until the fuel was gone.
+- Tanks: four spokes' tank columns met at the hub's corners (3 m out), so one cell was two spokes' tank. Those were counted but not
+  put, and the RCS plans held less than they said. Columns now start clear of each other and stack up to 4 deep beside a spoke
+  (light hydrogen takes thousands of tanks on a big ring). Propellant held is counted from the tanks put: what burns before
+  either runs out.
+- The frame's screen has two spin lines: the spin-up thrusters (how many, what kind, 1 g in about how long) and their fuel (how many
+  liquid hydrogen and how many liquid oxygen tanks, what they hold against what 1 g takes). Engines are sized per spoke, each way:
+  as many as the 30-minute target takes, at least one, in rows of up to three (the middle first). So a small ring gets 8, not a full
+  row's 24. The demos `--demoframe NAME --spinup` / `--spin` build with SPIN: ENGINES. Engine Station (60 m ring, 4 spokes):
+  8 engines, 84 H2 + 28 O2 tanks (35.9 t, 1 g takes 29.2 t), 1 g in about 5 min.
+
+**Fuel lines (2026-12-07), always.** An engine or RCS thruster burns only what reaches it (`VesselPhysics.FuelGroups`): propellant
+passes from tank to touching tank and along liquid pipes (single, dual, large; a run carries hydrogen and oxygen both), and an engine
+takes from the tanks and pipes touching it. Each connected set of tanks and pipes is a fuel group; an engine burns from the groups
+it touches. Decouplers are neither, so stages stay apart. Tanks and engines carry the tag "fuel", and liquid pipes connect to it, so
+their arms turn to them (the water network still goes by "liquid_pipe" only). Stacked rockets (tanks on engines) work as before.
+Plumbed: the launch rocket (8 pipes to the RCS by the pod and nose), the orbit shuttle (8, round the reaction wheel to the upper
+RCS), the ferry (its two tanks joined behind it, runs outside to all 8 RCS), the spin test's dumbbell (a tank pair against each end
+thruster), and the Ring Frame (on each side of each spoke a pipe along the tank column out to the spin thrusters, beside them and
+across the gap row, and a bridge behind the spoke joining its two sides: one fuel group per spoke). The frame reconnects its
+cables' and pipes' arms when built. Tests: an engine two cells from its tanks burns nothing, piped it burns, the pipe broken it
+stops; every engine of the demo rocket (18) and ferry (8) reaches both propellants. Craft built before need pipes added by hand.
+- Drag counts every block as a whole 1 m^2 face, so the launch rocket's 8 new pipes dragged like solid blocks: 2,003 m/s left in
+  the parking orbit fell to 1,111 (the feed rule itself changed nothing: the same with the old one). The liquid pipes' drag_cd is
+  now about their size (0.15; dual 0.2, large 0.4): 1,717 m/s left (the pipes' 300 kg on the upper stage). The cargo demo now
+  takes 3.3 t (169 m/s left; 3.9 t is 483 m/s short).
+- Worlds remade with fuel lines: Engine Station, Spinning Station, Ring Station Full (their Ferry piped), Launch Demo, Launch Demo
+  Cargo (3.3 t). The old ones are in old_worlds_backup/before fuel lines (the eleven Launch Demo versions too).
+
+## 19. Big rockets (decided 2026-12-07)
+
+A Starship-sized rocket (about 5,000 t, mostly propellant) can't be thousands of 1 m tank blocks: too many to build, and each is a block
+entity stepped every frame. And a rocket should be round. The plan, in order:
+1. **Tanks as sealed spaces.** Any sealed space with a Tank Port in its wall is one tank of liquid hydrogen or liquid oxygen (later
+   methane): its room's pool. One port, one fill level, any shape and size. Pipes from the port feed engines.
+2. **Methane** (and a methane-oxygen engine): about a sixth of the volume of liquid hydrogen for the same mass, so big tanks fit.
+3. **A thin hull skin.** A curved band like the ring's, but a few centimetres thick (not a 1 m layer), round the rocket's long axis: a
+   smooth cylinder of any diameter from about 2 m up, with the cube grid inside right up to it (the cells it cuts through stay open).
+4. **The Hull Frame.** Builds the skin (diameter, length), and round decks and bulkheads at chosen heights: disks cut exactly to the
+   skin, so a bulkhead seals two tanks apart and a deck is a floor without gaps at its edge.
+5. **Nose cones.** Multiblocks sized to the hull, a smooth shape drawn in code, hollow inside (a cockpit can go up there).
+Needs along the way: several curved bands on one vessel (a round rocket docking to a ring station).
+
+### Step 1: tanks as sealed spaces (2026-12-07)
+- **Tank Port** (block 257, behaviour tank_port): a valve-like block (GasRooms.IsValve) whose room is a tank. Its screen: the
+  propellant (liquid hydrogen or oxygen), the tank's volume and what it holds, FILL (creative: to the brim, no gas left) and EMPTY.
+  It holds one liquid; changing the propellant of a tank with something in it is refused.
+- **Liquid hydrogen** is a liquid block now (256, 70.85 kg/m3, like liquid oxygen), so a room's pool can hold it.
+- **Engines** (VesselPhysics.FuelGroups): a port is a fuel-line end like a tank; an engine draws from block tanks and from the rooms
+  of ports its fuel lines reach (PortTanks), in proportion to what each holds.
+- **Mass:** a port's liquid is a lump of the vessel's mass (Vessel.SetLump), spread over its room's cells (middle and second moments
+  worked out once per shape): the centre of mass and the inertia follow it. Updated at the start of each burn step (Burn); a lump of a
+  port that left the vessel goes.
+- **Breached:** a tank port's room keeps its pool when it opens (GasRooms.Spill skips it) and vents 5 % a second per hole.
+- Test (TankRoomTest): a 3 x 3 box split by a bulkhead, 54 m3 of hydrogen and 27 m3 of oxygen behind two ports, an engine piped to
+  both. Filled, 3.83 t + 30.81 t, the vessel's mass with them; burnt in empty space, 1,090 m/s for Tsiolkovsky's 1,090, oxygen to
+  hydrogen 6.00 (the engine's mix); a hole in the oxygen tank's top vents it (30.8 t to 18.7 t in 10 s).
+- Note: tank walls are heavy (the test's 3 x 3 x 10 box weighs 88 t): fine for small tanks; the thin skin (step 3) is for big ones.
+
+### Step 2: methane (2026-12-07)
+- **Liquid methane** (liquid block 258, 422.6 kg/m3 at 111 K; Propellants.Rho): a sixth of liquid hydrogen's volume for its mass.
+  The Tank Port takes it (its third propellant), and there is a 1 m **Liquid Methane Tank** block (259) like the other two.
+- **Methane Engine** (block 260, like Raptor): 2,000 kN in vacuum, Isp 327 s at sea level and 350 s in vacuum, 3.6 kg of oxygen a kg
+  of methane, gimbal 15 degrees, 1.6 t. One block, though the real one is 1.3 x 3 m: a Starship-sized stage takes about 30.
+- Test: the tanker with methane below: 54 m3 is 22.8 t (hydrogen 3.8 t); burnt with oxygen at 3.60, 1,105 m/s for Tsiolkovsky's 1,105.

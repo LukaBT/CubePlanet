@@ -60,8 +60,29 @@ public class Game : GameWindow
             var bw = Program.WorldArg == null ? null : WorldSave.List().FirstOrDefault(i => i.Name == Program.WorldArg);
             if (bw == null) { PlayerPhysics.P.on = false; StartGame(null); }
             else { StartGame(bw); if (!Program.BenchPlayer) PlayerPhysics.P.on = false; if (!Program.BenchSave) WorldSave.Current = null; } // --benchplayer: as saved (walking player)
+            BenchView();
         }
         else if (Program.WorldArg != null) { var w = WorldSave.List().FirstOrDefault(i => i.Name == Program.WorldArg); if (w == null) UI.nameStr = Program.WorldArg; StartGame(w); }
+    }
+    /// <summary>Screenshots of a vessel (bench runs): CP_CAM = "x,y,z,lx,ly,lz" puts the player's eyes at local point (x, y, z) of the vessel
+    /// they ride (or the first one), looking at (lx, ly, lz); CP_OPEN_UI = "x,y,z" opens the screen of the block
+    /// in that cell of it.</summary>
+    static void BenchView()
+    {
+        var v = PlayerPhysics.P.ride ?? Vessels.All.FirstOrDefault(); if (v == null) return;
+        double[] N(string s) => s.Split(',').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        if (Environment.GetEnvironmentVariable("CP_CAM") is { Length: > 0 } cs && N(cs) is { Length: 6 } c)
+        {
+            V3 eye = v.ToWorld(c[0], c[1], c[2]), at = v.ToWorld(c[3], c[4], c[5]), up = v.DirToWorld(new V3(0, 1, 0)), f = M.Nrm(at - eye);
+            // the player's body there, floating, its eyes at the point (the free camera's place is not kept on loading)
+            var P = PlayerPhysics.P; P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = eye - up * PlayerPhysics.EYE; Riding.Board(v, Vessels.PointVel(v, P.p));
+            C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+        }
+        if (Environment.GetEnvironmentVariable("CP_OPEN_UI") is { Length: > 0 } us && N(us) is { Length: 3 } u)
+        {
+            int x = (int)u[0], y = (int)u[1], z = (int)u[2], id = v.Get(x, y, z);
+            if (id > 0 && DEFS[id]?.UiId is string ui && ui.Length > 0) UI.OpenBlockUi(ui[(ui.IndexOf(':') + 1)..], v.At(x, y, z), id);
+        }
     }
     protected override void OnUnload()
     {

@@ -121,15 +121,16 @@ public static class WaterMachines
     {
         if (liquid > 0 && !BlockStates.entities.ContainsKey(start.Key) && !PipeContents.CanCarry(start, liquid)) yield break;
         var seen = new HashSet<long> { start.Key, machine.Key }; var q = new Queue<BlockPos>(); q.Enqueue(start);
-        var pathK = new Dictionary<long, double> { [start.Key] = PipeK(start.Id) };
+        var pathK = new Dictionary<long, double> { [start.Key] = PipeK(start.Id) }; var touch = new List<(BlockPos n, int face)>();
         while (q.Count > 0 && seen.Count < 1024)
         {
             var p = q.Dequeue(); int links = 0, lx = 0, ly = 0, lz = 0; double kp = pathK[p.Key], km = MouthK(p.Id);
-            foreach (var o in N6)
+            p.Touching(touch); // (across a vessel's seam from either side)
+            foreach (var (n, face) in touch)
             {
-                if (!p.TryOffset(o[0], o[1], o[2], out var n) || !n.Loaded || !IsPipe(n.Id)) continue; // pipes and pipe machines (tag liquid_pipe)
+                if (!n.Loaded || !IsPipe(n.Id)) continue; // pipes and pipe machines (tag liquid_pipe)
                 if (GasRooms.IsValve(n.Id) && n.Key != machine.Key) { yield return (p, n, kp + km); continue; } // a pipe into a valve: the room
-                links++; lx = o[0]; ly = o[1]; lz = o[2];
+                links++; lx = DX[face]; ly = DY[face]; lz = DZ[face];
                 if (!seen.Contains(n.Key) && !BlockStates.entities.ContainsKey(n.Key) && (liquid <= 0 || PipeContents.CanCarry(n, liquid))) { seen.Add(n.Key); pathK[n.Key] = kp + PipeK(n.Id); parentOf[n.Key] = p; q.Enqueue(n); }
             }
             if (links == 1 && p.TryOffset(-lx, -ly, -lz, out var open) && open.Loaded && !IsPipe(open.Id)) yield return (p, open, kp + km);

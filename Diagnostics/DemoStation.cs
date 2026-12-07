@@ -146,6 +146,21 @@ public static partial class DemoWorld
         Put(0, -1, 3, "command_pod", "north");
         foreach (var (x, y, z, f) in new[] { (3, 0, 2, "east"), (-3, 0, 2, "west"), (0, 3, 2, "up"), (0, -3, 2, "down"), (0, 0, 5, "south"), (0, -1, 5, "south"), (3, -1, 0, "north"), (-3, -1, 0, "north") })
             Put(x, y, z, "rcs_thruster", f);
+        // fuel lines (an engine burns only what reaches it): behind the hull the two tanks joined and the back thrusters fed; from there along
+        // the outside to the side, top and bottom ones
+        void Run(params (int x, int y, int z)[] pts)
+        {
+            for (int i = 0; i + 1 < pts.Length; i++)
+            {
+                var (a, b) = (pts[i], pts[i + 1]); int n = Math.Abs(b.x - a.x) + Math.Abs(b.y - a.y) + Math.Abs(b.z - a.z);
+                for (int k = 0; k <= n; k++) { int x = a.x + Math.Sign(b.x - a.x) * k, y = a.y + Math.Sign(b.y - a.y) * k, z = a.z + Math.Sign(b.z - a.z) * k; if (v.Get(x, y, z) == 0) Put(x, y, z, "liquid_pipe"); }
+            }
+        }
+        Run((-1, -1, 5), (-1, 0, 5), (-1, 1, 5), (1, 1, 5), (1, 0, 5));              // the tanks joined; the back thrusters (0, 0, 5) and (0, -1, 5)
+        Run((1, 1, 5), (3, 1, 5), (3, 1, 0), (3, 0, 0));                            // east (3, 0, 2) and front-right (3, -1, 0)
+        Run((-1, 1, 5), (-3, 1, 5), (-3, 1, 0), (-3, 0, 0));                        // west and front-left
+        Run((0, 1, 5), (0, 3, 5), (0, 3, 3));                                       // up (0, 3, 2)
+        Run((-1, -1, 5), (-1, -3, 5), (-1, -3, 2));                                 // down (0, -3, 2)
         return v;
     }
     /// <summary>Places an n x n hatch in the opening whose corner cells are given, as a player looking along look would (it grows from the

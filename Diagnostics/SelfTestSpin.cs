@@ -32,7 +32,8 @@ public static partial class SelfTest
             foreach (int x in new[] { 0, -1 }) v.Set(x, 3, 0, Id("reaction_wheel"));
             // RCS at the far ends, pushing opposite ways along z: together a pure turn about +y (the spin's way, below)
             v.Set(51, 3, 0, Id("rcs_thruster"), F("rcs_thruster", "south")); v.Set(-52, 3, 0, Id("rcs_thruster"), F("rcs_thruster", "north"));
-            foreach (var (x, b) in new[] { (0, "liquid_oxygen_tank"), (-1, "liquid_hydrogen_tank") }) { int id = Id(b); v.Set(x, 4, 0, id, 0, new BlockEntity(default, id, DEFS[id].State)); }
+            // their fuel against each (an engine burns only what reaches it): oxygen above, hydrogen below, the same both ends (mirror symmetric)
+            foreach (int x in new[] { 51, -52 }) foreach (var (y, b) in new[] { (4, "liquid_oxygen_tank"), (2, "liquid_hydrogen_tank") }) { int id = Id(b); v.Set(x, y, 0, id, 0, new BlockEntity(default, id, DEFS[id].State)); }
             Vessels.Add(v); V3 comW = v.ToWorld(v.CoM); v.Vel = along * Math.Sqrt(gm / comW.Len);
             double w = Math.Sqrt(9.81 / 50); v.AngVel = v.Ey * w; // 1 g at the floors (4.2 rpm)
             V3 com = v.CoM;
@@ -103,9 +104,9 @@ public static partial class SelfTest
             var inf = VesselPhysics.Get(v); V3 T = new(); V3 comNow = v.ToWorld(v.CoM);
             foreach (var e in inf.Engines.Where(e => e.D.Rcs)) T += M.Cross(v.ToWorld(e.At) - comNow, v.DirToWorld(e.Dir) * e.D.Thrust(0));
             V3 dwWant = VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(v)), T) * 10;
-            V3 wBefore = v.AngVel; double ox0 = v.Entity(0, 4, 0).Num("fill");
+            V3 wBefore = v.AngVel; double Ox() => v.Entity(51, 4, 0).Num("fill") + v.Entity(-52, 4, 0).Num("fill"); double ox0 = Ox();
             v.RcsTurn = new V3(0, 1, 0); for (int i = 0; i < 500; i++) VesselPhysics.Tick(.02); v.RcsTurn = new V3();
-            V3 gained = v.AngVel - wBefore; double used = ox0 - v.Entity(0, 4, 0).Num("fill");
+            V3 gained = v.AngVel - wBefore; double used = ox0 - Ox();
             V3 wAfter = v.AngVel; for (int i = 0; i < 500; i++) VesselPhysics.Tick(.02); double held = (v.AngVel - wAfter).Len;
             Check(M.Dot(dwWant, v.Ey) > 0 && (gained - dwWant).Len < .05 * dwWant.Len && used > 0 && held < .02 * gained.Len && (v.DirToWorld(v.SpinL) - wAfter).Len < 1e-6,
                   $"RCS at the ends spin it up: {gained.Len:0.000e0} rad/s in 10 s (torque / inertia: {dwWant.Len:0.000e0}), {used:0.00} kg of oxygen; let go, the SAS holds the new spin (changed {held:0e0} rad/s in 10 s)");

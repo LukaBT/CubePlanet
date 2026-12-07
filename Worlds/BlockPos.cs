@@ -53,6 +53,24 @@ public readonly struct BlockPos : IEquatable<BlockPos>
         if (V != 0 && Vessels.ById(V) is { Ring: not null } v) { var (sx, sy, sz) = v.Next(X, Y, Z, d, out back); p = new BlockPos(V, sx, sy, sz); return true; }
         return TryOffset(DX[d], DY[d], DZ[d], out p);
     }
+    /// <summary>Every cell touching this one, with the face of this one it touches (DX / DY / DZ order): the six across its faces and, on a
+    /// vessel by the seam between its straight cells and its ring's band, the other grid's cells whose step lands here as well
+    /// (<see cref="Vessel.Around"/>: the two grids' cells are not the same size, so steps across the seam are not one to one: at the edge of
+    /// a spoke a ring cell's step lands on a spoke cell whose own step lands on the next ring cell). Cables and pipes join by this, so a run
+    /// of them across the seam joins from either side.</summary>
+    public void Touching(List<(BlockPos n, int face)> o)
+    {
+        o.Clear();
+        for (int d = 0; d < 6; d++) if (TryOffset(DX[d], DY[d], DZ[d], out var n)) o.Add((n, d));
+        if (V == 0 || Vessels.ById(V) is not { Ring: not null } v || !v.NearSeam(X, Y, Z)) return;
+        var all = new List<(int x, int y, int z)>(); v.Around(X, Y, Z, all);
+        V3 me = v.Point(X + .5, Y + .5, Z + .5); var (a, b, c) = v.CellAxes(X, Y, Z);
+        for (int i = 6; i < all.Count; i++)
+        {
+            var (x, y, z) = all[i]; var n = InVessel(V, x, y, z); if (o.Exists(q => q.n.Equals(n))) continue;
+            V3 d = v.Point(x + .5, y + .5, z + .5) - me; o.Add((n, Vessel.FaceOf(new V3(M.Dot(d, a), M.Dot(d, b), M.Dot(d, c)))));
+        }
+    }
     public int Id => V != 0 ? Vessels.ById(V)?.Get(X, Y, Z) ?? 0 : Core ? CoreCell(X, Y, Z) : Blk(B, F, X, Y, Z);
     /// <summary>The cell's chunk is loaded (reading Id elsewhere would generate terrain for that one cell).</summary>
     public bool Loaded => V != 0 ? Vessels.ById(V) != null : Core || (chunks.TryGetValue(ck(B, F, X >> 5, Y >> 5, Z >> 5), out var ch) && ch.d != null);

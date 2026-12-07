@@ -2045,7 +2045,7 @@
       "name": "Ring Frame",
       "window": {
         "width": 410,
-        "height": 282,
+        "height": 304,
         "background": ""
       },
       "widgets": [
@@ -2167,7 +2167,21 @@
             "y": 56
           },
           "size": {
-            "width": 200,
+            "width": 120,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "power",
+          "text": "{block.power_text}",
+          "action": "cycle:power:4",
+          "position": {
+            "x": 132,
+            "y": 56
+          },
+          "size": {
+            "width": 80,
             "height": 12
           }
         },
@@ -2175,7 +2189,7 @@
           "type": "button",
           "id_name": "rcs",
           "text": "{block.rcs_text}",
-          "action": "toggle:rcs",
+          "action": "cycle:rcs:3",
           "position": {
             "x": 216,
             "y": 56
@@ -2223,11 +2237,29 @@
         },
         {
           "type": "label",
+          "id_name": "spin",
+          "text": "{block.spin}",
+          "position": {
+            "x": 8,
+            "y": 116
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "spin2",
+          "text": "{block.spin2}",
+          "position": {
+            "x": 8,
+            "y": 126
+          }
+        },
+        {
+          "type": "label",
           "id_name": "status",
           "text": "{block.status}",
           "position": {
             "x": 8,
-            "y": 116
+            "y": 138
           }
         },
         {
@@ -2237,7 +2269,7 @@
           "action": "toggle:build",
           "position": {
             "x": 8,
-            "y": 128
+            "y": 150
           },
           "size": {
             "width": 96,
@@ -2249,7 +2281,7 @@
           "id_name": "progress",
           "position": {
             "x": 112,
-            "y": 130
+            "y": 152
           },
           "size": {
             "width": 240,
@@ -2269,7 +2301,7 @@
           "id_name": "input",
           "position": {
             "x": 8,
-            "y": 144
+            "y": 166
           },
           "rows": 2,
           "columns": 9,
@@ -2285,7 +2317,7 @@
           "id_name": "player",
           "position": {
             "x": 0,
-            "y": 182
+            "y": 204
           },
           "ui_id": {
             "namespace": "base",
@@ -2396,6 +2428,98 @@
           "position": {
             "x": 8,
             "y": 86
+          }
+        }
+      ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "tank_port",
+      "id": 24,
+      "name": "Tank Port",
+      "window": {
+        "width": 410,
+        "height": 92,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "TANK PORT: the sealed space behind it is one tank, its pipes feed the engines",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 16
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status2",
+          "text": "{block.status2}",
+          "position": {
+            "x": 8,
+            "y": 28
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "prop",
+          "text": "{block.prop_text}",
+          "action": "cycle:prop:3",
+          "position": {
+            "x": 8,
+            "y": 44
+          },
+          "size": {
+            "width": 150,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "fill",
+          "text": "FILL (CREATIVE)",
+          "action": "toggle:fill",
+          "position": {
+            "x": 166,
+            "y": 44
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "empty",
+          "text": "EMPTY",
+          "action": "toggle:empty",
+          "position": {
+            "x": 284,
+            "y": 44
+          },
+          "size": {
+            "width": 80,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "hint",
+          "text": "{block.hint}",
+          "position": {
+            "x": 8,
+            "y": 62
           }
         }
       ]

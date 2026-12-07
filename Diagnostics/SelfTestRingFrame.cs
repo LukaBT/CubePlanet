@@ -32,6 +32,16 @@ public static partial class SelfTest
             var beh = (RingFrameBehavior)BEH[frame];
             int Build(BlockEntity e, int ticks) { e.SetNum("build", 1); int t = 0; while (e.Num("build") > .5 && t < ticks) { beh.OnTick(e, .1); t++; } return t; }
 
+            // its screen's power setting (the trunk's cable) on a 200 m ring 100 wide (319,000 blocks): only the fittings are put in again, not
+            // the ring's shape (half a second: the game stood still each click)
+            {
+                Vessels.Clear(); var (vt, et) = Make("south", face); et.SetNum("radius", 200); et.SetNum("width", 100); et.SetNum("bearing", 1); et.SetNum("rcs", 1);
+                var sw = System.Diagnostics.Stopwatch.StartNew(); var pa = RingFrameBehavior.PlanOf(et); double tShape = sw.Elapsed.TotalMilliseconds;
+                sw.Restart(); et.SetNum("power", 3); var pb = RingFrameBehavior.PlanOf(et); double tPower = sw.Elapsed.TotalMilliseconds;
+                bool sameShape = pa.Cells.Count - pa.Cables == pb.Cells.Count - pb.Cables && pb.Cable == GameAssets.BlockReg.Id("diamond_cable") && pb.Cells.Count(c => c.id == pb.Cable) == pb.Cables;
+                Check(tPower < 50 && sameShape, $"on a 200 m ring 100 wide ({pb.Cells.Count:N0} blocks) its power setting changed puts only the fittings in again: {tPower:0} ms (the whole plan: {tShape:0} ms), now {pb.Cables} diamond cables");
+                Vessels.Clear();
+            }
             // ---- built free (the game's creative rules): one piece, a ring vessel with the frame's band
             Vessels.Clear(); GasRooms.Reset();
             var (v1, e1) = Make("south", face); var pl = RingFrameBehavior.PlanOf(e1);
@@ -65,7 +75,7 @@ public static partial class SelfTest
             UI.TestNumber("radius", "80"); string plan1 = UI.TestLabel("plan") ?? "";
             UI.TestButton("spokes"); string sp1 = UI.TestLabel("spokes") ?? ""; UI.TestButton("materials"); string mat = UI.TestLabel("materials") ?? "", bom2 = UI.TestLabel("bom2") ?? "";
             UI.CloseScreen();
-            Check(plan0.StartsWith("Radius 40 m: 254 cells round") && bom0.Contains("aluminium plates") && st0 == "Ready to build" && plan1.StartsWith("Radius 80 m") && sp1 == "1 SPOKE"
+            Check(plan0.StartsWith("Radius 40 m: 254 cells round") && bom0.Contains(" plates, ") && st0 == "Ready to build" && plan1.StartsWith("Radius 80 m") && sp1 == "1 SPOKE"
                   && mat.StartsWith("USE MATERIALS") && bom2.StartsWith("Has 0 plates"),
                   $"its screen shows the plan (\"{plan0}\"), the bill of materials (\"{bom0}\") and \"{st0}\"; a radius typed in changes the plan (\"{plan1[..Math.Min(20, plan1.Length)]}...\"), the spokes button cycles ({sp1}), materials switch on ({bom2})");
 
@@ -86,12 +96,16 @@ public static partial class SelfTest
             var chests = Enumerable.Range(1, 8).Select(x => Chest(x)).ToList();
             int half = pl5.Plates / 2; for (int i = 0; i < chests.Count && half > 0; i++) { int k = Math.Min(half, 27 * 64); Fill(chests[i], ip, k); half -= k; }
             Fill(chests[^1], ig, pl5.Glass);
+            // the ladders up the spokes and the power trunk's cables in a chest of their own
+            var fitChest = Chest(9); int il = GameAssets.ItemReg.Id("ladder"), ic = GameAssets.ItemReg.Id(DEFS[pl5.Cable].IdName);
+            Fill(fitChest, il, pl5.Ladders); Fill(fitChest, ic, pl5.Cables); chests.Add(fitChest);
             Build(e5, 1000); bool waits = e5.Num("build") > .5 && e5.Num("done") < pl5.Cells.Count && (int)e5.Num("waiting") == plate;
             int rest = pl5.Plates - pl5.Plates / 2; for (int i = 0; i < chests.Count && rest > 0; i++) { int room2 = chests[i].Inv("slots").Count(q => q == null) * 64; int k = Math.Min(rest, room2); Fill(chests[i], ip, k); rest -= k; }
             int extraLeft = chests.Sum(c => c.Inv("slots").Where(q => q != null && q.Item == ip).Sum(q => q.Count)); // what is in them now
             Build(e5, 1000); int platesLeft = chests.Sum(c => c.Inv("slots").Where(q => q != null && q.Item == ip).Sum(q => q.Count)), glassLeft = chests.Sum(c => c.Inv("slots").Where(q => q != null && q.Item == ig).Sum(q => q.Count));
-            Check(waits && e5.Num("done") == pl5.Cells.Count && platesLeft == 0 && glassLeft == 0 && v5.RingCount > 0,
-                  $"with materials it takes plates and glass from the vessel's chests, waits for more halfway ({(waits ? "waited" : "DID NOT WAIT")}), and with the rest put in finishes using {pl5.Plates} plates and {pl5.Glass} glass, none left over ({platesLeft}, {glassLeft})");
+            int fitLeft = fitChest.Inv("slots").Where(q => q != null).Sum(q => q.Count);
+            Check(waits && e5.Num("done") == pl5.Cells.Count && platesLeft == 0 && glassLeft == 0 && fitLeft == 0 && v5.RingCount > 0 && pl5.Ladders > 0 && pl5.Cables > 0,
+                  $"with materials it takes plates, glass, ladders and cables from the vessel's chests, waits for more halfway ({(waits ? "waited" : "DID NOT WAIT")}), and with the rest put in finishes using {pl5.Plates} plates, {pl5.Glass} glass, {pl5.Ladders} ladders and {pl5.Cables} {DEFS[pl5.Cable].Name.ToLowerInvariant()}s, none left over ({platesLeft}, {glassLeft}, {fitLeft})");
         }
         finally
         {

@@ -58,14 +58,15 @@ public static class Riding
     }
 
     /// <summary>Into the vessel's frame, moving at world velocity vel.</summary>
-    public static void Board(Vessel v, V3 vel)
+    public static void Board(Vessel v, V3 vel) => Board(v, vel, true);
+    static void Board(Vessel v, V3 vel, bool unstick)
     {
         P.ride = v; P.space = false; P.rail = null; P.fly = false; P.vh = new V3(); P.vu = 0; P.vel = new V3();
         P.lp = v.ToLocal(P.p); P.lv = Loc(v, vel - Vessels.PointVel(v, P.p));
         UpAxis = 1; UpSign = 1; have0 = false; Felt = new V3(); Floating = true; Ground = false;
         InRing = RingUp(v, P.lp, out ringUpL);
         V3 g = VesselPhysics.GravityAt(P.p); if (v.Asleep && g.Len2 > 0) Orient(Loc(v, g)); // landed: stand the way the ground pulls
-        Unstick(v);
+        if (unstick) Unstick(v);
     }
     /// <summary>Out of the vessel's frame: free flight at the current velocity (walking when slow or landed).</summary>
     public static void Unboard()
@@ -120,7 +121,10 @@ public static class Riding
 
     /// <summary>The player's box (feet at local point f, H tall along the up axis, HW half wide) overlaps a vessel block (or the ground,
     /// when the vessel is low).</summary>
-    public static bool Col(Vessel v, V3 f) => Col(v, f, Collision.PH);
+    public static bool Col(Vessel v, V3 f) => Col(v, f, BodyH);
+    /// <summary>Heights up the body Col tests (Collision.PH's scale: 1.75 is the top), 0.2 m apart: a cable (a 25 cm bar) across a body moving
+    /// past it can't slip between two of them (the planet's 4 heights, 0.6 m apart, would let it).</summary>
+    static readonly double[] BodyH = { .001, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.75 };
     /// <summary>Heights up the body every 5 cm (Collision.PH's scale: 1.75 is the top), finer than the thinnest panel (a plate, 1/16 m).</summary>
     static readonly double[] FineH = Enumerable.Range(0, 37).Select(k => Math.Max(.001, Math.Min(1.75, k * .05 * 1.75 / H))).ToArray();
     /// <summary>Col with the body tested every 5 cm up its height. Col's four heights are 0.6 m apart: a moving body can't pass a plate
@@ -142,13 +146,13 @@ public static class Riding
                 if (!ColFine(v, P.lp + Up * (s * d))) { P.lp += Up * (s * d); P.p = v.ToWorld(P.lp); P.lv = new V3(); return true; }
         return false;
     }
-    static bool Col(Vessel v, V3 f, double[] heights)
+    static bool Col(Vessel v, V3 f, double[] heights, bool partner = true)
     {
         V3 u = Up, a1 = InRing ? new V3(-u.Y, u.X, 0) : Ax((UpAxis + 1) % 3), a2 = InRing ? new V3(0, 0, 1) : Ax((UpAxis + 2) % 3); double hw = PlayerPhysics.HW; // in a ring: along it and along its axis
         bool ground = v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8;
         // at a ring station's bearing the other half's blocks count too (near its seal plane)
         var br = Bearings.All.Count > 0 ? Bearings.Of(v) : null; Vessel other = br?.Other(v); bool nearPlane = false;
-        if (br != null) { var (s0, rho0) = br.Where(v, f); nearPlane = Math.Abs(s0) < H + 1 && rho0 < Bearing.Seal + 1; }
+        if (br != null && partner) { var (s0, rho0) = br.Where(v, f); nearPlane = Math.Abs(s0) < H + 1 && rho0 < Bearing.Seal + 1; }
         foreach (var o in Collision.HOF)
             foreach (double h in heights)
             {
@@ -180,8 +184,14 @@ public static class Riding
         }
         ex0 = v.Ex; ey0 = v.Ey; ez0 = v.Ez; vel0 = v.Vel; com0 = com; have0 = true;
         // in a ring: up toward its axis where the player is now (switching to it only where the body fits that way round)
-        if (RingUp(v, P.lp, out var ru)) { bool was = InRing; InRing = true; var keep = ringUpL; ringUpL = ru; if (!was && Col(v, P.lp)) { InRing = false; ringUpL = keep; } }
-        else InRing = false;
+        // (turning the body, checked every 5 cm up it: a turn can bring a plate's edge between Col's heights)
+        if (RingUp(v, P.lp, out var ru)) { bool was = InRing; InRing = true; var keep = ringUpL; ringUpL = ru; if (!was && ColFine(v, P.lp)) { InRing = false; ringUpL = keep; } }
+        else if (InRing)
+        {   // near the ring's axis up is the vessel's direction nearest the ring's last; where the body doesn't fit that way round yet (it
+            // turns about its feet) it stays as it was, to try again next frame
+            var keepA = (UpAxis, UpSign); InRing = false; Orient(-ringUpL);
+            if (ColFine(v, P.lp)) { (UpAxis, UpSign) = keepA; InRing = true; }
+        }
         if (!P.on)
         {   // free camera: the body stays where it is aboard; the camera is carried along with the vessel and the keys move it from there
             P.p = v.ToWorld(P.lp); P.gv = v.DirToWorld(Up); P.lv = new V3();
@@ -198,6 +208,7 @@ public static class Riding
         Floating = Felt.Len < Weightless;
         if (!Floating && !InRing) { var (ua, us) = (UpAxis, UpSign); Orient(Felt); if ((ua, us) != (UpAxis, UpSign) && Col(v, P.lp)) (UpAxis, UpSign) = (ua, us); }
 
+        if (Bearings.All.Count > 0 && Bearings.Of(v) is { } bp) PushOut(v, bp);
         V3 u = Up, lf = Loc(v, C.f), lr = Loc(v, C.rt), lu = Loc(v, C.up); V3 lv = P.lv;
         int n = Math.Max(1, (int)Math.Ceiling(dt / .017)); double h = dt / n;
         bool spin = !v.Asleep && (v.AngVel.Len2 > 1e-18 || v.AngAcc.Len2 > 1e-18);
@@ -214,15 +225,21 @@ public static class Riding
             else
             {
                 double gm = -M.Dot(fs, u); V3 side = fs + u * gm; // pressed toward the floor by gm; a little sideways (thrust, Coriolis)
+                V3 rungs = u; bool climb = fw >= 0 && OnLadder(v, P.lp, out rungs); // on a ladder: forward or jump climbs, sneak goes down, nothing held stays put
                 if (Ground) side = Grip(side, gm); // standing: the floor's grip holds against a sideways pull (a flat floor off a spin's axis)
+                if (climb) side = new V3(); // on a ladder the hands hold against it (climbing a spoke, Coriolis pushes sideways)
                 V3 f2 = lf - u * M.Dot(lf, u); if (f2.Len < .05) { f2 = lu - u * M.Dot(lu, u); if (M.Dot(lf, u) > 0) f2 = -f2; }
                 f2 = M.Nrm(f2); V3 r2 = M.Nrm(M.Cross(f2, u));
-                V3 w = f2 * fw + r2 * sd; if (w.Len > 1) w = M.Nrm(w);
+                V3 w = f2 * (climb ? 0 : fw) + r2 * sd; if (w.Len > 1) w = M.Nrm(w); // (climbing, forward is up the ladder, not off it)
                 double sp = sneak ? 1.8 : (ctrl || PlayerPhysics.sprint) && fw > 0 ? 5.8 : 4.3;
                 double vu = M.Dot(lv, u); V3 vh = lv - u * vu;
-                vh += (w * sp - vh) * (1 - Math.Exp(-(Ground ? 14 : 2.5) * h)) + side * h;
+                vh += (w * sp - vh) * (1 - Math.Exp(-(Ground || climb ? 14 : 2.5) * h)) + side * h;
                 vu = Math.Max(-55, vu - PlayerPhysics.Gravity * gm / PlayerPhysics.RealG * h); if (jump && Ground) vu = PlayerPhysics.JumpSpeed;
+                if (climb) vu = fw > 0 || jump ? ClimbSpeed : sneak ? -ClimbSpeed : Ground ? Math.Max(0, vu) : 0;
                 lv = vh + u * vu;
+                // climbing, along the ladder itself (its own up), not straight at a ring's axis: up a spoke off its middle those lines meet at
+                // the axis, and the body would drift off the ladder on the way
+                if (climb) { V3 hv = vh - rungs * M.Dot(vh, rungs); lv = hv + rungs * vu; }
             }
             // move one local axis at a time: a blocked axis only stops its own part (sliding along walls); in steps under a plate's
             // thickness, so neither the feet nor the head can step over one
@@ -241,6 +258,12 @@ public static class Riding
                         V3 np = P.lp + ax * d;
                         if (!Col(v, np)) { P.lp = np; continue; }
                         if (wi > 0) { bool over = false; for (double lift = .002; lift <= RingRise + 1e-9; lift += .002) if (!Col(v, np + u * lift)) { P.lp = np + u * lift; over = true; break; } if (over) continue; }
+                        // sliding: the parts of the move along the vessel's own axes that are free (a spoke's straight walls are along them:
+                        // falling down a spoke off its middle, the way out from the axis slants into a wall, and stopping dead would hang the
+                        // body there)
+                        bool slid = false;
+                        for (int e = 0; e < 3; e++) { double c = (ax * d)[e]; if (Math.Abs(c) < 1e-9) continue; V3 sp2 = P.lp + Ax(e) * c; if (!Col(v, sp2)) { P.lp = sp2; slid = true; } }
+                        if (slid) continue;
                         double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (Col(v, P.lp + ax * (d * mid))) hi = mid; else lo = mid; }
                         P.lp += ax * (d * lo); lv -= ax * M.Dot(lv, ax); break;
                     }
@@ -257,6 +280,7 @@ public static class Riding
                 {
                     V3 np = P.lp + Ax(a) * d;
                     if (!Col(v, np)) { P.lp = np; continue; }
+                    if (Funnel(v, np, Math.Abs(d))) continue;
                     double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (Col(v, P.lp + Ax(a) * (d * mid))) hi = mid; else lo = mid; }
                     P.lp += Ax(a) * (d * lo); lv = With(lv, a, 0); break;
                 }
@@ -268,17 +292,100 @@ public static class Riding
         if (Bearings.All.Count > 0 && Bearings.Of(v) is { } br)
         {
             var (s, rho) = br.Where(v, P.lp + u * (H / 2)); bool onSpineSide = s > 0;
-            if (rho < Bearing.Seal && onSpineSide == (v == br.Ring))
-            {
-                var o = br.Other(v); V3 upW = v.DirToWorld(u), vel = WorldVel(); P.p = v.ToWorld(P.lp);
-                Board(o, vel); if (!InRing) { Orient(-Loc(o, upW)); } v = o; u = Up;
-            }
+            if (rho < Bearing.Seal && onSpineSide == (v == br.Ring) && Cross(v, br, u)) { v = P.ride; u = Up; }
         }
         P.p = v.ToWorld(P.lp); V3 uw = v.DirToWorld(u); P.gv = uw; P.vh = new V3(); P.vu = 0;
         V3 eye = P.p + uw * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
         camL = v.ToLocal(eye); camW = eye; camHave = true; // a switch to the free camera next frame starts here (the vessel moves first)
         if (!Near(v, P.p, Reach)) Unboard();
         else if (v.Asleep && v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && !Near(v, P.p, .5)) Unboard(); // stepped off a landed vessel
+    }
+
+    /// <summary>Across a ring station's bearing onto its other half: the body turns about its middle to the other half's way up nearest the
+    /// one it had (the halves are turned against each other, so their axes differ), or the next nearest where that does not fit; false
+    /// (still riding this half, to try again next frame) where no way round fits yet. Never Unstick: that may go through a wall.</summary>
+    static bool Cross(Vessel v, Bearing br, V3 u)
+    {
+        P.p = v.ToWorld(P.lp); // (WorldVel's point: where the body is now, not where it was last frame, before the vessel moved on)
+        var o = br.Other(v); V3 upW = v.DirToWorld(u), midW = v.ToWorld(P.lp + u * (H / 2)), vel = WorldVel();
+        V3 upO = Loc(o, upW), midO = o.ToLocal(midW);
+        var keep = (UpAxis, UpSign, InRing, ringUpL);
+        var ways = new List<(int a, int s, bool ring, V3 ru)>();
+        if (RingUp(o, midO, out var ruO)) ways.Add((0, 1, true, ruO));
+        else
+            foreach (var (a, sg) in Enumerable.Range(0, 6).Select(k => (k / 2, k % 2 == 0 ? 1 : -1)).OrderByDescending(w => upO[w.Item1] * w.Item2))
+                ways.Add((a, sg, false, default));
+        foreach (var w in ways)
+        {
+            (UpAxis, UpSign, InRing, ringUpL) = (w.a, w.s, w.ring, w.ru);
+            V3 feet = midO - Up * (H / 2); if (ColFine(o, feet)) continue;
+            P.p = o.ToWorld(feet); Board(o, vel, false); (UpAxis, UpSign, InRing, ringUpL) = (w.a, w.s, w.ring, w.ru); P.lp = feet;
+            return true;
+        }
+        (UpAxis, UpSign, InRing, ringUpL) = keep; return false;
+    }
+    /// <summary>At a ring station's bearing the other half turns against this one, so its walls past the seal plane sweep into a body
+    /// standing across the plane: it is pushed out the shortest way (back to this half's side of the plane, in toward the axis, or up),
+    /// never through this half's own walls; a body stuck in this half's own blocks is left to Unstick.</summary>
+    static void PushOut(Vessel v, Bearing br)
+    {
+        if (!Col(v, P.lp) || Col(v, P.lp, BodyH, false)) return;
+        var (axL, inward) = Ways(v, br, P.lp);
+        for (double k = .01; k <= 1.2; k += .01)
+            foreach (V3 dir in new[] { axL, inward, Up })
+            {
+                if (dir.Len2 < .5 || Col(v, P.lp + dir * k)) continue;
+                P.lp += dir * k; double into = M.Dot(P.lv, dir); if (into < 0) P.lv -= dir * into; return;
+            }
+    }
+
+    /// <summary>At a bearing, for a body with its feet at lp: along the axis toward this half's side of the seal plane, and in toward the
+    /// axis across it (zero on it).</summary>
+    static (V3 own, V3 inward) Ways(Vessel v, Bearing br, V3 lp)
+    {
+        V3 axL = Loc(v, br.Axis) * (v == br.Ring ? -br.SpineSide : br.SpineSide);
+        V3 d = lp + Up * (H / 2) - (v == br.Ring ? br.PointR : br.PointS); d -= axL * M.Dot(d, axL);
+        return (axL, d.Len > 1e-6 ? d * (-1 / d.Len) : new V3());
+    }
+    /// <summary>A move to np blocked only by the other half's blocks (the lip where the two passages, turned against each other, don't
+    /// line up): slid in toward the axis as well, up to 1.5 times the step, as through a funnel; or, where that is not enough, slid in
+    /// along the lip by the step instead (on toward the axis until the body fits through). False: blocked otherwise.</summary>
+    static bool Funnel(Vessel v, V3 np, double step)
+    {
+        if (Bearings.All.Count == 0 || Bearings.Of(v) is not { } br || Col(v, np, BodyH, false)) return false;
+        V3 inward = Ways(v, br, np).inward; if (inward.Len2 < .5) return false;
+        for (double k = .01; k <= 1.5 * step + 1e-9; k += .01)
+            if (!Col(v, np + inward * k)) { P.lp = np + inward * k; return true; }
+        V3 slid = P.lp + inward * step; if (Col(v, slid)) return false;
+        P.lp = slid; return true;
+    }
+
+    /// <summary>Climbing speed on a ladder (m/s), up or down, whatever the felt gravity (the hands hold on).</summary>
+    public const double ClimbSpeed = 2.5;
+    static int ladderId = -1;
+    /// <summary>Is the body (feet at lp) at a ladder: one in a cell it overlaps or within 15 cm of its sides, at its feet, middle or head?</summary>
+    public static bool OnLadder(Vessel v, V3 lp) => OnLadder(v, lp, out _);
+    /// <summary>OnLadder, and the way up that ladder in the vessel's frame (its top: in a ring cell, turned with the cell).</summary>
+    public static bool OnLadder(Vessel v, V3 lp, out V3 along)
+    {
+        along = Up; if (ladderId < 0) ladderId = GameAssets.BlockReg.Id("ladder"); if (ladderId <= 0) return false;
+        V3 found = Up;
+        bool Is(int x, int y, int z)
+        {
+            if (v.Get(x, y, z) != ladderId) return false;
+            var (dx, dy, dz) = BlockOrient.Dir[BlockOrient.Of(v.StateAt(x, y, z))]; V3 a = M.Nrm(v.CellDir(x, y, z, new V3(dx, dy, dz)));
+            found = M.Dot(a, Up) < 0 ? -a : a; return true; // (a ladder put upside down climbs the same)
+        }
+        V3 u = Up, a1 = InRing ? new V3(-u.Y, u.X, 0) : Ax((UpAxis + 1) % 3), a2 = InRing ? new V3(0, 0, 1) : Ax((UpAxis + 2) % 3);
+        double r = PlayerPhysics.HW + .15;
+        foreach (double hh in new[] { .1, .9, 1.6 })
+            foreach (var (s1, s2) in new[] { (0, 0), (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                V3 q = lp + u * hh + a1 * (s1 * r) + a2 * (s2 * r);
+                if (Is((int)Math.Floor(q.X), (int)Math.Floor(q.Y), (int)Math.Floor(q.Z))) { along = found; return true; }
+                if (v.Ring != null && v.RingCellAt(q, out int x, out int y, out int z, out _) && Is(x, y, z)) { along = found; return true; }
+            }
+        return false;
     }
 
     /// <summary>Back from the free camera (V) aboard: the player is put where the camera is when that is aboard and free, else back in their

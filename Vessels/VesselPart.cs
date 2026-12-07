@@ -90,6 +90,7 @@ public static class Propellants
     {
         ["liquid_hydrogen"] = 70.85, // at 20 K, 1 bar
         ["liquid_oxygen"] = 1141,    // at 90 K, 1 bar
+        ["liquid_methane"] = 422.6,  // at 111 K, 1 bar: a sixth of liquid hydrogen's volume for its mass
     };
     public static bool Known(string name) => name != null && Rho.ContainsKey(name);
     public static double Density(string name) => name != null && Rho.TryGetValue(name, out double d) ? d : 0;

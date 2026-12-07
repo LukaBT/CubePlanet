@@ -144,6 +144,103 @@ public static partial class SelfTest
             Float(new V3(0, 0, -1), 120); var cameBack = P.ride;
             Check(wallSeen && rodeTo == fs && endZ < 11 && endZ > 8 && cameBack == fr,
                   $"riding the ring the spine's walls past the plane count; floating along the axis the player goes from the hub into the vestibule (riding the spine), stops at its end wall (feet at z {endZ:0.0}, the wall at 11) and comes back to the ring");
+            // crossing while the ring turns against the spine (0.4 rad/s, 1 g at 61 m): floating back and forth through the passage from
+            // places all over it, at every angle the ring comes round to, the player never ends up in a wall or out of the station
+            fb.Hr = fb.Ia * (M.Dot(fb.Axis, fs.AngVel) + .4);
+            var rnd = new Random(7); int crossings = 0, inWall = 0, lost = 0; double far = 0, fastest = 0;
+            for (int run = 0; run < 16; run++)
+            {
+                P.ride = null; P.space = true; Riding.InRing = false; P.lv = new V3();
+                P.p = fr.ToWorld(new V3(.5 + (rnd.NextDouble() - .5) * 1.6, -.95 + rnd.NextDouble() * .3, 2.5)); Riding.Board(fr, Vessels.PointVel(fr, P.p));
+                double sx = (rnd.NextDouble() - .5) * .8, sy = (rnd.NextDouble() - .5) * .8;
+                foreach (int way in new[] { 1, -1 })
+                    for (int t = 0; t < 80; t++)
+                    {
+                        var was = P.ride; if (was == null) { lost++; break; }
+                        C.f = M.Nrm(was.DirToWorld(new V3(sx, sy, way))); C.u = was.DirToWorld(Riding.UpLocal); Camera.CamUpdate(.05);
+                        VesselPhysics.Tick(.05); Riding.Tick(.05, 1, 0, false, false, false);
+                        if (P.ride == null) { lost++; break; }
+                        if (P.ride != was) crossings++;
+                        var (sAt, rho) = fb.Where(P.ride, P.lp + Riding.UpLocal * (Riding.H / 2)); if (sAt > -1) far = Math.Max(far, rho); fastest = Math.Max(fastest, P.lv.Len); // (further back the hub opens into the spokes)
+                        if (Riding.ColFine(P.ride, P.lp)) inWall++;
+                    }
+            }
+            fb.Hr = fb.Ia * M.Dot(fb.Axis, fs.AngVel);
+            Check(lost == 0 && inWall == 0 && far < 2.2 && crossings >= 30 && fastest < 4,
+                  $"crossing while the ring turns against the spine (0.4 rad/s): floating back and forth through the passage 16 times from all over it ({crossings} crossings), the player never ends up in a wall ({inWall} steps in one) or out of the station (by the joint the body's middle {far:0.00} m from the axis at most; {lost} times off it), and is not flung across (at most {fastest:0.0} m/s: floating is 3)");
+
+            // ---- the slip ring: power across the turning joint. A battery on the spine's outside against one of its Slip Rings, one in the
+            // ring's hall against the power trunk where it comes down a spoke: one network, still one as the ring turns
+            int batteryId = Id("battery"), slipId = Id("slip_ring"), ladderId = Id("ladder"), gold = Id("gold_cable");
+            var slipAt = fs.Cells().Where(q => q.id == slipId).Select(q => (q.x, q.y, q.z)).FirstOrDefault();
+            var drop = fr.Cells().Where(q => q.id == gold && fr.InRing(q.x) && q.y == 1).Select(q => (q.x, q.y, q.z)).FirstOrDefault();
+            bool slipThere = fs.Cells().Count(q => q.id == slipId) == 2 && drop.x != 0;
+            BlockEntity Bat(Vessel h, int x, int y, int z) { h.Set(x, y, z, batteryId, 0, new BlockEntity(default, batteryId, DEFS[batteryId].State)); return h.Entity(x, y, z); }
+            var bSpine = slipThere ? Bat(fs, slipAt.x + Math.Sign(slipAt.x), slipAt.y, slipAt.z) : null; // outside, against its face away from the axis
+            int bz = fr.Get(drop.x, 1, drop.z + 1) == 0 ? drop.z + 1 : drop.z - 1; var bRing = slipThere ? Bat(fr, drop.x, 1, bz) : null;
+            EnergyNet.Changed(); EnergyNet.Tick(.05);
+            var n1 = bSpine == null ? null : EnergyNet.NetOf.GetValueOrDefault(bSpine.Pos.Key); bool joined1 = n1 != null && n1 == EnergyNet.NetOf.GetValueOrDefault(bRing.Pos.Key);
+            fb.Hr = fb.Ia * (M.Dot(fb.Axis, fs.AngVel) + .4); for (int t = 0; t < 40; t++) { VesselPhysics.Tick(.05); EnergyNet.Tick(.05); }
+            var n2 = bSpine == null ? null : EnergyNet.NetOf.GetValueOrDefault(bSpine.Pos.Key); bool joined2 = n2 != null && n2 == EnergyNet.NetOf.GetValueOrDefault(bRing.Pos.Key);
+            Check(slipThere && joined1 && joined2,
+                  $"its bearing is a slip ring: a battery on the spine's outside against one of its {fs.Cells().Count(q => q.id == slipId)} Slip Rings and one in the ring's hall against the gold power trunk come down a spoke are one network ({(joined1 ? "joined" : "APART")}), still one with the ring turning ({(joined2 ? "joined" : "APART")}, {fb.Angle:0.00} rad round)");
+            if (bSpine != null) { fs.Set(bSpine.Pos.X, bSpine.Pos.Y, bSpine.Pos.Z, 0); fr.Set(bRing.Pos.X, bRing.Pos.Y, bRing.Pos.Z, 0); }
+
+            // ---- the ladders: spun to 1 g, the player at the foot of one in the hall climbs it up through the ceiling and the spoke to the hub,
+            // and down again
+            double wSpin = Math.Sqrt(9.81 / (fr.Ring.Rout - 1)); fb.Hr = fb.Ia * (M.Dot(fb.Axis, fs.AngVel) + wSpin); for (int t = 0; t < 5; t++) VesselPhysics.Tick(.05);
+            var foot = fr.Cells().Where(q => q.id == ladderId && fr.InRing(q.x) && q.y == 1).Select(q => (q.x, q.y, q.z)).FirstOrDefault();
+            double Rho() => Math.Sqrt((P.lp.X - fr.Ring.Cx) * (P.lp.X - fr.Ring.Cx) + (P.lp.Y - fr.Ring.Cy) * (P.lp.Y - fr.Ring.Cy));
+            double startRho = 0, topRho = 0, backRho = 0; double climbT = 0;
+            if (foot.x != 0)
+            {
+                P.ride = null; P.space = true; P.lv = new V3(); Riding.InRing = false; P.p = fr.ToWorld(fr.Point(foot.x + .5, 1.02, foot.z + .5));
+                Riding.Board(fr, Vessels.PointVel(fr, P.p)); Riding.RingUp(fr, P.lp, out V3 upL);
+                C.f = M.Nrm(fr.DirToWorld(new V3(-upL.Y, upL.X, 0))); C.u = fr.DirToWorld(upL); Camera.CamUpdate(0);
+                void StepL(double fwd, bool down) { Camera.CamUpdate(.05); VesselPhysics.Tick(.05); Riding.Tick(.05, fwd, 0, false, down, false); }
+                for (int t = 0; t < 10; t++) StepL(0, false); startRho = Rho();
+                for (int t = 0; t < 600 && Rho() > 3.2; t++) { StepL(1, false); climbT += .05; } topRho = Rho();
+                for (int t = 0; t < 600 && P.ride == fr && Rho() < fr.Ring.Rout - 1.2; t++) StepL(0, true); backRho = Rho();
+            }
+            Check(foot.x != 0 && P.ride == fr && startRho > fr.Ring.Rout - 1.2 && topRho <= 3.2 && climbT < (startRho - 3) / Riding.ClimbSpeed + 3 && backRho >= fr.Ring.Rout - 1.2,
+                  $"spun to 1 g, the player at the foot of a ladder in the hall ({startRho:0.0} m from the axis) climbs it up through the ceiling and the spoke to the hub ({topRho:0.0} m) in {climbT:0.0} s ({Riding.ClimbSpeed} m/s), and down it again with sneak ({backRho:0.0} m)");
+            // which way they stand: up a spoke the frame's ladders point at the hub (their rails along the climb), on the spoke's wall toward the
+            // spine; one put by hand in a spoke (its top the way the player stands there: at the hub) the same, on the wall it was put against
+            int wrong = 0, spokeLadders = 0;
+            foreach (var q in fr.Cells().Where(q => q.id == ladderId && !fr.InRing(q.x)).ToList())
+            {
+                spokeLadders++; var (tx, ty, _) = BlockOrient.Dir[BlockOrient.Of(fr.StateAt(q.x, q.y, q.z))]; double rx = q.x + .5 - fr.Ring.Cx, ry = q.y + .5 - fr.Ring.Cy;
+                bool atHub = Math.Abs(rx) > Math.Abs(ry) ? tx == -Math.Sign(rx) && ty == 0 : ty == -Math.Sign(ry) && tx == 0;
+                bool onWall = fr.SelectsAt(new V3(q.x + .5, q.y + .5, q.z + .97), out _, out _, out _) && !fr.SelectsAt(new V3(q.x + .5, q.y + .5, q.z + .03), out _, out _, out _);
+                if (!atHub || !onWall) wrong++;
+            }
+            int byHand = BlockOrient.ForPlacing(ladderId, 0, 0, -1, BlockOrient.FromDir(-1, 0, 0), false); // the way up in the +x spoke: -x; the face clicked: the wall
+            bool placed = fr.Get(12, 0, 2) == 0 && VesselEditing.Place(fr, 12, 0, 2, ladderId, fr.DirToWorld(new V3(0, 0, 1)), out _, false, byHand);
+            var (hx2, hy2, _) = BlockOrient.Dir[BlockOrient.Of(fr.StateAt(12, 0, 2))];
+            bool handOk = placed && fr.Get(12, 0, 2) == ladderId && (hx2, hy2) == (-1, 0) && fr.SelectsAt(new V3(12.5, .5, 2.97), out _, out _, out _) && !fr.SelectsAt(new V3(12.5, .5, 2.03), out _, out _, out _);
+            fr.Set(12, 0, 2, 0);
+            Check(spokeLadders > 0 && wrong == 0 && handOk,
+                  $"up the spokes the frame's {spokeLadders} ladders point at the hub, their rails along the climb, on the wall toward the spine ({wrong} wrong); one put by hand in a spoke the same: its top the way the player stands, on the wall clicked ({(handOk ? "so" : "NOT SO")})");
+            fb.Hr = fb.Ia * M.Dot(fb.Axis, fs.AngVel);
+            // ---- a frame broken and put back, where it was (on the ring, the spine split off it by the bearing) and on the spine in the same
+            // place: its plan is the station that is already there, in the other vessel. It refuses to build (built, two blocks would share
+            // every cell), and nothing goes inside the other vessel
+            int Shared() { int n = 0; foreach (var c in fs.Cells().ToList()) { V3 l = fr.ToLocal(fs.ToWorld(c.x + .5, c.y + .5, c.z + .5)); if (fr.Get((int)Math.Floor(l.X), (int)Math.Floor(l.Y), (int)Math.Floor(l.Z)) != 0 || fr.RingCellAt(l, out int qx, out int qy, out int qz, out _) && fr.Get(qx, qy, qz) != 0) n++; } return n; }
+            int shared0 = Shared(), ringN0 = fr.Count, spineN0 = fs.Count; var refusals = new List<string>();
+            foreach (var host in new[] { fr, fs })
+            {
+                var keep = host.Get(0, 0, 0); var keepSt = host.StateAt(0, 0, 0);
+                host.Set(0, 0, 0, 0); host.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State));
+                var fe2 = host.Entity(0, 0, 0); fe2.SetNum("radius", 40); fe2.SetNum("width", 9); fe2.SetNum("spokes", 1); fe2.SetNum("bearing", 1);
+                BEH[frame].UiSet(fe2, "build", 1); bool said = fe2.Num("overlap") > .5;
+                fe2.SetNum("build", 1); for (int t = 0; t < 30 && fe2.Num("build") > .5; t++) BEH[frame].OnTick(fe2, .1); // pressed anyway: it stops at the first block in the way
+                refusals.Add($"{host.Name}: {(said ? "refused" : "NOT REFUSED")}, {(fe2.Num("build") < .5 ? "stopped" : "BUILDING")}");
+                host.Set(0, 0, 0, 0); if (keep != 0) host.Set(0, 0, 0, keep, keepSt, keep == frame ? new BlockEntity(default, frame, DEFS[frame].State) : null);
+            }
+            int shared1 = Shared();
+            Check(refusals.All(r => r.Contains("refused, stopped")) && shared1 == shared0 && fr.Count == ringN0 && fs.Count == spineN0 && fs.Ring == null,
+                  $"a Ring Frame broken and put back where it was, on the ring and on the spine: its plan runs into the station already there, so it refuses ({string.Join("; ", refusals)}); no block went inside the other vessel ({shared1} cells shared, {shared0} before), ring {fr.Count} and spine {fs.Count} blocks as they were");
+
             P.ride = null; P.on = false;
 
             // ---- step 7: a ship docks at the vestibule's Docking Hatch (it comes into the spine's grid); both hatches opened, its cabin is one
@@ -176,17 +273,45 @@ public static partial class SelfTest
             double fuel0 = ab.Ring.Mass; ab.TargetG = .1; ab.Auto = true; int ticks = 0; double stillMax = 0;
             while (ab.Auto && ticks < 200000) { VesselPhysics.Tick(.1); ticks++; stillMax = Math.Max(stillMax, ab.Spine.AngVel.Len); }
             double gotG = ab.RingSpin * ab.RingSpin * ab.FloorR / 9.81, burnt = fuel0 - ab.Ring.Mass;
-            Check(!ab.Auto && Math.Abs(gotG - .1) < .001 && stillMax < 1e-3 && burnt > 0 && ab.Ring.RcsTurn.Len2 == 0,
+            Check(!ab.Auto && Math.Abs(gotG - .1) < .001 && stillMax < 1e-3 && burnt > 0 && ab.Ring.SpinTurn.Len2 == 0,
                   $"the spin-up autopilot spins the ring to {gotG:0.000} g at its floor ({Pilot.Rpm(ab.RingSpin):0.00} rpm) in {ticks / 36000.0:0.0} h of game time with its RCS ({Mass.Text(burnt)} of propellant), the spine held still ({Pilot.Rpm(stillMax):0.0000} rpm at most), and stops");
             // its balance: 10 t of stone on one side of the hall, then the same opposite
             int kzb = ab.Ring.Ring.W / 2, n10 = (int)Math.Round(10000 / Vessel.CellMass(stone, null));
             for (int i = 0; i < n10; i++) ab.Ring.Set(Vessel.RX + 10 + i, 1, kzb, stone);
-            var (offB, kmB, _) = ab.Balance(); int N = ab.Ring.Ring.N; double angB = Math.Atan2(offB.Y, offB.X); if (angB < 0) angB += 2 * Math.PI; int cellB = (int)(angB / ab.Ring.Ring.Da);
-            var be = ab.Ring.Entity(ab.BX, ab.BY, ab.BZ) ?? BlockStates.EntityOrNew(ab.Ring.At(ab.BX, ab.BY, ab.BZ), bearing);
-            UI.OpenBlockUi("ring_bearing", ab.Ring.At(ab.BX, ab.BY, ab.BZ), bearing); string bal = UI.TestLabel("balance") ?? "", bal2 = UI.TestLabel("balance2") ?? "", stt = UI.TestLabel("state") ?? ""; UI.CloseScreen();
-            for (int i = 0; i < n10; i++) ab.Ring.Set(Vessel.RX + 10 + i + N / 2, 1, kzb, stone); double kmAfter = ab.Balance().km;
-            Check(kmB > 9000 * 35 && Math.Abs(cellB - (10 + n10 / 2)) <= 2 && bal.StartsWith("Off balance") && bal2.Contains($"cell {(10 + n10 / 2 + N / 2) % N}".Substring(0, 6)) && kmAfter < 100 && stt.Contains("g at its floor"),
-                  $"10 t on one side: \"{bal}\" / \"{bal2}\"; the same opposite and it is balanced again ({kmAfter / 1000:0.00} t m); its screen: \"{stt}\"");
+            var (offB, kmB, tiltB) = ab.Balance(); var be = ab.Ring.Entity(ab.BX, ab.BY, ab.BZ) ?? BlockStates.EntityOrNew(ab.Ring.At(ab.BX, ab.BY, ab.BZ), bearing);
+            UI.OpenBlockUi("ring_bearing", ab.Ring.At(ab.BX, ab.BY, ab.BZ), bearing); string bal = UI.TestLabel("balance") ?? "", stt = UI.TestLabel("state") ?? ""; UI.CloseScreen();
+            // spinning with it a minute: the hub (the bearing's point) keeps its place against the pair's centre of mass, the spine doesn't wobble
+            var (_, c0, _) = Bearings.Body(ab); V3 hub0 = ab.Point - c0; double shake = 0, spineSpin = 0;
+            for (int t = 0; t < 600; t++) { VesselPhysics.Tick(.1); var (_, ct, _) = Bearings.Body(ab); shake = Math.Max(shake, (ab.Point - ct - hub0).Len); spineSpin = Math.Max(spineSpin, ab.Spine.AngVel.Len); }
+            for (int i = 0; i < n10; i++) ab.Ring.Set(Vessel.RX + 10 + i, 1, kzb, 0);
+            Check(kmB < 1 && tiltB < 1e-9 && shake < .01 && spineSpin < 1e-3 && bal.StartsWith("Balanced") && stt.Contains("g at its floor"),
+                  $"10 t on one side of the hall: the ring's centre of mass stays on its axis ({kmB:0} kg m off, axis {tiltB:0e0} rad off its principal one); spinning with it a minute the hub keeps its place ({shake * 100:0.00} cm) and the spine still ({Pilot.Rpm(spineSpin):0.0000} rpm); its screen: \"{bal}\"; \"{stt}\"");
+
+            // ---- SPIN: ENGINES: vacuum engines by the spokes' ends (as many as a spin-up to 1 g in about half an hour takes), the autopilot
+            // fires them (its own spin command: not the pilot's turn keys); to 1 g in the time the frame said, on the fuel it carries
+            Vessels.Clear(); GasRooms.Reset();
+            var gv = new Vessel { Name = "Station", Asleep = false, Sas = false }; gv.Ey = M.Nrm(face); gv.Ex = along; gv.Ez = M.Cross(gv.Ex, gv.Ey); gv.Pos = face;
+            gv.Set(0, 0, -1, stone); gv.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(gv); gv.Vel = along * Math.Sqrt(gm / face.Len);
+            var ge = gv.Entity(0, 0, 0); ge.SetNum("radius", 40); ge.SetNum("width", 9); ge.SetNum("spokes", 2); ge.SetNum("bearing", 1); ge.SetNum("rcs", 2);
+            var gpl = RingFrameBehavior.PlanOf(ge);
+            UI.OpenBlockUi("ring_frame", ge.Pos, frame); string spinL = UI.TestLabel("spin") ?? "", spin2L = UI.TestLabel("spin2") ?? ""; UI.CloseScreen();
+            ge.SetNum("build", 1); for (int t = 0; t < 1000 && ge.Num("build") > .5; t++) BEH[frame].OnTick(ge, .1);
+            var gb = Bearings.All.FirstOrDefault(); int vac = Id("vacuum_engine");
+            if (gb != null)
+            {
+                double gFuel0 = gb.Ring.Mass, gT = 0, gStill = 0; gb.TargetG = 1; gb.Auto = true;
+                while (gb.Auto && gT < 4 * 3600) { VesselPhysics.Tick(.1); gT += .1; gStill = Math.Max(gStill, gb.Spine.AngVel.Len); }
+                double g1 = gb.RingSpin * gb.RingSpin * gb.FloorR / 9.81, gBurnt = gFuel0 - gb.Ring.Mass;
+                // the size of the ring in the world the question came from (200 m, 200 wide, 40 layers): its plan
+                var (bigV, bigE) = (new Vessel { Name = "Big", Asleep = false, Sas = false }, (BlockEntity)null);
+                bigV.Ey = M.Nrm(face); bigV.Ex = along; bigV.Ez = M.Cross(bigV.Ex, bigV.Ey); bigV.Pos = face + along * 5000; bigV.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(bigV);
+                bigE = bigV.Entity(0, 0, 0); bigE.SetNum("radius", 200); bigE.SetNum("width", 200); bigE.SetNum("layers", 40); bigE.SetNum("spokes", 2); bigE.SetNum("bearing", 1); bigE.SetNum("rcs", 2);
+                var bigP = RingFrameBehavior.PlanOf(bigE); bigE.SetNum("rcs", 1); var bigR = RingFrameBehavior.PlanOf(bigE);
+                Check(gpl.Thrusters >= 8 && gpl.Cells.Count(c => c.id == vac) == gpl.Thrusters && spinL.Contains($"{gpl.Thrusters} vacuum engines") && spinL.Contains("1 g in about") && spin2L.Contains($"{gpl.TanksH} hydrogen + {gpl.TanksO} oxygen tanks") && gpl.TanksH + gpl.TanksO == gpl.Cells.Count(c => c.id == Id("liquid_hydrogen_tank") || c.id == Id("liquid_oxygen_tank")) && !gb.Auto && Math.Abs(g1 - 1) < .01 && Math.Abs(gT - gpl.SpinTime) < .25 * gpl.SpinTime + 9 * Bearings.EaseTime && gBurnt <= gpl.PropHeld && gStill < 1e-3 && gb.Ring.SpinTurn.Len2 == 0
+                      && bigP.SpinTime < RingFrameBehavior.SpinUpTarget * 1.05 && bigP.PropHeld >= bigP.PropNeed,
+                      $"SPIN: ENGINES puts {gpl.Thrusters} vacuum engines by the spokes' ends (its screen: \"{spinL}\" / \"{spin2L}\"); the autopilot fires them and spins the ring to {g1:0.00} g in {gT / 60:0.0} min (the frame said {gpl.SpinTime / 60:0.0} at full thrust, then about a minute easing in), on {Mass.Text(gBurnt)} of the {Mass.Text(gpl.PropHeld)} it carries, the spine still ({Pilot.Rpm(gStill):0.0000} rpm); a ring 200 m, 200 wide, 40 layers: {bigP.Thrusters} engines, 1 g in {bigP.SpinTime / 60:0} min on {Mass.Text(bigP.PropNeed)} (with RCS: {bigR.SpinTime / 86400:0.0} days, {Mass.Text(bigR.PropNeed)}), carrying {Mass.Text(bigP.PropHeld)} in {bigP.Tanks:N0} tanks)");
+            }
+            else Check(false, "SPIN: ENGINES: the station built with its bearing");
         }
         finally
         {

@@ -248,13 +248,14 @@ public static class GasNet
         lock (nets) if (nets.TryGetValue((start.Key, gas), out var known) && known.Valid(now, start.Key)) return known;
         Searches++;
         var net = new PipeNet { Edit = BlockAccess.EditVer, PipeVer = PipeContents.VerFor(10000 + gas), Rooms = GasRooms.Ver, T = now, Gas = gas };
-        var stores = new HashSet<long>(); var q = new Queue<BlockPos>(); q.Enqueue(start); net.Tree[start.Key] = (start, start.Key);
+        var stores = new HashSet<long>(); var q = new Queue<BlockPos>(); q.Enqueue(start); net.Tree[start.Key] = (start, start.Key); var touch = new List<(BlockPos n, int face)>();
         while (q.Count > 0 && net.Tree.Count < 4096)
         {
             var p = q.Dequeue();
-            foreach (var (dx, dy, dz) in N6)
+            p.Touching(touch); // (across a vessel's seam from either side)
+            foreach (var (n, _) in touch)
             {
-                if (!p.TryOffset(dx, dy, dz, out var n) || !n.Loaded || net.Tree.ContainsKey(n.Key)) continue;
+                if (!n.Loaded || net.Tree.ContainsKey(n.Key)) continue;
                 var st = StoreAt(n);
                 if (st != null) { if (stores.Add(st.Key)) net.Stores.Add((st, p.Key)); continue; }
                 if (!IsPipe(n.Id) || !PipeContents.CanCarry(n, 10000 + gas)) continue;

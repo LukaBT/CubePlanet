@@ -84,6 +84,26 @@ public static class Bearings
 {
     public static readonly List<Bearing> All = new();
     public static Bearing Of(Vessel v) { foreach (var b in All) if (b.Ring == v || b.Spine == v) return b; return null; }
+    /// <summary>The slip ring: a Ring Bearing or Slip Ring block on either half, by the seal plane (within a cell and a half of it, out to a
+    /// cell past the seal), carries power across the turning joint as brushes on copper rings do. Every contact on one half is joined to
+    /// every contact on the other (EnergyNet), whatever the angle, so the network does not change as the ring turns.</summary>
+    public static bool IsContact(int id) { if (contactB < 0) FindContacts(); return id > 0 && (id == contactB || id == contactS); }
+    static int contactB = -1, contactS = -1;
+    public static void FindContacts() { contactB = GameAssets.BlockReg.Id("ring_bearing"); contactS = GameAssets.BlockReg.Id("slip_ring"); }
+    /// <summary>The slip ring contacts on half h of bearing b.</summary>
+    public static List<BlockPos> Contacts(Bearing b, Vessel h)
+    {
+        var o = new List<BlockPos>(); if (contactB < 0) FindContacts();
+        V3 c = h == b.Ring ? b.PointR : b.PointS; int reach = (int)Math.Ceiling(Bearing.Seal) + 2;
+        for (int x = (int)Math.Floor(c.X) - reach; x <= (int)Math.Floor(c.X) + reach; x++)
+            for (int y = (int)Math.Floor(c.Y) - reach; y <= (int)Math.Floor(c.Y) + reach; y++)
+                for (int z = (int)Math.Floor(c.Z) - reach; z <= (int)Math.Floor(c.Z) + reach; z++)
+                {
+                    if (!IsContact(h.Get(x, y, z))) continue;
+                    var (s, rho) = b.Where(h, new V3(x + .5, y + .5, z + .5)); if (Math.Abs(s) < 1.5 && rho < Bearing.Seal + 1) o.Add(h.At(x, y, z));
+                }
+        return o;
+    }
     /// <summary>Is v the ring of a bearing (moved by its spine's step, not its own)?</summary>
     public static bool IsRing(Vessel v) { foreach (var b in All) if (b.Ring == v) return true; return false; }
     public static void Clear() => All.Clear();
@@ -135,25 +155,42 @@ public static class Bearings
         if (b.Auto) AutoStep(b);
         if (CanCoast(b)) { Coast(b, dt); return; }
         int n = Math.Clamp((int)Math.Ceiling(dt / VesselPhysics.Step), 1, 250); double h = Math.Min(dt / n, .1);
-        for (int i = 0; i < n; i++) StepOnce(b, h);
+        for (int i = 0; i < n; i++) { if (b.Auto && i > 0) AutoStep(b); StepOnce(b, h); } // (every step: a long one, time warp, must not overshoot)
     }
-    /// <summary>The spin-up autopilot: the ring's RCS thrusters turn it about its axis (RcsTurn along the axis: those whose push turns it that
-    /// way fire) toward the target spin, easing off over the last 2 % of it; there, it stops and says so.</summary>
+    /// <summary>How long the spin-up autopilot takes to ease into the target spin (s): its push in proportion to what is left of it.</summary>
+    public const double EaseTime = 10;
+    /// <summary>The torque the ring's thrusters (RCS and spin engines) give about its axis the way sign (N m): those the autopilot fires.</summary>
+    public static double SpinTorque(Bearing b, int sign)
+    {
+        var r = b.Ring; var inf = VesselPhysics.Get(r); V3 comL = r.CoM, a = b.AxisS * sign; double t = 0;
+        foreach (var e in inf.Engines)
+        {
+            V3 tq = M.Cross(e.At - comL, e.Dir); double tl = tq.Len; if (tl <= .5) continue;
+            double c = M.Dot(tq / tl, a); if (c > .5) t += e.D.Thrust(0) * Math.Min(1, c) * M.Dot(tq, a);
+        }
+        return t;
+    }
+    /// <summary>The spin-up autopilot: the ring's thrusters turn it about its axis (SpinTurn along it: every one whose push turns it that way
+    /// fires, RCS and spin engines) toward the target spin, flat out until the last EaseTime seconds of it, then easing in (its push in
+    /// proportion to what is left, from the torque they give: big engines would overshoot it every step at any fixed least push); there it
+    /// stops and says so.</summary>
     static void AutoStep(Bearing b)
     {
-        double want = b.TargetSpin, now = b.RingSpin, err = want - now, ease = Math.Max(2e-4, .02 * want);
-        if (Math.Abs(err) < Math.Max(1e-5, 2e-4 * want)) { b.Auto = false; b.Ring.RcsTurn = new V3(); UI.Note($"Spun up: {b.Ring.Name} at {Pilot.Rpm(now):0.00} rpm, {now * now * b.FloorR / 9.81:0.00} g at its floor", 5); return; }
-        b.Ring.RcsTurn = b.AxisS * (Math.Sign(err) * Math.Clamp(Math.Abs(err) / ease, .02, 1));
+        double want = b.TargetSpin, now = b.RingSpin, err = want - now;
+        if (Math.Abs(err) < Math.Max(1e-5, 2e-4 * want)) { b.Auto = false; b.Ring.SpinTurn = new V3(); UI.Note($"Spun up: {b.Ring.Name} at {Pilot.Rpm(now):0.00} rpm, {now * now * b.FloorR / 9.81:0.00} g at its floor", 5); return; }
+        int sign = Math.Sign(err); double tmax = SpinTorque(b, sign);
+        double thr = tmax > 0 ? Math.Clamp(b.Ia * Math.Abs(err) / (EaseTime * tmax), 1e-4, 1) : 1;
+        b.Ring.SpinTurn = b.AxisS * (sign * thr); // its RCS and any spin engines
     }
     /// <summary>The autopilot stopped (by hand): the ring's thrusters off.</summary>
-    public static void StopAuto(Bearing b) { b.Auto = false; b.Ring.RcsTurn = new V3(); }
+    public static void StopAuto(Bearing b) { b.Auto = false; b.Ring.SpinTurn = new V3(); }
 
     /// <summary>Nothing burning or steering, the spine not turning and the brake with nothing to do: the pair coasts on rails in one step
     /// however long (time warp), the ring turning on at its rate.</summary>
     static bool CanCoast(Bearing b)
     {
         foreach (var v in new[] { b.Spine, b.Ring })
-            if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
+            if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.SpinTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
         if (b.Spine.AngVel.Len2 > 1e-18 || b.Braked && Math.Abs(b.Rate) > 1e-9) return false;
         var (_, com, _) = Body(b); return VesselPhysics.OnRails(com, b.Ring.BoundsRadius * 2) && VesselPhysics.DensityAt(com) == 0;
     }
@@ -265,6 +302,7 @@ public static class Bearings
         var (m, com, vcom) = Body(b); spine.AngVel = ring.AngVel; // one body still: both turn as one
         All.Add(b); Settle(b, com); b.Place(vcom, com, 0, 0, new V3());
         GasRooms.BearingChanged(); // rooms that ran through here are filled again, through the passage
+        EnergyNet.Changed(); // its slip ring joins the halves' power networks
         return b;
     }
 
@@ -359,16 +397,8 @@ public sealed class RingBearingBehavior : BlockBehavior
                 if (Math.Abs(b.LastTau) < 1) return "No push about the axis: the ring needs RCS thrusters (and propellant) to spin up";
                 double left = b.Ia * Math.Abs(want - w) / Math.Abs(b.LastTau);
                 return $"Spinning {(want > w ? "up" : "down")} to {b.TargetG:0.00} g: {Math.Abs(b.LastTau) / 1000:0} kN m, about {Time(left)} left";
-            case "balance":
-                var (off, km, tilt) = b.Balance();
-                if (km < 1) return "Balanced: its centre of mass on the axis";
-                double ang = Math.Atan2(off.Y, off.X); if (ang < 0) ang += 2 * Math.PI; int cell = (int)(ang / b.Ring.Ring.Da);
-                return $"Off balance: {km / 1000:0.0} t m (its centre of mass {off.Len * 100:0} cm off the axis toward cell {cell}): the hub shakes {km / (b.Ring.Mass + b.Spine.Mass) * 100:0.0} cm";
-            case "balance2":
-                var (off2, km2, tilt2) = b.Balance(); string t = tilt2 > 1e-4 ? $"; it wobbles: the axis {tilt2 * 180 / Math.PI:0.00} deg off its principal one" : "";
-                if (km2 < 1) return t.Length > 0 ? t[2..] : "";
-                double a2 = Math.Atan2(-off2.Y, -off2.X); if (a2 < 0) a2 += 2 * Math.PI; int opp = (int)(a2 / b.Ring.Ring.Da);
-                return $"To balance it: {km2 / b.FloorR / 1000:0.0} t on the floor by cell {opp}{t}";
+            case "balance": return "Balanced: the ring's centre of mass is held on its axis, wherever its load is (no shaking, no wobble)";
+            case "balance2": return "";
         }
         return null;
     }

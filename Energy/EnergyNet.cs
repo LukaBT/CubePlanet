@@ -179,7 +179,11 @@ public static class EnergyNet
                 IEnumerable<BlockPos> Around()
                 {
                     if (kind == Kind.Transformer) { var (bk, fr, ok) = Sides(p); if (ok) { yield return bk; yield return fr; } yield break; }
-                    foreach (var (x, y, z) in N6) if (p.TryOffset(x, y, z, out var n)) yield return n;
+                    var touch = new List<(BlockPos n, int face)>(); p.Touching(touch); // (across a vessel's seam from either side)
+                    foreach (var (n, _) in touch) yield return n;
+                    // a ring station's slip ring: a contact on one half is joined to the other half's contacts across the turning joint
+                    if (Bearings.All.Count > 0 && p.V != 0 && Bearings.IsContact(b.Id[pi]) && p.Vessel is { } pv && Bearings.Of(pv) is { } br)
+                        foreach (var c in Bearings.Contacts(br, br.Other(pv))) yield return c;
                 }
                 foreach (var n in Around())
                 {

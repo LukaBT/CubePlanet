@@ -55,6 +55,10 @@ public sealed class Vessel
     /// that way fire (spinning up a ring with thrusters at its rim). The pilot's steering keys set it; autopilots that steer with
     /// Pitch / Roll / Yaw leave it alone.</summary>
     public V3 RcsTurn;
+    /// <summary>A ring's spin-up (local, along its axis; the bearing's autopilot): every engine on it whose push turns it that way fires,
+    /// RCS thrusters and main engines alike (spin engines at its rim). Apart from RcsTurn, which the pilot's turn keys set: those must not
+    /// light a rocket's main engines.</summary>
+    public V3 SpinTurn;
     /// <summary>Ignited engines (cell keys); they burn at the throttle until their propellant runs out.</summary>
     public readonly HashSet<long> Engines = new();
     internal VesselPhysics.Info InfoCache; internal double SleepT;
@@ -213,15 +217,44 @@ public sealed class Vessel
         Mass += m; sx += m * cx; sy += m * cy; sz += m * cz;
         qxx += m * cx * cx; qyy += m * cy * cy; qzz += m * cz * cz; qxy += m * cx * cy; qxz += m * cx * cz; qyz += m * cy * cz;
     }
-    /// <summary>Centre of mass in local coordinates (cells are 1 m; cell (x, y, z) spans x..x+1).</summary>
-    public V3 CoM => Mass > 0 ? new V3(sx / Mass, sy / Mass, sz / Mass) : new V3();
-    /// <summary>Inertia tensor about the centre of mass in local axes (kg m^2): every cell a uniform 1 m cube.</summary>
+    // ---------- lumps: mass that is not a block's (a tank port's liquid, spread over its tank's cells) ----------
+    readonly Dictionary<long, (double m, V3 c, (double xx, double yy, double zz, double xy, double xz, double yz) q)> lumps = new();
+    /// <summary>A lump of mass m with its middle at c and its mean second moments q (per kg, about the local origin), in place of what it
+    /// was (0: none).</summary>
+    public void SetLump(long key, double m, V3 c, (double xx, double yy, double zz, double xy, double xz, double yz) q)
+    {
+        if (lumps.TryGetValue(key, out var o))
+        {
+            if (Math.Abs(o.m - m) < 1e-9 * Math.Max(1, m) && o.c.X == c.X && o.c.Y == c.Y && o.c.Z == c.Z) return;
+            Lump(o.m, o.c, o.q, -1); lumps.Remove(key);
+        }
+        if (m > 0) { lumps[key] = (m, c, q); Lump(m, c, q, 1); }
+        Ver2++;
+    }
+    /// <summary>The lumps whose keys are not given go (their tanks left the vessel).</summary>
+    public void DropLumpsBut(HashSet<long> keep) { foreach (var k in lumps.Keys.Where(k => !keep.Contains(k)).ToList()) SetLump(k, 0, default, default); }
+    public double LumpMass => lumps.Values.Sum(l => l.m);
+    void Lump(double m, V3 c, (double xx, double yy, double zz, double xy, double xz, double yz) q, int sign)
+    {
+        double s = sign * m; Mass += s; sx += s * c.X; sy += s * c.Y; sz += s * c.Z;
+        qxx += s * q.xx; qyy += s * q.yy; qzz += s * q.zz; qxy += s * q.xy; qxz += s * q.xz; qyz += s * q.yz;
+    }
+    /// <summary>Changes of the lumps (the mass moved without a block changing).</summary>
+    public int Ver2;
+    /// <summary>Centre of mass in local coordinates (cells are 1 m; cell (x, y, z) spans x..x+1). A ring vessel's is held on its ring's axis
+    /// (where its Ring Frame was), wherever its blocks are: only where it is along the axis is its own. So a ring never shakes or wobbles
+    /// however its mass lies, and a ship with a ring on it handles as if balanced.</summary>
+    public V3 CoM => Mass <= 0 ? new V3() : Ring is { } r ? new V3(r.Cx, r.Cy, sz / Mass) : new V3(sx / Mass, sy / Mass, sz / Mass);
+    /// <summary>Inertia tensor about the centre of mass in local axes (kg m^2): every cell a uniform 1 m cube. A ring vessel's is about its
+    /// held centre of mass and made even about its ring's axis (z: the two moments across it averaged, no products), so that axis is
+    /// always a principal one: its spin about it stays put (no wobble).</summary>
     public double[,] Inertia()
     {
         V3 g = CoM; double m = Mass, self = Mass / 6;
         // about the local origin: sum m (|c|^2 1 - c c^T) + cube self-inertia; then the parallel axis theorem to the centre of mass
         double ixx = qyy + qzz + self - m * (g.Y * g.Y + g.Z * g.Z), iyy = qxx + qzz + self - m * (g.X * g.X + g.Z * g.Z), izz = qxx + qyy + self - m * (g.X * g.X + g.Y * g.Y);
         double ixy = -(qxy - m * g.X * g.Y), ixz = -(qxz - m * g.X * g.Z), iyz = -(qyz - m * g.Y * g.Z);
+        if (Ring != null) { double t = (ixx + iyy) / 2; ixx = iyy = t; ixy = ixz = iyz = 0; }
         return new[,] { { ixx, ixy, ixz }, { ixy, iyy, iyz }, { ixz, iyz, izz } };
     }
 

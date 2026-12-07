@@ -15,8 +15,9 @@ public static class VesselPhysics
     /// <summary>Tests with GravityOverride: its mu when it is an inverse-square pull (orbits on rails); null: never on rails.</summary>
     public static double? MuOverride;
 
-    public sealed class EngineCell { public int X, Y, Z; public long Key; public VesselPart.EngineDef D; public V3 Dir, At; public int Seg; public bool Out; public double Fire; }
-    public sealed class TankCell { public int X, Y, Z; public string Prop; public int Seg; }
+    /// <summary>An engine or RCS thruster. Fuel: the fuel groups it touches (Info.FuelOf: tanks and the liquid pipes between them).</summary>
+    public sealed class EngineCell { public int X, Y, Z; public long Key; public VesselPart.EngineDef D; public V3 Dir, At; public int Seg; public bool Out; public double Fire; public int[] Fuel = Array.Empty<int>(); }
+    public sealed class TankCell { public int X, Y, Z; public string Prop; public int Seg, Fuel = -1; }
     public sealed class DecouplerCell { public int X, Y, Z; public V3 North; public double Impulse; }
     /// <summary>What a vessel is made of, worked out again whenever its cells change (Vessel.Ver). The parts (engines, tanks, ports...) at
     /// once; the drag silhouettes and the outer corners when first asked for (only in air, only near the ground: a big station placing a
@@ -25,6 +26,8 @@ public static class VesselPhysics
     {
         public int Ver; internal Vessel V; bool dragDone, shellDone;
         public readonly List<EngineCell> Engines = new(); public readonly List<TankCell> Tanks = new(); public readonly List<DecouplerCell> Decouplers = new();
+        /// <summary>Tank ports (their tanks are rooms: TankPortBehavior) and the fuel group each is in.</summary>
+        public readonly List<(int x, int y, int z, int g)> FuelPorts = new();
         /// <summary>Segment of each cell: the parts the vessel would fall into if every decoupler fired (a decoupler stays with its south side).</summary>
         public readonly Dictionary<long, int> Seg = new(); public readonly List<int> SegMinY = new();
         /// <summary>Per local face direction (+x, -x, +y, -y, +z, -z): sum of drag_cd x 1 m^2 over the faces seen from that side, and their centre.</summary>
@@ -68,11 +71,46 @@ public static class VesselPhysics
         return C(ax, ay, az, bx, by, bz) || C(bx, by, bz, ax, ay, az);
     }
 
+    /// <summary>A fuel line: a liquid pipe (single, dual, large; the arms join it to tanks and engines: tag "fuel").</summary>
+    public static bool IsFuelLine(int id) => id > 0 && DEFS[id] is { } d && d.HasTag("liquid_pipe") && d.Behavior == "connecting";
+    /// <summary>
+    /// Fuel lines: an engine (or RCS thruster) burns only what reaches it. Tanks pass propellant to tanks they touch and along liquid pipes
+    /// (a run of pipe carries hydrogen and oxygen both); an engine takes from the tanks and pipes touching it. Each such connected set of
+    /// tanks and pipes is a fuel group (TankCell.Fuel); an engine burns from the groups it touches (EngineCell.Fuel). A decoupler is
+    /// neither, so stages stay apart.
+    /// </summary>
+    static void FuelGroups(Vessel v, Info inf)
+    {
+        var group = new Dictionary<long, int>(); var nb = new List<(int x, int y, int z)>(); int n = 0;
+        bool Conducts(int x, int y, int z) { int id = v.Get(x, y, z); return id > 0 && (DEFS[id]?.Vessel?.Tank != null || IsFuelLine(id) || BEH[id] is TankPortBehavior); }
+        var seeds = inf.Tanks.Select(t => (t.X, t.Y, t.Z)).Concat(inf.FuelPorts.Select(p => (p.x, p.y, p.z))).ToList();
+        foreach (var (sx0, sy0, sz0) in seeds)
+        {
+            if (group.ContainsKey(Vessel.CellKey(sx0, sy0, sz0))) continue;
+            var q = new Queue<(int, int, int)>(); q.Enqueue((sx0, sy0, sz0)); group[Vessel.CellKey(sx0, sy0, sz0)] = n;
+            while (q.Count > 0)
+            {
+                var (cx, cy, cz) = q.Dequeue(); v.Around(cx, cy, cz, nb); // (across a ring's seam from either side)
+                foreach (var (nx, ny, nz) in nb) { long nk = Vessel.CellKey(nx, ny, nz); if (!group.ContainsKey(nk) && Conducts(nx, ny, nz)) { group[nk] = n; q.Enqueue((nx, ny, nz)); } }
+            }
+            n++;
+        }
+        foreach (var t in inf.Tanks) t.Fuel = group[Vessel.CellKey(t.X, t.Y, t.Z)];
+        for (int i = 0; i < inf.FuelPorts.Count; i++) { var p = inf.FuelPorts[i]; inf.FuelPorts[i] = (p.x, p.y, p.z, group[Vessel.CellKey(p.x, p.y, p.z)]); }
+        foreach (var e in inf.Engines)
+        {
+            v.Around(e.X, e.Y, e.Z, nb); var gs = new HashSet<int>();
+            foreach (var (nx, ny, nz) in nb) if (group.TryGetValue(Vessel.CellKey(nx, ny, nz), out int g)) gs.Add(g);
+            e.Fuel = gs.ToArray();
+        }
+    }
+
     static Info Analyse(Vessel v)
     {
         var inf = new Info { Ver = v.Ver, V = v };
         foreach (var (x, y, z, id, st) in v.Cells())
         {
+            if (BEH[id] is TankPortBehavior) inf.FuelPorts.Add((x, y, z, -1)); // (a tank port has no vessel part: before the parts)
             var d = DEFS[id]; var p = d?.Vessel; if (p == null) continue;
             // its place and push in the vessel's frame (a ring cell's bent onto the ring)
             if (p.Engine != null) inf.Engines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), D = p.Engine, Dir = -v.CellDir(x, y, z, NorthDir(d, st)), At = v.Point(x + .5, y + .5, z + .5) });
@@ -107,6 +145,7 @@ public static class VesselPhysics
         foreach (var e in inf.Engines) e.Seg = inf.Seg.GetValueOrDefault(e.Key);
         foreach (var e in inf.Engines) if (e.D.Rcs) for (int k = 0; k < 6; k++) inf.RcsForce[k] += e.D.ThrustVac * Math.Max(0, M.Dot(e.Dir, Dirs[k]));
         foreach (var t in inf.Tanks) t.Seg = inf.Seg.GetValueOrDefault(Vessel.CellKey(t.X, t.Y, t.Z));
+        FuelGroups(v, inf);
         return inf;
     }
 
@@ -202,7 +241,7 @@ public static class VesselPhysics
     /// axis (w along I w: no wobble, so the spin stays the same however long) with nothing for the SAS to do (off, or holding this spin).</summary>
     internal static bool CanCoast(Vessel v)
     {
-        if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
+        if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.SpinTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
         if (v.Count == 0 || v.Mass <= 0) return false;
         V3 w = v.AngVel;
         if (w.Len2 > 1e-12)
@@ -273,10 +312,12 @@ public static class VesselPhysics
     /// give (N m).</summary>
     internal static (V3 F, V3 T, double thrust, double gimbal) Burn(Vessel v, Info inf, V3 about, double bar, double h)
     {
+        if (inf.FuelPorts.Count > 0 || v.LumpMass > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z))); // its tanks' liquid: its mass
         V3 comL = v.CoM, F = new(), T = new(); double thrustSum = 0, gimbalTorque = 0;
         // ---- engines: propellant from the tanks of their own segment, thrust at the engine
-        bool rcs = v.Trans.Len2 > 1e-12 || v.RcsTurn.Len2 > 1e-12;
+        bool rcs = v.Trans.Len2 > 1e-12 || v.RcsTurn.Len2 > 1e-12 || v.SpinTurn.Len2 > 1e-12;
         V3 turnW = v.DirToWorld(v.RcsTurn); double turnL = turnW.Len;
+        V3 spinW = v.DirToWorld(v.SpinTurn); double spinL = spinW.Len;
         if ((v.Engines.Count > 0 && v.Throttle > 0) || rcs)
             foreach (var e in inf.Engines)
             {
@@ -289,12 +330,17 @@ public static class VesselPhysics
                     V3 arm = v.DirToWorld(e.At - comL), tq = M.Cross(arm, v.DirToWorld(e.Dir)); double tl = tq.Len, c = tl > 1e-9 ? M.Dot(tq / tl, turnW / turnL) : 0;
                     if (c > .5 && tl > .5) thr = Math.Min(1, thr + c * Math.Min(1, turnL));
                 }
+                if (spinL > 1e-6)
+                {   // a ring's spin-up: any engine whose push turns it the commanded way, RCS or not
+                    V3 arm = v.DirToWorld(e.At - comL), tq = M.Cross(arm, v.DirToWorld(e.Dir)); double tl = tq.Len, c = tl > 1e-9 ? M.Dot(tq / tl, spinW / spinL) : 0;
+                    if (c > .5 && tl > .5) thr = Math.Min(1, thr + c * Math.Min(1, spinL));
+                }
                 e.Fire = 0; if (thr <= 0) continue;
                 double needF = e.D.FuelFlow * thr * h, needO = e.D.OxidizerFlow * thr * h;
-                double frac = Math.Min(Available(v, inf, e.Seg, e.D.Fuel) / Math.Max(needF, 1e-12), needO > 0 ? Available(v, inf, e.Seg, e.D.Oxidizer) / needO : 1);
+                double frac = Math.Min(Available(v, inf, e, e.D.Fuel) / Math.Max(needF, 1e-12), needO > 0 ? Available(v, inf, e, e.D.Oxidizer) / needO : 1);
                 frac = Math.Clamp(frac, 0, 1); e.Out = frac <= 0;
                 if (frac <= 0) continue;
-                Drain(v, inf, e.Seg, e.D.Fuel, needF * frac); if (needO > 0) Drain(v, inf, e.Seg, e.D.Oxidizer, needO * frac);
+                Drain(v, inf, e, e.D.Fuel, needF * frac); if (needO > 0) Drain(v, inf, e, e.D.Oxidizer, needO * frac);
                 double f = e.D.Thrust(bar) * thr * frac; e.Fire = thr * frac; if (!e.D.Rcs) thrustSum += f;
                 V3 dirW = v.DirToWorld(e.Dir), at = v.ToWorld(e.At); F += dirW * f; T += M.Cross(at - about, dirW * f);
                 gimbalTorque += f * Math.Sin(e.D.Gimbal * Math.PI / 180) * (e.At - comL).Len;
@@ -368,17 +414,29 @@ public static class VesselPhysics
         V3 ey = M.Nrm(v.Ey), ex = M.Nrm(v.Ex - ey * M.Dot(v.Ex, ey)); v.Ey = ey; v.Ex = ex; v.Ez = M.Cross(ex, ey) * hand;
     }
 
-    static double Available(Vessel v, Info inf, int seg, string prop)
+    /// <summary>A propellant (kg) in the tanks an engine's fuel lines reach (its fuel groups).</summary>
+    public static double Available(Vessel v, Info inf, EngineCell en, string prop)
     {
-        double s = 0; foreach (var t in inf.Tanks) if (t.Seg == seg && t.Prop == prop) s += v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0; return s;
+        double s = 0; foreach (var t in inf.Tanks) if (t.Prop == prop && Array.IndexOf(en.Fuel, t.Fuel) >= 0) s += v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0;
+        foreach (var r in PortTanks(v, inf, en, prop)) s += TankPortBehavior.Kg(r);
+        return s;
     }
-    /// <summary>Takes kg of a propellant from the segment's tanks, from each in proportion to what it holds.</summary>
-    static void Drain(Vessel v, Info inf, int seg, string prop, double kg)
+    /// <summary>The tanks (rooms) behind the tank ports an engine's fuel lines reach that hold this propellant.</summary>
+    static IEnumerable<GasRoom> PortTanks(Vessel v, Info inf, EngineCell en, string prop)
     {
-        double have = Available(v, inf, seg, prop); if (have <= 0 || kg <= 0) return; double k = Math.Min(1, kg / have);
+        if (inf.FuelPorts.Count == 0) yield break;
+        int liquid = TankPortBehavior.LiquidOf(prop);
+        foreach (var (x, y, z, g) in inf.FuelPorts)
+            if (Array.IndexOf(en.Fuel, g) >= 0 && TankPortBehavior.Tank(v.At(x, y, z)) is { } r && r.Holds == liquid && r.Water > 0) yield return r;
+    }
+    /// <summary>Takes kg of a propellant from the tanks an engine's fuel lines reach, from each in proportion to what it holds.</summary>
+    static void Drain(Vessel v, Info inf, EngineCell en, string prop, double kg)
+    {
+        double have = Available(v, inf, en, prop); if (have <= 0 || kg <= 0) return; double k = Math.Min(1, kg / have);
+        foreach (var r in PortTanks(v, inf, en, prop).ToList()) r.Water -= r.Water * k; // (its mass: TankPortBehavior.Lumps, next step)
         foreach (var t in inf.Tanks)
         {
-            if (t.Seg != seg || t.Prop != prop) continue;
+            if (t.Prop != prop || Array.IndexOf(en.Fuel, t.Fuel) < 0) continue;
             var e = v.Entity(t.X, t.Y, t.Z); if (e == null) continue;
             double was = e.Num("fill"), take = was * k; e.SetNum("fill", was - take); v.AdjustMass(t.X, t.Y, t.Z, -take);
         }
