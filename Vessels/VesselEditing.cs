@@ -58,8 +58,9 @@ public static class VesselEditing
         if (Entities.DropsOn) EntityRiding.DropAt(v, x, y, z, drops); // they ride the vessel
         Neighbours(v, cells);
         if (v.Count == 0) { Vessels.Remove(v); return; }
-        v.RecomputeBounds();
-        foreach (var p in VesselSplit.Split(v, null)) p.Asleep = false;
+        // the bounds shrink only when a straight cell on them went (a ring cell's take in the whole ring); what came loose flies off
+        if (cells.Any(c => !v.InRing(c.x) && (c.x == v.MinX || c.x == v.MaxX || c.y == v.MinY || c.y == v.MaxY || c.z == v.MinZ || c.z == v.MaxZ))) v.RecomputeBounds();
+        foreach (var p in VesselSplit.SplitAround(v, cells)) p.Asleep = false;
     }
 
     /// <summary>Places block id into vessel cell (x, y, z) as a player looking along look would; false with a reason if it can't go there.</summary>
@@ -69,8 +70,10 @@ public static class VesselEditing
         why = null; var d = DEFS[id]; if (d == null || id == 0) { why = "Nothing to place"; return false; }
         if (LIQ[id]) { why = "Liquids can't be poured onto a vessel"; return false; }
         if (!VesselAssembly.CanBeOnVessel(d)) { why = $"{d.Name} can't be on a vessel yet"; return false; }
+        if (d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(id) && v.InRing(x))
+        { why = "A docking port can't be on the ring's curved band (a docked ship would have to bend with it): put it on a straight section"; return false; }
         if (!ORIENT[id]) orient = 0;
-        var ff = d.State.Find("facing"); int facing = FacingFor(d, BlockOrient.Back(orient, Local(v, look))); // in the block's own frame
+        var ff = d.State.Find("facing"); int facing = FacingFor(d, BlockOrient.Back(orient, v.DirToCell(x, y, z, look))); // in the block's own frame (a ring cell's: bent with it)
         uint word = (uint)BlockOrient.With(ff != null ? (int)ff.With(0, facing) : 0, orient);
         var hf = d.State.Find("half");
         if (hf != null && hf.Packed && hf.Values != null && Array.IndexOf(hf.Values, "top") >= 0 && Array.IndexOf(hf.Values, "bottom") >= 0)
@@ -84,13 +87,25 @@ public static class VesselEditing
         }
         foreach (var c in cells)
         {
+            if (v.InRing(c.x) && (c.y < 0 || c.y >= v.Ring.T || c.z < 0 || c.z >= v.Ring.W))
+            {   // the ring's curved cells only exist in its band, where they are close to 1 m wide
+                why = c.y >= v.Ring.T ? $"Too close to the axis for the ring's curved blocks (its band is {v.Ring.Rin:0} to {v.Ring.Rout:0} m out): this needs a straight section"
+                                      : "Outside the ring's band"; return false;
+            }
             if (v.Get(c.x, c.y, c.z) != 0) { why = $"{d.Name} needs {cells.Count} free cells"; return false; }
+            if (v.InBand(c.x, c.y, c.z)) { why = "That is in the ring's band: only its curved blocks go there (place against the ring's cells)"; return false; }
             V3 w = v.ToWorld(c.x + .5, c.y + .5, c.z + .5); if (Collision.TerrainSolidAt(w.X, w.Y, w.Z)) { why = "The ground is in the way"; return false; }
         }
         string cant = null; BlockOrient.Placing = orient; bool can = BEH[id] is not { } beh || beh.CanPlaceAt(v.At(x, y, z), id, out cant); BlockOrient.Placing = 0;
         if (!can) { why = cant; return false; } // seeds need farmland
         bool touches = false;
-        foreach (var c in cells) for (int k = 0; k < 6 && !touches; k++) { int nx = c.x + DX[k], ny = c.y + DY[k], nz = c.z + DZ[k]; touches = v.Get(nx, ny, nz) != 0 && !cells.Any(o => (o.x, o.y, o.z) == (nx, ny, nz)); }
+        var nb = new List<(int x, int y, int z)>();
+        foreach (var c in cells)
+        {
+            if (touches) break;
+            v.Around(c.x, c.y, c.z, nb); // across the seam between straight cells and a ring's band too
+            foreach (var (nx, ny, nz) in nb) if (v.Get(nx, ny, nz) != 0 && !cells.Any(o => (o.x, o.y, o.z) == (nx, ny, nz))) { touches = true; break; }
+        }
         if (!touches) { why = "It must touch the vessel with a whole face"; return false; }
         // one block entity for a single block; a multiblock's machine makes its own on its main part (OnPlace), as on the planet
         foreach (var c in cells) v.Set(c.x, c.y, c.z, id, (int)c.w, d.State.Entity.Count > 0 && d.Parts.Length == 0 ? new BlockEntity(default, id, d.State) : null);
@@ -103,25 +118,75 @@ public static class VesselEditing
         return true;
     }
 
+    /// <summary>
+    /// The cell a block placed against vessel cell (hx, hy, hz) goes into, for a ray along dir that hit it at world point `point`: the cell
+    /// beyond the face of the block the ray went in through (a thin block, a plate lying on its cell's far side: the cell over that face,
+    /// however flat the ray), worked out in the hit cell's grid (a ring cell's: the ring's, so it is the curved neighbour across the face,
+    /// around the ring's start too). upper: the ray hit the upper half (slabs); step: from the hit cell to the new one (its orientation).
+    /// False: no cell for it.
+    /// </summary>
+    public static bool Target(Vessel v, int hx, int hy, int hz, V3 point, V3 dir, out int tx, out int ty, out int tz, out bool upper, out (int x, int y, int z) step)
+    {
+        bool ring = v.InRing(hx);
+        V3 G(V3 w) => v.GridCoords(v.ToLocal(w), ring);
+        static int F(double a) => (int)Math.Floor(a);
+        V3 hl = G(point);
+        // the face it went in through: from the hit point (in the cell's own 0..1), the nearest way out of the block's selection boxes
+        // among the faces that look back along the ray
+        int id = v.Get(hx, hy, hz), st = VARG[id] ? v.StateAt(hx, hy, hz) : 0; V3 rd = v.DirToCell(hx, hy, hz, dir);
+        double fx = hl.X - hx; if (ring) { int n = v.Ring.N; fx = ((fx % n) + n) % n; if (fx > n / 2.0) fx -= n; }
+        V3 f = new(fx, hl.Y - hy, hl.Z - hz); int best = -1; double bd = .25;
+        for (int k = 0; k < 6 && id != 0; k++)
+        {
+            V3 d = new(DX[k], DY[k], DZ[k]); if (M.Dot(d, rd) >= 0) continue;
+            for (double s = .004; s < bd; s += .004)
+            {   // out of the cell is out of the block (a full cube's selection answers yes anywhere)
+                V3 q = f + d * s; if (q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1 || q.Z < 0 || q.Z > 1 || !Selects(id, st, q.X, q.Y, q.Z)) { bd = s; best = k; break; }
+            }
+        }
+        if (best >= 0)
+        {
+            (tx, ty, tz) = v.Next(hx, hy, hz, best, out int back); // across the seam: the other grid's cell there (a straight cell on the band's inner face)
+            upper = DY[best] < 0 || (DY[best] == 0 && f.Y > .5); step = (-DX[back], -DY[back], -DZ[back]); return true; // in the new cell's own axes
+        }
+        // no face found (the hit point deep in the block): the cell the ray came from, as before
+        V3 before = point - dir * .06, bl = G(before);
+        tx = v.Wrap(F(bl.X)); ty = F(bl.Y); tz = F(bl.Z);
+        for (int k = 0; k < 20 && (tx, ty, tz) == (hx, hy, hz); k++) { before -= dir * .05; bl = G(before); tx = v.Wrap(F(bl.X)); ty = F(bl.Y); tz = F(bl.Z); }
+        upper = false; step = default;
+        if ((tx, ty, tz) == (hx, hy, hz)) return false;
+        upper = ty < hy || (ty == hy && hl.Y - Math.Floor(hl.Y) > .5);
+        int dx = tx - hx; if (ring) { int n = v.Ring.N; dx = ((dx % n) + n) % n; if (dx > n / 2) dx -= n; }
+        step = (dx, ty - hy, tz - hz); return true;
+    }
+
     /// <summary>The orientation "upright" means in a vessel cell: the way the player aboard stands (or floated last); otherwise against the
     /// gravity felt there (landed: the planet's up), or the vessel's own up in free fall.</summary>
     public static int Upright(Vessel v, int x, int y, int z)
     {
-        if (P.ride == v) { var (a, s) = (Riding.UpAxis, Riding.UpSign); return BlockOrient.FromDir(a == 0 ? s : 0, a == 1 ? s : 0, a == 2 ? s : 0); }
-        V3 g = Local(v, VesselPhysics.FeltAt(v, v.ToWorld(x + .5, y + .5, z + .5)));
+        if (P.ride == v)
+        {   // the way the player stands, in the cell's own axes (a ring cell's: turned with the ring)
+            V3 u = v.DirToCell(x, y, z, v.DirToWorld(Riding.UpLocal));
+            return BlockOrient.FromDir(u.X, u.Y, u.Z);
+        }
+        V3 g = v.DirToCell(x, y, z, VesselPhysics.FeltAt(v, v.ToWorld(x + .5, y + .5, z + .5)));
         return g.Len < Riding.Weightless ? 0 : BlockOrient.FromDir(-g.X, -g.Y, -g.Z);
     }
 
     /// <summary>The blocks next to changed cells hear of it, as on the planet (cables and fences join or let go of their neighbours).</summary>
     public static void Neighbours(Vessel v, List<(int x, int y, int z)> cells)
     {
+        var nb = new List<(int x, int y, int z)>();
         foreach (var c in cells)
-            for (int k = 0; k < 6; k++)
+        {
+            v.Around(c.x, c.y, c.z, nb);
+            foreach (var (nx, ny, nz) in nb)
             {
-                int nx = c.x + DX[k], ny = c.y + DY[k], nz = c.z + DZ[k], nid = v.Get(nx, ny, nz);
+                int nid = v.Get(nx, ny, nz);
                 if (nid == 0 || BEH[nid] is not { } b || cells.Contains((nx, ny, nz))) continue;
                 b.OnNeighborChanged(v.At(nx, ny, nz), nid, v.At(c.x, c.y, c.z));
             }
+        }
     }
     /// <summary>Cables, pipes and fences of a vessel joined to the neighbours they have in its grid (a vessel built or loaded: the states it
     /// was saved or assembled with may point at blocks that are not there).</summary>

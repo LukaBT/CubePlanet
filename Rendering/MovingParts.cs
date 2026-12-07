@@ -47,18 +47,21 @@ public static class MovingParts
         Flush(org);
     }
     static int flushed; static bool noDraw;
+    /// <summary>The shared index buffer of quads (16384 quads x 6 indices: vertices stay below 65536).</summary>
+    static GAlloc QuadIx()
+    {
+        if (quadIx != null) return quadIx;
+        var ix = new ushort[65536 / 4 * 6];
+        for (int q = 0, k = 0; q < 65536 / 4; q++) { int b = q * 4; ix[k++] = (ushort)b; ix[k++] = (ushort)(b + 1); ix[k++] = (ushort)(b + 2); ix[k++] = (ushort)b; ix[k++] = (ushort)(b + 2); ix[k++] = (ushort)(b + 3); }
+        return quadIx = Gpu.Upload(Array.Empty<byte>(), 0, ix, ix.Length);
+    }
     /// <summary>Draws the quads built so far as one batch (16-bit indices: at most MaxQuads a batch) and empties the list; returns 0 (the new count).</summary>
     static int Flush(V3 org)
     {
         int quads = QN; if (quads == 0) return 0;
         flushed += quads;
         if (noDraw) { vs.Clear(); pkN = 0; return 0; }
-        if (quadIx == null)
-        {
-            var ix = new ushort[65536 / 4 * 6]; // 16384 quads x 6 indices (vertices stay below 65536)
-            for (int q = 0, k = 0; q < 65536 / 4; q++) { int b = q * 4; ix[k++] = (ushort)b; ix[k++] = (ushort)(b + 1); ix[k++] = (ushort)(b + 2); ix[k++] = (ushort)b; ix[k++] = (ushort)(b + 2); ix[k++] = (ushort)(b + 3); }
-            quadIx = Gpu.Upload(Array.Empty<byte>(), 0, ix, ix.Length);
-        }
+        QuadIx();
         Gpu.Push((float)(org.X - C.x), (float)(org.Y - C.y), (float)(org.Z - C.z), 0);
         if (vs.Count > 0)
         {
@@ -72,17 +75,23 @@ public static class MovingParts
     static int QN => vs.Count / 40 + pkN / 64;
     static byte[] pk = new byte[1 << 18]; static int pkN;
     /// <summary>One vertex in the packed format (see Mesher.Pack): position x 256, layer, sky 0.9, uv word, normal x 127, material flags.</summary>
-    static unsafe void PV(V3 q, int lay, int uvw, V3 n)
+    static void PV(V3 q, int lay, int uvw, V3 n)
     {
         if (pkN + 16 > pk.Length) Array.Resize(ref pk, pk.Length * 2);
-        fixed (byte* b = &pk[pkN])
+        PackV(pk, pkN, q, lay, uvw, n); pkN += 16;
+    }
+    static unsafe void PackV(byte[] buf, int at, V3 q, int lay, int uvw, V3 n)
+    {
+        fixed (byte* b = &buf[at])
         {
             short* s = (short*)b; s[0] = Mesher.Q16(q.X * 256); s[1] = Mesher.Q16(q.Y * 256); s[2] = Mesher.Q16(q.Z * 256); s[3] = (short)(lay & 0xFFFF);
             ushort* u = (ushort*)(b + 8); u[0] = 108; u[1] = (ushort)uvw;
             sbyte* nn = (sbyte*)(b + 12); nn[0] = (sbyte)Math.Round(n.X * 127); nn[1] = (sbyte)Math.Round(n.Y * 127); nn[2] = (sbyte)Math.Round(n.Z * 127); b[15] = (byte)(lay >> 16);
         }
-        pkN += 16;
     }
+
+    /// <summary>The packed uv word (Mesher.Pack): u and v in 1/16 block (0..16), no ambient occlusion.</summary>
+    static int Uv(float u, float v) => ((int)u & 31) | (((int)v & 31) << 5) | (3 << 10);
 
     // block-local point -> world (the curved block grid), relative to org
     static V3 World(BlockPos p, double lx, double ly, double lz, V3 org)
@@ -149,24 +158,110 @@ public static class MovingParts
         for (int fc = 0; fc < 6; fc++) { var f = BoxFaces[fc]; V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]]; Quad(q0, q1, q2, q3, M.Nrm(M.Cross(q2 - q0, q3 - q1)), lays[fc]); }
     }
 
-    /// <summary>Vessels (VesselMesh): each drawn as its own batches around its own origin, so a rocket far away is drawn too (the packed
-    /// vertex format reaches 128 blocks from the batch origin).</summary>
+    /// <summary>Vessels (VesselMesh): their mesh sections are kept on the GPU in the vessel's own frame (<see cref="PrepareVessels"/>) and
+    /// drawn each frame turned and moved by the vessel's rotation and position (the terrain shader turns them: the rotation as a quaternion
+    /// in its spare push constant uK, zero for everything else), so a big station costs the CPU only a draw per section in view.</summary>
     public const double VesselRange = 3000;
+    /// <summary>A section's GPU copy: vertices around O (its corner in the vessel's frame, whole metres; the packed format reaches 128 m),
+    /// in parts of at most 16384 quads (16-bit indices).</summary>
+    sealed class GSec { public V3 O; public GAlloc[] Parts; public int[] Quads; public VesselMesh.LQ[] Q; public int Seen; }
+    static readonly Dictionary<VesselMesh.Section, GSec> gsecs = new(ReferenceEqualityComparer.Instance);
+    static int prepFrame; static byte[] secBuf = new byte[1 << 16];
+    /// <summary>Vertices uploaded per frame at most (bytes): a big station first seen appears over a few frames instead of stalling one.</summary>
+    public const int UploadBudget = 12 << 20;
+    public static long VesselUploads, VesselUploadBytes;
+    /// <summary>Before the frame's render passes (uploads are recorded outside them): sections made again since the last frame (an edit)
+    /// or not yet on the GPU are uploaded, those in view first; copies of sections that are gone (rebuilt, the vessel far away or removed)
+    /// are freed.</summary>
+    public static void PrepareVessels()
+    {
+        prepFrame++; int budget = UploadBudget; var cam = new V3(C.x, C.y, C.z);
+        if (Vessels.All.Count > 0)
+            for (int pass = 0; pass < 2; pass++) // 0: in view, 1: the rest
+                foreach (var v in Vessels.All)
+                {
+                    if (v.Count == 0 || (v.BoundsCentre - cam).Len > VesselRange + v.BoundsRadius) continue;
+                    foreach (var s in VesselMesh.Sections(v))
+                    {
+                        if (gsecs.TryGetValue(s, out var g) && g.Q == s.Q) { g.Seen = prepFrame; continue; }
+                        if (pass == 0) { V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue; }
+                        if (budget <= 0) continue;
+                        if (g != null) FreeSec(g);
+                        g = Upload(s); g.Seen = prepFrame; gsecs[s] = g; budget -= s.Q.Length * 64;
+                    }
+                }
+        List<VesselMesh.Section> gone = null;
+        foreach (var (s, g) in gsecs) if (g.Seen != prepFrame) (gone ??= new()).Add(s);
+        if (gone != null) foreach (var s in gone) { FreeSec(gsecs[s]); gsecs.Remove(s); }
+    }
+    static void FreeSec(GSec g) { if (g.Parts != null) foreach (var a in g.Parts) Gpu.Free(a); g.Parts = null; }
+    static GSec Upload(VesselMesh.Section s)
+    {
+        var g = new GSec { O = new V3(Math.Floor(s.O.X), Math.Floor(s.O.Y), Math.Floor(s.O.Z)), Q = s.Q };
+        const int Max = 65536 / 4; int parts = Math.Max(1, (s.Q.Length + Max - 1) / Max);
+        g.Parts = new GAlloc[parts]; g.Quads = new int[parts];
+        for (int p = 0; p < parts; p++)
+        {
+            int q0 = p * Max, n = Math.Min(Max, s.Q.Length - q0), bytes = n * 64;
+            if (secBuf.Length < bytes) secBuf = new byte[Math.Max(bytes, secBuf.Length * 2)];
+            for (int i = 0; i < n; i++)
+            {
+                var q = s.Q[q0 + i]; int lay = (int)q.Lay, at = i * 64; V3 o = g.O;
+                if (!q.Flip)
+                {
+                    PackV(secBuf, at, q.A - o, lay, Uv(q.U0, q.V0), q.N); PackV(secBuf, at + 16, q.B - o, lay, Uv(q.U0, q.V1), q.N);
+                    PackV(secBuf, at + 32, q.C - o, lay, Uv(q.U1, q.V1), q.N); PackV(secBuf, at + 48, q.D - o, lay, Uv(q.U1, q.V0), q.N);
+                }
+                else
+                {
+                    PackV(secBuf, at, q.D - o, lay, Uv(q.U1, q.V0), q.N); PackV(secBuf, at + 16, q.C - o, lay, Uv(q.U1, q.V1), q.N);
+                    PackV(secBuf, at + 32, q.B - o, lay, Uv(q.U0, q.V1), q.N); PackV(secBuf, at + 48, q.A - o, lay, Uv(q.U0, q.V0), q.N);
+                }
+            }
+            g.Parts[p] = Gpu.Upload(secBuf, bytes, Array.Empty<ushort>(), 0); g.Quads[p] = n;
+            VesselUploads++; VesselUploadBytes += bytes;
+        }
+        return g;
+    }
+    /// <summary>The unit quaternion (x, y, z, w) of the rotation taking the vessel's frame to the world's (columns Ex, Ey, Ez): the shader
+    /// turns a vector p as p + w t + q x t with t = 2 q x p.</summary>
+    public static (double x, double y, double z, double w) Quat(V3 ex, V3 ey, V3 ez)
+    {
+        double m00 = ex.X, m10 = ex.Y, m20 = ex.Z, m01 = ey.X, m11 = ey.Y, m21 = ey.Z, m02 = ez.X, m12 = ez.Y, m22 = ez.Z, tr = m00 + m11 + m22, x, y, z, w;
+        if (tr > 0) { double k = Math.Sqrt(tr + 1) * 2; w = .25 * k; x = (m21 - m12) / k; y = (m02 - m20) / k; z = (m10 - m01) / k; }
+        else if (m00 > m11 && m00 > m22) { double k = Math.Sqrt(1 + m00 - m11 - m22) * 2; w = (m21 - m12) / k; x = .25 * k; y = (m01 + m10) / k; z = (m02 + m20) / k; }
+        else if (m11 > m22) { double k = Math.Sqrt(1 + m11 - m00 - m22) * 2; w = (m02 - m20) / k; x = (m01 + m10) / k; y = .25 * k; z = (m12 + m21) / k; }
+        else { double k = Math.Sqrt(1 + m22 - m00 - m11) * 2; w = (m10 - m01) / k; x = (m02 + m20) / k; y = (m12 + m21) / k; z = .25 * k; }
+        double l = Math.Sqrt(x * x + y * y + z * z + w * w); return (x / l, y / l, z / l, w / l);
+    }
+    /// <summary>The shader's turn of p by quaternion q (for checks).</summary>
+    public static V3 Turn((double x, double y, double z, double w) q, V3 p)
+    {
+        V3 qv = new(q.x, q.y, q.z), t = M.Cross(qv, p) * 2; return p + t * q.w + M.Cross(qv, t);
+    }
+    public static long VesselDraws;
     static void AddVessels(V3 org)
     {
         if (Vessels.All.Count == 0) return;
-        Flush(org); var cam = new V3(C.x, C.y, C.z);
+        Flush(org); var cam = new V3(C.x, C.y, C.z); var ix = QuadIx();
         foreach (var v in Vessels.All)
         {
             if (v.Count == 0) continue;
             V3 c = v.BoundsCentre; if ((c - cam).Len > VesselRange + v.BoundsRadius) continue;
-            var mesh = VesselMesh.Get(v); V3 vorg = new(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), b = v.Pos - vorg;
+            // its sections on the GPU, those out of view left out; one push (where and how turned) and a draw each
+            var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez); bool any = false;
+            if (v.MeshSections != null)
+                foreach (var s in v.MeshSections)
+                {
+                    if (!gsecs.TryGetValue(s, out var g) || g.Parts == null || g.Q != s.Q) continue; // not uploaded yet
+                    V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue;
+                    V3 o = v.Pos + v.DirToWorld(g.O) - cam;
+                    Gpu.Push((float)o.X, (float)o.Y, (float)o.Z, 0); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw); any = true;
+                    for (int p = 0; p < g.Parts.Length; p++) { Gpu.DrawShared(g.Parts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(g.Quads[p] * 6)); VesselDraws++; }
+                }
+            if (any) Gpu.Push(0, 0, 0, 0); // the turn off again (Push clears uK)
+            V3 vorg = new(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), b = v.Pos - vorg;
             V3 W(V3 l) => b + v.Ex * l.X + v.Ey * l.Y + v.Ez * l.Z;
-            foreach (var q in mesh)
-            {
-                if (QN + 2 > MaxQuads) Flush(vorg);
-                QuadUV(W(q.A), W(q.B), W(q.C), W(q.D), v.DirToWorld(q.N), q.Lay, q.U0, q.V0, q.U1, q.V1);
-            }
             // flames of the burning engines: a glowing box out of the nozzle, longer with the throttle (flickering)
             if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0)
             {
@@ -271,7 +366,7 @@ public static class MovingParts
             if (e.Item is { IsEmpty: false } s)
             {
                 double spin = time * 1.6 + (e.Uid % 64) * .7, bob = .12 + Math.Sin(time * 2.4 + e.Uid) * .05;
-                var (a1, a2) = e.Ride is { } rv ? (rv.DirToWorld(new V3(e.RideAxis == 0 ? 0 : 1, 0, e.RideAxis == 0 ? 1 : 0)), rv.DirToWorld(new V3(0, e.RideAxis == 1 ? 0 : 1, e.RideAxis == 1 ? 1 : 0))) : GridAx(ep, g); V3 fx = a1 * Math.Cos(spin) + a2 * Math.Sin(spin), fz = M.Cross(fx, g);
+                var (a1, a2) = e.Ride is { } rv ? (rv.DirToWorld(EntityRiding.LocalSides(e).a), rv.DirToWorld(EntityRiding.LocalSides(e).b)) : GridAx(ep, g); V3 fx = a1 * Math.Cos(spin) + a2 * Math.Sin(spin), fz = M.Cross(fx, g);
                 int copies = dist > 24 ? 1 : s.Count > 48 ? 5 : s.Count > 32 ? 4 : s.Count > 16 ? 3 : s.Count > 1 ? 2 : 1; // the stacked copies only up close
                 int bid = s.Def?.PlacesBlockId ?? 0; float il = GameAssets.ItemWorldLayer(s.Item);
                 var lays = itemLays; Array.Clear(lays);
@@ -459,19 +554,19 @@ public static class MovingParts
     {
         var key = (r.Cells, (int)Math.Round(r.SurfaceY * 16));
         if (r.DrawFaces != null && Equals(r.DrawKey, key)) return r.DrawFaces;
-        var list = new List<(BlockPos, int, double)>(); double s = r.SurfaceY; var keys = r.Cells.Keys;
+        var list = new List<(BlockPos, int, double)>(); double s = r.SurfaceY; var keys = r.Cells.List;
         bool SeeThrough(BlockPos n) => !n.InCore && OPQ[n.Id] == 0;
         foreach (var c in r.Cells.List)
         {
             double h = Math.Clamp(s - c.Y, 0, 1); if (h <= 1e-3) continue;
             if (c.TryOffset(0, 1, 0, out var up))
             {
-                bool inRoom = keys.Contains(up.Key);
+                bool inRoom = keys.Contains(up);
                 if (h < 1 - 1e-6 || (inRoom ? s - (c.Y + 1) <= 1e-3 : SeeThrough(up))) list.Add((c, 2, h));
             }
             for (int d = 0; d < 6; d++)
             {
-                if (d == 2 || !c.TryOffset(DX[d], DY[d], DZ[d], out var n) || keys.Contains(n.Key)) continue;
+                if (d == 2 || !c.TryOffset(DX[d], DY[d], DZ[d], out var n) || keys.Contains(n)) continue;
                 if (SeeThrough(n)) list.Add((c, d, h));
             }
         }

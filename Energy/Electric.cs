@@ -245,10 +245,10 @@ public sealed class SolarPanelBehavior : BlockBehavior, IEnergyMachine
         int clear = 0;
         foreach (double ox in new[] { -half, 0, half })
         {
-            V3 o = new V3(p.X + pv.X + ox, p.Y + pv.Y + .25, p.Z + pv.Z); bool hit = false;
+            V3 o = v.Point(p.X + pv.X + ox, p.Y + pv.Y + .25, p.Z + pv.Z); bool hit = false; // in the vessel's frame (a ring cell's: on the ring)
             for (double t = .6; t < reach && !hit; t += .5)
             {
-                V3 q = o + ls * t; int x = (int)Math.Floor(q.X), y = (int)Math.Floor(q.Y), z = (int)Math.Floor(q.Z);
+                V3 q = o + ls * t; v.CellAtLocal(q, out int x, out int y, out int z);
                 if ((x, y, z) == (p.X, p.Y, p.Z)) continue;
                 int id = v.Get(x, y, z); if (id != 0 && (OPQ[id] != 0 || LEAFS[id])) hit = true;
             }

@@ -18,20 +18,27 @@ public static class VesselPhysics
     public sealed class EngineCell { public int X, Y, Z; public long Key; public VesselPart.EngineDef D; public V3 Dir, At; public int Seg; public bool Out; public double Fire; }
     public sealed class TankCell { public int X, Y, Z; public string Prop; public int Seg; }
     public sealed class DecouplerCell { public int X, Y, Z; public V3 North; public double Impulse; }
-    /// <summary>What a vessel is made of, worked out again whenever its cells change (Vessel.Ver).</summary>
+    /// <summary>What a vessel is made of, worked out again whenever its cells change (Vessel.Ver). The parts (engines, tanks, ports...) at
+    /// once; the drag silhouettes and the outer corners when first asked for (only in air, only near the ground: a big station placing a
+    /// block need not work them out); segments only with decouplers (without, it is all one).</summary>
     public sealed class Info
     {
-        public int Ver;
+        public int Ver; internal Vessel V; bool dragDone, shellDone;
         public readonly List<EngineCell> Engines = new(); public readonly List<TankCell> Tanks = new(); public readonly List<DecouplerCell> Decouplers = new();
         /// <summary>Segment of each cell: the parts the vessel would fall into if every decoupler fired (a decoupler stays with its south side).</summary>
         public readonly Dictionary<long, int> Seg = new(); public readonly List<int> SegMinY = new();
         /// <summary>Per local face direction (+x, -x, +y, -y, +z, -z): sum of drag_cd x 1 m^2 over the faces seen from that side, and their centre.</summary>
-        public readonly double[] CdA = new double[6]; public readonly V3[] Cp = new V3[6];
+        public double[] CdA { get { EnsureDrag(); return cda; } }
+        public V3[] Cp { get { EnsureDrag(); return cp; } }
+        readonly double[] cda = new double[6]; readonly V3[] cp = new V3[6];
         /// <summary>Per face direction: sum of drag_cd (|d|^2 1 - d d^T) over those faces, d from the centre of pressure: the drag of a
         /// turning vessel spread along it (one end into the air, the other away), which damps its rotation.</summary>
-        public readonly double[][,] Spread = new double[6][,];
+        public double[][,] Spread { get { EnsureDrag(); return spread; } }
+        readonly double[][,] spread = new double[6][,];
         /// <summary>Outer corners (local) and the cell each belongs to: what touches the ground.</summary>
-        public readonly List<(V3 p, int x, int y, int z)> Shell = new();
+        public List<(V3 p, int x, int y, int z)> Shell { get { if (!shellDone) { shellDone = true; MakeShell(V, shell); } return shell; } }
+        readonly List<(V3 p, int x, int y, int z)> shell = new();
+        void EnsureDrag() { if (!dragDone) { dragDone = true; MakeDrag(V, cda, cp, spread); } }
         public double WheelTorque;
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
@@ -56,22 +63,23 @@ public static class VesselPhysics
         bool C(int x, int y, int z, int nx, int ny, int nz)
         {
             int id = v.Get(x, y, z); var d = id > 0 ? DEFS[id] : null; if (d?.Vessel is not { Decoupler: true }) return false;
-            var (dx, dy, dz) = I3(NorthDir(d, v.StateAt(x, y, z))); return x + dx == nx && y + dy == ny && z + dz == nz;
+            return v.Next(x, y, z, Vessel.FaceOf(NorthDir(d, v.StateAt(x, y, z)))) == (nx, ny, nz); // its north face's neighbour (a ring's: across the seam too)
         }
         return C(ax, ay, az, bx, by, bz) || C(bx, by, bz, ax, ay, az);
     }
 
     static Info Analyse(Vessel v)
     {
-        var inf = new Info { Ver = v.Ver }; var cells = v.Cells().ToList();
-        foreach (var (x, y, z, id, st) in cells)
+        var inf = new Info { Ver = v.Ver, V = v };
+        foreach (var (x, y, z, id, st) in v.Cells())
         {
             var d = DEFS[id]; var p = d?.Vessel; if (p == null) continue;
-            if (p.Engine != null) inf.Engines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), D = p.Engine, Dir = -NorthDir(d, st), At = new V3(x + .5, y + .5, z + .5) });
+            // its place and push in the vessel's frame (a ring cell's bent onto the ring)
+            if (p.Engine != null) inf.Engines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), D = p.Engine, Dir = -v.CellDir(x, y, z, NorthDir(d, st)), At = v.Point(x + .5, y + .5, z + .5) });
             if (p.Tank != null) inf.Tanks.Add(new TankCell { X = x, Y = y, Z = z, Prop = p.Tank.Propellant });
             if (p.Decoupler) inf.Decouplers.Add(new DecouplerCell { X = x, Y = y, Z = z, North = NorthDir(d, st), Impulse = p.DecouplerImpulse });
             if (p.Command && inf.Pod == null) inf.Pod = (x, y, z);
-            if (p.DockingPort && (d.Parts.Length == 0 || d.PartOf((uint)st) == 0))
+            if (p.DockingPort && !v.InRing(x) && (d.Parts.Length == 0 || d.PartOf((uint)st) == 0)) // none on a ring's curved band (VesselEditing.Place)
             {
                 V3 c = new(x, y, z);
                 if (d.Parts.Length > 0) { var ps = VesselEditing.Parts(v, x, y, z); c = new V3(ps.Average(q => q.x), ps.Average(q => q.y), ps.Average(q => q.z)); }
@@ -79,8 +87,9 @@ public static class VesselPhysics
             }
             inf.WheelTorque += p.WheelTorque;
         }
-        // segments: flood fill with every decoupler's north face cut
-        foreach (var (x, y, z, _, _) in cells)
+        // segments: flood fill with every decoupler's north face cut (none: one segment)
+        if (inf.Decouplers.Count == 0) inf.SegMinY.Add(v.MinY);
+        else foreach (var (x, y, z, _, _) in v.Cells())
         {
             if (inf.Seg.ContainsKey(Vessel.CellKey(x, y, z))) continue;
             int s = inf.SegMinY.Count; inf.SegMinY.Add(y); var q = new Queue<(int, int, int)>(); q.Enqueue((x, y, z)); inf.Seg[Vessel.CellKey(x, y, z)] = s;
@@ -89,21 +98,27 @@ public static class VesselPhysics
                 var (cx, cy, cz) = q.Dequeue(); inf.SegMinY[s] = Math.Min(inf.SegMinY[s], cy);
                 for (int k = 0; k < 6; k++)
                 {
-                    int nx = cx + DX[k], ny = cy + DY[k], nz = cz + DZ[k]; long nk = Vessel.CellKey(nx, ny, nz);
+                    int nx = v.Wrap(cx + DX[k]), ny = cy + DY[k], nz = cz + DZ[k]; long nk = Vessel.CellKey(nx, ny, nz); // around a ring: back to its start
                     if (v.Get(nx, ny, nz) == 0 || inf.Seg.ContainsKey(nk) || Cut(v, cx, cy, cz, nx, ny, nz)) continue;
                     inf.Seg[nk] = s; q.Enqueue((nx, ny, nz));
                 }
             }
         }
-        foreach (var e in inf.Engines) e.Seg = inf.Seg[e.Key];
+        foreach (var e in inf.Engines) e.Seg = inf.Seg.GetValueOrDefault(e.Key);
         foreach (var e in inf.Engines) if (e.D.Rcs) for (int k = 0; k < 6; k++) inf.RcsForce[k] += e.D.ThrustVac * Math.Max(0, M.Dot(e.Dir, Dirs[k]));
-        foreach (var t in inf.Tanks) t.Seg = inf.Seg[Vessel.CellKey(t.X, t.Y, t.Z)];
-        // drag: for each face direction the outermost cell of every line of cells along it (the silhouette from that side)
+        foreach (var t in inf.Tanks) t.Seg = inf.Seg.GetValueOrDefault(Vessel.CellKey(t.X, t.Y, t.Z));
+        return inf;
+    }
+
+    /// <summary>Drag: for each face direction the outermost cell of every line of cells along it (the silhouette from that side).</summary>
+    static void MakeDrag(Vessel v, double[] CdA, V3[] Cp, double[][,] Spread)
+    {
         for (int k = 0; k < 6; k++)
         {
             int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z)>();
-            foreach (var (x, y, z, _, _) in cells)
+            foreach (var (x, y, z, _, _) in v.Cells())
             {
+                if (v.InRing(x)) continue; // a ring's band: no air drag (it lives in vacuum; its cells are not lines along the vessel's axes)
                 int along = ax == 0 ? x : ax == 1 ? y : z; var line = ax == 0 ? (y, z) : ax == 1 ? (x, z) : (x, y);
                 if (!ends.TryGetValue(line, out var e)) { ends[line] = (x, y, z); continue; }
                 int ea = ax == 0 ? e.x : ax == 1 ? e.y : e.z;
@@ -111,25 +126,27 @@ public static class VesselPhysics
             }
             double sum = 0; V3 c = new();
             foreach (var (x, y, z) in ends.Values) { double cd = DEFS[v.Get(x, y, z)]?.DragCd ?? 1.05; sum += cd; c += (new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5) * cd; }
-            inf.CdA[k] = sum; inf.Cp[k] = sum > 0 ? c / sum : new V3();
+            CdA[k] = sum; Cp[k] = sum > 0 ? c / sum : new V3();
             var J = new double[3, 3];
             foreach (var (x, y, z) in ends.Values)
             {
-                double cd = DEFS[v.Get(x, y, z)]?.DragCd ?? 1.05; V3 d = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5 - inf.Cp[k];
+                double cd = DEFS[v.Get(x, y, z)]?.DragCd ?? 1.05; V3 d = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5 - Cp[k];
                 double[] a = { d.X, d.Y, d.Z }; double d2 = d.Len2;
                 for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) J[i, j] += cd * ((i == j ? d2 : 0) - a[i] * a[j]);
             }
-            inf.Spread[k] = J;
+            Spread[k] = J;
         }
-        // shell: the corners of every cell with an open face
+    }
+    /// <summary>Shell: the corners of every cell with an open face.</summary>
+    static void MakeShell(Vessel v, List<(V3 p, int x, int y, int z)> shell)
+    {
         var seen = new HashSet<(int, int, int)>();
-        foreach (var (x, y, z, _, _) in cells)
+        foreach (var (x, y, z, _, _) in v.Cells())
         {
             bool open = false; for (int k = 0; k < 6 && !open; k++) open = v.Get(x + DX[k], y + DY[k], z + DZ[k]) == 0;
             if (!open) continue;
-            for (int i = 0; i < 8; i++) { var c = (x + (i & 1), y + ((i >> 1) & 1), z + ((i >> 2) & 1)); if (seen.Add(c)) inf.Shell.Add((new V3(c.Item1, c.Item2, c.Item3), x, y, z)); }
+            for (int i = 0; i < 8; i++) { var c = (x + (i & 1), y + ((i >> 1) & 1), z + ((i >> 2) & 1)); if (seen.Add(c)) shell.Add((new V3(c.Item1, c.Item2, c.Item3), x, y, z)); }
         }
-        return inf;
     }
 
     // ---------- 3 x 3 helpers (world inertia = R I R^T, R = the frame's axes as columns) ----------
@@ -166,10 +183,12 @@ public static class VesselPhysics
     static void TickOnce(double dt)
     {
         LaunchAutopilot.Step(dt); VesselDocking.AssistStep(dt);
+        if (Bearings.All.Count > 0) Bearings.Prune();
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
             v.RefreshContents(); if (Pilot.V == v) Pilot.UpdateMass();
+            if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(); Bearings.Step(br, dt); } continue; } // a ring and its spine move as one (Bearings)
             if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) continue;
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); continue; }
@@ -179,17 +198,24 @@ public static class VesselPhysics
         VesselDocking.Tick(dt);
     }
 
-    /// <summary>Coasting on rails: no engine, RCS, steering or autopilot, no air, not turning (nothing for SAS to do).</summary>
-    static bool CanCoast(Vessel v)
+    /// <summary>Coasting on rails: no engine, RCS, steering or autopilot, no air, and either not turning or spinning cleanly: about a principal
+    /// axis (w along I w: no wobble, so the spin stays the same however long) with nothing for the SAS to do (off, or holding this spin).</summary>
+    internal static bool CanCoast(Vessel v)
     {
-        if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
-        if (v.AngVel.Len2 > 1e-12 || v.Count == 0 || v.Mass <= 0) return false;
+        if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
+        if (v.Count == 0 || v.Mass <= 0) return false;
+        V3 w = v.AngVel;
+        if (w.Len2 > 1e-12)
+        {
+            if (v.Sas && Get(v).WheelTorque > 0 && !(v.HoldSpin && (v.DirToWorld(v.SpinL) - w).Len <= 1e-6 + 1e-6 * w.Len)) return false; // the SAS would brake or change it
+            V3 Lw = Mul(WorldInertia(v), w); if (M.Cross(w, Lw).Len > 1e-4 * w.Len * Lw.Len) return false; // wobbling: stepped
+        }
         V3 c = v.ToWorld(v.CoM); return OnRails(c, v.BoundsRadius * 2) && DensityAt(c) == 0;
     }
-    /// <summary>A coasting vessel moves along its orbit in one step however long (time warp), turning at its (tiny) spin.</summary>
+    /// <summary>A coasting vessel moves along its orbit in one step however long (time warp), turning at its spin (exact for a clean spin).</summary>
     static void Coast(Vessel v, double dt)
     {
-        V3 comL = v.CoM, comW = v.ToWorld(comL);
+        V3 comL = v.CoM, comW = v.ToWorld(comL); v.Accel = new V3(); v.AngAcc = new V3();
         Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, new V3(), dt, RailMu);
         V3 w = v.AngVel; double ang = w.Len * dt;
         if (ang > 1e-14) { V3 ax = w / w.Len; v.Ex = M.Rot(v.Ex, ax, ang); v.Ey = M.Rot(v.Ey, ax, ang); v.Ez = M.Rot(v.Ez, ax, ang); }
@@ -204,7 +230,35 @@ public static class VesselPhysics
     /// <summary>Gravity (m/s^2) at a world point: what vessels and the player in free flight fall with.</summary>
     /// <summary>Gravity felt aboard at world point w (m/s^2, world frame): a vessel at rest on the ground feels the planet's pull, a flying
     /// one only what its thrust and drag add (minus a tiny tidal part): nothing in orbit.</summary>
-    public static V3 FeltAt(Vessel v, V3 w) => v.Asleep ? GravityAt(w) : GravityAt(w) - GravityAt(v.ToWorld(v.CoM)) - v.Accel;
+    /// A spinning vessel adds its spin's part (<see cref="Spin"/>): rel is the velocity relative to the vessel's material at w (world frame;
+    /// zero for something resting aboard), which gives the Coriolis part.
+    public static V3 FeltAt(Vessel v, V3 w, V3 rel = default)
+    {
+        if (v.Asleep) return GravityAt(w);
+        V3 com = v.ToWorld(v.CoM);
+        return GravityAt(w) - GravityAt(com) - v.Accel + Spin(v, w - com, rel);
+    }
+    /// <summary>
+    /// The part of the felt gravity a turning vessel adds (world frame, m/s^2) at r from its centre of mass, for something moving at rel
+    /// relative to the vessel there: what its own frame turning makes things do. Outward from the spin axis -w x (w x r) (w^2 times the
+    /// distance from the axis: a ring's floor), sideways -2 w x rel (Coriolis: running along the spin makes you heavier, against it lighter;
+    /// jumps and drops curve) and -a x r while the spin changes (spinning up pushes you back along the floor). Zero when not turning.
+    /// </summary>
+    public static V3 Spin(Vessel v, V3 r, V3 rel)
+    {
+        V3 w = v.AngVel; if (w.Len2 < 1e-18 && v.AngAcc.Len2 < 1e-18) return new V3();
+        return -M.Cross(w, M.Cross(w, r)) - M.Cross(w, rel) * 2 - M.Cross(v.AngAcc, r);
+    }
+    /// <summary>Spin rate (rad/s), the gravity it makes at the vessel's outermost corner (m/s^2) and that corner's distance from the spin axis
+    /// through the centre of mass (m): the HUD's spin line.</summary>
+    public static (double w, double g, double r) SpinInfo(Vessel v)
+    {
+        double w = v.AngVel.Len; if (w < 1e-9) return (0, 0, 0);
+        V3 ax = v.AngVel / w, com = v.CoM; double far = 0;
+        V3 comW = v.ToWorld(com);
+        foreach (var (p, _, _, _) in Get(v).Shell) { V3 d = v.ToWorld(p) - comW; far = Math.Max(far, (d - ax * M.Dot(d, ax)).Len); }
+        return (w, w * w * far, far);
+    }
     public static V3 GravityAt(V3 p) => GravityOverride?.Invoke(p) ?? p / -p.Len * PlanetBody.Gravity(p.Len);
     /// <summary>mu (m^3/s^2) of the gravity orbits follow; 0 when gravity is not mu / r^2 (a test's uniform pull).</summary>
     public static double RailMu => GravityOverride == null ? PlanetBody.Mu : MuOverride ?? 0;
@@ -213,6 +267,41 @@ public static class VesselPhysics
     public static bool OnRails(V3 com, double size) => RailMu > 0 && com.Len - size > R + HMAX + 64;
     /// <summary>Air density (kg/m^3) at a world point.</summary>
     public static double DensityAt(V3 p) => DensityOverride ?? Atmosphere.Outside(p.Len).Density;
+
+    /// <summary>The engines and RCS thrusters of v this step (their propellant drained): the force (world, N), its torque about the world
+    /// point `about` (v's centre of mass, or a bearing pair's), the burning engines' thrust (N: RCS left out) and the turn their gimbals
+    /// give (N m).</summary>
+    internal static (V3 F, V3 T, double thrust, double gimbal) Burn(Vessel v, Info inf, V3 about, double bar, double h)
+    {
+        V3 comL = v.CoM, F = new(), T = new(); double thrustSum = 0, gimbalTorque = 0;
+        // ---- engines: propellant from the tanks of their own segment, thrust at the engine
+        bool rcs = v.Trans.Len2 > 1e-12 || v.RcsTurn.Len2 > 1e-12;
+        V3 turnW = v.DirToWorld(v.RcsTurn); double turnL = turnW.Len;
+        if ((v.Engines.Count > 0 && v.Throttle > 0) || rcs)
+            foreach (var e in inf.Engines)
+            {
+                // RCS: in proportion to how much the commanded translation points its way, plus how well its push turns the vessel the
+                // commanded way (only thrusters whose push is mostly a turn that way: not those that would mostly shove it); engines: lit
+                // ones at the throttle
+                double thr = e.D.Rcs ? Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) : v.Engines.Contains(e.Key) ? Math.Clamp(v.Throttle, 0, 1) : 0;
+                if (e.D.Rcs && turnL > 1e-6)
+                {
+                    V3 arm = v.DirToWorld(e.At - comL), tq = M.Cross(arm, v.DirToWorld(e.Dir)); double tl = tq.Len, c = tl > 1e-9 ? M.Dot(tq / tl, turnW / turnL) : 0;
+                    if (c > .5 && tl > .5) thr = Math.Min(1, thr + c * Math.Min(1, turnL));
+                }
+                e.Fire = 0; if (thr <= 0) continue;
+                double needF = e.D.FuelFlow * thr * h, needO = e.D.OxidizerFlow * thr * h;
+                double frac = Math.Min(Available(v, inf, e.Seg, e.D.Fuel) / Math.Max(needF, 1e-12), needO > 0 ? Available(v, inf, e.Seg, e.D.Oxidizer) / needO : 1);
+                frac = Math.Clamp(frac, 0, 1); e.Out = frac <= 0;
+                if (frac <= 0) continue;
+                Drain(v, inf, e.Seg, e.D.Fuel, needF * frac); if (needO > 0) Drain(v, inf, e.Seg, e.D.Oxidizer, needO * frac);
+                double f = e.D.Thrust(bar) * thr * frac; e.Fire = thr * frac; if (!e.D.Rcs) thrustSum += f;
+                V3 dirW = v.DirToWorld(e.Dir), at = v.ToWorld(e.At); F += dirW * f; T += M.Cross(at - about, dirW * f);
+                gimbalTorque += f * Math.Sin(e.D.Gimbal * Math.PI / 180) * (e.At - comL).Len;
+            }
+        else foreach (var e in inf.Engines) e.Fire = 0;
+        return (F, T, thrustSum, gimbalTorque);
+    }
 
     public static void StepOnce(Vessel v, double h)
     {
@@ -223,25 +312,8 @@ public static class VesselPhysics
         if (DensityOverride.HasValue && BarOverride.HasValue) { rho = DensityOverride.Value; bar = BarOverride.Value; }
         else { var air = Atmosphere.Outside(r); rho = DensityOverride ?? air.Density; bar = BarOverride ?? air.Bar; }
         // F: every force but gravity (gravity is the orbit's, or added when integrating below)
-        V3 F = new(), T = new(); V3 w = v.AngVel; double thrustSum = 0, gimbalTorque = 0, dragSum = 0;
-        // ---- engines: propellant from the tanks of their own segment, thrust at the engine
-        bool rcs = v.Trans.Len2 > 1e-12;
-        if ((v.Engines.Count > 0 && v.Throttle > 0) || rcs)
-            foreach (var e in inf.Engines)
-            {
-                // RCS: in proportion to how much the commanded translation points its way; engines: lit ones at the throttle
-                double thr = e.D.Rcs ? Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) : v.Engines.Contains(e.Key) ? Math.Clamp(v.Throttle, 0, 1) : 0;
-                e.Fire = 0; if (thr <= 0) continue;
-                double needF = e.D.FuelFlow * thr * h, needO = e.D.OxidizerFlow * thr * h;
-                double frac = Math.Min(Available(v, inf, e.Seg, e.D.Fuel) / Math.Max(needF, 1e-12), needO > 0 ? Available(v, inf, e.Seg, e.D.Oxidizer) / needO : 1);
-                frac = Math.Clamp(frac, 0, 1); e.Out = frac <= 0;
-                if (frac <= 0) continue;
-                Drain(v, inf, e.Seg, e.D.Fuel, needF * frac); if (needO > 0) Drain(v, inf, e.Seg, e.D.Oxidizer, needO * frac);
-                double f = e.D.Thrust(bar) * thr * frac; e.Fire = thr * frac; if (!e.D.Rcs) thrustSum += f;
-                V3 dirW = v.DirToWorld(e.Dir), at = v.ToWorld(e.At); F += dirW * f; T += M.Cross(at - comW, dirW * f);
-                gimbalTorque += f * Math.Sin(e.D.Gimbal * Math.PI / 180) * (e.At - comL).Len;
-            }
-        else foreach (var e in inf.Engines) e.Fire = 0;
+        V3 w = v.AngVel; double dragSum = 0;
+        var (F, T, thrustSum, gimbalTorque) = Burn(v, inf, comW, bar, h);
         // ---- drag: each face direction the flow meets, at its centre of pressure (its own velocity there), and the damping of the drag
         //      spread along the vessel: -1/2 rho |v| c Spread w (limited so it never more than halves the spin in one step)
         V3 wl = new(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)), Td = new();
@@ -255,20 +327,27 @@ public static class VesselPhysics
                 V3 f = vh * (-.5 * rho * s2 * inf.CdA[k] * c); F += f; T += M.Cross(cpW - comW, f); dragSum += f.Len;
                 if (wl.Len2 > 1e-12) Td += v.DirToWorld(Mul(inf.Spread[k], wl)) * (-.5 * rho * s * c);
             }
-        // ---- steering: reaction wheels + engine gimbal; SAS holds the attitude when nothing is pressed
+        // ---- steering: reaction wheels + engine gimbal; SAS holds the attitude (or, in HoldSpin mode, the spin) when nothing is pressed
         var Iw = WorldInertia(v); var Ii = Inv(Iw);
         if (Td.Len2 > 0) { double dw = (Mul(Ii, Td) * h).Len, lim = .5 * w.Len; T += dw > lim ? Td * (lim / dw) : Td; }
         double tmax = inf.WheelTorque + gimbalTorque; V3 u = new(v.Pitch, v.Roll, v.Yaw);
+        bool steering = u.Len2 > 1e-9 || v.RcsTurn.Len2 > 1e-12;
         if (tmax > 0)
         {
             if (u.Len2 > 1e-9) T += v.DirToWorld(u) * tmax;
-            else if (v.Sas) { V3 damp = Mul(Iw, w) * (-1 / .3); double dl = damp.Len; T += dl > tmax ? damp * (tmax / dl) : damp; }
+            else if (v.Sas && !steering)
+            {
+                V3 want = v.HoldSpin ? v.DirToWorld(v.SpinL) : new V3();
+                V3 damp = Mul(Iw, want - w) * (1 / .3); double dl = damp.Len; T += dl > tmax ? damp * (tmax / dl) : damp;
+            }
         }
+        V3 w0 = w;
         v.Accel = F / m;
         // ---- integrate: on rails the centre of mass follows its orbit exactly (the other forces change the orbit); lower, semi-implicit Euler
         if (OnRails(comW, v.BoundsRadius * 2)) Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, F * (h / m), h, RailMu);
         else { v.Rail = null; v.Vel += (g * m + F) * (h / m); comW += v.Vel * h; }
-        w += Mul(Ii, T - M.Cross(w, Mul(Iw, w))) * h; v.AngVel = w;
+        w += Mul(Ii, T - M.Cross(w, Mul(Iw, w))) * h; v.AngVel = w; v.AngAcc = (w - w0) * (1 / h);
+        if (steering && v.HoldSpin) v.SpinL = new V3(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)); // let go: the SAS holds the spin there is then
         double ang = w.Len * h;
         if (ang > 1e-14) { V3 ax = w / w.Len; v.Ex = M.Rot(v.Ex, ax, ang); v.Ey = M.Rot(v.Ey, ax, ang); v.Ez = M.Rot(v.Ez, ax, ang); }
         Orthonormalise(v);
@@ -283,7 +362,7 @@ public static class VesselPhysics
         else v.SleepT = 0;
     }
 
-    static void Orthonormalise(Vessel v)
+    internal static void Orthonormalise(Vessel v)
     {
         double hand = M.Dot(M.Cross(v.Ex, v.Ey), v.Ez) < 0 ? -1 : 1;
         V3 ey = M.Nrm(v.Ey), ex = M.Nrm(v.Ex - ey * M.Dot(v.Ex, ey)); v.Ey = ey; v.Ex = ex; v.Ez = M.Cross(ex, ey) * hand;

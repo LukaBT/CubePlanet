@@ -154,7 +154,9 @@ public static unsafe partial class Gpu
     public static void UboSet(int i, float v) { if (Dx.On) Dx.UboSet(i, v); else uboPtr[fi][i] = v; }
     static Pipe boundPipe; static Buffer boundVB, boundIB; static ulong boundVBOff, boundIBOff; static IndexType boundIT;
     public static void Bind(Pipe p) { if (Dx.On) { Dx.Bind(p); return; } if (boundPipe == p) return; boundPipe = p; vk.CmdBindPipeline(cb, PipelineBindPoint.Graphics, p.p); }
-    public static void Push(float x, float y, float z, float wt) { if (Dx.On) { Dx.SetPush(x, y, z, wt); return; } var d = stackalloc float[4] { x, y, z, wt }; vk.CmdPushConstants(cb, playout, ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit, 0, 16, d); }
+    /// <summary>The draw's origin (relative to the camera) and kind (uWt); clears uK, which the terrain shader takes as a rotation quaternion
+    /// (zero: none; vessels set it after with PushK, the highlight its colour).</summary>
+    public static void Push(float x, float y, float z, float wt) { if (Dx.On) { Dx.SetPush(x, y, z, wt); return; } var d = stackalloc float[8] { x, y, z, wt, 0, 0, 0, 0 }; vk.CmdPushConstants(cb, playout, ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit, 0, 32, d); }
     public static void PushK(float r, float g, float b, float a) { if (Dx.On) { Dx.SetPushK(r, g, b, a); return; } var d = stackalloc float[4] { r, g, b, a }; vk.CmdPushConstants(cb, playout, ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit, 16, 16, d); }
     public static void BindVB(Buffer b, ulong off) { if (b.Handle == boundVB.Handle && off == boundVBOff) return; boundVB = b; boundVBOff = off; vk.CmdBindVertexBuffers(cb, 0, 1, &b, &off); }
     public static void BindIB(Buffer b, ulong off, IndexType t) { if (b.Handle == boundIB.Handle && off == boundIBOff && t == boundIT) return; boundIB = b; boundIBOff = off; boundIT = t; vk.CmdBindIndexBuffer(cb, b, off, t); }

@@ -17,7 +17,37 @@ public static class VesselSplit
             v.Engines.Remove(Vessel.CellKey(x, y, z)); v.Set(x, y, z, 0);
         }
         if (v.Count == 0) { Vessels.Remove(v); return; }
-        Split(v, null);
+        SplitAround(v, cells.ToList());
+    }
+
+    /// <summary>
+    /// After cells were taken out: the blocks next to them still hold together when a flood fill from one of them reaches all the others,
+    /// which next to a hole in a big station takes a few cells, not all of them. Only when it can't (something came loose) the whole
+    /// <see cref="Split"/>. Returns the vessels (v first).
+    /// </summary>
+    public static List<Vessel> SplitAround(Vessel v, List<(int x, int y, int z)> removed)
+    {
+        var seeds = new List<(int x, int y, int z)>(); var want = new HashSet<long>(); var nb = new List<(int x, int y, int z)>();
+        foreach (var (x, y, z) in removed)
+        {
+            v.Around(x, y, z, nb); // its neighbours, across the seam between straight cells and a ring's band too
+            foreach (var (nx, ny, nz) in nb)
+                if (v.Get(nx, ny, nz) != 0 && want.Add(Vessel.CellKey(nx, ny, nz))) seeds.Add((nx, ny, nz));
+        }
+        if (seeds.Count <= 1) return new List<Vessel> { v };
+        var seen = new HashSet<long> { Vessel.CellKey(seeds[0].x, seeds[0].y, seeds[0].z) }; var q = new Queue<(int x, int y, int z)>(); q.Enqueue(seeds[0]);
+        want.Remove(Vessel.CellKey(seeds[0].x, seeds[0].y, seeds[0].z));
+        while (q.Count > 0 && want.Count > 0)
+        {
+            var (x, y, z) = q.Dequeue(); v.Around(x, y, z, nb);
+            foreach (var (nx, ny, nz) in nb)
+            {
+                long nk = Vessel.CellKey(nx, ny, nz);
+                if (v.Get(nx, ny, nz) == 0 || !seen.Add(nk)) continue;
+                want.Remove(nk); q.Enqueue((nx, ny, nz));
+            }
+        }
+        return want.Count == 0 ? new List<Vessel> { v } : Split(v, null);
     }
 
     /// <summary>Splits v into its connected parts, the decouplers in fired cut on their north side. Returns the vessels (v first).</summary>
@@ -27,11 +57,12 @@ public static class VesselSplit
         if (fired != null)
             foreach (var d in fired)
             {
-                long a = Vessel.CellKey(d.X, d.Y, d.Z), b = Vessel.CellKey(d.X + (int)Math.Round(d.North.X), d.Y + (int)Math.Round(d.North.Y), d.Z + (int)Math.Round(d.North.Z));
+                var (bx, by, bz) = v.Next(d.X, d.Y, d.Z, Vessel.FaceOf(d.North)); // the cell on its north face (a ring's: across the seam too)
+                long a = Vessel.CellKey(d.X, d.Y, d.Z), b = Vessel.CellKey(bx, by, bz);
                 cutSet.Add((a, b)); cutSet.Add((b, a));
             }
         // connected parts
-        var part = new Dictionary<long, int>(); var parts = new List<List<(int x, int y, int z, int id, int st)>>();
+        var part = new Dictionary<long, int>(); var parts = new List<List<(int x, int y, int z, int id, int st)>>(); var nb = new List<(int x, int y, int z)>();
         foreach (var c in v.Cells())
         {
             long k0 = Vessel.CellKey(c.x, c.y, c.z); if (part.ContainsKey(k0)) continue;
@@ -40,9 +71,10 @@ public static class VesselSplit
             while (q.Count > 0)
             {
                 var (x, y, z) = q.Dequeue(); list.Add((x, y, z, v.Get(x, y, z), v.StateAt(x, y, z))); long k = Vessel.CellKey(x, y, z);
-                for (int i = 0; i < 6; i++)
+                v.Around(x, y, z, nb); // around a ring: back to its start; across the seam between straight cells and the band
+                foreach (var (nx, ny, nz) in nb)
                 {
-                    int nx = x + DX[i], ny = y + DY[i], nz = z + DZ[i]; long nk = Vessel.CellKey(nx, ny, nz);
+                    long nk = Vessel.CellKey(nx, ny, nz);
                     if (v.Get(nx, ny, nz) == 0 || part.ContainsKey(nk) || cutSet.Contains((k, nk))) continue;
                     part[nk] = pi; q.Enqueue((nx, ny, nz));
                 }
@@ -59,7 +91,7 @@ public static class VesselSplit
             for (int i = 0; i < parts.Count; i++)
             {
                 if (i == keep) continue;
-                var nv = new Vessel { Pos = v.Pos, Ex = v.Ex, Ey = v.Ey, Ez = v.Ez, Throttle = v.Throttle, Sas = false, Asleep = false, Home = false, Name = v.Name + " part" };
+                var nv = new Vessel { Pos = v.Pos, Ex = v.Ex, Ey = v.Ey, Ez = v.Ez, Throttle = v.Throttle, Sas = false, Asleep = false, Home = false, Name = v.Name + " part", Ring = parts[i].Any(c => v.InRing(c.x)) ? v.Ring : null }; // a part with no ring cells is no ring
                 foreach (var (x, y, z, id, st) in parts[i])
                 {
                     long k = Vessel.CellKey(x, y, z);
@@ -69,6 +101,7 @@ public static class VesselSplit
                 }
                 Vessels.Add(nv); result.Add(nv);
             }
+            if (v.RingCount == 0) v.Ring = null; // the ring went with another part
             v.RecomputeBounds(); v.Home = false; VesselEditing.Reconnect(v); // its cables let go of the parts that left
         }
         foreach (var p in result) { p.Vel = vel0 + M.Cross(w0, p.ToWorld(p.CoM) - com0); p.AngVel = w0; p.Asleep = false; p.SleepT = 0; }
@@ -77,10 +110,11 @@ public static class VesselSplit
             foreach (var d in fired)
             {
                 Vessel Holder(int x, int y, int z) => result.FirstOrDefault(p => p.Get(x, y, z) != 0);
-                var a = Holder(d.X, d.Y, d.Z); var b = Holder(d.X + (int)Math.Round(d.North.X), d.Y + (int)Math.Round(d.North.Y), d.Z + (int)Math.Round(d.North.Z));
+                var (bx, by, bz) = v.Next(d.X, d.Y, d.Z, Vessel.FaceOf(d.North));
+                var a = Holder(d.X, d.Y, d.Z); var b = Holder(bx, by, bz);
                 if (a == null || b == null || a == b) continue;
                 // at the face between them, so the pair's angular momentum is kept too
-                V3 n = v.DirToWorld(d.North), at = v.ToWorld(new V3(d.X + .5, d.Y + .5, d.Z + .5) + d.North * .5);
+                V3 n = v.DirToWorld(v.CellDir(d.X, d.Y, d.Z, d.North)), at = v.ToWorld(new V3(d.X + .5, d.Y + .5, d.Z + .5) + d.North * .5); // in the cell's own axes (ring cell coordinates map onto the ring)
                 foreach (var (q, sgn) in new[] { (a, -1.0), (b, 1.0) })
                 {
                     V3 j = n * (sgn * d.Impulse); q.Vel += j * (1 / q.Mass);

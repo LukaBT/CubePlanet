@@ -485,3 +485,366 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
   move and the user saw the picture tilted) and B picks the floor (the user did not want it to switch by itself): the face you
   look at, i.e. the vessel direction nearest the view, where the body fits (Riding.SetFloor); leaving a pod you float with its floor. Self-test DockTurnTest; in a window `--dockview` with `--playlaunch` (put
   `--dockview` first) sits in the docked pod, floats out, turns the view and looks at the lab's cables.
+
+## 18. The ring station (decided 2026-12-06)
+
+The user's design (from an earlier conversation): a ring of radius 200 (1 g at 2.1 rpm, rim 44 m/s) whose cells are a curved band like
+the planet's (around, inward, along the axis), only where they stay within +-10 % of 1 m wide (radius 180..200), so no thin wedges near
+the axis; spokes and hub of ordinary straight cubes; a bearing to a part that does not spin (the spine, where ships dock); a ring frame
+block that sets radius, thickness and width, shows the bill of materials and builds the shell from supplied blocks (aluminium plates).
+Order: 0 spin physics, 1 the curved band (its own range of cell coordinates in the vessel's grid, wrapping around), 2 the seam between
+straight and curved cells (split, rooms, connectors), 3 walking in the band (down = band -y), 4 ring frame and assembler, 5 bearing,
+6 spin-up autopilot and balance readout, 7 demo world.
+
+**Step 0 done (2026-12-06): spinning vessels.**
+- Felt gravity has the spin's part (VesselPhysics.Spin): outward -w x (w x r), Coriolis -2 w x v_rel, and -a x r while the spin
+  changes (Vessel.AngAcc, set each physics step). FeltAt takes the velocity relative to the vessel; the player (Riding.Tick: Felt at
+  rest decides the floor and floating, FeltMove with Coriolis every substep), items and animals aboard (EntityRiding) and liquids
+  (WaterMachines.G, through FeltAt) all feel it. Near the axis it fades to nothing: you float at the hub.
+- Floors grip (Riding.Grip, static friction 0.6): a felt gravity a little off the floor's normal (a flat floor away from the middle of
+  a spinning cabin is a slope of a few degrees) holds still; a steep one slides. Items resting aboard likewise.
+- SAS modes (T): hold the attitude (brakes turning, as before) -> hold the spin (Vessel.HoldSpin, SpinL in the vessel's own axes;
+  steering changes it, let go it holds the new one; a dock joining a spinning station takes the joined spin) -> off. Saved. The HUD
+  shows the SAS mode and the spin: rpm and the gravity at the outermost corner.
+- RCS turns too (Vessel.RcsTurn, set by the pilot's steering keys): thrusters whose push is mostly a turn the commanded way fire, so
+  thrusters at a ring's rim spin it up. Autopilots steering with Pitch / Roll / Yaw leave it alone (docking and launch are unchanged).
+- Coasting on rails while spinning: a spin about a principal axis (w along I w) with nothing for the SAS to do coasts in one step
+  however long (time warp keeps the spin exactly); a wobbling one is stepped. Coasting clears Accel and AngAcc.
+- Self-test SpinTest (Diagnostics/SelfTestSpin.cs): a dumbbell in orbit, two cabins on a 100 m truss at 4.2 rpm (1 g at the floors):
+  9.810 m/s^2 at 50 m, 0.196 at 1 m; standing on the floor 6 m from the cabin's middle the player stays put; walking along the spin
+  13.4 m/s^2, against it 5.8 (2 w (v1 + v2) = 7.62, measured 7.62); an item let go 3 m up lands 0.73 m antispinward after 0.82 s (a
+  straight line in the non-turning frame: 0.74 m, 0.82 s); SAS braking, holding and coasting an hour of time warp exactly; RCS at the
+  ends spin it up by exactly torque / inertia. RidingTest's 90 degree turn of a small cabin is now slow (1.5 rpm): at 7.5 rpm its spin
+  rightly pressed the player against the wall.
+- Not yet: down is still one of the six grid directions aboard (fine in a dumbbell's cabins; the ring's band gives down = -y in
+  step 3); no demo world for a spinning ship yet; reaction wheels never saturate (they could spin up a station on their own).
+
+**Step 1 done (2026-12-06): the curved band.**
+- Vessels/RingBand.cs: N cells around (2 pi R: ~1 m at the rim), T layers inward (at most 10 % of the radius by default, 25 % at most:
+  cells 0.9 m wide at the band's inner face at 10 %), W along the axis; a radius of at least 30 m. Its axis runs along the vessel's local
+  z through (Cx, Cy). Vessel.Ring; its cells are x = Vessel.RX + i (2^19: straight cells never get near), y = layer (0 = the outer
+  face, block-local up points at the axis), z = along the axis, in the vessel's own grid, so storage, saving, block entities, machines,
+  rooms and cables work unchanged. Cell (i, j, k)'s block-local axes are around, inward and along the axis (right-handed).
+- Wrapping: Get / Set / StateAt / Entity / At / BlockPos.TryOffset wrap x around the ring (the cell after N - 1 is 0); the flood fills
+  keyed on coordinates (VesselPhysics segments, VesselSplit) wrap their neighbours. Split parts keep the ring.
+- Geometry: Vessel.Point bends cell coordinates onto the ring, and Vessel.ToWorld does it for every caller (cell centres, outlines,
+  machines' moving parts, ground contact corners); RingCoords / RingCellAt the other way. SolidLocal / SelectsAt test a ring cell's
+  boxes in its own block-local frame (bent with it); Riding, EntityRiding and solar panels' shadow rays use them. The mesh sends every
+  box corner through Point and turns normals with the cell (VesselMesh). Mass sums use the cells' bent centres; a ring cell holds a whole
+  block's mass however narrow (what is placed and broken stays the same kg: up to 10 % denser at the band's inner face). Ring cells take
+  no air drag (rings live in vacuum). Bounds: a ring cell takes in the whole ring's box; Vessel.Beyond (GasRooms: open space) is outside
+  the band's layers or width.
+- Placing: VesselEditing.Target finds the cell before the one hit in the hit cell's grid (the ring's, across its start too); Place
+  refuses ring cells outside the band ("Too close to the axis for the ring's curved blocks ...: this needs a straight section";
+  "Outside the ring's band"); facing and upright are worked out in the cell's own axes. Docking: a ring never moves into another grid
+  (the other vessel comes into the ring's); two rings can't dock yet.
+- Saved with the vessel (vessels.json "ring"), set before its cells are placed.
+- Self-test RingTest (Diagnostics/SelfTestRing.cs), radius 200, 3 wide, its axis off the origin: 1257 cells, 1.000 m at the rim and
+  0.900 m 20 layers in; onto the ring and back to 4e-14 m; it closes (the corner after the last cell is the first's to 5e-14 m,
+  lookups and block positions wrap); mass, centre of mass and inertia exactly the ring's (5e-15); the mesh closed (2 N (W + 1) faces,
+  none between cells, every corner on the radii); collision all round; a ray down hits the last cell, a block placed on it goes one
+  layer in, one placed against its side from cell 0 goes into cell 0; the band's limits; spun about its axis it coasts (clean spin) and
+  its floor feels w^2 r; saved and loaded the same.
+- `--demoring NAME` (Diagnostics/DemoRing.cs): a ring hall in orbit, radius 60, 6 layers, 11 wide, aluminium plates (each turned with
+  its facing to lie on its cell's outer side: a plate is a 1/16 m panel on the side it faces) and a glass strip in the ceiling; the
+  player floats in the hall three quarters round (where the vessel's +y, the floor aboard until step 3, points at the ring's axis).
+  Not spinning. Looked at in a window (`--world NAME --benchplayer --bench 4 --shot FILE`): round, closed, sealed.
+- Not yet: a straight section joined to the band (step 2: the seam); down aboard is still one of the vessel's six axes (step 3);
+  engines, docking ports and decouplers in ring cells keep index-space directions (they belong on the straight hub); the mesh is
+  rebuilt whole on every change (a 171,000-block ring will need it in chunks); placing by hand doesn't yet take the narrower cells'
+  share of a block (the assembler's scrap, step 4).
+
+**After the user played the ring demo (2026-12-06):** 37 FPS, placing on the floor failed, the view's down was one of the vessel's axes.
+- Frame rate: drawing the vessel took 25 ms a frame (every face rebuilt on the CPU each frame, both sides, as floats then packed).
+  Now (VesselMesh.Sections, MovingParts.AddVessels) the mesh is cut into 16 m sections, each a batch around its own origin (the
+  packed vertex format reaches 128 m from it: a ring of radius 200 would not have fitted one batch), sections out of view are left out,
+  faces are written one sided straight into the GPU format (wound to face along their normal), and a face against the same block the
+  same way round next to it is left out when the box reaches across the cell that way (the edges between plates). The demo ring: 25 ms
+  to 0.8 ms, 37 to 583 FPS. A 171,000-block ring will still want the turning on the GPU (a model matrix in the push constants).
+- Placing: VesselEditing.Target now places into the cell beyond the face the ray went in through (found by stepping out of the
+  block's selection boxes from the hit point), not the cell the ray came from: a plate lying on its cell's far side, clicked at a
+  flat angle, left the ray in its own cell for up to a metre and nothing was placed. The demo's plates now lie on the hall's side.
+- Ring up: aboard a vessel with a ring, more than 3 m from its axis, the body's up (Riding.InRing, UpLocal) points at the ring's axis
+  wherever the player is: the view levels to it (turning left and right stays level along the ring), the body box turns with it,
+  the floor is the ring's outer side (B says so), placing upright and breathing use it. On a spinning ring the player stands on the
+  curved floor and walks along it (the collision's small tolerance lets a straight step follow the curve).
+- RingTest: a block placed on a plate lying on the floor at a flat 26 degrees goes into the cell over it; aboard the ring spinning at
+  1 g, up points at the axis, the player lands on the floor and walks 8.1 m in 2 s, staying on it.
+- Full size measured (`--demoring NAME --ringsize 200,50`: radius 200, 20 layers, 50 wide, the hull only: 170,952 blocks, 37.6 kt):
+  it builds, draws right and runs at 100 FPS inside (drawing 8.6 ms a frame); but one block placed or broken rebuilds the whole mesh
+  (359 ms) and the whole physics analysis (191 ms): a half-second stall per edit; saving 0.56 s. Next: rebuild only the mesh sections
+  an edit touches and the analysis' parts it changes; later the turning on the GPU. Not measured yet: a gas room of the hall's size.
+- Edits on a big station (2026-12-06): every edit used to redo whole-vessel work. Now:
+  - the mesh: one section per 16^3 chunk of the vessel's grid (a ring's: 16 cells around x 16 layers x 16 along), a change marks its
+    own chunk and its neighbours' (Vessel.MarkMesh: their faces against it) and only those sections are made again;
+  - the physics' analysis (VesselPhysics.Info): the parts pass at once; the drag silhouettes and the outer corners when first asked for
+    (in air, near the ground, the spin HUD); segments only with decouplers;
+  - breaking (VesselSplit.SplitAround): a flood fill from one neighbour of the hole until it reaches the others; the whole split only
+    when it can't; the bounds recounted only when a straight cell on them went.
+  Full-size ring: placing a block 550 ms -> 6.6 ms, breaking one 4.5 ms (mesh and analysis included; the first ones after start a
+  little more while the code compiles); inside it 106 FPS, worst frame 12.7 ms. RingTest: the sections rebuilt piecemeal match the
+  whole mesh; broken across once the ring stays one vessel, twice it falls in two, each keeping the band.
+- Clipped into the demo's floor (2026-12-06): the demo put the eyes 1.5 m over the floor, so with eyes 1.62 m up the feet were 6 cm
+  under its plates. The body is tested at four heights 0.6 m apart, so a 1/16 m plate between them went unnoticed, and a fast float
+  (10 cm a step) could step a test point over one. Now:
+  - the demo stands the player with the feet 2 cm over the floor plates;
+  - moves aboard (the player's and riding items') go in steps under 5 cm, less than a plate's thickness;
+  - boarding tests the body every 5 cm and lifts a stuck body out the shortest way up (within 2.5 m, else down), which also repairs
+    a world saved with the player through the floor; the free camera's return uses the same fine test.
+- The demo's band (2026-12-06): a plate fills its cell, so the floor and the ceiling each take a layer. The demo ring now has the band's
+  10 % free between them plus those two (radius 60: 8 layers, 6 free; inner cells 0.87 m, inside the 25 % limit).
+- The GPU turns vessels (2026-12-06): each mesh section is uploaded once, in the vessel's frame around its own corner
+  (MovingParts.PrepareVessels, before the render passes: in-view sections first, at most 12 MB a frame; a rebuilt section uploads
+  again, copies of sections gone are freed). Each frame a section in view is one draw: the origin in Push, the vessel's rotation as
+  a quaternion in PushK (uK), which terrain.vert applies to positions and normals. Gpu.Push clears uK, so everything else is unturned.
+  The 100-wide ring at radius 200 (618,000 faces): 65 -> 533 FPS (Vulkan), 604 FPS on Direct3D 11; vessel drawing 13.5 -> 0.13 ms of
+  CPU a frame; 40 MB of GPU memory for its mesh. Engine flames still go the old way (built each frame).
+- Holes at the screen's edges and a slow start (2026-12-06):
+  - Camera.Vis padded a sphere by 2 radii past each side of the view, enough only for a narrow view. At 110 degrees a sphere beside
+    the camera needs 2.7 (rad / cos of the half-angle), so nearby vessel sections at the edges were left out and the planet or space
+    showed through. It now uses the exact padding, never less than 2 radii as before (terrain chunks use the same test).
+  - Loading the 300,000-block ring took 19 s: VesselSave read each 16-bit cell value with its own read from the decompressor. Now it
+    reads through a 64 KB buffer and each chunk's arrays in one read (0.15 s); the writer writes them whole the same way. The file
+    format is unchanged.
+
+### Step 2: the seam (2026-12-06)
+Straight cells (hub, spokes) and the ring's curved cells in one vessel, joined where they meet:
+- Vessel.Next(x, y, z, face): the cell across a face, and which face of it meets this one. Within a grid: the neighbour and the opposite
+  face. Out of the band (a ring cell's face toward the axis, its outer face, its sides): the straight cell one cell beyond the face's
+  middle. From a straight cell into the band: the ring cell there. Ring cells are 0.9-1 m wide and straight ones 1 m, so this is not one
+  to one; Vessel.Around also returns the cells whose step lands here, so holding together works the same from both sides.
+- Used by: splitting (SplitAround, Split; a part with no ring cells is no ring), placing (touching across the seam; Target: a click on
+  the ring's inner face puts a straight block in the cell there), block updates, BlockPos.TryOffset for one-cell steps (cables, pipes,
+  the energy net), BlockPos.TryStep (rooms: the far cell's face against this one, so a room's seal check uses the right face).
+- The band is for curved cells only: a straight block reaching more than 10 cm into it is refused (Vessel.InBand). A flat cube end
+  against the curved inner face pokes in a little, at most w^2 / 8 Rin for a spoke w wide: 17 mm for 5 m at radius 180.
+- Rooms: a straight cell is open space outside the box of the straight cells alone (Vessel.SMin/SMax), not the whole ring's disc.
+- Spokes line up with the band where its inner face crosses the grid at a whole number: along the vessel's x or y axis through the
+  ring's axis, with Rin a whole number of metres (as in the demo). A spoke at another angle ends with a partial gap to the band.
+- Target's face search: a full cube's selection test is "inside" anywhere, so the face a ray went in through was never found for
+  whole blocks (only plates) and the older step back was used; now a point out of the cell is out of the block.
+- Demo: --demoring builds a glass hub on the axis and a glass spoke from it to the ceiling's glass strip, opening into the hall; the
+  player starts a few cells back along the ring, the spoke's opening ahead.
+- SeamTest: the neighbours across the seam and their faces; a straight block against the inner face holds on, the band refuses one,
+  clicking the inner face places one; a spoke holds the hub to the ring and, cut across, its pieces go with each; the hall and a hollow
+  spoke opened into it are one closed room (4538 cells); a cable in the ring and one in the spoke join. Edits on the full-size ring
+  are as before (placing 10 ms, breaking 8 ms).
+- Not yet: walking through the seam is plain collision (it works: both grids are solid where their blocks are), but up turns to the
+  ring's axis only more than 3 m from it, and a spoke has no gravity of its own yet (it is the spin's: weaker toward the hub).
+
+### Step 3, the rest (2026-12-07)
+- Items and animals aboard a ring stand like the player: more than 3 m from its axis their up points at the axis wherever they are
+  (EntityRiding.LocalUp, from where they are: nothing new is saved), their box's sides go along the ring and its axis
+  (EntityRiding.LocalSides; also the frame a lying item is drawn in), and the six-axis Orient is left out there.
+- Decouplers: the cell they let go of is the one across their north face by Vessel.Next (across the seam too: a decoupler at a spoke's
+  end facing the ring cuts the spoke from it); their push goes along their north face in the cell's own axes, at that face's middle.
+- Docking ports are refused on the curved band (and left out of a ring cell's analysis): a docked ship's square cells would have to bend
+  with it. They go on straight sections (the spine, step 5). Engines (thrust along the cell's own axes) were already right.
+- The pilot's pod in a ring cell: its frame (the keys, the view's up) in the cell's own axes.
+- SeamTest: a decoupler at the spoke's end cuts the seam (fired: hub and spoke let go of the ring, no longer a ring); a docking port is
+  refused on the band; an item let go 45 degrees round in the spinning ring lands on the curved floor with its up at the axis.
+- The demo's spoke opening (2026-12-07): it opened only the ceiling cells whose middle lands in the shaft, two cells (1.73 m at radius
+  52) for a 2 m shaft, so a strip of glass hung across it; and the plate cells beside the opening let air past their plates (a plate
+  fills only its hall side) and out along the whole ceiling. Now every ceiling cell overlapping the shaft opens (the opening is a little
+  wider than the shaft, under its walls' ends) and the ceiling cells round the opening are glass. SeamTest builds the demo's hall at
+  30 m: no ceiling across the shaft, and hall, spoke and hub are one closed room (3050 cells; without the glass it leaks).
+- Limit found: one air room holds at most GasRoom.MaxCells = 20,000 cells. The 60 m demo hall is 20,358, the 200 m x 100 hall about
+  2.5 million: a ring's hall can't hold air as one room yet.
+
+### Air rooms the size of a station (2026-12-07)
+- A room's cells, walls and inner blocks are CellSets: bits by 16^3 chunk (512 bytes a chunk), not hash sets of keys and lists. The
+  rooms' index is by chunk too (the rooms with cells or walls there; a room's sets answer for the cell): 0.16 us a lookup.
+- Limits: a planet room still at most GasRoom.MaxCells (20,000: a valve in the open floods that much landscape, generating it, before it
+  gives up); a vessel's room up to MaxVesselCells (100 million): air past a vessel's blocks is open space, so its own size bounds it.
+- GasRooms.Work(2 ms) every frame (Game) goes on with the flood fills under way besides the ticks' slices; the rooms' layers (for the
+  pool's surface) are counted while filling, not over all cells when it is done; a vessel room takes no liquid cells.
+- A vessel's room fills again only after an edit in its cells, its walls, the blocks inside it, or next to a wall (GasRooms.Touched),
+  not after any edit in its box: a ring's box is the whole station.
+- The 200 m x 100 ring's hall (--benchroom 200,100): 2,464,865 cells, 298,499 walls. Filled at once 0.55 s (was 1.0 s), 21 MB (was
+  203 MB, before the index's ~100 MB). Formed from a valve a piece a frame: 282 frames (4.7 s at 60 FPS), worst frame 12.6 ms; a block
+  put in it: filled again in 289 frames, worst 5 ms, the room as it was meanwhile.
+- The demo's glass (ceiling strip, hub and spoke) holds 0.3 bar of difference: at 1 bar against space it blows out. Stronger windows
+  would be a new block.
+- SeamTest: a valve in the 60 m demo hall's floor forms one room of 20,747 cells holding air; an edit away from it fills nothing again, a
+  block put in it does, a ceiling plate broken makes it leak.
+- Editing in the 200 m hall (--benchroom 200,100, 60 FPS, 2 ms of filling a frame): rooms look for edits once a second, then fill the
+  whole room again: a block put in it shows in the room 287 frames later (~5 s), one broken 354 frames (~6 s), a ceiling plate broken
+  starts the leak 287 frames later (~5 s), worst frames 5 ms (17 ms the frame a room starts leaking: its holes counted over all its
+  walls). Meanwhile the room is as it was. Next: local updates (a hole leaks at once, a block in or out changes one cell), the whole
+  fill only when a change can split the room.
+- Local updates (2026-12-07): every frame (GasRooms.Work, and each tick) the edits since the last frame are settled in the vessel rooms
+  they touch (a cell, wall or inner block of the room, or next to a wall), where they are (GasRooms.LocalEdit):
+  - a cell of the room changed: it stays if air still gets in from the room, else it leaves and is a wall; the room's cells round it must
+    still reach each other (a search through the room, up to 20,000 cells: next to a block in an open hall a few dozen);
+  - air let in (a wall broken, a door opened): a fill from there through what is not the room's yet: open space, and the room leaks at
+    once; a closed space, and it joins;
+  - a wall changed: what it carries (or inside now), and the walls next to it.
+  The whole fill only when that can't settle it: the room may have come apart, it reaches another room's cells, more than 20,000 cells,
+  a pool in it, rooms joined into it, or it is leaking (a hole plugged). Planet rooms as before (filled again after an edit in their box,
+  once a second: at most 20,000 cells). Walls that carry are kept by cell (Fill.Barriers), cells with a block air passes in Fill.Half;
+  the weakest wall is looked for again only when a wall changed what it carries.
+  In the 200 m hall: a block put in it, broken, or a ceiling plate broken (leaking) all show the next frame; 0.6 ms, 1.3 ms, 0.8 ms
+  (7 ms the first time, compiling). SeamTest: in the 60 m hall the next frame a block is one cell less, broken one more, a broken
+  plate leaks, nothing falls back to the whole fill; a block cutting a one-cell corridor in two does.
+- Holes plugged at once (2026-12-07): a leaking room remembers its holes (GasRoom.HoleCells: the cell a local update found air going
+  out of, or the walls air gets into when a whole fill found it open). After every frame's edits on its vessel each hole is looked at
+  again (GasRooms.Recheck): plugged where it is, it is a wall again; shut off further out, the pocket behind it joins the room (a Grow
+  from it that stays closed); still out to space, it stays. None left: closed again that frame with the gas it kept. Two holes count
+  as two (the leak's rate). Fixed with it: a whole fill that found a room open counted as holes every wall cell air can be in, so a
+  room walled with plates (a plate fills only its face's side) had a hole for every plate: now only walls air gets into from the room.
+  In the 200 m hall: a ceiling plate broken leaks the next frame, put back it is closed the next frame (0.6 ms).
+  SeamTest: a broken plate put back closes the hall's room the next frame with its air; two broken leak through 2 holes, one back
+  through 1, both back closed; nothing filled the whole room again; a corridor's broken end shut off one cell further out joins it.
+- Reinforced glass (2026-12-07): block 251 / item 343 "reinforced_glass", glass with a steel wire mesh (its own texture), 3000 kg,
+  hardness 3, pressure_rating 3 bar (plain glass 0.3: it blows out at 1 bar against space). The assembler makes it from 2 glass and a
+  steel rod. The ring demo's ceiling strip, hub and spoke are reinforced glass: its hall holds 1 bar against space (the weakest walls
+  then its aluminium plates, 1.5 bar). World "Ring Station" made with it.
+- How many spokes: four that meet the band cleanly, along the vessel's +x, -x, +y and -y through the ring's axis (a vessel has one
+  straight grid; along an axis a spoke's square end meets the band's inner face evenly). Straight cells can touch the band anywhere and
+  hold on across the seam, but a spoke at another angle is a staircase of cubes with gaps against the curved face. More clean spokes
+  would need straight sections with their own turned grids.
+
+**Step 4 done (2026-12-07): the Ring Frame.**
+- Block 252 / item 344 "ring_frame" (behaviour ring_frame, Vessels/RingFrame.cs; screen "ring_frame"; turned any way, its face shows a
+  ring). The assembler makes it: 16 aluminium plates, 8 steel rods, a circuit board. Allowed on vessels.
+- On a vessel's straight cell, its face north or south (a vessel's ring turns about its z): the ring's axis through its middle, the
+  band centred 2 cells in front of its face; outer face at radius + 0.5 m, so the band's inner face meets the grid's cell faces and the
+  spokes' square ends meet it evenly.
+- Screen: radius (30-2000), width (3-400), layers (0: 10 % + floor and ceiling), 1 / 2 / 4 spokes, windows, FREE (the game's creative
+  rules, the default) or USE MATERIALS; the plan (cells round, height inside, rpm for 1 g, spoke length, cell widths), the bill of
+  materials (plates, reinforced glass, mass), what it has (its 18 slots and every chest on the vessel), status, BUILD / STOP and a
+  progress bar. Settings lock once it has started.
+- What it builds: inside = the hub's (3 x 3 x 3 in front of its face) and the spokes' (3 x 3 across, along +x, -x, +y, -y out to the
+  band). Its walls are every straight cell touching the inside (edges and corners too, so walls share faces: one piece), short of the
+  band: one face on the inside = an aluminium plate on that face, two or more (where spokes meet the hub) = reinforced glass; the spokes'
+  last ring against the band is glass too (the opening is a little wider than the spoke: narrower cells). The band as the demo's (plate
+  walls, floor and ceiling, a reinforced glass window strip), the ceiling open over each spoke's inside and glass round the opening.
+- Order: from the frame out through the hub's and spokes' walls (a search through them: each block touches one before it), then the
+  band round from the first spoke: the vessel stays one piece. 400 blocks a tick. A cell already taken is left as it is.
+- Refuses: not on a vessel, on a ring's band, its face not north or south, spokes in a ring under 7 wide, a vessel with another ring,
+  the ground nearer than the radius + 100 m (it is built in orbit).
+- Decided: no scrap for hand placing. A ring cell holds a whole block's mass however narrow (step 1), so it takes a whole block too.
+- RingFrameTest: a 40 m ring 9 wide, 4 spokes: 8,659 blocks in 22 ticks, one piece; a valve in the hall closes one room of hall, spokes
+  and hub (8,381 cells); facing north with 1 spoke, and 2 spokes without windows, likewise; the refusals; with materials it waits
+  halfway when the chests run out and with more finishes, using exactly its bill (7,839 plates, 820 glass); its screen's labels,
+  number box and buttons.
+- `--demoframe NAME [--built]`: a station core in orbit (a 5 x 5 deck) with a Ring Frame facing south, the player floating in front of
+  it; --built: built already (60 m, 11 wide, 4 spokes: 16,159 blocks, 6.1 kt), the player in the hall.
+
+**Step 5, first part (2026-12-07): the bearing joint.**
+- Block 253 / item 345 "ring_bearing" (behaviour ring_bearing, Vessels/Bearing.cs), 2.4 t; the assembler makes it from 8 bearings,
+  4 steel plates and a circuit board. Right click engages it: it must be on a ring vessel's hub within 1 m of the ring's axis, its face
+  along the axis (north or south), with the spine built on its face. A dry run first: from the cell past its face everything reached
+  without crossing it must not reach the ring's side (else "only the bearing may join them"). Then the station is cut in two at that
+  face (VesselSplit with the cut a decoupler makes, no push): the ring (with the band, the hub and the bearing) and the spine.
+  Right click again: BRAKED / FREE. HUD: the ring's rpm against the spine, the spine's own.
+- The joint (Bearing, Bearings.Step in place of the spine's own steps; the ring has none of its own):
+  - one body for the motion: the pair's centre of mass, all the mass, both vessels' engines and thrusters (VesselPhysics.Burn, now its
+    own function); on rails as one; no air drag or ground contacts (stations live in orbit);
+  - turning: L = I' w + a Hr about the pair's centre of mass, I' the pair's inertia without the ring's about the axis, w the spine's
+    spin, a the axis, Hr the ring's angular momentum about it; d/dt L = T gives I' w' = T - a Hr' - w x (I' w + a Hr): the spinning ring
+    is a gyroscope; Hr' is the ring's own thrusters' torque about the axis plus the brake's;
+  - FREE passes no torque about the axis: the spine's SAS (reaction wheels of both) stops the spine and the ring spins on; BRAKED eases
+    the rate between them out over 20 s (on it they count as mu = Is Ia / (Is + Ia): mostly the spine taken up to the ring's spin);
+  - the ring is put where the spine and the angle between them say every step (Bearing.Place): its axes, place, velocity, spin and
+    spin-up, so felt gravity, riding and drawing see an ordinary turning vessel;
+  - coasting: nothing burning or steering, the spine not turning, the brake idle: one step however long, the ring turning on.
+- Docking: a bearing's ring or spine keeps its grid (the other vessel comes into it); docking ring to spine refused; the joined
+  vessel's spin is left as the pair's. A joint lets go when either vessel or the block is gone. Saved in vessels.json ("bearings").
+- BearingTest: a 40 m ring built by a Ring Frame, a spine (column, reaction wheel) past a bearing in the hub's front wall. Spinning
+  at 1 g as one and engaged: two vessels, angular momentum the same (2e-16). FREE: the spine stopped, the ring on at 4.76 rpm, 9.81 m/s^2
+  at its floor. An hour of time warp: on rails (the orbit's energy to 4e-14), the ring turned on at its rate (6e-14 rad). BRAKED:
+  turning together in 2 minutes, angular momentum to 4e-15. A ship docks at the spine's end: the spine takes it and keeps the bearing.
+  Saved and loaded the same. Refused with nothing past it and off the axis.
+- `--demoframe NAME --spin`: the 60 m ring built by its frame, a spine (column, reaction wheel, docking port) past an engaged bearing,
+  the ring at 1 g (3.88 rpm), the spine still; the player standing in the hall (9.66 m/s^2 at the feet). World "Ring Spinning".
+- Next (step 5, second part): walking and air through the bearing between spine and ring (a passage that turns; the player and items
+  riding the spine or the ring as they cross; rooms that meet at a turning seal).
+
+**Step 5 done (2026-12-07): walking and air through the bearing.**
+- The bearing's seal plane: across the axis at the block's far face. Engaging cuts every face crossing it within Bearing.Seal (3.5 m)
+  of the axis (a dry run first: the spine is what is reached from its side of the plane without crossing it there; it must not reach
+  the ring's side). The block may be anywhere within 3 m of the axis in that plane (in the hub's wall, off the passage).
+- Air (BlockPos.TryStep -> Bearings.Across): a straight cell's face on the plane, facing the other side, within Bearing.Pass (1.5 m) of
+  the axis is the passage: the step goes to the other vessel's cell at that spot (its face against this one worked out from both's
+  axes); from there to 3.5 m the seal: the step gives BlockPos.Sealed (a core cell far from anything: a wall of nothing). Within 1.5 m
+  the inside of a 3 x 3 passage meets the other side's inside at any angle, so a room through it stays the same room as the ring
+  turns (no edits, no fills again). A room through a bearing holds two vessels' cells; GasRooms.Touched looks at every vessel's edits.
+  Engaging fills the rooms of all vessels again (GasRooms.BearingChanged).
+- Walking (Riding) and items (EntityRiding): near the plane the other half's blocks count in the collisions; past the plane near the
+  axis the player (their middle) and items ride the other half (the player's floor kept: the nearest axis to the up they had).
+- Ring Frame: BEARING + SPINE (on its screen): the hub's front opens into the spine's vestibule (3 x 3 inside, RingFrame.Vestibule = 6
+  long, its walls from the inside as the hub's), the Ring Bearing in the hub's side wall at the plane, a docking port on the vestibule's
+  end (outside, facing out) and a reaction wheel on its side (outside); built, the bearing engages and the spine's SAS goes on.
+- BearingTest (more): refused 4.2 m from the axis; a frame with its bearing builds and engages (ring 7,676 blocks, spine 123); a valve
+  in the hall closes one room of hall, hub and vestibule through the passage (7,820 cells), and turned 0.65 rad round it fills to the
+  same closed room; riding the ring, the spine's wall past the plane is solid; floating along the axis the player goes from the hub into
+  the vestibule riding the spine, stops at its end wall, and comes back to the ring.
+- `--demoframe NAME --spin [--inhub]`: built with its bearing, the ring at 1 g (3.88 rpm), the spine still; --inhub: floating in the
+  hub looking through the passage (the vestibule seen turning against the hub). World "Ring Bearing".
+- Not yet: one bearing a station; a pair gets no air drag or ground contacts; the docking port leads nowhere inside (a docking hatch on
+  the vestibule's end would let crews in).
+
+**The gravity climbing to 100 m/s^2 (2026-12-07), fixed.** The bearing pair's velocity was made again every step from the two vessels'
+(mass-weighted): a ring whose centre of mass is a little off its axis carries a velocity turning round with it (w x its offset), so
+every step added that to the pair's, and the orbit (on rails, started again from it) took a kick turning round once a spin: summed
+over hundreds of frames a second it shook the station out of orbit (one save climbed to 239 km, another fell 62 km into the planet),
+and the gravity felt aboard with it. Now the pair's centre of mass's velocity is the joint's own (Bearing.Vcom): kept, advanced on its
+orbit, saved; made from the vessels only when it forms (or a save from before it was kept), and a ship docking adds its momentum.
+`--benchspin [min] [hz] [--lopsided]`: 20 t on one side of a 60 m ring, 600 steps a second: the orbit's energy 27 % off after a minute
+before, 2e-16 after. BearingTest: a lopsided ring 10 s at 600 steps a second keeps its orbit to 3e-16. Saves made with the bug keep
+their wrecked orbits.
+- Loading aboard: the world saves which vessel the player rides, where in its grid and which way up, and loads them back there; before,
+  loading started them in free flight, whose push out of blocks (with the planet's up) shoved them out of cramped rooms (out of a ring
+  station's hub through the bearing's seal plane).
+
+**Step 6 done (2026-12-07): spin-up autopilot and balance readout.**
+- Ring Frame RCS + FUEL: two RCS thrusters by each spoke's outer end outside its walls, nozzles either way round (spin up and down);
+  liquid hydrogen and oxygen tanks along the spokes' sides from the hub out, the same on every spoke turned with it (the ring
+  balanced), as many as 1 g takes with a fifth more: Ia w / (arm Isp g0), the thrusters' number doesn't matter; or as many as fit.
+  The frame now gives the blocks it puts their block entities (a tank's propellant), and puts a second bearing block opposite the
+  first (2.4 t each: the ring balanced).
+- The Ring Bearing's screen (right click once engaged): its state (the ring's rpm and gravity at the floor, the spine's rpm), the
+  gravity wanted (g), SPIN UP / STOP SPIN-UP, FREE / BRAKED, the autopilot's progress (torque, time left) and the balance.
+- The autopilot (Bearings.AutoStep, each step): the ring's RcsTurn along its axis toward the target spin (its absolute spin: what the
+  floor feels), easing off over the last 2 %, stopping within 0.02 %; the spine's SAS holds the spine. No push about the axis: says so.
+- Balance (Bearing.Balance): the ring's centre of mass off its axis (kg m: what a counterweight must make up), which way (the ring cell),
+  how much the hub shakes (that over the pair's mass), the counterweight to put on the floor opposite (t), and how far the axis is from
+  a principal axis of the ring's inertia (it wobbles).
+- BearingTest: built with RCS and fuel, a 40 m ring 9 wide with 4 spokes has 8 thrusters and 92 tanks (30.6 t; 1 g takes 27.3 t with a
+  fifth more), balanced; the autopilot spins it to 0.100 g in 3.5 h of game time with 7.3 t of propellant, the spine still, and
+  stops; 10 t on one side reads "Off balance: 421 t m ... toward cell 12", the counterweight "10.7 t on the floor by cell 139", and
+  that much there balances it (0.00 t m). The 60 m ring to 1 g: about 23 t of propellant, about 10 hours of game time.
+- Worlds: "Ring Spin-up" (60 m, bearing and RCS, still: the player in the hub facing the bearing: right click it, SPIN UP);
+  "Ring Bearing 2" (already at 1 g, the player in the hall).
+
+**Step 7 done (2026-12-07): the ring station whole.**
+- Ring Frame with BEARING + SPINE: the vestibule's end wall now has a 3 x 3 opening with a Docking Hatch (docking_hatch_3, put in once
+  all is built, as a player inside looking out would; closed it seals) in place of the 1 m docking port outside: a ship docks there and
+  its crew comes in through both hatches, the vestibule and the bearing's passage.
+- `--demoringstation NAME` (Diagnostics/DemoRing.cs, RunRingStation): the 60 m ring 11 wide built by its frame with 4 spokes, windows,
+  its bearing and spine, RCS and fuel; 4 beds and 4 chests in the hall by the spawn; the Ferry (DemoStation.BuildFerry) docked at the
+  spine's hatch, both hatches open; air at sea level behind a valve in the hall's floor: one room of 22,538 cells (hall, spokes, hub,
+  vestibule, the Ferry's cabin) at 1.013 bar; the ring at 1 g (3.88 rpm), the spine still. 16,338 + 229 blocks, 6.27 kt. Two minutes in
+  the game: 9.66 m/s^2 walking, AIR 1.01 BAR (SEALED ROOM), the orbit steady. World "Ring Station Full".
+- BearingTest: a ship docks at the frame-built station's Docking Hatch (the spine takes it, keeping its bearing); both hatches opened,
+  its cabin is one room with the hall through the bearing's passage (7,864 cells, 1.0 bar).
+- The ring station's plan (steps 0-7) is done. Left for later: more than 4 clean spokes (spokes with their own turned grids); more than
+  one bearing a station; air drag and ground contacts for a bearing pair; an airlock module on the ring (the station demo's Airlock
+  Panel works on any vessel); animals walking aboard.
+
+**The joint closed at every angle (2026-12-07).** The hub and the vestibule each have a square 3 x 3 passage. When the ring had turned
+45 degrees against the spine, the two squares no longer lined up. Each square's corners then faced the other side's wall plates, and a
+plate covers only part of its cell. Through the rest of those cells you could see out into space. Now the Ring Frame builds the
+hub's last ring of wall (o = 4) and the vestibule's first (o = 5) from whole tank_wall blocks, a collar out to 2.5 m, with the two
+bearings still in it. Wherever the ring stands, each point of the seal plane is passage on both sides or a whole block on one.
+BearingTest checks that at 0-75 degrees from 1.5 m to 2.45 m out: 0 of 41,040 points are open to space. With plates there, as before, 18,446 were.
+The demo worlds Ring Station Full, Ring Spin-up and Ring Bearing 2 were built again with the collar. A ring built earlier keeps
+its plates: replace the 5 x 5 rings of plates on each side of the bearing with tank walls.
+
+**Walking round a ring (2026-12-07).** Aboard, the player moved one of the vessel's axes at a time (x, y, z), each blocked on its own.
+Across a ring (along z) the floor runs along an axis, but round it the floor slants against x and y (45 degrees an eighth of the
+way round). There a move along x or y went partly into the floor and was stopped, so the player stuck or crept. In a ring the
+player now moves along its own directions: up, round it and along its axis. A step round it may lift the body up to
+`Riding.RingRise` (3 cm, under a plate's thickness) to go on over the floor, which curves up ahead and rises at each cell's edge.
+RingTest walks 2 s each way from 8 places round the spun demo hall. It now goes 8.3 m from every one (before: 0.0-5.8 m).

@@ -137,7 +137,18 @@ public static class VesselDocking
     {
         why = null;
         if (Pilot.V == pb.V || (Pilot.V != pa.V && pb.V.Mass > pa.V.Mass)) (pa, pb) = (pb, pa);
-        Vessel a = pa.V, b = pb.V; var r = GridTurn(a, b, out _);
+        if (Bearings.Of(pb.V) != null)
+        {   // a bearing's ring or spine keeps its grid (the joint holds their frames): the other one comes into it
+            if (Bearings.Of(pa.V) != null) { why = "Can't dock: both are parts of a ring station's bearing"; return null; }
+            (pa, pb) = (pb, pa);
+        }
+        else if (pb.V.Ring != null)
+        {   // a ring's band can't be turned into another grid: the other one comes into the ring's grid
+            if (pa.V.Ring != null) { why = "Can't dock: two rings can't share one grid yet"; return null; }
+            (pa, pb) = (pb, pa);
+        }
+        Vessel a = pa.V, b = pb.V; var r = GridTurn(a, b, out _); V3 aSpin = a.AngVel;
+        var pair = Bearings.Of(a); V3 pairP = pair != null ? pair.Vcom * (pair.Ring.Mass + pair.Spine.Mass) + b.Vel * b.Mass : new V3(); // a ring station's momentum and the ship's
         if (Det(r) != 1) { why = "Can't dock: the two grids mirror each other"; return null; }
         // B's cell c goes to r c + t, with the middle of B's port landing on the middle of the cells in front of A's port
         V3 tt = pa.C + pa.N - Mul(r, pb.C); int tx = (int)Math.Round(tt.X), ty = (int)Math.Round(tt.Y), tz = (int)Math.Round(tt.Z);
@@ -169,6 +180,8 @@ public static class VesselDocking
         Vessels.Remove(b);
         double m = a.Mass; V3 com = a.ToWorld(a.CoM); a.Vel = p * (1 / m);
         a.AngVel = VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(a)), l - M.Cross(com, p));
+        if (pair != null) { a.AngVel = aSpin; pair.Vcom = pairP / (pair.Ring.Mass + pair.Spine.Mass); } // part of a bearing's pair: its turning is the pair's (a ship's share of it is small); the pair's speed with the ship's momentum
+        if (a.HoldSpin) a.SpinL = new V3(M.Dot(a.AngVel, a.Ex), M.Dot(a.AngVel, a.Ey), M.Dot(a.AngVel, a.Ez)); // a station holding its spin: the joined spin
         a.Asleep = false; a.Home = false; a.SleepT = 0;
         if (Assist == b || Assist == a) Assist = null;
         return a;
@@ -259,9 +272,9 @@ public static class VesselDocking
             }
         }
         if (best == null) return false;
-        Assist = v; aMine = mine; aTarget = best; return true;
+        Assist = v; v.RcsTurn = new V3(); aMine = mine; aTarget = best; return true;
     }
-    public static void StopAssist() { if (Assist != null) { Assist.Trans = new V3(); Assist.Pitch = Assist.Yaw = Assist.Roll = 0; } Assist = null; AssistState = ""; }
+    public static void StopAssist() { if (Assist != null) { Assist.Trans = new V3(); Assist.RcsTurn = new V3(); Assist.Pitch = Assist.Yaw = Assist.Roll = 0; } Assist = null; AssistState = ""; }
 
     /// <summary>Each frame while on: turns the vessel so its grid lines up with the target's (port faces opposite), then RCS brings the port
     /// in along the target port's axis: sideways error closed first, then in at up to 0.5 m/s, slowing to 0.08 m/s for the last metre.</summary>

@@ -25,7 +25,10 @@ namespace CubePlanet;
 /// </summary>
 public sealed class GasRoom : GasStore
 {
-    public const int MaxCells = 20000; public const double PurgeBar = .05, MaxRating = 200, Unit = .125;
+    /// <summary>Most cells a room on the planet has (a valve in the open floods this much of the landscape before it gives up); a vessel's
+    /// rooms are bounded by the vessel itself (air past its blocks is open space), up to <see cref="MaxVesselCells"/>: a ring station's hall
+    /// of millions of cells is one room.</summary>
+    public static int MaxCells = 20000, MaxVesselCells = 100_000_000; public const double PurgeBar = .05, MaxRating = 200, Unit = .125;
     /// <summary>The valve that formed it (its key is the room's key) and a cell inside where the flood fill starts.</summary>
     public BlockPos Valve, Start;
     int filter; Contents c = new();
@@ -38,6 +41,9 @@ public sealed class GasRoom : GasStore
     public double WeakIn = MaxRating;
     /// <summary>Open somewhere: the gas goes out (or the air in) through Holes m^2 of holes.</summary>
     public bool Leaking; public int Holes;
+    /// <summary>Where its holes are (cells that let its air out), while leaking: they are looked at again after every edit on its vessel,
+    /// and it is closed the moment none of them reaches open space (null: not known, a fill decides).</summary>
+    internal List<BlockPos> HoleCells;
     /// <summary>The pool: units of liquid (125 l each) and which liquid (a liquid block; 0 = water).</summary>
     public double Water; public int Liquid;
     /// <summary>VENTED: the valve open to the outside (the outside's gas at its pressure; liquid fills to the brim).</summary>
@@ -65,9 +71,9 @@ public sealed class GasRoom : GasStore
     public override double MinBar => Leaking ? 0 : Vent ? Outside : Math.Max(0, Outside - WeakIn);
     public override bool Empty => Mol <= 1e-9 || Bar < PurgeBar;
     /// <summary>A cell of it, or one of its walls (the valve's room).</summary>
-    public bool Contains(BlockPos p) => Cells != null ? Cells.Keys.Contains(p.Key) || Cells.Walls.ContainsKey(p.Key) : p.Key == Valve.Key;
+    public bool Contains(BlockPos p) => Cells != null ? Cells.List.Contains(p) || Cells.Walls.Contains(p) : p.Key == Valve.Key;
     /// <summary>Inside it: a cell of it, or a block with only the room around it.</summary>
-    public bool Inside(BlockPos p) => Cells != null && (Cells.Keys.Contains(p.Key) || Cells.Inner.Contains(p.Key));
+    public bool Inside(BlockPos p) => Cells != null && (Cells.List.Contains(p) || Cells.Inner.Contains(p));
     public int CellCount => Cells?.List.Count ?? 0;
 
     // ---------- the pool ----------
@@ -190,24 +196,270 @@ public static class GasRooms
         }
     }
 
+    /// <summary>Has an edit since r was filled changed it? A vessel's room: an edit in its cells, its walls or the blocks inside it, or next to
+    /// a wall (what is behind a wall decides whether it carries the difference); not one anywhere in its box (a ring's box is the whole
+    /// station: every block placed would fill its hall of millions of cells again). A room on the planet: an edit in its box, as before.</summary>
+    static bool Touched(GasRoom r)
+    {
+        if (r.Valve.V == 0 || r.Cells is not { } c) return EditedIn(r.Seen, r.Box);
+        lock (editLock)
+        {
+            if (seq - r.Seen > ring.Length) return seq != r.Seen;
+            for (long i = r.Seen; i < seq; i++)
+            {
+                var e = ring[i & 8191]; if (e.b >= 0) continue; // a vessel's cell (a room through a ring station's bearing has two vessels' cells)
+                var p = BlockPos.InVessel(-e.b, e.x, e.y, e.z);
+                if (c.List.Contains(p) || c.Walls.Contains(p) || c.Inner.Contains(p)) return true;
+                for (int d = 0; d < 6; d++) if (p.TryStep(d, out var n, out _) && c.Walls.Contains(n)) return true;
+            }
+            return false;
+        }
+    }
+
+    // ---------- local updates (vessels' rooms): an edit changes the room where it is, that frame, instead of a fill of the whole room ----------
+    // A station's hall is millions of cells: filling it again takes seconds. Most edits change one cell: a block put in the room (it leaves
+    // the room, if the room still hangs together round it), one broken in it (it joins), a wall broken or a door opened (air goes into what
+    // is behind it: space, and the room leaks at once; a closed space, and that joins). Only what can't be settled near the edit (the room
+    // may have come apart, it joins another room, it holds a pool) falls back to the whole fill.
+    static long localSeq;
+    /// <summary>Cells a local update looks at before it leaves the change to the whole fill.</summary>
+    public const int LocalBudget = 20000;
+    /// <summary>Local updates done, and those that fell back to the whole fill (tests, benches).</summary>
+    public static int LocalDone, LocalFellBack;
+    /// <summary>The edits since the last call, each settled in the rooms it touches (Work, every frame; Tick).</summary>
+    static void LocalUpdates()
+    {
+        long end = Seq; if (end == localSeq) return;
+        if (end - localSeq > ring.Length || All.Count == 0) { localSeq = end; return; } // too many at once: the rooms' own check fills them again
+        HashSet<GasRoom> done = null, fell = null; var near = new List<GasRoom>(); HashSet<int> vessels = null;
+        for (long i = localSeq; i < end; i++)
+        {
+            var e = ring[i & 8191]; if (e.b >= 0) continue; // a vessel's cell
+            (vessels ??= new()).Add(-e.b);
+            var p = BlockPos.InVessel(-e.b, e.x, e.y, e.z); RoomsNear(p, near);
+            foreach (var r in near)
+            {
+                if (r.Seen > i || (fell != null && fell.Contains(r))) continue; // its fill saw this edit already; or it is being filled again
+                if (Busy(r.Key) || r.Leaking && r.HoleCells == null || !LocalEdit(r, p)) { (fell ??= new()).Add(r); LocalFellBack++; if (!Busy(r.Key) && All.ContainsKey(r.Key)) StartRefill(r); continue; }
+                (done ??= new()).Add(r); LocalDone++;
+            }
+        }
+        localSeq = end;
+        // leaking rooms on the vessels edited: a hole may be plugged (where it is, or anywhere between it and open space)
+        if (vessels != null)
+            foreach (var r in All.Values.ToArray())
+            {
+                if (!r.Leaking || r.HoleCells == null || !vessels.Contains(r.Valve.V) || Busy(r.Key) || (fell != null && fell.Contains(r))) continue;
+                if (!Recheck(r)) { (fell ??= new()).Add(r); LocalFellBack++; StartRefill(r); continue; }
+                (done ??= new()).Add(r);
+            }
+        if (done == null) return;
+        foreach (var r in done) if (fell == null || !fell.Contains(r)) { r.Seen = end; if (All.ContainsKey(r.Key) && !r.Leaking) { if (weakDirty.Remove(r)) UpdateWeak(r); Blowout(r); } }
+        weakDirty.Clear();
+        Reindex();
+    }
+    /// <summary>The rooms an edit at p can change: p is one of their cells, walls or inner blocks, or next to one of their walls.</summary>
+    static void RoomsNear(BlockPos p, List<GasRoom> o)
+    {
+        o.Clear(); var ix = index;
+        void Look(BlockPos q)
+        {
+            var ck = CellSet.ChunkOf(q, out _);
+            if (ix.In.TryGetValue(ck, out var a)) foreach (var r in a) if (!o.Contains(r) && r.Cells is { } c && (c.List.Contains(p) || c.Inner.Contains(p) || c.Walls.Contains(q))) o.Add(r);
+            if (ix.Walls.TryGetValue(ck, out var b)) foreach (var r in b) if (!o.Contains(r) && r.Cells is { } c && (c.Walls.Contains(q) || c.List.Contains(p) || c.Inner.Contains(p))) o.Add(r);
+        }
+        Look(p); for (int d = 0; d < 6; d++) if (p.TryStep(d, out var n, out _)) Look(n);
+    }
+    static double Share(int id) => id == 0 || LIQ[id] ? 1 : .5;
+    /// <summary>Rooms whose load-carrying walls changed in this frame's local updates (the weakest is looked for again only then: a
+    /// station's hall has hundreds of thousands).</summary>
+    static readonly HashSet<GasRoom> weakDirty = new(); static GasRoom localRoom;
+    /// <summary>Settles an edit at p in room r; false: it needs the whole fill.</summary>
+    static bool LocalEdit(GasRoom r, BlockPos p)
+    {
+        var c = r.Cells; if (c == null || r.Water > 1e-9 || parted.Count > 0) return false;
+        localRoom = r;
+        foreach (var j in joined.Values) if (j.Into == r.Key) return false; // rooms joined into it: parting them is the whole fill's
+        int id = p.Id, m = Mask(p, id); bool pass = m != 63;
+        Span<int> back = stackalloc int[6]; var nb = new BlockPos[6]; Span<bool> has = stackalloc bool[6], open = stackalloc bool[6]; bool anyOpen = false;
+        for (int d = 0; d < 6; d++)
+        {
+            has[d] = p.TryStep(d, out nb[d], out back[d]);
+            open[d] = pass && has[d] && (m >> d & 1) == 0 && c.List.Contains(nb[d]) && (Mask(nb[d], nb[d].Id) >> back[d] & 1) == 0; // a face open to the room
+            anyOpen |= open[d];
+        }
+        if (c.List.Contains(p))
+        {   // one of its cells changed: it stays if air still gets into it from the room; the room's cells round it must still hang together
+            var round = new List<BlockPos>(); for (int d = 0; d < 6; d++) if (has[d] && c.List.Contains(nb[d])) round.Add(nb[d]);
+            bool stays = pass && anyOpen;
+            if (round.Count > 1 && !Connected(c, round, p, stays)) return false; // it may have come apart
+            double was = c.Half.Contains(p) ? .5 : 1;
+            if (stays)
+            {
+                double now = Share(id); if (now != was) { Add(c, p, now - was); if (now < 1) c.Half.Add(p); else c.Half.Remove(p); }
+            }
+            else { c.List.Remove(p); c.Half.Remove(p); Add(c, p, -was); c.Walls.Add(p); Classify(c, p); }
+        }
+        else if (pass && anyOpen && !Beyond(p))
+        {   // air gets in (a wall broken, a door opened): into what it reaches
+            var g = Grow(r, p);
+            if (g.State == 2) return false; // another room's, or more than the budget: the whole fill
+            if (g.State == 1) { Hole(r, p); return true; } // space: it leaks now
+            Merge(r, g);
+        }
+        else if (c.Walls.Contains(p)) Classify(c, p); // a wall changed, still a wall: what it holds, or inside now
+        // the room's walls next to it: whether something open is behind them may have changed
+        for (int d = 0; d < 6; d++) if (has[d] && c.Walls.Contains(nb[d]) && !c.List.Contains(nb[d])) Classify(c, nb[d]);
+        r.Free = c.Free; var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
+        r.PoolChanged(); return true;
+    }
+    /// <summary>A hole at p: the room leaks now (its pool spills), through every hole it has.</summary>
+    static void Hole(GasRoom r, BlockPos p)
+    {
+        bool was = r.Leaking; r.Leaking = true; r.HoleCells ??= new();
+        if (!r.HoleCells.Exists(h => h.Key == p.Key)) r.HoleCells.Add(p);
+        r.Holes = Math.Max(1, r.HoleCells.Count); // (seen up to the frame's last edit when the frame's updates are done: other edits this frame still count)
+        if (!was) { Spill(r); Ver++; }
+    }
+    /// <summary>The cells a Grow reached join the room, with their walls.</summary>
+    static void Merge(GasRoom r, Fill g)
+    {
+        var c = r.Cells;
+        foreach (var q in g.List)
+        {
+            c.List.Add(q); c.Walls.Remove(q); c.Inner.Remove(q); if (c.Barriers.Remove(q.Key)) weakDirty.Add(r); // a wall that carried, gone
+            double sh = g.Half.Contains(q) ? .5 : 1; Add(c, q, sh); if (sh < 1) c.Half.Add(q);
+            r.Box = Join(r.Box, new Box { B = BandOf(q), F = q.F, X0 = q.X, Y0 = q.Y, Z0 = q.Z, X1 = q.X, Y1 = q.Y, Z1 = q.Z, Set = true });
+        }
+        foreach (var w in g.Walls) if (!c.List.Contains(w)) { c.Walls.Add(w); Classify(c, w); }
+        foreach (var (k, b) in g.Barriers) if (!c.List.Contains(b.p)) { c.Barrier(b.p, b.r); weakDirty.Add(r); }
+        r.Free = c.Free; var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
+    }
+    /// <summary>A leaking room after edits on its vessel: each hole that air no longer gets out of goes (plugged where it is: a wall again;
+    /// shut off further out: what is behind it joins the room); none left, it is closed again, the gas still in it kept. False: the whole fill
+    /// decides (a hole leads into another room's cells, or into more than <see cref="LocalBudget"/> cells).</summary>
+    static bool Recheck(GasRoom r)
+    {
+        var c = r.Cells; if (c == null || r.HoleCells == null) return false;
+        localRoom = r; var still = new List<BlockPos>();
+        foreach (var h in r.HoleCells)
+        {
+            if (!OpenTo(c, h)) { if (c.Walls.Contains(h)) Classify(c, h); continue; } // plugged where it was
+            var g = Grow(r, h);
+            if (g.State == 2) return false;
+            if (g.State == 1) { still.Add(h); continue; } // still out to space
+            Merge(r, g); // shut off further out: the pocket behind it is the room's now
+        }
+        r.HoleCells = still; r.Holes = Math.Max(1, still.Count);
+        if (still.Count == 0) { r.Leaking = false; r.HoleCells = null; r.Holes = 0; r.PoolChanged(); Ver++; }
+        return true;
+    }
+    /// <summary>Does air get from the room into cell h (not one of its cells): a face of h open to one of them, from both sides?</summary>
+    static bool OpenTo(Fill c, BlockPos h)
+    {
+        int m = Mask(h, h.Id); if (m == 63 || c.List.Contains(h)) return false;
+        for (int d = 0; d < 6; d++)
+            if (h.TryStep(d, out var n, out int db) && (m >> d & 1) == 0 && c.List.Contains(n) && (Mask(n, n.Id) >> db & 1) == 0) return true;
+        return false;
+    }
+    static void Add(Fill c, BlockPos q, double share) { c.Free += share; double l = c.Layers.GetValueOrDefault(q.Y) + share; if (Math.Abs(l) < 1e-9) c.Layers.Remove(q.Y); else c.Layers[q.Y] = l; }
+    /// <summary>A wall of the room as the fill finds it: a solid block carries the difference when something open is behind it, else it is
+    /// inside the room; a block air passes with a face sealed toward the room carries it.</summary>
+    static void Classify(Fill c, BlockPos w)
+    {
+        bool had = c.Barriers.Remove(w.Key, out var old); c.Inner.Remove(w); double rt = -1; // -1: carries nothing
+        if (!w.InCore && c.Walls.Contains(w))
+        {
+            int id = w.Id, m = Mask(w, id);
+            if (m != 63) { if (m != 0) rt = Rating(id); }
+            else
+            {
+                bool behind = false;
+                for (int d = 0; d < 6 && !behind; d++)
+                {
+                    if (!w.TryStep(d, out var n, out _)) { behind = true; break; }
+                    if (n.InCore || c.List.Contains(n)) continue;
+                    if (Mask(n, n.Id) != 63) behind = true;
+                }
+                if (behind) rt = Rating(id); else c.Inner.Add(w);
+            }
+        }
+        if (rt >= 0) c.Barrier(w, rt);
+        if (had != rt >= 0 || had && old.r != rt) weakDirty.Add(localRoom); // the weakest is looked for again only when a wall changed what it carries
+    }
+    /// <summary>Do the cells round still reach each other through the room (p in it only if it stays, through its open faces)?</summary>
+    static bool Connected(Fill c, List<BlockPos> round, BlockPos p, bool pStays)
+    {
+        var want = new CellSet(); for (int i = 1; i < round.Count; i++) want.Add(round[i]);
+        var seen = new CellSet(); var q = new Queue<BlockPos>(); seen.Add(round[0]); q.Enqueue(round[0]);
+        while (q.Count > 0 && want.Count > 0 && seen.Count < LocalBudget)
+        {
+            var a = q.Dequeue(); int ma = Mask(a, a.Id);
+            for (int d = 0; d < 6; d++)
+            {
+                if (!a.TryStep(d, out var b, out int db)) continue;
+                bool isP = b.Key == p.Key; if (isP ? !pStays : !c.List.Contains(b)) continue;
+                if ((ma >> d & 1) != 0 || (Mask(b, b.Id) >> db & 1) != 0 || !seen.Add(b)) continue;
+                want.Remove(b); q.Enqueue(b);
+            }
+        }
+        return want.Count == 0;
+    }
+    /// <summary>Air let into room r at p: the cells it reaches that are not the room's yet, their walls. State 1: it reached open space (or
+    /// the edge of the world); 2: another room's cells, or more than <see cref="LocalBudget"/> cells (the whole fill decides).</summary>
+    static Fill Grow(GasRoom r, BlockPos p)
+    {
+        var c = r.Cells; var fl = new Fill(); var q = new Queue<BlockPos>(); fl.List.Add(p); q.Enqueue(p);
+        while (q.Count > 0)
+        {
+            var a = q.Dequeue(); int ida = a.Id, ma = Mask(a, ida);
+            if (Share(ida) < 1) fl.Half.Add(a);
+            for (int d = 0; d < 6; d++)
+            {
+                if (!a.TryStep(d, out var b, out int db)) { fl.State = 1; return fl; }
+                if (fl.List.Contains(b) || c.List.Contains(b)) continue;
+                if (b.InCore) { fl.Walls.Add(b); continue; }
+                if (Beyond(b)) { fl.State = 1; return fl; }
+                int idb = b.Id, mb = Mask(b, idb);
+                bool sa = (ma >> d & 1) != 0, sb = (mb >> db & 1) != 0;
+                if (!sa && !sb)
+                {
+                    if (fl.List.Count >= LocalBudget || Around(b) is { } other && other != r) { fl.State = 2; return fl; }
+                    fl.List.Add(b); q.Enqueue(b); continue;
+                }
+                fl.Walls.Add(b);
+                if (mb != 63) { double ra = sa ? Rating(ida) : 0, rb = sb ? Rating(idb) : 0; fl.Barrier(rb >= ra ? b : a, Math.Max(ra, rb)); }
+            }
+        }
+        return fl;
+    }
+
+    /// <summary>A ring station's bearing engaged (or let go): the rooms of its vessels are filled again (through its passage now).</summary>
+    public static void BearingChanged() { foreach (var r in All.Values.ToArray()) if (r.Valve.V != 0 && !Busy(r.Key)) StartRefill(r); }
+
     // ---------- the flood fill ----------
     internal sealed class Fill
     {
-        public readonly List<BlockPos> List = new(); public readonly HashSet<long> Keys = new(), Inner = new();
-        public readonly Dictionary<long, BlockPos> Walls = new();
+        /// <summary>Its cells, the walls round them, and the blocks with only the room round them (bits by chunk: CellSet).</summary>
+        public readonly CellSet List = new(), Walls = new(), Inner = new();
+        /// <summary>Room per layer of cells (block Y), counted as it fills (for the pool's surface).</summary>
+        public readonly Dictionary<int, double> Layers = new();
         /// <summary>0 closed, 1 open (too big, or reached the edge of the world). Cells not loaded are read too (the saved or generated
         /// block): a room is the same whether or not the player is near.</summary>
         public int State; public double Free; public Box Box;
         public double Weakest = GasRoom.MaxRating; public BlockPos Weak; public bool HasWeak, Done;
-        public readonly List<(BlockPos p, double r)> Barriers = new(); // the walls that carry the difference, and what each holds
-        public void Barrier(BlockPos p, double r) { Barriers.Add((p, r)); if (r < Weakest || !HasWeak) { Weakest = Math.Min(r, Weakest); Weak = p; HasWeak = true; } }
-        public bool Has(Func<int, bool> kind) { foreach (var w in Walls.Values) if (kind(w.Id)) return true; return false; }
+        /// <summary>The walls that carry the difference and what each holds (by key: a wall changed is put right in place).</summary>
+        public readonly Dictionary<long, (BlockPos p, double r)> Barriers = new();
+        /// <summary>The cells with a block air passes (half a cell of room each).</summary>
+        public readonly CellSet Half = new();
+        public void Barrier(BlockPos p, double r) { Barriers[p.Key] = Barriers.TryGetValue(p.Key, out var o) ? (p, Math.Min(o.r, r)) : (p, r); if (r < Weakest || !HasWeak) { Weakest = Math.Min(r, Weakest); Weak = p; HasWeak = true; } }
+        public bool Has(Func<int, bool> kind) { foreach (var w in Walls) if (kind(w.Id)) return true; return false; }
     }
     static int Mask(BlockPos p, int id) => id != 0 && AIRT[id] ? SealedFaces(id, p.State) : 0;
     /// <summary>Air can be in this cell (some face of it is not sealed).</summary>
     public static bool Passable(BlockPos p) => !p.InCore && Mask(p, p.Id) != 63;
     /// <summary>A vessel cell beyond its blocks' bounds: open space all around the vessel.</summary>
-    static bool Beyond(BlockPos p) => p.V != 0 && (p.Vessel is not { } v || p.X < v.MinX || p.X > v.MaxX || p.Y < v.MinY || p.Y > v.MaxY || p.Z < v.MinZ || p.Z > v.MaxZ);
+    static bool Beyond(BlockPos p) => p.V != 0 && (p.Vessel is not { } v || v.Beyond(p.X, p.Y, p.Z));
 
     /// <summary>Every cell air reaches from start (without crossing a sealed face), the walls around them and what they hold; all at once.</summary>
     internal static Fill Flood(BlockPos start) { var fl = new Fill(); var it = FloodSteps(fl, start); while (it.MoveNext()) { } return fl; }
@@ -217,47 +469,47 @@ public static class GasRooms
         var q = new Queue<BlockPos>(); var box = new Box { B = BandOf(start), F = start.F, X0 = start.X, Y0 = start.Y, Z0 = start.Z, X1 = start.X, Y1 = start.Y, Z1 = start.Z, Set = true };
         fl.Box = box;
         if (!Passable(start) || Beyond(start)) { fl.State = 1; yield break; }
-        q.Enqueue(start); fl.Keys.Add(start.Key); fl.List.Add(start);
-        int work = 0;
+        q.Enqueue(start); fl.List.Add(start);
+        int work = 0, limit = start.V != 0 ? GasRoom.MaxVesselCells : GasRoom.MaxCells;
         while (q.Count > 0)
         {
             if (++work % Slice == 0) { fl.Box = box; yield return false; }
             var a = q.Dequeue(); int ida = a.Id, ma = Mask(a, ida);
-            fl.Free += ida == 0 || LIQ[ida] ? 1 : .5;
+            double room = ida == 0 || LIQ[ida] ? 1 : .5; fl.Free += room; fl.Layers[a.Y] = fl.Layers.GetValueOrDefault(a.Y) + room; if (room < 1) fl.Half.Add(a);
             if (BandOf(a) != box.B || a.F != box.F) box.Wide = true;
             else { box.X0 = Math.Min(box.X0, a.X); box.X1 = Math.Max(box.X1, a.X); box.Y0 = Math.Min(box.Y0, a.Y); box.Y1 = Math.Max(box.Y1, a.Y); box.Z0 = Math.Min(box.Z0, a.Z); box.Z1 = Math.Max(box.Z1, a.Z); }
             for (int d = 0; d < 6; d++)
             {
-                if (!a.TryOffset(DX[d], DY[d], DZ[d], out var b)) { fl.State = 1; fl.Box = box; yield break; } // the edge of the world
-                if (fl.Keys.Contains(b.Key)) continue;
-                if (b.InCore) { fl.Walls.TryAdd(b.Key, b); continue; } // the core: solid
+                if (!a.TryStep(d, out var b, out int db)) { fl.State = 1; fl.Box = box; yield break; } // the edge of the world (db: b's face against a's; across a ring's seam not the opposite one)
+                if (fl.List.Contains(b)) continue;
+                if (b.InCore) { fl.Walls.Add(b); continue; } // the core: solid
                 if (Beyond(b)) { fl.State = 1; fl.Box = box; yield break; } // out of a vessel into space
                 int idb = b.Id, mb = Mask(b, idb);
-                bool sa = (ma >> d & 1) != 0, sb = (mb >> (d ^ 1) & 1) != 0;
+                bool sa = (ma >> d & 1) != 0, sb = (mb >> db & 1) != 0;
                 if (!sa && !sb)
                 {
-                    if (fl.List.Count >= GasRoom.MaxCells) { fl.State = 1; fl.Box = box; yield break; }
-                    fl.Keys.Add(b.Key); fl.List.Add(b); q.Enqueue(b); continue;
+                    if (fl.List.Count >= limit) { fl.State = 1; fl.Box = box; yield break; }
+                    fl.List.Add(b); q.Enqueue(b); continue;
                 }
-                fl.Walls.TryAdd(b.Key, b);
+                fl.Walls.Add(b);
                 // a face sealed between the room and a cell air can be in: whichever block seals it carries the difference
                 if (mb != 63) { double ra = sa ? Rating(ida) : 0, rb = sb ? Rating(idb) : 0; fl.Barrier(rb >= ra ? b : a, Math.Max(ra, rb)); }
             }
         }
         fl.Box = box;
         // a solid wall carries the difference only when something open is behind it; with only the room around it, it is inside
-        foreach (var w in fl.Walls.Values.ToArray())
+        foreach (var w in fl.Walls) // (not changed while this goes through it)
         {
             if (++work % Slice == 0) yield return false;
-            if (w.InCore || fl.Keys.Contains(w.Key) || Mask(w, w.Id) != 63) continue;
+            if (w.InCore || fl.List.Contains(w) || Mask(w, w.Id) != 63) continue;
             bool loaded = false;
             for (int d = 0; d < 6 && !loaded; d++)
             {
-                if (!w.TryOffset(DX[d], DY[d], DZ[d], out var n)) { loaded = true; break; }
-                if (n.InCore || fl.Keys.Contains(n.Key)) continue;
+                if (!w.TryStep(d, out var n, out _)) { loaded = true; break; }
+                if (n.InCore || fl.List.Contains(n)) continue;
                 if (Mask(n, n.Id) != 63) loaded = true;
             }
-            if (loaded) fl.Barrier(w, Rating(w.Id)); else fl.Inner.Add(w.Key);
+            if (loaded) fl.Barrier(w, Rating(w.Id)); else fl.Inner.Add(w);
         }
         fl.Done = true;
     }
@@ -266,32 +518,46 @@ public static class GasRooms
     public const int Slice = 256, Budget = 8;
 
     // ---------- lookups (an index swapped whole: readers on other threads see the old or the new one) ----------
-    static Dictionary<long, GasRoom> inside = new(), walls = new();
+    // by chunk (CellSet.Chunk): the rooms with cells or walls in it; a room's sets answer for the cell. A valve is its own room's first, also
+    // where it is a wall of another (a tank inside a room)
+    sealed class Index { public readonly Dictionary<long, GasRoom> Valves = new(); public readonly Dictionary<CellSet.Chunk, List<GasRoom>> In = new(), Walls = new(); }
+    static Index index = new();
     static void Reindex()
     {
-        var ins = new Dictionary<long, GasRoom>(); var wl = new Dictionary<long, GasRoom>();
-        foreach (var r in All.Values) wl[r.Valve.Key] = r; // a valve is its own room's first, also where it is a wall of another (a tank inside a room)
+        var ix = new Index();
+        foreach (var r in All.Values) ix.Valves.TryAdd(r.Valve.Key, r);
+        void Put(Dictionary<CellSet.Chunk, List<GasRoom>> d, CellSet s, GasRoom r) { foreach (var c in s.Chunks) { if (!d.TryGetValue(c, out var l)) d[c] = l = new(); if (!l.Contains(r)) l.Add(r); } }
         foreach (var r in All.Values)
         {
             if (r.Cells == null) continue;
-            foreach (var k in r.Cells.Keys) ins[k] = r; foreach (var k in r.Cells.Inner) ins[k] = r; foreach (var k in r.Cells.Walls.Keys) wl.TryAdd(k, r);
+            Put(ix.In, r.Cells.List, r); Put(ix.In, r.Cells.Inner, r); Put(ix.Walls, r.Cells.Walls, r);
         }
-        inside = ins; walls = wl; Ver++;
+        index = ix; Ver++;
     }
     /// <summary>The room this block is part of: a wall of it (its valve) or inside it.</summary>
-    public static GasRoom Of(BlockPos p) => walls.GetValueOrDefault(p.Key) ?? inside.GetValueOrDefault(p.Key);
+    public static GasRoom Of(BlockPos p)
+    {
+        var ix = index; if (ix.Valves.TryGetValue(p.Key, out var v)) return v;
+        if (ix.Walls.TryGetValue(CellSet.ChunkOf(p, out _), out var l)) foreach (var r in l) if (r.Cells is { } c && c.Walls.Contains(p)) return r;
+        return Around(p);
+    }
     /// <summary>The room this block is inside of (not its walls), if any.</summary>
-    public static GasRoom Around(BlockPos p) => inside.Count == 0 ? null : inside.GetValueOrDefault(p.Key);
+    public static GasRoom Around(BlockPos p)
+    {
+        var ix = index; if (ix.In.Count == 0 || !ix.In.TryGetValue(CellSet.ChunkOf(p, out _), out var l)) return null;
+        GasRoom found = null; foreach (var r in l) if (r.Cells is { } c && (c.List.Contains(p) || c.Inner.Contains(p))) found = r; // the last, as before
+        return found;
+    }
 
     /// <summary>A room takes the shape a flood fill found: its layers (for the pool's surface), the liquid in it (it becomes its pool), its
     /// weakest wall.</summary>
     static void Apply(GasRoom r, Fill fl)
     {
-        r.Cells = fl; r.Free = fl.Free; r.Box = fl.Box; r.Leaking = false; r.Holes = 0;
-        var lay = new SortedDictionary<int, double>();
-        foreach (var c in fl.List) { int id = c.Id; lay[c.Y] = lay.GetValueOrDefault(c.Y) + (id == 0 || LIQ[id] ? 1 : .5); }
+        r.Cells = fl; r.Free = fl.Free; r.Box = fl.Box; r.Leaking = false; r.Holes = 0; r.HoleCells = null;
+        var lay = new SortedDictionary<int, double>(fl.Layers); // counted as it filled: a station's hall of millions of cells is not gone through again
         r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
         bool took = false;
+        if (r.Valve.V == 0) // the liquid in it becomes its pool (the planet's water cells; a vessel's cells hold none)
         foreach (var c in fl.List)
         {
             int id = c.Id; if (!LIQ[id] || (r.Holds != 0 && r.Holds != id) || c.V != 0) continue;
@@ -307,9 +573,9 @@ public static class GasRooms
     static void UpdateWeak(GasRoom r)
     {
         var fl = r.Cells; if (fl == null) return;
-        if (!fl.HasWeak) { r.HasWeak = false; r.WeakRating = r.WeakIn = GasRoom.MaxRating; return; }
+        if (!fl.HasWeak || fl.Barriers.Count == 0) { r.HasWeak = false; r.WeakRating = r.WeakIn = GasRoom.MaxRating; return; }
         double s = r.SurfaceY, bottom = r.BottomY, k = r.Water > 1e-9 ? r.Rho * r.G / 1e5 : 0, best = double.MaxValue, plain = double.MaxValue; BlockPos at = fl.Weak;
-        foreach (var (p, rt) in fl.Barriers)
+        foreach (var (p, rt) in fl.Barriers.Values)
         {
             plain = Math.Min(plain, rt);
             double eff = rt - (k > 0 ? k * Math.Max(0, Math.Min(s - p.Y, s - bottom)) : 0);
@@ -352,7 +618,7 @@ public static class GasRooms
     static bool Usable(Fill fl) => fl.State == 0; // closed
     static IEnumerable<BlockPos> Sides(BlockPos valve)
     {
-        for (int d = 0; d < 6; d++) if (valve.TryOffset(DX[d], DY[d], DZ[d], out var s) && Passable(s) && !inside.ContainsKey(s.Key)) yield return s;
+        for (int d = 0; d < 6; d++) if (valve.TryStep(d, out var s, out _) && Passable(s) && Around(s) == null) yield return s;
     }
     static GasRoom Create(BlockPos valve, BlockPos start, Fill fl, long s0)
     {
@@ -375,7 +641,7 @@ public static class GasRooms
         long s0 = Seq; Box seen = default; var looked = new List<Fill>();
         foreach (var start in Sides(valve))
         {
-            if (looked.Exists(l => l.Keys.Contains(start.Key))) continue; // the same space as a side already looked at
+            if (looked.Exists(l => l.List.Contains(start))) continue; // the same space as a side already looked at
             var fl = Flood(start); seen = Join(seen, fl.Box); looked.Add(fl);
             if (Usable(fl)) return Create(valve, start, fl, s0);
         }
@@ -410,9 +676,18 @@ public static class GasRooms
         if (fl.State == 0) { Part(r, fl); Join(r, fl); Apply(r, fl); r.PoolChanged(); Reindex(); Blowout(r); return; }
         if (r.Cells == null) { Remove(r); return; } // loaded, and open already
         // open: the walls that are gone are its holes (1 m^2 each)
-        int holes = 0; foreach (var w in r.Cells.Walls.Values) if (Passable(w)) holes++;
-        bool was = r.Leaking; r.Leaking = true; r.Holes = Math.Max(1, holes); r.Box = Join(r.Box, fl.Box);
+        var hc = new List<BlockPos>(); foreach (var w in r.Cells.Walls) if (OpenTo(r.Cells, w)) hc.Add(w); // walls air gets into now (not every cell air could be in: a plate's cell seals only its face)
+        bool was = r.Leaking; r.Leaking = true; r.Holes = Math.Max(1, hc.Count); r.HoleCells = hc; r.Box = Join(r.Box, fl.Box);
         if (!was) { Spill(r); r.Seen = Seq; Ver++; }
+    }
+    /// <summary>Every frame: the flood fills under way go on for up to ms milliseconds (a big station's hall of millions of cells fills in a
+    /// few seconds instead of minutes of the ticks' slices, and no frame takes long).</summary>
+    public static void Work(double ms)
+    {
+        LocalUpdates(); // this frame's edits, settled where they are
+        if (jobs.Count == 0) return;
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(), lim = (long)(ms * System.Diagnostics.Stopwatch.Frequency / 1000);
+        while (jobs.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - t0 < lim) RunJobs(1);
     }
     /// <summary>Works on the flood fills under way: up to <see cref="Budget"/> slices in all, round the jobs and their parts in turn.</summary>
     static void RunJobs(int budget)
@@ -427,13 +702,13 @@ public static class GasRooms
                     var (start, fl, it) = j.Parts[i]; budget--;
                     if (it.MoveNext())
                     {   // two sides in the same space: one flood is enough
-                        for (int k = j.Parts.Count - 1; k >= 0; k--) if (k != i && fl.Keys.Contains(j.Parts[k].start.Key)) { j.Seen = Join(j.Seen, j.Parts[k].fl.Box); j.Parts.RemoveAt(k); if (k < i) i--; }
+                        for (int k = j.Parts.Count - 1; k >= 0; k--) if (k != i && fl.List.Contains(j.Parts[k].start)) { j.Seen = Join(j.Seen, j.Parts[k].fl.Box); j.Parts.RemoveAt(k); if (k < i) i--; }
                         continue;
                     }
                     j.Parts.RemoveAt(i--); j.Seen = Join(j.Seen, fl.Box);
                     if (j.Room != null) { jobs.Remove(j); Refilled(j.Room, start, fl, j.Seq0); break; }
                     // (the valve may be a wall of another room too, on its other side: an airlock panel with a cable behind it)
-                    if (Usable(fl) && !inside.ContainsKey(start.Key) && !All.ContainsKey(j.Valve.Key)) { jobs.Remove(j); Create(j.Valve, start, fl, j.Seq0); break; }
+                    if (Usable(fl) && Around(start) == null && !All.ContainsKey(j.Valve.Key)) { jobs.Remove(j); Create(j.Valve, start, fl, j.Seq0); break; }
                     if (j.Parts.Count == 0) { jobs.Remove(j); failed[j.Valve.Key] = (j.Seq0, j.Seen); }
                 }
                 if (budget <= 0) break;
@@ -465,7 +740,7 @@ public static class GasRooms
     internal sealed class Joined { public long Into; public BlockPos Valve; public int Filter; public bool Vent, Regulate; public double RegBar = Regulator.Bar, RegO2 = Regulator.O2; }
     static readonly Dictionary<long, Joined> joined = new();
     /// <summary>The gas of cells a room gave up as it parted from a room it had taken in, until that room forms again and takes it.</summary>
-    sealed class Parted { public GasRoom From; public HashSet<long> Cells; public Contents Gas; public double Vapour, Age; }
+    sealed class Parted { public GasRoom From; public CellSet Cells; public Contents Gas; public double Vapour, Age; }
     static readonly List<Parted> parted = new();
     /// <summary>Seconds parted gas waits for its room to form again before it goes back to the room it came from.</summary>
     public const double PartedWait = 20;
@@ -477,7 +752,7 @@ public static class GasRooms
     {
         foreach (var o in All.Values.ToArray())
         {
-            if (o == r || o.Cells == null || !o.Cells.Keys.Overlaps(fl.Keys)) continue;
+            if (o == r || o.Cells == null || !o.Cells.List.Overlaps(fl.List)) continue;
             Mix(r, o);
             joined[o.Valve.Key] = new Joined { Into = r.Key, Valve = o.Valve, Filter = o.Filter, Vent = o.Vent, Regulate = o.Regulate, RegBar = o.RegBar, RegO2 = o.RegO2 };
             foreach (var j in joined.Values) if (j.Into == o.Key) j.Into = r.Key; // what o had taken in is r's now
@@ -489,7 +764,7 @@ public static class GasRooms
     static void Part(GasRoom r, Fill fl)
     {
         if (r.Cells == null || r.Free <= 0 || fl.Free >= r.Free || !joined.Values.Any(j => j.Into == r.Key)) return;
-        var lost = new HashSet<long>(r.Cells.Keys); lost.ExceptWith(fl.Keys); if (lost.Count == 0) return;
+        var lost = r.Cells.List.Clone(); lost.ExceptWith(fl.List); if (lost.Count == 0) return;
         double frac = Math.Clamp((r.Free - fl.Free) / r.Free, 0, 1); var cc = r.C; var g = new Contents { T = cc.T };
         for (int i = 0; i < cc.G.Length; i++) { g.G[i] = cc.G[i] * frac; cc.G[i] -= g.G[i]; }
         r.Write(cc); double vap = r.Vapour * frac; r.Vapour -= vap;
@@ -501,11 +776,11 @@ public static class GasRooms
     {
         foreach (var pt in parted.ToArray())
         {
-            int n = pt.Cells.Count(fl.Keys.Contains); if (n == 0) continue;
+            int n = pt.Cells.CountIn(fl.List); if (n == 0) continue;
             double share = (double)n / pt.Cells.Count; var cc = r.C;
             for (int i = 0; i < cc.G.Length; i++) { double m = pt.Gas.G[i] * share; cc.G[i] += m; pt.Gas.G[i] -= m; }
             cc.Equilibrate(r.Volume); r.Write(cc); r.Vapour += pt.Vapour * share; pt.Vapour -= pt.Vapour * share;
-            pt.Cells.ExceptWith(fl.Keys); if (pt.Cells.Count == 0) parted.Remove(pt);
+            pt.Cells.ExceptWith(fl.List); if (pt.Cells.Count == 0) parted.Remove(pt);
         }
     }
     /// <summary>Parted gas nobody took within <see cref="PartedWait"/> s goes back to its room.</summary>
@@ -574,6 +849,7 @@ public static class GasRooms
     /// after an edit near them and blow out a wall past its rating. Then the flood fills under way go on a piece.</summary>
     public static void Tick(double dt)
     {
+        LocalUpdates();
         if (All.Count == 0 && jobs.Count == 0) return;
         if (legacy > 0) // old saves' tanks: found as rooms as soon as they are loaded (before their valves look for rooms of their own)
         {
@@ -582,7 +858,7 @@ public static class GasRooms
                 if (r.Legacy is { } lg) { if (r.Valve.Loaded && new BlockPos(false, lg.b, lg.f, lg.x1, lg.y1, lg.z1).Loaded) FromLegacy(r); else legacy++; }
         }
         foreach (var r in All.Values.ToArray())
-            if (r.Leaking && r.Valve.Loaded && All.ContainsKey(r.Key)) { Leak(r, dt); if (All.ContainsKey(r.Key) && !Busy(r.Key) && EditedIn(r.Seen, r.Box)) StartRefill(r); }
+            if (r.Leaking && r.Valve.Loaded && All.ContainsKey(r.Key)) { Leak(r, dt); if (All.ContainsKey(r.Key) && !Busy(r.Key) && Touched(r)) StartRefill(r); }
         if (parted.Count > 0) AgeParted(dt);
         clock += dt;
         if (clock >= 1)
@@ -593,7 +869,7 @@ public static class GasRooms
                 if (r.Valve.V != 0 && r.Valve.Vessel == null) { Remove(r); continue; } // its vessel is gone (broken up)
                 if (!All.ContainsKey(r.Key) || !r.Valve.Loaded) continue;
                 if (r.Legacy != null) continue;
-                if (!Busy(r.Key) && (r.Cells == null || EditedIn(r.Seen, r.Box))) StartRefill(r);
+                if (!Busy(r.Key) && (r.Cells == null || Touched(r))) StartRefill(r);
                 if (!All.ContainsKey(r.Key) || r.Cells == null || r.Leaking) continue;
                 if (r.Vent) r.Breathe(); // the outside's air, at the outside's pressure now
                 UpdateWeak(r); Blowout(r);
@@ -617,7 +893,7 @@ public static class GasRooms
     }
     public static void Load(JsonNode n)
     {
-        All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0;
+        All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0; localSeq = Seq;
         if (n is JsonArray a)
             foreach (var x in a)
             {
@@ -663,7 +939,7 @@ public static class GasRooms
         if (!found || !sf) { Reindex(); return; }
         r.Valve = v; r.Start = s; All[r.Key] = r; Reindex();
     }
-    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0; Reindex(); }
+    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0; localSeq = Seq; Reindex(); }
 }
 
 /// <summary>Valve: in a room's wall it is where gas and liquid pipes, machines, pumps, turbines and compressors connect to the room (a liquid

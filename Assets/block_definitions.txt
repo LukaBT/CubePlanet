@@ -2550,6 +2550,66 @@
     {
       "type": "block",
       "namespace": "base",
+      "id_name": "reinforced_glass",
+      "id": 251,
+      "name": "Reinforced Glass",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "reinforced_glass"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "translucent",
+            "connect_group": "reinforced_glass"
+          },
+          "lod_color": [
+            175,
+            205,
+            215
+          ],
+          "default_state": "normal",
+          "hardness": 3,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "reinforced_glass",
+              "count": 1
+            }
+          ],
+          "mass": 3000,
+          "airtight": true,
+          "pressure_rating": 3,
+          "drag_cd": 1.05,
+          "crash_speed": 12
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
       "id_name": "cut_sandstone",
       "id": 39,
       "name": "Cut Sandstone",
@@ -24333,6 +24393,74 @@
             "choose": true,
             "recipes": [
               {
+                "name": "RING BEARING",
+                "in": [
+                  [
+                    "bearing",
+                    8
+                  ],
+                  [
+                    "steel_plate",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "ring_bearing",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RING FRAME",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    16
+                  ],
+                  [
+                    "steel_rod",
+                    8
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "ring_frame",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "REINFORCED GLASS (A STEEL WIRE MESH IN IT: STATION WINDOWS)",
+                "in": [
+                  [
+                    "glass",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "reinforced_glass",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
                 "name": "COPPER COIL",
                 "in": [
                   [
@@ -31022,6 +31150,164 @@
             "default": 0
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "ring_frame",
+      "id": 252,
+      "name": "Ring Frame",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "north": "ring_frame_face",
+        "south": "ring_frame_face",
+        "side": "ring_frame_side",
+        "top": "ring_frame_side",
+        "bottom": "ring_frame_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "ring_frame",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            200,
+            205,
+            215
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "ring_frame",
+              "count": 1
+            }
+          ],
+          "mass": 2000,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "rotation": "all"
+        },
+        "instance_state": {
+          "input": {
+            "type": "inventory",
+            "slots": 18
+          },
+          "radius": {
+            "type": "number",
+            "default": 60
+          },
+          "width": {
+            "type": "number",
+            "default": 11
+          },
+          "layers": {
+            "type": "number",
+            "default": 0
+          },
+          "spokes": {
+            "type": "number",
+            "default": 2
+          },
+          "windows": {
+            "type": "number",
+            "default": 1
+          },
+          "bearing": {
+            "type": "number",
+            "default": 0
+          },
+          "rcs": {
+            "type": "number",
+            "default": 0
+          },
+          "use_materials": {
+            "type": "number",
+            "default": 0
+          },
+          "build": {
+            "type": "number",
+            "default": 0
+          },
+          "done": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "ring_frame"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "ring_bearing",
+      "id": 253,
+      "name": "Ring Bearing",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "north": "ring_bearing_face",
+        "south": "ring_bearing_face",
+        "side": "ring_bearing_side",
+        "top": "ring_bearing_side",
+        "bottom": "ring_bearing_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "ring_bearing",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            150,
+            160
+          ],
+          "default_state": "normal",
+          "hardness": 3.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "ring_bearing",
+              "count": 1
+            }
+          ],
+          "mass": 2400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "rotation": "all"
+        },
+        "instance_state": {
+          "target_g": {
+            "type": "number",
+            "default": 1
+          },
+          "mode": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "ring_bearing"
       }
     }
   ]

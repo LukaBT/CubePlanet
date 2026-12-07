@@ -25,21 +25,22 @@ public static class VesselSave
             {
                 ["id"] = v.Id, ["name"] = v.Name, ["state"] = v.Asleep ? "landed" : "flying", ["pos"] = Vec(v.Pos), ["ex"] = Vec(v.Ex), ["ey"] = Vec(v.Ey), ["ez"] = Vec(v.Ez),
                 ["vel"] = Vec(v.Vel), ["ang_vel"] = Vec(v.AngVel), ["blocks"] = v.Count, ["mass"] = v.Mass,
-                ["asleep"] = v.Asleep, ["throttle"] = v.Throttle, ["sas"] = v.Sas,
+                ["asleep"] = v.Asleep, ["throttle"] = v.Throttle, ["sas"] = v.Sas, ["hold_spin"] = v.HoldSpin, ["spin"] = Vec(v.SpinL),
+                ["ring"] = v.Ring is { } rg ? new JsonObject { ["n"] = rg.N, ["r"] = rg.Rout, ["layers"] = rg.T, ["width"] = rg.W, ["cx"] = rg.Cx, ["cy"] = rg.Cy, ["z0"] = rg.Z0 } : null,
                 ["engines"] = new JsonArray(v.Engines.Select(k => (JsonNode)new JsonArray(Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)))).ToArray()),
                 ["home"] = v.Home ? new JsonObject { ["band"] = v.HomeB, ["face"] = v.HomeF, ["x"] = v.HomeX, ["y"] = v.HomeY, ["z"] = v.HomeZ } : null,
             });
             using var ms = new MemoryStream();
             using (var gz = new GZipStream(ms, CompressionLevel.Fastest, true))
-            using (var w = new BinaryWriter(gz))
+            using (var w = new BinaryWriter(new BufferedStream(gz, 1 << 16))) // buffered, the chunk arrays written whole (as the reader reads them)
             {
                 w.Write(Magic); w.Write(v.Chunks.Count);
                 foreach (var c in v.Chunks.Values)
                 {
                     w.Write(c.CX); w.Write(c.CY); w.Write(c.CZ);
-                    foreach (var id in c.Ids) w.Write(id);
+                    w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.Ids.AsSpan()));
                     bool st = c.St != null && c.St.AsSpan().IndexOfAnyExcept((ushort)0) >= 0; w.Write(st);
-                    if (st) foreach (var x in c.St) w.Write(x);
+                    if (st) w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.St.AsSpan()));
                 }
                 w.Write(v.Ents.Count);
                 foreach (var (k, e) in v.Ents)
@@ -52,6 +53,7 @@ public static class VesselSave
         }
         var root = new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list };
         if (LaunchAutopilot.Save() is { } ap) root["launch_autopilot"] = ap; // a mission flying when saved flies on after loading
+        if (Bearings.All.Count > 0) root["bearings"] = Bearings.Save(); // ring stations' bearings: which ring turns on which spine, how far round, its spin
         if (Pilot.Seated) root["pilot"] = new JsonObject { ["vessel"] = Pilot.V.Id, ["x"] = Pilot.PX, ["y"] = Pilot.PY, ["z"] = Pilot.PZ }; // seated when saved: seated again on load
         s.Json = System.Text.Encoding.UTF8.GetBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return s;
@@ -67,6 +69,13 @@ public static class VesselSave
             if (!int.TryParse(Path.GetFileName(f)[2..^4], out int id) || !s.Bins.ContainsKey(id)) File.Delete(f);
     }
 
+    /// <summary>Fills a with little-endian 16-bit values (as BinaryWriter wrote them) in one read.</summary>
+    static void ReadU16(BinaryReader r, ushort[] a)
+    {
+        var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(a.AsSpan());
+        for (int got = 0; got < bytes.Length;) { int n = r.BaseStream.Read(bytes[got..]); if (n <= 0) throw new EndOfStreamException(); got += n; }
+        if (!BitConverter.IsLittleEndian) for (int i = 0; i < a.Length; i++) a[i] = System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(a[i]);
+    }
     public static void Load(string folder, Func<int, int> mapBlock, Func<BinaryReader, BlockEntity> readEntity)
     {
         Vessels.Clear();
@@ -80,18 +89,21 @@ public static class VesselSave
             var v = new Vessel { Id = id, Name = (string)n["name"] ?? "Vessel " + id, Pos = Vec(n["pos"]), Ex = Vec(n["ex"]), Ey = Vec(n["ey"]), Ez = Vec(n["ez"]),
                                  Vel = Vec(n["vel"]), AngVel = Vec(n["ang_vel"]) };
             v.Asleep = n["asleep"] is JsonNode sl ? (bool)sl : true; v.Throttle = n["throttle"] is JsonNode th ? (double)th : 0; v.Sas = n["sas"] is not JsonNode sa || (bool)sa;
+            v.HoldSpin = n["hold_spin"] is JsonNode hs && (bool)hs; v.SpinL = Vec(n["spin"]);
+            if (n["ring"] is JsonObject rj) v.Ring = new RingBand((double)rj["r"], (int)rj["layers"], (int)rj["width"], (double)rj["cx"], (double)rj["cy"], (double)rj["z0"], (int)rj["n"]); // before its cells: they are placed on it
             if (n["engines"] is JsonArray ea) foreach (var a in ea) v.Engines.Add(Vessel.CellKey((int)a[0], (int)a[1], (int)a[2]));
             if (n["home"] is JsonObject h) { v.Home = true; v.HomeB = (int)h["band"]; v.HomeF = (int)h["face"]; v.HomeX = (int)h["x"]; v.HomeY = (int)h["y"]; v.HomeZ = (int)h["z"]; }
             var cells = new List<(int x, int y, int z, int id, int st)>(); var ents = new Dictionary<long, BlockEntity>();
-            using (var r = new BinaryReader(new GZipStream(File.OpenRead(bf), CompressionMode.Decompress)))
+            // buffered, the chunk arrays read whole: 2-byte reads straight from the decompressor took 19 s for a 300,000-block ring
+            using (var r = new BinaryReader(new BufferedStream(new GZipStream(File.OpenRead(bf), CompressionMode.Decompress), 1 << 16)))
             {
                 if (r.ReadInt32() != Magic) continue;
                 int nc = r.ReadInt32(); var ids = new ushort[4096]; var sts = new ushort[4096];
                 for (int c = 0; c < nc; c++)
                 {
                     int cx = r.ReadInt32(), cy = r.ReadInt32(), cz = r.ReadInt32();
-                    for (int i = 0; i < 4096; i++) ids[i] = r.ReadUInt16();
-                    bool hasSt = r.ReadBoolean(); for (int i = 0; i < 4096; i++) sts[i] = hasSt ? r.ReadUInt16() : (ushort)0;
+                    ReadU16(r, ids);
+                    bool hasSt = r.ReadBoolean(); if (hasSt) ReadU16(r, sts); else Array.Clear(sts);
                     for (int i = 0; i < 4096; i++)
                     {
                         int b = mapBlock(ids[i]); if (b == 0) continue;
@@ -106,6 +118,7 @@ public static class VesselSave
         }
         if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
         LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject);
+        Bearings.Load(j["bearings"]);
         if (j["pilot"] is JsonObject pj && Vessels.All.FirstOrDefault(v => v.Id == (int)pj["vessel"]) is { } pv && pv.Get((int)pj["x"], (int)pj["y"], (int)pj["z"]) != 0)
             Pilot.Sit(pv, (int)pj["x"], (int)pj["y"], (int)pj["z"]);
     }

@@ -1,6 +1,8 @@
 layout(location=0)in ivec4 aPi;layout(location=1)in uvec2 aSU;layout(location=2)in vec4 aNn;layout(location=3)in uvec4 aMf;
 uniform mat4 uVP;uniform vec3 uO,uC,uWdir;uniform float uWt,uWnd,uTime;out vec2 vUv;flat out float vL;out float vS,vO;out vec3 vN;out vec3 vP;out float vAO,vBl;flat out uint vF;flat out vec4 vFl;
-void main(){vec3 aP=vec3(aPi.xyz)*.00390625,aN=aNn.xyz;float aL=float(aPi.w),aS=float(aSU.x&4095u)*(1./120.);vBl=float(aSU.x>>12)*(1./15.);vec2 aUv=vec2(float(aSU.y&31u),float((aSU.y>>5)&31u))*.0625;
+// uK: a rotation quaternion for vessel sections (kept in the vessel's frame: MovingParts.PrepareVessels), zero (no turn) for the rest
+vec3 qTurn(vec3 v){vec3 t=2.*cross(uK.xyz,v);return v+uK.w*t+cross(uK.xyz,t);}
+void main(){vec3 aP=qTurn(vec3(aPi.xyz)*.00390625),aN=qTurn(aNn.xyz);float aL=float(aPi.w),aS=float(aSU.x&4095u)*(1./120.);vBl=float(aSU.x>>12)*(1./15.);vec2 aUv=vec2(float(aSU.y&31u),float((aSU.y>>5)&31u))*.0625;
  vAO=float((aSU.y>>10)&3u);uint mf=aMf.w&127u;vF=mf;if((mf&64u)!=0u){aUv=vec2(float(aSU.y&255u),float(aSU.y>>8))*.00390625;vAO=3.;}vec3 p=aP+uO;float sf=step(1.5,aS),oq=floor(max(aS-2.,0.)*.5)*sf;
  if(uWt>.5&&uWt<1.5&&sf>.5){vec3 wp=p+uC,up=normalize(wp);p+=up*waveSum(up).x*(oq*.125);}
  if(uWt<.5&&(mf&4u)!=0u){vec3 wq=p+uC,uq=normalize(wq),sq=normalize(cross(uq,vec3(.31,.83,.47)));float ph=dot(wq,vec3(.7,.4,.6))*.5;p+=(sq*sin(uTime*1.3+ph)+cross(uq,sq)*cos(uTime*1.1+ph*1.3))*.1*aUv.y*aUv.y;}

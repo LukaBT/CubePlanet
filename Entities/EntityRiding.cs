@@ -16,8 +16,17 @@ public static class EntityRiding
     static V3 Ax(int a) => a == 0 ? new V3(1, 0, 0) : a == 1 ? new V3(0, 1, 0) : new V3(0, 0, 1);
     static V3 Loc(Vessel v, V3 w) => new(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez));
     static V3 With(V3 v, int a, double x) => a == 0 ? new V3(x, v.Y, v.Z) : a == 1 ? new V3(v.X, x, v.Z) : new V3(v.X, v.Y, x);
-    /// <summary>The entity's up in the vessel's grid (local unit axis).</summary>
-    public static V3 LocalUp(Entity e) => Ax(e.RideAxis) * e.RideSign;
+    /// <summary>The entity's up in the vessel's frame: in a ring (more than Riding.RingAxisClear from its axis) toward the axis wherever it
+    /// is, as the player's; else one of the vessel's axes.</summary>
+    public static V3 LocalUp(Entity e) => e.Ride is { } v && Riding.RingUp(v, e.LPos, out var u) ? u : Ax(e.RideAxis) * e.RideSign;
+    /// <summary>In a ring, its up toward the axis (not one of the vessel's axes)?</summary>
+    public static bool InRing(Entity e) => e.Ride is { } v && Riding.RingUp(v, e.LPos, out _);
+    /// <summary>Two directions across the entity's up (vessel frame): in a ring along it and along its axis.</summary>
+    public static (V3 a, V3 b) LocalSides(Entity e)
+    {
+        if (e.Ride is { } v && Riding.RingUp(v, e.LPos, out var u)) return (new V3(-u.Y, u.X, 0), new V3(0, 0, 1));
+        return (Ax((e.RideAxis + 1) % 3), Ax((e.RideAxis + 2) % 3));
+    }
     /// <summary>Is it high above all land (no block grid there: it never counts as loaded)?</summary>
     public static bool InSpace(Entity e) => e.Ride == null && e.Pos.Len - R > HMAX + 16;
 
@@ -67,12 +76,14 @@ public static class EntityRiding
     /// <summary>Does a box (feet at local point f, hw half wide, h tall along the entity's up) overlap a block of the vessel?</summary>
     static bool Col(Vessel v, Entity e, V3 f, double hw, double h)
     {
-        V3 u = LocalUp(e), a1 = Ax((e.RideAxis + 1) % 3), a2 = Ax((e.RideAxis + 2) % 3);
+        V3 u = LocalUp(e); var (a1, a2) = LocalSides(e);
+        var br = Bearings.All.Count > 0 ? Bearings.Of(v) : null; Vessel other = br?.Other(v); bool nearPlane = false;
+        if (br != null) { var (s0, rho0) = br.Where(v, f); nearPlane = Math.Abs(s0) < h + 1 && rho0 < Bearing.Seal + 1; }
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = 0; k <= 2; k++)
                 {
                     V3 q = f + a1 * (i * hw) + a2 * (j * hw) + u * (.01 + k * (h - .02) / 2);
-                    int x = (int)Math.Floor(q.X), y = (int)Math.Floor(q.Y), z = (int)Math.Floor(q.Z), id = v.Get(x, y, z);
-                    if (id != 0 && Collides(id, VARG[id] ? v.StateAt(x, y, z) : 0, q.X - x, q.Y - y, q.Z - z)) return true;
+                    if (v.SolidLocal(q)) return true; // straight cells and a ring's band
+                    if (nearPlane && other.SolidLocal(other.ToLocal(v.ToWorld(q)))) return true; // the other half of a ring station's bearing
                 }
         return false;
     }
@@ -83,32 +94,46 @@ public static class EntityRiding
         var v = e.Ride; if (v == null) return;
         if (!Vessels.All.Contains(v)) { e.Ride = null; e.Vel = new V3(); return; } // the vessel went (put back into the planet): stays where it was
         var d = e.Def; double hw = e.HalfW * .9, h = d.Height;
-        V3 felt = Loc(v, VesselPhysics.FeltAt(v, v.ToWorld(e.LPos)));
+        V3 wl = v.ToWorld(e.LPos), felt = Loc(v, VesselPhysics.FeltAt(v, wl)); // resting there: what decides its floor and floating
         bool floating = felt.Len < Weightless;
-        if (!floating) { int a0 = e.RideAxis, s0 = e.RideSign; Orient(e, felt); if ((a0, s0) != (e.RideAxis, e.RideSign) && Col(v, e, e.LPos, hw, h)) (e.RideAxis, e.RideSign) = (a0, s0); }
+        V3 feltMove = v.AngVel.Len2 > 1e-18 ? Loc(v, VesselPhysics.FeltAt(v, wl, v.DirToWorld(e.LVel))) : felt; // moving as it does (Coriolis)
+        if (!floating && !InRing(e)) { int a0 = e.RideAxis, s0 = e.RideSign; Orient(e, felt); if ((a0, s0) != (e.RideAxis, e.RideSign) && Col(v, e, e.LPos, hw, h)) (e.RideAxis, e.RideSign) = (a0, s0); }
         // the air around it slows it (none in a vacuum: it drifts on)
-        var cell = v.At((int)Math.Floor(e.LPos.X), (int)Math.Floor(e.LPos.Y), (int)Math.Floor(e.LPos.Z));
+        v.CellAtLocal(e.LPos, out int cx, out int cy, out int cz); var cell = v.At(cx, cy, cz);
         double air = Math.Clamp(Atmosphere.At(cell).Bar, 0, 1);
         V3 lv = e.LVel, u = LocalUp(e);
-        if (d.Gravity) lv += felt * dt;
+        if (d.Gravity)
+        {
+            if (e.OnGround && !floating) { double gm = -M.Dot(feltMove, u); feltMove = -u * gm + Riding.Grip(feltMove + u * gm, gm); } // resting on a floor its grip holds
+            lv += feltMove * dt;
+        }
         double vu = M.Dot(lv, u); V3 vh = lv - u * vu;
         vh *= Math.Exp(-(d.Drag * air + (e.OnGround && !floating ? d.Friction : 0)) * dt); vu *= Math.Exp(-d.Drag * air * dt);
         lv = vh + u * vu;
         bool blocked = false, down = false;
         for (int a = 0; a < 3; a++)
         {
-            double dd = lv[a] * dt; if (Math.Abs(dd) < 1e-12) continue;
-            V3 np = e.LPos + Ax(a) * dd;
-            if (!Col(v, e, np, hw, h)) { e.LPos = np; continue; }
-            double lo = 0, hi = 1; for (int j = 0; j < 6; j++) { double m = (lo + hi) / 2; if (Col(v, e, e.LPos + Ax(a) * (dd * m), hw, h)) hi = m; else lo = m; }
-            e.LPos += Ax(a) * (dd * lo); blocked = true;
-            if (a == e.RideAxis && Math.Sign(dd) == -e.RideSign) down = true;
-            lv = With(lv, a, floating ? -lv[a] * .3 : 0); // floating things bounce off the walls a little
+            double dAll = lv[a] * dt; if (Math.Abs(dAll) < 1e-12) continue;
+            int n = (int)Math.Ceiling(Math.Abs(dAll) / Riding.MaxStep); double dd = dAll / n; // in steps under a plate's thickness: none falls through one
+            for (int s = 0; s < n; s++)
+            {
+                V3 np = e.LPos + Ax(a) * dd;
+                if (!Col(v, e, np, hw, h)) { e.LPos = np; continue; }
+                double lo = 0, hi = 1; for (int j = 0; j < 6; j++) { double m = (lo + hi) / 2; if (Col(v, e, e.LPos + Ax(a) * (dd * m), hw, h)) hi = m; else lo = m; }
+                e.LPos += Ax(a) * (dd * lo); blocked = true;
+                if (M.Dot(Ax(a), u) * Math.Sign(dd) < -.5) down = true; // stopped moving down (in a ring: the axis the move is mostly along)
+                lv = With(lv, a, floating ? -lv[a] * .3 : 0); // floating things bounce off the walls a little
+                break;
+            }
         }
         e.OnGround = !floating && (down || Col(v, e, e.LPos - u * .03, hw, h));
         if (e.OnGround && lv.Len2 < 1e-4) lv = new V3();
         e.LVel = lv; e.Blocked = blocked; e.HitWall = blocked && !down; e.InLiquid = false;
         V3 w = v.ToWorld(e.LPos);
+        if (Bearings.All.Count > 0 && Bearings.Of(v) is { } br)
+        {   // through a ring station's bearing: past its seal plane near the axis it rides the other half
+            var (s, rho) = br.Where(v, e.LPos); if (rho < Bearing.Seal && (s > 0) == (v == br.Ring)) { Sync(e); Leave(e); Board(e, br.Other(v)); return; }
+        }
         if (!Riding.Near(v, w, Reach)) { Sync(e); Leave(e); return; }
         Sync(e);
     }

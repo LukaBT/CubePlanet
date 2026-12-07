@@ -150,7 +150,7 @@ public static partial class DemoWorld
     }
     /// <summary>Places an n x n hatch in the opening whose corner cells are given, as a player looking along look would (it grows from the
     /// placed cell along its own right and up: each corner is tried). True when all its cells are in.</summary>
-    static bool PlaceHatch(Vessel v, string block, (int x, int y, int z)[] corners, V3 look)
+    internal static bool PlaceHatch(Vessel v, string block, (int x, int y, int z)[] corners, V3 look)
     {
         int id = GameAssets.BlockReg.Id(block);
         foreach (var (x, y, z) in corners)

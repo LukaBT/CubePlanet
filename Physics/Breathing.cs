@@ -19,8 +19,8 @@ public static class Breathing
     {
         if (P.ride is { } v)
         {
-            V3 h = P.lp + new V3(Riding.UpAxis == 0 ? 1 : 0, Riding.UpAxis == 1 ? 1 : 0, Riding.UpAxis == 2 ? 1 : 0) * (Riding.UpSign * (Riding.H - .3));
-            p = v.At((int)Math.Floor(h.X), (int)Math.Floor(h.Y), (int)Math.Floor(h.Z)); return true;
+            v.CellAtLocal(P.lp + Riding.UpLocal * (Riding.H - .3), out int x, out int y, out int z); // a ring cell in a ring's band
+            p = v.At(x, y, z); return true;
         }
         V3 e = HeadAt(); return BlockPos.TryAt(e.X, e.Y, e.Z, out p);
     }

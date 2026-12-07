@@ -696,6 +696,24 @@
     {
       "type": "item",
       "namespace": "base",
+      "id_name": "reinforced_glass",
+      "id": 343,
+      "name": "Reinforced Glass",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "reinforced_glass"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
       "id_name": "cut_sandstone",
       "id": 39,
       "name": "Cut Sandstone",
@@ -5909,6 +5927,42 @@
           "places_block": {
             "namespace": "base",
             "id_name": "airlock_panel"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "ring_frame",
+      "id": 344,
+      "name": "Ring Frame",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 16,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "ring_frame"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "ring_bearing",
+      "id": 345,
+      "name": "Ring Bearing",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 16,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "ring_bearing"
           }
         },
         "instance_state": {}

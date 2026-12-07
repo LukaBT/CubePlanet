@@ -105,7 +105,7 @@ public static class Renderer
         // build the chunks that are still missing nearest-first (the dictionary order is arbitrary once chunks have been freed and re-added);
         // edited chunks (rebuilds) go before everything else, and when a lot is queued we spend a bit more of the frame on it
         ChunkWork(t0); Prof(1, ref q0);
-        LodUploads(t0); Prof(2, ref q0);
+        LodUploads(t0); MovingParts.PrepareVessels(); Prof(2, ref q0); // vessel sections uploaded with the rest, outside the render passes
         CollectLod(); Prof(3, ref q0);
         ShadowCollect();
         FillUniforms(fogK, tn, hz);

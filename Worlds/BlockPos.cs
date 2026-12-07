@@ -15,6 +15,9 @@ public readonly struct BlockPos : IEquatable<BlockPos>
     BlockPos(int vessel, int x, int y, int z) { Core = true; B = F = 0; X = x; Y = y; Z = z; V = vessel; }
     /// <summary>Cell (x, y, z) of the vessel with this id.</summary>
     public static BlockPos InVessel(int vessel, int x, int y, int z) => new(vessel, x, y, z);
+    /// <summary>What a step into a ring bearing's seal gives (TryStep): a cell of the core far from anything, which rooms take as a solid
+    /// wall of nothing (InCore).</summary>
+    public static readonly BlockPos Sealed = new(true, 0, 0, int.MinValue / 4, int.MinValue / 4, int.MinValue / 4);
     public bool InAVessel => V != 0;
     /// <summary>The planet's core grid (not a vessel).</summary>
     public bool InCore => Core && V == 0;
@@ -31,10 +34,24 @@ public readonly struct BlockPos : IEquatable<BlockPos>
     /// <summary>Neighbour cell in block-local directions (x = east, y = up, z = south); wraps across cube-face seams and band borders.</summary>
     public bool TryOffset(int dx, int dy, int dz, out BlockPos p)
     {
-        if (V != 0) { p = new BlockPos(V, X + dx, Y + dy, Z + dz); return true; }
+        if (V != 0)
+        {   // around a ring: back to its start; a step out of a ring's band or into it crosses the seam (Vessel.Next)
+            var v = Vessels.ById(V);
+            if (v?.Ring != null && Math.Abs(dx) + Math.Abs(dy) + Math.Abs(dz) == 1) { var (sx, sy, sz) = v.Next(X, Y, Z, Vessel.FaceOf(new V3(dx, dy, dz))); p = new BlockPos(V, sx, sy, sz); return true; }
+            int nx = X + dx; if (nx >= Vessel.RX / 2 && v != null) nx = v.Wrap(nx); p = new BlockPos(V, nx, Y + dy, Z + dz); return true;
+        }
         if (Core) { p = new BlockPos(true, 0, 0, X + dx, Y + dy, Z + dz); return true; }
         if (!Norm(B, F, X + dx, Y + dy, Z + dz)) { p = default; return false; }
         p = new BlockPos(false, NB, NF, NX, NY, NZ); return true;
+    }
+    /// <summary>The cell across face d (DX / DY / DZ order) and which of its faces meets this one (the opposite one, except across a
+    /// vessel's seam between straight cells and its ring: <see cref="Vessel.Next"/>).</summary>
+    public bool TryStep(int d, out BlockPos p, out int back)
+    {
+        back = d ^ 1;
+        if (V != 0 && Bearings.All.Count > 0 && Vessels.ById(V) is { } bv && Bearings.Across(bv, X, Y, Z, d, out p, out back) != 0) return true; // a ring station's bearing: its passage (the other vessel's cell) or its seal (Sealed)
+        if (V != 0 && Vessels.ById(V) is { Ring: not null } v) { var (sx, sy, sz) = v.Next(X, Y, Z, d, out back); p = new BlockPos(V, sx, sy, sz); return true; }
+        return TryOffset(DX[d], DY[d], DZ[d], out p);
     }
     public int Id => V != 0 ? Vessels.ById(V)?.Get(X, Y, Z) ?? 0 : Core ? CoreCell(X, Y, Z) : Blk(B, F, X, Y, Z);
     /// <summary>The cell's chunk is loaded (reading Id elsewhere would generate terrain for that one cell).</summary>
@@ -46,7 +63,7 @@ public readonly struct BlockPos : IEquatable<BlockPos>
     /// <summary>World directions of the block-local axes x (east), y (up) and z (south).</summary>
     public (V3 x, V3 y, V3 z) Axes()
     {
-        if (V != 0) return Vessels.ById(V) is { } v ? (v.Ex, v.Ey, v.Ez) : (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
+        if (V != 0) return Vessels.ById(V) is { } v ? (v.DirToWorld(v.CellAxes(X, Y, Z).x), v.DirToWorld(v.CellAxes(X, Y, Z).y), v.DirToWorld(v.CellAxes(X, Y, Z).z)) : (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
         if (Core) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
         V3 c = Center, up = M.Nrm(c); var (az, ax) = GridAx(c, up); return (ax, up, az);
     }

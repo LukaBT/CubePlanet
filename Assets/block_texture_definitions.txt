@@ -968,6 +968,21 @@
     },
     {
       "name": "airlock_panel_front"
+    },
+    {
+      "name": "reinforced_glass"
+    },
+    {
+      "name": "ring_frame_face"
+    },
+    {
+      "name": "ring_frame_side"
+    },
+    {
+      "name": "ring_bearing_face"
+    },
+    {
+      "name": "ring_bearing_side"
     }
   ]
 }

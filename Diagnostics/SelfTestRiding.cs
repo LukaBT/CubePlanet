@@ -52,9 +52,10 @@ public static partial class SelfTest
             double walked = x0 - P.lp.X;
             Check(landed && Math.Abs(felt - 3) < .1 && walked > 2.5 && Riding.Ground,
                   $"under 3 m/s^2 of thrust the player is pressed to the floor (feels {felt:0.00} m/s^2, feet at y {P.lp.Y:0.00}) and walks {walked:0.0} m in 1 s");
-            // the cabin turns 90 degrees: the view turns with it
+            // the cabin turns 90 degrees (slowly: 1.5 rpm, so its spin presses the player outward by only 0.06 m/s^2 and they still
+            // float; SpinTest has faster spins): the view turns with it
             V3 fl = new(M.Dot(C.f, v.Ex), M.Dot(C.f, v.Ey), M.Dot(C.f, v.Ez));
-            v.AngVel = v.Ez * (Math.PI / 2 / 2); for (int i = 0; i < 40; i++) Step(.05); v.AngVel = new V3();
+            v.AngVel = v.Ez * (Math.PI / 2 / 10); for (int i = 0; i < 200; i++) Step(.05); v.AngVel = new V3();
             V3 fl2 = new(M.Dot(C.f, v.Ex), M.Dot(C.f, v.Ey), M.Dot(C.f, v.Ez)); double turned = Math.Acos(Math.Clamp(M.Dot(v.Ey, up), -1, 1)) * 180 / Math.PI;
             Check((fl2 - fl).Len < .02 && turned > 80 && P.ride == v && !Riding.Col(v, P.lp),
                   $"the cabin turns {turned:0} degrees and the view turns with it (moved {(fl2 - fl).Len:0.000} in the cabin's frame)");

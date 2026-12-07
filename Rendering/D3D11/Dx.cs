@@ -515,7 +515,7 @@ public static unsafe class Dx
     // ======================================================================= uniforms and draws
     public static void WriteUbo(float[] u) { Array.Copy(u, ubo, Math.Min(u.Length, ubo.Length)); uboDirty = true; }
     public static void UboSet(int i, float v) { if (ubo[i] != v) { ubo[i] = v; uboDirty = true; } }
-    public static void SetPush(float x, float y, float z, float w) { push[0] = x; push[1] = y; push[2] = z; push[3] = w; pushDirty = true; }
+    public static void SetPush(float x, float y, float z, float w) { push[0] = x; push[1] = y; push[2] = z; push[3] = w; push[4] = push[5] = push[6] = push[7] = 0; pushDirty = true; } // uK cleared: Gpu.Push
     public static void SetPushK(float r, float g, float b, float a) { push[4] = r; push[5] = g; push[6] = b; push[7] = a; pushDirty = true; }
     static void Upd(ID3D11Buffer* b, float[] data)
     {

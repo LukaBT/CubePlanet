@@ -65,12 +65,9 @@ public static class BlockEditing
                 if (!BlockActions.Place(wat, put, C.f, out why)) UI.Note(why, 1.5); else if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(wat);
                 return;
             }
-            V3 bl = v.ToLocal(before), hl = v.ToLocal(vh.Point), back = new V3(M.Dot(C.f, v.Ex), M.Dot(C.f, v.Ey), M.Dot(C.f, v.Ez)) * -.05;
-            int tx = (int)Math.Floor(bl.X), ty = (int)Math.Floor(bl.Y), tz = (int)Math.Floor(bl.Z);
-            for (int k = 0; k < 20 && (tx, ty, tz) == (vh.X, vh.Y, vh.Z); k++) { bl += back; (tx, ty, tz) = ((int)Math.Floor(bl.X), (int)Math.Floor(bl.Y), (int)Math.Floor(bl.Z)); } // a thinner block (farmland, a slab): the cell the ray came from
-            if ((tx, ty, tz) == (vh.X, vh.Y, vh.Z)) return;
-            bool upperV = ty < vh.Y || (ty == vh.Y && hl.Y - Math.Floor(hl.Y) > .5);
-            int vo = BlockOrient.ForPlacing(put, tx - vh.X, ty - vh.Y, tz - vh.Z, VesselEditing.Upright(v, tx, ty, tz), BEH[put] is CropBehavior); // any way up
+            // the cell the ray came from, in the hit cell's grid (a ring cell's: the ring's)
+            if (!VesselEditing.Target(v, vh.X, vh.Y, vh.Z, vh.Point, C.f, out int tx, out int ty, out int tz, out bool upperV, out var step)) return;
+            int vo = BlockOrient.ForPlacing(put, step.x, step.y, step.z, VesselEditing.Upright(v, tx, ty, tz), BEH[put] is CropBehavior); // any way up
             if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV, vo)) UI.Note(why, 1.5);
             return;
         }

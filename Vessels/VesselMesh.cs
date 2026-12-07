@@ -7,7 +7,9 @@ namespace CubePlanet;
 /// </summary>
 public static class VesselMesh
 {
-    public struct LQ { public V3 A, B, C, D, N; public float Lay, U0, V0, U1, V1; }
+    /// <summary>A quad: corners A, B, C, D (texture u0 v0, u0 v1, u1 v1, u1 v0), its normal, texture layer and coordinates. Flip (sections):
+    /// A, B, C, D run clockwise seen from the front, so it is drawn D, C, B, A.</summary>
+    public struct LQ { public V3 A, B, C, D, N; public float Lay, U0, V0, U1, V1; public bool Flip; }
 
     public static List<LQ> Get(Vessel v)
     {
@@ -15,43 +17,84 @@ public static class VesselMesh
         v.Mesh = Build(v); v.MeshVer = v.Ver; return v.Mesh;
     }
 
+    /// <summary>A part of a vessel's mesh within ~16 m of its own origin O (vessel frame): drawn as one batch around it, left out when out of
+    /// view (Camera.Vis with radius Rad). Each quad is wound so its front faces along N (drawn one sided).</summary>
+    public sealed class Section { public V3 O; public double Rad; public LQ[] Q; }
+    /// <summary>The vessel's mesh in sections, one per 16^3 chunk of its grid (a ring's: 16 cells around, 16 layers, 16 along its axis:
+    /// about 16 m), each made again only when a change touched it (Vessel.MarkMesh): placing a block on a big station rebuilds a few
+    /// sections, not the whole mesh.</summary>
+    public static List<Section> Sections(Vessel v)
+    {
+        if (v.MeshByChunk == null) { v.MeshByChunk = new(); foreach (var k in v.Chunks.Keys) Rebuild(v, k); v.MeshDirty.Clear(); v.MeshSections = null; }
+        else if (v.MeshDirty.Count > 0) { foreach (var k in v.MeshDirty) Rebuild(v, k); v.MeshDirty.Clear(); v.MeshSections = null; }
+        return v.MeshSections ??= v.MeshByChunk.Values.ToList();
+    }
+    static void Rebuild(Vessel v, long key)
+    {
+        v.MeshByChunk.Remove(key);
+        if (!v.Chunks.TryGetValue(key, out var ch) || ch.Count == 0) return;
+        var l = new List<LQ>();
+        for (int i = 0; i < ch.Ids.Length; i++)
+            if (ch.Ids[i] != 0) CellQuads(l, v, ch.CX * 16 + (i & 15), ch.CY * 16 + (i >> 8), ch.CZ * 16 + ((i >> 4) & 15), ch.Ids[i], ch.St?[i] ?? 0);
+        if (l.Count == 0) return;
+        V3 lo = new(1e18, 1e18, 1e18), hi = -lo;
+        for (int i = 0; i < l.Count; i++)
+        {
+            var q = l[i]; q.Flip = M.Dot(M.Cross(q.B - q.A, q.C - q.A), q.N) < 0; l[i] = q; // drawn counter-clockwise seen from the front
+            foreach (var p in new[] { q.A, q.B, q.C, q.D }) { lo = new V3(Math.Min(lo.X, p.X), Math.Min(lo.Y, p.Y), Math.Min(lo.Z, p.Z)); hi = new V3(Math.Max(hi.X, p.X), Math.Max(hi.Y, p.Y), Math.Max(hi.Z, p.Z)); }
+        }
+        V3 ctr = (lo + hi) * .5;
+        v.MeshByChunk[key] = new Section { O = ctr, Rad = (hi - ctr).Len, Q = l.ToArray() };
+    }
+
     static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1);
     public static List<LQ> Build(Vessel v)
     {
         var o = new List<LQ>();
-        foreach (var (x, y, z, id, state) in v.Cells())
+        foreach (var (x, y, z, id, state) in v.Cells()) CellQuads(o, v, x, y, z, id, state);
+        return o;
+    }
+    /// <summary>The quads of one cell (faces against an opaque neighbour, or the same block the same way round, left out).</summary>
+    static void CellQuads(List<LQ> o, Vessel v, int x, int y, int z, int id, int state)
+    {
         {
-            var d = DEFS[id]; if (d == null || LIQ[id]) continue;
+            var d = DEFS[id]; if (d == null || LIQ[id]) return;
             var va = Varies(id, state) ? Variant(id, state) : null;
             var faces = va?.Faces ?? d.Faces;
             if (d.Model == "cross")
             {   // crossed quads, turned with the block any way up (a crop on farmland on a wall)
                 int po = ORIENT[id] ? BlockOrient.Of(state) : 0;
                 float lay = LayTex(id, (HASVAR[id] ? Variant(id, state & ~BlockOrient.Mask).Faces : d.Faces)[0]);
-                V3 T(double a, double b, double c) { var t = BlockOrient.TurnPoint(po, a, b, c); return new V3(x + t.X, y + t.Y, z + t.Z); }
-                Add(o, T(0, 0, 0), T(0, 1, 0), T(1, 1, 1), T(1, 0, 1), M.Nrm(BlockOrient.Turn(po, new V3(1, 0, -1))), lay, 0, 16, 16, 0);
-                Add(o, T(1, 0, 0), T(1, 1, 0), T(0, 1, 1), T(0, 0, 1), M.Nrm(BlockOrient.Turn(po, new V3(1, 0, 1))), lay, 0, 16, 16, 0);
-                continue;
+                V3 T(double a, double b, double c) { var t = BlockOrient.TurnPoint(po, a, b, c); return v.Point(x + t.X, y + t.Y, z + t.Z); } // a ring cell: bent onto the ring
+                Add(o, T(0, 0, 0), T(0, 1, 0), T(1, 1, 1), T(1, 0, 1), v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, -1)))), lay, 0, 16, 16, 0);
+                Add(o, T(1, 0, 0), T(1, 1, 0), T(0, 1, 1), T(0, 0, 1), v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, 1)))), lay, 0, 16, 16, 0);
+                return;
             }
-            if (d.Model == "boxes") { foreach (var mb in va?.Boxes ?? d.Boxes) Box(o, v, x, y, z, mb.Box, mb.Faces, id); continue; }
-            Box(o, v, x, y, z, Full, faces, id); // cube (and attached / other models: a cube for now)
+            if (d.Model == "boxes") { foreach (var mb in va?.Boxes ?? d.Boxes) Box(o, v, x, y, z, mb.Box, mb.Faces, id, state); return; }
+            Box(o, v, x, y, z, Full, faces, id, state); // cube (and attached / other models: a cube for now)
         }
-        return o;
     }
 
-    static void Box(List<LQ> o, Vessel v, int x, int y, int z, BlockBox b, int[] faces, int id)
+    static void Box(List<LQ> o, Vessel v, int x, int y, int z, BlockBox b, int[] faces, int id, int state)
     {
         double[] lo = { b.X0, b.Y0, b.Z0 }, hi = { b.X1, b.Y1, b.Z1 };
         for (int fc = 0; fc < 6; fc++)
         {
             int k = fc / 2; bool pos = fc % 2 == 0; double c = pos ? hi[k] : lo[k];
             // a face on the cell's side against an opaque cube next to it is hidden
-            if ((pos && c >= 1 || !pos && c <= 0) && OPQ[v.Get(x + DX[fc], y + DY[fc], z + DZ[fc])] != 0) continue;
+            // so is one against the same block the same way round next to it, when the box reaches right across the cell that way: the two
+            // faces are the same square (a wall of plates: the edges between them)
+            if (pos && c >= 1 || !pos && c <= 0)
+            {
+                int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc], nid = v.Get(nx, ny, nz);
+                if (OPQ[nid] != 0 || nid == id && lo[k] <= 0 && hi[k] >= 1 && v.StateAt(nx, ny, nz) == state) continue;
+            }
             int ia = k == 0 ? 2 : 0, ib = k == 1 ? 2 : 1; // face plane axes: x -> (z, y), y -> (x, z), z -> (x, y)
-            V3 P(double a, double bb) { var q = new double[3]; q[k] = c; q[ia] = a; q[ib] = bb; return new V3(x + q[0], y + q[1], z + q[2]); }
+            // every corner through the vessel's cell mapping: a ring cell's box is bent onto the ring like the planet's band cells
+            V3 P(double a, double bb) { var q = new double[3]; q[k] = c; q[ia] = a; q[ib] = bb; return v.Point(x + q[0], y + q[1], z + q[2]); }
             double a0 = lo[ia], a1 = hi[ia], b0 = lo[ib], b1 = hi[ib];
             float V(double t) => (float)(t * 16); // this pipeline: v = 0 at the bottom of a side face (as MovingParts boxes)
-            var n = new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0);
+            var n = v.CellDir(x, y, z, new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0));
             Add(o, P(a0, b0), P(a0, b1), P(a1, b1), P(a1, b0), n, LayTex(id, faces[fc]), (float)(a0 * 16), V(b0), (float)(a1 * 16), V(b1));
         }
     }

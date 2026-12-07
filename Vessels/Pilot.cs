@@ -4,7 +4,7 @@ namespace CubePlanet;
 
 /// <summary>
 /// The player seated in a vessel's command pod (right-click the pod). W / S pitch, A / D yaw, Q / E roll, Shift / Ctrl throttle up / down,
-/// Z full throttle, X cut, Space next stage, T SAS on / off, C chase camera / inside the pod, F leave the seat. The mouse looks around as
+/// Z full throttle, X cut, Space next stage, T SAS mode (hold attitude, hold spin, off), C chase camera / inside the pod, F leave the seat. The mouse looks around as
 /// usual; the chase camera sits behind the vessel along the view.
 /// </summary>
 public static class Pilot
@@ -24,7 +24,7 @@ public static class Pilot
     public static void Leave()
     {
         var v = V; V = null; if (v == null) return;
-        v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(0, 0, 0, 0);
+        v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3(); v.SetRider(0, 0, 0, 0);
         if (!P.on) return;
         V3 c = v.ToWorld(PX + .5, PY + .5, PZ + .5), up = M.Nrm(c);
         var tries = new List<V3>();
@@ -52,12 +52,12 @@ public static class Pilot
     public static void Controls(KeyboardState kb, double dt, bool menu)
     {
         if (!Seated) return;
-        if (menu) { V.Pitch = V.Yaw = V.Roll = 0; return; }
+        if (menu) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
         double K(Keys a, Keys b) => (kb.IsKeyDown(a) ? 1 : 0) - (kb.IsKeyDown(b) ? 1 : 0);
-        if (VesselDocking.Assist == V) return; // the docking autopilot has the controls
+        if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
         var (px, py, pz) = PodFrame(); V3 u = px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
-        V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z;
+        V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; V.RcsTurn = u; // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
         if (VesselDocking.Assist != V) V.Trans = px * K(Keys.L, Keys.J) + py * K(Keys.H, Keys.N) + pz * K(Keys.K, Keys.I);
         double thr = K(Keys.LeftShift, Keys.LeftControl); if (thr != 0) V.Throttle = Math.Clamp(V.Throttle + thr * dt * .6, 0, 1);
     }
@@ -71,7 +71,7 @@ public static class Pilot
             case Keys.Space: UI.Note(VesselSplit.Stage(V), 3); return true;
             case Keys.Z: V.Throttle = 1; return true;
             case Keys.X: V.Throttle = 0; return true;
-            case Keys.T: V.Sas = !V.Sas; UI.Note(V.Sas ? "SAS on: holds the attitude" : "SAS off", 2); return true;
+            case Keys.T: UI.Note(CycleSas(V), 3); return true;
             case Keys.C: Chase = !Chase; return true;
             case Keys.F: Leave(); return true;
             case Keys.Y:
@@ -84,6 +84,26 @@ public static class Pilot
         return false;
     }
 
+    /// <summary>T: SAS holding the attitude -> holding the spin there is now -> off -> holding the attitude.</summary>
+    public static string CycleSas(Vessel v)
+    {
+        if (v.Sas && !v.HoldSpin)
+        {
+            v.HoldSpin = true; v.SpinL = new V3(M.Dot(v.AngVel, v.Ex), M.Dot(v.AngVel, v.Ey), M.Dot(v.AngVel, v.Ez));
+            return $"SAS holds the spin ({Rpm(v.AngVel.Len):0.00} rpm): steering changes it, then it holds the new one";
+        }
+        if (v.Sas) { v.Sas = false; v.HoldSpin = false; return "SAS off"; }
+        v.Sas = true; v.HoldSpin = false; return "SAS on: holds the attitude (brakes any turning)";
+    }
+    public static double Rpm(double w) => w * 60 / (2 * Math.PI);
+    static string SasText(Vessel v) => !v.Sas ? "OFF" : v.HoldSpin ? $"HOLD SPIN {Rpm(v.SpinL.Len):0.00} RPM" : "ON";
+    /// <summary>"  SPIN 4.2 RPM, 9.8 M/S^2 AT 50 M" while the vessel turns faster than 0.1 rpm (else "").</summary>
+    public static string SpinText(Vessel v)
+    {
+        var (w, g, r) = VesselPhysics.SpinInfo(v); if (Rpm(w) < .1) return "";
+        return $"  SPIN {Rpm(w):0.00} RPM, {g:0.00} M/S^2 ({g / 9.81:0.00} G) AT {r:0} M FROM THE AXIS";
+    }
+
     /// <summary>The seat's pod axes in its vessel's grid (right, up, back: the grid's own axes for an upright pod; turned with it when it was
     /// docked into another vessel's grid).</summary>
     static V3 PodUp(Vessel v) { int id = v.Get(PX, PY, PZ); return BlockOrient.Turn(BlockOrient.Can(id) ? BlockOrient.Of(v.StateAt(PX, PY, PZ)) : 0, new V3(0, 1, 0)); }
@@ -91,7 +111,8 @@ public static class Pilot
     {
         if (V == null) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
         int id = V.Get(PX, PY, PZ), o = BlockOrient.Can(id) ? BlockOrient.Of(V.StateAt(PX, PY, PZ)) : 0;
-        return (BlockOrient.Turn(o, new V3(1, 0, 0)), BlockOrient.Turn(o, new V3(0, 1, 0)), BlockOrient.Turn(o, new V3(0, 0, 1)));
+        V3 T(V3 d) => V.CellDir(PX, PY, PZ, BlockOrient.Turn(o, d)); // in the pod cell's axes (a ring cell's: bent with the ring)
+        return (T(new V3(1, 0, 0)), T(new V3(0, 1, 0)), T(new V3(0, 0, 1)));
     }
 
     /// <summary>Before the camera update: the camera behind the vessel (chase) or in the pod; the player's body goes with the seat.</summary>
@@ -120,7 +141,7 @@ public static class Pilot
         int burning = inf.Engines.Count(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out), all = inf.Engines.Count(e => !e.D.Rcs), rcs = inf.Engines.Count(e => e.D.Rcs);
         string pct(double a, double b) => b > 0 ? $"{a / b * 100:0}%" : "-";
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {CubePlanet.Mass.Text(v.Mass)} (YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
-               $"\nTHROTTLE {v.Throttle * 100:0}%  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {(v.Sas ? "ON" : "OFF")}  {(v.Asleep ? "LANDED" : "FLYING")}" +
+               $"\nTHROTTLE {v.Throttle * 100:0}%  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
                (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, v.Vel)}";
     }

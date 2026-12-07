@@ -37,8 +37,8 @@ public static partial class SelfTest
             VesselEditing.Use(v, 4, 2, 1); bool held = !HatchBehavior.IsOpen(main);
             VesselEditing.Use(v, 4, 2, 1); bool eq = BlockStates.EntityOrNew(main, hatch)?.Num("eq") > 0;
             int t = 0; while (!HatchBehavior.IsOpen(main) && t < 400) { Ticks(1); t++; }
-            double pw = west.Bar, pe = east.Bar;
-            Check(held && eq && HatchBehavior.IsOpen(main) && Math.Abs(pw - pe) < HatchBehavior.MaxDiff && Math.Abs(west.Mol + east.Mol - n0) < 1e-6,
+            double pw = west.Bar, pe = east.Bar, nNow = west.Mol + (GasRooms.All.ContainsKey(east.Key) ? east.Mol : 0); // opened, the east room may be joined into the west one already
+            Check(held && eq && HatchBehavior.IsOpen(main) && Math.Abs(pw - pe) < HatchBehavior.MaxDiff && Math.Abs(nNow - n0) < 1e-6,
                   $"1.013 bar against 0.3 holds it shut; clicked again its valve equalises the two rooms in {t / 10.0:0.0} s ({pw:0.000} and {pe:0.000} bar, no gas lost), then it opens");
 
             // it swings open in 2 s; the two rooms become one

@@ -2036,6 +2036,369 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "ring_frame",
+      "id": 22,
+      "name": "Ring Frame",
+      "window": {
+        "width": 410,
+        "height": 282,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "RING FRAME: builds a ring station round the axis its face points along",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "radius",
+          "name": "Radius (m)",
+          "key": "block.radius",
+          "min": 30,
+          "max": 2000,
+          "step": 10,
+          "decimals": 0,
+          "unit": "",
+          "position": {
+            "x": 8,
+            "y": 24
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "width",
+          "name": "Width (cells along the axis)",
+          "key": "block.width",
+          "min": 3,
+          "max": 400,
+          "step": 2,
+          "decimals": 0,
+          "unit": "",
+          "position": {
+            "x": 112,
+            "y": 24
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "layers",
+          "name": "Layers (0: 10 % of the radius + 2)",
+          "key": "block.layers",
+          "min": 0,
+          "max": 500,
+          "step": 1,
+          "decimals": 0,
+          "unit": "",
+          "position": {
+            "x": 216,
+            "y": 24
+          },
+          "size": {
+            "width": 136,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "spokes",
+          "text": "{block.spokes_text}",
+          "action": "cycle:spokes:3",
+          "position": {
+            "x": 8,
+            "y": 40
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "windows",
+          "text": "{block.windows_text}",
+          "action": "toggle:windows",
+          "position": {
+            "x": 112,
+            "y": 40
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "materials",
+          "text": "{block.materials_text}",
+          "action": "toggle:use_materials",
+          "position": {
+            "x": 216,
+            "y": 40
+          },
+          "size": {
+            "width": 136,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "bearing",
+          "text": "{block.bearing_text}",
+          "action": "toggle:bearing",
+          "position": {
+            "x": 8,
+            "y": 56
+          },
+          "size": {
+            "width": 200,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "rcs",
+          "text": "{block.rcs_text}",
+          "action": "toggle:rcs",
+          "position": {
+            "x": 216,
+            "y": 56
+          },
+          "size": {
+            "width": 136,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "plan",
+          "text": "{block.plan}",
+          "position": {
+            "x": 8,
+            "y": 72
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "plan2",
+          "text": "{block.plan2}",
+          "position": {
+            "x": 8,
+            "y": 82
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "bom",
+          "text": "{block.bom}",
+          "position": {
+            "x": 8,
+            "y": 94
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "bom2",
+          "text": "{block.bom2}",
+          "position": {
+            "x": 8,
+            "y": 104
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 116
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "build",
+          "text": "{block.build_text}",
+          "action": "toggle:build",
+          "position": {
+            "x": 8,
+            "y": 128
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
+          "type": "progress_bar",
+          "id_name": "progress",
+          "position": {
+            "x": 112,
+            "y": 130
+          },
+          "size": {
+            "width": 240,
+            "height": 8
+          },
+          "current_from": "block.done",
+          "orientation": "horizontal",
+          "max_from": "block.total",
+          "color": [
+            120,
+            170,
+            230
+          ]
+        },
+        {
+          "type": "slot_grid",
+          "id_name": "input",
+          "position": {
+            "x": 8,
+            "y": 144
+          },
+          "rows": 2,
+          "columns": 9,
+          "slot_size": 18,
+          "id_name_pattern": "input_{index}",
+          "storage": {
+            "scope": "block",
+            "key_pattern": "input[{index}]"
+          }
+        },
+        {
+          "type": "ui_panel",
+          "id_name": "player",
+          "position": {
+            "x": 0,
+            "y": 182
+          },
+          "ui_id": {
+            "namespace": "base",
+            "id_name": "player_inventory"
+          }
+        }
+      ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "ring_bearing",
+      "id": 23,
+      "name": "Ring Bearing",
+      "window": {
+        "width": 410,
+        "height": 120,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "RING BEARING: the ring turns on it, the spine does not",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "state",
+          "text": "{block.state}",
+          "position": {
+            "x": 8,
+            "y": 16
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "target_g",
+          "name": "Gravity wanted at the floor (g)",
+          "key": "block.target_g",
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "decimals": 2,
+          "unit": "g",
+          "position": {
+            "x": 8,
+            "y": 38
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "auto",
+          "text": "{block.auto_text}",
+          "action": "toggle:auto",
+          "position": {
+            "x": 126,
+            "y": 38
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "brake",
+          "text": "{block.brake_text}",
+          "action": "toggle:braked",
+          "position": {
+            "x": 244,
+            "y": 38
+          },
+          "size": {
+            "width": 150,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "auto_status",
+          "text": "{block.auto_status}",
+          "position": {
+            "x": 8,
+            "y": 56
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "balance",
+          "text": "{block.balance}",
+          "position": {
+            "x": 8,
+            "y": 74
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "balance2",
+          "text": "{block.balance2}",
+          "position": {
+            "x": 8,
+            "y": 86
+          }
+        }
+      ]
     }
   ]
 }

@@ -50,7 +50,7 @@ public static class LaunchAutopilot
         var pod = VesselPhysics.Get(rocket).Pod; if (pod == null || target == null) return false;
         (podX, podY, podZ) = pod.Value; podId = rocket.Get(podX, podY, podZ);
         V = rocket; Target = target; Clock = 0; Go(Pad); Log.Clear(); arriveAt = double.NaN;
-        rocket.Sas = true; return true;
+        rocket.Sas = true; rocket.HoldSpin = false; rocket.RcsTurn = new V3(); return true;
     }
     /// <summary>The mission for the world save (null when none is flying): the two vessels' ids, the phase, the clocks, the pod's cell.</summary>
     public static JsonObject Save() => V == null || Target == null ? null : new JsonObject

@@ -47,6 +47,11 @@ public static partial class SelfTest
         RailsTest();
         VesselMachinesTest();
         RidingTest();
+        SpinTest();
+        RingTest();
+        SeamTest();
+        RingFrameTest();
+        BearingTest();
         VesselRoomsTest();
         VesselGasTest();
         VesselWaterTest();

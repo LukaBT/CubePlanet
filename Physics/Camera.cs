@@ -86,8 +86,11 @@ public static class Camera
     {
         V3 rel = new(wx - C.x, wy - C.y, wz - C.z); double dp = M.Dot(rel, C.f);
         if (dp < -rad || dp > C.far + rad) return false;
-        double th = visTan, sl = rad * 2, d = Math.Max(dp, 0);
-        return Math.Abs(M.Dot(rel, C.up)) <= d * th + sl && Math.Abs(M.Dot(rel, C.rt)) <= d * th * C.asp + sl;
+        // a sphere is out past a side of the view when it is more than its radius beyond that side's plane: |side offset| > depth tan +
+        // rad / cos, the half-angle's cosine (2 rad was enough only for a narrow view: at 110 degrees a sphere beside the camera needs 2.7
+        // rad, and nearby vessel sections at the screen's edges went missing). Never less than 2 rad, as before
+        double th = visTan, ta = th * C.asp, d = Math.Max(dp, 0);
+        return Math.Abs(M.Dot(rel, C.up)) <= d * th + rad * Math.Max(2, Math.Sqrt(1 + th * th)) && Math.Abs(M.Dot(rel, C.rt)) <= d * ta + rad * Math.Max(2, Math.Sqrt(1 + ta * ta));
     }
 
     public static void Zoom(double k) { C.d = Math.Min(R * 14, C.d * k); if (C.d < R + 60) SetOrbit(false); }

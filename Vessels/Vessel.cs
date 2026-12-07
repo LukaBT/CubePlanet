@@ -34,6 +34,9 @@ public sealed class Vessel
     /// <summary>Its acceleration from every force but gravity (thrust, drag; world frame, m/s^2), set by each physics step: what makes
     /// the gravity felt aboard (VesselPhysics.FeltAt).</summary>
     public V3 Accel;
+    /// <summary>How fast its spin changed in the last physics step (rad/s^2, world frame): torque, and the wobble of a body turning about
+    /// other than a principal axis. With AngVel it makes the spin part of the gravity felt aboard (VesselPhysics.Spin).</summary>
+    public V3 AngAcc;
     /// <summary>Its orbit while above the ground's reach (VesselPhysics.OnRails), else null.</summary>
     public Kepler.Rail Rail;
     /// <summary>Not simulated: resting on the ground with no engine burning (every vessel starts so when assembled). Woken by thrust,
@@ -41,8 +44,17 @@ public sealed class Vessel
     public bool Asleep = true;
     /// <summary>Flight controls: throttle 0..1, SAS (hold attitude), steering -1..1 about the local x (pitch), z (yaw) and y (roll) axes.</summary>
     public double Throttle; public bool Sas = true; public double Pitch, Yaw, Roll;
+    /// <summary>SAS mode with <see cref="Sas"/> on: false holds the attitude (brakes any turning), true holds the spin <see cref="SpinL"/>
+    /// (a spinning station keeps its spin; steering changes it and the SAS then holds the new one).</summary>
+    public bool HoldSpin;
+    /// <summary>The spin the SAS holds in HoldSpin mode, about the local axes (rad/s): constant in the vessel's own frame for a clean spin.</summary>
+    public V3 SpinL;
     /// <summary>RCS translation command -1..1 along the local x, y, z axes.</summary>
     public V3 Trans;
+    /// <summary>RCS turning command -1..1 about the local x, y, z axes (as Pitch, Roll, Yaw): the RCS thrusters whose push turns the vessel
+    /// that way fire (spinning up a ring with thrusters at its rim). The pilot's steering keys set it; autopilots that steer with
+    /// Pitch / Roll / Yaw leave it alone.</summary>
+    public V3 RcsTurn;
     /// <summary>Ignited engines (cell keys); they burn at the throttle until their propellant runs out.</summary>
     public readonly HashSet<long> Engines = new();
     internal VesselPhysics.Info InfoCache; internal double SleepT;
@@ -53,6 +65,15 @@ public sealed class Vessel
     /// <summary>Goes up with every cell change (the drawn mesh is rebuilt when it differs).</summary>
     public int Ver;
     internal int MeshVer = -1; internal List<VesselMesh.LQ> Mesh;
+    /// <summary>The drawn mesh by 16^3 chunk (VesselMesh.Sections), the chunks whose section a change since made stale (a cell's own and its
+    /// neighbours': their faces against it), and the list of sections (null: to be made again).</summary>
+    internal Dictionary<long, VesselMesh.Section> MeshByChunk; internal readonly HashSet<long> MeshDirty = new(); internal List<VesselMesh.Section> MeshSections;
+    void MarkMesh(int x, int y, int z)
+    {
+        if (MeshByChunk == null) return;
+        MeshDirty.Add(CellKey(x >> 4, y >> 4, z >> 4));
+        for (int k = 0; k < 6; k++) MeshDirty.Add(CellKey(Wrap(x + DX[k]) >> 4, (y + DY[k]) >> 4, (z + DZ[k]) >> 4));
+    }
 
     // ---------- cells ----------
     public static long CellKey(int x, int y, int z) => ((long)(x & 0x1FFFFF) << 42) | ((long)(y & 0x1FFFFF) << 21) | (long)(z & 0x1FFFFF);
@@ -62,12 +83,12 @@ public sealed class Vessel
         if (Chunks.TryGetValue(k, out var c) || !make) return c;
         c = new VesselChunk(cx, cy, cz); Chunks[k] = c; return c;
     }
-    public int Get(int x, int y, int z) => ChunkOf(x, y, z, false) is { } c ? c.Ids[VesselChunk.Index(x, y, z)] : 0;
-    public int StateAt(int x, int y, int z) => ChunkOf(x, y, z, false) is { St: { } st } ? st[VesselChunk.Index(x, y, z)] : 0;
-    public BlockEntity Entity(int x, int y, int z) => Ents.TryGetValue(CellKey(x, y, z), out var e) ? e : null;
+    public int Get(int x, int y, int z) { x = Wrap(x); return ChunkOf(x, y, z, false) is { } c ? c.Ids[VesselChunk.Index(x, y, z)] : 0; }
+    public int StateAt(int x, int y, int z) { x = Wrap(x); return ChunkOf(x, y, z, false) is { St: { } st } ? st[VesselChunk.Index(x, y, z)] : 0; }
+    public BlockEntity Entity(int x, int y, int z) => Ents.TryGetValue(CellKey(Wrap(x), y, z), out var e) ? e : null;
     public static (int x, int y, int z) Unkey(long k) => ((int)(k >> 42) << 11 >> 11, (int)((k >> 21) & 0x1FFFFF) << 11 >> 11, (int)(k & 0x1FFFFF) << 11 >> 11);
     /// <summary>Its cell as a block position (behaviours, block entities).</summary>
-    public BlockPos At(int x, int y, int z) => BlockPos.InVessel(Id, x, y, z);
+    public BlockPos At(int x, int y, int z) => BlockPos.InVessel(Id, Wrap(x), y, z);
     /// <summary>In <see cref="Vessels.All"/>: its block entities are in BlockStates.entities too, by their vessel cell's key, so they tick and
     /// are found like the planet's.</summary>
     internal bool Listed;
@@ -75,10 +96,11 @@ public sealed class Vessel
     /// <summary>Sets a cell (id 0 = air), its state word and block entity; keeps the mass sums.</summary>
     public void Set(int x, int y, int z, int id, int state = 0, BlockEntity e = null)
     {
+        x = Wrap(x);
         var c = ChunkOf(x, y, z, id != 0); if (c == null) return;
         int i = VesselChunk.Index(x, y, z); long key = CellKey(x, y, z);
         int old = c.Ids[i];
-        if (old != 0) { AddMass(x, y, z, -(entMass.TryGetValue(key, out double em) ? em : CellMass(old, null))); c.Count--; Count--; }
+        if (old != 0) { AddMass(x, y, z, -(entMass.TryGetValue(key, out double em) ? em : CellMass(old, null))); c.Count--; Count--; if (InRing(x)) RingCount--; }
         if (Ents.Remove(key, out var was) && Listed && BlockStates.entities.TryGetValue(At(x, y, z).Key, out var g) && g == was) BlockStates.entities.Remove(At(x, y, z).Key);
         entMass.Remove(key);
         c.Ids[i] = (ushort)id;
@@ -87,30 +109,30 @@ public sealed class Vessel
         {
             double m = CellMass(id, e);
             if (e != null) { Ents[key] = e; entMass[key] = m; if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e; }
-            AddMass(x, y, z, m); c.Count++; Count++;
-            MinX = Math.Min(MinX, x); MinY = Math.Min(MinY, y); MinZ = Math.Min(MinZ, z); MaxX = Math.Max(MaxX, x); MaxY = Math.Max(MaxY, y); MaxZ = Math.Max(MaxZ, z);
+            AddMass(x, y, z, m); c.Count++; Count++; if (InRing(x)) RingCount++;
+            Grow(x, y, z);
         }
         else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
-        Ver++; if (Listed) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); }
+        Ver++; MarkMesh(x, y, z); if (Listed) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); }
     }
     /// <summary>Sets a cell as a block position does (BlockPos.Set): its block entity stays when the block does not change.</summary>
     public void SetKeep(int x, int y, int z, int id, int state)
     {
-        var e = Entity(x, y, z); int old = Get(x, y, z);
+        x = Wrap(x); var e = Entity(x, y, z); int old = Get(x, y, z);
         Set(x, y, z, id, state, e?.BlockId == id ? e : null);
         if (GridCache.IsGridId(id) || GridCache.IsGridId(old)) EnergyNet.Changed();
     }
     /// <summary>Changes only the state word of a cell (doors, facing, a machine's part).</summary>
     public void SetState(int x, int y, int z, int state)
     {
-        var c = ChunkOf(x, y, z, false); if (c == null) return; int i = VesselChunk.Index(x, y, z);
+        x = Wrap(x); var c = ChunkOf(x, y, z, false); if (c == null) return; int i = VesselChunk.Index(x, y, z);
         if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
-        Ver++; if (Listed) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); } // a door opening or closing
+        Ver++; MarkMesh(x, y, z); if (Listed) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); } // a door opening or closing
     }
     /// <summary>Gives a cell its block entity (made after the block was set); false when the cell holds another block.</summary>
     public bool Attach(int x, int y, int z, BlockEntity e)
     {
-        if (Get(x, y, z) != e.BlockId) return false;
+        x = Wrap(x); if (Get(x, y, z) != e.BlockId) return false;
         long key = CellKey(x, y, z); double was = entMass.TryGetValue(key, out double w) ? w : CellMass(e.BlockId, null), now = CellMass(e.BlockId, e);
         AddMass(x, y, z, now - was); Ents[key] = e; entMass[key] = now;
         if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e;
@@ -147,11 +169,28 @@ public sealed class Vessel
         RiderMass = kg; rx = x; ry = y; rz = z;
         if (kg != 0) AddMass(x, y, z, kg);
     }
+    /// <summary>The bounds (local cells, as a box in the vessel's own frame) take in cell (x, y, z): a ring cell takes in the whole ring.</summary>
+    void Grow(int x, int y, int z)
+    {
+        if (InRing(x))
+        {
+            var r = Ring; int x0 = (int)Math.Floor(r.Cx - r.Rout), x1 = (int)Math.Ceiling(r.Cx + r.Rout) - 1, y0 = (int)Math.Floor(r.Cy - r.Rout), y1 = (int)Math.Ceiling(r.Cy + r.Rout) - 1;
+            int z0 = (int)Math.Floor(r.Z0), z1 = (int)Math.Ceiling(r.Z0 + r.W) - 1;
+            MinX = Math.Min(MinX, x0); MinY = Math.Min(MinY, y0); MinZ = Math.Min(MinZ, z0); MaxX = Math.Max(MaxX, x1); MaxY = Math.Max(MaxY, y1); MaxZ = Math.Max(MaxZ, z1);
+            return;
+        }
+        MinX = Math.Min(MinX, x); MinY = Math.Min(MinY, y); MinZ = Math.Min(MinZ, z); MaxX = Math.Max(MaxX, x); MaxY = Math.Max(MaxY, y); MaxZ = Math.Max(MaxZ, z);
+        SMinX = Math.Min(SMinX, x); SMinY = Math.Min(SMinY, y); SMinZ = Math.Min(SMinZ, z); SMaxX = Math.Max(SMaxX, x); SMaxY = Math.Max(SMaxY, y); SMaxZ = Math.Max(SMaxZ, z);
+    }
+    /// <summary>Is cell (x, y, z) beyond the vessel (open space: a room reaching it is open)? Ring cells: outside the band's layers or width.</summary>
+    public bool Beyond(int x, int y, int z) => InRing(x) ? y < 0 || y >= Ring.T || z < 0 || z >= Ring.W
+                                                         : x < SMinX || x > SMaxX || y < SMinY || y > SMaxY || z < SMinZ || z > SMaxZ; // straight: its straight cells' box (a ring's takes in the whole ring)
+
     /// <summary>Shrinks the bounds to the cells there are (after cells left: splitting, breaking).</summary>
     public void RecomputeBounds()
     {
-        MinX = MinY = MinZ = int.MaxValue; MaxX = MaxY = MaxZ = int.MinValue;
-        foreach (var (x, y, z, _, _) in Cells()) { MinX = Math.Min(MinX, x); MinY = Math.Min(MinY, y); MinZ = Math.Min(MinZ, z); MaxX = Math.Max(MaxX, x); MaxY = Math.Max(MaxY, y); MaxZ = Math.Max(MaxZ, z); }
+        MinX = MinY = MinZ = int.MaxValue; MaxX = MaxY = MaxZ = int.MinValue; SMinX = SMinY = SMinZ = int.MaxValue; SMaxX = SMaxY = SMaxZ = int.MinValue;
+        foreach (var (x, y, z, _, _) in Cells()) Grow(x, y, z);
         if (Count == 0) MinX = MinY = MinZ = MaxX = MaxY = MaxZ = 0;
     }
 
@@ -168,7 +207,9 @@ public sealed class Vessel
     public double Mass; double sx, sy, sz, qxx, qyy, qzz, qxy, qxz, qyz; // sum m, sum m c, sum m c c^T (c = cell centre, local)
     void AddMass(int x, int y, int z, double m)
     {
-        double cx = x + .5, cy = y + .5, cz = z + .5;
+        // at the cell's centre in the vessel's frame (a ring cell's on the ring). A ring cell holds a whole block's mass however narrow it
+        // is (at most 25 % narrower): what is placed and broken stays the same kg
+        V3 p = Point(x + .5, y + .5, z + .5); double cx = p.X, cy = p.Y, cz = p.Z;
         Mass += m; sx += m * cx; sy += m * cy; sz += m * cz;
         qxx += m * cx * cx; qyy += m * cy * cy; qzz += m * cz * cz; qxy += m * cx * cy; qxz += m * cx * cz; qyz += m * cy * cz;
     }
@@ -184,8 +225,154 @@ public sealed class Vessel
         return new[,] { { ixx, ixy, ixz }, { ixy, iyy, iyz }, { ixz, iyz, izz } };
     }
 
+    // ---------- ring band (RingBand) ----------
+    /// <summary>The ring band of this vessel (null: none); its cells are x = RX + i around, y = layer, z along the axis.</summary>
+    public RingBand Ring;
+    /// <summary>Where ring cells start in x; every x from RX / 2 up is a ring cell (straight cells never get near).</summary>
+    public const int RX = 1 << 19;
+    public bool InRing(int x) => x >= RX / 2 && Ring != null;
+    /// <summary>A ring cell's x wrapped around the ring into RX .. RX + N - 1 (other cells as they are).</summary>
+    public int Wrap(int x)
+    {
+        if (x < RX / 2 || Ring == null) return x;
+        int i = (x - RX) % Ring.N; if (i < 0) i += Ring.N; return RX + i;
+    }
+    /// <summary>Cell coordinates (a cell's (x, y, z) plus its block-local 0..1) to a point in the vessel's frame: straight cells as they are,
+    /// ring cells bent onto the ring (x around, y inward, z along the axis).</summary>
+    public V3 Point(double x, double y, double z)
+    {
+        if (x < RX / 2 || Ring is not { } r) return new V3(x, y, z);
+        double a = (x - RX) * r.Da, rho = r.Rout - y;
+        return new V3(r.Cx + rho * Math.Cos(a), r.Cy + rho * Math.Sin(a), r.Z0 + z);
+    }
+    public V3 Point(V3 g) => Point(g.X, g.Y, g.Z);
+    /// <summary>Ring coordinates of a point in the vessel's frame (continuous: x RX .. RX + N, y = layers in from the outer face, z along the
+    /// axis), whether or not a ring cell is there.</summary>
+    public V3 RingCoords(V3 l)
+    {
+        var r = Ring; double dx = l.X - r.Cx, dy = l.Y - r.Cy, a = Math.Atan2(dy, dx); if (a < 0) a += 2 * Math.PI;
+        double u = a / r.Da; if (u >= r.N) u -= r.N;
+        return new V3(RX + u, r.Rout - Math.Sqrt(dx * dx + dy * dy), l.Z - r.Z0);
+    }
+    /// <summary>Cell coordinates of a local point in the grid of a ring cell (ring: true) or of a straight one: where a block goes next to one.</summary>
+    public V3 GridCoords(V3 l, bool ring) => ring && Ring != null ? RingCoords(l) : l;
+    /// <summary>The ring cell holding local point l (inside the band) and l's block-local place in it (0..1).</summary>
+    public bool RingCellAt(V3 l, out int x, out int y, out int z, out V3 f)
+    {
+        x = y = z = 0; f = default; if (Ring == null) return false;
+        V3 g = RingCoords(l); double fx = Math.Floor(g.X), fy = Math.Floor(g.Y), fz = Math.Floor(g.Z);
+        if (fy < 0 || fy >= Ring.T || fz < 0 || fz >= Ring.W) return false;
+        x = Wrap((int)fx); y = (int)fy; z = (int)fz; f = new V3(g.X - fx, g.Y - fy, g.Z - fz); return true;
+    }
+    /// <summary>The cell holding local point l: a ring cell inside the band, else the straight cell there.</summary>
+    public void CellAtLocal(V3 l, out int x, out int y, out int z)
+    {
+        if (RingCellAt(l, out x, out y, out z, out _)) return;
+        x = (int)Math.Floor(l.X); y = (int)Math.Floor(l.Y); z = (int)Math.Floor(l.Z);
+    }
+    /// <summary>A cell's block-local axes (x, y, z) in the vessel's frame: the vessel's own for straight cells; around, inward and along the
+    /// axis at a ring cell's middle.</summary>
+    public (V3 x, V3 y, V3 z) CellAxes(int x, int y, int z)
+    {
+        if (!InRing(x)) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
+        double a = (Wrap(x) - RX + .5) * Ring.Da, c = Math.Cos(a), s = Math.Sin(a);
+        return (new V3(-s, c, 0), new V3(-c, -s, 0), new V3(0, 0, 1));
+    }
+    /// <summary>A direction in a cell's block-local axes, in the vessel's frame.</summary>
+    public V3 CellDir(int x, int y, int z, V3 d) { var (a, b, c) = CellAxes(x, y, z); return a * d.X + b * d.Y + c * d.Z; }
+    /// <summary>A world direction in a cell's block-local axes.</summary>
+    public V3 DirToCell(int x, int y, int z, V3 w)
+    {
+        var (a, b, c) = CellAxes(x, y, z); V3 l = new(M.Dot(w, Ex), M.Dot(w, Ey), M.Dot(w, Ez)); return new V3(M.Dot(l, a), M.Dot(l, b), M.Dot(l, c));
+    }
+
+    // ---------- the seam between straight cells and the ring's band (VESSELS.md section 18, step 2) ----------
+    /// <summary>Ring cells (in the band) the vessel has.</summary>
+    public int RingCount;
+    /// <summary>The box of its straight cells alone (the bounds take in a ring's whole disc): beyond it a straight cell is open space.</summary>
+    public int SMinX = int.MaxValue, SMinY = int.MaxValue, SMinZ = int.MaxValue, SMaxX = int.MinValue, SMaxY = int.MinValue, SMaxZ = int.MinValue;
+    /// <summary>The face (DX / DY / DZ order: +x, -x, +y, -y, +z, -z) a direction points out of most.</summary>
+    public static int FaceOf(V3 d)
+    {
+        int a = Math.Abs(d.X) >= Math.Abs(d.Y) && Math.Abs(d.X) >= Math.Abs(d.Z) ? 0 : Math.Abs(d.Y) >= Math.Abs(d.Z) ? 1 : 2;
+        return a * 2 + (d[a] > 0 ? 0 : 1);
+    }
+    static V3 Unit(int k) => new(DX[k], DY[k], DZ[k]);
+    /// <summary>
+    /// The cell across face k (DX / DY / DZ order) of cell (x, y, z), and back: which of its faces meets that one. Within a grid, the
+    /// neighbour (around a ring: back to its start) and the opposite face. Across the seam: out of the ring's band (its inner face toward
+    /// the axis, its outer face, its two sides) the straight cell one cell beyond the face's middle; from a straight cell into the band
+    /// the ring cell there, so a spoke built out to the band's inner face meets the ring's cells. The two grids' cells are not the same
+    /// size (a ring cell is 10 % narrower at the inner face), so this is not one to one: <see cref="Around"/> also has the cells whose
+    /// step lands here.
+    /// </summary>
+    public (int x, int y, int z) Next(int x, int y, int z, int k, out int back)
+    {
+        back = k ^ 1;
+        if (Ring is not { } r) return (x + DX[k], y + DY[k], z + DZ[k]);
+        if (InRing(x))
+        {
+            int ny = y + DY[k], nz = z + DZ[k];
+            if (ny >= 0 && ny < r.T && nz >= 0 && nz < r.W) return (Wrap(x + DX[k]), ny, nz);
+            V3 p = Point(x + .5 + DX[k], y + .5 + DY[k], z + .5 + DZ[k]); // a cell beyond this face's middle, out of the band
+            back = FaceOf(-CellDir(x, y, z, Unit(k)));
+            return ((int)Math.Floor(p.X), (int)Math.Floor(p.Y), (int)Math.Floor(p.Z));
+        }
+        int sx = x + DX[k], sy = y + DY[k], sz = z + DZ[k];
+        if (RingCount > 0 && RingCellAt(new V3(sx + .5, sy + .5, sz + .5), out int rx, out int ry, out int rz, out _))
+        {
+            var (a, b, c) = CellAxes(rx, ry, rz); V3 d = -Unit(k);
+            back = FaceOf(new V3(M.Dot(d, a), M.Dot(d, b), M.Dot(d, c))); return (rx, ry, rz);
+        }
+        return (sx, sy, sz);
+    }
+    public (int x, int y, int z) Next(int x, int y, int z, int k) => Next(x, y, z, k, out _);
+    /// <summary>Could (x, y, z) touch a cell of the other grid: a ring cell on the band's surface when there are straight cells, a straight
+    /// cell within a cell and a half of the band when there are ring cells.</summary>
+    public bool NearSeam(int x, int y, int z)
+    {
+        if (Ring is not { } r) return false;
+        if (InRing(x)) return SMaxX >= SMinX && (y == 0 || y == r.T - 1 || z == 0 || z == r.W - 1);
+        if (RingCount == 0) return false;
+        double dx = x + .5 - r.Cx, dy = y + .5 - r.Cy, rho = Math.Sqrt(dx * dx + dy * dy), zz = z + .5 - r.Z0;
+        return rho > r.Rin - 1.5 && rho < r.Rout + 1.5 && zz > -1.5 && zz < r.W + 1.5;
+    }
+    /// <summary>Every cell sharing a face with (x, y, z), into o (cleared; it may repeat one): the six <see cref="Next"/>, and at the seam also
+    /// the cells of the other grid with a face on this one (whose Next is this cell), so holding together works the same both ways.</summary>
+    public void Around(int x, int y, int z, List<(int x, int y, int z)> o)
+    {
+        o.Clear();
+        for (int k = 0; k < 6; k++) o.Add(Next(x, y, z, k));
+        if (!NearSeam(x, y, z)) return;
+        bool ring = InRing(x); var self = (x, y, z);
+        for (int k = 0; k < 6; k++)
+        {
+            var m = o[k]; if (InRing(m.x) == ring) continue; // stayed in this grid
+            for (int j = -1; j < 6; j++)
+            {
+                var c = j < 0 ? m : (InRing(m.x) ? Wrap(m.x + DX[j]) : m.x + DX[j], m.y + DY[j], m.z + DZ[j]);
+                if (Get(c.Item1, c.Item2, c.Item3) == 0) continue;
+                for (int k2 = 0; k2 < 6; k2++) if (Next(c.Item1, c.Item2, c.Item3, k2) == self) { o.Add((c.Item1, c.Item2, c.Item3)); break; }
+            }
+        }
+    }
+    /// <summary>Would a straight cell at (x, y, z) reach into the ring's band (more than 10 cm: a flat cube end against its curved inner face
+    /// pokes in a little)? The band is for its curved cells only.</summary>
+    public bool InBand(int x, int y, int z)
+    {
+        if (Ring == null || InRing(x)) return false;
+        for (int i = 0; i < 27; i++)
+            if (RingCellAt(new V3(x + .1 + .4 * (i % 3), y + .1 + .4 * (i / 3 % 3), z + .1 + .4 * (i / 9)), out _, out _, out _, out _)) return true;
+        return false;
+    }
+
     // ---------- frame ----------
-    public V3 ToWorld(double x, double y, double z) => Pos + Ex * x + Ey * y + Ez * z;
+    /// <summary>A point in the vessel's frame, or in cell coordinates of a ring cell (bent onto the ring: <see cref="Point"/>), to the world.</summary>
+    public V3 ToWorld(double x, double y, double z)
+    {
+        if (x >= RX / 2 && Ring != null) { V3 p = Point(x, y, z); x = p.X; y = p.Y; z = p.Z; }
+        return Pos + Ex * x + Ey * y + Ez * z;
+    }
     public V3 ToWorld(V3 l) => ToWorld(l.X, l.Y, l.Z);
     public V3 ToLocal(V3 w) { V3 d = w - Pos; return new V3(M.Dot(d, Ex), M.Dot(d, Ey), M.Dot(d, Ez)); }
     public V3 DirToWorld(V3 l) => Ex * l.X + Ey * l.Y + Ez * l.Z;
@@ -194,14 +381,19 @@ public sealed class Vessel
     static double Sq(double v) => v * v;
 
     /// <summary>Inside one of the collision boxes of a vessel block (world point).</summary>
-    public bool SolidAt(V3 w)
+    public bool SolidAt(V3 w) => SolidLocal(ToLocal(w));
+    /// <summary>Inside one of the collision boxes of a vessel block (point in the vessel's frame): a straight cell's, or a ring cell's (its
+    /// boxes bent with it).</summary>
+    public bool SolidLocal(V3 l)
     {
-        V3 l = ToLocal(w); int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z);
-        int id = Get(x, y, z); if (id == 0) return false;
-        return Collides(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
+        int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z), id = Get(x, y, z);
+        if (id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z)) return true;
+        if (Ring == null || !RingCellAt(l, out x, out y, out z, out var f)) return false;
+        id = Get(x, y, z); return id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, f.X, f.Y, f.Z);
     }
     public bool SelectsAt(V3 l, out int x, out int y, out int z)
     {
+        if (Ring != null && RingCellAt(l, out x, out y, out z, out var f) && Get(x, y, z) is int rid && rid != 0 && Selects(rid, VARG[rid] ? StateAt(x, y, z) : 0, f.X, f.Y, f.Z)) return true;
         x = (int)Math.Floor(l.X); y = (int)Math.Floor(l.Y); z = (int)Math.Floor(l.Z);
         int id = Get(x, y, z); if (id == 0) return false;
         return Selects(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
