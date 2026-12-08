@@ -144,6 +144,12 @@ public static class PlayerPhysics
         for (int i = 0; i < n; i++) PStep(h, fw, sd, jump, sneak, ctrl);
         Conveyor.CarryPlayer(dt); // standing on a conveyor belt carries the player
         stepLag *= Math.Exp(-dt * 14); if (stepLag < 1e-3) stepLag = 0;
+        // standing on a landed vessel's blocks (in at its hatch, up its ladder): aboard it (Riding), whose collisions know its thin plates
+        // and floors; the planet's walking tests a body against them only 0.6 m apart up it. On the ground in its bounds: not (Riding
+        // leaves it there too)
+        if (!P.fly && P.on)
+            foreach (var q in Vessels.All)
+                if (q.Count > 0 && q.Asleep && Riding.Near(q, P.p, 0) && Riding.StandsOn(q, P.p, UpVec(P.p))) { V3 g = UpVec(P.p); SyncCam(); Riding.Board(q, P.vh + g * P.vu); return; }
         SyncCam();
     }
     // ---------- free flight (out of a flying vessel) ----------

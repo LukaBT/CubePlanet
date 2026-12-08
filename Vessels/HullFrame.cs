@@ -56,7 +56,7 @@ public sealed class HullFrameBehavior : BlockBehavior
     {
         var p = e.Pos; var v = p.Vessel; double D = Diameter(e); int L = Length(e), nose = NoseLength(e), W = L + nose; bool hatch = HatchOn(e), top = e.Num("open_top") < .5 && nose == 0 || hatch;
         var marks = new int[W + 1]; for (int n = 1; n < W; n++) marks[n] = Mark(e, n);
-        string key = $"{p.Key} {p.State} {v?.Id} {v?.Ring?.N} {D} {L} {nose} {top} {hatch} {string.Join("", marks)}";
+        string key = $"{p.Key} {p.State} {v?.Id} {v?.Ring?.N} {v?.Ring?.W} {D} {L} {nose} {top} {hatch} {string.Join("", marks)}";
         if (plans.TryGetValue(e, out var old) && old.Key == key) return old;
         var pl = Make(p, v, D, L, nose, top, marks, hatch); pl.Key = key; plans.AddOrUpdate(e, pl); return pl;
     }
@@ -73,7 +73,7 @@ public sealed class HullFrameBehavior : BlockBehavior
         if (hatch && D / 2 < HatchTip + .5) { pl.Why = $"A docking hatch on top needs a hull at least {2 * HatchTip + 1:0} m across"; return pl; }
         try { pl.Band = RingBand.HullSkin(D / 2, L, cx + .5, cz + .5, y0, 0, nose, hatch && nose > 0 ? HatchTip : 0); } catch (ArgumentException ex) { pl.Why = ex.Message; return pl; }
         var band = pl.Band;
-        if (v.Ring is { } vr && (!vr.Hull || (vr.N, vr.W, vr.Rout, vr.Cx, vr.Cy, vr.Z0, vr.Nose, vr.Tip) != (band.N, band.W, band.Rout, band.Cx, band.Cy, band.Z0, band.Nose, band.Tip)))
+        if (v.Ring is { } vr && (!vr.Hull || !band.Holds(vr))) // (its own skin cut off lower, a nose broken off: built up again)
         { pl.Why = vr.Hull ? $"This vessel has a hull already ({2 * vr.Rout:0.#} m across): one a vessel (for now)" : "This vessel has a ring: one curved band a vessel (for now)"; return pl; }
         if (top && marks[L - 1] != None) { pl.Why = $"Level {L - 1} is the top cap's layer: mark it lower"; return pl; }
 
@@ -194,7 +194,7 @@ public sealed class HullFrameBehavior : BlockBehavior
         if (e.Num("build") < .5) return;
         var pl = PlanOf(e); e.SetNum("total", pl.Cells.Count);
         if (pl.Why != null) { e.SetNum("build", 0); UI.Note(pl.Why, 4); return; }
-        var v = pl.V; v.Ring ??= pl.Band; v.Home = false; // its skin's curved cells can be placed now (and can't go back into the ground)
+        var v = pl.V; if (v.Ring == null || v.Ring.W < pl.Band.W) { v.Ring = pl.Band; v.Ver++; v.MeshByChunk = null; } v.Home = false; // its skin's curved cells can be placed now (and can't go back into the ground)
         bool use = e.Num("use_materials") > .5; int done = (int)e.Num("done"), put = 0;
         while (done < pl.Cells.Count && put < PerTick)
         {

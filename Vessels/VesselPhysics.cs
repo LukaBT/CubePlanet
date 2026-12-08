@@ -45,6 +45,37 @@ public static class VesselPhysics
         /// <summary>Outer corners (local) and the cell each belongs to: what touches the ground.</summary>
         public List<(V3 p, int x, int y, int z)> Shell { get { if (!shellDone) { shellDone = true; MakeShell(V, shell); } return shell; } }
         readonly List<(V3 p, int x, int y, int z)> shell = new();
+        /// <summary>The shell's corners within r of local point c (a superset: those in the 8 m boxes the sphere reaches; all of a small
+        /// shell): what can touch another vessel there (VesselContacts). Ring cells' corners by where they are, bent onto the ring.</summary>
+        public IEnumerable<int> ShellNear(Vessel v, V3 c, double r)
+        {
+            var sh = Shell;
+            if (sh.Count < 600) { for (int i = 0; i < sh.Count; i++) yield return i; yield break; }
+            if (shellGrid == null)
+            {
+                shellGrid = new();
+                for (int i = 0; i < sh.Count; i++)
+                {
+                    V3 p = sh[i].p, l = p.X >= Vessel.RX / 2 && v.Ring != null ? v.Point(p) : p; long k = Vessel.CellKey((int)Math.Floor(l.X / 8), (int)Math.Floor(l.Y / 8), (int)Math.Floor(l.Z / 8));
+                    if (!shellGrid.TryGetValue(k, out var list)) shellGrid[k] = list = new(); list.Add(i);
+                }
+            }
+            int x0 = (int)Math.Floor((c.X - r) / 8), x1 = (int)Math.Floor((c.X + r) / 8), y0 = (int)Math.Floor((c.Y - r) / 8), y1 = (int)Math.Floor((c.Y + r) / 8), z0 = (int)Math.Floor((c.Z - r) / 8), z1 = (int)Math.Floor((c.Z + r) / 8);
+            if ((double)(x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > shellGrid.Count)
+            {   // a sphere bigger than the shell's boxes: go through the boxes there are
+                foreach (var (k, list) in shellGrid)
+                {
+                    int bx = (int)(k >> 42 & 0x1FFFFF), by = (int)(k >> 21 & 0x1FFFFF), bz = (int)(k & 0x1FFFFF);
+                    if (bx >= 0x100000) bx -= 0x200000; if (by >= 0x100000) by -= 0x200000; if (bz >= 0x100000) bz -= 0x200000;
+                    if (bx < x0 || bx > x1 || by < y0 || by > y1 || bz < z0 || bz > z1) continue;
+                    foreach (int i in list) yield return i;
+                }
+                yield break;
+            }
+            for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++)
+                        if (shellGrid.TryGetValue(Vessel.CellKey(bx, by, bz), out var list)) foreach (int i in list) yield return i;
+        }
+        Dictionary<long, List<int>> shellGrid;
         void EnsureDrag() { if (!dragDone) { dragDone = true; MakeDrag(V, cda, cp, spread); } }
         public double WheelTorque;
         public (int x, int y, int z)? Pod;
@@ -228,12 +259,15 @@ public static class VesselPhysics
         if (Vessels.All.Count == 0 || dt <= 0) return;
         double most = LaunchAutopilot.MaxDt; // the launch autopilot steers in short steps (time warp would give it one long one a frame)
         if (dt > most * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / most), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
+        VesselContacts.Find(dt); // vessels near each other step together, a step at a time (each would take all its steps before the next moved)
+        if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         TickOnce(dt);
     }
     static void TickOnce(double dt)
     {
         LaunchAutopilot.Step(dt); VesselDocking.AssistStep(dt);
         if (Bearings.All.Count > 0) Bearings.Prune();
+        VesselContacts.Find(dt);
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
@@ -253,6 +287,7 @@ public static class VesselPhysics
     internal static bool CanCoast(Vessel v)
     {
         if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.SpinTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
+        if (VesselContacts.Near(v)) return false; // another vessel within reach: stepped, to touch it
         if (v.Count == 0 || v.Mass <= 0) return false;
         V3 w = v.AngVel;
         if (w.Len2 > 1e-12)
@@ -401,15 +436,24 @@ public static class VesselPhysics
         V3 w0 = w;
         v.Accel = F / m;
         // ---- integrate: on rails the centre of mass follows its orbit exactly (the other forces change the orbit); lower, semi-implicit Euler
-        bool rails = OnRails(comW, v.BoundsRadius * 2); V3 velPre = v.Vel; int contacts = 0;
+        bool rails = OnRails(comW, v.BoundsRadius * 2); V3 velPre = v.Vel; int contacts = 0, resting = 0;
         if (rails) Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, F * (h / m), h, RailMu);
         else { v.Rail = null; v.Vel += (g * m + F) * (h / m); }
         w += Mul(Ii, T - M.Cross(w, Mul(Iw, w))) * h; v.AngVel = w; v.AngAcc = (w - w0) * (1 / h);
         if (!rails)
         {   // ---- the ground, before it moves: the contacts take out the speed into the ground first, so it doesn't sink a little every step
             // (and get lifted out again: that fed a tall rocket's rocking on its corners)
-            velPre = v.Vel; contacts = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii);
+            velPre = v.Vel; contacts = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii); resting = contacts;
+            if (!Vessels.All.Contains(v) || v.Count == 0) return; // (broken up on the ground)
+            contacts += VesselContacts.Step(v, h, out int rv); resting += rv; // other vessels likewise
+            if (!Vessels.All.Contains(v) || v.Count == 0) return;
             w = v.AngVel; comW = v.ToWorld(comL) + v.Vel * h;
+        }
+        else if (VesselContacts.Near(v))
+        {   // in orbit: other vessels (the orbit's step is taken: the impulses count from the next; the overlap pushed out moves it now)
+            V3 pos0 = v.Pos; velPre = v.Vel; contacts = VesselContacts.Step(v, h, out resting);
+            if (!Vessels.All.Contains(v) || v.Count == 0) return;
+            comW += v.Pos - pos0; w = v.AngVel;
         }
         if (steering && v.HoldSpin) v.SpinL = new V3(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)); // let go: the SAS holds the spin there is then
         double ang = w.Len * h;
@@ -428,13 +472,13 @@ public static class VesselPhysics
         bool burning = thrustSum > 0;
         // resting: slow for half a second, or (a tall one jiggling on its corners by millimetres) staying put for a second: it sleeps
         V3 comNow = v.ToWorld(comL);
-        if (contacts > 0 && !burning)
+        if (resting > 0 && !burning)
         {
             if (v.SteadyT == 0) { v.SteadyAt = comNow; v.SteadyUp = v.Ey; }
             if ((comNow - v.SteadyAt).Len > .03 || M.Dot(v.Ey, v.SteadyUp) < Math.Cos(.004)) v.SteadyT = 0; else v.SteadyT += h;
         }
         else v.SteadyT = 0;
-        if (contacts > 0 && !burning && v.Vel.Len < .08 && v.AngVel.Len < .03) v.SleepT += h; else v.SleepT = 0;
+        if (resting > 0 && !burning && v.Vel.Len < .08 && v.AngVel.Len < .03) v.SleepT += h; else v.SleepT = 0; // (on the ground or a vessel asleep on it: never in orbit against a station)
         if (v.SleepT > .5 || v.SteadyT > 1) { v.Asleep = true; v.Vel = new V3(); v.AngVel = new V3(); v.SleepT = v.SteadyT = 0; v.ContactAcc = new V3(); }
     }
 

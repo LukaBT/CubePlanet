@@ -485,6 +485,19 @@ public sealed class Vessel
     public static bool CutsToSkin(BlockDefinition d) => d != null && string.IsNullOrEmpty(d.Behavior) && d.Parts.Length == 0 && d.Model is "cube" or "boxes" && !d.HasTag("hull_skin");
     /// <summary>Is there room for a block cut to the skin in straight cell (x, y, z): the skin cuts it and some of it is inside (5 cm or more).</summary>
     public bool CutFits(int x, int y, int z) => CutBySkin(x, y, z, out double near) && near < Ring.RinAt(Math.Max(0, Ring.FromVessel(new V3(x, y, z)).Z - Ring.Z0)) - .05;
+    /// <summary>
+    /// A hull's skin broken off at its top (its nose, panels off the top): the curved band ends at the highest skin cell left (its nose's
+    /// curve kept below that: <see cref="RingBand.Trimmed"/>), so the blocks above are plain cubes again, not cut to a skin that is gone;
+    /// no skin left, no band. Its Hull Frame's BUILD / REPAIR puts the whole skin back. True when the band changed.
+    /// </summary>
+    public bool TrimHull()
+    {
+        if (Ring is not { Hull: true } r) return false;
+        int top = -1; if (RingCount > 0) foreach (var c in Cells()) if (InRing(c.x) && c.z > top) top = c.z;
+        if (top + 1 >= r.W) return false;
+        Ring = top < 0 ? null : r.Trimmed(top + 1); Ver++; MeshByChunk = null; MeshSections = null; MeshDirty.Clear();
+        return true;
+    }
     /// <summary>Is local point l in a hull's skin or beyond its inner face, within its length (where a cut block is trimmed away)?</summary>
     public bool PastSkin(V3 l)
     {

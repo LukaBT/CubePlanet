@@ -20,14 +20,20 @@ public static class Pilot
         UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, C camera, F leave", 8);
     }
 
-    /// <summary>Out of the seat: the player stands beside the pod (the first free spot around it, else on top of the vessel), moving as the
-    /// vessel moves there; in flight they stay aboard in its frame (Riding: floating in orbit), out of reach of it they fly freely.</summary>
+    /// <summary>Out of the seat: the player stands beside the pod, aboard the vessel (Riding: floating in orbit, standing on a pad), in
+    /// the nearest place the body fits that the seat reaches without going through a block (<see cref="Riding.SpotNear"/>: never in a
+    /// wall, a deck or outside the hull). Where there is none: the first free spot around it, else on top of the vessel, moving as the
+    /// vessel moves there.</summary>
     public static void Leave()
     {
         var v = V; V = null; if (v == null) return;
         v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3(); v.SetRider(0, 0, 0, 0);
         if (!P.on) return;
         V3 c = v.ToWorld(PX + .5, PY + .5, PZ + .5), up = M.Nrm(c);
+        if (Vessels.All.Contains(v) && Riding.SpotNear(v, v.ToLocal(c), (PX, PY, PZ), M.Nrm(v.CellDir(PX, PY, PZ, PodUp(v))), out V3 feet, out var way))
+        {
+            V3 at = v.ToWorld(feet); Riding.BoardAt(v, Vessels.PointVel(v, at), feet, way); return;
+        }
         var tries = new List<V3>();
         foreach (var d in new[] { v.Ex, -v.Ex, v.Ez, -v.Ez }) for (double k = 1.3; k <= 4; k += .9) tries.Add(c + d * k - up * .5);
         tries.Add(v.BoundsCentre + up * (v.BoundsRadius + 1));

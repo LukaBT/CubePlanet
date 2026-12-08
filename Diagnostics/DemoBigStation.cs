@@ -141,10 +141,15 @@ public static partial class DemoWorld
     /// wheels, RCS pods), its tanks filled.</summary>
     internal static Vessel BuildHullRocket()
     {
-        var b = At(0, 1, 0); var v = new Vessel { Name = "Hull Rocket", Sas = true, Asleep = true };
-        var (ax, upg, az) = b.Axes();
+        var b = At(0, 1, 0); var (ax, upg, az) = b.Axes();
         V3 ey = M.Nrm(upg), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = az - ey * M.Dot(az, ey); ez = M.Nrm(ez - ex * M.Dot(ez, ex));
-        v.Ex = ex; v.Ey = ey; v.Ez = ez; v.Pos = b.Center - (ex + ey + ez) * .5;
+        return BuildHullRocket(b.Center - (ex + ey + ez) * .5, ex, ey, ez);
+    }
+    /// <summary>The hull rocket with its cell (0, 0, 0) at pos and its grid along ex, ey, ez (asleep, at rest).</summary>
+    internal static Vessel BuildHullRocket(V3 pos, V3 ex, V3 ey, V3 ez)
+    {
+        var v = new Vessel { Name = "Hull Rocket", Sas = true, Asleep = true };
+        v.Ex = ex; v.Ey = ey; v.Ez = ez; v.Pos = pos;
         void Pv(int x, int y, int z, string n, string facing = null)
         {
             int id = Id(n); var d = DEFS[id]; var ff = d.State.Find("facing"); int i = ff == null || facing == null ? -1 : Array.IndexOf(ff.Values, facing);
@@ -254,6 +259,31 @@ public static partial class DemoWorld
         Console.WriteLine($"DEMOEARTHLAUNCH {(docked ? "DOCKED" : "NOT DOCKED: " + LaunchAutopilot.State)} after {tt:0} s; vessels: {string.Join(", ", Vessels.All.Select(o => $"{o.Name} {o.Count} blocks {(o.ToWorld(o.CoM).Len - R) / 1000:0.0} km"))}; " +
                           $"bearing {(br == null ? "gone" : $"spine {br.Spine.Name}, ring {Pilot.Rpm(br.RingSpin):0.00} rpm")}; pilot {(Pilot.Seated ? Pilot.V.Name : "not seated")}");
         return docked ? 0 : 1;
+    }
+    /// <summary>The world --demorocket makes when given no name, and the file that marks a world it made (only such a world is replaced).</summary>
+    public const string RocketWorld = "Rocket Test", DemoMark = "made_by_demorocket.txt";
+    /// <summary>
+    /// --demorocket [NAME] [--play]: the Earth launch world (the hull rocket on its pad, the player in its pod, the ring station in orbit
+    /// over it) made fresh, for testing: a world of that name made by --demorocket before is deleted and made again; any other world of
+    /// that name is left alone (refused). --play: then the game opens in it.
+    /// </summary>
+    public static int RunRocketWorld(string name, bool play)
+    {
+        string folder = WorldSave.FolderFor(name);
+        if (Directory.Exists(folder))
+        {
+            if (!File.Exists(Path.Combine(folder, DemoMark))) { Console.WriteLine($"DEMOROCKET '{folder}' is a world --demorocket did not make: not touching it (give another name)"); return 1; }
+            Directory.Delete(folder, true); Console.WriteLine($"DEMOROCKET the old '{name}' deleted");
+        }
+        int rc = RunEarthLaunch(name, 0); if (rc != 0) return rc;
+        File.WriteAllText(Path.Combine(folder, DemoMark), "Made by CubePlanet --demorocket: running it again deletes this world and makes it fresh." + Environment.NewLine);
+        if (play)
+        {
+            var si = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            si.ArgumentList.Add("--world"); si.ArgumentList.Add(name); si.ArgumentList.Add("--demoroot"); si.ArgumentList.Add(WorldSave.Root);
+            System.Diagnostics.Process.Start(si); Console.WriteLine($"DEMOROCKET opening '{name}'");
+        }
+        return 0;
     }
     /// <summary>Seconds from the world's start to the launch window in the Earth launch world.</summary>
     public const double EarthLead = 300;

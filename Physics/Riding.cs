@@ -103,7 +103,7 @@ public static class Riding
         if ((a, s) != (UpAxis, UpSign))
         {
             V3 mid = P.lp + Up * (H / 2); var (ua, us) = (UpAxis, UpSign); (UpAxis, UpSign) = (a, s);
-            V3 feet = mid - Up * (H / 2); if (Col(v, feet)) { (UpAxis, UpSign) = (ua, us); UI.Note("No room to turn that way here", 2); return; }
+            V3 feet = mid - Up * (H / 2); if (ColFine(v, feet)) { (UpAxis, UpSign) = (ua, us); UI.Note("No room to turn that way here", 2); return; }
             P.lp = feet;
         }
         // the view rolled (about where it looks) so the new up is up on screen; looking straight at the floor it keeps its roll
@@ -115,22 +115,68 @@ public static class Riding
     {
         if (P.ride is not { } v || InRing) return;
         int a = Math.Abs(u.X) >= Math.Abs(u.Y) && Math.Abs(u.X) >= Math.Abs(u.Z) ? 0 : Math.Abs(u.Y) >= Math.Abs(u.Z) ? 1 : 2, s = u[a] > 0 ? 1 : -1;
-        var (ua, us) = (UpAxis, UpSign); (UpAxis, UpSign) = (a, s); if (Col(v, P.lp)) (UpAxis, UpSign) = (ua, us);
+        var (ua, us) = (UpAxis, UpSign); (UpAxis, UpSign) = (a, s); if (ColFine(v, P.lp)) (UpAxis, UpSign) = (ua, us);
     }
     static readonly string[] Names = { "east", "west", "top", "bottom", "south", "north" }; // the floor's face: down along +x, -x, +y, -y, +z, -z
 
+    /// <summary>Do the vessel's own blocks hold up a body with its feet at world point feet, up along upW (any of the feet's points over a
+    /// block within 6 cm: a deck's plate is 6.25 cm)? Standing on the ground beside a landed vessel, in its bounds, they don't.</summary>
+    public static bool StandsOn(Vessel v, V3 feet, V3 upW)
+    {
+        V3 a1 = M.Nrm(M.Cross(upW, Math.Abs(upW.X) < .9 ? new V3(1, 0, 0) : new V3(0, 1, 0))), a2 = M.Cross(upW, a1); double hw = PlayerPhysics.HW;
+        foreach (var o in Collision.HOF)
+            foreach (double d in new[] { .02, .06 })
+                if (v.SolidAt(feet - upW * d + a1 * (o[0] * hw) + a2 * (o[1] * hw))) return true;
+        return false;
+    }
     /// <summary>The player's box (feet at local point f, H tall along the up axis, HW half wide) overlaps a vessel block (or the ground,
     /// when the vessel is low).</summary>
     public static bool Col(Vessel v, V3 f) => Col(v, f, BodyH);
     /// <summary>Heights up the body Col tests (Collision.PH's scale: 1.75 is the top), 0.2 m apart: a cable (a 25 cm bar) across a body moving
     /// past it can't slip between two of them (the planet's 4 heights, 0.6 m apart, would let it).</summary>
     static readonly double[] BodyH = { .001, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.75 };
-    /// <summary>Heights up the body every 5 cm (Collision.PH's scale: 1.75 is the top), finer than the thinnest panel (a plate, 1/16 m).</summary>
-    static readonly double[] FineH = Enumerable.Range(0, 37).Select(k => Math.Max(.001, Math.Min(1.75, k * .05 * 1.75 / H))).ToArray();
-    /// <summary>Col with the body tested every 5 cm up its height. Col's four heights are 0.6 m apart: a moving body can't pass a plate
-    /// between them (it moves in steps under the plate's thickness, <see cref="MaxStep"/>), but one put somewhere (boarding, the free
-    /// camera's return) can stand with a plate through it.</summary>
-    public static bool ColFine(Vessel v, V3 f) => Col(v, f, FineH);
+    /// <summary>Col and the whole surface of the body tested <see cref="Dense"/> apart. Col's points are 12 cm apart across the body and
+    /// 20 cm up it: a plate (1/16 m) can pass between them. Any plate through the body crosses its surface (a plate is wider than the
+    /// body), so a body put somewhere (boarding, leaving a seat, turning, the free camera's return) that passes this has no plate through
+    /// it.</summary>
+    public static bool ColFine(Vessel v, V3 f) => Col(v, f, BodyH) || Surface(v, f, default, true);
+    /// <summary>Col for a body moved by dir to feet f: and the faces it moved toward tested <see cref="Dense"/> apart. A move (in steps
+    /// under a plate's thickness) brings a plate into the body only through those faces, so a plate between Col's points (an edge of
+    /// a deck beside its ladder hole, a wall's end) stops it as a wall does: floating past one, the body no longer slips onto it.</summary>
+    public static bool ColMove(Vessel v, V3 f, V3 dir) => Col(v, f, BodyH) || Surface(v, f, dir, false);
+    /// <summary>How far apart (m) the points Surface tests are: under a plate's thickness (1/16 m) over the square root of 2, so a plate
+    /// crossing a face at any angle (a curved hull's skin too) covers one of them.</summary>
+    public const double Dense = .04;
+    /// <summary>The body's axes in the vessel's frame: up, and the two across it.</summary>
+    static (V3 u, V3 a1, V3 a2) Body() { V3 u = Up; return (u, InRing ? new V3(-u.Y, u.X, 0) : Ax((UpAxis + 1) % 3), InRing ? new V3(0, 0, 1) : Ax((UpAxis + 2) % 3)); }
+    /// <summary>The faces of the body box (feet at f) tested <see cref="Dense"/> apart against the vessel's blocks (at a bearing, the other
+    /// half's too): all six (all), else those dir points out of. The ground is left to Col (its blocks are not thin).</summary>
+    static bool Surface(Vessel v, V3 f, V3 dir, bool all)
+    {
+        var (u, a1, a2) = Body(); double hw = PlayerPhysics.HW, h0 = .001 * H / 1.75, hh = H - h0;
+        var br = Bearings.All.Count > 0 ? Bearings.Of(v) : null; Vessel other = br?.Other(v); bool nearPlane = false;
+        if (br != null) { var (s0, rho0) = br.Where(v, f); nearPlane = Math.Abs(s0) < H + 1 && rho0 < Bearing.Seal + 1; }
+        int nw = (int)Math.Ceiling(2 * hw / Dense), nh = (int)Math.Ceiling(hh / Dense);
+        bool Face(V3 o, V3 e1, double l1, int n1, V3 e2, double l2, int n2)
+        {
+            for (int i = 0; i <= n1; i++)
+                for (int j = 0; j <= n2; j++)
+                {
+                    V3 q = o + e1 * (i * l1 / n1) + e2 * (j * l2 / n2);
+                    if (v.SolidLocal(q) || nearPlane && other.SolidLocal(other.ToLocal(v.ToWorld(q)))) return true;
+                }
+            return false;
+        }
+        const double e = 1e-9; double cu = M.Dot(dir, u), c1 = M.Dot(dir, a1), c2 = M.Dot(dir, a2);
+        V3 b = f + u * h0; // the middle of the soles
+        if ((all || c1 > e) && Face(b + a1 * hw - a2 * hw, a2, 2 * hw, nw, u, hh, nh)) return true;
+        if ((all || c1 < -e) && Face(b - a1 * hw - a2 * hw, a2, 2 * hw, nw, u, hh, nh)) return true;
+        if ((all || c2 > e) && Face(b + a2 * hw - a1 * hw, a1, 2 * hw, nw, u, hh, nh)) return true;
+        if ((all || c2 < -e) && Face(b - a2 * hw - a1 * hw, a1, 2 * hw, nw, u, hh, nh)) return true;
+        if ((all || cu > e) && Face(b + u * hh - a1 * hw - a2 * hw, a1, 2 * hw, nw, a2, 2 * hw, nw)) return true;
+        if ((all || cu < -e) && Face(b - a1 * hw - a2 * hw, a1, 2 * hw, nw, a2, 2 * hw, nw)) return true;
+        return false;
+    }
     /// <summary>Longest move (m) checked at once aboard: under the thinnest panel (1/16 m), so no part of the body steps through one.</summary>
     public const double MaxStep = .05;
     /// <summary>In a ring, how far (m) a step along its floor may lift the body to go on over it: the floor curves up ahead and rises at
@@ -144,7 +190,70 @@ public static class Riding
         foreach (int s in new[] { 1, -1 })
             for (double d = .05; d <= 2.5; d += .05)
                 if (!ColFine(v, P.lp + Up * (s * d))) { P.lp += Up * (s * d); P.p = v.ToWorld(P.lp); P.lv = new V3(); return true; }
+        // a wall's plate through the body from head to feet (up and down never free it): sideways, the shortest way, within 0.6 m
+        var (_, a1, a2) = Body();
+        for (double d = .02; d <= .6; d += .02)
+            foreach (V3 dir in new[] { a1, -a1, a2, -a2 })
+                if (!ColFine(v, P.lp + dir * d)) { P.lp += dir * d; P.p = v.ToWorld(P.lp); P.lv = new V3(); return true; }
         return false;
+    }
+
+    /// <summary>
+    /// Out of a seat (cell seatCell, its middle at local point seat, the pod's up upL): where the body fits nearest it, reached from the
+    /// seat along a straight line through no block, so never through a wall, a deck or the hull to its other side. Looked for round the
+    /// seat at its floor first, then higher and lower, out to 4 m; the body stands as the pod does (in a ring: toward its axis). feet: the
+    /// body's feet; way: its up there (for <see cref="BoardAt"/>). False: no such place.
+    /// </summary>
+    public static bool SpotNear(Vessel v, V3 seat, (int x, int y, int z) seatCell, V3 upL, out V3 feet, out (int a, int s, bool ring, V3 ru) way)
+    {
+        feet = default; way = default; var keep = (UpAxis, UpSign, InRing, ringUpL);
+        try
+        {
+            InRing = false; Orient(-upL); var podWay = (UpAxis, UpSign);
+            if (RingUp(v, seat, out var ru0)) { InRing = true; ringUpL = ru0; }
+            var (u, a1, a2) = Body();
+            var cands = new List<(double cost, V3 f, bool floor)>();
+            foreach (double dv in new[] { 0, .5, -.5, 1, -1, 1.5, 2 })
+                for (double r = .8; r <= 4.01; r += .2)
+                    for (int k = 0; k < 16; k++)
+                    {
+                        double an = k * Math.PI / 8;
+                        cands.Add((r + Math.Abs(dv) * 1.2 + k * 1e-4, seat + u * (dv - .5) + a1 * (Math.Cos(an) * r) + a2 * (Math.Sin(an) * r), dv == 0));
+                    }
+            foreach (var (_, f0, floor) in cands.OrderBy(c => c.cost))
+            {
+                V3 f = f0;
+                if (RingUp(v, f, out var ru)) { InRing = true; ringUpL = ru; } else { InRing = false; (UpAxis, UpSign) = podWay; }
+                // (the cheap test first); at the seat's floor, up onto what is there (a deck's plate, the pod standing on it): up to 30 cm
+                bool hit = Col(v, f);
+                if (hit && floor) for (double k = .01; k <= .3 && hit; k += .01) if (!Col(v, f0 + Up * k)) { f = f0 + Up * (k + .002); hit = false; }
+                if (hit) continue;
+                V3 mid = f + Up * (H / 2);
+                if (Through(v, seat, mid, seatCell) || Through(v, seat, f + Up * .2, seatCell) || ColFine(v, f)) continue;
+                feet = f; way = (UpAxis, UpSign, InRing, ringUpL); return true;
+            }
+            return false;
+        }
+        finally { (UpAxis, UpSign, InRing, ringUpL) = keep; }
+    }
+    /// <summary>Does the straight line from local point a to b pass through a vessel block (every 2 cm: under a plate's thickness), the
+    /// seat's own cell left out?</summary>
+    static bool Through(Vessel v, V3 a, V3 b, (int x, int y, int z) skip)
+    {
+        int n = Math.Max(1, (int)Math.Ceiling((b - a).Len / .02));
+        for (int i = 1; i <= n; i++)
+        {
+            V3 q = a + (b - a) * ((double)i / n);
+            if (((int)Math.Floor(q.X), (int)Math.Floor(q.Y), (int)Math.Floor(q.Z)) == skip) continue;
+            v.CellAtLocal(q, out int x, out int y, out int z); if ((x, y, z) == skip) continue;
+            if (v.SolidLocal(q)) return true;
+        }
+        return false;
+    }
+    /// <summary>Aboard v with the feet at local point feet, standing the way <see cref="SpotNear"/> found, moving at world velocity vel.</summary>
+    public static void BoardAt(Vessel v, V3 vel, V3 feet, (int a, int s, bool ring, V3 ru) way)
+    {
+        P.p = v.ToWorld(feet); Board(v, vel, false); P.lp = feet; (UpAxis, UpSign, InRing, ringUpL) = way;
     }
     static bool Col(Vessel v, V3 f, double[] heights, bool partner = true)
     {
@@ -206,7 +315,7 @@ public static class Riding
         V3 SpinAt(V3 lp, V3 lv) => v.Asleep ? new V3() : Loc(v, VesselPhysics.Spin(v, v.DirToWorld(lp + Up * (H / 2) - v.CoM), v.DirToWorld(lv)));
         Felt = felt0 + SpinAt(P.lp, new V3());
         Floating = Felt.Len < Weightless;
-        if (!Floating && !InRing) { var (ua, us) = (UpAxis, UpSign); Orient(Felt); if ((ua, us) != (UpAxis, UpSign) && Col(v, P.lp)) (UpAxis, UpSign) = (ua, us); }
+        if (!Floating && !InRing) { var (ua, us) = (UpAxis, UpSign); Orient(Felt); if ((ua, us) != (UpAxis, UpSign) && ColFine(v, P.lp)) (UpAxis, UpSign) = (ua, us); }
 
         if (Bearings.All.Count > 0 && Bearings.Of(v) is { } bp) PushOut(v, bp);
         V3 u = Up, lf = Loc(v, C.f), lr = Loc(v, C.rt), lu = Loc(v, C.up); V3 lv = P.lv;
@@ -256,15 +365,15 @@ public static class Riding
                     for (int k = 0; k < m; k++)
                     {
                         V3 np = P.lp + ax * d;
-                        if (!Col(v, np)) { P.lp = np; continue; }
-                        if (wi > 0) { bool over = false; for (double lift = .002; lift <= RingRise + 1e-9; lift += .002) if (!Col(v, np + u * lift)) { P.lp = np + u * lift; over = true; break; } if (over) continue; }
+                        if (!ColMove(v, np, ax * d)) { P.lp = np; continue; }
+                        if (wi > 0) { bool over = false; for (double lift = .002; lift <= RingRise + 1e-9; lift += .002) if (!ColMove(v, np + u * lift, ax * d + u * lift)) { P.lp = np + u * lift; over = true; break; } if (over) continue; }
                         // sliding: the parts of the move along the vessel's own axes that are free (a spoke's straight walls are along them:
                         // falling down a spoke off its middle, the way out from the axis slants into a wall, and stopping dead would hang the
                         // body there)
                         bool slid = false;
-                        for (int e = 0; e < 3; e++) { double c = (ax * d)[e]; if (Math.Abs(c) < 1e-9) continue; V3 sp2 = P.lp + Ax(e) * c; if (!Col(v, sp2)) { P.lp = sp2; slid = true; } }
+                        for (int e = 0; e < 3; e++) { double c = (ax * d)[e]; if (Math.Abs(c) < 1e-9) continue; V3 sp2 = P.lp + Ax(e) * c; if (!ColMove(v, sp2, Ax(e) * c)) { P.lp = sp2; slid = true; } }
                         if (slid) continue;
-                        double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (Col(v, P.lp + ax * (d * mid))) hi = mid; else lo = mid; }
+                        double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (ColMove(v, P.lp + ax * (d * mid), ax * d)) hi = mid; else lo = mid; }
                         P.lp += ax * (d * lo); lv -= ax * M.Dot(lv, ax); break;
                     }
                 }
@@ -279,9 +388,9 @@ public static class Riding
                 for (int k = 0; k < m; k++)
                 {
                     V3 np = P.lp + Ax(a) * d;
-                    if (!Col(v, np)) { P.lp = np; continue; }
+                    if (!ColMove(v, np, Ax(a) * d)) { P.lp = np; continue; }
                     if (Funnel(v, np, Math.Abs(d))) continue;
-                    double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (Col(v, P.lp + Ax(a) * (d * mid))) hi = mid; else lo = mid; }
+                    double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (ColMove(v, P.lp + Ax(a) * (d * mid), Ax(a) * d)) hi = mid; else lo = mid; }
                     P.lp += Ax(a) * (d * lo); lv = With(lv, a, 0); break;
                 }
             }
@@ -298,7 +407,7 @@ public static class Riding
         V3 eye = P.p + uw * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
         camL = v.ToLocal(eye); camW = eye; camHave = true; // a switch to the free camera next frame starts here (the vessel moves first)
         if (!Near(v, P.p, Reach)) Unboard();
-        else if (v.Asleep && v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && !Near(v, P.p, .5)) Unboard(); // stepped off a landed vessel
+        else if (v.Asleep && v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && (!Near(v, P.p, .5) || Ground && !StandsOn(v, P.p, uw))) Unboard(); // stepped off a landed vessel (onto the ground, though still in its bounds: a toppled part's frame is tilted against the ground, and walking on the ground in it went up a slope it could not step up)
     }
 
     /// <summary>Across a ring station's bearing onto its other half: the body turns about its middle to the other half's way up nearest the

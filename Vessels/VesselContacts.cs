@@ -1,0 +1,168 @@
+namespace CubePlanet;
+
+/// <summary>
+/// Vessels against each other (VESSELS.md section 21): the outer corners of each (VesselPhysics.Info.Shell) tested against the other's
+/// blocks (Vessel.SolidAt: its straight cells, a ring's band, a hull's skin), both ways, for pairs whose bounds come near each other
+/// this tick. Impulses at the touching points on both, by their masses and inertias (momentum and angular momentum kept), with
+/// friction, a bounce when they hit fast, and the overlap pushed out gently; a hit faster than a block's crash_speed breaks it, on
+/// either side. A ring station's two halves (moving as one: Bearings) and a vessel asleep are walls that don't give (a ring station
+/// weighs a hundred times a rocket); a hit faster than <see cref="WakeFrom"/> wakes a sleeping one. The two halves of
+/// one bearing never collide with each other.
+/// </summary>
+public static class VesselContacts
+{
+    /// <summary>Tests: no contacts between vessels.</summary>
+    public static bool Off;
+    /// <summary>Pairs whose bounds may meet this tick, and the vessels in them.</summary>
+    static readonly List<(Vessel a, Vessel b)> pairs = new(); static readonly HashSet<Vessel> near = new();
+    /// <summary>What the last <see cref="Step"/>s saw (tests, HUD): contacts, the hardest hit (m/s).</summary>
+    public static int LastCount; public static double LastImpact;
+
+    /// <summary>Is v in a pair that may touch this tick (it must step, not coast on rails)?</summary>
+    public static bool Near(Vessel v) => near.Contains(v);
+    public static bool Any => pairs.Count > 0;
+
+    /// <summary>Start of a tick of dt s: the pairs whose bounding spheres come within reach (what they close in dt, and 0.5 m).</summary>
+    public static void Find(double dt)
+    {
+        pairs.Clear(); near.Clear(); if (Off || Vessels.All.Count < 2) return;
+        var all = Vessels.All;
+        for (int i = 0; i < all.Count; i++)
+            for (int j = i + 1; j < all.Count; j++)
+            {
+                Vessel a = all[i], b = all[j]; if (a.Count == 0 || b.Count == 0 || a.Asleep && b.Asleep) continue;
+                var ba = Bearings.All.Count > 0 ? Bearings.Of(a) : null; if (ba != null && ba == Bearings.Of(b)) continue; // one station's halves
+                double ra = a.BoundsRadius, rb = b.BoundsRadius, close = (a.Vel - b.Vel).Len + a.AngVel.Len * ra + b.AngVel.Len * rb;
+                if ((a.BoundsCentre - b.BoundsCentre).Len > ra + rb + close * dt + .5) continue;
+                pairs.Add((a, b)); near.Add(a); near.Add(b);
+            }
+    }
+
+    /// <summary>Does v give when hit (false: a wall: asleep, or half of a ring station)?</summary>
+    static bool Moves(Vessel v) => !v.Asleep && (Bearings.All.Count == 0 || Bearings.Of(v) == null);
+
+    /// <summary>A body in the solve: its velocities as they change, centre of mass, inverse mass and world inverse inertia (zero: a wall).</summary>
+    sealed class Body { public Vessel V; public V3 Vel, W, Com; public double InvM; public double[,] Ii = new double[3, 3]; public bool Moves; }
+    static Body Make(Vessel v)
+    {
+        var b = new Body { V = v, Vel = v.Vel, W = v.AngVel, Com = v.ToWorld(v.CoM), Moves = Moves(v) };
+        if (b.Moves && v.Mass > 0) { b.InvM = 1 / v.Mass; b.Ii = VesselPhysics.Inv(VesselPhysics.WorldInertia(v)); }
+        if (!b.Moves && v.Asleep) { b.Vel = new V3(); b.W = new V3(); }
+        return b;
+    }
+    static V3 VelAt(Body b, V3 w) => b.Vel + M.Cross(b.W, w - b.Com);
+    static double K(Body b, V3 r, V3 n) => b.InvM + M.Dot(n, M.Cross(VesselPhysics.Mul(b.Ii, M.Cross(r, n)), r));
+    static void Push(Body b, V3 r, V3 j) { if (!b.Moves) return; b.Vel += j * b.InvM; b.W += VesselPhysics.Mul(b.Ii, M.Cross(r, j)); }
+
+    /// <summary>A touching point: p pushed along n (out of q's blocks), q the other way; the corner's cell (on its owner) and the other's
+    /// cell there; how deep it is in.</summary>
+    struct Hit { public V3 W, N; public Body P, Q; public double Depth, Impact; public Vessel Owner, Other; public (int x, int y, int z) OwnCell, OtherCell; }
+
+    /// <summary>
+    /// v's contacts with the vessels near it, in its step (h s) after its velocity was integrated and before it moves: impulses on both,
+    /// the overlap pushed out (v's share moves its Pos: the caller places it from there), broken blocks. Returns how many points touch;
+    /// resting: how many of them are on a vessel that doesn't give and is asleep (for sleeping, like the ground).
+    /// </summary>
+    public static int Step(Vessel v, double h, out int resting)
+    {
+        resting = 0; if (pairs.Count == 0 || !near.Contains(v)) return 0;
+        var me = Make(v); var hits = new List<Hit>();
+        foreach (var (a, b) in pairs)
+        {
+            if (a != v && b != v) continue;
+            var u = a == v ? b : a; if (!Vessels.All.Contains(u) || u.Count == 0) continue;
+            var them = Make(u);
+            Corners(v, u, me, them, hits); // v's corners in u: v pushed out of u
+            Corners(u, v, them, me, hits); // u's corners in v: u pushed out of v
+        }
+        LastCount = hits.Count; if (hits.Count == 0) return 0;
+        // ---- impulses: each point's total impulse so far kept and never pulling (projected Gauss-Seidel, 16 rounds), toward parting at the
+        //      bounce's share of how fast it hit (a hard hit) or not at all; friction up to its share of that point's push
+        var acc = new double[hits.Count]; var target = new double[hits.Count];
+        for (int i = 0; i < hits.Count; i++)
+        {
+            var c = hits[i]; double vn = M.Dot(VelAt(c.P, c.W) - VelAt(c.Q, c.W), c.N);
+            c.Impact = Math.Max(0, -vn); hits[i] = c; LastImpact = Math.Max(LastImpact, c.Impact);
+            target[i] = c.Impact > VesselPhysics.BounceFrom ? VesselPhysics.Bounce * c.Impact : 0;
+        }
+        for (int it = 0; it < 16; it++)
+            for (int i = 0; i < hits.Count; i++)
+            {
+                var c = hits[i]; V3 rp = c.W - c.P.Com, rq = c.W - c.Q.Com;
+                double vn = M.Dot(VelAt(c.P, c.W) - VelAt(c.Q, c.W), c.N);
+                double k = K(c.P, rp, c.N) + K(c.Q, rq, c.N); if (k <= 0) continue;
+                double nj = Math.Max(0, acc[i] + (target[i] - vn) / k), j = nj - acc[i]; acc[i] = nj;
+                if (j != 0) { Push(c.P, rp, c.N * j); Push(c.Q, rq, c.N * -j); }
+                V3 vr = VelAt(c.P, c.W) - VelAt(c.Q, c.W), vt = vr - c.N * M.Dot(vr, c.N); double vtl = vt.Len;
+                if (vtl > 1e-6 && acc[i] > 0)
+                {
+                    V3 t = vt / vtl; double kt = K(c.P, rp, t) + K(c.Q, rq, t); if (kt <= 0) continue;
+                    double jt = Math.Min(vtl / kt, VesselPhysics.Friction * Math.Max(j, 0) + 1e-12);
+                    Push(c.P, rp, t * -jt); Push(c.Q, rq, t * jt);
+                }
+            }
+        // ---- back into the vessels; a vessel that doesn't give wakes when hit hard (it was asleep: next tick it moves)
+        var bodies = hits.SelectMany(c => new[] { c.P, c.Q }).Distinct().ToList();
+        foreach (var b in bodies)
+        {
+            if (b.Moves) { b.V.Vel = b.Vel; b.V.AngVel = b.W; b.V.Home = false; }
+            else if (b.V.Asleep && hits.Any(c => (c.P == b || c.Q == b) && c.Impact > WakeFrom)) { b.V.Asleep = false; b.V.SleepT = b.V.SteadyT = 0; }
+        }
+        // ---- the overlap out, gently (a third of the deepest point's depth a step), shared by how much each gives
+        foreach (var g in hits.GroupBy(c => (c.P, c.Q)))
+        {
+            var c = g.OrderByDescending(x => x.Depth).First(); double over = c.Depth - .005; if (over <= 0) continue;
+            double sp = c.P.InvM, sq = c.Q.InvM, sum = sp + sq; if (sum <= 0) continue;
+            V3 move = c.N * (over * .3);
+            if (c.P.Moves) c.P.V.Pos += move * (sp / sum);
+            if (c.Q.Moves) c.Q.V.Pos -= move * (sq / sum);
+        }
+        foreach (var c in hits) if ((c.P.V == v && !c.Q.Moves && c.Q.V.Asleep) || (c.Q.V == v && !c.P.Moves && c.P.V.Asleep)) resting++;
+        // ---- crashes: a corner that hit faster than its block (or the block it hit) can take breaks it
+        var broken = new Dictionary<Vessel, HashSet<(int, int, int)>>();
+        void Hurt(Vessel o, (int x, int y, int z) cell, double speed)
+        {
+            int id = o.Get(cell.x, cell.y, cell.z); if (id == 0 || speed <= (DEFS[id]?.CrashSpeed ?? 10)) return;
+            if (!broken.TryGetValue(o, out var s)) broken[o] = s = new(); s.Add(cell);
+        }
+        foreach (var c in hits) { Hurt(c.Owner, c.OwnCell, c.Impact); Hurt(c.Other, c.OtherCell, c.Impact); }
+        foreach (var (o, cells) in broken) if (Vessels.All.Contains(o)) VesselSplit.Break(o, cells);
+        return hits.Count;
+    }
+
+    /// <summary>The outer corners of a (owner) inside b's blocks, near b: each a hit pushing a's body out of b.</summary>
+    static void Corners(Vessel a, Vessel b, Body ba, Body bb, List<Hit> hits)
+    {
+        var inf = VesselPhysics.Get(a); V3 centre = a.ToLocal(b.BoundsCentre); double reach = b.BoundsRadius + 1;
+        foreach (int i in inf.ShellNear(a, centre, reach))
+        {
+            var (p, x, y, z) = inf.Shell[i];
+            V3 cell = new(x + .5, y + .5, z + .5), q = p + (cell - p) * .006; // 5 mm into its own cell: two faces flush against each other don't touch
+            V3 w = a.ToWorld(q); V3 l = b.ToLocal(w); if (!b.SolidLocal(l)) continue;
+            var open = new List<V3>(3); for (int k = 0; k < 6; k++) if (a.Get(a.Wrap(x + DX[k]), y + DY[k], z + DZ[k]) == 0) open.Add(a.DirToWorld(a.CellDir(x, y, z, new V3(DX[k], DY[k], DZ[k]))));
+            var (n, depth) = Out(b, l, open);
+            b.CellAtLocal(l, out int ox, out int oy, out int oz);
+            hits.Add(new Hit { W = w, N = n, P = ba, Q = bb, Depth = depth, Owner = a, Other = b, OwnCell = (x, y, z), OtherCell = (ox, oy, oz) });
+        }
+    }
+
+    /// <summary>The way a corner goes out of b's blocks from b's local point l (world direction) and how far: along b's six directions, the
+    /// nearest free space among the ways back out of its own open faces (open: their outward directions, world; a corner on a cube's front
+    /// face is pushed back, not out sideways at an edge, nor on through a thin plate's far side), else the nearest of all.</summary>
+    static (V3 n, double depth) Out(Vessel b, V3 l, List<V3> open)
+    {
+        V3 best = default; double bd = double.MaxValue; V3 any = default; double ad = double.MaxValue;
+        foreach (var d in Dirs)
+        {
+            V3 dw = b.DirToWorld(d); double s = 1.5;
+            for (double t = .002; t <= 1.5; t += t < .05 ? .002 : t < .3 ? .01 : .05) if (!b.SolidLocal(l + d * t)) { s = t; break; }
+            if (s < ad) { ad = s; any = dw; }
+            bool back = false; foreach (var o in open) if (M.Dot(dw, o) < -.5) back = true;
+            if (back && s < bd) { bd = s; best = dw; }
+        }
+        return bd < double.MaxValue ? (best, bd) : (any, ad);
+    }
+    static readonly V3[] Dirs = { new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1) };
+    /// <summary>A vessel that doesn't give because it sleeps wakes when hit faster than this (m/s): a landed vessel bumped hard moves.</summary>
+    public const double WakeFrom = 1;
+}

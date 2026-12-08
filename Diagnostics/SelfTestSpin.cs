@@ -53,6 +53,7 @@ public static partial class SelfTest
             void Step(double dt, double fw = 0) { VesselPhysics.Tick(dt); Camera.CamUpdate(dt); Riding.Tick(dt, fw, 0, false, false, false); }
             P.p = v.ToWorld(49.97, 3.5, 6.5); C.f = v.DirToWorld(new V3(0, 0, -1)); C.u = v.DirToWorld(new V3(-1, 0, 0)); Camera.CamUpdate(0);
             Riding.Board(v, Vessels.PointVel(v, P.p)); Riding.TryUp(new V3(-1, 0, 0));
+            for (int i = 0; i < 20; i++) Step(.05); // (down onto the floor: boarding moved the body out of it, sideways)
             V3 lp0 = P.lp;
             for (int i = 0; i < 60; i++) Step(.05);
             // 6 m from the cabin's middle the flat floor is off the spin's radius by 7 degrees: a gentle slope, which the floor's grip holds

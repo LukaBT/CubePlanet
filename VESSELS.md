@@ -1142,3 +1142,73 @@ worlds on GitHub (demo_worlds/).
   point 0 mm and its axis 0 rad from where they were, the ring on at its spin; the station's air closes again (8,444 cells); both hatches
   opened, the cabin and the hall are one room; undocked, the station's part keeps the bearing and the rocket its hull.
   `--selftestone NAME` runs one self-test.
+
+### Leaving the pod, plates while floating, a test world made fresh (2026-12-08)
+
+The user: leaving the pod put them in the wall; floating, they slipped through plates (they are so thin); and a world with the demo
+rocket and a command to make it again for testing.
+
+- **Leaving a seat** (Pilot.Leave, Riding.SpotNear): the body goes aboard (in flight and on a pad alike) in the nearest place it fits
+  that the seat reaches along a straight line through no block (every 2 cm), so never in a wall, through a deck or outside the hull.
+  Looked for round the seat at its floor first (lifted up to 30 cm onto what is there: a deck's plate), then 0.5 to 2 m higher and lower,
+  out to 4 m; the body stands as the pod does. Before, a few spots round the pod were tried against the planet's up with 4 heights 0.6 m
+  apart (a plate between them was missed, and in orbit the planet's up is not the ship's), and boarding then pushed the body up to 2.5 m
+  along the ship's up: through a deck. Where nothing fits, the old way. In the demo rocket: on the deck beside the pod, inside the hull.
+- **Plates against a floating (or walking) body aboard**: Col tests points 12 cm apart across the body and 20 cm up it; a plate is
+  6.25 cm. Moves go in steps under a plate's thickness, so a plate face on was stopped, but one edge on (the end of a wall, a deck's edge
+  beside its ladder hole) could pass between the points and stand through the body. Now each step also tests the faces the body moves
+  toward every 4 cm (Riding.ColMove: under 6.25 cm over the square root of 2, so a plate crossing a face at any angle, a curved skin too,
+  covers one), and a body put somewhere or turned (ColFine: boarding, leaving a seat, B, the felt gravity turning it, the free camera's
+  return) tests its whole surface so. Any plate through the body crosses its surface (a plate is wider than the body). Boarding inside a
+  wall's plate now also moves the body sideways (up to 0.6 m) when up and down don't free it.
+- **`--demorocket [NAME] [--play]`**: the Earth launch world ("Rocket Test" by default) made fresh: a world of that name --demorocket
+  made before (it leaves made_by_demorocket.txt in the folder) is deleted and made again, any other is left alone. --play opens the game
+  in it.
+- Test SeatLeaveTest: a wall of plates lined up between Col's points (Col misses it, ColFine sees it): floating at its end the body stops
+  at it (its front at 4.000); leaving the demo rocket's pod in orbit on deck 14 and from a pod next to the hull on deck 18: aboard, clear
+  of every block, on the deck, inside the skin.
+- **Walking onto a landed vessel** (in at a hatch, up a ladder): aboard it (Riding) once the feet stand on its blocks (Riding.StandsOn:
+  any of the feet's points over a block within 6 cm), as leaving a seat is (PlayerPhysics.PlayerUpdate); the planet's walking tested a
+  body against a vessel's plates only 0.6 m apart up it. Standing on the ground in a landed vessel's bounds the player leaves it
+  (Riding.Tick). The user, by the top half of the rocket they had broken off (it lay toppled beside the pad), stood stuck: boarded on
+  the ground in its bounds (first by being in them at all), they walked in its tilted frame, where the flat ground is a slope, and aboard
+  there is no stepping up. A floor that is not level in a vessel's frame is also where a body slides (the user's sliding now and then;
+  headless it never showed on the rocket's own decks: 864 spots, walking and letting go, awake on the pad, the ring's hall).
+- Test LandedWalkTest: two stone walls leaning 25 degrees (asleep), the player on the ground between them: they leave it and walk 2.5 m
+  in 0.67 s, not boarded again; standing on a landed slab's floor, walking boards it.
+- **A hull's nose broken off** (Vessel.TrimHull, after any of its skin is broken: VesselSplit.SplitAround, Split): the curved band ends
+  at the highest skin cell left (RingBand.Trimmed: what is left of a nose keeps its curve, its top flat at the radius there; no nose
+  left, a plain cylinder; no skin, no band), so the blocks up there are plain cubes again, not cut to a skin that is gone, and machines
+  go there again. The Hull Frame takes its own hull cut lower (RingBand.Holds): BUILD / REPAIR puts the band back whole and the skin on
+  it. Saved as it is, loaded unchecked (a short nose's top can be wider than a nose may be built with). Only the top trims (the bottom
+  would renumber every skin cell).
+- Test HullTrimTest: the demo rocket's nose broken (252 cells): the band ends at 22 of 31, nothing above is cut, it loads back; REPAIR
+  puts the nose back (all 1,548 blocks, the blocks inside it cut again); a nose cut halfway keeps its curve.
+
+## 21. Vessels against each other (2026-12-08)
+
+The user: "why don't two vessels have physics with one another, they just clip through each other". Never built (phase 6 of section
+13: "vessel-vessel collision: not yet"); the ground contacts only ever tested a vessel's corners against the planet's blocks.
+
+- **Which pairs** (VesselContacts.Find, each tick): bounding spheres within what they close in the tick plus 0.5 m; not two asleep, not
+  the two halves of one bearing. Vessels in such a pair step together a step at a time (Tick splits a long tick: each vessel used to take
+  all its steps before the next moved) and don't coast on rails (CanCoast).
+- **Where they touch** (in each one's step, after its velocity is integrated and before it moves, beside the ground contacts; in orbit
+  too): the outer corners of each (Info.Shell, 5 mm into their own cell, so faces flush against each other don't touch) inside the
+  other's blocks (SolidLocal: straight cells, a ring's band, a hull's skin), both ways; a big vessel's corners only near the other
+  (Info.ShellNear: its shell in 8 m boxes). The way out: along the other's six directions, the nearest free space among the ways back
+  out of the corner's own open faces (the nearest of all at an edge pushed the two apart sideways; on through a thin plate's far side
+  would let it through), measured to 2 mm.
+- **The push** (projected Gauss-Seidel, 16 rounds): each point's total impulse never pulls; it aims at parting at 0.1 of how fast the
+  point hit when that was over 0.5 m/s (a bounce), else at stopping; friction up to 0.8 of its push. Applying the bounce at each point
+  in turn gave 28 % back, not 10. Both get it by their masses and inertias (momentum and angular momentum kept); the overlap pushed out
+  by 30 % of the deepest point's depth over 5 mm a step, shared likewise. A vessel asleep or half of a ring station (95 kt) doesn't give
+  (a wall; its spin's velocity counts); a hit over 1 m/s (WakeFrom) wakes a sleeping one. Resting on one asleep counts as resting (it can
+  sleep there); against a station in orbit never (it would stop dead). A hit faster than a block's crash_speed breaks it, either side.
+  Felt aboard like the ground's push (ContactAcc).
+- Docking is unchanged: two ports touch and hold still, the contacts only stop them going into each other (the launch mission still
+  docks). Not yet: corners only (two edges crossing like an X, no corner of either in the other, pass); a straight cell's 8 corners count
+  for a plate in it (it collides like a full cube, as with the ground); a vessel faster than about 1 m per step through a thin part.
+- Test VesselContactTest: a 3 m stone cube at 2 m/s into one twice its mass: momentum kept to 0.000 %, they part at 0.07 m/s; one into
+  the other's corner off its middle turns it, angular momentum kept to 1 %; at 25 m/s blocks break; set down on a sleeping vessel it
+  rests 5 mm into it and sleeps in 0.6 s; dropped from 4 m it wakes the one below.

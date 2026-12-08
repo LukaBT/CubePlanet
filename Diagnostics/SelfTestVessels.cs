@@ -57,7 +57,11 @@ public static partial class SelfTest
         HullFrameTest();
         HullNoseTest();
         LandedFeltTest();
+        LandedWalkTest();
+        VesselContactTest();
         HullDockTest();
+        SeatLeaveTest();
+        HullTrimTest();
         VesselRoomsTest();
         VesselGasTest();
         VesselWaterTest();
@@ -158,7 +162,9 @@ public static partial class SelfTest
             // a 10 s burn prograde (the shuttle points along its velocity again after a whole orbit)
             V3 r1 = sh.ToWorld(sh.CoM), v1 = sh.Vel; double m0 = sh.Mass; var o0 = Kepler.Shape(r1, v1, gm);
             sh.AngVel = new V3(); sh.Sas = true; VesselSplit.Stage(sh); sh.Throttle = 1;
+            VesselContacts.Off = true; // (the station is 25 m ahead: the shuttle would hit it, VesselContactTest)
             double tb = 0; for (; tb < 10 - 1e-9; tb += .05) VesselPhysics.Tick(.05);
+            VesselContacts.Off = false;
             sh.Throttle = 0; double m1 = sh.Mass; var eng = VesselPhysics.Get(sh).Engines.First(e => !e.D.Rcs).D;
             double dvT = eng.IspVac * VesselPart.G0 * Math.Log(m0 / m1), dvM = (sh.Vel - Kepler.Propagate(r1, v1, gm, tb).v).Len;
             var o1 = Kepler.Shape(sh.ToWorld(sh.CoM), sh.Vel, gm);
@@ -223,7 +229,7 @@ public static partial class SelfTest
             var (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(), 0);
             // spinning ship: the spot beside the pod moves with the spin too
             Pilot.Sit(sh, 0, 4, 0); sh.AngVel = new V3(0, 0, .05); Pilot.Leave();
-            V3 spot = P.p + M.Nrm(P.p) * .9, want = sh.Vel + M.Cross(sh.AngVel, spot - sh.ToWorld(sh.CoM));
+            V3 spot = P.p, want = sh.Vel + M.Cross(sh.AngVel, spot - sh.ToWorld(sh.CoM)); // (at rest in the ship where they are put)
             Check(P.ride == sh && (Riding.WorldVel() - want).Len < 1e-9 && (Riding.WorldVel() - sh.Vel).Len > .01 && !Pilot.Seated && Math.Abs(sh.RiderMass) < 1e-9,
                 $"out of a spinning ship in orbit: aboard it at the seat spot's velocity ({Riding.WorldVel().Len:0.000} m/s, {(Riding.WorldVel() - sh.Vel).Len:0.000} m/s of it from the spin)");
             // still ship: the player floats beside it for a minute, falling around the planet with it
