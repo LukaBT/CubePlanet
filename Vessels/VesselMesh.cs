@@ -104,8 +104,9 @@ public static class VesselMesh
     /// along the axis cut straight where they meet it. The curved cut itself is against the skin: not drawn.</summary>
     static void CutBox(List<LQ> o, Vessel v, int x, int y, int z, double[] lo, double[] hi, int[] faces, int id, int state)
     {
-        var r = v.Ring; double ri = r.Rin, ax = r.Cy - x, az = r.Cx - z; // the axis in the cell's own 0..1 coordinates (x, z: a hull's axis is y)
-        double H(double d) => d * d >= ri * ri ? 0 : Math.Sqrt(ri * ri - d * d); // half the circle's chord at distance d from the axis
+        var r = v.Ring; double ax = r.Cy - x, az = r.Cx - z, wy = y - r.Z0; // the axis in the cell's own 0..1 coordinates (x, z: a hull's axis is y)
+        double Ri(double h) => r.RinAt(wy + h); // the skin's inner radius at height h in the cell (its nose narrows up)
+        double Hr(double ri, double d) => d * d >= ri * ri ? 0 : Math.Sqrt(ri * ri - d * d); // half the circle's chord at distance d from the axis
         for (int fc = 0; fc < 6; fc++)
         {
             int k = fc / 2; bool pos = fc % 2 == 0; double c = pos ? hi[k] : lo[k];
@@ -119,11 +120,20 @@ public static class VesselMesh
             var n = new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0); float lay = LayTex(id, faces[fc]);
             double a0 = lo[ia], a1 = hi[ia], b0 = lo[ib], b1 = hi[ib];
             if (k == 0 || k == 2)
-            {   // along the axis: a plane at x (or z) = c, the circle cuts it to a band of z (or x)
-                double h = H(c - (k == 0 ? ax : az)), m = k == 0 ? az : ax; a0 = Math.Max(a0, m - h); a1 = Math.Min(a1, m + h);
-                if (a1 - a0 < 1e-4) continue;
-                Add(o, P(a0, b0), P(a0, b1), P(a1, b1), P(a1, b0), n, lay, (float)(a0 * 16), (float)(b0 * 16), (float)(a1 * 16), (float)(b1 * 16)); continue;
+            {   // along the axis: a plane at x (or z) = c, the circle cuts it to a band of z (or x); up a nose the band narrows with height
+                // (strips 1/8 m high, each a trapezoid)
+                double dd = c - (k == 0 ? ax : az), m = k == 0 ? az : ax; int nh = Math.Abs(Ri(b0) - Ri(b1)) < 1e-9 ? 1 : Math.Max(1, (int)Math.Ceiling((b1 - b0) * 8));
+                for (int j = 0; j < nh; j++)
+                {
+                    double y0 = b0 + (b1 - b0) * j / nh, y1 = b0 + (b1 - b0) * (j + 1) / nh, h0 = Hr(Ri(y0), dd), h1 = Hr(Ri(y1), dd);
+                    double l0 = Math.Max(a0, m - h0), u0 = Math.Min(a1, m + h0), l1 = Math.Max(a0, m - h1), u1 = Math.Min(a1, m + h1);
+                    if (u0 - l0 < 1e-4 && u1 - l1 < 1e-4) continue;
+                    if (u0 < l0) l0 = u0 = Math.Clamp(m, a0, a1); if (u1 < l1) l1 = u1 = Math.Clamp(m, a0, a1);
+                    Add(o, P(l0, y0), P(l1, y1), P(u1, y1), P(u0, y0), n, lay, (float)((l0 + l1) * 8), (float)(y0 * 16), (float)((u0 + u1) * 8), (float)(y1 * 16));
+                }
+                continue;
             }
+            double ri = Ri(c); if (ri <= 0) continue; double H(double d) => Hr(ri, d); // across the axis: the circle at this face's height
             // across the axis (x = a, z = b): strips along x, each a trapezoid in z to the circle's chord, only where the chord reaches the
             // face's z range (at its ends it just touches the range's edge nearest the axis)
             double db = az < b0 ? b0 - az : az > b1 ? az - b1 : 0; if (db >= ri) continue;

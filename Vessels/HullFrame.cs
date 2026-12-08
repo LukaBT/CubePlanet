@@ -26,7 +26,7 @@ public sealed class HullFrameBehavior : BlockBehavior
 
     public sealed class Plan
     {
-        public string Key, Why; public Vessel V; public RingBand Band; public double D; public int L; public bool Top;
+        public string Key, Why; public Vessel V; public RingBand Band; public double D; public int L, Nose; public bool Top;
         public int Panels, Plates, Ports, Pipes, Ladders, Whole, Inside;
         /// <summary>From the bottom: each space between sealed levels, its layers lo .. hi - 1, whether it has decks (crew), its volume (m3)
         /// and its propellant (a tank's: TankPortBehavior.Props index; -1 crew or open).</summary>
@@ -38,37 +38,50 @@ public sealed class HullFrameBehavior : BlockBehavior
 
     public static double Diameter(BlockEntity e) => Math.Clamp(Math.Round(e.Num("diameter") * 2) / 2, MinDiameter, MaxDiameter);
     public static int Length(BlockEntity e) => (int)Math.Clamp(Math.Round(e.Num("length")), 3, MaxLength);
+    /// <summary>The nose's length by the "nose" setting: none, or 1, 1.5 or 2 times the diameter (a tangent ogive: Starship's is about 2).</summary>
+    public static readonly double[] NoseFineness = { 0, 1, 1.5, 2 };
+    public static int NoseLength(BlockEntity e) => (int)Math.Round(NoseFineness[Math.Clamp((int)e.Num("nose"), 0, NoseFineness.Length - 1)] * Diameter(e));
+    /// <summary>All of it along its axis: the hull and its nose (m).</summary>
+    public static int Total(BlockEntity e) => Length(e) + NoseLength(e);
 
     public static Plan PlanOf(BlockEntity e)
     {
-        var p = e.Pos; var v = p.Vessel; double D = Diameter(e); int L = Length(e); bool top = e.Num("open_top") < .5;
-        var marks = new int[L + 1]; for (int n = 1; n < L; n++) marks[n] = Mark(e, n);
-        string key = $"{p.Key} {p.State} {v?.Id} {v?.Ring?.N} {D} {L} {top} {string.Join("", marks)}";
+        var p = e.Pos; var v = p.Vessel; double D = Diameter(e); int L = Length(e), nose = NoseLength(e), W = L + nose; bool top = e.Num("open_top") < .5 && nose == 0;
+        var marks = new int[W + 1]; for (int n = 1; n < W; n++) marks[n] = Mark(e, n);
+        string key = $"{p.Key} {p.State} {v?.Id} {v?.Ring?.N} {D} {L} {nose} {top} {string.Join("", marks)}";
         if (plans.TryGetValue(e, out var old) && old.Key == key) return old;
-        var pl = Make(p, v, D, L, top, marks); pl.Key = key; plans.AddOrUpdate(e, pl); return pl;
+        var pl = Make(p, v, D, L, nose, top, marks); pl.Key = key; plans.AddOrUpdate(e, pl); return pl;
     }
 
-    static Plan Make(BlockPos p, Vessel v, double D, int L, bool top, int[] marks)
+    /// <param name="L">the hull's straight part (m)</param><param name="nose">its nose's length on top (m; 0 none)</param>
+    static Plan Make(BlockPos p, Vessel v, double D, int Lc, int nose, bool top, int[] marks)
     {
-        var pl = new Plan { V = v, D = D, L = L, Top = top };
+        int L = Lc + nose; // (from here L is all of it along the axis)
+        var pl = new Plan { V = v, D = D, L = Lc, Nose = nose, Top = top };
         if (v == null) { pl.Why = "A hull frame builds on a vessel: put it under the middle of a rocket's bottom and assemble it"; return pl; }
         if (v.InRing(p.X)) { pl.Why = "It goes on a straight cell, not on a curved band"; return pl; }
         int cx = p.X, cz = p.Z, y0 = p.Y + 1;
-        var band = pl.Band = RingBand.HullSkin(D / 2, L, cx + .5, cz + .5, y0);
-        if (v.Ring is { } vr && (!vr.Hull || (vr.N, vr.W, vr.Rout, vr.Cx, vr.Cy, vr.Z0) != (band.N, band.W, band.Rout, band.Cx, band.Cy, band.Z0)))
+        try { pl.Band = RingBand.HullSkin(D / 2, L, cx + .5, cz + .5, y0, 0, nose); } catch (ArgumentException ex) { pl.Why = ex.Message; return pl; }
+        var band = pl.Band;
+        if (v.Ring is { } vr && (!vr.Hull || (vr.N, vr.W, vr.Rout, vr.Cx, vr.Cy, vr.Z0, vr.Nose) != (band.N, band.W, band.Rout, band.Cx, band.Cy, band.Z0, band.Nose)))
         { pl.Why = vr.Hull ? $"This vessel has a hull already ({2 * vr.Rout:0.#} m across): one a vessel (for now)" : "This vessel has a ring: one curved band a vessel (for now)"; return pl; }
         if (top && marks[L - 1] != None) { pl.Why = $"Level {L - 1} is the top cap's layer: mark it lower"; return pl; }
 
-        // the cells of one layer inside the skin: whole ones, and those it cuts with room for a trimmed plate
-        int n = (int)Math.Ceiling(D / 2) + 1; var disk = new List<(int x, int z)>();
-        for (int x = cx - n; x <= cx + n; x++) for (int z = cz - n; z <= cz + n; z++)
-            {
-                var (near, far) = Reach(band, x, z);
-                if (far <= band.Rin + .02) { disk.Add((x, z)); pl.Whole++; } else if (near < band.Rin - .05) disk.Add((x, z));
-                if (band.Inside(new V3(x + .5, y0 + .5, z + .5))) pl.Inside++;
-            }
-        disk.Sort((a, b) => (Sq(a.x - cx) + Sq(a.z - cz)).CompareTo(Sq(b.x - cx) + Sq(b.z - cz))); // from the middle out: each touches the last
-        bool Whole(int x, int z) => Reach(band, x, z).far <= band.Rin + .02;
+        // the cells of layer k inside the skin (its floor's: up the nose it narrows): whole ones, and those it cuts with room for a trimmed
+        // plate; the cells a layer has whose middle is inside (its room)
+        int n = (int)Math.Ceiling(D / 2) + 1; var disks = new Dictionary<int, List<(int x, int z)>>(); var inside = new int[L];
+        List<(int x, int z)> Disk(int k)
+        {
+            if (disks.TryGetValue(k, out var d)) return d;
+            d = new(); double ri = band.RinAt(k);
+            for (int x = cx - n; x <= cx + n; x++) for (int z = cz - n; z <= cz + n; z++) { var (near, far) = Reach(band, x, z); if (far <= ri + .02 || near < ri - .05) d.Add((x, z)); }
+            d.Sort((a, b) => (Sq(a.x - cx) + Sq(a.z - cz)).CompareTo(Sq(b.x - cx) + Sq(b.z - cz))); // from the middle out: each touches the last
+            return disks[k] = d;
+        }
+        for (int k = 0; k < L; k++) for (int x = cx - n; x <= cx + n; x++) for (int z = cz - n; z <= cz + n; z++) if (band.Inside(new V3(x + .5, y0 + k + .5, z + .5))) inside[k]++;
+        for (int x = cx - n; x <= cx + n; x++) for (int z = cz - n; z <= cz + n; z++) if (Reach(band, x, z).far <= band.Rin + .02) pl.Whole++;
+        pl.Inside = inside[0];
+        bool Whole(int x, int k, int z) => Reach(band, x, z).far <= band.RinAt(k + 1) + .02; // all its height (a ladder)
 
         // the spaces between sealed levels (the caps and the bulkheads), from the bottom; those with decks are crew spaces
         var seals = new List<int> { 0 }; for (int k = 1; k < L; k++) if (marks[k] == Bulkhead) seals.Add(k); seals.Add(L);
@@ -76,7 +89,7 @@ public sealed class HullFrameBehavior : BlockBehavior
         for (int i = 0; i + 1 < seals.Count; i++)
         {
             int lo = seals[i], hi = seals[i + 1]; bool crew = false; for (int k = lo + 1; k < hi; k++) crew |= marks[k] == Deck;
-            bool open = hi == L && !top; double m3 = (hi - lo - .5) * pl.Inside - 1; // (a cell with a plate in it is half room, as GasRooms counts it; less its port)
+            bool open = hi == L && !top && nose == 0; double m3 = -.5 * inside[lo] - 1; for (int k = lo; k < hi; k++) m3 += inside[k]; // (a cell with a plate in it is half room, as GasRooms counts it; less its port)
             int pr = crew || open ? -1 : prop; if (pr >= 0) { prop = prop == 1 ? 2 : 1; topTank = lo; }
             pl.Spaces.Add((lo, hi, crew, m3, pr));
         }
@@ -89,7 +102,7 @@ public sealed class HullFrameBehavior : BlockBehavior
         void Put(int x, int y, int z, int id, int st, int pr = -1) { var c = (x, y, z); if (map.ContainsKey(c)) return; map[c] = (id, st, pr); order.Add(c); }
         void Floor(int k, int st, (int x, int z)? hole)
         {
-            foreach (var (x, z) in disk) if (hole is not { } h || (h.x, h.z) != (x, z)) Put(x, y0 + k, z, plate, st);
+            foreach (var (x, z) in Disk(k)) if (hole is not { } h || (h.x, h.z) != (x, z)) Put(x, y0 + k, z, plate, st);
         }
         int Prop(int k) { foreach (var s in pl.Spaces) if (s.lo == k) return s.prop; return -1; }
         for (int k = 0; k < L; k++)
@@ -102,13 +115,13 @@ public sealed class HullFrameBehavior : BlockBehavior
             (int x, int z)? lc = null;
             if (sp.crew)
             {
-                if (!(line && sp.lo < topTank)) lc = (cx, cz); else if (Whole(cx + 1, cz)) lc = (cx + 1, cz);
-                if (lc is { } l && k > sp.lo && k <= dmax) { Put(l.x, y0 + k, l.z, ladder, lst); (ladderX, ladderZ) = l; }
+                if (!(line && sp.lo < topTank)) lc = (cx, cz); else if (Whole(cx + 1, sp.lo, cz)) lc = (cx + 1, cz);
+                if (lc is { } l && k > sp.lo && k <= dmax && Whole(l.x, k, l.z)) { Put(l.x, y0 + k, l.z, ladder, lst); (ladderX, ladderZ) = l; }
             }
             if (sealed_) Floor(k, down, null); else if (marks[k] == Deck) Floor(k, down, lc);
             for (int i = 0; i < band.N; i++) Put(Vessel.RX + i, 0, k, skin, 0);
         }
-        if (top) Floor(L - 1, up, null);
+        if (top && nose == 0) Floor(L - 1, up, null); // (a nose closes the top itself)
         foreach (var c in order)
         {
             var (id, st, pr) = map[c]; pl.Cells.Add((c.Item1, c.Item2, c.Item3, id, st, pr));
@@ -136,7 +149,7 @@ public sealed class HullFrameBehavior : BlockBehavior
     /// <summary>The layers the tanks may take: below the bulkhead under the lowest deck (the crew space on top), else the whole hull.</summary>
     public static int TankSpan(BlockEntity e)
     {
-        int L = Length(e), deck = -1; for (int n = 1; n < L && deck < 0; n++) if (Mark(e, n) == Deck) deck = n;
+        int L = Total(e), deck = -1; for (int n = 1; n < L && deck < 0; n++) if (Mark(e, n) == Deck) deck = n;
         if (deck < 0) return L;
         int b = 0; for (int n = 1; n < deck; n++) if (Mark(e, n) == Bulkhead) b = n; return b;
     }
@@ -188,11 +201,11 @@ public sealed class HullFrameBehavior : BlockBehavior
     public override void UiSet(BlockEntity e, string key, double val)
     {
         bool started = e.Num("done") > 0;
-        if (key is "diameter" or "length" or "open_top" or "mark" && started) { UI.Note("Its hull is started: the plan stays as it is (break the frame and put a new one for another)", 3); return; }
+        if (key is "diameter" or "length" or "open_top" or "mark" or "nose" && started) { UI.Note("Its hull is started: the plan stays as it is (break the frame and put a new one for another)", 3); return; }
         if (key == "mark")
         {
-            int lv = (int)Math.Round(e.Num("level")), L = Length(e);
-            if (lv < 1 || lv >= L) { UI.Note($"A level is 1 to {L - 1} (m up the hull)", 2.5); return; }
+            int lv = (int)Math.Round(e.Num("level")), L = Total(e);
+            if (lv < 1 || lv >= L) { UI.Note($"A level is 1 to {L - 1} (m up the hull{(NoseLength(e) > 0 ? " and its nose" : "")})", 2.5); return; }
             e.SetNum("lv" + lv, val); return;
         }
         if (key == "best")
@@ -211,23 +224,24 @@ public sealed class HullFrameBehavior : BlockBehavior
         bool use = e.Num("use_materials") > .5; int done = (int)e.Num("done");
         switch (key)
         {
-            case "top_text": return pl.Top ? "TOP: CAPPED" : "TOP: OPEN";
+            case "top_text": return pl.Nose > 0 ? "TOP: THE NOSE" : pl.Top ? "TOP: CAPPED" : "TOP: OPEN";
+            case "nose_text": return pl.Nose > 0 ? $"NOSE: {NoseFineness[Math.Clamp((int)e.Num("nose"), 0, NoseFineness.Length - 1)]:0.#} X DIA" : "NOSE: NONE";
             case "materials_text": return use ? "USE MATERIALS (CHESTS)" : "FREE (CREATIVE RULES)";
             case "build_text": return e.Num("build") > .5 ? "STOP" : done >= pl.Cells.Count && done > 0 ? "BUILT" : done > 0 ? "GO ON" : "BUILD";
             case "level_text":
-                int lv = (int)Math.Round(e.Num("level")); int mk = lv >= 1 && lv < pl.L ? Mark(e, lv) : 0;
+                int lv = (int)Math.Round(e.Num("level")); int mk = lv >= 1 && lv < pl.L + pl.Nose ? Mark(e, lv) : 0;
                 return $"Level {lv}: {(mk == Deck ? "a deck" : mk == Bulkhead ? "a bulkhead" : "nothing")}";
             case "plan":
                 if (pl.Band == null) return "";
-                return $"{pl.D:0.#} m across, {pl.L} m long: {pl.Band.N} skin panels round, {pl.Inside} cells a layer inside ({pl.Whole} whole)";
+                return $"{pl.D:0.#} m across, {pl.L} m long{(pl.Nose > 0 ? $" + {pl.Nose} m nose" : "")}: {pl.Band.N} panels round, {pl.Inside} cells a layer ({pl.Whole} whole)";
             case "levels":
-                var dk = new List<int>(); var bh = new List<int>(); for (int n = 1; n < pl.L; n++) { int m = Mark(e, n); if (m == Deck) dk.Add(n); else if (m == Bulkhead) bh.Add(n); }
+                var dk = new List<int>(); var bh = new List<int>(); for (int n = 1; n < pl.L + pl.Nose; n++) { int m = Mark(e, n); if (m == Deck) dk.Add(n); else if (m == Bulkhead) bh.Add(n); }
                 return $"Bulkheads at {(bh.Count > 0 ? string.Join(", ", bh) : "none")}. Decks at {(dk.Count > 0 ? string.Join(", ", dk) : "none")}";
             case "tanks":
                 if (pl.Band == null) return "";
                 var parts = pl.Spaces.Select(s => s.prop >= 0 ? $"{(s.prop == 1 ? "LOX" : "CH4")} {s.m3:N0} m3 {Mass.Text(s.m3 * Propellants.Density(TankPortBehavior.Props[s.prop]))}" : s.crew ? $"crew {s.hi - s.lo} m" : $"open {s.hi - s.lo} m");
                 return "From the bottom: " + string.Join(", ", parts);
-            case "best": int sp = TankSpan(e); return sp < 3 ? "" : $"Methane-oxygen at 3.6: one bulkhead at level {BestSplit(sp)} below {(sp == pl.L ? "the top" : $"level {sp}")} (BEST SPLIT)";
+            case "best": int sp = TankSpan(e); return sp < 3 ? "" : $"Methane-oxygen at 3.6: one bulkhead at level {BestSplit(sp)} below {(sp == pl.L + pl.Nose ? "the top" : $"level {sp}")} (BEST SPLIT)";
             case "bom":
                 if (pl.Band == null) return "";
                 return $"Needs {pl.Panels:N0} skin panels, {pl.Plates:N0} plates, {pl.Ports} tank ports, {pl.Pipes} pipes, {pl.Ladders} ladders";

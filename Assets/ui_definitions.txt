@@ -2683,6 +2683,20 @@
         },
         {
           "type": "button",
+          "id_name": "nose",
+          "text": "{block.nose_text}",
+          "action": "cycle:nose:4",
+          "position": {
+            "x": 176,
+            "y": 66
+          },
+          "size": {
+            "width": 100,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
           "id_name": "best",
           "text": "BEST SPLIT",
           "action": "set:best=1",

@@ -72,5 +72,67 @@ public static partial class SelfTest
             VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null;
         }
     }
+    /// <summary>
+    /// The nose (VESSELS.md section 19, step 5): a Hull Frame's 9 m hull, 20 m and a nose twice its diameter (18 m, a tangent ogive) with
+    /// bulkheads at 11 and 20 and a deck at 24 up in the nose: its profile (the hull's radius at its foot, level with the cylinder, to a
+    /// point), its panels meeting at the tip, nothing drawn outside it, a deck trimmed to it, the crew space up into it sealed, its skin
+    /// solid, and from the front a fraction of a flat top's drag.
+    /// </summary>
+    static void HullNoseTest()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n);
+        bool onWas = P.on; P.on = false;
+        VesselPhysics.NoContacts = true; VesselPhysics.DensityOverride = 0; VesselPhysics.BarOverride = 0; VesselPhysics.GravityOverride = _ => new V3();
+        try
+        {
+            Vessels.Clear(); GasRooms.Reset();
+            int frame = Id("hull_frame"), port = Id("tank_port"); var beh = (HullFrameBehavior)BEH[frame];
+            Vessel Make(double x, int nose, (int, int)[] marks)
+            {
+                var v = new Vessel { Name = "Nose", Asleep = false, Sas = false, Pos = new V3(x, 8 * R, 0) };
+                v.Set(0, 0, 0, frame, 0, new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(v);
+                var e = v.Entity(0, 0, 0); e.SetNum("diameter", 9); e.SetNum("length", 20); e.SetNum("nose", nose);
+                foreach (var (lv, mk) in marks) { e.SetNum("level", lv); beh.UiSet(e, "mark", mk); }
+                beh.UiSet(e, "build", 1); for (int i = 0; i < 100 && e.Num("build") > .5; i++) beh.OnTick(e, .1);
+                return v;
+            }
+            var v = Make(0, 3, new[] { (11, 2), (20, 2), (24, 1) }); var hb = v.Ring; var pl = HullFrameBehavior.PlanOf(v.Entity(0, 0, 0));
+            bool down = true; for (double w = 20; w < 38; w += .25) down &= hb.RoutAt(w + .25) <= hb.RoutAt(w) + 1e-12;
+            V3 tip = new(.5, 1 + 38, .5); double tipOff = 0; for (int i = 0; i < hb.N; i++) tipOff = Math.Max(tipOff, (v.Point(Vessel.RX + i, 0, 38) - tip).Len);
+            Check(hb.Nose == 18 && hb.W == 38 && Math.Abs(hb.RoutAt(20) - 4.5) < 1e-12 && Math.Abs(hb.SlopeAt(20.0001)) < 1e-3 && hb.RoutAt(38) < 1e-9 && down && tipOff < 1e-9 && pl.Panels == hb.N * 38,
+                  $"a nose twice the diameter: 18 m, {hb.RoutAt(20):0.00} m at its foot (level with the hull: slope {hb.SlopeAt(20.0001):0.0000}), {hb.RoutAt(29):0.00} m halfway, {hb.RoutAt(37):0.00} m a metre short of the tip; its {hb.N} panels round meet at the tip ({tipOff:0e0} m); {pl.Panels} panels in all");
+
+            // ---- drawn: nothing outside the skin's outer face at its height; the deck at 24 trimmed to the narrower circle there
+            var mesh = VesselMesh.Build(v); int outside = 0; double deck = 0;
+            foreach (var q in mesh)
+                foreach (var c in new[] { q.A, q.B, q.C, q.D })
+                {
+                    double w = c.Y - 1, r = Math.Sqrt(Sq(c.X - .5) + Sq(c.Z - .5));
+                    if (w > 0 && w < 38 && r > hb.RoutAt(w) + 1e-6) outside++;
+                }
+            foreach (var q in mesh)
+                if (q.N.Y > .99 && Math.Abs(q.A.Y - (1 + 24 + 1.0 / 16)) < 1e-9) deck += .5 * (M.Cross(q.B - q.A, q.C - q.A).Len + M.Cross(q.C - q.A, q.D - q.A).Len);
+            double ri = hb.RinAt(24), want = Math.PI * ri * ri - 1;
+            Check(outside == 0 && Math.Abs(deck / want - 1) < .02,
+                  $"drawn: no corner outside the skin ({outside}); the deck 4 m up the nose covers {deck:0.0} m2 (its circle there, {2 * ri:0.00} m across, less the ladder's hole: {want:0.0})");
+
+            // ---- the crew space reaches up into the nose and is sealed; the nose's skin is solid, outside it is not
+            v.Set(2, 21, 0, port, 0, new BlockEntity(default, port, DEFS[port].State)); var rc = GasRooms.Form(v.At(2, 21, 0));
+            int high = 0; if (rc?.Cells != null) foreach (var c in rc.Cells.List) high = Math.Max(high, c.Y);
+            double rs = hb.RoutAt(30.5) - RingBand.SkinThickness / 2; V3 onSkin = new(.5 + rs, 31.5, .5), past = new(.5 + rs + .2, 31.5, .5);
+            Check(rc != null && !rc.Leaking && high >= 1 + 35 && v.SolidLocal(onSkin) && !v.SolidLocal(past),
+                  $"the crew space goes up into the nose to {high - 1} m and is sealed ({rc?.Free:0} m3); the nose's skin is solid, 20 cm outside it is not");
+
+            // ---- from the front: a pointed nose against a flat top
+            var flat = Make(100, 0, new[] { (11, 2) });
+            double cn = VesselPhysics.Get(v).CdA[2], cf = VesselPhysics.Get(flat).CdA[2];
+            Check(cn < .5 * cf, $"from the front a pointed nose meets the air with {cn:0.0} m2 of Cd x area, a flat top {cf:0.0} ({cn / cf * 100:0} %)");
+        }
+        finally
+        {
+            Vessels.Clear(); GasRooms.Reset(); P.on = onWas;
+            VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null;
+        }
+    }
     static double Sq(double a) => a * a;
 }

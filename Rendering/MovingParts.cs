@@ -543,7 +543,7 @@ public static class MovingParts
                 if (p.V != 0 && p.Vessel is { Ring: { Hull: true } hr } hv && !hv.InRing(p.X) && hv.CutBySkin(p.X, p.Y, p.Z))
                 {   // a cell a hull's skin cuts: only its surface, trimmed to the skin's inner face (strips 1/8 m wide), as the blocks there are
                     if (face != 2) continue;
-                    double ri = hr.Rin, ax = hr.Cy - p.X, az = hr.Cx - p.Z; double Hc(double d) => d * d >= ri * ri ? 0 : Math.Sqrt(ri * ri - d * d);
+                    double ri = hr.RinAt(p.Y + hh - hr.Z0), ax = hr.Cy - p.X, az = hr.Cx - p.Z; double Hc(double d) => d * d >= ri * ri ? 0 : Math.Sqrt(ri * ri - d * d);
                     double db = az < 0 ? -az : az > 1 ? az - 1 : 0; if (db >= ri) continue;
                     double ext = Math.Sqrt(ri * ri - db * db), xa = Math.Max(0, ax - ext), xb = Math.Min(1, ax + ext); if (xb - xa < 1e-4) continue;
                     for (int i = 0; i < 8; i++)

@@ -32005,6 +32005,10 @@
             "type": "number",
             "default": 0
           },
+          "nose": {
+            "type": "number",
+            "default": 0
+          },
           "use_materials": {
             "type": "number",
             "default": 0

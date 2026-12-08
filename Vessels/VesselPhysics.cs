@@ -157,14 +157,15 @@ public static class VesselPhysics
             int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z, double cd)>();
             foreach (var (x0, y0, z0, cid, _) in v.Cells())
             {
-                int x = x0, y = y0, z = z0;
+                int x = x0, y = y0, z = z0; double noseK = 1;
                 if (v.InRing(x))
                 {
                     if (!v.Ring.Hull) continue; // a ring's band: no air drag (it lives in vacuum)
                     V3 m = v.Point(x + .5, y + .5, z + .5); x = (int)Math.Floor(m.X); y = (int)Math.Floor(m.Y); z = (int)Math.Floor(m.Z); // a hull's skin: as the straight cell its middle is in
+                    if (ax == v.Ring.Axis && v.Ring.Nose > 0) { double sl = M.Dot(v.CellAxes(x0, y0, z0).y, Dirs[k]); noseK = Math.Max(.1, sl * sl); } // up its nose, along the axis: a slanted face (Newton's sin^2: a pointed nose cuts the air)
                 }
                 int along = ax == 0 ? x : ax == 1 ? y : z; var line = ax == 0 ? (y, z) : ax == 1 ? (x, z) : (x, y);
-                double ccd = DEFS[cid]?.DragCd ?? 1.05;
+                double ccd = (DEFS[cid]?.DragCd ?? 1.05) * noseK;
                 if (!ends.TryGetValue(line, out var e)) { ends[line] = (x, y, z, ccd); continue; }
                 int ea = ax == 0 ? e.x : ax == 1 ? e.y : e.z;
                 if (pos ? along > ea : along < ea) ends[line] = (x, y, z, ccd);

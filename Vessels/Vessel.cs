@@ -188,7 +188,14 @@ public sealed class Vessel
     }
     /// <summary>Is cell (x, y, z) beyond the vessel (open space: a room reaching it is open)? Ring cells: outside the band's layers or width.</summary>
     public bool Beyond(int x, int y, int z) => InRing(x) ? y < 0 || y >= Ring.T || z < 0 || z >= Ring.W
-                                                         : x < SMinX || x > SMaxX || y < SMinY || y > SMaxY || z < SMinZ || z > SMaxZ; // straight: its straight cells' box (a ring's takes in the whole ring)
+                                                         : (x < SMinX || x > SMaxX || y < SMinY || y > SMaxY || z < SMinZ || z > SMaxZ) && !InHull(x, y, z); // straight: its straight cells' box (a ring's takes in the whole ring), or inside a hull's skin
+    /// <summary>Is straight cell (x, y, z) inside a hull's skin (its middle within its circle, along its length): the vessel's inside however
+    /// few blocks are there (a nose's empty top).</summary>
+    public bool InHull(int x, int y, int z)
+    {
+        if (Ring is not { Hull: true } r || RingCount == 0) return false;
+        V3 c = new(x + .5, y + .5, z + .5); double w = r.FromVessel(c).Z - r.Z0; return w > 0 && w < r.W && r.Inside(c);
+    }
 
     /// <summary>Shrinks the bounds to the cells there are (after cells left: splitting, breaking).</summary>
     public void RecomputeBounds()
@@ -275,7 +282,7 @@ public sealed class Vessel
     public V3 Point(double x, double y, double z)
     {
         if (x < RX / 2 || Ring is not { } r) return new V3(x, y, z);
-        double a = (x - RX) * r.Da, rho = r.Rout - y * r.Th;
+        double a = (x - RX) * r.Da, rho = Math.Max(0, r.RoutAt(z) - y * r.Th); // (a hull's nose narrows along)
         return r.ToVessel(r.Cx + rho * Math.Cos(a), r.Cy + rho * Math.Sin(a), r.Z0 + z);
     }
     public V3 Point(V3 g) => Point(g.X, g.Y, g.Z);
@@ -285,7 +292,7 @@ public sealed class Vessel
     {
         var r = Ring; V3 b = r.FromVessel(l); double dx = b.X - r.Cx, dy = b.Y - r.Cy, a = Math.Atan2(dy, dx); if (a < 0) a += 2 * Math.PI;
         double u = a / r.Da; if (u >= r.N) u -= r.N;
-        return new V3(RX + u, (r.Rout - Math.Sqrt(dx * dx + dy * dy)) / r.Th, b.Z - r.Z0);
+        return new V3(RX + u, (r.RoutAt(b.Z - r.Z0) - Math.Sqrt(dx * dx + dy * dy)) / r.Th, b.Z - r.Z0);
     }
     /// <summary>Cell coordinates of a local point in the grid of a ring cell (ring: true) or of a straight one: where a block goes next to one.</summary>
     public V3 GridCoords(V3 l, bool ring) => ring && Ring != null ? RingCoords(l) : l;
@@ -309,7 +316,8 @@ public sealed class Vessel
     {
         if (!InRing(x)) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
         double a = (Wrap(x) - RX + .5) * Ring.Da, c = Math.Cos(a), s = Math.Sin(a); var r = Ring;
-        return (r.ToVessel(-s, c, 0), r.ToVessel(-c, -s, 0), r.ToVessel(0, 0, 1));
+        double k = r.Nose > 0 ? r.SlopeAt(z + .5) : 0, n = Math.Sqrt(1 + k * k); // up a hull's nose: along and inward tilt with its side
+        return (r.ToVessel(-s, c, 0), r.ToVessel(-c / n, -s / n, k / n), r.ToVessel(k * c / n, k * s / n, 1 / n));
     }
     /// <summary>A direction in a cell's block-local axes, in the vessel's frame.</summary>
     public V3 CellDir(int x, int y, int z, V3 d) { var (a, b, c) = CellAxes(x, y, z); return a * d.X + b * d.Y + c * d.Z; }
@@ -354,9 +362,11 @@ public sealed class Vessel
         int sx = x + DX[k], sy = y + DY[k], sz = z + DZ[k];
         if (r.Hull)
         {   // a hull's skin: a step from inside its circle to outside (or back) goes through it (the skin cell there)
-            if (RingCount == 0 || DY[k] != 0 && r.Axis == 1 || r.Inside(new V3(x + .5, y + .5, z + .5)) == r.Inside(new V3(sx + .5, sy + .5, sz + .5))) return (sx, sy, sz);
+            if (RingCount == 0 || DY[k] != 0 && r.Nose == 0 || r.Inside(new V3(x + .5, y + .5, z + .5)) == r.Inside(new V3(sx + .5, sy + .5, sz + .5))) return (sx, sy, sz);
             V3 mid = new(x + .5 + DX[k] * .5, y + .5 + DY[k] * .5, z + .5 + DZ[k] * .5); V3 g = RingCoords(mid);
-            int hk = (int)Math.Floor(g.Z); if (hk < 0 || hk >= r.W) return (sx, sy, sz); // past its ends
+            int hk = (int)Math.Floor(g.Z);
+            if (DY[k] != 0) hk = Math.Clamp(hk, r.NoseAt, r.W - 1); // up (or down) through the nose's narrowing side: the panel over it
+            else if (hk < 0 || hk >= r.W) return (sx, sy, sz); // past its ends
             int hx = Wrap((int)Math.Floor(g.X)); var (a, b, c) = CellAxes(hx, 0, hk); V3 d = -Unit(k);
             back = FaceOf(new V3(M.Dot(d, a), M.Dot(d, b), M.Dot(d, c))); return (hx, 0, hk);
         }
@@ -376,6 +386,7 @@ public sealed class Vessel
         if (InRing(x)) return SMaxX >= SMinX && (y == 0 || y == r.T - 1 || z == 0 || z == r.W - 1);
         if (RingCount == 0) return false;
         V3 b = r.FromVessel(new V3(x + .5, y + .5, z + .5)); double dx = b.X - r.Cx, dy = b.Y - r.Cy, rho = Math.Sqrt(dx * dx + dy * dy), zz = b.Z - r.Z0;
+        if (r.Hull) return rho > r.RinAt(zz + 1) - 1.5 && rho < r.RoutAt(zz - 1) + 1.5 && zz > -1.5 && zz < r.W + 1.5; // (its nose narrows)
         return rho > r.Rin - 1.5 && rho < r.Rout + 1.5 && zz > -1.5 && zz < r.W + 1.5;
     }
     /// <summary>Every cell sharing a face with (x, y, z), into o (cleared; it may repeat one): the six <see cref="Next"/>, and at the seam also
@@ -422,19 +433,20 @@ public sealed class Vessel
         double np = p0 > 0 ? p0 : p1 < 0 ? -p1 : 0, nq = q0 > 0 ? q0 : q1 < 0 ? -q1 : 0; // the box's nearest and farthest from the axis
         double fp = Math.Max(Math.Abs(p0), Math.Abs(p1)), fq = Math.Max(Math.Abs(q0), Math.Abs(q1));
         near = Math.Sqrt(np * np + nq * nq); double far = Math.Sqrt(fp * fp + fq * fq);
-        return far > r.Rin + .02 && near < r.Rout - .02;
+        double w0 = Math.Max(0, lo.Z - r.Z0), w1 = Math.Min(r.W, hi.Z - r.Z0); // the skin's radii over the cell's height (its nose narrows up it)
+        return far > r.RinAt(w1) + .02 && near < r.RoutAt(w0) - .02;
     }
     /// <summary>A block cut to the skin: a plain one (no machine, no multiblock), which in a cell the skin cuts is trimmed to the skin's inner
     /// face (drawn, collided with, selected), so a deck or a bulkhead of plates meets the skin all round (VESSELS.md section 19, step 4).</summary>
     public static bool CutsToSkin(BlockDefinition d) => d != null && string.IsNullOrEmpty(d.Behavior) && d.Parts.Length == 0 && d.Model is "cube" or "boxes" && !d.HasTag("hull_skin");
     /// <summary>Is there room for a block cut to the skin in straight cell (x, y, z): the skin cuts it and some of it is inside (5 cm or more).</summary>
-    public bool CutFits(int x, int y, int z) => CutBySkin(x, y, z, out double near) && near < Ring.Rin - .05;
+    public bool CutFits(int x, int y, int z) => CutBySkin(x, y, z, out double near) && near < Ring.RinAt(Math.Max(0, Ring.FromVessel(new V3(x, y, z)).Z - Ring.Z0)) - .05;
     /// <summary>Is local point l in a hull's skin or beyond its inner face, within its length (where a cut block is trimmed away)?</summary>
     public bool PastSkin(V3 l)
     {
         if (Ring is not { Hull: true } r) return false;
         V3 b = r.FromVessel(l); double dp = b.X - r.Cx, dq = b.Y - r.Cy;
-        return b.Z > r.Z0 && b.Z < r.Z0 + r.W && dp * dp + dq * dq > r.Rin * r.Rin;
+        double ri = r.RinAt(b.Z - r.Z0); return b.Z > r.Z0 && b.Z < r.Z0 + r.W && dp * dp + dq * dq > ri * ri;
     }
 
     // ---------- frame ----------

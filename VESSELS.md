@@ -1041,3 +1041,25 @@ Needs along the way: several curved bands on one vessel (a round rocket docking 
   space with decks at 25 and 28 m and the pod, 8 Methane Engines on pipes from the frame (1,210 t, thrust to weight 1.26). Beside it a
   5 m frame not built yet (14 m, a bulkhead at 8 m): BUILD on its screen. Built there (headless) it settles on its pad.
 - Not yet: nose cones (step 5: until then the top is a flat cap); one curved band a vessel; cut blocks weigh a whole block.
+
+### Step 5: the nose (2026-12-08)
+Not a multiblock after all: the hull's own skin goes on up into a pointed nose, so it is one smooth skin with the hull, any diameter, its
+panels break one at a time, and it is hollow (a deck, a cockpit up there) and sealed with the hull.
+- **RingBand.HullSkin(..., nose)**: the last `nose` cells along are a tangent ogive (RoutAt: the hull's radius at its foot, level with the
+  cylinder, curving in to a point at its end; at least the radius long). Point, RingCoords, Inside, CellAxes (around, and inward and along
+  tilted with the side: lit right), CutBySkin / CutFits / PastSkin (the radii over the cell's height), NearSeam all follow it. The panels
+  at the top meet at the tip. Saved ("nose").
+- **Sealing**: a step up (or down) from a cell inside the narrowing side to one outside it goes through the panel over it (Vessel.Next);
+  nothing is inside past the tip (Inside). A straight cell inside a hull's skin is the vessel's inside however few blocks are there
+  (Vessel.InHull, in Beyond): the empty top of a nose is not open space.
+- **Trimmed blocks** up the nose: faces across the axis cut to the circle at their height, faces along it in 1/8 m strips narrowing up
+  (VesselMesh.CutBox); a liquid's surface likewise.
+- **Drag**: from along the axis a nose panel meets the air at a slant: its drag coefficient times sin^2 of the angle (Newton's), at least
+  a tenth. A 2 x diameter nose: 20 % of a flat top's (15 against 76 m2 of Cd x area at 9 m).
+- **Hull Frame**: NOSE: NONE / 1 / 1.5 / 2 x the diameter; levels go up into the nose (decks there are trimmed to it); with a nose the top
+  needs no cap (TOP: THE NOSE), and the space under it is a tank or (with decks) a crew space.
+- Test (HullNoseTest): a 9 m hull 20 m long with a 2 x nose (18 m): the profile (4.5 m at its foot level with the cylinder, to 0 at the
+  tip, never widening), the 28 panels meeting at the tip, nothing drawn outside the skin, a deck 4 m up the nose trimmed to its 8.46 m
+  circle (54.8 of 55.2 m2), the crew space up to 37 m sealed, its skin solid, and the drag from the front.
+- `--demohullframe`: the 9 m stage now 22 m and an 18 m nose with the crew space and its two decks up in it (1,160 t, thrust to weight
+  1.31); the 5 m frame to build has a 10 m nose.

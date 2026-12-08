@@ -48,19 +48,38 @@ public sealed class RingBand
     public const double MinHullRadius = 1;
     /// <summary>A hull's skin of radius r (to its outer face) and length w (cells along its axis, the vessel's y), its axis through vessel
     /// (x, z) = (ax, az) and starting at y = y0.</summary>
-    public static RingBand HullSkin(double r, int w, double ax, double az, double y0, int n = 0) => new(r, w, ax, az, y0, n);
-    RingBand(double r, int w, double ax, double az, double y0, int n)
+    /// <param name="nose">its last `nose` cells along are a pointed nose (a tangent ogive to a point at its end: VESSELS.md section 19,
+    /// step 5), at least its radius long; 0: a plain cylinder</param>
+    public static RingBand HullSkin(double r, int w, double ax, double az, double y0, int n = 0, int nose = 0) => new(r, w, ax, az, y0, n, nose);
+    RingBand(double r, int w, double ax, double az, double y0, int n, int nose)
     {
         if (r < MinHullRadius) throw new ArgumentException($"a hull needs a radius of at least {MinHullRadius} m ({2 * MinHullRadius:0} m across)");
         if (w < 1) throw new ArgumentException("a hull needs a length");
+        if (nose < 0 || nose > w || nose > 0 && nose < r) throw new ArgumentException($"a nose {nose} m long: at least the radius ({r:0.#} m), at most the hull");
         Hull = true; Th = SkinThickness; Axis = 1; Rout = r; T = 1; W = w; Cx = az; Cy = ax; Z0 = y0; N = n > 0 ? n : CellsAround(r); Da = 2 * Math.PI / N;
+        Nose = nose; if (nose > 0) Rho = (r * r + (double)nose * nose) / (2 * r);
     }
+    /// <summary>Cells along at the hull's top that are its nose (0: none); the ogive's radius of curvature.</summary>
+    public readonly int Nose; readonly double Rho;
+    /// <summary>Where the nose starts along (cells from the hull's start).</summary>
+    public int NoseAt => W - Nose;
+    /// <summary>The skin's outer radius at w cells along its axis (past its ends: as at its end): the hull's radius, and up the nose a
+    /// tangent ogive (it leaves the cylinder smoothly, its sides curving in to a point).</summary>
+    public double RoutAt(double w)
+    {
+        if (Nose == 0 || w <= W - Nose) return Rout;
+        double x = Math.Min(w, W) - (W - Nose); return Math.Max(0, Math.Sqrt(Math.Max(0, Rho * Rho - x * x)) + Rout - Rho);
+    }
+    /// <summary>The skin's inner radius at w along (its thickness in from the outer face, never below 0).</summary>
+    public double RinAt(double w) => Math.Max(0, RoutAt(w) - T * Th);
+    /// <summary>How fast the radius changes along (d radius / d w: 0 on the cylinder, negative up the nose).</summary>
+    public double SlopeAt(double w) => Nose == 0 || w <= W - Nose ? 0 : (RoutAt(Math.Min(W, w + 1e-4)) - RoutAt(Math.Max(0, w - 1e-4))) / (Math.Min(W, w + 1e-4) - Math.Max(0, w - 1e-4));
     /// <summary>The band's (p, q, w) to the vessel's (x, y, z).</summary>
     public V3 ToVessel(double p, double q, double w) => Axis == 2 ? new V3(p, q, w) : new V3(q, w, p);
     /// <summary>The vessel's (x, y, z) to the band's (p, q, w).</summary>
     public V3 FromVessel(V3 l) => Axis == 2 ? l : new V3(l.Z, l.X, l.Y);
     /// <summary>Is a straight cell's middle (vessel frame) inside the skin's circle (nearer the axis than its middle)?</summary>
-    public bool Inside(V3 l) { V3 b = FromVessel(l); double dp = b.X - Cx, dq = b.Y - Cy; return dp * dp + dq * dq < Sq(Rout - Th / 2); }
+    public bool Inside(V3 l) { V3 b = FromVessel(l); double dp = b.X - Cx, dq = b.Y - Cy, m = RoutAt(b.Z - Z0) - Th / 2; return m > 0 && dp * dp + dq * dq < m * m; } // (past a nose's tip: nothing is)
     static double Sq(double v) => v * v;
     /// <summary>Cells around a ring of outer radius r: its outer cells ~1 m wide.</summary>
     public static int CellsAround(double r) => (int)Math.Round(2 * Math.PI * r);

@@ -55,11 +55,11 @@ public static partial class DemoWorld
 
 public static partial class DemoWorld
 {
-    /// <summary>--demohullframe NAME: on the ground, a 9 m rocket stage built by its Hull Frame (VESSELS.md section 19, step 4) standing on a
-    /// launch pad: 30 m of hull, liquid oxygen up to a bulkhead at 13 m, methane up to one at 22 m (both full), a crew space on top with
-    /// decks at 25 and 28 m and a ladder up through them, the command pod on the lower deck; 8 Methane Engines on pipes round the frame.
-    /// Beside it a second pad with a Hull Frame not built yet (a 5 m hull 14 m long, a bulkhead marked), its pod and 4 engines: BUILD on its
-    /// screen. The player stands on the apron in front.</summary>
+    /// <summary>--demohullframe NAME: on the ground, a 9 m rocket stage built by its Hull Frame (VESSELS.md section 19, steps 4 and 5)
+    /// standing on a launch pad: 22 m of hull and an 18 m nose; liquid oxygen up to a bulkhead at 12 m, methane up to one at 22 m (both
+    /// full), the crew space up in the nose with decks at 26 and 30 m and a ladder up through them, the command pod on the lower deck;
+    /// 8 Methane Engines on pipes round the frame. Beside it a second pad with a Hull Frame not built yet (a 5 m hull 14 m long with a
+    /// 10 m nose, a bulkhead marked), its pod and 4 engines: BUILD on its screen. The player stands on the apron in front.</summary>
     public static int RunHullFrame(string name)
     {
         string folder = WorldSave.FolderFor(name);
@@ -92,9 +92,9 @@ public static partial class DemoWorld
             v.Set(x, y, z, id, i < 0 ? 0 : (int)ff.With(0, i), d.State.Entity.Count > 0 ? new BlockEntity(default, id, d.State) : null);
         }
         var beh = (HullFrameBehavior)BEH[Id("hull_frame")];
-        BlockEntity Frame(Vessel v, double dia, int len, (int lv, int mk)[] marks)
+        BlockEntity Frame(Vessel v, double dia, int len, int nose, (int lv, int mk)[] marks)
         {
-            Pv(v, 0, 0, 0, "hull_frame"); var e = v.Entity(0, 0, 0); e.SetNum("diameter", dia); e.SetNum("length", len);
+            Pv(v, 0, 0, 0, "hull_frame"); var e = v.Entity(0, 0, 0); e.SetNum("diameter", dia); e.SetNum("length", len); e.SetNum("nose", nose);
             foreach (var (lv, mk) in marks) { e.SetNum("level", lv); beh.UiSet(e, "mark", mk); }
             return e;
         }
@@ -102,21 +102,21 @@ public static partial class DemoWorld
         var big = OnPad("Hull Stage 9 m", 0);
         foreach (var (x, z) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) Pv(big, x, 0, z, "liquid_pipe");
         foreach (var (x, z) in new[] { (1, 1), (1, -1), (-1, 1), (-1, -1), (2, 0), (-2, 0), (0, 2), (0, -2) }) Pv(big, x, 0, z, "methane_engine", "down");
-        Pv(big, 2, 26, 0, "command_pod");
-        var fe = Frame(big, 9, 30, new[] { (13, 2), (22, 2), (25, 1), (28, 1) });
+        Pv(big, 2, 27, 0, "command_pod");
+        var fe = Frame(big, 9, 22, 3, new[] { (12, 2), (22, 2), (26, 1), (30, 1) });
         Vessels.Add(big);
         beh.UiSet(fe, "build", 1); for (int i = 0; i < 200 && fe.Num("build") > .5; i++) beh.OnTick(fe, .1);
         var tp = BEH[Id("tank_port")]; var tanks = new List<GasRoom>();
-        foreach (int y in new[] { 1, 14 }) { var r = GasRooms.Form(big.At(0, y, 0)); tanks.Add(r); tp.UiSet(big.Entity(0, y, 0), "fill", 1); }
+        foreach (int y in new[] { 1, 13 }) { var r = GasRooms.Form(big.At(0, y, 0)); tanks.Add(r); tp.UiSet(big.Entity(0, y, 0), "fill", 1); }
         VesselPhysics.Burn(big, VesselPhysics.Get(big), big.ToWorld(big.CoM), 0, 0); big.Asleep = true; big.Vel = new V3(); big.AngVel = new V3();
         // the one to build: a 5 m hull 14 m long, a bulkhead marked at 8 m
         var small = OnPad("Hull Stage 5 m", 14);
         foreach (var (x, z) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) Pv(small, x, 0, z, "methane_engine", "down");
         Pv(small, 2, 0, 0, "command_pod");
-        var se = Frame(small, 5, 14, new[] { (8, 2) }); Vessels.Add(small);
+        var se = Frame(small, 5, 14, 2, new[] { (8, 2) }); Vessels.Add(small);
         // the player on the apron in front, looking up at them
         V3 feet = At(5, 0, -19).Center, upv = M.Nrm(feet); feet -= upv * .5;
-        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = feet; var look = At(6, 12, 0).Center;
+        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = feet; var look = At(6, 16, 0).Center;
         C.x = feet.X + upv.X * 1.6; C.y = feet.Y + upv.Y * 1.6; C.z = feet.Z + upv.Z * 1.6; C.f = M.Nrm(look - new V3(C.x, C.y, C.z)); C.u = upv; C.orbit = false;
         Camera.CamUpdate(0); WorldSave.SaveTo(folder, name);
         var pl = HullFrameBehavior.PlanOf(fe); double thrust = 8 * DEFS[Id("methane_engine")].Vessel.Engine.Thrust(1.01325);
