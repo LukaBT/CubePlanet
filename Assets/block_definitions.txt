@@ -32027,6 +32027,66 @@
         "namespace": "base",
         "id_name": "hull_frame"
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "hull_nose",
+      "id": 264,
+      "name": "Hull Nose",
+      "stateless": true,
+      "group_tags": [
+        "hull_skin"
+      ],
+      "textures": {
+        "all": "hull_nose"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            196,
+            200,
+            204
+          ],
+          "default_state": "normal",
+          "hardness": 2,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "hull_skin",
+              "count": 1
+            }
+          ],
+          "mass": 40,
+          "airtight": true,
+          "drag_cd": 0.8,
+          "crash_speed": 25
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

@@ -350,8 +350,10 @@ public class Game : GameWindow
         int ph = LaunchAutopilot.Phase;
         if (ph != playPh) { playPh = ph; playPhAt = el; Console.WriteLine($"PLAY {el:0.0}s phase {ph}"); }
         if (Gpu.ShotPath != null || el < playNext) return false;
-        if (playShot == 0) { Shot("the pad from the control building"); playNext = el + 1; return false; }
-        if (!LaunchAutopilot.Watching && ph < LaunchAutopilot.Done) { Press(Keys.M); WarpTo(3); Shot("pressed M (watch) and . three times (10x)"); playNext = el + 4; return false; }
+        bool seated = Pilot.Seated; // (the hull rocket's world: the player rides in its pod, G starts the mission, the chase camera watches)
+        if (playShot == 0) { Shot(seated ? "seated in the rocket's pod on the pad" : "the pad from the control building"); playNext = el + 1; return false; }
+        if (seated && LaunchAutopilot.V == null && ph < LaunchAutopilot.Done) { Press(Keys.G); WarpTo(3); Shot("pressed G (launch autopilot) and . three times (10x)"); playNext = el + 4; return false; }
+        if (!seated && !LaunchAutopilot.Watching && ph < LaunchAutopilot.Done) { Press(Keys.M); WarpTo(3); Shot("pressed M (watch) and . three times (10x)"); playNext = el + 4; return false; }
         switch (ph)
         {
             case LaunchAutopilot.Pad: Shot("the countdown"); playNext = el + 4; return false;
@@ -368,6 +370,7 @@ public class Game : GameWindow
                 if (TimeWarp.Level != 0) { WarpTo(0); Shot(ph == LaunchAutopilot.Done ? "docked" : "FAILED"); playNext = el + 2; return false; }
                 if (Program.DockView && ph == LaunchAutopilot.Done) return DockViewStep(el, Press, Shot);
                 if (LaunchAutopilot.Watching) { Press(Keys.M); playNext = el + 2; return false; }
+                if (seated) { Shot("docked, still in the pod"); Console.WriteLine("PLAY log: " + string.Join(" / ", LaunchAutopilot.Log.Where(l => l.Contains("parking") || l.Contains("Docked") || l.Contains("out of") || l.Contains("gave up")))); playNext = el + 1e9; return true; }
                 Shot("pressed M: back in the control building"); Console.WriteLine("PLAY log: " + string.Join(" / ", LaunchAutopilot.Log.Where(l => l.Contains("staging") || l.Contains("parking") || l.Contains("Docked") || l.Contains("out of") || l.Contains("gave up"))));
                 playNext = el + 1e9; return true;
         }

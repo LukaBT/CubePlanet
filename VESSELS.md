@@ -1063,3 +1063,82 @@ panels break one at a time, and it is hollow (a deck, a cockpit up there) and se
   circle (54.8 of 55.2 m2), the crew space up to 37 m sealed, its skin solid, and the drag from the front.
 - `--demohullframe`: the 9 m stage now 22 m and an 18 m nose with the crew space and its two decks up in it (1,160 t, thrust to weight
   1.31); the 5 m frame to build has a 10 m nose.
+
+### After the user tried the nose demo (2026-12-08)
+- **Things aboard a landed rocket floated as in free fall.** The gravity felt aboard is gravity less the vessel's own acceleration, and
+  that acceleration left out the ground's push: asleep on the ground it was right (asleep: plain gravity), but woken (a block broken)
+  everything aboard was in free fall. Now the contacts' push is part of Vessel.Accel (Vessel.ContactAcc, smoothed over 0.15 s, at once
+  when it wakes resting). Test LandedFeltTest: woken on the ground, 9.10 m/s^2 felt at once (gravity there 9.01).
+- **It never went back to sleep and rocked on its corners** (9 m stage: 0.1 m/s, 0.01 rad/s for good), which slid the player about:
+  each step moved it into the ground before the contacts stopped it, and the lift out of the ground fed the rocking. Now the contacts
+  take out the speed into the ground before it moves (VesselPhysics.StepOnce), the lift is gentler, resting contacts don't bounce
+  (only past 0.5 m/s), and a vessel that stays put (3 cm, a quarter of a degree) for a second sleeps. The 9 m stage settles in 2 s.
+  Walking into the hull's side every way round, on a deck in the nose and on a tank floor, the player never gets through it.
+- **The nose is one piece**: a seamless Hull Nose block (264, drops a skin panel) over all of it; breaking any of it takes the whole nose
+  off (its panels back), a Hull Skin panel put on a nose cell becomes nose. The Hull Frame's BUILD, once built, becomes REPAIR: it puts
+  back what is missing.
+- **Trimmed edges are welded to the skin** (Vessel.AroundHold, for splitting): a block whose side crosses the skin's circle holds on to
+  the block across it and the panels there, above and below; without it a deck's outer plates (held only through the skin) and a
+  bulkhead at a nose's foot fell off when panels went.
+
+## 20. The big ring station and the hull rocket that flies to it (2026-12-08)
+
+The user asked for a world with a ring "200 radius, tall 20 %, 150 wide" on a still part with rooms and a hatch to go out, and a world on
+the planet with the hull rocket finished and filled, that station in orbit, and an autopilot that flies the rocket there and docks; both
+worlds on GitHub (demo_worlds/).
+
+- **The station** (`--demobigstation NAME`, DemoBigStation.cs BuildBigStation): built by its Ring Frame: radius 200, 150 wide, 42 layers
+  (40 m free inside: 20 % of the radius, with floor and ceiling; cells 0.79 m wide at the ceiling), 4 spokes, windows, bearing and spine,
+  RCS and fuel: 496,000 blocks, 95.7 kt, built in 4 s. The ring's axis is across the orbit's plane (the docking axis along it: a ship
+  holding still off the hatch feels the least tide there). The frame's docking hatch at the vestibule's end comes out and the still
+  part goes on: a node (9 x 9 x 9 inside, tank walls, windows, chests, reaction wheels outside), an airlock on its side (two Pressure
+  Hatches and an Airlock Panel: without compressors it vents the chamber and fills it again from the node), a habitat (7 x 7 x 11: four
+  beds, chests, windows) and a 3 x 3 Docking Hatch in its end. Air: one room of 7,466,276 cells at 1.013 bar through the hall, spokes,
+  hub, bearing passage, node and habitat. The ring at 1 g (2.12 rpm). World "Big Ring Station" (the player in the hall).
+- **The rocket** (`--demoearthlaunch NAME [--demosecs S]`, BuildHullRocket): a Hull Frame 9 m across, 22 m of hull, a 9 m nose cut flat
+  on top for a Docking Hatch (TOP: DOCK HATCH, below); oxygen and methane tanks up to a bulkhead at 11 (BEST SPLIT), the crew space above
+  with decks at 14, 18, 22, 26, a ladder up to the hatch, a valve and air at sea level, the pod and two chests on the lowest deck; under
+  it 8 Methane Engines and 16 reaction wheels; 8 RCS pods outside the skin (a hydrogen and an oxygen tank, 6 thrusters each). 654 t, 504 t
+  of it propellant (methane runs out first: 54 t of oxygen left), thrust to weight 2.33, 4,870 m/s. On a pad under the station's orbit
+  (the pad in its plane, the window 5 minutes after the world starts). The player sits in the pod. World "Earth to Ring Station".
+- **A hull's propellant after loading**: a loaded room knows its cells again only when it is filled again, a slice a frame, and the
+  station's 7.5 million cell hall shares those frames; till then a tank's liquid weighed nothing. The rocket took off weighing 159 t, not
+  654 (and the launch autopilot took it for a light rocket). Now a tank port's room not filled yet is filled at once when its mass is
+  asked for (GasRooms.FillNow from TankPortBehavior.Lumps), and the climb is chosen again each step on the pad with the tanks' mass
+  brought up to date.
+- **Seated, the player breathes the pod's cabin** (Breathing.Head: the pod's cell, not the chase camera's place, which was in vacuum).
+- **G in the pod**: the launch autopilot (LaunchAutopilot.StartFromPod) to the nearest vessel in orbit with a free docking port like the
+  rocket's; it waits on the pad for the window (time warp: . and ,), flies up, docks; G again gives the controls back. While it flies the
+  pilot's keys don't steer (Pilot.Controls).
+- **The autopilot and a heavy rocket** (headless, the whole mission docks at 3,080 s: liftoff 270 s, engines off at 71.9 km in a 66.5
+  x 76.7 km orbit at 463 s, parking orbit 76.4 x 76.7 km with 1,176 m/s left at 841 s, transfer burn 13 m/s at 1,216 s, rendezvous from
+  16 km at 1,996 s, standoff 2,766 s):
+  - the climb by mass over drag area along the axis (ClimbFor): under 6,000 kg/m^2 the old climb; the hull rocket (11,100) turns to
+    55 degrees by 30 km, at most 40 kPa, then straight into orbit (Direct): its engines burn on, steered by their gimbals, toward the
+    climb wanted and the orbit's speed (no more: at full throttle the rest went along the orbit to escape speed) until the orbit's
+    lowest point is out of the air. The old coast up from 40 km worked headless but in the game window left the rocket pointing up when
+    the circularising burn was due (its wheels turn it round in about 90 s): it fell back. The launch window's drift with it 0.22 rad
+    (measured). Saved with the mission.
+  - its RCS helps turning (Aim sets RcsTurn, not while it translates: the two fought and held 0.5 m/s of noise); a ship whose RCS
+    pushes under 0.02 m/s^2 uses the engine for changes over 0.5 m/s (its RCS stalled the last metre a second for minutes);
+  - a slow turner (FlipTime over 30 s: the hull rocket's wheels take about 90 s to turn it round) plans its approach gently (d / (1 + d /
+    300) s), plans again with half a turn's time left, keeps its engines toward where it goes between burns (ready to brake: it overshot
+    by 2 km turning round), and goes back to the standoff point if it stopped more than 300 m off;
+  - the docking autopilot comes in no faster than its RCS can stop it in half the gap (at 0.5 m/s the 250 t rocket sailed 10 m past the
+    port: vessels don't collide), and backs out when past the port's face;
+  - done when the target came into the rocket's grid (below).
+- **Docking a hull ship at a ring station's spine**: both keep their grids for a reason (a curved band can't be turned, the spine holds
+  the joint), so the spine comes into the ship's grid and the joint goes with it (VesselDocking.MoveSpine: the axis, the point and the
+  ring's axes at angle 0 turned into the ship's grid; the ship is the spine from then on). The bearing now keeps the axis in the ring's
+  frame too (Bearing.AxisR, saved as axis_r): the ring's side used the spine's axis, the same only while both shared a grid, and the
+  passage check missed (the station's air went out through it). Undocking: the part at the joint keeps the spine's vessel and the bearing
+  (VesselSplit.AtJoint), the pilot goes with their seat. Above a nose's top a hull's panels hold nothing (AroundHold, Welds): a ship docked
+  on the hatch sat on the panels' ends and could not undock.
+- **TOP: DOCK HATCH** (the Hull Frame's TOP button cycles CAPPED / OPEN / DOCK HATCH; with a nose POINTED / DOCK HATCH): the nose is cut
+  flat 2.5 m out from the axis (RingBand Tip: the ogive through the top's edge, tangent at its foot; saved as tip), a cap of plates there
+  with a 3 x 3 Docking Hatch put in once built, the crew space's ladder up to it. Needs a nose, a hull at least 6 m across and a crew
+  space on top. REPAIR puts a broken-out hatch back.
+- Test HullDockTest: a 7 m Hull Frame rocket with a hatch on its nose docks at a 40 m ring's spine, turned against its grid: the joint's
+  point 0 mm and its axis 0 rad from where they were, the ring on at its spin; the station's air closes again (8,444 cells); both hatches
+  opened, the cabin and the hall are one room; undocked, the station's part keeps the bearing and the rocket its hull.
+  `--selftestone NAME` runs one self-test.

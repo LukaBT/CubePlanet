@@ -99,7 +99,7 @@ public sealed class TankPortBehavior : BlockBehavior
         foreach (var (x, y, z) in ports)
         {
             long k = Vessel.CellKey(x, y, z); keep.Add(k);
-            var r = Tank(v.At(x, y, z)); double m = Kg(r);
+            var r = Tank(v.At(x, y, z)); if (r is { Cells: null }) GasRooms.FillNow(r); double m = Kg(r); // (loaded and not filled yet: filled now)
             if (m <= 0 || r.CellCount == 0) { v.SetLump(k, 0, default, default); continue; }
             var s = ShapeOf(v, r); v.SetLump(k, m, s.C, (s.Xx, s.Yy, s.Zz, s.Xy, s.Xz, s.Yz));
         }

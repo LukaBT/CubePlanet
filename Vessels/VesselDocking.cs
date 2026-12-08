@@ -137,18 +137,22 @@ public static class VesselDocking
     {
         why = null;
         if (Pilot.V == pb.V || (Pilot.V != pa.V && pb.V.Mass > pa.V.Mass)) (pa, pb) = (pb, pa);
-        if (Bearings.Of(pb.V) != null)
-        {   // a bearing's ring or spine keeps its grid (the joint holds their frames): the other one comes into it
-            if (Bearings.Of(pa.V) != null) { why = "Can't dock: both are parts of a ring station's bearing"; return null; }
-            (pa, pb) = (pb, pa);
+        // a curved band (a ring's, a hull's skin) can't be turned into another grid, and a bearing's ring or spine keeps its grid (the joint
+        // holds their frames): such a one keeps it and the other comes into it. Both such: only a ship with a hull skin and a ring station's
+        // spine (no band of its own) can join: the spine comes into the ship's grid and the bearing's joint goes with it (MoveSpine).
+        static bool Fixed(Vessel x) => x.Ring != null || Bearings.Of(x) != null;
+        static bool BareSpine(Vessel x) => Bearings.Of(x) is { } bx && bx.Spine == x && x.Ring == null;
+        bool fa = Fixed(pa.V), fb = Fixed(pb.V);
+        if (fb && !fa) (pa, pb) = (pb, pa);
+        else if (fa && fb)
+        {
+            if (BareSpine(pb.V) && pa.V.Ring != null && Bearings.Of(pa.V) == null) { } // the spine (pb) comes into the hull's grid
+            else if (BareSpine(pa.V) && pb.V.Ring != null && Bearings.Of(pb.V) == null) (pa, pb) = (pb, pa);
+            else { why = Bearings.Of(pa.V) != null && Bearings.Of(pb.V) != null ? "Can't dock: both are parts of a ring station's bearing" : "Can't dock: two curved bands (rings or hull skins) can't share one grid yet"; return null; }
         }
-        else if (pb.V.Ring != null)
-        {   // a ring's band can't be turned into another grid: the other one comes into the ring's grid
-            if (pa.V.Ring != null) { why = "Can't dock: two curved bands (rings or hull skins) can't share one grid yet"; return null; }
-            (pa, pb) = (pb, pa);
-        }
-        Vessel a = pa.V, b = pb.V; var r = GridTurn(a, b, out _); V3 aSpin = a.AngVel;
-        var pair = Bearings.Of(a); V3 pairP = pair != null ? pair.Vcom * (pair.Ring.Mass + pair.Spine.Mass) + b.Vel * b.Mass : new V3(); // a ring station's momentum and the ship's
+        Vessel a = pa.V, b = pb.V; var r = GridTurn(a, b, out _); var movedPair = Bearings.Of(b); V3 aSpin = movedPair != null ? b.AngVel : a.AngVel;
+        var pair = Bearings.Of(a) ?? movedPair; Vessel other = movedPair != null ? a : b; // (the ship joining the pair)
+        V3 pairP = pair != null ? pair.Vcom * (pair.Ring.Mass + pair.Spine.Mass) + other.Vel * other.Mass : new V3(); // a ring station's momentum and the ship's
         if (Det(r) != 1) { why = "Can't dock: the two grids mirror each other"; return null; }
         // B's cell c goes to r c + t, with the middle of B's port landing on the middle of the cells in front of A's port
         V3 tt = pa.C + pa.N - Mul(r, pb.C); int tx = (int)Math.Round(tt.X), ty = (int)Math.Round(tt.Y), tz = (int)Math.Round(tt.Z);
@@ -175,6 +179,7 @@ public static class VesselDocking
             if (b.Engines.Contains(Vessel.CellKey(c.x, c.y, c.z))) a.Engines.Add(Vessel.CellKey(x + tx, y + ty, z + tz));
         }
         foreach (var g in groups) Relabel(a, g);
+        if (movedPair != null) MoveSpine(movedPair, a, r, new V3(tx, ty, tz));
         VesselEditing.Reconnect(a); // cables: the moved ones' links were in B's grid, and the two ships' cables may meet at the join
         if (moveSeat) { Pilot.V = a; (Pilot.PX, Pilot.PY, Pilot.PZ) = seat; a.SetRider(rider, seat.x, seat.y, seat.z); }
         Vessels.Remove(b);
@@ -184,7 +189,16 @@ public static class VesselDocking
         if (a.HoldSpin) a.SpinL = new V3(M.Dot(a.AngVel, a.Ex), M.Dot(a.AngVel, a.Ey), M.Dot(a.AngVel, a.Ez)); // a station holding its spin: the joined spin
         a.Asleep = false; a.Home = false; a.SleepT = 0;
         if (Assist == b || Assist == a) Assist = null;
+        if (movedPair != null) GasRooms.BearingChanged(); // (the station's rooms run through the joint into cells that are now the ship's)
         return a;
+    }
+
+    /// <summary>A ring station's spine moved into a ship's grid by docking (its cell c now at r c + t in a's): the bearing's joint, kept in the
+    /// spine's frame, is put in a's (the axis, the point on it, the ring's axes at angle 0), and a is the spine from now on.</summary>
+    static void MoveSpine(Bearing br, Vessel a, int[,] r, V3 t)
+    {
+        V3 h = new(.5, .5, .5); V3 Dir(V3 d) => Mul(r, d); V3 Pt(V3 p) => Mul(r, p - h) + h + t;
+        br.AxisR = br.AxisR; /* (kept in the ring's frame as it was) */ br.AxisS = Dir(br.AxisS); br.PointS = Pt(br.PointS); br.Rx0 = Dir(br.Rx0); br.Ry0 = Dir(br.Ry0); br.Rz0 = Dir(br.Rz0); br.Spine = a;
     }
 
     /// <summary>The cells beside a docked port's face (in its plane, reached from it cell by cell, at most 4096) that touch a block across
@@ -309,7 +323,11 @@ public static class VesselDocking
         V3 fa = aTarget.Face, fb = aMine.Face, d = fb - fa; double gap = M.Dot(d, nT); V3 lat = d - nT * gap;
         V3 va = t.Vel + M.Cross(t.AngVel, fa - t.ToWorld(t.CoM)), vb = v.Vel + M.Cross(v.AngVel, fb - v.ToWorld(v.CoM)), vr = vb - va;
         double approach = aligned > 3 || lat.Len > .5 ? Math.Min(.5, Math.Max(0, gap - 3) * .1) : Math.Min(.5, .08 + .15 * Math.Max(0, gap - 1));
-        if (gap < .05) approach = 0;
+        // no faster than its RCS can stop it in half the gap (a heavy ship's thrusters push it a few mm/s^2: at 0.5 m/s it would sail past)
+        double m0 = v.Mass; double[] f0 = inf.RcsForce; V3 nL = new(Math.Abs(M.Dot(nT, v.Ex)), Math.Abs(M.Dot(nT, v.Ey)), Math.Abs(M.Dot(nT, v.Ez)));
+        int axn = nL.X >= nL.Y && nL.X >= nL.Z ? 0 : nL.Y >= nL.Z ? 1 : 2; double brake = Math.Min(f0[2 * axn], f0[2 * axn + 1]) / m0;
+        if (brake > 0) approach = Math.Min(approach, .02 + Math.Sqrt(brake * Math.Max(0, gap - .1)));
+        if (gap < .05) approach = gap < -.2 ? -Math.Min(.3, -gap * .1) : 0; // (past the port's face: back out)
         V3 vWant = -nT * Math.Min(approach, Math.Max(0, gap) * 2 + .02) - lat * .25;
         V3 acc = (vWant - vr) * 1.0, accL = new(M.Dot(acc, v.Ex), M.Dot(acc, v.Ey), M.Dot(acc, v.Ez));
         double m = v.Mass; double[] f = inf.RcsForce;

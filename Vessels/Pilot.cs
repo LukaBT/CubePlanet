@@ -4,7 +4,8 @@ namespace CubePlanet;
 
 /// <summary>
 /// The player seated in a vessel's command pod (right-click the pod). W / S pitch, A / D yaw, Q / E roll, Shift / Ctrl throttle up / down,
-/// Z full throttle, X cut, Space next stage, T SAS mode (hold attitude, hold spin, off), C chase camera / inside the pod, F leave the seat. The mouse looks around as
+/// Z full throttle, X cut, Space next stage, T SAS mode (hold attitude, hold spin, off), C chase camera / inside the pod, F leave the seat,
+/// G the launch autopilot to the station in orbit (on the pad: it waits for the window, flies up and docks; G again: off). The mouse looks around as
 /// usual; the chase camera sits behind the vessel along the view.
 /// </summary>
 public static class Pilot
@@ -16,7 +17,7 @@ public static class Pilot
     {
         if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
-        UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, C camera, F leave", 8);
+        UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, C camera, F leave", 8);
     }
 
     /// <summary>Out of the seat: the player stands beside the pod (the first free spot around it, else on top of the vessel), moving as the
@@ -55,6 +56,7 @@ public static class Pilot
         if (menu) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
         double K(Keys a, Keys b) => (kb.IsKeyDown(a) ? 1 : 0) - (kb.IsKeyDown(b) ? 1 : 0);
         if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
+        if (LaunchAutopilot.V == V) return; // so has the launch autopilot (G: off)
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
         var (px, py, pz) = PodFrame(); V3 u = px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
         V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; V.RcsTurn = u; // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
@@ -79,6 +81,10 @@ public static class Pilot
                 else UI.Note(VesselDocking.StartAssist(V) ? "Docking autopilot on: flying to the nearest free docking port (Y: off)" : "No free docking port within 500 m", 3);
                 return true;
             case Keys.U: { int n = VesselDocking.Undock(V); UI.Note(n > 0 ? $"Undocked ({n})" : VesselDocking.UndockRefused ?? "Not docked", 2); return true; }
+            case Keys.G:
+                if (LaunchAutopilot.V == V) { LaunchAutopilot.Abort(); UI.Note("Launch autopilot off: the controls are yours", 3); }
+                else UI.Note(LaunchAutopilot.StartFromPod(V, out string why) ? why : "Launch autopilot: " + why, 6);
+                return true;
             case Keys.Q: case Keys.E: case Keys.H: case Keys.N: case Keys.J: case Keys.L: case Keys.I: case Keys.K: return true; // roll, RCS (held)
         }
         return false;

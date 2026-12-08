@@ -17,6 +17,7 @@ public static class Breathing
     /// <summary>The block at the player's head (aboard: in the vessel's grid).</summary>
     public static bool Head(out BlockPos p)
     {
+        if (Pilot.Seated) { p = Pilot.V.At(Pilot.PX, Pilot.PY, Pilot.PZ); return true; } // seated: the pod's air (its cabin round it), wherever the chase camera is
         if (P.ride is { } v)
         {
             v.CellAtLocal(P.lp + Riding.UpLocal * (Riding.H - .3), out int x, out int y, out int z); // a ring cell in a ring's band

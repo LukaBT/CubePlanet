@@ -34,6 +34,9 @@ public sealed class Vessel
     /// <summary>Its acceleration from every force but gravity (thrust, drag; world frame, m/s^2), set by each physics step: what makes
     /// the gravity felt aboard (VesselPhysics.FeltAt).</summary>
     public V3 Accel;
+    /// <summary>The ground's push on it (m/s^2, world, smoothed: VesselPhysics), part of Accel: a vessel resting on the ground feels its weight
+    /// aboard, not free fall.</summary>
+    public V3 ContactAcc;
     /// <summary>How fast its spin changed in the last physics step (rad/s^2, world frame): torque, and the wobble of a body turning about
     /// other than a principal axis. With AngVel it makes the spin part of the gravity felt aboard (VesselPhysics.Spin).</summary>
     public V3 AngAcc;
@@ -62,6 +65,8 @@ public sealed class Vessel
     /// <summary>Ignited engines (cell keys); they burn at the throttle until their propellant runs out.</summary>
     public readonly HashSet<long> Engines = new();
     internal VesselPhysics.Info InfoCache; internal double SleepT;
+    /// <summary>Resting on the ground: how long it has stayed put (within 3 cm and a quarter of a degree of where it was then).</summary>
+    internal double SteadyT; internal V3 SteadyAt, SteadyUp;
     /// <summary>Where it was assembled: planet cell of local (0, 0, 0); Home = it has not moved since (it can be put back block for block).</summary>
     public bool Home; public int HomeB, HomeF, HomeX, HomeY, HomeZ;
     public int Count;
@@ -407,6 +412,45 @@ public sealed class Vessel
                 for (int k2 = 0; k2 < 6; k2++) if (Next(c.Item1, c.Item2, c.Item3, k2) == self) { o.Add((c.Item1, c.Item2, c.Item3)); break; }
             }
         }
+    }
+    /// <summary>
+    /// The cells that hold (x, y, z) on (splitting: what still holds together): <see cref="Around"/>, and at a hull's skin also its welds.
+    /// A block whose side crosses the skin's circle (a deck's or a bulkhead's trimmed edge) holds on to the straight block across it and to
+    /// the skin panels there, the one it meets and those just above and below (a bulkhead at a nose's foot is welded to the hull's top rim);
+    /// and a panel to every block so welded to it.
+    /// </summary>
+    public void AroundHold(int x, int y, int z, List<(int x, int y, int z)> o)
+    {
+        Around(x, y, z, o);
+        if (Ring is not { Hull: true } r || RingCount == 0) return;
+        if (!InRing(x))
+        {
+            if (!NearSeam(x, y, z)) return;
+            foreach (var w in Welds(x, y, z)) o.Add(w);
+            return;
+        }
+        // a nose's panels hold nothing past its top across their end faces (a ship docked on a blunt nose's hatch sits on the panels' ends;
+        // from its side nothing reaches the panels: Around is one way there)
+        if (r.Nose > 0) o.RemoveAll(c => !InRing(c.x) && r.FromVessel(new V3(c.x + .5, c.y + .5, c.z + .5)).Z - r.Z0 >= r.W); // (a plain cylinder's end caps may sit past its ends, held by its panels)
+        // a panel: the straight blocks near it welded to it
+        V3 pt = Point(x + .5, .5, z + .5); int px = (int)Math.Floor(pt.X), pz = (int)Math.Floor(pt.Z), py = (int)Math.Floor(pt.Y);
+        for (int yy = py - 1; yy <= py + 1; yy++) for (int xx = px - 2; xx <= px + 2; xx++) for (int zz = pz - 2; zz <= pz + 2; zz++)
+                    if (Get(xx, yy, zz) != 0 && Welds(xx, yy, zz).Contains((x, y, z))) o.Add((xx, yy, zz));
+    }
+    /// <summary>A straight cell's welds across a hull's skin (AroundHold): for each side of it that crosses the skin's circle, the straight
+    /// cell across it and the panels there (the one it meets, and those above and below).</summary>
+    List<(int x, int y, int z)> Welds(int x, int y, int z)
+    {
+        var o = new List<(int x, int y, int z)>(); var r = Ring; bool inside = r.Inside(new V3(x + .5, y + .5, z + .5));
+        for (int k = 0; k < 6; k++)
+        {
+            if (DY[k] != 0) continue;
+            int sx = x + DX[k], sz = z + DZ[k]; if (r.Inside(new V3(sx + .5, y + .5, sz + .5)) == inside) continue;
+            V3 g = RingCoords(new V3(x + .5 + DX[k] * .5, y + .5, z + .5 + DZ[k] * .5)); int hk = (int)Math.Floor(g.Z); if (hk < -1 || hk >= r.W) continue; // (above its top nothing is cut by it: a ship docked on a blunt nose's hatch is not welded to it)
+            o.Add((sx, y, sz)); int hx = Wrap((int)Math.Floor(g.X));
+            for (int d = -1; d <= 1; d++) if (hk + d >= 0 && hk + d < r.W) o.Add((hx, 0, hk + d));
+        }
+        return o;
     }
     /// <summary>Would a straight cell at (x, y, z) reach into the ring's band (more than 10 cm: a flat cube end against its curved inner face
     /// pokes in a little)? The band is for its curved cells only.</summary>

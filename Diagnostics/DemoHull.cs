@@ -127,6 +127,32 @@ public static partial class DemoWorld
         beh.UiSet(se, "build", 1); for (int i = 0; i < 100 && se.Num("build") > .5; i++) beh.OnTick(se, .1);
         for (int i = 0; i < 90; i++) { VesselPhysics.Tick(1); if (i % 15 == 14) Console.WriteLine($"DEMOHULLFRAME t {i + 1} s: 5 m tilt {Math.Acos(Math.Clamp(M.Dot(small.Ey, s0), -1, 1)) * 180 / Math.PI:0.000} deg, {small.Vel.Len:0.000} m/s, {(small.Asleep ? "asleep" : "awake")}"); }
         double Tilt(Vessel v, V3 was) => Math.Acos(Math.Clamp(M.Dot(v.Ey, was), -1, 1)) * 180 / Math.PI;
+        // aboard the big one, woken (a block broken): what is felt, and the player standing on its lower deck for 10 s
+        {
+            big.Asleep = false; big.SleepT = 0; V3 feetL = new(2.5, 27 + .07, -1.5);
+            P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = big.ToWorld(feetL); C.f = big.Ex; C.u = big.Ey; Camera.CamUpdate(0);
+            Riding.Board(big, Vessels.PointVel(big, P.p));
+            for (int i = 0; i < 200; i++)
+            {
+                VesselPhysics.Tick(.05); Camera.CamUpdate(.05); Riding.Tick(.05, 0, 0, false, false, false);
+                if (i % 20 == 19 && i < 60) { V3 f = VesselPhysics.FeltAt(big, big.ToWorld(feetL)); Console.WriteLine($"DEMOHULLFRAME aboard t {(i + 1) * .05:0.0} s: felt {f.Len:0.00} m/s2 ({M.Dot(f, -big.Ey) / Math.Max(1e-9, f.Len):0.000} down), rocket {(big.Asleep ? "asleep" : "awake")} v {big.Vel.Len:0.0000} w {big.AngVel.Len:0.00000}; player at {P.lp.X:0.00},{P.lp.Y:0.00},{P.lp.Z:0.00} ride {(P.ride == big)} floating {Riding.Floating} ground {Riding.Ground}"); }
+            }
+        }
+        // walking into the hull's side, every way round, on the lower deck in the nose and in the methane tank's floor: never through it
+        foreach (var (fy, label) in new[] { (27.07, "nose deck"), (13.07, "methane tank") })
+        {
+            double worst = 0; int lost = 0;
+            for (int a = 0; a < 16; a++)
+            {
+                double ang = a * Math.PI / 8; V3 dir = big.DirToWorld(new V3(Math.Cos(ang), 0, Math.Sin(ang)));
+                big.Asleep = false; big.SleepT = 0; // (woken: a block just broken)
+                P.ride = null; P.p = big.ToWorld(.5 + Math.Cos(ang) * 1.5, fy, .5 + Math.Sin(ang) * 1.5); C.f = dir; C.u = big.Ey; Camera.CamUpdate(0); Riding.Board(big, Vessels.PointVel(big, P.p));
+                for (int i = 0; i < 100; i++) { VesselPhysics.Tick(.05); Camera.CamUpdate(.05); Riding.Tick(.05, 1, 0, false, false, false); }
+                double rr = Math.Sqrt(Math.Pow(P.lp.X - .5, 2) + Math.Pow(P.lp.Z - .5, 2)); worst = Math.Max(worst, rr);
+                if (P.ride != big || rr > big.Ring.RinAt(P.lp.Y - 1) || P.lp.Y < fy - 1) lost++;
+            }
+            Console.WriteLine($"DEMOHULLFRAME walking into the side on the {label}: 16 ways, farthest out {worst:0.00} m (the skin's inner face {big.Ring.RinAt(fy - 1):0.00}), {lost} through it or fallen");
+        }
         Console.WriteLine($"DEMOHULLFRAME built on its pad: {small.Count} blocks, {Mass.Text(small.Mass)}; after 90 s the 9 m one is tilted {Tilt(big, b0):0.000} deg moving {big.Vel.Len:0.000} m/s, the 5 m one {Tilt(small, s0):0.000} deg {small.Vel.Len:0.000} m/s ({(small.Asleep ? "asleep" : "awake")})");
         return 0;
     }

@@ -11,6 +11,8 @@ namespace CubePlanet;
 /// (alternately liquid oxygen and liquid methane from the bottom: the screen of each port changes it); liquid pipes join them up the axis
 /// through the tanks below, down to the frame, which is the hull's fuel manifold (engines against it, or piped from it, draw from all).</item>
 /// <item>Crew spaces: those with decks. A ladder runs up through them, through a hole in each deck.</item>
+/// <item>The top (its screen's TOP button, "open_top"): 0 a cap (with a nose: its point), 1 open, 2 a 3 x 3 Docking Hatch on a nose cut
+/// flat <see cref="HatchTip"/> m out from the axis, in a cap there, the crew space's ladder up to it (a nose is needed).</item>
 /// </list>
 /// Free under creative rules, or taking its blocks from its slots and the vessel's chests, as the Ring Frame does. Built on the ground
 /// (a rocket on its pad) or in orbit.
@@ -26,7 +28,9 @@ public sealed class HullFrameBehavior : BlockBehavior
 
     public sealed class Plan
     {
-        public string Key, Why; public Vessel V; public RingBand Band; public double D; public int L, Nose; public bool Top;
+        public string Key, Why; public Vessel V; public RingBand Band; public double D; public int L, Nose; public bool Top, Hatch;
+        /// <summary>With a docking hatch on top: its corner cells (put in once the rest is built, as a player inside looking out would).</summary>
+        public (int x, int y, int z)[] HatchCorners;
         public int Panels, Plates, Ports, Pipes, Ladders, Whole, Inside;
         /// <summary>From the bottom: each space between sealed levels, its layers lo .. hi - 1, whether it has decks (crew), its volume (m3)
         /// and its propellant (a tank's: TankPortBehavior.Props index; -1 crew or open).</summary>
@@ -41,29 +45,35 @@ public sealed class HullFrameBehavior : BlockBehavior
     /// <summary>The nose's length by the "nose" setting: none, or 1, 1.5 or 2 times the diameter (a tangent ogive: Starship's is about 2).</summary>
     public static readonly double[] NoseFineness = { 0, 1, 1.5, 2 };
     public static int NoseLength(BlockEntity e) => (int)Math.Round(NoseFineness[Math.Clamp((int)e.Num("nose"), 0, NoseFineness.Length - 1)] * Diameter(e));
+    /// <summary>A docking hatch on top: the TOP setting's third state.</summary>
+    public static bool HatchOn(BlockEntity e) => e.Num("open_top") > 1.5;
+    /// <summary>The nose's radius at its flat top when a docking hatch goes there (m): the 3 x 3 hatch's corners are 2.12 m out.</summary>
+    public const double HatchTip = 2.5;
     /// <summary>All of it along its axis: the hull and its nose (m).</summary>
     public static int Total(BlockEntity e) => Length(e) + NoseLength(e);
 
     public static Plan PlanOf(BlockEntity e)
     {
-        var p = e.Pos; var v = p.Vessel; double D = Diameter(e); int L = Length(e), nose = NoseLength(e), W = L + nose; bool top = e.Num("open_top") < .5 && nose == 0;
+        var p = e.Pos; var v = p.Vessel; double D = Diameter(e); int L = Length(e), nose = NoseLength(e), W = L + nose; bool hatch = HatchOn(e), top = e.Num("open_top") < .5 && nose == 0 || hatch;
         var marks = new int[W + 1]; for (int n = 1; n < W; n++) marks[n] = Mark(e, n);
-        string key = $"{p.Key} {p.State} {v?.Id} {v?.Ring?.N} {D} {L} {nose} {top} {string.Join("", marks)}";
+        string key = $"{p.Key} {p.State} {v?.Id} {v?.Ring?.N} {D} {L} {nose} {top} {hatch} {string.Join("", marks)}";
         if (plans.TryGetValue(e, out var old) && old.Key == key) return old;
-        var pl = Make(p, v, D, L, nose, top, marks); pl.Key = key; plans.AddOrUpdate(e, pl); return pl;
+        var pl = Make(p, v, D, L, nose, top, marks, hatch); pl.Key = key; plans.AddOrUpdate(e, pl); return pl;
     }
 
     /// <param name="L">the hull's straight part (m)</param><param name="nose">its nose's length on top (m; 0 none)</param>
-    static Plan Make(BlockPos p, Vessel v, double D, int Lc, int nose, bool top, int[] marks)
+    static Plan Make(BlockPos p, Vessel v, double D, int Lc, int nose, bool top, int[] marks, bool hatch = false)
     {
         int L = Lc + nose; // (from here L is all of it along the axis)
-        var pl = new Plan { V = v, D = D, L = Lc, Nose = nose, Top = top };
+        var pl = new Plan { V = v, D = D, L = Lc, Nose = nose, Top = top, Hatch = hatch };
         if (v == null) { pl.Why = "A hull frame builds on a vessel: put it under the middle of a rocket's bottom and assemble it"; return pl; }
         if (v.InRing(p.X)) { pl.Why = "It goes on a straight cell, not on a curved band"; return pl; }
         int cx = p.X, cz = p.Z, y0 = p.Y + 1;
-        try { pl.Band = RingBand.HullSkin(D / 2, L, cx + .5, cz + .5, y0, 0, nose); } catch (ArgumentException ex) { pl.Why = ex.Message; return pl; }
+        if (hatch && nose == 0) { pl.Why = "A docking hatch on top goes on a nose (NOSE: 1 X DIA or more): its top is cut flat for it"; return pl; }
+        if (hatch && D / 2 < HatchTip + .5) { pl.Why = $"A docking hatch on top needs a hull at least {2 * HatchTip + 1:0} m across"; return pl; }
+        try { pl.Band = RingBand.HullSkin(D / 2, L, cx + .5, cz + .5, y0, 0, nose, hatch && nose > 0 ? HatchTip : 0); } catch (ArgumentException ex) { pl.Why = ex.Message; return pl; }
         var band = pl.Band;
-        if (v.Ring is { } vr && (!vr.Hull || (vr.N, vr.W, vr.Rout, vr.Cx, vr.Cy, vr.Z0, vr.Nose) != (band.N, band.W, band.Rout, band.Cx, band.Cy, band.Z0, band.Nose)))
+        if (v.Ring is { } vr && (!vr.Hull || (vr.N, vr.W, vr.Rout, vr.Cx, vr.Cy, vr.Z0, vr.Nose, vr.Tip) != (band.N, band.W, band.Rout, band.Cx, band.Cy, band.Z0, band.Nose, band.Tip)))
         { pl.Why = vr.Hull ? $"This vessel has a hull already ({2 * vr.Rout:0.#} m across): one a vessel (for now)" : "This vessel has a ring: one curved band a vessel (for now)"; return pl; }
         if (top && marks[L - 1] != None) { pl.Why = $"Level {L - 1} is the top cap's layer: mark it lower"; return pl; }
 
@@ -93,11 +103,13 @@ public sealed class HullFrameBehavior : BlockBehavior
             int pr = crew || open ? -1 : prop; if (pr >= 0) { prop = prop == 1 ? 2 : 1; topTank = lo; }
             pl.Spaces.Add((lo, hi, crew, m3, pr));
         }
+        if (hatch && !pl.Spaces[^1].crew) { pl.Why = "A docking hatch on top needs a crew space under it: mark a deck in the top space"; return pl; }
+        var hatchHole = new HashSet<(int, int)>(); if (hatch) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) hatchHole.Add((cx + x, cz + z));
         // the fuel line up the axis: a port on each sealed level up to the top tank's floor (a pass-through where it crosses a crew space's
         // floor), pipes between, the frame under it all
         bool line = topTank >= 0; int ladderX = cx, ladderZ = cz;
         var map = new Dictionary<(int, int, int), (int id, int st, int prop)>(); var order = new List<(int, int, int)>();
-        int plate = DemoWorld.Plate(), skin = Id("hull_skin"), port = Id("tank_port"), pipe = Id("liquid_pipe"), ladder = Id("ladder");
+        int noseB = VesselEditing.NoseId, plate = DemoWorld.Plate(), skin = Id("hull_skin"), port = Id("tank_port"), pipe = Id("liquid_pipe"), ladder = Id("ladder");
         int down = DemoWorld.PlateFacing(plate, "down"), up = DemoWorld.PlateFacing(plate, "up"), lst = LadderState(ladder);
         void Put(int x, int y, int z, int id, int st, int pr = -1) { var c = (x, y, z); if (map.ContainsKey(c)) return; map[c] = (id, st, pr); order.Add(c); }
         void Floor(int k, int st, (int x, int z)? hole)
@@ -116,16 +128,19 @@ public sealed class HullFrameBehavior : BlockBehavior
             if (sp.crew)
             {
                 if (!(line && sp.lo < topTank)) lc = (cx, cz); else if (Whole(cx + 1, sp.lo, cz)) lc = (cx + 1, cz);
-                if (lc is { } l && k > sp.lo && k <= dmax && Whole(l.x, k, l.z)) { Put(l.x, y0 + k, l.z, ladder, lst); (ladderX, ladderZ) = l; }
+                int lTop = hatch && sp.hi == L ? L - 2 : dmax; // (up to the hatch on top)
+                if (lc is { } l && k > sp.lo && k <= lTop && Whole(l.x, k, l.z)) { Put(l.x, y0 + k, l.z, ladder, lst); (ladderX, ladderZ) = l; }
             }
             if (sealed_) Floor(k, down, null); else if (marks[k] == Deck) Floor(k, down, lc);
-            for (int i = 0; i < band.N; i++) Put(Vessel.RX + i, 0, k, skin, 0);
+            for (int i = 0; i < band.N; i++) Put(Vessel.RX + i, 0, k, k >= band.NoseAt && nose > 0 && noseB > 0 ? noseB : skin, 0); // (the nose: one seamless piece)
         }
-        if (top && nose == 0) Floor(L - 1, up, null); // (a nose closes the top itself)
+        if (top && (nose == 0 || hatch)) // (a pointed nose closes the top itself)
+            foreach (var (x, z) in Disk(L - 1)) if (!hatchHole.Contains((x, z))) Put(x, y0 + L - 1, z, plate, up);
+        if (hatch) pl.HatchCorners = new[] { (cx - 1, y0 + L - 1, cz - 1), (cx + 1, y0 + L - 1, cz - 1), (cx - 1, y0 + L - 1, cz + 1), (cx + 1, y0 + L - 1, cz + 1) };
         foreach (var c in order)
         {
             var (id, st, pr) = map[c]; pl.Cells.Add((c.Item1, c.Item2, c.Item3, id, st, pr));
-            if (id == plate) pl.Plates++; else if (id == skin) pl.Panels++; else if (id == port) pl.Ports++; else if (id == pipe) pl.Pipes++; else if (id == ladder) pl.Ladders++;
+            if (id == plate) pl.Plates++; else if (id == skin || id == noseB) pl.Panels++; else if (id == port) pl.Ports++; else if (id == pipe) pl.Pipes++; else if (id == ladder) pl.Ladders++;
         }
         return pl;
     }
@@ -155,7 +170,11 @@ public sealed class HullFrameBehavior : BlockBehavior
     }
 
     // ---------- building ----------
-    static int ItemOf(int block) => GameAssets.ItemReg.Id(DEFS[block].IdName);
+    /// <summary>Planned cells now empty on its vessel (broken since it was built).</summary>
+    static int Missing(Plan pl) { if (pl.V == null || pl.Why != null) return 0; int n = 0; foreach (var c in pl.Cells) if (pl.V.Get(c.x, c.y, c.z) == 0) n++;
+        if (pl.HatchCorners is { } hc && pl.V.Get(hc[0].x + 1, hc[0].y, hc[0].z + 1) != Id("docking_hatch_3")) n++; // (its docking hatch broken out)
+        return n; }
+    static int ItemOf(int block) => GameAssets.ItemReg.Id(block == VesselEditing.NoseId ? "hull_skin" : DEFS[block].IdName); // (the nose is made of skin panels)
     static IEnumerable<ItemStack[]> Stores(BlockEntity e, Vessel v)
     {
         if (e.Inv("input") is { } own) yield return own;
@@ -192,10 +211,31 @@ public sealed class HullFrameBehavior : BlockBehavior
         if (put > 0) { v.Asleep = false; v.SleepT = 0; }
         if (done >= pl.Cells.Count)
         {
+            if (pl.HatchCorners != null && !HatchIn(v, pl.HatchCorners)) UI.Note("The docking hatch on top did not go in (something in its way?)", 4);
             e.SetNum("build", 0); VesselEditing.Reconnect(v); EnergyNet.Changed();
             int tanks = pl.Spaces.Count(s => s.prop >= 0);
             UI.Note($"Hull built: {pl.D:0.#} m across, {pl.L} m long, {tanks} tank{(tanks == 1 ? "" : "s")}; {v.Name} is {Mass.Text(v.Mass)} (fill the tanks at their ports on the axis)", 5);
         }
+    }
+
+    /// <summary>The Docking Hatch (3 x 3) in the top cap, put as a player inside looking up would (a multiblock grows from the placed cell:
+    /// each corner is tried). True when it is in (or was already).</summary>
+    public static bool HatchIn(Vessel v, (int x, int y, int z)[] corners)
+    {
+        int id = Id("docking_hatch_3"); if (id <= 0) return false;
+        var (cx, cy, cz) = corners[0]; if (v.Get(cx + 1, cy, cz + 1) == id) return true;
+        bool onWas = P.on; P.on = false; // (the player can't be in the way of a block the frame puts)
+        try
+        {
+            foreach (var (x, y, z) in corners)
+            {
+                if (!VesselEditing.Place(v, x, y, z, id, v.DirToWorld(new V3(0, 1, 0)), out _)) continue;
+                if (VesselEditing.Parts(v, x, y, z).Count == DEFS[id].Parts.Length) return true;
+                foreach (var (qx, qy, qz) in VesselEditing.Parts(v, x, y, z)) v.Set(qx, qy, qz, 0); // grew the wrong way: again
+            }
+            return false;
+        }
+        finally { P.on = onWas; }
     }
 
     public override void UiSet(BlockEntity e, string key, double val)
@@ -215,6 +255,11 @@ public sealed class HullFrameBehavior : BlockBehavior
             e.SetNum("lv" + BestSplit(span), Bulkhead); return;
         }
         if (key == "build" && val > .5 && PlanOf(e).Why is string why) { UI.Note(why, 4); return; }
+        if (key == "build" && val > .5 && e.Num("done") >= PlanOf(e).Cells.Count) // built: again puts back what is missing (a broken-off nose)
+        {
+            if (Missing(PlanOf(e)) == 0) { UI.Note("Nothing missing: it is all there", 2); return; }
+            e.SetNum("done", 0);
+        }
         e.SetNum(key, val);
     }
 
@@ -224,10 +269,10 @@ public sealed class HullFrameBehavior : BlockBehavior
         bool use = e.Num("use_materials") > .5; int done = (int)e.Num("done");
         switch (key)
         {
-            case "top_text": return pl.Nose > 0 ? "TOP: THE NOSE" : pl.Top ? "TOP: CAPPED" : "TOP: OPEN";
+            case "top_text": return pl.Hatch ? "TOP: DOCK HATCH" : pl.Nose > 0 ? "TOP: POINTED" : pl.Top ? "TOP: CAPPED" : "TOP: OPEN";
             case "nose_text": return pl.Nose > 0 ? $"NOSE: {NoseFineness[Math.Clamp((int)e.Num("nose"), 0, NoseFineness.Length - 1)]:0.#} X DIA" : "NOSE: NONE";
             case "materials_text": return use ? "USE MATERIALS (CHESTS)" : "FREE (CREATIVE RULES)";
-            case "build_text": return e.Num("build") > .5 ? "STOP" : done >= pl.Cells.Count && done > 0 ? "BUILT" : done > 0 ? "GO ON" : "BUILD";
+            case "build_text": return e.Num("build") > .5 ? "STOP" : done >= pl.Cells.Count && done > 0 ? (Missing(pl) > 0 ? "REPAIR" : "BUILT") : done > 0 ? "GO ON" : "BUILD";
             case "level_text":
                 int lv = (int)Math.Round(e.Num("level")); int mk = lv >= 1 && lv < pl.L + pl.Nose ? Mark(e, lv) : 0;
                 return $"Level {lv}: {(mk == Deck ? "a deck" : mk == Bulkhead ? "a bulkhead" : "nothing")}";
@@ -250,7 +295,7 @@ public sealed class HullFrameBehavior : BlockBehavior
                 return $"Has {Count(e, pl.V, ItemOf(Id("hull_skin"))):N0} panels and {Count(e, pl.V, ItemOf(DemoWorld.Plate())):N0} plates in its slots and the vessel's chests";
             case "status":
                 if (pl.Why != null) return pl.Why;
-                if (done >= pl.Cells.Count && done > 0) return $"Built ({pl.Cells.Count:N0} blocks): fill its tanks at their ports, engines against the frame";
+                if (done >= pl.Cells.Count && done > 0) return Missing(pl) is int miss && miss > 0 ? $"Built, {miss:N0} blocks missing since: REPAIR puts them back" : $"Built ({pl.Cells.Count:N0} blocks): fill its tanks at their ports, engines against the frame";
                 if (e.Num("waiting") > 0) return $"Waiting for {DEFS[(int)e.Num("waiting")].Name.ToLowerInvariant()}: put more in its slots or a chest";
                 if (e.Num("build") > .5) return $"Building: {done:N0} of {pl.Cells.Count:N0} blocks";
                 return done > 0 ? $"Stopped at {done:N0} of {pl.Cells.Count:N0} blocks" : "Ready to build (the hull goes up from the frame's top)";

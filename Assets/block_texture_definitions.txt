@@ -1016,6 +1016,9 @@
     },
     {
       "name": "hull_frame_side"
+    },
+    {
+      "name": "hull_nose"
     }
   ]
 }

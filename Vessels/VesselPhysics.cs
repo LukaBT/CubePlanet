@@ -10,6 +10,10 @@ namespace CubePlanet;
 public static class VesselPhysics
 {
     public const double Step = .02, Bounce = .1, Friction = .8;
+    /// <summary>Contacts bounce only when they hit faster than this (m/s): one resting on the ground settles (it doesn't rock on its corners).</summary>
+    public const double BounceFrom = .5;
+    /// <summary>Seconds over which the ground's push is smoothed into what is felt aboard (Vessel.ContactAcc).</summary>
+    public const double ContactSmooth = .15;
     /// <summary>Test hooks: gravity as a function of the world point, air density (kg/m^3) and pressure (bar); no ground contact.</summary>
     public static Func<V3, V3> GravityOverride; public static double? DensityOverride, BarOverride; public static bool NoContacts;
     /// <summary>Tests with GravityOverride: its mu when it is an inverse-square pull (orbits on rails); null: never on rails.</summary>
@@ -397,9 +401,16 @@ public static class VesselPhysics
         V3 w0 = w;
         v.Accel = F / m;
         // ---- integrate: on rails the centre of mass follows its orbit exactly (the other forces change the orbit); lower, semi-implicit Euler
-        if (OnRails(comW, v.BoundsRadius * 2)) Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, F * (h / m), h, RailMu);
-        else { v.Rail = null; v.Vel += (g * m + F) * (h / m); comW += v.Vel * h; }
+        bool rails = OnRails(comW, v.BoundsRadius * 2); V3 velPre = v.Vel; int contacts = 0;
+        if (rails) Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, F * (h / m), h, RailMu);
+        else { v.Rail = null; v.Vel += (g * m + F) * (h / m); }
         w += Mul(Ii, T - M.Cross(w, Mul(Iw, w))) * h; v.AngVel = w; v.AngAcc = (w - w0) * (1 / h);
+        if (!rails)
+        {   // ---- the ground, before it moves: the contacts take out the speed into the ground first, so it doesn't sink a little every step
+            // (and get lifted out again: that fed a tall rocket's rocking on its corners)
+            velPre = v.Vel; contacts = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii);
+            w = v.AngVel; comW = v.ToWorld(comL) + v.Vel * h;
+        }
         if (steering && v.HoldSpin) v.SpinL = new V3(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)); // let go: the SAS holds the spin there is then
         double ang = w.Len * h;
         if (ang > 1e-14) { V3 ax = w / w.Len; v.Ex = M.Rot(v.Ex, ax, ang); v.Ey = M.Rot(v.Ey, ax, ang); v.Ez = M.Rot(v.Ez, ax, ang); }
@@ -407,12 +418,24 @@ public static class VesselPhysics
         v.Pos = comW - v.DirToWorld(comL);
         if (v.Vel.Len2 > 1e-8 || w.Len2 > 1e-8) v.Home = false;
         Last.Bar = bar; Last.Rho = rho; Last.Thrust = thrustSum; Last.Drag = dragSum;
-        // ---- the ground
-        int contacts = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii);
         Last.Contacts = contacts;
+        // the ground's push is felt aboard like thrust (a vessel resting on it: its weight, not free fall), smoothed over a few steps (the
+        // contacts' impulses come step by step)
+        V3 push = contacts > 0 ? (v.Vel - velPre) * (1 / h) : new V3();
+        if (contacts > 0 && v.ContactAcc.Len2 == 0) v.ContactAcc = push; // (woken resting: its weight at once, not a moment of free fall)
+        else v.ContactAcc += (push - v.ContactAcc) * Math.Min(1, h / ContactSmooth);
+        v.Accel += v.ContactAcc;
         bool burning = thrustSum > 0;
-        if (contacts > 0 && !burning && v.Vel.Len < .08 && v.AngVel.Len < .03) { v.SleepT += h; if (v.SleepT > .5) { v.Asleep = true; v.Vel = new V3(); v.AngVel = new V3(); v.SleepT = 0; } }
-        else v.SleepT = 0;
+        // resting: slow for half a second, or (a tall one jiggling on its corners by millimetres) staying put for a second: it sleeps
+        V3 comNow = v.ToWorld(comL);
+        if (contacts > 0 && !burning)
+        {
+            if (v.SteadyT == 0) { v.SteadyAt = comNow; v.SteadyUp = v.Ey; }
+            if ((comNow - v.SteadyAt).Len > .03 || M.Dot(v.Ey, v.SteadyUp) < Math.Cos(.004)) v.SteadyT = 0; else v.SteadyT += h;
+        }
+        else v.SteadyT = 0;
+        if (contacts > 0 && !burning && v.Vel.Len < .08 && v.AngVel.Len < .03) v.SleepT += h; else v.SleepT = 0;
+        if (v.SleepT > .5 || v.SteadyT > 1) { v.Asleep = true; v.Vel = new V3(); v.AngVel = new V3(); v.SleepT = v.SteadyT = 0; v.ContactAcc = new V3(); }
     }
 
     internal static void Orthonormalise(Vessel v)
@@ -468,13 +491,13 @@ public static class VesselPhysics
         }
         if (cs.Count == 0) return 0;
         double m = v.Mass; V3 vel = v.Vel, om = v.AngVel; var impact = new double[cs.Count];
-        for (int it = 0; it < 6; it++)
+        for (int it = 0; it < 12; it++)
             for (int i = 0; i < cs.Count; i++)
             {
                 var (r, n, _, _, _, _) = cs[i];
                 V3 vp = vel + M.Cross(om, r); double vn = M.Dot(vp, n); if (it == 0) impact[i] = Math.Max(0, -vn);
                 if (vn >= 0) continue;
-                double k = 1 / m + M.Dot(n, M.Cross(Mul(Ii, M.Cross(r, n)), r)), j = -(1 + (it == 0 ? Bounce : 0)) * vn / k;
+                double k = 1 / m + M.Dot(n, M.Cross(Mul(Ii, M.Cross(r, n)), r)), j = -(1 + (it == 0 && impact[i] > BounceFrom ? Bounce : 0)) * vn / k; // (resting: no bounce)
                 vel += n * (j / m); om += Mul(Ii, M.Cross(r, n * j));
                 V3 vp2 = vel + M.Cross(om, r), vt = vp2 - n * M.Dot(vp2, n); double vtl = vt.Len;
                 if (vtl > 1e-6)
@@ -484,7 +507,7 @@ public static class VesselPhysics
                 }
             }
         v.Vel = vel; v.AngVel = om;
-        double deepest = cs.Max(c => c.depth); V3 upC = M.Nrm(comW); if (deepest > .01) v.Pos += upC * ((deepest - .01) * .8);
+        double deepest = cs.Max(c => c.depth); V3 upC = M.Nrm(comW); if (deepest > .01) v.Pos += upC * ((deepest - .01) * .3); // (gently: lifting it by its deepest corner raises the rest)
         // crashes: a corner that hit faster than its block can take breaks that block
         var broken = new HashSet<(int, int, int)>();
         for (int i = 0; i < cs.Count; i++) { var c = cs[i]; int id = v.Get(c.x, c.y, c.z); if (id != 0 && impact[i] > (DEFS[id]?.CrashSpeed ?? 10)) broken.Add((c.x, c.y, c.z)); }

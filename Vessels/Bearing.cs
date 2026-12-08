@@ -20,6 +20,10 @@ public sealed class Bearing
     /// <summary>The axis (unit) and a point on it in the spine's frame; the same point in the ring's frame; the ring's axes in the spine's
     /// frame at Angle 0.</summary>
     public V3 AxisS, PointS, PointR, Rx0, Ry0, Rz0;
+    /// <summary>The axis in the ring's frame: the spine's until the spine moves into another grid (a hull ship it docked with keeps its own
+    /// grid and the spine comes into it: VesselDocking.MoveSpine), then kept as it was.</summary>
+    public V3 AxisR { get => axisR.Len2 > 0 ? axisR : AxisS; set => axisR = value; }
+    V3 axisR;
     /// <summary>How far round the ring has turned against the spine (rad); the ring's angular momentum about the axis (kg m^2/s, world).</summary>
     public double Angle, Hr;
     /// <summary>The pair's centre of mass's velocity (world), kept as it is: not made again from the two vessels' velocities each step (a ring
@@ -40,8 +44,8 @@ public sealed class Bearing
     /// a spinning ring wobbles).</summary>
     public (V3 off, double km, double tilt) Balance()
     {
-        V3 d = Ring.CoM - PointR; d -= AxisS * M.Dot(d, AxisS); var I = Ring.Inertia(); V3 Ia3 = VesselPhysics.Mul(I, AxisS); double ia = M.Dot(AxisS, Ia3);
-        return (d, Ring.Mass * d.Len, ia > 0 ? (Ia3 - AxisS * ia).Len / ia : 0);
+        V3 ar = AxisR, d = Ring.CoM - PointR; d -= ar * M.Dot(d, ar); var I = Ring.Inertia(); V3 Ia3 = VesselPhysics.Mul(I, ar); double ia = M.Dot(ar, Ia3);
+        return (d, Ring.Mass * d.Len, ia > 0 ? (Ia3 - ar * ia).Len / ia : 0);
     }
     /// <summary>Where the block is (in the ring's grid: it goes with the ring).</summary>
     public int BX, BY, BZ;
@@ -55,7 +59,7 @@ public sealed class Bearing
     /// <summary>A point's distance from the seal plane toward the spine (m) and from the axis, in v's frame (v the ring or the spine).</summary>
     public (double along, double rho) Where(Vessel v, V3 l)
     {
-        V3 d = l - (v == Ring ? PointR : PointS); double s = M.Dot(d, AxisS); return (s * SpineSide, (d - AxisS * s).Len);
+        V3 ax = v == Ring ? AxisR : AxisS, d = l - (v == Ring ? PointR : PointS); double s = M.Dot(d, ax); return (s * SpineSide, (d - ax * s).Len);
     }
 
     public V3 Axis => Spine.DirToWorld(AxisS);
@@ -162,7 +166,7 @@ public static class Bearings
     /// <summary>The torque the ring's thrusters (RCS and spin engines) give about its axis the way sign (N m): those the autopilot fires.</summary>
     public static double SpinTorque(Bearing b, int sign)
     {
-        var r = b.Ring; var inf = VesselPhysics.Get(r); V3 comL = r.CoM, a = b.AxisS * sign; double t = 0;
+        var r = b.Ring; var inf = VesselPhysics.Get(r); V3 comL = r.CoM, a = b.AxisR * sign; double t = 0;
         foreach (var e in inf.Engines)
         {
             V3 tq = M.Cross(e.At - comL, e.Dir); double tl = tq.Len; if (tl <= .5) continue;
@@ -180,7 +184,7 @@ public static class Bearings
         if (Math.Abs(err) < Math.Max(1e-5, 2e-4 * want)) { b.Auto = false; b.Ring.SpinTurn = new V3(); UI.Note($"Spun up: {b.Ring.Name} at {Pilot.Rpm(now):0.00} rpm, {now * now * b.FloorR / 9.81:0.00} g at its floor", 5); return; }
         int sign = Math.Sign(err); double tmax = SpinTorque(b, sign);
         double thr = tmax > 0 ? Math.Clamp(b.Ia * Math.Abs(err) / (EaseTime * tmax), 1e-4, 1) : 1;
-        b.Ring.SpinTurn = b.AxisS * (sign * thr); // its RCS and any spin engines
+        b.Ring.SpinTurn = b.AxisR * (sign * thr); // its RCS and any spin engines (in the ring's frame)
     }
     /// <summary>The autopilot stopped (by hand): the ring's thrusters off.</summary>
     public static void StopAuto(Bearing b) { b.Auto = false; b.Ring.SpinTurn = new V3(); }
@@ -313,7 +317,7 @@ public static class Bearings
     public static int Across(Vessel v, int x, int y, int z, int d, out BlockPos q, out int back)
     {
         q = default; back = d ^ 1; var b = Of(v); if (b == null || v.InRing(x)) return 0;
-        V3 dir = new(DX[d], DY[d], DZ[d]); double along = M.Dot(dir, b.AxisS); if (Math.Abs(along) < .5) return 0;
+        V3 dir = new(DX[d], DY[d], DZ[d]); double along = M.Dot(dir, v == b.Ring ? b.AxisR : b.AxisS); if (Math.Abs(along) < .5) return 0;
         int toOther = v == b.Ring ? b.SpineSide : -b.SpineSide; if (Math.Sign(along) != toOther) return 0;
         V3 c = new V3(x + .5, y + .5, z + .5) + dir * .5; var (s, rho) = b.Where(v, c);
         if (Math.Abs(s) > 1e-6 || rho > Bearing.Seal) return 0;
@@ -333,7 +337,7 @@ public static class Bearings
             if (double.IsFinite(b.Angle) && double.IsFinite(b.Hr))
             a.Add(new System.Text.Json.Nodes.JsonObject
             {
-                ["ring"] = b.Ring.Id, ["spine"] = b.Spine.Id, ["axis"] = V(b.AxisS), ["point_s"] = V(b.PointS), ["point_r"] = V(b.PointR),
+                ["ring"] = b.Ring.Id, ["spine"] = b.Spine.Id, ["axis"] = V(b.AxisS), ["axis_r"] = V(b.AxisR), ["point_s"] = V(b.PointS), ["point_r"] = V(b.PointR),
                 ["rx0"] = V(b.Rx0), ["ry0"] = V(b.Ry0), ["rz0"] = V(b.Rz0), ["angle"] = b.Angle, ["hr"] = b.Hr, ["vcom"] = V(b.Vcom), ["braked"] = b.Braked, ["block"] = new System.Text.Json.Nodes.JsonArray { b.BX, b.BY, b.BZ }, ["spine_side"] = b.SpineSide, ["target_g"] = b.TargetG, ["auto"] = b.Auto,
             });
         return a;
@@ -345,7 +349,7 @@ public static class Bearings
         foreach (var j in a)
         {
             var ring = Vessels.ById((int)j["ring"]); var spine = Vessels.ById((int)j["spine"]); if (ring == null || spine == null) continue;
-            All.Add(new Bearing { Ring = ring, Spine = spine, AxisS = V(j["axis"]), PointS = V(j["point_s"]), PointR = V(j["point_r"]), Rx0 = V(j["rx0"]), Ry0 = V(j["ry0"]), Rz0 = V(j["rz0"]),
+            All.Add(new Bearing { Ring = ring, Spine = spine, AxisS = V(j["axis"]), AxisR = j["axis_r"] is { } axr ? V(axr) : V(j["axis"]), PointS = V(j["point_s"]), PointR = V(j["point_r"]), Rx0 = V(j["rx0"]), Ry0 = V(j["ry0"]), Rz0 = V(j["rz0"]),
                                   Angle = (double)j["angle"], Hr = (double)j["hr"], Braked = (bool)j["braked"], BX = (int)j["block"][0], BY = (int)j["block"][1], BZ = (int)j["block"][2],
                                   SpineSide = (int?)j["spine_side"] ?? 1 });
             var lb = All[^1]; lb.Vcom = j["vcom"] is { } vc ? V(vc) : VcomFromVessels(lb); // (saved before it was kept: from the vessels)

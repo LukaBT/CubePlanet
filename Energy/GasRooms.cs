@@ -447,6 +447,8 @@ public static class GasRooms
         /// <summary>0 closed, 1 open (too big, or reached the edge of the world). Cells not loaded are read too (the saved or generated
         /// block): a room is the same whether or not the player is near.</summary>
         public int State; public double Free; public Box Box;
+        /// <summary>Where it got out when open (the last cell in and the one past it: for finding a leak).</summary>
+        public BlockPos OutFrom, OutTo;
         public double Weakest = GasRoom.MaxRating; public BlockPos Weak; public bool HasWeak, Done;
         /// <summary>The walls that carry the difference and what each holds (by key: a wall changed is put right in place).</summary>
         public readonly Dictionary<long, (BlockPos p, double r)> Barriers = new();
@@ -480,14 +482,14 @@ public static class GasRooms
             else { box.X0 = Math.Min(box.X0, a.X); box.X1 = Math.Max(box.X1, a.X); box.Y0 = Math.Min(box.Y0, a.Y); box.Y1 = Math.Max(box.Y1, a.Y); box.Z0 = Math.Min(box.Z0, a.Z); box.Z1 = Math.Max(box.Z1, a.Z); }
             for (int d = 0; d < 6; d++)
             {
-                if (!a.TryStep(d, out var b, out int db)) { fl.State = 1; fl.Box = box; yield break; } // the edge of the world (db: b's face against a's; across a ring's seam not the opposite one)
+                if (!a.TryStep(d, out var b, out int db)) { fl.State = 1; fl.Box = box; fl.OutFrom = a; yield break; } // the edge of the world (db: b's face against a's; across a ring's seam not the opposite one)
                 if (fl.List.Contains(b)) continue;
                 if (b.InCore) { fl.Walls.Add(b); continue; } // the core: solid
                 int idb = b.Id, mb = Mask(b, idb);
                 bool sa = (ma >> d & 1) != 0, sb = (mb >> db & 1) != 0;
                 if (!sa && !sb)
                 {
-                    if (Beyond(b)) { fl.State = 1; fl.Box = box; yield break; } // out of a vessel into space (not through a face this cell's block seals: a plate on its outer side)
+                    if (Beyond(b)) { fl.State = 1; fl.Box = box; fl.OutFrom = a; fl.OutTo = b; yield break; } // out of a vessel into space (not through a face this cell's block seals: a plate on its outer side)
                     if (fl.List.Count >= limit) { fl.State = 1; fl.Box = box; yield break; }
                     fl.List.Add(b); q.Enqueue(b); continue;
                 }
@@ -668,6 +670,14 @@ public static class GasRooms
         if (!ok && r.Cells != null) foreach (var c in r.Cells.List) if (Passable(c)) { start = c; ok = true; break; }
         if (!ok) { Remove(r); return; } // filled up with blocks: no room left
         var j = new Job { Room = r, Valve = r.Valve, Seq0 = Seq }; var fl = new Fill(); j.Parts.Add((start, fl, FloodSteps(fl, start))); jobs.Add(j);
+    }
+    /// <summary>A room loaded from a save and not filled yet, filled now in one go (a hull's propellant tank: its liquid is the rocket's
+    /// mass, which can't wait for the slices a station's hall shares the frames with: it took off weighing as if dry).</summary>
+    public static void FillNow(GasRoom r)
+    {
+        if (r == null || r.Cells != null || !All.ContainsKey(r.Key)) return;
+        jobs.RemoveAll(j => j.Room == r); var start = r.Start; if (!Passable(start)) return;
+        long s0 = Seq; var fl = Flood(start); Refilled(r, start, fl, s0);
     }
     /// <summary>A room filled again: it changed shape, or it is open now (it starts to leak), or closed again.</summary>
     static void Refilled(GasRoom r, BlockPos start, Fill fl, long s0)

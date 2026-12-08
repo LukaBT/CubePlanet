@@ -2662,7 +2662,7 @@
           "type": "button",
           "id_name": "top",
           "text": "{block.top_text}",
-          "action": "toggle:open_top",
+          "action": "cycle:open_top:3",
           "position": {
             "x": 280,
             "y": 50

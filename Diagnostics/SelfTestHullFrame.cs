@@ -123,6 +123,17 @@ public static partial class SelfTest
             Check(rc != null && !rc.Leaking && high >= 1 + 35 && v.SolidLocal(onSkin) && !v.SolidLocal(past),
                   $"the crew space goes up into the nose to {high - 1} m and is sealed ({rc?.Free:0} m3); the nose's skin is solid, 20 cm outside it is not");
 
+            // ---- the nose is one piece: one of its panels broken takes it all off (its panels back); the frame's REPAIR puts it back
+            int noseId = VesselEditing.NoseId, noseCells = 0; for (int i = 0; i < hb.N; i++) for (int k = hb.NoseAt; k < hb.W; k++) if (v.Get(Vessel.RX + i, 0, k) == noseId) noseCells++;
+            bool dropsWas = Entities.DropsOn; Entities.DropsOn = false; int before = v.Count;
+            VesselEditing.Break(v, Vessel.RX + 5, 0, 30); int left = 0; for (int i = 0; i < hb.N; i++) for (int k = hb.NoseAt; k < hb.W; k++) if (v.Get(Vessel.RX + i, 0, k) != 0) left++;
+            int gone = before - v.Count; Entities.DropsOn = dropsWas;
+            var fe = v.Entity(0, 0, 0); string label = beh.UiText(fe, "build_text"); beh.UiSet(fe, "build", 1); for (int i = 0; i < 100 && fe.Num("build") > .5; i++) beh.OnTick(fe, .1);
+            int back = 0; for (int i = 0; i < hb.N; i++) for (int k = hb.NoseAt; k < hb.W; k++) if (v.Get(Vessel.RX + i, 0, k) == noseId) back++;
+            var rc2 = TankPortBehavior.Tank(v.At(2, 21, 0)) ?? GasRooms.Form(v.At(2, 21, 0)); for (int i = 0; i < 20; i++) GasRooms.Work(1000); rc2 = TankPortBehavior.Tank(v.At(2, 21, 0)) ?? GasRooms.Form(v.At(2, 21, 0));
+            Check(noseCells == hb.N * 18 && gone == noseCells && left == 0 && label == "REPAIR" && back == noseCells && rc2 != null && !rc2.Leaking && Vessels.All.Count == 1,
+                  $"the nose is one piece ({noseCells} cells, drawn without seams): one panel broken, all of it comes off ({gone} cells); the frame says {label} and puts it back ({back}), the crew space sealed again");
+
             // ---- from the front: a pointed nose against a flat top
             var flat = Make(100, 0, new[] { (11, 2) });
             double cn = VesselPhysics.Get(v).CdA[2], cf = VesselPhysics.Get(flat).CdA[2];
@@ -133,6 +144,39 @@ public static partial class SelfTest
             Vessels.Clear(); GasRooms.Reset(); P.on = onWas;
             VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null;
         }
+    }
+    /// <summary>
+    /// A vessel resting on the ground and woken (a block broken): aboard, its weight is felt (the ground's push counts like thrust), not
+    /// free fall; it settles and sleeps again.
+    /// </summary>
+    static void LandedFeltTest()
+    {
+        int stone = GameAssets.BlockReg.Id("stone");
+        var (_, _, g) = SpotInFront(28); int bi = BlockAccess.P2b(g.X, g.Y, g.Z); int f = PF, x0 = PX, y0 = PY + 24, z0 = PZ;
+        for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                {
+                    long k = ck(bi, f, (x0 >> 5) + dx, (y0 >> 5) + dy, (z0 >> 5) + dz);
+                    if (!chunks.TryGetValue(k, out var c)) { c = new Chunk { key = k, band = bi, face = f, cx = (x0 >> 5) + dx, cy = (y0 >> 5) + dy, cz = (z0 >> 5) + dz }; AddChunk(c); }
+                    ChunkGenerator.Ensure(c); c.built = true;
+                }
+        for (int y = -1; y <= 12; y++) for (int z = -4; z <= 4; z++) for (int x = -4; x <= 4; x++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, y == -1 ? stone : 0);
+        try
+        {
+            Vessels.Clear(); var b = new BlockPos(false, bi, f, x0, y0, z0); var (ax, upg, az) = b.Axes();
+            var v = new Vessel { Name = "Lander", Sas = true, Asleep = false };
+            V3 ey = M.Nrm(upg), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = az - ey * M.Dot(az, ey); ez = M.Nrm(ez - ex * M.Dot(ez, ex));
+            v.Ex = ex; v.Ey = ey; v.Ez = ez; v.Pos = b.Center - (ex + ey + ez) * .5 + ey * .3; // dropped from 30 cm
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) { v.Set(x, 0, z, stone); for (int y = 1; y <= 6; y++) if (x != 0 || z != 0) v.Set(x, y, z, stone); }
+            Vessels.Add(v);
+            double t = 0; while (t < 10 && !v.Asleep) { VesselPhysics.Tick(.05); t += .05; }
+            double slept = t; v.Asleep = false; v.SleepT = 0; // woken
+            VesselPhysics.Tick(.05); V3 felt1 = VesselPhysics.FeltAt(v, v.ToWorld(.5, 1.2, .5));
+            double t2 = 0; V3 felt2 = felt1; while (t2 < 10 && !v.Asleep) { VesselPhysics.Tick(.05); t2 += .05; if (!v.Asleep) felt2 = VesselPhysics.FeltAt(v, v.ToWorld(.5, 1.2, .5)); }
+            double gl = VesselPhysics.GravityAt(v.ToWorld(.5, 1.2, .5)).Len;
+            Check(slept < 10 && Math.Abs(felt1.Len / gl - 1) < .05 && M.Dot(felt1, -v.Ey) > .99 * felt1.Len && Math.Abs(felt2.Len / gl - 1) < .05 && v.Asleep,
+                  $"a vessel resting on the ground (asleep after {slept:0.0} s), woken: aboard it feels {felt1.Len:0.00} m/s^2 down at once and {felt2.Len:0.00} while it settles (gravity {gl:0.00}; it used to be free fall), asleep again after {t2:0.0} s");
+        }
+        finally { Vessels.Clear(); for (int y = -1; y <= 12; y++) for (int z = -4; z <= 4; z++) for (int x = -4; x <= 4; x++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0); }
     }
     static double Sq(double a) => a * a;
 }

@@ -10,6 +10,15 @@ public static partial class SelfTest
     static readonly bool verbose = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") == "1"; // print passing checks too
     static void Check(bool ok, string what) { checks++; if (!ok) { fails++; Console.WriteLine("FAIL " + what); } else if (verbose) Console.WriteLine("ok   " + what); }
 
+    /// <summary>--selftestone NAME: only the self-test method NAME (after the same world set-up), e.g. HullDockTest.</summary>
+    public static int RunOne(string name)
+    {
+        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        var m = typeof(SelfTest).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+        if (m == null) { Console.WriteLine($"SELFTEST no test {name}"); return 1; }
+        m.Invoke(null, null); Console.WriteLine($"SELFTEST {name}: {checks - fails} OK, {fails} FAILED"); return fails == 0 ? 0 : 1;
+    }
+
     public static int Run()
     {
         World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;

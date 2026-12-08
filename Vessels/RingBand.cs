@@ -50,17 +50,20 @@ public sealed class RingBand
     /// (x, z) = (ax, az) and starting at y = y0.</summary>
     /// <param name="nose">its last `nose` cells along are a pointed nose (a tangent ogive to a point at its end: VESSELS.md section 19,
     /// step 5), at least its radius long; 0: a plain cylinder</param>
-    public static RingBand HullSkin(double r, int w, double ax, double az, double y0, int n = 0, int nose = 0) => new(r, w, ax, az, y0, n, nose);
-    RingBand(double r, int w, double ax, double az, double y0, int n, int nose)
+    /// <param name="tip">the nose's radius at its top (m): 0 a point; more, a blunt top cut flat there (a cap and a docking hatch on it)</param>
+    public static RingBand HullSkin(double r, int w, double ax, double az, double y0, int n = 0, int nose = 0, double tip = 0) => new(r, w, ax, az, y0, n, nose, tip);
+    RingBand(double r, int w, double ax, double az, double y0, int n, int nose, double tip)
     {
         if (r < MinHullRadius) throw new ArgumentException($"a hull needs a radius of at least {MinHullRadius} m ({2 * MinHullRadius:0} m across)");
         if (w < 1) throw new ArgumentException("a hull needs a length");
-        if (nose < 0 || nose > w || nose > 0 && nose < r) throw new ArgumentException($"a nose {nose} m long: at least the radius ({r:0.#} m), at most the hull");
+        if (tip < 0 || tip > 0 && nose > 0 && tip > r - .5) throw new ArgumentException($"a nose's top {2 * tip:0.#} m across: under the hull's {2 * r - 1:0.#}");
+        if (nose < 0 || nose > w || nose > 0 && nose < r - tip) throw new ArgumentException($"a nose {nose} m long: at least {r - tip:0.#} m, at most the hull");
         Hull = true; Th = SkinThickness; Axis = 1; Rout = r; T = 1; W = w; Cx = az; Cy = ax; Z0 = y0; N = n > 0 ? n : CellsAround(r); Da = 2 * Math.PI / N;
-        Nose = nose; if (nose > 0) Rho = (r * r + (double)nose * nose) / (2 * r);
+        Nose = nose; Tip = nose > 0 ? tip : 0; if (nose > 0) { double d = r - Tip; Rho = (d * d + (double)nose * nose) / (2 * d); } // (the ogive's circle: tangent to the side at the nose's foot, through the top's edge)
     }
-    /// <summary>Cells along at the hull's top that are its nose (0: none); the ogive's radius of curvature.</summary>
-    public readonly int Nose; readonly double Rho;
+    /// <summary>Cells along at the hull's top that are its nose (0: none); the ogive's radius of curvature; the nose's radius at its top (0: a
+    /// point; more: cut flat there).</summary>
+    public readonly int Nose; readonly double Rho; public readonly double Tip;
     /// <summary>Where the nose starts along (cells from the hull's start).</summary>
     public int NoseAt => W - Nose;
     /// <summary>The skin's outer radius at w cells along its axis (past its ends: as at its end): the hull's radius, and up the nose a

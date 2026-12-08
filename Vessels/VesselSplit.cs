@@ -30,7 +30,7 @@ public static class VesselSplit
         var seeds = new List<(int x, int y, int z)>(); var want = new HashSet<long>(); var nb = new List<(int x, int y, int z)>();
         foreach (var (x, y, z) in removed)
         {
-            v.Around(x, y, z, nb); // its neighbours, across the seam between straight cells and a ring's band too
+            v.AroundHold(x, y, z, nb); // its neighbours, across the seam between straight cells and a ring's band too
             foreach (var (nx, ny, nz) in nb)
                 if (v.Get(nx, ny, nz) != 0 && want.Add(Vessel.CellKey(nx, ny, nz))) seeds.Add((nx, ny, nz));
         }
@@ -39,7 +39,7 @@ public static class VesselSplit
         want.Remove(Vessel.CellKey(seeds[0].x, seeds[0].y, seeds[0].z));
         while (q.Count > 0 && want.Count > 0)
         {
-            var (x, y, z) = q.Dequeue(); v.Around(x, y, z, nb);
+            var (x, y, z) = q.Dequeue(); v.AroundHold(x, y, z, nb);
             foreach (var (nx, ny, nz) in nb)
             {
                 long nk = Vessel.CellKey(nx, ny, nz);
@@ -71,7 +71,7 @@ public static class VesselSplit
             while (q.Count > 0)
             {
                 var (x, y, z) = q.Dequeue(); list.Add((x, y, z, v.Get(x, y, z), v.StateAt(x, y, z))); long k = Vessel.CellKey(x, y, z);
-                v.Around(x, y, z, nb); // around a ring: back to its start; across the seam between straight cells and the band
+                v.AroundHold(x, y, z, nb); // around a ring: back to its start; across the seam between straight cells and the band
                 foreach (var (nx, ny, nz) in nb)
                 {
                     long nk = Vessel.CellKey(nx, ny, nz);
@@ -84,9 +84,12 @@ public static class VesselSplit
         V3 com0 = v.ToWorld(v.CoM), vel0 = v.Vel, w0 = v.AngVel;
         if (parts.Count > 1)
         {
-            // the part with the pilot's seat keeps the vessel (else the biggest)
-            int keep = 0;
-            if (Pilot.Seated && Pilot.V == v && part.TryGetValue(Vessel.CellKey(Pilot.PX, Pilot.PY, Pilot.PZ), out int pp)) keep = pp;
+            // a ring station's spine: the part at the bearing keeps the vessel (the joint is the spine's); else the part with the pilot's seat
+            // (else the biggest)
+            int keep = 0, seatPart = -1; long seatKey = Vessel.CellKey(Pilot.PX, Pilot.PY, Pilot.PZ);
+            if (Pilot.Seated && Pilot.V == v && part.TryGetValue(seatKey, out int pp)) seatPart = pp;
+            if (Bearings.Of(v) is { } br && br.Spine == v) keep = AtJoint(v, br, parts);
+            else if (seatPart >= 0) keep = seatPart;
             else for (int i = 1; i < parts.Count; i++) if (parts[i].Count > parts[keep].Count) keep = i;
             for (int i = 0; i < parts.Count; i++)
             {
@@ -100,6 +103,7 @@ public static class VesselSplit
                     v.Set(x, y, z, 0);
                 }
                 Vessels.Add(nv); result.Add(nv);
+                if (i == seatPart) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); } // (the pilot goes with their seat)
             }
             if (v.RingCount == 0) v.Ring = null; // the ring went with another part
             v.RecomputeBounds(); v.Home = false; VesselEditing.Reconnect(v); // its cables let go of the parts that left
@@ -122,6 +126,19 @@ public static class VesselSplit
                 }
             }
         return result;
+    }
+
+    /// <summary>Which of a bearing's spine's parts is at the joint: the one with a cell nearest the seal plane's middle on the spine's side.</summary>
+    static int AtJoint(Vessel v, Bearing br, List<List<(int x, int y, int z, int id, int st)>> parts)
+    {
+        int best = 0; double bd = double.MaxValue;
+        for (int i = 0; i < parts.Count; i++)
+            foreach (var c in parts[i])
+            {
+                var (along, rho) = br.Where(v, new V3(c.x + .5, c.y + .5, c.z + .5)); double d = Math.Abs(along) + rho + (along < -.6 ? 100 : 0);
+                if (d < bd) { bd = d; best = i; }
+            }
+        return best;
     }
 
     /// <summary>
