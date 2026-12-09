@@ -13,9 +13,16 @@ public static class RoomReport
         if (w == null) { Console.WriteLine($"ROOMREPORT no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
         World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
-        WorldSave.LoadInto(w.Folder, restorePlayer: false); PlayerPhysics.P.on = false;
+        WorldSave.LoadInto(w.Folder); var rideV = PlayerPhysics.P.ride; V3 rideL = PlayerPhysics.P.lp; PlayerPhysics.P.on = false;
         Console.WriteLine($"ROOMREPORT '{name}': {Vessels.All.Count} vessel(s), {GasRooms.All.Count} sealed room(s)");
         foreach (var v in Vessels.All) Console.WriteLine($"  vessel {v.Id} '{v.Name}': {v.Count} blocks, {Mass.Text(v.Mass)}{(v.Ring != null ? $", a ring {v.Ring.Rout:0.0} m out, {v.Ring.W} wide" : "")}");
+        if (rideV is { Ring: not null } rv)
+        {   // where the player is aboard, and the floor's layers 0 and 1 round there that are empty (holes dug)
+            rv.CellAtLocal(rideL, out int px, out int py, out int pz);
+            var holes = new List<string>();
+            for (int dx = -12; dx <= 12; dx++) for (int dz = -12; dz <= 12; dz++) for (int y = 0; y <= 1; y++) if (rv.InRing(px + dx) && rv.Get(px + dx, y, pz + dz) == 0) holes.Add($"({px + dx - Vessel.RX},{y},{pz + dz})");
+            Console.WriteLine($"  the player rides vessel {rv.Id} at cell ({px - Vessel.RX} round the ring, {py}, {pz}){(PlayerPhysics.P.space ? " floating" : "")}; empty floor cells round there: {string.Join(" ", holes)}");
+        }
         string Where(BlockPos p) => p.V != 0 ? $"vessel {p.V} cell ({p.X}, {p.Y}, {p.Z})" : $"planet {p}";
         string Block(BlockPos p) { int id = p.Id; return id == 0 ? "empty" : DEFS[id]?.Name ?? $"#{id}"; }
         foreach (var r in GasRooms.All.Values.ToArray())

@@ -44,6 +44,8 @@ public static class VesselPhysics
         readonly double[][,] spread = new double[6][,];
         /// <summary>Outer corners (local) and the cell each belongs to: what touches the ground.</summary>
         public List<(V3 p, int x, int y, int z)> Shell { get { if (!shellDone) { shellDone = true; MakeShell(V, shell); } return shell; } }
+        /// <summary>Is the shell made already (since the vessel's last change)?</summary>
+        public bool HasShell => shellDone;
         readonly List<(V3 p, int x, int y, int z)> shell = new();
         /// <summary>The shell's corners within r of local point c (a superset: those in the 8 m boxes the sphere reaches; all of a small
         /// shell): what can touch another vessel there (VesselContacts). Ring cells' corners by where they are, bent onto the ring.</summary>

@@ -20,6 +20,8 @@ public static class VesselContacts
 
     /// <summary>Is v in a pair that may touch this tick (it must step, not coast on rails)?</summary>
     public static bool Near(Vessel v) => near.Contains(v);
+    /// <summary>A vessel this small next to a big one is tested by its own corners only, unless the big one's shell is made already.</summary>
+    public const int Debris = 64;
     public static bool Any => pairs.Count > 0;
 
     /// <summary>Start of a tick of dt s: the pairs whose bounding spheres come within reach (what they close in dt, and 0.5 m).</summary>
@@ -145,6 +147,9 @@ public static class VesselContacts
     static void Corners(Vessel a, Vessel b, Body ba, Body bb, List<Hit> hits)
     {
         var inf = VesselPhysics.Get(a); V3 centre = L(a, Centre(b)); double reach = b.BoundsRadius + 1;
+        // a few loose blocks by a big station (a plate broken off its floor): their own corners in it are enough; its shell, hundreds of
+        // thousands of corners, is not made again after every edit for them (half a second each time)
+        if (b.Count <= Debris && a.Count > 20000 && !inf.HasShell) return;
         foreach (int i in inf.ShellNear(a, centre, reach))
         {
             var (p, x, y, z) = inf.Shell[i];

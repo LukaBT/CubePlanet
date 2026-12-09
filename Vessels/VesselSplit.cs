@@ -21,9 +21,12 @@ public static class VesselSplit
     }
 
     /// <summary>
-    /// After cells were taken out: the blocks next to them still hold together when a flood fill from one of them reaches all the others,
-    /// which next to a hole in a big station takes a few cells, not all of them. Only when it can't (something came loose) the whole
-    /// <see cref="Split"/>. Returns the vessels (v first).
+    /// After cells were taken out: what next to them came off. From each of their neighbours a flood fill: the first stops as soon as it has
+    /// reached all the others (they still hold together: the usual case, a few cells); one that runs out of cells is a piece that came loose and
+    /// goes off as its own vessel; one that reaches <see cref="Big"/> cells is the vessel's main body (a fill reaching a cell of it joins it).
+    /// Only the pieces around the cut leave: a big station's other loose bits (a pitched roof's stairs, touching only at their edges) stay as
+    /// they were. (The whole <see cref="Split"/> after one floor plate was cut loose in a ring station turned 443 roof stairs, ladders and
+    /// lights into vessels, each then counted as big as the whole ring: the game froze.) Returns the vessels (v first).
     /// </summary>
     public static List<Vessel> SplitAround(Vessel v, List<(int x, int y, int z)> removed)
     {
@@ -36,19 +39,86 @@ public static class VesselSplit
                 if (v.Get(nx, ny, nz) != 0 && want.Add(Vessel.CellKey(nx, ny, nz))) seeds.Add((nx, ny, nz));
         }
         if (seeds.Count <= 1) return new List<Vessel> { v };
-        var seen = new HashSet<long> { Vessel.CellKey(seeds[0].x, seeds[0].y, seeds[0].z) }; var q = new Queue<(int x, int y, int z)>(); q.Enqueue(seeds[0]);
-        want.Remove(Vessel.CellKey(seeds[0].x, seeds[0].y, seeds[0].z));
-        while (q.Count > 0 && want.Count > 0)
-        {
-            var (x, y, z) = q.Dequeue(); v.AroundHold(x, y, z, nb);
-            foreach (var (nx, ny, nz) in nb)
+        if (v.Ring is { Hull: true })
+        {   // a hull's welds hold one way (a deck's edge to the skin, not back: AroundHold): one fill from the first, as it always was
+            var seen = new HashSet<long> { Vessel.CellKey(seeds[0].x, seeds[0].y, seeds[0].z) }; var hq = new Queue<(int x, int y, int z)>(); hq.Enqueue(seeds[0]);
+            want.Remove(Vessel.CellKey(seeds[0].x, seeds[0].y, seeds[0].z));
+            while (hq.Count > 0 && want.Count > 0)
             {
-                long nk = Vessel.CellKey(nx, ny, nz);
-                if (v.Get(nx, ny, nz) == 0 || !seen.Add(nk)) continue;
-                want.Remove(nk); q.Enqueue((nx, ny, nz));
+                var (x, y, z) = hq.Dequeue(); v.AroundHold(x, y, z, nb);
+                foreach (var (nx, ny, nz) in nb) { long nk = Vessel.CellKey(nx, ny, nz); if (v.Get(nx, ny, nz) == 0 || !seen.Add(nk)) continue; want.Remove(nk); hq.Enqueue((nx, ny, nz)); }
+            }
+            return want.Count == 0 ? new List<Vessel> { v } : Split(v, null);
+        }
+        // each seed's part (Around holds both ways: a fill that ran out met no other part, and none reaches into it): -1 not reached yet; comps[i]: its cells, and whether it is the big body (stopped at Big, or joined to one that did)
+        var of = new Dictionary<long, int>(); var comps = new List<(List<(int x, int y, int z)> cells, bool big)>();
+        for (int si = 0; si < seeds.Count; si++)
+        {
+            var s = seeds[si]; long sk = Vessel.CellKey(s.x, s.y, s.z); if (of.ContainsKey(sk)) continue;
+            int ci = comps.Count; var cells = new List<(int x, int y, int z)> { s }; of[sk] = ci; want.Remove(sk);
+            var q = new Queue<(int x, int y, int z)>(); q.Enqueue(s); bool big = false;
+            while (q.Count > 0)
+            {
+                if (ci == 0 && want.Count == 0) { return new List<Vessel> { v }; } // the first reached all the others: nothing came off
+                var (x, y, z) = q.Dequeue(); v.AroundHold(x, y, z, nb);
+                foreach (var (nx, ny, nz) in nb)
+                {
+                    if (v.Get(nx, ny, nz) == 0) continue;
+                    long nk = Vessel.CellKey(nx, ny, nz);
+                    if (of.TryGetValue(nk, out int oc)) { if (oc != ci) { big = true; q.Clear(); break; } continue; } // into a part filled before (one that ran out never meets another: it is the big body)
+                    of[nk] = ci; want.Remove(nk); cells.Add((nx, ny, nz)); q.Enqueue((nx, ny, nz));
+                    if (cells.Count >= Big) { big = true; q.Clear(); break; }
+                }
+            }
+            if (ci == 0 && want.Count == 0 && !big) return new List<Vessel> { v };
+            comps.Add((cells, big));
+        }
+        var loose = comps.Where(c => !c.big).Select(c => c.cells).ToList();
+        int bigs = comps.Count(c => c.big);
+        if (bigs == 0) return loose.Count <= 1 ? new List<Vessel> { v } : Split(v, null); // a small vessel: all of it was filled, the usual whole split
+        if (bigs > 1)
+        {   // more than one fill grew big: they may meet far off (round a ring) or not; the first's whole body says (rare: one fill of the vessel)
+            var body = new HashSet<long>(); var q = new Queue<(int x, int y, int z)>();
+            var b0 = comps.First(c => c.big).cells[0]; body.Add(Vessel.CellKey(b0.x, b0.y, b0.z)); q.Enqueue(b0);
+            while (q.Count > 0) { var (x, y, z) = q.Dequeue(); v.AroundHold(x, y, z, nb); foreach (var (nx, ny, nz) in nb) if (v.Get(nx, ny, nz) != 0 && body.Add(Vessel.CellKey(nx, ny, nz))) q.Enqueue((nx, ny, nz)); }
+            foreach (var c in comps.Where(c => c.big))
+            {
+                var c0 = c.cells[0]; if (body.Contains(Vessel.CellKey(c0.x, c0.y, c0.z))) continue;
+                var part = new List<(int x, int y, int z)>(); var seen = new HashSet<long> { Vessel.CellKey(c0.x, c0.y, c0.z) }; q.Enqueue(c0);
+                while (q.Count > 0) { var cur = q.Dequeue(); part.Add(cur); v.AroundHold(cur.x, cur.y, cur.z, nb); foreach (var (nx, ny, nz) in nb) if (v.Get(nx, ny, nz) != 0 && seen.Add(Vessel.CellKey(nx, ny, nz))) q.Enqueue((nx, ny, nz)); }
+                loose.Add(part);
             }
         }
-        return want.Count == 0 ? new List<Vessel> { v } : Split(v, null);
+        return loose.Count == 0 ? new List<Vessel> { v } : SplitOff(v, loose);
+    }
+    /// <summary>Cells a flood fill from next to a cut goes through before it takes its part for the vessel's main body.</summary>
+    public const int Big = 50000;
+
+    /// <summary>The pieces (lists of v's cells) leave v, each its own vessel with v's frame, moving as v moved there (as <see cref="Split"/>).</summary>
+    static List<Vessel> SplitOff(Vessel v, List<List<(int x, int y, int z)>> pieces)
+    {
+        V3 com0 = v.ToWorld(v.CoM), vel0 = v.Vel, w0 = v.AngVel;
+        var result = new List<Vessel> { v }; long seatKey = Vessel.CellKey(Pilot.PX, Pilot.PY, Pilot.PZ); bool seated = Pilot.Seated && Pilot.V == v;
+        foreach (var piece in pieces)
+        {
+            var nv = new Vessel { Pos = v.Pos, Ex = v.Ex, Ey = v.Ey, Ez = v.Ez, Throttle = v.Throttle, Sas = false, Asleep = false, Home = false, Name = v.Name + " part", Ring = piece.Any(c => v.InRing(c.x)) ? v.Ring : null };
+            bool seat = false;
+            foreach (var (x, y, z) in piece)
+            {
+                long k = Vessel.CellKey(x, y, z); int id = v.Get(x, y, z); if (id == 0) continue;
+                nv.Set(x, y, z, id, v.StateAt(x, y, z), v.Entity(x, y, z));
+                if (v.Engines.Remove(k)) nv.Engines.Add(k);
+                v.Set(x, y, z, 0); if (seated && k == seatKey) seat = true;
+            }
+            Vessels.Add(nv); result.Add(nv);
+            if (seat) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); } // (the pilot goes with their seat)
+        }
+        if (v.RingCount == 0) v.Ring = null;
+        if (v.Count < Big * 4) v.RecomputeBounds(); // (a big station's bounds stay as they were: a piece off it shrinks them hardly at all)
+        v.Home = false; VesselEditing.Reconnect(v);
+        foreach (var p in result) p.TrimHull();
+        foreach (var p in result) { p.Vel = vel0 + M.Cross(w0, p.ToWorld(p.CoM) - com0); p.AngVel = w0; p.Asleep = false; p.SleepT = 0; }
+        return result;
     }
 
     /// <summary>Splits v into its connected parts, the decouplers in fired cut on their north side. Returns the vessels (v first).</summary>

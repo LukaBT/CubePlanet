@@ -217,13 +217,16 @@ public sealed class Vessel
         RiderMass = kg; rx = x; ry = y; rz = z;
         if (kg != 0) AddMass(x, y, z, kg);
     }
-    /// <summary>The bounds (local cells, as a box in the vessel's own frame) take in cell (x, y, z): a ring cell takes in the whole ring.</summary>
+    /// <summary>The bounds (local cells, as a box in the vessel's own frame) take in cell (x, y, z): a ring cell where it is on the ring, with a
+    /// cell's margin (its curved cell is at most about a metre and a quarter across). A whole ring's cells take in the whole ring; a piece
+    /// broken off it only its own place. (Each ring cell took in the whole ring: a single floor plate cut loose from a big station was a
+    /// 400 m vessel, and its contacts with the ring went through the ring's whole shell, 400 times a frame: the game froze.)</summary>
     void Grow(int x, int y, int z)
     {
         if (InRing(x))
         {
-            var r = Ring; V3 lo = r.ToVessel(r.Cx - r.Rout, r.Cy - r.Rout, r.Z0), hi = r.ToVessel(r.Cx + r.Rout, r.Cy + r.Rout, r.Z0 + r.W);
-            int x0 = (int)Math.Floor(lo.X), x1 = (int)Math.Ceiling(hi.X) - 1, y0 = (int)Math.Floor(lo.Y), y1 = (int)Math.Ceiling(hi.Y) - 1, z0 = (int)Math.Floor(lo.Z), z1 = (int)Math.Ceiling(hi.Z) - 1;
+            V3 c = Point(x + .5, y + .5, z + .5);
+            int x0 = (int)Math.Floor(c.X - 1), x1 = (int)Math.Floor(c.X + 1), y0 = (int)Math.Floor(c.Y - 1), y1 = (int)Math.Floor(c.Y + 1), z0 = (int)Math.Floor(c.Z - 1), z1 = (int)Math.Floor(c.Z + 1);
             MinX = Math.Min(MinX, x0); MinY = Math.Min(MinY, y0); MinZ = Math.Min(MinZ, z0); MaxX = Math.Max(MaxX, x1); MaxY = Math.Max(MaxY, y1); MaxZ = Math.Max(MaxZ, z1);
             return;
         }

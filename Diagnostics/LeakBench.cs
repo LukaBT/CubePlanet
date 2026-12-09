@@ -1,0 +1,112 @@
+namespace CubePlanet;
+
+/// <summary>
+/// --benchleak NAME I,Z (no window, nothing saved): loads a saved world with a ring station, waits for its rooms to fill, then digs
+/// through the ring's floor at ring cell (I, Z) and widens the hole a cell at a time round it, as a player breaking floor plates does,
+/// running the game's per-frame systems (vessels, water, machines and rooms, room fills) for a second of frames after each break and
+/// timing each system: which one stalls, and how long. LEAK_ISLAND=1: the 8 cells round the middle one instead, leaving its floor plate
+/// cut loose (the freeze of 2026-12-09: the whole ring split into 444 vessels, each counted as big as the ring). --benchleak NAME player:
+/// the save with its player, the game's frame for 20 s.
+/// </summary>
+public static class LeakBench
+{
+    /// <summary>--benchleak NAME player: the saved world with its player as saved, the game's frame run (the player's step too) for 20 s,
+    /// each system timed and printed before it runs (a hang shows where).</summary>
+    public static int RunPlayer(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"BENCHLEAK no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true; var P = PlayerPhysics.P;
+        Console.WriteLine($"BENCHLEAK player on {P.on} space {P.space} ride {P.ride?.Name} lp {P.lp}");
+        double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; const double dt = 1 / 60.0;
+        string[] names = { "VesselPhysics", "player", "Breathing", "WaterSim", "BlockActions", "GasRooms.Work", "Entities" };
+        Action[] steps = { () => VesselPhysics.Tick(dt), () => { if (P.ride != null) Riding.Tick(dt, 0, 0, false, false, false); else PlayerPhysics.SpaceTick(dt, 0, 0, false, false); },
+                           () => Breathing.Tick(dt), () => WaterSim.WaterTick(dt), () => BlockActions.Tick(dt), () => GasRooms.Work(2), () => Entities.Tick(dt) };
+        var worst = new double[names.Length];
+        for (int f = 0; f < 1200; f++)
+        {
+            for (int s = 0; s < steps.Length; s++)
+            {
+                if (f % 60 == 0) { Console.Write($"[{names[s]}"); Console.Out.Flush(); }
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); steps[s](); double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / F;
+                if (f % 60 == 0) Console.Write($" {ms:0.0}]");
+                if (ms > 500) Console.WriteLine($" BENCHLEAK frame {f}: {names[s]} took {ms:0} ms");
+                worst[s] = Math.Max(worst[s], ms);
+            }
+            if (f % 60 == 0) Console.WriteLine($" frame {f}: player space {P.space} ride {P.ride?.Name} lp {P.lp} rooms {GasRooms.All.Count} jobs {GasRooms.Jobs}");
+        }
+        Console.WriteLine("BENCHLEAK worst " + string.Join(", ", names.Select((s, k) => $"{s} {worst[k]:0.0} ms")));
+        return 0;
+    }
+
+    public static int Run(string name, int ci, int cz)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"BENCHLEAK no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true; var P = PlayerPhysics.P;
+        var v = Vessels.All.FirstOrDefault(x => x.Ring is { Hull: false });
+        if (v == null) { Console.WriteLine("BENCHLEAK no ring station in it"); return 1; }
+        double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; const double dt = 1 / 60.0;
+        var names = new[] { "VesselPhysics", "player", "Breathing", "WaterSim", "BlockActions(+GasRooms.Tick)", "GasRooms.Work", "Entities", "HUD line" };
+        var tot = new double[names.Length]; var worst = new double[names.Length];
+        bool verbose = false;
+        void Frame()
+        {
+            Action[] steps = { () => VesselPhysics.Tick(dt), () => { if (!P.on) return; if (P.ride != null) Riding.Tick(dt, 0, 0, false, false, false); else PlayerPhysics.SpaceTick(dt, 0, 0, false, false); }, () => Breathing.Tick(dt), () => WaterSim.WaterTick(dt), () => BlockActions.Tick(dt), () => GasRooms.Work(2), () => Entities.Tick(dt),
+                               () => { var r = Atmosphere.RoomAt(v.At(Vessel.RX + ci, 3, cz)); if (r != null) UI.RoomLine(r, v.At(Vessel.RX + ci, 3, cz).Center); } };
+            for (int s = 0; s < steps.Length; s++)
+            {
+                if (verbose) { Console.Write($"[{names[s]}"); Console.Out.Flush(); }
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); steps[s](); double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / F;
+                if (verbose) Console.Write($" {ms:0.0}]");
+                tot[s] += ms; worst[s] = Math.Max(worst[s], ms);
+            }
+            if (verbose) Console.WriteLine();
+        }
+        // the rooms fill again after loading
+        Console.WriteLine($"BENCHLEAK rooms saved: {string.Join(", ", GasRooms.All.Values.Select(r => $"{r.Free:#,0} m3"))}");
+        var sw = System.Diagnostics.Stopwatch.StartNew(); int n = 0;
+        while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && n < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); n++; }
+        Console.WriteLine($"BENCHLEAK rooms at load: {GasRooms.All.Count}");
+        foreach (var r in GasRooms.All.Values) Console.WriteLine($"  {r.Valve.V} {(r.Valve.Loaded ? "" : "NOT LOADED ")}{r.Free:#,0} m3 cells {(r.Cells == null ? "none" : r.CellCount.ToString("#,0"))} leaking {r.Leaking}");
+        var hall = GasRooms.All.Values.OrderByDescending(r => r.Free).First();
+        Console.WriteLine($"BENCHLEAK '{name}': rooms filled in {sw.Elapsed.TotalSeconds:0.0} s; the hall {hall.CellCount:#,0} cells {hall.Bar:0.000} bar, leaking {hall.Leaking}");
+        for (int i = 0; i < 60; i++) Frame(); Array.Clear(tot); Array.Clear(worst);
+        // the column at (ci, cz): what is there
+        var col = new List<string>(); for (int y = 0; y <= 4; y++) col.Add($"{y} {DEFS[v.Get(Vessel.RX + ci, y, cz)]?.Name ?? "empty"}");
+        Console.WriteLine($"BENCHLEAK column at ring cell ({ci}, {cz}): {string.Join(", ", col)}");
+        // dig: the floor's blocks (layers 1 and 0) at the centre, then the cells round it, ring by ring out to 2
+        bool island = Environment.GetEnvironmentVariable("LEAK_ISLAND") == "1"; // leave the middle plate alone, cut off from the rest
+        var order = new List<(int di, int dz)> { (0, 0) };
+        if (island) { order.Clear(); for (int di = -1; di <= 1; di++) for (int dz = -1; dz <= 1; dz++) if (di != 0 || dz != 0) order.Add((di, dz)); }
+        else
+        for (int rr = 1; rr <= 2; rr++) for (int di = -rr; di <= rr; di++) for (int dz = -rr; dz <= rr; dz++) if (Math.Max(Math.Abs(di), Math.Abs(dz)) == rr) order.Add((di, dz));
+        int step = 0;
+        foreach (var (di, dz) in order)
+            foreach (int y in new[] { 1, 0 })
+            {
+                if (island && (di, dz) == (-1, -1) && y == 1) { int ux = Vessel.RX + ci, uz = cz; long u0 = System.Diagnostics.Stopwatch.GetTimestamp(); VesselEditing.Break(v, ux, 1, uz); Console.WriteLine($"BENCHLEAK the road over the middle plate broken: {(System.Diagnostics.Stopwatch.GetTimestamp() - u0) / F:0.0} ms"); }
+                int x = Vessel.RX + ci + di, z = cz + dz; if (v.Get(x, y, z) == 0) continue;
+                string what = DEFS[v.Get(x, y, z)]?.Name; step++; int vesselsBefore = Vessels.All.Count;
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); VesselEditing.Break(v, x, y, z); double bms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / F;
+                if (Vessels.All.Count > vesselsBefore + 1)
+                {
+                    var parts = Vessels.All.Skip(vesselsBefore).ToList();
+                    Console.WriteLine($"BENCHLEAK {parts.Count} new vessels; sizes {string.Join(",", parts.GroupBy(p => p.Count).OrderBy(g => g.Key).Select(g => $"{g.Key}x{g.Count()}"))}");
+                    foreach (var g in parts.GroupBy(p => string.Join("+", p.Cells().Select(c => DEFS[c.id]?.Name).Distinct().OrderBy(n => n))).OrderByDescending(g => g.Count()).Take(15))
+                    { var c0 = g.First().Cells().First(); Console.WriteLine($"  {g.Count()} x [{g.Key}] e.g. cell ({c0.x - Vessel.RX},{c0.y},{c0.z})"); }
+                }
+                Array.Clear(tot); Array.Clear(worst); verbose = true;
+                long f0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                for (int i = 0; i < 60; i++) { Frame(); verbose = false; }
+                double all = (System.Diagnostics.Stopwatch.GetTimestamp() - f0) / F;
+                Console.WriteLine($"BENCHLEAK break {step} ({di},{dz}) layer {y} {what}: Break {bms:0.0} ms; vessels {vesselsBefore} -> {Vessels.All.Count}; 60 frames {all:0} ms; worst " +
+                                  string.Join(", ", names.Select((s, k) => $"{s} {worst[k]:0.0}")) + $"; hall {hall.Bar:0.0000} bar leaking {hall.Leaking} holes {hall.Holes} in All {GasRooms.All.ContainsKey(hall.Key)}; player space {P.space} ride {P.ride?.Name}, jobs {GasRooms.Jobs}, fell back {GasRooms.LocalFellBack}");
+            }
+        return 0;
+    }
+}

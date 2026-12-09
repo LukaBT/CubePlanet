@@ -1485,3 +1485,18 @@ time to thaw.
   The big ring station is two vessels (the spinning ring and the still part on its bearing) with four rooms: the hall (with the spokes,
   hub, the bearing's passage, node and habitat: one room of 9.6 million m3), the airlock chamber (29 m3), the liquid hydrogen tank
   (1.88 million m3) and the ion engines' argon tank (27 m3). "Big Ring Station" rebuilt fresh for the user (their save in world_backups).
+
+**The freeze digging a ring's floor (2026-12-09).** Breaking floor plates round one left it cut loose. The split after a break then
+split the whole ring (VesselSplit.Split): besides the plate, 442 of the town's bits that touch nothing by a whole face (pitched roofs'
+stairs touching at their edges, ladder columns, ceiling lights) became vessels, and every piece with a ring cell had the whole ring's
+bounds (Vessel.Grow), so each piece's contacts went through the ring's whole shell, up to 400 steps a frame: the game hung (Windows
+closed it). Now:
+- **SplitAround** fills from each neighbour of the cut: the first stops once it reaches the others (the usual case); a fill that runs out
+  is a piece that came loose and goes off alone (SplitOff); one past VesselSplit.Big (50,000 cells) is the main body. A hull's welds hold
+  one way, so a hull keeps the old single fill.
+- **A ring cell grows the bounds by its own place** (a cell's margin round it), not the whole ring: a whole ring still has the ring's box.
+- **Debris by a big vessel** (VesselContacts.Debris, 64 blocks or fewer) is tested by its own corners only unless the big one's shell is
+  already made (it was made again after each edit: half a second).
+- --benchleak NAME I,Z (LEAK_ISLAND=1) digs a ring's floor headless and times each system a frame: the loose plate now splits off in
+  70 ms and no frame after it takes over 33 ms. BreakOffTest: a deck's dug-round stone goes off alone, the deck's loose block stays; a
+  ring plate's piece is 3 m round. "Big Ring Station" rebuilt again (the dug save in world_backups). 571 self-tests.
