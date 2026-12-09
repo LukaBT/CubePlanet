@@ -20,6 +20,25 @@ public sealed class SignBehavior : BlockBehavior
     public static bool IsSign(int id) => id > 0 && BEH[id] is SignBehavior;
     public static string[] Lines(BlockEntity e) { var t = e.Text; return t.Length == 0 ? Array.Empty<string>() : t.ToUpperInvariant().Split('\n'); }
 
+    /// <summary>Its letters: each a quad (block-local corners: bottom left, top left, top right, bottom right) and its glyph's texture.</summary>
+    public static IEnumerable<(V3 bl, V3 tl, V3 tr, V3 br, int tex)> Glyphs(BlockEntity e)
+    {
+        var lines = Lines(e); if (lines.Length == 0) yield break;
+        var (mid, right, up, n, w, h) = Face(e);
+        int longest = Math.Max(1, lines.Max(l => l.Length)); double s = Math.Min(w / (longest * .75), h / lines.Length); // a glyph's quad: 12 of its 16 pixels wide a letter
+        for (int li = 0; li < lines.Length; li++)
+        {
+            string l = lines[li]; double ly = ((lines.Length - 1) / 2.0 - li) * s;
+            for (int i = 0; i < l.Length; i++)
+            {
+                if (l[i] == ' ') continue; int tex = GameAssets.BlockTex("glyph_" + (int)l[i]); if (tex == 0) continue;
+                V3 c = mid + right * ((i - (l.Length - 1) / 2.0) * s * .75) + up * ly, hr = right * (s / 2), hu = up * (s / 2);
+                yield return (c - hr - hu, c - hr + hu, c + hr + hu, c + hr - hu, tex);
+            }
+        }
+    }
+    /// <summary>Its text changed: a vessel's sign is drawn in its mesh, made again where it is.</summary>
+    public static void Changed(BlockEntity e) { if (e.Pos.V != 0 && e.Pos.Vessel is { } v) v.Redraw(e.Pos.X, e.Pos.Y, e.Pos.Z); }
     /// <summary>Where its lettering goes, in its cell's block-local coordinates (0..1): the middle of the board's front face, the way the
     /// text runs (right, as read from in front), up, out of the face, and the room for it (width, height).</summary>
     public static (V3 mid, V3 right, V3 up, V3 outN, double w, double h) Face(BlockEntity e)

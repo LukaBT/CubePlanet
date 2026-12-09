@@ -178,7 +178,7 @@ public static partial class DemoWorld
                 {
                     bool rim = Math.Abs(i - fi) == 3 || Math.Abs(k - fk) == 3; c.Set(i, 2, k, rim ? "concrete_white" : "water");
                 }
-            c.Set(fi, 2, fk, "concrete_white"); c.Set(fi, 3, fk, "concrete_white"); c.Set(fi, 4, fk, "water");
+            c.Set(fi, 2, fk, "concrete_white"); c.Set(fi, 3, fk, "concrete_white"); // (no water on the column: it would run off it, water flows)
             foreach (int d in new[] { -1, 1 })
             {
                 c.Place(fi + 6 * d, 2, fk, "bench", -d, 0); c.Place(fi, 2, fk + 6 * d, "bench", 0, -d);
@@ -443,22 +443,25 @@ public static partial class DemoWorld
             }
         // utilities at the far end (by the next spoke): a hall each, their machines inside, a sign
         int u = b - 56;
-        Utility(c, u, u + 24, 46, 74, "WATER PLANT", (i, k) => { c.Set(i, 2, k, (i + k) % 3 == 0 ? "liquid_pump" : "tank_wall"); });
-        Utility(c, u, u + 24, 4, 32, "HEATING", (i, k) => { if ((i + k) % 2 == 0) c.Set(i, 2, k, "heater"); });
+        Utility(c, u, u + 24, 46, 74, "WATER PLANT", (i, k) => { c.Set(i, 2, k, i % 4 == 0 ? "liquid_pump" : "tank_wall"); });
+        Utility(c, u, u + 24, 4, 32, "HEATING", (i, k) => c.Set(i, 2, k, "heater"));
         Utility(c, u + 28, u + 52, 46, 74, "BATTERIES", (i, k) => { c.Set(i, 2, k, "battery"); });
-        Utility(c, u + 28, u + 52, 4, 32, "WORKSHOP", (i, k) => { if ((i + k) % 4 == 0) c.Set(i, 2, k, new[] { "electric_furnace", "charger", "chest", "table" }[(i / 4 + k) % 4]); });
-        Utility(c, u, u + 52, mid + 15, mid + 40, "WAREHOUSE", (i, k) => { if (k % 3 != 0) { c.Set(i, 2, k, "chest"); c.Set(i, 3, k, "chest"); } });
-        Utility(c, u, u + 24, 125, 150, "SCHOOL", (i, k) => { if (k % 3 == 0 && i % 2 == 0) { c.Set(i, 2, k, "desk"); c.Place(i, 2, k + 1, "chair", 0, -1); } });
+        Utility(c, u + 28, u + 52, 4, 32, "WORKSHOP", (i, k) => { c.Set(i, 2, k, i % 3 == 0 ? "electric_furnace" : "charger"); });
+        Utility(c, u, u + 52, mid + 15, mid + 40, "WAREHOUSE", (i, k) => { c.Set(i, 2, k, "chest"); c.Set(i, 3, k, "chest"); }, false);
+        Utility(c, u, u + 24, 125, 150, "SCHOOL", (i, k) => { if ((k - 125) % 3 == 2 && i % 2 == 0) { c.Set(i, 2, k, "desk"); c.Place(i, 2, k - 1, "chair", 0, 1); } }, false);
     }
-    /// <summary>A hall with a door to the avenue side, its machines on a grid (every other cell, aisles between), a cable through them to
-    /// the ring's power main, a sign.</summary>
-    static void Utility(RingCity c, int i0, int i1, int k0, int k1, string name, Action<int, int> put)
+    /// <summary>A hall with a door to the avenue side, its machines in rows round the ring (each row's machines touching: one network
+    /// node, and a cable at its end; a cable under every machine made the network a grid the flow had to be found through each step),
+    /// aisles between, with power a cable down its end to the ring's power main, a sign.</summary>
+    static void Utility(RingCity c, int i0, int i1, int k0, int k1, string name, Action<int, int> put, bool power = true)
     {
         c.Shell(i0, i1, 1, 8, k0, k1, "wall_panel", "pavement", "wall_panel");
-        for (int i = i0 + 2; i <= i1 - 2; i += 2) for (int k = k0 + 2; k <= k1 - 2; k++) if ((k - k0) % 4 != 0) put(i, k);
-        for (int i = i0 + 1; i < i1; i++) c.Set(i, 1, k1 - 1, "diamond_cable"); // a cable along its floor (machines on the grid of cells touching it get power)
-        for (int i = i0 + 2; i <= i1 - 2; i += 2) for (int k = k0 + 1; k < k1 - 1; k++) if (c.Get(i, 1, k) != 0) c.Set(i, 1, k, "diamond_cable");
-        c.Cable(i0 + 1, k1 - 1, i0 + 1, c.Main, 1); // to the ring's power main
+        for (int k = k0 + 2; k <= k1 - 2; k++) if ((k - k0) % 3 != 1) for (int i = i0 + 2; i <= i1 - 2; i++) put(i, k); // rows two deep, an aisle every third
+        if (power)
+        {
+            for (int k = k0 + 1; k < k1; k++) c.Set(i0 + 1, 2, k, "diamond_cable"); // along the rows' ends
+            c.Set(i0 + 1, 1, k1 - 1, "diamond_cable"); c.Cable(i0 + 1, k1 - 1, i0 + 1, c.Main, 1); // down, and to the ring's power main
+        }
         int dk = k1 > 100 ? k0 : k1; for (int y = 2; y <= 4; y++) for (int d = -1; d <= 1; d++) c.Set((i0 + i1) / 2 + d, y, dk, 0);
         c.Sign((i0 + i1) / 2, 6, dk + (dk == k1 ? 1 : -1), name, 0, dk == k1 ? 1 : -1, 3);
         for (int i = i0 + 3; i < i1; i += 6) c.Set(i, 7, (k0 + k1) / 2, "ceiling_light");
@@ -467,7 +470,7 @@ public static partial class DemoWorld
     // ---------- the Lake park: a lake with a beach and a pier, meadows, woods, paths, a playing field ----------
     static void BuildLakePark(RingCity c, int a, int b, int mid, HashSet<int> cross)
     {
-        int ci = (a + b) / 2 - 20, ck = 70; double ra = 55, rb = 26;
+        int ci = (a + b) / 2 - 20, ck = 60; double ra = 55, rb = 22; // (its banks clear of the avenue: the water held in all round)
         for (int i = ci - 62; i <= ci + 62; i++)
             for (int k = 30; k <= 110; k++)
             {

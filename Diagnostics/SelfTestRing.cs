@@ -26,7 +26,7 @@ public static partial class SelfTest
             int stone = Id("stone");
             for (int i = 0; i < N; i++) for (int k = 0; k < Wd; k++) v.Set(RX + i, 0, k, stone);
             Vessels.Add(v); v.Vel = along * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
-            int secQuads0 = VesselMesh.Sections(v).Sum(q => q.Q.Length); // drawn once: from here on edits rebuild only the sections they touch
+            int secQuads0 = VesselMesh.Sections(v).Sum(q => q.Q.Length + q.W.Length); // drawn once: from here on edits rebuild only the sections they touch
             V3 W(double a, double rho, double z) => v.ToWorld(Cx + rho * Math.Cos(a), Cy + rho * Math.Sin(a), Z0 + z);
 
             // ---- its cells: ~1 m around at the rim, 0.9 m at the band's inner face (10 %); no band thicker than 25 %, no ring under 30 m
@@ -99,7 +99,7 @@ public static partial class SelfTest
             Check(flat, $"a block placed on a plate lying on the floor, looking at it at a flat {Math.Abs(Math.Asin(M.Dot(look3, M.Nrm(W(100.5 * da, 199, 1.5) - v.ToWorld(Cx, Cy, Z0 + 1.5))))) * 180 / Math.PI:0} degrees, goes into the cell over the plate's top face");
 
             // ---- the drawn mesh, rebuilt only where the edits above touched it, is the whole mesh made again
-            int secQuads = VesselMesh.Sections(v).Sum(q => q.Q.Length), whole = VesselMesh.Build(v).Count;
+            int secQuads = VesselMesh.Sections(v).Sum(q => q.Q.Length + q.W.Length), whole = VesselMesh.Build(v).Count;
             Check(secQuads == whole && secQuads != secQuads0, $"after placing blocks the mesh's sections, each rebuilt only when an edit touched it, have the faces of the whole mesh made again ({secQuads} and {whole}; {secQuads0} before)");
 
             // ---- drawn by the GPU: the quaternion the shader turns a section's vertices with is the vessel's rotation, whichever way it points

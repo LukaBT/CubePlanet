@@ -12,6 +12,8 @@ public static partial class DemoWorld
 {
     public const double DeltaV = 2000;
     const int TankIn = 20, TankOut = 140, TankFrom = 8;
+    /// <summary>Large solar panels on the deck: 36 E/s each in full sun (the ring takes a few hundred).</summary>
+    const int SolarPanels = 50;
 
     /// <summary>Builds the drive on the spine sp (its axis along local z, f = +1 or -1 out past the frame); returns a line for the log.</summary>
     static string BuildStationDrive(Bearing b, int f, out string why)
@@ -67,7 +69,7 @@ public static partial class DemoWorld
         for (int a = -24; a <= 24; a++) for (int o = o0; o <= o1; o++) if (sp.Get(a, deckC, Zo(o)) == 0) sp.Set(a, deckC, Zo(o), plate, plateUp);
         for (int a = -24; a <= 24; a++) for (int o = o0; o <= o1; o++) if (sp.Get(a, deckC - 1, Zo(o)) == 0 && Math.Sqrt(a * a + (deckC - 1.0) * (deckC - 1)) > TankOut - .2) sp.Set(a, deckC - 1, Zo(o), skin); // (the deck rests on the tank)
         int panel = Id("solar_panel_large"), panels = 0; V3 lookDown = sp.DirToWorld(new V3(0, -1, 0));
-        for (int a = -22; a <= 20; a += 3) for (int o = o0 + 1; o + 2 < o1; o += 3) if (VesselEditing.Place(sp, a, deckC + 1, Zo(o), panel, lookDown, out _)) panels++;
+        for (int a = -22; a <= 20; a += 3) for (int o = o0 + 1; o + 2 < o1 && panels < SolarPanels; o += 3) if (VesselEditing.Place(sp, a, deckC + 1, Zo(o), panel, lookDown, out _)) panels++;
         int batteries = 0; for (int a = -24; a <= 24; a += 2) { if (sp.Get(a, deckC + 1, Zo(o0)) == 0) { Put(a, deckC + 1, o0, "battery"); batteries++; } }
         for (int a = -24; a <= 24; a++) if (sp.Get(a, deckC + 1, Zo(o0)) == 0) Put(a, deckC + 1, o0, "diamond_cable"); // the batteries and panels joined along the deck's back edge
         // down to the slip rings: along the deck's back edge's outside at o0 - 1, then down to the collar beside a slip ring

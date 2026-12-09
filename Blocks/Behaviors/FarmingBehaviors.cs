@@ -82,6 +82,7 @@ public static class Farming
 public sealed class FarmlandBehavior : BlockBehavior
 {
     public override void OnPlace(BlockPos p, int id) { var e = BlockStates.EntityOrNew(p, id); if (e != null) e.SetNum("timer", Farming.Next(1, Farming.FarmlandMax)); }
+    public override int TickEvery => 10; // (its timers count seconds: once a second is plenty)
     public override void OnTick(BlockEntity e, double dt)
     {
         var p = e.Pos; if (!p.Loaded) return;
@@ -109,6 +110,7 @@ public sealed class FarmlandBehavior : BlockBehavior
 public sealed class CropBehavior : BlockBehavior
 {
     sealed class Def { public string Seed = ""; public List<(string item, int min, int max)> Harvest = new(); }
+    public override int TickEvery => 10; // (its timers count seconds: once a second is plenty)
     static readonly Dictionary<int, Def> defs = new();
     static Def DefOf(int id)
     {

@@ -137,11 +137,14 @@ public sealed class MinerBehavior : BlockBehavior, IEnergyMachine
     BlockPos? Next(BlockEntity e)
     {
         int r = Radius(e.BlockId), depth = Depth(e.BlockId); if (!e.Pos.Loaded) return null;
+        // aboard a vessel it digs the planet's ground under it (a landed vessel's drill), never the vessel: from the planet's cell where it is
+        var o = e.Pos;
+        if (e.Pos.V != 0) { V3 w = e.Pos.Center; if (!BlockPos.TryAt(w.X, w.Y, w.Z, out o) || !o.Loaded) { e.SetNum("status", 4); return null; } }
         for (int guard = 0; guard < 4000; guard++)
         {
             int cy = (int)e.Num("cy"), cx = (int)e.Num("cx"), cz = (int)e.Num("cz");
             if (-cy > depth) return null;
-            if (e.Pos.TryOffset(cx, cy, cz, out var c) && c.Loaded)
+            if (o.TryOffset(cx, cy, cz, out var c) && c.Loaded)
             {
                 int id = c.Id;
                 if (id != 0 && !LIQ[id] && !BlockStates.entities.ContainsKey(c.Key) && (DEFS[id]?.Hardness ?? 1) >= 0 && SPC[id] == 0) return c;
@@ -177,7 +180,7 @@ public sealed class MinerBehavior : BlockBehavior, IEnergyMachine
     }
     public override string Describe(BlockEntity e)
     {
-        string st = e.Num("off") > 0 ? "OFF" : (int)e.Num("status") switch { 1 => "NO CHEST: PUT ONE NEXT TO IT", 2 => "DONE", 3 => "CHEST FULL", _ => "DIGGING" };
+        string st = e.Num("off") > 0 ? "OFF" : (int)e.Num("status") switch { 1 => "NO CHEST: PUT ONE NEXT TO IT", 2 => e.Pos.V != 0 ? "NOTHING TO DIG UNDER THE VESSEL (LAND IT ON THE GROUND)" : "DONE", 3 => "CHEST FULL", 4 => "NO GROUND UNDER THE VESSEL", _ => "DIGGING" };
         int r = Radius(e.BlockId);
         return $"{st}  {2 * r + 1}X{2 * r + 1}, LAYER {-(int)e.Num("cy")} OF {Depth(e.BlockId)}  {e.Num("mined"):0} BLOCKS  {e.Num("power"):0.0} E/S";
     }
@@ -520,7 +523,7 @@ public sealed class ElevatorStopBehavior : BlockBehavior
 public static class Elevator
 {
     public const double PlayerKg = 80, MotorEff = .8, Regen = .5, Speed = 3, Thick = .125, FrictionPerBlock = .01; public const int MaxRails = 96;
-    public sealed class Car { public BlockEntity E; public V3 At; }
+    public sealed class Car { public BlockEntity E; public V3 At; public V3 LocalAt; public bool HasLocal; }
     /// <summary>Every elevator motor (filled when placed and by the energy tick, so loaded worlds find theirs).</summary>
     public static readonly ConcurrentDictionary<long, Car> Cars = new();
     public static void Add(BlockEntity e)
@@ -649,7 +652,13 @@ public static class Elevator
     public static bool SolidOnVessel(Vessel v, V3 l)
     {
         foreach (var c in Cars.Values)
-            if (c.E.Pos.V == v.Id && c.E.Num("car") > 0 && OverLocal(c, v, l, 0, out double above) && above < 0 && above >= -Thick) return true;
+        {
+            if (c.E.Pos.V != v.Id || c.E.Num("car") <= 0) continue;
+            // (where its motor is in the vessel's frame, kept: walking aboard tests hundreds of points a frame, most nowhere near a car)
+            if (!c.HasLocal) { var m = c.E.Pos; c.LocalAt = v.Point(m.X + .5, m.Y + .5, m.Z + .5); c.HasLocal = true; }
+            if ((l - c.LocalAt).Len2 > (MaxRails + 8.0) * (MaxRails + 8.0)) continue;
+            if (OverLocal(c, v, l, 0, out double above) && above < 0 && above >= -Thick) return true;
+        }
         return false;
     }
     /// <summary>Collision: is this world point inside a car's floor? (Called from the player's hitbox test.)</summary>

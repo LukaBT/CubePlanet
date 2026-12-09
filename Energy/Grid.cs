@@ -127,7 +127,7 @@ public static class Wires
     /// <summary>World position of an anchor's attach point.</summary>
     public static V3 AttachPoint(BlockPos p, V3 local)
     {
-        if (p.V != 0) return p.Vessel?.ToWorld(p.X + local.X, p.Y + local.Y, p.Z + local.Z) ?? new V3();
+        if (p.V != 0) return p.Vessel is { } v ? v.ToWorld(v.Point(p.X + local.X, p.Y + local.Y, p.Z + local.Z)) : new V3(); // (a ring cell's: on the ring)
         if (p.Core) return new V3(p.X + local.X, p.Y + local.Y, p.Z + local.Z);
         Band B = bands[p.B]; return Gp(B, p.F, p.Z + local.Z, p.X + local.X, B.inner + p.Y + local.Y);
     }
@@ -152,6 +152,7 @@ public static class Wires
         if (Pending is not { } a || !IsAnchor(a)) { Pending = p; UI.Note("Wire start set: now right click another pylon or connector", 3); return; }
         Pending = null;
         if (Same(a, p)) { UI.Note("Wire cancelled", 1.5); return; }
+        if (a.V != p.V) { UI.Note("A wire joins two anchors on the same vessel, or two on the ground", 2.5); return; } // (a vessel moves: a wire to the ground would stretch)
         var old = Links.FirstOrDefault(l => (Same(l.A, a) && Same(l.B, p)) || (Same(l.A, p) && Same(l.B, a)));
         if (old != null) { Links.Remove(old); UI.Note("Wire removed", 1.5); return; }
         double len = Dist(a, p);
@@ -160,7 +161,7 @@ public static class Wires
     }
     public static bool Connect(BlockPos a, BlockPos b)
     {
-        if (!IsAnchor(a) || !IsAnchor(b) || Same(a, b)) return false;
+        if (!IsAnchor(a) || !IsAnchor(b) || Same(a, b) || a.V != b.V) return false;
         double len = Dist(a, b); if (len > WireSpec.MaxLength) return false;
         Links.Add(new Link { A = a, B = b, Length = len }); return true;
     }
@@ -174,8 +175,8 @@ public static class Wires
         return $"{ls.Count} WIRE{(ls.Count > 1 ? "S" : "")} {Voltage.Name(ls[0].Level)}  {flow:0.0} E/S (EACH UP TO {ls[0].Cap:0})  LOSS {loss:0.00} E/S";
     }
 
-    static JsonArray P(BlockPos p) => new() { p.Core, p.B, p.F, p.X, p.Y, p.Z };
-    static BlockPos P(JsonNode a) => new((bool)a[0], (int)a[1], (int)a[2], (int)a[3], (int)a[4], (int)a[5]);
+    static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.Core, p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.Core, p.B, p.F, p.X, p.Y, p.Z }; // (an anchor on a vessel: its id last)
+    static BlockPos P(JsonNode a) => a is JsonArray ar && ar.Count > 6 && (int)ar[6] != 0 ? BlockPos.OnVessel((int)ar[6], (int)ar[3], (int)ar[4], (int)ar[5]) : new((bool)a[0], (int)a[1], (int)a[2], (int)a[3], (int)a[4], (int)a[5]);
     public static JsonArray Save() { var r = new JsonArray(); foreach (var l in Links) r.Add(new JsonObject { ["a"] = P(l.A), ["b"] = P(l.B), ["length"] = l.Length }); return r; }
     public static void Load(JsonNode n)
     {

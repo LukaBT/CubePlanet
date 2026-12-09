@@ -13,6 +13,8 @@ public readonly struct BlockPos : IEquatable<BlockPos>
     public readonly int V;
     public BlockPos(bool core, int b, int f, int x, int y, int z) { Core = core; B = b; F = f; X = x; Y = y; Z = z; V = 0; }
     BlockPos(int vessel, int x, int y, int z) { Core = true; B = F = 0; X = x; Y = y; Z = z; V = vessel; }
+    /// <summary>A cell of vessel <paramref name="vessel"/> (by its id) without the vessel at hand (a saved wire's anchor).</summary>
+    public static BlockPos OnVessel(int vessel, int x, int y, int z) => new(vessel, x, y, z);
     /// <summary>Cell (x, y, z) of the vessel with this id.</summary>
     public static BlockPos InVessel(int vessel, int x, int y, int z) => new(vessel, x, y, z);
     /// <summary>What a step into a ring bearing's seal gives (TryStep): a cell of the core far from anything, which rooms take as a solid

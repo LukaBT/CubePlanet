@@ -9,7 +9,7 @@ public static class VesselMesh
 {
     /// <summary>A quad: corners A, B, C, D (texture u0 v0, u0 v1, u1 v1, u1 v0), its normal, texture layer and coordinates. Flip (sections):
     /// A, B, C, D run clockwise seen from the front, so it is drawn D, C, B, A.</summary>
-    public struct LQ { public V3 A, B, C, D, N; public float Lay, U0, V0, U1, V1; public bool Flip; }
+    public struct LQ { public V3 A, B, C, D, N; public float Lay, U0, V0, U1, V1; public bool Flip, Water; }
 
     public static List<LQ> Get(Vessel v)
     {
@@ -19,7 +19,7 @@ public static class VesselMesh
 
     /// <summary>A part of a vessel's mesh within ~16 m of its own origin O (vessel frame): drawn as one batch around it, left out when out of
     /// view (Camera.Vis with radius Rad). Each quad is wound so its front faces along N (drawn one sided).</summary>
-    public sealed class Section { public V3 O; public double Rad; public LQ[] Q; }
+    public sealed class Section { public V3 O; public double Rad; public LQ[] Q, W; } // (W: its water's faces, drawn in the water pass)
     /// <summary>The vessel's mesh in sections, one per 16^3 chunk of its grid (a ring's: 16 cells around, 16 layers, 16 along its axis:
     /// about 16 m), each made again only when a change touched it (Vessel.MarkMesh): placing a block on a big station rebuilds a few
     /// sections, not the whole mesh.</summary>
@@ -44,7 +44,7 @@ public static class VesselMesh
             foreach (var p in new[] { q.A, q.B, q.C, q.D }) { lo = new V3(Math.Min(lo.X, p.X), Math.Min(lo.Y, p.Y), Math.Min(lo.Z, p.Z)); hi = new V3(Math.Max(hi.X, p.X), Math.Max(hi.Y, p.Y), Math.Max(hi.Z, p.Z)); }
         }
         V3 ctr = (lo + hi) * .5;
-        v.MeshByChunk[key] = new Section { O = ctr, Rad = (hi - ctr).Len, Q = l.ToArray() };
+        v.MeshByChunk[key] = new Section { O = ctr, Rad = (hi - ctr).Len, Q = l.Where(q => !q.Water).ToArray(), W = l.Where(q => q.Water).ToArray() };
     }
 
     static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1), Surface = new(0, 0, 0, 1, .875, 1);
@@ -62,26 +62,63 @@ public static class VesselMesh
             if (LIQ[id])
             {   // loose water on a vessel (VesselWater): a block of it, its faces only toward what isn't water (or opaque), its surface an
                 // eighth below the cell's top unless more lies over it
-                bool covered = LIQ[v.Get(x, y + 1, z)];
-                Box(o, v, x, y, z, covered ? Full : Surface, d.Faces, id, state);
+                int n0 = o.Count;
+                WaterQuads(o, v, x, y, z, id, d.Faces);
+                for (int i = n0; i < o.Count; i++) { var q = o[i]; q.Water = true; o[i] = q; } // drawn as water (MovingParts.DrawVesselWater), not as a block
                 return;
             }
+            if (id == Blocks.Ice && state is > 0 and < 8) { Box(o, v, x, y, z, new BlockBox(0, 0, 0, 1, state / 8.0, 1), d.Faces, id, state); return; } // ice of a few levels (VesselWater)
             var va = Varies(id, state) ? Variant(id, state) : null;
             var faces = va?.Faces ?? d.Faces;
             if (d.Model == "cross")
-            {   // crossed quads, turned with the block any way up (a crop on farmland on a wall)
+            {   // crossed quads, turned with the block any way up (a crop on farmland on a wall); v = 0 at their bottom like the boxes' sides
                 int po = ORIENT[id] ? BlockOrient.Of(state) : 0;
                 float lay = LayTex(id, (HASVAR[id] ? Variant(id, state & ~BlockOrient.Mask).Faces : d.Faces)[0]);
                 V3 T(double a, double b, double c) { var t = BlockOrient.TurnPoint(po, a, b, c); return v.Point(x + t.X, y + t.Y, z + t.Z); } // a ring cell: bent onto the ring
-                Add(o, T(0, 0, 0), T(0, 1, 0), T(1, 1, 1), T(1, 0, 1), v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, -1)))), lay, 0, 16, 16, 0);
-                Add(o, T(1, 0, 0), T(1, 1, 0), T(0, 1, 1), T(0, 0, 1), v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, 1)))), lay, 0, 16, 16, 0);
+                Add(o, T(0, 0, 0), T(0, 1, 0), T(1, 1, 1), T(1, 0, 1), v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, -1)))), lay, 0, 0, 16, 16);
+                Add(o, T(1, 0, 0), T(1, 1, 0), T(0, 1, 1), T(0, 0, 1), v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, 1)))), lay, 0, 0, 16, 16);
                 return;
             }
-            if (d.Model == "boxes") { foreach (var mb in va?.Boxes ?? d.Boxes) Box(o, v, x, y, z, mb.Box, mb.Faces, id, state); return; }
+            if (d.Model == "boxes")
+            {
+                foreach (var mb in va?.Boxes ?? d.Boxes) Box(o, v, x, y, z, mb.Box, mb.Faces, id, state);
+                if (SignBehavior.IsSign(id) && v.Entity(x, y, z) is { } se)
+                {   // a sign's letters, in the mesh (drawn every frame they cost more than the town's other drawing)
+                    V3 n = v.CellDir(x, y, z, SignBehavior.Face(se).outN);
+                    foreach (var (bl, tl, tr, br, tex) in SignBehavior.Glyphs(se))
+                        Add(o, v.Point(x + bl.X, y + bl.Y, z + bl.Z), v.Point(x + tl.X, y + tl.Y, z + tl.Z), v.Point(x + tr.X, y + tr.Y, z + tr.Z), v.Point(x + br.X, y + br.Y, z + br.Z), n, LayTex(id, tex), 0, 0, 16, 16);
+                }
+                return;
+            }
             Box(o, v, x, y, z, Full, faces, id, state); // cube (and attached / other models: a cube for now)
         }
     }
 
+    /// <summary>The height of a vessel's water in its cell: its level's (VesselWater: a full cell's surface an eighth below the top, as the
+    /// planet's), the whole cell under more water.</summary>
+    static double WaterTop(Vessel v, int x, int y, int z) => LIQ[v.Get(x, y + 1, z)] ? 1 : .875 * VesselWater.Level(v, x, y, z) / 8;
+    /// <summary>A water cell's faces: its surface (none under more water), its sides where what is beside it is lower (only the part above
+    /// that), its bottom only over empty space; none against an opaque cube. Against a block that isn't (a floor plate, glass) a side is
+    /// drawn a centimetre in: the two faces in one place flickered (a lake on a ring's floor plates: the plates' tops were its bottom).</summary>
+    static void WaterQuads(List<LQ> o, Vessel v, int x, int y, int z, int id, int[] faces)
+    {
+        double h = WaterTop(v, x, y, z); if (h <= 0) return;
+        for (int fc = 0; fc < 6; fc++)
+        {
+            int k = fc / 2; bool pos = fc % 2 == 0;
+            int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc], nid = v.Get(nx, ny, nz);
+            if (OPQ[nid] != 0) continue;
+            const double In = .01; bool against = nid != 0 && !LIQ[nid];
+            double y0 = 0, y1 = h, c = k == 1 ? (pos ? h : 0) : (pos ? (against ? 1 - In : 1) : (against ? In : 0));
+            if (k == 1) { if (pos ? h >= 1 && LIQ[nid] : nid != 0) continue; } // under water: inside it; over anything: its bed hides it
+            else if (LIQ[nid]) { y0 = WaterTop(v, nx, ny, nz); if (y0 >= h - 1e-6) continue; } // beside water as high: inside it
+            int ia = k == 0 ? 2 : 0, ib = k == 1 ? 2 : 1; // face plane axes: x -> (z, y), y -> (x, z), z -> (x, y)
+            V3 P(double a, double bb) { var q = new double[3]; q[k] = c; q[ia] = a; q[ib] = bb; return v.Point(x + q[0], y + q[1], z + q[2]); }
+            double a0 = 0, a1 = 1, b0 = k == 1 ? 0 : y0, b1 = k == 1 ? 1 : y1;
+            var n = v.CellDir(x, y, z, new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0));
+            Add(o, P(a0, b0), P(a0, b1), P(a1, b1), P(a1, b0), n, LayTex(id, faces[fc]), 0, (float)(b0 * 16), 16, (float)(b1 * 16));
+        }
+    }
     static void Box(List<LQ> o, Vessel v, int x, int y, int z, BlockBox b, int[] faces, int id, int state)
     {
         double[] lo = { b.X0, b.Y0, b.Z0 }, hi = { b.X1, b.Y1, b.Z1 };

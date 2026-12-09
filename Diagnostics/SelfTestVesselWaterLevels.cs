@@ -1,0 +1,89 @@
+namespace CubePlanet;
+
+public static partial class SelfTest
+{
+    // VESSELS.md section 24: a vessel's water in levels (eighths of a cell). On a ring spinning at 1 g, between walls: a bucket poured on the
+    // floor spreads into a thin sheet; a column of water 4 m high collapses and runs out along the floor until it is level; not a level is
+    // lost or made, and the ring's mass goes with the water (125 kg a level); scooping takes levels out; held cold it freezes into ice as
+    // high as it was, warmed it melts into as many levels; a block placed into it pushes the water out.
+    static void VesselWaterLevelsTest()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n);
+        double Rw = 300000, gm = 9.81 * Rw * Rw; V3 face = new V3(0, Rw + 150000, 0), along = new V3(1, 0, 0);
+        bool onWas = P.on; VesselPhysics.NoContacts = true; VesselPhysics.DensityOverride = 0; VesselPhysics.BarOverride = 0; VesselPhysics.GravityOverride = p => p * (-gm / Math.Pow(p.Len, 3)); VesselPhysics.MuOverride = gm;
+        try
+        {
+            Vessels.Clear(); GasRooms.Reset(); P.on = false;
+            const int T = 14, Wd = 5; var rb = new RingBand(60, T, Wd); int N = rb.N, RX = Vessel.RX, W = Blocks.Water;
+            var v = new Vessel { Name = "Water Ring", Asleep = false, Sas = false, Ring = rb };
+            v.Ey = M.Nrm(face); v.Ex = along; v.Ez = M.Cross(v.Ex, v.Ey); v.Pos = face;
+            int wall = Id("tank_wall");
+            // a sealed tube (floor, walls, ceiling at layer 7) with air in it: the water's room (in a vacuum it would boil)
+            for (int i = 0; i < N; i++) for (int k = 0; k < Wd; k++) for (int y = 0; y <= 7; y++) if (y == 0 || y == 7 || k == 0 || k == Wd - 1) v.Set(RX + i, y, k, wall);
+            // two dams across the channel (5 high, the air over them): a stretch 40 cells long (cells 10..49) for the column, the rest for the bucket
+            for (int y = 1; y <= 5; y++) for (int k = 1; k < Wd - 1; k++) { v.Set(RX + 9, y, k, wall); v.Set(RX + 50, y, k, wall); }
+            int valve = Id("valve"); v.Set(RX + 200, 7, 2, valve, 0, new BlockEntity(default, valve, DEFS[valve].State));
+            Vessels.Add(v); v.Vel = along * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
+            v.AngVel = v.Ez * Math.Sqrt(9.81 / 59.5);
+            var room = GasRooms.Form(v.At(RX + 200, 7, 2)); room?.SetAir(1.013);
+            if (room == null || room.Leaking) { Check(false, "the water ring's tube is a sealed room"); return; }
+            void Run(double secs) { for (double t = 0; t < secs; t += .05) { VesselPhysics.Tick(.05); BlockActions.Tick(.05); } }
+            (int cells, int levels, int most) Water(int i0, int i1)
+            {
+                int c = 0, l = 0, m = 0;
+                for (int i = i0; i <= i1; i++) for (int y = 1; y <= 6; y++) for (int k = 1; k < Wd - 1; k++) { int lv = VesselWater.Level(v, RX + i, y, k); if (lv > 0) { c++; l += lv; m = Math.Max(m, lv); } }
+                return (c, l, m);
+            }
+            double m0 = v.Mass;
+            // a bucket (8 levels) poured on the floor at cell 100
+            int put = VesselWater.Pour(v, RX + 100, 1, 2, 8, VesselWater.DownAt(v, RX + 100, 1, 2) ^ 1);
+            Run(10);
+            var (bc, bl, bm) = Water(60, 140);
+            Check(put == 8 && bl == 8 && bc >= 4 && bm <= 2,
+                  $"a bucket of water (8 levels) poured on a spinning ring's floor spreads out: {bc} cells, at most {bm} levels deep ({bm / 8.0:0.000} m), {bl} levels in all");
+            // a column of water 3 x 4 high (cells 10..12, all across): 36 full cells, it collapses and runs out along the 40 m channel
+            for (int i = 10; i <= 12; i++) for (int y = 1; y <= 4; y++) for (int k = 1; k < Wd - 1; k++) v.Set(RX + i, y, k, W);
+            double m1 = v.Mass; Run(60);
+            var (cc, cl, cm) = Water(10, 49);
+            int high = 0; for (int i = 10; i <= 49; i++) for (int k = 1; k < Wd - 1; k++) if (VesselWater.Level(v, RX + i, 2, k) > 0) high++;
+            int lo = 9, hi = 0; for (int i = 10; i <= 49; i++) for (int k = 1; k < Wd - 1; k++) { int lv = VesselWater.Level(v, RX + i, 1, k); lo = Math.Min(lo, lv); hi = Math.Max(hi, lv); }
+            Check(cl == 36 * 8 && high == 0 && hi - lo <= 1 && Math.Abs(v.Mass - m1) < 1e-6 * m1 && Math.Abs(m1 - m0 - (8 + 36 * 8) * 125) < 1,
+                  $"a column of water 4 m high collapses and runs out along a 40 m channel until level: {cl / 8.0:0.0} cells of water ({36} before) in {cc} cells, none over the first layer, from {lo} to {hi} levels deep; the ring's mass went up by {(m1 - m0) / 1000:0.000} t with the water and stays as it flows");
+            // scooped: a bucket takes 8 levels out of the channel's water
+            int took = 0; for (int i = 10; i <= 49 && took < 8; i++) took += VesselWater.Take(v, RX + i, 1, 2, 8 - took);
+            Run(5);
+            Check(took == 8 && Water(10, 49).levels == 36 * 8 - 8 && Math.Abs(v.Mass - (m1 - 1000)) < 1,
+                  $"a bucket scoops 8 levels out of it: {Water(10, 49).levels / 8.0:0.0} cells of water left, the ring 1 t lighter");
+            // the room held at -20 C: the channel's water (2 and 3 levels deep) freezes into ice as high, solid only that high
+            int ice = Blocks.Ice; double m2 = v.Mass; var levelsBefore = new Dictionary<(int, int), int>();
+            for (int i = 10; i <= 49; i++) for (int k = 1; k < Wd - 1; k++) levelsBefore[(i, k)] = VesselWater.Level(v, RX + i, 1, k);
+            for (int q = 0; q < 30; q++) { room.Temp = 253.15; Run(1); }
+            int same = 0, iceCells = 0; bool solidRight = true;
+            for (int i = 10; i <= 49; i++) for (int k = 1; k < Wd - 1; k++)
+                {
+                    int il = VesselWater.IceLevel(v, RX + i, 1, k); if (il > 0) iceCells++; if (il == levelsBefore[(i, k)]) same++;
+                    if (il > 0 && i % 7 == 0)
+                    {
+                        V3 pLo = v.Point(RX + i + .5, 1 + (il - .5) / 8, k + .5), pHi = v.Point(RX + i + .5, 1 + (il + .5) / 8, k + .5);
+                        solidRight &= v.SolidLocal(pLo) && !v.SolidLocal(pHi);
+                    }
+                }
+            Check(iceCells == levelsBefore.Count && same == levelsBefore.Count && solidRight && Math.Abs(v.Mass - m2) < 1e-6 * m2,
+                  $"held at -20 C the channel's water freezes into ice as high as it was: {iceCells} cells of ice, {same} of them the same levels as their water (2 or 3), solid just under their tops and not just over ({solidRight}); the mass the same ({(v.Mass - m2) / 1000:+0.000;-0.000} t)");
+            // warmed to 15 C it melts into the same levels of water
+            for (int q = 0; q < 30; q++) { room.Temp = 288.15; Run(1); }
+            Check(Water(10, 49).levels == 36 * 8 - 8 && Enumerable.Range(10, 40).All(i => VesselWater.IceLevel(v, RX + i, 1, 2) == 0),
+                  $"warmed to 15 C it melts into as many levels of water: {Water(10, 49).levels / 8.0:0.0} cells' worth, no ice left");
+            // a block placed into the water pushes it out (as on the planet)
+            int stone = Id("stone"); int lvAt = VesselWater.Level(v, RX + 30, 1, 2);
+            bool placed = VesselEditing.Place(v, RX + 30, 1, 2, stone, v.DirToWorld(v.CellDir(RX + 30, 1, 2, new V3(0, -1, 0))), out string why);
+            Check(lvAt > 0 && placed && v.Get(RX + 30, 1, 2) == stone,
+                  $"a block placed into the water ({lvAt} levels deep there) takes its cell: {(placed ? "placed" : "refused: " + why)}");
+        }
+        finally
+        {
+            Vessels.Clear(); GasRooms.Reset(); P.on = onWas;
+            VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null; VesselPhysics.MuOverride = null;
+        }
+    }
+}

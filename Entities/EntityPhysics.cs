@@ -16,8 +16,15 @@ public static class EntityPhysics
     public static bool HitSlice(V3 p, double hw, double y0, double y1)
     {
         V3 g = Up(p); var (a1, a2) = GridAx(p, g);
-        if (FastSlice(p, g, a1, a2, hw, y0, y1, out bool hit)) return hit;
-        return ExactSlice(p, hw, y0, y1);
+        if (!NearVessel(p) && FastSlice(p, g, a1, a2, hw, y0, y1, out bool hit)) return hit; // (the fast path reads the planet's blocks only)
+        return ExactSlice(p, hw, y0, y1); // (Collision.SolidAt: a vessel's blocks too: an animal walking into a landed rocket stands on its deck)
+    }
+    /// <summary>Is a vessel's bounds within a few blocks of p (its blocks are tested exactly there)?</summary>
+    static bool NearVessel(V3 p)
+    {
+        if (Vessels.All.Count == 0) return false;
+        foreach (var v in Vessels.All) if (v.Count > 0 && (v.BoundsCentre - p).Len < v.BoundsRadius + 3) return true;
+        return false;
     }
     /// <summary>HitSlice mapping every sample point exactly (the self-test compares the fast path with it).</summary>
     internal static bool ExactSlice(V3 p, double hw, double y0, double y1)
@@ -158,10 +165,11 @@ public static class EntityPhysics
     /// <summary>One physics step: forces, then the move with collisions. Sets OnGround, InLiquid, HitWall (blocked sideways), Blocked (any way).</summary>
     public static void Move(Entity e, double dt, double stepUp = 0)
     {
-        if (e.Ride != null) { EntityRiding.Step(e, dt); return; }
+        if (e.Ride != null) { EntityRiding.Step(e, dt, stepUp); return; }
         if (EntityRiding.InSpace(e)) { EntityRiding.SpaceStep(e, dt); return; }
         linOn = false; linPending = true; linP = e.Pos; // set up only if the move tests collisions (resting items mostly do not)
         try { MoveIn(e, dt, stepUp); } finally { LinEnd(); }
+        EntityRiding.BoardIfOn(e); // stepped onto a vessel (a landed one): aboard it
     }
     static void MoveIn(Entity e, double dt, double stepUp)
     {

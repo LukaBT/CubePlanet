@@ -91,11 +91,13 @@ public static partial class SelfTest
             // ---- the room's air pumped out (a vacuum): the lake boils, an eighth goes off as vapour, the rest freezes
             Ticks(20); room = GasRooms.Of(v.At(RX + 100, T - 1, 4)); room.Set(0, 0); room.Vapour = 0; room.Temp = 288.15;
             Ticks(30);
-            int iceV = Count(ice), waterV = Count(water);
-            Check(waterV == 0 && iceV >= 40 && iceV < 60 && room.Vapour >= 8 * (60 - iceV) - 1e-9,
-                  $"in a vacuum ({room.Bar:0.000} bar) the lake boils: no water left, {iceV} cells of ice, {60 - iceV} boiled off into the room's air ({room.Vapour:0} units of vapour)");
+            int IceLevels() { int n = 0; foreach (var (x, y, z, id, _) in v.Cells()) if (id == ice) n += VesselWater.IceLevel(v, x, y, z); return n; }
+            int iceV = Count(ice), waterV = Count(water), iceL = IceLevels();
+            Check(waterV == 0 && iceV == 60 && iceL == 60 * 7 && room.Vapour >= 60 - 1e-9,
+                  $"in a vacuum ({room.Bar:0.000} bar) the lake boils: no water left, a level of each of its 60 cells boiled off into the room's air ({room.Vapour:0} units of vapour), the rest ice as high: {iceV} cells of ice, {iceL / 8.0:0.0} cells' worth");
             room.SetAir(1.013); room.Temp = 288.15; Ticks(30);
-            Check(Count(ice) == 0 && Count(water) == iceV, $"air let back in at 15 C, the ice melts: {Count(water)} cells of water");
+            int Levels() { int n = 0; foreach (var (x, y, z, id, _) in v.Cells()) if (id == water) n += VesselWater.Level(v, x, y, z); return n; }
+            Check(Count(ice) == 0 && Levels() == iceL, $"air let back in at 15 C, the ice melts into as many levels of water: {Levels() / 8.0:0.0} cells' worth ({iceL / 8.0:0.0} of ice), in {Count(water)} cells");
 
             // ---- saved with the room
             var saved = GasRooms.Save(); bool hasTemp = saved.Any(n => n?["temp"] != null);

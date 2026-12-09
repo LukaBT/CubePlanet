@@ -6,6 +6,7 @@ public static partial class SelfTest
     // by biome
     static void FaunaTest()
     {
+        Entities.Reseed(); // (the animals' wandering: the same whichever tests ran before)
         var reg = GameAssets.EntityReg;
         var animals = reg.All.Where(d => d.Behavior == "animal").ToList();
         Check(animals.Count >= 30 && animals.All(d => d.Spawn != null && d.Spawn.Biomes.Length > 0) && animals.Count(d => d.Needs != null) >= 30,
@@ -40,7 +41,7 @@ public static partial class SelfTest
         // ---- grass grows back by spreading (random block ticks): into the grazed dirt and into dirt the player placed beside it, not under a
         // block; a block built on grass kills it; tall grass and flowers sprout on it up to a meadow's density
         foreach (var x in new[] { 10, 11 }) SetCell(bi, f, x0 + x, y0 - 1, z0, dirt);     // placed dirt next to the patch
-        At(8, 0, 2).Set(Stone); bool wasGrass = At(8, -1, 2).Id == grass;                  // a block on the grass
+        SetCell(bi, f, x0 + 8, y0 - 1, z0 + 2, grass); At(8, 0, 2).Set(Stone); bool wasGrass = At(8, -1, 2).Id == grass; // a block on the grass (grass there: the deer may have grazed it)
         SetCell(bi, f, x0 + 5, y0 - 1, z0 - 4, dirt); At(5, 0, -4).Set(Stone);             // dirt under a block, next to nothing green
         var rr = new Random(9);
         void Grow(int n, int xa, int xb, int za, int zb, int ya, int yb)

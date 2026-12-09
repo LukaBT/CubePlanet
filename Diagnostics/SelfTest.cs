@@ -14,9 +14,13 @@ public static partial class SelfTest
     public static int RunOne(string name)
     {
         World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
-        var m = typeof(SelfTest).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        if (m == null) { Console.WriteLine($"SELFTEST no test {name}"); return 1; }
-        m.Invoke(null, null); Console.WriteLine($"SELFTEST {name}: {checks - fails} OK, {fails} FAILED"); return fails == 0 ? 0 : 1;
+        foreach (var one in name.Split(',')) // (several, in order: NAME1,NAME2 finds what one test leaves behind for the next)
+        {
+            var m = typeof(SelfTest).GetMethod(one, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (m == null) { Console.WriteLine($"SELFTEST no test {one}"); return 1; }
+            m.Invoke(null, null);
+        }
+        Console.WriteLine($"SELFTEST {name}: {checks - fails} OK, {fails} FAILED"); return fails == 0 ? 0 : 1;
     }
 
     public static int Run()

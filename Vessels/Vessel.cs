@@ -79,6 +79,8 @@ public sealed class Vessel
     /// <summary>The drawn mesh by 16^3 chunk (VesselMesh.Sections), the chunks whose section a change since made stale (a cell's own and its
     /// neighbours': their faces against it), and the list of sections (null: to be made again).</summary>
     internal Dictionary<long, VesselMesh.Section> MeshByChunk; internal readonly HashSet<long> MeshDirty = new(); internal List<VesselMesh.Section> MeshSections;
+    /// <summary>A cell drawn again (its look changed without the cell: a sign's text).</summary>
+    public void Redraw(int x, int y, int z) => MarkMesh(Wrap(x), y, z);
     void MarkMesh(int x, int y, int z)
     {
         if (MeshByChunk == null) return;
@@ -110,8 +112,8 @@ public sealed class Vessel
         x = Wrap(x);
         var c = ChunkOf(x, y, z, id != 0); if (c == null) return;
         int i = VesselChunk.Index(x, y, z); long key = CellKey(x, y, z);
-        int old = c.Ids[i];
-        if (old != 0) { AddMass(x, y, z, -(entMass.TryGetValue(key, out double em) ? em : CellMass(old, null))); c.Count--; Count--; if (InRing(x)) RingCount--; }
+        int old = c.Ids[i], oldSt = c.St != null ? c.St[i] : 0;
+        if (old != 0) { AddMass(x, y, z, -(entMass.TryGetValue(key, out double em) ? em : CellMass(old, null, oldSt))); c.Count--; Count--; if (InRing(x)) RingCount--; }
         massEnts.Remove(key);
         if (Ents.Remove(key, out var was) && Listed && BlockStates.entities.TryGetValue(At(x, y, z).Key, out var g) && g == was) BlockStates.entities.Remove(At(x, y, z).Key);
         entMass.Remove(key);
@@ -119,13 +121,15 @@ public sealed class Vessel
         if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
         if (id != 0)
         {
-            double m = CellMass(id, e);
+            double m = CellMass(id, e, state);
             if (e != null) { Ents[key] = e; entMass[key] = m; if (HoldsMass(e)) massEnts.Add(key); if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e; }
             AddMass(x, y, z, m); c.Count++; Count++; if (InRing(x)) RingCount++;
             Grow(x, y, z);
         }
         else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
-        Ver++; MarkMesh(x, y, z);
+        // water trading places with air (VesselWater, Quiet): what the vessel is made of for physics stays (its mass is kept as it goes)
+        if (VesselWater.Quiet && (old == 0 || old == Blocks.Water) && (id == 0 || id == Blocks.Water)) { Ver2++; Ver3++; } else Ver++;
+        MarkMesh(x, y, z);
         if (Listed)
         {
             if (!VesselWater.Quiet) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); } // (water moving into an empty cell changes no room)
@@ -138,6 +142,16 @@ public sealed class Vessel
         x = Wrap(x); var e = Entity(x, y, z); int old = Get(x, y, z);
         Set(x, y, z, id, state, e?.BlockId == id ? e : null);
         if (GridCache.IsGridId(id) || GridCache.IsGridId(old)) EnergyNet.Changed();
+    }
+    /// <summary>A water cell's level (VesselWater: 1..8 eighths of a cell; state 0 is full): its mass goes with it; nothing else changes.</summary>
+    public void SetWaterLevel(int x, int y, int z, int level)
+    {
+        x = Wrap(x); var c = ChunkOf(x, y, z, false); if (c == null) return; int i = VesselChunk.Index(x, y, z);
+        if (c.Ids[i] != Blocks.Water) return;
+        int was = c.St?[i] ?? 0, st = level >= 8 ? 0 : level; if (was == st) return;
+        AddMass(x, y, z, CellMass(Blocks.Water, null, st) - CellMass(Blocks.Water, null, was));
+        if (st != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)st; else if (c.St != null) c.St[i] = 0;
+        MarkMesh(x, y, z); Ver2++; Ver3++;
     }
     /// <summary>Changes only the state word of a cell (doors, facing, a machine's part).</summary>
     public void SetState(int x, int y, int z, int state)
@@ -176,18 +190,25 @@ public sealed class Vessel
     /// every step (a ring's tens of thousands of crops and farmland hold none).</summary>
     readonly HashSet<long> massEnts = new();
     static bool HoldsMass(BlockEntity e) => e.Inventories.Count > 0 || DEFS[e.BlockId]?.Vessel?.Tank != null;
-    /// <summary>Recounts what the block entities hold (chests filled or emptied through their window, tanks): returns true if the mass changed.</summary>
-    public bool RefreshContents()
+    /// <summary>Recounts what the block entities hold (chests filled or emptied through their window, tanks): returns true if the mass changed.
+    /// most: weigh at most this many, going round them step by step (physics, every step: a ring's frame has thousands of propellant tanks
+    /// and a town hundreds of chests; burning already takes its propellant's mass off as it goes, so only what a hand moves waits a little).</summary>
+    public bool RefreshContents(int most = int.MaxValue)
     {
         bool changed = false;
-        foreach (var k in massEnts)
-        {
-            if (!Ents.TryGetValue(k, out var e)) continue;
-            var (x, y, z) = Unkey(k);
-            double now = CellMass(Get(x, y, z), e), was = entMass.TryGetValue(k, out double w) ? w : 0;
-            if (Math.Abs(now - was) > 1e-9) { AddMass(x, y, z, now - was); entMass[k] = now; changed = true; }
-        }
+        if (massEnts.Count <= most) { foreach (var k in massEnts) changed |= Reweigh(k); return changed; }
+        if (massRound == null || massRound.Count != massEnts.Count) { massRound = massEnts.ToList(); massAt = 0; }
+        for (int i = 0; i < most; i++) { if (massAt >= massRound.Count) massAt = 0; changed |= Reweigh(massRound[massAt++]); }
         return changed;
+    }
+    List<long> massRound; int massAt;
+    bool Reweigh(long k)
+    {
+        if (!Ents.TryGetValue(k, out var e)) return false;
+        var (x, y, z) = Unkey(k);
+        double now = CellMass(Get(x, y, z), e), was = entMass.TryGetValue(k, out double w) ? w : 0;
+        if (Math.Abs(now - was) <= 1e-9) return false;
+        AddMass(x, y, z, now - was); entMass[k] = now; return true;
     }
     /// <summary>The seated player's kg at seat cell (x, y, z) (0: nobody seated).</summary>
     public void SetRider(double kg, int x, int y, int z)
@@ -230,14 +251,18 @@ public sealed class Vessel
 
     // ---------- mass ----------
     /// <summary>kg in one cell: the block (a multiblock's mass shared by its parts) and what its block entity holds (items, tank propellant).</summary>
-    public static double CellMass(int id, BlockEntity e)
+    public static double CellMass(int id, BlockEntity e, int state = 0)
     {
         var d = id > 0 && id < DEFS.Length ? DEFS[id] : null; if (d == null) return 0;
         double m = d.Mass / Math.Max(1, d.Parts.Length);
+        if (id == Blocks.Ice && DEFS[Blocks.Water] is { } wd) m = wd.Mass; // ice aboard is frozen water (VesselWater: as high as the water was): it weighs what the water did
+        if ((id == Blocks.Water || id == Blocks.Ice) && state is > 0 and < 8) m *= state / 8.0; // a vessel's water or ice cell part full (VesselWater levels)
         if (e != null) { foreach (var s in e.AllItems()) m += CubePlanet.Mass.Of(s); if (d.Vessel?.Tank != null) m += e.Num("fill"); }
         else if (d.Vessel?.Tank != null) m += d.State.Find("fill")?.DefNumber ?? 0; // a tank with no block entity yet holds its default (full)
         return m;
     }
+    /// <summary>Water in its store (levels: VesselWater.SetStore), from its drains, for its springs.</summary>
+    public double WaterStore;
     public double Mass; double sx, sy, sz, qxx, qyy, qzz, qxy, qxz, qyz; // sum m, sum m c, sum m c c^T (c = cell centre, local)
     void AddMass(int x, int y, int z, double m)
     {
@@ -554,19 +579,30 @@ public sealed class Vessel
     public bool SolidAt(V3 w) => SolidLocal(ToLocal(w));
     /// <summary>Inside one of the collision boxes of a vessel block (point in the vessel's frame): a straight cell's, or a ring cell's (its
     /// boxes bent with it).</summary>
+    /// <summary>Does the block in a cell take up the point (fx, fy, fz) in it? Ice of a few levels (VesselWater) only its bottom eighths.</summary>
+    bool CellCollides(int id, int x, int y, int z, double fx, double fy, double fz)
+    {
+        if (id == Blocks.Ice && StateAt(x, y, z) is int st && st is > 0 and < 8) return fy < st / 8.0;
+        return Collides(id, VARG[id] ? StateAt(x, y, z) : 0, fx, fy, fz);
+    }
+    bool CellSelects(int id, int x, int y, int z, double fx, double fy, double fz)
+    {
+        if (id == Blocks.Ice && StateAt(x, y, z) is int st && st is > 0 and < 8) return fy < st / 8.0;
+        return Selects(id, VARG[id] ? StateAt(x, y, z) : 0, fx, fy, fz);
+    }
     public bool SolidLocal(V3 l)
     {
         int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z), id = Get(x, y, z);
-        if (id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z) && !(PastSkin(l) && CutBySkin(x, y, z))) return true; // (a block cut to a hull's skin: not past it)
+        if (id != 0 && CellCollides(id, x, y, z, l.X - x, l.Y - y, l.Z - z) && !(PastSkin(l) && CutBySkin(x, y, z))) return true; // (a block cut to a hull's skin: not past it)
         if (Elevator.OnVessels > 0 && Elevator.SolidOnVessel(this, l)) return true; // an elevator car's floor
         if (Ring == null || !RingCellAt(l, out x, out y, out z, out var f)) return false;
-        id = Get(x, y, z); return id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, f.X, f.Y, f.Z);
+        id = Get(x, y, z); return id != 0 && CellCollides(id, x, y, z, f.X, f.Y, f.Z);
     }
     public bool SelectsAt(V3 l, out int x, out int y, out int z)
     {
-        if (Ring != null && RingCellAt(l, out x, out y, out z, out var f) && Get(x, y, z) is int rid && rid != 0 && Selects(rid, VARG[rid] ? StateAt(x, y, z) : 0, f.X, f.Y, f.Z)) return true;
+        if (Ring != null && RingCellAt(l, out x, out y, out z, out var f) && Get(x, y, z) is int rid && rid != 0 && CellSelects(rid, x, y, z, f.X, f.Y, f.Z)) return true;
         x = (int)Math.Floor(l.X); y = (int)Math.Floor(l.Y); z = (int)Math.Floor(l.Z);
         int id = Get(x, y, z); if (id == 0 || PastSkin(l) && CutBySkin(x, y, z)) return false;
-        return Selects(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z);
+        return CellSelects(id, x, y, z, l.X - x, l.Y - y, l.Z - z);
     }
 }

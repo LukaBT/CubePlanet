@@ -893,7 +893,8 @@ public static class GasRooms
                 if (!Busy(r.Key) && (r.Cells == null || Touched(r))) StartRefill(r);
                 if (!All.ContainsKey(r.Key) || r.Cells == null || r.Leaking) continue;
                 if (r.Vent) r.Breathe(); // the outside's air, at the outside's pressure now
-                UpdateWeak(r); Blowout(r);
+                if (r.Water > 1e-9) UpdateWeak(r); // (its pool's level moves; without one its weakest wall changes only with its walls, and the
+                Blowout(r);                        //  fills and local updates look again then: a station's hall has 600,000 of them, a 20 ms hitch a second)
             }
         }
         RunJobs(Budget);

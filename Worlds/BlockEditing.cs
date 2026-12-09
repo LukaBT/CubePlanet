@@ -53,9 +53,11 @@ public static class BlockEditing
                 if (useClick) { if (pod) Vessels.Use(vh, sneaking); else VesselEditing.Use(v, vh.X, vh.Y, vh.Z); }
                 return;
             }
+            if ((brk || plc) && held is { IsEmpty: false } && held.Def?.Behavior == "bucket") { WaterSim.VesselBucketUse(held, vh, brk, plc); return; } // water aboard
             if (brk) { VesselEditing.Break(v, vh.X, vh.Y, vh.Z); return; }
             if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "hoe") { if (useClick && !Farming.Till(v.At(vh.X, vh.Y, vh.Z))) UI.Note("A hoe tills dirt or grass with air above it", 1.5); return; } // farming aboard
             if (!plc) return;
+            if (held is { IsEmpty: false } && held.Def?.Behavior == "spawn_entity") { if (useClick && !Entities.SpawnOnVessel(held, v, vh.X, vh.Y, vh.Z, vh.Point)) UI.Note("Nothing can appear there", 1.5); return; } // an animal aboard
             int put = PlayerInventory.HeldBlock; if (put == 0) return;
             V3 before = vh.Point - C.f * .06; string why;
             if (VesselEditing.Grid == 1)

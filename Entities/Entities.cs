@@ -11,7 +11,9 @@ public static class Entities
     static readonly Dictionary<long, Entity> byUid = new();
     /// <summary>The next unique id (saved with the world).</summary>
     public static long NextUid = 1;
-    public static readonly Random Rng = new(12345);
+    public static Random Rng { get; private set; } = new(12345);
+    /// <summary>The entities' random numbers from the start again (a self-test whose animals' wandering must not depend on the tests before it).</summary>
+    public static void Reseed(int seed = 12345) => Rng = new Random(seed);
     /// <summary>The player's entity (made when the first tick runs in a world).</summary>
     public static Entity Player;
     /// <summary>Seconds before the player can pick up items: from broken blocks / dropped from the hand (Minecraft: 10 and 40 ticks).</summary>
@@ -215,6 +217,17 @@ public static class Entities
         double blockDist = blockHit == null ? reach : (new V3(blockHit.x, blockHit.y, blockHit.z) - eye).Len;
         var e = Raycast(eye, C.f, blockDist, out _); if (e == null) return false;
         e.Beh.Hurt(e, 2, eye); return true;
+    }
+    /// <summary>The same against a vessel's block: the entity appears in the cell in front of the face clicked, aboard (moving with it).</summary>
+    public static bool SpawnOnVessel(ItemStack held, Vessel v, int hx, int hy, int hz, V3 point)
+    {
+        string name = DefinitionFile.Str(held.Def.Json, "properties.definition.entity");
+        if (!GameAssets.EntityReg.Has(name) || !VesselEditing.Target(v, hx, hy, hz, point, C.f, out int x, out int y, out int z, out _, out _) || v.Get(x, y, z) != 0) return false;
+        V3 c = v.ToWorld(v.Point(x + .5, y + .5, z + .5));
+        var e = Spawn(GameAssets.EntityReg.Get(name), c, Vessels.PointVel(v, c)); EntityRiding.Board(e, v);
+        e.LPos -= EntityRiding.LocalUp(e) * .49; e.PrevL = e.LPos; EntityRiding.Sync(e); e.PrevPos = e.Pos; // its feet on the cell's floor
+        V3 look = new V3(C.x, C.y, C.z) - e.Pos, g = e.Up; if ((look - g * M.Dot(look, g)).Len2 > 1e-6) e.Look = M.Nrm(look - g * M.Dot(look, g)); // facing the player
+        return true;
     }
     /// <summary>Right click with an item whose behaviour is "spawn_entity" (properties.definition.entity): the entity appears on the clicked block.</summary>
     public static bool SpawnFromItem(ItemStack held, RayHit T)

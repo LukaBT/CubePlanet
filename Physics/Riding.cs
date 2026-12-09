@@ -19,6 +19,7 @@ public static class Riding
     /// while floating).</summary>
     public static int UpAxis = 1, UpSign = 1;
     public static bool Floating, Ground;
+    static bool climbing; // on a ladder this step, or not walking (no stepping up)
     /// <summary>Gravity felt in the vessel (local, m/s^2) standing still there: what decides the floor and floating. FeltMove: what the
     /// player felt in the last substep, moving as they were (a spinning vessel's Coriolis part included: heavier running along the spin).</summary>
     public static V3 Felt, FeltMove;
@@ -144,6 +145,34 @@ public static class Riding
     /// under a plate's thickness) brings a plate into the body only through those faces, so a plate between Col's points (an edge of
     /// a deck beside its ladder hole, a wall's end) stops it as a wall does: floating past one, the body no longer slips onto it.</summary>
     public static bool ColMove(Vessel v, V3 f, V3 dir) => Col(v, f, BodyH) || Surface(v, f, dir, false);
+    /// <summary>Walking aboard into a ledge up to <see cref="PlayerPhysics.STEP"/> high (a slab, a stair), standing on a floor: the body goes up
+    /// onto it, as on the planet (Player.StepMv): the lowest lift (2 cm steps) with room over the head now and the move free there. A full
+    /// block still stops it.</summary>
+    /// <summary>A flat conveyor belt under the feet aboard moves the player along it (Conveyor.CarryPlayer on the planet).</summary>
+    static void CarryOnBelt(Vessel v, V3 u, double h)
+    {
+        BlockPos under = default; bool found = false;
+        foreach (double at in new[] { -.05, .1 })
+        {
+            v.CellAtLocal(P.lp + u * at, out int x, out int y, out int z);
+            if (Conveyor.IsBelt(v.Get(x, y, z))) { under = v.At(x, y, z); found = true; break; }
+        }
+        if (!found || Conveyor.Slope(under) != "flat") return;
+        var (dx, _, dz) = Conveyor.Dir(Conveyor.Facing(under));
+        V3 d = v.CellDir(under.X, under.Y, under.Z, new V3(dx, 0, dz)); d -= u * M.Dot(d, u); if (d.Len2 < 1e-9) return;
+        V3 mv = M.Nrm(d) * (ConveyorBehavior.Speed * h);
+        if (!ColMove(v, P.lp + mv, mv)) P.lp += mv;
+    }
+    static bool StepUp(Vessel v, V3 np, V3 move, V3 u)
+    {
+        if (!Ground || Floating) return false;
+        for (double lift = .02; lift <= PlayerPhysics.STEP + 1e-9; lift += .02)
+        {
+            if (ColMove(v, P.lp + u * lift, u * lift)) return false; // no head room to go up this far
+            if (!ColMove(v, np + u * lift, move)) { P.lp = np + u * lift; return true; }
+        }
+        return false;
+    }
     /// <summary>How far apart (m) the points Surface tests are: under a plate's thickness (1/16 m) over the square root of 2, so a plate
     /// crossing a face at any angle (a curved hull's skin too) covers one of them.</summary>
     public const double Dense = .04;
@@ -331,12 +360,12 @@ public static class Riding
                 V3 dir = lf * fw + lr * sd + lu * ((jump ? 1 : 0) - (sneak ? 1 : 0)); if (dir.Len > 1) dir = M.Nrm(dir);
                 if (dir.Len2 > 0) lv += (dir * FloatSpeed * (ctrl ? 2 : 1) - lv) * (1 - Math.Exp(-FloatResponse * h));
                 else lv *= Math.Exp(-FloatDrag * h);
-                lv += fs * h;
+                lv += fs * h; climbing = false;
             }
             else
             {
                 double gm = -M.Dot(fs, u); V3 side = fs + u * gm; // pressed toward the floor by gm; a little sideways (thrust, Coriolis)
-                V3 rungs = u; bool climb = fw >= 0 && OnLadder(v, P.lp, out rungs); // on a ladder: forward or jump climbs, sneak goes down, nothing held stays put
+                V3 rungs = u; bool climb = fw >= 0 && OnLadder(v, P.lp, out rungs); climbing = climb || (fw == 0 && sd == 0); // (no walking: no stepping up: a spin's sideways push into a ladder's wall is not a step) // on a ladder: forward or jump climbs, sneak goes down, nothing held stays put
                 if (Ground) side = Grip(side, gm); // standing: the floor's grip holds against a sideways pull (a flat floor off a spin's axis)
                 if (climb) side = new V3(); // on a ladder the hands hold against it (climbing a spoke, Coriolis pushes sideways)
                 V3 f2 = lf - u * M.Dot(lf, u); if (f2.Len < .05) { f2 = lu - u * M.Dot(lu, u); if (M.Dot(lf, u) > 0) f2 = -f2; }
@@ -369,6 +398,7 @@ public static class Riding
                         V3 np = P.lp + ax * d;
                         if (!ColMove(v, np, ax * d)) { P.lp = np; continue; }
                         if (wi > 0) { bool over = false; for (double lift = .002; lift <= RingRise + 1e-9; lift += .002) if (!ColMove(v, np + u * lift, ax * d + u * lift)) { P.lp = np + u * lift; over = true; break; } if (over) continue; }
+                        if (wi > 0 && !climbing && StepUp(v, np, ax * d, u)) continue; // a slab, a stair, a kerb: up onto it
                         // sliding: the parts of the move along the vessel's own axes that are free (a spoke's straight walls are along them:
                         // falling down a spoke off its middle, the way out from the axis slants into a wall, and stopping dead would hang the
                         // body there)
@@ -392,11 +422,13 @@ public static class Riding
                     V3 np = P.lp + Ax(a) * d;
                     if (!ColMove(v, np, Ax(a) * d)) { P.lp = np; continue; }
                     if (Funnel(v, np, Math.Abs(d))) continue;
+                    if (Math.Abs(M.Dot(Ax(a), u)) < .5 && !climbing && StepUp(v, np, Ax(a) * d, u)) continue; // a slab, a stair, a kerb: up onto it
                     double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (ColMove(v, P.lp + Ax(a) * (d * mid), Ax(a) * d)) hi = mid; else lo = mid; }
                     P.lp += Ax(a) * (d * lo); lv = With(lv, a, 0); break;
                 }
             }
             Ground = !Floating && Col(v, P.lp - u * .04);
+            if (Ground) CarryOnBelt(v, u, h); // standing on a flat conveyor belt aboard: it carries the player, as on the planet
         }
         P.lv = lv;
         // through a ring station's bearing: past its seal plane near the axis the player rides the other half (its floor kept)

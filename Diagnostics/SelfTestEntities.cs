@@ -6,6 +6,7 @@ public static partial class SelfTest
     // despawning, freezing in unloaded land, arrows (hit an animal, stick in a wall), an animal walking, saving and reloading every entity
     static void EntityTest()
     {
+        Entities.Reseed(); // (the deer's wandering: the same whichever tests ran before)
         int Item(string n) => GameAssets.ItemReg.Id(n);
         var reg = GameAssets.EntityReg;
         Check(reg.Has("player") && reg.Get("item").Behavior == "item" && reg.Get("arrow").Behavior == "projectile" && reg.Get("deer").Model.Length > 0 && reg.Get("deer").SkinLayer > 0,

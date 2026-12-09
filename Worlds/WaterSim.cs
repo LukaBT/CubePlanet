@@ -327,6 +327,36 @@ public static class WaterSim
         int i = Array.IndexOf(f.Values, DEFS[liquid].IdName); if (i < 0) return false;
         bucket.State = f.With(bucket.State, i); return true;
     }
+    /// <summary>A bucket aimed at a vessel (VesselWater: its water in levels): break scoops from the first water cell along the aim, place
+    /// pours into the cell in front of the face aimed at (and up over it as it fills). Only water: other liquids aren't loose on vessels.</summary>
+    internal static void VesselBucketUse(ItemStack bucket, Vessels.Hit vh, bool brk, bool plc)
+    {
+        var fillF = bucket.Def.State.Find("fill"); if (fillF == null) return; var v = vh.V;
+        int cap = Math.Max(1, bucket.Def.Capacity), bk = fillF.Value(bucket.State);
+        if (brk)
+        {
+            if (bk >= cap) { UI.Note("Bucket is full", 1.2); return; }
+            if (bk > 0 && BucketLiquid(bucket) != Water) { UI.Note($"The bucket holds {DEFS[BucketLiquid(bucket)].Name.ToLowerInvariant()}: pour it out first", 1.5); return; }
+            V3 cam = new(C.x, C.y, C.z);
+            for (double t = 0; t <= vh.Dist + .05; t += .05)
+            {
+                v.CellAtLocal(v.ToLocal(cam + C.f * t), out int x, out int y, out int z);
+                if (v.Get(x, y, z) != Water) continue;
+                if (!SetBucketLiquid(bucket, Water)) return;
+                int took = VesselWater.Take(v, x, y, z, cap - bk); bucket.State = fillF.With(bucket.State, bk + took); return;
+            }
+            return;
+        }
+        if (plc)
+        {
+            if (bk == 0) { UI.Note("Bucket is empty", 1.2); return; }
+            if (BucketLiquid(bucket) != Water) { UI.Note("Only water can be poured on a vessel", 1.5); return; }
+            if (!VesselEditing.Target(v, vh.X, vh.Y, vh.Z, vh.Point, C.f, out int tx, out int ty, out int tz, out _, out _)) return;
+            int d = VesselWater.DownAt(v, tx, ty, tz), put = VesselWater.Pour(v, tx, ty, tz, bk, d >= 0 ? d ^ 1 : -1);
+            if (put == 0) { UI.Note("No room for water there", 1.2); return; }
+            bucket.State = fillF.With(bucket.State, bk - put);
+        }
+    }
     /// <summary>Bucket item (behavior "bucket"): break = scoop up to its capacity, place = pour everything. The fill level is the stack's "fill"
     /// state, the liquid its "liquid" state (one liquid at a time).</summary>
     internal static void BucketUse(ItemStack bucket, bool brk, bool plc)

@@ -36,7 +36,7 @@ public static unsafe class Dx
     static ID3D11Texture2D* shadowTex; static readonly ID3D11DepthStencilView*[] shadowDsv = new ID3D11DepthStencilView*[Gpu.CASC]; static ID3D11ShaderResourceView* shadowSrv;
     static ID3D11SamplerState* linClamp, blockPoint, shadowCmp;
     static ID3D11Buffer* cbFrame, cbPush, dynVB; static uint dynOff; const uint DynSize = 32u << 20;
-    static readonly float[] ubo = new float[Gpu.UBO_FLOATS], push = new float[8]; static bool uboDirty = true, pushDirty = true;
+    static readonly float[] ubo = new float[Gpu.UBO_FLOATS], push = new float[16]; static bool uboDirty = true, pushDirty = true;
     static int fi; static DxPipe bound;
     public static string DeviceName = ""; public static bool Integrated;
 
@@ -70,7 +70,7 @@ public static unsafe class Dx
         CreateSwapChain();
         factory->MakeWindowAssociation(hwnd, 2); // no Alt+Enter (the game has its own fullscreen toggle)
         // constant buffers, the dynamic vertex ring, samplers, shadow cascades
-        cbFrame = MkBuf((uint)Gpu.UBO_FLOATS * 4, BindFlag.ConstantBuffer, Usage.Dynamic, null); cbPush = MkBuf(32, BindFlag.ConstantBuffer, Usage.Dynamic, null);
+        cbFrame = MkBuf((uint)Gpu.UBO_FLOATS * 4, BindFlag.ConstantBuffer, Usage.Dynamic, null); cbPush = MkBuf(64, BindFlag.ConstantBuffer, Usage.Dynamic, null);
         dynVB = MkBuf(DynSize, BindFlag.VertexBuffer, Usage.Dynamic, null);
         linClamp = MkSampler(Filter.MinMagLinearMipPoint, TextureAddressMode.Clamp, 0, false);
         blockPoint = MkSampler(Filter.MinMagPointMipLinear, TextureAddressMode.Wrap, 4, false);
@@ -517,6 +517,7 @@ public static unsafe class Dx
     public static void UboSet(int i, float v) { if (ubo[i] != v) { ubo[i] = v; uboDirty = true; } }
     public static void SetPush(float x, float y, float z, float w) { push[0] = x; push[1] = y; push[2] = z; push[3] = w; push[4] = push[5] = push[6] = push[7] = 0; pushDirty = true; } // uK cleared: Gpu.Push
     public static void SetPushK(float r, float g, float b, float a) { push[4] = r; push[5] = g; push[6] = b; push[7] = a; pushDirty = true; }
+    public static void SetPushR(float a, float b, float c, float d, float e, float f, float g, float h) { push[8] = a; push[9] = b; push[10] = c; push[11] = d; push[12] = e; push[13] = f; push[14] = g; push[15] = h; pushDirty = true; }
     static void Upd(ID3D11Buffer* b, float[] data)
     {
         MappedSubresource ms; Chk(ctx->Map((ID3D11Resource*)b, 0, Map.WriteDiscard, 0, &ms), "map constants");

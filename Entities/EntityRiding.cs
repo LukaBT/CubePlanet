@@ -30,10 +30,19 @@ public static class EntityRiding
     /// <summary>Is it high above all land (no block grid there: it never counts as loaded)?</summary>
     public static bool InSpace(Entity e) => e.Ride == null && e.Pos.Len - R > HMAX + 16;
 
+    /// <summary>On the planet, standing on a vessel's blocks (one landed: in at its hatch, up its ramp): aboard it, so it goes where the vessel
+    /// goes (an animal brought into a rocket flies with it).</summary>
+    public static void BoardIfOn(Entity e)
+    {
+        if (e.Ride != null || !e.OnGround || Vessels.All.Count == 0) return;
+        V3 up = EntityPhysics.Up(e.Pos);
+        foreach (var v in Vessels.All) if (v.Count > 0 && Riding.Near(v, e.Pos, 0) && Riding.StandsOn(v, e.Pos, up)) { Board(e, v); return; }
+    }
     /// <summary>Puts e aboard v at its current world position and velocity.</summary>
     public static void Board(Entity e, Vessel v)
     {
         V3 vel = e.Vel; e.Ride = v; e.LPos = v.ToLocal(e.Pos); e.PrevL = e.LPos; e.LVel = Loc(v, vel - Vessels.PointVel(v, e.Pos));
+        if (e.Def.Behavior == "animal") { e.SetNum("natural", 0); AnimalBehavior.Forget(e); } // taken aboard: kept, not a wild one thinned out; its places were the world's
         e.RideAxis = 1; e.RideSign = 1; e.OnGround = false; e.Rail = null;
         V3 felt = Loc(v, VesselPhysics.FeltAt(v, e.Pos)); if (felt.Len >= Weightless) Orient(e, felt);
     }
@@ -43,6 +52,7 @@ public static class EntityRiding
         if (e.Ride is not { } v) return;
         if (Vessels.All.Contains(v)) { e.Pos = v.ToWorld(e.LPos); e.Vel = Vessels.PointVel(v, e.Pos) + v.DirToWorld(e.LVel); }
         e.Ride = null; e.PrevPos = e.Pos; e.LVel = new V3();
+        if (e.Def.Behavior == "animal") AnimalBehavior.Forget(e); // (its places were the vessel's)
     }
     static void Orient(Entity e, V3 felt)
     {
@@ -53,7 +63,7 @@ public static class EntityRiding
     /// <summary>Item stacks popping out of a vessel cell: they ride the vessel.</summary>
     public static void DropAt(Vessel v, int x, int y, int z, IEnumerable<ItemStack> stacks)
     {
-        V3 c = new(x + .5, y + .5, z + .5), felt = Loc(v, VesselPhysics.FeltAt(v, v.ToWorld(c))); bool floating = felt.Len < Weightless;
+        V3 c = v.Point(x + .5, y + .5, z + .5), felt = Loc(v, VesselPhysics.FeltAt(v, v.ToWorld(c))); bool floating = felt.Len < Weightless; // (a ring cell's middle: on the ring, not its cell numbers)
         foreach (var s in stacks)
         {
             if (s == null || s.IsEmpty) continue;
@@ -89,7 +99,7 @@ public static class EntityRiding
     }
 
     /// <summary>One tick aboard: felt gravity, the cabin air's drag, collisions with the vessel's blocks, leaving its bounds.</summary>
-    public static void Step(Entity e, double dt)
+    public static void Step(Entity e, double dt, double stepUp = 0)
     {
         var v = e.Ride; if (v == null) return;
         if (!Vessels.All.Contains(v)) { e.Ride = null; e.Vel = new V3(); return; } // the vessel went (put back into the planet): stays where it was
@@ -111,18 +121,36 @@ public static class EntityRiding
         vh *= Math.Exp(-(d.Drag * air + (e.OnGround && !floating ? d.Friction : 0)) * dt); vu *= Math.Exp(-d.Drag * air * dt);
         lv = vh + u * vu;
         bool blocked = false, down = false;
+        // the moves along three directions in turn: the vessel's axes, or in a ring its up and the floor's two ways (round the ring and
+        // along its axis: the vessel's x and y both run into its curved floor, and a walk along it stopped dead each step)
+        var (r1, r2) = LocalSides(e); bool ring = InRing(e);
         for (int a = 0; a < 3; a++)
         {
-            double dAll = lv[a] * dt; if (Math.Abs(dAll) < 1e-12) continue;
+            V3 ax = ring ? (a == 0 ? r1 : a == 1 ? r2 : u) : Ax(a);
+            double comp = M.Dot(lv, ax), dAll = comp * dt; if (Math.Abs(dAll) < 1e-12) continue;
             int n = (int)Math.Ceiling(Math.Abs(dAll) / Riding.MaxStep); double dd = dAll / n; // in steps under a plate's thickness: none falls through one
             for (int s = 0; s < n; s++)
             {
-                V3 np = e.LPos + Ax(a) * dd;
+                V3 np = e.LPos + ax * dd;
                 if (!Col(v, e, np, hw, h)) { e.LPos = np; continue; }
-                double lo = 0, hi = 1; for (int j = 0; j < 6; j++) { double m = (lo + hi) / 2; if (Col(v, e, e.LPos + Ax(a) * (dd * m), hw, h)) hi = m; else lo = m; }
-                e.LPos += Ax(a) * (dd * lo); blocked = true;
-                if (M.Dot(Ax(a), u) * Math.Sign(dd) < -.5) down = true; // stopped moving down (in a ring: the axis the move is mostly along)
-                lv = With(lv, a, floating ? -lv[a] * .3 : 0); // floating things bounce off the walls a little
+                // along a floor (across its up), standing on it: a curved floor (a ring's: a step along it goes into it by step^2 / 2r) or a
+                // seam a few mm high is gone over, as the player's walk does (Riding.MaxStep); its gravity puts it back down
+                if (e.OnGround && Math.Abs(M.Dot(ax, u)) < .5)
+                {
+                    bool over = false;
+                    foreach (double lift in new[] { .01, .025, Riding.MaxStep }) if (!Col(v, e, np + u * lift, hw, h)) { e.LPos = np + u * lift; over = true; break; }
+                    // an animal walking (stepUp: as high as it climbs on the planet) goes up onto a slab, a stair, a ledge
+                    for (double lift = .05; !over && lift <= stepUp + 1e-9; lift += .05)
+                    {
+                        if (Col(v, e, e.LPos + u * lift, hw, h)) break; // no head room
+                        if (!Col(v, e, np + u * lift, hw, h)) { e.LPos = np + u * lift; over = true; }
+                    }
+                    if (over) continue;
+                }
+                double lo = 0, hi = 1; for (int j = 0; j < 6; j++) { double m = (lo + hi) / 2; if (Col(v, e, e.LPos + ax * (dd * m), hw, h)) hi = m; else lo = m; }
+                e.LPos += ax * (dd * lo); blocked = true;
+                if (M.Dot(ax, u) * Math.Sign(dd) < -.5) down = true; // stopped moving down (in a ring: the axis the move is mostly along)
+                lv += ax * ((floating ? -comp * .3 : 0) - comp); // floating things bounce off the walls a little
                 break;
             }
         }

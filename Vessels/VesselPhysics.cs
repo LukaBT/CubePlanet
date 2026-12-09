@@ -270,6 +270,8 @@ public static class VesselPhysics
         if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         TickOnce(dt);
     }
+    /// <summary>Block entities a vessel weighs again each step (Vessel.RefreshContents).</summary>
+    public const int MassSlice = 256;
     static void TickOnce(double dt)
     {
         LaunchAutopilot.Step(dt); VesselDocking.AssistStep(dt);
@@ -278,8 +280,8 @@ public static class VesselPhysics
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
-            v.RefreshContents(); if (Pilot.V == v) Pilot.UpdateMass();
-            if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(); Bearings.Step(br, dt); } continue; } // a ring and its spine move as one (Bearings)
+            v.RefreshContents(MassSlice); if (Pilot.V == v) Pilot.UpdateMass();
+            if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } continue; } // a ring and its spine move as one (Bearings)
             if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) continue;
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); continue; }

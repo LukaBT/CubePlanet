@@ -35,6 +35,9 @@ public sealed class AnimalBehavior : EntityBehavior
     public static long ProfAnimalTicks, ProfThink, ProfMove, ProfMoveSolid;
     public override void Tick(Entity e, double dt)
     {
+        // aboard a vessel: placed where the vessel is now (it moved since the last tick: in orbit ~70 m); it steers its velocity against the
+        // vessel's grid and faces the way it faced in it
+        if (e.Ride is { } rv0) { EntityRiding.Sync(e); e.Vel = rv0.DirToWorld(e.LVel); if (e.LLook.Len2 > 1e-9) e.Look = rv0.DirToWorld(e.LLook); }
         var d = e.Def; V3 g = e.Up; var (tu, tv) = GridAx(e.Pos, g);
         double flee = e.Num("flee"); if (flee > 0) e.SetNum("flee", flee -= dt);
         e.ThinkT -= dt;
@@ -62,8 +65,8 @@ public sealed class AnimalBehavior : EntityBehavior
                 if (dist < best - .3 || best == 0) { e.SetNum("gbest", dist); e.SetNum("gstuck", 0); } else e.SetNum("gstuck", e.Num("gstuck") + dt);
                 if (e.Num("gstuck") > 5 || e.Num("gtime") > 25)
                 {   // cannot get there (a high bank, a wall): avoid that spot for a while, forget it if it was a remembered one
-                    e.SetNum("bx", target.X); e.SetNum("by", target.Y); e.SetNum("bz", target.Z); e.SetNum("bt", e.Age + 60);
-                    foreach (var mk in new[] { "w", "f" }) if (e.Num(mk + "mem") > 0 && (new V3(e.Num(mk + "x"), e.Num(mk + "y"), e.Num(mk + "z")) - target).Len < 3) e.SetNum(mk + "mem", 0);
+                    SetKept(e, "bx", "by", "bz", target); e.SetNum("bt", e.Age + 60);
+                    foreach (var mk in new[] { "w", "f" }) if (e.Num(mk + "mem") > 0 && (Kept(e, mk + "x", mk + "y", mk + "z") - target).Len < 3) e.SetNum(mk + "mem", 0);
                     e.SetNum("goal", goal = GoalNone); e.SetNum("ai_t", 3); e.SetNum("walk", 1); double a = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = tu * Math.Cos(a) + tv * Math.Sin(a);
                 }
             }
@@ -84,12 +87,12 @@ public sealed class AnimalBehavior : EntityBehavior
         }
         if (d.Aquatic && e.InLiquid) swim3d = true;
 
-        double G = PlayerPhysics.Gravity * GravK(e.Pos.Len);
+        double G = e.Ride is { } rg ? VesselPhysics.FeltAt(rg, e.Pos).Len : PlayerPhysics.Gravity * GravK(e.Pos.Len);
         double vu = M.Dot(e.Vel, g); V3 vh = e.Vel - g * vu;
         if (swim3d)
         {   // swimming in 3D: no sinking or floating while it swims somewhere; fish turn back before leaving the water
             V3 dir = e.Look.Len2 > 1e-9 ? M.Nrm(e.Look) : tu;
-            if (d.Aquatic) { V3 ahead = e.Center + dir * (e.HalfW + .6); if (!Blocks.LIQ[GetAt(ahead.X, ahead.Y, ahead.Z)]) { dir = M.Nrm(-dir + (tu * (Entities.Rng.NextDouble() - .5) + tv * (Entities.Rng.NextDouble() - .5))); e.Look = dir; } }
+            if (d.Aquatic) { V3 ahead = e.Center + dir * (e.HalfW + .6); if (!Blocks.LIQ[IdAt(e, ahead)]) { dir = M.Nrm(-dir + (tu * (Entities.Rng.NextDouble() - .5) + tv * (Entities.Rng.NextDouble() - .5))); e.Look = dir; } }
             want = dir * speed; V3 v = e.Vel + (want - e.Vel) * (1 - Math.Exp(-4 * dt));
             e.Vel = v + g * (G * dt * (d.Floats ? -.25 : 1)); // cancels the gravity / buoyancy the physics adds
         }
@@ -99,14 +102,14 @@ public sealed class AnimalBehavior : EntityBehavior
             if (!d.Dives && !e.InLiquid && speed > 0 && e.OnGround)
             {   // land animals do not walk into deep water (a step down into it, nothing to stand on): they turn away
                 V3 ahead = e.Pos + look * (e.HalfW + .5) + g * .3, below = ahead - g * 1.2;
-                bool wetAhead = Blocks.Wet(GetAt(ahead.X, ahead.Y, ahead.Z)), wetBelow = !wetAhead && GetAt(ahead.X, ahead.Y, ahead.Z) == 0 && Blocks.Wet(GetAt(below.X, below.Y, below.Z));
+                bool wetAhead = Blocks.Wet(IdAt(e, ahead)), wetBelow = !wetAhead && IdAt(e, ahead) == 0 && Blocks.Wet(IdAt(e, below));
                 if (wetAhead || wetBelow)
                 {
                     speed = 0;
                     if ((int)e.Num("goal") == GoalWater && d.Needs is { } nw)
                     {   // at the water's edge on the way to drink: drink here
                         V3 at = wetAhead ? ahead : below;
-                        if (BlockPos.TryAt(at.X, at.Y, at.Z, out var wc) && nw.DrinkBlocks.ContainsKey(wc.Id)) { Act(e, GoalWater, wc.Center); e.SetNum("goal", GoalNone); }
+                        if (CellAt(e, at, out var wc) && nw.DrinkBlocks.ContainsKey(wc.Id)) { Act(e, GoalWater, wc.Center); e.SetNum("goal", GoalNone); }
                     }
                     else if (e.Num("goal") == 0) { double a = Entities.Rng.NextDouble() * 2 * Math.PI; e.Look = tu * Math.Cos(a) + tv * Math.Sin(a); }
                 }
@@ -121,7 +124,9 @@ public sealed class AnimalBehavior : EntityBehavior
             e.Vel = vh + g * vu;
         }
         long m0 = System.Diagnostics.Stopwatch.GetTimestamp(); long s0 = Collision.SolidCalls;
+        if (e.Ride is { } rv1) e.LVel = Loc(rv1, e.Vel); // (the vessel's physics moves it by that)
         EntityPhysics.Move(e, dt, speed > 0 && !swim3d ? Math.Min(1.05, d.JumpHeight) : 0);
+        if (e.Ride is { } rv2) { e.Vel = rv2.DirToWorld(e.LVel); g = e.Up; }
         ProfMove += System.Diagnostics.Stopwatch.GetTimestamp() - m0; ProfMoveSolid += Collision.SolidCalls - s0;
         if (!swim3d && speed > 0 && e.HitWall && e.OnGround)
         {   // jump up a step, still walking forward (the wall stopped it: without this it would land where it jumped)
@@ -133,6 +138,7 @@ public sealed class AnimalBehavior : EntityBehavior
         if (!swim3d && e.InLiquid && !d.Dives && e.Num("goal") == 0 && e.Num("flee") <= 0 && speed == 0) e.SetNum("walk", 1); // land animals do not idle while swimming
         if (d.Aquatic && !e.InLiquid && e.OnGround && Entities.Rng.NextDouble() < dt * 2) e.Vel += g * 3 + tu * (Entities.Rng.NextDouble() * 2 - 1) * 2; // flopping on land
         double hs = (e.Vel - g * M.Dot(e.Vel, g)).Len; e.Anim += hs * dt * 4;
+        if (e.Ride is { } rv3) { e.LVel = Loc(rv3, e.Vel); e.LLook = Loc(rv3, e.Look); } // (the tick ends with it placed where the vessel is: EntityRiding.Sync)
     }
 
     public override bool Hurt(Entity e, double damage, V3 from)
@@ -227,7 +233,7 @@ public sealed class AnimalBehavior : EntityBehavior
         string mk = water ? "w" : "f";
         if (e.Num(mk + "mem") > 0)
         {
-            V3 m = new(e.Num(mk + "x"), e.Num(mk + "y"), e.Num(mk + "z")), to = m - e.Pos; to -= g * M.Dot(to, g);
+            V3 m = Kept(e, mk + "x", mk + "y", mk + "z"), to = m - e.Pos; to -= g * M.Dot(to, g);
             if (to.Len > 2 && to.Len < 160) { dir = M.Nrm(to); have = true; } else e.SetNum(mk + "mem", 0);
         }
         if (!have && water)
@@ -243,17 +249,33 @@ public sealed class AnimalBehavior : EntityBehavior
         if (!have) { double ang = Entities.Rng.NextDouble() * 2 * Math.PI; dir = e.Num("walk") > 0 && e.Look.Len2 > 1e-6 ? e.Look : tu * Math.Cos(ang) + tv * Math.Sin(ang); }
         e.Look = dir; e.SetNum("explore", 15); e.SetNum("walk", 1); e.SetNum("ai_t", 15);
     }
-    static void SetGoal(Entity e, int goal, V3 at) { e.SetNum("goal", goal); e.SetNum("tx", at.X); e.SetNum("ty", at.Y); e.SetNum("tz", at.Z); e.SetNum("gbest", 0); e.SetNum("gstuck", 0); e.SetNum("gtime", 0); }
+    static void SetGoal(Entity e, int goal, V3 at) { e.SetNum("goal", goal); SetKept(e, "tx", "ty", "tz", at); e.SetNum("gbest", 0); e.SetNum("gstuck", 0); e.SetNum("gtime", 0); }
+
+    // ---------- aboard a vessel (EntityRiding): the places it keeps are in the vessel's grid, the blocks it sees are the vessel's ----------
+    /// <summary>A place it keeps (its goal, remembered water and grazing, a spot it could not reach): aboard, in the vessel's frame (the
+    /// vessel moves: in orbit 1.5 km a second), else in the world's.</summary>
+    static void SetKept(Entity e, string a, string b, string c, V3 w) { V3 k = e.Ride is { } v ? v.ToLocal(w) : w; e.SetNum(a, k.X); e.SetNum(b, k.Y); e.SetNum(c, k.Z); }
+    static V3 Kept(Entity e, string a, string b, string c) { V3 k = new(e.Num(a), e.Num(b), e.Num(c)); return e.Ride is { } v ? v.ToWorld(k) : k; }
+    /// <summary>The cell at a world point: aboard, the vessel's (a ring's band or its straight cells), else the planet's.</summary>
+    static bool CellAt(Entity e, V3 w, out BlockPos p)
+    {
+        if (e.Ride is { } v) { v.CellAtLocal(v.ToLocal(w), out int x, out int y, out int z); p = v.At(x, y, z); return true; }
+        return BlockPos.TryAt(w.X, w.Y, w.Z, out p);
+    }
+    static int IdAt(Entity e, V3 w) => e.Ride != null ? (CellAt(e, w, out var p) ? p.Id : 0) : GetAt(w.X, w.Y, w.Z);
+    static V3 Loc(Vessel v, V3 w) => new(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez));
+    /// <summary>Boarded or left a vessel: the places it kept were in the other frame.</summary>
+    public static void Forget(Entity e) { e.SetNum("goal", GoalNone); e.SetNum("wmem", 0); e.SetNum("fmem", 0); e.SetNum("bt", 0); }
 
     static bool TargetPos(Entity e, int goal, out V3 p)
     {
-        p = new V3(e.Num("tx"), e.Num("ty"), e.Num("tz"));
+        p = Kept(e, "tx", "ty", "tz");
         if (goal == GoalItem || goal == GoalPrey)
         {
             var t = Entities.Get((long)e.Num("tuid")); if (t == null || t.Removed) return false;
             p = goal == GoalPrey ? t.Center : t.Pos; return true;
         }
-        if (!BlockPos.TryAt(p.X, p.Y, p.Z, out var c) || !c.Loaded) return false;
+        if (!CellAt(e, p, out var c) || !c.Loaded) return false;
         var n = e.Def.Needs; int id = c.Id;
         return goal == GoalBlock ? n.FoodBlocks.ContainsKey(id) : n.DrinkBlocks.ContainsKey(id);
     }
@@ -272,23 +294,24 @@ public sealed class AnimalBehavior : EntityBehavior
         {
             case GoalBlock:
             {
-                if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; if (!n.FoodBlocks.TryGetValue(id, out var f)) return false;
+                if (!CellAt(e, t, out var c)) return false; int id = c.Id; if (!n.FoodBlocks.TryGetValue(id, out var f)) return false;
                 BlockStates.entities.Remove(c.Key); c.Set(f.BecomesId); BlockActions.NotifyNeighbors(c);
                 if (f.BecomesId == Water) WaterSim.Reservoir -= 8; // a water plant eaten: its cell becomes water from the water cycle
                 e.SetNum("food", Math.Min(n.FoodCap, e.Num("food") + f.Kg)); Stat(e, 5);
-                e.SetNum("fx", t.X); e.SetNum("fy", t.Y); e.SetNum("fz", t.Z); e.SetNum("fmem", 1); e.SetNum("explore", 0); // remember where it grazed
+                SetKept(e, "fx", "fy", "fz", t); e.SetNum("fmem", 1); e.SetNum("explore", 0); // remember where it grazed
                 return false;
             }
             case GoalWater:
             {
-                if (!BlockPos.TryAt(t.X, t.Y, t.Z, out var c)) return false; int id = c.Id; if (!n.DrinkBlocks.TryGetValue(id, out var w)) return false;
+                if (!CellAt(e, t, out var c)) return false; int id = c.Id; if (!n.DrinkBlocks.TryGetValue(id, out var w)) return false;
                 double drank = n.WaterCap - e.Num("water"); e.SetNum("water", n.WaterCap); Stat(e, 3);
                 double owed = e.Num("owed") + drank;
                 if (w.Liquid && !c.Core)
                     while (owed >= 1) { int took = WaterSim.TakeWater(Wcell(c.B, c.F, c.X, c.Y, c.Z), 1); if (took == 0) break; owed -= took; WaterSim.Reservoir += took; Stat(e, 4, took); } // the water goes on into the water cycle
+                else if (w.Liquid && c.InAVessel && c.Vessel is { } dv) while (owed >= 1) { int took = VesselWater.Take(dv, c.X, c.Y, c.Z, (int)owed); if (took == 0) break; owed -= took; } // a vessel's water: in levels (VesselWater)
                 else if (!w.Liquid && owed >= w.Units) { owed -= w.Units; WaterSim.Reservoir += w.Units; c.Set(w.BecomesId); BlockActions.NotifyNeighbors(c); }
                 e.SetNum("owed", owed);
-                e.SetNum("wx", t.X); e.SetNum("wy", t.Y); e.SetNum("wz", t.Z); e.SetNum("wmem", 1); e.SetNum("explore", 0); // remember this water
+                SetKept(e, "wx", "wy", "wz", t); e.SetNum("wmem", 1); e.SetNum("explore", 0); // remember this water
                 return false;
             }
             case GoalItem:
@@ -316,8 +339,8 @@ public sealed class AnimalBehavior : EntityBehavior
         at = default;
         if (e.Num("wmem") > 0)
         {
-            V3 m = new(e.Num("wx"), e.Num("wy"), e.Num("wz"));
-            if ((m - e.Pos).Len < 2 * n.SenseRadius && BlockPos.TryAt(m.X, m.Y, m.Z, out var c) && c.Loaded && n.DrinkBlocks.ContainsKey(c.Id)) { at = m; return true; }
+            V3 m = Kept(e, "wx", "wy", "wz");
+            if ((m - e.Pos).Len < 2 * n.SenseRadius && CellAt(e, m, out var c) && c.Loaded && n.DrinkBlocks.ContainsKey(c.Id)) { at = m; return true; }
         }
         return FindSurface(e, Math.Min(48, n.SenseRadius * 2), id => n.DrinkBlocks.ContainsKey(id), out at);
     }
@@ -330,9 +353,9 @@ public sealed class AnimalBehavior : EntityBehavior
     public static bool FindSurface(Entity e, double radius, Func<int, bool> want, out V3 at)
     {
         at = default; V3 g = e.Up; V3 feet = e.Pos + g * .3;
-        if (!BlockPos.TryAt(feet.X, feet.Y, feet.Z, out var here)) return false;
+        if (!CellAt(e, feet, out var here)) return false;
         double best = double.MaxValue; BlockPos found = default; bool any = false;
-        bool bad = e.Num("bt") > e.Age; V3 badAt = new(e.Num("bx"), e.Num("by"), e.Num("bz"));
+        bool bad = e.Num("bt") > e.Age; V3 badAt = Kept(e, "bx", "by", "bz");
         void Column(int dx, int dz)
         {
             double d2 = dx * dx + dz * dz; if (d2 >= best || d2 > radius * radius) return;
@@ -363,7 +386,7 @@ public sealed class AnimalBehavior : EntityBehavior
     static bool ColumnTop(Entity e, int dx, int dz, out int top, out int id)
     {
         top = 0; id = 0; V3 feet = e.Pos + e.Up * .3;
-        if (!BlockPos.TryAt(feet.X, feet.Y, feet.Z, out var here) || !here.TryOffset(dx, 8, dz, out var q)) return false;
+        if (!CellAt(e, feet, out var here) || !here.TryOffset(dx, 8, dz, out var q)) return false;
         for (int dy = 8; dy >= -24; dy--)
         {
             if (!q.Loaded) return false;

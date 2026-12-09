@@ -11,23 +11,28 @@ namespace CubePlanet;
 public readonly struct WaterEnd
 {
     public readonly WC Cell; public readonly GasRoom Pool;
+    /// <summary>A vessel's water or empty cell (VesselWater: its water in levels, a unit each), when not null.</summary>
+    public readonly Vessel V; public readonly int VX, VY, VZ;
     /// <summary>Friction of the pipe path to this end: the loss in J/kg is K x (units/s)^2 (0 without pipes).</summary>
     public readonly double K;
-    public WaterEnd(WC c, double k = 0) { Cell = c; Pool = null; K = k; }
-    public WaterEnd(GasRoom t, double k = 0) { Cell = default; Pool = t; K = k; }
-    public bool Ok => Pool != null || Cell.ok;
-    /// <summary>Liquid surface height as a source (block Y; a room: its pool's surface).</summary>
-    public double SourceSurface => Pool != null ? Pool.SurfaceY : Surface(Cell);
+    public WaterEnd(WC c, double k = 0) { Cell = c; Pool = null; K = k; V = null; VX = VY = VZ = 0; }
+    public WaterEnd(GasRoom t, double k = 0) { Cell = default; Pool = t; K = k; V = null; VX = VY = VZ = 0; }
+    public WaterEnd(Vessel v, int x, int y, int z, double k = 0) { Cell = default; Pool = null; K = k; V = v; VX = v.Wrap(x); VY = y; VZ = z; }
+    public bool Ok => Pool != null || Cell.ok || V != null;
+    /// <summary>Liquid surface height as a source (block Y; a room: its pool's surface; a vessel's cell: in its layers).</summary>
+    public double SourceSurface => Pool != null ? Pool.SurfaceY : V != null ? VesselWater.Surface(V, VX, VY, VZ) : Surface(Cell);
     /// <summary>Height liquid must reach to get in (a room: its pool's surface; an air cell: its floor).</summary>
-    public double OutletSurface => Pool != null ? Pool.SurfaceY : WaterMachines.OutletLevel(Cell);
+    public double OutletSurface => Pool != null ? Pool.SurfaceY : V != null ? VesselWater.Surface(V, VX, VY, VZ) : WaterMachines.OutletLevel(Cell);
     /// <summary>Pressure above the outside air at that surface, Pa (a sealed room's gas; open water: 0).</summary>
     public double Gauge => Pool != null ? Pool.Gauge : 0;
-    public int Available => Pool != null ? (int)Math.Floor(Pool.Water + 1e-9) : WaterMachines.Column(Cell);
+    public int Available => Pool != null ? (int)Math.Floor(Pool.Water + 1e-9) : V != null ? VesselWater.Column(V, VX, VY, VZ) : WaterMachines.Column(Cell);
     public int Room => RoomFor(Liquid > 0 ? Liquid : Water);
-    /// <summary>Units of this liquid that still fit (a room holding another liquid, or a cell of another liquid: none).</summary>
-    public int RoomFor(int liquid) => Pool != null ? (Pool.AcceptsLiquid(liquid) ? Pool.LiquidRoom() : 0) : WaterMachines.Room(Cell, liquid);
+    /// <summary>Units of this liquid that still fit (a room holding another liquid, or a cell of another liquid: none; a vessel's cell: water only).</summary>
+    public int RoomFor(int liquid) => Pool != null ? (Pool.AcceptsLiquid(liquid) ? Pool.LiquidRoom() : 0) : V != null ? (liquid == Water ? VesselWater.RoomUp(V, VX, VY, VZ) : 0) : WaterMachines.Room(Cell, liquid);
     /// <summary>The liquid there (a liquid cell's block, a room's pool; 0 for air / an empty room).</summary>
-    public int Liquid => Pool != null ? Pool.Holds : (LIQ[Cell.id] ? Cell.id : 0);
+    public int Liquid => Pool != null ? Pool.Holds : V != null ? (VesselWater.Level(V, VX, VY, VZ) > 0 ? Water : 0) : (LIQ[Cell.id] ? Cell.id : 0);
+    /// <summary>Can this liquid go in here (air or the same liquid; not a pool: those check themselves)?</summary>
+    public bool Takes(int liquid) => V != null ? liquid == Water && (V.Get(VX, VY, VZ) == Water || V.Get(VX, VY, VZ) == 0) : Cell.id == liquid || Wfree(Cell.id);
     /// <summary>Density of that liquid, kg/m^3 (water if none).</summary>
     public double Rho => Liquid > 0 ? LiquidDensity[Liquid] : WaterMachines.Rho;
 }
@@ -60,6 +65,8 @@ public static class WaterMachines
         return s switch { "east" => (1, 0, 0), "south" => (0, 0, 1), "west" => (-1, 0, 0), "up" => (0, 1, 0), "down" => (0, -1, 0), _ => (0, 0, -1) };
     }
     static WC Cell(BlockPos p) => p.Core ? default : Wcell(p.B, p.F, p.X, p.Y, p.Z);
+    /// <summary>The water end at a cell: a vessel's (VesselWater) or the planet's.</summary>
+    static WaterEnd End(BlockPos p, double k = 0) => p.V != 0 ? (p.Vessel is { } v ? new WaterEnd(v, p.X, p.Y, p.Z, k) : default) : new WaterEnd(Cell(p), k);
 
     /// <summary>The water cell this machine draws from (behind it, or at the end of its pipes); not ok if none.</summary>
     public static WC Intake(BlockEntity e)
@@ -156,7 +163,7 @@ public static class WaterMachines
         if (!e.Pos.TryOffset(-dx, -dy, -dz, out var b) || !b.Loaded) return default;
         if (ValveAt(b, out var tb)) return new WaterEnd(tb);
         int id = b.Id;
-        if (LIQ[id]) return new WaterEnd(Cell(b));
+        if (LIQ[id]) return End(b);
         if (!IsPipe(id)) return default;
         WaterEnd best = default; double bestH = double.NegativeInfinity; BlockPos bestPipe = default;
         for (int pass = 0; pass < 2; pass++)
@@ -164,8 +171,8 @@ public static class WaterMachines
             int only = pass == 0 ? 0 : best.Liquid; if (pass == 1) { if (only <= 0) return default; best = default; bestH = double.NegativeInfinity; parentOf.Clear(); }
             foreach (var (pipe, n, pk) in PipeEnds(b, e.Pos, only))
             {
-                WaterEnd c = ValveAt(n, out var t) ? (t.Water >= 1 ? new WaterEnd(t, pk) : default) : new WaterEnd(Cell(n), pk);
-                if (!c.Ok || (c.Pool == null && !LIQ[c.Cell.id]) || (only > 0 && c.Liquid != only)) continue;
+                WaterEnd c = ValveAt(n, out var t) ? (t.Water >= 1 ? new WaterEnd(t, pk) : default) : End(n, pk);
+                if (!c.Ok || (c.Pool == null && c.Liquid == 0) || (only > 0 && c.Liquid != only)) continue;
                 double h = c.SourceSurface + c.Gauge / (c.Rho * Math.Max(G(e.Pos), 1e-6)); if (h > bestH) { bestH = h; best = c; bestPipe = pipe; }
             }
         }
@@ -181,13 +188,13 @@ public static class WaterMachines
         if (!e.Pos.TryOffset(dx, dy, dz, out var f) || !f.Loaded) return default;
         if (ValveAt(f, out var tf)) return tf.AcceptsLiquid(liquid) ? new WaterEnd(tf) : default;
         int id = f.Id;
-        if (id == liquid || Wfree(id)) return new WaterEnd(Cell(f));
+        if (id == liquid || Wfree(id)) return End(f);
         if (!IsPipe(id)) return default;
         WaterEnd best = default; double bestH = double.NegativeInfinity; BlockPos bestPipe = default; parentOf.Clear();
         foreach (var (pipe, n, pk) in PipeEnds(f, e.Pos, liquid))
         {
-            WaterEnd c = ValveAt(n, out var t) ? (t.AcceptsLiquid(liquid) ? new WaterEnd(t, pk) : default) : new WaterEnd(Cell(n), pk);
-            if (!c.Ok || (c.Pool == null && c.Cell.id != liquid && !Wfree(c.Cell.id))) continue;
+            WaterEnd c = ValveAt(n, out var t) ? (t.AcceptsLiquid(liquid) ? new WaterEnd(t, pk) : default) : End(n, pk);
+            if (!c.Ok || (c.Pool == null && !c.Takes(liquid))) continue;
             if (n.Y > bestH) { bestH = n.Y; best = c; bestPipe = pipe; }
         }
         if (best.Ok) ClaimPath(bestPipe, f, liquid);
@@ -211,8 +218,16 @@ public static class WaterMachines
     public static int Move(WaterEnd from, WaterEnd to, int n, (int x, int y, int z) dir)
     {
         if (n <= 0 || !from.Ok || !to.Ok) return 0;
-        if (from.Pool == null && to.Pool == null) return Move(from.Cell, to.Cell, n, dir);
+        if (from.Pool == null && to.Pool == null && from.V == null && to.V == null) return Move(from.Cell, to.Cell, n, dir);
         int liq = from.Liquid; if (liq <= 0) return 0;
+        if (from.V != null || to.V != null)
+        {   // a vessel's water (in levels) at either end: only water
+            if (liq != Water) return 0;
+            int tk = from.Pool != null ? from.Pool.TakeLiquid(n) : from.V != null ? VesselWater.TakeColumn(from.V, from.VX, from.VY, from.VZ, n) : TakeWater(from.Cell, n); if (tk == 0) return 0;
+            int pt = to.Pool != null ? to.Pool.PutLiquid(tk, liq) : to.V != null ? VesselWater.Pour(to.V, to.VX, to.VY, to.VZ, tk, 2) : AddWater(Wcell(to.Cell.b, to.Cell.F, to.Cell.X, to.Cell.Y, to.Cell.Z), tk);
+            if (pt < tk) { if (from.Pool != null) from.Pool.PutLiquid(tk - pt, liq); else if (from.V != null) VesselWater.Pour(from.V, from.VX, from.VY, from.VZ, tk - pt, 2); else AddLiquid(Wcell(from.Cell.b, from.Cell.F, from.Cell.X, from.Cell.Y, from.Cell.Z), tk - pt, liq); }
+            return pt;
+        }
         int took = from.Pool != null ? from.Pool.TakeLiquid(n) : TakeWater(from.Cell, n); if (took == 0) return 0;
         int put;
         if (to.Pool != null) put = to.Pool.PutLiquid(took, liq);
@@ -485,6 +500,16 @@ public sealed class DrainBehavior : BlockBehavior
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public override void OnTick(BlockEntity e, double dt)
     {
+        if (e.Pos.V != 0)
+        {   // aboard: into the vessel's water store (VesselWater.SetStore: its springs take it from there)
+            int vTook = 0; var (fx, fy, fz) = WaterMachines.Dir(e);
+            if (e.Pos.Vessel is { } v && e.Pos.TryOffset(fx, fy, fz, out var f) && VesselWater.Level(v, f.X, f.Y, f.Z) > 0)
+            {
+                double vWant = Rate * dt + e.Num("carry"); int vn = (int)vWant; e.SetNum("carry", Math.Min(1, vWant - vn));
+                vTook = VesselWater.TakeColumn(v, f.X, f.Y, f.Z, vn); VesselWater.SetStore(v, v.WaterStore + vTook);
+            }
+            WaterMachines.Show(e, "flow", vTook / dt); return;
+        }
         var src = WaterMachines.Outlet(e); if (!src.ok || src.id != Water) { WaterMachines.Show(e, "flow", 0); return; }
         double want = Rate * dt + e.Num("carry"); int n = (int)want; e.SetNum("carry", Math.Min(1, want - n));
         int took = TakeWater(src, n); WaterSim.Reservoir += took;
@@ -492,7 +517,7 @@ public sealed class DrainBehavior : BlockBehavior
         WaterFlow.AddCell(src.k, src.b, src.F, src.X, src.Y, src.Z, -dx, -dy, -dz, took);
         WaterMachines.Show(e, "flow", took / dt);
     }
-    public override string Describe(BlockEntity e) => $"DRAINS {e.Num("flow"):0.0} U/S";
+    public override string Describe(BlockEntity e) => $"DRAINS {e.Num("flow"):0.0} U/S" + (e.Pos.Vessel is { } v ? $"  INTO THE VESSEL'S STORE ({v.WaterStore / 8:0.0} M3)" : "");
 }
 
 /// <summary>
@@ -511,6 +536,14 @@ public sealed class SpringBehavior : BlockBehavior
     }
     public override void OnTick(BlockEntity e, double dt)
     {
+        if (e.Pos.V != 0)
+        {   // aboard: out of the vessel's water store (filled by its drains); nothing in it, nothing comes out
+            var (fx, fy, fz) = WaterMachines.Dir(e);
+            if (e.Pos.Vessel is not { } v || !e.Pos.TryOffset(fx, fy, fz, out var f)) return;
+            double vWant = e.Num("rate") * dt + e.Num("carry"); int vn = (int)Math.Min(vWant, v.WaterStore);
+            e.SetNum("carry", Math.Min(1, vWant - vn)); if (vn <= 0) return;
+            int vPut = VesselWater.Pour(v, f.X, f.Y, f.Z, vn, 2); VesselWater.SetStore(v, v.WaterStore - vPut); return;
+        }
         var dst = WaterMachines.Outlet(e); if (!dst.ok) return;
         double want = e.Num("rate") * dt + e.Num("carry"); int n = (int)Math.Min(want, WaterSim.Reservoir);
         e.SetNum("carry", Math.Min(1, want - n));
@@ -518,5 +551,5 @@ public sealed class SpringBehavior : BlockBehavior
         int put = AddWater(dst, n); WaterSim.Reservoir -= put;
         WaterFlow.AddCell(dst.k, dst.b, dst.F, dst.X, dst.Y, dst.Z, WaterMachines.Dir(e).x, WaterMachines.Dir(e).y, WaterMachines.Dir(e).z, put);
     }
-    public override string Describe(BlockEntity e) => $"{e.Num("rate"):0} U/S";
+    public override string Describe(BlockEntity e) => $"{e.Num("rate"):0} U/S" + (e.Pos.Vessel is { } v ? $"  FROM THE VESSEL'S STORE ({v.WaterStore / 8:0.0} M3{(v.WaterStore < 1 ? ": EMPTY, DRAIN WATER INTO IT" : "")})" : "");
 }

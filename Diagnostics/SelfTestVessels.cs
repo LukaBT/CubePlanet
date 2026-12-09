@@ -69,6 +69,10 @@ public static partial class SelfTest
         VesselElevatorTest();
         FuelPumpTest();
         SignTest();
+        AnimalsAboardTest();
+        ItemsAboardTest();
+        VesselWaterLevelsTest();
+        MachinesAboardTest();
         EnginesTest();
         StationTest();
         VesselLifeTest();
@@ -286,8 +290,9 @@ public static partial class SelfTest
             bool okChest = VesselEditing.Place(v, 1, 1, 0, Id("chest"), new V3(-1, 0, 0), out string w1);
             bool farOff = VesselEditing.Place(v, 3, 1, 0, Id("stone"), new V3(-1, 0, 0), out string w2);
             bool machine = VesselEditing.Place(v, -1, 1, 0, Id("furnace"), new V3(1, 0, 0), out string w3);
-            Check(okChest && v.Get(1, 1, 0) == Id("chest") && v.Entity(1, 1, 0) != null && !farOff && !machine && Math.Abs(v.Mass - Hand()) < 1e-6,
-                  $"placing on a vessel: a chest goes on ({v.Count} blocks); a block not touching it is refused ({w2}), a machine too ({w3})");
+            Check(okChest && v.Get(1, 1, 0) == Id("chest") && v.Entity(1, 1, 0) != null && !farOff && machine && Math.Abs(v.Mass - Hand()) < 1e-6,
+                  $"placing on a vessel: a chest goes on ({v.Count} blocks); a block not touching it is refused ({w2}); a machine (a coal furnace) goes on too: machines work aboard");
+            VesselEditing.Break(v, -1, 1, 0); // (the furnace off again: the rest of the test's vessel as it was)
             double m0 = v.Mass; V3 c0 = v.CoM;
             v.Entity(1, 1, 0).Inv("slots")[0] = new ItemStack(Item("steel_ingot"), 10);
             double ingots = CubePlanet.Mass.OfItem(Item("steel_ingot")) * 10; bool changed = v.RefreshContents();
@@ -501,7 +506,7 @@ public static partial class SelfTest
         Check(!bad.Ok && bad.Bad is BlockPos bp && bp.Equals(gp) && bad.Why.Contains("ground"), $"assembling refused where it touches the ground beside the pad ({bad.Why})");
         gch.d[gi] = 0;
         At(1, 3, 0).Set(Id("furnace")); var badM = VesselAssembly.Make(pod); At(1, 3, 0).Set(0);
-        Check(!badM.Ok && badM.Why.Contains("can't be on a vessel"), $"assembling refused with a machine on it ({badM.Why})");
+        Check(badM.Ok || !(badM.Why ?? "").Contains("can't be on a vessel"), $"assembling with a machine on it (a coal furnace) is not refused for it: machines go aboard ({(badM.Ok ? "assembled" : badM.Why)})");
         At(6, 0, 0).Set(Id("stone")); At(6, 1, 0).Set(Id("command_pod")); var badP = VesselAssembly.Make(At(6, 1, 0));
         Check(!badP.Ok && badP.Why.Contains("launch pad"), $"a pod not on a launch pad is refused ({badP.Why})");
         // ---- the plan: 5 rocket blocks + chest + 3 planks; not the pad, the stone under it, nor the planks 3 blocks away

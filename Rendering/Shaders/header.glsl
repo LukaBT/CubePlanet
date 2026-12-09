@@ -9,7 +9,7 @@ layout(std140,set=0,binding=0) uniform Frame{
  float uFxaa; float uShN; float uRS; float uAir;
  vec3 uWindW; float uCloudQ; vec3 uWindD; float uCloudOn;
 };
-layout(push_constant) uniform PC{ vec3 uO; float uWt; vec4 uK; };
+layout(push_constant) uniform PC{ vec3 uO; float uWt; vec4 uK; vec4 uVO; vec4 uVA; }; // uVO, uVA: a vessel's water (MovingParts.DrawVesselWater)
 layout(set=0,binding=1) uniform sampler2DArray uT;
 layout(set=0,binding=2) uniform sampler2DArrayShadow uSh;
 layout(set=0,binding=3) uniform sampler3D uN;

@@ -67,10 +67,42 @@ public class Game : GameWindow
     /// <summary>Screenshots of a vessel (bench runs): CP_CAM = "x,y,z,lx,ly,lz" puts the player's eyes at local point (x, y, z) of the vessel
     /// they ride (or the first one), looking at (lx, ly, lz); CP_OPEN_UI = "x,y,z" opens the screen of the block
     /// in that cell of it.</summary>
+    static double[] ringCam; static Vessel ringCamV;
+    /// <summary>CP_RINGCAM: the eyes held at the ring's point every frame (a screenshot from up in the air: the player would fall).</summary>
+    static void HoldRingCam()
+    {
+        var rv = ringCamV; var rb = rv.Ring; var r = ringCam; int RX = Vessel.RX;
+        V3 le = rv.Point(RX + r[0], r[1], r[2]), lt = rv.Point(RX + r[3], r[4], r[5]);
+        V3 eye = rv.ToWorld(le), at = rv.ToWorld(lt), f = M.Nrm(at - eye), up = rv.DirToWorld(M.Nrm(new V3(rb.Cx - le.X, rb.Cy - le.Y, 0)));
+        var P = PlayerPhysics.P; P.p = eye - up * PlayerPhysics.EYE; if (P.ride == rv) { P.lp = rv.ToLocal(P.p); }
+        C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+    }
     static void BenchView()
     {
         var v = PlayerPhysics.P.ride ?? Vessels.All.FirstOrDefault(); if (v == null) return;
         double[] N(string s) => s.Split(',').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        // CP_RINGCAM = "i,y,k,li,ly,lk": the same inside a ring's band, in its own cells (i round it, y layers in from its floor, k across),
+        // the eyes' up toward its axis (CP_RINGINFO prints its size and where its spokes' ladders come down)
+        if (Vessels.All.FirstOrDefault(x => x.Ring is { Hull: false }) is { } rv)
+        {
+            var rb = rv.Ring; int RX = Vessel.RX;
+            if (Environment.GetEnvironmentVariable("CP_RINGINFO") == "1")
+            {
+                int lad = GameAssets.BlockReg.Id("ladder"); var sp = new List<int>();
+                for (int i = 0; i < rb.N; i++) for (int k = 0; k < rb.W; k++) if (rv.Get(RX + i, 1, k) == lad) { sp.Add(i * 1000 + k); }
+                Console.WriteLine($"RINGINFO N {rb.N} T {rb.T} W {rb.W} Rout {rb.Rout:0.0} spokes(i*1000+k) {string.Join(" ", sp)}");
+            }
+            if (Environment.GetEnvironmentVariable("CP_RINGCAM") is { Length: > 0 } rs && N(rs) is { Length: 6 } r)
+            {
+                ringCam = r; ringCamV = rv;
+                V3 le = rv.Point(RX + r[0], r[1], r[2]), lt = rv.Point(RX + r[3], r[4], r[5]);
+                V3 eye = rv.ToWorld(le), at = rv.ToWorld(lt), f = M.Nrm(at - eye);
+                V3 upl = new V3(rb.Cx - le.X, rb.Cy - le.Y, 0); V3 up = rv.DirToWorld(M.Nrm(upl));
+                var P = PlayerPhysics.P; P.on = true; P.fly = true; P.space = false; P.ride = null; P.p = eye - up * PlayerPhysics.EYE; Riding.Board(rv, Vessels.PointVel(rv, P.p));
+                C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+                return;
+            }
+        }
         if (Environment.GetEnvironmentVariable("CP_CAM") is { Length: > 0 } cs && N(cs) is { Length: 6 } c)
         {
             V3 eye = v.ToWorld(c[0], c[1], c[2]), at = v.ToWorld(c[3], c[4], c[5]), up = v.DirToWorld(new V3(0, 1, 0)), f = M.Nrm(at - eye);
@@ -548,6 +580,7 @@ public class Game : GameWindow
             V3 camP = new(C.x, C.y, C.z); var an = Entities.All.Where(x => x.Def.Behavior == "animal").ToList();
             Console.WriteLine($"LIFE wild {an.Count(x => x.Num("natural") > 0)}, placed {an.Count(x => x.Num("natural") <= 0)}, within 128 of the camera {an.Count(x => (x.Pos - camP).Len < 128)}; kinds {string.Join(", ", an.GroupBy(x => x.Def.IdName).Select(g => g.Key + " " + g.Count()))}");
             double F = System.Diagnostics.Stopwatch.Frequency / 1000.0;
+            Console.WriteLine($"WATER aboard: moved {VesselWater.Moved}, froze {VesselWater.Froze}, melted {VesselWater.Melted}, boiled {VesselWater.Boiled}; vessel sections uploaded {MovingParts.VesselUploads}");
             Console.WriteLine($"LIFE per frame: Entities.Tick {Entities.ProfTicks / F / Math.Max(1, Entities.ProfCalls):0.000} ms, building entity quads {MovingParts.EntProfTicks / F / Math.Max(1, MovingParts.EntProfCalls):0.000} ms ({MovingParts.EntProfQuads / Math.Max(1, MovingParts.EntProfCalls)} quads), MovingParts.Draw in all {MovingParts.DrawTicks / F / Math.Max(1, MovingParts.DrawCalls):0.000} ms");
             { long at = Math.Max(1, AnimalBehavior.ProfAnimalTicks), all = Entities.ProfTicks; double us(long t) => t * 1e6 / System.Diagnostics.Stopwatch.Frequency;
               Console.WriteLine($"LIFE per animal tick: {us(all) / at:0.0} us in all, Think {us(AnimalBehavior.ProfThink) / at:0.0} us, physics Move {us(AnimalBehavior.ProfMove) / at:0.0} us ({AnimalBehavior.ProfMoveSolid / at} block collision lookups), {at} animal ticks"); }
@@ -627,7 +660,7 @@ public class Game : GameWindow
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
-        Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (!Camera.C.orbit) ChunkLoader.LoadStep();
+        Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (!Camera.C.orbit) ChunkLoader.LoadStep();
         Breathing.Tick(dtW); WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); GasRooms.Work(2); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
         TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         if (Program.Bench <= 0) WorldSave.Tick(dt);
@@ -647,7 +680,7 @@ public class Game : GameWindow
         if (Program.Bench > 0) BenchStep(now);
 
         // UI
-        if (++hudFrame % 10 == 0) hudCache = Hud.HudText(); UI.hud = hudCache;
+        if (++hudFrame % 10 == 0) hudCache = Hud.HudText(); UI.hud = ringCam != null ? "" : hudCache; // (CP_RINGCAM screenshots: no text over them)
         UI.Begin(w, h); UI.Draw(dt); UI.End();
         // click on the world while a menu is open: close it and capture the mouse again
         if (UI.clicked && !UI.startScreen && UI.settingsOpen && !UI.PanelHit) { UI.settingsOpen = false; blockClick = true; }

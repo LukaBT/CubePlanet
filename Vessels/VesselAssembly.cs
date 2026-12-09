@@ -19,7 +19,12 @@ public static class VesselAssembly
         "pump", "pipe_valve", // liquid pumps and the pipe valve (4b)
         "farmland", "crop", "sprinkler", // farms (4d)
         "hatch", "airlock", // pressure hatches and the airlock panel (section 16)
-        "heater", "propellant_pump", "elevator", "elevator_car", "elevator_stop", "sign", "ion_engine", "nuclear_engine" }; // a ring to live in (section 22) // pressure hatches and the airlock panel (section 16) // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
+        "heater", "propellant_pump", "elevator", "elevator_car", "elevator_stop", "sign", "ion_engine", "nuclear_engine",
+        // machines aboard (section 25): rotation (shafts, gearboxes, motors, generators, mills, the mechanical pump, wind turbines), the
+        // coal furnace and generator (fire needs the air's oxygen), industry, transformers, belts and extractors, miners (they dig the ground
+        // under a landed vessel), water machines (the vessel's water: a drain into its store, a spring out of it, turbines)
+        "shaft", "gearbox", "motor", "generator", "spring", "processor", "mechanical_pump", "wind_turbine", "coal_generator", "smelting",
+        "industry", "transformer", "conveyor", "extractor", "miner", "drain", "turbine" }; // a ring to live in (section 22) // pressure hatches and the airlock panel (section 16) // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
 
     public sealed class Plan
     {

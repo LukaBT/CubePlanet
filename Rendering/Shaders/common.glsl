@@ -64,10 +64,13 @@ float shadowAt(vec3 p,vec3 n){
 // inverse of tmap(): turns a stored (tone-mapped, gamma) colour back into linear light so reflections blend like the sky term they replace
 vec3 itm(vec3 y){y=pow(clamp(y,0.,.995),vec3(2.2));vec3 a=2.51-2.43*y,b=.03-.59*y,c=-.14*y;return (-b+sqrt(b*b-4.*a*c))/(2.*a)/.9;}
 // screen-space reflection: march the reflected ray and look it up in the previous frame (colour + view distance), reprojected with last frame's camera
+// gVW: a vessel's water: the last frame's picture is searched from the camera now, not where it was (riding a ship in orbit the camera
+// moves ~130 m a frame with everything round it: from where it was, the reflections came from the wrong places and flickered)
+bool gVW=false;
 vec3 reflCol(vec3 wp,vec3 Rd,vec3 up,float dist){
  vec3 sky=skyCol(Rd,up,uS);
  if(uSsr<.5||dist>420.)return sky;
- vec3 r0=wp-uPC;float t=.35,dt=.5;
+ vec3 r0=wp-(gVW?uC:uPC);float t=.35,dt=.5;
  for(int i=0;i<28;i++){
   vec3 rl=r0+Rd*t;vec4 cp=uPVP*vec4(rl,1.);if(cp.w<=.05)break;
   vec2 uv=cp.xy/cp.w*.5+.5;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;
@@ -78,26 +81,29 @@ vec3 reflCol(vec3 wp,vec3 Rd,vec3 up,float dist){
   t+=dt;dt*=1.2;}
  return sky;}
 vec3 wxAlb(vec3 a,vec3 n,vec3 up,float sky){float t=smoothstep(.55,.9,dot(n,up))*smoothstep(.5,.9,sky);a=mix(a,vec3(.8,.85,.9),uSnow*t);return a*(1.-.35*uWet*(1.-uSnow*t));}
+// the water's ripples are found at gNP (the world point; a vessel's water: its point in the vessel's frame) and it is lit with up gLU (the
+// planet's, as everything else; a vessel's water keeps its own up for its surface)
+vec3 gNP,gLU;
 vec3 waterShade(vec3 wp,vec3 V,vec3 n,vec3 up,vec3 alb,float dist,float dep,out float al){
- vec3 ng=n,t1=normalize(cross(up,vec3(.31,.83,.47))),t2=cross(up,t1);vec2 p=vec2(dot(wp,vec3(.62,.21,-.75)),dot(wp,vec3(-.35,.9,.27)));
+ vec3 ng=n,t1=normalize(cross(up,vec3(.31,.83,.47))),t2=cross(up,t1);vec2 p=vec2(dot(gNP,vec3(.62,.21,-.75)),dot(gNP,vec3(-.35,.9,.27)));
  float T=uWTm,lod=1.-smoothstep(40.,220.,dist),lw=1.-smoothstep(150.,520.,dist),topF=max(dot(ng,up),0.);
  vec4 wvv=waveSum(up)*(1.-gCalm);
  vec2 g=vec2(1.,.3)*(1.7*.6*cos(1.7*dot(vec2(1.,.3),p)+T*1.3))+vec2(-.4,1.)*(2.3*.5*cos(2.3*dot(vec2(-.4,1.),p)-T*1.1))
   +vec2(.8,-.7)*(3.1*.3*cos(3.1*dot(vec2(.8,-.7),p)+T*1.7))+vec2(-.9,-.4)*(4.7*.2*cos(4.7*dot(vec2(-.9,-.4),p)-T*2.1));
- vec3 q=wp*.09+vec3(T*.011,T*.007,T*.009);float h0=texture(uN,q).r;g+=vec2(texture(uN,q+t1*.02).r-h0,texture(uN,q+t2*.02).r-h0)*17.;
- vec3 q2=wp*.4+vec3(-T*.03,T*.02,T*.025);float h1=texture(uN,q2).r;g+=vec2(texture(uN,q2+t1*.02).r-h1,texture(uN,q2+t2*.02).r-h1)*10.;
+ vec3 q=gNP*.09+vec3(T*.011,T*.007,T*.009);float h0=texture(uN,q).r;g+=vec2(texture(uN,q+t1*.02).r-h0,texture(uN,q+t2*.02).r-h0)*17.;
+ vec3 q2=gNP*.4+vec3(-T*.03,T*.02,T*.025);float h1=texture(uN,q2).r;g+=vec2(texture(uN,q2+t1*.02).r-h1,texture(uN,q2+t2*.02).r-h1)*10.;
  vec3 nw=normalize(ng-wvv.yzw*lw*topF-(t1*g.x+t2*g.y)*.03*lod*uWR*(1.+1.5*uSea)*topF);
  bool under=dot(-V,ng)<0.;if(under)nw=-nw;
  float cs=max(dot(-V,nw),0.);
- float se=dot(uS,up),dayF=smoothstep(-.16,.3,se),dd=smoothstep(.04,.9,dep);
+ float se=dot(uS,gLU),dayF=smoothstep(-.16,.3,se),dd=smoothstep(.04,.9,dep);
  vec3 wc=mix(vec3(.04,.46,.47),vec3(.01,.06,.2),dd);wc=mix(wc,alb*.7,.25);wc*=1.-.4*uStorm;
- vec3 body=lightIt(wc,nw,up,wp,1.,1.,dist)*.85+wc*.12*dayF*(1.-dd);
+ vec3 body=lightIt(wc,nw,gLU,wp,1.,1.,dist)*.85+wc*.12*dayF*(1.-dd);
  float foam=0.;
  if(topF>.9){
-  foam=smoothstep(.76,.9,texture(uN,wp*.45+vec3(T*.02,-T*.015,0.)).r)*(1.-smoothstep(.1,.2,dep))*.6;
-  float cr=smoothstep(.55,.9,wvv.x/waveMax())*smoothstep(.4,.7,texture(uN,wp*.3+vec3(T*.03,0.,T*.02)).r)*.6;
+  foam=smoothstep(.76,.9,texture(uN,gNP*.45+vec3(T*.02,-T*.015,0.)).r)*(1.-smoothstep(.1,.2,dep))*.6;
+  float cr=smoothstep(.55,.9,wvv.x/waveMax())*smoothstep(.4,.7,texture(uN,gNP*.3+vec3(T*.03,0.,T*.02)).r)*.6;
   foam=max(foam,cr)*lod*uWF*(1.+1.2*uSea);
-  body=mix(body,lightIt(vec3(.9,.95,1.),nw,up,wp,1.,1.,dist),clamp(foam,0.,1.));}
+  body=mix(body,lightIt(vec3(.9,.95,1.),nw,gLU,wp,1.,1.,dist),clamp(foam,0.,1.));}
  // flowing water (gFlow): on top faces ripples and foam streaks drift along the flow, faster and whiter the stronger it is;
  // on side faces (a waterfall) white streaks run down
  if(gFlow.w>0.){
@@ -118,12 +124,12 @@ vec3 waterShade(vec3 wp,vec3 V,vec3 n,vec3 up,vec3 alb,float dist,float dep,out 
   ff*=fl;body=mix(body,lightIt(vec3(.92,.96,1.),nw,up,wp,1.,1.,dist),clamp(ff,0.,1.));foam=max(foam,ff);
  }
  if(under){vec3 rf=refract(V,nw,1.333);vec3 od=dot(rf,rf)>.01?normalize(rf):reflect(V,nw);float win=smoothstep(.62,.72,cs);
-  al=.9;return mix(body*.45,skyCol(od,up,uS)*vec3(.7,.9,1.)*.9,win);}
+  al=.9;return mix(body*.45,skyCol(od,gLU,uS)*vec3(.7,.9,1.)*.9,win);}
  float fr=.06+.94*pow(1.-clamp(cs,0.,1.),4.5);
  vec3 R=reflect(V,nw);R-=2.*min(dot(R,up),0.)*up;
  float rs=max(dot(R,uS),0.);vec3 spec=sunCol(se)*(pow(rs,320.)*16.+pow(rs,40.)*.3);
  al=max(mix(.5+.45*dd,.98,fr),clamp(foam,0.,1.));al=clamp(al*uWC,.1,1.);
- return mix(body,reflCol(wp,R,up,dist),fr)+spec;}
+ return mix(body,reflCol(wp,R,gLU,dist),fr)+spec;}
 // glass panes and ice: sky reflection with fresnel, sun glints, frosted veins in ice
 vec3 glassIce(vec3 wp,vec3 V,vec3 n,vec3 up,vec4 c,float L,float dist,float sky,out float al){
  float cs=abs(dot(-V,n)),fr=.05+.95*pow(1.-cs,4.);

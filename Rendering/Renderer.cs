@@ -154,6 +154,7 @@ public static class Renderer
             var w = ch.wmesh; if (w == null || w.nw == 0) continue;
             Gpu.Push((float)(w.org.X - C.x), (float)(w.org.Y - C.y), (float)(w.org.Z - C.z), 1); DrawM(w, (uint)w.nw);
         }
+        MovingParts.DrawVesselWater(); // vessels' lakes and pools: the same water, in their own frame
         Gpu.Bind(pGlass);
         foreach (var ch in visList)
         {

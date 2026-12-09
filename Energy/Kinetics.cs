@@ -54,9 +54,9 @@ public static class Kinetics
     {
         lastTick = Time; Clock += dt;
         var done = new HashSet<long>(); var q = new Queue<BlockEntity>(); var net = new List<BlockEntity>();
-        foreach (var e in BlockStates.entities.Values.ToArray())
+        foreach (var e in EntityLists.Get("kinetics", x => Of(x) != null).ToArray())
         {
-            if (Of(e) == null || done.Contains(e.Pos.Key)) continue; // rotation parts are block entities: they run in unloaded land too
+            if (!EntityLists.Alive("kinetics", e) || Of(e) == null || done.Contains(e.Pos.Key)) continue; // rotation parts are block entities: they run in unloaded land too
             net.Clear(); q.Clear(); q.Enqueue(e); done.Add(e.Pos.Key);
             while (q.Count > 0 && net.Count < 2048)
             {
@@ -160,13 +160,13 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
         var (fx, fy, fz) = Kinetics.Dir(e); double into = Into(e);
         return Math.Sign(into) * -(fx + fy + fz); // from the front: turning about -facing (clockwise seen from the front)
     }
-    public static double Shear(BlockEntity e) => Math.Clamp(.8 + (bands[e.Pos.B].inner + e.Pos.Y + .5 - R) / 130, .8, 1.26);
+    public static double Shear(BlockEntity e) => Math.Clamp(.8 + ((e.Pos.V != 0 ? e.Pos.Center.Len : bands[e.Pos.B].inner + e.Pos.Y + .5) - R) / 130, .8, 1.26); // (on a vessel: its height over the planet)
     public double Power(BlockEntity e)
     {
         var sp = SpecOf(e.BlockId);
         bool blocked = Blocked(e); e.SetNum("blocked", blocked ? 1 : 0);
         var air = Atmosphere.At(e.Pos); double rho = air.Indoor ? 0 : air.Density / Atmosphere.EarthDensity; e.SetNum("rho", rho);
-        double v = e.Pos.Core ? 0 : Kinetics.WindSpeed * (Kinetics.IsNatural ? Atmosphere.Planet.Wind : 1) * Shear(e) * Math.Abs(Into(e)); e.SetNum("wind", v);
+        double v = e.Pos.InCore ? 0 : Kinetics.WindSpeed * (Kinetics.IsNatural ? Atmosphere.Planet.Wind : 1) * Shear(e) * Math.Abs(Into(e)); e.SetNum("wind", v);
         // the wind's power is 1/2 rho v^3: thin air turns the blades like a slower wind would (the same power at v x cbrt(rho / rho_earth))
         double veq = v * Math.Cbrt(rho);
         if (blocked || veq < CutIn) { e.SetNum("power", 0); return 0; }

@@ -16,7 +16,7 @@ on its floor, on a bearing to a still part along its axis. You start on the main
   into the still part: a node with chests, windows and the Command Pod, a habitat with beds, a 3 x 3 docking hatch at its end and two
   2 x 2 hatches for landers on its sides.
 - Round the still part: a tank of 133,000 t of liquid hydrogen, 16 nuclear engines and 4 ion engines on its front, a solar deck on top
-  that powers the ring through the spokes. Sit in the pod, stage (space) and throttle up: the whole station has 2,176 m/s.
+  that powers the ring through the spokes. Sit in the pod, stage (space) and throttle up: the whole station has 2,168 m/s.
 - The way out: the airlock on the node's side. Right click its panel (or a hatch) to cycle it. The whole station is one room of air at 1 bar.
 
 Made with `CubePlanet --demobigstation "Big Ring Station"`.

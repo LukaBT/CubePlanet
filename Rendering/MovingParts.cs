@@ -96,12 +96,12 @@ public static class MovingParts
         if (pkN + 16 > pk.Length) Array.Resize(ref pk, pk.Length * 2);
         PackV(pk, pkN, q, lay, uvw, n); pkN += 16;
     }
-    static unsafe void PackV(byte[] buf, int at, V3 q, int lay, int uvw, V3 n)
+    static unsafe void PackV(byte[] buf, int at, V3 q, int lay, int uvw, V3 n, int shade = 108)
     {
         fixed (byte* b = &buf[at])
         {
             short* s = (short*)b; s[0] = Mesher.Q16(q.X * 256); s[1] = Mesher.Q16(q.Y * 256); s[2] = Mesher.Q16(q.Z * 256); s[3] = (short)(lay & 0xFFFF);
-            ushort* u = (ushort*)(b + 8); u[0] = 108; u[1] = (ushort)uvw;
+            ushort* u = (ushort*)(b + 8); u[0] = (ushort)shade; u[1] = (ushort)uvw;
             sbyte* nn = (sbyte*)(b + 12); nn[0] = (sbyte)Math.Round(n.X * 127); nn[1] = (sbyte)Math.Round(n.Y * 127); nn[2] = (sbyte)Math.Round(n.Z * 127); b[15] = (byte)(lay >> 16);
         }
     }
@@ -180,7 +180,7 @@ public static class MovingParts
     public const double VesselRange = 3000;
     /// <summary>A section's GPU copy: vertices around O (its corner in the vessel's frame, whole metres; the packed format reaches 128 m),
     /// in parts of at most 16384 quads (16-bit indices).</summary>
-    sealed class GSec { public V3 O; public GAlloc[] Parts; public int[] Quads; public VesselMesh.LQ[] Q; public int Seen; }
+    sealed class GSec { public V3 O; public GAlloc[] Parts, WParts; public int[] Quads, WQuads; public VesselMesh.LQ[] Q; public int Seen; }
     static readonly Dictionary<VesselMesh.Section, GSec> gsecs = new(ReferenceEqualityComparer.Instance);
     static int prepFrame; static byte[] secBuf = new byte[1 << 16];
     /// <summary>Vertices uploaded per frame at most (bytes): a big station first seen appears over a few frames instead of stalling one.</summary>
@@ -210,34 +210,67 @@ public static class MovingParts
         foreach (var (s, g) in gsecs) if (g.Seen != prepFrame) (gone ??= new()).Add(s);
         if (gone != null) foreach (var s in gone) { FreeSec(gsecs[s]); gsecs.Remove(s); }
     }
-    static void FreeSec(GSec g) { if (g.Parts != null) foreach (var a in g.Parts) Gpu.Free(a); g.Parts = null; }
+    static void FreeSec(GSec g) { if (g.Parts != null) foreach (var a in g.Parts) Gpu.Free(a); g.Parts = null; if (g.WParts != null) foreach (var a in g.WParts) Gpu.Free(a); g.WParts = null; }
+    /// <summary>Vessels' water (<see cref="VesselMesh.Section.W"/>) in the water pass, with the planet's water shading: the terrain shader's
+    /// vessel water (uWt 1.25) takes the section's corner in the vessel's frame (uVO.xyz) to find each point's place in it, its up (in a
+    /// ring's band toward its axis through uVA.xy, uVO.w = 1; else the vessel's y) and its ripples (fixed to the vessel, not racing with a
+    /// spinning ring).</summary>
+    public static void DrawVesselWater()
+    {
+        if (Vessels.All.Count == 0 || C.orbit) return;
+        var cam = new V3(C.x, C.y, C.z); var ix = QuadIx(); bool any = false;
+        foreach (var v in Vessels.All)
+        {
+            if (v.Count == 0 || v.MeshSections == null) continue;
+            V3 c = v.BoundsCentre; if ((c - cam).Len > VesselRange + v.BoundsRadius) continue;
+            var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez); bool ring = v.Ring is { Hull: false };
+            foreach (var s in v.MeshSections)
+            {
+                if (s.W == null || s.W.Length == 0 || !gsecs.TryGetValue(s, out var g) || g.WParts == null || g.WParts.Length == 0 || g.Q != s.Q) continue;
+                V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue;
+                V3 o = v.Pos + v.DirToWorld(g.O) - cam;
+                Gpu.Push((float)o.X, (float)o.Y, (float)o.Z, 1.25f); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw);
+                Gpu.PushR((float)g.O.X, (float)g.O.Y, (float)g.O.Z, ring ? 1 : 0, ring ? (float)v.Ring.Cx : 0, ring ? (float)v.Ring.Cy : 0, 0, 0); any = true;
+                for (int p = 0; p < g.WParts.Length; p++) { Gpu.DrawShared(g.WParts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(g.WQuads[p] * 6)); VesselDraws++; }
+            }
+        }
+        if (any) Gpu.Push(0, 0, 0, 1);
+    }
     static GSec Upload(VesselMesh.Section s)
     {
         var g = new GSec { O = new V3(Math.Floor(s.O.X), Math.Floor(s.O.Y), Math.Floor(s.O.Z)), Q = s.Q };
-        const int Max = 65536 / 4; int parts = Math.Max(1, (s.Q.Length + Max - 1) / Max);
-        g.Parts = new GAlloc[parts]; g.Quads = new int[parts];
+        (g.Parts, g.Quads) = UploadQuads(s.Q, g.O, 108);
+        (g.WParts, g.WQuads) = UploadQuads(s.W ?? Array.Empty<VesselMesh.LQ>(), g.O, WaterShade);
+        return g;
+    }
+    /// <summary>The shade a vessel's water is drawn with: the water shader's depth (vS) for a pool a few metres deep, its floor seen through it.</summary>
+    const int WaterShade = 40;
+    static (GAlloc[], int[]) UploadQuads(VesselMesh.LQ[] qs, V3 o, int shade)
+    {
+        const int Max = 65536 / 4; int parts = (qs.Length + Max - 1) / Max;
+        var ga = new GAlloc[parts]; var gq = new int[parts];
         for (int p = 0; p < parts; p++)
         {
-            int q0 = p * Max, n = Math.Min(Max, s.Q.Length - q0), bytes = n * 64;
+            int q0 = p * Max, n = Math.Min(Max, qs.Length - q0), bytes = n * 64;
             if (secBuf.Length < bytes) secBuf = new byte[Math.Max(bytes, secBuf.Length * 2)];
             for (int i = 0; i < n; i++)
             {
-                var q = s.Q[q0 + i]; int lay = (int)q.Lay, at = i * 64; V3 o = g.O;
+                var q = qs[q0 + i]; int lay = (int)q.Lay, at = i * 64;
                 if (!q.Flip)
                 {
-                    PackV(secBuf, at, q.A - o, lay, Uv(q.U0, q.V0), q.N); PackV(secBuf, at + 16, q.B - o, lay, Uv(q.U0, q.V1), q.N);
-                    PackV(secBuf, at + 32, q.C - o, lay, Uv(q.U1, q.V1), q.N); PackV(secBuf, at + 48, q.D - o, lay, Uv(q.U1, q.V0), q.N);
+                    PackV(secBuf, at, q.A - o, lay, Uv(q.U0, q.V0), q.N, shade); PackV(secBuf, at + 16, q.B - o, lay, Uv(q.U0, q.V1), q.N, shade);
+                    PackV(secBuf, at + 32, q.C - o, lay, Uv(q.U1, q.V1), q.N, shade); PackV(secBuf, at + 48, q.D - o, lay, Uv(q.U1, q.V0), q.N, shade);
                 }
                 else
                 {
-                    PackV(secBuf, at, q.D - o, lay, Uv(q.U1, q.V0), q.N); PackV(secBuf, at + 16, q.C - o, lay, Uv(q.U1, q.V1), q.N);
-                    PackV(secBuf, at + 32, q.B - o, lay, Uv(q.U0, q.V1), q.N); PackV(secBuf, at + 48, q.A - o, lay, Uv(q.U0, q.V0), q.N);
+                    PackV(secBuf, at, q.D - o, lay, Uv(q.U1, q.V0), q.N, shade); PackV(secBuf, at + 16, q.C - o, lay, Uv(q.U1, q.V1), q.N, shade);
+                    PackV(secBuf, at + 32, q.B - o, lay, Uv(q.U0, q.V1), q.N, shade); PackV(secBuf, at + 48, q.A - o, lay, Uv(q.U0, q.V0), q.N, shade);
                 }
             }
-            g.Parts[p] = Gpu.Upload(secBuf, bytes, Array.Empty<ushort>(), 0); g.Quads[p] = n;
+            ga[p] = Gpu.Upload(secBuf, bytes, Array.Empty<ushort>(), 0); gq[p] = n;
             VesselUploads++; VesselUploadBytes += bytes;
         }
-        return g;
+        return (ga, gq);
     }
     /// <summary>The unit quaternion (x, y, z, w) of the rotation taking the vessel's frame to the world's (columns Ex, Ey, Ez): the shader
     /// turns a vector p as p + w t + q x t with t = 2 q x p.</summary>
@@ -529,7 +562,7 @@ public static class MovingParts
         V3 cam = new(C.x, C.y, C.z);
         foreach (var e in signs)
         {
-            if (!SignBehavior.IsSign(e.BlockId) || e.Pos.InCore || !e.Pos.Loaded) continue;
+            if (!SignBehavior.IsSign(e.BlockId) || e.Pos.Core || !e.Pos.Loaded) continue; // (a vessel's signs are in its mesh: VesselMesh)
             var lines = SignBehavior.Lines(e); if (lines.Length == 0) continue;
             if ((e.Pos.Center - cam).Len > Range) continue;
             var (mid, right, up, n, w, h) = SignBehavior.Face(e);

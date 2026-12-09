@@ -1322,9 +1322,9 @@ so the drive is round the still part's spine (DemoStationDrive.cs):
   along the axis, as long as the rocket equation asks for the station's dry mass: 32 m, 1.88 million m^3, 133 kt of liquid hydrogen.
   Ships still dock at the axial hatch, down the clear tube through its middle.
 - **16 Nuclear Engines** on its front face, on a ring of fuel line from its port 76 m out; an argon tank and four Ion Engines; a
-  solar deck on top (150 large panels, 25 batteries) cabled to the spine's slip rings, so the ring's grid is powered from it; two 2 x 2
+  solar deck on top (50 large panels, 25 batteries) cabled to the spine's slip rings, so the ring's grid is powered from it; two 2 x 2
   Docking Hatches on the habitat for landers; a Command Pod in the node to fly it from.
-- **The numbers**: 610 kt full, 477 kt dry: 2,176 m/s at Isp 900 s. 5.3 MN: 0.0087 m/s^2, the whole tank in 61 hours (3.7 minutes at
+- **The numbers**: 612 kt full, 479 kt dry: 2,169 m/s at Isp 900 s. 5.3 MN: 0.0087 m/s^2, the whole tank in 61 hours (3.7 minutes at
   1000x). Lit, the engines push the ring and the still part as one (the bearing carries the ring): 20 s give 175.3 mm/s, the rocket
   equation's.
 - **Contacts between vessels in orbit** (VesselContacts, section 21): vessels step one after another (a ring station's halves in one go),
@@ -1337,3 +1337,130 @@ so the drive is round the still part's spine (DemoStationDrive.cs):
 - Not yet: the depot's oxygen and methane for docked rockets (the Propellant Pump and docking hatches carry it, but the hull rocket has
   no fuel line to its hatch); spoke lifts to the hub (the spokes keep their ladders); lamps lighting vessel blocks and a day and night
   of the sky panels; swimming in vessel water.
+
+### Frame rate in the town (2026-12-09)
+
+The user: why is the frame rate so low; compare with an empty ring of the same size. Measured headless at the spawn (Radeon RX 5700 XT):
+the empty ring 236 FPS, the ring with its town 115, with the drive too 93 and 80 ms hitches. Per frame (ms), what the town added:
+
+- **Weighing block entities every physics step** (Vessel.RefreshContents, 1.6 ms even in the empty ring: the Ring Frame's 6,700
+  propellant tanks, then the town's chests): burning already takes its propellant's mass off as it goes, so a step weighs 256 of them in
+  turn (VesselPhysics.MassSlice; an item moved by hand counts within a few steps). 2.7 -> 0.17.
+- **The lake froze after loading**: a loaded vessel's rooms know their cells only once filled again (the hall takes 10-15 s), and its
+  water, finding no room, took itself for in a vacuum: 6,600 cells froze or boiled, and each change started the hall's refill over.
+  Water leaves freezing and melting alone while its vessel has rooms not filled yet (VesselWater.Phase).
+- **A 20 ms hitch a second**: the rooms' once-a-second look found the weakest of the hall's 600,000 walls again; now only for a room
+  with a pool (its level moves); for the others the fills and local updates look again when their walls change.
+- **Machine steps** (10 a second, 6 ms each): the block entities that tick are kept in a list (EntityLists: made again when their
+  number changes, one in it is gone, or every 2 s), only behaviours with an OnTick in it; farmland and crops tick once a second
+  (TickEvery 10), a tenth of them each step, with a second's time; the rotation networks keep their parts' list the same way. 2.8 ms
+  at worst.
+- **The power network's flow** (Dinic over every block, 20 ms a step with the solar deck): a run of cables with two neighbours each is
+  one node (the same flow goes through all of it, up to its weakest; CableFlow.Solver); the halls' machines stand in rows touching each
+  other (one node a row) with a cable at the row's end, not a cable under every machine; the warehouse and school have none; the solar
+  deck has 50 panels (1,800 E/s in full sun; the ring takes a few hundred). 0.9 -> 0.07 ms a frame, 3.7 at worst.
+- **Walking aboard** tested every lift car for every collision point: a car far from the point is skipped first (its motor's place in
+  the vessel kept). 0.36 -> 0.17.
+- **Signs on a vessel** are in its mesh (made again when their text changes: SignBehavior.Changed), not built every frame.
+- Now: the empty ring 543 FPS, the whole station 364. Left: the hall's air room is filled again over the first 10-15 s after loading (2 ms
+  a frame), and the hydrogen tank's room (1.9 million cells) at once on the first step (a 0.24 s frame while loading).
+
+## 23. Animals aboard, only brought by the player (2026-12-09)
+
+The user: animals should not appear aboard on their own, only when players take them there.
+
+- **None appears by itself.** Natural spawning only finds the planet's ground; a vessel's grass, farmland and lakes never get animals.
+  One aboard is always tame: on boarding its "natural" mark is cleared, so the thinning of wild animals never takes it.
+- **Two ways aboard.** A spawner (sheep spawner, goat spawner...) used on a vessel's block puts the animal on that block, riding the
+  vessel (Entities.SpawnOnVessel). An animal that walks onto a landed vessel's deck boards it (EntityRiding.BoardIfOn, after each move
+  on the planet), so herding animals into a lander works; it leaves the same way the player does when it steps off.
+- **The brain in the vessel's frame.** Everything the animal keeps (its goal, the water and grazing it remembers, a spot it could not
+  reach) is stored in the vessel's frame: the vessel moves 1.5 km a second in orbit. The blocks it looks at are the vessel's
+  (a ring's bent band too). Its facing is kept in the vessel's grid (Entity.LLook), so it turns with a spinning ring. Before it thinks,
+  it is placed where the vessel is now: in orbit the vessel moves ~70 m between its ticks. Its weight is the felt gravity aboard.
+- **Eating and drinking.** Grass, crops and other food blocks aboard are eaten like the planet's (grass -> dirt). Vessel water is
+  whole cells (VesselWater): one is drunk away every 8 units it drinks.
+- **Walking on a ring's floor.** A rider's move goes along the ring's own directions (round, along the axis, up), not the vessel's x
+  and y, which both run into the curved floor. Standing on a floor, it steps over the floor's curve (a step's sag, step^2 / 2r) and
+  seams a few mm high, like the player's walk.
+- **On the planet, near a vessel**, an animal's collision uses the exact test (with vessels' blocks), not the planet-only fast path:
+  it stands on a landed rocket's deck instead of falling through it.
+- AnimalsAboardTest: a sheep's spawner on a spinning ring's grass (1 g) puts a sheep aboard that stands on the grass, walks 4.6 m in
+  8 s and, hungry, eats 10 grass blocks in 40 s (food 0.65 -> 3.5 kg); on the planet a sheep put on a landed deck boards it and rises
+  10 m with it.
+
+## 24. Water, plants and items aboard (2026-12-09)
+
+The user: flowers and grass aboard were upside down, the water didn't look like the planet's and didn't flow, and items wouldn't stay
+on the floor.
+
+- **Plants** (crossed sprites) in a vessel's mesh had their texture's top and bottom swapped (v ran 16 -> 0 up the quad where the
+  boxes' sides run 0 -> 16): every flower, grass tuft and crop aboard was drawn upside down.
+- **Water drawn as water.** A vessel's water was a block in its mesh: an opaque blue box. Its faces are now kept apart in each section
+  (VesselMesh.Section.W, uploaded beside the blocks) and drawn in the water pass with the planet's water shading (ripples, the sky and
+  sun reflected, see-through to its bed, foam), MovingParts.DrawVesselWater. The terrain shader's vessel water (uWt 1.25) is given two
+  more push constants (uVO, uVA; the push constants are 64 bytes now, both backends): the section's corner in the vessel's frame, so
+  each point's place in the vessel is known: its up (in a ring's band toward the axis, else the vessel's y) shapes the surface, and its
+  ripples are found there, fixed to the vessel (at the world's point they raced across a ring's lake at its 44 m/s). It is lit with the
+  planet's up like everything else aboard.
+- **Water in levels.** A vessel's water cell holds 1 to 8 levels (eighths; its state, 0 = full; its mass with it, 125 kg a level). It
+  falls into an empty cell whole and into a part full one as much as fits; where it can't fall it runs over an edge (half a step) and
+  evens out with what is beside it: half the difference with water or an empty cell two levels or more lower; one level lower (a slope
+  of a level a cell, which halving can't even out) a level goes to the nearest place two or more lower across that step (VesselWater.
+  Lower: at most 64 searches of 4,096 cells a step). A column of water 4 m high runs out along a 40 m channel and is level to one level
+  (1/8 m) in under 30 s; a bucket poured on a floor spreads to a sheet 1/8 m deep. Its surface is drawn at its level's height, a side
+  only where it is higher than what is beside it. Water swapping with air no longer makes the vessel's physics be worked out again.
+- **Buckets aboard**: break scoops from the first water cell aimed through, place pours into the cell in front of the face (up over it
+  as it fills). Animals drink a vessel's water a level at a time.
+- **No block entities anywhere** (a world with only a ship): the machines' step returned before the vessels' water moved.
+- **The demo station's lake**: its 2 m deep middle stood a metre above the ground with nothing round it where it met the avenue (the
+  bright wall of water in the shots): moved 10 m off the avenue and 4 m narrower, its sand bank round it all the way. The water on the
+  fountains' columns is gone (it would run off).
+- **Items off the ring**: items popped out of a block broken in a ring's band were put at the cell's numbers (x ~ 524,000), not its place
+  on the ring: far off it, they fell away from the station, some "up". Now at the cell's middle on the ring. ItemsAboardTest: 21 popped
+  and 16 thrown (with the spin, against it, across, up) all come to rest on a 1 g ring's floor and stay.
+- **Flickering water** (the user): the water's reflections are searched for in the last frame's picture, from where the camera was then.
+  Riding a ship in orbit the camera moves ~130 m a frame (with everything round it), so a vessel's water looked in the wrong places and
+  its reflections flashed between the sky and whatever was there. A vessel's water searches from the camera now (gVW in the shaders):
+  riding it, what is round the camera hardly moves between frames.
+- **The lake's bottom flickered**: the water drew its bottom face over the ring's floor plates, whose tops (a 1/16 m plate at the top of
+  its cell) are the same surface, and the water pass draws both sides: two faces in one place. Water draws no bottom over a block now
+  (its bed hides it), and a side against a block that isn't an opaque cube (a plate, glass) a centimetre in.
+- **Blocks placed into water** aboard push it out, as on the planet (the water isn't aimed at: the cell in front of the bed is the
+  water's); "needs free cells" only for other blocks. In the player's way, the water is put back.
+- **Ice as high as the water**: water freezes into ice of its levels (3 levels of water: ice 3/8 m high, solid that high only, drawn so),
+  melts into as many levels, and boils in a vacuum a level at a time (the rest ice). Ice aboard weighs what its water did (125 kg a
+  level; the block's own 917 kg made a freezing lake lighter).
+- VesselWaterLevelsTest: the bucket, the collapsing column, the mass going with the water, scooping; held at -20 C the channel's water
+  (2 and 3 levels) freezes into ice of the same levels, solid to their tops; warmed it melts back; a block placed into it.
+
+## 25. Every machine aboard; walking up steps (2026-12-09)
+
+The user: blocks like the coal generator couldn't be placed on a vessel; they should go on and work. And the player should walk up
+stairs and slabs aboard.
+
+- **Nothing is refused for being a machine now.** Vessels took only behaviours on a list (VesselAssembly.Allowed), each added once it
+  worked aboard; the rest are on it now: shafts, gearboxes, motors, generators, millstones and sawmills, the mechanical pump, wind
+  turbines, coal generators and the coal furnace, the industry machines, transformers, belts and extractors, miners, drains, springs
+  and liquid turbines. Most needed nothing: they reach their neighbours through BlockPos (the rotation lines, belts and extractors,
+  industry, power). What was the planet's only:
+  - **Wind turbines**: their height factor read the planet's bands (on a vessel: its height over the planet), and a vessel's cell
+    counted as the planet's core (no wind): BlockPos.InCore now. Indoors (a sealed room) still no wind.
+  - **Water machines**: a water end can be a vessel's cell now (WaterEnd.V: its water in levels, VesselWater), beside a planet cell and
+    a tank's pool: pumps, the mechanical pump and turbines move a vessel's water, through pipes too. A vessel has no water cycle, so a
+    drain aboard empties into the vessel's water store (Vessel.WaterStore: its mass a lump, saved with it) and a spring aboard pours out
+    of it: water is never made or lost aboard.
+  - **Miners** aboard dig the planet's ground under the vessel (a landed vessel's drill), from the planet's cell where the miner is;
+    never the vessel itself. In flight: "nothing to dig".
+  - **Power lines** to anchors on a vessel: the attach point bent onto a ring, saved with the vessel's id; a wire joins two anchors on one
+    vessel or two on the ground (a wire to a moving vessel would stretch).
+  - **Belts** carry a player standing on them aboard too.
+- **Stairs and slabs aboard**: walking into a ledge up to 0.6 m high while standing (Riding.StepUp, the planet's PlayerPhysics.STEP),
+  the body goes up onto it: the lowest lift with room over the head and the move free there; in a ring along its own ways too. Only
+  while walking (a spin's sideways push into a ladder's wall had the body stepping up it). Animals aboard climb as high as they do on
+  the planet.
+- MachinesAboardTest: all 26 kinds placed aboard; coal generators, a motor, a shaft and a gearbox into a millstone (32 crushed iron ore)
+  and a sawmill; a coal furnace (6 iron ingots) and a jaw crusher (16) in a sealed hall's air; an extractor and three belts (10 of 10
+  ore arrived); a drain into the store and a spring out of it (no water made or lost); a miner in flight digs nothing; on the planet a
+  miner on a landed deck digs 75 blocks under it into its chest, the deck untouched; a wind turbine on the landed deck makes 15 E/s
+  in a 12 m/s wind; the player walks up onto a slab (feet at 1.5) and up a stair (2.0) aboard a 1 g ring.

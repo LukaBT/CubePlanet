@@ -109,7 +109,7 @@ public static class VesselEditing
                 why = c.y >= v.Ring.T ? $"Too close to the axis for the ring's curved blocks (its band is {v.Ring.Rin:0} to {v.Ring.Rout:0} m out): this needs a straight section"
                                       : "Outside the ring's band"; return false;
             }
-            if (v.Get(c.x, c.y, c.z) != 0) { why = $"{d.Name} needs {cells.Count} free cells"; return false; }
+            if (v.Get(c.x, c.y, c.z) is int was && was != 0 && !LIQ[was]) { why = $"{d.Name} needs {cells.Count} free cells"; return false; } // (water is pushed out, as on the planet)
             if (v.Ring is { Hull: true } && !v.InRing(c.x) && v.CutBySkin(c.x, c.y, c.z) && Vessel.CutsToSkin(d))
             {   // a plain block cut to the skin (a deck's or a bulkhead's edge)
                 if (!v.CutFits(c.x, c.y, c.z)) { why = "No room there: the skin fills that cell"; return false; }
@@ -129,9 +129,10 @@ public static class VesselEditing
         }
         if (!touches) { why = "It must touch the vessel with a whole face"; return false; }
         // one block entity for a single block; a multiblock's machine makes its own on its main part (OnPlace), as on the planet
+        var under = cells.Select(c => (id: v.Get(c.x, c.y, c.z), st: v.StateAt(c.x, c.y, c.z))).ToList(); // (water there: put back if the player is in the way)
         foreach (var c in cells) v.Set(c.x, c.y, c.z, id, (int)c.w, d.State.Entity.Count > 0 && d.Parts.Length == 0 ? new BlockEntity(default, id, d.State) : null);
         // in the way: aboard this vessel the player's box stands in its grid (Riding), else the planet's up
-        if (P.on && !Pilot.Seated && (P.ride == v ? Riding.Col(v, P.lp) : Collision.Pcol(P.p, PlayerPhysics.HW))) { foreach (var c in cells) v.Set(c.x, c.y, c.z, 0); v.RecomputeBounds(); why = "You are in the way"; return false; }
+        if (P.on && !Pilot.Seated && (P.ride == v ? Riding.Col(v, P.lp) : Collision.Pcol(P.p, PlayerPhysics.HW))) { for (int i = 0; i < cells.Count; i++) v.Set(cells[i].x, cells[i].y, cells[i].z, under[i].id, under[i].st); v.RecomputeBounds(); why = "You are in the way"; return false; }
         BEH[id]?.OnPlace(v.At(x, y, z), id);
         Neighbours(v, cells.Select(c => (c.x, c.y, c.z)).ToList());
         if (GridCache.IsGridId(id)) EnergyNet.Changed();

@@ -29,7 +29,7 @@ public sealed class Entity
     public V3 PrevPos, PrevLook; public double PrevAnim;
     /// <summary>Aboard a vessel (<see cref="EntityRiding"/>): its position, the one before the last tick and velocity in the vessel's grid,
     /// and its up there (a local axis and sign); Pos and Vel follow from them every frame. Rail: its orbit while coasting in space.</summary>
-    public Vessel Ride; public V3 LPos, PrevL, LVel; public int RideAxis = 1, RideSign = 1; public Kepler.Rail Rail;
+    public Vessel Ride; public V3 LPos, PrevL, LVel, LLook; public int RideAxis = 1, RideSign = 1; public Kepler.Rail Rail; // (LLook: its facing in the vessel's grid: it turns with it)
     /// <summary>How far between its last tick and the next one the entity is (0..1), for drawing.</summary>
     public double Blend => Math.Clamp(Pending / Entities.Step, 0, 1);
     public V3 DrawPos => Ride is { } rv ? rv.ToWorld(PrevL + (LPos - PrevL) * Blend) : PrevPos + (Pos - PrevPos) * Blend;

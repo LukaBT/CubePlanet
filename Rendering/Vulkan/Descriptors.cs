@@ -29,7 +29,7 @@ public static unsafe partial class Gpu
         for (uint i = 0; i < 5; i++) b1[i] = new DescriptorSetLayoutBinding { Binding = i, DescriptorType = DescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = all };
         var li1 = new DescriptorSetLayoutCreateInfo { SType = StructureType.DescriptorSetLayoutCreateInfo, BindingCount = 5, PBindings = b1 };
         Check(vk.CreateDescriptorSetLayout(dev, &li1, null, out dsl1), "dsl1");
-        var pcr = new PushConstantRange { StageFlags = all, Offset = 0, Size = 32 };
+        var pcr = new PushConstantRange { StageFlags = all, Offset = 0, Size = 64 }; // uO uWt uK, then uVO uVA (a vessel's water)
         var ls = stackalloc DescriptorSetLayout[2]; ls[0] = dsl; ls[1] = dsl1;
         var pli = new PipelineLayoutCreateInfo { SType = StructureType.PipelineLayoutCreateInfo, SetLayoutCount = 2, PSetLayouts = ls, PushConstantRangeCount = 1, PPushConstantRanges = &pcr };
         Check(vk.CreatePipelineLayout(dev, &pli, null, out playout), "pipeline layout");

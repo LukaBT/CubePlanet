@@ -16,6 +16,8 @@ public abstract class BlockBehavior
     public virtual bool Usable => false;
     /// <summary>10 times per second for every block entity of this block.</summary>
     public virtual void OnTick(BlockEntity e, double dt) { }
+    /// <summary>Ticked only every n-th machine step, with n steps' time (slow things in their thousands: a town's farmland and crops).</summary>
+    public virtual int TickEvery => 1;
     /// <summary>A neighbouring cell changed (placed / broken by a player or another block).</summary>
     public virtual void OnNeighborChanged(BlockPos p, int id, BlockPos from) { }
     /// <summary>May the block be placed at 'at'? (seeds only on farmland). why = the message shown when not.</summary>

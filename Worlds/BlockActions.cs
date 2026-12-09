@@ -130,9 +130,17 @@ public static class BlockActions
     public static void Tick(double dt)
     {
         tickAcc += dt; if (tickAcc < .1) return; double all = tickAcc; tickAcc = 0;
-        if (BlockStates.entities.Count == 0) return;
+        if (BlockStates.entities.Count == 0 && Vessels.All.Count == 0) return; // (vessels' water flows with no machines anywhere)
         // time warp: game time in steps of at most a quarter second, so machines and tanks see the same small steps as at 1x
         int n = (int)Math.Ceiling(all / MaxStep - 1e-9); for (int i = 0; i < n; i++) TickStep(all / n);
+    }
+    static long stepNo;
+    static readonly Dictionary<Type, bool> ticks = new();
+    /// <summary>Does this behaviour do anything in OnTick (overrides it)?</summary>
+    static bool Ticks(BlockBehavior b)
+    {
+        var t = b.GetType(); if (ticks.TryGetValue(t, out bool v)) return v;
+        v = t.GetMethod(nameof(BlockBehavior.OnTick))?.DeclaringType != typeof(BlockBehavior); ticks[t] = v; return v;
     }
     /// <summary>Longest machine step (s).</summary>
     public const double MaxStep = .25;
@@ -144,10 +152,16 @@ public static class BlockActions
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); Kinetics.Tick(step); // rotation first: generators know their input before the energy networks balance
         long t2 = System.Diagnostics.Stopwatch.GetTimestamp(); EnergyNet.Tick(step);
         long t3 = System.Diagnostics.Stopwatch.GetTimestamp();
-        foreach (var e in BlockStates.entities.Values.ToArray())
+        // the block entities whose behaviour ticks; those that tick every n-th step (farming: once a second) take turns, n steps' time each
+        stepNo++;
+        var list = EntityLists.Get("tick", e => BEH[e.BlockId] is { } b && Ticks(b));
+        for (int i = 0; i < list.Count; i++)
         {
+            var e = list[i]; var b = BEH[e.BlockId]; if (b == null) continue;
+            int every = b.TickEvery; if (every > 1 && (i + stepNo) % every != 0) continue;
+            if (!EntityLists.Alive("tick", e)) continue;
             long tp = EnergyNet.TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-            BEH[e.BlockId]?.OnTick(e, step);
+            b.OnTick(e, step * every);
             if (EnergyNet.TypeProf != null) EnergyNet.Note("tick " + DEFS[e.BlockId].IdName, tp);
         }
         long t4 = System.Diagnostics.Stopwatch.GetTimestamp(); Prof[0] += t1 - t0; Prof[1] += t2 - t1; Prof[2] += t3 - t2; Prof[3] += t4 - t3;

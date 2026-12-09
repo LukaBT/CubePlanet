@@ -72,10 +72,10 @@ public static partial class UI
     {
         if (signEdit == null) return; c = char.ToUpperInvariant(c); if (!FONT.ContainsKey(c)) return;
         var t = signEdit.Text; int lineLen = t.Length - (t.LastIndexOf('\n') + 1); if (lineLen >= SignBehavior.MaxChars) return;
-        signEdit.Text = t + c;
+        signEdit.Text = t + c; SignBehavior.Changed(signEdit);
     }
-    public static void SignBackspace() { if (signEdit is { } e && e.Text.Length > 0) e.Text = e.Text[..^1]; }
-    public static void SignNewLine() { if (signEdit is { } e && e.Text.Count(ch => ch == '\n') < SignBehavior.MaxLines - 1) e.Text += "\n"; }
+    public static void SignBackspace() { if (signEdit is { } e && e.Text.Length > 0) { e.Text = e.Text[..^1]; SignBehavior.Changed(e); } }
+    public static void SignNewLine() { if (signEdit is { } e && e.Text.Count(ch => ch == '\n') < SignBehavior.MaxLines - 1) { e.Text += "\n"; SignBehavior.Changed(e); } }
     public static void ToggleInventory() { if (screen != null) CloseScreen(); else OpenInventory(); }
 
     static Screen Build(UiRegistry.UiDefinition def, BlockEntity e, BlockPos p, int id)

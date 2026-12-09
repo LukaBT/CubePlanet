@@ -55,10 +55,16 @@ public static class CableFlow
             var parent = new int[n]; for (int v = 0; v < n; v++) parent[v] = v;
             int Find(int v) { while (parent[v] != v) { parent[v] = parent[parent[v]]; v = parent[v]; } return v; }
             foreach (var (a, b) in g.Edges) if (Free(g.Cap[a]) && Free(g.Cap[b])) { int ra = Find(a), rb = Find(b); if (ra != rb) parent[ra] = rb; }
+            // and the runs of limited blocks (cables) with just two neighbours each: the same flow goes through every block of such a run,
+            // at most its weakest one's (a ring station's power main is 1,257 cables in a row: the flow found over thousands of nodes every
+            // machine step took 20 ms)
+            var nb = new HashSet<long>(); var deg = new int[n];
+            foreach (var (a, b) in g.Edges) if (a != b && nb.Add(((long)Math.Min(a, b) << 32) | (uint)Math.Max(a, b))) { deg[a]++; deg[b]++; }
+            foreach (var (a, b) in g.Edges) if (a != b && !Free(g.Cap[a]) && !Free(g.Cap[b]) && deg[a] == 2 && deg[b] == 2) { int ra = Find(a), rb = Find(b); if (ra != rb) parent[ra] = rb; }
             group = new int[n]; var idOf = new Dictionary<int, int>();
             for (int v = 0; v < n; v++) { int r = Find(v); if (!idOf.TryGetValue(r, out int gi)) idOf[r] = gi = idOf.Count; group[v] = gi; }
             k = idOf.Count; S = 2 * k; T = 2 * k + 1; d = new Dinic(2 * k + 2);
-            // a group's "through" edge: its one limited block (cable, wire, transformer), or no limit for a group of free blocks
+            // a group's "through" edge: its limited block (cable, wire, transformer; a run of them: the weakest), or no limit for free blocks
             thru = new int[k]; for (int gi = 0; gi < k; gi++) thru[gi] = d.Edge(2 * gi, 2 * gi + 1, Inf);
             var seen = new HashSet<long>();
             foreach (var (a, b) in g.Edges)
@@ -75,7 +81,7 @@ public static class CableFlow
         {
             d.ResetFlows();
             var cap = new double[k]; Array.Fill(cap, Inf);
-            for (int v = 0; v < n; v++) if (!Free(g.Cap[v])) cap[group[v]] = g.Cap[v];
+            for (int v = 0; v < n; v++) if (!Free(g.Cap[v])) cap[group[v]] = Math.Min(cap[group[v]], g.Cap[v]); // (a run: its weakest block)
             for (int gi = 0; gi < k; gi++) d.SetCap(thru[gi], cap[gi]);
             Array.Clear(gMade); Array.Clear(gGot);
             for (int i = 0; i < m; i++) { if (made[i] > 0) gMade[machineGroup[i]] += made[i]; if (got[i] > 0) gGot[machineGroup[i]] += got[i]; }

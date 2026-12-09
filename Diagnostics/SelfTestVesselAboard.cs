@@ -37,8 +37,9 @@ public static partial class SelfTest
             // saved and loaded: aboard again at the same place in the vessel's grid
             if (item != null)
             {
+                item.LVel = new V3(); // (still: where it was saved is what's checked; the tick after loading still moves it by the orbit's tidal pull, under a micrometre)
                 EntitySave.Snapshot(); V3 l0 = item.LPos; item.Ride = null; item.Pos = new V3(1, 2, 3); Entities.Tick(.01);
-                Check(item.Ride == v && (item.LPos - l0).Len < 1e-9 && (item.Pos - v.ToWorld(l0)).Len < 1e-6, "an item aboard is saved with its place in the vessel's grid and is aboard there again after loading");
+                Check(item.Ride == v && (item.LPos - l0).Len < 1e-6 && (item.Pos - v.ToWorld(l0)).Len < 1e-6, $"an item aboard is saved with its place in the vessel's grid and is aboard there again after loading (aboard {item.Ride == v}{(item.Ride != null && item.Ride != v ? " another: " + item.Ride.Name : "")}, {(item.LPos - l0).Len:0.000000} m from its place in the grid, {(item.Pos - v.ToWorld(l0)).Len:0.000000} m in the world)");
             }
             // an item coasting in space beside the cabin, at its speed: it boards
             var drift = Entities.DropItem(new ItemStack(stone, 1), v.ToWorld(2.5, 4, 2.5), Vessels.PointVel(v, v.ToWorld(2.5, 4, 2.5)), 1);
