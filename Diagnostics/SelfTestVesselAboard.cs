@@ -73,6 +73,12 @@ public static partial class SelfTest
             for (int i = 0; i < PlayerInventory.Hotbar.Length; i++) PlayerInventory.Hotbar[i] = null;
             BlockEditing.PickBlock(); int picked = PlayerInventory.Hotbar[PlayerInventory.Selected]?.Item ?? 0;
             for (int i = 0; i < hotWas.Length; i++) PlayerInventory.Hotbar[i] = hotWas[i]; PlayerInventory.Selected = selWas; Highlight.VP = null; Highlight.VT = null;
+            // a large solar panel aboard: its 3 x 3 panel (a moving part, it tilts) is drawn as on the planet (a vessel cell has Core set,
+            // and the moving parts' pass skipped core cells: only the posts showed, 2026-12-10)
+            int movers0 = MovingParts.BuildMoversOnly(); bool onP2 = P.on; P.on = false;
+            bool panelIn = VesselEditing.Place(v, 2, 1, 2, Id("solar_panel_large"), v.Ey * -1, out string panelWhy); P.on = onP2;
+            int movers1 = MovingParts.BuildMoversOnly();
+            Check(panelIn && movers1 - movers0 >= 9 * 12, $"a large solar panel aboard has its 3 x 3 panel drawn ({movers1 - movers0} quads of moving parts{(panelIn ? "" : ", NOT PLACED: " + panelWhy)})");
             Check(picked != 0 && picked == GameAssets.ItemReg.ItemForBlock(stone), $"middle click on a vessel block puts its item in hand (got {(picked == 0 ? "nothing" : GameAssets.ItemReg.Get(picked).Name)})");
 
             // the free camera aboard: it moves with the cabin; the body stays aboard; back as the player, aboard at the camera

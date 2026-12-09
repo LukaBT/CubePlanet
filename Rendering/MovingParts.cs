@@ -24,20 +24,7 @@ public static class MovingParts
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
         Lists();
-        foreach (var e in movers)
-        {
-            var d = DEFS[e.BlockId]; if (d == null || d.MovingParts.Length == 0 || e.Pos.Core) continue;
-            var p = e.Pos; V3 c = p.Center; if ((c - new V3(C.x, C.y, C.z)).Len > Range || !p.Loaded) continue;
-            int pst = p.State; var v = Varies(e.BlockId, pst) ? Variant(e.BlockId, pst) : null;
-            var parts = v?.Moving ?? d.MovingParts;
-            double ang = e.Num("angle") + e.Num("speed") * since;
-            double ang2 = e.Num("angle2");
-            foreach (var m in parts)
-            {
-                if (m.HideAtRest && Math.Abs(ang) < 1e-6 && e.Num("speed") == 0) continue;
-                foreach (var mb in m.Boxes) { if (quads + 12 > MaxQuads) break; AddBox(p, mb, m, ang * m.Speed, org, ang2); quads += 12; }
-            }
-        }
+        quads = AddMovers(org, quads, since);
         quads = AddWires(org, quads);
         quads = AddTanks(org, quads);
         quads = AddPlatforms(org, quads);
@@ -393,6 +380,27 @@ public static class MovingParts
     /// they walk. The player is not drawn (first person).
     /// </summary>
     /// <summary>Builds the entity quads without drawing (--benchlife): how many.</summary>
+    /// <summary>The moving parts of block entities in range (on the planet and on vessels).</summary>
+    static int AddMovers(V3 org, int quads, double since)
+    {
+        foreach (var e in movers)
+        {
+            var d = DEFS[e.BlockId]; if (d == null || d.MovingParts.Length == 0 || e.Pos.InCore) continue; // (a vessel cell has Core set too: its parts are drawn)
+            var p = e.Pos; V3 c = p.Center; if ((c - new V3(C.x, C.y, C.z)).Len > Range || !p.Loaded) continue;
+            int pst = p.State; var v = Varies(e.BlockId, pst) ? Variant(e.BlockId, pst) : null;
+            var parts = v?.Moving ?? d.MovingParts;
+            double ang = e.Num("angle") + e.Num("speed") * since;
+            double ang2 = e.Num("angle2");
+            foreach (var m in parts)
+            {
+                if (m.HideAtRest && Math.Abs(ang) < 1e-6 && e.Num("speed") == 0) continue;
+                foreach (var mb in m.Boxes) { if (quads + 12 > MaxQuads) break; AddBox(p, mb, m, ang * m.Speed, org, ang2); quads += 12; }
+            }
+        }
+        return quads;
+    }
+    /// <summary>For checks: the quads the moving parts in range of the camera make (nothing drawn).</summary>
+    internal static int BuildMoversOnly() { vs.Clear(); noDraw = true; listCount = -1; Lists(); int n = AddMovers(new V3(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)), 0, 0); vs.Clear(); pkN = 0; noDraw = false; return n; }
     internal static int BuildEntitiesOnly() { vs.Clear(); noDraw = true; flushed = 0; AddEntities(new V3(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)), 0); int n = flushed + QN; vs.Clear(); pkN = 0; noDraw = false; return n; }
     static int AddEntities(V3 org, int quads)
     {

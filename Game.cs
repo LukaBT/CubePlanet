@@ -68,6 +68,9 @@ public class Game : GameWindow
     /// they ride (or the first one), looking at (lx, ly, lz); CP_OPEN_UI = "x,y,z" opens the screen of the block
     /// in that cell of it.</summary>
     static double[] ringCam; static Vessel ringCamV;
+    /// <summary>CP_LOOKAT: the eyes held at a vessel's local point every frame, looking at another.</summary>
+    static Vessel lookV; static V3 lookE, lookAt;
+    static void HoldLookCam() { V3 eye = lookV.ToWorld(lookE), f = M.Nrm(lookV.ToWorld(lookAt) - eye), up = lookV.DirToWorld(new V3(0, 1, 0)); C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z; }
     /// <summary>CP_RINGCAM: the eyes held at the ring's point every frame (a screenshot from up in the air: the player would fall).</summary>
     static void HoldRingCam()
     {
@@ -81,6 +84,20 @@ public class Game : GameWindow
     {
         var v = PlayerPhysics.P.ride ?? Vessels.All.FirstOrDefault(); if (v == null) return;
         double[] N(string s) => s.Split(',').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        // CP_LOOKAT = "block,dx,dy,dz": the eyes (dx, dy, dz) from the first block of that name on any vessel (its own cells), looking at it
+        if (Environment.GetEnvironmentVariable("CP_LOOKAT") is { Length: > 0 } la && la.Split(',') is { Length: 4 } lp4)
+        {
+            int bid = GameAssets.BlockReg.Id(lp4[0]); double[] d3 = N(string.Join(",", lp4.Skip(1)));
+            foreach (var lv in Vessels.All)
+                foreach (var (bx, by, bz, cid, _) in lv.Cells())
+                {
+                    if (bid == 0 || cid != bid) continue;
+                    V3 at = lv.ToWorld(bx + .5, by + .5, bz + .5), eye = lv.ToWorld(bx + .5 + d3[0], by + .5 + d3[1], bz + .5 + d3[2]);
+                    V3 f = M.Nrm(at - eye), up = lv.DirToWorld(new V3(0, 1, 0));
+                    lookV = lv; lookE = new V3(bx + .5 + d3[0], by + .5 + d3[1], bz + .5 + d3[2]); lookAt = new V3(bx + .5, by + .5, bz + .5); var P = PlayerPhysics.P; P.on = false; P.ride = null; P.space = true; C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+                    Console.WriteLine($"LOOKAT {lp4[0]} on {lv.Name} at {bx},{by},{bz}"); return;
+                }
+        }
         // CP_RINGCAM = "i,y,k,li,ly,lk": the same inside a ring's band, in its own cells (i round it, y layers in from its floor, k across),
         // the eyes' up toward its axis (CP_RINGINFO prints its size and where its spokes' ladders come down)
         if (Vessels.All.FirstOrDefault(x => x.Ring is { Hull: false }) is { } rv)
@@ -660,7 +677,7 @@ public class Game : GameWindow
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
-        Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (!Camera.C.orbit) ChunkLoader.LoadStep();
+        Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); if (!Camera.C.orbit) ChunkLoader.LoadStep();
         Breathing.Tick(dtW); WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); GasRooms.Work(2); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
         TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         if (Program.Bench <= 0) WorldSave.Tick(dt);
