@@ -49,9 +49,17 @@ public static class Highlight
         foreach (var m in marks) if ((m.Corners[0] - cam).Len < 400) DrawBox(m.Corners, m.R, m.G, m.B, .22f, 1.02);
     }
 
+    /// <summary>The outline's corners from where the targeted vessel block is now (VP): the target is found every other frame, and corners
+    /// kept from then were left behind by a fast vessel in the frame between (25 m at 1.5 km/s: the outline flickered).</summary>
+    public static void Refresh()
+    {
+        if (VP is not { } vp) { VT = null; return; }
+        VT = vp.Vessel is { } v && v.Get(vp.X, vp.Y, vp.Z) != 0 ? Vessels.CellCorners(v, vp.X, vp.Y, vp.Z) : null;
+    }
+
     internal static void DrawHighlight()
     {
-        DrawMarks();
+        DrawMarks(); Refresh();
         if (VT != null && !C.orbit) { DrawBox(VT, 1f, 1f, 1f, .16f, 1.012); return; }
         if (TG == null || C.orbit) return;
         double cx = 0, cy = 0, cz = 0; var sb = BlockBox.Bounds(SelectionOf(TG.id, TG.state)); // outline the selection boxes (their bounding box)

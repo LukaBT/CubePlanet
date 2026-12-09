@@ -64,6 +64,16 @@ public static partial class SelfTest
             P.p = v.ToWorld(3.5, 1, 3.5); C.f = v.Ex; C.u = v.Ey; Riding.Board(v, Vessels.PointVel(v, P.p)); Step(.05);
             Highlight.TG = null; Highlight.VP = v.At(6, 2, 3); string hud = Hud.HudText(); Highlight.VP = null;
             Check(hud.Contains("TARGET STONE (ON CABIN)") && hud.Contains("ABOARD CABIN"), "aboard, the HUD names the vessel block in view as well as the aboard line");
+            // the outline is drawn where the targeted block is now, a frame after it was found (the cabin 95 m on); middle click picks it
+            Vessels.Target(6); var vpT = Highlight.VP; Step(.05); Highlight.Refresh();
+            V3 eyeW = new(C.x, C.y, C.z); double outlineOff = Highlight.VT == null ? 999 : (Highlight.VT[0] - eyeW).Len;
+            Check(vpT != null && Highlight.VT != null && outlineOff < 6,
+                  $"the outline of the vessel block in view is drawn where it is now, the frame after it was found (its corner {outlineOff:0.00} m from the eye at {v.Vel.Len:0} m/s; target {vpT?.X},{vpT?.Y},{vpT?.Z})");
+            int selWas = PlayerInventory.Selected; var hotWas = PlayerInventory.Hotbar.ToArray();
+            for (int i = 0; i < PlayerInventory.Hotbar.Length; i++) PlayerInventory.Hotbar[i] = null;
+            BlockEditing.PickBlock(); int picked = PlayerInventory.Hotbar[PlayerInventory.Selected]?.Item ?? 0;
+            for (int i = 0; i < hotWas.Length; i++) PlayerInventory.Hotbar[i] = hotWas[i]; PlayerInventory.Selected = selWas; Highlight.VP = null; Highlight.VT = null;
+            Check(picked != 0 && picked == GameAssets.ItemReg.ItemForBlock(stone), $"middle click on a vessel block puts its item in hand (got {(picked == 0 ? "nothing" : GameAssets.ItemReg.Get(picked).Name)})");
 
             // the free camera aboard: it moves with the cabin; the body stays aboard; back as the player, aboard at the camera
             V3 body = P.lp; PlayerPhysics.SetMode(false); Step(.05);

@@ -123,8 +123,11 @@ public static class BlockEditing
     }
     public static void PickBlock()
     {
-        var T = Raycast(P.on ? 6 : 10); if (T == null) return;
-        int id = T.core ? T.id : Blk(T.bi, T.f, T.bx, T.by, T.bz);
+        var T = Raycast(P.on ? 6 : 10); int id;
+        // a vessel block nearer than the planet block: that one (as Edit chooses)
+        if (Vessels.All.Count > 0 && Vessels.Raycast(new V3(C.x, C.y, C.z), C.f, P.on ? 6 : 10) is { } vh && (T == null || vh.Dist < (new V3(T.x, T.y, T.z) - new V3(C.x, C.y, C.z)).Len)) id = vh.Id;
+        else if (T == null) return;
+        else id = T.core ? T.id : Blk(T.bi, T.f, T.bx, T.by, T.bz);
         if (id == 0 || LIQ[id]) return;
         PlayerInventory.PickBlock(id);
     }
