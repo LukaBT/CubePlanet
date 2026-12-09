@@ -77,7 +77,7 @@ public static class VesselEditing
     public static bool Place(Vessel v, int x, int y, int z, int id, V3 look, out string why, bool upperHalf = false, int orient = 0)
     {
         why = null; var d = DEFS[id]; if (d == null || id == 0) { why = "Nothing to place"; return false; }
-        if (LIQ[id]) { why = "Liquids can't be poured onto a vessel"; return false; }
+        if (LIQ[id] && id != Blocks.Water) { why = "Only water can be poured onto a vessel"; return false; } // (water: a full cell, then it flows: VesselWater)
         if (!VesselAssembly.CanBeOnVessel(d)) { why = $"{d.Name} can't be on a vessel yet"; return false; }
         if (d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(id) && v.InRing(x))
         { why = "A docking port can't be on the ring's curved band (a docked ship would have to bend with it): put it on a straight section"; return false; }

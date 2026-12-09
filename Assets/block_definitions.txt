@@ -452,7 +452,7 @@
               "count": 1
             }
           ],
-          "mass": 917,
+          "mass": 1000,
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6

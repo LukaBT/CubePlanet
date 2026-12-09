@@ -1464,3 +1464,24 @@ stairs and slabs aboard.
   ore arrived); a drain into the store and a spring out of it (no water made or lost); a miner in flight digs nothing; on the planet a
   miner on a landed deck digs 75 blocks under it into its chest, the deck untouched; a wind turbine on the landed deck makes 15 E/s
   in a 12 m/s wind; the player walks up onto a slab (feet at 1.5) and up a stair (2.0) aboard a 1 g ring.
+
+**The frozen lake (2026-12-09).** In the user's save the station's hall was at -1.3 C and its lake froze. Its air was 0.09 % less than
+the demo's, nitrogen and oxygen alike: it was leaking, and still was when saved (--roomreport: a 1x1 shaft dug through the road deck
+and the aluminium plate under it at ring cell i 390, z 160 let it out to space). A leaking room was
+cooled to the outside's temperature (space: 150 K) with a 5 minute time constant whatever its size: the hall, 225 GJ/K of air and
+walls, lost 21 C in that minute. Now the air that goes out takes the work that pushed it out (n R T) from the room's heat (GasRooms.Heat,
+GasRoom.HeatMol): a minute's hole in the hall is a few thousandths of a degree, a small room emptied to space cools a lot. Its heaters
+(5 MW when cold, the hall losing 1.5 MW through its walls) warm it back by 1.6e-5 K a second: a frozen hall takes about a day of game
+time to thaw.
+- **Water placed as a block** aboard goes on (a full cell, then it flows); other liquids are still refused.
+- **Ice weighs what water does**: the ice block is 1,000 kg (its definition was 917), so a lake freezing or thawing changes no mass,
+  aboard or on the planet.
+- VesselWaterLevelsTest: water placed as a block (8 levels, runs out); a hole in the tube for 10 s lets 16 % of its air out and cools it
+  0.064 K, its air's work exactly.
+- **The HUD** under the compass gives the air's temperature, and in a room a second line: SEALED, NO LEAK or LEAKING (its holes, the
+  nearest one's distance), the heat put in, what its outer walls radiate away, and what air going out takes. It had said 20 C over the
+  frozen lake: Atmosphere.At gave the gas law's temperature (always 293 K), not the room's own (GasRoom.Temp).
+- **--roomreport NAME** (no window, nothing saved): a saved world's vessels and rooms, each filled again: closed, or where its air gets out.
+  The big ring station is two vessels (the spinning ring and the still part on its bearing) with four rooms: the hall (with the spokes,
+  hub, the bearing's passage, node and habitat: one room of 9.6 million m3), the airlock chamber (29 m3), the liquid hydrogen tank
+  (1.88 million m3) and the ion engines' argon tank (27 m3). "Big Ring Station" rebuilt fresh for the user (their save in world_backups).

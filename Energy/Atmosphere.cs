@@ -67,12 +67,19 @@ public static class Atmosphere
     /// <summary>The surroundings of a block: a sealed gas room around it, else the planet's atmosphere there.</summary>
     public static Air At(BlockPos p)
     {
+        var room = RoomAt(p);
+        // (its temperature is the room's heat's, GasRoom.Temp: the gas law's own T stays 293 K. The HUD said 20 C over a frozen lake.)
+        if (room != null) return new Air(room.Bar, room.Temp, room.Mol > 0 ? room.Gas : 0, true, room.Mol > 0 ? room.C.GasComp() : null);
+        return Outside(p);
+    }
+    /// <summary>The sealed room whose gas surrounds a block (null: the planet's air).</summary>
+    public static GasRoom RoomAt(BlockPos p)
+    {
         var room = GasRooms.Around(p);
         // just loaded, a vessel's rooms know their cells again only once filled (a station's hall of millions of cells takes seconds): till
         // then a point on it breathes the biggest of its rooms not filled yet (the HUD said NO AIR in a station's hall for its first seconds)
         if (room == null && p.V != 0) foreach (var r in GasRooms.All.Values) if (r.Valve.V == p.V && r.Cells == null && !r.Leaking && (room == null || r.Free > room.Free)) room = r;
-        if (room != null) return new Air(room.Bar, room.T, room.Mol > 0 ? room.Gas : 0, true, room.Mol > 0 ? room.C.GasComp() : null);
-        return Outside(p);
+        return room;
     }
 
     /// <summary>The planet's atmosphere at a block (ignores rooms).</summary>

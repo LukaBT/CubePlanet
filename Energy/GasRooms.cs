@@ -58,6 +58,11 @@ public sealed class GasRoom : GasStore
     public double Temp = 293.15;
     /// <summary>Heat put in since the last heat step (J): electricity used inside it, water freezing (+) or melting (-).</summary>
     public double HeatIn;
+    /// <summary>Its gas (mol) at the last heat step: what went out since takes its heat (GasRooms.Heat).</summary>
+    public double HeatMol = -1;
+    /// <summary>The last heat step (W): heat put in (machines, water freezing; melting takes it), lost through its outer walls (radiated
+    /// away to space or to the outside air), and taken out by air leaving it (a hole, a vent, a pump).</summary>
+    public double HeatInW, HeatOutW, AirOutW;
     /// <summary>Joules a kelvin: its air (1.2 kg/m^3, 1,005 J/kg K) and its walls and what is inside (250 kJ/K a block: a steel plate's
     /// half a tonne). A station's hall: about 10^11 J/K, so it cools by days, not minutes.</summary>
     public double HeatCap => Free * 1206 + (Cells is { } c ? (c.Walls.Count + c.Inner.Count) * 2.5e5 : 0) + 1e5;
@@ -910,7 +915,7 @@ public static class GasRooms
     static double heatClock;
     /// <summary>Every second, each vessel room's heat: what was put in (electricity used inside it, water freezing) less what goes out through
     /// the walls that hold its air against the outside (<see cref="HullU"/> a block a kelvin); open to space, its air goes and it takes the
-    /// outside's temperature within minutes. A room on the planet is the outside air's temperature.</summary>
+    /// heat its air takes as it goes (n R T). A room on the planet is the outside air's temperature.</summary>
     static void Heat(double dt)
     {
         heatClock += dt; if (heatClock < 1) return; double step = heatClock; heatClock = 0;
@@ -918,10 +923,15 @@ public static class GasRooms
         {
             if (r.Cells is not { } c) continue;
             double tOut = OutsideT(r.Valve);
-            if (r.Valve.V == 0) { r.Temp = tOut; r.HeatIn = 0; continue; }
+            if (r.Valve.V == 0) { r.Temp = tOut; r.HeatIn = 0; r.HeatInW = r.HeatOutW = r.AirOutW = 0; continue; }
             double cap = r.HeatCap, loss = HullU * Math.Max(1, c.Barriers.Count) * (r.Temp - tOut) * step;
+            r.HeatInW = r.HeatIn / step; r.HeatOutW = loss / step;
             r.Temp += (r.HeatIn - loss) / cap; r.HeatIn = 0;
-            if (r.Leaking) r.Temp += (tOut - r.Temp) * Math.Min(1, step / 300.0); // its air gone: it cools (or warms) to the outside's
+            // air going out (a hole, a vent, a pump) takes the work that pushed it out (n R T) from the room's heat, the walls' with the air's:
+            // a hall of millions of cells with a hole for a minute cools a few thousandths of a degree, a small room emptied to space a lot. (It
+            // was cooled to the outside's within minutes whatever its size: a station's hall open for a minute lost 21 C and its lake froze.)
+            double mol = r.Mol, airOut = r.HeatMol > mol ? (r.HeatMol - mol) * 8.314 * r.Temp : 0; r.Temp -= airOut / cap; r.HeatMol = mol;
+            r.AirOutW = airOut / step;
             r.Temp = Math.Clamp(r.Temp, 3, 2000);
         }
     }

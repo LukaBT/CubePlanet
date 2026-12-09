@@ -27,21 +27,37 @@ public static partial class UI
         Text(label, sx, ly, S * 1.1, r, g, b, a, true); Text(sub, sx, ly + (sy > h / 2 && !on ? -14 * S : 14 * S), S * .8, r, g, b, a * .8f, true);
     }
     static readonly string[] BN8 = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
-    static string airText; static int airFrame = -100;
-    /// <summary>The air where the camera is (a sealed room's gas, else the planet's air at that height), looked up every 10 frames.</summary>
+    static string airText, roomText; static int airFrame = -100;
+    /// <summary>The air where the camera is (a sealed room's gas, else the planet's air at that height) and its temperature, looked up every
+    /// 10 frames; in a room a second line: sealed or leaking, and its heat (put in, radiated away through its outer walls, taken by air going out).</summary>
     static string AirLine()
     {
         if (airText != null && (uint)(ChunkLoader.frameNo - airFrame) < 10) return airText;
-        airFrame = ChunkLoader.frameNo; var C = Camera.C;
-        var a = BlockPos.TryAt(C.x, C.y, C.z, out var bp) ? Atmosphere.At(bp) : Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
-        return airText = a.Bar <= 0 ? "VACUUM" : $"{(a.Gas > 0 ? CubePlanet.Gas.Name(a.Gas).ToUpperInvariant() + " " : "")}{BarText(a.Bar)} BAR{(a.Indoor ? " (SEALED ROOM)" : "")}";
+        airFrame = ChunkLoader.frameNo; var C = Camera.C; GasRoom room = null;
+        Atmosphere.Air a;
+        if (BlockPos.TryAt(C.x, C.y, C.z, out var bp)) { room = Atmosphere.RoomAt(bp); a = Atmosphere.At(bp); }
+        else a = Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
+        roomText = room == null ? null : RoomLine(room, new V3(C.x, C.y, C.z));
+        string temp = $"{a.T - 273.15:0.0} C";
+        return airText = a.Bar <= 0 ? (room != null ? $"VACUUM {temp} (SEALED ROOM)" : "VACUUM") : $"{(a.Gas > 0 ? CubePlanet.Gas.Name(a.Gas).ToUpperInvariant() + " " : "")}{BarText(a.Bar)} BAR {temp}{(a.Indoor ? " (SEALED ROOM)" : "")}";
     }
+    /// <summary>A room's state for the HUD: "ROOM 123,456 M3 SEALED  HEAT IN 5.00 MW  RADIATES 1.50 MW" (or LEAKING, its holes).</summary>
+    public static string RoomLine(GasRoom r, V3 from)
+    {
+        double near = double.MaxValue; if (r.Leaking && r.HoleCells is { } hs) foreach (var h in hs) near = Math.Min(near, (h.Center - from).Len);
+        string state = r.Cells == null ? "BEING MEASURED" : r.Leaking ? $"LEAKING ({r.Holes} M2 OF HOLES{(near < 1e9 ? $", NEAREST {near:0} M AWAY" : "")})" : "SEALED, NO LEAK";
+        string heat = r.Valve.V == 0 || r.Cells == null ? "" : $"  HEAT IN {Watts(r.HeatInW)}  RADIATES {Watts(r.HeatOutW)}{(r.AirOutW > 1 ? $"  AIR GOING OUT TAKES {Watts(r.AirOutW)}" : "")}";
+        return $"ROOM {r.Free:#,0} M3 {state}{heat}";
+    }
+    /// <summary>Power with a unit: "-120 W", "5.00 MW".</summary>
+    public static string Watts(double w) { double a = Math.Abs(w); return a >= 1e9 ? $"{w / 1e9:0.00} GW" : a >= 1e6 ? $"{w / 1e6:0.00} MW" : a >= 1e3 ? $"{w / 1e3:0.0} KW" : $"{w:0} W"; }
     /// <summary>A pressure with about 4 significant digits: "1.013", "92.000", "0.0003", "2.10E-5".</summary>
     public static string BarText(double bar) => bar >= 1000 ? bar.ToString("0") : bar >= 1 ? bar.ToString("0.000") : bar >= 1e-3 ? bar.ToString("0.0000") : bar.ToString("0.00E0");
     /// <summary>Air pressure and the time warp under the compass.</summary>
     static void DrawAirAndWarp(double y)
     {
         Text(AirLine(), W / 2.0, y, S * .8, .78f, .9f, 1, .95f, true);
+        if (roomText != null) { y += 11 * S; bool leak = roomText.Contains("LEAKING"); Text(roomText, W / 2.0, y, S * .75, 1, leak ? .45f : .9f, leak ? .4f : .75f, .95f, true); }
         if (TimeWarp.Text is { } wt) Text(wt, W / 2.0, y + 13 * S, S * .9, 1, .85f, .3f, 1, true);
     }
     static void DrawNav()

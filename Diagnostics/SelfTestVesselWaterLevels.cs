@@ -79,6 +79,24 @@ public static partial class SelfTest
             bool placed = VesselEditing.Place(v, RX + 30, 1, 2, stone, v.DirToWorld(v.CellDir(RX + 30, 1, 2, new V3(0, -1, 0))), out string why);
             Check(lvAt > 0 && placed && v.Get(RX + 30, 1, 2) == stone,
                   $"a block placed into the water ({lvAt} levels deep there) takes its cell: {(placed ? "placed" : "refused: " + why)}");
+            // water placed as a block (as the player does) goes on, a full cell, and runs out along the floor
+            int LevelsAt() { int n = 0; for (int i = 51; i < N; i++) for (int k = 1; k < Wd - 1; k++) for (int y = 1; y <= 6; y++) n += VesselWater.Level(v, RX + i, y, k); return n; }
+            int wBefore = LevelsAt(); bool wOk = VesselEditing.Place(v, RX + 120, 1, 2, Blocks.Water, v.DirToWorld(v.CellDir(RX + 120, 1, 2, new V3(0, -1, 0))), out string wWhy);
+            Run(10); int wPlaced = LevelsAt() - wBefore, wDeep = VesselWater.Level(v, RX + 120, 1, 2);
+            Check(wOk && wPlaced == 8 && wDeep < 8, $"water placed aboard as a block goes on ({(wOk ? "placed" : "refused: " + wWhy)}), 8 levels, and runs out along the floor ({wDeep} left where it was put)");
+            // a hole in the tube for 10 s: the air going out takes its share of the heat (n R T of the room's heat capacity), the room isn't
+            // cooled to space's temperature
+            double t0 = room.Temp, n0 = room.Mol, cap = room.HeatCap;
+            VesselEditing.Break(v, RX + 250, 7, 2); Run(10);
+            var inRoom = v.At(RX + 250, 3, 2); string leakLine = UI.RoomLine(room, inRoom.Center); double hudT = Atmosphere.At(inRoom).T, roomT = room.Temp;
+            v.Set(RX + 250, 7, 2, wall); Run(3);
+            double lost = n0 - room.Mol, want = lost * 8.314 * t0 / cap, drop = t0 - room.Temp;
+            Check(lost > 0 && drop > 0 && drop < want * 3 + .05 && room.Temp > 273.15,
+                  $"a hole in the room for 10 s: {lost / n0 * 100:0.0}% of its air out, it cools {drop:0.000} K (the air's work out {want:0.000} K of its heat), not to space's 150 K");
+            string sealedLine = UI.RoomLine(room, inRoom.Center);
+            Check(leakLine.Contains("LEAKING (1 M2 OF HOLES, NEAREST 4 M AWAY)") && sealedLine.Contains("SEALED, NO LEAK") && sealedLine.Contains("HEAT IN") && sealedLine.Contains("RADIATES")
+                  && Math.Abs(hudT - roomT) < 1e-9 && Math.Abs(roomT - 293.15) > 1e-3,
+                  $"the HUD in the room says '{leakLine}' with the hole, '{sealedLine}' closed again, and the room's own temperature ({hudT - 273.15:0.000} C, not the gas law's 20 C)");
         }
         finally
         {
