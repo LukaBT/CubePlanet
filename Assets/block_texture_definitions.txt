@@ -1019,6 +1019,354 @@
     },
     {
       "name": "hull_nose"
+    },
+    {
+      "name": "heater_side"
+    },
+    {
+      "name": "heater_top"
+    },
+    {
+      "name": "concrete_white"
+    },
+    {
+      "name": "concrete_grey"
+    },
+    {
+      "name": "concrete_dark"
+    },
+    {
+      "name": "plaster_white"
+    },
+    {
+      "name": "plaster_cream"
+    },
+    {
+      "name": "plaster_sky"
+    },
+    {
+      "name": "plaster_sage"
+    },
+    {
+      "name": "plaster_salmon"
+    },
+    {
+      "name": "brick_red"
+    },
+    {
+      "name": "brick_yellow"
+    },
+    {
+      "name": "tiles_white"
+    },
+    {
+      "name": "tiles_checker"
+    },
+    {
+      "name": "tiles_dark"
+    },
+    {
+      "name": "parquet"
+    },
+    {
+      "name": "roof_red"
+    },
+    {
+      "name": "roof_grey"
+    },
+    {
+      "name": "asphalt"
+    },
+    {
+      "name": "asphalt_line"
+    },
+    {
+      "name": "asphalt_crossing"
+    },
+    {
+      "name": "pavement"
+    },
+    {
+      "name": "wall_panel"
+    },
+    {
+      "name": "carpet_red"
+    },
+    {
+      "name": "fabric_red"
+    },
+    {
+      "name": "carpet_blue"
+    },
+    {
+      "name": "fabric_blue"
+    },
+    {
+      "name": "carpet_grey"
+    },
+    {
+      "name": "fabric_grey"
+    },
+    {
+      "name": "carpet_green"
+    },
+    {
+      "name": "fabric_green"
+    },
+    {
+      "name": "sky_panel"
+    },
+    {
+      "name": "sun_strip"
+    },
+    {
+      "name": "light_panel"
+    },
+    {
+      "name": "porcelain"
+    },
+    {
+      "name": "appliance_white"
+    },
+    {
+      "name": "appliance_black"
+    },
+    {
+      "name": "counter_top"
+    },
+    {
+      "name": "steel_brushed"
+    },
+    {
+      "name": "pot_terracotta"
+    },
+    {
+      "name": "cabinet_front"
+    },
+    {
+      "name": "sink_top"
+    },
+    {
+      "name": "stove_top"
+    },
+    {
+      "name": "oven_front"
+    },
+    {
+      "name": "fridge_front"
+    },
+    {
+      "name": "wardrobe_front"
+    },
+    {
+      "name": "bookshelf_front"
+    },
+    {
+      "name": "tv_screen"
+    },
+    {
+      "name": "shelf_goods"
+    },
+    {
+      "name": "vending_front"
+    },
+    {
+      "name": "counter_front"
+    },
+    {
+      "name": "bin_side"
+    },
+    {
+      "name": "lamp_post"
+    },
+    {
+      "name": "street_light"
+    },
+    {
+      "name": "pipe_rail"
+    },
+    {
+      "name": "glyph_32"
+    },
+    {
+      "name": "glyph_33"
+    },
+    {
+      "name": "glyph_35"
+    },
+    {
+      "name": "glyph_37"
+    },
+    {
+      "name": "glyph_40"
+    },
+    {
+      "name": "glyph_41"
+    },
+    {
+      "name": "glyph_42"
+    },
+    {
+      "name": "glyph_43"
+    },
+    {
+      "name": "glyph_44"
+    },
+    {
+      "name": "glyph_45"
+    },
+    {
+      "name": "glyph_46"
+    },
+    {
+      "name": "glyph_47"
+    },
+    {
+      "name": "glyph_48"
+    },
+    {
+      "name": "glyph_49"
+    },
+    {
+      "name": "glyph_50"
+    },
+    {
+      "name": "glyph_51"
+    },
+    {
+      "name": "glyph_52"
+    },
+    {
+      "name": "glyph_53"
+    },
+    {
+      "name": "glyph_54"
+    },
+    {
+      "name": "glyph_55"
+    },
+    {
+      "name": "glyph_56"
+    },
+    {
+      "name": "glyph_57"
+    },
+    {
+      "name": "glyph_58"
+    },
+    {
+      "name": "glyph_60"
+    },
+    {
+      "name": "glyph_61"
+    },
+    {
+      "name": "glyph_62"
+    },
+    {
+      "name": "glyph_63"
+    },
+    {
+      "name": "glyph_65"
+    },
+    {
+      "name": "glyph_66"
+    },
+    {
+      "name": "glyph_67"
+    },
+    {
+      "name": "glyph_68"
+    },
+    {
+      "name": "glyph_69"
+    },
+    {
+      "name": "glyph_70"
+    },
+    {
+      "name": "glyph_71"
+    },
+    {
+      "name": "glyph_72"
+    },
+    {
+      "name": "glyph_73"
+    },
+    {
+      "name": "glyph_74"
+    },
+    {
+      "name": "glyph_75"
+    },
+    {
+      "name": "glyph_76"
+    },
+    {
+      "name": "glyph_77"
+    },
+    {
+      "name": "glyph_78"
+    },
+    {
+      "name": "glyph_79"
+    },
+    {
+      "name": "glyph_80"
+    },
+    {
+      "name": "glyph_81"
+    },
+    {
+      "name": "glyph_82"
+    },
+    {
+      "name": "glyph_83"
+    },
+    {
+      "name": "glyph_84"
+    },
+    {
+      "name": "glyph_85"
+    },
+    {
+      "name": "glyph_86"
+    },
+    {
+      "name": "glyph_87"
+    },
+    {
+      "name": "glyph_88"
+    },
+    {
+      "name": "glyph_89"
+    },
+    {
+      "name": "glyph_90"
+    },
+    {
+      "name": "glyph_91"
+    },
+    {
+      "name": "glyph_93"
+    },
+    {
+      "name": "glyph_95"
+    },
+    {
+      "name": "sign_board"
+    },
+    {
+      "name": "liquid_argon"
+    },
+    {
+      "name": "reactor_drum"
+    },
+    {
+      "name": "ion_grid"
+    },
+    {
+      "name": "shadow_shield"
     }
   ]
 }

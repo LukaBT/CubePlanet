@@ -47,7 +47,7 @@ public static class VesselMesh
         v.MeshByChunk[key] = new Section { O = ctr, Rad = (hi - ctr).Len, Q = l.ToArray() };
     }
 
-    static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1);
+    static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1), Surface = new(0, 0, 0, 1, .875, 1);
     public static List<LQ> Build(Vessel v)
     {
         var o = new List<LQ>();
@@ -58,7 +58,14 @@ public static class VesselMesh
     static void CellQuads(List<LQ> o, Vessel v, int x, int y, int z, int id, int state)
     {
         {
-            var d = DEFS[id]; if (d == null || LIQ[id]) return;
+            var d = DEFS[id]; if (d == null) return;
+            if (LIQ[id])
+            {   // loose water on a vessel (VesselWater): a block of it, its faces only toward what isn't water (or opaque), its surface an
+                // eighth below the cell's top unless more lies over it
+                bool covered = LIQ[v.Get(x, y + 1, z)];
+                Box(o, v, x, y, z, covered ? Full : Surface, d.Faces, id, state);
+                return;
+            }
             var va = Varies(id, state) ? Variant(id, state) : null;
             var faces = va?.Faces ?? d.Faces;
             if (d.Model == "cross")

@@ -1212,3 +1212,128 @@ The user: "why don't two vessels have physics with one another, they just clip t
 - Test VesselContactTest: a 3 m stone cube at 2 m/s into one twice its mass: momentum kept to 0.000 %, they part at 0.07 m/s; one into
   the other's corner off its middle turns it, angular momentum kept to 1 %; at 25 m/s blocks break; set down on a sleeping vessel it
   rests 5 mm into it and sleeps in 0.6 s; dropped from 4 m it wakes the one below.
+
+## 22. A ring to live in: its systems (2026-12-08)
+
+The user asked for the big station's ring to be made "not boring inside" (farms, fields, houses, apartment blocks, elevators, lakes, an
+Earth-like feel; outside a hub with storage, a fuel depot, docking for ships and landers, solar panels powering the ring down its spokes),
+signs, nuclear and ion engines, and a ship whose "entire" delta-v is about 2,000 m/s. The plan, agreed in chat: (1) the systems that
+content needs, (2) new blocks, (3) the ring's four districts built by a command, (4) the hub, (5) the ship. The ring is now 200 m wide
+(the user's number; it was 150): 623,000 blocks, 117 kt, one room of 9,986,276 cells, built in 6 s. This section is step 1.
+
+- **A room's temperature** (GasRoom.Temp, saved as temp): the air's and its walls' together. Its heat capacity is its air (1,206 J/K a
+  m^3) and 250 kJ/K a wall or block inside it: the station's hall is about 10^11 J/K, so it cools over days, not minutes. Heat in:
+  everything electric used inside a vessel's room (EnergyNet.SettleStep: what a machine got, a battery's charge apart) and water
+  freezing. Heat out: 0.02 W/m^2 K (HullU: insulated hull) through every wall that holds its air against the outside, to the outside
+  air's temperature or space's 150 K (an average of sunlight and shadow). Open to space its air is gone and it takes the outside's
+  temperature over minutes. A room on the planet is the outside air's temperature. Not yet: sunlight through windows, and the gas law
+  still counts a room's gas at 293 K (the temperature decides what water does and what a heater's thermostat sees).
+- **Heater** (new block; 2 E/s = 24.5 kW): warms the room it stands in; right click sets its thermostat (10, 15, 20, 25 C, off).
+- **Loose water on vessels** (VesselWater; the planet's water simulation never reached vessel cells): whole cells of water (1 m^3, 8
+  units, 1 t: the vessel's mass like any block) that fall the way the gravity felt there pulls (a ring's band: outward, its cells' -y;
+  straight cells: the vessel's felt gravity at its centre of mass, the nearest axis), run off edges, and go to the nearest place within
+  16 cells where they can fall (a pile's top spreads, a puddle runs into a basin), so a lake fills its basin level to a cell. Under 0.5
+  m/s^2 (free fall, a ring stopped) water stays put and falls again when there is gravity. Water blocked by water still moving is tried
+  again each second until nothing moves. Moving into an empty cell is kept from the rooms' updates (nothing changes for them).
+- **Ice, water, vapour** (VesselWater.Phase, once a second, a few thousand cells): by its room's temperature and pressure (outside any
+  room, the outside's): under 0 C it freezes, giving its heat to the room (334 MJ a cell), so a lake freezes only as fast as its room
+  loses heat and the room stays at 0 C meanwhile; ice over 0 C melts, taking that heat back. Below water's triple point (0.006 bar: a
+  vacuum, a hall open to space) it boils, the boiling cools the rest until it freezes: an eighth goes off as vapour (into the room's air,
+  where a regulator can condense it), the rest is ice; ice in a vacuum stays ice (the user prefers it). Over its boiling point at the
+  room's pressure it boils off into the room's air. A lake under ice finds its room through the ice above it.
+- **Elevators aboard**: Guide Rails, Elevator Motor, Car and Stops work on vessels (a ring's band: up its layers toward the axis). The
+  car's place and floor are in the motor cell's grid (Elevator.OverLocal); its floor is solid aboard (Vessel.SolidLocal while any vessel
+  has a car); a rider aboard is carried along the motor cell's up in the vessel's frame (P.lp: the world point is a frame old and the
+  vessel has moved since: 75 m a step in orbit); the cars move while the player rides a vessel too (Riding.Tick). Found on the way: a
+  vessel cell has Core set (Elevator.Add skipped every vessel motor: InCore is the core); BlockPos.Center and the moving parts' boxes of a
+  ring cell were not bent onto the ring; felt gravity for a ring cell's machines (WaterMachines.G) was along the vessel's y, not the
+  cell's. Not yet: an elevator up a spoke (its rails can't cross the seam between the band and the spoke's straight cells, and a spoke is
+  over the 96 rails a motor takes).
+- **Propellant Pump** (new block; 500 kg/s for 4 E/s): moves one propellant (right click: hydrogen, oxygen, methane, off) from the tanks
+  whose fuel lines reach its back into those whose lines reach its front and whose ports are set to it, to their brim. Docking ports and
+  hatches now pass fuel lines on (VesselPhysics.ConductsFuel): docked ships are one grid, so a depot's line runs through the two hatches
+  into the ship's tanks.
+- **Burning under time warp** already works: a frame's game time is split into steps of at most 0.1 s (250 a frame), so 1000x burns in
+  steps of 0.067 s; the warp backs off on its own when the steps take too long.
+- Tests VesselLakeTest (a ring of radius 40 at 1 g with a sealed tube and a pit: 60 cells poured settle in its bottom layer; cooled to
+  -5 C 27 cells freeze, as the heat says, and the room ends at 0 C; warmed they melt; weightless water stays and falls when spun again;
+  a heater's 245 kJ warm the room by exactly that; in a vacuum the lake boils to 54 cells of ice and 6 of vapour), VesselElevatorTest (a
+  car on a ring carries the player up 5 layers, aboard), FuelPumpTest (5 t of oxygen in 10 s through a docked pair; undocked it stops;
+  it empties the depot's tank, nothing lost), and a burn in one 10 s frame in RailsTest (289.38 m/s, the rocket equation 289.48).
+
+### Step 2: blocks (2026-12-09)
+
+- **Building and street blocks**: white, grey and dark concrete (slab, stairs), plaster walls in five colours and a station wall panel
+  (400 kg a cell: a wall cell is mostly air and board), red and yellow bricks (900: hollow), white, checkered and dark tiles, parquet,
+  red and grey roof tiles (stairs for pitched roofs), Road Deck (plain, lane line, crossing) and Pavement Deck (600 kg: a road surface
+  on a hollow deck), carpets, Lawn (light growing soil, 400 kg/m^3), Turf (half a block), Window (a glazed cell, 250 kg).
+- **Light and sky**: Sky Panel and Sun Strip (500 kg: they are the ring's ceiling and side walls now; the sun strip glows), Ceiling
+  Light, Lamp Post and Street Light (glowing; no power needed).
+- **Furniture**: table, chair, sofas (four colours), kitchen counter, kitchen sink, stove, fridge, wardrobe, bookshelf, desk, TV,
+  toilet, bathtub, bathroom sink, potted plant, park bench, trash bin, shop shelf, shop counter, vending machine, railing. Boxes
+  models with a facing; their textures drawn by the build script (scratchpad tools/blocks_city.py), 16 x 16 with a little noise.
+- **Signs** (Sign on a wall, Sign Post standing; SignBehavior): right click to write up to 4 lines of 24 capitals (Enter a new line,
+  Backspace, Esc done). The text is drawn on the board's front, as large as fits, in the HUD's 5x7 letters made block textures
+  (glyph_N); number "size" lets a builder's lettering run several blocks wide. The text is kept as the name of one of the block
+  entity's numbers ("#txt:" + text: BlockEntity.Text), so every save format keeps it as it is.
+- **Nuclear Engine** (333 kN, Isp 900 s in vacuum, 380 at sea level; liquid hydrogen alone; 10 t): its reactor makes 8 E/s for its
+  network between burns. **Ion Engine** (20 N, Isp 3,000 s, liquid argon; an electric engine: engine key "power", 34 E/s at full
+  throttle, about 420 kW, what 20 N at 29 km/s takes at 70 %): it pushes only as far as its network powers it (IonEngineBehavior,
+  number "powered"). **Liquid Argon** a propellant (1,395 kg/m^3; a Tank Port can hold it). **Shadow Shield** (4 t; it shields
+  nothing yet).
+- Found on the way: a state change that doesn't change a block's sealed faces (a crop growing, farmland drying) no longer goes to the
+  rooms (a ring's fields had its hall of millions of cells filled again and again), nor makes physics read the vessel again (Vessel.Ver3:
+  only a change of collision or of a vessel part bumps Ver); a vessel weighs again only the block entities that can change mass (an
+  inventory, a tank), not its tens of thousands of crops, every step (22 ms a frame); the moving-parts pass picks the signs, sprinklers,
+  belts and blocks with moving parts out of all block entities when their number changes, not three times a frame (5 ms); vessels' loose
+  water is drawn (vessel meshes left liquids out); an energy network takes up to 16,384 blocks (it ended at 4,096: the station's grid is
+  more). Tests SignTest, EnginesTest.
+
+### Step 3: the ring (2026-12-09)
+
+`--demobigstation NAME` builds the station with all of it (DemoRingCity.cs, before its air goes in; 0.6 s for 700,000 cells). Ring cells
+i round the ring (0 at the first spoke), k across, y up; the ground layer y = 1, people walk on y = 2. 1,090,000 blocks, 469 kt.
+
+- **Ground and sky**: lawn everywhere, the main avenue round the whole ring (16 wide, lane lines, pavements, street lights every 12 m,
+  benches, bins, trees), two outer ring roads, cross streets; the ceiling's plates are sky panels with a sun strip either side of the
+  window strip, the side walls sky panels.
+- **At every spoke** a plaza: a fountain, benches, lamps, trees, signs (SPOKE n, the districts either way), and a lift tower from the
+  ground to a landing under the ceiling by the spoke's ladder (rails 37 high, a 3 x 3 car, stops at the ground and the landing), its
+  motor cabled to the power trunk coming down the spoke.
+- **The City** (after spoke 4, where the player starts): apartment towers either side of the avenue (9 floors of 4 m, a corridor, a lift
+  and a ladder, four furnished flats a floor: living room, kitchen, bedroom, bathroom; doors left open; FLAT n signs; a roof garden),
+  rows of shops (grocer, bakery, cafe... with shelves, counters, vending machines), a park with a pond.
+- **The Farms**: fields of wheat, carrots, potatoes and beetroot round irrigation channels, grown, an orchard, a barn with hay, a
+  farmhouse, two greenhouses, pumpkins and melons; orchards and meadows beyond the ring roads.
+- **The Village**: streets of two-storey houses (pitched roofs, furnished, gardens with fences and a tree, a name sign), the water
+  plant, the heating (heaters on thermostats), the batteries, a workshop, a warehouse of chests, a school.
+- **The Lake park**: a lake 110 x 52 m, 2 m deep in the middle, a sandy beach, a pier; woods, meadows of flowers, a playing field.
+- **Power**: a diamond cable trunk down every spoke (the Ring Frame's power 3), a main round the whole ring under the avenue's north
+  pavement joined to every trunk, spurs to the halls, a cable up every tower's lift shaft to its motor.
+- Every door is left open: a flat shut behind a door is a pocket with no air, and the hall's 1 bar blew its door and windows out one
+  by one (each blow-out filled the hall's room again: the build took 5 minutes).
+
+### Steps 4 and 5: the still part a ship (2026-12-09)
+
+The user: 2,000 m/s for the whole ship: the still part, the ring and everything in it. Everything behind the hub turns with the ring,
+so the drive is round the still part's spine (DemoStationDrive.cs):
+
+- **The tank**: an annulus of Hull Skin 20 to 140 m from the axis (clear of the ring's band at 158 m, behind the spokes), from o = 8
+  along the axis, as long as the rocket equation asks for the station's dry mass: 32 m, 1.88 million m^3, 133 kt of liquid hydrogen.
+  Ships still dock at the axial hatch, down the clear tube through its middle.
+- **16 Nuclear Engines** on its front face, on a ring of fuel line from its port 76 m out; an argon tank and four Ion Engines; a
+  solar deck on top (150 large panels, 25 batteries) cabled to the spine's slip rings, so the ring's grid is powered from it; two 2 x 2
+  Docking Hatches on the habitat for landers; a Command Pod in the node to fly it from.
+- **The numbers**: 610 kt full, 477 kt dry: 2,176 m/s at Isp 900 s. 5.3 MN: 0.0087 m/s^2, the whole tank in 61 hours (3.7 minutes at
+  1000x). Lit, the engines push the ring and the still part as one (the bearing carries the ring): 20 s give 175.3 mm/s, the rocket
+  equation's.
+- **Contacts between vessels in orbit** (VesselContacts, section 21): vessels step one after another (a ring station's halves in one go),
+  so a rocket testing its corners against the station found it a step ahead: 30 m along its orbit at 1.5 km/s. Before the tank there
+  was nothing 30 m off the docking axis; with it, the hull rocket stopped 8 m short of the hatch against a wall that wasn't there. Both
+  are now taken where they were at the step's start.
+  The launch mission docks at 3,079 s as before; the rocket's cabin and the ring's hall are one room.
+- Test StationTest builds the whole station: the city (1,090,000 blocks, 473 signs, lifts at every spoke and tower, one sealed room of
+  9.6 million cells), the drive (over 2,000 m/s), its power (the deck, the ring's heaters and every lift one network) and a 20 s burn.
+- Not yet: the depot's oxygen and methane for docked rockets (the Propellant Pump and docking hatches carry it, but the hull rocket has
+  no fuel line to its hatch); spoke lifts to the hub (the spokes keep their ladders); lamps lighting vessel blocks and a day and night
+  of the sky panels; swimming in vessel water.

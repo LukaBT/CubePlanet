@@ -42,7 +42,7 @@ public static class WaterMachines
     public const double Rho = 1000, G0 = 9.81, UnitKg = 125, Patm = 101325, Pvap = 2340, Npshr = 25000;
     /// <summary>On a vessel: the gravity felt aboard along its down (-y) axis, the way its pools settle (none in orbit: only pressure
     /// moves liquid there).</summary>
-    public static double G(BlockPos p) => p.V == 0 ? G0 * GravK(p.Center.Len) : p.Vessel is { } v ? Math.Max(0, -M.Dot(VesselPhysics.FeltAt(v, p.Center), v.Ey)) : 0;
+    public static double G(BlockPos p) => p.V == 0 ? G0 * GravK(p.Center.Len) : p.Vessel is { } v ? Math.Max(0, -v.DirToCell(p.X, p.Y, p.Z, VesselPhysics.FeltAt(v, p.Center)).Y) : 0; // (a ring's cells: along their own -y, outward)
     /// <summary>Energy per kg water gains going from src to dst (J/kg): g x the height difference + the pressure difference / density.</summary>
     public static double SpecificEnergy(WaterEnd src, WaterEnd dst, double g) => g * (dst.OutletSurface - src.SourceSurface) + (dst.Gauge - src.Gauge) / src.Rho;
     /// <summary>E per unit (1/8 m^3) of a liquid of density rho given J/kg: oil (850 kg/m^3) gives less than water for the same drop.</summary>

@@ -118,7 +118,8 @@ public static partial class DemoWorld
     internal static void SpawnInRing(Vessel v)
     {
         var rb = v.Ring; int cx = Vessel.RX + (int)(rb.N * .75) - rb.T - 2, cz = rb.W / 2; // a little back along the ring from the spoke: its opening ahead, up in the ceiling
-        V3 feetL = v.Point(cx + .5, 1.02, cz + .5); var (ax, _, _) = v.CellAxes(cx, 1, cz);
+        int fy = 1; while (fy < rb.T - 3 && (v.Get(cx, fy, cz) != 0 || v.Get(cx, fy + 1, cz) != 0)) fy++; // on whatever ground is there
+        V3 feetL = v.Point(cx + .5, fy + .02, cz + .5); var (ax, _, _) = v.CellAxes(cx, fy, cz);
         Riding.RingUp(v, feetL, out V3 upL);
         V3 feet = v.ToWorld(feetL), eye = feet + v.DirToWorld(upL) * PlayerPhysics.EYE;
         V3 look = M.Nrm(v.DirToWorld(ax + upL * .2)), headUp = M.Nrm(v.DirToWorld(upL - ax * .2));

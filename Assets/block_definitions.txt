@@ -32087,6 +32087,7734 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "heater",
+      "id": 265,
+      "name": "Heater",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "top": "heater_top",
+        "bottom": "heater_top",
+        "side": "heater_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            170,
+            80,
+            40
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "heater",
+              "count": 1
+            }
+          ],
+          "mass": 60,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "behavior": "heater",
+          "heater": {
+            "power": 2
+          }
+        },
+        "instance_state": {
+          "target": {
+            "type": "number",
+            "default": 293.15
+          },
+          "on": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "propellant_pump",
+      "id": 266,
+      "name": "Propellant Pump",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "north": "pump_front",
+        "south": "machine_intake",
+        "side": "pump_side",
+        "top": "machine_top",
+        "bottom": "machine_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            110,
+            140
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "propellant_pump",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "rotation": "all",
+          "behavior": "propellant_pump"
+        },
+        "instance_state": {
+          "prop": {
+            "type": "number",
+            "default": 4
+          },
+          "flow": {
+            "type": "number",
+            "default": 0
+          },
+          "moved": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "concrete_white",
+      "id": 267,
+      "name": "White Concrete",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "concrete_white"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            205,
+            205,
+            199
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "concrete_white",
+              "count": 1
+            }
+          ],
+          "mass": 2400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "concrete_grey",
+      "id": 268,
+      "name": "Grey Concrete",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "concrete_grey"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            141,
+            143,
+            145
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "concrete_grey",
+              "count": 1
+            }
+          ],
+          "mass": 2400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "concrete_dark",
+      "id": 269,
+      "name": "Dark Concrete",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "concrete_dark"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            81,
+            83,
+            87
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "concrete_dark",
+              "count": 1
+            }
+          ],
+          "mass": 2400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "plaster_white",
+      "id": 270,
+      "name": "White Plaster Wall",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "plaster_white"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            231,
+            227,
+            217
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "plaster_white",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "plaster_cream",
+      "id": 271,
+      "name": "Cream Plaster Wall",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "plaster_cream"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            227,
+            209,
+            167
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "plaster_cream",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "plaster_sky",
+      "id": 272,
+      "name": "Sky Blue Plaster Wall",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "plaster_sky"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            159,
+            189,
+            213
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "plaster_sky",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "plaster_sage",
+      "id": 273,
+      "name": "Sage Plaster Wall",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "plaster_sage"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            159,
+            183,
+            149
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "plaster_sage",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "plaster_salmon",
+      "id": 274,
+      "name": "Salmon Plaster Wall",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "plaster_salmon"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            217,
+            149,
+            127
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "plaster_salmon",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "brick_red",
+      "id": 275,
+      "name": "Red Bricks",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "brick_red"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            172,
+            111,
+            96
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "brick_red",
+              "count": 1
+            }
+          ],
+          "mass": 900,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "brick_yellow",
+      "id": 276,
+      "name": "Yellow Bricks",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "brick_yellow"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            194,
+            172,
+            125
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "brick_yellow",
+              "count": 1
+            }
+          ],
+          "mass": 900,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tiles_white",
+      "id": 277,
+      "name": "White Tiles",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "tiles_white"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            207,
+            208,
+            205
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tiles_white",
+              "count": 1
+            }
+          ],
+          "mass": 1600,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tiles_checker",
+      "id": 278,
+      "name": "Checkered Tiles",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "tiles_checker"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            137,
+            138,
+            138
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tiles_checker",
+              "count": 1
+            }
+          ],
+          "mass": 1600,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tiles_dark",
+      "id": 279,
+      "name": "Dark Tiles",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "tiles_dark"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            59,
+            64,
+            71
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tiles_dark",
+              "count": 1
+            }
+          ],
+          "mass": 1600,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "parquet",
+      "id": 280,
+      "name": "Parquet",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "parquet"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            168,
+            116,
+            66
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "parquet",
+              "count": 1
+            }
+          ],
+          "mass": 700,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "roof_red",
+      "id": 281,
+      "name": "Red Roof Tiles",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "roof_red"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            160,
+            58,
+            40
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "roof_red",
+              "count": 1
+            }
+          ],
+          "mass": 1200,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "roof_grey",
+      "id": 282,
+      "name": "Grey Roof Tiles",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "roof_grey"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            88,
+            92,
+            100
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "roof_grey",
+              "count": 1
+            }
+          ],
+          "mass": 1200,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "asphalt",
+      "id": 283,
+      "name": "Road Deck",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "asphalt"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            57,
+            59,
+            63
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "asphalt",
+              "count": 1
+            }
+          ],
+          "mass": 600,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "asphalt_line",
+      "id": 284,
+      "name": "Road Deck (Lane Line)",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "asphalt_line"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            72,
+            73,
+            76
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "asphalt_line",
+              "count": 1
+            }
+          ],
+          "mass": 600,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "asphalt_crossing",
+      "id": 285,
+      "name": "Road Deck (Crossing)",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "asphalt_crossing"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            142,
+            143,
+            141
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "asphalt_crossing",
+              "count": 1
+            }
+          ],
+          "mass": 600,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "pavement",
+      "id": 286,
+      "name": "Pavement Deck",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "pavement"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            161,
+            157,
+            150
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "pavement",
+              "count": 1
+            }
+          ],
+          "mass": 600,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "wall_panel",
+      "id": 287,
+      "name": "Station Wall Panel",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "wall_panel"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            211,
+            215,
+            220
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "wall_panel",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "carpet_red",
+      "id": 288,
+      "name": "Red Carpet",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "carpet_red"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            163,
+            39,
+            43
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "carpet_red",
+              "count": 1
+            }
+          ],
+          "mass": 10,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.0625,
+              "d": 1
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "carpet_blue",
+      "id": 289,
+      "name": "Blue Carpet",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "carpet_blue"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            45,
+            75,
+            149
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "carpet_blue",
+              "count": 1
+            }
+          ],
+          "mass": 10,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.0625,
+              "d": 1
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "carpet_grey",
+      "id": 290,
+      "name": "Grey Carpet",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "carpet_grey"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            119,
+            121,
+            127
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "carpet_grey",
+              "count": 1
+            }
+          ],
+          "mass": 10,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.0625,
+              "d": 1
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "carpet_green",
+      "id": 291,
+      "name": "Green Carpet",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "carpet_green"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            63,
+            119,
+            71
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "carpet_green",
+              "count": 1
+            }
+          ],
+          "mass": 10,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.0625,
+              "d": 1
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "concrete_slab",
+      "id": 292,
+      "name": "White Concrete Slab",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "concrete_white"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            205,
+            205,
+            199
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "concrete_slab",
+              "count": 1
+            }
+          ],
+          "mass": 1200,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 1
+            }
+          ],
+          "rotation": "none",
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              }
+            ],
+            "state_overrides": [
+              {
+                "when": {
+                  "half": "top"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "half": {
+            "type": "string",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "default": "bottom"
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "pavement_slab",
+      "id": 293,
+      "name": "Pavement Slab",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "pavement"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            161,
+            157,
+            150
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "pavement_slab",
+              "count": 1
+            }
+          ],
+          "mass": 1100,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 1
+            }
+          ],
+          "rotation": "none",
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              }
+            ],
+            "state_overrides": [
+              {
+                "when": {
+                  "half": "top"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "half": {
+            "type": "string",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "default": "bottom"
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "concrete_stairs",
+      "id": 294,
+      "name": "White Concrete Stairs",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "concrete_white"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            205,
+            205,
+            199
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "concrete_stairs",
+              "count": 1
+            }
+          ],
+          "mass": 1800,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 1
+            },
+            {
+              "x": 0,
+              "y": 0.5,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 0.5
+            }
+          ],
+          "rotation": "horizontal",
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.5
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.5
+              }
+            ],
+            "state_overrides": [
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "outer_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "outer_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "inner_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "inner_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "straight"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "outer_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "outer_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "inner_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "inner_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              }
+            ]
+          },
+          "placement_facing": "away",
+          "behavior": "stairs"
+        },
+        "instance_state": {
+          "half": {
+            "type": "string",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "default": "bottom"
+          },
+          "shape": {
+            "type": "string",
+            "values": [
+              "straight",
+              "outer_left",
+              "outer_right",
+              "inner_left",
+              "inner_right"
+            ],
+            "default": "straight"
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "roof_red_stairs",
+      "id": 295,
+      "name": "Red Roof Stairs",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "roof_red"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            160,
+            58,
+            40
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "roof_red_stairs",
+              "count": 1
+            }
+          ],
+          "mass": 900,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 1
+            },
+            {
+              "x": 0,
+              "y": 0.5,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 0.5
+            }
+          ],
+          "rotation": "horizontal",
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.5
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.5
+              }
+            ],
+            "state_overrides": [
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "outer_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "outer_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "inner_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "inner_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "straight"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "outer_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "outer_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "inner_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "inner_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              }
+            ]
+          },
+          "placement_facing": "away",
+          "behavior": "stairs"
+        },
+        "instance_state": {
+          "half": {
+            "type": "string",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "default": "bottom"
+          },
+          "shape": {
+            "type": "string",
+            "values": [
+              "straight",
+              "outer_left",
+              "outer_right",
+              "inner_left",
+              "inner_right"
+            ],
+            "default": "straight"
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "roof_grey_stairs",
+      "id": 296,
+      "name": "Grey Roof Stairs",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "roof_grey"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            88,
+            92,
+            100
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "roof_grey_stairs",
+              "count": 1
+            }
+          ],
+          "mass": 900,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 1
+            },
+            {
+              "x": 0,
+              "y": 0.5,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 0.5
+            }
+          ],
+          "rotation": "horizontal",
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.5
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.5
+              }
+            ],
+            "state_overrides": [
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "outer_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "outer_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "inner_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "bottom",
+                  "shape": "inner_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0.5,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "straight"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "outer_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "outer_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "inner_left"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "half": "top",
+                  "shape": "inner_right"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 0.5
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0,
+                    "z": 0.5,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              }
+            ]
+          },
+          "placement_facing": "away",
+          "behavior": "stairs"
+        },
+        "instance_state": {
+          "half": {
+            "type": "string",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "default": "bottom"
+          },
+          "shape": {
+            "type": "string",
+            "values": [
+              "straight",
+              "outer_left",
+              "outer_right",
+              "inner_left",
+              "inner_right"
+            ],
+            "default": "straight"
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "turf_slab",
+      "id": 297,
+      "name": "Turf (half a block of soil)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "top": "grass",
+        "bottom": "dirt",
+        "side": "dirt"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            87,
+            162,
+            60
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "turf_slab",
+              "count": 1
+            }
+          ],
+          "mass": 750,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.5,
+              "d": 1
+            }
+          ],
+          "rotation": "none",
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              }
+            ],
+            "state_overrides": [
+              {
+                "when": {
+                  "half": "top"
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0.5,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "half": {
+            "type": "string",
+            "values": [
+              "bottom",
+              "top"
+            ],
+            "default": "bottom"
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sky_panel",
+      "id": 298,
+      "name": "Sky Panel",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "sky_panel"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            196,
+            238
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sky_panel",
+              "count": 1
+            }
+          ],
+          "mass": 500,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sun_strip",
+      "id": 299,
+      "name": "Sun Strip",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "sun_strip"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque",
+            "emissive": 1
+          },
+          "lod_color": [
+            252,
+            247,
+            223
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sun_strip",
+              "count": 1
+            }
+          ],
+          "mass": 500,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "ceiling_light",
+      "id": 300,
+      "name": "Ceiling Light",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "light_panel"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout",
+            "emissive": 1
+          },
+          "lod_color": [
+            233,
+            232,
+            223
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "ceiling_light",
+              "count": 1
+            }
+          ],
+          "mass": 8,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.125,
+              "y": 0.875,
+              "z": 0.125,
+              "w": 0.75,
+              "h": 0.125,
+              "d": 0.75
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.125,
+                "y": 0.875,
+                "z": 0.125,
+                "w": 0.75,
+                "h": 0.125,
+                "d": 0.75
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.125,
+                "y": 0.875,
+                "z": 0.125,
+                "w": 0.75,
+                "h": 0.125,
+                "d": 0.75
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "lamp_post",
+      "id": 301,
+      "name": "Lamp Post",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "lamp_post"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            51,
+            55,
+            59
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "lamp_post",
+              "count": 1
+            }
+          ],
+          "mass": 40,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.4375,
+              "y": 0,
+              "z": 0.4375,
+              "w": 0.125,
+              "h": 1,
+              "d": 0.125
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.375,
+                "y": 0,
+                "z": 0.375,
+                "w": 0.25,
+                "h": 1,
+                "d": 0.25
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.4375,
+                "y": 0,
+                "z": 0.4375,
+                "w": 0.125,
+                "h": 1,
+                "d": 0.125
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "street_light",
+      "id": 302,
+      "name": "Street Light",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "street_light"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout",
+            "emissive": 1
+          },
+          "lod_color": [
+            200,
+            196,
+            170
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "street_light",
+              "count": 1
+            }
+          ],
+          "mass": 30,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.4375,
+              "y": 0,
+              "z": 0.4375,
+              "w": 0.125,
+              "h": 0.6,
+              "d": 0.125,
+              "textures": {
+                "all": "lamp_post"
+              }
+            },
+            {
+              "x": 0.25,
+              "y": 0.6,
+              "z": 0.25,
+              "w": 0.5,
+              "h": 0.15,
+              "d": 0.5,
+              "textures": {
+                "all": "lamp_post"
+              }
+            },
+            {
+              "x": 0.3,
+              "y": 0.5,
+              "z": 0.3,
+              "w": 0.4,
+              "h": 0.1,
+              "d": 0.4,
+              "textures": {
+                "all": "street_light"
+              }
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.4375,
+                "y": 0,
+                "z": 0.4375,
+                "w": 0.125,
+                "h": 0.6,
+                "d": 0.125
+              },
+              {
+                "x": 0.25,
+                "y": 0.6,
+                "z": 0.25,
+                "w": 0.5,
+                "h": 0.15,
+                "d": 0.5
+              },
+              {
+                "x": 0.3,
+                "y": 0.5,
+                "z": 0.3,
+                "w": 0.4,
+                "h": 0.1,
+                "d": 0.4
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.4375,
+                "y": 0,
+                "z": 0.4375,
+                "w": 0.125,
+                "h": 0.6,
+                "d": 0.125
+              },
+              {
+                "x": 0.25,
+                "y": 0.6,
+                "z": 0.25,
+                "w": 0.5,
+                "h": 0.15,
+                "d": 0.5
+              },
+              {
+                "x": 0.3,
+                "y": 0.5,
+                "z": 0.3,
+                "w": 0.4,
+                "h": 0.1,
+                "d": 0.4
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "table",
+      "id": 303,
+      "name": "Table",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "oak_planks"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "table",
+              "count": 1
+            }
+          ],
+          "mass": 30,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0.8,
+              "z": 0,
+              "w": 1,
+              "h": 0.1,
+              "d": 1,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.1,
+              "h": 0.8,
+              "d": 0.1,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.85,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.1,
+              "h": 0.8,
+              "d": 0.1,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.85,
+              "w": 0.1,
+              "h": 0.8,
+              "d": 0.1,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.85,
+              "y": 0,
+              "z": 0.85,
+              "w": 0.1,
+              "h": 0.8,
+              "d": 0.1,
+              "textures": {
+                "all": "oak_planks"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.9,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.8,
+                "z": 0,
+                "w": 1,
+                "h": 0.1,
+                "d": 1
+              },
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.1,
+                "h": 0.8,
+                "d": 0.1
+              },
+              {
+                "x": 0.85,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.1,
+                "h": 0.8,
+                "d": 0.1
+              },
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.85,
+                "w": 0.1,
+                "h": 0.8,
+                "d": 0.1
+              },
+              {
+                "x": 0.85,
+                "y": 0,
+                "z": 0.85,
+                "w": 0.1,
+                "h": 0.8,
+                "d": 0.1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "chair",
+      "id": 304,
+      "name": "Chair",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "oak_planks"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "chair",
+              "count": 1
+            }
+          ],
+          "mass": 8,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.15,
+              "y": 0.45,
+              "z": 0.15,
+              "w": 0.7,
+              "h": 0.08,
+              "d": 0.7,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.15,
+              "y": 0.53,
+              "z": 0.75,
+              "w": 0.7,
+              "h": 0.5,
+              "d": 0.1,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.15,
+              "y": 0,
+              "z": 0.15,
+              "w": 0.08,
+              "h": 0.45,
+              "d": 0.08,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.77,
+              "y": 0,
+              "z": 0.15,
+              "w": 0.08,
+              "h": 0.45,
+              "d": 0.08,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.15,
+              "y": 0,
+              "z": 0.77,
+              "w": 0.08,
+              "h": 0.45,
+              "d": 0.08,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.77,
+              "y": 0,
+              "z": 0.77,
+              "w": 0.08,
+              "h": 0.45,
+              "d": 0.08,
+              "textures": {
+                "all": "oak_planks"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.15,
+                "y": 0,
+                "z": 0.15,
+                "w": 0.7,
+                "h": 0.53,
+                "d": 0.7
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.15,
+                "y": 0.45,
+                "z": 0.15,
+                "w": 0.7,
+                "h": 0.08,
+                "d": 0.7
+              },
+              {
+                "x": 0.15,
+                "y": 0.53,
+                "z": 0.75,
+                "w": 0.7,
+                "h": 0.5,
+                "d": 0.1
+              },
+              {
+                "x": 0.15,
+                "y": 0,
+                "z": 0.15,
+                "w": 0.08,
+                "h": 0.45,
+                "d": 0.08
+              },
+              {
+                "x": 0.77,
+                "y": 0,
+                "z": 0.15,
+                "w": 0.08,
+                "h": 0.45,
+                "d": 0.08
+              },
+              {
+                "x": 0.15,
+                "y": 0,
+                "z": 0.77,
+                "w": 0.08,
+                "h": 0.45,
+                "d": 0.08
+              },
+              {
+                "x": 0.77,
+                "y": 0,
+                "z": 0.77,
+                "w": 0.08,
+                "h": 0.45,
+                "d": 0.08
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sofa_blue",
+      "id": 305,
+      "name": "Blue Sofa",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "fabric_blue"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            49,
+            82,
+            164
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sofa_blue",
+              "count": 1
+            }
+          ],
+          "mass": 50,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0.1,
+              "z": 0,
+              "w": 1,
+              "h": 0.35,
+              "d": 1,
+              "textures": {
+                "all": "fabric_blue"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0.72,
+              "w": 1,
+              "h": 0.5,
+              "d": 0.28,
+              "textures": {
+                "all": "fabric_blue"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0,
+              "w": 0.14,
+              "h": 0.22,
+              "d": 0.72,
+              "textures": {
+                "all": "fabric_blue"
+              }
+            },
+            {
+              "x": 0.86,
+              "y": 0.45,
+              "z": 0,
+              "w": 0.14,
+              "h": 0.22,
+              "d": 0.72,
+              "textures": {
+                "all": "fabric_blue"
+              }
+            },
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.9,
+              "h": 0.1,
+              "d": 0.9,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.45,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.72,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.28
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.1,
+                "z": 0,
+                "w": 1,
+                "h": 0.35,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.72,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.28
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0,
+                "w": 0.14,
+                "h": 0.22,
+                "d": 0.72
+              },
+              {
+                "x": 0.86,
+                "y": 0.45,
+                "z": 0,
+                "w": 0.14,
+                "h": 0.22,
+                "d": 0.72
+              },
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.9,
+                "h": 0.1,
+                "d": 0.9
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sofa_grey",
+      "id": 306,
+      "name": "Grey Sofa",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "fabric_grey"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            131,
+            133,
+            139
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sofa_grey",
+              "count": 1
+            }
+          ],
+          "mass": 50,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0.1,
+              "z": 0,
+              "w": 1,
+              "h": 0.35,
+              "d": 1,
+              "textures": {
+                "all": "fabric_grey"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0.72,
+              "w": 1,
+              "h": 0.5,
+              "d": 0.28,
+              "textures": {
+                "all": "fabric_grey"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0,
+              "w": 0.14,
+              "h": 0.22,
+              "d": 0.72,
+              "textures": {
+                "all": "fabric_grey"
+              }
+            },
+            {
+              "x": 0.86,
+              "y": 0.45,
+              "z": 0,
+              "w": 0.14,
+              "h": 0.22,
+              "d": 0.72,
+              "textures": {
+                "all": "fabric_grey"
+              }
+            },
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.9,
+              "h": 0.1,
+              "d": 0.9,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.45,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.72,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.28
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.1,
+                "z": 0,
+                "w": 1,
+                "h": 0.35,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.72,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.28
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0,
+                "w": 0.14,
+                "h": 0.22,
+                "d": 0.72
+              },
+              {
+                "x": 0.86,
+                "y": 0.45,
+                "z": 0,
+                "w": 0.14,
+                "h": 0.22,
+                "d": 0.72
+              },
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.9,
+                "h": 0.1,
+                "d": 0.9
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sofa_red",
+      "id": 307,
+      "name": "Red Sofa",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "fabric_red"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            179,
+            43,
+            47
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sofa_red",
+              "count": 1
+            }
+          ],
+          "mass": 50,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0.1,
+              "z": 0,
+              "w": 1,
+              "h": 0.35,
+              "d": 1,
+              "textures": {
+                "all": "fabric_red"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0.72,
+              "w": 1,
+              "h": 0.5,
+              "d": 0.28,
+              "textures": {
+                "all": "fabric_red"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0,
+              "w": 0.14,
+              "h": 0.22,
+              "d": 0.72,
+              "textures": {
+                "all": "fabric_red"
+              }
+            },
+            {
+              "x": 0.86,
+              "y": 0.45,
+              "z": 0,
+              "w": 0.14,
+              "h": 0.22,
+              "d": 0.72,
+              "textures": {
+                "all": "fabric_red"
+              }
+            },
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.9,
+              "h": 0.1,
+              "d": 0.9,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.45,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.72,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.28
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.1,
+                "z": 0,
+                "w": 1,
+                "h": 0.35,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.72,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.28
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0,
+                "w": 0.14,
+                "h": 0.22,
+                "d": 0.72
+              },
+              {
+                "x": 0.86,
+                "y": 0.45,
+                "z": 0,
+                "w": 0.14,
+                "h": 0.22,
+                "d": 0.72
+              },
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.9,
+                "h": 0.1,
+                "d": 0.9
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sofa_green",
+      "id": 308,
+      "name": "Green Sofa",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "fabric_green"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            69,
+            131,
+            78
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sofa_green",
+              "count": 1
+            }
+          ],
+          "mass": 50,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0.1,
+              "z": 0,
+              "w": 1,
+              "h": 0.35,
+              "d": 1,
+              "textures": {
+                "all": "fabric_green"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0.72,
+              "w": 1,
+              "h": 0.5,
+              "d": 0.28,
+              "textures": {
+                "all": "fabric_green"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0,
+              "w": 0.14,
+              "h": 0.22,
+              "d": 0.72,
+              "textures": {
+                "all": "fabric_green"
+              }
+            },
+            {
+              "x": 0.86,
+              "y": 0.45,
+              "z": 0,
+              "w": 0.14,
+              "h": 0.22,
+              "d": 0.72,
+              "textures": {
+                "all": "fabric_green"
+              }
+            },
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.9,
+              "h": 0.1,
+              "d": 0.9,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.45,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.72,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.28
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.1,
+                "z": 0,
+                "w": 1,
+                "h": 0.35,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.72,
+                "w": 1,
+                "h": 0.5,
+                "d": 0.28
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0,
+                "w": 0.14,
+                "h": 0.22,
+                "d": 0.72
+              },
+              {
+                "x": 0.86,
+                "y": 0.45,
+                "z": 0,
+                "w": 0.14,
+                "h": 0.22,
+                "d": 0.72
+              },
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.9,
+                "h": 0.1,
+                "d": 0.9
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "kitchen_counter",
+      "id": 309,
+      "name": "Kitchen Counter",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "counter_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            208,
+            207,
+            202
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "kitchen_counter",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.05,
+              "w": 1,
+              "h": 0.86,
+              "d": 0.95,
+              "textures": {
+                "north": "cabinet_front",
+                "side": "appliance_white",
+                "top": "appliance_white",
+                "bottom": "appliance_white"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.86,
+              "z": 0,
+              "w": 1,
+              "h": 0.06,
+              "d": 1,
+              "textures": {
+                "all": "counter_top"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.05,
+                "w": 1,
+                "h": 0.86,
+                "d": 0.95
+              },
+              {
+                "x": 0,
+                "y": 0.86,
+                "z": 0,
+                "w": 1,
+                "h": 0.06,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.05,
+                "w": 1,
+                "h": 0.86,
+                "d": 0.95
+              },
+              {
+                "x": 0,
+                "y": 0.86,
+                "z": 0,
+                "w": 1,
+                "h": 0.06,
+                "d": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "kitchen_sink",
+      "id": 310,
+      "name": "Kitchen Sink",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "counter_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            208,
+            207,
+            202
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "kitchen_sink",
+              "count": 1
+            }
+          ],
+          "mass": 110,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.05,
+              "w": 1,
+              "h": 0.86,
+              "d": 0.95,
+              "textures": {
+                "north": "cabinet_front",
+                "side": "appliance_white",
+                "top": "appliance_white",
+                "bottom": "appliance_white"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.86,
+              "z": 0,
+              "w": 1,
+              "h": 0.06,
+              "d": 1,
+              "textures": {
+                "top": "sink_top",
+                "side": "counter_top",
+                "bottom": "counter_top",
+                "north": "counter_top"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.05,
+                "w": 1,
+                "h": 0.86,
+                "d": 0.95
+              },
+              {
+                "x": 0,
+                "y": 0.86,
+                "z": 0,
+                "w": 1,
+                "h": 0.06,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.05,
+                "w": 1,
+                "h": 0.86,
+                "d": 0.95
+              },
+              {
+                "x": 0,
+                "y": 0.86,
+                "z": 0,
+                "w": 1,
+                "h": 0.06,
+                "d": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "stove",
+      "id": 311,
+      "name": "Stove",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "appliance_white"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            152,
+            154
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "stove",
+              "count": 1
+            }
+          ],
+          "mass": 90,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.05,
+              "w": 1,
+              "h": 0.86,
+              "d": 0.95,
+              "textures": {
+                "north": "oven_front",
+                "side": "appliance_white",
+                "top": "appliance_white",
+                "bottom": "appliance_white"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.86,
+              "z": 0,
+              "w": 1,
+              "h": 0.06,
+              "d": 1,
+              "textures": {
+                "top": "stove_top",
+                "side": "appliance_black",
+                "bottom": "appliance_black",
+                "north": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.05,
+                "w": 1,
+                "h": 0.86,
+                "d": 0.95
+              },
+              {
+                "x": 0,
+                "y": 0.86,
+                "z": 0,
+                "w": 1,
+                "h": 0.06,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.05,
+                "w": 1,
+                "h": 0.86,
+                "d": 0.95
+              },
+              {
+                "x": 0,
+                "y": 0.86,
+                "z": 0,
+                "w": 1,
+                "h": 0.06,
+                "d": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "fridge",
+      "id": 312,
+      "name": "Fridge",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "appliance_white"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            213,
+            215,
+            218
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "fridge",
+              "count": 1
+            }
+          ],
+          "mass": 80,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.9,
+              "h": 1,
+              "d": 0.9,
+              "textures": {
+                "north": "fridge_front",
+                "side": "appliance_white",
+                "top": "appliance_white",
+                "bottom": "appliance_white"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.9,
+                "h": 1,
+                "d": 0.9
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.9,
+                "h": 1,
+                "d": 0.9
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "wardrobe",
+      "id": 313,
+      "name": "Wardrobe",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "north": "wardrobe_front",
+        "side": "oak_planks",
+        "top": "oak_planks",
+        "bottom": "oak_planks"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            122,
+            87,
+            53
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "wardrobe",
+              "count": 1
+            }
+          ],
+          "mass": 90,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "rotation": "horizontal"
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "bookshelf",
+      "id": 314,
+      "name": "Bookshelf",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "north": "bookshelf_front",
+        "side": "oak_planks",
+        "top": "oak_planks",
+        "bottom": "oak_planks"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            96,
+            74,
+            62
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "bookshelf",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "rotation": "horizontal"
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "desk",
+      "id": 315,
+      "name": "Desk",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "spruce_planks"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "desk",
+              "count": 1
+            }
+          ],
+          "mass": 40,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0.74,
+              "z": 0,
+              "w": 1,
+              "h": 0.06,
+              "d": 1,
+              "textures": {
+                "all": "spruce_planks"
+              }
+            },
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.35,
+              "h": 0.74,
+              "d": 0.9,
+              "textures": {
+                "all": "spruce_planks"
+              }
+            },
+            {
+              "x": 0.85,
+              "y": 0,
+              "z": 0.05,
+              "w": 0.1,
+              "h": 0.74,
+              "d": 0.1,
+              "textures": {
+                "all": "spruce_planks"
+              }
+            },
+            {
+              "x": 0.85,
+              "y": 0,
+              "z": 0.85,
+              "w": 0.1,
+              "h": 0.74,
+              "d": 0.1,
+              "textures": {
+                "all": "spruce_planks"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.8,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.74,
+                "z": 0,
+                "w": 1,
+                "h": 0.06,
+                "d": 1
+              },
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.35,
+                "h": 0.74,
+                "d": 0.9
+              },
+              {
+                "x": 0.85,
+                "y": 0,
+                "z": 0.05,
+                "w": 0.1,
+                "h": 0.74,
+                "d": 0.1
+              },
+              {
+                "x": 0.85,
+                "y": 0,
+                "z": 0.85,
+                "w": 0.1,
+                "h": 0.74,
+                "d": 0.1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tv",
+      "id": 316,
+      "name": "Television",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "appliance_black"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tv",
+              "count": 1
+            }
+          ],
+          "mass": 15,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.05,
+              "y": 0.25,
+              "z": 0.45,
+              "w": 0.9,
+              "h": 0.6,
+              "d": 0.08,
+              "textures": {
+                "north": "tv_screen",
+                "south": "appliance_black",
+                "side": "appliance_black",
+                "top": "appliance_black",
+                "bottom": "appliance_black"
+              }
+            },
+            {
+              "x": 0.4,
+              "y": 0,
+              "z": 0.4,
+              "w": 0.2,
+              "h": 0.25,
+              "d": 0.2,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.05,
+                "y": 0.25,
+                "z": 0.45,
+                "w": 0.9,
+                "h": 0.6,
+                "d": 0.08
+              },
+              {
+                "x": 0.4,
+                "y": 0,
+                "z": 0.4,
+                "w": 0.2,
+                "h": 0.25,
+                "d": 0.2
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.05,
+                "y": 0.25,
+                "z": 0.45,
+                "w": 0.9,
+                "h": 0.6,
+                "d": 0.08
+              },
+              {
+                "x": 0.4,
+                "y": 0,
+                "z": 0.4,
+                "w": 0.2,
+                "h": 0.25,
+                "d": 0.2
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "toilet",
+      "id": 317,
+      "name": "Toilet",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "porcelain"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "toilet",
+              "count": 1
+            }
+          ],
+          "mass": 30,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.25,
+              "y": 0,
+              "z": 0.15,
+              "w": 0.5,
+              "h": 0.42,
+              "d": 0.55,
+              "textures": {
+                "all": "porcelain"
+              }
+            },
+            {
+              "x": 0.2,
+              "y": 0.42,
+              "z": 0.1,
+              "w": 0.6,
+              "h": 0.04,
+              "d": 0.65,
+              "textures": {
+                "all": "porcelain"
+              }
+            },
+            {
+              "x": 0.15,
+              "y": 0.3,
+              "z": 0.72,
+              "w": 0.7,
+              "h": 0.55,
+              "d": 0.23,
+              "textures": {
+                "all": "porcelain"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.15,
+                "y": 0,
+                "z": 0.1,
+                "w": 0.7,
+                "h": 0.46,
+                "d": 0.85
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.25,
+                "y": 0,
+                "z": 0.15,
+                "w": 0.5,
+                "h": 0.42,
+                "d": 0.55
+              },
+              {
+                "x": 0.2,
+                "y": 0.42,
+                "z": 0.1,
+                "w": 0.6,
+                "h": 0.04,
+                "d": 0.65
+              },
+              {
+                "x": 0.15,
+                "y": 0.3,
+                "z": 0.72,
+                "w": 0.7,
+                "h": 0.55,
+                "d": 0.23
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "bathtub",
+      "id": 318,
+      "name": "Bathtub",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "porcelain"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "bathtub",
+              "count": 1
+            }
+          ],
+          "mass": 80,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.12,
+              "d": 1,
+              "textures": {
+                "all": "porcelain"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.12,
+              "z": 0,
+              "w": 1,
+              "h": 0.45,
+              "d": 0.1,
+              "textures": {
+                "all": "porcelain"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.12,
+              "z": 0.9,
+              "w": 1,
+              "h": 0.45,
+              "d": 0.1,
+              "textures": {
+                "all": "porcelain"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.12,
+              "z": 0.1,
+              "w": 0.1,
+              "h": 0.45,
+              "d": 0.8,
+              "textures": {
+                "all": "porcelain"
+              }
+            },
+            {
+              "x": 0.9,
+              "y": 0.12,
+              "z": 0.1,
+              "w": 0.1,
+              "h": 0.45,
+              "d": 0.8,
+              "textures": {
+                "all": "porcelain"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.57,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.12,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.12,
+                "z": 0,
+                "w": 1,
+                "h": 0.45,
+                "d": 0.1
+              },
+              {
+                "x": 0,
+                "y": 0.12,
+                "z": 0.9,
+                "w": 1,
+                "h": 0.45,
+                "d": 0.1
+              },
+              {
+                "x": 0,
+                "y": 0.12,
+                "z": 0.1,
+                "w": 0.1,
+                "h": 0.45,
+                "d": 0.8
+              },
+              {
+                "x": 0.9,
+                "y": 0.12,
+                "z": 0.1,
+                "w": 0.1,
+                "h": 0.45,
+                "d": 0.8
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "bathroom_sink",
+      "id": 319,
+      "name": "Bathroom Sink",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "porcelain"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "bathroom_sink",
+              "count": 1
+            }
+          ],
+          "mass": 25,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.42,
+              "y": 0,
+              "z": 0.55,
+              "w": 0.16,
+              "h": 0.78,
+              "d": 0.16,
+              "textures": {
+                "all": "porcelain"
+              }
+            },
+            {
+              "x": 0.15,
+              "y": 0.78,
+              "z": 0.3,
+              "w": 0.7,
+              "h": 0.14,
+              "d": 0.6,
+              "textures": {
+                "top": "sink_top",
+                "side": "porcelain",
+                "bottom": "porcelain",
+                "north": "porcelain"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.42,
+                "y": 0,
+                "z": 0.55,
+                "w": 0.16,
+                "h": 0.78,
+                "d": 0.16
+              },
+              {
+                "x": 0.15,
+                "y": 0.78,
+                "z": 0.3,
+                "w": 0.7,
+                "h": 0.14,
+                "d": 0.6
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.42,
+                "y": 0,
+                "z": 0.55,
+                "w": 0.16,
+                "h": 0.78,
+                "d": 0.16
+              },
+              {
+                "x": 0.15,
+                "y": 0.78,
+                "z": 0.3,
+                "w": 0.7,
+                "h": 0.14,
+                "d": 0.6
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "potted_plant",
+      "id": 320,
+      "name": "Potted Plant",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "azalea_leaves"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "potted_plant",
+              "count": 1
+            }
+          ],
+          "mass": 12,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.3,
+              "y": 0,
+              "z": 0.3,
+              "w": 0.4,
+              "h": 0.35,
+              "d": 0.4,
+              "textures": {
+                "all": "pot_terracotta"
+              }
+            },
+            {
+              "x": 0.2,
+              "y": 0.35,
+              "z": 0.2,
+              "w": 0.6,
+              "h": 0.55,
+              "d": 0.6,
+              "textures": {
+                "all": "azalea_leaves"
+              }
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.3,
+                "y": 0,
+                "z": 0.3,
+                "w": 0.4,
+                "h": 0.9,
+                "d": 0.4
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.3,
+                "y": 0,
+                "z": 0.3,
+                "w": 0.4,
+                "h": 0.35,
+                "d": 0.4
+              },
+              {
+                "x": 0.2,
+                "y": 0.35,
+                "z": 0.2,
+                "w": 0.6,
+                "h": 0.55,
+                "d": 0.6
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "bench",
+      "id": 321,
+      "name": "Park Bench",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "oak_planks"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "bench",
+              "count": 1
+            }
+          ],
+          "mass": 30,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0.4,
+              "z": 0.2,
+              "w": 1,
+              "h": 0.08,
+              "d": 0.55,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.48,
+              "z": 0.78,
+              "w": 1,
+              "h": 0.4,
+              "d": 0.08,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.08,
+              "y": 0,
+              "z": 0.25,
+              "w": 0.08,
+              "h": 0.4,
+              "d": 0.6,
+              "textures": {
+                "all": "lamp_post"
+              }
+            },
+            {
+              "x": 0.84,
+              "y": 0,
+              "z": 0.25,
+              "w": 0.08,
+              "h": 0.4,
+              "d": 0.6,
+              "textures": {
+                "all": "lamp_post"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.2,
+                "w": 1,
+                "h": 0.48,
+                "d": 0.66
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.4,
+                "z": 0.2,
+                "w": 1,
+                "h": 0.08,
+                "d": 0.55
+              },
+              {
+                "x": 0,
+                "y": 0.48,
+                "z": 0.78,
+                "w": 1,
+                "h": 0.4,
+                "d": 0.08
+              },
+              {
+                "x": 0.08,
+                "y": 0,
+                "z": 0.25,
+                "w": 0.08,
+                "h": 0.4,
+                "d": 0.6
+              },
+              {
+                "x": 0.84,
+                "y": 0,
+                "z": 0.25,
+                "w": 0.08,
+                "h": 0.4,
+                "d": 0.6
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "trash_bin",
+      "id": 322,
+      "name": "Trash Bin",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "bin_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "trash_bin",
+              "count": 1
+            }
+          ],
+          "mass": 15,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.25,
+              "y": 0,
+              "z": 0.25,
+              "w": 0.5,
+              "h": 0.8,
+              "d": 0.5,
+              "textures": {
+                "all": "bin_side"
+              }
+            },
+            {
+              "x": 0.22,
+              "y": 0.8,
+              "z": 0.22,
+              "w": 0.56,
+              "h": 0.06,
+              "d": 0.56,
+              "textures": {
+                "all": "lamp_post"
+              }
+            }
+          ],
+          "rotation": "none",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.25,
+                "y": 0,
+                "z": 0.25,
+                "w": 0.5,
+                "h": 0.8,
+                "d": 0.5
+              },
+              {
+                "x": 0.22,
+                "y": 0.8,
+                "z": 0.22,
+                "w": 0.56,
+                "h": 0.06,
+                "d": 0.56
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.25,
+                "y": 0,
+                "z": 0.25,
+                "w": 0.5,
+                "h": 0.8,
+                "d": 0.5
+              },
+              {
+                "x": 0.22,
+                "y": 0.8,
+                "z": 0.22,
+                "w": 0.56,
+                "h": 0.06,
+                "d": 0.56
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "shop_shelf",
+      "id": 323,
+      "name": "Shop Shelf",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "north": "shelf_goods",
+        "south": "shelf_goods",
+        "side": "steel_brushed",
+        "top": "steel_brushed",
+        "bottom": "steel_brushed"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            154,
+            143,
+            121
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "shop_shelf",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "rotation": "horizontal"
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "shop_counter",
+      "id": 324,
+      "name": "Shop Counter",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "north": "counter_front",
+        "side": "counter_front",
+        "top": "counter_top",
+        "bottom": "counter_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            122,
+            91,
+            62
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "shop_counter",
+              "count": 1
+            }
+          ],
+          "mass": 150,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "rotation": "horizontal"
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "vending_machine",
+      "id": 325,
+      "name": "Vending Machine",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "vending_front"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            185,
+            110,
+            104
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "vending_machine",
+              "count": 1
+            }
+          ],
+          "mass": 250,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0.05,
+              "y": 0,
+              "z": 0.1,
+              "w": 0.9,
+              "h": 1,
+              "d": 0.85,
+              "textures": {
+                "north": "vending_front",
+                "side": "vending_front",
+                "top": "appliance_black",
+                "bottom": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.1,
+                "w": 0.9,
+                "h": 1,
+                "d": 0.85
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.05,
+                "y": 0,
+                "z": 0.1,
+                "w": 0.9,
+                "h": 1,
+                "d": 0.85
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "railing",
+      "id": 326,
+      "name": "Railing",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "pipe_rail"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            128,
+            128,
+            128
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "railing",
+              "count": 1
+            }
+          ],
+          "mass": 15,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0.9,
+              "z": 0.45,
+              "w": 1,
+              "h": 0.08,
+              "d": 0.1,
+              "textures": {
+                "all": "pipe_rail"
+              }
+            },
+            {
+              "x": 0.45,
+              "y": 0,
+              "z": 0.45,
+              "w": 0.1,
+              "h": 0.9,
+              "d": 0.1,
+              "textures": {
+                "all": "pipe_rail"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.45,
+              "z": 0.47,
+              "w": 1,
+              "h": 0.05,
+              "d": 0.06,
+              "textures": {
+                "all": "pipe_rail"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.4,
+                "w": 1,
+                "h": 1.5,
+                "d": 0.2
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.9,
+                "z": 0.45,
+                "w": 1,
+                "h": 0.08,
+                "d": 0.1
+              },
+              {
+                "x": 0.45,
+                "y": 0,
+                "z": 0.45,
+                "w": 0.1,
+                "h": 0.9,
+                "d": 0.1
+              },
+              {
+                "x": 0,
+                "y": 0.45,
+                "z": 0.47,
+                "w": 1,
+                "h": 0.05,
+                "d": 0.06
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sign",
+      "id": 327,
+      "name": "Sign",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "sign_board"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            220,
+            212,
+            190
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sign",
+              "count": 1
+            }
+          ],
+          "mass": 15,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
+          "boxes": [
+            {
+              "x": 0.03,
+              "y": 0.2,
+              "z": 0.875,
+              "w": 0.94,
+              "h": 0.6,
+              "d": 0.125
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "sign",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.03,
+                "y": 0.2,
+                "z": 0.875,
+                "w": 0.94,
+                "h": 0.6,
+                "d": 0.125
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.03,
+                "y": 0.2,
+                "z": 0.875,
+                "w": 0.94,
+                "h": 0.6,
+                "d": 0.125
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {
+          "size": {
+            "type": "number",
+            "default": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sign_post",
+      "id": 328,
+      "name": "Sign Post",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "sign_board"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            220,
+            212,
+            190
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sign_post",
+              "count": 1
+            }
+          ],
+          "mass": 15,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
+          "boxes": [
+            {
+              "x": 0.03,
+              "y": 0.45,
+              "z": 0.45,
+              "w": 0.94,
+              "h": 0.5,
+              "d": 0.1
+            },
+            {
+              "x": 0.45,
+              "y": 0,
+              "z": 0.46,
+              "w": 0.1,
+              "h": 0.45,
+              "d": 0.08,
+              "textures": {
+                "all": "oak_log"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "sign",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.375,
+                "y": 0,
+                "z": 0.375,
+                "w": 0.25,
+                "h": 1,
+                "d": 0.25
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.03,
+                "y": 0.45,
+                "z": 0.45,
+                "w": 0.94,
+                "h": 0.5,
+                "d": 0.1
+              },
+              {
+                "x": 0.45,
+                "y": 0,
+                "z": 0.46,
+                "w": 0.1,
+                "h": 0.45,
+                "d": 0.08
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {
+          "size": {
+            "type": "number",
+            "default": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "liquid_argon",
+      "id": 329,
+      "name": "Liquid Argon",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "liquid_argon"
+      },
+      "properties": {
+        "definition": {
+          "model": "liquid",
+          "render": {
+            "layer": "liquid"
+          },
+          "lod_color": [
+            196,
+            178,
+            236
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [],
+          "mass": 1395,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 100,
+          "geometry": {
+            "collision": [],
+            "selection": [],
+            "state_overrides": []
+          },
+          "liquid": {
+            "density": 1395,
+            "boil": 0.2
+          }
+        },
+        "instance_state": {
+          "level": {
+            "type": "integer",
+            "min": 1,
+            "max": 8,
+            "default": 8
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "nuclear_engine",
+      "id": 330,
+      "name": "Nuclear Engine",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "all": "engine_mount"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            200,
+            170,
+            60
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "nuclear_engine",
+              "count": 1
+            }
+          ],
+          "mass": 10000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.8,
+              "w": 1,
+              "h": 1,
+              "d": 0.2,
+              "textures": {
+                "all": "engine_mount"
+              }
+            },
+            {
+              "x": 0.15,
+              "y": 0.15,
+              "z": 0.45,
+              "w": 0.7,
+              "h": 0.7,
+              "d": 0.35,
+              "textures": {
+                "all": "reactor_drum"
+              }
+            },
+            {
+              "x": 0.2,
+              "y": 0.2,
+              "z": 0,
+              "w": 0.6,
+              "h": 0.6,
+              "d": 0.45,
+              "textures": {
+                "all": "methane_engine_bell"
+              }
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "behavior": "nuclear_engine",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "engine": {
+            "fuel": "liquid_hydrogen",
+            "oxidizer": "",
+            "mix": 0,
+            "thrust_vac": 333000,
+            "isp_sea": 380,
+            "isp_vac": 900,
+            "gimbal": 4
+          }
+        },
+        "instance_state": {
+          "powered": {
+            "type": "number",
+            "default": 0
+          },
+          "made": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "ion_engine",
+      "id": 331,
+      "name": "Ion Engine",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "all": "engine_mount"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            90,
+            140,
+            230
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "ion_engine",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.75,
+              "w": 1,
+              "h": 1,
+              "d": 0.25,
+              "textures": {
+                "all": "engine_mount"
+              }
+            },
+            {
+              "x": 0.1,
+              "y": 0.1,
+              "z": 0.55,
+              "w": 0.8,
+              "h": 0.8,
+              "d": 0.2,
+              "textures": {
+                "all": "steel_brushed"
+              }
+            },
+            {
+              "x": 0.12,
+              "y": 0.12,
+              "z": 0.5,
+              "w": 0.76,
+              "h": 0.76,
+              "d": 0.05,
+              "textures": {
+                "all": "ion_grid"
+              }
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "behavior": "ion_engine",
+          "random_offset": false,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "engine": {
+            "fuel": "liquid_argon",
+            "oxidizer": "",
+            "mix": 0,
+            "thrust_vac": 20,
+            "isp_sea": 0,
+            "isp_vac": 3000,
+            "gimbal": 0,
+            "power": 34
+          }
+        },
+        "instance_state": {
+          "powered": {
+            "type": "number",
+            "default": 0
+          },
+          "made": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "shadow_shield",
+      "id": 332,
+      "name": "Shadow Shield",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "shadow_shield"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            70,
+            72,
+            78
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "shadow_shield",
+              "count": 1
+            }
+          ],
+          "mass": 4000,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 30
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "lawn",
+      "id": 333,
+      "name": "Lawn (light growing soil)",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "top": "grass",
+        "bottom": "dirt",
+        "side": "dirt"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            89,
+            161,
+            61
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "lawn",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "window_glass",
+      "id": 334,
+      "name": "Window",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "glass"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "translucent",
+            "connect_group": "glass"
+          },
+          "lod_color": [
+            176,
+            213,
+            223
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "window_glass",
+              "count": 1
+            }
+          ],
+          "mass": 250,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

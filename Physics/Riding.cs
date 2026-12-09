@@ -279,6 +279,8 @@ public static class Riding
     {
         var v = P.ride;
         if (v == null || dt <= 0) return;
+        { int ride = Elevator.Update(dt, jump, sneak); if ((ride & 1) != 0) jump = false; if ((ride & 2) != 0) sneak = false; } // elevator cars move (one on this vessel carries the player)
+        if (P.ride != v) return;
         if (P.fly && !v.Asleep) P.fly = false; // no flying in free fall (PlayerPhysics.ToggleFly): you float with the vessel
         if (!Vessels.All.Contains(v) || P.on && P.fly) { Unboard(); return; }
         V3 com = v.ToWorld(v.CoM);

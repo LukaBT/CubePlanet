@@ -11,8 +11,8 @@ namespace CubePlanet;
 public sealed class TankPortBehavior : BlockBehavior
 {
     /// <summary>The propellants a port can hold, by its "prop" setting (each a liquid block of the same name).</summary>
-    public static readonly string[] Props = { "liquid_hydrogen", "liquid_oxygen", "liquid_methane" };
-    static readonly string[] PropNames = { "LIQUID HYDROGEN", "LIQUID OXYGEN", "LIQUID METHANE" };
+    public static readonly string[] Props = { "liquid_hydrogen", "liquid_oxygen", "liquid_methane", "liquid_argon" };
+    static readonly string[] PropNames = { "LIQUID HYDROGEN", "LIQUID OXYGEN", "LIQUID METHANE", "LIQUID ARGON" };
     /// <summary>How fast a breached tank vents (of what it holds per second, per hole).</summary>
     public const double VentRate = .05;
 
@@ -105,4 +105,112 @@ public sealed class TankPortBehavior : BlockBehavior
         }
         v.DropLumpsBut(keep);
     }
+}
+
+/// <summary>
+/// The Propellant Pump (VESSELS.md section 22): moves one propellant from the tanks whose fuel lines reach its back (intake) into the tanks
+/// whose lines reach its front, on a vessel: a depot's tanks into a docked ship's through the two docking hatches (they pass fuel lines
+/// on once docked: VesselPhysics.ConductsFuel). Right click: LIQUID HYDROGEN, LIQUID OXYGEN, LIQUID METHANE, LIQUID ARGON, OFF. It moves
+/// <see cref="Rate"/> kg/s using <see cref="Power"/> E/s, into tanks whose port is set to that propellant (an empty one takes it), up to
+/// their brim; it stops when the tanks behind it are empty or those ahead are full.
+/// </summary>
+public sealed class PropellantPumpBehavior : BlockBehavior, IEnergyMachine
+{
+    public const double Rate = 500, Power = 4;
+    static readonly string[] Names = { "LIQUID HYDROGEN", "LIQUID OXYGEN", "LIQUID METHANE", "LIQUID ARGON", "OFF" };
+    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
+    public override bool Usable => true;
+    public override bool OnUse(BlockPos p, int id, int state)
+    {
+        var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
+        int m = ((int)e.Num("prop") + 1) % Names.Length; e.SetNum("prop", m); UI.Note("Propellant Pump: " + Names[m], 1.5); return true;
+    }
+    static string Prop(BlockEntity e) { int m = (int)e.Num("prop"); return m >= 0 && m < TankPortBehavior.Props.Length ? TankPortBehavior.Props[m] : null; }
+    /// <summary>The tank ports whose fuel lines reach the cell on this side of the pump (front: its north face; back: its south).</summary>
+    public static List<BlockPos> TanksOn(BlockEntity e, bool front)
+    {
+        var res = new List<BlockPos>(); var p = e.Pos; if (p.V == 0 || p.Vessel is not { } v) return res;
+        var d = DEFS[p.Id]; if (d == null) return res;
+        V3 n = VesselPhysics.NorthDir(d, v.StateAt(p.X, p.Y, p.Z)); var start = v.Next(p.X, p.Y, p.Z, Vessel.FaceOf(front ? n : -n));
+        if (!VesselPhysics.ConductsFuel(v, start.x, start.y, start.z)) return res;
+        var seen = new HashSet<long> { Vessel.CellKey(p.X, p.Y, p.Z), Vessel.CellKey(start.x, start.y, start.z) }; var q = new Queue<(int, int, int)>(); q.Enqueue(start);
+        var nb = new List<(int x, int y, int z)>();
+        while (q.Count > 0 && seen.Count < 200000)
+        {
+            var (x, y, z) = q.Dequeue();
+            if (BEH[v.Get(x, y, z)] is TankPortBehavior) res.Add(v.At(x, y, z));
+            v.Around(x, y, z, nb);
+            foreach (var (nx, ny, nz) in nb) if (seen.Add(Vessel.CellKey(nx, ny, nz)) && VesselPhysics.ConductsFuel(v, nx, ny, nz)) q.Enqueue((nx, ny, nz));
+        }
+        return res;
+    }
+    /// <summary>The tanks it takes from and fills now (rooms), for its propellant.</summary>
+    static (List<GasRoom> from, List<GasRoom> to) Ends(BlockEntity e, string prop)
+    {
+        int liq = TankPortBehavior.LiquidOf(prop); var from = new List<GasRoom>(); var to = new List<GasRoom>();
+        foreach (var t in TanksOn(e, false)) if (TankPortBehavior.Tank(t) is { } r && r.Holds == liq && r.Water > 1e-6) from.Add(r);
+        foreach (var t in TanksOn(e, true))
+        {
+            if (TankPortBehavior.Tank(t) is not { } r || r.Leaking || from.Contains(r)) continue;
+            var pe = BlockStates.EntityOrNew(t, t.Id); if (pe == null || TankPortBehavior.Prop(pe) != prop || r.Holds != 0 && r.Holds != liq) continue;
+            if (r.Water < r.Free / GasRoom.Unit - 1e-6) to.Add(r);
+        }
+        return (from, to);
+    }
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
+    {
+        var prop = Prop(e); if (prop == null) return;
+        var (from, to) = Ends(e, prop); if (from.Count > 0 && to.Count > 0) p.Demand = Power * dt;
+    }
+    public void Settle(BlockEntity e, double dt, double made, double got)
+    {
+        e.SetNum("flow", 0); var prop = Prop(e); if (prop == null || got <= 0) return;
+        var (from, to) = Ends(e, prop); if (from.Count == 0 || to.Count == 0) return;
+        double rho = Propellants.Density(prop), want = Rate * dt * Math.Min(1, got / (Power * dt)) / (GasRoom.Unit * rho); // units of 125 l
+        double room = to.Sum(r => r.Free / GasRoom.Unit - r.Water), have = from.Sum(r => r.Water), u = Math.Min(want, Math.Min(room, have));
+        if (u <= 0) return;
+        double left = u; foreach (var r in from) { double t = Math.Min(left, r.Water); r.Water -= t; left -= t; if (r.Water < 1e-9) { r.Water = 0; r.Liquid = 0; } }
+        left = u; int liq = TankPortBehavior.LiquidOf(prop);
+        foreach (var r in to) { double t = Math.Min(left, r.Free / GasRoom.Unit - r.Water); if (t <= 0) continue; if (r.Water < 1e-9) r.Write(new Contents()); r.Liquid = liq; r.Water += t; left -= t; }
+        e.SetNum("flow", u * GasRoom.Unit * rho / dt); e.SetNum("moved", e.Num("moved") + u * GasRoom.Unit * rho);
+    }
+    public override string Describe(BlockEntity e)
+    {
+        var prop = Prop(e); if (prop == null) return "PROPELLANT PUMP: OFF";
+        var (from, to) = Ends(e, prop); double rho = Propellants.Density(prop);
+        double have = from.Sum(r => r.Water) * GasRoom.Unit * rho, room = to.Sum(r => r.Free / GasRoom.Unit - r.Water) * GasRoom.Unit * rho;
+        return $"PROPELLANT PUMP: {Names[(int)e.Num("prop")]}  {(e.Num("flow") > 0 ? $"{e.Num("flow"):0} KG/S" : "IDLE")}  BEHIND {from.Count} TANKS ({Mass.Text(have)})  AHEAD {to.Count} TANKS ({Mass.Text(room)} OF ROOM)  MOVED {Mass.Text(e.Num("moved"))}";
+    }
+}
+
+/// <summary>
+/// Ion Engine (VESSELS.md section 22): an electric engine (engine key "power"): lit, it asks its network for power x throttle E/s and
+/// pushes (and uses argon) only as far as it gets them; number "powered" (0..1) is what the vessel's burn reads.
+/// </summary>
+public sealed class IonEngineBehavior : BlockBehavior, IEnergyMachine
+{
+    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
+    static double Want(BlockEntity e)
+    {
+        if (e.Pos.V == 0 || e.Pos.Vessel is not { } v || DEFS[e.BlockId]?.Vessel?.Engine is not { } d) return 0;
+        long k = Vessel.CellKey(e.Pos.X, e.Pos.Y, e.Pos.Z);
+        return v.Engines.Contains(k) && v.Throttle > 0 ? d.Power * Math.Clamp(v.Throttle, 0, 1) : 0;
+    }
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { double w = Want(e); if (w > 0) p.Demand = w * dt; }
+    public void Settle(BlockEntity e, double dt, double made, double got) { double w = Want(e); e.SetNum("powered", w > 0 ? Math.Clamp(got / (w * dt), 0, 1) : 0); }
+    public override void OnTick(BlockEntity e, double dt) { if (!EnergyNet.NetOf.ContainsKey(e.Pos.Key)) e.SetNum("powered", 0); }
+    public override string Describe(BlockEntity e) => $"ION ENGINE: {(Want(e) > 0 ? $"LIT, POWERED {e.Num("powered") * 100:0} %" : "IDLE")}  NEEDS {DEFS[e.BlockId]?.Vessel?.Engine?.Power ?? 0:0} E/S AT FULL THROTTLE";
+}
+
+/// <summary>
+/// Nuclear Engine (VESSELS.md section 22): a nuclear thermal rocket (engine: liquid hydrogen only, Isp 900 s); its reactor kept warm between
+/// burns makes <see cref="Power"/> E/s for the network it is on (its power mode).
+/// </summary>
+public sealed class NuclearEngineBehavior : BlockBehavior, IEnergyMachine
+{
+    public const double Power = 8;
+    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) => p.Fixed = Power * dt;
+    public void Settle(BlockEntity e, double dt, double made, double got) => e.SetNum("made", made / Math.Max(dt, 1e-9));
+    public override string Describe(BlockEntity e) => $"NUCLEAR ENGINE: REACTOR {e.Num("made"):0.0} E/S TO ITS NETWORK ({Power * WaterMachines.JoulesPerE / 1000:0} KW AT MOST)";
 }

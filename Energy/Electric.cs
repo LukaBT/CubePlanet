@@ -90,6 +90,36 @@ public sealed class LampBehavior : BlockBehavior, IEnergyMachine
 }
 
 /// <summary>
+/// Heater (key "heater": {"power"} E/s): on a vessel it warms the room it stands in (GasRooms.Heat: everything electric used inside a room
+/// ends up as its heat; this is the block that does only that). Its thermostat (right click: 10, 15, 20, 25 C or off) runs it while the
+/// room is colder than that. Number "target" (K; 0 = off), "on".
+/// </summary>
+public sealed class HeaterBehavior : BlockBehavior, IEnergyMachine
+{
+    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
+    public override bool Usable => true;
+    static readonly double[] targets = { 283.15, 288.15, 293.15, 298.15, 0 };
+    public override bool OnUse(BlockPos p, int id, int state)
+    {
+        var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
+        int i = Array.IndexOf(targets, e.Num("target")); double t = targets[(i + 1) % targets.Length]; e.SetNum("target", t);
+        UI.Note(t > 0 ? $"Heater: keeps the room at {t - 273.15:0} C" : "Heater: OFF", 1.5); return true;
+    }
+    public static double Power(int id) => Electric.Key(null, id, "heater", "power", 2);
+    static GasRoom Room(BlockEntity e) => GasRooms.Around(e.Pos) ?? GasRooms.Of(e.Pos);
+    static bool Wants(BlockEntity e) => e.Num("target") > 0 && Room(e) is { } r && r.Temp < e.Num("target");
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { if (Wants(e)) p.Demand = Power(e.BlockId) * dt; }
+    public void Settle(BlockEntity e, double dt, double made, double got) => e.SetNum("on", got > 0 ? 1 : 0);
+    public override void OnTick(BlockEntity e, double dt) { if (!EnergyNet.NetOf.ContainsKey(e.Pos.Key) && e.Num("on") > 0) e.SetNum("on", 0); }
+    public override string Describe(BlockEntity e)
+    {
+        var r = Room(e); double t = e.Num("target");
+        return $"{(t > 0 ? $"KEEPS {t - 273.15:0} C" : "OFF")}  {(e.Num("on") > 0 ? "HEATING" : "IDLE")}  {Power(e.BlockId):0.0} E/S ({Power(e.BlockId) * WaterMachines.JoulesPerE / 1000:0.0} KW)  " +
+               (r != null ? $"ROOM {r.Temp - 273.15:0.0} C" : "NOT IN A ROOM");
+    }
+}
+
+/// <summary>
 /// Electric furnace: smelts like a furnace (same recipes) without fuel, twice as fast, using 12 E/s while it works (key "electric_furnace":
 /// {"power", "speed"}). Slower when the network cannot give it all. Inventories "input", "output"; numbers "progress", "cook_time".
 /// </summary>

@@ -25,7 +25,7 @@ public static class VesselContacts
     /// <summary>Start of a tick of dt s: the pairs whose bounding spheres come within reach (what they close in dt, and 0.5 m).</summary>
     public static void Find(double dt)
     {
-        pairs.Clear(); near.Clear(); if (Off || Vessels.All.Count < 2) return;
+        pairs.Clear(); near.Clear(); pose.Clear(); if (Off || Vessels.All.Count < 2) return;
         var all = Vessels.All;
         for (int i = 0; i < all.Count; i++)
             for (int j = i + 1; j < all.Count; j++)
@@ -36,7 +36,18 @@ public static class VesselContacts
                 if ((a.BoundsCentre - b.BoundsCentre).Len > ra + rb + close * dt + .5) continue;
                 pairs.Add((a, b)); near.Add(a); near.Add(b);
             }
+        foreach (var v in near) pose[v] = (v.Pos, v.Ex, v.Ey, v.Ez);
     }
+    /// <summary>
+    /// Where each vessel near another was at the start of this step: vessels step one after another (a ring station's two halves in one
+    /// go), so when one tests its corners against another, the other may already be a step ahead: in orbit, at 1.5 km/s, 30 m along. Both
+    /// are taken where they were at the step's start (a rocket stopped 8 m short of a station's hatch, held off by a tank 30 m to its side
+    /// where the station would be after the step).
+    /// </summary>
+    static readonly Dictionary<Vessel, (V3 pos, V3 ex, V3 ey, V3 ez)> pose = new();
+    static V3 W(Vessel v, V3 l) => pose.TryGetValue(v, out var p) ? p.pos + p.ex * l.X + p.ey * l.Y + p.ez * l.Z : v.ToWorld(l);
+    static V3 L(Vessel v, V3 w) { if (!pose.TryGetValue(v, out var p)) return v.ToLocal(w); V3 d = w - p.pos; return new V3(M.Dot(d, p.ex), M.Dot(d, p.ey), M.Dot(d, p.ez)); }
+    static V3 Centre(Vessel v) => W(v, new V3((v.MinX + v.MaxX + 1) * .5, (v.MinY + v.MaxY + 1) * .5, (v.MinZ + v.MaxZ + 1) * .5));
 
     /// <summary>Does v give when hit (false: a wall: asleep, or half of a ring station)?</summary>
     static bool Moves(Vessel v) => !v.Asleep && (Bearings.All.Count == 0 || Bearings.Of(v) == null);
@@ -45,7 +56,7 @@ public static class VesselContacts
     sealed class Body { public Vessel V; public V3 Vel, W, Com; public double InvM; public double[,] Ii = new double[3, 3]; public bool Moves; }
     static Body Make(Vessel v)
     {
-        var b = new Body { V = v, Vel = v.Vel, W = v.AngVel, Com = v.ToWorld(v.CoM), Moves = Moves(v) };
+        var b = new Body { V = v, Vel = v.Vel, W = v.AngVel, Com = W(v, v.CoM), Moves = Moves(v) };
         if (b.Moves && v.Mass > 0) { b.InvM = 1 / v.Mass; b.Ii = VesselPhysics.Inv(VesselPhysics.WorldInertia(v)); }
         if (!b.Moves && v.Asleep) { b.Vel = new V3(); b.W = new V3(); }
         return b;
@@ -133,12 +144,12 @@ public static class VesselContacts
     /// <summary>The outer corners of a (owner) inside b's blocks, near b: each a hit pushing a's body out of b.</summary>
     static void Corners(Vessel a, Vessel b, Body ba, Body bb, List<Hit> hits)
     {
-        var inf = VesselPhysics.Get(a); V3 centre = a.ToLocal(b.BoundsCentre); double reach = b.BoundsRadius + 1;
+        var inf = VesselPhysics.Get(a); V3 centre = L(a, Centre(b)); double reach = b.BoundsRadius + 1;
         foreach (int i in inf.ShellNear(a, centre, reach))
         {
             var (p, x, y, z) = inf.Shell[i];
             V3 cell = new(x + .5, y + .5, z + .5), q = p + (cell - p) * .006; // 5 mm into its own cell: two faces flush against each other don't touch
-            V3 w = a.ToWorld(q); V3 l = b.ToLocal(w); if (!b.SolidLocal(l)) continue;
+            V3 w = W(a, q); V3 l = L(b, w); if (!b.SolidLocal(l)) continue;
             var open = new List<V3>(3); for (int k = 0; k < 6; k++) if (a.Get(a.Wrap(x + DX[k]), y + DY[k], z + DZ[k]) == 0) open.Add(a.DirToWorld(a.CellDir(x, y, z, new V3(DX[k], DY[k], DZ[k]))));
             var (n, depth) = Out(b, l, open);
             b.CellAtLocal(l, out int ox, out int oy, out int oz);

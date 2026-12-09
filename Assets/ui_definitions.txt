@@ -2475,7 +2475,7 @@
           "type": "button",
           "id_name": "prop",
           "text": "{block.prop_text}",
-          "action": "cycle:prop:3",
+          "action": "cycle:prop:4",
           "position": {
             "x": 8,
             "y": 44

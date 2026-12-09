@@ -26,6 +26,18 @@ public sealed class BlockEntity
     public double Num(string name) => Numbers.TryGetValue(name, out double v) ? v : 0;
     public void SetNum(string name, double v) => Numbers[name] = v;
     public ItemStack[] Inv(string name) => Inventories.TryGetValue(name, out var a) ? a : null;
+    /// <summary>Text it holds (a sign's): kept as the name of a number ("#txt:" + the text), so it is saved, loaded and copied with its
+    /// numbers in every save format there is.</summary>
+    public string Text
+    {
+        get { foreach (var k in Numbers.Keys) if (k.StartsWith(TextKey, StringComparison.Ordinal)) return k[TextKey.Length..]; return ""; }
+        set
+        {
+            foreach (var k in Numbers.Keys.Where(k => k.StartsWith(TextKey, StringComparison.Ordinal)).ToList()) Numbers.Remove(k);
+            if (!string.IsNullOrEmpty(value)) Numbers[TextKey + value] = 1;
+        }
+    }
+    const string TextKey = "#txt:";
     /// <summary>Every item stack this entity holds (dropped / lost when the block is broken).</summary>
     public IEnumerable<ItemStack> AllItems() => Inventories.Values.SelectMany(a => a).Where(s => s != null && !s.IsEmpty);
 }

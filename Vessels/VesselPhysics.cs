@@ -114,10 +114,17 @@ public static class VesselPhysics
     /// tanks and pipes is a fuel group (TankCell.Fuel); an engine burns from the groups it touches (EngineCell.Fuel). A decoupler is
     /// neither, so stages stay apart.
     /// </summary>
+    /// <summary>Does this cell pass propellant on (FuelGroups): a tank, a fuel line, a tank port, a hull frame (its hull's fuel manifold), or a
+    /// docking port or hatch (two docked ships' lines join through theirs: a depot refuels a ship through a Propellant Pump).</summary>
+    public static bool ConductsFuel(Vessel v, int x, int y, int z)
+    {
+        int id = v.Get(x, y, z); if (id <= 0) return false; var d = DEFS[id];
+        return d?.Vessel?.Tank != null || d?.Vessel is { DockingPort: true } || IsFuelLine(id) || BEH[id] is TankPortBehavior or HullFrameBehavior;
+    }
     static void FuelGroups(Vessel v, Info inf)
     {
         var group = new Dictionary<long, int>(); var nb = new List<(int x, int y, int z)>(); int n = 0;
-        bool Conducts(int x, int y, int z) { int id = v.Get(x, y, z); return id > 0 && (DEFS[id]?.Vessel?.Tank != null || IsFuelLine(id) || BEH[id] is TankPortBehavior or HullFrameBehavior); } // (a hull frame: its hull's fuel manifold)
+        bool Conducts(int x, int y, int z) => ConductsFuel(v, x, y, z);
         var seeds = inf.Tanks.Select(t => (t.X, t.Y, t.Z)).Concat(inf.FuelPorts.Select(p => (p.x, p.y, p.z))).ToList();
         foreach (var (sx0, sy0, sz0) in seeds)
         {
@@ -381,6 +388,7 @@ public static class VesselPhysics
                     V3 arm = v.DirToWorld(e.At - comL), tq = M.Cross(arm, v.DirToWorld(e.Dir)); double tl = tq.Len, c = tl > 1e-9 ? M.Dot(tq / tl, spinW / spinL) : 0;
                     if (c > .5 && tl > .5) thr = Math.Min(1, thr + c * Math.Min(1, spinL));
                 }
+                if (e.D.Power > 0) thr *= Math.Clamp(v.Entity(e.X, e.Y, e.Z)?.Num("powered") ?? 0, 0, 1); // an ion engine: as far as its network powers it
                 e.Fire = 0; if (thr <= 0) continue;
                 double needF = e.D.FuelFlow * thr * h, needO = e.D.OxidizerFlow * thr * h;
                 double frac = Math.Min(Available(v, inf, e, e.D.Fuel) / Math.Max(needF, 1e-12), needO > 0 ? Available(v, inf, e, e.D.Oxidizer) / needO : 1);

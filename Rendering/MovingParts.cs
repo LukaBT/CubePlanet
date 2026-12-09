@@ -23,7 +23,8 @@ public static class MovingParts
         if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0) || C.orbit) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
-        foreach (var e in BlockStates.entities.Values)
+        Lists();
+        foreach (var e in movers)
         {
             var d = DEFS[e.BlockId]; if (d == null || d.MovingParts.Length == 0 || e.Pos.Core) continue;
             var p = e.Pos; V3 c = p.Center; if ((c - new V3(C.x, C.y, C.z)).Len > Range || !p.Loaded) continue;
@@ -41,12 +42,27 @@ public static class MovingParts
         quads = AddTanks(org, quads);
         quads = AddPlatforms(org, quads);
         quads = AddSprays(org, quads);
+        quads = AddSigns(org, quads);
         quads = AddBelts(org, quads);
         AddVessels(org);
         long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
         Flush(org);
     }
     static int flushed; static bool noDraw;
+    /// <summary>The block entities with moving parts, the signs and the sprinklers, picked out of all of them (a ring station has tens of
+    /// thousands, mostly crops: going through them all three times a frame took 5 ms) when their number changes and every 2 s.</summary>
+    static readonly List<BlockEntity> movers = new(), signs = new(), sprinklers = new(), belts = new(); static int listCount = -1; static long listAt;
+    static void Lists()
+    {
+        long now = Environment.TickCount64; if (BlockStates.entities.Count == listCount && now - listAt < 2000) return;
+        listCount = BlockStates.entities.Count; listAt = now; movers.Clear(); signs.Clear(); sprinklers.Clear(); belts.Clear();
+        foreach (var e in BlockStates.entities.Values)
+        {
+            var d = DEFS[e.BlockId]; if (d == null) continue;
+            if (d.MovingParts.Length > 0) movers.Add(e);
+            if (BEH[e.BlockId] is SignBehavior) signs.Add(e); else if (BEH[e.BlockId] is SprinklerBehavior) sprinklers.Add(e); else if (Conveyor.IsBelt(e.BlockId)) belts.Add(e);
+        }
+    }
     /// <summary>The shared index buffer of quads (16384 quads x 6 indices: vertices stay below 65536).</summary>
     static GAlloc QuadIx()
     {
@@ -96,7 +112,7 @@ public static class MovingParts
     // block-local point -> world (the curved block grid), relative to org
     static V3 World(BlockPos p, double lx, double ly, double lz, V3 org)
     {
-        if (p.V != 0) return p.Vessel is { } v ? v.ToWorld(p.X + lx, p.Y + ly, p.Z + lz) - org : -org; // on a vessel: its grid, as it moves
+        if (p.V != 0) return p.Vessel is { } v ? v.ToWorld(v.Point(p.X + lx, p.Y + ly, p.Z + lz)) - org : -org; // on a vessel: its grid (a ring's bent onto it), as it moves
         Band B = bands[p.B]; V3 w = Gp(B, p.F, p.Z + lz, p.X + lx, B.inner + p.Y + ly); return w - org;
     }
     /// <summary>A part's axis as the world turns it: always pointing toward +x / +y / +z, so every part of a line (shafts placed either way
@@ -286,7 +302,7 @@ public static class MovingParts
     static int AddBelts(V3 org, int quads)
     {
         V3 cam = new(C.x, C.y, C.z); double time = Kinetics.Time, since = Kinetics.SinceTick;
-        foreach (var e in BlockStates.entities.Values)
+        foreach (var e in belts)
         {
             if (!Conveyor.IsBelt(e.BlockId) || e.Pos.Core || !e.Pos.Loaded || (e.Pos.Center - cam).Len > Range) continue;
             if (quads + 80 > MaxQuads) return quads;
@@ -478,7 +494,7 @@ public static class MovingParts
         float floorT = T("cabin_floor"), steelT = T("steel"), darkT = T("steel_dark");
         foreach (var l in Elevator.Cars.Values)
         {
-            var e = l.E; var a = e.Pos; int n = (int)e.Num("car"); if (n <= 0 || !a.Loaded || (l.At - cam).Len > Range * 2) continue;
+            var e = l.E; var a = e.Pos; int n = (int)e.Num("car"); if (n <= 0 || !a.Loaded || ((a.V != 0 ? a.Center : l.At) - cam).Len > Range * 2) continue; // (a vessel's moves)
             if (quads + 400 > MaxQuads) return quads;
             int fx = (int)e.Num("cdx"), fz = (int)e.Num("cdz"), lx = fz, lz = -fx; double fy = e.Num("fy"), hw = n / 2.0;
             // a box given in car coordinates: u away from the rails (0 = the rail column's centre), v across, y relative to the motor cell
@@ -506,11 +522,41 @@ public static class MovingParts
         return quads;
     }
 
+    /// <summary>Signs (<see cref="SignBehavior"/>): each letter a quad with its glyph's texture (the HUD's 5x7 font as block textures
+    /// glyph_N), on the board's front, as large as fits it.</summary>
+    static int AddSigns(V3 org, int quads)
+    {
+        V3 cam = new(C.x, C.y, C.z);
+        foreach (var e in signs)
+        {
+            if (!SignBehavior.IsSign(e.BlockId) || e.Pos.InCore || !e.Pos.Loaded) continue;
+            var lines = SignBehavior.Lines(e); if (lines.Length == 0) continue;
+            if ((e.Pos.Center - cam).Len > Range) continue;
+            var (mid, right, up, n, w, h) = SignBehavior.Face(e);
+            int longest = Math.Max(1, lines.Max(l => l.Length)); double s = Math.Min(w / (longest * .75), h / lines.Length); // a glyph's quad: 12 of its 16 pixels wide a letter
+            for (int li = 0; li < lines.Length; li++)
+            {
+                string l = lines[li]; double ly = ((lines.Length - 1) / 2.0 - li) * s;
+                for (int i = 0; i < l.Length; i++)
+                {
+                    if (l[i] == ' ') continue; int tex = GameAssets.BlockTex("glyph_" + (int)l[i]); if (tex == 0) continue;
+                    if (quads + 2 > MaxQuads) return quads;
+                    V3 c = mid + right * ((i - (l.Length - 1) / 2.0) * s * .75) + up * ly, hr = right * (s / 2), hu = up * (s / 2);
+                    V3 tl = c - hr + hu, bl = c - hr - hu, br = c + hr - hu, tr = c + hr + hu;
+                    V3 W(V3 q) => World(e.Pos, q.X, q.Y, q.Z, org);
+                    V3 a = W(bl), b = W(tl), cc = W(tr), d = W(br); // (the texture's v runs up from the quad's first corner here)
+                    Quad(a, b, cc, d, M.Nrm(M.Cross(cc - a, d - b)), LayTex(e.BlockId, tex)); quads += 2;
+                }
+            }
+        }
+        return quads;
+    }
+
     /// <summary>Sprinklers that just sprayed (<see cref="SprinklerBehavior"/>): water drops flying out in turning arcs to the edge of its reach.</summary>
     static int AddSprays(V3 org, int quads)
     {
         V3 cam = new(C.x, C.y, C.z); double t = Environment.TickCount64 / 1000.0; float lay = LayTex(Water, TEXF[Water * 6 + 2]);
-        foreach (var e in BlockStates.entities.Values)
+        foreach (var e in sprinklers)
         {
             if (e.Num("spray") <= 0 || BEH[e.BlockId] is not SprinklerBehavior || e.Pos.InCore || !e.Pos.Loaded || (e.Pos.Center - cam).Len > Range) continue;
             const int N = 40;

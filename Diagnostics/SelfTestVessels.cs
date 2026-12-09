@@ -65,6 +65,12 @@ public static partial class SelfTest
         VesselRoomsTest();
         VesselGasTest();
         VesselWaterTest();
+        VesselLakeTest();
+        VesselElevatorTest();
+        FuelPumpTest();
+        SignTest();
+        EnginesTest();
+        StationTest();
         VesselLifeTest();
         HatchTest();
         DockingHatchTest();
@@ -162,7 +168,7 @@ public static partial class SelfTest
             // a 10 s burn prograde (the shuttle points along its velocity again after a whole orbit)
             V3 r1 = sh.ToWorld(sh.CoM), v1 = sh.Vel; double m0 = sh.Mass; var o0 = Kepler.Shape(r1, v1, gm);
             sh.AngVel = new V3(); sh.Sas = true; VesselSplit.Stage(sh); sh.Throttle = 1;
-            VesselContacts.Off = true; // (the station is 25 m ahead: the shuttle would hit it, VesselContactTest)
+            VesselContacts.Off = true; // (the station is 25 m ahead along its orbit: burning prograde, the shuttle would really hit it)
             double tb = 0; for (; tb < 10 - 1e-9; tb += .05) VesselPhysics.Tick(.05);
             VesselContacts.Off = false;
             sh.Throttle = 0; double m1 = sh.Mass; var eng = VesselPhysics.Get(sh).Engines.First(e => !e.D.Rcs).D;
@@ -170,6 +176,13 @@ public static partial class SelfTest
             var o1 = Kepler.Shape(sh.ToWorld(sh.CoM), sh.Vel, gm);
             Check(dvT > 1 && Math.Abs(dvM / dvT - 1) < .01 && o1.apo > o0.apo + 1000 && Math.Abs(o1.peri - r1.Len) < 1000,
                 $"a 10 s burn on rails: {dvM:0.00} m/s gained (rocket equation {dvT:0.00} m/s, burnt {m0 - m1:0.0} kg); apoapsis {(o0.apo - Rw) / 1000:0.0} -> {(o1.apo - Rw) / 1000:0.0} km, periapsis {(o1.peri - Rw) / 1000:0.0} km");
+            // the same under time warp: one frame of 10 s of game time (600x at 60 frames a second) is split into short steps
+            {
+                V3 r2 = sh.ToWorld(sh.CoM), v2 = sh.Vel; double m2 = sh.Mass; sh.Throttle = 1; VesselContacts.Off = true;
+                VesselPhysics.Tick(10); VesselContacts.Off = false; sh.Throttle = 0; double m3 = sh.Mass;
+                double dvT2 = eng.IspVac * VesselPart.G0 * Math.Log(m2 / m3), dvM2 = (sh.Vel - Kepler.Propagate(r2, v2, gm, 10).v).Len;
+                Check(dvT2 > 1 && Math.Abs(dvM2 / dvT2 - 1) < .01, $"a burn under time warp (10 s of game time in one frame): {dvM2:0.00} m/s gained, the rocket equation says {dvT2:0.00} m/s");
+            }
             // an hour on one orbit: the station and the player 8 m ahead of it on the same circle
             Vessels.Clear(); (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(), 0); Vessels.Remove(sh);
             V3 cs = st.ToWorld(st.CoM), axis = M.Nrm(M.Cross(cs, st.Vel)); double ang = 8 / cs.Len;

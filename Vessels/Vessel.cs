@@ -65,6 +65,8 @@ public sealed class Vessel
     /// <summary>Ignited engines (cell keys); they burn at the throttle until their propellant runs out.</summary>
     public readonly HashSet<long> Engines = new();
     internal VesselPhysics.Info InfoCache; internal double SleepT;
+    /// <summary>Its loose water and ice (VesselWater; made when first looked at).</summary>
+    internal VesselWater.Wet Wet;
     /// <summary>Resting on the ground: how long it has stayed put (within 3 cm and a quarter of a degree of where it was then).</summary>
     internal double SteadyT; internal V3 SteadyAt, SteadyUp;
     /// <summary>Where it was assembled: planet cell of local (0, 0, 0); Home = it has not moved since (it can be put back block for block).</summary>
@@ -110,6 +112,7 @@ public sealed class Vessel
         int i = VesselChunk.Index(x, y, z); long key = CellKey(x, y, z);
         int old = c.Ids[i];
         if (old != 0) { AddMass(x, y, z, -(entMass.TryGetValue(key, out double em) ? em : CellMass(old, null))); c.Count--; Count--; if (InRing(x)) RingCount--; }
+        massEnts.Remove(key);
         if (Ents.Remove(key, out var was) && Listed && BlockStates.entities.TryGetValue(At(x, y, z).Key, out var g) && g == was) BlockStates.entities.Remove(At(x, y, z).Key);
         entMass.Remove(key);
         c.Ids[i] = (ushort)id;
@@ -117,12 +120,17 @@ public sealed class Vessel
         if (id != 0)
         {
             double m = CellMass(id, e);
-            if (e != null) { Ents[key] = e; entMass[key] = m; if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e; }
+            if (e != null) { Ents[key] = e; entMass[key] = m; if (HoldsMass(e)) massEnts.Add(key); if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e; }
             AddMass(x, y, z, m); c.Count++; Count++; if (InRing(x)) RingCount++;
             Grow(x, y, z);
         }
         else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
-        Ver++; MarkMesh(x, y, z); if (Listed) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); }
+        Ver++; MarkMesh(x, y, z);
+        if (Listed)
+        {
+            if (!VesselWater.Quiet) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); } // (water moving into an empty cell changes no room)
+            VesselWater.Changed(this, x, y, z, old, id);
+        }
     }
     /// <summary>Sets a cell as a block position does (BlockPos.Set): its block entity stays when the block does not change.</summary>
     public void SetKeep(int x, int y, int z, int id, int state)
@@ -135,15 +143,20 @@ public sealed class Vessel
     public void SetState(int x, int y, int z, int state)
     {
         x = Wrap(x); var c = ChunkOf(x, y, z, false); if (c == null) return; int i = VesselChunk.Index(x, y, z);
+        int was = c.St?[i] ?? 0, id = c.Ids[i];
         if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
-        Ver++; MarkMesh(x, y, z); if (Listed) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); } // a door opening or closing
+        MarkMesh(x, y, z);
+        if (ShapeChanges(id, was, state)) Ver++; else Ver3++; // (a crop growing or farmland drying: its look changes, not what physics reads)
+        // a door opening or closing changes the rooms; a crop growing or farmland drying (its faces sealed the same) doesn't: a ring's fields
+        // would have its hall of millions of cells filled again and again
+        if (Listed && Blocks.SealedFaces(id, was) != Blocks.SealedFaces(id, state)) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); }
     }
     /// <summary>Gives a cell its block entity (made after the block was set); false when the cell holds another block.</summary>
     public bool Attach(int x, int y, int z, BlockEntity e)
     {
         x = Wrap(x); if (Get(x, y, z) != e.BlockId) return false;
         long key = CellKey(x, y, z); double was = entMass.TryGetValue(key, out double w) ? w : CellMass(e.BlockId, null), now = CellMass(e.BlockId, e);
-        AddMass(x, y, z, now - was); Ents[key] = e; entMass[key] = now;
+        AddMass(x, y, z, now - was); Ents[key] = e; entMass[key] = now; if (HoldsMass(e)) massEnts.Add(key);
         if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e;
         return true;
     }
@@ -159,12 +172,17 @@ public sealed class Vessel
     {
         AddMass(x, y, z, dm); long k = CellKey(x, y, z); if (entMass.ContainsKey(k)) entMass[k] += dm;
     }
+    /// <summary>The block entities whose mass can change (an inventory, a tank's propellant): what <see cref="RefreshContents"/> weighs again
+    /// every step (a ring's tens of thousands of crops and farmland hold none).</summary>
+    readonly HashSet<long> massEnts = new();
+    static bool HoldsMass(BlockEntity e) => e.Inventories.Count > 0 || DEFS[e.BlockId]?.Vessel?.Tank != null;
     /// <summary>Recounts what the block entities hold (chests filled or emptied through their window, tanks): returns true if the mass changed.</summary>
     public bool RefreshContents()
     {
         bool changed = false;
-        foreach (var (k, e) in Ents)
+        foreach (var k in massEnts)
         {
+            if (!Ents.TryGetValue(k, out var e)) continue;
             var (x, y, z) = Unkey(k);
             double now = CellMass(Get(x, y, z), e), was = entMass.TryGetValue(k, out double w) ? w : 0;
             if (Math.Abs(now - was) > 1e-9) { AddMass(x, y, z, now - was); entMass[k] = now; changed = true; }
@@ -253,6 +271,18 @@ public sealed class Vessel
     }
     /// <summary>Changes of the lumps (the mass moved without a block changing).</summary>
     public int Ver2;
+    /// <summary>Changes of a block's state that alter neither its collision nor any vessel part (crops, farmland, lamps lit): drawn anew, but
+    /// what physics knows of the vessel (VesselPhysics.Info, made again on every <see cref="Ver"/>) stays: a ring's fields would have it
+    /// gone through every cell of the ring each frame.</summary>
+    public int Ver3;
+    static bool ShapeChanges(int id, int a, int b)
+    {
+        if (a == b) return false; var d = id > 0 ? DEFS[id] : null; if (d == null) return false;
+        if (d.Vessel != null || Blocks.SealedFaces(id, a) != Blocks.SealedFaces(id, b)) return true;
+        if (!VARG[id]) return false;
+        for (int q = 0; q < 27; q++) { double fx = .1 + .4 * (q % 3), fy = .1 + .4 * (q / 3 % 3), fz = .1 + .4 * (q / 9); if (Collides(id, a, fx, fy, fz) != Collides(id, b, fx, fy, fz)) return true; }
+        return false;
+    }
     /// <summary>Centre of mass in local coordinates (cells are 1 m; cell (x, y, z) spans x..x+1). A ring vessel's is held on its ring's axis
     /// (where its Ring Frame was), wherever its blocks are: only where it is along the axis is its own. So a ring never shakes or wobbles
     /// however its mass lies, and a ship with a ring on it handles as if balanced.</summary>
@@ -528,6 +558,7 @@ public sealed class Vessel
     {
         int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z), id = Get(x, y, z);
         if (id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, l.X - x, l.Y - y, l.Z - z) && !(PastSkin(l) && CutBySkin(x, y, z))) return true; // (a block cut to a hull's skin: not past it)
+        if (Elevator.OnVessels > 0 && Elevator.SolidOnVessel(this, l)) return true; // an elevator car's floor
         if (Ring == null || !RingCellAt(l, out x, out y, out z, out var f)) return false;
         id = Get(x, y, z); return id != 0 && Collides(id, VARG[id] ? StateAt(x, y, z) : 0, f.X, f.Y, f.Z);
     }

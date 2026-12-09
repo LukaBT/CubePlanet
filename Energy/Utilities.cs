@@ -453,7 +453,7 @@ public sealed class ElevatorBehavior : BlockBehavior, IEnergyMachine
 {
     public const double Buffer = 50, ChargeRate = 5;
     public override void OnPlace(BlockPos p, int id) => Elevator.Add(BlockStates.EntityOrNew(p, id));
-    public override void OnBreak(BlockPos p, int id, int state) => Elevator.Cars.TryRemove(p.Key, out _);
+    public override void OnBreak(BlockPos p, int id, int state) => Elevator.Forget(p);
     public override IEnumerable<ItemStack> Harvest(BlockPos p, int id, int state)
     {
         var res = new List<ItemStack>(); var it = GameAssets.ItemReg.All.FirstOrDefault(i => i != null && i.PlacesBlockId == id); if (it != null) res.Add(new ItemStack(it.Id, 1));
@@ -525,9 +525,13 @@ public static class Elevator
     public static readonly ConcurrentDictionary<long, Car> Cars = new();
     public static void Add(BlockEntity e)
     {
-        if (e == null || e.Pos.Core || BEH[e.BlockId] is not ElevatorBehavior) return;
-        if (!Cars.TryGetValue(e.Pos.Key, out var l) || l.E != e) Cars[e.Pos.Key] = new Car { E = e, At = e.Pos.Center };
+        if (e == null || e.Pos.InCore || BEH[e.BlockId] is not ElevatorBehavior) return; // (a vessel cell has Core set too: it is not the core)
+        if (!Cars.TryGetValue(e.Pos.Key, out var l) || l.E != e) { Cars[e.Pos.Key] = new Car { E = e, At = e.Pos.Center }; Recount(); }
     }
+    /// <summary>Elevators on vessels (their cars' floors are solid in Vessel.SolidLocal only while there are any).</summary>
+    public static int OnVessels;
+    static void Recount() { int n = 0; foreach (var c in Cars.Values) if (c.E.Pos.V != 0) n++; OnVessels = n; }
+    public static void Forget(BlockPos p) { if (Cars.TryRemove(p.Key, out _)) Recount(); }
     static bool Alive(BlockEntity e) => BlockStates.entities.TryGetValue(e.Pos.Key, out var x) && x == e && BEH[e.BlockId] is ElevatorBehavior;
     public static bool IsRail(int id) => id > 0 && DEFS[id]?.IdName == "guide_rail";
     public static ItemDefinition CarItem(int size)
@@ -603,7 +607,7 @@ public static class Elevator
         foreach (var d in Sides) if (s.TryOffset(d.x, 0, d.z, out var r) && r.Loaded && IsRail(r.Id)) return MotorOver(r);
         foreach (var l in Cars.Values)
         {
-            var m = l.E; if (!Alive(m) || m.Pos.B != s.B || m.Pos.F != s.F || s.Y >= m.Pos.Y || s.Y < m.Pos.Y + Bottom(m) - 1) continue;
+            var m = l.E; if (!Alive(m) || m.Pos.V != s.V || m.Pos.B != s.B || m.Pos.F != s.F || s.Y >= m.Pos.Y || s.Y < m.Pos.Y + Bottom(m) - 1) continue;
             if (StopCells(m).Contains((s.X - m.Pos.X, s.Z - m.Pos.Z))) return m;
         }
         return null;
@@ -620,12 +624,33 @@ public static class Elevator
     /// <summary>A world point against a car: inside its floor area (widened by pad) and its height above the floor.</summary>
     static bool Over(Car l, V3 pt, double pad, out double above)
     {
-        above = 0; var m = l.E.Pos; int n = (int)l.E.Num("car"); if (n <= 0) return false;
+        above = 0; var m = l.E.Pos; if (m.V != 0) return m.Vessel is { } ves && OverLocal(l, ves, ves.ToLocal(pt), pad, out above);
+        int n = (int)l.E.Num("car"); if (n <= 0) return false;
         int bi = P2b(pt.X, pt.Y, pt.Z); if (bi != m.B || PF != m.F) return false;
         double x = PX + PFX - (m.X + .5), z = PZ + PFZ - (m.Z + .5); int fx = (int)l.E.Num("cdx"), fz = (int)l.E.Num("cdz");
         double u = x * fx + z * fz, v = x * fz - z * fx;
         if (u < .5 - pad || u > .5 + n + pad || Math.Abs(v) > n / 2.0 + pad) return false;
         above = PY + PFY - m.Y - l.E.Num("fy"); return true;
+    }
+    /// <summary>A vessel's car (its motor in vessel v) against a point l in v's frame: as <see cref="Over"/>, in the grid of the motor's cell
+    /// (a ring's band: around, up toward the axis, along it).</summary>
+    static bool OverLocal(Car c, Vessel v, V3 l, double pad, out double above)
+    {
+        above = 0; var m = c.E.Pos; int n = (int)c.E.Num("car"); if (n <= 0) return false;
+        bool ring = v.InRing(m.X); V3 g = v.GridCoords(l, ring);
+        double x = g.X - (m.X + .5), z = g.Z - (m.Z + .5);
+        if (ring) { int N = v.Ring.N; x -= Math.Round(x / N) * N; } // round the ring: the nearer way
+        int fx = (int)c.E.Num("cdx"), fz = (int)c.E.Num("cdz");
+        double u = x * fx + z * fz, w = x * fz - z * fx;
+        if (u < .5 - pad || u > .5 + n + pad || Math.Abs(w) > n / 2.0 + pad) return false;
+        above = g.Y - m.Y - c.E.Num("fy"); return true;
+    }
+    /// <summary>Collision on a vessel: is point l (its frame) inside the floor of one of its cars? (Vessel.SolidLocal.)</summary>
+    public static bool SolidOnVessel(Vessel v, V3 l)
+    {
+        foreach (var c in Cars.Values)
+            if (c.E.Pos.V == v.Id && c.E.Num("car") > 0 && OverLocal(c, v, l, 0, out double above) && above < 0 && above >= -Thick) return true;
+        return false;
     }
     /// <summary>Collision: is this world point inside a car's floor? (Called from the player's hitbox test.)</summary>
     public static bool SolidAt(double x, double y, double z)
@@ -633,7 +658,7 @@ public static class Elevator
         V3 pt = new(x, y, z);
         foreach (var l in Cars.Values)
         {
-            if (l.E.Num("car") <= 0 || (pt - l.At).Len > MaxRails + 10) continue;
+            if (l.E.Num("car") <= 0 || l.E.Pos.V != 0 || (pt - l.At).Len > MaxRails + 10) continue; // (a vessel's: Vessel.SolidLocal)
             if (Over(l, pt, 0, out double above) && above < 0 && above >= -Thick) return true;
         }
         return false;
@@ -650,19 +675,25 @@ public static class Elevator
         var P = PlayerPhysics.P; Car on = null; bool eat = false, eatSneak = false;
         foreach (var (key, l) in Cars)
         {
-            var e = l.E; if (!Alive(e)) { Cars.TryRemove(key, out _); continue; }
+            var e = l.E; if (!Alive(e)) { Forget(e.Pos); continue; }
             if (!e.Pos.Loaded || e.Num("car") <= 0) continue;
             double h = e.Num("fy"), target = e.Num("target"), above = 0;
-            // standing in the car (or flying low over its floor: flying players ride too)
-            bool rider = P.on && !P.core && Over(l, P.p, PlayerPhysics.HW, out above) && above > -.2 && above < (P.fly ? 1.5 : .25);
+            // standing in the car (or flying low over its floor: flying players ride too); a vessel's car: aboard that vessel
+            var ves = e.Pos.V != 0 ? e.Pos.Vessel : null; if (e.Pos.V != 0 && ves == null) continue;
+            bool here = ves == null ? P.ride == null : P.ride == ves;
+            // (aboard: where the player is in the vessel's frame, P.lp; P.p is last frame's world point, and the vessel has moved since)
+            bool OverMe(double pad, out double ab) => ves != null ? OverLocal(l, ves, P.lp, pad, out ab) : Over(l, P.p, pad, out ab);
+            bool rider = here && P.on && !P.core && OverMe(PlayerPhysics.HW, out above) && above > -.2 && above < (P.fly ? 1.5 : .25);
             if (rider) on = l;
             if (Math.Abs(target - h) < 1e-9) continue;
-            double dh = Math.Clamp(target - h, -Speed * dt, Speed * dt); V3 up = M.Nrm(P.p);
+            double dh = Math.Clamp(target - h, -Speed * dt, Speed * dt);
+            V3 up = ves == null ? M.Nrm(P.p) : ves.DirToWorld(ves.CellDir(e.Pos.X, e.Pos.Y, e.Pos.Z, new V3(0, 1, 0))), upL = ves == null ? default : ves.CellDir(e.Pos.X, e.Pos.Y, e.Pos.Z, new V3(0, 1, 0));
             if (rider)
             {
-                if (dh > 0 && Collision.Pcol(P.p + up * (dh + Math.Max(0, -above) + .01), PlayerPhysics.HW)) { e.SetNum("target", h); UI.Note("Elevator: no room above you", 1.5); continue; }
+                bool blocked = ves == null ? Collision.Pcol(P.p + up * (dh + Math.Max(0, -above) + .01), PlayerPhysics.HW) : Riding.Col(ves, P.lp + upL * (dh + Math.Max(0, -above) + .01));
+                if (dh > 0 && blocked) { e.SetNum("target", h); UI.Note("Elevator: no room above you", 1.5); continue; }
             }
-            else if (dh < 0 && P.on && Over(l, P.p, PlayerPhysics.HW, out double ab) && ab < -Thick && ab + 1.8 > dh - Thick) { e.SetNum("target", h); UI.Note("Elevator: stopped (you are under the car)", 1.5); continue; }
+            else if (here && dh < 0 && P.on && OverMe(PlayerPhysics.HW, out double ab) && ab < -Thick && ab + 1.8 > dh - Thick) { e.SetNum("target", h); UI.Note("Elevator: stopped (you are under the car)", 1.5); continue; }
             int n = (int)e.Num("car");
             double g = WaterMachines.G(e.Pos), cost = FrictionPerBlock * n * n * Math.Abs(dh) + (rider ? Cost(dh, g) : 0);
             if (cost > e.Num("energy"))
@@ -672,7 +703,11 @@ public static class Elevator
             }
             e.SetNum("stalled", 0); e.SetNum("energy", Math.Min(ElevatorBehavior.Buffer, e.Num("energy") - cost));
             e.SetNum("fy", Math.Abs(target - h - dh) < 1e-9 ? target : h + dh);
-            if (rider) { P.p = P.p + up * (dh + Math.Max(0, -above)); if (above < .05) { P.vu = 0; P.gnd = !P.fly; } eat |= jump; eatSneak |= sneak && P.fly; }
+            if (rider && ves != null)
+            {   // aboard: carried along the motor cell's up in the vessel's frame
+                P.lp += upL * (dh + Math.Max(0, -above)); P.p = ves.ToWorld(P.lp); P.lv -= upL * M.Dot(P.lv, upL); eat |= jump;
+            }
+            else if (rider) { P.p = P.p + up * (dh + Math.Max(0, -above)); if (above < .05) { P.vu = 0; P.gnd = !P.fly; } eat |= jump; eatSneak |= sneak && P.fly; }
         }
         if (on != null && (jumpEdge || sneakEdge) && Math.Abs(on.E.Num("target") - on.E.Num("fy")) < 1e-9)
         {

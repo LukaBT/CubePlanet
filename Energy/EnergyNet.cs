@@ -42,6 +42,9 @@ public interface IEnergyMachine
 /// </summary>
 public static class EnergyNet
 {
+    /// <summary>Most blocks a network takes (cables, machines, anchors): past that it ends. A ring station's grid (a main round the ring,
+    /// trunks down its spokes, its halls, the still part's solar deck) is several thousand.</summary>
+    public const int MaxBlocks = 16384;
     /// <summary>A network's last step, for the HUD and the multimeter (E/s unless noted).</summary>
     public sealed class Net
     {
@@ -170,7 +173,7 @@ public static class EnergyNet
                     foreach (var end in new[] { l.A, l.B })
                     {
                         if (!Wires.IsAnchor(end)) continue;
-                        if (!b.G.Index.TryGetValue(end.Key, out int ei)) { if (b.G.Keys.Count >= 4096) continue; var (eid, est) = GridCache.At(end); if (end.Loaded) GridCache.Note(end, eid, est); ei = b.Add(end.Key, KindOf(end, eid), end, eid); q.Enqueue(ei); MaybeCable(b, ei); }
+                        if (!b.G.Index.TryGetValue(end.Key, out int ei)) { if (b.G.Keys.Count >= MaxBlocks) continue; var (eid, est) = GridCache.At(end); if (end.Loaded) GridCache.Note(end, eid, est); ei = b.Add(end.Key, KindOf(end, eid), end, eid); q.Enqueue(ei); MaybeCable(b, ei); }
                         b.G.Edges.Add((pi, ei));
                     }
                     continue;
@@ -198,7 +201,7 @@ public static class EnergyNet
                         else if (IsCable(id)) nk = Kind.Cable;
                         else if (Wires.IsAnchor(id, st, out _)) nk = Kind.Anchor;
                         else continue;
-                        if (b.G.Keys.Count >= 4096) continue; // a network ends after 4096 blocks
+                        if (b.G.Keys.Count >= MaxBlocks) continue; // a network ends after 4096 blocks
                         ni = b.Add(n.Key, nk, n, id); MaybeCable(b, ni); q.Enqueue(ni);
                     }
                     else if (b.K[ni] == Kind.Transformer && kind != Kind.Transformer) { var (bk, fr, ok) = Sides(b.Pos[ni]); if (!ok || (bk.Key != p.Key && fr.Key != p.Key)) continue; }
@@ -211,7 +214,7 @@ public static class EnergyNet
                         long wk = 0x7E00_0000_0000_0000L + Wires.Links.IndexOf(l);
                         if (!b.G.Index.TryGetValue(wk, out int wi))
                         {
-                            if (b.G.Keys.Count >= 4096) continue;
+                            if (b.G.Keys.Count >= MaxBlocks) continue;
                             wi = b.Add(wk, Kind.Wire, p, 0, Wires.WireSpec.Capacity, Wires.WireSpec.Loss, Math.Max(1, l.Length), l); q.Enqueue(wi); b.Rating[wi] = (Wires.WireSpec.MaxV, 0);
                         }
                         if (!done.Contains(wi)) b.G.Edges.Add((pi, wi));
@@ -390,6 +393,8 @@ public static class EnergyNet
         {
             long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             MachineOf(net.Machines[i]).Settle(net.Machines[i], dt, s.mo[i], s.go[i]);
+            // on a vessel, what a machine uses ends up as heat in the room it stands in (a battery stores it instead)
+            if (s.go[i] > 0 && net.Machines[i].Pos.V != 0 && BEH[net.Machines[i].BlockId] is not BatteryBehavior) GasRooms.AddHeat(net.Machines[i].Pos, s.go[i] * WaterMachines.JoulesPerE);
             if (TypeProf != null) Note("settle " + DEFS[net.Machines[i].BlockId].IdName, tp);
         }
     }

@@ -11,6 +11,7 @@ namespace CubePlanet;
 ///   mix = oxidizer mass / fuel mass, gimbal in degrees. Mass flow is the same at any pressure (thrust_vac / (isp_vac g0)); thrust falls
 ///   with the outside pressure as the Isp does. "rcs": true makes it an RCS thruster: it fires when the pilot translates (H / N, J / L,
 ///   I / K) in its pushing direction, from the same tanks, and is not lit by staging.</item>
+///   "power" (E/s at full throttle) makes it electric: an ion engine pushes only as far as its network powers it.
 /// <item>fuel_tank {"propellant", "volume"}: holds volume m^3 of a propellant (liquid_hydrogen, liquid_oxygen); full = volume x its density.
 ///   The block's mass is the empty tank.</item>
 /// <item>decoupler {"impulse"}: splits the vessel here; pushes both sides apart with impulse N s.</item>
@@ -29,6 +30,9 @@ public sealed class VesselPart
         public double Mix = 6, ThrustVac, IspSea, IspVac, Gimbal;
         /// <summary>An RCS thruster: fires for translation (and never with the throttle or staging).</summary>
         public bool Rcs;
+        /// <summary>An electric engine (an ion engine): E/s it needs at full throttle; it pushes (and uses propellant) only as far as it gets
+        /// them (IonEngineBehavior). 0: a rocket.</summary>
+        public double Power;
         /// <summary>kg/s of propellant at full throttle (fuel + oxidizer).</summary>
         public double MassFlow => ThrustVac / (IspVac * G0);
         /// <summary>Isp at an outside pressure (bar): straight line from vacuum to sea level, never below zero.</summary>
@@ -56,7 +60,7 @@ public sealed class VesselPart
             p.Engine = new EngineDef
             {
                 Fuel = Str(en, "fuel", "liquid_hydrogen"), Oxidizer = Str(en, "oxidizer", "liquid_oxygen"), Mix = Num(en, "mix", 6),
-                ThrustVac = Num(en, "thrust_vac"), IspSea = Num(en, "isp_sea"), IspVac = Num(en, "isp_vac"), Gimbal = Num(en, "gimbal"), Rcs = Bool(en, "rcs", false),
+                ThrustVac = Num(en, "thrust_vac"), IspSea = Num(en, "isp_sea"), IspVac = Num(en, "isp_vac"), Gimbal = Num(en, "gimbal"), Rcs = Bool(en, "rcs", false), Power = Num(en, "power", 0),
             };
             var g = p.Engine;
             if (g.ThrustVac <= 0 || g.IspVac <= 0 || g.IspSea < 0 || g.IspSea > g.IspVac || g.Mix < 0 || g.Gimbal < 0 || g.Gimbal > 30)
@@ -91,6 +95,7 @@ public static class Propellants
         ["liquid_hydrogen"] = 70.85, // at 20 K, 1 bar
         ["liquid_oxygen"] = 1141,    // at 90 K, 1 bar
         ["liquid_methane"] = 422.6,  // at 111 K, 1 bar: a sixth of liquid hydrogen's volume for its mass
+        ["liquid_argon"] = 1395,     // at 87 K, 1 bar: an ion engine's propellant (the air separator's argon)
     };
     public static bool Known(string name) => name != null && Rho.ContainsKey(name);
     public static double Density(string name) => name != null && Rho.TryGetValue(name, out double d) ? d : 0;

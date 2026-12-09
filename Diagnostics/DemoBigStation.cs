@@ -3,7 +3,7 @@ namespace CubePlanet;
 /// <summary>
 /// The big ring station and the hull rocket that flies to it (VESSELS.md section 20).
 /// <list type="bullet">
-/// <item>--demobigstation NAME: the station alone in orbit 90 km up: a ring of radius 200 m, 150 m wide, 40 m high inside (20 % of the
+/// <item>--demobigstation NAME: the station alone in orbit 90 km up: a ring of radius 200 m, 200 m wide, 40 m high inside (20 % of the
 /// radius; 42 layers with floor and ceiling) built by its Ring Frame with 4 spokes, windows, its bearing and still spine, RCS and fuel;
 /// the spine carries a node (9 x 9 x 9 inside, windows, chests), an airlock on its side (two Pressure Hatches, an Airlock Panel: the way
 /// out), a habitat (7 x 7 x 11 inside: beds, chests, windows) and at its end a 3 x 3 Docking Hatch facing along the axis. Air at sea level
@@ -36,7 +36,7 @@ public static partial class DemoWorld
         v.Set(0, 0, 0, frame, Fc(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State));
         Vessels.Add(v); v.Vel = fwd * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
         var e = v.Entity(0, 0, 0);
-        e.SetNum("radius", 200); e.SetNum("width", 150); e.SetNum("layers", 42); e.SetNum("spokes", 2); e.SetNum("windows", 1); e.SetNum("bearing", 1); e.SetNum("rcs", 1);
+        e.SetNum("radius", 200); e.SetNum("width", 200); e.SetNum("layers", 42); e.SetNum("spokes", 2); e.SetNum("windows", 1); e.SetNum("bearing", 1); e.SetNum("rcs", 1); e.SetNum("power", 3); // a diamond cable trunk down every spoke
         int f = (int)Math.Round(VesselPhysics.NorthDir(DEFS[frame], v.StateAt(0, 0, 0)).Z); int Zo(int o) => f * o;
         e.SetNum("build", 1); for (int t = 0; t < 40000 && e.Num("build") > .5; t++) BEH[frame].OnTick(e, .1);
         var b = Bearings.Of(v); if (b == null) { why = "the bearing didn't engage"; return null; }
@@ -92,26 +92,19 @@ public static partial class DemoWorld
             if (VesselEditing.Parts(sp, a, -3, Zo(o)).Count == 2) beds++; else foreach (var (qx, qy, qz) in VesselEditing.Parts(sp, a, -3, Zo(o))) sp.Set(qx, qy, qz, 0);
         }
 
-        // ---- the hall: beds and chests by the spawn (as the 60 m station's)
-        int spawnI = (int)(rb.N * .75) - rb.T - 2, chest = Id("chest");
-        for (int n = 0; n < 4; n++)
-        {
-            int i = Vessel.RX + spawnI - 4 - 3 * n;
-            foreach (var look in new[] { ring.DirToWorld(ring.CellDir(i, 1, 1, new V3(0, 0, -1))), ring.DirToWorld(ring.CellDir(i, 1, 1, new V3(1, 0, 0))), ring.DirToWorld(ring.CellDir(i, 1, 1, new V3(-1, 0, 0))) })
-            {
-                if (!VesselEditing.Place(ring, i, 1, 1, bed, look, out _)) continue;
-                if (VesselEditing.Parts(ring, i, 1, 1).Count == 2) break;
-                foreach (var (qx, qy, qz) in VesselEditing.Parts(ring, i, 1, 1)) ring.Set(qx, qy, qz, 0);
-            }
-            VesselEditing.Place(ring, Vessel.RX + spawnI - 4 - 3 * n, 1, rb.W - 2, chest, ring.DirToWorld(ring.CellDir(Vessel.RX + spawnI, 1, rb.W - 2, new V3(0, 0, 1))), out _);
-        }
+        // ---- the hall made a place to live: ground, sky, the avenue, plazas and lifts at the spokes, the City, Farms, Village and Lake park
+        int spawnI = (int)(rb.N * .75) - rb.T - 2;
+        Console.WriteLine(BuildRingCity(ring));
 
-        // ---- air: a valve in the hall's floor (the hall, spokes, hub, the bearing's passage, node and habitat: one room), the airlock's
-        //      chamber (its panel is its valve); both at sea level
-        int valve = Id("valve"); ring.Set(Vessel.RX + spawnI + 3, 0, cz + 2, valve, 0, new BlockEntity(default, valve, DEFS[valve].State));
-        var room = GasRooms.Form(ring.At(Vessel.RX + spawnI + 3, 0, cz + 2)); room?.SetAir(Regulator.Bar);
+        // ---- air: a valve in the hall's side wall high up (the hall, spokes, hub, the bearing's passage, node and habitat: one room), the
+        //      airlock's chamber (its panel is its valve); both at sea level
+        int valve = Id("valve"); ring.Set(Vessel.RX + spawnI + 3, 30, 0, valve, 0, new BlockEntity(default, valve, DEFS[valve].State));
+        var room = GasRooms.Form(ring.At(Vessel.RX + spawnI + 3, 30, 0)); room?.SetAir(Regulator.Bar);
         var lockRoom = GasRooms.Form(sp.At(5, 1, Zo(17))); lockRoom?.SetAir(Regulator.Bar);
         if (room == null || room.Leaking) { why = $"the station's air room didn't close ({(room == null ? "none" : room.Holes + " holes")})"; return null; }
+        // ---- the still part made a ship: its hydrogen tank, nuclear and ion engines, solar deck, landers' hatches and a pod to fly it from
+        var drive = BuildStationDrive(b, f, out string dwhy); if (drive == null) { why = dwhy; return null; }
+        Console.WriteLine(drive);
         // ---- spun up to 1 g at the floor (its RCS could do it: right click the bearing, SPIN UP), the still part held by its SAS
         b.Hr = b.Ia * Math.Sqrt(9.81 / (rb.Rout - 1)); sp.Sas = true; sp.Name = "Ring Station";
         ring.Name = "Ring Station (ring)";

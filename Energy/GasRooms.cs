@@ -53,6 +53,14 @@ public sealed class GasRoom : GasStore
     public bool Regulate; public double RegBar = Regulator.Bar, RegO2 = Regulator.O2;
     /// <summary>Water given off into its air (units of 125 kg; crops on a vessel): a regulator condenses it into a water tank.</summary>
     public double Vapour;
+    /// <summary>Its temperature (K): the air's and its walls' together (GasRooms.Heat). The gas law still counts its gas at its own (293 K):
+    /// this one decides what water in it does (liquid, ice or vapour) and what a heater's thermostat sees.</summary>
+    public double Temp = 293.15;
+    /// <summary>Heat put in since the last heat step (J): electricity used inside it, water freezing (+) or melting (-).</summary>
+    public double HeatIn;
+    /// <summary>Joules a kelvin: its air (1.2 kg/m^3, 1,005 J/kg K) and its walls and what is inside (250 kJ/K a block: a steel plate's
+    /// half a tonne). A station's hall: about 10^11 J/K, so it cools by days, not minutes.</summary>
+    public double HeatCap => Free * 1206 + (Cells is { } c ? (c.Walls.Count + c.Inner.Count) * 2.5e5 : 0) + 1e5;
     internal GasRooms.Fill Cells;   // null until filled (after loading)
     internal GasRooms.Box Box; internal long Seen;
     internal List<(BlockPos p, int face, double h)> DrawFaces; internal object DrawKey; // the pool's faces to draw (MovingParts)
@@ -133,7 +141,7 @@ public sealed class GasRoom : GasStore
     public string Describe()
     {
         string what = Mol <= 1e-9 || Gas == 0 ? "VACUUM" : $"{What} ({Mol:0} MOL)";
-        string vap = Vapour >= .01 ? $"  WATER VAPOUR {Vapour:0.00} UNITS" : "";
+        string vap = (Vapour >= .01 ? $"  WATER VAPOUR {Vapour:0.00} UNITS" : "") + $"  {Temp - 273.15:0.0} C";
         string pool = Water >= 1e-9 ? $"  {DEFS[Holds]?.Name.ToUpperInvariant()} {Water:0} UNITS ({PoolVolume / Math.Max(Free, 1e-9) * 100:0}%) LEVEL Y {SurfaceY:0.0}" : "";
         string weak = HasWeak ? $"WEAKEST WALL {DEFS[Weak.Id]?.Name.ToUpperInvariant() ?? "?"} HOLDS {WeakRating:0.0##} BAR" : "WALLS HOLD ANY PRESSURE";
         if (Leaking) return $"ROOM LEAKING ({Holes} M2 OF HOLES)  {what}  {Bar:0.000} BAR  OUTSIDE {Outside:0.000} BAR";
@@ -627,7 +635,7 @@ public static class GasRooms
     {
         var r = new GasRoom { Valve = valve, Start = start, Seen = s0 }; Apply(r, fl);
         var air = Atmosphere.Outside(valve);
-        if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); } // its gas came with the valve
+        if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; r.Temp = was.Temp; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); } // its gas came with the valve
         else if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
         if (joined.Remove(valve.Key, out var jn)) { r.SetFilter(jn.Filter); r.Vent = jn.Vent; r.Regulate = jn.Regulate; r.RegBar = jn.RegBar; r.RegO2 = jn.RegO2; Claim(r, fl); } // parted from the room it was joined to
         else Claim(r, fl);
@@ -744,6 +752,7 @@ public static class GasRooms
         var cc = r.C; var w = with.C;
         for (int i = 0; i < cc.G.Length; i++) { cc.G[i] += w.G[i]; cc.L[i] += w.L[i]; }
         cc.Equilibrate(r.Volume); r.Write(cc); r.Vapour += with.Vapour;
+        double a = r.HeatCap, b = with.HeatCap; r.Temp = (r.Temp * a + with.Temp * b) / (a + b); // the two mix their heat
     }
 
     // ---------- rooms joined through an opening (a hatch opened, a wall broken: VESSELS.md section 16) ----------
@@ -871,6 +880,7 @@ public static class GasRooms
         foreach (var r in All.Values.ToArray())
             if (r.Leaking && r.Valve.Loaded && All.ContainsKey(r.Key)) { Leak(r, dt); if (All.ContainsKey(r.Key) && !Busy(r.Key) && Touched(r)) StartRefill(r); }
         if (parted.Count > 0) AgeParted(dt);
+        Heat(dt);
         clock += dt;
         if (clock >= 1)
         {
@@ -889,11 +899,45 @@ public static class GasRooms
         RunJobs(Budget);
     }
 
+    // ---------- heat (a vessel's rooms) ----------
+    /// <summary>Heat lost through a block of hull a kelvin (W/m^2 K): insulated hull, multi-layer blankets outside it.</summary>
+    public static double HullU = .02;
+    /// <summary>What space round a vessel is to its hull, on average over sunlight and shadow (K).</summary>
+    public const double SpaceT = 150;
+    /// <summary>The temperature round a room's walls: the outside air's, or space's.</summary>
+    public static double OutsideT(BlockPos p) { var a = Atmosphere.Outside(p); return a.IsVacuum ? SpaceT : a.T; }
+    static double heatClock;
+    /// <summary>Every second, each vessel room's heat: what was put in (electricity used inside it, water freezing) less what goes out through
+    /// the walls that hold its air against the outside (<see cref="HullU"/> a block a kelvin); open to space, its air goes and it takes the
+    /// outside's temperature within minutes. A room on the planet is the outside air's temperature.</summary>
+    static void Heat(double dt)
+    {
+        heatClock += dt; if (heatClock < 1) return; double step = heatClock; heatClock = 0;
+        foreach (var r in All.Values)
+        {
+            if (r.Cells is not { } c) continue;
+            double tOut = OutsideT(r.Valve);
+            if (r.Valve.V == 0) { r.Temp = tOut; r.HeatIn = 0; continue; }
+            double cap = r.HeatCap, loss = HullU * Math.Max(1, c.Barriers.Count) * (r.Temp - tOut) * step;
+            r.Temp += (r.HeatIn - loss) / cap; r.HeatIn = 0;
+            if (r.Leaking) r.Temp += (tOut - r.Temp) * Math.Min(1, step / 300.0); // its air gone: it cools (or warms) to the outside's
+            r.Temp = Math.Clamp(r.Temp, 3, 2000);
+        }
+    }
+    /// <summary>Electricity used inside a vessel's room turns to heat there (J).</summary>
+    public static void AddHeat(BlockPos p, double joules)
+    {
+        if (joules <= 0 || p.V == 0) return;
+        var r = Around(p) ?? Of(p); if (r != null) { r.HeatIn += joules; HeatAdded += joules; }
+    }
+    /// <summary>Heat put into rooms by machines in all (J; tests).</summary>
+    public static double HeatAdded;
+
     public static JsonArray Save()
     {
         var a = new JsonArray();
         static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.B, p.F, p.X, p.Y, p.Z }; // a vessel's: its id last
-        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2, ["vapour"] = r.Vapour, ["joined"] = JoinedJson(r, P) });
+        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2, ["vapour"] = r.Vapour, ["temp"] = r.Temp, ["joined"] = JoinedJson(r, P) });
         return a;
     }
     static JsonArray JoinedJson(GasRoom r, Func<BlockPos, JsonArray> P)
@@ -921,7 +965,7 @@ public static class GasRooms
                 else r.Set((int?)x["gas"] ?? 0, (double?)x["mol"] ?? 0); // saved before the contents: that much of that gas
                 r.SetFilter((int?)x["filter"] ?? 0);
                 r.Water = (double?)x["water"] ?? 0; r.Vent = (bool?)x["vent"] ?? false;
-                r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2; r.Vapour = (double?)x["vapour"] ?? 0;
+                r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2; r.Vapour = (double?)x["vapour"] ?? 0; r.Temp = (double?)x["temp"] ?? 293.15;
                 if (x["joined"] is JsonArray ja)
                     foreach (var jj in ja) { var jv = P(jj["valve"]); joined[jv.Key] = new Joined { Into = r.Key, Valve = jv, Filter = (int?)jj["filter"] ?? 0, Vent = (bool?)jj["vent"] ?? false, Regulate = (bool?)jj["reg"] ?? false, RegBar = (double?)jj["reg_bar"] ?? Regulator.Bar, RegO2 = (double?)jj["reg_o2"] ?? Regulator.O2 }; }
                 string ln = (string)x["liquid"] ?? ""; if (ln.Length > 0 && GameAssets.BlockReg.Has(ln)) r.Liquid = GameAssets.BlockReg.Id(ln);

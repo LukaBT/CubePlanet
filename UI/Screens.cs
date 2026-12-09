@@ -58,8 +58,24 @@ public static partial class UI
     public static void CloseScreen()
     {
         if (cursor != null && !cursor.IsEmpty) PlayerInventory.Add(cursor); // what does not fit is lost (creative)
-        cursor = null; screen = null; searchFocus = false; numEdit = null; recipeSearchFocus = false; gridDrag = false;
+        cursor = null; screen = null; searchFocus = false; numEdit = null; recipeSearchFocus = false; gridDrag = false; signEdit = null;
     }
+    // ---------- writing on a sign: typing goes onto it (Enter: a new line, Backspace, Esc or E-less: Esc closes) ----------
+    static BlockEntity signEdit;
+    public static bool SignEditing => signEdit != null && screen != null;
+    public static void OpenSign(BlockEntity e, int id)
+    {
+        settingsOpen = false; var at = e.Pos;
+        screen = new Screen { Title = DEFS[id]?.Name ?? "Sign", W = 230, H = 112, Entity = e, Pos = at, BlockId = id, Alive = () => at.Id == id }; signEdit = e;
+    }
+    public static void SignChar(char c)
+    {
+        if (signEdit == null) return; c = char.ToUpperInvariant(c); if (!FONT.ContainsKey(c)) return;
+        var t = signEdit.Text; int lineLen = t.Length - (t.LastIndexOf('\n') + 1); if (lineLen >= SignBehavior.MaxChars) return;
+        signEdit.Text = t + c;
+    }
+    public static void SignBackspace() { if (signEdit is { } e && e.Text.Length > 0) e.Text = e.Text[..^1]; }
+    public static void SignNewLine() { if (signEdit is { } e && e.Text.Count(ch => ch == '\n') < SignBehavior.MaxLines - 1) e.Text += "\n"; }
     public static void ToggleInventory() { if (screen != null) CloseScreen(); else OpenInventory(); }
 
     static Screen Build(UiRegistry.UiDefinition def, BlockEntity e, BlockPos p, int id)
@@ -189,6 +205,15 @@ public static partial class UI
         double k = Math.Max(1, Math.Min(2 * S, Math.Min(W * .9 / (s.W + (s.Palette ? 230 : 0)), H * .9 / s.H)));
         double pw = s.Palette ? 220 * k : 0, wx = (W - s.W * k - pw) / 2 + pw, wy = (H - s.H * k) / 2;
         Rect(wx - 2, wy - 2, s.W * k + 4, s.H * k + 4, .55f, .55f, .6f, 1); Rect(wx, wy, s.W * k, s.H * k, .16f, .16f, .19f, .97f);
+        if (signEdit != null)
+        {   // the sign's lines as they will read, a cursor at the end
+            Text("WRITE ON THE SIGN", wx + s.W * k / 2, wy + 6 * k, k * .7, .7f, .7f, .75f, 1, true);
+            Rect(wx + 10 * k, wy + 20 * k, (s.W - 20) * k, 68 * k, .92f, .9f, .82f, 1);
+            var lines = (signEdit.Text + (Environment.TickCount64 / 500 % 2 == 0 ? "_" : " ")).Split('\n');
+            for (int i = 0; i < lines.Length; i++) Text(lines[i], wx + s.W * k / 2, wy + (26 + i * 15) * k, k * 1.1, .1f, .1f, .12f, 1, true);
+            Text("ENTER: NEW LINE   BACKSPACE   ESC: DONE", wx + s.W * k / 2, wy + 94 * k, k * .6, .7f, .7f, .75f, 1, true);
+            return;
+        }
         Widget hover = null;
         foreach (var w in s.Widgets)
         {

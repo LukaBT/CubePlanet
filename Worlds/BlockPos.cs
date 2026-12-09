@@ -77,7 +77,7 @@ public readonly struct BlockPos : IEquatable<BlockPos>
     public int State => BlockStates.Get(this);
     /// <summary>Same key as the player-edit / state / entity tables (band cells: Mix hash; core cells: a separate range).</summary>
     public long Key => V != 0 ? Mix(-2 - V, X, Y, Z) : Core ? long.MinValue + 1 + cEk(X, Y, Z) : Mix(B * 6 + F, X, Y, Z);
-    public V3 Center => V != 0 ? Vessels.ById(V)?.ToWorld(X + .5, Y + .5, Z + .5) ?? new V3() : Core ? new V3(X + .5, Y + .5, Z + .5) : Gp(bands[B], F, Z + .5, X + .5, bands[B].inner + Y + .5);
+    public V3 Center => V != 0 ? Vessels.ById(V) is { } cv ? cv.ToWorld(cv.Point(X + .5, Y + .5, Z + .5)) : new V3() : Core ? new V3(X + .5, Y + .5, Z + .5) : Gp(bands[B], F, Z + .5, X + .5, bands[B].inner + Y + .5);
     /// <summary>World directions of the block-local axes x (east), y (up) and z (south).</summary>
     public (V3 x, V3 y, V3 z) Axes()
     {

@@ -18,7 +18,8 @@ public static class VesselAssembly
         "gas_tank", "hydrogen_tank", "compressor", "electrolyzer", "fuel_cell", "air_separator", // gas machines on gas pipes (section 14 step 4a)
         "pump", "pipe_valve", // liquid pumps and the pipe valve (4b)
         "farmland", "crop", "sprinkler", // farms (4d)
-        "hatch", "airlock" }; // pressure hatches and the airlock panel (section 16) // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
+        "hatch", "airlock", // pressure hatches and the airlock panel (section 16)
+        "heater", "propellant_pump", "elevator", "elevator_car", "elevator_stop", "sign", "ion_engine", "nuclear_engine" }; // a ring to live in (section 22) // pressure hatches and the airlock panel (section 16) // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
 
     public sealed class Plan
     {

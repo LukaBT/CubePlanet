@@ -155,6 +155,7 @@ public class Game : GameWindow
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
+        if (UI.SignEditing) { UI.SignChar((char)e.Unicode); return; }
         if (UI.NumEditing) { UI.NumChar((char)e.Unicode); return; }
         if (UI.recipeSearchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.recipeSearch.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_' || ch == '-')) UI.recipeSearch += ch; return; }
         if (UI.searchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.search.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_')) UI.search += ch; return; }
@@ -168,6 +169,11 @@ public class Game : GameWindow
     {
         base.OnKeyDown(e);
         if (Program.Bench > 0 && Program.PlayLaunch == null) return; // benches ignore keys (--playlaunch presses its own)
+        if (UI.SignEditing)
+        {   // writing on a sign: Enter a new line, Backspace, Esc done
+            if (e.Key == Keys.Backspace) UI.SignBackspace(); else if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.SignNewLine(); else if (e.Key == Keys.Escape) UI.CloseScreen();
+            return;
+        }
         if (UI.NumEditing)
         {   // a number box in a block's window has the keyboard: digits are text, Enter sets, Esc cancels
             if (e.Key == Keys.Backspace) UI.NumBackspace();
