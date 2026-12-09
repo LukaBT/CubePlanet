@@ -136,6 +136,12 @@ public static class Riding
     /// <summary>Heights up the body Col tests (Collision.PH's scale: 1.75 is the top), 0.2 m apart: a cable (a 25 cm bar) across a body moving
     /// past it can't slip between two of them (the planet's 4 heights, 0.6 m apart, would let it).</summary>
     static readonly double[] BodyH = { .001, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.75 };
+    /// <summary>Col's heights above <see cref="PlayerPhysics.STEP"/> (0.72 m up of 1.8 m and over).</summary>
+    static readonly double[] TallH = { .7, .9, 1.1, 1.3, 1.5, 1.75 };
+    /// <summary>The body with its feet at f has a block in it above a step's height: no lift up to a step (StepUp, RingRise) frees it, as
+    /// any such lift keeps that height in the body. Walking into a wall each blocked 5 cm went through 15 rises and 30 step heights, each
+    /// a dense test of the body's faces (2026-12-09: 1-2 ms a frame pressing into a wall); a wall is found here at once.</summary>
+    static bool Tall(Vessel v, V3 f) => Col(v, f, TallH);
     /// <summary>Col and the whole surface of the body tested <see cref="Dense"/> apart. Col's points are 12 cm apart across the body and
     /// 20 cm up it: a plate (1/16 m) can pass between them. Any plate through the body crosses its surface (a plate is wider than the
     /// body), so a body put somewhere (boarding, leaving a seat, turning, the free camera's return) that passes this has no plate through
@@ -165,7 +171,7 @@ public static class Riding
     }
     static bool StepUp(Vessel v, V3 np, V3 move, V3 u)
     {
-        if (!Ground || Floating) return false;
+        if (!Ground || Floating || Tall(v, np)) return false;
         for (double lift = .02; lift <= PlayerPhysics.STEP + 1e-9; lift += .02)
         {
             if (ColMove(v, P.lp + u * lift, u * lift)) return false; // no head room to go up this far
@@ -211,6 +217,9 @@ public static class Riding
     /// <summary>In a ring, how far (m) a step along its floor may lift the body to go on over it: the floor curves up ahead and rises at
     /// each cell's edge (a few mm in a 40 m ring); under a plate's thickness, so a plate on the floor still stops the feet.</summary>
     public const double RingRise = .03;
+    /// <summary>How near (m) a blocked move goes up to what blocks it: the halving stops there (standing, each substep's fall into the floor
+    /// is 3 mm: 2 halvings, not 7).</summary>
+    const double Snug = .001;
     /// <summary>A body overlapping the vessel's blocks (put aboard inside a floor plate, say) moves out the shortest way up (where the eyes
     /// are) within 2.5 m, else down; false: no free place that near.</summary>
     public static bool Unstick(Vessel v)
@@ -397,15 +406,25 @@ public static class Riding
                     {
                         V3 np = P.lp + ax * d;
                         if (!ColMove(v, np, ax * d)) { P.lp = np; continue; }
-                        if (wi > 0) { bool over = false; for (double lift = .002; lift <= RingRise + 1e-9; lift += .002) if (!ColMove(v, np + u * lift, ax * d + u * lift)) { P.lp = np + u * lift; over = true; break; } if (over) continue; }
-                        if (wi > 0 && !climbing && StepUp(v, np, ax * d, u)) continue; // a slab, a stair, a kerb: up onto it
+                        bool tall = wi > 0 && Tall(v, np);
+                        if (wi > 0 && !tall) { bool over = false; for (double lift = .002; lift <= RingRise + 1e-9; lift += .002) if (!ColMove(v, np + u * lift, ax * d + u * lift)) { P.lp = np + u * lift; over = true; break; } if (over) continue; }
+                        if (wi > 0 && !tall && !climbing && StepUp(v, np, ax * d, u)) continue; // a slab, a stair, a kerb: up onto it
                         // sliding: the parts of the move along the vessel's own axes that are free (a spoke's straight walls are along them:
                         // falling down a spoke off its middle, the way out from the axis slants into a wall, and stopping dead would hang the
                         // body there)
-                        bool slid = false;
-                        for (int e = 0; e < 3; e++) { double c = (ax * d)[e]; if (Math.Abs(c) < 1e-9) continue; V3 sp2 = P.lp + Ax(e) * c; if (!ColMove(v, sp2, Ax(e) * c)) { P.lp = sp2; slid = true; } }
-                        if (slid) continue;
-                        double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (ColMove(v, P.lp + ax * (d * mid), ax * d)) hi = mid; else lo = mid; }
+                        // only where the free parts are most of the move (a spoke's wall at a slant): pressed into a ring's floor the free part
+                        // is its slant (1 % of it a few metres off the bottom), and sliding there carried the body along the floor while the
+                        // fall speed into it, never stopped, built up to 55 m/s (2026-12-09: the player slid back, 20 tests a substep)
+                        // (the largest parts first; given up once the parts left can't make half of it)
+                        bool slid = false; V3 mv = ax * d, keep = P.lp; double free2 = 0, left = mv.Len2;
+                        foreach (int e in new[] { 0, 1, 2 }.OrderByDescending(e => Math.Abs(mv[e])))
+                        {
+                            double c = mv[e]; if (Math.Abs(c) < 1e-9 || free2 + left < .5 * mv.Len2) break; left -= c * c;
+                            V3 sp2 = P.lp + Ax(e) * c; if (!ColMove(v, sp2, Ax(e) * c)) { P.lp = sp2; slid = true; free2 += c * c; }
+                        }
+                        if (slid && free2 >= .5 * mv.Len2) continue;
+                        P.lp = keep;
+                        double lo = 0, hi = 1; for (int j = 0; j < 7 && Math.Abs(d) * (hi - lo) > Snug; j++) { double mid = (lo + hi) / 2; if (ColMove(v, P.lp + ax * (d * mid), ax * d)) hi = mid; else lo = mid; }
                         P.lp += ax * (d * lo); lv -= ax * M.Dot(lv, ax); break;
                     }
                 }
@@ -423,7 +442,7 @@ public static class Riding
                     if (!ColMove(v, np, Ax(a) * d)) { P.lp = np; continue; }
                     if (Funnel(v, np, Math.Abs(d))) continue;
                     if (Math.Abs(M.Dot(Ax(a), u)) < .5 && !climbing && StepUp(v, np, Ax(a) * d, u)) continue; // a slab, a stair, a kerb: up onto it
-                    double lo = 0, hi = 1; for (int j = 0; j < 7; j++) { double mid = (lo + hi) / 2; if (ColMove(v, P.lp + Ax(a) * (d * mid), Ax(a) * d)) hi = mid; else lo = mid; }
+                    double lo = 0, hi = 1; for (int j = 0; j < 7 && Math.Abs(d) * (hi - lo) > Snug; j++) { double mid = (lo + hi) / 2; if (ColMove(v, P.lp + Ax(a) * (d * mid), Ax(a) * d)) hi = mid; else lo = mid; }
                     P.lp += Ax(a) * (d * lo); lv = With(lv, a, 0); break;
                 }
             }

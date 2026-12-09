@@ -1500,3 +1500,14 @@ closed it). Now:
 - --benchleak NAME I,Z (LEAK_ISLAND=1) digs a ring's floor headless and times each system a frame: the loose plate now splits off in
   70 ms and no frame after it takes over 33 ms. BreakOffTest: a deck's dug-round stone goes off alone, the deck's loose block stays; a
   ring plate's piece is 3 m round. "Big Ring Station" rebuilt again (the dug save in world_backups). 571 self-tests.
+
+**Sliding back and slow frames walking on the ring (2026-12-10).** Standing on a ring's floor, each substep's fall into it was blocked
+and then "slid" (the slide meant for a spoke's slanted wall): the part of the fall along the vessel's x (the floor's slant, about 1 % a
+couple of metres off the bottom) was free, so the body crept along the floor and the fall speed into it was never stopped: it built
+up to 55 m/s, so each substep took 20 blocked steps (up to 5 ms a frame headless) and the player slid back. Now:
+- **A slide goes only where its free parts are at least half the move** (a spoke's wall at a slant); pressed into a floor it stops.
+- **Riding.Tall**: a blocked move with a block in the body above a step's height (a wall) skips the 15 RingRise lifts and the 30
+  StepUp heights (no such lift could free it): pressing into a wall went from 1-2 ms a frame to 0.4.
+- **Halving stops at 1 mm** (Riding.Snug): standing, the 3 mm fall a substep takes 2 halvings, not 7.
+- --benchleak NAME walk (WALK_TURN=deg) holds W from the save's player and times Riding.Tick: 0.2-0.6 ms a frame now, walking or
+  pushing a wall. RingTest: standing 1 s at 8 places round a spun ring and pushing into its side wall, the body stays put. 572 self-tests.

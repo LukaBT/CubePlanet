@@ -41,6 +41,34 @@ public static class LeakBench
         return 0;
     }
 
+    /// <summary>--benchleak NAME walk: the saved world with its player as saved, W held toward the saved camera's forward (WALK_TURN=deg
+    /// turns it first) for 10 s: each frame's Riding.Tick timed and where the body went (a frame over 4 ms printed).</summary>
+    public static int RunWalk(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"BENCHLEAK no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true; var P = PlayerPhysics.P; var v = P.ride;
+        if (v == null) { Console.WriteLine("BENCHLEAK the player rides no vessel"); return 1; }
+        if (double.TryParse(Environment.GetEnvironmentVariable("WALK_TURN"), out double turn)) { double a = turn * Math.PI / 180; V3 u0 = M.Nrm(C.u), f0 = C.f; C.f = f0 * Math.Cos(a) + M.Cross(u0, f0) * Math.Sin(a); }
+        double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; const double dt = 1 / 60.0;
+        Console.WriteLine($"BENCHLEAK walk: {v.Name} lp {P.lp} ring {Riding.InRing}");
+        double worst = 0, tot = 0; V3 start = P.lp;
+        for (int f = 0; f < 600; f++)
+        {
+            C.rt = M.Nrm(M.Cross(C.f, C.u)); C.up = M.Cross(C.rt, C.f);
+            VesselPhysics.Tick(dt);
+            V3 lp0 = P.lp; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Riding.Tick(dt, 1, 0, false, false, false);
+            double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / F; worst = Math.Max(worst, ms); tot += ms;
+            V3 fwd = Riding.UpLocal; V3 lf = new(M.Dot(C.f, v.Ex), M.Dot(C.f, v.Ey), M.Dot(C.f, v.Ez)); lf = M.Nrm(lf - fwd * M.Dot(lf, fwd));
+            double along = M.Dot(P.lp - lp0, lf) / dt;
+            if (ms > 4 || f % 30 == 0) Console.WriteLine($"  frame {f}: Riding.Tick {ms:0.00} ms  lp {P.lp.X:0.000},{P.lp.Y:0.000},{P.lp.Z:0.000}  forward speed {along:0.00} m/s  ground {Riding.Ground} lv {P.lv.Len:0.00}");
+        }
+        Console.WriteLine($"BENCHLEAK walk: Riding.Tick average {tot / 600:0.00} ms, worst {worst:0.00} ms; moved {(P.lp - start).Len:0.00} m");
+        return 0;
+    }
+
     public static int Run(string name, int ci, int cz)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);

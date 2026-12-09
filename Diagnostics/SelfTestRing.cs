@@ -218,6 +218,23 @@ public static partial class SelfTest
             double z0w = P.lp.Z; for (int t = 0; t < 20; t++) StepH(.05, 1); double across = Math.Abs(P.lp.Z - z0w);
             Check(P.ride == hv && worstWalk > 2 * 4.3 * .8 && across > 1 * 4.3 * .6 && Math.Abs(worstFeet) < .05,
                   $"spun to 1 g the player walks round the ring from 8 places, each way, as freely as across it: in 2 s {string.Join(", ", walks)} m (4.3 m/s walking; the floor at every slant to the vessel's x and y, the seam crossed; feet {worstFeet:+0.000;-0.000} m over the floor plates), across it {across:0.0} m in 1 s{(P.ride == hv ? "" : " (GOT OFF)")}");
+            // standing still at each of the 8 places, then walking across into the hall's side wall: the body stays put (the fall into the
+            // floor once slid it along a slanted floor, building up to 55 m/s: the player slid back and frames slowed, 2026-12-09)
+            double worstDrift = 0, worstLv = 0; var driftAt = "";
+            for (int k8 = 0; k8 < 8; k8++)
+            {
+                int cx8 = Vessel.RX + k8 * hr.N / 8 + 3; V3 feetL = hv.Point(cx8 + .5, 1.02, hz + .5); Riding.RingUp(hv, feetL, out V3 up8);
+                P.ride = null; P.space = true; P.lv = new V3(); P.p = hv.ToWorld(feetL); C.f = M.Nrm(hv.DirToWorld(new V3(0, 0, 1) + up8 * .2)); C.u = hv.DirToWorld(up8);
+                Riding.Board(hv, Vessels.PointVel(hv, P.p)); Camera.CamUpdate(0); for (int t = 0; t < 10; t++) StepH(.05);
+                double stand0 = Ang(); for (int t = 0; t < 60; t++) StepH(1 / 60.0);
+                double still = Math.Abs(Ang() - stand0) * Rad(); worstLv = Math.Max(worstLv, P.lv.Len);
+                for (int t = 0; t < 120; t++) StepH(1 / 60.0, 1); // 4.3 m/s for 2 s: at the wall (5 m away) after about 1.2 s
+                double push0 = Ang(); for (int t = 0; t < 60; t++) StepH(1 / 60.0, 1);
+                double pushed = Math.Abs(Ang() - push0) * Rad(); worstLv = Math.Max(worstLv, P.lv.Len);
+                if (Math.Max(still, pushed) > worstDrift) { worstDrift = Math.Max(still, pushed); driftAt = $"place {k8}: {still:0.000} m standing, {pushed:0.000} m at the wall"; }
+            }
+            Check(P.ride == hv && worstDrift < .01 && worstLv < 1,
+                  $"spun to 1 g, standing still for 1 s at 8 places round the ring and pushing into its side wall for 1 s, the body stays put (worst {driftAt}) and its speed stays small ({worstLv:0.00} m/s)");
             Vessels.Clear(); Entities.All.Clear(); P.ride = null; Riding.InRing = false;
         }
         finally
