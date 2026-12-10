@@ -103,7 +103,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         if (!s.Directional) return Around(e.Pos);
         var b = Side(e, -1); if (b == null || !b.Value.Loaded) return new End { Why = "NOTHING AT ITS BACK" };
-        if (GasNet.IsStore(b.Value) || GasNet.IsPipe(b.Value.Id) || BEH[b.Value.Id] is AirlockBehavior) { var en = new End { Kind = 2, Cell = b.Value }; en.Starts.Add(b.Value); return en; } // a panel: also while its chamber is joined to the room
+        if (GasNet.IsStore(b.Value) || GasNet.Conducts(b.Value.Id) || BEH[b.Value.Id] is AirlockBehavior) { var en = new End { Kind = 2, Cell = b.Value }; en.Starts.Add(b.Value); return en; } // a panel: also while its chamber is joined to the room
         if (Open(b.Value)) return Around(b.Value);
         return new End { Why = "ITS BACK IS BLOCKED (GAS PIPE, GAS TANK OR OPEN AIR THERE)" };
     }
@@ -115,7 +115,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
             return en.Starts.Count > 0 ? en : new End { Why = "NOT ON A VALVE, TANK OR GAS PIPE" };
         }
         var f = Side(e, 1); if (f == null || !f.Value.Loaded) return new End { Why = "NOTHING AT ITS FRONT" };
-        if (GasNet.IsStore(f.Value) || GasNet.IsPipe(f.Value.Id)) { var en = new End { Kind = 2, Cell = f.Value }; en.Starts.Add(f.Value); return en; }
+        if (GasNet.IsStore(f.Value) || GasNet.Conducts(f.Value.Id)) { var en = new End { Kind = 2, Cell = f.Value }; en.Starts.Add(f.Value); return en; }
         if (Open(f.Value)) return Around(f.Value);
         return new End { Why = "ITS FRONT IS BLOCKED" };
     }
@@ -135,7 +135,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         foreach (var st in inl.Starts)
         {
             if (st.Loaded && BEH[st.Id] is AirlockBehavior) return Found(st);
-            if (!GasNet.IsPipe(st.Id)) continue;
+            if (!GasNet.Conducts(st.Id)) continue;
             for (int g = 1; g < Gas.Names.Length; g++)
                 foreach (var (t, _) in GasNet.Reach(st, e.Pos, g)) if (t is GasRoom r && r.Valve.Loaded && BEH[r.Valve.Id] is AirlockBehavior) return Found(r.Valve);
         }

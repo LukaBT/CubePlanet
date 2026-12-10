@@ -97,7 +97,7 @@ public static class VesselPhysics
     }
     /// <summary>Does physics read this block as a part (Info: engines, tanks, decouplers, the pod, docking ports, wheels, and the fuel lines
     /// joining them)? Any other block placed or broken changes only the vessel's shape (drag, the shell), not its analysis.</summary>
-    public static bool IsPart(int id) => id > 0 && DEFS[id] is { } d && (d.Vessel != null || BEH[id] is TankPortBehavior or HullFrameBehavior || IsFuelLine(id));
+    public static bool IsPart(int id) => id > 0 && DEFS[id] is { } d && (d.Vessel != null || BEH[id] is TankPortBehavior or HullFrameBehavior || IsFuelLine(id) || IsFeedthrough(id));
 
     static readonly V3[] Dirs = { new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1) };
     /// <summary>Local direction of a block's north face in its state (the engine nozzle, the decoupler's letting-go side).</summary>
@@ -145,6 +145,8 @@ public static class VesselPhysics
 
     /// <summary>A fuel line: a liquid pipe (single, dual, large; the arms join it to tanks and engines: tag "fuel").</summary>
     public static bool IsFuelLine(int id) => id > 0 && DEFS[id] is { } d && d.HasTag("liquid_pipe") && d.Behavior == "connecting";
+    /// <summary>A Pipe Feedthrough: an airtight wall block that fuel lines and gas pipes go through (tag "feedthrough").</summary>
+    public static bool IsFeedthrough(int id) => id > 0 && (DEFS[id]?.HasTag("feedthrough") ?? false);
     /// <summary>
     /// Fuel lines: an engine (or RCS thruster) burns only what reaches it. Tanks pass propellant to tanks they touch and along liquid pipes
     /// (a run of pipe carries hydrogen and oxygen both); an engine takes from the tanks and pipes touching it. Each such connected set of
@@ -152,11 +154,12 @@ public static class VesselPhysics
     /// neither, so stages stay apart.
     /// </summary>
     /// <summary>Does this cell pass propellant on (FuelGroups): a tank, a fuel line, a tank port, a hull frame (its hull's fuel manifold), or a
-    /// docking port or hatch (two docked ships' lines join through theirs: a depot refuels a ship through a Propellant Pump).</summary>
+    /// docking port or hatch (two docked ships' lines join through theirs: a depot refuels a ship through a Propellant Pump), or a Pipe
+    /// Feedthrough (a fuel line through a wall).</summary>
     public static bool ConductsFuel(Vessel v, int x, int y, int z)
     {
         int id = v.Get(x, y, z); if (id <= 0) return false; var d = DEFS[id];
-        return d?.Vessel?.Tank != null || d?.Vessel is { DockingPort: true } || IsFuelLine(id) || BEH[id] is TankPortBehavior or HullFrameBehavior;
+        return d?.Vessel?.Tank != null || d?.Vessel is { DockingPort: true } || IsFuelLine(id) || BEH[id] is TankPortBehavior or HullFrameBehavior || IsFeedthrough(id);
     }
     static void FuelGroups(Vessel v, Info inf)
     {

@@ -189,6 +189,9 @@ public static class GasNet
     /// Anything higher needs a compressor.</summary>
     public const double MachineBar = 30;
     public static bool IsPipe(int id) => id > 0 && (DEFS[id]?.HasTag("gas_pipe") ?? false) && (BEH[id] == null || BEH[id] is ConnectingBehavior);
+    /// <summary>Does gas go along this block: a gas pipe, or a docking port or docking hatch (VESSELS.md section 28: docked ships are one grid,
+    /// so a gas line run up to one's hatch goes on through the other's; undocked it ends at the port).</summary>
+    public static bool Conducts(int id) => IsPipe(id) || id > 0 && DEFS[id]?.Vessel is { DockingPort: true };
     static readonly (int x, int y, int z)[] N6 = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
     /// <summary>The store at a cell: a gas tank block, or the room whose valve this is.</summary>
     public static GasStore StoreAt(BlockPos p)
@@ -206,7 +209,7 @@ public static class GasNet
     {
         if (!start.Loaded) return new();
         var s0 = StoreAt(start); if (s0 != null) return new() { (s0, new List<BlockPos>()) };
-        if (!IsPipe(start.Id) || !PipeContents.CanCarry(start, 10000 + gas)) return new();
+        if (!Conducts(start.Id) || !PipeContents.CanCarry(start, 10000 + gas)) return new();
         return NetOf(start, gas).From(start);
     }
     /// <summary>A connected gas pipe network (for one gas): its pipes as a tree (each pipe's parent toward where the search began) and the
@@ -258,7 +261,7 @@ public static class GasNet
                 if (!n.Loaded || net.Tree.ContainsKey(n.Key)) continue;
                 var st = StoreAt(n);
                 if (st != null) { if (stores.Add(st.Key)) net.Stores.Add((st, p.Key)); continue; }
-                if (!IsPipe(n.Id) || !PipeContents.CanCarry(n, 10000 + gas)) continue;
+                if (!Conducts(n.Id) || !PipeContents.CanCarry(n, 10000 + gas)) continue;
                 net.Tree[n.Key] = (n, p.Key); q.Enqueue(n);
             }
         }

@@ -1638,3 +1638,23 @@ blocks on the ring, far more than on the planet; grass, flowers and crops aboard
 - ThermostatTest: closes in on 25 C (to 0.02 C in 10 min) giving what the hull loses plus a trim, heaters off when too warm, nine wall radiators take 3.3 kW, holds against
   2 kW of machines with the radiators at a share, a radiator inside the room has no face to space, off = idle, taken away = the heaters'
   own thermostats. VesselRoomsTest: saved while leaking and loaded again (the same hole, its air), plugged after loading, an old save.
+
+## 28. Couplings: propellant and gas through docking, and back to the pad (2026-12-11)
+
+The user: a way to bring propellant (hydrogen, oxygen, methane as liquids, or air and oxygen as gas) up to the station, dock, hand it over
+and go back to Earth. First the coupling and the pumps, then landing a rocket from orbit back on its pad.
+
+- **Docking ports and hatches are couplings** for both kinds of line. Fuel lines already went on through them (VesselPhysics.ConductsFuel,
+  section 22); now gas pipes do too (GasNet.Conducts: a gas pipe, or any docking port or hatch cell). Docked ships are one grid, so a line
+  run up to one ship's hatch goes on through the other's; undocked it ends there. Like the fluid connectors in a real docking ring: the
+  hatches don't have to be open. Pipes' arms join them (tags "fuel" and "gas_pipe").
+- **Pipe Feedthrough** (new block, 180 kg): an airtight wall block (a tank wall, 20 bar) that fuel lines and gas pipes go through, so a
+  line can leave a sealed room or cross a bulkhead without opening it (a pipe there is a hole).
+- **Propellant Pump screen**: the propellant (hydrogen, oxygen, methane, argon, OFF), REVERSED (its outlet is its back, so one pump
+  unloads and loads), the tonnes to move (0: all it can; it stops at that and says DONE), what its intake's tanks hold and its outlet's
+  have room for. 500 kg/s for 4 E/s as before. Gas goes with a Gas Compressor, the same way (intake at the ship's tanks, outlet a gas
+  pipe to its hatch).
+- Test CouplingTest: two ships with a 2 x 2 Docking Hatch, a liquid oxygen tank each and a fuel line to the hatch; the tanker a pump, a
+  gas tank of oxygen and a compressor piped to its hatch, the other a gas tank; a feedthrough on each line. Undocked nothing goes;
+  docked the pump moves 4.85 t in 10 s, the compressor 816 mol of oxygen (19.9 bar); 2 t asked for: 2 t and DONE; reversed it takes
+  it all back; undocked again nothing moves.

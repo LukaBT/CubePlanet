@@ -3029,6 +3029,177 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "propellant_pump",
+      "id": 27,
+      "name": "Propellant Pump",
+      "window": {
+        "width": 410,
+        "height": 112,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "PROPELLANT PUMP: from the tanks whose fuel lines reach its intake into those its outlet's lines reach (docking hatches pass them)",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "from",
+          "text": "{block.from}",
+          "position": {
+            "x": 8,
+            "y": 16
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "to",
+          "text": "{block.to}",
+          "position": {
+            "x": 8,
+            "y": 26
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "prop_0",
+          "text": "{block.p0}",
+          "action": "set:prop=0",
+          "position": {
+            "x": 8,
+            "y": 42
+          },
+          "size": {
+            "width": 76,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "prop_1",
+          "text": "{block.p1}",
+          "action": "set:prop=1",
+          "position": {
+            "x": 88,
+            "y": 42
+          },
+          "size": {
+            "width": 76,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "prop_2",
+          "text": "{block.p2}",
+          "action": "set:prop=2",
+          "position": {
+            "x": 168,
+            "y": 42
+          },
+          "size": {
+            "width": 76,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "prop_3",
+          "text": "{block.p3}",
+          "action": "set:prop=3",
+          "position": {
+            "x": 248,
+            "y": 42
+          },
+          "size": {
+            "width": 76,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "prop_4",
+          "text": "{block.p4}",
+          "action": "set:prop=4",
+          "position": {
+            "x": 328,
+            "y": 42
+          },
+          "size": {
+            "width": 76,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "reverse",
+          "text": "{block.dir}",
+          "action": "toggle:reverse",
+          "position": {
+            "x": 8,
+            "y": 58
+          },
+          "size": {
+            "width": 236,
+            "height": 12
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "amount",
+          "name": "Tonnes to move (0: all it can)",
+          "key": "block.amount_t",
+          "min": 0,
+          "max": 1000000,
+          "step": 10,
+          "decimals": 1,
+          "unit": "t",
+          "position": {
+            "x": 252,
+            "y": 58
+          },
+          "size": {
+            "width": 150,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 76
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "moved",
+          "text": "{block.moved_text}",
+          "position": {
+            "x": 8,
+            "y": 86
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "hint",
+          "text": "{block.hint}",
+          "position": {
+            "x": 8,
+            "y": 98
+          }
+        }
+      ]
     }
   ]
 }

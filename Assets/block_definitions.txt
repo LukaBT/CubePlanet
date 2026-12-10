@@ -27090,7 +27090,10 @@
       "id": 243,
       "name": "Docking Port",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "fuel",
+        "gas_pipe"
+      ],
       "textures": {
         "all": "docking_port"
       },
@@ -28694,7 +28697,10 @@
       "id": 248,
       "name": "Docking Hatch (2x2)",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "fuel",
+        "gas_pipe"
+      ],
       "textures": {
         "all": "docking_hatch"
       },
@@ -29643,7 +29649,10 @@
       "id": 249,
       "name": "Docking Hatch (3x3)",
       "stateless": false,
-      "group_tags": [],
+      "group_tags": [
+        "fuel",
+        "gas_pipe"
+      ],
       "textures": {
         "all": "docking_hatch"
       },
@@ -32209,8 +32218,24 @@
           "moved": {
             "type": "number",
             "default": 0
+          },
+          "reverse": {
+            "type": "number",
+            "default": 0
+          },
+          "amount_t": {
+            "type": "number",
+            "default": 0
+          },
+          "batch": {
+            "type": "number",
+            "default": 0
           }
         }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "propellant_pump"
       }
     },
     {
@@ -40050,6 +40075,53 @@
             "default": 0
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "pipe_feedthrough",
+      "id": 338,
+      "name": "Pipe Feedthrough",
+      "stateless": true,
+      "group_tags": [
+        "tank_wall",
+        "fuel",
+        "gas_pipe",
+        "feedthrough"
+      ],
+      "textures": {
+        "all": "pipe_feedthrough"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            140,
+            146,
+            156
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 1.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "pipe_feedthrough",
+              "count": 1
+            }
+          ],
+          "mass": 180,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
       }
     }
   ]

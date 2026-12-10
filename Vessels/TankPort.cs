@@ -110,11 +110,12 @@ public sealed class TankPortBehavior : BlockBehavior
 }
 
 /// <summary>
-/// The Propellant Pump (VESSELS.md section 22): moves one propellant from the tanks whose fuel lines reach its back (intake) into the tanks
-/// whose lines reach its front, on a vessel: a depot's tanks into a docked ship's through the two docking hatches (they pass fuel lines
-/// on once docked: VesselPhysics.ConductsFuel). Right click: LIQUID HYDROGEN, LIQUID OXYGEN, LIQUID METHANE, LIQUID ARGON, OFF. It moves
-/// <see cref="Rate"/> kg/s using <see cref="Power"/> E/s, into tanks whose port is set to that propellant (an empty one takes it), up to
-/// their brim; it stops when the tanks behind it are empty or those ahead are full.
+/// The Propellant Pump (VESSELS.md sections 22 and 28): moves one propellant from the tanks whose fuel lines reach its intake into the tanks
+/// whose lines reach its outlet, on a vessel: a tanker's tanks into a depot's through the two docking hatches (docked, they pass fuel lines
+/// on: VesselPhysics.ConductsFuel), or back. Its intake is its back (south face) and its outlet its front, or the other way round when
+/// REVERSED. Its screen: the propellant (hydrogen, oxygen, methane, argon, OFF), the direction, how many tonnes to move (0: all it can).
+/// It moves <see cref="Rate"/> kg/s using <see cref="Power"/> E/s, into tanks whose port is set to that propellant (an empty one takes
+/// it), up to their brim; it stops when the tanks at its intake are empty, those at its outlet full, or the tonnes asked for have gone.
 /// </summary>
 public sealed class PropellantPumpBehavior : BlockBehavior, IEnergyMachine
 {
@@ -122,12 +123,9 @@ public sealed class PropellantPumpBehavior : BlockBehavior, IEnergyMachine
     static readonly string[] Names = { "LIQUID HYDROGEN", "LIQUID OXYGEN", "LIQUID METHANE", "LIQUID ARGON", "OFF" };
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public override bool Usable => true;
-    public override bool OnUse(BlockPos p, int id, int state)
-    {
-        var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
-        int m = ((int)e.Num("prop") + 1) % Names.Length; e.SetNum("prop", m); UI.Note("Propellant Pump: " + Names[m], 1.5); return true;
-    }
+    public override bool OnUse(BlockPos p, int id, int state) { BlockStates.EntityOrNew(p, id); return false; } // its screen
     static string Prop(BlockEntity e) { int m = (int)e.Num("prop"); return m >= 0 && m < TankPortBehavior.Props.Length ? TankPortBehavior.Props[m] : null; }
+    static bool Reversed(BlockEntity e) => e.Num("reverse") > .5;
     /// <summary>The tank ports whose fuel lines reach the cell on this side of the pump (front: its north face; back: its south).</summary>
     public static List<BlockPos> TanksOn(BlockEntity e, bool front)
     {
@@ -146,12 +144,14 @@ public sealed class PropellantPumpBehavior : BlockBehavior, IEnergyMachine
         }
         return res;
     }
+    /// <summary>The tank ports at its intake (from) or its outlet.</summary>
+    public static List<BlockPos> Side(BlockEntity e, bool outlet) => TanksOn(e, outlet != Reversed(e));
     /// <summary>The tanks it takes from and fills now (rooms), for its propellant.</summary>
     static (List<GasRoom> from, List<GasRoom> to) Ends(BlockEntity e, string prop)
     {
         int liq = TankPortBehavior.LiquidOf(prop); var from = new List<GasRoom>(); var to = new List<GasRoom>();
-        foreach (var t in TanksOn(e, false)) if (TankPortBehavior.Tank(t) is { } r && r.Holds == liq && r.Water > 1e-6) from.Add(r);
-        foreach (var t in TanksOn(e, true))
+        foreach (var t in Side(e, false)) if (TankPortBehavior.Tank(t) is { } r && r.Holds == liq && r.Water > 1e-6) from.Add(r);
+        foreach (var t in Side(e, true))
         {
             if (TankPortBehavior.Tank(t) is not { } r || r.Leaking || from.Contains(r)) continue;
             var pe = BlockStates.EntityOrNew(t, t.Id); if (pe == null || TankPortBehavior.Prop(pe) != prop || r.Holds != 0 && r.Holds != liq) continue;
@@ -159,29 +159,78 @@ public sealed class PropellantPumpBehavior : BlockBehavior, IEnergyMachine
         }
         return (from, to);
     }
+    /// <summary>Kg still to move of what was asked (infinity: all it can).</summary>
+    static double Left(BlockEntity e) => e.Num("amount_t") > 0 ? Math.Max(0, e.Num("amount_t") * 1000 - e.Num("batch")) : double.PositiveInfinity;
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
-        var prop = Prop(e); if (prop == null) return;
+        var prop = Prop(e); if (prop == null || Left(e) <= 1e-6) return;
         var (from, to) = Ends(e, prop); if (from.Count > 0 && to.Count > 0) p.Demand = Power * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         e.SetNum("flow", 0); var prop = Prop(e); if (prop == null || got <= 0) return;
         var (from, to) = Ends(e, prop); if (from.Count == 0 || to.Count == 0) return;
-        double rho = Propellants.Density(prop), want = Rate * dt * Math.Min(1, got / (Power * dt)) / (GasRoom.Unit * rho); // units of 125 l
+        double rho = Propellants.Density(prop), want = Math.Min(Rate * dt * Math.Min(1, got / (Power * dt)), Left(e)) / (GasRoom.Unit * rho); // units of 125 l
         double room = to.Sum(r => r.Free / GasRoom.Unit - r.Water), have = from.Sum(r => r.Water), u = Math.Min(want, Math.Min(room, have));
         if (u <= 0) return;
         double left = u; foreach (var r in from) { double t = Math.Min(left, r.Water); r.Water -= t; left -= t; if (r.Water < 1e-9) { r.Water = 0; r.Liquid = 0; } }
         left = u; int liq = TankPortBehavior.LiquidOf(prop);
         foreach (var r in to) { double t = Math.Min(left, r.Free / GasRoom.Unit - r.Water); if (t <= 0) continue; if (r.Water < 1e-9) r.Write(new Contents()); r.Liquid = liq; r.Water += t; left -= t; }
-        e.SetNum("flow", u * GasRoom.Unit * rho / dt); e.SetNum("moved", e.Num("moved") + u * GasRoom.Unit * rho);
+        double kg = u * GasRoom.Unit * rho;
+        e.SetNum("flow", kg / dt); e.SetNum("moved", e.Num("moved") + kg); e.SetNum("batch", e.Num("batch") + kg);
+    }
+    public override void UiSet(BlockEntity e, string key, double val)
+    {
+        switch (key)
+        {
+            case "prop": e.SetNum("prop", Math.Clamp((int)val, 0, Names.Length - 1)); break;
+            case "reverse": e.SetNum("reverse", val > .5 ? 1 : 0); break;
+            case "amount_t": e.SetNum("amount_t", Math.Max(0, val)); break;
+            default: return;
+        }
+        e.SetNum("batch", 0); // a new order: the tonnes count from now
+    }
+    static string Tanks(List<GasRoom> rs, string prop, bool room)
+    {
+        double rho = Propellants.Density(prop);
+        double kg = rs.Sum(r => room ? r.Free / GasRoom.Unit - r.Water : r.Water) * GasRoom.Unit * rho;
+        return $"{rs.Count} tank{(rs.Count == 1 ? "" : "s")} {(room ? "with room for" : "holding")} {Mass.Text(kg)}";
+    }
+    public override string UiText(BlockEntity e, string key)
+    {
+        int m = Math.Clamp((int)e.Num("prop"), 0, Names.Length - 1); var prop = Prop(e);
+        if (key.Length == 2 && key[0] == 'p' && char.IsDigit(key[1])) { int k = key[1] - '0'; string n = k < 4 ? Names[k].Split(' ')[1] : "OFF"; return k == m ? $"[{n}]" : n; }
+        switch (key)
+        {
+            case "from": case "to":
+                {
+                    bool outlet = key == "to"; var ports = Side(e, outlet);
+                    string where = outlet ? "OUTLET" : "INTAKE", face = outlet != Reversed(e) ? "front" : "back";
+                    if (prop == null) return $"{where} ({face}): {ports.Count} tank port{(ports.Count == 1 ? "" : "s")} on its fuel lines";
+                    var (from, to) = Ends(e, prop);
+                    return outlet ? $"{where} ({face}): {Tanks(to, prop, true)} of {Names[m].ToLowerInvariant()} ({ports.Count} ports on its lines)"
+                                  : $"{where} ({face}): {Tanks(from, prop, false)} of {Names[m].ToLowerInvariant()} ({ports.Count} ports on its lines)";
+                }
+            case "dir": return Reversed(e) ? "REVERSED: FROM ITS FRONT TO ITS BACK" : "FROM ITS BACK TO ITS FRONT";
+            case "status":
+                {
+                    if (prop == null) return "OFF";
+                    if (Left(e) <= 1e-6) return $"DONE: {Mass.Text(e.Num("batch"))} moved";
+                    var (from, to) = Ends(e, prop);
+                    if (e.Num("flow") > 0) return $"PUMPING {e.Num("flow") / 1000:0.0} T/S{(e.Num("amount_t") > 0 ? $", {Mass.Text(Left(e))} to go" : "")}";
+                    if (from.Count == 0) return $"NOTHING TO TAKE: no {Names[m].ToLowerInvariant()} in the tanks at its intake";
+                    if (to.Count == 0) return "NOWHERE TO PUT IT: the tanks at its outlet are full, or set to another propellant";
+                    return $"NO POWER (it needs {Power:0} E/s)";
+                }
+            case "moved_text": return $"This order {Mass.Text(e.Num("batch"))}, in all {Mass.Text(e.Num("moved"))}";
+            case "hint": return "Docked, the two ships' fuel lines join through their docking hatches or ports. Gas: a Gas Compressor, the same way.";
+        }
+        return null;
     }
     public override string Describe(BlockEntity e)
     {
         var prop = Prop(e); if (prop == null) return "PROPELLANT PUMP: OFF";
-        var (from, to) = Ends(e, prop); double rho = Propellants.Density(prop);
-        double have = from.Sum(r => r.Water) * GasRoom.Unit * rho, room = to.Sum(r => r.Free / GasRoom.Unit - r.Water) * GasRoom.Unit * rho;
-        return $"PROPELLANT PUMP: {Names[(int)e.Num("prop")]}  {(e.Num("flow") > 0 ? $"{e.Num("flow"):0} KG/S" : "IDLE")}  BEHIND {from.Count} TANKS ({Mass.Text(have)})  AHEAD {to.Count} TANKS ({Mass.Text(room)} OF ROOM)  MOVED {Mass.Text(e.Num("moved"))}";
+        return $"PROPELLANT PUMP: {Names[(int)e.Num("prop")]}{(Reversed(e) ? " (REVERSED)" : "")}  {UiText(e, "status")}  {UiText(e, "from")?.ToUpperInvariant()}  {UiText(e, "to")?.ToUpperInvariant()}";
     }
 }
 

@@ -72,6 +72,7 @@ public static partial class SelfTest
         ThermostatTest();
         VesselElevatorTest();
         FuelPumpTest();
+        CouplingTest();
         SignTest();
         AnimalsAboardTest();
         ItemsAboardTest();
