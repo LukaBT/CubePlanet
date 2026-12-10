@@ -39929,6 +39929,128 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "thermostat",
+      "id": 336,
+      "name": "Thermostat",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "north": "thermostat_front",
+        "side": "thermostat_side",
+        "south": "thermostat_side",
+        "top": "thermostat_side",
+        "bottom": "thermostat_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "all",
+          "behavior": "thermostat",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            190,
+            192,
+            196
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "thermostat",
+              "count": 1
+            }
+          ],
+          "mass": 40,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "thermostat": {
+            "power": 0.001,
+            "tau": 600
+          }
+        },
+        "instance_state": {
+          "target_c": {
+            "type": "number",
+            "default": 20
+          },
+          "on": {
+            "type": "number",
+            "default": 1
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "thermostat"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "radiator",
+      "id": 337,
+      "name": "Radiator",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "all": "radiator"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "radiator",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            225,
+            226,
+            230
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "radiator",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "radiator": {
+            "emissivity": 0.9,
+            "loop_drop": 5,
+            "pump": 0.005
+          }
+        },
+        "instance_state": {
+          "run": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
     }
   ]
 }

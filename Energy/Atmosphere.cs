@@ -78,7 +78,7 @@ public static class Atmosphere
         var room = GasRooms.Around(p);
         // just loaded, a vessel's rooms know their cells again only once filled (a station's hall of millions of cells takes seconds): till
         // then a point on it breathes the biggest of its rooms not filled yet (the HUD said NO AIR in a station's hall for its first seconds)
-        if (room == null && p.V != 0) foreach (var r in GasRooms.All.Values) if (r.Valve.V == p.V && r.Cells == null && !r.Leaking && (room == null || r.Free > room.Free)) room = r;
+        if (room == null && p.V != 0) foreach (var r in GasRooms.All.Values) if (r.Valve.V == p.V && r.Cells == null && (room == null || r.Free > room.Free)) room = r;
         return room;
     }
 

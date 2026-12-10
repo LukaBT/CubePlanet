@@ -61,6 +61,8 @@ public abstract class BlockBehavior
         ["transformer"] = () => new TransformerBehavior(),
         ["lamp"] = () => new LampBehavior(),
         ["heater"] = () => new HeaterBehavior(),
+        ["thermostat"] = () => new ThermostatBehavior(),
+        ["radiator"] = () => new RadiatorBehavior(),
         ["sign"] = () => new SignBehavior(),
         ["electric_furnace"] = () => new ElectricFurnaceBehavior(),
         ["motor"] = () => new MotorBehavior(),

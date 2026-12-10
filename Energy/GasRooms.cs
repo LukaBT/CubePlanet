@@ -44,6 +44,9 @@ public sealed class GasRoom : GasStore
     /// <summary>Where its holes are (cells that let its air out), while leaking: they are looked at again after every edit on its vessel,
     /// and it is closed the moment none of them reaches open space (null: not known, a fill decides).</summary>
     internal List<BlockPos> HoleCells;
+    /// <summary>Loaded leaking: its holes as saved (empty: a save from before they were saved), until its first fill after loading finds
+    /// it again with them plugged and opens them (it was dropped then, and a station's hall was a vacuum at once after a reload).</summary>
+    internal List<BlockPos> LoadHoles; internal CellSet LoadOuts;
     /// <summary>The pool: units of liquid (125 l each) and which liquid (a liquid block; 0 = water).</summary>
     public double Water; public int Liquid;
     /// <summary>VENTED: the valve open to the outside (the outside's gas at its pressure; liquid fills to the brim).</summary>
@@ -63,6 +66,9 @@ public sealed class GasRoom : GasStore
     /// <summary>The last heat step (W): heat put in (machines, water freezing; melting takes it), lost through its outer walls (radiated
     /// away to space or to the outside air), and taken out by air leaving it (a hole, a vent, a pump).</summary>
     public double HeatInW, HeatOutW, AirOutW;
+    /// <summary>Of the heat put in, what heaters put in (J since the last heat step, and W at it: a thermostat counts the rest as the other
+    /// machines'); heat radiators took out (J, W).</summary>
+    public double HeaterIn, Cooled, HeaterInW, CoolW;
     /// <summary>Joules a kelvin: its air (1.2 kg/m^3, 1,005 J/kg K) and its walls and what is inside (250 kJ/K a block: a steel plate's
     /// half a tonne). A station's hall: about 10^11 J/K, so it cools by days, not minutes.</summary>
     public double HeatCap => Free * 1206 + (Cells is { } c ? (c.Walls.Count + c.Inner.Count) * 2.5e5 : 0) + 1e5;
@@ -333,8 +339,10 @@ public static class GasRooms
         bool was = r.Leaking; r.Leaking = true; r.HoleCells ??= new();
         if (!r.HoleCells.Exists(h => h.Key == p.Key)) r.HoleCells.Add(p);
         r.Holes = Math.Max(1, r.HoleCells.Count); // (seen up to the frame's last edit when the frame's updates are done: other edits this frame still count)
-        if (!was) { Spill(r); Ver++; }
+        if (!was) { Spill(r); Ver++; LeakNote(r); }
     }
+    /// <summary>A room starts to leak: said on the screen (it was only the HUD's second line, easily missed).</summary>
+    static void LeakNote(GasRoom r) => UI.Note($"Air is leaking out of a room ({r.Free:#,0} m3): {r.Holes} m2 of holes{(r.Free > 1e5 ? $", half gone in about {Math.Log(2) * r.Volume / (.6 * Math.Max(1, r.Holes) * 343 * .5787) / 60:0} min" : "")}", 4);
     /// <summary>The cells a Grow reached join the room, with their walls.</summary>
     static void Merge(GasRoom r, Fill g)
     {
@@ -480,7 +488,21 @@ public static class GasRooms
     /// <summary>Every cell air reaches from start (without crossing a sealed face), the walls around them and what they hold; all at once.</summary>
     internal static Fill Flood(BlockPos start) { var fl = new Fill(); var it = FloodSteps(fl, start); while (it.MoveNext()) { } return fl; }
     /// <summary>The flood fill a piece at a time: it stops after every <see cref="Slice"/> cells (or walls) looked at, until fl is done.</summary>
-    internal static IEnumerator<bool> FloodSteps(Fill fl, BlockPos start)
+    /// <summary>A cell with a face open to space (a vessel's outside, or the edge of the world).</summary>
+    static bool OpenToSpace(BlockPos b, int mb)
+    {
+        for (int d = 0; d < 6; d++)
+        {
+            if ((mb >> d & 1) != 0) continue;
+            if (!b.TryStep(d, out var n, out int dn)) return true;
+            if (Beyond(n) && (Mask(n, n.Id) >> dn & 1) == 0) return true;
+        }
+        return false;
+    }
+    /// <param name="plug">cells taken as walls (a leaking room's holes, found again after loading)</param>
+    /// <param name="outs">given: open space is a wall, and the cells it would have got out from (or a cell open to space it would have gone
+    /// into) are put in it</param>
+    internal static IEnumerator<bool> FloodSteps(Fill fl, BlockPos start, CellSet plug = null, CellSet outs = null)
     {
         var q = new Queue<BlockPos>(); var box = new Box { B = BandOf(start), F = start.F, X0 = start.X, Y0 = start.Y, Z0 = start.Z, X1 = start.X, Y1 = start.Y, Z1 = start.Z, Set = true };
         fl.Box = box;
@@ -499,10 +521,14 @@ public static class GasRooms
                 if (!a.TryStep(d, out var b, out int db)) { fl.State = 1; fl.Box = box; fl.OutFrom = a; yield break; } // the edge of the world (db: b's face against a's; across a ring's seam not the opposite one)
                 if (fl.List.Contains(b)) continue;
                 if (b.InCore) { fl.Walls.Add(b); continue; } // the core: solid
+                if (plug != null && plug.Contains(b)) { fl.Walls.Add(b); continue; }
                 int idb = b.Id, mb = Mask(b, idb);
                 bool sa = (ma >> d & 1) != 0, sb = (mb >> db & 1) != 0;
                 if (!sa && !sb)
                 {
+                    if (outs != null && Beyond(b)) { outs.Add(a); continue; }
+                    if (outs != null && OpenToSpace(b, mb)) { outs.Add(b); fl.Walls.Add(b); continue; } // a hole: not gone into (a floor plate's
+                    // cells under a lawn are open to space below: going in, the fill took in a whole layer of them)
                     if (Beyond(b)) { fl.State = 1; fl.Box = box; fl.OutFrom = a; fl.OutTo = b; yield break; } // out of a vessel into space (not through a face this cell's block seals: a plate on its outer side)
                     if (fl.List.Count >= limit) { fl.State = 1; fl.Box = box; yield break; }
                     fl.List.Add(b); q.Enqueue(b); continue;
@@ -708,7 +734,15 @@ public static class GasRooms
         var start = r.Start; bool ok = Passable(start);
         if (!ok && r.Cells != null) foreach (var c in r.Cells.List) if (Passable(c)) { start = c; ok = true; break; }
         if (!ok) { Remove(r); return; } // filled up with blocks: no room left
-        var j = new Job { Room = r, Valve = r.Valve, Seq0 = Seq }; var fl = new Fill(); j.Parts.Add((start, fl, FloodSteps(fl, start))); jobs.Add(j);
+        var j = new Job { Room = r, Valve = r.Valve, Seq0 = Seq }; var fl = new Fill();
+        if (r.Cells == null && r.LoadHoles is { } lh)
+        {   // loaded leaking: filled with its holes plugged (a save from before they were saved: open space is a wall, and where the
+            // fill would have got out are its holes)
+            var plug = new CellSet(); foreach (var h in lh) plug.Add(h); r.LoadOuts = lh.Count == 0 ? new CellSet() : null;
+            j.Parts.Add((start, fl, FloodSteps(fl, start, plug, r.LoadOuts)));
+        }
+        else j.Parts.Add((start, fl, FloodSteps(fl, start)));
+        jobs.Add(j);
     }
     /// <summary>A room loaded from a save and not filled yet, filled now in one go (a hull's propellant tank: its liquid is the rocket's
     /// mass, which can't wait for the slices a station's hall shares the frames with: it took off weighing as if dry).</summary>
@@ -723,12 +757,27 @@ public static class GasRooms
     {
         if (!All.ContainsKey(r.Key)) return;
         r.Seen = s0; r.Start = start;
+        if (r.Cells == null && r.LoadHoles is { } saved)
+        {   // loaded leaking: found with its holes plugged; they open again (each looked at as after an edit: plugged since, or still out)
+            var outs = r.LoadOuts; r.LoadHoles = null; r.LoadOuts = null;
+            if (fl.State == 0 && (outs == null || outs.Count <= Math.Max(64, 4 * r.Holes)))
+            {
+                int holes = r.Holes; Part(r, fl); Join(r, fl); Apply(r, fl); localRoom = r;
+                var holeList = new List<BlockPos>(saved); var c = r.Cells;
+                if (outs != null) foreach (var q in outs) { if (!c.List.Contains(q)) { c.Walls.Add(q); holeList.Add(q); continue; } double share = c.Half.Contains(q) ? .5 : 1; c.List.Remove(q); c.Half.Remove(q); Add(c, q, -share); c.Walls.Add(q); holeList.Add(q); }
+                r.Free = c.Free; var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
+                r.Leaking = true; r.HoleCells = holeList; r.Holes = Math.Max(1, holeList.Count > 0 ? holeList.Count : holes);
+                bool ok = Recheck(r); r.PoolChanged(); Reindex(); weakDirty.Clear(); weakKeys.Clear();
+                if (!ok) StartRefill(r); // a hole into another room or a big space: the whole fill decides, the room has its cells now
+                return;
+            }
+        }
         if (fl.State == 0) { Part(r, fl); Join(r, fl); Apply(r, fl); r.PoolChanged(); Reindex(); Blowout(r); return; }
         if (r.Cells == null) { Remove(r); return; } // loaded, and open already
         // open: the walls that are gone are its holes (1 m^2 each)
         var hc = new List<BlockPos>(); foreach (var w in r.Cells.Walls) if (OpenTo(r.Cells, w)) hc.Add(w); // walls air gets into now (not every cell air could be in: a plate's cell seals only its face)
         bool was = r.Leaking; r.Leaking = true; r.Holes = Math.Max(1, hc.Count); r.HoleCells = hc; r.Box = Join(r.Box, fl.Box);
-        if (!was) { Spill(r); r.Seen = Seq; Ver++; }
+        if (!was) { Spill(r); r.Seen = Seq; Ver++; LeakNote(r); }
     }
     /// <summary>Every frame: the flood fills under way go on for up to ms milliseconds (a big station's hall of millions of cells fills in a
     /// few seconds instead of minutes of the ticks' slices, and no frame takes long).</summary>
@@ -950,10 +999,10 @@ public static class GasRooms
         {
             if (r.Cells is not { } c) continue;
             double tOut = OutsideT(r.Valve);
-            if (r.Valve.V == 0) { r.Temp = tOut; r.HeatIn = 0; r.HeatInW = r.HeatOutW = r.AirOutW = 0; continue; }
+            if (r.Valve.V == 0) { r.Temp = tOut; r.HeatIn = r.HeaterIn = r.Cooled = 0; r.HeatInW = r.HeatOutW = r.AirOutW = r.HeaterInW = r.CoolW = 0; continue; }
             double cap = r.HeatCap, loss = HullU * Math.Max(1, c.Barriers.Count) * (r.Temp - tOut) * step;
-            r.HeatInW = r.HeatIn / step; r.HeatOutW = loss / step;
-            r.Temp += (r.HeatIn - loss) / cap; r.HeatIn = 0;
+            r.HeatInW = r.HeatIn / step; r.HeatOutW = loss / step; r.HeaterInW = r.HeaterIn / step; r.CoolW = r.Cooled / step;
+            r.Temp += (r.HeatIn - loss - r.Cooled) / cap; r.HeatIn = r.HeaterIn = r.Cooled = 0;
             // air going out (a hole, a vent, a pump) takes the work that pushed it out (n R T) from the room's heat, the walls' with the air's:
             // a hall of millions of cells with a hole for a minute cools a few thousandths of a degree, a small room emptied to space a lot. (It
             // was cooled to the outside's within minutes whatever its size: a station's hall open for a minute lost 21 C and its lake froze.)
@@ -963,10 +1012,10 @@ public static class GasRooms
         }
     }
     /// <summary>Electricity used inside a vessel's room turns to heat there (J).</summary>
-    public static void AddHeat(BlockPos p, double joules)
+    public static void AddHeat(BlockPos p, double joules, bool heater = false)
     {
         if (joules <= 0 || p.V == 0) return;
-        var r = Around(p) ?? Of(p); if (r != null) { r.HeatIn += joules; HeatAdded += joules; }
+        var r = Around(p) ?? Of(p); if (r != null) { r.HeatIn += joules; if (heater) r.HeaterIn += joules; HeatAdded += joules; }
     }
     /// <summary>Heat put into rooms by machines in all (J; tests).</summary>
     public static double HeatAdded;
@@ -975,7 +1024,13 @@ public static class GasRooms
     {
         var a = new JsonArray();
         static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.B, p.F, p.X, p.Y, p.Z }; // a vessel's: its id last
-        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2, ["vapour"] = r.Vapour, ["temp"] = r.Temp, ["joined"] = JoinedJson(r, P) });
+        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2, ["vapour"] = r.Vapour, ["temp"] = r.Temp, ["joined"] = JoinedJson(r, P), ["hole_cells"] = HolesJson(r, P) });
+        return a;
+    }
+    static JsonArray HolesJson(GasRoom r, Func<BlockPos, JsonArray> P)
+    {
+        var a = new JsonArray(); if (!r.Leaking) return a;
+        foreach (var h in r.HoleCells ?? r.LoadHoles ?? new()) a.Add(P(h));
         return a;
     }
     static JsonArray JoinedJson(GasRoom r, Func<BlockPos, JsonArray> P)
@@ -1006,6 +1061,7 @@ public static class GasRooms
                 r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2; r.Vapour = (double?)x["vapour"] ?? 0; r.Temp = (double?)x["temp"] ?? 293.15;
                 if (x["joined"] is JsonArray ja)
                     foreach (var jj in ja) { var jv = P(jj["valve"]); joined[jv.Key] = new Joined { Into = r.Key, Valve = jv, Filter = (int?)jj["filter"] ?? 0, Vent = (bool?)jj["vent"] ?? false, Regulate = (bool?)jj["reg"] ?? false, RegBar = (double?)jj["reg_bar"] ?? Regulator.Bar, RegO2 = (double?)jj["reg_o2"] ?? Regulator.O2 }; }
+                if (r.Leaking) { r.LoadHoles = new(); if (x["hole_cells"] is JsonArray ha) foreach (var h in ha) r.LoadHoles.Add(P(h)); }
                 string ln = (string)x["liquid"] ?? ""; if (ln.Length > 0 && GameAssets.BlockReg.Has(ln)) r.Liquid = GameAssets.BlockReg.Id(ln);
                 All[r.Key] = r; if (r.Legacy != null) legacy++;
             }

@@ -2835,6 +2835,200 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "thermostat",
+      "id": 26,
+      "name": "Thermostat",
+      "window": {
+        "width": 340,
+        "height": 128,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "room",
+          "text": "{block.room}",
+          "position": {
+            "x": 8,
+            "y": 4
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "now",
+          "text": "{block.now}",
+          "position": {
+            "x": 8,
+            "y": 14
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "target",
+          "name": "Keep the room at (C)",
+          "key": "block.target_c",
+          "min": -60,
+          "max": 60,
+          "step": 1,
+          "decimals": 1,
+          "unit": "C",
+          "position": {
+            "x": 8,
+            "y": 34
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "on",
+          "text": "{block.on}",
+          "action": "toggle:on",
+          "position": {
+            "x": 126,
+            "y": 34
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_0",
+          "text": "10 C",
+          "action": "set:target_c=10",
+          "position": {
+            "x": 8,
+            "y": 50
+          },
+          "size": {
+            "width": 36,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_1",
+          "text": "15 C",
+          "action": "set:target_c=15",
+          "position": {
+            "x": 46,
+            "y": 50
+          },
+          "size": {
+            "width": 36,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_2",
+          "text": "18 C",
+          "action": "set:target_c=18",
+          "position": {
+            "x": 84,
+            "y": 50
+          },
+          "size": {
+            "width": 36,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_3",
+          "text": "20 C",
+          "action": "set:target_c=20",
+          "position": {
+            "x": 122,
+            "y": 50
+          },
+          "size": {
+            "width": 36,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_4",
+          "text": "22 C",
+          "action": "set:target_c=22",
+          "position": {
+            "x": 160,
+            "y": 50
+          },
+          "size": {
+            "width": 36,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "preset_5",
+          "text": "25 C",
+          "action": "set:target_c=25",
+          "position": {
+            "x": 198,
+            "y": 50
+          },
+          "size": {
+            "width": 36,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "heaters",
+          "text": "{block.heaters}",
+          "position": {
+            "x": 8,
+            "y": 68
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "radiators",
+          "text": "{block.radiators}",
+          "position": {
+            "x": 8,
+            "y": 78
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 92
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "hint",
+          "text": "{block.hint}",
+          "position": {
+            "x": 8,
+            "y": 102
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "hint2",
+          "text": "{block.hint2}",
+          "position": {
+            "x": 8,
+            "y": 112
+          }
+        }
+      ]
     }
   ]
 }

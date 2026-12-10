@@ -1609,3 +1609,28 @@ blocks on the ring, far more than on the planet; grass, flowers and crops aboard
   writes each kind once (the 1,257-cable main at its limit wrote 1,257 alike), and each solar panel looks for its shade on its own
   interval of 1 to 3 s (the station's 50 all did it in one step, 3 to 7 ms every 2 s). Left: rare 7-15 ms steps in the headless bench that
   land in different trivial code each time (the main thread pre-empted).
+
+## 27. Leaks remembered, a thermostat and radiators (2026-12-10)
+
+- **A room saved leaking** (the user's go: "it should remember that"): it was dropped on loading (its first fill found it open), so a
+  station's hall with a hole in its floor was a vacuum at once after a reload. Its holes are saved now ("hole_cells" in gas_rooms); loaded,
+  it is filled with them plugged (FloodSteps' plug set), keeps the gas it had and opens them again as after an edit (Recheck: plugged
+  since, or still out to space). A save from before has no hole list: its fill takes open space as a wall and a cell open to space as a
+  hole it does not go into (a floor plate's cells under a lawn are open to space below: going in took a whole layer, 254,000 cells); the
+  user's Big Ring Station save came back with exactly the 36 cells dug. While a loaded room fills, a point in it breathes its air (leaking
+  rooms were left out). A room starting to leak says so on the screen (and how long till half its air is gone).
+- **Thermostat** (new block, a panel; screen: keep the room at a typed temperature, presets, on/off): measures the sealed room it is in (or
+  a wall of) and runs every heater and radiator on its cable network. Each energy step: the heat the room needs = what its hull loses
+  (GasRoom.HeatOutW) - what other machines put in (HeatInW - HeaterInW) + heat capacity x (target - now) / 600 s; that share of their
+  power to the heaters, or of their capacity to the radiators. Too warm with no radiators it turns the heaters off and says how fast the
+  hull alone cools it (the Big Ring Station's hall: about 0.7 C a day). Two on one network: an "on" one runs it, the lowest placed. A
+  heater it does not run (no thermostat, one without power) keeps its own simple thermostat.
+- **Radiator** (new block, airtight: can be part of a hull): a pumped coolant loop (0.005 E/s; its pump's heat goes out with the rest)
+  taking the thermostat's room's heat out through its faces open to space (an empty cell outside any sealed room): 0.9 x sigma x area x
+  (T_loop^4 - T_sink^4), the loop 5 K under the room, the sink space's 150 K (in air the air's, plus convection). About 360 W a face at
+  27 C: a hall's megawatts need thousands of faces, like a real station's radiator wings (the ISS rejects about 70 kW).
+- Not every block has its own temperature: a room's temperature already counts its walls' and contents' heat (250 kJ/K a block), and
+  the ring alone is 1.1 million blocks. Machines that need their own (engines, a furnace's charge, radiator panels' loop) carry it.
+- ThermostatTest: closes in on 25 C (to 0.02 C in 10 min) giving what the hull loses plus a trim, heaters off when too warm, nine wall radiators take 3.3 kW, holds against
+  2 kW of machines with the radiators at a share, a radiator inside the room has no face to space, off = idle, taken away = the heaters'
+  own thermostats. VesselRoomsTest: saved while leaking and loaded again (the same hole, its air), plugged after loading, an old save.

@@ -46,7 +46,7 @@ public static partial class UI
     {
         double near = double.MaxValue; if (r.Leaking && r.HoleCells is { } hs) foreach (var h in hs) near = Math.Min(near, (h.Center - from).Len);
         string state = r.Cells == null ? "BEING MEASURED" : r.Leaking ? $"LEAKING ({r.Holes} M2 OF HOLES{(near < 1e9 ? $", NEAREST {near:0} M AWAY" : "")})" : "SEALED, NO LEAK";
-        string heat = r.Valve.V == 0 || r.Cells == null ? "" : $"  HEAT IN {Watts(r.HeatInW)}  RADIATES {Watts(r.HeatOutW)}{(r.AirOutW > 1 ? $"  AIR GOING OUT TAKES {Watts(r.AirOutW)}" : "")}";
+        string heat = r.Valve.V == 0 || r.Cells == null ? "" : $"  HEAT IN {Watts(r.HeatInW)}  RADIATES {Watts(r.HeatOutW)}{(r.CoolW > 1 ? $"  RADIATORS TAKE {Watts(r.CoolW)}" : "")}{(r.AirOutW > 1 ? $"  AIR GOING OUT TAKES {Watts(r.AirOutW)}" : "")}";
         return $"ROOM {r.Free:#,0} M3 {state}{heat}";
     }
     /// <summary>Power with a unit: "-120 W", "5.00 MW".</summary>

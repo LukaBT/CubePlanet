@@ -1367,6 +1367,15 @@
     },
     {
       "name": "shadow_shield"
+    },
+    {
+      "name": "thermostat_side"
+    },
+    {
+      "name": "thermostat_front"
+    },
+    {
+      "name": "radiator"
     }
   ]
 }

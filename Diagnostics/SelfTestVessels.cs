@@ -69,6 +69,7 @@ public static partial class SelfTest
         VesselGasTest();
         VesselWaterTest();
         VesselLakeTest();
+        ThermostatTest();
         VesselElevatorTest();
         FuelPumpTest();
         SignTest();

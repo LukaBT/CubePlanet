@@ -393,8 +393,8 @@ public static class EnergyNet
         {
             long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             MachineOf(net.Machines[i]).Settle(net.Machines[i], dt, s.mo[i], s.go[i]);
-            // on a vessel, what a machine uses ends up as heat in the room it stands in (a battery stores it instead)
-            if (s.go[i] > 0 && net.Machines[i].Pos.V != 0 && BEH[net.Machines[i].BlockId] is not BatteryBehavior) GasRooms.AddHeat(net.Machines[i].Pos, s.go[i] * WaterMachines.JoulesPerE);
+            // on a vessel, what a machine uses ends up as heat in the room it stands in (a battery stores it instead; a radiator's pump's goes out with its heat)
+            if (s.go[i] > 0 && net.Machines[i].Pos.V != 0 && BEH[net.Machines[i].BlockId] is not (BatteryBehavior or RadiatorBehavior)) GasRooms.AddHeat(net.Machines[i].Pos, s.go[i] * WaterMachines.JoulesPerE, BEH[net.Machines[i].BlockId] is HeaterBehavior);
             if (TypeProf != null) Note("settle " + DEFS[net.Machines[i].BlockId].IdName, tp);
         }
     }

@@ -47,10 +47,41 @@ public static partial class SelfTest
                   $"saved and loaded with its vessel, the room is found again with its air ({(r3 == null ? "none" : $"{r3.Bar:0.000} bar")})");
             if (r3 == null) return;
 
+            // saved while leaking: loaded again it still leaks through the same hole, with the air it had (it was dropped on loading, and a
+            // station's hall was a vacuum at once); plugged, it holds what is left; a save from before the holes were saved finds its hole
+            nv2.At(3, 6, 3).Set(0); Ticks(1); double atSave = r3.Bar; bool wasLeaking = r3.Leaking;
+            void Reload(bool oldSave)
+            {
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+                WorldSave.SaveTo(dir, "vessel_rooms"); Vessels.Clear(); GasRooms.Reset();
+                if (oldSave)
+                {
+                    var wj = Path.Combine(dir, "world.json"); var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(wj));
+                    foreach (var g in root["gas_rooms"].AsArray()) g.AsObject().Remove("hole_cells");
+                    File.WriteAllText(wj, root.ToJsonString());
+                }
+                WorldSave.LoadInto(dir, restorePlayer: false); Ticks(12);
+            }
+            Reload(false);
+            nv2 = Vessels.ById(nid); var r4 = nv2 == null ? null : GasRooms.All.Values.FirstOrDefault(q => q.Valve.V == nid);
+            var hole = nv2?.At(3, 6, 3) ?? default;
+            Check(wasLeaking && r4 != null && r4.Cells != null && r4.Leaking && r4.Holes == 1 && r4.HoleCells is { Count: 1 } hcs && hcs[0].Key == hole.Key && r4.Bar < atSave && r4.Bar > .01
+                  && GasRooms.Around(nv2.At(3, 3, 3)) == r4 && Math.Abs(r4.Free - 125) < 1e-9,
+                  $"saved while it leaks ({atSave:0.000} bar), it is loaded leaking through the same 1 m2 hole and goes on ({(r4 == null ? "dropped on loading" : $"{r4.Bar:0.000} bar, {r4.Holes} holes, {r4.Free:0} m3, leaking {r4.Leaking}")})");
+            if (r4 == null || nv2 == null) return;
+            nv2.At(3, 6, 3).Set(stone); Ticks(1); double plugged = r4.Bar; Ticks(10);
+            Check(GasRooms.All.ContainsKey(r4.Key) && !r4.Leaking && plugged > .01 && Math.Abs(r4.Bar - plugged) < 1e-9, $"the hole plugged after loading, it is sealed again and holds what was left ({r4.Bar:0.000} bar)");
+            r4.SetAir(1); Ticks(5); nv2.At(3, 6, 3).Set(0); Ticks(1); atSave = r4.Bar;
+            Reload(true);
+            nv2 = Vessels.ById(nid); var r5 = nv2 == null ? null : GasRooms.All.Values.FirstOrDefault(q => q.Valve.V == nid);
+            Check(r5 != null && r5.Leaking && r5.HoleCells is { Count: 1 } hc5 && hc5[0].Key == nv2.At(3, 6, 3).Key && r5.Bar < atSave && Math.Abs(r5.Free - 125) < 1e-9,
+                  $"a save from before holes were saved: loaded leaking, its hole found where the fill gets out ({(r5 == null ? "dropped on loading" : $"{r5.Holes} holes, {r5.Free:0} m3")})");
+            if (r5 == null) return; r3 = r5;
+
             // a hole in its roof: the air rushes out into space and the room is gone
-            nv2.At(3, 6, 3).Set(0); Ticks(20); bool leaking = r3.Leaking; double mid = r3.Bar; Ticks(100);
+            r3.SetAir(1); Ticks(3); bool leaking = r3.Leaking; double mid = r3.Bar; Ticks(100);
             Check(leaking && mid < .9 && !GasRooms.All.ContainsKey(r3.Key) && !Atmosphere.At(nv2.At(3, 3, 3)).Indoor && Atmosphere.At(nv2.At(3, 3, 3)).IsVacuum,
-                  $"a 1 m2 hole in its roof: it leaks ({mid:0.000} bar after 2 s) and is gone after 12 s, a vacuum inside");
+                  $"a 1 m2 hole in its roof: it leaks ({mid:0.000} bar after 0.3 s) and is gone after 12 s, a vacuum inside");
         }
         finally
         {
