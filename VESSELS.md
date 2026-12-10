@@ -1600,4 +1600,12 @@ blocks on the ring, far more than on the planet; grass, flowers and crops aboard
   itself went or got stronger.
 - **Plants aboard** (VesselMesh, "cross" models): each of the two crossed quads both ways round (the pipeline culls back faces: one way
   only, a quarter of the directions round a plant saw nothing; the planet's mesher draws them both ways). VesselFarmTest checks a poppy.
-- Seen but not changed: the station's power grid solves its flows every 0.1 s whatever changed, about 5 ms (up to 21) each time.
+- **The station's power grid** (the user's go): its routing (a maximum flow over 766 merged groups, 1,158 machines, one consumer held back
+  by a cable at its limit) took 44 rounds, 5 ms every 0.1 s. CableFlow.Solver now starts from the last step's flows when the cables'
+  capacities are the same: each source's and consumer's amount set to this step's (flow taken back along its paths where one fell:
+  Dinic.ChangeCap, TakeBack; a flow is read from its pair's room, exact where 1e18 minus a room is not), then only what is missing is
+  searched for; from nothing when the capacities change and every 200 steps. The same maximum (CableFlowTest: 300 steps of a random
+  grid compared with a fresh solver). About 0.6 ms a step now (505 to 142 ms in 10 s). Also: the multimeter's list of cables at their limit
+  writes each kind once (the 1,257-cable main at its limit wrote 1,257 alike), and each solar panel looks for its shade on its own
+  interval of 1 to 3 s (the station's 50 all did it in one step, 3 to 7 ms every 2 s). Left: rare 7-15 ms steps in the headless bench that
+  land in different trivial code each time (the main thread pre-empted).

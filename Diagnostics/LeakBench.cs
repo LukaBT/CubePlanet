@@ -139,15 +139,16 @@ public static class LeakBench
         {
             bool edit = f % 6 == 0 && f > 0 && Environment.GetEnvironmentVariable("EDIT_OFF") == null; double tot = 0;
             steps[7] = () => { if (!edit) return; if (v.Get(cx, cy, cz) == 0) { if (VesselEditing.Place(v, cx, cy, cz, id, C.f, out why)) placed++; else failed++; } else VesselEditing.Break(v, cx, cy, cz); };
-            var pr0 = (long[])BlockActions.Prof.Clone();
+            var pr0 = (long[])BlockActions.Prof.Clone();  long cold0 = CableFlow.Solver.Cold, pp00 = EnergyNet.PP[0], pp10 = EnergyNet.PP[1], pp30 = EnergyNet.PP[3];
             for (int s = 0; s < steps.Length; s++)
             {
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); steps[s](); double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / F; tot += ms;
                 if (edit) sumE[s] += ms; else sumQ[s] += ms; worst[s] = Math.Max(worst[s], ms); last[s] = ms;
             }
             if (edit) nE++; else nQ++; frameMs.Add((f, tot, edit));
-            if (tot > 6 && f >= 60 && f < 120) Console.WriteLine($"  frame {f}{(edit ? " (edit)" : "")}: {tot:0.0} ms: " + string.Join(", ", Enumerable.Range(0, names.Length).Where(q => last[q] > .5).Select(q => $"{names[q]} {last[q]:0.0}")) + "  [BA rooms+water " + string.Join(" ", Enumerable.Range(0, 4).Select(q => $"{(BlockActions.Prof[q] - pr0[q]) / F:0.0}")) + "]");
+            if (tot > 6 && f >= 60 && f < (Environment.GetEnvironmentVariable("EDIT_ALL") != null ? 600 : 120)) Console.WriteLine($"  frame {f}{(edit ? " (edit)" : "")}: {tot:0.0} ms: " + string.Join(", ", Enumerable.Range(0, names.Length).Where(q => last[q] > .5).Select(q => $"{names[q]} {last[q]:0.0}")) + "  [BA rooms+water " + string.Join(" ", Enumerable.Range(0, 4).Select(q => $"{(BlockActions.Prof[q] - pr0[q]) / F:0.0}")) + $"] cold routings {CableFlow.Solver.Cold - cold0}, energy plan {(EnergyNet.PP[0] - pp00) / F:0.0} solve {(EnergyNet.PP[1] - pp10) / F:0.0} settle {(EnergyNet.PP[3] - pp30) / F:0.0}");
         }
+        Console.WriteLine($"  cable routings: {CableFlow.Solver.Cold} from nothing, {CableFlow.Solver.Warm} from the last step");
         if (EnergyNet.TypeProf != null) { Console.WriteLine("  energy by kind (ms in 10 s): " + string.Join(", ", EnergyNet.TypeProf.OrderByDescending(kv => kv.Value).Take(10).Select(kv => $"{kv.Key} {kv.Value / F:0}")) + $"; plan {EnergyNet.PP[0] / F:0} solve {EnergyNet.PP[1] / F:0} settle {EnergyNet.PP[3] / F:0}"); EnergyNet.TypeProf = null; }
         Console.WriteLine($"BENCHLEAK edit: {placed} placed, {failed} refused ({why}), {nE} edit frames");
         Console.WriteLine("  edit frames (ms): " + string.Join(", ", names.Select((s, k) => $"{s} {sumE[k] / Math.Max(1, nE):0.00}")));

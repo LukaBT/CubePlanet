@@ -336,7 +336,7 @@ public static class EnergyNet
         s.solver ??= new CableFlow.Solver(G, node);
         var (mo, go, th) = s.solver.Route(G, made, got);
         // losses: I^2 R in cables and wires (I = energy / level; a block at full current loses "loss" of what it carries), 2 % in transformers
-        double loss = 0;
+        double loss = 0; var limitKinds = new HashSet<(int, double, double)>();
         for (int v = 0; v < G.Keys.Count; v++)
         {
             double flow = th[v] / dt, l = 0;
@@ -346,7 +346,7 @@ public static class EnergyNet
                 if (over[v]) net.CablesOver++;
                 else if (G.Cap[v] > 0 && th[v] >= G.Cap[v] * .995)
                 {
-                    if (b.K[v] == Kind.Cable) { net.CablesAtLimit++; net.LimitCables.Add($"{(DEFS[b.Id[v]]?.Name ?? "cable").ToUpperInvariant()} ({b.CapLv[v] * level[v]:0} E/S AT {Voltage.Name(level[v])})"); }
+                    if (b.K[v] == Kind.Cable) { net.CablesAtLimit++; if (limitKinds.Add((b.Id[v], b.CapLv[v] * level[v], level[v]))) net.LimitCables.Add($"{(DEFS[b.Id[v]]?.Name ?? "cable").ToUpperInvariant()} ({b.CapLv[v] * level[v]:0} E/S AT {Voltage.Name(level[v])})"); } // (each kind written once: a power main of 1,257 cables at its limit wrote 1,257 alike, 10 ms)
                     else net.WiresAtLimit++;
                 }
                 double cur = flow / level[v], cap = b.CapLv[v]; l = cap > 0 ? b.LossF[v] * cap * (cur / cap) * (cur / cap) * b.Len[v] : 0;

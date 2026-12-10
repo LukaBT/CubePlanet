@@ -88,6 +88,7 @@ public static partial class SelfTest
         Kinetic();
         Grid();
         Electric();
+        CableFlowTest();
         Mechanical();
         TankTest();
         GasTest();

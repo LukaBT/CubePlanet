@@ -46,7 +46,9 @@ public static class CableFlow
     public sealed class Solver
     {
         readonly Dinic d; readonly int[] thru, src, snk, group, machineGroup; readonly int n, m, k, S, T;
-        readonly double[] gMade, gGot;
+        readonly double[] gMade, gGot; double[] lastCap; int warmRuns;
+        /// <summary>Routings started from nothing, and from the last step's flows (tests, benches).</summary>
+        public static long Cold, Warm;
         static bool Free(double cap) => cap >= Inf * .5;
         public Solver(Graph g, int[] machineNode)
         {
@@ -77,15 +79,32 @@ public static class CableFlow
             src = new int[k]; snk = new int[k]; gMade = new double[k]; gGot = new double[k];
             for (int gi = 0; gi < k; gi++) { src[gi] = d.Edge(S, 2 * gi, 0); snk[gi] = d.Edge(2 * gi + 1, T, 0); }
         }
+        /// <summary>
+        /// The step's routing: a maximum flow from what the machines make to what they take. Started from the last step's flows when the
+        /// limited blocks' capacities are the same (the step as long): each source's and consumer's amount set to this step's, flow taken back
+        /// along its paths where an amount fell, then only what is missing is searched for. The same maximum as from nothing (a maximum flow
+        /// is one wherever it starts), found in a few rounds instead of dozens: a ring station's grid (766 groups, 50 solar panels, 43
+        /// consumers, one of them held back by a cable at its limit) took 44 rounds over its 9,700 joins, 5 ms every machine step.
+        /// </summary>
         public (double[] made, double[] got, double[] through) Route(Graph g, double[] made, double[] got)
         {
-            d.ResetFlows();
             var cap = new double[k]; Array.Fill(cap, Inf);
             for (int v = 0; v < n; v++) if (!Free(g.Cap[v])) cap[group[v]] = Math.Min(cap[group[v]], g.Cap[v]); // (a run: its weakest block)
-            for (int gi = 0; gi < k; gi++) d.SetCap(thru[gi], cap[gi]);
             Array.Clear(gMade); Array.Clear(gGot);
             for (int i = 0; i < m; i++) { if (made[i] > 0) gMade[machineGroup[i]] += made[i]; if (got[i] > 0) gGot[machineGroup[i]] += got[i]; }
-            for (int gi = 0; gi < k; gi++) { d.SetCap(src[gi], gMade[gi]); d.SetCap(snk[gi], gGot[gi]); }
+            bool warm = lastCap != null && warmRuns < 200; for (int gi = 0; gi < k && warm; gi++) warm = cap[gi] == lastCap[gi];
+            if (warm)
+            {   // last step's flows kept; the sources' and consumers' amounts changed (flow taken back where one fell)
+                warmRuns++; Warm++;
+                for (int gi = 0; gi < k; gi++) { d.ChangeCap(src[gi], gMade[gi], S, T); d.ChangeCap(snk[gi], gGot[gi], S, T); }
+            }
+            else
+            {   // from nothing (the first step, capacities changed, or now and then so rounding can't pile up)
+                warmRuns = 0; Cold++; d.ResetFlows();
+                for (int gi = 0; gi < k; gi++) d.SetCap(thru[gi], cap[gi]);
+                for (int gi = 0; gi < k; gi++) { d.SetCap(src[gi], gMade[gi]); d.SetCap(snk[gi], gGot[gi]); }
+            }
+            lastCap = cap;
             d.Run(S, T);
             var mo = new double[m]; var go = new double[m]; var th = new double[n];
             for (int i = 0; i < m; i++)
@@ -118,6 +137,45 @@ public static class CableFlow
             return e;
         }
         public double Flow(int e) => orig[e] - cap[e];
+        /// <summary>A source edge (from s) or a sink edge (into t) given a new capacity, its flow kept where it fits; where it no longer does,
+        /// the excess is taken back along paths of flow: on to t from a source edge, back to s from a sink edge.</summary>
+        public void ChangeCap(int e, double c, int s, int t)
+        {
+            double f = cap[e ^ 1]; // (its flow)
+            if (f > c + Eps)
+            {
+                double x = f - c; bool fromS = to[e ^ 1] == s;
+                while (x > Eps) { double r = TakeBack(e, fromS, x, s, t); if (r <= 0) break; x -= r; }
+                f = cap[e ^ 1];
+            }
+            orig[e] = c; cap[e] = Math.Max(0, c - f); cap[e ^ 1] = Math.Max(0, f); orig[e ^ 1] = 0;
+        }
+        int[] mark = Array.Empty<int>(); int markGen; readonly List<int> pathE = new(), pathV = new(), pathIt = new();
+        /// <summary>One path of flow through edge e0 (on to t from its end, or back to s from its start), its flow lowered by up to x: how
+        /// much (0: none found).</summary>
+        double TakeBack(int e0, bool forward, double x, int s, int t)
+        {
+            if (mark.Length < head.Length) mark = new int[head.Length]; markGen++;
+            int start = forward ? to[e0] : to[e0 ^ 1], end = forward ? t : s;
+            pathE.Clear(); pathV.Clear(); pathIt.Clear(); pathV.Add(start); pathIt.Add(head[start]); mark[start] = markGen;
+            while (pathV.Count > 0 && pathV[^1] != end)
+            {
+                int e = pathIt[^1]; bool on = false;
+                for (; e >= 0; e = next[e])
+                {
+                    // forward: an edge out of the node that carries flow; back: one into it (its pair in the node's list)
+                    int fe = forward ? e : e ^ 1;
+                    if ((fe & 1) != 0 || cap[fe ^ 1] <= Eps || mark[to[e]] == markGen) continue; // (the flow is the pair's room: exact, where 1e18 - cap is not)
+                    pathIt[^1] = next[e]; pathE.Add(fe); pathV.Add(to[e]); pathIt.Add(head[to[e]]); mark[to[e]] = markGen; on = true; break;
+                }
+                if (!on) { pathV.RemoveAt(pathV.Count - 1); pathIt.RemoveAt(pathIt.Count - 1); if (pathE.Count > 0) pathE.RemoveAt(pathE.Count - 1); } // dead end
+            }
+            if (pathV.Count == 0) return 0;
+            double b = Math.Min(x, cap[e0 ^ 1]); foreach (int fe in pathE) b = Math.Min(b, cap[fe ^ 1]);
+            if (b <= Eps) return 0;
+            cap[e0] += b; cap[e0 ^ 1] -= b; foreach (int fe in pathE) { cap[fe] += b; cap[fe ^ 1] -= b; }
+            return b;
+        }
         bool Bfs(int s, int t)
         {
             Array.Fill(level, -1); if (bq.Length < level.Length) bq = new int[level.Length]; int qh = 0, qt = 0; bq[qt++] = s; level[s] = 0;
