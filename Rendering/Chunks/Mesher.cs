@@ -306,45 +306,50 @@ public static class Mesher
                 if (gi > 0) Tn(i - SY, val); if (gi < LH - 1) Tn(i + SY, val);
             }
         }
-        // ---- block light (lit lamps, BlockLights): level L at the lamp, one less per block through non-opaque cells; only built when a light is
-        // within reach of this chunk (LM = 8 blocks), so the lamp level must stay <= 9
-        byte[] BL = null; bool blDone = false;
+        // ---- block light: lit lamps (BlockLights) and blocks with a "light_level" (Sea Lantern, Ceiling / Street Light, lava, magma) in this
+        // chunk or its neighbours: level L at the light, one less per block through non-opaque cells, out to 15 blocks (its own margin BM, the
+        // sky light's is 8); built only when a lamp is within reach or a neighbour chunk holds a light block (Chunk.HasLight, cached)
+        byte[] BL = null; bool blDone = false; const int BM = 15; int BW = CS + 2 * BM, BH = CS + 2 * BM;
         void BlInit()
         {
-            blDone = true; if (BlockLights.All.IsEmpty || ch.core) return;
-            int x0b = ch.cx * CS - LM, y0b = ch.cy * CS - LY, z0b = ch.cz * CS - LM; var seeds = new List<(int i, int lv)>();
-            foreach (var l in BlockLights.All.Values)
-            {
-                if (l.B != ch.band || l.F != f) continue;
-                int gx = l.X - x0b, gy = l.Y - y0b, gz = l.Z - z0b;
-                if (gx < 0 || gx >= LW || gz < 0 || gz >= LW || gy < 0 || gy >= LH) continue;
-                seeds.Add(((gy * LW + gz) * LW + gx, Math.Min(15, l.Level)));
-            }
-            if (seeds.Count == 0) return;
-            int N3 = LW * LW * LH; var bl = new byte[N3]; var bo = new byte[N3]; var nb = new Chunk[27]; var q = new int[N3]; int qh = 0, qt = 0;
-            for (int i = 0; i < 27; i++) { chunkMap.TryGetValue(ck(ch.band, f, ch.cx + i % 3 - 1, ch.cy + i / 9 - 1, ch.cz + (i / 3) % 3 - 1), out var c); nb[i] = c != null && c.d != null ? c : null; }
-            for (int gy = 0; gy < LH; gy++) for (int gz = 0; gz < LW; gz++) for (int gx = 0; gx < LW; gx++)
+            blDone = true; if (ch.core) return;
+            int x0b = ch.cx * CS - BM, y0b = ch.cy * CS - BM, z0b = ch.cz * CS - BM; var seeds = new List<(int i, int lv)>();
+            if (!BlockLights.All.IsEmpty)
+                foreach (var l in BlockLights.All.Values)
+                {
+                    if (l.B != ch.band || l.F != f) continue;
+                    int gx = l.X - x0b, gy = l.Y - y0b, gz = l.Z - z0b;
+                    if (gx < 0 || gx >= BW || gz < 0 || gz >= BW || gy < 0 || gy >= BH) continue;
+                    seeds.Add(((gy * BW + gz) * BW + gx, Math.Min(15, l.Level)));
+                }
+            var nb = new Chunk[27]; bool blocks = false;
+            for (int i = 0; i < 27; i++) { chunkMap.TryGetValue(ck(ch.band, f, ch.cx + i % 3 - 1, ch.cy + i / 9 - 1, ch.cz + (i / 3) % 3 - 1), out var c); nb[i] = c != null && c.d != null ? c : null; if (nb[i] != null && nb[i].HasLight()) blocks = true; }
+            if (seeds.Count == 0 && !blocks) return;
+            int N3 = BW * BW * BH; var bl = new byte[N3]; var bo = new byte[N3]; var q = new int[N3]; int qh = 0, qt = 0;
+            for (int gy = 0; gy < BH; gy++) for (int gz = 0; gz < BW; gz++) for (int gx = 0; gx < BW; gx++)
                     {
-                        int lx = gx - LM, ly = gy - LY, lz = gz - LM, cxo = lx < 0 ? 0 : lx >= CS ? 2 : 1, cyo = ly < 0 ? 0 : ly >= CS ? 2 : 1, czo = lz < 0 ? 0 : lz >= CS ? 2 : 1;
-                        var c = nb[cyo * 9 + czo * 3 + cxo];
-                        bo[(gy * LW + gz) * LW + gx] = c == null ? (byte)1 : OPQ[c.d[(lx & 31) + 32 * ((lz & 31) + 32 * (ly & 31))]];
+                        int lx = gx - BM, ly = gy - BM, lz = gz - BM, cxo = lx < 0 ? 0 : lx >= CS ? 2 : 1, cyo = ly < 0 ? 0 : ly >= CS ? 2 : 1, czo = lz < 0 ? 0 : lz >= CS ? 2 : 1;
+                        var c = nb[cyo * 9 + czo * 3 + cxo]; int i = (gy * BW + gz) * BW + gx;
+                        if (c == null) { bo[i] = 1; continue; }
+                        int id = c.d[(lx & 31) + 32 * ((lz & 31) + 32 * (ly & 31))]; bo[i] = OPQ[id];
+                        if (blocks && LIGHTL[id] > 0) seeds.Add((i, LIGHTL[id]));
                     }
             foreach (var (i, lv) in seeds) if (bl[i] < lv) { bl[i] = (byte)lv; q[qt++] = i; }
-            int SY = LW * LW;
+            int SY = BW * BW;
             while (qh < qt)
             {
                 int i = q[qh++], val = bl[i] - 1; if (val <= 0) continue;
-                int gx = i % LW, gz = (i / LW) % LW, gy = i / SY;
+                int gx = i % BW, gz = (i / BW) % BW, gy = i / SY;
                 void T(int j) { if (bo[j] == 0 && bl[j] < val) { bl[j] = (byte)val; q[qt++] = j; } }
-                if (gx > 0) T(i - 1); if (gx < LW - 1) T(i + 1); if (gz > 0) T(i - LW); if (gz < LW - 1) T(i + LW); if (gy > 0) T(i - SY); if (gy < LH - 1) T(i + SY);
+                if (gx > 0) T(i - 1); if (gx < BW - 1) T(i + 1); if (gz > 0) T(i - BW); if (gz < BW - 1) T(i + BW); if (gy > 0) T(i - SY); if (gy < BH - 1) T(i + SY);
             }
             BL = bl;
         }
         int BlAt(int nx, int ny, int nz)
         {
             if (!blDone) BlInit(); if (BL == null) return 0;
-            ny += LY; if (ny < 0 || ny >= LH || nx < -LM || nx >= CS + LM || nz < -LM || nz >= CS + LM) return 0;
-            return BL[(ny * LW + nz + LM) * LW + nx + LM];
+            if (ny < -BM || ny >= CS + BM || nx < -BM || nx >= CS + BM || nz < -BM || nz >= CS + BM) return 0;
+            return BL[((ny + BM) * BW + nz + BM) * BW + nx + BM];
         }
         double LightAt(int nx, int ny, int nz)
         {

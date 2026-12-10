@@ -152,8 +152,8 @@ public static class BlockAccess
         if (LIQ[id] && lvl > 0) state = WaterSim.LevelState(lvl);
         lock (EditLock) { if (state != 0) BlockStates.states[kk] = (ushort)state; else BlockStates.states.Remove(kk); }
         if (BlockStates.entities.Count > 0 && BlockStates.entities.TryGetValue(kk, out var be) && be.BlockId != id) BlockStates.entities.Remove(kk);
-        bool opqChange = true;
-        if (chunks.TryGetValue(k, out var ch)) { Ensure(ch); ch.solid = false; int ci = (bx & 31) + 32 * ((bz & 31) + 32 * (by & 31)); opqChange = OPQ[ch.d[ci]] != OPQ[id]; if (GridCache.IsGridId(id) || GridCache.IsGridId(ch.d[ci])) EnergyNet.Changed(); ch.d[ci] = (ushort)id; BlockStates.Store(ch, ci, state); ch.ver++; if (background) ch.relight = true; else ch.dirty = true; }
+        bool opqChange = true; int oldId = 0;
+        if (chunks.TryGetValue(k, out var ch)) { Ensure(ch); ch.solid = false; int ci = (bx & 31) + 32 * ((bz & 31) + 32 * (by & 31)); opqChange = OPQ[ch.d[ci]] != OPQ[id]; oldId = ch.d[ci]; if (GridCache.IsGridId(id) || GridCache.IsGridId(ch.d[ci])) EnergyNet.Changed(); ch.d[ci] = (ushort)id; BlockStates.Store(ch, ci, state); ch.ver++; if (background) ch.relight = true; else ch.dirty = true; }
         // neighbour chunks: one touching the edited cell shows a new face at once (dirty: meshed on the main thread this frame); one only
         // within skylight reach (8 blocks) just gets re-lit by a worker thread. Meshing them all on the main thread froze the game for
         // tens of ms per edit when placing / breaking fast.
@@ -168,6 +168,8 @@ public static class BlockAccess
             }
             if (touch && Norm(bi, f, bx + DX[d], by + DY[d], bz + DZ[d]) && chunks.TryGetValue(ck(NB, NF, NX >> 5, NY >> 5, NZ >> 5), out var tc)) { tc.ver++; if (background) tc.relight = true; else tc.dirty = true; }
         }
+        // a light block placed or taken away: every chunk round it within its reach (15 blocks) is lit again (BlockLights does the same for lamps)
+        if (ch != null && (LIGHTL[id] > 0 || LIGHTL[oldId] > 0)) BlockLights.Relight(new BlockPos(false, bi, f, bx, by, bz));
         // opening or closing a column changes the sky light of everything below it (a shaft dug from the bottom up, a roof built over a pit):
         // re-light the loaded chunks under it, farther than the 8 blocks above
         if (opqChange)

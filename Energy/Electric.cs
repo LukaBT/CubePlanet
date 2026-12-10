@@ -20,8 +20,8 @@ public static class BlockLights
         All[p.Key] = l; Relight(p);
     }
     public static void Remove(BlockPos p) { if (p.V != 0) { VesselLight.SetLamp(p, 0); return; } if (All.TryRemove(p.Key, out _)) Relight(p); }
-    /// <summary>Re-mesh (in the background) the chunks a light at p reaches.</summary>
-    static void Relight(BlockPos p)
+    /// <summary>Re-mesh (in the background) the chunks a light at p reaches (15 blocks: the 27 chunks round it).</summary>
+    public static void Relight(BlockPos p)
     {
         if (p.Core) return;
         for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)

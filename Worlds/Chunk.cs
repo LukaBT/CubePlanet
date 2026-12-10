@@ -18,4 +18,13 @@ public class Chunk
     public int ver;            // bumped by every block change: a background mesh started before a change is redone
     public int readyWait;      // frames spent waiting for neighbour data before meshing
     public bool mfail;         // background mesh threw: retry on the main thread
+    /// <summary>Holds a block giving off light ("light_level": Sea Lantern, Ceiling / Street Light, lava, magma): the mesher lights round it
+    /// (cached per version: a change of its blocks looks again).</summary>
+    public bool HasLight()
+    {
+        var dd = d; if (dd == null) return false; int v = ver; if (lightVer == v) return hasLight;
+        bool any = false; for (int i = 0; i < dd.Length; i++) if (LIGHTL[dd[i]] > 0) { any = true; break; }
+        hasLight = any; lightVer = v; return any;
+    }
+    int lightVer = int.MinValue; bool hasLight;
 }

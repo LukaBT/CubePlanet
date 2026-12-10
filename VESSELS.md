@@ -1534,3 +1534,7 @@ Earth, blocks that give off light; and the solar panels looked wrong.
   looks at their own vessel and still says 80 %).
 - Benches: CP_LOOKAT=block,dx,dy,dz (a camera held by a vessel's block), CP_HOUR=h (the ring's hour); --benchleak NAME light counts the
   faces by their light. VesselLightTest: 5 checks. 580 self-tests.
+- **On the planet too** (user asked 2026-12-10): the chunk mesher seeds block light from "light_level" blocks in the chunk and its 26
+  neighbours (Chunk.HasLight, cached per chunk version) as well as lit lamps, with its own 15-block margin (the sky light's stays 8);
+  placing or breaking a light block relights the 27 chunks round it. Generated lava and magma now light their caves: --meshhash is
+  6F0E497BCCF509C2 (TRIHASH 425344069222650A; with light blocks off it is the old F17B2C1B711B47EA exactly), meshing ~9 % slower. 581 self-tests.
