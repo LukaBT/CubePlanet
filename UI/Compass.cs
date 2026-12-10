@@ -30,12 +30,13 @@ public static partial class UI
     static string airText, roomText; static int airFrame = -100;
     /// <summary>The air where the camera is (a sealed room's gas, else the planet's air at that height) and its temperature, looked up every
     /// 10 frames; in a room a second line: sealed or leaking, and its heat (put in, radiated away through its outer walls, taken by air going out).</summary>
-    static string AirLine()
+    internal static string AirLine(bool now = false)
     {
-        if (airText != null && (uint)(ChunkLoader.frameNo - airFrame) < 10) return airText;
+        if (!now && airText != null && (uint)(ChunkLoader.frameNo - airFrame) < 10) return airText;
         airFrame = ChunkLoader.frameNo; var C = Camera.C; GasRoom room = null;
         Atmosphere.Air a;
-        if (BlockPos.TryAt(C.x, C.y, C.z, out var bp)) { room = Atmosphere.RoomAt(bp); a = Atmosphere.At(bp); }
+        // aboard a vessel the cell around the head is the vessel's (the planet's cell there is its sky: the HUD said VACUUM in the ring's hall)
+        if (Riding.HeadCell(out var bp) || BlockPos.TryAt(C.x, C.y, C.z, out bp)) { room = Atmosphere.RoomAt(bp); a = Atmosphere.At(bp); }
         else a = Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
         roomText = room == null ? null : RoomLine(room, new V3(C.x, C.y, C.z));
         string temp = $"{a.T - 273.15:0.0} C";

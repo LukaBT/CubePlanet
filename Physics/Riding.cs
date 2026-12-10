@@ -604,8 +604,13 @@ public static class Riding
     public static Atmosphere.Air Air()
     {
         if (P.ride is not { } v) return Atmosphere.Outside(P.p.Len);
-        v.CellAtLocal(P.lp + Up * (H - .3), out int x, out int y, out int z);
-        return Atmosphere.At(v.At(x, y, z));
+        HeadCell(out var p); return Atmosphere.At(p);
+    }
+    /// <summary>The vessel cell the player's head is in, aboard (false: not aboard).</summary>
+    public static bool HeadCell(out BlockPos p)
+    {
+        if (P.ride is not { } v) { p = default; return false; }
+        v.CellAtLocal(P.lp + Up * (H - .3), out int x, out int y, out int z); p = v.At(x, y, z); return true;
     }
     /// <summary>HUD line aboard.</summary>
     public static string Hud()

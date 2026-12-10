@@ -89,14 +89,17 @@ public static partial class SelfTest
             double t0 = room.Temp, n0 = room.Mol, cap = room.HeatCap;
             VesselEditing.Break(v, RX + 250, 7, 2); Run(10);
             var inRoom = v.At(RX + 250, 3, 2); string leakLine = UI.RoomLine(room, inRoom.Center), leakTag = UI.RoomTag(Atmosphere.RoomAt(inRoom), Atmosphere.At(inRoom).Indoor); double hudT = Atmosphere.At(inRoom).T, roomT = room.Temp;
+            // the compass's air line aboard: the room around the head, not the planet's sky there (it said VACUUM in the ring's hall)
+            P.ride = null; P.on = true; P.fly = false; P.space = false; P.p = v.ToWorld(v.Point(RX + 250.5, 2.02, 2.5)); Riding.Board(v, Vessels.PointVel(v, P.p));
+            string airLine = UI.AirLine(true); P.ride = null; P.on = false;
             v.Set(RX + 250, 7, 2, wall); Run(3);
             double lost = n0 - room.Mol, want = lost * 8.314 * t0 / cap, drop = t0 - room.Temp;
             Check(lost > 0 && drop > 0 && drop < want * 3 + .05 && room.Temp > 273.15,
                   $"a hole in the room for 10 s: {lost / n0 * 100:0.0}% of its air out, it cools {drop:0.000} K (the air's work out {want:0.000} K of its heat), not to space's 150 K");
             string sealedLine = UI.RoomLine(room, inRoom.Center), sealedTag = UI.RoomTag(Atmosphere.RoomAt(inRoom), Atmosphere.At(inRoom).Indoor);
             Check(leakLine.Contains("LEAKING (1 M2 OF HOLES, NEAREST 4 M AWAY)") && sealedLine.Contains("SEALED, NO LEAK") && sealedLine.Contains("HEAT IN") && sealedLine.Contains("RADIATES")
-                  && Math.Abs(hudT - roomT) < 1e-9 && Math.Abs(roomT - 293.15) > 1e-3 && leakTag == " (LEAKING ROOM)" && sealedTag == " (SEALED ROOM)",
-                  $"the HUD in the room says '{leakLine}' and{leakTag} with the hole, '{sealedLine}' and{sealedTag} closed again, and the room's own temperature ({hudT - 273.15:0.000} C, not the gas law's 20 C)");
+                  && Math.Abs(hudT - roomT) < 1e-9 && Math.Abs(roomT - 293.15) > 1e-3 && leakTag == " (LEAKING ROOM)" && sealedTag == " (SEALED ROOM)" && airLine.Contains(" BAR ") && airLine.EndsWith("(LEAKING ROOM)"),
+                  $"the HUD in the room says '{leakLine}' and{leakTag} with the hole (under the compass, standing in it: '{airLine}'), '{sealedLine}' and{sealedTag} closed again, and the room's own temperature ({hudT - 273.15:0.000} C, not the gas law's 20 C)");
         }
         finally
         {

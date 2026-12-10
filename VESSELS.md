@@ -1482,7 +1482,8 @@ time to thaw.
   nearest one's distance), the heat put in, what its outer walls radiate away, and what air going out takes. It had said 20 C over the
   frozen lake: Atmosphere.At gave the gas law's temperature (always 293 K), not the room's own (GasRoom.Temp).
   The first line's tag follows the room too: (SEALED ROOM) only with no hole, (LEAKING ROOM) while it leaks, (ROOM) while it is
-  still being measured. It had said SEALED ROOM over a dug-out floor.
+  still being measured. It had said SEALED ROOM over a dug-out floor. Aboard, that line reads the vessel cell around the head
+  (Riding.HeadCell): it had read the planet's sky at that point, so it said VACUUM in the ring's hall and never showed the room's line.
 - **--roomreport NAME** (no window, nothing saved): a saved world's vessels and rooms, each filled again: closed, or where its air gets out.
   The big ring station is two vessels (the spinning ring and the still part on its bearing) with four rooms: the hall (with the spokes,
   hub, the bearing's passage, node and habitat: one room of 9.6 million m3), the airlock chamber (29 m3), the liquid hydrogen tank
