@@ -32,7 +32,7 @@ public static class MovingParts
         quads = AddSprays(org, quads);
         quads = AddSigns(org, quads);
         quads = AddBelts(org, quads);
-        AddVessels(org);
+        long tv0 = System.Diagnostics.Stopwatch.GetTimestamp(); AddVessels(org); VesTicks += System.Diagnostics.Stopwatch.GetTimestamp() - tv0;
         long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
         Flush(org);
     }
@@ -184,25 +184,28 @@ public static class MovingParts
     /// are freed.</summary>
     public static void PrepareVessels()
     {
-        prepFrame++; int budget = UploadBudget; var cam = new V3(C.x, C.y, C.z);
+        prepFrame++; int budget = UploadBudget, seen = 0; var cam = new V3(C.x, C.y, C.z); bool missing = false;
         if (Vessels.All.Count > 0)
-            for (int pass = 0; pass < 2; pass++) // 0: in view, 1: the rest
+            for (int pass = 0; pass < 2 && (pass == 0 || missing); pass++) // 0: in view, 1: the rest (when any is not up to date)
                 foreach (var v in Vessels.All)
                 {
                     if (v.Count == 0 || (v.BoundsCentre - cam).Len > VesselRange + v.BoundsRadius) continue;
                     foreach (var s in VesselMesh.Sections(v))
                     {
-                        if (gsecs.TryGetValue(s, out var g) && g.Q == s.Q) { g.Seen = prepFrame; continue; }
+                        var g = s.G as GSec;
+                        if (g != null && g.Q == s.Q) { if (g.Seen != prepFrame) { g.Seen = prepFrame; seen++; } continue; }
+                        missing = true;
                         if (pass == 0) { V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue; }
                         if (budget <= 0) continue;
                         if (g != null) FreeSec(g);
-                        g = Upload(s); g.Seen = prepFrame; gsecs[s] = g; budget -= s.Q.Length * 64;
+                        g = Upload(s); g.Seen = prepFrame; seen++; gsecs[s] = g; s.G = g; budget -= s.Q.Length * 64;
                         Shadows.cas[0].dirty = Shadows.cas[1].dirty = true; // its shadow changed (a resting vessel edited)
                     }
                 }
+        if (seen == gsecs.Count) return; // all still in use (a section made again, or a vessel gone, leaves one unseen)
         List<VesselMesh.Section> gone = null;
         foreach (var (s, g) in gsecs) if (g.Seen != prepFrame) (gone ??= new()).Add(s);
-        if (gone != null) foreach (var s in gone) { FreeSec(gsecs[s]); gsecs.Remove(s); }
+        if (gone != null) foreach (var s in gone) { FreeSec(gsecs[s]); gsecs.Remove(s); s.G = null; }
     }
     /// <summary>Vessels' sections into shadow cascade k (Shadows.ShadowDraw, its pipeline bound): those in the cascade's box, turned and
     /// moved as drawn (the shadow shader turns them by uK too).</summary>
@@ -215,7 +218,7 @@ public static class MovingParts
             var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez);
             foreach (var s in v.MeshSections)
             {
-                if (s.ExtN == 0 || !gsecs.TryGetValue(s, out var g) || g.Parts == null || g.Q != s.Q) continue;
+                if (s.ExtN == 0 || s.G is not GSec g || g.Parts == null || g.Q != s.Q) continue;
                 V3 sw = v.Pos + v.DirToWorld(s.O); if (!Shadows.InCasc(cs, sw.X, sw.Y, sw.Z, s.Rad)) continue;
                 V3 o = v.Pos + v.DirToWorld(g.O) - cam;
                 Gpu.Push((float)o.X, (float)o.Y, (float)o.Z, k); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw); any = true;
@@ -240,7 +243,7 @@ public static class MovingParts
             var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez); bool ring = v.Ring is { Hull: false };
             foreach (var s in v.MeshSections)
             {
-                if (s.W == null || s.W.Length == 0 || !gsecs.TryGetValue(s, out var g) || g.WParts == null || g.WParts.Length == 0 || g.Q != s.Q) continue;
+                if (s.W == null || s.W.Length == 0 || s.G is not GSec g || g.WParts == null || g.WParts.Length == 0 || g.Q != s.Q) continue;
                 V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue;
                 V3 o = v.Pos + v.DirToWorld(g.O) - cam;
                 Gpu.Push((float)o.X, (float)o.Y, (float)o.Z, 1.25f); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw);
@@ -303,7 +306,7 @@ public static class MovingParts
     {
         V3 qv = new(q.x, q.y, q.z), t = M.Cross(qv, p) * 2; return p + t * q.w + M.Cross(qv, t);
     }
-    public static long VesselDraws;
+    public static long VesselDraws, VesTicks;
     static void AddVessels(V3 org)
     {
         if (Vessels.All.Count == 0) return;
@@ -317,12 +320,13 @@ public static class MovingParts
             if (v.MeshSections != null)
                 foreach (var s in v.MeshSections)
                 {
-                    if (!gsecs.TryGetValue(s, out var g) || g.Parts == null || g.Q != s.Q) continue; // not uploaded yet
+                    if (s.G is not GSec g || g.Parts == null || g.Q != s.Q) continue; // not uploaded yet
                     V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue;
                     V3 o = v.Pos + v.DirToWorld(g.O) - cam;
-                    Gpu.Push((float)o.X, (float)o.Y, (float)o.Z, 0); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw); any = true;
-                    // its corner in the vessel's frame and its ring's axis (the faces inside find their up: toward the axis), the ring's daylight
-                    Gpu.PushR((float)g.O.X, (float)g.O.Y, (float)g.O.Z, ringV ? 1 : 0, ringV ? (float)v.Ring.Cx : 0, ringV ? (float)v.Ring.Cy : 0, (float)RingDay.Now, 0);
+                    // where it is and how turned; its corner in the vessel's frame and its ring's axis (the faces inside find their up: toward the
+                    // axis), the ring's daylight (one push for all of it)
+                    Gpu.PushAll((float)o.X, (float)o.Y, (float)o.Z, 0, (float)qx, (float)qy, (float)qz, (float)qw,
+                                (float)g.O.X, (float)g.O.Y, (float)g.O.Z, ringV ? 1 : 0, ringV ? (float)v.Ring.Cx : 0, ringV ? (float)v.Ring.Cy : 0, (float)RingDay.Now, 0); any = true;
                     for (int p = 0; p < g.Parts.Length; p++) { Gpu.DrawShared(g.Parts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(g.Quads[p] * 6)); VesselDraws++; }
                 }
             if (any) { Gpu.Push(0, 0, 0, 0); Gpu.PushR(0, 0, 0, 0, 0, 0, (float)RingDay.Now, 0); } // the turn off again (Push clears uK)
@@ -686,14 +690,37 @@ public static class MovingParts
     }
     /// <summary>The pool's faces to draw (cell, face in the order +x -x +y -y +z -z, liquid height in it), kept until the room or its level
     /// changes: the top where the liquid ends (under the room's gas, or under a wall you can see through), the sides and bottom against a
-    /// wall you can see through.</summary>
+    /// wall you can see through. Found again a slice at a time (<see cref="PoolBudgetMs"/> a frame for all rooms: a ring station's room of
+    /// millions of cells took a quarter of a second at once), the faces found before drawn meanwhile (none at first).</summary>
     static List<(BlockPos p, int face, double h)> PoolFaces(GasRoom r)
     {
         var key = (r.Cells, (int)Math.Round(r.SurfaceY * 16));
         if (r.DrawFaces != null && Equals(r.DrawKey, key)) return r.DrawFaces;
-        var list = new List<(BlockPos, int, double)>(); double s = r.SurfaceY; var keys = r.Cells.List;
+        if (r.PoolWork is not PoolJob job || !Equals(job.Key, key)) r.PoolWork = job = new PoolJob { Key = key, It = PoolSteps(r, r.SurfaceY).GetEnumerator() };
+        if (poolFrame != ChunkLoader.frameNo) { poolFrame = ChunkLoader.frameNo; poolUsed = 0; }
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(), lim = (long)((PoolBudgetMs - poolUsed) * System.Diagnostics.Stopwatch.Frequency / 1000);
+        bool done = false;
+        try
+        {
+            for (int n = 0; ; n++)
+            {
+                if ((n & 255) == 0 && System.Diagnostics.Stopwatch.GetTimestamp() - t0 > lim) break;
+                if (!job.It.MoveNext()) { done = true; break; }
+            }
+        }
+        catch (InvalidOperationException) { r.PoolWork = null; } // (the room's cells changed under it: start again next frame)
+        poolUsed += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (done) { r.DrawFaces = job.List; r.DrawKey = key; r.PoolWork = null; }
+        return r.DrawFaces ?? noFaces;
+    }
+    sealed class PoolJob { public object Key; public IEnumerator<bool> It; public readonly List<(BlockPos p, int face, double h)> List = new(); }
+    static readonly List<(BlockPos p, int face, double h)> noFaces = new();
+    const double PoolBudgetMs = 1; static int poolFrame; static double poolUsed;
+    static IEnumerable<bool> PoolSteps(GasRoom r, double s)
+    {
+        var list = ((PoolJob)r.PoolWork).List; var keys = r.Cells.List;
         bool SeeThrough(BlockPos n) => !n.InCore && OPQ[n.Id] == 0;
-        foreach (var c in r.Cells.List)
+        foreach (var c in keys.Under(s - 1e-3)) // (only where the liquid reaches)
         {
             double h = Math.Clamp(s - c.Y, 0, 1); if (h <= 1e-3) continue;
             if (c.TryOffset(0, 1, 0, out var up))
@@ -706,8 +733,8 @@ public static class MovingParts
                 if (d == 2 || !c.TryOffset(DX[d], DY[d], DZ[d], out var n) || keys.Contains(n)) continue;
                 if (SeeThrough(n)) list.Add((c, d, h));
             }
+            yield return true;
         }
-        r.DrawFaces = list; r.DrawKey = key; return list;
     }
 
     /// <summary>Power line wires (<see cref="Wires"/>): a sagging line between the two attach points, as two crossed thin ribbons in 16 pieces.</summary>

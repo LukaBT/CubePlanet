@@ -19,7 +19,7 @@ public static class VesselMesh
 
     /// <summary>A part of a vessel's mesh within ~16 m of its own origin O (vessel frame): drawn as one batch around it, left out when out of
     /// view (Camera.Vis with radius Rad). Each quad is wound so its front faces along N (drawn one sided).</summary>
-    public sealed class Section { public V3 O; public double Rad; public LQ[] Q, W; public int ExtN; } // (W: its water's faces, drawn in the water pass; ExtN: Q's first ExtN face outside, the rest inside: only those outside cast sun shadows)
+    public sealed class Section { public V3 O; public double Rad; public LQ[] Q, W; public int ExtN; internal object G; } // (G: its copy on the GPU, MovingParts) // (W: its water's faces, drawn in the water pass; ExtN: Q's first ExtN face outside, the rest inside: only those outside cast sun shadows)
     /// <summary>The vessel's mesh in sections, one per 16^3 chunk of its grid (a ring's: 16 cells around, 16 layers, 16 along its axis:
     /// about 16 m), each made again only when a change touched it (Vessel.MarkMesh): placing a block on a big station rebuilds a few
     /// sections, not the whole mesh.</summary>

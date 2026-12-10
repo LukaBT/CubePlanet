@@ -69,6 +69,24 @@ public sealed class CellSet : IEnumerable<BlockPos>
             for (int i = 0; i < 64; i++)
                 for (ulong b = w[i]; b != 0; b &= b - 1) yield return At(c, i * 64 + System.Numerics.BitOperations.TrailingZeroCount(b));
     }
+    /// <summary>Its cells with Y under y (where a pool's liquid reaches), the rest passed over a chunk or 4 rows at a time (a ring's hall is
+    /// millions of cells, its pool a layer on the floor: going through them all took a quarter of a second).</summary>
+    public IEnumerable<BlockPos> Under(double y)
+    {
+        foreach (var (c, w) in chunks)
+        {
+            if (c.Y * 16 >= y) continue;
+            for (int i = 0; i < 64; i++)
+            {
+                if (w[i] == 0 || c.Y * 16 + (i & 3) * 4 >= y) continue; // (a word holds 4 rows of 16 at one z: y from (i & 3) * 4)
+                for (ulong b = w[i]; b != 0; b &= b - 1)
+                {
+                    int bit = i * 64 + System.Numerics.BitOperations.TrailingZeroCount(b);
+                    if (c.Y * 16 + (bit >> 4 & 15) < y) yield return At(c, bit);
+                }
+            }
+        }
+    }
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     /// <summary>Its cells in chunk c (null: none).</summary>
     internal ulong[] In(Chunk c) => chunks.GetValueOrDefault(c);

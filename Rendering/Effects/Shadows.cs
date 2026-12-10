@@ -23,7 +23,14 @@ public static class Shadows
     {
         shVes = shVesMoving = false; var cam = new V3(C.x, C.y, C.z);
         foreach (var v in Vessels.All)
-            if (v.Count > 0 && (v.BoundsCentre - cam).Len < v.BoundsRadius + VesselShadowRange) { shVes = true; if (!v.Asleep) shVesMoving = true; }
+            if (v.Count > 0 && (v.BoundsCentre - cam).Len < v.BoundsRadius + VesselShadowRange)
+            {
+                // in a ring's hall (under its sky or in its sealed room): its faces in there are lit by the ring's own light, not the sun (no shadows on them),
+                // and no outside face is in sight within the shadows' reach (the hull's outside is beyond the floor and the walls): no
+                // vessel shadows at all (in daylight they cost as much as the rest of the frame)
+                if (VesselLight.InRingHall(v, v.ToLocal(cam))) { shVes = shVesMoving = false; return; }
+                shVes = true; if (!v.Asleep) shVesMoving = true;
+            }
     }
     internal static bool ShadowTouches(Chunk ch)
     {

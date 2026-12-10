@@ -77,7 +77,7 @@ public class Game : GameWindow
         var rv = ringCamV; var rb = rv.Ring; var r = ringCam; int RX = Vessel.RX;
         V3 le = rv.Point(RX + r[0], r[1], r[2]), lt = rv.Point(RX + r[3], r[4], r[5]);
         V3 eye = rv.ToWorld(le), at = rv.ToWorld(lt), f = M.Nrm(at - eye), up = rv.DirToWorld(M.Nrm(new V3(rb.Cx - le.X, rb.Cy - le.Y, 0)));
-        var P = PlayerPhysics.P; P.p = eye - up * PlayerPhysics.EYE; if (P.ride == rv) { P.lp = rv.ToLocal(P.p); }
+        var P = PlayerPhysics.P; P.p = eye - up * PlayerPhysics.EYE; if (P.ride == rv) { P.lp = rv.ToLocal(P.p); P.lv = new V3(); } // (held: no fall speed builds up)
         C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
     }
     static void BenchView()
@@ -570,7 +570,8 @@ public class Game : GameWindow
             slow25++; if (ft > 50) slow50++;
             if (slow.Count < 25)
                 slow.Add($"SLOW {(now - benchT0) / 1000:0.0}s {ft:0} ms: " + string.Join(" ", Renderer.PhaseName.Select((n, i) => (n, v: i >= 9 ? Renderer.Phase[i] : prevPhase[i])).Where(p => p.v >= 1).Select(p => $"{p.n} {p.v:0}")) +
-                         $" | gc0 +{g0 - g0Last} gc1 +{g1 - g1Last} gc2 +{g2 - g2Last} | chunks {World.chunks.Count}");
+                         $" | gc0 +{g0 - g0Last} gc1 +{g1 - g1Last} gc2 +{g2 - g2Last} | chunks {World.chunks.Count}" +
+                         (UpPrev.Any(x => x >= 1) ? " | update: " + string.Join(" ", UpName.Select((n, i) => (n, v: UpPrev[i])).Where(p => p.v >= 1).Select(p => $"{p.n} {p.v:0}")) : ""));
         }
         g0Last = g0; g1Last = g1; g2Last = g2;
         if (Program.BenchEntities >= 0 && !entSpawned && now - benchT0 > 1500) { entSpawned = true; SpawnBenchAnimals(Program.BenchEntities); }
@@ -585,7 +586,7 @@ public class Game : GameWindow
         }
         if (loadDoneT < 0) { bool any = false; foreach (var c in World.chunks.Values) if (!c.built) { any = true; break; } if (!any && World.chunks.Count > 100) loadDoneT = (now - benchT0) / 1000; }
         if (now - benchT0 > 3000 && benchFrames == 0) { Entities.MergeMaxTicks = Entities.MergeTicks = Entities.MergePasses = 0; } // the slowest merge after the warm-up
-        if (now - benchT0 > 3000) { benchFrames++; benchWorst = Math.Max(benchWorst, ft); for (int i = 0; i < phaseSum.Length; i++) phaseSum[i] += prevPhase[i]; } else benchT0 = benchT0 + 0 * ft; // first 3 s = warm-up / loading
+        if (now - benchT0 > 3000) { UpOn = true; benchFrames++; benchWorst = Math.Max(benchWorst, ft); for (int i = 0; i < phaseSum.Length; i++) phaseSum[i] += prevPhase[i]; } else benchT0 = benchT0 + 0 * ft; // first 3 s = warm-up / loading
         if (Program.Shot != null && now - benchT0 >= Program.Bench * 1000 + 2900 && !shotDone) { Gpu.ShotPath = Program.Shot; shotDone = true; }
         if (now - benchT0 >= Program.Bench * 1000 + 3000)
         {
@@ -599,7 +600,7 @@ public class Game : GameWindow
             Console.WriteLine($"LIFE wild {an.Count(x => x.Num("natural") > 0)}, placed {an.Count(x => x.Num("natural") <= 0)}, within 128 of the camera {an.Count(x => (x.Pos - camP).Len < 128)}; kinds {string.Join(", ", an.GroupBy(x => x.Def.IdName).Select(g => g.Key + " " + g.Count()))}");
             double F = System.Diagnostics.Stopwatch.Frequency / 1000.0;
             Console.WriteLine($"WATER aboard: moved {VesselWater.Moved}, froze {VesselWater.Froze}, melted {VesselWater.Melted}, boiled {VesselWater.Boiled}; vessel sections uploaded {MovingParts.VesselUploads}; rooms {string.Join(" | ", GasRooms.All.Values.Where(r => r.Valve.V != 0 && r.Cells != null).Select(r => $"{r.Free} cells {r.Temp - 273.15:0.000} C, {r.HeatCap / 1e9:0.00} GJ/K, {r.Cells.Barriers.Count} walls out, loses {GasRooms.HullU * r.Cells.Barriers.Count * (r.Temp - GasRooms.OutsideT(r.Valve)) / 1e6:0.00} MW"))}; heat put in {GasRooms.HeatAdded / 1e9:0.000} GJ");
-            Console.WriteLine($"LIFE per frame: Entities.Tick {Entities.ProfTicks / F / Math.Max(1, Entities.ProfCalls):0.000} ms, building entity quads {MovingParts.EntProfTicks / F / Math.Max(1, MovingParts.EntProfCalls):0.000} ms ({MovingParts.EntProfQuads / Math.Max(1, MovingParts.EntProfCalls)} quads), MovingParts.Draw in all {MovingParts.DrawTicks / F / Math.Max(1, MovingParts.DrawCalls):0.000} ms");
+            Console.WriteLine($"LIFE per frame: Entities.Tick {Entities.ProfTicks / F / Math.Max(1, Entities.ProfCalls):0.000} ms, building entity quads {MovingParts.EntProfTicks / F / Math.Max(1, MovingParts.EntProfCalls):0.000} ms ({MovingParts.EntProfQuads / Math.Max(1, MovingParts.EntProfCalls)} quads), MovingParts.Draw in all {MovingParts.DrawTicks / F / Math.Max(1, MovingParts.DrawCalls):0.000} ms, vessel draws {MovingParts.VesselDraws / Math.Max(1, MovingParts.DrawCalls)} a frame of {Vessels.All.Sum(x => x.MeshSections?.Count ?? 0)} sections, vessel part {MovingParts.VesTicks / F / Math.Max(1, MovingParts.DrawCalls):0.000} ms");
             { long at = Math.Max(1, AnimalBehavior.ProfAnimalTicks), all = Entities.ProfTicks; double us(long t) => t * 1e6 / System.Diagnostics.Stopwatch.Frequency;
               Console.WriteLine($"LIFE per animal tick: {us(all) / at:0.0} us in all, Think {us(AnimalBehavior.ProfThink) / at:0.0} us, physics Move {us(AnimalBehavior.ProfMove) / at:0.0} us ({AnimalBehavior.ProfMoveSolid / at} block collision lookups), {at} animal ticks"); }
             Console.WriteLine($"LIFE item merging: slowest pass after the warm-up {Entities.MergeMaxTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.00} ms, average {Entities.MergeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, Entities.MergePasses):0.00} ms ({Entities.MergePasses} passes, {Entities.MergeLastMoving} stacks moving or changed in the last)");
@@ -609,15 +610,22 @@ public class Game : GameWindow
             Console.WriteLine($"COARSE chunk draws {Renderer.CoarseDrawn * 100.0 / Math.Max(1, Renderer.DrawnChunks):0}% (beyond {ChunkMeshes.CoarseDist:0} blocks)");
             Console.WriteLine("DRAWN by distance (blocks): " + string.Join(", ", Renderer.DistIdx.Select((v, i) => $"{i * 64}-{i * 64 + 64}: {v * 100.0 / Math.Max(1, Renderer.DrawnIdx):0}%")));
             Console.WriteLine("PHASES per frame (ms): " + string.Join(", ", Renderer.PhaseName.Select((n, i) => $"{n} {phaseSum[i] / Math.Max(1, benchFrames):0.00}")));
+            Console.WriteLine("UPDATE per frame (ms): " + string.Join(", ", UpName.Select((n, i) => $"{n} {UpSum[i] / Math.Max(1, benchFrames):0.00}")));
             if (Program.TurnAt >= 0) Console.WriteLine($"TURN worst frame in the 2 s after a 180 degree turn: {turnWorst:0.0} ms");
             Console.WriteLine($"PROF gen {ChunkWorkers.profGenN} chunks, {ms(ChunkWorkers.profGenTicks) / Math.Max(1, ChunkWorkers.profGenN):0.00} ms avg (worker), {ChunkWorkers.profSyncGen} generated synchronously on main thread");
             Console.WriteLine($"PROF mesh (workers) {ChunkWorkers.profMeshN} meshes, {ms(ChunkWorkers.profMeshTicks) / Math.Max(1, ChunkWorkers.profMeshN):0.00} ms avg");
             Console.WriteLine($"PROF mesh (main thread) {ChunkWorkers.profBuildN} builds, {ms(ChunkWorkers.profBuildTicks) / Math.Max(1, ChunkWorkers.profBuildN):0.00} ms avg, {ChunkWorkers.profRebuild} were rebuilds");
             Console.WriteLine($"PROF scan {ChunkWorkers.profScanN}x, {ms(ChunkWorkers.profScanTicks) / Math.Max(1, ChunkWorkers.profScanN):0.0} ms avg (background)");
-            if (Program.FlySpeed > 0) { Console.WriteLine($"FLY {Program.FlySpeed} blocks/s: {slow25} frames over 25 ms, {slow50} over 50 ms"); foreach (var s in slow) Console.WriteLine(s); }
+            if (Program.FlySpeed > 0) Console.WriteLine($"FLY {Program.FlySpeed} blocks/s: {slow25} frames over 25 ms, {slow50} over 50 ms");
+            if (Program.FlySpeed > 0 || slow50 > 0) foreach (var s in slow) Console.WriteLine(s); // (any bench: the frames over 50 ms, what they spent it on)
             Console.WriteLine($"PROF total main-thread mesh time {ms(ChunkWorkers.profBuildTicks):0} ms, wall {(now - benchT0) / 1000:0.0} s, first-load done at {loadDoneT:0.0} s");
         }
     }
+    /// <summary>Bench: game logic time by system (printed as UPDATE per frame).</summary>
+    internal static readonly string[] UpName = { "vesselphysics", "riding", "camera", "chunkload", "breathing", "water", "blockactions", "gasrooms", "entities", "misc", "target" };
+    internal static readonly double[] UpSum = new double[11]; static long upT; internal static bool UpOn;
+    internal static readonly double[] UpCur = new double[11], UpPrev = new double[11]; // (this frame's, last frame's: slow frames list them)
+    static void UpT(int i) { long t = System.Diagnostics.Stopwatch.GetTimestamp(); if (i >= 0) { double d = (t - upT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; UpCur[i] += d; if (UpOn) UpSum[i] += d; } upT = t; }
     protected override void OnRenderFrame(FrameEventArgs args)
     {
         base.OnRenderFrame(args);
@@ -673,13 +681,13 @@ public class Game : GameWindow
         }
         // vessels move before the camera follows them: at orbital speed (1.5 km/s) a camera one step behind is metres off, by a varying
         // amount each frame (the ships shake back and forth)
-        long simT = System.Diagnostics.Stopwatch.GetTimestamp(); VesselPhysics.Tick(dtW);
+        long simT = System.Diagnostics.Stopwatch.GetTimestamp(); Array.Copy(UpCur, UpPrev, UpCur.Length); Array.Clear(UpCur); UpT(-1); VesselPhysics.Tick(dtW); UpT(0);
         if (!Camera.C.orbit && !Pilot.Seated && !LaunchAutopilot.Watching) // free flight or aboard a moving vessel: after the vessels, with their steps
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
-        Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); if (!Camera.C.orbit) ChunkLoader.LoadStep();
-        Breathing.Tick(dtW); WaterSim.WaterTick(dtW); BlockActions.Tick(dtW); GasRooms.Work(2); Entities.Tick(dtW); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
+        UpT(1); Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); if (!Camera.C.orbit) ChunkLoader.LoadStep(); UpT(3);
+        Breathing.Tick(dtW); UpT(4); WaterSim.WaterTick(dtW); UpT(5); BlockActions.Tick(dtW); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dtW); UpT(8); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dtW); NaturalSpawn.Tick(dtW); }
         TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
@@ -689,8 +697,9 @@ public class Game : GameWindow
         if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }
         if (!Captured) Bow.DrawT = 0; // a window opened while drawing: no shot
         if (!Camera.C.orbit && Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
-        if ((L || Rt) && editT <= 0 && !Camera.C.orbit) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
+        UpT(9); if ((L || Rt) && editT <= 0 && !Camera.C.orbit) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
         if (Camera.C.orbit) { Highlight.TG = null; Highlight.VT = null; } else if (ChunkLoader.frameNo % 2 == 0) { Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10); Vessels.Target(PlayerPhysics.P.on ? 6 : 10); }
+        UpT(10);
 
         Renderer.Prof(6, ref profT);
         long sceneT = System.Diagnostics.Stopwatch.GetTimestamp(); Renderer.Render(); Renderer.Phase[5] = 0; Renderer.Prof(5, ref sceneT);

@@ -192,12 +192,14 @@ public static class Riding
         var br = Bearings.All.Count > 0 ? Bearings.Of(v) : null; Vessel other = br?.Other(v); bool nearPlane = false;
         if (br != null) { var (s0, rho0) = br.Where(v, f); nearPlane = Math.Abs(s0) < H + 1 && rho0 < Bearing.Seal + 1; }
         int nw = (int)Math.Ceiling(2 * hw / Dense), nh = (int)Math.Ceiling(hh / Dense);
+        int clr = Clear(v, f, u, a1, a2, nearPlane); if (clr == 7) return false;
         bool Face(V3 o, V3 e1, double l1, int n1, V3 e2, double l2, int n2)
         {
             for (int i = 0; i <= n1; i++)
                 for (int j = 0; j <= n2; j++)
                 {
                     V3 q = o + e1 * (i * l1 / n1) + e2 * (j * l2 / n2);
+                    if (clr != 0 && (clr & Band(M.Dot(q - f, u))) != 0) continue; // nothing in that band's cells
                     if (v.SolidLocal(q) || nearPlane && other.SolidLocal(other.ToLocal(v.ToWorld(q)))) return true;
                 }
             return false;
@@ -293,6 +295,41 @@ public static class Riding
     {
         P.p = v.ToWorld(feet); Board(v, vel, false); P.lp = feet; (UpAxis, UpSign, InRing, ringUpL) = way;
     }
+    /// <summary>Tests: the hitbox point by point everywhere (Clear off), to check it answers the same.</summary>
+    internal static bool NoFastClear;
+    /// <summary>Tests: how many times a band was found empty.</summary>
+    internal static long Cleared;
+    /// <summary>Tests: does the body with its feet at local point f of v (standing toward the ring's axis there, in a ring) overlap a block?</summary>
+    internal static bool TestHits(Vessel v, V3 f)
+    {
+        var keep = (UpAxis, UpSign, InRing, ringUpL);
+        try { if (RingUp(v, f, out var u)) { InRing = true; ringUpL = u; } else InRing = false; return ColFine(v, f); }
+        finally { (UpAxis, UpSign, InRing, ringUpL) = keep; }
+    }
+    /// <summary>The body's three height bands (feet, middle, head: bits 1, 2, 4) a point h up from the feet is in.</summary>
+    static int Band(double h) => h < BandLow ? 1 : h < BandHigh ? 2 : 4;
+    const double BandLow = .35, BandHigh = 1.1;
+    /// <summary>Which of the body's height bands (feet at f) have no block in any cell they could reach (bits as <see cref="Band"/>): the
+    /// hitbox's points there need no test (walking, only the feet's band is near the floor). None where the ground or a bearing's other
+    /// half counts (unknown), or an elevator car is near.</summary>
+    static int Clear(Vessel v, V3 f, V3 u, V3 a1, V3 a2, bool unknown)
+    {
+        if (NoFastClear || unknown || Elevator.OnVessels > 0 && Elevator.NearOnVessel(v, f, H + 1)) return 0;
+        double hw = PlayerPhysics.HW + .01; int clr = 0;
+        for (int b = 0; b < 3; b++)
+        {
+            double h0 = b == 0 ? -.01 : b == 1 ? BandLow - .01 : BandHigh - .01, h1 = b == 0 ? BandLow + .01 : b == 1 ? BandHigh + .01 : H + .01;
+            V3 lo = new(1e18, 1e18, 1e18), hi = new(-1e18, -1e18, -1e18);
+            for (int i = 0; i < 8; i++)
+            {
+                V3 q = f + u * ((i & 1) == 0 ? h0 : h1) + a1 * ((i & 2) == 0 ? -hw : hw) + a2 * ((i & 4) == 0 ? -hw : hw);
+                lo = new V3(Math.Min(lo.X, q.X), Math.Min(lo.Y, q.Y), Math.Min(lo.Z, q.Z)); hi = new V3(Math.Max(hi.X, q.X), Math.Max(hi.Y, q.Y), Math.Max(hi.Z, q.Z));
+            }
+            if (v.NoCellsIn(lo, hi)) clr |= 1 << b;
+        }
+        if (clr != 0) Cleared++;
+        return clr;
+    }
     static bool Col(Vessel v, V3 f, double[] heights, bool partner = true)
     {
         V3 u = Up, a1 = InRing ? new V3(-u.Y, u.X, 0) : Ax((UpAxis + 1) % 3), a2 = InRing ? new V3(0, 0, 1) : Ax((UpAxis + 2) % 3); double hw = PlayerPhysics.HW; // in a ring: along it and along its axis
@@ -300,9 +337,11 @@ public static class Riding
         // at a ring station's bearing the other half's blocks count too (near its seal plane)
         var br = Bearings.All.Count > 0 ? Bearings.Of(v) : null; Vessel other = br?.Other(v); bool nearPlane = false;
         if (br != null && partner) { var (s0, rho0) = br.Where(v, f); nearPlane = Math.Abs(s0) < H + 1 && rho0 < Bearing.Seal + 1; }
+        var clr = Clear(v, f, u, a1, a2, nearPlane || ground); if (clr == 7) return false;
         foreach (var o in Collision.HOF)
             foreach (double h in heights)
             {
+                if ((clr & Band(h * H / 1.75)) != 0) continue; // nothing in that band's cells
                 V3 q = f + a1 * (o[0] * hw) + a2 * (o[1] * hw) + u * (h * H / 1.75);
                 if (v.SolidLocal(q)) return true; // straight cells and a ring's band
                 if (nearPlane && other.SolidLocal(other.ToLocal(v.ToWorld(q)))) return true;

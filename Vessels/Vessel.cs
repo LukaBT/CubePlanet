@@ -595,6 +595,34 @@ public sealed class Vessel
         if (id == Blocks.Ice && StateAt(x, y, z) is int st && st is > 0 and < 8) return fy < st / 8.0;
         return Selects(id, VARG[id] ? StateAt(x, y, z) : 0, fx, fy, fz);
     }
+    /// <summary>No block in any cell, straight or ring, that the local box lo..hi could reach: a fast "nothing to hit here" for the
+    /// player's hitbox, which otherwise tests thousands of points a frame (false: a block may be there, or a ring cell range across the
+    /// ring's seam, so test it point by point).</summary>
+    public bool NoCellsIn(V3 lo, V3 hi)
+    {
+        for (int x = (int)Math.Floor(lo.X); x <= (int)Math.Floor(hi.X); x++)
+            for (int y = (int)Math.Floor(lo.Y); y <= (int)Math.Floor(hi.Y); y++)
+                for (int z = (int)Math.Floor(lo.Z); z <= (int)Math.Floor(hi.Z); z++)
+                    if (x < RX / 2 && Get(x, y, z) != 0) return false;
+        if (Ring is not { } r) return true;
+        // the ring's cells: the box's corners in ring coordinates
+        double x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18, z0 = 1e18, z1 = -1e18;
+        for (int i = 0; i < 8; i++)
+        {
+            V3 g = RingCoords(new V3((i & 1) == 0 ? lo.X : hi.X, (i & 2) == 0 ? lo.Y : hi.Y, (i & 4) == 0 ? lo.Z : hi.Z));
+            x0 = Math.Min(x0, g.X); x1 = Math.Max(x1, g.X); y0 = Math.Min(y0, g.Y); y1 = Math.Max(y1, g.Y); z0 = Math.Min(z0, g.Z); z1 = Math.Max(z1, g.Z);
+        }
+        if (x1 - x0 > r.N / 2) return false; // across the seam
+        // (a tenth of a cell more each way: within a box a couple of metres across the band's bend from its corners is under a centimetre)
+        const double e = .1;
+        int ya = Math.Max(0, (int)Math.Floor(y0 - e)), yb = Math.Min(r.T - 1, (int)Math.Floor(y1 + e)), za = Math.Max(0, (int)Math.Floor(z0 - e)), zb = Math.Min(r.W - 1, (int)Math.Floor(z1 + e));
+        if (ya > yb || za > zb) return true; // off the band
+        for (int x = (int)Math.Floor(x0 - e); x <= (int)Math.Floor(x1 + e); x++)
+            for (int y = ya; y <= yb; y++)
+                for (int z = za; z <= zb; z++)
+                    if (Get(x, y, z) != 0) return false;
+        return true;
+    }
     public bool SolidLocal(V3 l)
     {
         int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z), id = Get(x, y, z);

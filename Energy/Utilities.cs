@@ -523,7 +523,7 @@ public sealed class ElevatorStopBehavior : BlockBehavior
 public static class Elevator
 {
     public const double PlayerKg = 80, MotorEff = .8, Regen = .5, Speed = 3, Thick = .125, FrictionPerBlock = .01; public const int MaxRails = 96;
-    public sealed class Car { public BlockEntity E; public V3 At; public V3 LocalAt; public bool HasLocal; }
+    public sealed class Car { public BlockEntity E; public V3 At; public V3 FloorAt; public double FloorFy = double.NaN; }
     /// <summary>Every elevator motor (filled when placed and by the energy tick, so loaded worlds find theirs).</summary>
     public static readonly ConcurrentDictionary<long, Car> Cars = new();
     public static void Add(BlockEntity e)
@@ -649,14 +649,37 @@ public static class Elevator
         above = g.Y - m.Y - c.E.Num("fy"); return true;
     }
     /// <summary>Collision on a vessel: is point l (its frame) inside the floor of one of its cars? (Vessel.SolidLocal.)</summary>
+    /// <summary>The middle of a vessel car's floor as it is now (its vessel's frame) and a radius (m) round it holding the whole floor;
+    /// worked out again when the car has moved.</summary>
+    static V3 FloorLocal(Car c, Vessel v, out double rad)
+    {
+        double fy = c.E.Num("fy"); int n = (int)c.E.Num("car"); rad = n + 3;
+        if (fy != c.FloorFy)
+        {
+            var m = c.E.Pos; int fx = (int)c.E.Num("cdx"), fz = (int)c.E.Num("cdz"); double k = .5 + n / 2.0; // (OverLocal: the floor spans .5 .. .5 + n out from the motor's middle)
+            c.FloorAt = v.Point(m.X + .5 + fx * k, m.Y + fy, m.Z + .5 + fz * k); c.FloorFy = fy;
+        }
+        return c.FloorAt;
+    }
+    /// <summary>Is any car's floor of vessel v within r of local point l? (The player's fast hitbox test.)</summary>
+    public static bool NearOnVessel(Vessel v, V3 l, double r)
+    {
+        foreach (var c in Cars.Values)
+        {
+            if (c.E.Pos.V != v.Id || c.E.Num("car") <= 0) continue;
+            V3 fl = FloorLocal(c, v, out double rad); if ((l - fl).Len2 <= (rad + r) * (rad + r)) return true;
+        }
+        return false;
+    }
     public static bool SolidOnVessel(Vessel v, V3 l)
     {
         foreach (var c in Cars.Values)
         {
             if (c.E.Pos.V != v.Id || c.E.Num("car") <= 0) continue;
             // (where its motor is in the vessel's frame, kept: walking aboard tests hundreds of points a frame, most nowhere near a car)
-            if (!c.HasLocal) { var m = c.E.Pos; c.LocalAt = v.Point(m.X + .5, m.Y + .5, m.Z + .5); c.HasLocal = true; }
-            if ((l - c.LocalAt).Len2 > (MaxRails + 8.0) * (MaxRails + 8.0)) continue;
+            // (only near where its floor is now: walking aboard tests thousands of points a frame, most nowhere near a car, and the whole
+            // rail's reach took in most of a ring station's spoke)
+            V3 fl = FloorLocal(c, v, out double rad); if ((l - fl).Len2 > rad * rad) continue;
             if (OverLocal(c, v, l, 0, out double above) && above < 0 && above >= -Thick) return true;
         }
         return false;

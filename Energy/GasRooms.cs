@@ -69,6 +69,7 @@ public sealed class GasRoom : GasStore
     internal GasRooms.Fill Cells;   // null until filled (after loading)
     internal GasRooms.Box Box; internal long Seen;
     internal List<(BlockPos p, int face, double h)> DrawFaces; internal object DrawKey; // the pool's faces to draw (MovingParts)
+    internal object PoolWork; // the pool's faces being found again, a slice a frame (MovingParts)
     internal int[] LayerY; internal double[] LayerA; // room per layer of cells, from the bottom up (for the pool's surface)
     internal (int b, int f, int x0, int y0, int z0, int x1, int y1, int z1)? Legacy; // an old save's cuboid tank until it is loaded
     public override long Key => Valve.Key;

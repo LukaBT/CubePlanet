@@ -209,6 +209,9 @@ public static class VesselLight
     // ---------- inside or out ----------
     /// <summary>Cell (x, y, z) of v is inside: under a ring's sky (its hall, the houses in it), or in a sealed room. (Not a cell beside one: a
     /// floor plate's cell is in its room, the plate sealing only its bottom, and the space under the hull beside it was taken for inside.)</summary>
+    /// <summary>Is local point l of v in its ring's hall: in its band, under the ring's sky or in a sealed room (the faces there are lit
+    /// inside)? From there no outside face is in sight near by (Shadows: the ships' shadows are left out).</summary>
+    public static bool InRingHall(Vessel v, V3 l) => v.Ring is { Hull: false } && v.RingCellAt(l, out int x, out int y, out int z, out _) && Inside(v, x, y, z);
     public static bool Inside(Vessel v, int x, int y, int z)
     {
         if (v.InRing(x) && y >= 0 && y < v.Ring.T && y < Col(v, x, z).hi) return true; // a ring's hall under its sky (a closed house in its town too; opened to space, still under it)

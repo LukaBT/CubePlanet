@@ -159,6 +159,12 @@ public static unsafe partial class Gpu
     public static void Push(float x, float y, float z, float wt) { if (Dx.On) { Dx.SetPush(x, y, z, wt); return; } var d = stackalloc float[8] { x, y, z, wt, 0, 0, 0, 0 }; vk.CmdPushConstants(cb, playout, ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit, 0, 32, d); }
     /// <summary>The second half of the push constants (uVO, uVA: a vessel's water, <see cref="MovingParts.DrawVesselWater"/>).</summary>
     public static void PushR(float a, float b, float c, float d, float e, float f, float g, float h) { if (Dx.On) { Dx.SetPushR(a, b, c, d, e, f, g, h); return; } var p = stackalloc float[8] { a, b, c, d, e, f, g, h }; vk.CmdPushConstants(cb, playout, ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit, 32, 32, p); }
+    /// <summary>All the push constants at once (Push, PushK and PushR in one call: a vessel's section, hundreds a frame).</summary>
+    public static void PushAll(float x, float y, float z, float wt, float kx, float ky, float kz, float kw, float a, float b, float c, float d, float e, float f, float g, float h)
+    {
+        if (Dx.On) { Dx.SetPush(x, y, z, wt); Dx.SetPushK(kx, ky, kz, kw); Dx.SetPushR(a, b, c, d, e, f, g, h); return; }
+        var p = stackalloc float[16] { x, y, z, wt, kx, ky, kz, kw, a, b, c, d, e, f, g, h }; vk.CmdPushConstants(cb, playout, ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit, 0, 64, p);
+    }
     public static void PushK(float r, float g, float b, float a) { if (Dx.On) { Dx.SetPushK(r, g, b, a); return; } var d = stackalloc float[4] { r, g, b, a }; vk.CmdPushConstants(cb, playout, ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit, 16, 16, d); }
     public static void BindVB(Buffer b, ulong off) { if (b.Handle == boundVB.Handle && off == boundVBOff) return; boundVB = b; boundVBOff = off; vk.CmdBindVertexBuffers(cb, 0, 1, &b, &off); }
     public static void BindIB(Buffer b, ulong off, IndexType t) { if (b.Handle == boundIB.Handle && off == boundIBOff && t == boundIT) return; boundIB = b; boundIBOff = off; boundIT = t; vk.CmdBindIndexBuffer(cb, b, off, t); }
