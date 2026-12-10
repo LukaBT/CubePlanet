@@ -1481,6 +1481,8 @@ time to thaw.
 - **The HUD** under the compass gives the air's temperature, and in a room a second line: SEALED, NO LEAK or LEAKING (its holes, the
   nearest one's distance), the heat put in, what its outer walls radiate away, and what air going out takes. It had said 20 C over the
   frozen lake: Atmosphere.At gave the gas law's temperature (always 293 K), not the room's own (GasRoom.Temp).
+  The first line's tag follows the room too: (SEALED ROOM) only with no hole, (LEAKING ROOM) while it leaks, (ROOM) while it is
+  still being measured. It had said SEALED ROOM over a dug-out floor.
 - **--roomreport NAME** (no window, nothing saved): a saved world's vessels and rooms, each filled again: closed, or where its air gets out.
   The big ring station is two vessels (the spinning ring and the still part on its bearing) with four rooms: the hall (with the spokes,
   hub, the bearing's passage, node and habitat: one room of 9.6 million m3), the airlock chamber (29 m3), the liquid hydrogen tank

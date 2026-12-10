@@ -39,7 +39,15 @@ public static partial class UI
         else a = Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
         roomText = room == null ? null : RoomLine(room, new V3(C.x, C.y, C.z));
         string temp = $"{a.T - 273.15:0.0} C";
-        return airText = a.Bar <= 0 ? (room != null ? $"VACUUM {temp} (SEALED ROOM)" : "VACUUM") : $"{(a.Gas > 0 ? CubePlanet.Gas.Name(a.Gas).ToUpperInvariant() + " " : "")}{BarText(a.Bar)} BAR {temp}{(a.Indoor ? " (SEALED ROOM)" : "")}";
+        string tag = RoomTag(room, a.Indoor);
+        return airText = a.Bar <= 0 ? (room != null ? $"VACUUM {temp}{tag}" : "VACUUM") : $"{(a.Gas > 0 ? CubePlanet.Gas.Name(a.Gas).ToUpperInvariant() + " " : "")}{BarText(a.Bar)} BAR {temp}{tag}";
+    }
+    /// <summary>The tag after the air's temperature: " (SEALED ROOM)" only for a room known to have no hole, " (LEAKING ROOM)" while it
+    /// leaks, " (ROOM)" while it is still being measured.</summary>
+    public static string RoomTag(GasRoom room, bool indoor)
+    {
+        if (room == null) return indoor ? " (ROOM)" : "";
+        return room.Leaking ? " (LEAKING ROOM)" : room.Cells == null ? " (ROOM)" : " (SEALED ROOM)";
     }
     /// <summary>A room's state for the HUD: "ROOM 123,456 M3 SEALED  HEAT IN 5.00 MW  RADIATES 1.50 MW" (or LEAKING, its holes).</summary>
     public static string RoomLine(GasRoom r, V3 from)

@@ -58,7 +58,7 @@ public static class Atmosphere
         public double Density => Gas > 0 ? Bar * 1e5 * (Make is { } c ? Substance.MolarMass(c) : CubePlanet.Gas.MolarMass[Gas]) / (8.314 * T) : 0;
         /// <summary>Gas per m^3, mol.</summary>
         public double MolPerM3 => Bar * 1e5 / (8.314 * T);
-        public string Text => IsVacuum ? "VACUUM" : $"{CubePlanet.Gas.Name(Gas).ToUpperInvariant()} {Bar:0.00} BAR {T - 273.15:0} C{(Indoor ? " (SEALED ROOM)" : "")}";
+        public string Text => IsVacuum ? "VACUUM" : $"{CubePlanet.Gas.Name(Gas).ToUpperInvariant()} {Bar:0.00} BAR {T - 273.15:0} C{(Indoor ? " (IN A ROOM)" : "")}";
     }
 
     /// <summary>Air density at sea level on Earth (20 C), kg/m^3: what wind turbines are rated for.</summary>
