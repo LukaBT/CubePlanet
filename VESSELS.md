@@ -1538,3 +1538,47 @@ Earth, blocks that give off light; and the solar panels looked wrong.
   neighbours (Chunk.HasLight, cached per chunk version) as well as lit lamps, with its own 15-block margin (the sky light's stays 8);
   placing or breaking a light block relights the 27 chunks round it. Generated lava and magma now light their caves: --meshhash is
   6F0E497BCCF509C2 (TRIHASH 425344069222650A; with light blocks off it is the old F17B2C1B711B47EA exactly), meshing ~9 % slower. 581 self-tests.
+
+## 26. The Starship to the ring station (2026-12-10)
+
+The user: the rocket that takes you to the ring station made like Starship, its size and mass; 5,000 t at liftoff with the cargo
+counted in it, as much cargo as it can take to orbit and dock, and the autopilot's manoeuvres made as efficient as they can be.
+
+- **The rocket** (Diagnostics/DemoStarship.cs, BuildStarship; the Earth launch world `--demoearthlaunch` / `--demorocket` now has it,
+  the hull rocket stays for the self-tests): one 9 m Hull Frame, 102 m of hull and an 18 m nose (2 x the diameter) with the docking
+  hatch on its flat top: 123 m tall. Booster: 33 Methane Engines (Raptor-like; the cells nearest the axis and a pinwheel of 4 that keeps
+  the push on it) under a layer of pipes round the frame, its oxygen (2.66 kt room) and methane (729 t) tanks, 68 m: 3.39 kt like Super
+  Heavy's. The hot-staging ring: two layers, a Decoupler on the axis in the booster's top bulkhead. Ship: 3 Methane Engines and 3 new
+  **Methane Vacuum Engines** (Raptor Vacuum-like: 2,530 kN, Isp 380 s, 2 t, no gimbal; each three placed so its push is on the axis)
+  hanging in that ring with 26 reaction wheels, its tanks (1.18 kt, like Starship's), the payload bay (decks at 95, 99, 103, 107, 111; the
+  pod and 24 chests on the lowest two), 16 RCS pods outside the skin. Dry: booster about 170 t, ship about 200 t. A taller tower by the pad.
+- **A decoupler on a hull's axis cuts the whole hull** (VesselPhysics.HullCut): with its north face along the hull's axis it cuts every
+  hold across the plane of that face (skin panels, plates, pipes), for the stages (segments) and for the split; any other decoupler cuts
+  only at its own face as before. The booster's fuel line ends at it, so each stage burns only its own tanks.
+- **A tank's liquid now goes with its port when the vessel splits** (GasRooms.ValveMoved carried only a room's gas: a stage split off as a
+  new vessel, its tanks full and no gas in them, came away empty) and its room forms again in the same step its engines first ask for it
+  (TankPortBehavior.Lumps), not some frames later. Docked rooms joining keep their liquid too (Mix).
+- **The guided climb** (LaunchAutopilot.Guided, for a rocket with stages whose mass over drag area is over 40,000 kg/m^2; the Starship's
+  is 67,000): searched first with a point-mass model of the game's planet, air, drag and engines (kick, propellant split, insertion
+  height), then tuned in the game with `--starshipclimb` (a small target in the station's orbit instead of the station: 6 s a try).
+  - First stage: up to 600 m, tipped 3 degrees, then along its velocity (a gravity turn), full throttle under 2.5 g, eased off past 90 %
+    of 35 kPa. A plain gravity turn was touchy: kicks of 2.0, 2.25 and 2.5 degrees staged climbing 470, 360 and 30 m/s, and the ship makes
+    orbit only from about 450 to 650. So above 1.5 km it steers back onto the best run's profile (velocity tilt by height), at most 3
+    degrees off its velocity: every kick from 2 to 3.5 degrees and 450 to 800 m now stages at 26.8 km, 910 m/s, climbing 517.
+  - Second stage: closed-loop guidance straight into a 67 x 90 km orbit (its lowest point out of the air, its highest at the station):
+    each step the net radial acceleration is planned linear in time so the height and a zero climb rate arrive with the speed; the thrust's
+    radial part is that plus gravity less the centrifugal part. With thrust under weight (0.6 at staging) a plan it couldn't fly asked for
+    more climb as the climb rate fell and pointed it straight up for 40 s, gaining no speed along the orbit: such a plan is now planned
+    longer, and it points at most 53 degrees up (100 m/s better there).
+  - No parking orbit, no phasing, no transfer burn: in the model inserting straight into the transfer orbit leaves 47 m/s more than the
+    72 km parking orbit and a transfer, 15 more than a 67 km one. The window puts the station 1.5 km ahead of the first apoapsis (the lead
+    changes 0.316 rad from liftoff to there, measured).
+- **Rendezvous at the cheapest time** (PlanTime): of the Clohessy-Wiltshire transfers to the standoff point (40 s, or 1.2 turns for a
+  slow turner, up to one orbit), the one whose burn now plus stop there costs least (2 m/s a 1,000 s on time). It was d / (2 + d / 150) s:
+  16 km in 300 s took about 110 m/s. For every rocket.
+- **Docking a heavy ship** (VesselDocking.AssistStep): its turn rate no more than its wheels can stop in the angle left, its sideways speed
+  no more than its RCS can stop in the offset left, and it closes in no faster than the offset can be taken out on the way. The 2 kt
+  ship's RCS pushes about 4 mm/s^2: before, it swung 20 to 40 degrees past and back and came in 15 m off the axis, pressed on the station.
+- **Cargo**: propellant split 74 / 26 between booster and ship was best at every load tried (each 50 t of propellant traded for cargo is
+  about 77 m/s at orbit). Rendezvous and stop take about 26 m/s from the 67 x 90 km orbit. Loaded with 2,109 t + 741 t the rest of the
+  5,000 t is 1.78 kt of cargo (steel ingots in the 24 chests), keeping about 50 m/s spare for the docking.

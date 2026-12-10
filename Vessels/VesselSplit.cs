@@ -132,6 +132,7 @@ public static class VesselSplit
                 long a = Vessel.CellKey(d.X, d.Y, d.Z), b = Vessel.CellKey(bx, by, bz);
                 cutSet.Add((a, b)); cutSet.Add((b, a));
             }
+        var planes = fired == null ? new List<double>() : VesselPhysics.HullCuts(v, fired); // (a decoupler on a hull's axis cuts the whole hull)
         // connected parts
         var part = new Dictionary<long, int>(); var parts = new List<List<(int x, int y, int z, int id, int st)>>(); var nb = new List<(int x, int y, int z)>();
         foreach (var c in v.Cells())
@@ -146,7 +147,7 @@ public static class VesselSplit
                 foreach (var (nx, ny, nz) in nb)
                 {
                     long nk = Vessel.CellKey(nx, ny, nz);
-                    if (v.Get(nx, ny, nz) == 0 || part.ContainsKey(nk) || cutSet.Contains((k, nk))) continue;
+                    if (v.Get(nx, ny, nz) == 0 || part.ContainsKey(nk) || cutSet.Contains((k, nk)) || planes.Count > 0 && VesselPhysics.Crosses(v, planes, x, y, z, nx, ny, nz)) continue;
                     part[nk] = pi; q.Enqueue((nx, ny, nz));
                 }
             }

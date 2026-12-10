@@ -47,6 +47,9 @@ public static class LaunchAutopilot
         var inf0 = VesselPhysics.Get(v); if (inf0.FuelPorts.Count > 0) TankPortBehavior.Lumps(v, inf0.FuelPorts.Select(p => (p.x, p.y, p.z))); // (a hull's tanks' liquid: asleep on the pad its mass isn't brought up to date)
         double cda = Math.Max(1e-3, VesselPhysics.Get(v).CdA[2]), beta = v.Mass / cda; // (along its up: the nose first)
         if (beta < 6000) { TurnTo = 40000; TurnTilt = 40; MaxQ = 30000; AscentDrift = .637; Direct = false; } else { TurnTo = HeavyTurnTo; TurnTilt = HeavyTurnTilt; MaxQ = HeavyMaxQ; AscentDrift = HeavyDrift; Direct = true; }
+        Guided = beta >= GuidedBeta && VesselPhysics.Get(v).Decouplers.Count > 0; if (Guided) { Direct = false; MaxQ = GuidedMaxQ; }
+        if (Environment.GetEnvironmentVariable("CP_KICK") is string kk && kk.Split(',') is { Length: >= 2 } k2) // (tuning: kick height, angle[, insertion height])
+        { var ci = System.Globalization.CultureInfo.InvariantCulture; KickAlt = double.Parse(k2[0], ci); KickTilt = double.Parse(k2[1], ci); if (k2.Length > 2) InsertAlt = double.Parse(k2[2], ci); }
         if (Environment.GetEnvironmentVariable("CP_CLIMB") is string cl && cl.Split(',') is { Length: 3 } c)
         { var ci = System.Globalization.CultureInfo.InvariantCulture; TurnTo = double.Parse(c[0], ci); TurnTilt = double.Parse(c[1], ci); MaxQ = double.Parse(c[2], ci); }
         Beta = beta;
@@ -57,6 +60,41 @@ public static class LaunchAutopilot
     /// of the air, not only its highest at the parking height. A big rocket's reaction wheels turn it so slowly that a coast up from 40 km
     /// left it pointing up when the circularising burn was due: it fell back.</summary>
     public static bool Direct;
+    /// <summary>
+    /// The guided climb, for a very heavy, slender rocket (mass over drag area over <see cref="GuidedBeta"/>: the 5,000 t Starship, about
+    /// 85,000 kg/m^2), which the air hardly brakes but whose low thrust to weight makes every second of climbing cost (VESSELS.md section 26):
+    /// <list type="bullet">
+    /// <item>first stage: straight up to <see cref="KickAlt"/>, tipped <see cref="KickTilt"/> toward the orbit, then along its velocity
+    /// (a gravity turn: no thrust spent turning), full throttle held under <see cref="GuidedMaxQ"/> of dynamic pressure and 2.5 g;</item>
+    /// <item>after staging: closed-loop guidance straight into the transfer orbit (its lowest point <see cref="InsertAlt"/> up, out of the
+    /// air, its highest at the target's height): each step the climb rate wanted is planned so the height and a zero climb rate are
+    /// reached together when the speed is (the radial acceleration linear in the time left), the rest of the thrust along the orbit;</item>
+    /// <item>no parking orbit, no phasing, no transfer burn: the launch window puts the target a little ahead of where the rocket's
+    /// apoapsis will be, and the rendezvous closes it at the cheapest time (<see cref="PlanTime"/>).</item>
+    /// </list>
+    /// Searched with a model of the climb before (kick height and angle, propellant split, insertion height): inserting into the 67 x
+    /// 90 km transfer orbit leaves about 47 m/s more than a 72 km parking orbit and a transfer, and 15 more than a 67 km one.
+    /// </summary>
+    public static bool Guided;
+    public const double GuidedBeta = 40000, GuidedMaxQ = 35000; public static double InsertAlt = 67000, KickAlt = 600, KickTilt = 3;
+    /// <summary>How much the target's lead changes from liftoff to the rocket's first apoapsis on the guided climb (rad, measured with the
+    /// Starship); how far ahead of the apoapsis the target should then be (m).</summary>
+    public static double GuidedDrift = .34; public const double GuidedAhead = 1500;
+    /// <summary>
+    /// The first stage's climb (the velocity's tilt from vertical, degrees, by height, km), from the best of the kicks tried in the game
+    /// (600 m, 3 degrees; staging climbing about 510 m/s). A plain gravity turn was touchy: a kick of 2.0, 2.25 or 2.5 degrees staged
+    /// climbing 470, 360 or 30 m/s (the 35 kPa limit throttles it down and the turn feeds on itself), and the second stage only makes orbit
+    /// from about 450 to 650. So above 1.5 km the booster steers back onto this profile, at most <see cref="AoaMax"/> off its velocity.
+    /// </summary>
+    static readonly double[] RefAlt = { 0, .6, 1.4, 2.7, 4.4, 6.6, 9.4, 12.6, 16.4, 20.6, 25.3, 30, 40 }, RefTilt = { 0, 2.0, 4.3, 9.9, 16.9, 24.8, 32.6, 39.7, 45.9, 50.9, 54.8, 58.0, 63.0 };
+    public const double AoaMax = 3;
+    static double RefTiltAt(double altKm)
+    {
+        int i = 1; while (i < RefAlt.Length - 1 && RefAlt[i] < altKm) i++;
+        double t = Math.Clamp((altKm - RefAlt[i - 1]) / (RefAlt[i] - RefAlt[i - 1]), 0, 1); return RefTilt[i - 1] + (RefTilt[i] - RefTilt[i - 1]) * t;
+    }
+    /// <summary>Stages dropped on this climb (the guided climb's second stage is guided into orbit).</summary>
+    static int staged;
     static double airTop = -1;
     /// <summary>Where the air ends (m up): its density 0 from there.</summary>
     public static double AirTop { get { if (airTop < 0) { double h = 20000; while (h < 400000 && Atmosphere.Outside(R + h).Density > 0) h += 250; airTop = h; } return airTop; } }
@@ -92,15 +130,16 @@ public static class LaunchAutopilot
     {
         var pod = VesselPhysics.Get(rocket).Pod; if (pod == null || target == null) return false;
         (podX, podY, podZ) = pod.Value; podId = rocket.Get(podX, podY, podZ);
-        V = rocket; Target = target; Clock = 0; Log.Clear(); Go(Pad); arriveAt = double.NaN; ClimbFor(rocket);
-        Note($"climb: tilt {TurnTilt:0} deg by {TurnTo / 1000:0} km, at most {MaxQ / 1000:0} kPa (mass over drag area {Beta:0} kg/m2)");
+        V = rocket; Target = target; Clock = 0; Log.Clear(); Go(Pad); arriveAt = double.NaN; ClimbFor(rocket); staged = 0; liftLead = double.NaN;
+        Note(Guided ? $"climb: guided (up to {KickAlt:0} m, tipped {KickTilt:0.##} deg, a gravity turn under {GuidedMaxQ / 1000:0} kPa; after staging guided into a {InsertAlt / 1000:0} km x target orbit; mass over drag area {Beta:0} kg/m2)"
+                    : $"climb: tilt {TurnTilt:0} deg by {TurnTo / 1000:0} km, at most {MaxQ / 1000:0} kPa (mass over drag area {Beta:0} kg/m2)");
         rocket.Sas = true; rocket.HoldSpin = false; rocket.RcsTurn = new V3(); return true;
     }
     /// <summary>The mission for the world save (null when none is flying): the two vessels' ids, the phase, the clocks, the pod's cell.</summary>
     public static JsonObject Save() => V == null || Target == null ? null : new JsonObject
     {
         ["vessel"] = V.Id, ["target"] = Target.Id, ["phase"] = Phase, ["clock"] = Clock, ["phase_clock"] = PhaseClock,
-        ["arrive_at"] = double.IsNaN(arriveAt) ? null : arriveAt, ["pod"] = new JsonArray(podX, podY, podZ), ["climb"] = new JsonArray(TurnTo, TurnTilt, MaxQ, AscentDrift, Direct ? 1 : 0),
+        ["arrive_at"] = double.IsNaN(arriveAt) ? null : arriveAt, ["pod"] = new JsonArray(podX, podY, podZ), ["climb"] = new JsonArray(TurnTo, TurnTilt, MaxQ, AscentDrift, Direct ? 1 : 0, Guided ? 1 : 0, staged),
     };
     /// <summary>After the vessels are loaded: the saved mission flies on (a docking phase starts its docking autopilot again).</summary>
     public static void Load(JsonObject j)
@@ -112,7 +151,7 @@ public static class LaunchAutopilot
         (podX, podY, podZ) = ((int)pa[0], (int)pa[1], (int)pa[2]); podId = v.Get(podX, podY, podZ); if (podId == 0) return;
         V = v; Target = t; Phase = (int)j["phase"]; Clock = (double)j["clock"]; PhaseClock = (double)j["phase_clock"];
         arriveAt = j["arrive_at"] is JsonNode aa ? (double)aa : double.NaN; dockCount = Vessels.All.Count;
-        if (j["climb"] is JsonArray cj && cj.Count >= 4) { TurnTo = (double)cj[0]; TurnTilt = (double)cj[1]; MaxQ = (double)cj[2]; AscentDrift = (double)cj[3]; Direct = cj.Count > 4 && (double)cj[4] > .5; } else { TurnTo = 40000; TurnTilt = 40; MaxQ = 30000; AscentDrift = .637; Direct = false; }
+        if (j["climb"] is JsonArray cj && cj.Count >= 4) { TurnTo = (double)cj[0]; TurnTilt = (double)cj[1]; MaxQ = (double)cj[2]; AscentDrift = (double)cj[3]; Direct = cj.Count > 4 && (double)cj[4] > .5; Guided = cj.Count > 5 && (double)cj[5] > .5; staged = cj.Count > 6 ? (int)(double)cj[6] : 0; } else { TurnTo = 40000; TurnTilt = 40; MaxQ = 30000; AscentDrift = .637; Direct = false; Guided = false; staged = 0; }
         if (Phase is Done or Failed) V = null;
     }
     public static void Abort() { if (V != null) Quiet(V); if (VesselDocking.Assist == V) VesselDocking.StopAssist(); V = null; State = ""; }
@@ -129,6 +168,9 @@ public static class LaunchAutopilot
     /// <summary>How far the target must lead the pad at liftoff.</summary>
     public static double LaunchLead(double r2) => LaunchLead(r2, AscentDrift);
     public static double LaunchLead(double r2, double drift) => HohmannLead(R + ParkAlt, r2) - drift + Margin;
+    /// <summary>The guided climb's: the target that far ahead of the rocket's first apoapsis.</summary>
+    public static double GuidedLead(double r2) => GuidedAhead / r2 - GuidedDrift;
+    static double liftLead = double.NaN;
     /// <summary>Seconds until the next apoapsis (infinite on an escape path).</summary>
     static double TimeToApo(V3 r, V3 v)
     {
@@ -183,8 +225,9 @@ public static class LaunchAutopilot
         var inf = VesselPhysics.Get(v); var e = inf.Engines.FirstOrDefault(q => !q.D.Rcs && v.Engines.Contains(q.Key)) ?? inf.Engines.FirstOrDefault(q => !q.D.Rcs);
         if (e == null) return 0;
         double f = inf.Tanks.Where(t => t.Seg == e.Seg && t.Prop == e.D.Fuel).Sum(t => v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0), o = inf.Tanks.Where(t => t.Seg == e.Seg && t.Prop == e.D.Oxidizer).Sum(t => v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0);
-        foreach (var (px, py, pz, _) in inf.FuelPorts) // (a hull's tanks: sealed spaces filled at their ports)
+        foreach (var (px, py, pz, g) in inf.FuelPorts) // (a hull's tanks: sealed spaces filled at their ports; only those its fuel lines reach)
         {
+            if (Array.IndexOf(e.Fuel, g) < 0) continue;
             var room = TankPortBehavior.Tank(v.At(px, py, pz)); if (room == null || room.Holds == 0) continue; 
             if (room.Holds == TankPortBehavior.LiquidOf(e.D.Fuel)) f += TankPortBehavior.Kg(room); else if (room.Holds == TankPortBehavior.LiquidOf(e.D.Oxidizer)) o += TankPortBehavior.Kg(room);
         }
@@ -203,7 +246,8 @@ public static class LaunchAutopilot
         double d = dv.Len, m = v.Mass;
         if (d < done) { v.Throttle = 0; v.Trans = new V3(); return false; }
         double F = MaxThrust(v), rcs = VesselPhysics.Get(v).Engines.Where(e => e.D.Rcs).Sum(e => e.D.ThrustVac) / 6 / m; // (about what pushes one way)
-        if ((d > 1.5 || rcs < .02 && d > Math.Max(done, .5)) && F > 0) // (a heavy ship: its RCS would take minutes over a metre a second)
+        if ((d > 1.5 || rcs < .02 && d > Math.Max(done, rcs < .008 ? .08 : .5)) && F > 0) // (a heavy ship: its RCS would take minutes over a metre a second; one whose RCS
+            // is weaker than the tide 150 m from a station (a 2,000 t ship's: 4 mm/s^2) never stopped there: what it left to the RCS grew)
         {
             v.Trans = new V3(); double ang = Aim(v, dv);
             v.Throttle = ang < .05 ? Math.Min(Math.Min(1, d * m / (F * .4)), MaxAccel * m / F) : 0;
@@ -248,11 +292,11 @@ public static class LaunchAutopilot
             case Pad:
             {
                 ClimbFor(v); // (again each step: a hull's tanks are rooms, which form again a few seconds after loading: till then it weighs as if dry)
-                double lead = LaunchLead(r2), wait = (lead - phi) / Math.Sqrt(Mu / (r2 * r2 * r2)); // the target's lead grows as it flies on
+                double lead = Guided ? GuidedLead(r2) : LaunchLead(r2), wait = (lead - phi) / Math.Sqrt(Mu / (r2 * r2 * r2)); // the target's lead grows as it flies on
                 if (wait < 0) wait += 2 * Math.PI / Math.Sqrt(Mu / (r2 * r2 * r2));
                 calm = wait;
                 State = $"T-{wait:0} S  (LIFTOFF WHEN THE TARGET LEADS BY {lead * 180 / Math.PI:0.00} DEG, NOW {phi * 180 / Math.PI:0.00})";
-                if (phi >= lead && phi < lead + .05) { Note($"liftoff: {VesselSplit.Stage(v)} ({Mass.Text(v.Mass)}, mass over drag area {Beta:0} kg/m2: {(Direct ? "the heavy climb" : "the light climb")})"); v.Throttle = 1; v.Asleep = false; Go(Ascent); }
+                if (phi >= lead && phi < lead + .05) { liftLead = phi; Note($"liftoff: {VesselSplit.Stage(v)} ({Mass.Text(v.Mass)}, mass over drag area {Beta:0} kg/m2: {(Guided ? "the guided climb" : Direct ? "the heavy climb" : "the light climb")}; {DvLeft(v):0} m/s in this stage)"); v.Throttle = 1; v.Asleep = false; Go(Ascent); }
                 return;
             }
             case Ascent:
@@ -264,9 +308,11 @@ public static class LaunchAutopilot
                     string s = VesselSplit.Stage(v); if (s.StartsWith("No more")) { Quiet(v); Note($"out of propellant at {alt / 1000:0.0} km, {vel.Len:0} m/s"); Go(Failed); Abort(); return; }
                     var upper = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId);
                     if (upper != null && upper != v) { V = v = upper; s += "; " + VesselSplit.Stage(v); }
-                    double twr = MaxThrust(v) / (v.Mass * PlanetBody.Gravity(r.Len));
-                    Note($"staging at {alt / 1000:0.0} km, {vel.Len:0} m/s: {s}; the next stage {Mass.Text(v.Mass)}, thrust to weight {twr:0.00} here"); return;
+                    var ni = VesselPhysics.Get(v); TankPortBehavior.Lumps(v, ni.FuelPorts.Select(p => (p.x, p.y, p.z))); // (a part split off as a new vessel: its tanks formed again, their mass)
+                    double twr = MaxThrust(v) / (v.Mass * PlanetBody.Gravity(r.Len)); staged++;
+                    Note($"staging at {alt / 1000:0.0} km, {vel.Len:0} m/s (climbing {M.Dot(vel, up):0}): {s}; the next stage {Mass.Text(v.Mass)}, thrust to weight {twr:0.00} here, {DvLeft(v):0} m/s in it"); return;
                 }
+                if (Guided) { GuidedAscent(v, r, vel, up, east, alt, apo, peri, r2, orbit); return; }
                 // steeply out of the thick air, a late turn (TurnTilt from vertical by TurnTo), the throttle held to MaxQ of dynamic pressure; above,
                 // a climb toward the parking height (the vertical speed wanted falls as it nears it) while the rest of the thrust goes
                 // into the orbit's direction; engines off once the apoapsis is at the parking height
@@ -332,7 +378,13 @@ public static class LaunchAutopilot
                 Quiet(v); var port = PortOf(Target); if (port != null) Aim(v, -port.Value.n);
                 double t = TimeToApo(r, vel); if (Clock - PhaseClock > 30 && v.AngVel.Len < .003) calm = Math.Min(t - 120, ((rt - r).Len - 8000) / Math.Max((vel - vt).Len, 1));
                 State = $"TRANSFER: APOAPSIS IN {t:0} S  {orbit}";
-                if (t < 120 || (rt - r).Len < 8000) { Note($"rendezvous from {(rt - r).Len / 1000:0.00} km"); arriveAt = double.NaN; Go(Rendezvous); }
+                if (t < 120 || (rt - r).Len < 8000)
+                {
+                    var (ra, _) = Kepler.Propagate(r, vel, Mu, t); var (ta, va) = Kepler.Propagate(rt, vt, Mu, t); double phiA = Ahead(ra, ta, M.Nrm(M.Cross(ta, va)));
+                    Note($"rendezvous from {(rt - r).Len / 1000:0.00} km, {DvLeft(v):0} m/s left; at the apoapsis the target {phiA * r2:0} m ahead" +
+                         (double.IsNaN(liftLead) ? "" : $" (its lead {liftLead * 180 / Math.PI:0.000} deg at liftoff, {phiA * 180 / Math.PI:0.000} there: drift {(phiA - liftLead):0.0000} rad)"));
+                    arriveAt = double.NaN; Go(Rendezvous);
+                }
                 return;
             }
             case Rendezvous: case Stop:
@@ -351,18 +403,18 @@ public static class LaunchAutopilot
                     if (Burn(v, -vrel, .05)) { if (v.Throttle == 0 && v.Trans.Len2 > 0) Aim(v, -port.Value.n); return; }
                     Quiet(v); dockCount = Vessels.All.Count;
                     if (!VesselDocking.StartAssist(v)) { Go(Failed); Note("the docking autopilot found no port"); Abort(); return; }
-                    Note($"at the standoff point ({(r - port.Value.at).Len:0} m from the port): the docking autopilot takes over"); Go(Docking); return;
+                    Note($"at the standoff point ({(r - port.Value.at).Len:0} m from the port, {DvLeft(v):0} m/s left): the docking autopilot takes over"); Go(Docking); return;
                 }
                 // the plan: arrive at the standoff point at arriveAt (planned again when it runs low)
                 double tl = arriveAt - Clock;
                 double flip = slow ? FlipTime(v) : 0;
-                if (double.IsNaN(arriveAt) || tl < (slow ? Math.Max(12, flip / 2) : 12))
-                {
-                    double d = rho.Len; tl = slow ? Math.Clamp(d / (1 + d / 300), Math.Max(60, 1.2 * flip), 1800) : Math.Clamp(d / (2 + d / 150), 40, 900); arriveAt = Clock + tl;
-                    Note($"plan: {d:0} m to the standoff point in {tl:0} s");
-                }
                 V3 x = rt / r2, z = h, y = M.Cross(z, x); double n = Math.Sqrt(Mu / (r2 * r2 * r2));
                 V3 w = z * n, rr = rho, vv = vrel - M.Cross(w, rho); // relative position and velocity in the target's turning frame
+                if (double.IsNaN(arriveAt) || tl < (slow ? Math.Max(12, flip / 2) : 12))
+                {   // the cheapest arrival (it was d / (2 + d / 150) s, or d / (1 + d / 300) for a slow turner: fast and dear from far)
+                    double d = rho.Len; tl = PlanTime(rr, vv, x, y, z, n, slow ? Math.Max(60, 1.2 * flip) : 40, out double cost); arriveAt = Clock + tl;
+                    Note($"plan: {d:0} m to the standoff point in {tl:0} s, about {cost:0.0} m/s; {DvLeft(v):0} m/s left");
+                }
                 double x0 = M.Dot(rr, x), y0 = M.Dot(rr, y), z0 = M.Dot(rr, z), c = Math.Cos(n * tl), s = Math.Sin(n * tl), nt = n * tl;
                 // Clohessy-Wiltshire: r(t) = Frr r0 + Frv v0 = 0  ->  v0
                 double a11 = s / n, a12 = 2 * (1 - c) / n, a21 = -2 * (1 - c) / n, a22 = (4 * s - 3 * nt) / n;
@@ -383,6 +435,90 @@ public static class LaunchAutopilot
                 }
                 return;
         }
+    }
+
+    /// <summary>The guided climb (see <see cref="Guided"/>), one step: the first stage a gravity turn, the second guided into the transfer
+    /// orbit; engines off once its apoapsis is at the target's height, then the transfer phase coasts up to it.</summary>
+    static void GuidedAscent(Vessel v, V3 r, V3 vel, V3 up, V3 east, double alt, double apo, double peri, double r2, string orbit)
+    {
+        double vs = M.Dot(vel, up), vh = M.Dot(vel, east), g = PlanetBody.Gravity(r.Len), F = MaxThrust(v), m = v.Mass;
+        double q = .5 * Atmosphere.Outside(r.Len).Density * vel.Len2;
+        if (staged == 0)
+        {   // up, the kick, then along the velocity; full throttle under 2.5 g, eased off past 90 % of the dynamic pressure allowed (never
+            // under the weight)
+            double velTilt = vel.Len > 1 ? Math.Acos(Math.Clamp(vs / vel.Len, -1, 1)) : 0, kick = KickTilt * Math.PI / 180;
+            V3 dir = alt < KickAlt ? up : velTilt < kick ? up * Math.Cos(kick) + east * Math.Sin(kick) : vel / vel.Len;
+            if (alt >= 1500 && velTilt >= kick)
+            {   // back onto the reference climb, never more than AoaMax off the velocity (the thrust lost to it: 0.1 %)
+                double want = velTilt + Math.Clamp(RefTiltAt(alt / 1000) * Math.PI / 180 - velTilt, -AoaMax * Math.PI / 180, AoaMax * Math.PI / 180);
+                dir = up * Math.Cos(want) + east * Math.Sin(want);
+            }
+            Aim(v, dir);
+            double thr = F > 0 ? Math.Min(1, MaxAccel * m / F) : 1;
+            if (F > 0 && q > .9 * GuidedMaxQ) thr = Math.Min(thr, Math.Max(g * m / F, thr * (1 - (q - .9 * GuidedMaxQ) / (.1 * GuidedMaxQ))));
+            v.Throttle = thr;
+            State = $"ASCENT (GRAVITY TURN): TILT {Math.Acos(Math.Clamp(M.Dot(v.Ey, up), -1, 1)) * 180 / Math.PI:0.0} DEG  Q {q / 1000:0.0} KPA  {orbit}";
+            return;
+        }
+        // the second stage: into the orbit from InsertAlt up to the target's height, its lowest point here
+        double rT = R + InsertAlt, vT = Math.Sqrt(Mu * (2 / rT - 2 / (rT + r2)));
+        var inf = VesselPhysics.Get(v); double bar = Atmosphere.Outside(r.Len).Bar, flow = 0;
+        foreach (var e in inf.Engines) if (!e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out) flow += e.D.MassFlow;
+        double a = F > 0 ? F / m : 0, ve = flow > 0 ? F / flow : 3000;
+        if (apo >= r2 && peri >= R + AirTop + 300 || vh >= vT && Math.Abs(vs) < 3 && peri >= R + AirTop + 300 || apo > r2 + 20000)
+        {
+            v.Throttle = 0; arriveAt = double.NaN;
+            Note($"engines off at {alt / 1000:0.0} km, {vel.Len:0} m/s: orbit {(peri - R) / 1000:0.0} x {(apo - R) / 1000:0.0} km, {DvLeft(v):0} m/s left; the target {Ahead(r, Target.ToWorld(Target.CoM), M.Nrm(M.Cross(Target.ToWorld(Target.CoM), Target.Vel))) * 180 / Math.PI:0.00} deg ahead");
+            Go(Transfer); return;
+        }
+        if (a <= 0) { v.Throttle = 1; return; }
+        var (sinP, tgo) = Steer(r.Len, vs, vh, a, ve, rT, vT);
+        V3 dir2 = up * sinP + east * Math.Sqrt(Math.Max(0, 1 - sinP * sinP));
+        double ang = Aim(v, dir2);
+        // the last of it gently, so it stops where it should (about half a second of thrust at the end)
+        double dvLeft = Math.Max(vT - vh, (r2 - apo) / 1000);
+        v.Throttle = Math.Clamp(dvLeft / (a * .5), .05, 1) * (ang < .3 ? 1 : .5);
+        State = $"ASCENT (GUIDED): PITCH {Math.Asin(sinP) * 180 / Math.PI:0.0} DEG, {tgo:0} S TO GO, {vT - vh:0} M/S  {orbit}";
+    }
+    /// <summary>Closed-loop guidance into an orbit whose lowest point is at rT with speed vT there: the sine of the pitch above the horizon
+    /// and the time to go. The net radial acceleration is planned as A + B t so that both the height and a zero climb rate arrive in the time
+    /// to go (from the rocket equation for the speed still to gain); the thrust's radial part is A plus gravity less the centrifugal part.</summary>
+    public static (double sinPitch, double tgo) Steer(double r, double vr, double vh, double a, double ve, double rT, double vT)
+    {
+        double g = Mu / (r * r), cen = vh * vh / r;
+        double dv = Math.Sqrt((vT - vh) * (vT - vh) + vr * vr) + Math.Max(0, g - cen) * 30;
+        double tau = ve / a, tgo = Math.Max(3, tau * (1 - Math.Exp(-Math.Min(dv / ve, 5))));
+        double S(double T) { double dr = rT - r - vr * T; return ((vr * T * T * T / 6 + T * T / 2 * dr) * 12 / (T * T * T * T) + g - cen) / a; } // (A from the two conditions, solved)
+        // a plan it can't fly (more climb than its thrust gives: thrust under weight, the climb rate falling) is planned longer: pointed
+        // straight up it gains no speed along the orbit, which is what would relieve it, and the falling climb rate asked for more still
+        double s = S(tgo), T = tgo;
+        while (s > SteerMax && T < 4 * tgo) { T *= 1.05; s = S(T); }
+        return (Math.Clamp(s, -1, SteerMax), tgo);
+    }
+    /// <summary>The steepest the guided second stage points (sine of the pitch above the horizon).</summary>
+    public const double SteerMax = .8;
+    /// <summary>
+    /// The rendezvous' arrival time: of the Clohessy-Wiltshire transfers from here to the standoff point, the one that costs least (the burn
+    /// now plus the one stopping there), with a light weight on time (2 m/s a 1,000 s), no sooner than tMin and within one target orbit.
+    /// A fast approach is dear: 16 km in 300 s took about 110 m/s; in about a third of an orbit it takes a few.
+    /// </summary>
+    static double PlanTime(V3 rho, V3 vv, V3 x, V3 y, V3 z, double n, double tMin, out double cost)
+    {
+        double x0 = M.Dot(rho, x), y0 = M.Dot(rho, y), z0 = M.Dot(rho, z), vx0 = M.Dot(vv, x), vy0 = M.Dot(vv, y), vz0 = M.Dot(vv, z);
+        double best = tMin, bc = double.MaxValue, period = 2 * Math.PI / n;
+        for (double t = tMin; t <= period; t += 5)
+        {
+            double c = Math.Cos(n * t), s = Math.Sin(n * t), nt = n * t;
+            double a11 = s / n, a12 = 2 * (1 - c) / n, a21 = -2 * (1 - c) / n, a22 = (4 * s - 3 * nt) / n, det = a11 * a22 - a12 * a21;
+            if (Math.Abs(det) < 1e-6 / n || Math.Abs(s) < .02) continue; // (near whole orbits the solution blows up)
+            double b1 = -(4 - 3 * c) * x0, b2 = -(6 * (s - nt) * x0 + y0);
+            double vx = (b1 * a22 - a12 * b2) / det, vy = (a11 * b2 - a21 * b1) / det, vz = -c * z0 * n / s;
+            double d1 = Math.Sqrt((vx - vx0) * (vx - vx0) + (vy - vy0) * (vy - vy0) + (vz - vz0) * (vz - vz0));
+            double ex = 3 * n * s * x0 + c * vx + 2 * s * vy, ey = 6 * n * (c - 1) * x0 - 2 * s * vx + (4 * c - 3) * vy, ez = -n * s * z0 + c * vz;
+            double cc = d1 + Math.Sqrt(ex * ex + ey * ey + ez * ez) + .002 * t;
+            if (cc < bc) { bc = cc; best = t; }
+        }
+        cost = bc - .002 * best; return best;
     }
 
     public static string HudLine() => V == null && Phase == Failed && Log.Count > 0 ? "\nLAUNCH AUTOPILOT FAILED: " + FailReason() : V == null && Phase != Done ? null : $"\nLAUNCH AUTOPILOT ({V?.Name.ToUpperInvariant() ?? "DONE"}): {names[Phase]}  {State}  (M: {(Watching ? "BACK" : "WATCH")})";

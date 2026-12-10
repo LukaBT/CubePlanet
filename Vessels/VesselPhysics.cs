@@ -108,6 +108,31 @@ public static class VesselPhysics
         return C(ax, ay, az, bx, by, bz) || C(bx, by, bz, ax, ay, az);
     }
 
+    /// <summary>
+    /// A decoupler inside a hull's skin with its north face along the hull's axis cuts the whole hull across at that face: every hold
+    /// across the plane (skin panels, plates, pipes, all of it), like the hot-staging ring between a big booster and its ship. Returns the
+    /// plane's height in the vessel's y, or NaN for any other decoupler (it cuts only at its own north face).
+    /// </summary>
+    public static double HullCut(Vessel v, int x, int y, int z, V3 north)
+    {
+        if (v.Ring is not { Hull: true } r || v.InRing(x) || Math.Abs(north.Y) < .9 || !r.Inside(new V3(x + .5, y + .5, z + .5))) return double.NaN;
+        return north.Y > 0 ? y + 1 : y;
+    }
+    /// <summary>Is a cell below a hull cut's plane (a skin panel by where its layer starts along the axis)?</summary>
+    public static bool BelowCut(Vessel v, int x, int y, int z, double plane) => (v.InRing(x) && v.Ring != null ? v.Ring.Z0 + z : y) < plane - .5;
+    /// <summary>The hull cuts of these decouplers (their planes; empty for ordinary decouplers).</summary>
+    public static List<double> HullCuts(Vessel v, IEnumerable<DecouplerCell> ds)
+    {
+        var o = new List<double>(); if (v.Ring is not { Hull: true }) return o;
+        foreach (var d in ds) { double c = HullCut(v, d.X, d.Y, d.Z, d.North); if (!double.IsNaN(c)) o.Add(c); }
+        return o;
+    }
+    internal static bool Crosses(Vessel v, List<double> planes, int ax, int ay, int az, int bx, int by, int bz)
+    {
+        foreach (double pl in planes) if (BelowCut(v, ax, ay, az, pl) != BelowCut(v, bx, by, bz, pl)) return true;
+        return false;
+    }
+
     /// <summary>A fuel line: a liquid pipe (single, dual, large; the arms join it to tanks and engines: tag "fuel").</summary>
     public static bool IsFuelLine(int id) => id > 0 && DEFS[id] is { } d && d.HasTag("liquid_pipe") && d.Behavior == "connecting";
     /// <summary>
@@ -170,6 +195,7 @@ public static class VesselPhysics
             inf.WheelTorque += p.WheelTorque;
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
+        var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)
         if (inf.Decouplers.Count == 0) inf.SegMinY.Add(v.MinY);
         else foreach (var (x, y, z, _, _) in v.Cells())
         {
@@ -181,7 +207,7 @@ public static class VesselPhysics
                 for (int k = 0; k < 6; k++)
                 {
                     int nx = v.Wrap(cx + DX[k]), ny = cy + DY[k], nz = cz + DZ[k]; long nk = Vessel.CellKey(nx, ny, nz); // around a ring: back to its start
-                    if (v.Get(nx, ny, nz) == 0 || inf.Seg.ContainsKey(nk) || Cut(v, cx, cy, cz, nx, ny, nz)) continue;
+                    if (v.Get(nx, ny, nz) == 0 || inf.Seg.ContainsKey(nk) || Cut(v, cx, cy, cz, nx, ny, nz) || planes.Count > 0 && Crosses(v, planes, cx, cy, cz, nx, ny, nz)) continue;
                     inf.Seg[nk] = s; q.Enqueue((nx, ny, nz));
                 }
             }

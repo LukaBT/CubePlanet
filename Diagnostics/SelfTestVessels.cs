@@ -64,6 +64,7 @@ public static partial class SelfTest
         HullDockTest();
         SeatLeaveTest();
         HullTrimTest();
+        StarshipStageTest();
         VesselRoomsTest();
         VesselGasTest();
         VesselWaterTest();

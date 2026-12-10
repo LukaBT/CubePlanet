@@ -99,7 +99,9 @@ public sealed class TankPortBehavior : BlockBehavior
         foreach (var (x, y, z) in ports)
         {
             long k = Vessel.CellKey(x, y, z); keep.Add(k);
-            var r = Tank(v.At(x, y, z)); if (r is { Cells: null }) GasRooms.FillNow(r); double m = Kg(r); // (loaded and not filled yet: filled now)
+            var r = Tank(v.At(x, y, z)); if (r is { Cells: null }) GasRooms.FillNow(r); // (loaded and not filled yet: filled now)
+            if (r == null && GasRooms.Carrying(v.At(x, y, z))) r = Tank(v.At(x, y, z)) ?? (GasRooms.Form(v.At(x, y, z)) is { } fr && fr.Valve.Key == v.At(x, y, z).Key ? fr : null); // (split off as a new vessel: its tank formed again now, its liquid with it, before its engines ask)
+            double m = Kg(r);
             if (m <= 0 || r.CellCount == 0) { v.SetLump(k, 0, default, default); continue; }
             var s = ShapeOf(v, r); v.SetLump(k, m, s.C, (s.Xx, s.Yy, s.Zz, s.Xy, s.Xz, s.Yz));
         }

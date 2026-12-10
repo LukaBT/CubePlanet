@@ -641,7 +641,7 @@ public static class GasRooms
     {
         var r = new GasRoom { Valve = valve, Start = start, Seen = s0 }; Apply(r, fl);
         var air = Atmosphere.Outside(valve);
-        if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; r.Temp = was.Temp; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); } // its gas came with the valve
+        if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; r.Temp = was.Temp; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); if (was.Water > 0) { r.Water = was.Water; r.Liquid = was.Liquid; r.PoolChanged(); } } // its gas (and a tank's liquid) came with the valve
         else if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
         if (joined.Remove(valve.Key, out var jn)) { r.SetFilter(jn.Filter); r.Vent = jn.Vent; r.Regulate = jn.Regulate; r.RegBar = jn.RegBar; r.RegO2 = jn.RegO2; Claim(r, fl); } // parted from the room it was joined to
         else Claim(r, fl);
@@ -665,6 +665,8 @@ public static class GasRooms
         failed[valve.Key] = (s0, seen);
         return null;
     }
+    /// <summary>Is the room a valve had before it moved (its gas and liquid) waiting for it to form one again?</summary>
+    public static bool Carrying(BlockPos valve) => carried.ContainsKey(valve.Key);
     /// <summary>Starts forming a room behind a valve, a piece every step (the valve asks every second while it has none).</summary>
     public static void Request(BlockPos valve)
     {
@@ -750,11 +752,12 @@ public static class GasRooms
         jobs.RemoveAll(j => j.Valve.Key == old.Key); failed.Remove(old.Key); failed.Remove(e.Pos.Key);
         if (!All.TryGetValue(old.Key, out var r) || r.Valve.Key != old.Key) return;
         All.Remove(old.Key);
-        if (!r.Leaking && r.Mol > 0) carried[e.Pos.Key] = r;
+        if (!r.Leaking && (r.Mol > 0 || r.Water > 0)) carried[e.Pos.Key] = r; // (a tank's liquid too: a stage split off with its tanks full and no gas in them lost it all)
         Reindex();
     }
     static void Mix(GasRoom r, GasRoom with)
     {
+        if (with.Water > 0 && r.AcceptsLiquid(with.Holds)) { r.Water += with.Water; r.Liquid = with.Liquid; r.PoolChanged(); } // (the same liquid pools together)
         var cc = r.C; var w = with.C;
         for (int i = 0; i < cc.G.Length; i++) { cc.G[i] += w.G[i]; cc.L[i] += w.L[i]; }
         cc.Equilibrate(r.Volume); r.Write(cc); r.Vapour += with.Vapour;

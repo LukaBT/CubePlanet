@@ -7353,6 +7353,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "methane_vacuum_engine",
+      "id": 423,
+      "name": "Methane Vacuum Engine",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "methane_vacuum_engine"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

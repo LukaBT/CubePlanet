@@ -23,13 +23,14 @@ Made with `CubePlanet --demobigstation "Big Ring Station"`.
 
 ## Earth to Ring Station
 
-The same station (its town and drive) in orbit, and on a launch pad under its orbit a finished hull rocket: 9 m across, 32 m tall, a nose cut flat for a
-3 x 3 docking hatch, oxygen and methane tanks full (504 t), 8 methane engines, reaction wheels and RCS. You start sitting in its pod.
+The same station (its town and drive) in orbit, and on a launch pad under its orbit a Starship-like rocket, 5,000 t at liftoff: a
+booster with 33 methane engines and a ship with 3 methane engines and 3 vacuum engines on one 9 m hull, 123 m tall, the ship's nose cut
+flat for a 3 x 3 docking hatch, and 1,780 t of cargo (steel ingots in 24 chests in the payload bay). You start sitting in the ship's pod.
 
 - Press **G**: the launch autopilot waits for the launch window (about 5 minutes from the start; time warp with `.`, back with `,`),
-  launches, reaches a parking orbit, transfers up to the station and docks at its axial hatch (down the tube through the station's tank): about 51 minutes of game time
-  (under 5 minutes with time warp).
-- Docked: F leaves the seat, the ladder goes up to the rocket's hatch. Open it and the station's hatch (right click) and float through
+  launches, drops the booster at 27 km, steers the ship straight into an orbit that reaches the station's height just behind it, and
+  docks at its axial hatch (down the tube through the station's tank): about 37 minutes of game time.
+- Docked: F leaves the seat, the ladder goes up to the ship's hatch. Open it and the station's hatch (right click) and float through
   into the station.
 - G again during the flight gives you the controls back.
 

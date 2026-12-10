@@ -8,10 +8,10 @@ namespace CubePlanet;
 /// the spine carries a node (9 x 9 x 9 inside, windows, chests), an airlock on its side (two Pressure Hatches, an Airlock Panel: the way
 /// out), a habitat (7 x 7 x 11 inside: beds, chests, windows) and at its end a 3 x 3 Docking Hatch facing along the axis. Air at sea level
 /// through the hall, spokes, hub, bearing passage, node and habitat; the ring at 1 g (2.1 rpm). The player stands in the hall.</item>
-/// <item>--demoearthlaunch NAME: the same station, its orbit over a launch pad on the planet, and on the pad a Hull Frame rocket finished
-/// and filled: 9 m across, 22 m of hull and a 9 m nose cut flat on top for a 3 x 3 Docking Hatch, oxygen and methane tanks below a crew
-/// space with four decks and a ladder up to the hatch, 8 Methane Engines, 16 reaction wheels, 8 RCS pods (hydrogen and oxygen tanks, 6
-/// thrusters each). The player sits in its command pod: G starts the launch autopilot (it waits for the window, flies up, docks).</item>
+/// <item>--demoearthlaunch NAME: the same station, its orbit over a launch pad on the planet, and on the pad the Starship (DemoStarship.cs):
+/// a booster and a ship on one 9 m Hull Frame, 122 m tall, 5,000 t at liftoff with its cargo, a 3 x 3 Docking Hatch on the ship's nose. The
+/// player sits in the ship's command pod: G starts the launch autopilot (it waits for the window, flies up, docks). (The earlier
+/// single-stage hull rocket, <see cref="BuildHullRocket()"/>, stays for the self-tests.)</item>
 /// </list>
 /// </summary>
 public static partial class DemoWorld
@@ -197,7 +197,7 @@ public static partial class DemoWorld
         if (!site) { Console.WriteLine("DEMOEARTHLAUNCH no dry flat place"); return 1; }
         Vessels.Clear(); GasRooms.Reset(); bool onWas = P.on; P.on = false;
         V3 padUp = M.Nrm(At(0, 0, 0).Center), nrm = M.Nrm(M.Cross(padUp, Math.Abs(padUp.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0)));
-        double r2 = R + h, n2 = Math.Sqrt(PlanetBody.Mu / (r2 * r2 * r2)), ang = LaunchAutopilot.LaunchLead(r2, LaunchAutopilot.HeavyDrift) - n2 * EarthLead; // (the hull rocket climbs the heavy way)
+        double r2 = R + h, n2 = Math.Sqrt(PlanetBody.Mu / (r2 * r2 * r2)), ang = LaunchAutopilot.GuidedLead(r2) - n2 * EarthLead; // (the Starship climbs the guided way)
         V3 stUp = M.Rot(padUp, nrm, ang), fwd = M.Nrm(M.Cross(nrm, stUp)); // (moving away from the pad: it leads)
         var b = BuildBigStation(stUp, fwd, h, out string why); if (b == null) { Console.WriteLine("DEMOEARTHLAUNCH " + why); return 1; }
         // the ground: an apron, the pad, a tower
@@ -206,15 +206,19 @@ public static partial class DemoWorld
             {
                 for (int y = -8; y <= -2; y++) { int bk = Blk(bi, f, x0 + x, y0 + y, z0 + z); if (bk == 0 || bk == Water || LIQ[bk]) Cell(x, y, z, stone); }
                 Cell(x, -1, z, Math.Abs(x) <= 20 && Math.Abs(z) <= 16 ? bricks : gravel);
-                for (int y = 0; y <= 60; y++) Cell(x, y, z, 0);
+                for (int y = 0; y <= 140; y++) Cell(x, y, z, 0);
             }
         for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) Cell(x, 0, z, pad);
-        for (int y = 0; y <= 34; y++) for (int x = 10; x <= 11; x++) for (int z = -1; z <= 0; z++) Cell(x, y, z, wall); // the tower beside it, clear of the rocket
-        var rocket = BuildHullRocket();
-        // the player in the pod
-        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = rocket.ToWorld(2.5, 15.1, 1.5); C.f = rocket.Ex; C.u = rocket.Ey; C.orbit = false;
-        Camera.CamUpdate(0); Pilot.Sit(rocket, 2, 15, 0);
-        var inf = VesselPhysics.Get(rocket); double thrust = inf.Engines.Where(q => !q.D.Rcs).Sum(q => q.D.Thrust(1.01325));
+        for (int y = 0; y <= 130; y++) for (int x = 10; x <= 12; x++) for (int z = -1; z <= 1; z++) if (x != 11 || z != 0 || y % 10 == 0) Cell(x, y, z, wall); // the tower beside it, clear of the rocket
+        StarshipBoosterProp = EnvNum("CP_SSBOOST", StarshipBoosterProp); StarshipShipProp = EnvNum("CP_SSSHIP", StarshipShipProp);
+        var rocket = BuildStarship(StarshipBoosterProp, StarshipShipProp, out string ssr);
+        if (rocket == null) { Console.WriteLine("DEMOEARTHLAUNCH the Starship: " + ssr); return 1; }
+        Console.WriteLine("DEMOEARTHLAUNCH Starship: " + ssr);
+        // the player in the ship's pod
+        var (px, py, pz) = StarshipPod;
+        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = rocket.ToWorld(px + .5, py + .1, pz + 1.5); C.f = rocket.Ex; C.u = rocket.Ey; C.orbit = false;
+        Camera.CamUpdate(0); Pilot.Sit(rocket, px, py, pz);
+        var inf = VesselPhysics.Get(rocket); double thrust = inf.Engines.Where(q => !q.D.Rcs && inf.Seg.GetValueOrDefault(q.Key) == inf.Seg.GetValueOrDefault(inf.Engines.OrderBy(o => o.Y).First().Key)).Sum(q => q.D.Thrust(1.01325)); // (the first stage)
         double prop = rocket.Mass - DryMass(rocket);
         string tankText = string.Join(", ", rocket.Cells().Where(q => BEH[q.id] is TankPortBehavior).Select(q => { var tr = TankPortBehavior.Tank(rocket.At(q.x, q.y, q.z)); return $"port at {q.y}: {tr?.Free:0} m3 {Mass.Text(TankPortBehavior.Kg(tr))} prop {rocket.Entity(q.x, q.y, q.z)?.Num("prop")}"; }));
         Console.WriteLine("DEMOEARTHLAUNCH tanks: " + tankText);
@@ -239,13 +243,13 @@ public static partial class DemoWorld
         if (docked)
         {   // the crew goes across: both docking hatches opened (as right clicks would), the rooms join
             var sp2 = Bearings.All.FirstOrDefault()?.Spine; int hatch = Id("docking_hatch_3"), opened = 0;
-            var crew0 = GasRooms.Of(sp2.At(2, 16, 2));
+            var (cx0, cy0, cz0) = (1, StarshipPod.y + 1, 0); var crew0 = GasRooms.Of(sp2.At(cx0, cy0, cz0));
             Console.WriteLine($"DEMOEARTHLAUNCH docked: the rocket's crew room {crew0?.CellCount} cells {crew0?.Bar:0.000} bar{(crew0?.Leaking == true ? " LEAKING" : "")}");
             var hall0 = GasRooms.Of(Bearings.All[0].Ring.At(Vessel.RX + 100, 2, Bearings.All[0].Ring.Ring.W / 2));
             if (hall0?.HoleCells is { } hcs) Console.WriteLine($"DEMOEARTHLAUNCH hall holes ({hcs.Count}): " + string.Join(" ", hcs.Take(30).Select(q => q.ToString())));
             foreach (var c in sp2.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) { HatchBehavior.OpenNow(sp2.At(c.x, c.y, c.z)); if (HatchBehavior.IsOpen(sp2.At(c.x, c.y, c.z))) opened++; }
             for (int t = 0; t < 300; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
-            var crew = GasRooms.Of(sp2.At(2, 16, 2)); var hall = GasRooms.Of(Bearings.All[0].Ring.At(Vessel.RX + 100, 2, Bearings.All[0].Ring.Ring.W / 2));
+            var crew = GasRooms.Of(sp2.At(cx0, cy0, cz0)); var hall = GasRooms.Of(Bearings.All[0].Ring.At(Vessel.RX + 100, 2, Bearings.All[0].Ring.Ring.W / 2));
             Console.WriteLine($"DEMOEARTHLAUNCH {opened} docking hatches opened: crew room {crew?.CellCount} cells {crew?.Bar:0.000} bar, the same room as the ring's hall: {crew != null && crew == hall}{(crew?.Leaking == true ? " LEAKING" : "")}");
         }
         var br = Bearings.All.FirstOrDefault();
@@ -278,6 +282,7 @@ public static partial class DemoWorld
         }
         return 0;
     }
+    static double EnvNum(string name, double dflt) => Environment.GetEnvironmentVariable(name) is string sv && double.TryParse(sv, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : dflt;
     /// <summary>Seconds from the world's start to the launch window in the Earth launch world.</summary>
     public const double EarthLead = 300;
     static double DryMass(Vessel v)

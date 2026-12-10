@@ -313,9 +313,13 @@ public static class VesselDocking
             }
         if (best.axes == null) { AssistState = "No way to line up the grids"; StopAssist(); return; }
         V3 rotErr = new(); for (int j = 0; j < 3; j++) rotErr += M.Cross(ev[j], best.axes[j]); rotErr = rotErr * .5;
-        V3 wWant = t.AngVel + rotErr * .6, dw = wWant - v.AngVel;
-        var Iw = VesselPhysics.WorldInertia(v); V3 torque = VesselPhysics.Mul(Iw, dw) * (1 / .4);
-        double tmax = Math.Max(1, inf.WheelTorque); V3 u = new V3(M.Dot(torque, v.Ex), M.Dot(torque, v.Ey), M.Dot(torque, v.Ez)) * (1 / tmax);
+        var Iw = VesselPhysics.WorldInertia(v); double tmax = Math.Max(1, inf.WheelTorque);
+        // the turn rate wanted, no more than its wheels can stop in the angle left (a heavy ship's wheels turn it slowly: asked for 0.6 x
+        // the angle a second, a 2,000 t ship swung 20 to 40 degrees past and back while it closed in)
+        double rl = rotErr.Len, alpha = rl > 1e-9 ? tmax / Math.Max(1, M.Dot(rotErr / rl, VesselPhysics.Mul(Iw, rotErr / rl))) : 1;
+        double wMax = .7 * Math.Sqrt(2 * alpha * Math.Asin(Math.Min(1, rl)));
+        V3 wWant = t.AngVel + (rl * .6 > wMax && rl > 1e-9 ? rotErr * (wMax / rl) : rotErr * .6), dw = wWant - v.AngVel;
+        V3 torque = VesselPhysics.Mul(Iw, dw) * (1 / .4); V3 u = new V3(M.Dot(torque, v.Ex), M.Dot(torque, v.Ey), M.Dot(torque, v.Ez)) * (1 / tmax);
         double ul = Math.Max(Math.Abs(u.X), Math.Max(Math.Abs(u.Y), Math.Abs(u.Z))); if (ul > 1) u = u * (1 / ul);
         v.Pitch = u.X; v.Roll = u.Y; v.Yaw = u.Z; if (u.Len2 < 1e-10) v.Pitch = 1e-6; // keep SAS from fighting it
         double aligned = Math.Asin(Math.Min(1, rotErr.Len)) * 180 / Math.PI;
@@ -327,8 +331,19 @@ public static class VesselDocking
         double m0 = v.Mass; double[] f0 = inf.RcsForce; V3 nL = new(Math.Abs(M.Dot(nT, v.Ex)), Math.Abs(M.Dot(nT, v.Ey)), Math.Abs(M.Dot(nT, v.Ez)));
         int axn = nL.X >= nL.Y && nL.X >= nL.Z ? 0 : nL.Y >= nL.Z ? 1 : 2; double brake = Math.Min(f0[2 * axn], f0[2 * axn + 1]) / m0;
         if (brake > 0) approach = Math.Min(approach, .02 + Math.Sqrt(brake * Math.Max(0, gap - .1)));
+        // sideways: no faster than its RCS can stop in the way left (asked for a quarter of the offset a second, a heavy ship got metres a
+        // second it could never have, and closed in with them), and no closing in faster than the offset can be taken out on the way (a
+        // 2,000 t ship came in 15 m off the axis and pressed on the station beside the hatch)
+        double latBrake = double.MaxValue;
+        for (int k = 0; k < 3; k++) if (k != axn) latBrake = Math.Min(latBrake, Math.Min(f0[2 * k], f0[2 * k + 1]) / m0);
+        double latL = lat.Len, vLat = latL < 1e-9 ? 0 : Math.Min(latL * .25, latBrake < 1e9 ? .7 * Math.Sqrt(latBrake * latL) + .005 : latL * .25);
+        if (latBrake is > 0 and < 1e9 && latL > .3)
+        {
+            V3 vLatNow = vr - nT * M.Dot(vr, nT); double tLat = 2 * Math.Sqrt(latL / latBrake) + vLatNow.Len / latBrake;
+            approach = Math.Min(approach, Math.Max(0, gap - 3) / Math.Max(1, tLat));
+        }
         if (gap < .05) approach = gap < -.2 ? -Math.Min(.3, -gap * .1) : 0; // (past the port's face: back out)
-        V3 vWant = -nT * Math.Min(approach, Math.Max(0, gap) * 2 + .02) - lat * .25;
+        V3 vWant = -nT * Math.Min(approach, Math.Max(0, gap) * 2 + .02) - (latL < 1e-9 ? new V3() : lat * (vLat / latL));
         V3 acc = (vWant - vr) * 1.0, accL = new(M.Dot(acc, v.Ex), M.Dot(acc, v.Ey), M.Dot(acc, v.Ez));
         double m = v.Mass; double[] f = inf.RcsForce;
         double Axis(double a, double fp, double fn) => a >= 0 ? (fp > 0 ? Math.Clamp(a * m / fp, 0, 1) : 0) : (fn > 0 ? -Math.Clamp(-a * m / fn, 0, 1) : 0);

@@ -617,6 +617,8 @@ AssetEditor block form next to `mass`. Part keys, all in real units:
 | Liquid Oxygen Tank | 60 kg empty | 1,084 kg of oxygen (0.95 m^3) |
 | Rocket Engine (H2/O2) | 450 kg | 200 kN in vacuum / 162 kN at sea level, Isp 452 / 366 s, 45 kg/s, O/F 6, gimbal 6 degrees |
 | Vacuum Engine (H2/O2) | 300 kg | 110 kN in vacuum, Isp 465 s, only 47 kN at sea level, O/F 5.5, gimbal 4 degrees |
+| Methane Engine | 1,600 kg | like Raptor: 2,000 kN in vacuum / 1,869 kN at sea level, Isp 350 / 327 s, methane and oxygen at O/F 3.6, gimbal 15 degrees |
+| Methane Vacuum Engine | 2,000 kg | like Raptor Vacuum: 2,530 kN in vacuum, Isp 380 s (220 at sea level: an upper stage's), O/F 3.6, no gimbal |
 | Decoupler | 50 kg | splits the rocket, 2,500 N s push; stays with its south side |
 | Nose Cone | 60 kg | drag_cd 0.3 |
 | Fin | 80 kg | a thin plate standing out from the side you place it on |

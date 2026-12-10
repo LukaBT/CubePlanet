@@ -3,7 +3,7 @@
   "version": 1,
   "seed": 1337,
   "radius": 300000,
-  "saved": "2026-12-09T17:16:56",
+  "saved": "2026-12-10T14:37:57",
   "camera": {
     "pos": [
       195380.2368717221,
@@ -26,9 +26,9 @@
     "on": true,
     "fly": false,
     "pos": [
-      195098.19492354454,
-      178167.98314010454,
-      -142160.91205381337
+      195151.51719230379,
+      178216.6773879597,
+      -142199.76570074883
     ],
     "space": false,
     "vel": [
@@ -89,7 +89,7 @@
       "reg_bar": 1.013,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 293.1500057962431,
+      "temp": 293.1499998213973,
       "joined": []
     },
     {
@@ -240,26 +240,26 @@
       "valve": [
         0,
         0,
-        2,
-        15,
-        2,
+        -2,
+        97,
+        0,
         3
       ],
       "start": [
         0,
         0,
-        3,
-        15,
-        2,
+        -1,
+        97,
+        0,
         3
       ],
       "contents": {
         "gas": [
           0,
-          8017.82728790863,
-          29889.431201616415,
-          357.5217553187558,
-          13.78028178958802
+          9838.279111018792,
+          36675.84197960428,
+          438.6972543536499,
+          16.909101880868736
         ],
         "liquid": [
           0,
@@ -271,7 +271,7 @@
         "t": 293
       },
       "filter": 0,
-      "free": 920.5,
+      "free": 1129.5,
       "leaking": false,
       "holes": 0,
       "water": 0,
@@ -289,7 +289,7 @@
         0,
         0,
         0,
-        1,
+        2,
         0,
         3
       ],
@@ -297,7 +297,7 @@
         0,
         0,
         1,
-        1,
+        2,
         0,
         3
       ],
@@ -319,10 +319,10 @@
         "t": 293
       },
       "filter": 0,
-      "free": 332.5,
+      "free": 2329,
       "leaking": false,
       "holes": 0,
-      "water": 2660,
+      "water": 11572.45741721602,
       "liquid": "base:liquid_oxygen",
       "vent": false,
       "reg": false,
@@ -337,7 +337,7 @@
         0,
         0,
         0,
-        7,
+        41,
         0,
         3
       ],
@@ -345,7 +345,7 @@
         0,
         0,
         1,
-        7,
+        41,
         0,
         3
       ],
@@ -367,10 +367,106 @@
         "t": 293
       },
       "filter": 0,
-      "free": 274,
+      "free": 1724,
       "leaking": false,
       "holes": 0,
-      "water": 2192,
+      "water": 8679.190929854523,
+      "liquid": "base:liquid_methane",
+      "vent": false,
+      "reg": false,
+      "reg_bar": 1.013,
+      "reg_o2": 0.21,
+      "vapour": 0,
+      "temp": 293.15,
+      "joined": []
+    },
+    {
+      "valve": [
+        0,
+        0,
+        0,
+        72,
+        0,
+        3
+      ],
+      "start": [
+        0,
+        0,
+        1,
+        72,
+        0,
+        3
+      ],
+      "contents": {
+        "gas": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "liquid": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "t": 293
+      },
+      "filter": 0,
+      "free": 816.5,
+      "leaking": false,
+      "holes": 0,
+      "water": 4065.9985519948177,
+      "liquid": "base:liquid_oxygen",
+      "vent": false,
+      "reg": false,
+      "reg_bar": 1.013,
+      "reg_o2": 0.21,
+      "vapour": 0,
+      "temp": 293.15,
+      "joined": []
+    },
+    {
+      "valve": [
+        0,
+        0,
+        0,
+        86,
+        0,
+        3
+      ],
+      "start": [
+        0,
+        0,
+        1,
+        86,
+        0,
+        3
+      ],
+      "contents": {
+        "gas": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "liquid": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "t": 293
+      },
+      "filter": 0,
+      "free": 579,
+      "leaking": false,
+      "holes": 0,
+      "water": 3049.445461840778,
       "liquid": "base:liquid_methane",
       "vent": false,
       "reg": false,
@@ -755,7 +851,8 @@
     "base:ion_engine": 331,
     "base:shadow_shield": 332,
     "base:lawn": 333,
-    "base:window_glass": 334
+    "base:window_glass": 334,
+    "base:methane_vacuum_engine": 335
   },
   "item_ids": {
     "base:grass": 1,
@@ -1168,7 +1265,8 @@
     "base:ion_engine": 419,
     "base:shadow_shield": 420,
     "base:lawn": 421,
-    "base:window_glass": 422
+    "base:window_glass": 422,
+    "base:methane_vacuum_engine": 423
   },
   "entity_ids": {
     "base:player": 1,
