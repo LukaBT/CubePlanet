@@ -1582,3 +1582,22 @@ counted in it, as much cargo as it can take to orbit and dock, and the autopilot
 - **Cargo**: propellant split 74 / 26 between booster and ship was best at every load tried (each 50 t of propellant traded for cargo is
   about 77 m/s at orbit). Rendezvous and stop take about 26 m/s from the 67 x 90 km orbit. Loaded with 2,109 t + 741 t the rest of the
   5,000 t is 1.78 kt of cargo (steel ingots in the 24 chests), keeping about 50 m/s spare for the docking.
+
+**Placing and breaking blocks on the ring; plants from every side (2026-12-10).** The user: the frame rate drops placing and breaking
+blocks on the ring, far more than on the planet; grass, flowers and crops aboard vanish from some angles.
+- `--benchleak NAME edit` (headless): a block placed in front of the saved player and broken again every 6 frames for 10 s, each system of
+  the frame timed (EDIT_OFF=1: no edits, for the baseline; EDIT_ID=block; EDIT_PROF=1: the power grid by kind). On the big station a block
+  cost about 55 ms over 2 to 3 frames: physics analysing the 1.09 million block ring again (23 ms), the light round it lit again (10 ms),
+  the room's weakest wall looked for again among the hall's hundreds of thousands (5 ms), the mesh (3 ms). Now about 4 ms (1 ms the edit,
+  3 ms the mesh), as on the planet (`--benchedit`: 4.15 ms).
+- **Vessel.PartVer**: only a cell physics reads as a part (engine, tank, decoupler, pod, docking port, wheel, fuel line, tank port, hull
+  frame: VesselPhysics.IsPart) makes the vessel be analysed again; a plain block keeps the analysis and only the drag and the shell (both
+  made when next asked for) are dropped (Info.Reshaped). With decouplers it is analysed again as before (segments).
+- **Light round an edit** (VesselLight.Relight): the usual two passes, dark outward as far as the light came through or from the cell,
+  then spread back in from what is still lit and the cell's own: the same light as lighting it all again (VesselLightTest: 300 random
+  edits, compared every 25), for a few hundred cells instead of clearing 31 x 31 x 31 and flooding every emitter within 30 blocks.
+- **The weakest wall** (GasRooms.UpdateWeak): a room without a pool only looks at the walls that changed (WeakChanged), unless the weakest
+  itself went or got stronger.
+- **Plants aboard** (VesselMesh, "cross" models): each of the two crossed quads both ways round (the pipeline culls back faces: one way
+  only, a quarter of the directions round a plant saw nothing; the planet's mesher draws them both ways). VesselFarmTest checks a poppy.
+- Seen but not changed: the station's power grid solves its flows every 0.1 s whatever changed, about 5 ms (up to 21) each time.

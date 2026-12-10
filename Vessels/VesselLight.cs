@@ -100,7 +100,7 @@ public static class VesselLight
         bool emits = LIGHTL[old] > 0 || LIGHTL[id] > 0 || d.Lamps.ContainsKey((x, y, z));
         if (!emits && passWas == passNow) return;
         if (emits) AddEmit(d, (x, y, z), EmitOf(v, d, (x, y, z)));
-        if (emits || AnyEmitNear(d, x, y, z)) Relight(v, d, x, y, z);
+        Relight(v, d, x, y, z);
     }
     /// <summary>A lamp aboard lit (level) or out (0).</summary>
     public static void SetLamp(BlockPos p, int level)
@@ -111,50 +111,52 @@ public static class VesselLight
         if (!d.Built) return;
         AddEmit(d, c, EmitOf(v, d, c)); Relight(v, d, p.X, p.Y, p.Z);
     }
-    static bool AnyEmitNear(Data d, int x, int y, int z)
-    {
-        for (int cx = (x - Reach) >> 4; cx <= (x + Reach) >> 4; cx++) for (int cy = (y - Reach) >> 4; cy <= (y + Reach) >> 4; cy++) for (int cz = (z - Reach) >> 4; cz <= (z + Reach) >> 4; cz++)
-                    if (d.EmitByChunk.TryGetValue(Vessel.CellKey(cx, cy, cz), out var s))
-                        foreach (var e in s) if (Math.Abs(e.x - x) + Math.Abs(e.y - y) + Math.Abs(e.z - z) < Reach) return true;
-        return false;
-    }
-    /// <summary>The block light within <see cref="Reach"/> of (x, y, z) made again from the emitters that reach there.</summary>
+    /// <summary>
+    /// The block light after cell (x, y, z) changed (its block, or what it gives off), worked out where it changes and nowhere else: the
+    /// light that came through or from the cell is taken away outward as far as it reached (a neighbour as bright or brighter is lit some
+    /// other way: it is kept, and spreads again), then the cell's own light and its neighbours' spread back in. The same light as lighting it
+    /// all again (VesselLightTest checks it), for a few hundred cells: the old way cleared the 31 x 31 x 31 cells round the change and
+    /// flooded every emitter within 30 blocks again, 10 ms a block placed on the ring's lit street.
+    /// </summary>
     static void Relight(Vessel v, Data d, int x, int y, int z)
     {
-        int R = Reach; var old = new Dictionary<(int, int, int), int>();
-        for (int a = -R; a <= R; a++) for (int b = -R; b <= R; b++) for (int c = -R; c <= R; c++)
-                {
-                    int lx = v.Wrap(x + a), ly = y + b, lz = z + c, l = Get(d, lx, ly, lz);
-                    if (l != 0) { old[(lx, ly, lz)] = l; Put(d, lx, ly, lz, 0); }
+        x = v.Wrap(x);
+        var rem = new Queue<(int x, int y, int z, int l)>(); var add = new Queue<(int x, int y, int z)>(); var changed = new List<(int x, int y, int z)>();
+        void Set(int px, int py, int pz, int l) { if (Get(d, px, py, pz) != l) { Put(d, px, py, pz, l); changed.Add((px, py, pz)); } }
+        int l0 = Get(d, x, y, z);
+        if (l0 > 0) { Set(x, y, z, 0); rem.Enqueue((x, y, z, l0)); }
+        while (rem.Count > 0)
+        {
+            var (px, py, pz, lv) = rem.Dequeue();
+            for (int k = 0; k < 6; k++)
+            {
+                int nx = v.Wrap(px + DX[k]), ny = py + DY[k], nz = pz + DZ[k], ln = Get(d, nx, ny, nz); if (ln == 0) continue;
+                if (ln < lv)
+                {   // lit from here: dark, and on outward (an emitter keeps its own light and spreads it again)
+                    Set(nx, ny, nz, 0); rem.Enqueue((nx, ny, nz, ln));
+                    if (d.Emit.TryGetValue((nx, ny, nz), out int en)) { Set(nx, ny, nz, en); add.Enqueue((nx, ny, nz)); }
                 }
-        bool InBox(int lx, int ly, int lz) => Math.Abs(ly - y) <= R && Math.Abs(lz - z) <= R && Math.Abs(Dx(v, lx, x)) <= R;
-        var seen = new Dictionary<(int, int, int), int>(); var q = new Queue<(int x, int y, int z, int l)>();
-        for (int cx = (x - 2 * R) >> 4; cx <= (x + 2 * R) >> 4; cx++) for (int cy = (y - 2 * R) >> 4; cy <= (y + 2 * R) >> 4; cy++) for (int cz = (z - 2 * R) >> 4; cz <= (z + 2 * R) >> 4; cz++)
-                    if (d.EmitByChunk.TryGetValue(Vessel.CellKey(v.Wrap(cx * 16) >> 4, cy, cz), out var s))
-                        foreach (var e in s)
-                        {
-                            int l0 = d.Emit[e]; seen.Clear(); seen[e] = l0; q.Enqueue((e.x, e.y, e.z, l0));
-                            while (q.Count > 0)
-                            {
-                                var (px, py, pz, lv) = q.Dequeue();
-                                if (InBox(px, py, pz) && Get(d, px, py, pz) < lv) Put(d, px, py, pz, lv);
-                                if (lv <= 1) continue;
-                                for (int k = 0; k < 6; k++)
-                                {
-                                    int nx = v.Wrap(px + DX[k]), ny = py + DY[k], nz = pz + DZ[k];
-                                    if (seen.TryGetValue((nx, ny, nz), out int sl) && sl >= lv - 1 || !Pass(v.Get(nx, ny, nz))) continue;
-                                    seen[(nx, ny, nz)] = lv - 1; q.Enqueue((nx, ny, nz, lv - 1));
-                                }
-                            }
-                        }
+                else add.Enqueue((nx, ny, nz)); // lit some other way: it spreads into what went dark
+            }
+        }
+        if (d.Emit.TryGetValue((x, y, z), out int e0) && e0 > Get(d, x, y, z)) { Set(x, y, z, e0); add.Enqueue((x, y, z)); }
+        if (Pass(v.Get(x, y, z))) for (int k = 0; k < 6; k++) { int nx = v.Wrap(x + DX[k]), ny = y + DY[k], nz = z + DZ[k]; if (Get(d, nx, ny, nz) > 1) add.Enqueue((nx, ny, nz)); }
+        while (add.Count > 0)
+        {
+            var (px, py, pz) = add.Dequeue(); int lv = Get(d, px, py, pz); if (lv <= 1) continue;
+            for (int k = 0; k < 6; k++)
+            {
+                int nx = v.Wrap(px + DX[k]), ny = py + DY[k], nz = pz + DZ[k];
+                if (Get(d, nx, ny, nz) >= lv - 1 || !Pass(v.Get(nx, ny, nz))) continue;
+                Set(nx, ny, nz, lv - 1); add.Enqueue((nx, ny, nz));
+            }
+        }
         // the mesh where a level changed (the faces in front of a cell are its neighbours')
-        for (int a = -R; a <= R; a++) for (int b = -R; b <= R; b++) for (int c = -R; c <= R; c++)
-                {
-                    int lx = v.Wrap(x + a), ly = y + b, lz = z + c, now = Get(d, lx, ly, lz), was = old.TryGetValue((lx, ly, lz), out int w) ? w : 0;
-                    if (now == was) continue;
-                    v.LightDirty.Add(Vessel.CellKey(lx >> 4, ly >> 4, lz >> 4));
-                    for (int k = 0; k < 6; k++) v.LightDirty.Add(Vessel.CellKey(v.Wrap(lx + DX[k]) >> 4, (ly + DY[k]) >> 4, (lz + DZ[k]) >> 4));
-                }
+        foreach (var (lx, ly, lz) in changed)
+        {
+            v.LightDirty.Add(Vessel.CellKey(lx >> 4, ly >> 4, lz >> 4));
+            for (int k = 0; k < 6; k++) v.LightDirty.Add(Vessel.CellKey(v.Wrap(lx + DX[k]) >> 4, (ly + DY[k]) >> 4, (lz + DZ[k]) >> 4));
+        }
     }
     /// <summary>x1 - x0 round a ring (the shorter way).</summary>
     static int Dx(Vessel v, int x1, int x0)

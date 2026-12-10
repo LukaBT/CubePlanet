@@ -269,7 +269,7 @@ public static class GasRooms
             }
         if (done == null) return;
         foreach (var r in done) if (fell == null || !fell.Contains(r)) { r.Seen = end; if (All.ContainsKey(r.Key) && !r.Leaking) { if (weakDirty.Remove(r)) UpdateWeak(r); Blowout(r); } }
-        weakDirty.Clear();
+        weakDirty.Clear(); weakKeys.Clear();
         Reindex();
     }
     /// <summary>The rooms an edit at p can change: p is one of their cells, walls or inner blocks, or next to one of their walls.</summary>
@@ -341,12 +341,12 @@ public static class GasRooms
         var c = r.Cells;
         foreach (var q in g.List)
         {
-            c.List.Add(q); c.Walls.Remove(q); c.Inner.Remove(q); if (c.Barriers.Remove(q.Key)) weakDirty.Add(r); // a wall that carried, gone
+            c.List.Add(q); c.Walls.Remove(q); c.Inner.Remove(q); if (c.Barriers.Remove(q.Key)) WeakChanged(r, q.Key); // a wall that carried, gone
             double sh = g.Half.Contains(q) ? .5 : 1; Add(c, q, sh); if (sh < 1) c.Half.Add(q);
             r.Box = Join(r.Box, new Box { B = BandOf(q), F = q.F, X0 = q.X, Y0 = q.Y, Z0 = q.Z, X1 = q.X, Y1 = q.Y, Z1 = q.Z, Set = true });
         }
         foreach (var w in g.Walls) if (!c.List.Contains(w)) { c.Walls.Add(w); Classify(c, w); }
-        foreach (var (k, b) in g.Barriers) if (!c.List.Contains(b.p)) { c.Barrier(b.p, b.r); weakDirty.Add(r); }
+        foreach (var (k, b) in g.Barriers) if (!c.List.Contains(b.p)) { c.Barrier(b.p, b.r); WeakChanged(r, k); }
         r.Free = c.Free; var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
     }
     /// <summary>A leaking room after edits on its vessel: each hole that air no longer gets out of goes (plugged where it is: a wall again;
@@ -399,7 +399,7 @@ public static class GasRooms
             }
         }
         if (rt >= 0) c.Barrier(w, rt);
-        if (had != rt >= 0 || had && old.r != rt) weakDirty.Add(localRoom); // the weakest is looked for again only when a wall changed what it carries
+        if (had != rt >= 0 || had && old.r != rt) WeakChanged(localRoom, w.Key); // the weakest is looked for again only when a wall changed what it carries
     }
     /// <summary>Do the cells round still reach each other through the room (p in it only if it stays, through its open faces)?</summary>
     static bool Connected(Fill c, List<BlockPos> round, BlockPos p, bool pStays)
@@ -586,9 +586,32 @@ public static class GasRooms
         UpdateWeak(r);
     }
     /// <summary>The weakest wall counting the liquid's weight on it: a wall under h blocks of liquid holds rho g h less against the gas.</summary>
+    /// <summary>The walls whose load changed in this frame's local updates, by room (null: too many, the whole room's are looked at again).</summary>
+    static readonly Dictionary<GasRoom, HashSet<long>> weakKeys = new();
+    static void WeakChanged(GasRoom r, long key)
+    {
+        if (r == null) return; weakDirty.Add(r);
+        if (!weakKeys.TryGetValue(r, out var s)) weakKeys[r] = s = new();
+        if (s != null) { s.Add(key); if (s.Count > 256) weakKeys[r] = null; }
+    }
     static void UpdateWeak(GasRoom r)
     {
         var fl = r.Cells; if (fl == null) return;
+        // without a pool every wall carries its own rating: only the walls that changed can be weaker, unless the weakest itself went or
+        // got stronger (a station's hall has hundreds of thousands of walls: looking at them all was 5 ms a block placed in it)
+        if (r.Water <= 1e-9 && r.HasWeak && fl.HasWeak && fl.Barriers.Count > 0 && weakKeys.TryGetValue(r, out var keys) && keys != null)
+        {
+            bool all = false; double best1 = r.WeakRating; BlockPos at1 = r.Weak;
+            foreach (long key in keys)
+            {
+                bool has = fl.Barriers.TryGetValue(key, out var b);
+                if (key == r.Weak.Key) { if (!has || b.r > r.WeakRating) { all = true; break; } }
+                if (has && b.r < best1) { best1 = b.r; at1 = b.p; }
+            }
+            weakKeys.Remove(r);
+            if (!all) { r.WeakRating = Math.Max(0, best1); r.Weak = at1; r.WeakIn = Math.Min(r.WeakIn, best1); return; }
+        }
+        weakKeys.Remove(r);
         if (!fl.HasWeak || fl.Barriers.Count == 0) { r.HasWeak = false; r.WeakRating = r.WeakIn = GasRoom.MaxRating; return; }
         double s = r.SurfaceY, bottom = r.BottomY, k = r.Water > 1e-9 ? r.Rho * r.G / 1e5 : 0, best = double.MaxValue, plain = double.MaxValue; BlockPos at = fl.Weak;
         foreach (var (p, rt) in fl.Barriers.Values)

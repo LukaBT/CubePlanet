@@ -75,6 +75,11 @@ public sealed class Vessel
     public int MinX = int.MaxValue, MinY = int.MaxValue, MinZ = int.MaxValue, MaxX = int.MinValue, MaxY = int.MinValue, MaxZ = int.MinValue;
     /// <summary>Goes up with every cell change (the drawn mesh is rebuilt when it differs).</summary>
     public int Ver;
+    /// <summary>Goes up when a cell that physics reads as a part changes (an engine, tank, decoupler, pod, docking port, reaction wheel, fuel
+    /// line, tank port, hull frame: <see cref="VesselPhysics.IsPart"/>): a plain block placed or broken keeps the vessel's analysis
+    /// (VesselPhysics.Info) and only its shape-dependent parts are made again. On a ring station of a million blocks the whole analysis took
+    /// 23 ms after every block a player placed.</summary>
+    public int PartVer;
     internal int MeshVer = -1; internal List<VesselMesh.LQ> Mesh;
     /// <summary>The drawn mesh by 16^3 chunk (VesselMesh.Sections), the chunks whose section a change since made stale (a cell's own and its
     /// neighbours': their faces against it), and the list of sections (null: to be made again).</summary>
@@ -131,6 +136,7 @@ public sealed class Vessel
         else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
         // water trading places with air (VesselWater, Quiet): what the vessel is made of for physics stays (its mass is kept as it goes)
         if (VesselWater.Quiet && (old == 0 || old == Blocks.Water) && (id == 0 || id == Blocks.Water)) { Ver2++; Ver3++; } else Ver++;
+        if (VesselPhysics.IsPart(old) || VesselPhysics.IsPart(id)) PartVer++;
         MarkMesh(x, y, z); VesselLight.Changed(this, x, y, z, old, id);
         if (Listed)
         {
@@ -163,6 +169,7 @@ public sealed class Vessel
         if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
         MarkMesh(x, y, z);
         if (ShapeChanges(id, was, state)) Ver++; else Ver3++; // (a crop growing or farmland drying: its look changes, not what physics reads)
+        if (was != state && VesselPhysics.IsPart(id)) PartVer++; // (an engine turned)
         // a door opening or closing changes the rooms; a crop growing or farmland drying (its faces sealed the same) doesn't: a ring's fields
         // would have its hall of millions of cells filled again and again
         if (Listed && Blocks.SealedFaces(id, was) != Blocks.SealedFaces(id, state)) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); }

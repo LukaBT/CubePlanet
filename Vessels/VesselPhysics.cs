@@ -28,7 +28,9 @@ public static class VesselPhysics
     /// block need not work them out); segments only with decouplers (without, it is all one).</summary>
     public sealed class Info
     {
-        public int Ver; internal Vessel V; bool dragDone, shellDone;
+        public int Ver, PartVer; internal Vessel V; bool dragDone, shellDone;
+        /// <summary>Only plain blocks changed since (Vessel.PartVer the same): the drag and the shell are made again when next asked for.</summary>
+        internal void Reshaped(int ver) { Ver = ver; dragDone = false; shellDone = false; shell.Clear(); shellGrid = null; }
         public readonly List<EngineCell> Engines = new(); public readonly List<TankCell> Tanks = new(); public readonly List<DecouplerCell> Decouplers = new();
         /// <summary>Tank ports (their tanks are rooms: TankPortBehavior) and the fuel group each is in.</summary>
         public readonly List<(int x, int y, int z, int g)> FuelPorts = new();
@@ -87,7 +89,15 @@ public static class VesselPhysics
         /// <summary>Most acceleration RCS gives along +x, -x, +y, -y, +z, -z per kg of vessel (N; divide by the mass).</summary>
         public readonly double[] RcsForce = new double[6];
     }
-    public static Info Get(Vessel v) => v.InfoCache != null && v.InfoCache.Ver == v.Ver ? v.InfoCache : v.InfoCache = Analyse(v);
+    public static Info Get(Vessel v)
+    {
+        var c = v.InfoCache; if (c != null && c.Ver == v.Ver) return c;
+        if (c != null && c.PartVer == v.PartVer && c.Decouplers.Count == 0) { c.Reshaped(v.Ver); return c; } // (only plain blocks changed: the parts are as they were)
+        return v.InfoCache = Analyse(v);
+    }
+    /// <summary>Does physics read this block as a part (Info: engines, tanks, decouplers, the pod, docking ports, wheels, and the fuel lines
+    /// joining them)? Any other block placed or broken changes only the vessel's shape (drag, the shell), not its analysis.</summary>
+    public static bool IsPart(int id) => id > 0 && DEFS[id] is { } d && (d.Vessel != null || BEH[id] is TankPortBehavior or HullFrameBehavior || IsFuelLine(id));
 
     static readonly V3[] Dirs = { new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1) };
     /// <summary>Local direction of a block's north face in its state (the engine nozzle, the decoupler's letting-go side).</summary>
@@ -176,7 +186,7 @@ public static class VesselPhysics
 
     static Info Analyse(Vessel v)
     {
-        var inf = new Info { Ver = v.Ver, V = v };
+        var inf = new Info { Ver = v.Ver, PartVer = v.PartVer, V = v };
         foreach (var (x, y, z, id, st) in v.Cells())
         {
             if (BEH[id] is TankPortBehavior) inf.FuelPorts.Add((x, y, z, -1)); // (a tank port has no vessel part: before the parts)

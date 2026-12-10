@@ -28,6 +28,30 @@ public static partial class SelfTest
             Check(next == 14 && far == 11 && outside == 0 && outNow == 12 && dirty > 0 && gone == 0 && lamp == 8,
                   $"a sea lantern aboard lights the cells round it one less a block ({next} beside it, {far} 4 blocks off), not through the walls ({outside} outside); a wall broken beside it lets it out ({outNow}); taken away it is dark ({gone}); a lit lamp (9) lights too ({lamp} beside it)");
 
+            // ---- the light worked out round each change is the light lit all again: 300 random edits (stone, glass, sea lanterns, air, lamps)
+            //      in a 24 x 12 x 24 room, the levels compared with a fresh Build every 25
+            {
+                var bx = new Vessel { Name = "Light box", Asleep = true, Pos = new V3(0, World.R + 7000, 0), Ex = new V3(1, 0, 0), Ey = new V3(0, 1, 0), Ez = new V3(0, 0, 1) };
+                for (int x = 0; x <= 25; x++) for (int y = 0; y <= 13; y++) for (int z = 0; z <= 25; z++) if (x == 0 || x == 25 || y == 0 || y == 13 || z == 0 || z == 25) bx.Set(x, y, z, stone);
+                Vessels.Add(bx); VesselLight.Build(bx); var rnd = new Random(7); int[] kinds = { stone, Id("glass"), lantern, 0, 0, stone };
+                int rounds = 0, wrong = 0, litN = 0; string first = null;
+                for (int e = 1; e <= 300; e++)
+                {
+                    int x = rnd.Next(1, 25), y = rnd.Next(1, 13), z = rnd.Next(1, 25);
+                    if (rnd.Next(8) == 0) VesselLight.SetLamp(bx.At(x, y, z), rnd.Next(0, 16)); else bx.Set(x, y, z, kinds[rnd.Next(kinds.Length)]);
+                    if (e % 25 != 0) continue;
+                    var inc = new int[26, 14, 26]; for (int a = 0; a < 26; a++) for (int b = 0; b < 14; b++) for (int c = 0; c < 26; c++) inc[a, b, c] = VesselLight.Level(bx, a, b, c);
+                    VesselLight.Build(bx); rounds++;
+                    for (int a = 0; a < 26; a++) for (int b = 0; b < 14; b++) for (int c = 0; c < 26; c++)
+                            {
+                                int full = VesselLight.Level(bx, a, b, c); if (full > 0) litN++;
+                                if (full != inc[a, b, c]) { wrong++; first ??= $"({a},{b},{c}) {inc[a, b, c]} not {full}"; }
+                            }
+                }
+                Vessels.Remove(bx);
+                Check(wrong == 0 && litN > 1000, $"the light worked out round each of 300 random edits is the light lit all again ({rounds} comparisons, {litN} lit cells, {wrong} differ{(first != null ? ", first " + first : "")})");
+            }
+
             // ---- a ring's hall: a stone floor, sky panels 6 layers up, a stone roof over columns 10..14 x 3..7
             var rb = new RingBand(60, 8, 11); int RX = Vessel.RX;
             var r = new Vessel { Name = "Ring", Asleep = true, Ring = rb, Ex = new V3(1, 0, 0), Ey = new V3(0, 1, 0), Ez = new V3(0, 0, 1), Pos = new V3(0, World.R + 9000, 0) };

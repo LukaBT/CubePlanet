@@ -69,6 +69,15 @@ public static partial class SelfTest
             double boost = GrowLights.Boost(near); bool planet = BlockPos.TryAt(C.x, C.y, C.z, out var wp) && GrowLights.Boost(wp) == 1;
             GrowLights.Lit.Clear();
             Check(boost == 2 && planet, $"a lit grow light aboard makes crops near it on the vessel grow twice as fast ({boost:0}x), not planet crops at the same numbers");
+
+            // a plant aboard is drawn from both sides: its two crossed quads each both ways round (the pipeline culls back faces: one way only,
+            // a quarter of the directions round it saw nothing)
+            var pv = new Vessel { Name = "Pot", Asleep = true, Pos = new V3(0, World.R + 3000, 0), Ex = new V3(1, 0, 0), Ey = new V3(0, 1, 0), Ez = new V3(0, 0, 1) };
+            pv.Set(0, 0, 0, Id("stone")); pv.Set(0, 1, 0, Id("poppy"));
+            var pq = VesselMesh.Build(pv).Where(q => Math.Abs(M.Dot(q.N, new V3(0, 1, 0))) < .1 && (q.A + q.C).Y * .5 > 1).ToList();
+            int seen = 0; foreach (var look in new[] { new V3(1, 0, 0), new V3(-1, 0, 0), new V3(0, 0, 1), new V3(0, 0, -1), M.Nrm(new V3(1, 0, 1)), M.Nrm(new V3(-1, 0, -1)), M.Nrm(new V3(1, 0, -1)), M.Nrm(new V3(-1, 0, 1)) })
+                if (pq.Count(q => M.Dot(q.N, look) < -.01) >= 1) seen++; // a quad facing the eye looking along look
+            Check(pq.Count == 4 && seen == 8, $"a poppy aboard: {pq.Count} quads (its 2 crossed quads both ways round), seen from {seen} of 8 directions round it");
         }
         finally { Vessels.Clear(); GasRooms.Reset(); GrowLights.Lit.Clear(); Settings.SET.tick = tickWas; }
     }

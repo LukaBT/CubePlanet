@@ -107,6 +107,56 @@ public static class LeakBench
         return 0;
     }
 
+    /// <summary>
+    /// --benchleak NAME edit: the saved world with its player as saved, its rooms filled; then a block placed in front of the player and
+    /// broken again, one edit every 6 frames (a player holding the mouse), for 10 s: each system of the frame timed (the vessel's meshes and
+    /// light as the renderer asks for them), the frames of the edits against the frames between. EDIT_ID=block (default stone).
+    /// </summary>
+    public static int RunEdit(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"BENCHLEAK no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true; var P = PlayerPhysics.P; var v = P.ride;
+        if (v == null) { Console.WriteLine("BENCHLEAK the player rides no vessel"); return 1; }
+        int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
+        VesselMesh.LightBudgetMs = 1e9; foreach (var o in Vessels.All) VesselMesh.Sections(o); VesselMesh.LightBudgetMs = 4;
+        int id = GameAssets.BlockReg.Id(Environment.GetEnvironmentVariable("EDIT_ID") ?? "stone");
+        // the cell: 2 m ahead of the feet along the view, on the floor
+        V3 lf = new(M.Dot(C.f, v.Ex), M.Dot(C.f, v.Ey), M.Dot(C.f, v.Ez)); V3 at = P.lp + lf * 2;
+        if (!v.RingCellAt(at, out int cx, out int cy, out int cz, out _)) { Console.WriteLine("BENCHLEAK not over the ring"); return 1; }
+        while (cy > 0 && v.Get(cx, cy - 1, cz) == 0) cy--;
+        Console.WriteLine($"BENCHLEAK edit: {v.Name} ({v.Count:#,0} blocks), cell {cx},{cy},{cz} (below: {DEFS[v.Get(cx, cy - 1, cz)]?.IdName}), placing {DEFS[id].IdName}");
+        double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; const double dt = 1 / 60.0;
+        string[] names = { "VesselPhysics", "player", "Breathing", "WaterSim", "BlockActions", "GasRooms.Work", "Entities", "edit", "meshes" };
+        var sumE = new double[names.Length]; var sumQ = new double[names.Length]; var worst = new double[names.Length]; int nE = 0, nQ = 0, placed = 0, failed = 0; string why = null;
+        Action[] steps = { () => VesselPhysics.Tick(dt), () => Riding.Tick(dt, 0, 0, false, false, false), () => Breathing.Tick(dt), () => WaterSim.WaterTick(dt), () => BlockActions.Tick(dt),
+                           () => GasRooms.Work(2), () => Entities.Tick(dt), null, () => { foreach (var o in Vessels.All) VesselMesh.Sections(o); } };
+        var frameMs = new List<(int f, double ms, bool edit)>(); var last = new double[names.Length];
+        if (Environment.GetEnvironmentVariable("EDIT_PROF") != null) EnergyNet.TypeProf = new();
+        for (int f = 0; f < 600; f++)
+        {
+            bool edit = f % 6 == 0 && f > 0 && Environment.GetEnvironmentVariable("EDIT_OFF") == null; double tot = 0;
+            steps[7] = () => { if (!edit) return; if (v.Get(cx, cy, cz) == 0) { if (VesselEditing.Place(v, cx, cy, cz, id, C.f, out why)) placed++; else failed++; } else VesselEditing.Break(v, cx, cy, cz); };
+            var pr0 = (long[])BlockActions.Prof.Clone();
+            for (int s = 0; s < steps.Length; s++)
+            {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); steps[s](); double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / F; tot += ms;
+                if (edit) sumE[s] += ms; else sumQ[s] += ms; worst[s] = Math.Max(worst[s], ms); last[s] = ms;
+            }
+            if (edit) nE++; else nQ++; frameMs.Add((f, tot, edit));
+            if (tot > 6 && f >= 60 && f < 120) Console.WriteLine($"  frame {f}{(edit ? " (edit)" : "")}: {tot:0.0} ms: " + string.Join(", ", Enumerable.Range(0, names.Length).Where(q => last[q] > .5).Select(q => $"{names[q]} {last[q]:0.0}")) + "  [BA rooms+water " + string.Join(" ", Enumerable.Range(0, 4).Select(q => $"{(BlockActions.Prof[q] - pr0[q]) / F:0.0}")) + "]");
+        }
+        if (EnergyNet.TypeProf != null) { Console.WriteLine("  energy by kind (ms in 10 s): " + string.Join(", ", EnergyNet.TypeProf.OrderByDescending(kv => kv.Value).Take(10).Select(kv => $"{kv.Key} {kv.Value / F:0}")) + $"; plan {EnergyNet.PP[0] / F:0} solve {EnergyNet.PP[1] / F:0} settle {EnergyNet.PP[3] / F:0}"); EnergyNet.TypeProf = null; }
+        Console.WriteLine($"BENCHLEAK edit: {placed} placed, {failed} refused ({why}), {nE} edit frames");
+        Console.WriteLine("  edit frames (ms): " + string.Join(", ", names.Select((s, k) => $"{s} {sumE[k] / Math.Max(1, nE):0.00}")));
+        Console.WriteLine("  other frames (ms): " + string.Join(", ", names.Select((s, k) => $"{s} {sumQ[k] / Math.Max(1, nQ):0.00}")));
+        Console.WriteLine("  worst (ms): " + string.Join(", ", names.Select((s, k) => $"{s} {worst[k]:0.0}")));
+        Console.WriteLine($"  frame total: edit frames {frameMs.Where(q => q.edit).Average(q => q.ms):0.00} ms, others {frameMs.Where(q => !q.edit).Average(q => q.ms):0.00} ms, worst {frameMs.Max(q => q.ms):0.0} ms");
+        return 0;
+    }
+
     public static int Run(string name, int ci, int cz)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);

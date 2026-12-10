@@ -124,8 +124,12 @@ public static class VesselMesh
                 int po = ORIENT[id] ? BlockOrient.Of(state) : 0;
                 float lay = LayTex(id, (HASVAR[id] ? Variant(id, state & ~BlockOrient.Mask).Faces : d.Faces)[0]);
                 V3 T(double a, double b, double c) { var t = BlockOrient.TurnPoint(po, a, b, c); return v.Point(x + t.X, y + t.Y, z + t.Z); } // a ring cell: bent onto the ring
-                Add(o, T(0, 0, 0), T(0, 1, 0), T(1, 1, 1), T(1, 0, 1), v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, -1)))), lay, 0, 0, 16, 16);
-                Add(o, T(1, 0, 0), T(1, 1, 0), T(0, 1, 1), T(0, 0, 1), v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, 1)))), lay, 0, 0, 16, 16);
+                // each from both sides: the pipeline culls back faces, so one side each left a plant (grass, flowers, crops) invisible from a
+                // quarter of the directions round it, where both quads face away (the planet's mesher draws them both ways)
+                V3 n1 = v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, -1)))), n2 = v.CellDir(x, y, z, M.Nrm(BlockOrient.Turn(po, new V3(1, 0, 1))));
+                V3 a1 = T(0, 0, 0), b1 = T(0, 1, 0), c1 = T(1, 1, 1), d1 = T(1, 0, 1), a2 = T(1, 0, 0), b2 = T(1, 1, 0), c2 = T(0, 1, 1), d2 = T(0, 0, 1);
+                Add(o, a1, b1, c1, d1, n1, lay, 0, 0, 16, 16); Add(o, a1, b1, c1, d1, -n1, lay, 0, 0, 16, 16);
+                Add(o, a2, b2, c2, d2, n2, lay, 0, 0, 16, 16); Add(o, a2, b2, c2, d2, -n2, lay, 0, 0, 16, 16);
                 return;
             }
             if (d.Model == "boxes")
