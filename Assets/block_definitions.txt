@@ -4692,6 +4692,7 @@
       },
       "properties": {
         "definition": {
+          "light_level": 15,
           "model": "liquid",
           "render": {
             "layer": "liquid",
@@ -5305,6 +5306,7 @@
       },
       "properties": {
         "definition": {
+          "light_level": 3,
           "model": "cube",
           "render": {
             "layer": "opaque",
@@ -5480,6 +5482,7 @@
       },
       "properties": {
         "definition": {
+          "light_level": 15,
           "model": "cube",
           "render": {
             "layer": "opaque",
@@ -36055,6 +36058,7 @@
       },
       "properties": {
         "definition": {
+          "ring_sky": true,
           "model": "cube",
           "render": {
             "layer": "opaque"
@@ -36097,6 +36101,7 @@
       },
       "properties": {
         "definition": {
+          "ring_sky": true,
           "model": "cube",
           "render": {
             "layer": "opaque",
@@ -36140,6 +36145,7 @@
       },
       "properties": {
         "definition": {
+          "light_level": 14,
           "model": "boxes",
           "render": {
             "layer": "cutout",
@@ -36295,6 +36301,7 @@
       },
       "properties": {
         "definition": {
+          "light_level": 15,
           "model": "boxes",
           "render": {
             "layer": "cutout",

@@ -1,2 +1,4 @@
 layout(location=0)in ivec4 aPi;layout(location=1)in uvec2 aSU;layout(location=3)in uvec4 aMf;uniform mat4 uLV;uniform vec3 uO;out vec2 vUv;flat out float vL;flat out uint vF;
-void main(){vec3 aP=vec3(aPi.xyz)*.00390625;float aL=float(aPi.w);vec2 aUv=vec2(float(aSU.y&31u),float((aSU.y>>5)&31u))*.0625;if((aMf.w&64u)!=0u)aUv=vec2(float(aSU.y&255u),float(aSU.y>>8))*.00390625;mat4 LM=uWt<.5?uLV:uWt<1.5?uLV1:uLV2;gl_Position=LM*vec4(aP+uO,1.);gl_Position.z=gl_Position.z*.5+.5*gl_Position.w;vUv=aUv;vL=aL;vF=aMf.w&127u;}
+// uK: a vessel section's turn (MovingParts.DrawVesselShadows), zero for the terrain
+vec3 qTurn(vec3 v){vec3 t=2.*cross(uK.xyz,v);return v+uK.w*t+cross(uK.xyz,t);}
+void main(){vec3 aP=qTurn(vec3(aPi.xyz)*.00390625);float aL=float(aPi.w);vec2 aUv=vec2(float(aSU.y&31u),float((aSU.y>>5)&31u))*.0625;if((aMf.w&64u)!=0u)aUv=vec2(float(aSU.y&255u),float(aSU.y>>8))*.00390625;mat4 LM=uWt<.5?uLV:uWt<1.5?uLV1:uLV2;gl_Position=LM*vec4(aP+uO,1.);gl_Position.z=gl_Position.z*.5+.5*gl_Position.w;vUv=aUv;vL=aL;vF=aMf.w&127u;}

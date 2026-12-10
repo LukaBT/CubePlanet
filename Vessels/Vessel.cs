@@ -79,6 +79,8 @@ public sealed class Vessel
     /// <summary>The drawn mesh by 16^3 chunk (VesselMesh.Sections), the chunks whose section a change since made stale (a cell's own and its
     /// neighbours': their faces against it), and the list of sections (null: to be made again).</summary>
     internal Dictionary<long, VesselMesh.Section> MeshByChunk; internal readonly HashSet<long> MeshDirty = new(); internal List<VesselMesh.Section> MeshSections;
+    /// <summary>Its light (VesselLight) and the mesh sections to make again for a change of light only (a few a frame, nearest first).</summary>
+    internal VesselLight.Data Light; internal readonly HashSet<long> LightDirty = new();
     /// <summary>A cell drawn again (its look changed without the cell: a sign's text).</summary>
     public void Redraw(int x, int y, int z) => MarkMesh(Wrap(x), y, z);
     void MarkMesh(int x, int y, int z)
@@ -129,7 +131,7 @@ public sealed class Vessel
         else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
         // water trading places with air (VesselWater, Quiet): what the vessel is made of for physics stays (its mass is kept as it goes)
         if (VesselWater.Quiet && (old == 0 || old == Blocks.Water) && (id == 0 || id == Blocks.Water)) { Ver2++; Ver3++; } else Ver++;
-        MarkMesh(x, y, z);
+        MarkMesh(x, y, z); VesselLight.Changed(this, x, y, z, old, id);
         if (Listed)
         {
             if (!VesselWater.Quiet) { Interlocked.Increment(ref BlockAccess.EditVer); GasRooms.Edited(-Id, 0, x, y, z); } // (water moving into an empty cell changes no room)

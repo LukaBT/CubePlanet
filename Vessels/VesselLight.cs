@@ -1,0 +1,274 @@
+namespace CubePlanet;
+
+/// <summary>
+/// Light aboard a vessel, baked into its mesh per face (from the empty cell in front of it):
+/// - <b>outside</b> (not in a sealed room): lit as the world is, by the real sun (with the vessels' shadows and the planet's: the shader's
+///   eclipse test) and the sky; shade word 108 (0.9, the old value) and the block light in its top 4 bits;
+/// - <b>inside a sealed room</b> (GasRooms.Around): no sky light from outside; in a ring's hall the faces open up to its sky (sky panels,
+///   sun strips: BlockDefinition.RingSky) are lit by the ring's day (<see cref="RingDay"/>), a little round the edges of a roof; shade word
+///   120..174 (1.0 + 0.45 x how open). Its sky's own faces glow with its day: 177.
+/// - <b>block light</b>: blocks with a "light_level" (Sea Lantern, Ceiling Light, Street Light, lava) and lit lamps (LampBehavior) give level L
+///   at themselves, one less a block through cells light passes (air, or not opaque and not airtight), as the planet's lamps do.
+/// The shader (terrain.frag, flag 128 on a vessel's vertices) picks the lighting from the shade word.
+/// </summary>
+public static class VesselLight
+{
+    public const int Reach = 15, Exterior = 108, InteriorBase = 120, InteriorSpan = 54, SkyGlow = 177;
+    public const int FlagVessel = 128;
+    public sealed class Data
+    {
+        /// <summary>Cells giving off light (block light level), by chunk for the edits' look round.</summary>
+        public readonly Dictionary<(int x, int y, int z), int> Emit = new();
+        public readonly Dictionary<long, HashSet<(int x, int y, int z)>> EmitByChunk = new();
+        /// <summary>Lit lamps (LampBehavior) aboard: their level.</summary>
+        public readonly Dictionary<(int x, int y, int z), int> Lamps = new();
+        /// <summary>Block light: a chunk's 4096 levels.</summary>
+        public readonly Dictionary<long, byte[]> Field = new();
+        /// <summary>A ring's columns: open to its sky from layer lo up to (not with) hi.</summary>
+        public readonly Dictionary<(int x, int z), (int lo, int hi)> SkyCols = new();
+        public bool Built;
+    }
+    static Data D(Vessel v) => v.Light ??= new Data();
+
+    /// <summary>Light passes the cell: air, or a block neither opaque nor airtight (glass, plates and walls stop it).</summary>
+    public static bool Pass(int id) => id == 0 || OPQ[id] == 0 && !AIRT[id];
+
+    // ---------- block light ----------
+    /// <summary>The block light (0..15) at a cell.</summary>
+    public static int Level(Vessel v, int x, int y, int z)
+    {
+        var d = v.Light; if (d == null || d.Field.Count == 0) return 0; x = v.Wrap(x);
+        return d.Field.TryGetValue(Vessel.CellKey(x >> 4, y >> 4, z >> 4), out var f) ? f[VesselChunk.Index(x, y, z)] : 0;
+    }
+    static int Get(Data d, int x, int y, int z) => d.Field.TryGetValue(Vessel.CellKey(x >> 4, y >> 4, z >> 4), out var f) ? f[VesselChunk.Index(x, y, z)] : 0;
+    static void Put(Data d, int x, int y, int z, int l)
+    {
+        long k = Vessel.CellKey(x >> 4, y >> 4, z >> 4);
+        if (!d.Field.TryGetValue(k, out var f)) { if (l == 0) return; d.Field[k] = f = new byte[4096]; }
+        f[VesselChunk.Index(x, y, z)] = (byte)l;
+    }
+    static void AddEmit(Data d, (int x, int y, int z) c, int l)
+    {
+        if (l <= 0) { RemoveEmit(d, c); return; }
+        d.Emit[c] = l; long k = Vessel.CellKey(c.x >> 4, c.y >> 4, c.z >> 4);
+        if (!d.EmitByChunk.TryGetValue(k, out var s)) d.EmitByChunk[k] = s = new(); s.Add(c);
+    }
+    static void RemoveEmit(Data d, (int x, int y, int z) c)
+    {
+        if (!d.Emit.Remove(c)) return; long k = Vessel.CellKey(c.x >> 4, c.y >> 4, c.z >> 4);
+        if (d.EmitByChunk.TryGetValue(k, out var s)) { s.Remove(c); if (s.Count == 0) d.EmitByChunk.Remove(k); }
+    }
+    static int EmitOf(Vessel v, Data d, (int x, int y, int z) c) => Math.Max(LIGHTL[v.Get(c.x, c.y, c.z)], d.Lamps.TryGetValue(c, out int l) ? l : 0);
+
+    /// <summary>Everything lit from its emitters (before the first mesh: the whole vessel; a ring station's town in a fraction of a second).</summary>
+    public static void Build(Vessel v)
+    {
+        var d = D(v); d.Field.Clear(); d.Emit.Clear(); d.EmitByChunk.Clear(); d.SkyCols.Clear();
+        foreach (var (x, y, z, id, _) in v.Cells()) if (LIGHTL[id] > 0) AddEmit(d, (x, y, z), LIGHTL[id]);
+        foreach (var (c, l) in d.Lamps) AddEmit(d, c, Math.Max(l, d.Emit.TryGetValue(c, out int e) ? e : 0));
+        var q = new Queue<(int x, int y, int z, int l)>();
+        foreach (var (c, l) in d.Emit)
+        {   // max of (L - steps) through passable cells: a cell is taken again only when brighter than it was
+            if (Get(d, c.x, c.y, c.z) >= l) continue;
+            Put(d, c.x, c.y, c.z, l); q.Enqueue((c.x, c.y, c.z, l));
+            while (q.Count > 0)
+            {
+                var (x, y, z, lv) = q.Dequeue(); if (lv <= 1) continue;
+                for (int k = 0; k < 6; k++)
+                {
+                    int nx = v.Wrap(x + DX[k]), ny = y + DY[k], nz = z + DZ[k];
+                    if (Get(d, nx, ny, nz) >= lv - 1 || !Pass(v.Get(nx, ny, nz))) continue;
+                    Put(d, nx, ny, nz, lv - 1); q.Enqueue((nx, ny, nz, lv - 1));
+                }
+            }
+        }
+        d.Built = true;
+    }
+
+    /// <summary>A cell of v changed (Vessel.Set): the light round it is worked out again where it could have changed, and the mesh there
+    /// marked to be made again (in the background, a few sections a frame: <see cref="VesselMesh"/>).</summary>
+    public static void Changed(Vessel v, int x, int y, int z, int old, int id)
+    {
+        var d = v.Light; if (d == null || old == id) return;
+        bool passWas = Pass(old), passNow = Pass(id);
+        if (v.InRing(x) && (passWas != passNow || RINGSKY[old] != RINGSKY[id]))
+        {   // its column's opening to the ring's sky: the faces up to 3 columns round it, all the way up
+            d.SkyCols.Remove((x, z));
+            if (d.Built) for (int cx = (x - 4) >> 4; cx <= (x + 4) >> 4; cx++) for (int cz = (z - 4) >> 4; cz <= (z + 4) >> 4; cz++) for (int cy = 0; cy <= (v.Ring.T - 1) >> 4; cy++) v.LightDirty.Add(Vessel.CellKey(v.Wrap(cx * 16) >> 4, cy, cz));
+        }
+        if (!d.Built) return;
+        bool emits = LIGHTL[old] > 0 || LIGHTL[id] > 0 || d.Lamps.ContainsKey((x, y, z));
+        if (!emits && passWas == passNow) return;
+        if (emits) AddEmit(d, (x, y, z), EmitOf(v, d, (x, y, z)));
+        if (emits || AnyEmitNear(d, x, y, z)) Relight(v, d, x, y, z);
+    }
+    /// <summary>A lamp aboard lit (level) or out (0).</summary>
+    public static void SetLamp(BlockPos p, int level)
+    {
+        if (p.Vessel is not { } v) return; var d = D(v); var c = (p.X, p.Y, p.Z);
+        int was = d.Lamps.TryGetValue(c, out int l) ? l : 0; if (was == level) return;
+        if (level > 0) d.Lamps[c] = level; else d.Lamps.Remove(c);
+        if (!d.Built) return;
+        AddEmit(d, c, EmitOf(v, d, c)); Relight(v, d, p.X, p.Y, p.Z);
+    }
+    static bool AnyEmitNear(Data d, int x, int y, int z)
+    {
+        for (int cx = (x - Reach) >> 4; cx <= (x + Reach) >> 4; cx++) for (int cy = (y - Reach) >> 4; cy <= (y + Reach) >> 4; cy++) for (int cz = (z - Reach) >> 4; cz <= (z + Reach) >> 4; cz++)
+                    if (d.EmitByChunk.TryGetValue(Vessel.CellKey(cx, cy, cz), out var s))
+                        foreach (var e in s) if (Math.Abs(e.x - x) + Math.Abs(e.y - y) + Math.Abs(e.z - z) < Reach) return true;
+        return false;
+    }
+    /// <summary>The block light within <see cref="Reach"/> of (x, y, z) made again from the emitters that reach there.</summary>
+    static void Relight(Vessel v, Data d, int x, int y, int z)
+    {
+        int R = Reach; var old = new Dictionary<(int, int, int), int>();
+        for (int a = -R; a <= R; a++) for (int b = -R; b <= R; b++) for (int c = -R; c <= R; c++)
+                {
+                    int lx = v.Wrap(x + a), ly = y + b, lz = z + c, l = Get(d, lx, ly, lz);
+                    if (l != 0) { old[(lx, ly, lz)] = l; Put(d, lx, ly, lz, 0); }
+                }
+        bool InBox(int lx, int ly, int lz) => Math.Abs(ly - y) <= R && Math.Abs(lz - z) <= R && Math.Abs(Dx(v, lx, x)) <= R;
+        var seen = new Dictionary<(int, int, int), int>(); var q = new Queue<(int x, int y, int z, int l)>();
+        for (int cx = (x - 2 * R) >> 4; cx <= (x + 2 * R) >> 4; cx++) for (int cy = (y - 2 * R) >> 4; cy <= (y + 2 * R) >> 4; cy++) for (int cz = (z - 2 * R) >> 4; cz <= (z + 2 * R) >> 4; cz++)
+                    if (d.EmitByChunk.TryGetValue(Vessel.CellKey(v.Wrap(cx * 16) >> 4, cy, cz), out var s))
+                        foreach (var e in s)
+                        {
+                            int l0 = d.Emit[e]; seen.Clear(); seen[e] = l0; q.Enqueue((e.x, e.y, e.z, l0));
+                            while (q.Count > 0)
+                            {
+                                var (px, py, pz, lv) = q.Dequeue();
+                                if (InBox(px, py, pz) && Get(d, px, py, pz) < lv) Put(d, px, py, pz, lv);
+                                if (lv <= 1) continue;
+                                for (int k = 0; k < 6; k++)
+                                {
+                                    int nx = v.Wrap(px + DX[k]), ny = py + DY[k], nz = pz + DZ[k];
+                                    if (seen.TryGetValue((nx, ny, nz), out int sl) && sl >= lv - 1 || !Pass(v.Get(nx, ny, nz))) continue;
+                                    seen[(nx, ny, nz)] = lv - 1; q.Enqueue((nx, ny, nz, lv - 1));
+                                }
+                            }
+                        }
+        // the mesh where a level changed (the faces in front of a cell are its neighbours')
+        for (int a = -R; a <= R; a++) for (int b = -R; b <= R; b++) for (int c = -R; c <= R; c++)
+                {
+                    int lx = v.Wrap(x + a), ly = y + b, lz = z + c, now = Get(d, lx, ly, lz), was = old.TryGetValue((lx, ly, lz), out int w) ? w : 0;
+                    if (now == was) continue;
+                    v.LightDirty.Add(Vessel.CellKey(lx >> 4, ly >> 4, lz >> 4));
+                    for (int k = 0; k < 6; k++) v.LightDirty.Add(Vessel.CellKey(v.Wrap(lx + DX[k]) >> 4, (ly + DY[k]) >> 4, (lz + DZ[k]) >> 4));
+                }
+    }
+    /// <summary>x1 - x0 round a ring (the shorter way).</summary>
+    static int Dx(Vessel v, int x1, int x0)
+    {
+        int d = x1 - x0; if (!v.InRing(x0) || v.Ring == null) return d; int n = v.Ring.N;
+        d %= n; if (d > n / 2) d -= n; if (d < -n / 2) d += n; return d;
+    }
+
+    // ---------- a ring's sky ----------
+    const int SkyM = 4, CtxW = 16 + 2 * SkyM;
+    static Vessel ctxV; static int ctxX0, ctxZ0; static readonly (int lo, int hi)[] ctxCol = new (int, int)[CtxW * CtxW]; static readonly bool[] ctxHave = new bool[CtxW * CtxW];
+    /// <summary>While a mesh section is made: its columns (and 4 round it) kept at hand.</summary>
+    public static void BeginSection(Vessel v, int cx, int cz) { ctxV = v; ctxX0 = cx * 16 - SkyM; ctxZ0 = cz * 16 - SkyM; Array.Clear(ctxHave); }
+    public static void EndSection() => ctxV = null;
+    static (int lo, int hi) Col(Vessel v, int x, int z)
+    {
+        int ix = x - ctxX0, iz = z - ctxZ0;
+        if (ctxV == v && ix >= 0 && ix < CtxW && iz >= 0 && iz < CtxW)
+        {
+            int i = iz * CtxW + ix; if (ctxHave[i]) return ctxCol[i];
+            ctxHave[i] = true; return ctxCol[i] = ColOf(v, v.Wrap(x), z);
+        }
+        return ColOf(v, v.Wrap(x), z);
+    }
+    static (int lo, int hi) ColOf(Vessel v, int x, int z)
+    {
+        var d = D(v); if (d.SkyCols.TryGetValue((x, z), out var r)) return r;
+        int T = v.Ring?.T ?? 0, hi = 0, lo = 1; bool found = false;
+        if (v.Ring != null && z >= 0 && z < v.Ring.W)
+            for (int y = T - 1; y >= 0; y--)
+            {
+                int id = v.Get(x, y, z);
+                if (!found) { if (RINGSKY[id]) { found = true; hi = lo = y; } continue; }
+                if (Pass(id)) lo = y; else break;
+            }
+        return d.SkyCols[(x, z)] = found ? (lo, hi) : (int.MaxValue, int.MinValue);
+    }
+    static bool Open(Vessel v, int x, int y, int z) { var (lo, hi) = Col(v, x, z); return y >= lo && y < hi; }
+    /// <summary>How open a ring's cell is to its sky (0..1): 1 with the sky straight up its column; round a roof's or a wall's edge less, a
+    /// quarter less a column out to 3 (as the planet's sky light spreads under an overhang).</summary>
+    public static double Sky(Vessel v, int x, int y, int z)
+    {
+        if (!v.InRing(x) || y < 0 || y >= v.Ring.T) return 0;
+        if (Open(v, x, y, z)) return 1;
+        for (int r = 1; r <= 3; r++)
+            for (int a = -r; a <= r; a++)
+                for (int b = -r; b <= r; b++)
+                    if (Math.Max(Math.Abs(a), Math.Abs(b)) == r && Open(v, x + a, y, z + b)) return 1 - .25 * r;
+        return 0;
+    }
+
+    // ---------- inside or out ----------
+    /// <summary>Cell (x, y, z) of v is inside: under a ring's sky (its hall, the houses in it), or in a sealed room. (Not a cell beside one: a
+    /// floor plate's cell is in its room, the plate sealing only its bottom, and the space under the hull beside it was taken for inside.)</summary>
+    public static bool Inside(Vessel v, int x, int y, int z)
+    {
+        if (v.InRing(x) && y >= 0 && y < v.Ring.T && y < Col(v, x, z).hi) return true; // a ring's hall under its sky (a closed house in its town too; opened to space, still under it)
+        if (GasRooms.All.Count == 0 || !v.Listed) return false;
+        return GasRooms.Around(v.At(v.Wrap(x), y, z)) != null;
+    }
+    /// <summary>The shade word of a face whose front is cell (x, y, z) (a block's own cell for its inner faces): see the class summary.</summary>
+    public static ushort Shade(Vessel v, int x, int y, int z, bool sky = false)
+    {
+        int bl = Level(v, x, y, z) << 12;
+        if (!Inside(v, x, y, z)) return (ushort)(Exterior | bl);
+        if (sky) return (ushort)(SkyGlow | bl);
+        return (ushort)(InteriorBase + (int)Math.Round(InteriorSpan * Sky(v, x, y, z)) | bl);
+    }
+    /// <summary>The shade word at a world point aboard v (an entity, a moving part).</summary>
+    public static ushort ShadeAt(Vessel v, V3 local)
+    {
+        v.CellAtLocal(local, out int x, out int y, out int z); return Shade(v, x, y, z);
+    }
+    /// <summary>The shade word as the float vertex format carries it (Mesher.Pack: sky + 100 x block light).</summary>
+    public static float AsFloat(ushort sh) => (sh >> 12) * 100 + (sh & 4095) / 120f;
+
+    // ---------- the rooms ----------
+    /// <summary>For checks: set when a room aboard was found filled, changed or gone.</summary>
+    public static bool RoomsChangedProbe;
+    static int roomVer = int.MinValue; static Dictionary<long, GasRooms.Fill> roomCells = new();
+    /// <summary>Once a frame (VesselMesh.Sections): a room aboard that filled, changed its cells or went: the sections its cells are in (and
+    /// those beside them) are made again for their light (inside and out change there), in the background.</summary>
+    public static void CheckRooms()
+    {
+        if (roomVer == GasRooms.Ver) return; roomVer = GasRooms.Ver;
+        var now = new Dictionary<long, GasRooms.Fill>();
+        foreach (var r in GasRooms.All.Values) if (r.Cells != null && HasVesselCells(r.Cells)) now[r.Valve.Key] = r.Cells;
+        foreach (var (k, c) in now) if (!roomCells.TryGetValue(k, out var o) || !ReferenceEquals(o, c)) { Mark(c); if (o != null) Mark(o); RoomsChangedProbe = true; }
+        foreach (var (k, o) in roomCells) if (!now.ContainsKey(k)) { Mark(o); RoomsChangedProbe = true; }
+        roomCells = now;
+    }
+    static bool HasVesselCells(GasRooms.Fill f) { foreach (var c in f.List.Chunks) return c.K < 0 && c.K != int.MinValue; return false; }
+    static void Mark(GasRooms.Fill f)
+    {
+        foreach (var set in new[] { f.List, f.Inner })
+            foreach (var c in set.Chunks)
+            {
+                if (c.K >= 0 || c.K == int.MinValue || Vessels.ById(-c.K) is not { MeshByChunk: not null } v) continue;
+                v.LightDirty.Add(Vessel.CellKey(c.X, c.Y, c.Z));
+                for (int k = 0; k < 6; k++) v.LightDirty.Add(Vessel.CellKey(v.Wrap((c.X + DX[k]) * 16) >> 4, c.Y + DY[k], c.Z + DZ[k]));
+            }
+    }
+}
+
+/// <summary>A ring's day: its sky panels light its hall by the world's clock (Sky.SUNA: paused with the day, faster with time warp), the
+/// same for every ring: 12:00 at sun angle 0, day from 6 to 19 with an hour's dawn and dusk.</summary>
+public static class RingDay
+{
+    public static double Hour => ((Sky.SUNA / (2 * Math.PI) * 24 + 12) % 24 + 24) % 24;
+    public static double Daylight(double h)
+    {
+        static double S(double a, double b, double t) { double k = Math.Clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }
+        return Math.Min(S(5.5, 6.5, h), 1 - S(18.5, 19.5, h));
+    }
+    public static double Now => Daylight(Hour);
+    public static string Text() { double h = Hour; int hh = (int)h, mm = (int)((h - hh) * 60); double dl = Now; return $"{hh:00}:{mm:00} {(dl > .99 ? "DAY" : dl < .01 ? "NIGHT" : h < 12 ? "DAWN" : "DUSK")}"; }
+}

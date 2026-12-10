@@ -1511,3 +1511,26 @@ up to 55 m/s, so each substep took 20 blocked steps (up to 5 ms a frame headless
 - **Halving stops at 1 mm** (Riding.Snug): standing, the 3 mm fall a substep takes 2 halvings, not 7.
 - --benchleak NAME walk (WALK_TURN=deg) holds W from the save's player and times Riding.Tick: 0.2-0.6 ms a frame now, walking or
   pushing a wall. RingTest: standing 1 s at 8 places round a spun ring and pushing into its side wall, the body stays put. 572 self-tests.
+
+**Light aboard: a ring's day and night, vessel shadows, lamps (2026-12-10).** The user: a day and night for the ring, real shadows like on
+Earth, blocks that give off light; and the solar panels looked wrong.
+- **Solar panels (and every moving part) on vessels** were not drawn: a vessel cell has Core set and MovingParts skipped core cells, so
+  only a panel's posts showed. Now only the planet's core grid is skipped.
+- **VesselLight** bakes each face's light into the vessel mesh from the cell it faces (a face inside its cell: from the cell beyond it
+  that way when light passes there): outside (shade 108, the old 0.9) it is lit by the real sun, its shadows and the planet's (the shader's
+  eclSE: the planet's shadow cylinder, not night by the planet's up); inside (under a ring's sky, i.e. below a block with "ring_sky" in its
+  column, or in a sealed room) it is lit by the ring's sky instead: 120 + 54 x how open its column is to the sky (round a roof's edge a
+  quarter less a column, out to 3); the sky's own faces (sky panels, sun strips) glow with the day (177). Block light 0..15 in the top 4
+  bits: blocks with "light_level" (Sea Lantern 15, Ceiling Light 14, Street Light 15, lava 15, magma 3) and lit lamps aboard (BlockLights
+  hands vessel cells to VesselLight.SetLamp), one less a block through cells light passes (not opaque, not airtight). Edits relight
+  within 15 blocks; a room filling or going relights the sections its cells are in; light-only rebuilds run 4 ms a frame nearest first and
+  keep the old GPU copy when nothing changed.
+- **RingDay**: the ring's clock is the world's (Sky.SUNA: 12:00 at angle 0, paused with the day, faster with warp); daylight from 6 to 19
+  with an hour's dawn and dusk; the HUD's aboard line shows RING TIME. Lamps on AUTO aboard follow it.
+- **Vessel shadows**: vessel sections (their outside faces only: ExtN, the first of each section) are drawn into the sun's cascades
+  (terrain_shadow.vert turns them by uK); by a vessel the shadows work in orbit too (only vessels drawn there), none in the planet's shadow;
+  a moving or spinning vessel redraws cascade 0 every frame, cascade 1 every other. Measured in the town: ~1 ms CPU + 1 ms GPU.
+- The big station's solar deck is inside the ring's hoop: the ring shades it from most sun directions (the panels' own power model only
+  looks at their own vessel and still says 80 %).
+- Benches: CP_LOOKAT=block,dx,dy,dz (a camera held by a vessel's block), CP_HOUR=h (the ring's hour); --benchleak NAME light counts the
+  faces by their light. VesselLightTest: 5 checks. 580 self-tests.

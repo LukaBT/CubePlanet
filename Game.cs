@@ -82,6 +82,7 @@ public class Game : GameWindow
     }
     static void BenchView()
     {
+        if (Environment.GetEnvironmentVariable("CP_HOUR") is { Length: > 0 } hs) { Sky.SUNA = (double.Parse(hs, System.Globalization.CultureInfo.InvariantCulture) - 12) / 24 * 2 * Math.PI; Sky.SunVec(); } // the ring's hour (RingDay)
         var v = PlayerPhysics.P.ride ?? Vessels.All.FirstOrDefault(); if (v == null) return;
         double[] N(string s) => s.Split(',').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         // CP_LOOKAT = "block,dx,dy,dz": the eyes (dx, dy, dz) from the first block of that name on any vessel (its own cells), looking at it

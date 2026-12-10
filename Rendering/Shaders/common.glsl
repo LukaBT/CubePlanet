@@ -40,8 +40,10 @@ float cDens(vec3 p,float h,bool lite){
 float cloudSh(vec3 wp){if(uCloudOn<.5)return 1.;float rm=uRc0+(uRc1-uRc0)*.3,b=dot(wp,uS),c=dot(wp,wp)-rm*rm,h=b*b-c;if(h<0.)return 1.;
  float t=-b+sqrt(h);if(t<0.)return 1.;return 1.-.8*smoothstep(0.,.35,cDens(wp+uS*t,.3,true));}
 // direct sun + moon + hemispheric sky ambient + a dim head-torch in caves
+// gSE: the sun's height to use instead of its height over the planet at the point (a vessel's outside: eclSE)
+float gSE=-9.;
 vec3 lightIt(vec3 alb,vec3 n,vec3 up,vec3 wp,float sky,float sh,float dist){
- float se=dot(uS,up),dayF=smoothstep(-.16,.3,se),tw=1.-smoothstep(0.,.42,abs(se+.03));
+ float se=gSE>-8.?gSE:dot(uS,up),dayF=smoothstep(-.16,.3,se),tw=1.-smoothstep(0.,.42,abs(se+.03));
  vec3 dir=sunCol(se)*2.7*max(dot(n,uS),0.)*sh*cloudSh(wp)*(1.-.8*uOvc);
  vec3 ambS=mix(vec3(.05,.07,.15),vec3(.5,.62,.9),dayF)+vec3(.3,.13,.06)*tw*.3;
  vec3 ambG=mix(vec3(.03,.035,.06),vec3(.3,.27,.22),dayF);
@@ -49,6 +51,16 @@ vec3 lightIt(vec3 alb,vec3 n,vec3 up,vec3 wp,float sky,float sh,float dist){
  vec3 moon=vec3(.12,.16,.3)*max(dot(n,-uS),0.)*(1.-dayF)*sky;
  vec3 lamp=vec3(1.,.78,.52)*1.6*gBl*gBl*gAO; // block light (lamps)
  return alb*(dir+amb*(1.-.3*uOvc)+moon+lamp+uFlash*vec3(.9,.95,1.2)*sky);}
+// a vessel's outside: the sun up (0.5) unless the planet hides it (in its shadow's cylinder behind it, soft at the edge: -0.3)
+float eclSE(vec3 wp){float b=dot(wp,uS);if(b>0.)return .5;float d=length(wp-uS*b);return mix(-.3,.5,smoothstep(uR*.99,uR*1.01,d));}
+// inside a vessel's sealed room: no light from outside; a ring's sky (e: how open to it, day: its daylight) lights it from its ceiling
+// (up: toward the ring's axis; zero for things drawn aboard without it: lit evenly), and the lamps' block light
+vec3 lightRing(vec3 alb,vec3 n,vec3 up,float e,float day){
+ float k=e*day,nu=dot(up,up)>.25?dot(n,normalize(up)):.3;
+ vec3 dir=vec3(1.,.95,.86)*1.25*max(nu,0.)*k*(.55+.45*gAO);
+ vec3 amb=mix(vec3(.24,.22,.19),vec3(.42,.5,.68),nu*.5+.5)*mix(.035,1.,k)*gAO;
+ vec3 lamp=vec3(1.,.78,.52)*1.6*gBl*gBl*gAO;
+ return alb*(dir+amb+lamp);}
 // sun shadow: up to 3 cascades (uShN), the nearest one that contains the point; 5x5 PCF in the near cascade, 3x3 further out
 float shadowAt(vec3 p,vec3 n){
  if(uShOn<.5)return 1.;float nl=dot(n,uS);if(nl<=0.)return 1.;

@@ -13,12 +13,13 @@ public static class BlockLights
     public static readonly ConcurrentDictionary<long, Light> All = new();
     public static void Set(BlockPos p, int level)
     {
+        if (p.V != 0) { VesselLight.SetLamp(p, level); return; } // aboard a vessel: its own light (VesselLight)
         if (p.Core) return;
         var l = new Light(p.B, p.F, p.X, p.Y, p.Z, level);
         if (All.TryGetValue(p.Key, out var old) && old == l) return;
         All[p.Key] = l; Relight(p);
     }
-    public static void Remove(BlockPos p) { if (All.TryRemove(p.Key, out _)) Relight(p); }
+    public static void Remove(BlockPos p) { if (p.V != 0) { VesselLight.SetLamp(p, 0); return; } if (All.TryRemove(p.Key, out _)) Relight(p); }
     /// <summary>Re-mesh (in the background) the chunks a light at p reaches.</summary>
     static void Relight(BlockPos p)
     {
@@ -33,7 +34,7 @@ public static class BlockLights
 public static class Electric
 {
     /// <summary>Is it night at this block (the sun below ~3 degrees)?</summary>
-    public static bool Night(BlockPos p) => M.Dot(Sky.SUN, M.Nrm(p.Center)) < .05;
+    public static bool Night(BlockPos p) => p.Vessel is { } v ? (v.Ring is { Hull: false } || VesselLight.Inside(v, p.X, p.Y, p.Z) ? RingDay.Now < .5 : !Sky.Sunlit(p.Center)) : M.Dot(Sky.SUN, M.Nrm(p.Center)) < .05; // aboard: a ring's (or a sealed room's) night by its clock; outside, the planet's shadow
     public static void SetBool(BlockEntity e, string field, bool on)
     {
         var f = DEFS[e.BlockId]?.State.Find(field); if (f == null || !f.Packed || !e.Pos.Loaded || e.Pos.Id != e.BlockId) return;

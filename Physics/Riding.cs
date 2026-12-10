@@ -572,6 +572,6 @@ public static class Riding
     public static string Hud()
     {
         if (P.ride is not { } v) return null;
-        return $"\nABOARD {v.Name.ToUpperInvariant()}  {(Floating ? "FLOATING (W A S D / SPACE / SHIFT: PUSH, CTRL: FASTER)" : $"WALKING  {Felt.Len:0.00} M/S^2")}  SPEED HERE {P.lv.Len:0.0} M/S  {Air().Text}";
+        return $"\nABOARD {v.Name.ToUpperInvariant()}  {(Floating ? "FLOATING (W A S D / SPACE / SHIFT: PUSH, CTRL: FASTER)" : $"WALKING  {Felt.Len:0.00} M/S^2")}  SPEED HERE {P.lv.Len:0.0} M/S  {Air().Text}{(v.Ring is { Hull: false } ? $"  RING TIME {RingDay.Text()}" : "")}";
     }
 }

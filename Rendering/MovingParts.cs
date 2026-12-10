@@ -23,6 +23,7 @@ public static class MovingParts
         if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0) || C.orbit) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
+        float day = (float)RingDay.Now; Gpu.PushR(0, 0, 0, 0, 0, 0, day, 0); // a ring's daylight for what is drawn aboard (uVA.z; the vessels' sections push theirs)
         Lists();
         quads = AddMovers(org, quads, since);
         quads = AddWires(org, quads);
@@ -76,12 +77,17 @@ public static class MovingParts
     }
     /// <summary>Quads waiting to be drawn: float vertices (packed when drawn) and entity quads written straight in the GPU's 16-byte format.</summary>
     static int QN => vs.Count / 40 + pkN / 64;
+    /// <summary>The light the next quads are drawn with: the world's (sky 0.9) or, aboard a vessel, its light there (VesselLight.ShadeAt) with
+    /// the vessel flag (the shader lights it as the vessel's faces round it).</summary>
+    static ushort lightSh = VesselLight.Exterior; static float lightSkyF = .9f; static int lightFlag; static float lightFlagF;
+    static void LightWorld() { lightSh = VesselLight.Exterior; lightSkyF = .9f; lightFlag = 0; lightFlagF = 0; }
+    static void LightAboard(Vessel v, V3 local) { lightSh = VesselLight.ShadeAt(v, local); lightSkyF = VesselLight.AsFloat(lightSh); lightFlag = VesselLight.FlagVessel << 16; lightFlagF = lightFlag; }
     static byte[] pk = new byte[1 << 18]; static int pkN;
     /// <summary>One vertex in the packed format (see Mesher.Pack): position x 256, layer, sky 0.9, uv word, normal x 127, material flags.</summary>
     static void PV(V3 q, int lay, int uvw, V3 n)
     {
         if (pkN + 16 > pk.Length) Array.Resize(ref pk, pk.Length * 2);
-        PackV(pk, pkN, q, lay, uvw, n); pkN += 16;
+        PackV(pk, pkN, q, lay | lightFlag, uvw, n, lightSh); pkN += 16;
     }
     static unsafe void PackV(byte[] buf, int at, V3 q, int lay, int uvw, V3 n, int shade = 108)
     {
@@ -136,7 +142,7 @@ public static class MovingParts
             for (int kk = 0; kk < 4; kk++)
             {
                 int k = side == 0 ? kk : 3 - kk; V3 q = k == 0 ? a : k == 1 ? bb : k == 2 ? c : dd; double sg = side == 0 ? 1 : -1;
-                vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(cu[k] * 16); vs.Add(cv[k] * 16); vs.Add(lay); vs.Add(.9f);
+                vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(cu[k] * 16); vs.Add(cv[k] * 16); vs.Add(lay + lightFlagF); vs.Add(lightSkyF);
                 vs.Add((float)(n.X * sg)); vs.Add((float)(n.Y * sg)); vs.Add((float)(n.Z * sg));
             }
     }
@@ -149,7 +155,7 @@ public static class MovingParts
             for (int kk = 0; kk < 4; kk++)
             {
                 int k = side == 0 ? kk : 3 - kk; V3 q = k == 0 ? a : k == 1 ? bb : k == 2 ? c : dd; double sg = side == 0 ? 1 : -1;
-                vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(us[k]); vs.Add(vv[k]); vs.Add(lay); vs.Add(.9f);
+                vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(us[k]); vs.Add(vv[k]); vs.Add(lay + lightFlagF); vs.Add(lightSkyF);
                 vs.Add((float)(n.X * sg)); vs.Add((float)(n.Y * sg)); vs.Add((float)(n.Z * sg));
             }
     }
@@ -167,7 +173,7 @@ public static class MovingParts
     public const double VesselRange = 3000;
     /// <summary>A section's GPU copy: vertices around O (its corner in the vessel's frame, whole metres; the packed format reaches 128 m),
     /// in parts of at most 16384 quads (16-bit indices).</summary>
-    sealed class GSec { public V3 O; public GAlloc[] Parts, WParts; public int[] Quads, WQuads; public VesselMesh.LQ[] Q; public int Seen; }
+    sealed class GSec { public V3 O; public GAlloc[] Parts, WParts; public int[] Quads, WQuads, ExtQuads; public VesselMesh.LQ[] Q; public int Seen; }
     static readonly Dictionary<VesselMesh.Section, GSec> gsecs = new(ReferenceEqualityComparer.Instance);
     static int prepFrame; static byte[] secBuf = new byte[1 << 16];
     /// <summary>Vertices uploaded per frame at most (bytes): a big station first seen appears over a few frames instead of stalling one.</summary>
@@ -191,11 +197,32 @@ public static class MovingParts
                         if (budget <= 0) continue;
                         if (g != null) FreeSec(g);
                         g = Upload(s); g.Seen = prepFrame; gsecs[s] = g; budget -= s.Q.Length * 64;
+                        Shadows.cas[0].dirty = Shadows.cas[1].dirty = true; // its shadow changed (a resting vessel edited)
                     }
                 }
         List<VesselMesh.Section> gone = null;
         foreach (var (s, g) in gsecs) if (g.Seen != prepFrame) (gone ??= new()).Add(s);
         if (gone != null) foreach (var s in gone) { FreeSec(gsecs[s]); gsecs.Remove(s); }
+    }
+    /// <summary>Vessels' sections into shadow cascade k (Shadows.ShadowDraw, its pipeline bound): those in the cascade's box, turned and
+    /// moved as drawn (the shadow shader turns them by uK too).</summary>
+    internal static void DrawVesselShadows(Shadows.Casc cs, int k)
+    {
+        var cam = new V3(C.x, C.y, C.z); var ix = QuadIx(); bool any = false;
+        foreach (var v in Vessels.All)
+        {
+            if (v.Count == 0 || v.MeshSections == null || (v.BoundsCentre - cam).Len > v.BoundsRadius + Shadows.VesselShadowRange) continue;
+            var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez);
+            foreach (var s in v.MeshSections)
+            {
+                if (s.ExtN == 0 || !gsecs.TryGetValue(s, out var g) || g.Parts == null || g.Q != s.Q) continue;
+                V3 sw = v.Pos + v.DirToWorld(s.O); if (!Shadows.InCasc(cs, sw.X, sw.Y, sw.Z, s.Rad)) continue;
+                V3 o = v.Pos + v.DirToWorld(g.O) - cam;
+                Gpu.Push((float)o.X, (float)o.Y, (float)o.Z, k); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw); any = true;
+                for (int p = 0; p < g.Parts.Length; p++) if (g.ExtQuads[p] > 0) Gpu.DrawShared(g.Parts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(g.ExtQuads[p] * 6));
+            }
+        }
+        if (any) Gpu.Push(0, 0, 0, k);
     }
     static void FreeSec(GSec g) { if (g.Parts != null) foreach (var a in g.Parts) Gpu.Free(a); g.Parts = null; if (g.WParts != null) foreach (var a in g.WParts) Gpu.Free(a); g.WParts = null; }
     /// <summary>Vessels' water (<see cref="VesselMesh.Section.W"/>) in the water pass, with the planet's water shading: the terrain shader's
@@ -227,6 +254,7 @@ public static class MovingParts
     {
         var g = new GSec { O = new V3(Math.Floor(s.O.X), Math.Floor(s.O.Y), Math.Floor(s.O.Z)), Q = s.Q };
         (g.Parts, g.Quads) = UploadQuads(s.Q, g.O, 108);
+        g.ExtQuads = new int[g.Quads.Length]; for (int p = 0, q0 = 0; p < g.Quads.Length; q0 += g.Quads[p], p++) g.ExtQuads[p] = Math.Clamp(s.ExtN - q0, 0, g.Quads[p]); // (the outside faces come first)
         (g.WParts, g.WQuads) = UploadQuads(s.W ?? Array.Empty<VesselMesh.LQ>(), g.O, WaterShade);
         return g;
     }
@@ -242,16 +270,16 @@ public static class MovingParts
             if (secBuf.Length < bytes) secBuf = new byte[Math.Max(bytes, secBuf.Length * 2)];
             for (int i = 0; i < n; i++)
             {
-                var q = qs[q0 + i]; int lay = (int)q.Lay, at = i * 64;
+                var q = qs[q0 + i]; bool wq = shade == WaterShade; int lay = (int)q.Lay | (wq ? 0 : VesselLight.FlagVessel << 16), at = i * 64, sh = wq ? shade : q.Sh != 0 ? q.Sh : VesselLight.Exterior;
                 if (!q.Flip)
                 {
-                    PackV(secBuf, at, q.A - o, lay, Uv(q.U0, q.V0), q.N, shade); PackV(secBuf, at + 16, q.B - o, lay, Uv(q.U0, q.V1), q.N, shade);
-                    PackV(secBuf, at + 32, q.C - o, lay, Uv(q.U1, q.V1), q.N, shade); PackV(secBuf, at + 48, q.D - o, lay, Uv(q.U1, q.V0), q.N, shade);
+                    PackV(secBuf, at, q.A - o, lay, Uv(q.U0, q.V0), q.N, sh); PackV(secBuf, at + 16, q.B - o, lay, Uv(q.U0, q.V1), q.N, sh);
+                    PackV(secBuf, at + 32, q.C - o, lay, Uv(q.U1, q.V1), q.N, sh); PackV(secBuf, at + 48, q.D - o, lay, Uv(q.U1, q.V0), q.N, sh);
                 }
                 else
                 {
-                    PackV(secBuf, at, q.D - o, lay, Uv(q.U1, q.V0), q.N, shade); PackV(secBuf, at + 16, q.C - o, lay, Uv(q.U1, q.V1), q.N, shade);
-                    PackV(secBuf, at + 32, q.B - o, lay, Uv(q.U0, q.V1), q.N, shade); PackV(secBuf, at + 48, q.A - o, lay, Uv(q.U0, q.V0), q.N, shade);
+                    PackV(secBuf, at, q.D - o, lay, Uv(q.U1, q.V0), q.N, sh); PackV(secBuf, at + 16, q.C - o, lay, Uv(q.U1, q.V1), q.N, sh);
+                    PackV(secBuf, at + 32, q.B - o, lay, Uv(q.U0, q.V1), q.N, sh); PackV(secBuf, at + 48, q.A - o, lay, Uv(q.U0, q.V0), q.N, sh);
                 }
             }
             ga[p] = Gpu.Upload(secBuf, bytes, Array.Empty<ushort>(), 0); gq[p] = n;
@@ -285,7 +313,7 @@ public static class MovingParts
             if (v.Count == 0) continue;
             V3 c = v.BoundsCentre; if ((c - cam).Len > VesselRange + v.BoundsRadius) continue;
             // its sections on the GPU, those out of view left out; one push (where and how turned) and a draw each
-            var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez); bool any = false;
+            var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez); bool any = false, ringV = v.Ring is { Hull: false };
             if (v.MeshSections != null)
                 foreach (var s in v.MeshSections)
                 {
@@ -293,9 +321,11 @@ public static class MovingParts
                     V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue;
                     V3 o = v.Pos + v.DirToWorld(g.O) - cam;
                     Gpu.Push((float)o.X, (float)o.Y, (float)o.Z, 0); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw); any = true;
+                    // its corner in the vessel's frame and its ring's axis (the faces inside find their up: toward the axis), the ring's daylight
+                    Gpu.PushR((float)g.O.X, (float)g.O.Y, (float)g.O.Z, ringV ? 1 : 0, ringV ? (float)v.Ring.Cx : 0, ringV ? (float)v.Ring.Cy : 0, (float)RingDay.Now, 0);
                     for (int p = 0; p < g.Parts.Length; p++) { Gpu.DrawShared(g.Parts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(g.Quads[p] * 6)); VesselDraws++; }
                 }
-            if (any) Gpu.Push(0, 0, 0, 0); // the turn off again (Push clears uK)
+            if (any) { Gpu.Push(0, 0, 0, 0); Gpu.PushR(0, 0, 0, 0, 0, 0, (float)RingDay.Now, 0); } // the turn off again (Push clears uK)
             V3 vorg = new(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), b = v.Pos - vorg;
             V3 W(V3 l) => b + v.Ex * l.X + v.Ey * l.Y + v.Ez * l.Z;
             // flames of the burning engines: a glowing box out of the nozzle, longer with the throttle (flickering)
@@ -389,6 +419,7 @@ public static class MovingParts
             var p = e.Pos; V3 c = p.Center; if ((c - new V3(C.x, C.y, C.z)).Len > Range || !p.Loaded) continue;
             int pst = p.State; var v = Varies(e.BlockId, pst) ? Variant(e.BlockId, pst) : null;
             var parts = v?.Moving ?? d.MovingParts;
+            if (p.V != 0 && p.Vessel is { } pv) LightAboard(pv, new V3(p.X + .5, p.Y + .5, p.Z + .5)); else LightWorld(); // (a straight cell's middle; a ring cell's: near enough for its light)
             double ang = e.Num("angle") + e.Num("speed") * since;
             double ang2 = e.Num("angle2");
             foreach (var m in parts)
@@ -397,7 +428,7 @@ public static class MovingParts
                 foreach (var mb in m.Boxes) { if (quads + 12 > MaxQuads) break; AddBox(p, mb, m, ang * m.Speed, org, ang2); quads += 12; }
             }
         }
-        return quads;
+        LightWorld(); return quads;
     }
     /// <summary>For checks: the quads the moving parts in range of the camera make (nothing drawn).</summary>
     internal static int BuildMoversOnly() { vs.Clear(); noDraw = true; listCount = -1; Lists(); int n = AddMovers(new V3(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)), 0, 0); vs.Clear(); pkN = 0; noDraw = false; return n; }
@@ -405,7 +436,7 @@ public static class MovingParts
     static int AddEntities(V3 org, int quads)
     {
         V3 cam = new(C.x, C.y, C.z); double time = Environment.TickCount64 / 1000.0;
-        camRel = cam - org; cullBack = true; try { return AddEntitiesIn(org, quads, cam, time); } finally { cullBack = false; }
+        camRel = cam - org; cullBack = true; try { return AddEntitiesIn(org, quads, cam, time); } finally { cullBack = false; LightWorld(); }
     }
     /// <summary>Entity box faces turned away from the camera are left out (the pipeline would cull them anyway): half the quads to build and send.</summary>
     static bool cullBack; static V3 camRel;
@@ -420,6 +451,7 @@ public static class MovingParts
             if (dist > size + 2 && M.Dot(rel, C.f) < -size) continue; // behind the camera
             if (QN + 12 * 6 > MaxQuads) Flush(org);
             V3 g = e.Ride != null ? e.Up : EntityPhysics.Up(ep);
+            if (e.Ride is { } erv) LightAboard(erv, e.LPos + new V3(M.Dot(g, erv.Ex), M.Dot(g, erv.Ey), M.Dot(g, erv.Ez)) * .4); else LightWorld();
             if (e.Item is { IsEmpty: false } s)
             {
                 double spin = time * 1.6 + (e.Uid % 64) * .7, bob = .12 + Math.Sin(time * 2.4 + e.Uid) * .05;

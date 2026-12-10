@@ -14,6 +14,17 @@ public static class Shadows
     internal sealed class Casc { public readonly float[] LV = new float[16]; public long kx = long.MinValue, ky, kz; public double qa, ox, oy, cX, cY, E, D; public bool valid, dirty; public int last; public V3 sx, sy, fl, cam; }
     internal static readonly Casc[] cas = { new(), new(), new() };
     internal static int shN; internal static readonly bool[] shNeed = new bool[3];
+    /// <summary>Vessels near the camera cast shadows too (MovingParts.DrawVesselShadows): shVes; one of them moving or turning redraws the
+    /// near cascades every frame (shVesMoving); high above the planet only vessels are drawn (shVesOnly: the planet is too far below).</summary>
+    internal static bool shVes, shVesMoving, shVesOnly;
+    /// <summary>How far (m) past its bounds a vessel is drawn into the shadows.</summary>
+    public const double VesselShadowRange = 150;
+    static void VesselsNear()
+    {
+        shVes = shVesMoving = false; var cam = new V3(C.x, C.y, C.z);
+        foreach (var v in Vessels.All)
+            if (v.Count > 0 && (v.BoundsCentre - cam).Len < v.BoundsRadius + VesselShadowRange) { shVes = true; if (!v.Asleep) shVesMoving = true; }
+    }
     internal static bool ShadowTouches(Chunk ch)
     {
         bool any = false;
@@ -31,7 +42,9 @@ public static class Shadows
         int want = (int)Math.Round(SET.shadows);
         if (want <= 0 || C.orbit) { foreach (var c in cas) c.valid = false; return; }
         double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); V3 g = new(C.x / r, C.y / r, C.z / r);
-        if (r - R > HMAX * 1.6 + 80 || M.Dot(SUN, g) < -.1) { foreach (var c in cas) c.valid = false; return; }
+        VesselsNear(); bool high = r - R > HMAX * 1.6 + 80; shVesOnly = high && shVes;
+        bool dark = shVes ? !Sunlit(new V3(C.x, C.y, C.z)) : M.Dot(SUN, g) < -.1; // by a vessel: the planet's shadow (in orbit it is not night under you)
+        if (high && !shVes || dark) { foreach (var c in cas) c.valid = false; return; }
         double stp = SET.shInt > 0 ? SET.shInt * 2 * PI / SET.day : 0, qa = stp != 0 ? M.JsRound(SUNA / stp) * stp : SUNA, qc = Math.Cos(qa), qs = Math.Sin(qa);
         V3 fl = new(-(SA.X * qc + SB.X * qs), -(SA.Y * qc + SB.Y * qs), -(SA.Z * qc + SB.Z * qs));
         V3 refv = Math.Abs(fl.Y) < .95 ? new V3(0, 1, 0) : new V3(1, 0, 0), sx = M.Nrm(M.Cross(fl, refv)), sy = M.Cross(sx, fl);
@@ -40,13 +53,13 @@ public static class Shadows
         for (int i = 0; i < 3; i++)
         {
             var c = cas[i];
-            if (i >= want) { c.valid = false; continue; }
+            if (i >= want || shVesOnly && i >= 2) { c.valid = false; continue; }
             double E = ext[i], D = E * 1.5 + HMAX * .8 + 60, stepw = 2 * E / SMS * 16;
             double lx = C.x * sx.X + C.y * sx.Y + C.z * sx.Z, ly = C.x * sy.X + C.y * sy.Y + C.z * sy.Z, lz = C.x * fl.X + C.y * fl.Y + C.z * fl.Z;
             long kx = (long)M.JsRound(lx / stepw), ky = (long)M.JsRound(ly / stepw), kz = (long)M.JsRound(lz / stepw);
-            bool moved = !c.valid || c.kx != kx || c.ky != ky || c.kz != kz || c.qa != qa || c.E != E;
+            bool moved = !c.valid || c.kx != kx || c.ky != ky || c.kz != kz || c.qa != qa || c.E != E || shVesMoving && (i == 0 || i == 1 && frameNo % 2 == 0); // (a vessel moving or spinning: its shadow moves every frame; the far cascade every other)
             bool redo = moved || (c.dirty && (i == 0 || frameNo - c.last >= 20));
-            if (redo && i > 0 && farDone) redo = false; // stagger the far cascades
+            if (redo && i > 0 && farDone && !(shVesMoving && i == 1)) redo = false; // stagger the far cascades
             if (redo)
             {
                 if (i > 0) farDone = true;
@@ -96,7 +109,7 @@ public static class Shadows
     {
         for (int k = 1; k < 3; k++)
         {
-            lodShQ[k].Clear(); if (!shNeed[k] || !LODON) continue;
+            lodShQ[k].Clear(); if (!shNeed[k] || !LODON || shVesOnly) continue;
             double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), hor = r > R ? Math.Acos(R / r) : PI; V3 cd = new(C.x / r, C.y / r, C.z / r);
             lodSh.Clear(); double minD = Math.Max(0, (RD - 1) * CS);
             for (int f = 0; f < 6; f++) for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) LodShadowWalk(cas[k], f, 2, i, j, minD, hor, cd);
@@ -113,6 +126,7 @@ public static class Shadows
             if (k < 2)
             {
                 Gpu.Bind(pShadow);
+                if (!shVesOnly)
                 foreach (var ch in chunks.Values)
                 {
                     if (ch.mesh == null || !InCasc(cs, ch.mx, ch.my, ch.mz, ch.cr)) continue;
@@ -120,6 +134,7 @@ public static class Shadows
                     Gpu.Push((float)(sm.org.X - C.x), (float)(sm.org.Y - C.y), (float)(sm.org.Z - C.z), k);
                     ChunkMeshes.DrawShadowCaster(sm);
                 }
+                if (shVes) MovingParts.DrawVesselShadows(cs, k);
             }
             if (k > 0 && lodShQ[k].Count > 0)
             {

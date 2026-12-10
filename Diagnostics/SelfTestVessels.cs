@@ -60,6 +60,7 @@ public static partial class SelfTest
         LandedWalkTest();
         VesselContactTest();
         BreakOffTest();
+        VesselLightTest();
         HullDockTest();
         SeatLeaveTest();
         HullTrimTest();

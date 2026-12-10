@@ -69,6 +69,44 @@ public static class LeakBench
         return 0;
     }
 
+    /// <summary>--benchleak NAME light: the save's vessels meshed before and after their rooms fill, timed, and their faces counted by their
+    /// light (VesselLight): outside, inside (open to a ring's sky or not), its sky's glow, lit by lamps.</summary>
+    public static int RunLight(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name); var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true;
+        void Count(string when)
+        {
+            foreach (var v in Vessels.All)
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew(); var secs = VesselMesh.Sections(v); double ms = sw.Elapsed.TotalMilliseconds;
+                int ext = 0, ins = 0, open = 0, glow = 0, lit = 0, n = 0;
+                foreach (var s in secs) foreach (var q in s.Q)
+                    {
+                        n++; int sh = q.Sh & 4095; if ((q.Sh >> 12) > 0) lit++;
+                        if (sh == VesselLight.Exterior) ext++; else if (sh == VesselLight.SkyGlow) glow++; else { ins++; if (sh > VesselLight.InteriorBase) open++; }
+                    }
+                Console.WriteLine($"LIGHT {when}: {v.Name}: {secs.Count} sections in {ms:0} ms (light dirty left {v.LightDirty.Count}); {n:#,0} faces: outside {ext:#,0}, inside {ins:#,0} ({open:#,0} open to its sky), sky glow {glow:#,0}, lamp-lit {lit:#,0}; emitters {v.Light?.Emit.Count}");
+            }
+        }
+        Count("loaded");
+        var t = System.Diagnostics.Stopwatch.StartNew(); int k = 0;
+        while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k++; }
+        Console.WriteLine($"LIGHT rooms filled in {t.Elapsed.TotalSeconds:0.0} s: {GasRooms.All.Count}");
+        VesselMesh.LightBudgetMs = 1e9; Count("rooms filled");
+        // the game's frames for 20 s: does the light settle (no sections made again for light, the rooms' signature still)?
+        int relit = 0, sigChanges = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); double worst = 0;
+        for (int f = 0; f < 1200; f++)
+        {
+            GasRooms.Work(2); GasRooms.Tick(1 / 60.0); BlockActions.Tick(1 / 60.0);
+            foreach (var v in Vessels.All) { relit += v.LightDirty.Count; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int before = v.LightDirty.Count; VesselMesh.Sections(v); worst = Math.Max(worst, (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency); }
+            if (VesselLight.RoomsChangedProbe) { sigChanges++; VesselLight.RoomsChangedProbe = false; }
+        }
+        Console.WriteLine($"LIGHT 20 s of frames: {relit} section-frames waiting for light, {sigChanges} room changes, Sections worst {worst:0.0} ms");
+        return 0;
+    }
+
     public static int Run(string name, int ci, int cz)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);

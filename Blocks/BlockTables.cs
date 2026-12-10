@@ -18,6 +18,8 @@ public static partial class Blocks
     public static readonly byte[] ATT = new byte[N];
     /// <summary>Self-lit blocks (lava, magma, sea lanterns): full light in the mesher, glow in the shader.</summary>
     public static readonly bool[] EMI = new bool[N];
+    /// <summary>Block light given off aboard a vessel (BlockDefinition.LightLevel); a ring's sky (BlockDefinition.RingSky).</summary>
+    public static readonly byte[] LIGHTL = new byte[N]; public static readonly bool[] RINGSKY = new bool[N];
     /// <summary>Texture layer of each block for sprites and icons (its "side" texture, else "all").</summary>
     public static readonly int[] TEX = new int[N];
     /// <summary>Texture of each face: TEXF[id * 6 + face], faces in the mesher order +x, -x, +y (top), -y, +z, -z.</summary>
@@ -150,7 +152,7 @@ public static partial class Blocks
                 TGR[i] = g;
             }
             UWP[i] = b.Waterlogged; LOGID[i] = b.HasTag("log"); LEAFS[i] = b.HasTag("leaves");
-            JIT[i] = b.RandomOffset; ATT[i] = (byte)(b.Attach == "vine" ? 1 : b.Attach == "pod" ? 2 : 0); EMI[i] = b.Emissive > 0;
+            JIT[i] = b.RandomOffset; ATT[i] = (byte)(b.Attach == "vine" ? 1 : b.Attach == "pod" ? 2 : 0); EMI[i] = b.Emissive > 0; LIGHTL[i] = (byte)b.LightLevel; RINGSKY[i] = b.RingSky;
             TEX[i] = b.Texture("side");
             for (int fc = 0; fc < 6; fc++) TEXF[i * 6 + fc] = b.Faces[fc];
             MODEL[i] = b.Model switch { "cross" => ModelCross, "liquid" => ModelLiquid, "attached" => ModelAttached, "boxes" => ModelBoxes, _ => ModelCube };

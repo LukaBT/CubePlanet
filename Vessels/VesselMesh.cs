@@ -9,7 +9,7 @@ public static class VesselMesh
 {
     /// <summary>A quad: corners A, B, C, D (texture u0 v0, u0 v1, u1 v1, u1 v0), its normal, texture layer and coordinates. Flip (sections):
     /// A, B, C, D run clockwise seen from the front, so it is drawn D, C, B, A.</summary>
-    public struct LQ { public V3 A, B, C, D, N; public float Lay, U0, V0, U1, V1; public bool Flip, Water; }
+    public struct LQ { public V3 A, B, C, D, N; public float Lay, U0, V0, U1, V1; public bool Flip, Water; public ushort Sh; } // Sh: its light (VesselLight.Shade)
 
     public static List<LQ> Get(Vessel v)
     {
@@ -19,23 +19,64 @@ public static class VesselMesh
 
     /// <summary>A part of a vessel's mesh within ~16 m of its own origin O (vessel frame): drawn as one batch around it, left out when out of
     /// view (Camera.Vis with radius Rad). Each quad is wound so its front faces along N (drawn one sided).</summary>
-    public sealed class Section { public V3 O; public double Rad; public LQ[] Q, W; } // (W: its water's faces, drawn in the water pass)
+    public sealed class Section { public V3 O; public double Rad; public LQ[] Q, W; public int ExtN; } // (W: its water's faces, drawn in the water pass; ExtN: Q's first ExtN face outside, the rest inside: only those outside cast sun shadows)
     /// <summary>The vessel's mesh in sections, one per 16^3 chunk of its grid (a ring's: 16 cells around, 16 layers, 16 along its axis:
     /// about 16 m), each made again only when a change touched it (Vessel.MarkMesh): placing a block on a big station rebuilds a few
     /// sections, not the whole mesh.</summary>
     public static List<Section> Sections(Vessel v)
     {
-        if (v.MeshByChunk == null) { v.MeshByChunk = new(); foreach (var k in v.Chunks.Keys) Rebuild(v, k); v.MeshDirty.Clear(); v.MeshSections = null; }
-        else if (v.MeshDirty.Count > 0) { foreach (var k in v.MeshDirty) Rebuild(v, k); v.MeshDirty.Clear(); v.MeshSections = null; }
+        if (v.MeshByChunk == null)
+        {
+            if (v.Light is not { Built: true }) VesselLight.Build(v); else v.Light.SkyCols.Clear();
+            v.MeshByChunk = new(); foreach (var k in v.Chunks.Keys) Rebuild(v, k); v.MeshDirty.Clear(); v.LightDirty.Clear(); v.MeshSections = null;
+        }
+        else
+        {
+            VesselLight.CheckRooms(); // a room filled, opened or went: inside and out change in its cells
+            if (v.MeshDirty.Count > 0) { foreach (var k in v.MeshDirty) { Rebuild(v, k); v.LightDirty.Remove(k); } v.MeshDirty.Clear(); v.MeshSections = null; }
+            if (v.LightDirty.Count > 0) Relit(v);
+        }
         return v.MeshSections ??= v.MeshByChunk.Values.ToList();
     }
-    static void Rebuild(Vessel v, long key)
+    /// <summary>Milliseconds a frame for sections made again for their light only (a room filled: a ring station's whole town, over seconds).</summary>
+    public static double LightBudgetMs = 4; static long budgetFrame = -1; static double budgetUsed;
+    /// <summary>Sections whose light changed, nearest the camera first, within <see cref="LightBudgetMs"/> (their old meshes drawn till then).</summary>
+    static void Relit(Vessel v)
     {
+        if (budgetFrame != ChunkLoader.frameNo) { budgetFrame = ChunkLoader.frameNo; budgetUsed = 0; } // (one budget for all vessels)
+        if (budgetUsed > LightBudgetMs) return;
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); V3 cam = v.ToLocal(new V3(C.x, C.y, C.z));
+        var order = v.LightDirty.Select(k => { var (cx, cy, cz) = Vessel.Unkey(k); return (k, d: (v.Point(cx * 16 + 8, cy * 16 + 8, cz * 16 + 8) - cam).Len2); }).OrderBy(t => t.d).ToList();
+        foreach (var (k, _) in order)
+        {
+            var before = v.MeshByChunk.TryGetValue(k, out var b0) ? b0 : null;
+            Rebuild(v, k, true); v.LightDirty.Remove(k); if (!(v.MeshByChunk.TryGetValue(k, out var b1) && ReferenceEquals(b1, before))) v.MeshSections = null;
+            if (budgetUsed + (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency > LightBudgetMs) break;
+        }
+        budgetUsed += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+    }
+    static ushort curSh = VesselLight.Exterior;
+    /// <summary>A face's light: from the cell it faces; a face inside its cell (a plate's, a post's) from the cell beyond it that way too when
+    /// light passes there (a hull plate at the top of its cell: its outer face is outside, though its cell is in the hall), else the cell's own.</summary>
+    static ushort FaceShade(Vessel v, int x, int y, int z, int fc, bool edge, bool sky)
+    {
+        int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc];
+        return edge || VesselLight.Pass(v.Get(nx, ny, nz)) ? VesselLight.Shade(v, nx, ny, nz, sky) : VesselLight.Shade(v, x, y, z, sky);
+    }
+    static bool SameLight(LQ[] a, LQ[] b) { for (int i = 0; i < a.Length; i++) if (a[i].Sh != b[i].Sh || a[i].Lay != b[i].Lay) return false; return true; }
+    static void Rebuild(Vessel v, long key, bool lightOnly = false)
+    {
+        var keep = lightOnly && v.MeshByChunk.TryGetValue(key, out var was) ? was : null;
         v.MeshByChunk.Remove(key);
         if (!v.Chunks.TryGetValue(key, out var ch) || ch.Count == 0) return;
         var l = new List<LQ>();
-        for (int i = 0; i < ch.Ids.Length; i++)
-            if (ch.Ids[i] != 0) CellQuads(l, v, ch.CX * 16 + (i & 15), ch.CY * 16 + (i >> 8), ch.CZ * 16 + ((i >> 4) & 15), ch.Ids[i], ch.St?[i] ?? 0);
+        VesselLight.BeginSection(v, ch.CX, ch.CZ);
+        try
+        {
+            for (int i = 0; i < ch.Ids.Length; i++)
+                if (ch.Ids[i] != 0) CellQuads(l, v, ch.CX * 16 + (i & 15), ch.CY * 16 + (i >> 8), ch.CZ * 16 + ((i >> 4) & 15), ch.Ids[i], ch.St?[i] ?? 0);
+        }
+        finally { VesselLight.EndSection(); }
         if (l.Count == 0) return;
         V3 lo = new(1e18, 1e18, 1e18), hi = -lo;
         for (int i = 0; i < l.Count; i++)
@@ -44,7 +85,14 @@ public static class VesselMesh
             foreach (var p in new[] { q.A, q.B, q.C, q.D }) { lo = new V3(Math.Min(lo.X, p.X), Math.Min(lo.Y, p.Y), Math.Min(lo.Z, p.Z)); hi = new V3(Math.Max(hi.X, p.X), Math.Max(hi.Y, p.Y), Math.Max(hi.Z, p.Z)); }
         }
         V3 ctr = (lo + hi) * .5;
-        v.MeshByChunk[key] = new Section { O = ctr, Rad = (hi - ctr).Len, Q = l.Where(q => !q.Water).ToArray(), W = l.Where(q => q.Water).ToArray() };
+        // the faces outside first (they alone cast the sun's shadows: inside a sealed room no sunlight falls, and what is inside is behind
+        // the walls that are outside)
+        var q0 = l.Where(q => !q.Water).ToArray(); var ext = q0.Where(q => (q.Sh & 4095) == VesselLight.Exterior).ToArray();
+        var qs = ext.Concat(q0.Where(q => (q.Sh & 4095) != VesselLight.Exterior)).ToArray();
+        var ns = new Section { O = ctr, Rad = (hi - ctr).Len, Q = qs, W = l.Where(q => q.Water).ToArray(), ExtN = ext.Length };
+        // made again for its light alone and the same as before: the old one kept (no upload)
+        if (keep != null && keep.Q.Length == ns.Q.Length && keep.W.Length == ns.W.Length && keep.ExtN == ns.ExtN && SameLight(keep.Q, ns.Q)) ns = keep;
+        v.MeshByChunk[key] = ns;
     }
 
     static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1), Surface = new(0, 0, 0, 1, .875, 1);
@@ -70,6 +118,7 @@ public static class VesselMesh
             if (id == Blocks.Ice && state is > 0 and < 8) { Box(o, v, x, y, z, new BlockBox(0, 0, 0, 1, state / 8.0, 1), d.Faces, id, state); return; } // ice of a few levels (VesselWater)
             var va = Varies(id, state) ? Variant(id, state) : null;
             var faces = va?.Faces ?? d.Faces;
+            curSh = VesselLight.Shade(v, x, y, z); // (crossed quads, a sign's letters: their own cell; Box sets each face's)
             if (d.Model == "cross")
             {   // crossed quads, turned with the block any way up (a crop on farmland on a wall); v = 0 at their bottom like the boxes' sides
                 int po = ORIENT[id] ? BlockOrient.Of(state) : 0;
@@ -135,6 +184,7 @@ public static class VesselMesh
                 if (OPQ[nid] != 0 || nid == id && lo[k] <= 0 && hi[k] >= 1 && v.StateAt(nx, ny, nz) == state) continue;
             }
             int ia = k == 0 ? 2 : 0, ib = k == 1 ? 2 : 1; // face plane axes: x -> (z, y), y -> (x, z), z -> (x, y)
+            curSh = FaceShade(v, x, y, z, fc, pos && c >= 1 || !pos && c <= 0, RINGSKY[id]);
             // every corner through the vessel's cell mapping: a ring cell's box is bent onto the ring like the planet's band cells
             V3 P(double a, double bb) { var q = new double[3]; q[k] = c; q[ia] = a; q[ib] = bb; return v.Point(x + q[0], y + q[1], z + q[2]); }
             double a0 = lo[ia], a1 = hi[ia], b0 = lo[ib], b1 = hi[ib];
@@ -160,6 +210,7 @@ public static class VesselMesh
                 if (nid == id && lo[k] <= 0 && hi[k] >= 1 && v.StateAt(nx, ny, nz) == state) continue; // (an opaque neighbour may itself be cut: drawn)
             }
             int ia = k == 0 ? 2 : 0, ib = k == 1 ? 2 : 1;
+            curSh = FaceShade(v, x, y, z, fc, pos && c >= 1 || !pos && c <= 0, false);
             V3 P(double a, double bb) { var q = new double[3]; q[k] = c; q[ia] = a; q[ib] = bb; return new V3(x + q[0], y + q[1], z + q[2]); }
             var n = new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0); float lay = LayTex(id, faces[fc]);
             double a0 = lo[ia], a1 = hi[ia], b0 = lo[ib], b1 = hi[ib];
@@ -194,5 +245,5 @@ public static class VesselMesh
         }
     }
     static void Add(List<LQ> o, V3 a, V3 b, V3 c, V3 d, V3 n, float lay, float u0, float v0, float u1, float v1) =>
-        o.Add(new LQ { A = a, B = b, C = c, D = d, N = n, Lay = lay, U0 = u0, V0 = v0, U1 = u1, V1 = v1 });
+        o.Add(new LQ { A = a, B = b, C = c, D = d, N = n, Lay = lay, U0 = u0, V0 = v0, U1 = u1, V1 = v1, Sh = curSh });
 }

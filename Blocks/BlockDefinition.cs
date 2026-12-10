@@ -76,6 +76,9 @@ public sealed class BlockDefinition
     /// <summary>connect_solid (default true): "connecting" blocks also join full solid cubes (fences do, cables and pipes don't).</summary>
     public bool ConnectSolid = true;
     public double Emissive, Hardness = 1;
+    /// <summary>"light_level" (0..15): the block light it gives off aboard a vessel (VesselLight), one less a block; "ring_sky": a ring's sky
+    /// (its sky panels, sun strips): the faces of a ring's hall open up to it are lit by the ring's day, and it glows with it.</summary>
+    public int LightLevel; public bool RingSky;
     /// <summary>Mass in kg of the whole block (a multiblock: all its parts), properties.definition.mass; see <see cref="Mass"/>.</summary>
     public double Mass;
     /// <summary>properties.definition.airtight: the material holds air (see <see cref="Blocks.SealedFaces"/>); AirtightSet: the key is there.</summary>
@@ -165,6 +168,7 @@ public sealed class BlockDefinition
         b.RandomOffset = Bool(e, D + "random_offset", true); b.Waterlogged = Bool(e, D + "waterlogged");
         b.RenderLayer = Str(e, D + "render.layer", b.Model == "cube" ? "opaque" : b.Model == "liquid" ? "liquid" : "cutout");
         b.ConnectGroup = Str(e, D + "render.connect_group"); b.Sway = Str(e, D + "render.sway", "none");
+        b.LightLevel = Math.Clamp((int)Num(e, D + "light_level"), 0, 15); b.RingSky = Bool(e, D + "ring_sky", false);
         b.Emissive = Num(e, D + "render.emissive"); b.CastsShadow = Bool(e, D + "render.casts_shadow", true); b.Hardness = Num(e, D + "hardness", 1); b.Mass = Num(e, D + "mass");
         b.AirtightSet = Get(e, D + "airtight") is { ValueKind: JsonValueKind.True or JsonValueKind.False }; b.Airtight = Bool(e, D + "airtight");
         b.DragSet = Get(e, D + "drag_cd") is { ValueKind: JsonValueKind.Number }; b.DragCd = Num(e, D + "drag_cd", 1.05);
