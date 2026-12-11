@@ -30,8 +30,20 @@ public static class VesselLight
     }
     static Data D(Vessel v) => v.Light ??= new Data();
 
-    /// <summary>Light passes the cell: air, or a block neither opaque nor airtight (glass, plates and walls stop it).</summary>
-    public static bool Pass(int id) => id == 0 || OPQ[id] == 0 && !AIRT[id];
+    /// <summary>Light passes the cell (block light and a ring's sky): the same rule as the planet's (<see cref="BlockLight.Pass"/>: air,
+    /// glass, a block neither opaque nor airtight; plates and walls stop it).</summary>
+    public static bool Pass(int id) => BlockLight.Pass(id);
+    /// <summary>A vessel's block light field as the shared flood (<see cref="BlockLight.Spread"/>) sees it; the cells it changes noted.</summary>
+    readonly struct Field : ILightCells<(int x, int y, int z)>
+    {
+        readonly Vessel v; readonly Data d; readonly List<(int x, int y, int z)> changed;
+        public Field(Vessel v, Data d, List<(int x, int y, int z)> changed) { this.v = v; this.d = d; this.changed = changed; }
+        public bool Ok(in (int x, int y, int z) c) => true;
+        public (int x, int y, int z) Next(in (int x, int y, int z) c, int face) => (v.Wrap(c.x + DX[face]), c.y + DY[face], c.z + DZ[face]);
+        public bool Pass(in (int x, int y, int z) c) => VesselLight.Pass(v.Get(c.x, c.y, c.z));
+        public int Get(in (int x, int y, int z) c) => VesselLight.Get(d, c.x, c.y, c.z);
+        public void Set(in (int x, int y, int z) c, int level) { Put(d, c.x, c.y, c.z, level); changed?.Add(c); }
+    }
 
     // ---------- block light ----------
     /// <summary>The block light (0..15) at a cell.</summary>
@@ -66,22 +78,10 @@ public static class VesselLight
         var d = D(v); d.Field.Clear(); d.Emit.Clear(); d.EmitByChunk.Clear(); d.SkyCols.Clear();
         foreach (var (x, y, z, id, _) in v.Cells()) if (LIGHTL[id] > 0) AddEmit(d, (x, y, z), LIGHTL[id]);
         foreach (var (c, l) in d.Lamps) AddEmit(d, c, Math.Max(l, d.Emit.TryGetValue(c, out int e) ? e : 0));
-        var q = new Queue<(int x, int y, int z, int l)>();
-        foreach (var (c, l) in d.Emit)
-        {   // max of (L - steps) through passable cells: a cell is taken again only when brighter than it was
-            if (Get(d, c.x, c.y, c.z) >= l) continue;
-            Put(d, c.x, c.y, c.z, l); q.Enqueue((c.x, c.y, c.z, l));
-            while (q.Count > 0)
-            {
-                var (x, y, z, lv) = q.Dequeue(); if (lv <= 1) continue;
-                for (int k = 0; k < 6; k++)
-                {
-                    int nx = v.Wrap(x + DX[k]), ny = y + DY[k], nz = z + DZ[k];
-                    if (Get(d, nx, ny, nz) >= lv - 1 || !Pass(v.Get(nx, ny, nz))) continue;
-                    Put(d, nx, ny, nz, lv - 1); q.Enqueue((nx, ny, nz, lv - 1));
-                }
-            }
-        }
+        // each emitter's level at itself, then spread (BlockLight: the same flood as the planet's): max of (L - steps) through cells light passes
+        var q = new Queue<(int x, int y, int z)>();
+        foreach (var (c, l) in d.Emit) if (Get(d, c.x, c.y, c.z) < l) { Put(d, c.x, c.y, c.z, l); q.Enqueue(c); }
+        var fl = new Field(v, d, null); BlockLight.Spread(ref fl, q);
         d.Built = true;
     }
 
@@ -156,16 +156,7 @@ public static class VesselLight
         }
         if (d.Emit.TryGetValue((x, y, z), out int e0) && e0 > Get(d, x, y, z)) { Set(x, y, z, e0); add.Enqueue((x, y, z)); }
         if (Pass(v.Get(x, y, z))) for (int k = 0; k < 6; k++) { int nx = v.Wrap(x + DX[k]), ny = y + DY[k], nz = z + DZ[k]; if (Get(d, nx, ny, nz) > 1) add.Enqueue((nx, ny, nz)); }
-        while (add.Count > 0)
-        {
-            var (px, py, pz) = add.Dequeue(); int lv = Get(d, px, py, pz); if (lv <= 1) continue;
-            for (int k = 0; k < 6; k++)
-            {
-                int nx = v.Wrap(px + DX[k]), ny = py + DY[k], nz = pz + DZ[k];
-                if (Get(d, nx, ny, nz) >= lv - 1 || !Pass(v.Get(nx, ny, nz))) continue;
-                Set(nx, ny, nz, lv - 1); add.Enqueue((nx, ny, nz));
-            }
-        }
+        var fl = new Field(v, d, changed); BlockLight.Spread(ref fl, add); // (the cells it lights noted: their mesh made again)
         // the mesh where a level changed (the faces in front of a cell are its neighbours')
         MarkSpread += changed.Count;
         foreach (var (lx, ly, lz) in changed)

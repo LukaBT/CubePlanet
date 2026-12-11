@@ -1799,3 +1799,17 @@ The copies are being replaced by shared rules, one system at a time, each checke
   The planet's mesh hash is unchanged (6F0E497BCCF509C2). Vessel water now has the planet's 0.8 surface (it was 0.875) and its bottom
   faces over blocks that aren't opaque (the ring lake's bed on floor plates: 3,230 more faces, 0.14% of the ring's): hiding those changed
   2,172 of the planet's (water over leaves, seen through them), so the planet's rule stays.
+- **Water flow** (Worlds/LiquidStep.cs): one step of a liquid cell, the same on both. It falls (whole, or as much as fits; heavier under
+  lighter); a full cell walled in on its sides feels only pressure (U-tubes and joined pools level: now on vessels too); else it runs
+  toward the nearest drop within 4 cells (a last level up to 16 over empty floor), evens out with each side two or more lower, smooths a
+  one-level step that goes on down, and gives a level across a flat one-level step to the nearest place two lower (lakes level to an
+  eighth: now on the planet too). WaterSim keeps its schedule (5 ticks a second, its frame budget, the sea, lava, boiling) and VesselWater
+  its own (woken cells, settled lakes left alone, freezing and boiling with the rooms, any way down), and each gives its cells
+  (ILiquidCells). Planet water bench: the same cost a frame (0.15 ms, worst 1.97 ms); its test pool takes 65 s instead of 40 s to go still
+  (it now levels flat water to an eighth). Vessels: a step is held to 3 ms (VesselWater.FlowMs), as the planet's to its frame budget;
+  spilling the ring's lake (10 s), the water drains about twice as fast as before (the planet's rate), the worst flow step 5.8 ms (4.1
+  before), 8 frames of 600 over 16.7 ms (4 before), from more sections made again as it moves.
+- **Lamp light** (Worlds/BlockLight.cs): what block light passes (air, glass, a block neither opaque nor airtight: not a floor plate or a
+  wall) and its flood (one level less a block). The planet's passed plates and walls; a vessel's stopped at glass (and a ring's sky light
+  at a glass roof: its greenhouses were dark). Mesher keeps its window round each chunk, VesselLight its field kept edit by edit. The
+  planet's mesh hash is unchanged. Sky light stays two models (the real sky over the planet; a ring's own sky panels and day).

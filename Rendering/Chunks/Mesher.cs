@@ -92,6 +92,21 @@ public static class Mesher
         }
     }
     /// <summary>False for box faces of zero area; edge = the face lies on the block boundary (an opaque neighbour hides it).</summary>
+    /// <summary>The block light window round a chunk being meshed (its cells by index, -1 past its sides) as the shared flood sees it.</summary>
+    readonly struct LightWindow : ILightCells<int>
+    {
+        readonly byte[] bl, bo; readonly int W, H;
+        public LightWindow(byte[] bl, byte[] bo, int w, int h) { this.bl = bl; this.bo = bo; W = w; H = h; }
+        public bool Ok(in int i) => i >= 0;
+        public int Next(in int i, int face)
+        {
+            int gx = i % W, gz = (i / W) % W, gy = i / (W * W);
+            return face switch { 0 => gx < W - 1 ? i + 1 : -1, 1 => gx > 0 ? i - 1 : -1, 2 => gy < H - 1 ? i + W * W : -1, 3 => gy > 0 ? i - W * W : -1, 4 => gz < W - 1 ? i + W : -1, _ => gz > 0 ? i - W : -1 };
+        }
+        public bool Pass(in int i) => bo[i] == 0;
+        public int Get(in int i) => bl[i];
+        public void Set(in int i, int level) => bl[i] = (byte)level;
+    }
     static bool BoxFaceInfo(BlockBox bx, int fc, out bool edge)
     {
         int ax = DX[fc] != 0 ? 0 : DY[fc] != 0 ? 1 : 2; int sg = DX[fc] + DY[fc] + DZ[fc];
@@ -325,24 +340,17 @@ public static class Mesher
             var nb = new Chunk[27]; bool blocks = false;
             for (int i = 0; i < 27; i++) { chunkMap.TryGetValue(ck(ch.band, f, ch.cx + i % 3 - 1, ch.cy + i / 9 - 1, ch.cz + (i / 3) % 3 - 1), out var c); nb[i] = c != null && c.d != null ? c : null; if (nb[i] != null && nb[i].HasLight()) blocks = true; }
             if (seeds.Count == 0 && !blocks) return;
-            int N3 = BW * BW * BH; var bl = new byte[N3]; var bo = new byte[N3]; var q = new int[N3]; int qh = 0, qt = 0;
+            int N3 = BW * BW * BH; var bl = new byte[N3]; var bo = new byte[N3]; var q = new Queue<int>();
             for (int gy = 0; gy < BH; gy++) for (int gz = 0; gz < BW; gz++) for (int gx = 0; gx < BW; gx++)
                     {
                         int lx = gx - BM, ly = gy - BM, lz = gz - BM, cxo = lx < 0 ? 0 : lx >= CS ? 2 : 1, cyo = ly < 0 ? 0 : ly >= CS ? 2 : 1, czo = lz < 0 ? 0 : lz >= CS ? 2 : 1;
                         var c = nb[cyo * 9 + czo * 3 + cxo]; int i = (gy * BW + gz) * BW + gx;
                         if (c == null) { bo[i] = 1; continue; }
-                        int id = c.d[(lx & 31) + 32 * ((lz & 31) + 32 * (ly & 31))]; bo[i] = OPQ[id];
+                        int id = c.d[(lx & 31) + 32 * ((lz & 31) + 32 * (ly & 31))]; bo[i] = BlockLight.Pass(id) ? (byte)0 : (byte)1; // (the same rule as vessels')
                         if (blocks && LIGHTL[id] > 0) seeds.Add((i, LIGHTL[id]));
                     }
-            foreach (var (i, lv) in seeds) if (bl[i] < lv) { bl[i] = (byte)lv; q[qt++] = i; }
-            int SY = BW * BW;
-            while (qh < qt)
-            {
-                int i = q[qh++], val = bl[i] - 1; if (val <= 0) continue;
-                int gx = i % BW, gz = (i / BW) % BW, gy = i / SY;
-                void T(int j) { if (bo[j] == 0 && bl[j] < val) { bl[j] = (byte)val; q[qt++] = j; } }
-                if (gx > 0) T(i - 1); if (gx < BW - 1) T(i + 1); if (gz > 0) T(i - BW); if (gz < BW - 1) T(i + BW); if (gy > 0) T(i - SY); if (gy < BH - 1) T(i + SY);
-            }
+            foreach (var (i, lv) in seeds) if (bl[i] < lv) { bl[i] = (byte)lv; q.Enqueue(i); }
+            var win = new LightWindow(bl, bo, BW, BH); BlockLight.Spread(ref win, q); // (the same flood as vessels')
             BL = bl;
         }
         int BlAt(int nx, int ny, int nz)

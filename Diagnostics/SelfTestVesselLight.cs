@@ -12,6 +12,13 @@ public static partial class SelfTest
         int Id(string n) => GameAssets.BlockReg.Id(n);
         int stone = Id("stone"), lantern = Id("sea_lantern"), sky = Id("sky_panel");
         double sunaWas = Sky.SUNA; double cx0 = C.x, cy0 = C.y, cz0 = C.z; bool orbitWas = C.orbit;
+        // one rule of what block light passes, the planet's and vessels' (BlockLight): air, glass, a fence; not stone, nor a floor plate
+        // (airtight); before, the planet's passed plates and a vessel's stopped at glass
+        {
+            int glass = Id("reinforced_glass"), plate = Id("aluminium_plate"), fence = Id("oak_fence");
+            Check(BlockLight.Pass(0) && BlockLight.Pass(glass) && BlockLight.Pass(fence) && !BlockLight.Pass(stone) && !BlockLight.Pass(plate) && VesselLight.Pass(glass) == BlockLight.Pass(glass),
+                  $"block light passes air, glass and a fence, not stone or a floor plate, the same on the planet and on vessels (BlockLight)");
+        }
         try
         {
             Vessels.Clear();
