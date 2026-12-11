@@ -1785,3 +1785,17 @@ water cells), 10 s at 60 fps, each system timed with the vessel's meshes and lig
   blocks there, with the ring's day (uVA.z, now pushed for the water too), its fallback reflection the sky panels' glow and no sun
   glint. Outside (a pool open to space) it is lit by the sun as before. In Big Ring Station 2, 26,922 of the 27,593 water faces are
   inside. VesselWaterLevelsTest checks both.
+
+## 31. One set of rules for the planet and vessels (2026-12-11)
+
+The user asked why vessels had their own copies of the planet's systems (the pier's water gap had been fixed on the planet long before).
+The copies are being replaced by shared rules, one system at a time, each checked against the planet's references (`--meshhash`,
+`--fingerprint`) and the self-tests: the planet must not change unless meant to.
+
+- **Water drawing** (Rendering/WaterSurface.cs): which faces of a liquid cell show, its surface height (a tenth a level, 0.8 full), each
+  surface corner the mean of the cells round it (smooth from cell to cell: the vessel lake's "outlined rectangles" between levels are
+  gone), the step down beside an open surface, a ledge water falls over, its surface under a cover it doesn't reach, faces against a
+  block that isn't opaque a centimetre in. Mesher and VesselMesh only read their cells and place the corners (a ring's bent onto it).
+  The planet's mesh hash is unchanged (6F0E497BCCF509C2). Vessel water now has the planet's 0.8 surface (it was 0.875) and its bottom
+  faces over blocks that aren't opaque (the ring lake's bed on floor plates: 3,230 more faces, 0.14% of the ring's): hiding those changed
+  2,172 of the planet's (water over leaves, seen through them), so the planet's rule stays.

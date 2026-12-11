@@ -517,20 +517,19 @@ public static class Mesher
             int bin = ((int)Math.Round(Math.Atan2(M.Dot(w, t2), M.Dot(w, t1)) / (Math.PI / 4)) + 8) & 7;
             return bin | s << 3;
         }
-        const double WSURF = .8; // surface height of a full (8/8) water cell
-        // disturbed water cells carry a level 1..8 (their state word); the surface vertex height is the average of the surrounding surface cells
+        // disturbed water cells carry a level 1..8 (their state word); a surface corner's height is the mean of the surface cells round it
+        // (WaterSurface: the rules of a liquid's faces, the same on vessels)
         int Wlv(int x, int y, int z) => Norm(ch.band, f, ch.cx * CS + x, ch.cy * CS + y, ch.cz * CS + z) && WLGet(ek(), out int lv) ? lv : 0;
         double Vh(int vx, int vy, int vz)
         {
-            if (BlockStates.Count == 0) return WSURF;
-            double sm2 = 0; int cnt = 0;
+            if (BlockStates.Count == 0) return WaterSurface.Full;
+            var m = new WaterSurface.Mean();
             for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++)
                 {
                     int cx = vx - 1 + a, cz = vz - 1 + b;
-                    if (!Wet(Gb(cx, vy - 1, cz)) || Wet(Gb(cx, vy, cz))) continue;
-                    int l = Wlv(cx, vy - 1, cz); sm2 += l != 0 ? .1 * l : .8; cnt++;
+                    if (WaterSurface.Surface(Gb(cx, vy - 1, cz), Gb(cx, vy, cz))) m.Add(Wlv(cx, vy - 1, cz));
                 }
-            return cnt != 0 ? sm2 / cnt : .8;
+            return m.Value;
         }
         var qd = new double[12]; var aoq = new int[4];
         for (int y = 0; y < CS; y++)
@@ -570,28 +569,28 @@ public static class Mesher
                                     if (!Cul(vv, lq, id)) { nb = vv; op = true; break; }
                                 }
                         }
-                        bool wallW = false;
-                        // step between a full-height water cell (water, ice or a block above it) and a neighbouring water cell whose surface is open
-                        // (lower, at ~0.8): water faces between water cells are normally hidden, so draw the strip from the neighbour's surface up
-                        if (lq && DY[fc] == 0 && Wet(nb))
-                        {
-                            int ux = Gb(x, y + 1, z), u2 = Gb(nx, y + 1, nz);
-                            bool xFull = Wet(ux) || OPQ[ux] != 0 || TGR[ux] >= 2;
-                            wallW = xFull && !Wet(u2) && OPQ[u2] == 0 && TGR[u2] < 2;
-                        }
-                        if (Cul(nb, lq, id) && !wallW) continue;
+                        // a liquid's faces by WaterSurface's rules: the step down beside an open surface from a cell reaching its top, its surface
+                        // under a cover it doesn't reach, a ledge over a block
+                        int ua = lq ? Gb(x, y + 1, z) : 0;
+                        bool toTop = !lq || WaterSurface.ToTop(ua, WaterSurface.Covers(ua) && !Wet(ua) && BlockStates.Count > 0 ? Wlv(x, y, z) : 0);
+                        bool wallW = lq && WaterSurface.Wall(fc, nb, toTop, DY[fc] == 0 && Wet(nb) ? Gb(nx, y + 1, nz) : 0);
+                        if (lq ? WaterSurface.Hidden(fc, id, nb, wallW, toTop) : Cul(nb, false, id)) continue;
                         bool isT = TGR[id] >= 2; // glass / ice
                         var A = wt ? wv : isT ? gv : vs; var I = wt ? wi : isT ? gi2 : gx[fc]; // opaque faces: their direction's group
                         uint first = (uint)(A.Count / 10); var c = CN[fc];
-                        int ua = lq ? Gb(x, y + 1, z) : 0;
-                        bool ab = lq && !Wet(ua) && OPQ[ua] == 0 && TGR[ua] < 2;
-                        bool led = lq && DY[fc] == 0 && !wallW && OPQ[Gb(x, y - 1, z)] != 0 && Wet(Gb(nx, y - 1, nz));
+                        bool ab = lq && !toTop;
+                        bool led = lq && DY[fc] == 0 && WaterSurface.Ledge(fc, wallW, Gb(x, y - 1, z), Gb(nx, y - 1, nz));
+                        double ins = lq ? WaterSurface.InsetOf(fc, nb) : 0;
                         for (int i = 0; i < 4; i++)
                         {
-                            int c1 = c[i * 3 + 1]; double yy = y + c1;
-                            if (ab && c1 == 1) yy = y + Vh(x + c[i * 3], y + 1, z + c[i * 3 + 2]);
-                            else if (c1 == 0) { if (wallW) yy = y + Vh(x + c[i * 3], y + 1, z + c[i * 3 + 2]); else if (led) yy = y - 1 + Vh(x + c[i * 3], y, z + c[i * 3 + 2]); }
-                            V3 t = Pt(x + c[i * 3], yy, z + c[i * 3 + 2]);
+                            int c1 = c[i * 3 + 1];
+                            double yy = WaterSurface.CornerOf(c1 == 1, toTop, wallW, led) switch
+                            {
+                                WaterSurface.Corner.Surface => y + Vh(x + c[i * 3], y + 1, z + c[i * 3 + 2]),
+                                WaterSurface.Corner.Ledge => y - 1 + Vh(x + c[i * 3], y, z + c[i * 3 + 2]),
+                                _ => y + c1
+                            };
+                            V3 t = ins == 0 ? Pt(x + c[i * 3], yy, z + c[i * 3 + 2]) : Pt(x + c[i * 3] - DX[fc] * ins, yy - DY[fc] * ins, z + c[i * 3 + 2] - DZ[fc] * ins);
                             qd[i * 3] = t.X - org.X; qd[i * 3 + 1] = t.Y - org.Y; qd[i * 3 + 2] = t.Z - org.Z;
                         }
                         // world-space face normal from the quad diagonals (vertices wind counter-clockwise seen from outside)

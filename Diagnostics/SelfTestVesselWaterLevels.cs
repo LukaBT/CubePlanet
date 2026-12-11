@@ -107,10 +107,21 @@ public static partial class SelfTest
                 for (int xx = px - 1; xx <= qx + 1; xx++) for (int yy = 2; yy <= 4; yy++) v.Set(v.Wrap(xx), yy, 2, 0);
                 VesselWater.Quiet = true; v.Set(px, 2, 2, W, 0); v.Set(qx, 2, 2, W, 0); VesselWater.Quiet = false; v.Set(px, 3, 2, plank);
                 double covered = VesselMesh.WaterTop(v, px, 2, 2), open = VesselMesh.WaterTop(v, qx, 2, 2);
-                V3 stepLo = v.Point(px + 1, 2 + .875, 2), stepHi = v.Point(px + 1, 3, 3);
+                V3 stepLo = v.Point(px + 1, 2 + WaterSurface.Full, 2), stepHi = v.Point(px + 1, 3, 3);
                 bool step = VesselMesh.Build(v).Any(q => q.Water && new[] { q.A, q.B, q.C, q.D }.Any(p => (p - stepLo).Len < 1e-6) && new[] { q.A, q.B, q.C, q.D }.Any(p => (p - stepHi).Len < 1e-6));
-                Check(Math.Abs(covered - 1) < 1e-9 && Math.Abs(open - .875) < 1e-9 && step,
+                Check(Math.Abs(covered - 1) < 1e-9 && Math.Abs(open - WaterSurface.Full) < 1e-9 && step,
                       $"full water under a plank fills up to it ({covered:0.000}), beside it open water's surface at {open:0.000}, and the step between them is drawn ({(step ? "yes" : "NO: a slot")})");
+            }
+            // the rules a liquid is drawn by, one set for the planet's mesher and the vessels' (WaterSurface): a cover it doesn't reach shows its
+            // surface, one it fills to hides it; a full cell's surface at 0.8, a level's a tenth each; the step down beside an open surface
+            {
+                int rock = Id("stone"), glass = Id("glass");
+                bool rules = WaterSurface.ToTop(rock, 8) && WaterSurface.ToTop(rock, 0) && !WaterSurface.ToTop(rock, 2) && WaterSurface.ToTop(W, 2) && !WaterSurface.ToTop(0, 8)
+                             && WaterSurface.Hidden(2, W, rock, false, true) && !WaterSurface.Hidden(2, W, rock, false, false) && WaterSurface.Hidden(2, W, W, false, true) && !WaterSurface.Hidden(2, W, 0, false, false)
+                             && WaterSurface.Hidden(0, W, W, false, true) && !WaterSurface.Hidden(0, W, W, true, true) && WaterSurface.Wall(0, W, true, 0) && !WaterSurface.Wall(0, W, true, rock) && !WaterSurface.Wall(2, W, true, 0)
+                             && Math.Abs(WaterSurface.Height(0) - .8) < 1e-12 && Math.Abs(WaterSurface.Height(8) - .8) < 1e-12 && Math.Abs(WaterSurface.Height(3) - .3) < 1e-12
+                             && WaterSurface.ToTop(glass, 8) && WaterSurface.InsetOf(0, Id("oak_slab")) == WaterSurface.Inset && WaterSurface.InsetOf(0, rock) == 0 && WaterSurface.InsetOf(2, Id("oak_slab")) == 0;
+                Check(rules, "one set of rules draws liquid on the planet and on vessels (WaterSurface): under a block it fills to, no surface; under one it doesn't reach, its own; full at 0.8, a tenth a level; the step down beside an open surface; a side against a slab a centimetre in");
             }
             // water a little under a block (a ring's lake drained under its pier) has its surface drawn: hidden by the plank, the bed showed
             // through the gap between them; its quads carry its cell's light (inside a ring's hall lit by its day, not the sun: its surface
@@ -123,7 +134,7 @@ public static partial class SelfTest
                 var corners = new[] { v.Point(px, 2 + top, 2), v.Point(px + 1, 2 + top, 2), v.Point(px, 2 + top, 3), v.Point(px + 1, 2 + top, 3) };
                 var surf = VesselMesh.Build(v).Where(q => q.Water && new[] { q.A, q.B, q.C, q.D }.All(p => corners.Any(c => (p - c).Len < 1e-6))).ToList();
                 int sh = VesselLight.Shade(v, px, 2, 2), drawn = surf.Count > 0 ? MovingParts.WaterSh(surf[0].Sh) & 4095 : -1; bool inside = VesselLight.Inside(v, px, 2, 2);
-                Check(Math.Abs(top - .21875) < 1e-9 && surf.Count == 1 && surf[0].Sh == sh && drawn == (inside ? (sh & 4095) : 40) && MovingParts.WaterSh(VesselLight.Exterior) == 40
+                Check(Math.Abs(top - .2) < 1e-9 && surf.Count == 1 && surf[0].Sh == sh && drawn == (inside ? (sh & 4095) : 40) && MovingParts.WaterSh(VesselLight.Exterior) == 40
                       && MovingParts.WaterSh(VesselLight.InteriorBase + 30 | 5 << 12) == (VesselLight.InteriorBase + 30 | 5 << 12),
                       $"water 2/8 deep under a plank has its surface drawn ({surf.Count} quad at {top:0.000}), with its cell's light ({(inside ? "inside" : "outside")}: drawn with shade {drawn}; inside a hall lit by the ring's day, outside by the sun)");
             }

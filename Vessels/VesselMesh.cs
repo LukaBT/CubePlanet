@@ -125,7 +125,7 @@ public static class VesselMesh
         v.MeshByChunk[key] = ns;
     }
 
-    static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1), Surface = new(0, 0, 0, 1, .875, 1);
+    static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1);
     public static List<LQ> Build(Vessel v)
     {
         var o = new List<LQ>();
@@ -177,39 +177,50 @@ public static class VesselMesh
         }
     }
 
-    /// <summary>The height of a vessel's water in its cell: its level's (VesselWater: a full cell's surface an eighth below the top, as the
-    /// planet's), the whole cell under more water.</summary>
-    /// <summary>Height of a water cell's surface in it (0..1): full to its top under more water, or full under a block or ice (as the planet
-    /// draws it: the block caps it, and the step down to the open surface beside it is drawn on its side; at an eighth below, a pier over a
-    /// ring's lake left a slot along it, the lake's bed seen through it); else its level's share of 0.875.</summary>
+    /// <summary>Height of a liquid cell's surface in it (0..1, flat: for checks and maps; drawn, each corner is the mean of the cells round it):
+    /// its cell's top when it reaches it (WaterSurface.ToTop), else its level's.</summary>
     internal static double WaterTop(Vessel v, int x, int y, int z)
     {
-        int above = v.Get(x, y + 1, z), lv = VesselWater.Level(v, x, y, z);
-        return LIQ[above] || lv >= 8 && (OPQ[above] != 0 || above == Blocks.Ice) ? 1 : .875 * lv / 8;
+        int lv = VesselWater.Level(v, x, y, z);
+        return WaterSurface.ToTop(v.Get(x, y + 1, z), lv) ? 1 : WaterSurface.Height(lv);
     }
-    /// <summary>A water cell's faces: its surface (none under more water, or a block it fills up to), its sides where what is beside it is lower (only the part above
-    /// that), its bottom only over empty space; none against an opaque cube. Against a block that isn't (a floor plate, glass) a side is
-    /// drawn a centimetre in: the two faces in one place flickered (a lake on a ring's floor plates: the plates' tops were its bottom).</summary>
+    /// <summary>A liquid cell's faces by <see cref="WaterSurface"/>'s rules, the same as the planet's (Mesher): its surface smooth from cell to
+    /// cell, the step down beside an open surface, its surface under a cover it doesn't reach, ledges, faces against a block that isn't opaque
+    /// a centimetre in. Its corners bent onto a ring like its blocks'.</summary>
     static void WaterQuads(List<LQ> o, Vessel v, int x, int y, int z, int id, int[] faces)
     {
-        double h = WaterTop(v, x, y, z); if (h <= 0) return;
+        int ua = v.Get(x, y + 1, z); bool toTop = WaterSurface.ToTop(ua, VesselWater.Level(v, x, y, z));
         curSh = VesselLight.Shade(v, x, y, z); // (inside a ring's hall or a sealed room its water is lit as its blocks are: MovingParts.UploadQuads)
+        double Vh(int vx, int vy, int vz) // a surface corner's height: the mean of the surface cells round it
+        {
+            var m = new WaterSurface.Mean();
+            for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++)
+                {
+                    int cx = vx - 1 + a, cz = vz - 1 + b;
+                    if (WaterSurface.Surface(v.Get(cx, vy - 1, cz), v.Get(cx, vy, cz))) m.Add(VesselWater.Level(v, cx, vy - 1, cz));
+                }
+            return m.Value;
+        }
         for (int fc = 0; fc < 6; fc++)
         {
-            int k = fc / 2; bool pos = fc % 2 == 0;
-            int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc], nid = v.Get(nx, ny, nz);
-            // (its surface under a block it doesn't reach is drawn: a ring's lake drained a little under a pier showed its bed through the
-            // gap between them, the pier's plank above having hidden it)
-            if (OPQ[nid] != 0 && !(fc == 2 && h < 1)) continue;
-            const double In = .01; bool against = nid != 0 && !LIQ[nid];
-            double y0 = 0, y1 = h, c = k == 1 ? (pos ? h : 0) : (pos ? (against ? 1 - In : 1) : (against ? In : 0));
-            if (k == 1) { if (pos ? h >= 1 && LIQ[nid] : nid != 0) continue; } // under water: inside it; over anything: its bed hides it
-            else if (LIQ[nid]) { y0 = WaterTop(v, nx, ny, nz); if (y0 >= h - 1e-6) continue; } // beside water as high: inside it
-            int ia = k == 0 ? 2 : 0, ib = k == 1 ? 2 : 1; // face plane axes: x -> (z, y), y -> (x, z), z -> (x, y)
-            V3 P(double a, double bb) { var q = new double[3]; q[k] = c; q[ia] = a; q[ib] = bb; return v.Point(x + q[0], y + q[1], z + q[2]); }
-            double a0 = 0, a1 = 1, b0 = k == 1 ? 0 : y0, b1 = k == 1 ? 1 : y1;
-            var n = v.CellDir(x, y, z, new V3(k == 0 ? (pos ? 1 : -1) : 0, k == 1 ? (pos ? 1 : -1) : 0, k == 2 ? (pos ? 1 : -1) : 0));
-            Add(o, P(a0, b0), P(a0, b1), P(a1, b1), P(a1, b0), n, LayTex(id, faces[fc]), 0, (float)(b0 * 16), 16, (float)(b1 * 16));
+            int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc], nb = v.Get(nx, ny, nz);
+            bool wall = WaterSurface.Wall(fc, nb, toTop, DY[fc] == 0 && Wet(nb) ? v.Get(nx, y + 1, nz) : 0);
+            if (WaterSurface.Hidden(fc, id, nb, wall, toTop)) continue;
+            bool led = DY[fc] == 0 && WaterSurface.Ledge(fc, wall, v.Get(x, y - 1, z), v.Get(nx, y - 1, nz));
+            double ins = WaterSurface.InsetOf(fc, nb); var c = CN[fc]; var p = new V3[4];
+            for (int i = 0; i < 4; i++)
+            {
+                int cx = c[i * 3], c1 = c[i * 3 + 1], cz = c[i * 3 + 2];
+                double yy = WaterSurface.CornerOf(c1 == 1, toTop, wall, led) switch
+                {
+                    WaterSurface.Corner.Surface => y + Vh(x + cx, y + 1, z + cz),
+                    WaterSurface.Corner.Ledge => y - 1 + Vh(x + cx, y, z + cz),
+                    _ => y + c1
+                };
+                p[i] = v.Point(x + cx - DX[fc] * ins, yy - DY[fc] * ins, z + cz - DZ[fc] * ins);
+            }
+            var n = v.CellDir(x, y, z, new V3(DX[fc], DY[fc], DZ[fc]));
+            Add(o, p[0], p[1], p[2], p[3], n, LayTex(id, faces[fc]), 0, 0, 16, 16);
         }
     }
     static void Box(List<LQ> o, Vessel v, int x, int y, int z, BlockBox b, int[] faces, int id, int state)
