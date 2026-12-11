@@ -163,6 +163,46 @@ public static class LeakBench
     /// the bank of its lake's deep middle (sand round the water on the walking layer), the frame run for 10 s at 60 fps: each system timed
     /// (the vessel's meshes and light as the renderer asks for them), the water cells moved, the frames over 16 ms.
     /// </summary>
+    /// <summary>--benchleak NAME pier: the saved ring's water round its blocks over water (a pier): a map of the layers there (each cell's
+    /// block, its water's level, its surface's height as drawn), to see what the water beside a pier is.</summary>
+    public static int RunPier(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"PIER no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true;
+        var v = Vessels.All.FirstOrDefault(x => x.Ring is { Hull: false }); if (v == null) { Console.WriteLine("PIER no ring"); return 1; }
+        int W = Blocks.Water; string want = Environment.GetEnvironmentVariable("PIER_BLOCK") ?? "acacia_planks"; int pb = GameAssets.BlockReg.Id(want);
+        var over = v.Cells().Where(q => q.id == pb && v.Get(q.x, q.y - 1, q.z) == W).Select(q => (q.x, q.y, q.z)).ToList();
+        Console.WriteLine($"PIER {over.Count} cells of {want} over water");
+        if (over.Count == 0) return 0;
+        var (x0, y0, z0) = over[over.Count / 2]; int R = 8;
+        string Name(int id) => id == 0 ? "air" : Blocks.DEFS[id]?.IdName ?? "?";
+        for (int y = y0 + 1; y >= y0 - 3; y--)
+        {
+            Console.WriteLine($"layer {y} (ring cell x {x0 - Vessel.RX - R}.., z {z0 - R}..; rows x, columns z): '.' air, '#' {want}, digits water level (9 = full, drawn to 1), other: first letter");
+            for (int x = x0 - R; x <= x0 + R; x++)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int z = z0 - R; z <= z0 + R; z++)
+                {
+                    int id = v.Get(v.Wrap(x), y, z);
+                    sb.Append(id == 0 ? '.' : id == pb ? '#' : id == W ? (VesselMesh.WaterTop(v, v.Wrap(x), y, z) >= 1 ? '9' : (char)('0' + VesselWater.Level(v, v.Wrap(x), y, z))) : char.ToUpper(Name(id)[0]));
+                }
+                Console.WriteLine("  " + sb);
+            }
+        }
+        var names = new HashSet<string>(); for (int x = x0 - R; x <= x0 + R; x++) for (int y = y0 - 3; y <= y0 + 1; y++) for (int z = z0 - R; z <= z0 + R; z++) names.Add(Name(v.Get(v.Wrap(x), y, z)));
+        Console.WriteLine("PIER blocks there: " + string.Join(", ", names));
+        // the water's quads as drawn: lit inside (the ring's day) or by the sun (shade 40)
+        VesselMesh.LightBudgetMs = 1e9; VesselMesh.MeshBudgetMs = double.PositiveInfinity;
+        for (int g = 0; g < 50 && (g == 0 || v.LightDirty.Count > 0 || v.MeshDirty.Count > 0); g++) { ChunkLoader.frameNo++; VesselMesh.Sections(v); }
+        var ws = v.MeshByChunk.Values.SelectMany(q => q.W).Select(q => MovingParts.WaterSh(q.Sh) & 4095).ToList();
+        Console.WriteLine($"PIER {ws.Count:#,0} water faces: {ws.Count(x => x != 40):#,0} lit inside (shade {(ws.Any(x => x != 40) ? ws.Where(x => x != 40).Min() : 0)}..{(ws.Any(x => x != 40) ? ws.Where(x => x != 40).Max() : 0)}), {ws.Count(x => x == 40):#,0} by the sun");
+        return 0;
+    }
+
     public static int RunSpill(string name)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);

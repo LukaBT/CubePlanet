@@ -187,17 +187,20 @@ public static class VesselMesh
         int above = v.Get(x, y + 1, z), lv = VesselWater.Level(v, x, y, z);
         return LIQ[above] || lv >= 8 && (OPQ[above] != 0 || above == Blocks.Ice) ? 1 : .875 * lv / 8;
     }
-    /// <summary>A water cell's faces: its surface (none under more water), its sides where what is beside it is lower (only the part above
+    /// <summary>A water cell's faces: its surface (none under more water, or a block it fills up to), its sides where what is beside it is lower (only the part above
     /// that), its bottom only over empty space; none against an opaque cube. Against a block that isn't (a floor plate, glass) a side is
     /// drawn a centimetre in: the two faces in one place flickered (a lake on a ring's floor plates: the plates' tops were its bottom).</summary>
     static void WaterQuads(List<LQ> o, Vessel v, int x, int y, int z, int id, int[] faces)
     {
         double h = WaterTop(v, x, y, z); if (h <= 0) return;
+        curSh = VesselLight.Shade(v, x, y, z); // (inside a ring's hall or a sealed room its water is lit as its blocks are: MovingParts.UploadQuads)
         for (int fc = 0; fc < 6; fc++)
         {
             int k = fc / 2; bool pos = fc % 2 == 0;
             int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc], nid = v.Get(nx, ny, nz);
-            if (OPQ[nid] != 0) continue;
+            // (its surface under a block it doesn't reach is drawn: a ring's lake drained a little under a pier showed its bed through the
+            // gap between them, the pier's plank above having hidden it)
+            if (OPQ[nid] != 0 && !(fc == 2 && h < 1)) continue;
             const double In = .01; bool against = nid != 0 && !LIQ[nid];
             double y0 = 0, y1 = h, c = k == 1 ? (pos ? h : 0) : (pos ? (against ? 1 - In : 1) : (against ? In : 0));
             if (k == 1) { if (pos ? h >= 1 && LIQ[nid] : nid != 0) continue; } // under water: inside it; over anything: its bed hides it

@@ -79,8 +79,12 @@ vec3 itm(vec3 y){y=pow(clamp(y,0.,.995),vec3(2.2));vec3 a=2.51-2.43*y,b=.03-.59*
 // gVW: a vessel's water: the last frame's picture is searched from the camera now, not where it was (riding a ship in orbit the camera
 // moves ~130 m a frame with everything round it: from where it was, the reflections came from the wrong places and flickered)
 bool gVW=false;
+// gRing: a vessel's water inside its ring's hall or a sealed room, lit as the blocks there by its ring's day (lightRing): its brightness
+// (inside light x the day, 0..1); -1 outside, lit by the sun. (By the sun a spinning ring's lake, its surface turning, went light and dark once a turn.)
+float gRing=-1.;
+vec3 ringSky(){return vec3(.31,.56,.86)*(.04+1.9*gRing);} // the sky panels' glow (terrain.frag) it reflects
 vec3 reflCol(vec3 wp,vec3 Rd,vec3 up,float dist){
- vec3 sky=skyCol(Rd,up,uS);
+ vec3 sky=gRing>=0.?ringSky():skyCol(Rd,up,uS);
  if(uSsr<.5||dist>420.)return sky;
  vec3 r0=wp-(gVW?uC:uPC);float t=.35,dt=.5;
  for(int i=0;i<28;i++){
@@ -107,9 +111,9 @@ vec3 waterShade(vec3 wp,vec3 V,vec3 n,vec3 up,vec3 alb,float dist,float dep,out 
  vec3 nw=normalize(ng-wvv.yzw*lw*topF-(t1*g.x+t2*g.y)*.03*lod*uWR*(1.+1.5*uSea)*topF);
  bool under=dot(-V,ng)<0.;if(under)nw=-nw;
  float cs=max(dot(-V,nw),0.);
- float se=dot(uS,gLU),dayF=smoothstep(-.16,.3,se),dd=smoothstep(.04,.9,dep);
+ bool rl=gRing>=0.;float se=dot(uS,gLU),dayF=rl?gRing:smoothstep(-.16,.3,se),dd=smoothstep(.04,.9,dep);
  vec3 wc=mix(vec3(.04,.46,.47),vec3(.01,.06,.2),dd);wc=mix(wc,alb*.7,.25);wc*=1.-.4*uStorm;
- vec3 body=lightIt(wc,nw,gLU,wp,1.,1.,dist)*.85+wc*.12*dayF*(1.-dd);
+ vec3 body=(rl?lightRing(wc,nw,up,1.,gRing):lightIt(wc,nw,gLU,wp,1.,1.,dist))*.85+wc*.12*dayF*(1.-dd);
  float foam=0.;
  if(topF>.9){
   foam=smoothstep(.76,.9,texture(uN,gNP*.45+vec3(T*.02,-T*.015,0.)).r)*(1.-smoothstep(.1,.2,dep))*.6;
@@ -136,10 +140,10 @@ vec3 waterShade(vec3 wp,vec3 V,vec3 n,vec3 up,vec3 alb,float dist,float dep,out 
   ff*=fl;body=mix(body,lightIt(vec3(.92,.96,1.),nw,up,wp,1.,1.,dist),clamp(ff,0.,1.));foam=max(foam,ff);
  }
  if(under){vec3 rf=refract(V,nw,1.333);vec3 od=dot(rf,rf)>.01?normalize(rf):reflect(V,nw);float win=smoothstep(.62,.72,cs);
-  al=.9;return mix(body*.45,skyCol(od,gLU,uS)*vec3(.7,.9,1.)*.9,win);}
+  al=.9;return mix(body*.45,(rl?ringSky():skyCol(od,gLU,uS))*vec3(.7,.9,1.)*.9,win);}
  float fr=.06+.94*pow(1.-clamp(cs,0.,1.),4.5);
  vec3 R=reflect(V,nw);R-=2.*min(dot(R,up),0.)*up;
- float rs=max(dot(R,uS),0.);vec3 spec=sunCol(se)*(pow(rs,320.)*16.+pow(rs,40.)*.3);
+ float rs=rl?0.:max(dot(R,uS),0.);vec3 spec=sunCol(se)*(pow(rs,320.)*16.+pow(rs,40.)*.3);
  al=max(mix(.5+.45*dd,.98,fr),clamp(foam,0.,1.));al=clamp(al*uWC,.1,1.);
  return mix(body,reflCol(wp,R,gLU,dist),fr)+spec;}
 // glass panes and ice: sky reflection with fresnel, sun glints, frosted veins in ice

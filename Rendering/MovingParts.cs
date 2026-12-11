@@ -241,18 +241,18 @@ public static class MovingParts
         {
             if (v.Count == 0 || v.MeshSections == null) continue;
             V3 c = v.BoundsCentre; if ((c - cam).Len > VesselRange + v.BoundsRadius) continue;
-            var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez); bool ring = v.Ring is { Hull: false };
+            var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez); bool ring = v.Ring is { Hull: false }; float day = (float)RingDay.Now; // (uVA.z: the light inside)
             foreach (var s in v.MeshSections)
             {
                 if (s.W == null || s.W.Length == 0 || s.G is not GSec g || g.WParts == null || g.WParts.Length == 0 || g.Q != s.Q) continue;
                 V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue;
                 V3 o = v.Pos + v.DirToWorld(g.O) - cam;
                 Gpu.Push((float)o.X, (float)o.Y, (float)o.Z, 1.25f); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw);
-                Gpu.PushR((float)g.O.X, (float)g.O.Y, (float)g.O.Z, ring ? 1 : 0, ring ? (float)v.Ring.Cx : 0, ring ? (float)v.Ring.Cy : 0, 0, 0); any = true;
+                Gpu.PushR((float)g.O.X, (float)g.O.Y, (float)g.O.Z, ring ? 1 : 0, ring ? (float)v.Ring.Cx : 0, ring ? (float)v.Ring.Cy : 0, day, 0); any = true;
                 for (int p = 0; p < g.WParts.Length; p++) { Gpu.DrawShared(g.WParts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(g.WQuads[p] * 6)); VesselDraws++; }
             }
         }
-        if (any) Gpu.Push(0, 0, 0, 1);
+        if (any) { Gpu.Push(0, 0, 0, 1); Gpu.PushR(0, 0, 0, 0, 0, 0, (float)RingDay.Now, 0); }
     }
     static GSec Upload(VesselMesh.Section s)
     {
@@ -264,6 +264,10 @@ public static class MovingParts
     }
     /// <summary>The shade a vessel's water is drawn with: the water shader's depth (vS) for a pool a few metres deep, its floor seen through it.</summary>
     const int WaterShade = 40;
+    /// <summary>A vessel water quad's shade word: outside, <see cref="WaterShade"/> (lit by the sun); inside a ring's hall or a sealed room its
+    /// cell's (VesselLight: 1..1.45 and its lamps' light), the shader lighting it with its ring's day as the blocks there. (Lit by the sun its
+    /// surface turned with a spinning ring: a ring's lake went light and dark once a turn, half a minute.)</summary>
+    internal static int WaterSh(int sh) { int s = sh & 4095; return s >= VesselLight.InteriorBase && s < VesselLight.SkyGlow ? sh : WaterShade; }
     static (GAlloc[], int[]) UploadQuads(VesselMesh.LQ[] qs, V3 o, int shade)
     {
         const int Max = 65536 / 4; int parts = (qs.Length + Max - 1) / Max;
@@ -274,7 +278,7 @@ public static class MovingParts
             if (secBuf.Length < bytes) secBuf = new byte[Math.Max(bytes, secBuf.Length * 2)];
             for (int i = 0; i < n; i++)
             {
-                var q = qs[q0 + i]; bool wq = shade == WaterShade; int lay = (int)q.Lay | (wq ? 0 : VesselLight.FlagVessel << 16), at = i * 64, sh = wq ? shade : q.Sh != 0 ? q.Sh : VesselLight.Exterior;
+                var q = qs[q0 + i]; bool wq = shade == WaterShade; int lay = (int)q.Lay | (wq ? 0 : VesselLight.FlagVessel << 16), at = i * 64, sh = wq ? WaterSh(q.Sh) : q.Sh != 0 ? q.Sh : VesselLight.Exterior;
                 if (!q.Flip)
                 {
                     PackV(secBuf, at, q.A - o, lay, Uv(q.U0, q.V0), q.N, sh); PackV(secBuf, at + 16, q.B - o, lay, Uv(q.U0, q.V1), q.N, sh);

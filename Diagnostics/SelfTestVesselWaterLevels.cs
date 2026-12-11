@@ -112,6 +112,21 @@ public static partial class SelfTest
                 Check(Math.Abs(covered - 1) < 1e-9 && Math.Abs(open - .875) < 1e-9 && step,
                       $"full water under a plank fills up to it ({covered:0.000}), beside it open water's surface at {open:0.000}, and the step between them is drawn ({(step ? "yes" : "NO: a slot")})");
             }
+            // water a little under a block (a ring's lake drained under its pier) has its surface drawn: hidden by the plank, the bed showed
+            // through the gap between them; its quads carry its cell's light (inside a ring's hall lit by its day, not the sun: its surface
+            // turning with the ring went light and dark once a turn)
+            {
+                int px = v.Wrap(RX + 330), qx = v.Wrap(px + 1), plank = Id("oak_planks");
+                for (int xx = px - 1; xx <= qx + 1; xx++) for (int yy = 2; yy <= 4; yy++) v.Set(v.Wrap(xx), yy, 2, 0);
+                VesselWater.Quiet = true; v.Set(px, 2, 2, W, 2); v.Set(qx, 2, 2, W, 2); VesselWater.Quiet = false; v.Set(px, 3, 2, plank);
+                double top = VesselMesh.WaterTop(v, px, 2, 2);
+                var corners = new[] { v.Point(px, 2 + top, 2), v.Point(px + 1, 2 + top, 2), v.Point(px, 2 + top, 3), v.Point(px + 1, 2 + top, 3) };
+                var surf = VesselMesh.Build(v).Where(q => q.Water && new[] { q.A, q.B, q.C, q.D }.All(p => corners.Any(c => (p - c).Len < 1e-6))).ToList();
+                int sh = VesselLight.Shade(v, px, 2, 2), drawn = surf.Count > 0 ? MovingParts.WaterSh(surf[0].Sh) & 4095 : -1; bool inside = VesselLight.Inside(v, px, 2, 2);
+                Check(Math.Abs(top - .21875) < 1e-9 && surf.Count == 1 && surf[0].Sh == sh && drawn == (inside ? (sh & 4095) : 40) && MovingParts.WaterSh(VesselLight.Exterior) == 40
+                      && MovingParts.WaterSh(VesselLight.InteriorBase + 30 | 5 << 12) == (VesselLight.InteriorBase + 30 | 5 << 12),
+                      $"water 2/8 deep under a plank has its surface drawn ({surf.Count} quad at {top:0.000}), with its cell's light ({(inside ? "inside" : "outside")}: drawn with shade {drawn}; inside a hall lit by the ring's day, outside by the sun)");
+            }
         }
         finally
         {

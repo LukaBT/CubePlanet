@@ -1775,3 +1775,13 @@ water cells), 10 s at 60 fps, each system timed with the vessel's meshes and lig
   you saw the lake's bed through the slot beside the pier. Now a full water cell under a block or ice fills up to it, as the planet's
   mesher does (VesselMesh.WaterTop), and the side face it draws toward the lower open water beside it is the step down.
   VesselWaterLevelsTest checks it.
+- **Still a gap under the pier** (the user, after that fix): the lake had drained a little since its bank was broken (its top layer 2 or
+  3 eighths deep: `--benchleak NAME pier` maps the cells round a pier from a saved world), so the water under the pier was 0.8 m below
+  the planks, and its surface was still left out under an opaque block: through the gap under the pier's edge the bed showed. Now
+  only water that fills up to the block over it leaves its surface out (VesselMesh.WaterQuads).
+- **The ring's lake went light and dark once a turn** (about 29 s): its water was lit by the sun through its own surface, which turns
+  with the ring, while the ground round it is lit by the ring's day (lightRing). Now a water quad carries its cell's VesselLight shade:
+  inside a ring's hall or a sealed room (MovingParts.WaterSh keeps it, else the old fixed depth shade 40) the shader lights it as the
+  blocks there, with the ring's day (uVA.z, now pushed for the water too), its fallback reflection the sky panels' glow and no sun
+  glint. Outside (a pool open to space) it is lit by the sun as before. In Big Ring Station 2, 26,922 of the 27,593 water faces are
+  inside. VesselWaterLevelsTest checks both.
