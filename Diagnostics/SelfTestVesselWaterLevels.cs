@@ -100,6 +100,18 @@ public static partial class SelfTest
             Check(leakLine.Contains("LEAKING (1 M2 OF HOLES, NEAREST 4 M AWAY)") && sealedLine.Contains("SEALED, NO LEAK") && sealedLine.Contains("HEAT IN") && sealedLine.Contains("RADIATES")
                   && Math.Abs(hudT - roomT) < 1e-9 && Math.Abs(roomT - 293.15) > 1e-3 && leakTag == " (LEAKING ROOM)" && sealedTag == " (SEALED ROOM)" && airLine.Contains(" BAR ") && airLine.EndsWith("(LEAKING ROOM)"),
                   $"the HUD in the room says '{leakLine}' and{leakTag} with the hole (under the compass, standing in it: '{airLine}'), '{sealedLine}' and{sealedTag} closed again, and the room's own temperature ({hudT - 273.15:0.000} C, not the gas law's 20 C)");
+            // water under a block (a pier's plank over a lake) fills up to it, as on the planet, and the step down to the open water beside it
+            // is drawn on its side: at an eighth below, a slot along the pier showed the lake's bed
+            {
+                int px = v.Wrap(RX + 330), qx = v.Wrap(px + 1), plank = Id("oak_planks");
+                for (int xx = px - 1; xx <= qx + 1; xx++) for (int yy = 2; yy <= 4; yy++) v.Set(v.Wrap(xx), yy, 2, 0);
+                VesselWater.Quiet = true; v.Set(px, 2, 2, W, 0); v.Set(qx, 2, 2, W, 0); VesselWater.Quiet = false; v.Set(px, 3, 2, plank);
+                double covered = VesselMesh.WaterTop(v, px, 2, 2), open = VesselMesh.WaterTop(v, qx, 2, 2);
+                V3 stepLo = v.Point(px + 1, 2 + .875, 2), stepHi = v.Point(px + 1, 3, 3);
+                bool step = VesselMesh.Build(v).Any(q => q.Water && new[] { q.A, q.B, q.C, q.D }.Any(p => (p - stepLo).Len < 1e-6) && new[] { q.A, q.B, q.C, q.D }.Any(p => (p - stepHi).Len < 1e-6));
+                Check(Math.Abs(covered - 1) < 1e-9 && Math.Abs(open - .875) < 1e-9 && step,
+                      $"full water under a plank fills up to it ({covered:0.000}), beside it open water's surface at {open:0.000}, and the step between them is drawn ({(step ? "yes" : "NO: a slot")})");
+            }
         }
         finally
         {

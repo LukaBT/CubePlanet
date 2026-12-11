@@ -179,7 +179,14 @@ public static class VesselMesh
 
     /// <summary>The height of a vessel's water in its cell: its level's (VesselWater: a full cell's surface an eighth below the top, as the
     /// planet's), the whole cell under more water.</summary>
-    static double WaterTop(Vessel v, int x, int y, int z) => LIQ[v.Get(x, y + 1, z)] ? 1 : .875 * VesselWater.Level(v, x, y, z) / 8;
+    /// <summary>Height of a water cell's surface in it (0..1): full to its top under more water, or full under a block or ice (as the planet
+    /// draws it: the block caps it, and the step down to the open surface beside it is drawn on its side; at an eighth below, a pier over a
+    /// ring's lake left a slot along it, the lake's bed seen through it); else its level's share of 0.875.</summary>
+    internal static double WaterTop(Vessel v, int x, int y, int z)
+    {
+        int above = v.Get(x, y + 1, z), lv = VesselWater.Level(v, x, y, z);
+        return LIQ[above] || lv >= 8 && (OPQ[above] != 0 || above == Blocks.Ice) ? 1 : .875 * lv / 8;
+    }
     /// <summary>A water cell's faces: its surface (none under more water), its sides where what is beside it is lower (only the part above
     /// that), its bottom only over empty space; none against an opaque cube. Against a block that isn't (a floor plate, glass) a side is
     /// drawn a centimetre in: the two faces in one place flickered (a lake on a ring's floor plates: the plates' tops were its bottom).</summary>

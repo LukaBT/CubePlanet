@@ -1770,3 +1770,8 @@ water cells), 10 s at 60 fps, each system timed with the vessel's meshes and lig
   same), marks a section's neighbours only across an edge where such a cell is, and a propellant tank (a Tank Port's room) is no room
   for the light at all (its inside lit as outside: no one is in it; the station's hydrogen tank was about 600 sections). After loading
   the big station: 585 sections in 171 ms (worst 1.8 ms), done in the first second; before about 6,700 over 6 s at 4 ms a frame.
+- **A slot in the water along a block over it** (the user: the pier over the ring's lake; fixed on the planet long ago): the vessel
+  mesher drew water under a block only to its surface, an eighth below the block, and left its top out (an opaque block over it), so
+  you saw the lake's bed through the slot beside the pier. Now a full water cell under a block or ice fills up to it, as the planet's
+  mesher does (VesselMesh.WaterTop), and the side face it draws toward the lower open water beside it is the step down.
+  VesselWaterLevelsTest checks it.
