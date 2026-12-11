@@ -75,7 +75,7 @@ public static class VesselWater
 
     static double flowClock, phaseClock;
     /// <summary>Time spent flowing and in phase changes (Stopwatch ticks; the benches).</summary>
-    public static long ProfFlow, ProfPhase, ProfFlowMax, ProfPhaseMax, ProfLower, LowerCalls, ProfGive, ProfToward, TowardCalls;
+    public static long ProfFlow, ProfPhase, ProfFlowMax, ProfPhaseMax; // (level searches: LiquidStep.ProfLower, LowerCalls)
     /// <summary>Every machine step: water moves a cell every 0.1 s; once a second it freezes, melts or boils.</summary>
     public static void Tick(double dt)
     {
@@ -136,13 +136,18 @@ public static class VesselWater
         var list = new List<long>(Math.Min(w.Active.Count, MoveBudget));
         foreach (long k in w.Active) { list.Add(k); if (list.Count >= MoveBudget) break; }
         foreach (long k in list) w.Active.Remove(k);
-        lowerLeft = LowerBudget; lowerFrom = System.Diagnostics.Stopwatch.GetTimestamp(); noLower.Clear();
-        foreach (long k in list)
+        budget.Reset(PressBudget, LowerBudget, LowerMs);
+        long until = System.Diagnostics.Stopwatch.GetTimestamp() + (long)(FlowMs * System.Diagnostics.Stopwatch.Frequency / 1000);
+        for (int li = 0; li < list.Count; li++)
         {
-            var c = Vessel.Unkey(k);
+            // (within FlowMs a step, as the planet's water within its frame budget: the cells not reached wait for the next step)
+            if ((li & 15) == 15 && System.Diagnostics.Stopwatch.GetTimestamp() > until) { for (int r = li; r < list.Count; r++) w.Active.Add(list[r]); break; }
+            long k = list[li]; var c = Vessel.Unkey(k);
             if (v.Get(c.x, c.y, c.z) != W) continue;
             int d = v.InRing(c.x) ? ringD : straightD; if (d < 0) { w.Floating.Add(k); continue; } // weightless: it stays
-            if (StepOne(v, c, d)) w.MovedLately = true; else if (!Settled(v, c, d)) w.Waiting.Add(k); // (settled: only a change beside it wakes it)
+            // a step by the liquid rules, the same as the planet's (LiquidStep), falling through face d
+            var g = new Cells(v, d); int ro = (int)((uint)(c.x * 73856093 ^ c.z * 19349663 ^ (int)Moved) % 4);
+            if (LiquidStep.Step(ref g, c, d, ro, budget)) w.MovedLately = true; else if (!Settled(v, c, d)) w.Waiting.Add(k); // (settled: only a change beside it wakes it)
         }
     }
     /// <summary>Water at c that nothing but a change beside it could move: no room below it, and beside it only blocks and water as high as
@@ -187,120 +192,54 @@ public static class VesselWater
         w.Active.Add(Vessel.CellKey(v.Wrap(x), y, z));
         for (int d = 0; d < 6; d++) { int nx = v.Wrap(x + Cube.DX[d]), ny = y + Cube.DY[d], nz = z + Cube.DZ[d]; if (v.Get(nx, ny, nz) == W) w.Active.Add(Vessel.CellKey(nx, ny, nz)); }
     }
-    /// <summary>Moves some levels of water from a to b (b empty or water with room for them).</summary>
-    static void Give(Vessel v, (int x, int y, int z) a, (int x, int y, int z) b, int n)
+    /// <summary>A vessel's cells as the liquid rules (<see cref="LiquidStep"/>, the same on the planet) see them: down through face
+    /// <see cref="Down"/>; a cell past a ring's band (Vessel.Beyond) a wall.</summary>
+    internal readonly struct Cells : ILiquidCells<(int x, int y, int z)>
     {
-        long tg0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { GiveNow(v, a, b, n); } finally { ProfGive += System.Diagnostics.Stopwatch.GetTimestamp() - tg0; }
-    }
-    static void GiveNow(Vessel v, (int x, int y, int z) a, (int x, int y, int z) b, int n)
-    {
-        int la = Level(v, a), lb = Level(v, b); n = Math.Min(n, la);
-        if (n <= 0) return;
-        if (lb == 0 && n == la) { Move(v, a, b); return; } // all of it: the cell trades places with the empty one
-        SetLevel(v, b.x, b.y, b.z, lb + n); SetLevel(v, a.x, a.y, a.z, la - n); Moved++;
-    }
-    /// <summary>One step of the water at c, falling along face d: true if any of it moved.</summary>
-    static bool StepOne(Vessel v, (int x, int y, int z) c, int d)
-    {
-        int L = Level(v, c); if (L <= 0) return false;
-        var below = Step(c, v, d);
-        int roomBelow = Room(v, below);
-        if (roomBelow > 0) { Give(v, c, below, Math.Min(L, roomBelow)); return true; } // falls (into water below as much as fits)
-        int start = (int)((uint)(c.x * 73856093 ^ c.z * 19349663 ^ (int)Moved) % 4);
-        Span<int> side = stackalloc int[4]; int n = 0;
-        for (int s = 0; s < 6; s++) if (s >> 1 != d >> 1) side[n++] = s;
-        // over an edge: beside it a cell with room, and room under that: half of it goes (the last level whole)
-        for (int i = 0; i < 4; i++)
+        readonly Vessel v; readonly int Down; readonly Look look;
+        /// <summary>The last chunk looked at (the searches read hundreds of cells near each other: a dictionary lookup each was most of their
+        /// time); forgotten at every change (a chunk made or dropped).</summary>
+        sealed class Look { public long Key = long.MinValue; public VesselChunk C; }
+        static readonly Look shared = new();
+        public Cells(Vessel v, int down) { this.v = v; Down = down; look = shared; look.Key = long.MinValue; }
+        int Cell(int x, int y, int z, out int st)
         {
-            var s = Step(c, v, side[(start + i) & 3]); int rs = Room(v, s); if (rs <= 0) continue;
-            if (Room(v, Step(s, v, d)) > 0) { Give(v, c, s, Math.Min(rs, L == 1 ? 1 : (L + 1) / 2)); return true; }
+            x = v.Wrap(x); long k = Vessel.CellKey(x >> 4, y >> 4, z >> 4);
+            if (k != look.Key) { look.Key = k; look.C = v.ChunkByKey(k); }
+            var c = look.C; if (c == null) { st = 0; return 0; }
+            int i = VesselChunk.Index(x, y, z); st = c.St?[i] ?? 0; return c.Ids[i];
         }
-        // evening out with the lowest beside it: half the difference when two levels or more lower; one level lower (a slope a level a
-        // cell, which halving can't even out), a level to the nearest place two or more lower, across the step beside it
-        int bestL = L; (int x, int y, int z) best = default;
-        for (int i = 0; i < 4; i++)
-        {
-            var s = Step(c, v, side[(start + i) & 3]); if (Room(v, s) <= 0) continue;
-            int ls = Level(v, s); if (ls < bestL) { bestL = ls; best = s; }
-        }
-        if (L - bestL >= 2) { Give(v, c, best, (L - bestL) / 2); return true; }
-        if (L - bestL == 1 && L >= 2 && Lower(v, c, side, L - 2) is { } far) { Give(v, c, far, 1); return true; }
-        // a last level: the nearest place along its layer (through empty cells) it can fall from, a step toward it (a puddle runs to the
-        // edge of a basin); a flat sheet with nowhere to fall stays
-        if (L == 1 && Toward(v, c, d, side, start) is { } t) { Move(v, c, t); return true; }
-        return false;
+        public bool Ok(in (int x, int y, int z) c) => true;
+        public (int x, int y, int z) Next(in (int x, int y, int z) c, int face) => (v.Wrap(c.x + Cube.DX[face]), c.y + Cube.DY[face], c.z + Cube.DZ[face]);
+        public int Id(in (int x, int y, int z) c) => Cell(c.x, c.y, c.z, out _);
+        public int Level(in (int x, int y, int z) c) { int id = Cell(c.x, c.y, c.z, out int st); return !LIQ[id] ? 0 : st is > 0 and < 8 ? st : 8; }
+        public bool Free(in (int x, int y, int z) c) => WaterSim.Wfree(Cell(c.x, c.y, c.z, out _)) && !v.Beyond(c.x, c.y, c.z);
+        public void Put(in (int x, int y, int z) c, int level, int liquid) { look.Key = long.MinValue; VesselWater.Put(v, c.x, c.y, c.z, level, liquid); }
+        public void Flowed(in (int x, int y, int z) from, int face, int units) { }
+        public long Key(in (int x, int y, int z) c) => Vessel.CellKey(c.x, c.y, c.z);
+        public int Height(in (int x, int y, int z) c) => -(Cube.DX[Down] * c.x + Cube.DY[Down] * c.y + Cube.DZ[Down] * c.z);
+        public bool Comparable(in (int x, int y, int z) a, in (int x, int y, int z) b) => true;
     }
-    /// <summary>Searches for <see cref="Lower"/> a flow step at most (each up to <see cref="LowerCells"/> cells): the rest wait a second.</summary>
-    public const int LowerBudget = 64, LowerCells = 4096; public const double LowerMs = 2;
-    static int lowerLeft; static long lowerFrom; static readonly HashSet<long> noLower = new();
-    /// <summary>The nearest cell with room and at most <paramref name="most"/> levels, across the step of water one level lower than c's
-    /// (most + 1 levels) beside it on c's layer, however wide (null: none, or the search's budget spent).</summary>
-    static (int x, int y, int z)? Lower(Vessel v, (int x, int y, int z) c, Span<int> side, int most)
+    /// <summary>Sets a cell's liquid to some levels (0: none; a plant there washed away), the water round it woken; rooms are not told
+    /// (liquid and the air it trades places with both let air through).</summary>
+    static void Put(Vessel v, int x, int y, int z, int level, int liquid)
     {
-        // (a search that found nothing marks the flat water it crossed: the rest of it skips the same search this step; all of a step's
-        // searches share LowerMs: in a ring's lake 3,000 searches of up to 4,096 cells took 492 ms of a spill's 10 s, a step up to 67 ms)
-        if (lowerLeft <= 0 || noLower.Contains(Vessel.CellKey(c.x, c.y, c.z)) || System.Diagnostics.Stopwatch.GetTimestamp() - lowerFrom > LowerMs * System.Diagnostics.Stopwatch.Frequency / 1000) return null;
-        lowerLeft--; long tl0 = System.Diagnostics.Stopwatch.GetTimestamp(); try {
-        var seen = new HashSet<long> { Vessel.CellKey(c.x, c.y, c.z) }; var q = new Queue<(int x, int y, int z)>(); q.Enqueue(c);
-        Span<int> sd = stackalloc int[4]; side.CopyTo(sd);
-        while (q.Count > 0 && seen.Count < LowerCells)
-        {
-            var at = q.Dequeue();
-            for (int i = 0; i < 4; i++)
-            {
-                var s = Step(at, v, sd[i]); if (!seen.Add(Vessel.CellKey(s.x, s.y, s.z))) continue;
-                if (Room(v, s) <= 0) continue;
-                int ls = Level(v, s); if (ls <= most) return s;
-                if (ls == most + 1) q.Enqueue(s);
-            }
-        }
-        noLower.UnionWith(seen);
-        return null;
-        } finally { ProfLower += System.Diagnostics.Stopwatch.GetTimestamp() - tl0; LowerCalls++; }
-    }
-    /// <summary>The first step toward the nearest place within <see cref="Reach"/> cells along c's layer (through empty cells) where water
-    /// can fall (null: none).</summary>
-    static (int x, int y, int z)? Toward(Vessel v, (int x, int y, int z) c, int d, Span<int> side, int start)
-    {
-        long tt0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { return TowardNow(v, c, d, side, start); } finally { ProfToward += System.Diagnostics.Stopwatch.GetTimestamp() - tt0; TowardCalls++; }
-    }
-    static (int x, int y, int z)? TowardNow(Vessel v, (int x, int y, int z) c, int d, Span<int> side, int start)
-    {
-        var seen = new HashSet<long> { Vessel.CellKey(c.x, c.y, c.z) }; var q = new Queue<((int x, int y, int z) at, (int x, int y, int z) first, int r)>();
-        for (int i = 0; i < 4; i++) { var s = Step(c, v, side[(start + i) & 3]); if (Free(v, s.x, s.y, s.z) && seen.Add(Vessel.CellKey(s.x, s.y, s.z))) q.Enqueue((s, s, 1)); }
-        Span<int> sd = stackalloc int[4]; side.CopyTo(sd);
-        while (q.Count > 0)
-        {
-            var (at, first, r) = q.Dequeue();
-            var ab = Step(at, v, d); if (Room(v, ab) > 0) return first;
-            if (r >= Reach) continue;
-            for (int i = 0; i < 4; i++)
-            {
-                var s = Step(at, v, sd[i]);
-                if (Free(v, s.x, s.y, s.z) && seen.Add(Vessel.CellKey(s.x, s.y, s.z))) q.Enqueue((s, first, r + 1));
-            }
-        }
-        return null;
-    }
-    /// <summary>Where water at c goes a step, whole (null: it stays). For the tests: <see cref="StepOne"/> moves it.</summary>
-    internal static (int x, int y, int z)? Target(Vessel v, (int x, int y, int z) c, int d)
-    {
-        var below = Step(c, v, d);
-        if (Free(v, below.x, below.y, below.z)) return below;
-        int start = (int)((uint)(c.x * 73856093 ^ c.z * 19349663 ^ (int)Moved) % 4);
-        Span<int> side = stackalloc int[4]; int n = 0;
-        for (int s = 0; s < 6; s++) if (s >> 1 != d >> 1) side[n++] = s;
-        for (int i = 0; i < 4; i++) { var s = Step(c, v, side[(start + i) & 3]); if (Free(v, s.x, s.y, s.z) && Free(v, Step(s, v, d).x, Step(s, v, d).y, Step(s, v, d).z)) return s; }
-        return Toward(v, c, d, side, start);
-    }
-    static void Move(Vessel v, (int x, int y, int z) a, (int x, int y, int z) b)
-    {
-        int st = v.StateAt(a.x, a.y, a.z);
+        int id = v.Get(x, y, z);
         Quiet = true;
-        try { v.Set(b.x, b.y, b.z, W, st); v.Set(a.x, a.y, a.z, 0); }
+        try
+        {
+            if (level <= 0) { if (LIQ[id]) v.Set(x, y, z, 0); }
+            else if (id == liquid && liquid == W) { v.SetWaterLevel(x, y, z, level); WakeAround(v, x, y, z); }
+            else v.Set(x, y, z, liquid, level >= 8 ? 0 : level);
+        }
         finally { Quiet = false; }
         Moved++;
     }
+    static readonly LiquidStep.Budget budget = new();
+    /// <summary>A flow step's searches on one vessel: pressure searches, level searches (in all at most <see cref="LowerMs"/> ms).</summary>
+    public const int PressBudget = 6, LowerBudget = 64; public const double LowerMs = 2;
+    /// <summary>Most time a flow step takes on one vessel (ms): the cells it doesn't reach move in the next.</summary>
+    public const double FlowMs = 3;
     // ---------- a vessel's water store: where its drains put water and its springs take it from (no water cycle aboard) ----------
     const long StoreLump = long.MinValue + 25;
     /// <summary>Sets a vessel's stored water (levels): its mass a lump at its centre of mass (125 kg a level).</summary>

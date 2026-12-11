@@ -105,6 +105,8 @@ public sealed class Vessel
         c = new VesselChunk(cx, cy, cz); Chunks[k] = c; return c;
     }
     public int Get(int x, int y, int z) { x = Wrap(x); return ChunkOf(x, y, z, false) is { } c ? c.Ids[VesselChunk.Index(x, y, z)] : 0; }
+    /// <summary>The chunk with this chunk key (CellKey of its chunk coordinates), or null (a cache of lookups: VesselWater.Cells).</summary>
+    internal VesselChunk ChunkByKey(long k) => Chunks.TryGetValue(k, out var c) ? c : null;
     public int StateAt(int x, int y, int z) { x = Wrap(x); return ChunkOf(x, y, z, false) is { St: { } st } ? st[VesselChunk.Index(x, y, z)] : 0; }
     public BlockEntity Entity(int x, int y, int z) => Ents.TryGetValue(CellKey(Wrap(x), y, z), out var e) ? e : null;
     public static (int x, int y, int z) Unkey(long k) => ((int)(k >> 42) << 11 >> 11, (int)((k >> 21) & 0x1FFFFF) << 11 >> 11, (int)(k & 0x1FFFFF) << 11 >> 11);

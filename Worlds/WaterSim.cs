@@ -121,59 +121,22 @@ public static class WaterSim
         }
     }
 
-    // pressure: find the highest and lowest surface of the connected body of one liquid (bounded) and move one unit from high to low
-    static readonly HashSet<long> pSeen = new(); static readonly List<WC> pQ = new();
-    internal static void Wpress(WC st)
+    /// <summary>The planet's cells as the liquid rules (<see cref="LiquidStep"/>, the same on vessels) see them: band cells in loaded chunks,
+    /// down the band's -y.</summary>
+    internal readonly struct Cells : ILiquidCells<WC>
     {
-        var seen = pSeen; var q = pQ; seen.Clear(); q.Clear(); seen.Add(st.k); q.Add(st); int L = st.id; // reused: no garbage per search (GC pauses)
-        WC hi = default, lo = default, loUp = default; int hiS = 0, hiLv = 0, loS = 0, loLv = 0; bool hasHi = false, hasLo = false;
-        for (int qi = 0; qi < q.Count && q.Count < 256; qi++)
-        {
-            var c = q[qi]; int lv = Wl(c); var up = Wcell(c.b, c.F, c.X, c.Y + 1, c.Z); bool upW = up.ok && up.id == L;
-            if (!upW && c.b == st.b)
-            {
-                int S = c.Y * 8 + lv;
-                if (!hasHi || S > hiS) { hi = c; hiLv = lv; hiS = S; hasHi = true; }
-                if ((lv < 8 || (up.ok && Wfree(up.id))) && (!hasLo || S < loS)) { lo = c; loLv = lv; loS = S; loUp = up; hasLo = true; }
-            }
-            for (int d = 0; d < 6; d++)
-            {
-                if (d == 2 && !upW) continue;
-                var n = d == 2 ? up : Wcell(c.b, c.F, c.X + DX[d], c.Y + DY[d], c.Z + DZ[d]);
-                if (n.ok && n.id == L && !seen.Contains(n.k)) { seen.Add(n.k); q.Add(n); }
-            }
-        }
-        if (hasHi && hasLo && hiS - loS >= 2)
-        {
-            if (loLv < 8) Wput(lo, loLv + 1, L); else if (loUp.ok && Wfree(loUp.id)) Wput(loUp, 1, L); else return;
-            Wput(hi, hiLv - 1, L);
-        }
+        public bool Ok(in WC c) => c.ok;
+        public WC Next(in WC c, int face) => Wcell(c.b, c.F, c.X + DX[face], c.Y + DY[face], c.Z + DZ[face]);
+        public int Id(in WC c) => c.id;
+        public int Level(in WC c) => Wl(c);
+        public bool Free(in WC c) => Wfree(c.id);
+        public void Put(in WC c, int level, int liquid) => Wput(c, level, liquid);
+        public void Flowed(in WC from, int face, int units) => WaterFlow.Move(from, DX[face], DY[face], DZ[face], units);
+        public long Key(in WC c) => c.k;
+        public int Height(in WC c) => c.Y;
+        public bool Comparable(in WC a, in WC b) => a.b == b.b; // (a band's rows: heights within one band)
     }
-
-    // nearest drop within 4 cells (a cell at this height whose cell below can take this liquid): returns the first sideways step toward it.
-    // Breadth-first over a 9x9 grid of offsets around the cell; buffers are reused (this runs for every moving liquid cell).
-    static readonly int[] dQ = new int[81], dFirst = new int[81]; static readonly byte[] dSeen = new byte[81]; static readonly int[] dOut = new int[2];
-    internal static int[] Wdrop(WC c, int ro)
-    {
-        Array.Clear(dSeen); int qh = 0, qt = 0; dQ[qt++] = 40; dSeen[40] = 1; dFirst[40] = -1; int L = c.id;
-        while (qh < qt)
-        {
-            int o = dQ[qh++], ox = o % 9 - 4, oz = o / 9 - 4;
-            if (Math.Abs(ox) + Math.Abs(oz) >= 4) continue;
-            for (int i = 0; i < 4; i++)
-            {
-                int dx = N4[(i + ro) & 3][0], dz = N4[(i + ro) & 3][1], nx = ox + dx, nz = oz + dz, ni = (nz + 4) * 9 + nx + 4;
-                if (dSeen[ni] != 0) continue; dSeen[ni] = 1;
-                var n = Wcell(c.b, c.F, c.X + nx, c.Y, c.Z + nz);
-                if (!n.ok || !(Wfree(n.id) || (n.id == L && Wl(n) < 8))) continue;
-                int first = dFirst[o] < 0 ? (i + ro) & 3 : dFirst[o]; dFirst[ni] = first;
-                var bl = Wcell(n.b, n.F, n.X, n.Y - 1, n.Z);
-                if (bl.ok && (Wfree(bl.id) || (bl.id == L && Wl(bl) < 8))) { dOut[0] = N4[first][0]; dOut[1] = N4[first][1]; return dOut; }
-                dQ[qt++] = ni;
-            }
-        }
-        return null;
-    }
+    static readonly LiquidStep.Budget budget = new();
 
     /// <summary>Lava touching water: the lava freezes (a full cell to obsidian, else cobblestone) and a unit of the water boils off into the
     /// water cycle. True if cur itself changed.</summary>
@@ -196,16 +159,16 @@ public static class WaterSim
     // for the next tick, so liquid moves one block per tick: falling and spreading at TicksPerSecond blocks a second) and 6 pressure searches.
     // WaterTick spreads a tick's work over the frames within a time budget.
     public const double TicksPerSecond = 5;
-    const int CellsPerTick = 400, PressPerTick = 6;
-    static int allowance, pressLeft;
+    const int CellsPerTick = 400, PressPerTick = 6, LowerPerTick = 64; const double LowerMs = 2;
+    static int allowance;
     static void NewTick()
     {
-        tickNo++;
+        tickNo++; budget.Reset(budget.Press, LowerPerTick, LowerMs);
         foreach (var (b, f, x, y, z) in nextTick) { var c = Wcell(b, f, x, y, z); if (c.ok && LIQ[c.id] && !WAct.ContainsKey(c.k)) { WAct[c.k] = (b, f, x, y, z); wactQ.Enqueue(c.k); } }
         nextTick.Clear();
     }
     /// <summary>One whole tick at once (benchmark, tests).</summary>
-    public static void WaterStep() { NewTick(); allowance = Math.Min(wactQ.Count, CellsPerTick); pressLeft = PressPerTick; WaterWork(double.MaxValue); }
+    public static void WaterStep() { NewTick(); allowance = Math.Min(wactQ.Count, CellsPerTick); budget.Press = PressPerTick; WaterWork(double.MaxValue); }
 
     static void WaterWork(double budgetMs)
     {
@@ -220,7 +183,7 @@ public static class WaterSim
             if (React(cur)) continue;
             int visc = LiquidVisc[L];
             if (visc > 1 && (tickNo + co.x + co.z) % visc != 0) { nextTick.Add(co); continue; } // a thick liquid (lava) moves only every few ticks
-            int l = Wl(cur), l0 = l;
+            int l = Wl(cur);
             var up0 = Wcell(cur.b, cur.F, cur.X, cur.Y + 1, cur.Z);
             if (LiquidBoil[L] > 0 && up0.ok && Wfree(up0.id))
             {   // boils away where it is open to the air (liquid oxygen at -183 C)
@@ -228,62 +191,10 @@ public static class WaterSim
                 nextTick.Add(co);
             }
             var dn = Wcell(cur.b, cur.F, cur.X, cur.Y - 1, cur.Z);
-            if (dn.ok)
-            {
-                // the sea takes in water arriving on top of it (rivers, waterfalls): it goes back into the reservoir springs draw from
-                if (L == Water && dn.id == Water && Wl(dn) == 8 && AboveSea(cur.b, cur.F, cur.X, cur.Y, cur.Z)) { Reservoir += l; WaterFlow.Move(cur, 0, -1, 0, l); Wput(cur, 0, L); continue; }
-                if (Wfree(dn.id)) { WaterFlow.Move(cur, 0, -1, 0, l); Wput(dn, l, L); Wput(cur, 0, L); continue; }
-                if (dn.id == L) { int ld = Wl(dn); if (ld < 8) { int m = Math.Min(l, 8 - ld); WaterFlow.Move(cur, 0, -1, 0, m); Wput(dn, ld + m, L); l -= m; if (l == 0) { Wput(cur, 0, L); continue; } } }
-                else if (LIQ[dn.id] && LiquidDensity[L] > LiquidDensity[dn.id])
-                {   // heavier above lighter: they change places (water sinks under oil)
-                    int ld = Wl(dn), od = dn.id; Wput(dn, l, L); Wput(cur, ld, od); Wake(cur.b, cur.F, cur.X, cur.Y, cur.Z); continue;
-                }
-            }
-            // a full cell whose four sides are full liquid or walls cannot move sideways: only pressure may apply (most cells of a big body)
-            if (l == 8)
-            {
-                bool shut = true;
-                for (int ni = 0; ni < 4 && shut; ni++)
-                {
-                    var nc = Wcell(cur.b, cur.F, cur.X + N4[ni][0], cur.Y, cur.Z + N4[ni][1]);
-                    shut = nc.ok && (nc.id == L ? Wl(nc) == 8 : !Wfree(nc.id));
-                }
-                if (shut)
-                {
-                    var up = Wcell(cur.b, cur.F, cur.X, cur.Y + 1, cur.Z);
-                    if (pressLeft > 0 && up.ok && !Wfree(up.id)) { pressLeft--; Wpress(cur); }
-                    continue;
-                }
-            }
-            int ro = wrng.Next(4); var dd = Wdrop(cur, ro);
-            if (dd != null)
-            {
-                var nc = Wcell(cur.b, cur.F, cur.X + dd[0], cur.Y, cur.Z + dd[1]);
-                if (nc.ok && (nc.id == L || Wfree(nc.id)))
-                {
-                    int ln = Wl(nc), m = Math.Min(l, 8 - ln);
-                    if (m > 0) { WaterFlow.Move(cur, dd[0], 0, dd[1], m); Wput(nc, ln + m, L); l -= m; Wput(cur, l, L); continue; }
-                }
-            }
-            for (int ni = 0; ni < 4; ni++)
-            {
-                int dx = N4[(ni + ro) & 3][0], dz = N4[(ni + ro) & 3][1];
-                var nc = Wcell(cur.b, cur.F, cur.X + dx, cur.Y, cur.Z + dz);
-                if (!nc.ok || (nc.id != L && !Wfree(nc.id))) continue;
-                int lo = nc.id == L ? Wl(nc) : 0;
-                if (l - lo >= 2) { int m = (l - lo) >> 1; l -= m; WaterFlow.Move(cur, dx, 0, dz, m); Wput(nc, lo + m, L); }
-                else if (l - lo == 1 && lo > 0)
-                {
-                    var n2 = Wcell(cur.b, cur.F, cur.X + 2 * dx, cur.Y, cur.Z + 2 * dz);
-                    if (n2.ok && (n2.id == L || Wfree(n2.id)) && (n2.id == L ? Wl(n2) : 0) < lo) { l -= 1; WaterFlow.Move(cur, dx, 0, dz, 1); Wput(nc, lo + 1, L); }
-                }
-            }
-            if (l != l0) { Wput(cur, l, L); continue; }
-            if (l == 8 && pressLeft > 0)
-            {
-                var up = Wcell(cur.b, cur.F, cur.X, cur.Y + 1, cur.Z);
-                if (up.ok && !Wfree(up.id)) { pressLeft--; Wpress(cur); }
-            }
+            // the sea takes in water arriving on top of it (rivers, waterfalls): it goes back into the reservoir springs draw from
+            if (L == Water && dn.ok && dn.id == Water && Wl(dn) == 8 && AboveSea(cur.b, cur.F, cur.X, cur.Y, cur.Z)) { Reservoir += l; WaterFlow.Move(cur, 0, -1, 0, l); Wput(cur, 0, L); continue; }
+            // then by the liquid rules (the same on vessels): falling, pressure, toward a drop, evening out
+            var g = new Cells(); LiquidStep.Step(ref g, cur, 3, wrng.Next(4), budget);
         }
     }
     /// <summary><see cref="TicksPerSecond"/> ticks, each tick's work spread over the frames with at most <see cref="FrameBudgetMs"/> per frame (no frame spikes).</summary>
@@ -296,7 +207,7 @@ public static class WaterSim
         {
             wAcc = Math.Min(wAcc - 1 / TicksPerSecond, 1 / TicksPerSecond); NewTick();
             // this tick: the cells queued now (those of an unfinished last tick are at the front of the queue)
-            allowance = Math.Min(Math.Max(allowance, Math.Min(wactQ.Count, CellsPerTick)), 2 * CellsPerTick); pressLeft = Math.Min(pressLeft + PressPerTick, 2 * PressPerTick);
+            allowance = Math.Min(Math.Max(allowance, Math.Min(wactQ.Count, CellsPerTick)), 2 * CellsPerTick); budget.Press = Math.Min(budget.Press + PressPerTick, 2 * PressPerTick);
         }
         if (WAct.Count > 0) WaterWork(FrameBudgetMs);
     }
