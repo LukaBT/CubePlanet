@@ -130,6 +130,38 @@ public static class Riding
                 if (v.SolidAt(feet - upW * d + a1 * (o[0] * hw) + a2 * (o[1] * hw))) return true;
         return false;
     }
+    /// <summary>Does a vessel carry the player (feet at world point feet, up along upW)? Only inside it (within its hull's skin, within a
+    /// ring's band, in one of its rooms) or touching one of its blocks (within 8 cm of the body). Anywhere near its bounds it did: on the
+    /// ground beside a landed rocket the player rocked with it, and floating up to a ring station from outside its spin pulled them out
+    /// toward its band's inner side.</summary>
+    public static bool Attached(Vessel v, V3 feet, V3 upW)
+    {
+        // free fall without a spin: being in its frame or not changes nothing felt; near it is aboard, as before (floating up to a wall)
+        if (!v.Asleep && !Bearings.IsRing(v) && v.AngVel.Len < .02 && v.BoundsCentre.Len - R > v.BoundsRadius + HMAX + 8) return true;
+        foreach (double hgt in new[] { .3, 1.5 })
+        {
+            v.CellAtLocal(v.ToLocal(feet + upW * hgt), out int x, out int y, out int z);
+            if (v.InRing(x) ? !v.Beyond(x, y, z) : v.InHull(x, y, z)) return true;
+            if (GasRooms.Around(v.At(x, y, z)) != null) return true;
+        }
+        V3 a1 = M.Nrm(M.Cross(upW, Math.Abs(upW.X) < .9 ? new V3(1, 0, 0) : new V3(0, 1, 0))), a2 = M.Cross(upW, a1); double hw = PlayerPhysics.HW + .08;
+        foreach (double hgt in new[] { -.08, .1, .9, 1.7, H + .08 })
+        {
+            if (v.SolidAt(feet + upW * hgt)) return true;
+            foreach (var o in Collision.HOF) if (v.SolidAt(feet + upW * hgt + a1 * (o[0] * hw) + a2 * (o[1] * hw))) return true;
+        }
+        // closed in by its blocks (a cabin without air; a tube: a spoke, a bearing's passage): four of the six ways from the body's middle
+        // (along the vessel's axes) meet them within 40 m (outside a ring's band one or two do)
+        // (any block in a cell counts: a thin plate wall is between the samples; at a bearing the other half's too)
+        V3 mid = feet + upW * (H / 2); int walls = 0, tried = 0; var br = Bearings.All.Count > 0 ? Bearings.Of(v) : null; var other = br == null ? null : br.Ring == v ? br.Spine : br.Ring;
+        bool Block(Vessel q, V3 w) { q.CellAtLocal(q.ToLocal(w), out int x, out int y, out int z); return q.Get(x, y, z) != 0; }
+        foreach (V3 d in new[] { v.Ex, -v.Ex, v.Ey, -v.Ey, v.Ez, -v.Ez })
+        {
+            tried++; for (double s = .5; s <= 40; s += .5) if (Block(v, mid + d * s) || other != null && Block(other, mid + d * s)) { walls++; break; }
+            if (walls + 6 - tried < 4) return false; // (it can't reach four now)
+        }
+        return walls >= 4;
+    }
     /// <summary>The player's box (feet at local point f, H tall along the up axis, HW half wide) overlaps a vessel block (or the ground,
     /// when the vessel is low).</summary>
     public static bool Col(Vessel v, V3 f) => Col(v, f, BodyH);
@@ -498,8 +530,8 @@ public static class Riding
         P.p = v.ToWorld(P.lp); V3 uw = v.DirToWorld(u); P.gv = uw; P.vh = new V3(); P.vu = 0;
         V3 eye = P.p + uw * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
         camL = v.ToLocal(eye); camW = eye; camHave = true; // a switch to the free camera next frame starts here (the vessel moves first)
-        if (!Near(v, P.p, Reach)) Unboard();
-        else if (v.Asleep && v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && (!Near(v, P.p, .5) || Ground && !StandsOn(v, P.p, uw))) Unboard(); // stepped off a landed vessel (onto the ground, though still in its bounds: a toppled part's frame is tilted against the ground, and walking on the ground in it went up a slope it could not step up)
+        if (!Near(v, P.p, Reach) || !Attached(v, P.p, uw)) Unboard(); // (only inside it or touching it: see Attached)
+        else if (v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && (!Near(v, P.p, .5) || Ground && !StandsOn(v, P.p, uw))) Unboard(); // (landed, settled or still rocking) // stepped off a landed vessel (onto the ground, though still in its bounds: a toppled part's frame is tilted against the ground, and walking on the ground in it went up a slope it could not step up)
     }
 
     /// <summary>Across a ring station's bearing onto its other half: the body turns about its middle to the other half's way up nearest the

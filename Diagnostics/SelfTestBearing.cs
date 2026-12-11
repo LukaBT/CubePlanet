@@ -204,6 +204,14 @@ public static partial class SelfTest
             }
             Check(foot.x != 0 && P.ride == fr && startRho > fr.Ring.Rout - 1.2 && topRho <= 3.2 && climbT < (startRho - 3) / Riding.ClimbSpeed + 3 && backRho >= fr.Ring.Rout - 1.2,
                   $"spun to 1 g, the player at the foot of a ladder in the hall ({startRho:0.0} m from the axis) climbs it up through the ceiling and the spoke to the hub ({topRho:0.0} m) in {climbT:0.0} s ({Riding.ClimbSpeed} m/s), and down it again with sneak ({backRho:0.0} m)");
+            // ---- only inside the band (or touching it) does the spinning ring carry the player: floating 3 m outside its outer hull, in its
+            // bounds, it does not (its spin pulled them out toward the band's inner side); standing in its hall it does
+            if (foot.x != 0)
+            {
+                V3 hallUp = fr.DirToWorld(fr.CellAxes(foot.x, 1, foot.z).y);
+                bool outside = Riding.Attached(fr, fr.ToWorld(fr.Point(foot.x + .5, -3, foot.z + .5)), hallUp), hall = Riding.Attached(fr, fr.ToWorld(fr.Point(foot.x + .5, 1.02, foot.z + .5)), hallUp);
+                Check(!outside && hall, $"the spinning ring carries the player only inside its band or touching it: 3 m outside its outer hull {(outside ? "CARRIED" : "not")}, in its hall {(hall ? "carried" : "NOT")}");
+            }
             // which way they stand: up a spoke the frame's ladders point at the hub (their rails along the climb), on the spoke's wall toward the
             // spine; one put by hand in a spoke (its top the way the player stands there: at the hub) the same, on the wall it was put against
             int wrong = 0, spokeLadders = 0;

@@ -4,8 +4,8 @@ public static partial class SelfTest
 {
     /// <summary>
     /// The landing autopilot's last part (VESSELS.md section 28): the Starship's ship alone (its booster dropped), 150 t of propellant, falling
-    /// tail first 2.5 km (steady gravity and sea-level air: the self-test's planet is small), 150 m off a launch pad, at 150 m/s down and 30 across; P: its landing burn sets
-    /// it down upright on the pad's middle, slowly. (The whole way down from orbit on the game's planet: --landtest, a minute headless.)
+    /// tail first 2.5 km (steady gravity and sea-level air: the self-test's planet is small), 150 m off a launch pad, at 150 m/s down and 30 across; P: its landing burn puts its
+    /// landing legs out and sets it down upright on the pad's middle, slowly; on its legs it settles. (The whole way down from orbit on the game's planet: --landtest, a minute headless.)
     /// </summary>
     static void LandingTest()
     {
@@ -35,12 +35,20 @@ public static partial class SelfTest
             ship.Vel = up * -150 + ex * 30; ship.AngVel = new V3();
             bool started = LandingAutopilot.Start(ship, out string why); double t = 0;
             while (t < 300 && LandingAutopilot.V != null) { VesselPhysics.Tick(.1); t += .1; }
-            V3 bot = ship.ToWorld(new V3(ship.CoM.X, ship.SMinY, ship.CoM.Z)), rel = bot - top; double hgt = M.Dot(rel, up), offPad = (rel - up * hgt).Len;
+            // on its legs it settles (on its engines alone it balanced on one corner and another and never did)
+            bool landed = LandingAutopilot.Phase == LandingAutopilot.Landed; double settle = 0; while (landed && settle < 40 && !ship.Asleep) { VesselPhysics.Tick(.1); settle += .1; }
+            int strut = GameAssets.BlockReg.Id("landing_leg_strut"), legFoot = GameAssets.BlockReg.Id("landing_leg_foot");
+            int legParts = ship.Cells().Count(q => q.id == strut || q.id == legFoot), feet = ship.Cells().Count(q => q.id == legFoot);
+            V3 bot = ship.ToWorld(new V3(ship.CoM.X, ship.SMinY, ship.CoM.Z)), rel = bot - top;
+            // standing on the pad beside it (8 m from its axis, past its legs) it doesn't carry the player; in its payload bay it does
+            V3 axisFoot = ship.ToWorld(new V3(.5, ship.SMinY, .5)), side = axisFoot + ship.DirToWorld(new V3(8, 0, 0)) - up * M.Dot(axisFoot - top, up);
+            bool besideIt = Riding.Attached(ship, side, up), inBay = Riding.Attached(ship, ship.ToWorld(new V3(-1.5, DemoWorld.SsY0 + 95 + .1, .5)), up); double hgt = M.Dot(rel, up), offPad = (rel - up * hgt).Len;
             double tilt = Math.Acos(Math.Clamp(M.Dot(ship.Ey, up), -1, 1)) * 180 / Math.PI;
             string log = string.Join(" | ", LandingAutopilot.Log.Where(l => l.Contains("landing burn") || l.Contains("touched") || l.Contains("FAILED")).Select(l => l.Trim()));
             if (LandingAutopilot.Phase != LandingAutopilot.Landed) foreach (var l in LandingAutopilot.Log) Console.WriteLine("  LANDINGTEST " + l);
-            Check(started && LandingAutopilot.Phase == LandingAutopilot.Landed && offPad < 3 && tilt < 5 && Math.Abs(hgt) < 1,
-                  $"the Starship's ship falling 2.5 km, 150 m off a launch pad: the landing autopilot sets it down {offPad:0.0} m from the pad's middle, tipped {tilt:0.0} degrees ({log})");
+            Check(!besideIt && inBay, $"landed, the ship carries the player in its payload bay ({(inBay ? "yes" : "NO")}), not standing on the pad beside it ({(besideIt ? "IT DID: they rocked with it" : "no")})");
+            Check(started && landed && offPad < 3 && tilt < 5 && Math.Abs(hgt) < 1 && feet == 4 && legParts == 12 && ship.Asleep,
+                  $"the Starship's ship falling 2.5 km, 150 m off a launch pad: the landing autopilot puts its 4 landing legs out ({feet} feet, {legParts} parts) and sets it down {offPad:0.0} m from the pad's middle, tipped {tilt:0.0} degrees; on its legs it settles ({(ship.Asleep ? $"asleep after {settle:0.0} s" : "STILL ROCKING")}) ({log})");
         }
         finally
         {

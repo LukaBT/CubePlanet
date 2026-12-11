@@ -40123,6 +40123,247 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "landing_leg",
+      "id": 339,
+      "name": "Landing Leg",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "landing_leg"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            170,
+            160,
+            120
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "landing_leg",
+              "count": 1
+            }
+          ],
+          "mass": 2400,
+          "airtight": false,
+          "drag_cd": 0.6,
+          "crash_speed": 25,
+          "boxes": [
+            {
+              "x": 0.2,
+              "y": 0.2,
+              "z": 0,
+              "w": 0.6,
+              "h": 0.6,
+              "d": 1
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.2,
+                "y": 0.2,
+                "z": 0,
+                "w": 0.6,
+                "h": 0.6,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.2,
+                "y": 0.2,
+                "z": 0,
+                "w": 0.6,
+                "h": 0.6,
+                "d": 1
+              }
+            ]
+          },
+          "behavior": "landing_leg"
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "landing_leg_strut",
+      "id": 340,
+      "name": "Landing Leg Strut",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "landing_leg"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            170,
+            160,
+            120
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [],
+          "mass": 1,
+          "airtight": false,
+          "drag_cd": 0.6,
+          "crash_speed": 30,
+          "boxes": [
+            {
+              "x": 0.35,
+              "y": 0.35,
+              "z": 0,
+              "w": 0.3,
+              "h": 0.3,
+              "d": 1
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.35,
+                "y": 0.35,
+                "z": 0,
+                "w": 0.3,
+                "h": 0.3,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.35,
+                "y": 0.35,
+                "z": 0,
+                "w": 0.3,
+                "h": 0.3,
+                "d": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "landing_leg_foot",
+      "id": 341,
+      "name": "Landing Leg Foot",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "landing_leg"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            170,
+            160,
+            120
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [],
+          "mass": 1,
+          "airtight": false,
+          "drag_cd": 0.6,
+          "crash_speed": 30,
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.2
+            },
+            {
+              "x": 0.35,
+              "y": 0.35,
+              "z": 0.2,
+              "w": 0.3,
+              "h": 0.3,
+              "d": 0.8
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.2
+              },
+              {
+                "x": 0.35,
+                "y": 0.35,
+                "z": 0.2,
+                "w": 0.3,
+                "h": 0.3,
+                "d": 0.8
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.2
+              },
+              {
+                "x": 0.35,
+                "y": 0.35,
+                "z": 0.2,
+                "w": 0.3,
+                "h": 0.3,
+                "d": 0.8
+              }
+            ]
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

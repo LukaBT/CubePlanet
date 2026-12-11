@@ -43,7 +43,8 @@ planet from the launch pad it flew from; you sit in its pod. The pad (with its t
 
 - Press **P**: the landing autopilot turns it tail first, waits for the deorbit point (about 9 minutes: time warp with `.`, back with
   `,`), burns 180 m/s, falls tail first, holds itself straight on its engines through the thick air, corrects its fall with short
-  braking burns, and lands on its 3 sea-level engines on the middle of the pad: about 16 minutes of game time.
+  braking burns, puts its four landing legs out and lands on its 3 sea-level engines on the middle of the pad: about 16 minutes of
+  game time. On its legs it stands still (right click a leg: in / out).
 - P again gives you the controls back. The HUD shows what it is doing.
 - It lands any ship with engines on the pad the last launch left from: after the Earth to Ring Station mission, undock (U) and press P
   (keep at least 150 t of propellant for the trip home).

@@ -109,6 +109,13 @@ public static partial class DemoWorld
         // with batteries, a gas line up to the hatch. Docked, both lines go on through the two hatches.
         string couplings = StarshipCouplings(v, shipSplit, bay, Pv);
         if (couplings.StartsWith("NO ")) { report = "the couplings: " + couplings; return null; }
+        // four Landing Legs on the ship's bottom edge 5 m out, folded, facing down (they come out 3 m below its engines for the landing burn;
+        // folded they stay above the hot-staging cut), each held by a block trimmed to the skin beside it
+        foreach (var (x, z) in new[] { (5, 0), (-5, 0), (0, 5), (0, -5) })
+        {
+            int y = shipEng; if (v.Get(x, y, z) != 0 || v.Get(x - Math.Sign(x), y, z - Math.Sign(z)) != 0) { report = $"no room for a landing leg at {x} {y} {z}"; return null; }
+            Pv(x - Math.Sign(x), y, z - Math.Sign(z), "tank_wall"); Pv(x, y, z, "landing_leg", "down");
+        }
         // air in the payload bay at sea level; the tanks loaded at their ports: oxygen and methane at 3.6 to 1 (the engines' mix)
         GasRooms.Form(v.At(-2, bay, 0))?.SetAir(Regulator.Bar);
         var tp = BEH[Id("tank_port")];

@@ -7425,6 +7425,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "landing_leg",
+      "id": 427,
+      "name": "Landing Leg",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "landing_leg"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

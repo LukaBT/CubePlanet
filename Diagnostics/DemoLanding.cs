@@ -92,6 +92,8 @@ public static partial class DemoWorld
         }
         for (; logged < LandingAutopilot.Log.Count; logged++) Console.WriteLine($"LANDTEST {LandingAutopilot.Log[logged]}");
         bool ok = LandingAutopilot.Phase == LandingAutopilot.Landed;
+        if (ok) // after: does it settle (asleep) or rock on its base?
+            for (int i = 1; i <= 60; i++) { VesselPhysics.Tick(.5); if (i % 6 == 0) Console.WriteLine($"LANDTEST after {i * .5:0} s: asleep {ship.Asleep}, yaw {M.Dot(ship.AngVel, padUp):0.0000} rock {(ship.AngVel - padUp * M.Dot(ship.AngVel, padUp)).Len:0.0000} sas {ship.Sas} thr {ship.Throttle} ctl {ship.Pitch:0.00} {ship.Yaw:0.00} {ship.Roll:0.00} rcs {ship.RcsTurn.Len:0.00} trans {ship.Trans.Len:0.00} contacts {VesselPhysics.Last.Contacts} vel up {M.Dot(ship.Vel, padUp):0.000} side {(ship.Vel - padUp * M.Dot(ship.Vel, padUp)).Len:0.000}, tilt {Math.Acos(Math.Clamp(M.Dot(ship.Ey, padUp), -1, 1)) * 180 / Math.PI:0.00} deg, speed {ship.Vel.Len:0.000}"); }
         V3 bot = ship.ToWorld(new V3(ship.CoM.X, ship.SMinY, ship.CoM.Z)), rel = bot - LandingAutopilot.PadTop;
         Console.WriteLine($"LANDTEST {(ok ? "LANDED" : "NOT LANDED: " + LandingAutopilot.State)} after {tt:0} s; {M.Dot(rel, padUp):0.0} m over the pad, {(rel - padUp * M.Dot(rel, padUp)).Len:0.0} m from its middle; " +
                           $"tilt {Math.Acos(Math.Clamp(M.Dot(ship.Ey, padUp), -1, 1)) * 180 / Math.PI:0.0} deg; {LaunchAutopilot.DvLeft(ship):0} m/s left, {Mass.Text(ship.Mass)}");

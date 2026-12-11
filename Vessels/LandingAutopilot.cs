@@ -294,7 +294,7 @@ public static class LandingAutopilot
                         // speed over its braking: lit that much earlier, with propellant to spare (DvLeft counts vacuum Isp: a margin)
                         double tNeed = 2 * Math.Sqrt(missAt / Math.Max(.5, .45 * A)), tBurn = vel.Len / Math.Max(1, A * IgniteShare - g);
                         double early = LaunchAutopilot.DvLeft(v) > 900 ? Math.Max(0, tNeed - tBurn) * -vz : 0;
-                        if (stopAt < 40 + vel.Len * .3 + early || hh < 300) { Note($"landing burn at {hh:0} m, {vel.Len:0} m/s ({-vz:0} down, {vh.Len:0} across), {off.Len:0} m off, {tgo:0} s to go; thrust {A / g:0.00} g"); Go(LandingBurn); }
+                        if (stopAt < 40 + vel.Len * .3 + early || hh < 300) { Note($"landing burn at {hh:0} m, {vel.Len:0} m/s ({-vz:0} down, {vh.Len:0} across), {off.Len:0} m off, {tgo:0} s to go; thrust {A / g:0.00} g"); Go(LandingBurn); int legs = LandingLegBehavior.SetAll(v, true); if (legs > 0) { bottomY = v.SMinY; Note($"{legs} landing legs out"); } }
                         return;
                     }
                     // never pushing down (it falls instead), tipped at most 40 degrees from the pad's up high up, 15 near the ground

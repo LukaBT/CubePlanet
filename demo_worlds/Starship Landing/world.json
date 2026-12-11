@@ -3,7 +3,7 @@
   "version": 1,
   "seed": 1337,
   "radius": 300000,
-  "saved": "2026-12-11T02:28:06",
+  "saved": "2026-12-11T16:52:57",
   "camera": {
     "pos": [
       195380.2368717221,
@@ -570,7 +570,10 @@
     "base:methane_vacuum_engine": 335,
     "base:thermostat": 336,
     "base:radiator": 337,
-    "base:pipe_feedthrough": 338
+    "base:pipe_feedthrough": 338,
+    "base:landing_leg": 339,
+    "base:landing_leg_strut": 340,
+    "base:landing_leg_foot": 341
   },
   "item_ids": {
     "base:grass": 1,
@@ -987,7 +990,8 @@
     "base:methane_vacuum_engine": 423,
     "base:thermostat": 424,
     "base:radiator": 425,
-    "base:pipe_feedthrough": 426
+    "base:pipe_feedthrough": 426,
+    "base:landing_leg": 427
   },
   "entity_ids": {
     "base:player": 1,

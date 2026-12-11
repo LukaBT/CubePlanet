@@ -236,9 +236,9 @@ public static class PlayerPhysics
                 if (v.Asleep || P.vel.Len < 2) { EndSpace(true); SyncCam(); return; }
             }
         }
-        // close to a moving vessel and slow against it: aboard (Riding)
+        // close to a moving vessel, slow against it, and inside it or touching it: aboard (Riding)
         foreach (var q in Vessels.All)
-            if (q.Count > 0 && !q.Asleep && Riding.Near(q, P.p, 1) && (P.vel - Vessels.PointVel(q, P.p)).Len < Riding.BoardSpeed) { Riding.Board(q, P.vel); Riding.Tick(1e-6, 0, 0, false, false, false); return; }
+            if (q.Count > 0 && !q.Asleep && Riding.Near(q, P.p, 1) && (P.vel - Vessels.PointVel(q, P.p)).Len < Riding.BoardSpeed && Riding.Attached(q, P.p, P.gv.Len2 > 0 ? M.Nrm(P.gv) : M.Nrm(P.p))) { Riding.Board(q, P.vel); Riding.Tick(1e-6, 0, 0, false, false, false); return; }
         SyncCam();
     }
     /// <summary>" AP 120.0 KM  PE 95.3 KM" (heights above the ground of the orbit's highest and lowest point; ESCAPING when it leaves).</summary>

@@ -10,6 +10,8 @@ namespace CubePlanet;
 public static class VesselPhysics
 {
     public const double Step = .02, Bounce = .1, Friction = .8;
+    /// <summary>A vessel on the ground rocking slower than RockDamped (rad/s) loses its rock at RockDamp (1/s) per contact step.</summary>
+    public const double RockDamped = .12, RockDamp = 3;
     /// <summary>Contacts bounce only when they hit faster than this (m/s): one resting on the ground settles (it doesn't rock on its corners).</summary>
     public const double BounceFrom = .5;
     /// <summary>Seconds over which the ground's push is smoothed into what is felt aboard (Vessel.ContactAcc).</summary>
@@ -585,22 +587,31 @@ public static class VesselPhysics
             cs.Add((w - comW, n, d, x, y, z));
         }
         if (cs.Count == 0) return 0;
-        double m = v.Mass; V3 vel = v.Vel, om = v.AngVel; var impact = new double[cs.Count];
+        double m = v.Mass; V3 vel = v.Vel, om = v.AngVel; var impact = new double[cs.Count]; var jn = new double[cs.Count]; var jf = new double[cs.Count];
         for (int it = 0; it < 12; it++)
             for (int i = 0; i < cs.Count; i++)
             {
                 var (r, n, _, _, _, _) = cs[i];
                 V3 vp = vel + M.Cross(om, r); double vn = M.Dot(vp, n); if (it == 0) impact[i] = Math.Max(0, -vn);
-                if (vn >= 0) continue;
-                double k = 1 / m + M.Dot(n, M.Cross(Mul(Ii, M.Cross(r, n)), r)), j = -(1 + (it == 0 && impact[i] > BounceFrom ? Bounce : 0)) * vn / k; // (resting: no bounce)
-                vel += n * (j / m); om += Mul(Ii, M.Cross(r, n * j));
+                if (vn < 0)
+                {
+                    double k = 1 / m + M.Dot(n, M.Cross(Mul(Ii, M.Cross(r, n)), r)), j = -(1 + (it == 0 && impact[i] > BounceFrom ? Bounce : 0)) * vn / k; // (resting: no bounce)
+                    vel += n * (j / m); om += Mul(Ii, M.Cross(r, n * j)); jn[i] += j;
+                }
+                if (jn[i] <= 0) continue; // (friction only where it presses)
                 V3 vp2 = vel + M.Cross(om, r), vt = vp2 - n * M.Dot(vp2, n); double vtl = vt.Len;
                 if (vtl > 1e-6)
                 {
-                    V3 t = vt / vtl; double kt = 1 / m + M.Dot(t, M.Cross(Mul(Ii, M.Cross(r, t)), r)), jt = Math.Min(vtl / kt, Friction * j);
+                    // (friction up to Friction x all this point has pushed so far, not this pass's push alone: a landed Starship slid and turned
+                    // on its pad for half a minute)
+                    V3 t = vt / vtl; double kt = 1 / m + M.Dot(t, M.Cross(Mul(Ii, M.Cross(r, t)), r)), jt = Math.Max(0, Math.Min(vtl / kt, Friction * jn[i] - jf[i])); jf[i] += jt;
                     vel -= t * (jt / m); om -= Mul(Ii, M.Cross(r, t * jt));
                 }
             }
+        // resting on the ground and rocking slowly on its base (a tall rocket on its engines): the ground and its gear soak the rock up
+        // (lifting it out by its deepest corner each step fed the rock: a landed Starship rocked 3 to 8 degrees for good); a topple, which
+        // speeds up, is left alone
+        { V3 up = M.Nrm(comW); V3 rock = om - up * M.Dot(om, up); if (rock.Len < RockDamped) om -= rock * (1 - Math.Exp(-RockDamp * Step)); }
         v.Vel = vel; v.AngVel = om;
         double deepest = cs.Max(c => c.depth); V3 upC = M.Nrm(comW); if (deepest > .01) v.Pos += upC * ((deepest - .01) * .3); // (gently: lifting it by its deepest corner raises the rest)
         // crashes: a corner that hit faster than its block can take breaks that block

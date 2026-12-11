@@ -1714,3 +1714,30 @@ LandingAutopilot.cs. The planet doesn't turn and its air stands still, so the pa
   first burn (223 t instead of 424 t): the autopilot planned its hold on three engines, held on six, and came down 3 km short. It weighs
   them on P now.
 - Not modelled: reentry heating (at this planet's 1.5 km/s orbital speed it would be mild, like a booster's), legs (it stands on its engines).
+
+## 29. When a vessel carries the player; landing legs (2026-12-11)
+
+The user: after the Starship landed it kept rocking; out on the ground beside it (through two broken hull panels) the player rocked with
+it as if still inside. Near the ring station from outside its spin pulled them toward the band's inner side. A vessel should carry the
+player only inside it or touching it. And landing legs.
+
+- **Riding.Attached**: a vessel carries the player (its frame, its spin, its acceleration) only inside it (within its hull's skin, within a
+  ring's band, in one of its rooms, or closed in by its blocks four of the six ways from the body's middle within 40 m: a cabin without
+  air, a spoke, the bearing's passage; at a bearing the other half's blocks count) or touching it (its blocks within 8 cm of the body).
+  Before, anywhere within 3 m of its bounding box did: for a landed rocket the ground beside it, for the ring its whole 400 m disc.
+  Applied where it matters: a vessel landed or near the ground, a ring, anything spinning (over 0.02 rad/s). Near anything else in free
+  fall being in its frame or not changes nothing felt, and floating up to a wall stays as it was. Boarding from free flight needs it too,
+  and stepping onto the ground beside a landed vessel leaves it whether it has settled or not.
+- **Why the landed Starship rocked**: on its engines alone (a base 7 m across under a 50 m ship) it stood on one or two points of the
+  cluster; each contact step lifted it out by its deepest corner, which fed the rock (3 to 8 degrees for good), and the ground's friction
+  was clamped by each solver pass's own push, not the point's whole push (it slid at 1 m/s and turned on its pad for half a minute).
+  Now: friction up to 0.8 x all a point has pushed (Coulomb), on every pressing point, not only those still moving in; and a vessel
+  resting on the ground rocking slower than 0.12 rad/s loses the rock at 3/s (the ground and its gear soak it up; a topple speeds up
+  past that and is left alone). On its engines it then stood within 0.1 degree but still teetered at 0.01 rad/s.
+- **Landing Leg** (new block, 2.4 t, right click: out / in): folded against the hull, it comes out 3 m along its facing as two struts and
+  a foot pad (blocks put into the empty cells there; their mass is in the leg's). The Starship has four on its bottom edge 5 m out, folded
+  (above the hot-staging cut), each held by a block trimmed to the skin; the landing autopilot puts them out for its landing burn and
+  lands on the feet. On them it settles and sleeps 7 to 13 s after touching down (tilt 0.04 degrees).
+- Tests: BearingTest (3 m outside the spinning ring's outer hull not carried, in its hall carried), LandingTest (4 legs out, 12 parts,
+  asleep after 7 s; on the pad 8 m from its axis not carried, in its payload bay carried). The Starship Landing demo world remade with
+  legs: loaded from disk and flown, down 0.7 m from the pad's middle.
