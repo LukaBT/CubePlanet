@@ -249,6 +249,12 @@ public static class LeakBench
         ship.Pos += pa.Face - pb.Face; ship.Vel = spine.Vel; ship.AngVel = spine.AngVel;
         int sN = spine.Count, shN = ship.Count; Vessel joined; string why = null;
         string Orbit(Vessel v) { V3 c = v.ToWorld(v.CoM); double r = c.Len, mu = PlanetBody.Mu, en = v.Vel.Len2 / 2 - mu / r, a = -mu / (2 * en); V3 hv = M.Cross(c, v.Vel); double e = Math.Sqrt(Math.Max(0, 1 + 2 * en * hv.Len2 / (mu * mu))); return $"{(r - R) / 1000:0.0} km up, {v.Vel.Len:0.0} m/s, e {e:0.0000}, throttle {v.Throttle:0.00}, asleep {v.Asleep}"; }
+        if (Environment.GetEnvironmentVariable("DOCK_SEAT") != null)
+        {   // the pilot in the ship's command pod (as in the mission)
+            int pod = GameAssets.BlockReg.Id("command_pod"); var pc = ship.Cells().FirstOrDefault(q => q.id == pod);
+            if (pc.id == pod) { P.on = true; Pilot.Sit(ship, pc.x, pc.y, pc.z); }
+            Console.WriteLine($"DOCK seated {Pilot.Seated} in {Pilot.V?.Name} at {pc.x},{pc.y},{pc.z}");
+        }
         if (Environment.GetEnvironmentVariable("DOCK_APPROACH") != null)
         {   // docked by the game: the ship a metre off the hatch, closing at 0.1 m/s, ticked until its ports meet
             ship.Pos += pa.NW * 1.0; ship.Vel = spine.Vel - pa.NW * .1; ship.Asleep = false; ship.Home = false; ship.SleepT = 0; joined = null;
@@ -288,10 +294,22 @@ public static class LeakBench
             if (t % 30 < .1) { var pe = joined.Cells().Where(q => BEH[q.id] is PropellantPumpBehavior).Select(q => joined.Entity(q.x, q.y, q.z)).FirstOrDefault(); Console.WriteLine($"DOCK docked {t:0} s: {joined.Name}: {Orbit(joined)}; mass {joined.Mass / 1000:0.0} t; pump {(pe == null ? "-" : BEH[joined.Get(joined.Cells().First(q => BEH[q.id] is PropellantPumpBehavior).x, joined.Cells().First(q => BEH[q.id] is PropellantPumpBehavior).y, joined.Cells().First(q => BEH[q.id] is PropellantPumpBehavior).z)].UiText(pe, "moved_text"))}"); }
             VesselPhysics.Tick(.1); if (Environment.GetEnvironmentVariable("DOCK_MACHINES") != null) BlockActions.Tick(.1);
         }
+        string ShipTanks(Vessel v) => v == null ? "-" : $"{v.Name} {v.Mass / 1000:0.0} t, liquid {v.LumpMass / 1000:0.0} t, {LaunchAutopilot.DvLeft(v):0} m/s; " + string.Join(", ", v.Cells().Where(q => BEH[q.id] is TankPortBehavior).Select(q => { var r = TankPortBehavior.Tank(v.At(q.x, q.y, q.z)); return $"port {q.y}: {(r == null ? (GasRooms.Carrying(v.At(q.x, q.y, q.z)) ? "carried" : "no room") : $"{TankPortBehavior.Kg(r) / 1000:0.0} t{(r.Leaking ? " LEAKING" : "")}")}"; }));
+        if (Environment.GetEnvironmentVariable("DOCK_OPEN") != null)
+        {
+            int hatch = GameAssets.BlockReg.Id("docking_hatch_3");
+            foreach (var c in joined.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(joined.At(c.x, c.y, c.z));
+            for (int t = 0; t < 60; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
+        }
+        var shipSide = joined.Cells().Where(q => BEH[q.id] is TankPortBehavior && joined.Seams.Any(sm => sm.Cells.Contains(Vessel.CellKey(q.x, q.y, q.z)))).Select(q => { var r = TankPortBehavior.Tank(joined.At(q.x, q.y, q.z)); return $"port {q.y}: {(r == null ? "no room" : $"{TankPortBehavior.Kg(r) / 1000:0.0} t{(r.Leaking ? " LEAKING" : "")}")}"; });
+        Console.WriteLine("DOCK the ship's tanks before undocking: " + string.Join(", ", shipSide));
         var before = Vessels.All.ToHashSet();
         int off = VesselDocking.Undock(joined);
         Console.WriteLine($"DOCK undocked {off} ({VesselDocking.UndockRefused ?? "ok"}): {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {v.Count:#,0}{(before.Contains(v) ? "" : " NEW")}"))}");
         foreach (var v in Vessels.All) Console.WriteLine($"DOCK after: {v.Name}: {Orbit(v)}");
+        Console.WriteLine($"DOCK pilot after undocking: {(Pilot.Seated ? $"{Pilot.V.Name} ({Pilot.V.Count:#,0} blocks)" : "not seated")}");
+        var shipV = Vessels.All.FirstOrDefault(q => !before.Contains(q));
+        for (int t = 0; t <= 600; t++) { if (t % 100 == 0) Console.WriteLine($"DOCK ship after {t / 10} s: {ShipTanks(shipV)}"); VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
         return 0;
     }
 

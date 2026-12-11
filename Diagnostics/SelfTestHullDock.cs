@@ -71,9 +71,20 @@ public static partial class SelfTest
             foreach (var c in rk.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(rk.At(c.x, c.y, c.z));
             for (int t = 0; t < 60; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
             int seamN = rk.Seams.FirstOrDefault()?.Cells.Count ?? 0; string rkName = rk.Name, stName = spine.Name;
+            // a second port on the station, far from the hatch (a lander's): just undocked, the two must not dock again at once (the guard let
+            // go as soon as any pair of ports was a metre apart: the pair just undocked docked again the next moment)
+            {
+                int port1 = Id("docking_port"); var seamC = rk.Seams.First().Cells; var rkCell = rk.Cells().First(q => !seamC.Contains(Vessel.CellKey(q.x, q.y, q.z)));
+                var free = rk.Cells().Where(q => seamC.Contains(Vessel.CellKey(q.x, q.y, q.z)) && rk.Get(q.x + 1, q.y, q.z) == 0 && rk.Get(q.x + 2, q.y, q.z) == 0)
+                    .OrderByDescending(q => Math.Abs(q.x - rkCell.x) + Math.Abs(q.y - rkCell.y) + Math.Abs(q.z - rkCell.z)).Select(q => (q.x + 1, q.y, q.z)).First(); // (the station's cell farthest from the rocket)
+                rk.Set(free.Item1, free.Item2, free.Item3, port1, F(port1, "east")); spineN++; // (the station's)
+            }
             int off = VesselDocking.Undock(rk);
             var sp2 = b.Spine; var rk2 = Vessels.All.FirstOrDefault(q => q != ring && q != sp2);
-            Check(off == 1 && Bearings.All.Contains(b) && sp2.Ring == null && sp2.Count == spineN && rk2 != null && rk2.Ring is { Hull: true } && rk2.Count == rkN && seamN == Math.Min(spineN, rkN) && sp2.Seams.Count == 0 && sp2.Name == stName && rk2.Name == rkName,
+            int nAfter = Vessels.All.Count; for (int t = 0; t < 300; t++) VesselPhysics.Tick(.1);
+            Check(Vessels.All.Count == nAfter && rk2 != null && Vessels.All.Contains(rk2) && rk2.Count == rkN,
+                  $"30 s after undocking the two are still apart ({Vessels.All.Count} vessels, {nAfter} after undocking), though the station has another port far from the hatch");
+            Check(off == 1 && Bearings.All.Contains(b) && sp2.Ring == null && sp2.Count == spineN && rk2 != null && rk2.Ring is { Hull: true } && rk2.Count == rkN && seamN == Math.Min(spineN - 1, rkN) && sp2.Seams.Count == 0 && sp2.Name == stName && rk2.Name == rkName,
                   $"undocked ({off} off{(VesselDocking.UndockRefused is string ur ? ": " + ur : "")}): the station's part ({sp2.Count} blocks, no band) keeps the bearing, the rocket ({rk2?.Count} blocks) its hull");
         }
         finally

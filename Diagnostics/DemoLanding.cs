@@ -33,7 +33,7 @@ public static partial class DemoWorld
         int logged = 0; double tt = 0;
         while (tt < 9000 && LandingAutopilot.V != null)
         {
-            double dt = Math.Min(1, LandingAutopilot.MaxDt); VesselPhysics.Tick(dt); tt += dt;
+            double dt = Math.Min(1, LandingAutopilot.MaxDt); VesselPhysics.Tick(dt); tt += dt; if (Environment.GetEnvironmentVariable("CP_LAND_TANKS") != null && LandingAutopilot.V is { } lv && Math.Floor(tt / 60) != Math.Floor((tt - dt) / 60)) Console.WriteLine($"LANDSAVED {tt:0} s tanks: mass {lv.Mass / 1000:0.0} t, liquid {lv.LumpMass / 1000:0.0} t, {LaunchAutopilot.DvLeft(lv):0} m/s; " + string.Join(", ", lv.Cells().Where(q => BEH[q.id] is TankPortBehavior).Select(q => { var r = TankPortBehavior.Tank(lv.At(q.x, q.y, q.z)); return $"port {q.y}: {(r == null ? "no room" : $"{TankPortBehavior.Kg(r) / 1000:0.0} t, {r.CellCount} cells{(r.Leaking ? " LEAKING" : "")}")}"; })));
             for (; logged < LandingAutopilot.Log.Count; logged++) Console.WriteLine($"LANDSAVED {LandingAutopilot.Log[logged]}");
         }
         for (; logged < LandingAutopilot.Log.Count; logged++) Console.WriteLine($"LANDSAVED {LandingAutopilot.Log[logged]}");

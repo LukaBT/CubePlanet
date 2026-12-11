@@ -75,13 +75,19 @@ public static class VesselDocking
             {
                 Vessel a = list[i], b = list[j];
                 if ((a.BoundsCentre - b.BoundsCentre).Len > a.BoundsRadius + b.BoundsRadius + 2) { apart.Remove(Key(a, b)); continue; }
+                if (apart.Contains(Key(a, b)))
+                {   // just undocked: not again till the nearest two ports are a metre apart (each pair alone: a station's other hatches were, at
+                    // once, and the pair just undocked docked again the next moment: a Starship flew home with the station on it)
+                    double near = double.MaxValue;
+                    foreach (var pa in Ports(a)) foreach (var pb in Ports(b)) near = Math.Min(near, (pa.Face - pb.Face).Len);
+                    if (near > 1) apart.Remove(Key(a, b)); else continue;
+                }
                 foreach (var pa in Ports(a))
                 {
                     if (Docked(a, pa.X, pa.Y, pa.Z, pa.N)) continue;
                     foreach (var pb in Ports(b))
                     {
                         if (Docked(b, pb.X, pb.Y, pb.Z, pb.N)) continue;
-                        if (apart.Contains(Key(a, b))) { if ((pa.Face - pb.Face).Len > 1) apart.Remove(Key(a, b)); continue; }
                         if (!Ready(pa, pb, out _)) continue;
                         var k = (a.Id, b.Id, Vessel.CellKey(pa.X, pa.Y, pa.Z), Vessel.CellKey(pb.X, pb.Y, pb.Z)); seen.Add(k);
                         held[k] = (held.TryGetValue(k, out double t) ? t : 0) + dt;

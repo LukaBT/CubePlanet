@@ -1837,4 +1837,11 @@ CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own
   docking approach left on (0.93) goes off when it docks: it had gone on pushing the whole station. HullDockTest checks the momentum.
   `--benchleak NAME dock` (DOCK_APPROACH=1: the game docks it; DOCK_OPEN, DOCK_PUMP, DOCK_SECS) weighs the tanks first, as a world
   built in memory has them: loaded, they are weighed only when the tank rooms form, which is why it hid this at first.
+- **Undocked, it docked again at once.** Just undocked, a pair may not dock again till its ports are a metre apart; that was asked of
+  each pair of ports alone, and the station's two lander hatches were more than a metre from the ship's port from the start, so the
+  guard let go at once and the pair just undocked docked again the next moment. The ship then "separated" with the whole station on
+  it (stuck 42 m from where it began), and its 180 m/s deorbit burn moved 142 kt: it went round at 90 km for the rest of the run. Now
+  the guard lets go when the nearest two ports are a metre apart (VesselDocking.Tick). HullDockTest checks it with a second port on
+  the station far from the hatch. (The world saved just undocked then loaded with the pilot "in the station": it was the ship,
+  docked again before the save.)
 - CP_TICK_PROF=1 prints each part of a physics tick (autopilots, contacts, each vessel's step) for the benches.
