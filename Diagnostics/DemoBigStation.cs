@@ -92,6 +92,10 @@ public static partial class DemoWorld
             if (VesselEditing.Parts(sp, a, -3, Zo(o)).Count == 2) beds++; else foreach (var (qx, qy, qz) in VesselEditing.Parts(sp, a, -3, Zo(o))) sp.Set(qx, qy, qz, 0);
         }
 
+        // ---- the propellant depot beside the habitat, its lines to the docking hatch (VESSELS.md section 28)
+        var depot = BuildStationDepot(sp, Zo, out string depWhy); if (depot == null) { why = depWhy; return null; }
+        Console.WriteLine(depot);
+
         // ---- the hall made a place to live: ground, sky, the avenue, plazas and lifts at the spokes, the City, Farms, Village and Lake park
         int spawnI = (int)(rb.N * .75) - rb.T - 2;
         Console.WriteLine(BuildRingCity(ring));
@@ -211,9 +215,11 @@ public static partial class DemoWorld
         for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) Cell(x, 0, z, pad);
         for (int y = 0; y <= 130; y++) for (int x = 10; x <= 12; x++) for (int z = -1; z <= 1; z++) if (x != 11 || z != 0 || y % 10 == 0) Cell(x, y, z, wall); // the tower beside it, clear of the rocket
         StarshipBoosterProp = EnvNum("CP_SSBOOST", StarshipBoosterProp); StarshipShipProp = EnvNum("CP_SSSHIP", StarshipShipProp);
-        var rocket = BuildStarship(StarshipBoosterProp, StarshipShipProp, out string ssr);
+        StarshipTanker = EnvNum("CP_SSTANKER", 1) > .5; // (a tanker: its tanks to the brim and no steel, for the depot)
+        var rocket = BuildStarship(StarshipBoosterProp, StarshipShipProp, out string ssr); StarshipTanker = false;
         if (rocket == null) { Console.WriteLine("DEMOEARTHLAUNCH the Starship: " + ssr); return 1; }
         Console.WriteLine("DEMOEARTHLAUNCH Starship: " + ssr);
+        LandingAutopilot.SetPad(At(0, 0, 0).Center + M.Nrm(At(0, 0, 0).Center) * .5); // (the landing autopilot's home pad)
         // the player in the ship's pod
         var (px, py, pz) = StarshipPod;
         P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = rocket.ToWorld(px + .5, py + .1, pz + 1.5); C.f = rocket.Ex; C.u = rocket.Ey; C.orbit = false;
@@ -251,6 +257,45 @@ public static partial class DemoWorld
             for (int t = 0; t < 300; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
             var crew = GasRooms.Of(sp2.At(cx0, cy0, cz0)); var hall = GasRooms.Of(Bearings.All[0].Ring.At(Vessel.RX + 100, 2, Bearings.All[0].Ring.Ring.W / 2));
             Console.WriteLine($"DEMOEARTHLAUNCH {opened} docking hatches opened: crew room {crew?.CellCount} cells {crew?.Bar:0.000} bar, the same room as the ring's hall: {crew != null && crew == hall}{(crew?.Leaking == true ? " LEAKING" : "")}");
+            // the cargo handed over (VESSELS.md section 28): the ship's pump set to oxygen, then methane, for all it holds but what it keeps to
+            // land (CP_KEEP t, 160: 3.6 to 1); its compressor on. Then the hatches shut, undocked, and flown back down onto its pad (P)
+            int pumpId = Id("propellant_pump"), compId = Id("gas_compressor");
+            var pc = sp2.Cells().FirstOrDefault(q => q.id == pumpId); var cc = sp2.Cells().FirstOrDefault(q => q.id == compId);
+            var pump = pc.id == pumpId ? sp2.Entity(pc.x, pc.y, pc.z) : null; var comp = cc.id == compId ? sp2.Entity(cc.x, cc.y, cc.z) : null;
+            if (pump == null) { Console.WriteLine("DEMOEARTHLAUNCH no Propellant Pump aboard"); return 1; }
+            string Tanks() => string.Join(", ", sp2.Cells().Where(q => BEH[q.id] is TankPortBehavior).Select(q => (q, r: TankPortBehavior.Tank(sp2.At(q.x, q.y, q.z))))
+                .Where(t => t.r != null && t.r.Free < 5000).Select(t => $"{TankPortBehavior.Props[(int)(sp2.Entity(t.q.x, t.q.y, t.q.z)?.Num("prop") ?? 0)]} {Mass.Text(TankPortBehavior.Kg(t.r))} of {Mass.Text(t.r.Free * Propellants.Density(TankPortBehavior.Props[(int)(sp2.Entity(t.q.x, t.q.y, t.q.z)?.Num("prop") ?? 0)]))}"));
+            double Aboard(int prop) => PropellantPumpBehavior.Side(pump, false).Select(TankPortBehavior.Tank).Where(r => r != null && r.Holds == TankPortBehavior.LiquidOf(TankPortBehavior.Props[prop])).Sum(TankPortBehavior.Kg);
+            Console.WriteLine($"DEMOEARTHLAUNCH tanks before: {Tanks()}");
+            double keep = EnvNum("CP_KEEP", 160) * 1000; var beh = BEH[pumpId]; comp?.SetNum("on", 1);
+            foreach (var (pp, share) in new[] { (1, 3.6 / 4.6), (2, 1 / 4.6) })
+            {
+                double give = Math.Max(0, Aboard(pp) - keep * share);
+                beh.UiSet(pump, "prop", pp); beh.UiSet(pump, "amount_t", give / 1000);
+                for (int t = 0; t < 8000 && give > 0 && !(beh.UiText(pump, "status") ?? "").StartsWith("DONE") && !(beh.UiText(pump, "status") ?? "").StartsWith("NOWHERE"); t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
+                Console.WriteLine($"DEMOEARTHLAUNCH {(pp == 1 ? "oxygen" : "methane")}: {beh.UiText(pump, "status")}; {beh.UiText(pump, "from")}; {beh.UiText(pump, "to")}");
+            }
+            beh.UiSet(pump, "prop", 4);
+            Console.WriteLine($"DEMOEARTHLAUNCH tanks after: {Tanks()}; compressor: {(comp == null ? "none" : BEH[compId].Describe(comp))}");
+            if (EnvNum("CP_LAND", 1) > .5)
+            {
+                foreach (var c in sp2.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(sp2.At(c.x, c.y, c.z));
+                for (int t = 0; t < 60; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
+                int off = VesselDocking.Undock(sp2); Console.WriteLine($"DEMOEARTHLAUNCH undocked: {off} {VesselDocking.UndockRefused}");
+                var ship = Pilot.Seated ? Pilot.V : null; // (the ship: the pilot sits in its pod)
+                if (ship == null || off == 0) { Console.WriteLine("DEMOEARTHLAUNCH no ship to land"); return 1; }
+                if (!LandingAutopilot.Start(ship, out string lw)) { Console.WriteLine("DEMOEARTHLAUNCH P: " + lw); return 1; }
+                int lg = 0; double lt = 0, llog = 0;
+                while (lt < 9000 && LandingAutopilot.V != null)
+                {
+                    double d = Math.Min(1, LandingAutopilot.MaxDt); VesselPhysics.Tick(d); lt += d;
+                    for (; lg < LandingAutopilot.Log.Count; lg++) Console.WriteLine($"DEMOEARTHLAUNCH landing {LandingAutopilot.Log[lg]}");
+                    if (lt >= llog) { llog += LandingAutopilot.Phase >= LandingAutopilot.Descent ? 5 : 120; Console.WriteLine($"DEMOEARTHLAUNCH landing {lt,7:0} s  {LandingAutopilot.State}"); }
+                }
+                for (; lg < LandingAutopilot.Log.Count; lg++) Console.WriteLine($"DEMOEARTHLAUNCH landing {LandingAutopilot.Log[lg]}");
+                Console.WriteLine($"DEMOEARTHLAUNCH {(LandingAutopilot.Phase == LandingAutopilot.Landed ? "LANDED ON THE PAD" : "NOT LANDED: " + LandingAutopilot.State)}; the depot: {Tanks()}");
+                if (LandingAutopilot.Phase != LandingAutopilot.Landed) return 1;
+            }
         }
         var br = Bearings.All.FirstOrDefault();
         Console.WriteLine($"DEMOEARTHLAUNCH {(docked ? "DOCKED" : "NOT DOCKED: " + LaunchAutopilot.State)} after {tt:0} s; vessels: {string.Join(", ", Vessels.All.Select(o => $"{o.Name} {o.Count} blocks {(o.ToWorld(o.CoM).Len - R) / 1000:0.0} km"))}; " +

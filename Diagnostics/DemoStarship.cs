@@ -28,6 +28,10 @@ public static partial class DemoWorld
     /// layer would open the tank under it).</summary>
     public const int SsLength = 102, SsBoosterTop = 68, SsShipBottom = 70, SsShipTop = 94, SsY0 = 2;
     static readonly int[] SsDecks = { 95, 99, 103, 107, 111 };
+    /// <summary>A tanker (VESSELS.md section 28): the ship's tanks to the brim and no steel (a full booster would nearly escape this small
+    /// planet on its own): what the ship has left at the station is cargo for its depot, less what it keeps to land back on its pad (at
+    /// least 150 t).</summary>
+    public static bool StarshipTanker;
     /// <summary>The ship's pod (on the payload bay's floor).</summary>
     public static readonly (int x, int y, int z) StarshipPod = (2, SsY0 + 95, 0);
 
@@ -36,7 +40,7 @@ public static partial class DemoWorld
     {
         var b = At(0, 1, 0); var (ax, upg, az) = b.Axes();
         V3 ey = M.Nrm(upg), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = az - ey * M.Dot(az, ey); ez = M.Nrm(ez - ex * M.Dot(ez, ex));
-        return BuildStarship(b.Center - (ex + ey + ez) * .5, ex, ey, ez, boosterProp, shipProp, StarshipLiftoff, out report);
+        return BuildStarship(b.Center - (ex + ey + ez) * .5, ex, ey, ez, boosterProp, shipProp, StarshipTanker ? 0 : StarshipLiftoff, out report);
     }
 
     /// <summary>The Starship with its cell (0, 0, 0) at pos, its grid along ex, ey, ez (asleep, at rest); liftoff: the mass the cargo makes
@@ -99,6 +103,12 @@ public static partial class DemoWorld
                 else { Pv(px, y - 1, pz, "rcs_thruster", "down"); Pv(px, y + 2, pz, "rcs_thruster", "up"); }
                 Pv(px + sx, y, pz + sz, "rcs_thruster", side1); Pv(px - sx, y, pz - sz, "rcs_thruster", side2);
             }
+        // the couplings (VESSELS.md section 28): a Pipe Feedthrough in the top bulkhead beside the axis, on a pipe up the axis from the methane
+        // tank's port (the line runs on down through it to the oxygen tank's); on it in the bay a Propellant Pump (front up: unloading) with a
+        // bank of batteries, a fuel line from its front up to the docking hatch; four 200 bar oxygen bottles on a manifold, a Gas Compressor (front up)
+        // with batteries, a gas line up to the hatch. Docked, both lines go on through the two hatches.
+        string couplings = StarshipCouplings(v, shipSplit, bay, Pv);
+        if (couplings.StartsWith("NO ")) { report = "the couplings: " + couplings; return null; }
         // air in the payload bay at sea level; the tanks loaded at their ports: oxygen and methane at 3.6 to 1 (the engines' mix)
         GasRooms.Form(v.At(-2, bay, 0))?.SetAir(Regulator.Bar);
         var tp = BEH[Id("tank_port")];
@@ -111,6 +121,7 @@ public static partial class DemoWorld
             double want = (booster ? boosterProp : shipProp) * (prop == 1 ? 3.6 / 4.6 : 1 / 4.6);
             GasRooms.Form(v.At(x, y, z)); tp.UiSet(e, "fill", 1);
             var room = TankPortBehavior.Tank(v.At(x, y, z)); double full = TankPortBehavior.Kg(room);
+            if (StarshipTanker && !booster) want = full; // (a tanker: the ship's to the brim)
             if (room == null || full < want - 1) { report = $"the {(booster ? "booster's" : "ship's")} {(prop == 1 ? "oxygen" : "methane")} tank holds {Mass.Text(full)}, not {Mass.Text(want)}"; return null; }
             room.Water *= want / full;
             loads += $"{(booster ? "booster" : "ship")} {(prop == 1 ? "LOX" : "CH4")} {Mass.Text(TankPortBehavior.Kg(room))} of {Mass.Text(full)}; ";
@@ -134,10 +145,40 @@ public static partial class DemoWorld
         v.RefreshContents(); VesselPhysics.Burn(v, VesselPhysics.Get(v), v.ToWorld(v.CoM), 0, 0); v.Asleep = true; v.Vel = new V3(); v.AngVel = new V3();
         var inf = VesselPhysics.Get(v);
         double thrust = inf.Engines.Where(q => !q.D.Rcs && q.Y < ring).Sum(q => q.D.Thrust(1.01325));
-        report = $"{v.Count} blocks, {v.MaxY - v.MinY + 1} m tall; {loads}cargo {Mass.Text(cargo)} in {cargoAt.Count} chests; " +
+        report = $"{v.Count} blocks, {v.MaxY - v.MinY + 1} m tall; {couplings}; {loads}cargo {Mass.Text(cargo)} in {cargoAt.Count} chests; " +
                  $"booster {inf.Engines.Count(q => !q.D.Rcs && q.Y < ring)} engines, thrust to weight {thrust / ((v.Mass + 80) * 9.81):0.00}; ship {inf.Engines.Count(q => !q.D.Rcs && q.Y > ring)} engines, " +
                  $"{inf.Engines.Count(q => q.D.Rcs)} RCS thrusters, wheels {inf.WheelTorque / 1000:0} kN m";
         return v;
+    }
+
+    /// <summary>The ship's couplings (see BuildStarship): returns a line for the report, or "NO ..." and why.</summary>
+    static string StarshipCouplings(Vessel v, int shipSplit, int bay, Action<int, int, int, string, string> pv)
+    {
+        int plate = Plate(), hatch3 = Id("docking_hatch_3");
+        var hatchCells = v.Cells().Where(q => q.id == hatch3).ToList(); if (hatchCells.Count == 0) return "NO docking hatch on the nose";
+        int hy = hatchCells.Max(q => q.y), top = SsY0 + SsShipTop, put = 0;
+        bool Free(int x, int y, int z) => v.Get(x, y, z) == 0 || v.Get(x, y, z) == plate;
+        string bad = null;
+        void Pv(int x, int y, int z, string n, string facing = null) { if (!Free(x, y, z)) { bad ??= $"NO room for a {n} at {x} {y} {z} ({DEFS[v.Get(x, y, z)]?.Name})"; return; } pv(x, y, z, n, facing); put++; }
+        // the fuel line: up the axis through the methane tank from its port, across under the bulkhead, the feedthrough in it, the pump on it
+        for (int y = SsY0 + shipSplit + 1; y < top; y++) Pv(0, y, 0, "liquid_pipe");
+        Pv(1, top - 1, 0, "liquid_pipe"); Pv(1, top, 0, "pipe_feedthrough");
+        Pv(1, bay, 0, "propellant_pump", "up"); foreach (var (x, z) in new[] { (1, 1), (0, 1), (2, 1), (1, 2) }) Pv(x, bay, z, "battery"); // (8,000 E: 4 E/s for 500 kg/s, about 1,000 t)
+        for (int y = bay + 1; y < hy; y++) Pv(1, y, 0, "liquid_pipe");
+        // the gas: a manifold of two pipes on the bay's floor, four bottles round it, the compressor over its end, a line up to the hatch
+        Pv(0, bay, -1, "gas_pipe"); Pv(0, bay, -2, "gas_pipe");
+        foreach (var (x, z) in new[] { (1, -1), (-1, -1), (1, -2), (-1, -2) }) Pv(x, bay, z, "high_pressure_tank");
+        Pv(0, bay + 1, -1, "gas_compressor", "up"); foreach (var (x, z) in new[] { (0, -2), (1, -1), (-1, -1), (1, -2), (-1, -2) }) Pv(x, bay + 1, z, "battery"); // (10,000 E: about a tonne of gas squeezed into 200 bar bottles)
+        for (int y = bay + 2; y < hy; y++) Pv(0, y, -1, "gas_pipe");
+        if (bad != null) return bad;
+        double mol = 0;
+        foreach (var (x, z) in new[] { (1, -1), (-1, -1), (1, -2), (-1, -2) })
+        {
+            var t = new TankStore(v.Entity(x, bay, z) ?? BlockStates.EntityOrNew(v.At(x, bay, z), v.Get(x, bay, z))); t.Set(Gas.Oxygen, t.MolAt(190), Gas.CompOf(Gas.Oxygen)); mol += t.Mol;
+        }
+        foreach (var (x, y, z) in new[] { (1, bay, 1), (0, bay, 1), (2, bay, 1), (1, bay, 2), (0, bay + 1, -2), (1, bay + 1, -1), (-1, bay + 1, -1), (1, bay + 1, -2), (-1, bay + 1, -2) }) v.Entity(x, y, z)?.SetNum("energy", BatteryBehavior.Capacity);
+        var comp = v.Entity(0, bay + 1, -1); if (comp != null) { CompressorBehavior.Target(comp); comp.SetNum("target", 190); comp.SetNum("on", 0); }
+        return $"couplings: {put} blocks, a Propellant Pump, {mol * .032 / 1000:0.00} t of oxygen gas in 4 bottles at 190 bar and a compressor, both lines to the hatch";
     }
 
     /// <summary>

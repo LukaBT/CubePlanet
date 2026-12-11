@@ -53,6 +53,7 @@ public static class VesselSave
         }
         var root = new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list };
         if (LaunchAutopilot.Save() is { } ap) root["launch_autopilot"] = ap; // a mission flying when saved flies on after loading
+        if (LandingAutopilot.SavePad() is { } hp) root["home_pad"] = hp; // where the landing autopilot lands (the pad the last launch left from)
         if (Bearings.All.Count > 0) root["bearings"] = Bearings.Save(); // ring stations' bearings: which ring turns on which spine, how far round, its spin
         if (Pilot.Seated) root["pilot"] = new JsonObject { ["vessel"] = Pilot.V.Id, ["x"] = Pilot.PX, ["y"] = Pilot.PY, ["z"] = Pilot.PZ }; // seated when saved: seated again on load
         s.Json = System.Text.Encoding.UTF8.GetBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
@@ -119,6 +120,7 @@ public static class VesselSave
         }
         if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
         LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject);
+        LandingAutopilot.Abort(); LandingAutopilot.LoadPad(j["home_pad"]);
         Bearings.Load(j["bearings"]);
         if (j["pilot"] is JsonObject pj && Vessels.All.FirstOrDefault(v => v.Id == (int)pj["vessel"]) is { } pv && pv.Get((int)pj["x"], (int)pj["y"], (int)pj["z"]) != 0)
             Pilot.Sit(pv, (int)pj["x"], (int)pj["y"], (int)pj["z"]);

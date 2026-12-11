@@ -17,7 +17,7 @@ public static class Pilot
     {
         if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
-        UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, C camera, F leave", 8);
+        UI.Note("Seated. W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
     }
 
     /// <summary>Out of the seat: the player stands beside the pod, aboard the vessel (Riding: floating in orbit, standing on a pad), in
@@ -90,6 +90,10 @@ public static class Pilot
             case Keys.G:
                 if (LaunchAutopilot.V == V) { LaunchAutopilot.Abort(); UI.Note("Launch autopilot off: the controls are yours", 3); }
                 else UI.Note(LaunchAutopilot.StartFromPod(V, out string why) ? why : "Launch autopilot: " + why, 6);
+                return true;
+            case Keys.P:
+                if (LandingAutopilot.V == V) { LandingAutopilot.Abort(); UI.Note("Landing autopilot off: the controls are yours", 3); }
+                else UI.Note(LandingAutopilot.Start(V, out string lwhy) ? lwhy : "Landing autopilot: " + lwhy, 6);
                 return true;
             case Keys.Q: case Keys.E: case Keys.H: case Keys.N: case Keys.J: case Keys.L: case Keys.I: case Keys.K: return true; // roll, RCS (held)
         }

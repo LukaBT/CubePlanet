@@ -1658,3 +1658,59 @@ and go back to Earth. First the coupling and the pumps, then landing a rocket fr
   gas tank of oxygen and a compressor piped to its hatch, the other a gas tank; a feedthrough on each line. Undocked nothing goes;
   docked the pump moves 4.85 t in 10 s, the compressor 816 mol of oxygen (19.9 bar); 2 t asked for: 2 t and DONE; reversed it takes
   it all back; undocked again nothing moves.
+- **Fitted to the Starship and the big station.** The Starship's ship has a Pipe Feedthrough in its top bulkhead on a pipe up the axis from
+  its methane tank's port (its line runs on through that port to the oxygen tank's), a Propellant Pump on it in the payload bay with a
+  battery, a fuel line from there up to the docking hatch; four 200 bar oxygen bottles (1 t of gas), a Gas Compressor and five batteries
+  (10,000 E: squeezing a tonne of oxygen into 200 bar bottles takes about that), a gas line to the hatch. The station has a depot beside
+  the habitat: a liquid oxygen tank (439 t) and a liquid methane tank (163 t), empty, eleven empty 200 bar bottles, their lines out of the
+  habitat's end wall through feedthroughs beside the axial docking hatch. Docked, the ship's pump fills the depot (REVERSED: takes from it).
+- **A tanker**: the Earth launch world's Starship now launches with its ship's tanks to the brim and no steel (3.7 kt; a full booster too
+  would nearly escape this small planet). The guided climb was tuned for 5,000 t: lighter, it climbed near vertically (staging at 62 to
+  82 km climbing 1.3 to 1.5 km/s) and its ship left orbit. Now the guided climb also drops its first stage past where the 5,000 t one's
+  burns out (27.5 km or 950 m/s), propellant left or not (LaunchAutopilot.StageBy, StageSpeed; the 5,000 t one stages at 26.8 km as
+  before). Headless mission: staged at 27.5 km, 838 m/s; orbit 66.8 x 90 km with 4,142 m/s left; docked at 2,240 s with 708 t aboard;
+  the pump moved 237 t of oxygen into the depot before its one battery (2,000 E) ran out (now four: 8,000 E), the compressor all the
+  ship's oxygen gas into the station's bottles (69 bar). The mission harness then lands it (keeping 160 t): not flown to the end yet.
+- Pumping 500 kg/s takes 4 E/s: a tonne 8 E. Squeezing a tonne of oxygen from 190 bar bottles into 200 bar ones about 9,000 E.
+
+### Back to the pad: the landing autopilot (2026-12-11)
+
+**P** seated in a pod flies the vessel down onto its home pad (the pad the last launch left from, saved with the world): Vessels/
+LandingAutopilot.cs. The planet doesn't turn and its air stands still, so the pad is a fixed point. Only a pilot's controls.
+
+- **Separate**: just undocked, RCS straight out the way it came for 250 m (no engines by the station).
+- **Deorbit**: tail first (engines along its velocity), it waits until a 180 m/s retrograde burn would bring it down on the pad, then
+  burns what does, solved by Newton's method on its along-track and cross-track parts and solved again each second while it burns (a
+  slow turner: the burn takes a while and gravity bends its path meanwhile; a fixed goal velocity once burnt 1,350 m/s and climbed to
+  235 km). The burn aims 1 km long: the corrections in the air can only brake.
+- **The touchdown predicted** (Impact): a point mass from where it is with the planet's gravity, the air's drag on its tail-first drag area
+  (CdA[3]) times a factor, and the engines' hold push below.
+- **The drag it really meets**, learnt as it falls: the velocity's change less gravity and its engines' push, over the model's, while it
+  is within 10 degrees of its tail; two levels by dynamic pressure (under 25 kPa, over 40 kPa) blended between, the Starship's 1.1 to start.
+  Found on the way: below about 30 kPa its 26 reaction wheels (130 kN m) hold it within a degree of its tail; above, the air turns it 4 to
+  7 degrees off and its long sides add their drag (factor 1.5): the touchdown moved 2 to 18 km and every prediction made before was wrong.
+- **Held on its engines through the thick air**: past 12 kPa its sea-level engines at 8 % (their gimbals turn it twenty times harder than
+  its wheels; like a real booster's grid fins): within 0.1 to 0.3 degrees of its tail all the way, drag factor 1.02, predictions to about a
+  kilometre. The predictions count that push (its Isp from sea level to vacuum).
+- **Corrections**: above the air (67 km) and at 40, 25 and 15 km, each a burn to what puts the touchdown a little past the pad (600, 400,
+  250 m); in the air only braking ones (a forward one would turn it round in the air: one did, and burnt the whole tank), each ending
+  once its planned direction is used up (in thick air drag alone took one past it: then it pointed forward).
+- **Landing burn**: on its sea-level engines alone when they give at least 2 g (a vacuum engine's Isp at sea level is 220 s against 327),
+  otherwise all; lit when braking at 85 % of its thrust, the air helping (simulated), would stop it just over the pad, earlier by the
+  extra time the sideways flight to the pad needs when it would come down far off and has propellant to spare. Steered by zero-effort-miss
+  guidance: each step the push that brings its bottom onto the pad's top at 1.5 m/s in the time left; tipped at most 40 degrees high up,
+  25 under 600 m, 10 under 60 m; the pad the goal while it can still reach it, else it stops its drift and comes down upright where it is;
+  never quite off while it falls (only lit engines can turn a big ship).
+- **Touched down**: engines off; LANDED on the pad (within 100 m, upright, under 6 m/s), else FAILED and why.
+- `--landtest` (headless, a minute): the Starship's ship alone in the station's orbit CP_LAND_BEHIND degrees before the pad with
+  CP_LAND_PROP t of propellant. With 160, 180, 200 and 250 t from 100 to 320 degrees before the pad it set down 0.1 to 1.0 m from the pad's
+  middle, upright, at 1 to 4.5 m/s; with 120 t two of three made it (one ran dry 200 m up); with 100 t it ran dry. Keep at least 150 t.
+- Test LandingTest: the ship falling 2.5 km 150 m off a pad (steady gravity and sea-level air: the self-test's planet is 1.2 km across):
+  down 1.8 m from the middle, upright.
+- Also: the autopilots read the air as the physics does (VesselPhysics.DensityOverride / BarOverride, for tests).
+- **Starship Landing** (demo world, `--demolanding NAME`): the Starship's ship alone 90 km up, 200 degrees before its pad, 200 t of
+  propellant, the player in its pod; P lands it. `--landsaved NAME` loads a saved world as the game does and flies P headless: down
+  0.9 m from the pad's middle at 1.1 m/s, 1,082 m/s left. Found on the way: just loaded, a hull's tanks' liquid isn't weighed until its
+  first burn (223 t instead of 424 t): the autopilot planned its hold on three engines, held on six, and came down 3 km short. It weighs
+  them on P now.
+- Not modelled: reentry heating (at this planet's 1.5 km/s orbital speed it would be mild, like a booster's), legs (it stands on its engines).

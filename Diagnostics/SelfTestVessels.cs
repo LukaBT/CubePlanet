@@ -73,6 +73,7 @@ public static partial class SelfTest
         VesselElevatorTest();
         FuelPumpTest();
         CouplingTest();
+        LandingTest();
         SignTest();
         AnimalsAboardTest();
         ItemsAboardTest();

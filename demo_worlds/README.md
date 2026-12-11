@@ -35,3 +35,17 @@ flat for a 3 x 3 docking hatch, and 1,780 t of cargo (steel ingots in 24 chests 
 - G again during the flight gives you the controls back.
 
 Made with `CubePlanet --demoearthlaunch "Earth to Ring Station"`.
+
+## Starship Landing
+
+The Starship's ship alone in orbit 90 km up (its booster dropped), 200 t of propellant in its tanks and no cargo, about 840 km round the
+planet from the launch pad it flew from; you sit in its pod. The pad (with its tower) is its home pad.
+
+- Press **P**: the landing autopilot turns it tail first, waits for the deorbit point (about 9 minutes: time warp with `.`, back with
+  `,`), burns 180 m/s, falls tail first, holds itself straight on its engines through the thick air, corrects its fall with short
+  braking burns, and lands on its 3 sea-level engines on the middle of the pad: about 16 minutes of game time.
+- P again gives you the controls back. The HUD shows what it is doing.
+- It lands any ship with engines on the pad the last launch left from: after the Earth to Ring Station mission, undock (U) and press P
+  (keep at least 150 t of propellant for the trip home).
+
+Made with `CubePlanet --demolanding "Starship Landing"`; `--landsaved "Starship Landing"` loads it and flies the landing without a window.
