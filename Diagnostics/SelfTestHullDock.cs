@@ -48,7 +48,12 @@ public static partial class SelfTest
 
             // ---- docked: the spine comes into the rocket's grid, the joint with it
             V3 P0 = b.Point, A0 = b.Axis; double spin0 = b.RingSpin; int spineN = spine.Count, rkN = rk.Count;
+            // a tank's liquid on the spine (a lump: mass not in its blocks), as much again as the spine: docked, it comes along at once
+            { V3 lc = spine.CoM; spine.SetLump(Vessel.CellKey(0, 1, 0), spine.Mass, lc, (lc.X * lc.X, lc.Y * lc.Y, lc.Z * lc.Z, lc.X * lc.Y, lc.X * lc.Z, lc.Y * lc.Z)); }
+            V3 vel0 = spine.Vel; double m0 = spine.Mass + rk.Mass, ringM = ring.Mass;
             var joined = VesselDocking.Dock(pa, pb, out string why);
+            Check(joined != null && Math.Abs(joined.Mass - m0) < 1e-6 * m0 && (joined.Vel - vel0).Len < 1e-3 && (b.Vcom - vel0).Len < 1e-3,
+                  $"docked, the spine's tank liquid (a lump: {m0 / 2000:0} t) comes along at once: the joined mass {joined?.Mass / 1000:0} t of {m0 / 1000:0} t, its speed {((joined?.Vel ?? vel0) - vel0).Len:0.000} m/s off, the pair's {(b.Vcom - vel0).Len:0.000} m/s (it was shared over the mass without it: +28 % for the big station)");
             double moved = (b.Point - P0).Len, turned = Math.Acos(Math.Clamp(M.Dot(b.Axis, A0), -1, 1));
             Check(joined == rk && b.Spine == rk && Bearings.Of(rk) == b && !Vessels.All.Contains(spine) && rk.Count == spineN + rkN && rk.Ring is { Hull: true } && moved < .05 && turned < 1e-9 && Math.Abs(b.RingSpin - spin0) < 1e-9,
                   $"docked ({why ?? "joined"}): the spine's {spineN} blocks came into the rocket's grid (the rocket keeps its hull), the bearing's spine is the rocket now; the joint's point {moved * 1000:0} mm from where it was, its axis {turned:0e0} rad off, the ring on at {Pilot.Rpm(b.RingSpin):0.00} rpm");

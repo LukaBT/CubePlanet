@@ -238,9 +238,11 @@ public static partial class DemoWorld
         if (!LaunchAutopilot.StartFromPod(rocket, out string w2)) { Console.WriteLine("DEMOEARTHLAUNCH G: " + w2); return 1; }
         Console.WriteLine("DEMOEARTHLAUNCH G: " + w2);
         int logged = 0; double log = 0, tt = 0;
+        string Orb(Vessel v) { if (v == null) return "-"; V3 c = v.ToWorld(v.CoM); double r = c.Len, mu = PlanetBody.Mu, en = v.Vel.Len2 / 2 - mu / r, a = -mu / (2 * en); V3 hv = M.Cross(c, v.Vel); double e = Math.Sqrt(Math.Max(0, 1 + 2 * en * hv.Len2 / (mu * mu))); return $"{v.Name} {(r - R) / 1000:0.00} km {v.Vel.Len:0.00} m/s e {e:0.0000} thr {v.Throttle:0.00} trans {v.Trans.Len:0.00} turn {v.RcsTurn.Len:0.00} sas {v.Sas}"; }
         while (tt < secs && LaunchAutopilot.Phase < LaunchAutopilot.Done)
         {
             VesselPhysics.Tick(1); tt += 1;
+            if (LaunchAutopilot.Phase >= LaunchAutopilot.Docking) Console.WriteLine($"DEMOEARTHLAUNCH orbit {tt:0} s: station {Orb(Bearings.All.FirstOrDefault()?.Spine)}; ring {Orb(Bearings.All.FirstOrDefault()?.Ring)}");
             for (; logged < LaunchAutopilot.Log.Count; logged++) Console.WriteLine($"DEMOEARTHLAUNCH {LaunchAutopilot.Log[logged]}");
             if (tt >= log) { log += tt < 1500 ? 10 : 60; var lv = LaunchAutopilot.V ?? rocket; Console.WriteLine($"DEMOEARTHLAUNCH {tt,7:0} s  {LaunchAutopilot.State}  mass {Mass.Text(lv.Mass)} v {lv.Vel.Len:0} thr {lv.Throttle:0.00} air {Atmosphere.Outside(lv.ToWorld(lv.CoM).Len).Density:0.0e0}"); }
         }
@@ -254,7 +256,7 @@ public static partial class DemoWorld
             var hall0 = GasRooms.Of(Bearings.All[0].Ring.At(Vessel.RX + 100, 2, Bearings.All[0].Ring.Ring.W / 2));
             if (hall0?.HoleCells is { } hcs) Console.WriteLine($"DEMOEARTHLAUNCH hall holes ({hcs.Count}): " + string.Join(" ", hcs.Take(30).Select(q => q.ToString())));
             foreach (var c in sp2.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) { HatchBehavior.OpenNow(sp2.At(c.x, c.y, c.z)); if (HatchBehavior.IsOpen(sp2.At(c.x, c.y, c.z))) opened++; }
-            for (int t = 0; t < 300; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
+            for (int t = 0; t < 300; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); if (t % 10 == 0) Console.WriteLine($"DEMOEARTHLAUNCH orbit hatches {t / 10.0:0} s: station {Orb(Bearings.All.FirstOrDefault()?.Spine)}"); }
             var crew = GasRooms.Of(sp2.At(cx0, cy0, cz0)); var hall = GasRooms.Of(Bearings.All[0].Ring.At(Vessel.RX + 100, 2, Bearings.All[0].Ring.Ring.W / 2));
             Console.WriteLine($"DEMOEARTHLAUNCH {opened} docking hatches opened: crew room {crew?.CellCount} cells {crew?.Bar:0.000} bar, the same room as the ring's hall: {crew != null && crew == hall}{(crew?.Leaking == true ? " LEAKING" : "")}");
             // the cargo handed over (VESSELS.md section 28): the ship's pump set to oxygen, then methane, for all it holds but what it keeps to
@@ -272,6 +274,7 @@ public static partial class DemoWorld
             {
                 double give = Math.Max(0, Aboard(pp) - keep * share);
                 beh.UiSet(pump, "prop", pp); beh.UiSet(pump, "amount_t", give / 1000);
+                Console.WriteLine($"DEMOEARTHLAUNCH orbit before pumping: station {Orb(Bearings.All.FirstOrDefault()?.Spine)}");
                 for (int t = 0; t < 20000 && give > 0 && !(beh.UiText(pump, "status") ?? "").StartsWith("DONE") && !(beh.UiText(pump, "status") ?? "").StartsWith("NOWHERE"); t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
                 Console.WriteLine($"DEMOEARTHLAUNCH {(pp == 1 ? "oxygen" : "methane")}: {beh.UiText(pump, "status")}; {beh.UiText(pump, "from")}; {beh.UiText(pump, "to")}");
             }

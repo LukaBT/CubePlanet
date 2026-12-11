@@ -173,6 +173,24 @@ public static class VesselDocking
             var g = VesselEditing.Parts(b, c.x, c.y, c.z); foreach (var q in g) grouped.Add(Vessel.CellKey(q.x, q.y, q.z));
             groups.Add(g.Select(q => { var (x, y, z) = Mul(r, q.x, q.y, q.z); return (x + tx, y + ty, z + tz); }).ToList());
         }
+        // B's lumps (its tanks' liquid: not blocks) come along at once, turned and moved like its cells: they were weighed again only when
+        // its tank rooms formed again in A's grid, and meanwhile a ring station's pair, its momentum shared over a mass without its 133 kt
+        // of hydrogen, sped up by 28 % (418 m/s: a docked Starship then flew home on an orbit up to 1,400 km)
+        foreach (var (lk, lm, lc, lq) in b.LumpList())
+        {
+            var (kx, ky, kz) = Vessel.Unkey(lk); var (mx, my, mz) = Mul(r, kx, ky, kz);
+            V3 d = new V3(tx, ty, tz) + h - Mul(r, h); // (point p goes to r p + d: cell centres to cell centres)
+            double[,] R3 = { { r[0, 0], r[0, 1], r[0, 2] }, { r[1, 0], r[1, 1], r[1, 2] }, { r[2, 0], r[2, 1], r[2, 2] } };
+            double[,] Q = { { lq.xx, lq.xy, lq.xz }, { lq.xy, lq.yy, lq.yz }, { lq.xz, lq.yz, lq.zz } }, Qn = new double[3, 3];
+            double[] cc = { lc.X, lc.Y, lc.Z }, dd = { d.X, d.Y, d.Z }, rc = new double[3];
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) rc[i] += R3[i, k] * cc[k];
+            for (int i = 0; i < 3; i++) for (int j2 = 0; j2 < 3; j2++)
+                {   // E[p' p'^T] = R E[p p^T] R^T + (R c) d^T + d (R c)^T + d d^T
+                    double s = 0; for (int k = 0; k < 3; k++) for (int l2 = 0; l2 < 3; l2++) s += R3[i, k] * Q[k, l2] * R3[j2, l2];
+                    Qn[i, j2] = s + rc[i] * dd[j2] + dd[i] * rc[j2] + dd[i] * dd[j2];
+                }
+            a.SetLump(Vessel.CellKey(mx + tx, my + ty, mz + tz), lm, new V3(rc[0] + dd[0], rc[1] + dd[1], rc[2] + dd[2]), (Qn[0, 0], Qn[1, 1], Qn[2, 2], Qn[0, 1], Qn[0, 2], Qn[1, 2]));
+        }
         foreach (var c in cells)
         {
             var (x, y, z) = Mul(r, c.x, c.y, c.z);
@@ -196,6 +214,7 @@ public static class VesselDocking
         if (pair != null) { a.AngVel = aSpin; pair.Vcom = pairP / (pair.Ring.Mass + pair.Spine.Mass); } // part of a bearing's pair: its turning is the pair's (a ship's share of it is small); the pair's speed with the ship's momentum
         if (a.HoldSpin) a.SpinL = new V3(M.Dot(a.AngVel, a.Ex), M.Dot(a.AngVel, a.Ey), M.Dot(a.AngVel, a.Ez)); // a station holding its spin: the joined spin
         a.Asleep = false; a.Home = false; a.SleepT = 0;
+        a.Trans = new V3(); a.RcsTurn = new V3(); // (docked: the RCS the approach left on goes off: it pushed the whole station on)
         if (Assist == b || Assist == a) Assist = null;
         if (movedPair != null) GasRooms.BearingChanged(); // (the station's rooms run through the joint into cells that are now the ship's)
         return a;

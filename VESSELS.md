@@ -1829,4 +1829,12 @@ CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own
   saved with the vessel), and undocking cuts across it only (VesselDocking.Contact; a docking saved before seams were kept cuts as
   before) and gives each piece its name back (the ship had come off as "Vessel 4", the station kept "Starship"). The same went for U in
   the pod. `--benchleak NAME dock` docks a saved world's Starship at its station and undocks it, in a minute; HullDockTest checks it.
+- **Docking sped the station up by 28 %.** The tanker then flew home on an orbit out to 1,400 km and never came down: the station had
+  gone from 1,505 to 1,922 m/s in the step it docked (its orbit e 0.633, from 90 km up to 1,433). A tank's liquid is a lump of mass
+  (Vessel.SetLump), not blocks; docking moved the station's blocks into the ship's grid but not its lumps (weighed again only when its
+  tank rooms formed again there), so the ring station pair's momentum (612 kt) was shared over the mass without its 133 kt of hydrogen.
+  Now docking brings the lumps along at once (their keys, middles and second moments turned and moved like the cells). And the RCS the
+  docking approach left on (0.93) goes off when it docks: it had gone on pushing the whole station. HullDockTest checks the momentum.
+  `--benchleak NAME dock` (DOCK_APPROACH=1: the game docks it; DOCK_OPEN, DOCK_PUMP, DOCK_SECS) weighs the tanks first, as a world
+  built in memory has them: loaded, they are weighed only when the tank rooms form, which is why it hid this at first.
 - CP_TICK_PROF=1 prints each part of a physics tick (autopilots, contacts, each vessel's step) for the benches.

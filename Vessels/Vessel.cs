@@ -309,6 +309,8 @@ public sealed class Vessel
     /// <summary>The lumps whose keys are not given go (their tanks left the vessel).</summary>
     public void DropLumpsBut(HashSet<long> keep) { foreach (var k in lumps.Keys.Where(k => !keep.Contains(k)).ToList()) SetLump(k, 0, default, default); }
     public double LumpMass => lumps.Values.Sum(l => l.m);
+    /// <summary>Its lumps (key, mass, middle, mean second moments: <see cref="SetLump"/>).</summary>
+    public List<(long key, double m, V3 c, (double xx, double yy, double zz, double xy, double xz, double yz) q)> LumpList() => lumps.Select(kv => (kv.Key, kv.Value.m, kv.Value.c, kv.Value.q)).ToList();
     void Lump(double m, V3 c, (double xx, double yy, double zz, double xy, double xz, double yz) q, int sign)
     {
         double s = sign * m; Mass += s; sx += s * c.X; sy += s * c.Y; sz += s * c.Z;

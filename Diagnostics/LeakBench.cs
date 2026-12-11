@@ -214,7 +214,9 @@ public static class LeakBench
         foreach (var v in Vessels.All)
         {
             var ports = VesselPhysics.Get(v).Ports;
-            Console.WriteLine($"PORTS {v.Name} ({v.Count:#,0} blocks): {ports.Count} ports");
+            V3 c = v.ToWorld(v.CoM); double r = c.Len, mu = PlanetBody.Mu, en = v.Vel.Len2 / 2 - mu / r, a = -mu / (2 * en);
+            V3 hv = M.Cross(c, v.Vel); double e = Math.Sqrt(Math.Max(0, 1 + 2 * en * hv.Len2 / (mu * mu)));
+            Console.WriteLine($"PORTS {v.Name} ({v.Count:#,0} blocks): {ports.Count} ports; {(r - R) / 1000:0.0} km up, {v.Vel.Len:0} m/s (circular {Math.Sqrt(mu / r):0}); orbit e {e:0.000}, periapsis {(a * (1 - e) - R) / 1000:0} km, apoapsis {(a * (1 + e) - R) / 1000:0} km");
             foreach (var p in ports)
                 Console.WriteLine($"  {DEFS[v.Get(p.x, p.y, p.z)]?.IdName} at {p.x - (v.InRing(p.x) ? Vessel.RX : 0)},{p.y},{p.z} facing {p.n.X:0},{p.n.Y:0},{p.n.Z:0}{(VesselDocking.Docked(v, p.x, p.y, p.z, p.n) ? "  DOCKED to " + DEFS[v.Get(p.x + (int)Math.Round(p.n.X), p.y + (int)Math.Round(p.n.Y), p.z + (int)Math.Round(p.n.Z))]?.IdName : "")}");
         }
@@ -230,6 +232,9 @@ public static class LeakBench
         var j = WorldSave.ReadInfo(w.Folder);
         World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true;
+        // the tanks' liquid weighed now (in a world built in memory it is; loaded, it is a few seconds later, when its tank rooms form)
+        foreach (var v in Vessels.All.ToList()) TankPortBehavior.Lumps(v, v.Cells().Where(q => BEH[q.id] is TankPortBehavior).Select(q => (q.x, q.y, q.z)).ToList());
+        Console.WriteLine($"DOCK weighed: {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {v.Mass / 1e6:0.0} kt ({v.LumpMass / 1e6:0.0} kt of it in its tanks)"))}");
         var spine = Bearings.All.FirstOrDefault()?.Spine; var ship = Vessels.All.Where(v => v.Ring is not { Hull: false } && Bearings.Of(v) == null).OrderByDescending(v => v.Count).FirstOrDefault();
         if (spine == null || ship == null) { Console.WriteLine("DOCK no station or ship"); return 1; }
         var pa = VesselDocking.Ports(spine).Where(q => q.Size == 3).FirstOrDefault(); var pb = VesselDocking.Ports(ship).FirstOrDefault(q => q.Size == 3);
@@ -242,15 +247,51 @@ public static class LeakBench
         ship.Ex = Snap(ship.Ex); ship.Ey = Snap(ship.Ey); ship.Ez = M.Cross(ship.Ex, ship.Ey);
         pb = VesselDocking.Ports(ship).First(q => q.Size == 3);
         ship.Pos += pa.Face - pb.Face; ship.Vel = spine.Vel; ship.AngVel = spine.AngVel;
-        int sN = spine.Count, shN = ship.Count;
-        var joined = VesselDocking.Dock(pa, pb, out string why);
+        int sN = spine.Count, shN = ship.Count; Vessel joined; string why = null;
+        string Orbit(Vessel v) { V3 c = v.ToWorld(v.CoM); double r = c.Len, mu = PlanetBody.Mu, en = v.Vel.Len2 / 2 - mu / r, a = -mu / (2 * en); V3 hv = M.Cross(c, v.Vel); double e = Math.Sqrt(Math.Max(0, 1 + 2 * en * hv.Len2 / (mu * mu))); return $"{(r - R) / 1000:0.0} km up, {v.Vel.Len:0.0} m/s, e {e:0.0000}, throttle {v.Throttle:0.00}, asleep {v.Asleep}"; }
+        if (Environment.GetEnvironmentVariable("DOCK_APPROACH") != null)
+        {   // docked by the game: the ship a metre off the hatch, closing at 0.1 m/s, ticked until its ports meet
+            ship.Pos += pa.NW * 1.0; ship.Vel = spine.Vel - pa.NW * .1; ship.Asleep = false; ship.Home = false; ship.SleepT = 0; joined = null;
+            for (int t = 0; t < 600 && joined == null; t++)
+            {
+                VesselPhysics.Tick(.1);
+                if (!Vessels.All.Contains(ship) || !Vessels.All.Contains(spine)) joined = Vessels.All.Contains(ship) ? ship : spine;
+                if (t % 10 == 0 || joined != null) Console.WriteLine($"DOCK approach {t * .1:0.0} s: station {Orbit(spine)}; ship {Orbit(ship)}");
+            }
+            if (joined == null) { Console.WriteLine("DOCK the approach didn't dock"); return 1; }
+            for (int t = 0; t < 50; t++) { VesselPhysics.Tick(.1); if (t % 10 == 0) Console.WriteLine($"DOCK after docking {t * .1:0.0} s: {Orbit(joined)}; ring {Orbit(Bearings.All[0].Ring)}"); }
+        }
+        else joined = VesselDocking.Dock(pa, pb, out why);
         if (joined == null) { Console.WriteLine("DOCK refused: " + why); return 1; }
         Console.WriteLine($"DOCK joined {joined.Name}: {joined.Count:#,0} blocks (station {sN:#,0} + ship {shN:#,0}); seams {joined.Seams.Count} of {string.Join(", ", joined.Seams.Select(q => q.Cells.Count))} cells");
         foreach (var p in VesselPhysics.Get(joined).Ports)
             if (VesselDocking.Docked(joined, p.x, p.y, p.z, p.n)) Console.WriteLine($"DOCK docked pair: {DEFS[joined.Get(p.x, p.y, p.z)]?.IdName} at {p.x},{p.y},{p.z} facing {p.n.X:0},{p.n.Y:0},{p.n.Z:0}; in the seam {joined.Seams.Any(q => q.Cells.Contains(Vessel.CellKey(p.x, p.y, p.z)))}");
+        double secs = double.TryParse(Environment.GetEnvironmentVariable("DOCK_SECS"), out double ds) ? ds : 0;
+        if (Environment.GetEnvironmentVariable("DOCK_OPEN") != null)
+        {   // both docking hatches opened, the rooms joined (as the harness)
+            int hatch = GameAssets.BlockReg.Id("docking_hatch_3"), opened = 0;
+            foreach (var c in joined.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) { HatchBehavior.OpenNow(joined.At(c.x, c.y, c.z)); opened++; }
+            for (int t = 0; t < 300; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
+            Console.WriteLine($"DOCK opened {opened} hatches: {Orbit(joined)}");
+        }
+        if (Environment.GetEnvironmentVariable("DOCK_PUMP") is string pmode)
+        {   // as the mission harness: the ship's pump set to oxygen (or methane: DOCK_PUMP=2) for 300 t, its compressor on
+            int pumpId = GameAssets.BlockReg.Id("propellant_pump"), compId = GameAssets.BlockReg.Id("gas_compressor");
+            var pc = joined.Cells().FirstOrDefault(q => q.id == pumpId); var cc = joined.Cells().FirstOrDefault(q => q.id == compId);
+            var pump = pc.id == pumpId ? joined.Entity(pc.x, pc.y, pc.z) : null; var comp = cc.id == compId ? joined.Entity(cc.x, cc.y, cc.z) : null;
+            if (pmode.Contains('c')) comp?.SetNum("on", 1);
+            if (pump != null && !pmode.Contains('n')) { BEH[pumpId].UiSet(pump, "prop", pmode.Contains('2') ? 2 : 1); BEH[pumpId].UiSet(pump, "amount_t", 300); }
+            Console.WriteLine($"DOCK pump {(pump == null ? "none" : BEH[pumpId].UiText(pump, "status"))}, compressor {(comp == null ? "none" : comp.Num("on").ToString())}");
+        }
+        for (double t = 0; t < secs; t += .1)
+        {
+            if (t % 30 < .1) { var pe = joined.Cells().Where(q => BEH[q.id] is PropellantPumpBehavior).Select(q => joined.Entity(q.x, q.y, q.z)).FirstOrDefault(); Console.WriteLine($"DOCK docked {t:0} s: {joined.Name}: {Orbit(joined)}; mass {joined.Mass / 1000:0.0} t; pump {(pe == null ? "-" : BEH[joined.Get(joined.Cells().First(q => BEH[q.id] is PropellantPumpBehavior).x, joined.Cells().First(q => BEH[q.id] is PropellantPumpBehavior).y, joined.Cells().First(q => BEH[q.id] is PropellantPumpBehavior).z)].UiText(pe, "moved_text"))}"); }
+            VesselPhysics.Tick(.1); if (Environment.GetEnvironmentVariable("DOCK_MACHINES") != null) BlockActions.Tick(.1);
+        }
         var before = Vessels.All.ToHashSet();
         int off = VesselDocking.Undock(joined);
         Console.WriteLine($"DOCK undocked {off} ({VesselDocking.UndockRefused ?? "ok"}): {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {v.Count:#,0}{(before.Contains(v) ? "" : " NEW")}"))}");
+        foreach (var v in Vessels.All) Console.WriteLine($"DOCK after: {v.Name}: {Orbit(v)}");
         return 0;
     }
 
