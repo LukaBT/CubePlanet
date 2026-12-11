@@ -179,6 +179,12 @@ public static class LeakBench
             VesselMesh.LightBudgetMs = lb;
             Console.WriteLine($"BENCHLEAK after the load's light: {guard} passes, light left {string.Join(", ", Vessels.All.Select(o => o.LightDirty.Count))}, meshes left {string.Join(", ", Vessels.All.Select(o => o.MeshDirty.Count))}");
         }
+        foreach (var o in Vessels.All)
+        {
+            int ring = o.Chunks.Keys.Count(k => o.InRing(Vessel.Unkey(k).x * 16)), faces = o.MeshByChunk?.Values.Sum(q => q.Q.Length + q.W.Length) ?? 0;
+            Console.WriteLine($"BENCHLEAK {o.Name}: {o.Count:#,0} blocks in {o.Chunks.Count:#,0} chunks of 16^3 ({ring:#,0} of the ring's band, {o.Chunks.Count - ring:#,0} straight), {o.MeshByChunk?.Count ?? 0:#,0} sections drawn, {faces:#,0} faces; blocks a chunk {o.Count / Math.Max(1.0, o.Chunks.Count):0}, chunks with states {o.Chunks.Values.Count(c => c.St != null):#,0}");
+        }
+        if (Environment.GetEnvironmentVariable("COUNT_ONLY") != null) return 0;
         int W = Blocks.Water, sand = GameAssets.BlockReg.Id("sand");
         // the bank: sand on layer 2 with the lake's water beside it (layer 2) and open ground (empty layer 2 over the ground) beyond
         // (a channel through it: from the water's edge out through the sand to the first empty cell, 3 wide)
