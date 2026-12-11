@@ -313,25 +313,32 @@ public static class VesselPhysics
         if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         TickOnce(dt);
     }
+    /// <summary>Benches: each part of a tick timed and printed (CP_TICK_PROF).</summary>
+    public static bool TickProf = Environment.GetEnvironmentVariable("CP_TICK_PROF") != null;
     /// <summary>Block entities a vessel weighs again each step (Vessel.RefreshContents).</summary>
     public const int MassSlice = 256;
     static void TickOnce(double dt)
     {
-        LaunchAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
+        bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        long tp = T(); LaunchAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
+        if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
-        VesselContacts.Find(dt);
+        tp = T(); VesselContacts.Find(dt); if (prof) Console.WriteLine($"  TICKPROF contacts.find {Ms(tp):0.0} ms, near {VesselContacts.Any}");
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
+            tp = T(); string what = "";
             v.RefreshContents(MassSlice); if (Pilot.V == v) Pilot.UpdateMass();
-            if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } continue; } // a ring and its spine move as one (Bearings)
-            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) continue;
+            if (prof) what += $"refresh {Ms(tp):0.0} ";
+            if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
+            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) { if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
             v.Asleep = false;
-            if (CanCoast(v)) { Coast(v, dt); continue; }
+            if (CanCoast(v)) { Coast(v, dt); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) coast {Ms(tp):0.0} ms"); continue; }
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
             for (int i = 0; i < n && !v.Asleep && Vessels.All.Contains(v); i++) StepOnce(v, h);
+            if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}{n} steps {Ms(tp):0.0} ms");
         }
-        VesselDocking.Tick(dt);
+        tp = T(); VesselDocking.Tick(dt); if (prof) Console.WriteLine($"  TICKPROF docking.tick {Ms(tp):0.0} ms");
     }
 
     /// <summary>Coasting on rails: no engine, RCS, steering or autopilot, no air, and either not turning or spinning cleanly: about a principal

@@ -203,6 +203,24 @@ public static class LeakBench
         return 0;
     }
 
+    /// <summary>--benchleak NAME ports: each vessel's docking ports and which are docked (a port facing another), with its block and size.</summary>
+    public static int RunPorts(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"PORTS no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true;
+        foreach (var v in Vessels.All)
+        {
+            var ports = VesselPhysics.Get(v).Ports;
+            Console.WriteLine($"PORTS {v.Name} ({v.Count:#,0} blocks): {ports.Count} ports");
+            foreach (var p in ports)
+                Console.WriteLine($"  {DEFS[v.Get(p.x, p.y, p.z)]?.IdName} at {p.x - (v.InRing(p.x) ? Vessel.RX : 0)},{p.y},{p.z} facing {p.n.X:0},{p.n.Y:0},{p.n.Z:0}{(VesselDocking.Docked(v, p.x, p.y, p.z, p.n) ? "  DOCKED to " + DEFS[v.Get(p.x + (int)Math.Round(p.n.X), p.y + (int)Math.Round(p.n.Y), p.z + (int)Math.Round(p.n.Z))]?.IdName : "")}");
+        }
+        return 0;
+    }
+
     public static int RunSpill(string name)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);

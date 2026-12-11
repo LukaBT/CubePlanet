@@ -272,7 +272,7 @@ public static partial class DemoWorld
             {
                 double give = Math.Max(0, Aboard(pp) - keep * share);
                 beh.UiSet(pump, "prop", pp); beh.UiSet(pump, "amount_t", give / 1000);
-                for (int t = 0; t < 8000 && give > 0 && !(beh.UiText(pump, "status") ?? "").StartsWith("DONE") && !(beh.UiText(pump, "status") ?? "").StartsWith("NOWHERE"); t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
+                for (int t = 0; t < 20000 && give > 0 && !(beh.UiText(pump, "status") ?? "").StartsWith("DONE") && !(beh.UiText(pump, "status") ?? "").StartsWith("NOWHERE"); t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
                 Console.WriteLine($"DEMOEARTHLAUNCH {(pp == 1 ? "oxygen" : "methane")}: {beh.UiText(pump, "status")}; {beh.UiText(pump, "from")}; {beh.UiText(pump, "to")}");
             }
             beh.UiSet(pump, "prop", 4);
@@ -284,11 +284,17 @@ public static partial class DemoWorld
                 int off = VesselDocking.Undock(sp2); Console.WriteLine($"DEMOEARTHLAUNCH undocked: {off} {VesselDocking.UndockRefused}");
                 var ship = Pilot.Seated ? Pilot.V : null; // (the ship: the pilot sits in its pod)
                 if (ship == null || off == 0) { Console.WriteLine("DEMOEARTHLAUNCH no ship to land"); return 1; }
+                if (Environment.GetEnvironmentVariable("CP_SAVE_UNDOCKED") is string sn && sn.Length > 0)
+                {   // (the world just undocked, for landing it again on its own: --landsaved NAME)
+                    WorldSave.SaveTo(WorldSave.FolderFor(sn), sn); Console.WriteLine($"DEMOEARTHLAUNCH saved the undocked world as '{sn}'");
+                }
                 if (!LandingAutopilot.Start(ship, out string lw)) { Console.WriteLine("DEMOEARTHLAUNCH P: " + lw); return 1; }
                 int lg = 0; double lt = 0, llog = 0;
                 while (lt < 9000 && LandingAutopilot.V != null)
                 {
-                    double d = Math.Min(1, LandingAutopilot.MaxDt); VesselPhysics.Tick(d); lt += d;
+                    double d = Math.Min(1, LandingAutopilot.MaxDt); long tk = System.Diagnostics.Stopwatch.GetTimestamp(); VesselPhysics.Tick(d); lt += d;
+                    double tms = (System.Diagnostics.Stopwatch.GetTimestamp() - tk) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    if (lt < 3 || tms > 500) Console.WriteLine($"DEMOEARTHLAUNCH landing tick at {lt:0.0} s took {tms:0} ms; {LandingAutopilot.State}; vessels {Vessels.All.Count}");
                     for (; lg < LandingAutopilot.Log.Count; lg++) Console.WriteLine($"DEMOEARTHLAUNCH landing {LandingAutopilot.Log[lg]}");
                     if (lt >= llog) { llog += LandingAutopilot.Phase >= LandingAutopilot.Descent ? 5 : 120; Console.WriteLine($"DEMOEARTHLAUNCH landing {lt,7:0} s  {LandingAutopilot.State}"); }
                 }

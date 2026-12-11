@@ -1813,3 +1813,18 @@ The copies are being replaced by shared rules, one system at a time, each checke
   wall) and its flood (one level less a block). The planet's passed plates and walls; a vessel's stopped at glass (and a ring's sky light
   at a glass roof: its greenhouses were dark). Mesher keeps its window round each chunk, VesselLight its field kept edit by edit. The
   planet's mesh hash is unchanged. Sky light stays two models (the real sky over the planet; a ring's own sky panels and day).
+
+## 32. The tanker's whole trip, and undocking only what docked (2026-12-11)
+
+`--demoearthlaunch NAME --demosecs 4000` flies the whole mission without a window: launch, dock, deliver (the harness now gives the
+pump 2,000 s: at 0.5 t/s, 437 t of oxygen and 105 t of methane went over, keeping 125 t and 35 t to land), undock, land.
+CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own (`--landsaved NAME`).
+
+- **Undocking cut the station in two.** Undock parts a docked pair along its hatch and along hull pressed against hull in the docking
+  plane round it. Docked, the two are one vessel, and the station's own hull goes on across that plane round its axial hatch (the ship
+  docks deep in a tube through its tank): the cut took 72,282 of its still part's 174,973 blocks off with the ship, and that piece
+  (stepped beside the ship, 118 ms a step) left the landing at 6 s a 0.1 s tick. Now docking keeps a seam (Vessel.Seams: the smaller
+  side's cells, saved with the vessel), and undocking cuts hull against hull only where the cells across the plane came from the
+  other vessel (VesselDocking.Contact; a docking saved before seams were kept cuts as before). The same went for U in the pod, which
+  undocks the whole joined vessel's docked pairs. HullDockTest checks it.
+- CP_TICK_PROF=1 prints each part of a physics tick (autopilots, contacts, each vessel's step) for the benches.

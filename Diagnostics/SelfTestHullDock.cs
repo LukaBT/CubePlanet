@@ -65,15 +65,27 @@ public static partial class SelfTest
             // ---- undocked: the part at the joint keeps the bearing; the rocket its hull
             foreach (var c in rk.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(rk.At(c.x, c.y, c.z));
             for (int t = 0; t < 60; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
+            int seamN = rk.Seams.FirstOrDefault()?.Count ?? 0;
             int off = VesselDocking.Undock(rk);
             var sp2 = b.Spine; var rk2 = Vessels.All.FirstOrDefault(q => q != ring && q != sp2);
-            Check(off == 1 && Bearings.All.Contains(b) && sp2.Ring == null && sp2.Count == spineN && rk2 != null && rk2.Ring is { Hull: true } && rk2.Count == rkN,
+            Check(off == 1 && Bearings.All.Contains(b) && sp2.Ring == null && sp2.Count == spineN && rk2 != null && rk2.Ring is { Hull: true } && rk2.Count == rkN && seamN == Math.Min(spineN, rkN) && sp2.Seams.Count == 0,
                   $"undocked ({off} off{(VesselDocking.UndockRefused is string ur ? ": " + ur : "")}): the station's part ({sp2.Count} blocks, no band) keeps the bearing, the rocket ({rk2?.Count} blocks) its hull");
         }
         finally
         {
             Vessels.Clear(); GasRooms.Reset(); P.on = onWas; Entities.DropsOn = dropsWas;
             VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null; VesselPhysics.MuOverride = null;
+        }
+        // undocking parts the two along the docking's seam only (Vessel.Seams): a station's own hull that goes on across the docking plane
+        // beside the hatch is not cut (a Starship docked deep in a station's tube took the station's drive with it when it undocked)
+        {
+            var v = new Vessel { Name = "Seam" }; int rock = Id("stone");
+            for (int x = 0; x <= 4; x++) { v.Set(x, 0, 0, rock); v.Set(x, 0, 1, rock); }
+            var seam = new HashSet<long> { Vessel.CellKey(0, 0, 1), Vessel.CellKey(1, 0, 1), Vessel.CellKey(2, 0, 1) }; // (x 3, 4 across: the station's own)
+            var plate = new List<(int x, int y, int z)> { (0, 0, 0) };
+            var with = VesselDocking.Contact(v, plate, new V3(0, 0, 1), seam).OrderBy(c => c.x).ToList(); var without = VesselDocking.Contact(v, plate, new V3(0, 0, 1));
+            Check(with.Count == 2 && with[0].x == 1 && with[1].x == 2 && without.Count == 4,
+                  $"undocking cuts hull against hull only where the other vessel's blocks are across the docking plane ({with.Count} cells; without the docking's seam all {without.Count}, the station's own hull too)");
         }
     }
 }
