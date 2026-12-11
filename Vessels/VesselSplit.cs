@@ -124,7 +124,7 @@ public static class VesselSplit
     /// <summary>Splits v into its connected parts, the decouplers in fired cut on their north side. Returns the vessels (v first).
     /// <paramref name="hullCuts"/>: a decoupler on a hull's axis cuts the whole hull across (staging); undocking passes false (it cuts only
     /// what docked: with a ship docked into a station on its hull's axis, the plane cut the station's own body in two).</summary>
-    public static List<Vessel> Split(Vessel v, List<VesselPhysics.DecouplerCell> fired, bool hullCuts = true)
+    public static List<Vessel> Split(Vessel v, List<VesselPhysics.DecouplerCell> fired, bool hullCuts = true, Func<List<(int x, int y, int z, int id, int st)>, bool> bearingPart = null)
     {
         var cutSet = new HashSet<(long, long)>();
         if (fired != null)
@@ -162,7 +162,7 @@ public static class VesselSplit
             // (else the biggest)
             int keep = 0, seatPart = -1; long seatKey = Vessel.CellKey(Pilot.PX, Pilot.PY, Pilot.PZ);
             if (Pilot.Seated && Pilot.V == v && part.TryGetValue(seatKey, out int pp)) seatPart = pp;
-            if (Bearings.Of(v) is { } br && br.Spine == v) keep = AtJoint(v, br, parts);
+            if (Bearings.Of(v) is { } br && br.Spine == v) { keep = AtJoint(v, br, parts); if (bearingPart != null) for (int i = 0; i < parts.Count; i++) if (bearingPart(parts[i])) { keep = i; break; } } // (undocking: the side that had the bearing)
             else if (seatPart >= 0) keep = seatPart;
             else for (int i = 1; i < parts.Count; i++) if (parts[i].Count > parts[keep].Count) keep = i;
             for (int i = 0; i < parts.Count; i++)

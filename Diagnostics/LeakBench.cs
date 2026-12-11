@@ -307,7 +307,7 @@ public static class LeakBench
         int off = VesselDocking.Undock(joined);
         Console.WriteLine($"DOCK undocked {off} ({VesselDocking.UndockRefused ?? "ok"}): {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {v.Count:#,0}{(before.Contains(v) ? "" : " NEW")}"))}");
         foreach (var v in Vessels.All) Console.WriteLine($"DOCK after: {v.Name}: {Orbit(v)}");
-        Console.WriteLine($"DOCK pilot after undocking: {(Pilot.Seated ? $"{Pilot.V.Name} ({Pilot.V.Count:#,0} blocks)" : "not seated")}");
+        Console.WriteLine($"DOCK pilot after undocking: {(Pilot.Seated ? $"{Pilot.V.Name} ({Pilot.V.Count:#,0} blocks)" : "not seated")}; the bearing's spine: {Bearings.All.FirstOrDefault()?.Spine.Name} ({Bearings.All.FirstOrDefault()?.Spine.Count:#,0} blocks)");
         var shipV = Vessels.All.FirstOrDefault(q => !before.Contains(q));
         for (int t = 0; t <= 600; t++) { if (t % 100 == 0) Console.WriteLine($"DOCK ship after {t / 10} s: {ShipTanks(shipV)}"); VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
         return 0;

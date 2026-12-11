@@ -253,6 +253,10 @@ public static partial class DemoWorld
             var sp2 = Bearings.All.FirstOrDefault()?.Spine; int hatch = Id("docking_hatch_3"), opened = 0;
             var (cx0, cy0, cz0) = (1, StarshipPod.y + 1, 0); var crew0 = GasRooms.Of(sp2.At(cx0, cy0, cz0));
             Console.WriteLine($"DEMOEARTHLAUNCH docked: the rocket's crew room {crew0?.CellCount} cells {crew0?.Bar:0.000} bar{(crew0?.Leaking == true ? " LEAKING" : "")}");
+            if (Environment.GetEnvironmentVariable("CP_SAVE_DOCKED") is string dn && dn.Length > 0)
+            {   // (the world just docked: to try the rest again without the flight up, --demoearthlaunch is not needed: --benchleak NAME dock / --landsaved)
+                WorldSave.SaveTo(WorldSave.FolderFor(dn), dn); Console.WriteLine($"DEMOEARTHLAUNCH saved the docked world as '{dn}'");
+            }
             var hall0 = GasRooms.Of(Bearings.All[0].Ring.At(Vessel.RX + 100, 2, Bearings.All[0].Ring.Ring.W / 2));
             if (hall0?.HoleCells is { } hcs) Console.WriteLine($"DEMOEARTHLAUNCH hall holes ({hcs.Count}): " + string.Join(" ", hcs.Take(30).Select(q => q.ToString())));
             foreach (var c in sp2.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) { HatchBehavior.OpenNow(sp2.At(c.x, c.y, c.z)); if (HatchBehavior.IsOpen(sp2.At(c.x, c.y, c.z))) opened++; }
@@ -275,7 +279,7 @@ public static partial class DemoWorld
                 double give = Math.Max(0, Aboard(pp) - keep * share);
                 beh.UiSet(pump, "prop", pp); beh.UiSet(pump, "amount_t", give / 1000);
                 Console.WriteLine($"DEMOEARTHLAUNCH orbit before pumping: station {Orb(Bearings.All.FirstOrDefault()?.Spine)}");
-                for (int t = 0; t < 20000 && give > 0 && !(beh.UiText(pump, "status") ?? "").StartsWith("DONE") && !(beh.UiText(pump, "status") ?? "").StartsWith("NOWHERE"); t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
+                for (int t = 0; t < 2000 && give > 0 && !(beh.UiText(pump, "status") ?? "").StartsWith("DONE") && !(beh.UiText(pump, "status") ?? "").StartsWith("NOWHERE"); t++) { VesselPhysics.Tick(1); BlockActions.Tick(1); } // (1 s steps: the pump moves its rate a second; docked, nothing else moves)
                 Console.WriteLine($"DEMOEARTHLAUNCH {(pp == 1 ? "oxygen" : "methane")}: {beh.UiText(pump, "status")}; {beh.UiText(pump, "from")}; {beh.UiText(pump, "to")}");
             }
             beh.UiSet(pump, "prop", 4);

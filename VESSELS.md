@@ -1844,4 +1844,9 @@ CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own
   the guard lets go when the nearest two ports are a metre apart (VesselDocking.Tick). HullDockTest checks it with a second port on
   the station far from the hatch. (The world saved just undocked then loaded with the pilot "in the station": it was the ship,
   docked again before the save.)
+- **The ship flew off with the ring.** Undocking a ring station's joined vessel, the part nearest the bearing's joint kept the bearing
+  (VesselSplit.AtJoint); the Starship docks at the axial hatch, on the bearing's axis, and it was that part: the ring (471 kt) turned on
+  the ship's grid, its deorbit burn moved nothing, and its speed swung 30 m/s as the ring turned. Now the docking's seam keeps which side
+  had the bearing (DockSeam.HadBearing, saved), and undocking gives it back to that side (Split's bearingPart). The mission harness pumps
+  in 1 s steps (the pump moves its rate a second) and CP_SAVE_DOCKED=NAME saves the world just docked.
 - CP_TICK_PROF=1 prints each part of a physics tick (autopilots, contacts, each vessel's step) for the benches.

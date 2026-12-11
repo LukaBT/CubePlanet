@@ -164,7 +164,7 @@ public static class VesselDocking
         V3 tt = pa.C + pa.N - Mul(r, pb.C); int tx = (int)Math.Round(tt.X), ty = (int)Math.Round(tt.Y), tz = (int)Math.Round(tt.Z);
         var cells = b.Cells().ToList();
         foreach (var c in cells) { var (x, y, z) = Mul(r, c.x, c.y, c.z); if (a.Get(x + tx, y + ty, z + tz) != 0) { why = "Can't dock: the vessels would overlap"; return null; } }
-        bool aSmaller = a.Count <= cells.Count; var aCells = aSmaller ? a.Cells().Select(c => Vessel.CellKey(c.x, c.y, c.z)).ToHashSet() : null; // (the seam's side, when A's is the smaller)
+        bool aSmaller = a.Count <= cells.Count, aSpine = Bearings.Of(a) is { } ab0 && ab0.Spine == a, bSpine = Bearings.Of(b) is { } bb0 && bb0.Spine == b; var aCells = aSmaller ? a.Cells().Select(c => Vessel.CellKey(c.x, c.y, c.z)).ToHashSet() : null; // (the seam's side, when A's is the smaller)
         // momentum and angular momentum (about the planet's centre) of both, kept through the join; B counted where the snap puts it (at
         // orbital speed even a few cm of snap would otherwise read as a fast spin)
         V3 p = a.Vel * a.Mass + b.Vel * b.Mass, h = new(.5, .5, .5), cb = a.ToWorld(Mul(r, b.CoM - h) + h + new V3(tx, ty, tz)); // cell centres map to cell centres
@@ -208,8 +208,8 @@ public static class VesselDocking
         // across the docking plane round a hatch deep in it was cut through: its drive came off with the ship); B's own seams come along
         {
             HashSet<long> side = aSmaller ? aCells : cells.Select(c => { var (x, y, z) = Mul(r, c.x, c.y, c.z); return Vessel.CellKey(x + tx, y + ty, z + tz); }).ToHashSet();
-            foreach (var bs in b.Seams) a.Seams.Add(new Vessel.DockSeam { Name = bs.Name, Other = bs.Other, Cells = bs.Cells.Select(k => { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); }).ToHashSet() });
-            a.Seams.Add(new Vessel.DockSeam { Cells = side, Name = aSmaller ? a.Name : b.Name, Other = aSmaller ? b.Name : a.Name });
+            foreach (var bs in b.Seams) a.Seams.Add(new Vessel.DockSeam { Name = bs.Name, Other = bs.Other, HadBearing = bs.HadBearing, Cells = bs.Cells.Select(k => { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); }).ToHashSet() });
+            a.Seams.Add(new Vessel.DockSeam { Cells = side, Name = aSmaller ? a.Name : b.Name, Other = aSmaller ? b.Name : a.Name, HadBearing = aSmaller ? aSpine : bSpine });
         }
         if (movedPair != null) MoveSpine(movedPair, a, r, new V3(tx, ty, tz));
         VesselEditing.Reconnect(a); // cables: the moved ones' links were in B's grid, and the two ships' cables may meet at the join
@@ -300,7 +300,11 @@ public static class VesselDocking
             if (seam != null) usedSeams.Add(seam);
         }
         if (cuts.Count == 0) return 0;
-        var parts = VesselSplit.Split(v, cuts, hullCuts: false);
+        // a ring station's bearing stays with the station: the part on the side that had it when they docked (the one nearest the joint
+        // could be the ship: docked at the axial hatch, on the bearing's axis, it flew off with the whole ring on it)
+        var bs0 = usedSeams.FirstOrDefault();
+        Func<List<(int x, int y, int z, int id, int st)>, bool> bearingPart = bs0 == null ? null : pc => { int ins = 0; foreach (var c in pc) if (bs0.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) ins++; return bs0.HadBearing ? ins * 2 > pc.Count : ins * 2 < pc.Count; };
+        var parts = VesselSplit.Split(v, cuts, hullCuts: false, bearingPart: bearingPart);
         if (parts.Count == 1) UndockRefused = "Can't undock: the two hulls still touch beside the ports";
         else foreach (var s in usedSeams) v.Seams.Remove(s); // (parted along it; the pieces that came off start with none)
         for (int i = 1; i < parts.Count; i++) { parts[i].Name = "Vessel " + parts[i].Id; apart.Add(Key(v, parts[i])); }
