@@ -38,6 +38,18 @@ public sealed class CellSet : IEnumerable<BlockPos>
         ulong m = 1UL << (bit & 63); if ((w[bit >> 6] & m) == 0) return false;
         w[bit >> 6] &= ~m; Count--; return true;
     }
+    /// <summary>Does any of its cells in chunk c pass test (x, y, z within the chunk, 0..15)?</summary>
+    public bool AnyIn(Chunk c, Func<int, int, int, bool> test)
+    {
+        if (!chunks.TryGetValue(c, out var w)) return false;
+        for (int i = 0; i < 64; i++)
+            for (ulong m = w[i]; m != 0; m &= m - 1)
+            {
+                int bit = i * 64 + System.Numerics.BitOperations.TrailingZeroCount(m);
+                if (test(bit & 15, bit >> 4 & 15, bit >> 8)) return true;
+            }
+        return false;
+    }
     /// <summary>Has a cell of o.</summary>
     public bool Overlaps(CellSet o)
     {

@@ -88,7 +88,11 @@ public static class VesselMesh
     static void Rebuild(Vessel v, long key, bool lightOnly = false)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { RebuildNow(v, key, lightOnly); }
-        finally { long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0; Rebuilds++; RebuildTicks += dt; RebuildMax = Math.Max(RebuildMax, dt); if (lightOnly) LightRebuilds++; }
+        finally
+        {
+            long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0; Rebuilds++; RebuildTicks += dt; RebuildMax = Math.Max(RebuildMax, dt); if (lightOnly) LightRebuilds++;
+            if (Environment.GetEnvironmentVariable("LIGHT_DBG") != null && dt * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 6) { var (cx, cy, cz) = Vessel.Unkey(key); Console.WriteLine($"  MESHDBG {v.Name} section {cx * 16 - (v.InRing(cx * 16) ? Vessel.RX : 0)},{cy * 16},{cz * 16} {(v.InRing(cx * 16) ? "ring" : "straight")}: {dt * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, {(v.MeshByChunk.TryGetValue(key, out var sct) ? sct.Q.Length + sct.W.Length : 0)} faces, {(v.Chunks.TryGetValue(key, out var ch) ? ch.Count : 0)} blocks"); }
+        }
     }
     static void RebuildNow(Vessel v, long key, bool lightOnly)
     {

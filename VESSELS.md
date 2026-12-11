@@ -1765,3 +1765,8 @@ water cells), 10 s at 60 fps, each system timed with the vessel's meshes and lig
   and its chunks are meshed on worker threads; about 5 us a cell changed against vessel water's 55 us (most of that its level search,
   which the planet's water doesn't do: it smooths slopes a cell at a time and evens out bodies by a bounded flood fill).
 - Seen on the way: after loading the big station the rooms filling make its whole town again for its light, about 6 s at 4 ms a frame.
+- **The town lit again after loading, fixed**: the rooms filling after a load marked every section they touch for its light. Now a room
+  change leaves out a ring's sections whose room cells are all under its sky (inside whatever the rooms are: the light comes out the
+  same), marks a section's neighbours only across an edge where such a cell is, and a propellant tank (a Tank Port's room) is no room
+  for the light at all (its inside lit as outside: no one is in it; the station's hydrogen tank was about 600 sections). After loading
+  the big station: 585 sections in 171 ms (worst 1.8 ms), done in the first second; before about 6,700 over 6 s at 4 ms a frame.

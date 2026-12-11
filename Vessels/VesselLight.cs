@@ -234,7 +234,7 @@ public static class VesselLight
     {
         if (v.InRing(x) && y >= 0 && y < v.Ring.T && y < Col(v, x, z).hi) return true; // a ring's hall under its sky (a closed house in its town too; opened to space, still under it)
         if (GasRooms.All.Count == 0 || !v.Listed) return false;
-        return GasRooms.Around(v.At(v.Wrap(x), y, z)) != null;
+        return GasRooms.Around(v.At(v.Wrap(x), y, z)) is { } r && !Tank(r);
     }
     /// <summary>The shade word of a face whose front is cell (x, y, z) (a block's own cell for its inner faces): see the class summary.</summary>
     public static ushort Shade(Vessel v, int x, int y, int z, bool sky = false)
@@ -262,7 +262,7 @@ public static class VesselLight
     {
         if (roomVer == GasRooms.Ver) return; roomVer = GasRooms.Ver;
         var now = new Dictionary<long, GasRooms.Fill>();
-        foreach (var r in GasRooms.All.Values) if (r.Cells != null && HasVesselCells(r.Cells)) now[r.Valve.Key] = r.Cells;
+        foreach (var r in GasRooms.All.Values) if (r.Cells != null && !Tank(r) && HasVesselCells(r.Cells)) now[r.Valve.Key] = r.Cells;
         foreach (var (k, c) in now)
             if (!roomCells.TryGetValue(k, out var o) || !ReferenceEquals(o, c))
             {
@@ -275,6 +275,9 @@ public static class VesselLight
         foreach (var (k, o) in roomCells) if (!now.ContainsKey(k)) { Mark(o); RoomsChangedProbe = true; }
         roomCells = now;
     }
+    /// <summary>A propellant tank (a Tank Port's room): not a room for the light (no one is in it; full of liquid): its walls' inner faces
+    /// are lit as outside, and its filling after a load doesn't make its sections again (the big station's hydrogen tank: about 600).</summary>
+    static bool Tank(GasRoom r) => r.Valve.Loaded && BEH[r.Valve.Id] is TankPortBehavior;
     static bool HasVesselCells(GasRooms.Fill f) { foreach (var c in f.List.Chunks) return c.K < 0 && c.K != int.MinValue; return false; }
     /// <summary>Recent edits aboard (vessel, cell, when): the sections round them are made again for their light when a room is measured
     /// again after them (<see cref="CheckRooms"/>). Kept 60 s (a big room takes seconds to measure again); too many: all of the room.</summary>
@@ -299,17 +302,56 @@ public static class VesselLight
         return true;
     }
     /// <summary>What marked sections for their light (the benches): sky columns, light spread again (cells), rooms marked whole, by edits.</summary>
-    public static long MarkSky, MarkSpread, MarkRooms, MarkByEdits;
+    public static long MarkSky, MarkSpread, MarkRooms, MarkByEdits, DbgSkipped, DbgRing, DbgStraight;
     static void Mark(GasRooms.Fill f)
     {
-        MarkRooms++;
+        MarkRooms++; var lowestSky = new Dictionary<(int, int, int), int>();
         foreach (var set in new[] { f.List, f.Inner })
             foreach (var c in set.Chunks)
             {
                 if (c.K >= 0 || c.K == int.MinValue || Vessels.ById(-c.K) is not { MeshByChunk: not null } v) continue;
+                int sides = Changes(v, c, f, lowestSky); if (sides < 0) { DbgSkipped++; continue; } // (a room changes nothing in it)
+                if (v.InRing(c.X * 16)) DbgRing++; else DbgStraight++;
                 v.LightDirty.Add(Vessel.CellKey(c.X, c.Y, c.Z));
-                for (int k = 0; k < 6; k++) v.LightDirty.Add(Vessel.CellKey(v.Wrap((c.X + DX[k]) * 16) >> 4, c.Y + DY[k], c.Z + DZ[k]));
+                for (int k = 0; k < 6; k++) if ((sides >> k & 1) != 0) v.LightDirty.Add(Vessel.CellKey(v.Wrap((c.X + DX[k]) * 16) >> 4, c.Y + DY[k], c.Z + DZ[k]));
             }
+    }
+    /// <summary>Does a room's filling, changing or going change the light in chunk c (its cells inside or out)? -1: no (a ring's cells
+    /// under its sky are inside whatever the rooms are); else which of the six chunks beside it (Cube order bits) have faces in front of
+    /// such a cell (on c's edge toward them): a straight chunk all six.</summary>
+    static int Changes(Vessel v, CellSet.Chunk c, GasRooms.Fill f, Dictionary<(int, int, int), int> lowest)
+    {
+        if (!UnderSkyAll(v, c, lowest, out var hi)) return 63;
+        if (hi == null) return -1;
+        int sides = 0; bool any = false;
+        bool Test(int x, int y, int z)
+        {
+            if (c.Y * 16 + y < hi[x * 16 + z]) return false;
+            any = true;
+            for (int k = 0; k < 6; k++)
+                if (DX[k] == 1 && x == 15 || DX[k] == -1 && x == 0 || DY[k] == 1 && y == 15 || DY[k] == -1 && y == 0 || DZ[k] == 1 && z == 15 || DZ[k] == -1 && z == 0) sides |= 1 << k;
+            return sides == 63;
+        }
+        f.List.AnyIn(c, Test); if (sides != 63) f.Inner.AnyIn(c, Test);
+        return any ? sides : -1;
+    }
+    /// <summary>For a ring chunk: true, and hi null when all of it is under the sky; else hi: each of its 256 columns' sky top (the cells
+    /// at and over it are inside only in a room). False for a straight chunk.</summary>
+    static bool UnderSkyAll(Vessel v, CellSet.Chunk c, Dictionary<(int, int, int), int> lowest, out int[] hi)
+    {
+        hi = null; if (v.Ring == null || !v.InRing(c.X * 16)) return false;
+        int top = Math.Min(c.Y * 16 + 15, v.Ring.T - 1);
+        if (!lowest.TryGetValue((v.Id, c.X, c.Z), out int lo))
+        {
+            lo = int.MaxValue;
+            for (int xx = 0; xx < 16; xx++)
+                for (int zz = 0; zz < 16; zz++) { int z = c.Z * 16 + zz; if (z >= 0 && z < v.Ring.W) lo = Math.Min(lo, Col(v, c.X * 16 + xx, z).hi); }
+            lowest[(v.Id, c.X, c.Z)] = lo;
+        }
+        if (top < lo) return true;
+        hi = new int[256];
+        for (int xx = 0; xx < 16; xx++) for (int zz = 0; zz < 16; zz++) { int z = c.Z * 16 + zz; hi[xx * 16 + zz] = z >= 0 && z < v.Ring.W ? Col(v, c.X * 16 + xx, z).hi : int.MinValue; }
+        return true;
     }
 }
 

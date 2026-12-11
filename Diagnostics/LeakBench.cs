@@ -172,7 +172,7 @@ public static class LeakBench
         WorldSave.LoadInto(w.Folder); World.Started = true;
         var v = Vessels.All.FirstOrDefault(x => x.Ring is { Hull: false }); if (v == null) { Console.WriteLine("BENCHLEAK no ring"); return 1; }
         int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
-        VesselMesh.LightBudgetMs = 1e9; foreach (var o in Vessels.All) VesselMesh.Sections(o); VesselMesh.LightBudgetMs = 4; VesselMesh.MeshBudgetMs = Environment.GetEnvironmentVariable("MESH_ALL") != null ? double.PositiveInfinity : 4; // (as the renderer has it)
+        VesselMesh.LightBudgetMs = 1e9; foreach (var o in Vessels.All) VesselMesh.Sections(o); VesselMesh.LightBudgetMs = 4; VesselMesh.Rebuilds = VesselMesh.LightRebuilds = VesselMesh.RebuildTicks = VesselMesh.RebuildMax = 0; VesselMesh.MeshBudgetMs = Environment.GetEnvironmentVariable("MESH_ALL") != null ? double.PositiveInfinity : 4; // (as the renderer has it)
         { // (the light the rooms filling at load left to make again, done first: it is a few seconds after any load, not the spill's)
             double lb = VesselMesh.LightBudgetMs; VesselMesh.LightBudgetMs = 1e9; int guard = 0;
             while (Vessels.All.Any(o => o.LightDirty.Count > 0 || o.MeshDirty.Count > 0) && guard++ < 50) { ChunkLoader.frameNo++; foreach (var o in Vessels.All) VesselMesh.Sections(o); }
@@ -205,6 +205,7 @@ public static class LeakBench
         {
             ChunkLoader.frameNo++;
             if (f == 59 && warm++ < 3000 && Vessels.All.Any(o => o.LightDirty.Count > 0 || o.MeshDirty.Count > 0 || GasRooms.Jobs > 0)) f--; // (the load's own light and rooms first)
+            if (f == 60) Console.WriteLine($"BENCHLEAK after loading: {60 + warm - 1} frames till its light and rooms were done; {VesselMesh.Rebuilds:#,0} sections made again ({VesselMesh.LightRebuilds:#,0} for light) taking {VesselMesh.RebuildTicks / F:0} ms, the worst {VesselMesh.RebuildMax / F:0.0} ms; rooms marked whole {VesselLight.MarkRooms}: ring chunks skipped {VesselLight.DbgSkipped}, ring marked {VesselLight.DbgRing}, straight marked {VesselLight.DbgStraight}");
             if (f == 60) { VesselMesh.Rebuilds = VesselMesh.RebuildTicks = VesselMesh.RebuildMax = VesselMesh.LightRebuilds = 0; VesselLight.Relights = VesselLight.RelightTicks = VesselLight.MarkSky = VesselLight.MarkSpread = VesselLight.MarkRooms = VesselLight.MarkByEdits = 0; }
             if (f == 60) { VesselWater.ProfFlowMax = VesselWater.ProfFlow = VesselWater.ProfLower = VesselWater.ProfToward = VesselWater.LowerCalls = VesselWater.TowardCalls = 0; }
             if (f == 60 && Environment.GetEnvironmentVariable("SPILL_OFF") == null) { int ax = b.dz != 0 ? 1 : 0, az = b.dx != 0 ? 1 : 0; for (int n = 1; n <= b.len; n++) for (int o = -1; o <= 1; o++) { int cx = v.Wrap(b.x + b.dx * n + ax * o), cz = b.z + b.dz * n + az * o; if (v.Get(cx, 2, cz) == sand) VesselEditing.Break(v, cx, 2, cz); } }

@@ -52,6 +52,9 @@ public static partial class SelfTest
             var ta = GasRooms.Form(a.At(0, 2, 2)); var tb = GasRooms.Form(b.At(0, 2, 2));
             if (!pa || !pb || ta == null || tb == null || ta.Leaking || tb.Leaking) { Check(false, $"two ships with a Docking Hatch and a liquid oxygen tank each (hatches {pa} {pb}, tanks {ta != null} {tb != null})"); return; }
             BEH[portA.BlockId].UiSet(portA, "fill", 1);
+            // (a propellant tank is no room for the light: its inside is lit as outside, and its filling after a load doesn't light it again)
+            bool tankLitInside = VesselLight.Inside(a, -2, 2, 2);
+            Check(ta.CellCount > 0 && GasRooms.Around(a.At(-2, 2, 2)) == ta && !tankLitInside, $"inside a liquid oxygen tank (a room of {ta.CellCount} cells) the light is outside's, not a room's ({(tankLitInside ? "INSIDE" : "outside")})");
             var pump = E(a, 2, 2, 2); var bat = E(a, 2, 1, 2); bat.SetNum("energy", BatteryBehavior.Capacity);
             var gasA = new TankStore(E(a, 1, 1, 1)); gasA.Set(Gas.Oxygen, gasA.MolAt(20), Gas.CompOf(Gas.Oxygen));
             var comp = E(a, 2, 1, 1); CompressorBehavior.Target(comp); comp.SetNum("target", 20); comp.SetNum("on", 1);
