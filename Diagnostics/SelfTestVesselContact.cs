@@ -22,7 +22,7 @@ public static partial class SelfTest
         V3 Mom() => Vessels.All.Aggregate(new V3(), (s, v) => s + v.Vel * v.Mass);
         V3 Com() => Vessels.All.Aggregate(new V3(), (s, v) => s + v.ToWorld(v.CoM) * v.Mass) * (1 / Vessels.All.Sum(v => v.Mass));
         V3 AngMom(V3 about) => Vessels.All.Aggregate(new V3(), (s, v) => s + M.Cross(v.ToWorld(v.CoM) - about, v.Vel * v.Mass) + VesselPhysics.SpinMomentum(v));
-        bool Inside(Vessel a, Vessel b) => VesselPhysics.Get(a).Shell.Any(s => b.SolidAt(a.ToWorld(s.p + (new V3(s.x + .5, s.y + .5, s.z + .5) - s.p) * .1)));
+        bool Inside(Vessel a, Vessel b) => VesselPhysics.Get(a).Shell.Any(s => b.SolidAt(a.ToWorld(VesselPhysics.Inward(a, s, .1))));
         try
         {
             // ---- head on: A (3 x 3 x 3) at 2 m/s into B (3 x 3 x 6, twice the mass), 2 m apart

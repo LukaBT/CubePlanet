@@ -62,7 +62,7 @@ public static class VesselPhysics
                 shellGrid = new();
                 for (int i = 0; i < sh.Count; i++)
                 {
-                    V3 p = sh[i].p, l = p.X >= Vessel.RX / 2 && v.Ring != null ? v.Point(p) : p; long k = Vessel.CellKey((int)Math.Floor(l.X / 8), (int)Math.Floor(l.Y / 8), (int)Math.Floor(l.Z / 8));
+                    V3 l = sh[i].p; long k = Vessel.CellKey((int)Math.Floor(l.X / 8), (int)Math.Floor(l.Y / 8), (int)Math.Floor(l.Z / 8));
                     if (!shellGrid.TryGetValue(k, out var list)) shellGrid[k] = list = new(); list.Add(i);
                 }
             }
@@ -268,7 +268,10 @@ public static class VesselPhysics
             Spread[k] = J;
         }
     }
-    /// <summary>Shell: the corners of every cell with an open face.</summary>
+    /// <summary>Shell: the corners of every cell with an open face, where they are in the vessel's frame: a band's (a ring's, a hull's
+    /// skin) bent onto it. (They were its cells' raw coordinates, 524 km out along x for band cells: a hull ship's skin never touched the
+    /// ground, and once every turn of a ring its corners lined up with the ring's own band and "hit" it at hundreds of m/s, breaking
+    /// blocks and holding a ship just undocked to the station.)</summary>
     static void MakeShell(Vessel v, List<(V3 p, int x, int y, int z)> shell)
     {
         var seen = new HashSet<(int, int, int)>();
@@ -276,8 +279,15 @@ public static class VesselPhysics
         {
             bool open = false; for (int k = 0; k < 6 && !open; k++) open = v.Get(x + DX[k], y + DY[k], z + DZ[k]) == 0;
             if (!open) continue;
-            for (int i = 0; i < 8; i++) { var c = (x + (i & 1), y + ((i >> 1) & 1), z + ((i >> 2) & 1)); if (seen.Add(c)) shell.Add((new V3(c.Item1, c.Item2, c.Item3), x, y, z)); }
+            bool band = v.Ring != null && v.InRing(x);
+            for (int i = 0; i < 8; i++) { var c = (x + (i & 1), y + ((i >> 1) & 1), z + ((i >> 2) & 1)); if (seen.Add(c)) { var raw = new V3(c.Item1, c.Item2, c.Item3); shell.Add((band ? v.Point(raw) : raw, x, y, z)); } }
         }
+    }
+    /// <summary>A shell corner moved a share f of the way into its own cell (toward the cell's middle, bent like it on a band).</summary>
+    public static V3 Inward(Vessel v, (V3 p, int x, int y, int z) s, double f)
+    {
+        V3 mid = v.Ring != null && v.InRing(s.x) ? v.Point(s.x + .5, s.y + .5, s.z + .5) : new V3(s.x + .5, s.y + .5, s.z + .5);
+        return s.p + (mid - s.p) * f;
     }
 
     // ---------- 3 x 3 helpers (world inertia = R I R^T, R = the frame's axes as columns) ----------

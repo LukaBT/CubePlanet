@@ -235,6 +235,28 @@ public static class LeakBench
         // the tanks' liquid weighed now (in a world built in memory it is; loaded, it is a few seconds later, when its tank rooms form)
         foreach (var v in Vessels.All.ToList()) TankPortBehavior.Lumps(v, v.Cells().Where(q => BEH[q.id] is TankPortBehavior).Select(q => (q.x, q.y, q.z)).ToList());
         Console.WriteLine($"DOCK weighed: {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {v.Mass / 1e6:0.0} kt ({v.LumpMass / 1e6:0.0} kt of it in its tanks)"))}");
+        if (Environment.GetEnvironmentVariable("DOCK_ALREADY") != null && Bearings.All.FirstOrDefault()?.Spine is { Seams.Count: > 0 } jd)
+        {   // a world saved docked: undocked, then each part of the step timed while the two drift apart
+            P.on = true; if (!Pilot.Seated) Console.WriteLine("DOCK (no pilot seated)");
+            foreach (var c in jd.Cells().Where(q => q.id == GameAssets.BlockReg.Id("docking_hatch_3") && DEFS[q.id].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(jd.At(c.x, c.y, c.z));
+            for (int t = 0; t < 30; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
+            int offA = VesselDocking.Undock(jd); Console.WriteLine($"DOCK undocked {offA}: {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {v.Count:#,0}"))}; pilot in {Pilot.V?.Name}");
+            double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; double[] tot = new double[3]; int n = 0; Dictionary<int, int> ringIds = null;
+            for (int t = 0; t < (int.TryParse(Environment.GetEnvironmentVariable("DOCK_STEPS"), out int dsn) ? dsn : 3000); t++)
+            {
+                long a0 = System.Diagnostics.Stopwatch.GetTimestamp(); VesselPhysics.Tick(.1); long a1 = System.Diagnostics.Stopwatch.GetTimestamp(); BlockActions.Tick(.1); long a2 = System.Diagnostics.Stopwatch.GetTimestamp(); GasRooms.Work(2); long a3 = System.Diagnostics.Stopwatch.GetTimestamp();
+                tot[0] += (a1 - a0) / F; tot[1] += (a2 - a1) / F; tot[2] += (a3 - a2) / F; n++;
+                if (t % 100 == 99 && Environment.GetEnvironmentVariable("DOCK_DIFF") != null)
+                {   // which of the ring's blocks went (or came): counted by block against the last count
+                    var rg = Bearings.All[0].Ring; var now = new Dictionary<int, int>(); foreach (var c in rg.Cells()) now[c.id] = now.GetValueOrDefault(c.id) + 1;
+                    if (ringIds != null) foreach (var id in now.Keys.Union(ringIds.Keys)) { int ca = ringIds.GetValueOrDefault(id), cb = now.GetValueOrDefault(id); if (ca != cb) Console.WriteLine($"DOCK ring {(t + 1) / 10} s: {DEFS[id]?.IdName ?? "air"} {ca} -> {cb}"); }
+                    ringIds = now;
+                }
+                if (t % 100 == 99) { var sv = Pilot.V; Console.WriteLine($"DOCK step {t + 1} ({(t + 1) / 10} s): per 0.1 s step: physics {tot[0] / n:0.0} ms, machines {tot[1] / n:0.0} ms, rooms {tot[2] / n:0.0} ms; ship {(sv == null ? 0 : (sv.ToWorld(sv.CoM) - jd.ToWorld(jd.CoM)).Len):0} m from the station, contacts near {(sv != null && VesselContacts.Near(sv))}, touching {VesselContacts.LastCount} (hardest {VesselContacts.LastImpact:0.00} m/s); ring {Bearings.All[0].Ring.Count:#,0} blocks, ship {sv?.Count:#,0}"); tot = new double[3]; n = 0; }
+            }
+            VesselPhysics.TickProf = true; VesselPhysics.Tick(.1); BlockActions.Tick(.1); VesselPhysics.TickProf = false;
+            return 0;
+        }
         var spine = Bearings.All.FirstOrDefault()?.Spine; var ship = Vessels.All.Where(v => v.Ring is not { Hull: false } && Bearings.Of(v) == null).OrderByDescending(v => v.Count).FirstOrDefault();
         if (spine == null || ship == null) { Console.WriteLine("DOCK no station or ship"); return 1; }
         var pa = VesselDocking.Ports(spine).Where(q => q.Size == 3).FirstOrDefault(); var pb = VesselDocking.Ports(ship).FirstOrDefault(q => q.Size == 3);
@@ -311,6 +333,47 @@ public static class LeakBench
         var shipV = Vessels.All.FirstOrDefault(q => !before.Contains(q));
         for (int t = 0; t <= 600; t++) { if (t % 100 == 0) Console.WriteLine($"DOCK ship after {t / 10} s: {ShipTanks(shipV)}"); VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
         return 0;
+    }
+
+    /// <summary>--benchleak NAME lake: the saved ring's water left to itself for LAKE_SECS (60) s: its cells counted by block before and after
+    /// (water spreading into what it washes away shows as those blocks gone).</summary>
+    public static int RunLakeIdle(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"LAKE no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true;
+        var v = Vessels.All.FirstOrDefault(x => x.Ring is { Hull: false }); if (v == null) { Console.WriteLine("LAKE no ring"); return 1; }
+        Dictionary<int, int> Count() { var d = new Dictionary<int, int>(); foreach (var c in v.Cells()) d[c.id] = d.GetValueOrDefault(c.id) + 1; return d; }
+        var before = Count(); long moved0 = VesselWater.Moved; double secs = double.TryParse(Environment.GetEnvironmentVariable("LAKE_SECS"), out double ls) ? ls : 60;
+        for (double t = 0; t < secs; t += .1) BlockActions.Tick(.1);
+        var after = Count();
+        Console.WriteLine($"LAKE {v.Name}: {v.Count:#,0} blocks after {secs:0} s, water moves {VesselWater.Moved - moved0:#,0}");
+        foreach (var id in before.Keys.Union(after.Keys)) { int a = before.GetValueOrDefault(id), b = after.GetValueOrDefault(id); if (a != b) Console.WriteLine($"  {DEFS[id]?.IdName ?? id.ToString()}: {a:#,0} -> {b:#,0} ({b - a:+#,0;-#,0})"); }
+        return 0;
+    }
+
+    /// <summary>--benchleak NAME machines: the saved world's machine step (BlockActions: rooms, vessels' water, rotation, energy networks,
+    /// block entities) run for MACH_SECS (60) s at 10 a second, each part timed and the block types that take the most.</summary>
+    public static int RunMachines(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"MACH no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true;
+        for (int t = 0; t < 50; t++) { GasRooms.Work(1000); BlockActions.Tick(.1); } // (warm up: rooms formed, networks built)
+        double secs = double.TryParse(Environment.GetEnvironmentVariable("MACH_SECS"), out double ms) ? ms : 60;
+        Array.Clear(BlockActions.Prof); EnergyNet.TypeProf = new(); double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; double worst = 0;
+        int steps = (int)(secs * 10); long a = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (int t = 0; t < steps; t++) { long s0 = System.Diagnostics.Stopwatch.GetTimestamp(); BlockActions.Tick(.1); worst = Math.Max(worst, (System.Diagnostics.Stopwatch.GetTimestamp() - s0) / F); }
+        double all = (System.Diagnostics.Stopwatch.GetTimestamp() - a) / F;
+        var ents = EntityLists.Get("tick", e => BEH[e.BlockId] is { } bb && bb.GetType().GetMethod(nameof(BlockBehavior.OnTick))?.DeclaringType != typeof(BlockBehavior));
+        Console.WriteLine($"MACH {name}: {steps} steps, {all / steps:0.00} ms a step (worst {worst:0.0}); rooms + vessels' water {BlockActions.Prof[0] / F / steps:0.00}, rotation {BlockActions.Prof[1] / F / steps:0.00}, energy networks {BlockActions.Prof[2] / F / steps:0.00}, block entities {BlockActions.Prof[3] / F / steps:0.00} ms a step");
+        Console.WriteLine($"MACH {ents.Count:#,0} ticking block entities ({string.Join(", ", ents.GroupBy(e => DEFS[e.BlockId].IdName).OrderByDescending(g => g.Count()).Take(8).Select(g => $"{g.Key} {g.Count()}"))}); {EnergyNet.LastNetworks:#,0} energy networks; {GasRooms.All.Count:#,0} rooms");
+        foreach (var (k, v) in EnergyNet.TypeProf.OrderByDescending(q => q.Value).Take(12)) Console.WriteLine($"  {k}: {v / F / steps * 1000:0.0} us a step");
+        EnergyNet.TypeProf = null; return 0;
     }
 
     public static int RunSpill(string name)

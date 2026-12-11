@@ -96,6 +96,8 @@ public static class VesselContacts
         {
             var c = hits[i]; double vn = M.Dot(VelAt(c.P, c.W) - VelAt(c.Q, c.W), c.N);
             c.Impact = Math.Max(0, -vn); hits[i] = c; LastImpact = Math.Max(LastImpact, c.Impact);
+            if (c.Impact > 5 && Environment.GetEnvironmentVariable("CP_CONTACT_DBG") != null)
+                Console.WriteLine($"CONTACT {c.P.V.Name} vs {c.Q.V.Name}: {c.Impact:0.0} m/s; P vel {c.P.Vel.Len:0.0} w {c.P.W.Len:0.000} r {(c.W - c.P.Com).Len:0.0} at {VelAt(c.P, c.W).Len:0.0}; Q vel {c.Q.Vel.Len:0.0} w {c.Q.W.Len:0.000} r {(c.W - c.Q.Com).Len:0.0} at {VelAt(c.Q, c.W).Len:0.0}; P-Q vel {(c.P.Vel - c.Q.Vel).Len:0.00}; depth {c.Depth:0.000}; moves {c.P.Moves}/{c.Q.Moves}");
             target[i] = c.Impact > VesselPhysics.BounceFrom ? VesselPhysics.Bounce * c.Impact : 0;
         }
         for (int it = 0; it < 16; it++)
@@ -153,7 +155,7 @@ public static class VesselContacts
         foreach (int i in inf.ShellNear(a, centre, reach))
         {
             var (p, x, y, z) = inf.Shell[i];
-            V3 cell = new(x + .5, y + .5, z + .5), q = p + (cell - p) * .006; // 5 mm into its own cell: two faces flush against each other don't touch
+            V3 q = VesselPhysics.Inward(a, inf.Shell[i], .006); // 5 mm into its own cell: two faces flush against each other don't touch
             V3 w = W(a, q); V3 l = L(b, w); if (!b.SolidLocal(l)) continue;
             var open = new List<V3>(3); for (int k = 0; k < 6; k++) if (a.Get(a.Wrap(x + DX[k]), y + DY[k], z + DZ[k]) == 0) open.Add(a.DirToWorld(a.CellDir(x, y, z, new V3(DX[k], DY[k], DZ[k]))));
             var (n, depth) = Out(b, l, open);
