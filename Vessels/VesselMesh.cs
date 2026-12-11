@@ -33,10 +33,29 @@ public static class VesselMesh
         else
         {
             VesselLight.CheckRooms(); // a room filled, opened or went: inside and out change in its cells
-            if (v.MeshDirty.Count > 0) { foreach (var k in v.MeshDirty) { Rebuild(v, k); v.LightDirty.Remove(k); } v.MeshDirty.Clear(); v.MeshSections = null; }
+            if (v.MeshDirty.Count > 0) Remeshed(v);
             if (v.LightDirty.Count > 0) Relit(v);
         }
         return v.MeshSections ??= v.MeshByChunk.Values.ToList();
+    }
+    /// <summary>Milliseconds a frame for sections made again after a change (all vessels), nearest the camera first, at least one a
+    /// frame; the rest keep their old meshes till their turn. Infinite (all at once) unless the renderer sets it: water spilling across a
+    /// ring station's park changed a few sections every 0.1 s, and making them all at once on the main thread took frames of 20 to 37 ms.</summary>
+    public static double MeshBudgetMs = double.PositiveInfinity; static long meshFrame = -1; static double meshUsed;
+    static void Remeshed(Vessel v)
+    {
+        if (meshFrame != ChunkLoader.frameNo) { meshFrame = ChunkLoader.frameNo; meshUsed = 0; }
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); double Ms() => (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        List<long> order;
+        if (double.IsPositiveInfinity(MeshBudgetMs) || v.MeshDirty.Count == 1) order = v.MeshDirty.ToList();
+        else { V3 cam = v.ToLocal(new V3(C.x, C.y, C.z)); order = v.MeshDirty.OrderBy(k => { var (cx, cy, cz) = Vessel.Unkey(k); return (v.Point(cx * 16 + 8, cy * 16 + 8, cz * 16 + 8) - cam).Len2; }).ToList(); }
+        int n = 0;
+        foreach (var k in order)
+        {
+            if (n > 0 && meshUsed + Ms() > MeshBudgetMs) break;
+            Rebuild(v, k); v.LightDirty.Remove(k); v.MeshDirty.Remove(k); n++;
+        }
+        meshUsed += Ms(); v.MeshSections = null;
     }
     /// <summary>Milliseconds a frame for sections made again for their light only (a room filled: a ring station's whole town, over seconds).</summary>
     public static double LightBudgetMs = 4; static long budgetFrame = -1; static double budgetUsed;
@@ -64,7 +83,14 @@ public static class VesselMesh
         return edge || VesselLight.Pass(v.Get(nx, ny, nz)) ? VesselLight.Shade(v, nx, ny, nz, sky) : VesselLight.Shade(v, x, y, z, sky);
     }
     static bool SameLight(LQ[] a, LQ[] b) { for (int i = 0; i < a.Length; i++) if (a[i].Sh != b[i].Sh || a[i].Lay != b[i].Lay) return false; return true; }
+    /// <summary>Sections made again (for a change, for light) and their time (Stopwatch ticks; the benches).</summary>
+    public static long Rebuilds, RebuildTicks, RebuildMax, LightRebuilds;
     static void Rebuild(Vessel v, long key, bool lightOnly = false)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { RebuildNow(v, key, lightOnly); }
+        finally { long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0; Rebuilds++; RebuildTicks += dt; RebuildMax = Math.Max(RebuildMax, dt); if (lightOnly) LightRebuilds++; }
+    }
+    static void RebuildNow(Vessel v, long key, bool lightOnly)
     {
         var keep = lightOnly && v.MeshByChunk.TryGetValue(key, out var was) ? was : null;
         v.MeshByChunk.Remove(key);

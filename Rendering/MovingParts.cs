@@ -184,6 +184,7 @@ public static class MovingParts
     /// are freed.</summary>
     public static void PrepareVessels()
     {
+        VesselMesh.MeshBudgetMs = 4; // (drawing: changed sections made again within 4 ms a frame, nearest first)
         prepFrame++; int budget = UploadBudget, seen = 0; var cam = new V3(C.x, C.y, C.z); bool missing = false;
         if (Vessels.All.Count > 0)
             for (int pass = 0; pass < 2 && (pass == 0 || missing); pass++) // 0: in view, 1: the rest (when any is not up to date)

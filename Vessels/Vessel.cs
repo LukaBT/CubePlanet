@@ -91,6 +91,7 @@ public sealed class Vessel
     void MarkMesh(int x, int y, int z)
     {
         if (MeshByChunk == null) return;
+        if (!VesselWater.Quiet) VesselLight.NoteEdit(this, x, y, z); // (a room measured again after it: its light made again round here)
         MeshDirty.Add(CellKey(x >> 4, y >> 4, z >> 4));
         for (int k = 0; k < 6; k++) MeshDirty.Add(CellKey(Wrap(x + DX[k]) >> 4, (y + DY[k]) >> 4, (z + DZ[k]) >> 4));
     }

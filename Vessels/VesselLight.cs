@@ -92,9 +92,18 @@ public static class VesselLight
         var d = v.Light; if (d == null || old == id) return;
         bool passWas = Pass(old), passNow = Pass(id);
         if (v.InRing(x) && (passWas != passNow || RINGSKY[old] != RINGSKY[id]))
-        {   // its column's opening to the ring's sky: the faces up to 3 columns round it, all the way up
-            d.SkyCols.Remove((x, z));
-            if (d.Built) for (int cx = (x - 4) >> 4; cx <= (x + 4) >> 4; cx++) for (int cz = (z - 4) >> 4; cz <= (z + 4) >> 4; cz++) for (int cy = 0; cy <= (v.Ring.T - 1) >> 4; cy++) v.LightDirty.Add(Vessel.CellKey(v.Wrap(cx * 16) >> 4, cy, cz));
+        {   // its column's opening to the ring's sky: the faces up to 3 columns round it, in the layers where the open part's bottom or top
+            // moved (water spreading over the ground moves its column's bottom a cell: before, all the way up was made again for every
+            // water cell that moved, 27 sections, 6,800 in a 10 s spill)
+            bool had = d.SkyCols.TryGetValue((x, z), out var was); d.SkyCols.Remove((x, z));
+            var now = ColOf(v, v.Wrap(x), z);
+            if (d.Built && (!had || was != now))
+            {
+                int y0 = 0, y1 = v.Ring.T - 1;
+                if (had && was.hi == now.hi && was.lo != int.MaxValue && now.lo != int.MaxValue) { y0 = Math.Max(0, Math.Min(Math.Min(was.lo, now.lo), y) - 1); y1 = Math.Min(v.Ring.T - 1, Math.Max(Math.Max(was.lo, now.lo), y) + 1); }
+                for (int cx = (x - 4) >> 4; cx <= (x + 4) >> 4; cx++) for (int cz = (z - 4) >> 4; cz <= (z + 4) >> 4; cz++) for (int cy = y0 >> 4; cy <= y1 >> 4; cy++) v.LightDirty.Add(Vessel.CellKey(v.Wrap(cx * 16) >> 4, cy, cz));
+                MarkSky++;
+            }
         }
         if (!d.Built) return;
         bool emits = LIGHTL[old] > 0 || LIGHTL[id] > 0 || d.Lamps.ContainsKey((x, y, z));
@@ -118,7 +127,13 @@ public static class VesselLight
     /// all again (VesselLightTest checks it), for a few hundred cells: the old way cleared the 31 x 31 x 31 cells round the change and
     /// flooded every emitter within 30 blocks again, 10 ms a block placed on the ring's lit street.
     /// </summary>
+    /// <summary>Light spread again round an edit, and its time (Stopwatch ticks; the benches).</summary>
+    public static long Relights, RelightTicks;
     static void Relight(Vessel v, Data d, int x, int y, int z)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { RelightNow(v, d, x, y, z); } finally { Relights++; RelightTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0; }
+    }
+    static void RelightNow(Vessel v, Data d, int x, int y, int z)
     {
         x = v.Wrap(x);
         var rem = new Queue<(int x, int y, int z, int l)>(); var add = new Queue<(int x, int y, int z)>(); var changed = new List<(int x, int y, int z)>();
@@ -152,6 +167,7 @@ public static class VesselLight
             }
         }
         // the mesh where a level changed (the faces in front of a cell are its neighbours')
+        MarkSpread += changed.Count;
         foreach (var (lx, ly, lz) in changed)
         {
             v.LightDirty.Add(Vessel.CellKey(lx >> 4, ly >> 4, lz >> 4));
@@ -247,13 +263,46 @@ public static class VesselLight
         if (roomVer == GasRooms.Ver) return; roomVer = GasRooms.Ver;
         var now = new Dictionary<long, GasRooms.Fill>();
         foreach (var r in GasRooms.All.Values) if (r.Cells != null && HasVesselCells(r.Cells)) now[r.Valve.Key] = r.Cells;
-        foreach (var (k, c) in now) if (!roomCells.TryGetValue(k, out var o) || !ReferenceEquals(o, c)) { Mark(c); if (o != null) Mark(o); RoomsChangedProbe = true; }
+        foreach (var (k, c) in now)
+            if (!roomCells.TryGetValue(k, out var o) || !ReferenceEquals(o, c))
+            {
+                // a room measured again about the size it was (an edit in it): what is inside and out changed only round the edits, not
+                // through all of it (a ring station's hall is 9.6 million cells: one edit in it made its whole town again for its light,
+                // 6,800 sections over seconds at 4 ms a frame); a new room, one that went, or one much changed: all of it
+                if (o != null && Math.Abs(c.List.Count - o.List.Count) < Math.Max(2000, o.List.Count / 100) && MarkEdits()) { RoomsChangedProbe = true; continue; }
+                Mark(c); if (o != null) Mark(o); RoomsChangedProbe = true;
+            }
         foreach (var (k, o) in roomCells) if (!now.ContainsKey(k)) { Mark(o); RoomsChangedProbe = true; }
         roomCells = now;
     }
     static bool HasVesselCells(GasRooms.Fill f) { foreach (var c in f.List.Chunks) return c.K < 0 && c.K != int.MinValue; return false; }
+    /// <summary>Recent edits aboard (vessel, cell, when): the sections round them are made again for their light when a room is measured
+    /// again after them (<see cref="CheckRooms"/>). Kept 60 s (a big room takes seconds to measure again); too many: all of the room.</summary>
+    static readonly List<(int v, int x, int y, int z, double t)> edits = new(); static bool editsOverflow;
+    internal static void NoteEdit(Vessel v, int x, int y, int z)
+    {
+        if (edits.Count >= 4096) { editsOverflow = true; return; }
+        edits.Add((v.Id, x, y, z, Kinetics.Clock));
+    }
+    /// <summary>The sections round the recent edits marked for their light; false when they can't stand for the change (too many).</summary>
+    static bool MarkEdits()
+    {
+        double now = Kinetics.Clock; edits.RemoveAll(e => now - e.t > 60 || now < e.t);
+        if (editsOverflow) { editsOverflow = edits.Count >= 4096; return false; }
+        MarkByEdits++;
+        foreach (var (id, x, y, z, _) in edits)
+        {
+            if (Vessels.ById(id) is not { MeshByChunk: not null } v) continue;
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++)
+                        v.LightDirty.Add(Vessel.CellKey(v.Wrap(x + dx * 16) >> 4, (y >> 4) + dy, (z >> 4) + dz));
+        }
+        return true;
+    }
+    /// <summary>What marked sections for their light (the benches): sky columns, light spread again (cells), rooms marked whole, by edits.</summary>
+    public static long MarkSky, MarkSpread, MarkRooms, MarkByEdits;
     static void Mark(GasRooms.Fill f)
     {
+        MarkRooms++;
         foreach (var set in new[] { f.List, f.Inner })
             foreach (var c in set.Chunks)
             {

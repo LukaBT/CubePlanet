@@ -1741,3 +1741,27 @@ player only inside it or touching it. And landing legs.
 - Tests: BearingTest (3 m outside the spinning ring's outer hull not carried, in its hall carried), LandingTest (4 legs out, 12 parts,
   asleep after 7 s; on the pad 8 m from its axis not carried, in its payload bay carried). The Starship Landing demo world remade with
   legs: loaded from disk and flown, down 0.7 m from the pad's middle.
+
+## 30. Water on vessels against the planet's: a spilt lake on the ring (2026-12-11)
+
+The user: the frame rate dropped when they spilt the ring's lake. `--benchleak NAME spill` (headless): a saved ring station with a lake,
+its rooms filled and its light made (the load's own first), a channel 3 cells wide cut through the bank of the Lake park's lake (16,175
+water cells), 10 s at 60 fps, each system timed with the vessel's meshes and light as the renderer asks for them (SPILL_OFF=1: no cut).
+- **Before**: flowing water took 668 ms of the 10 s, steps up to 93 ms once a second. 492 ms of it the level search (water a level above
+  its neighbour looks across the flat water for somewhere lower: 3,000 searches of up to 4,096 cells, most of them across the same flat
+  water finding nothing), and every water cell that could not move was tried again each second while any water moved anywhere: the
+  whole lake, 16,000 cells at once.
+- **Now**: a search that finds nothing marks the flat water it crossed, the rest of it skips the same search that step, and a step's
+  searches share 2 ms; water with nothing it could flow into (no room under it, beside it only blocks and water as high) is settled and
+  waits for a change beside it (VesselWater.Settled), not the next second. Flowing 149 ms in all, its worst step 3.1 ms.
+- **Meshes**: every changed 16 m section of a vessel was made again in the same frame (VesselMesh.MeshBudgetMs: now 4 ms a frame while
+  drawing, nearest the camera first, at least one; the rest keep their old meshes till their turn; tests make them all at once).
+- **Light**: a room measured again about its old size after an edit made its sections again for their light only round the recent
+  edits (VesselLight.NoteEdit / MarkEdits; before, all of a 9.6 million cell hall: its whole town, 6,800 sections at 4 ms a frame); a
+  ring column's sky changes mark only the layers where its open part's bottom moved, and nothing when it didn't.
+- Result: with the spill no frame over 16.7 ms in 10 s (worst 14.1 ms, 5.7 of it the hall's room checked again after the bank's 18
+  blocks went, as after any edits); without it worst 3.3 ms.
+- **The planet's water** (`--benchwater`): a 1,024-cell pool spreading, 0.16 ms a frame, worst 1.96 ms: it runs within 1.5 ms a frame
+  and its chunks are meshed on worker threads; about 5 us a cell changed against vessel water's 55 us (most of that its level search,
+  which the planet's water doesn't do: it smooths slopes a cell at a time and evens out bodies by a bounded flood fill).
+- Seen on the way: after loading the big station the rooms filling make its whole town again for its light, about 6 s at 4 ms a frame.

@@ -158,6 +158,73 @@ public static class LeakBench
         return 0;
     }
 
+    /// <summary>
+    /// --benchleak NAME spill: the saved world (a ring station with a lake: Big Ring Station), its rooms filled; a gap 3 cells wide broken in
+    /// the bank of its lake's deep middle (sand round the water on the walking layer), the frame run for 10 s at 60 fps: each system timed
+    /// (the vessel's meshes and light as the renderer asks for them), the water cells moved, the frames over 16 ms.
+    /// </summary>
+    public static int RunSpill(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"BENCHLEAK no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true;
+        var v = Vessels.All.FirstOrDefault(x => x.Ring is { Hull: false }); if (v == null) { Console.WriteLine("BENCHLEAK no ring"); return 1; }
+        int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
+        VesselMesh.LightBudgetMs = 1e9; foreach (var o in Vessels.All) VesselMesh.Sections(o); VesselMesh.LightBudgetMs = 4; VesselMesh.MeshBudgetMs = Environment.GetEnvironmentVariable("MESH_ALL") != null ? double.PositiveInfinity : 4; // (as the renderer has it)
+        { // (the light the rooms filling at load left to make again, done first: it is a few seconds after any load, not the spill's)
+            double lb = VesselMesh.LightBudgetMs; VesselMesh.LightBudgetMs = 1e9; int guard = 0;
+            while (Vessels.All.Any(o => o.LightDirty.Count > 0 || o.MeshDirty.Count > 0) && guard++ < 50) { ChunkLoader.frameNo++; foreach (var o in Vessels.All) VesselMesh.Sections(o); }
+            VesselMesh.LightBudgetMs = lb;
+            Console.WriteLine($"BENCHLEAK after the load's light: {guard} passes, light left {string.Join(", ", Vessels.All.Select(o => o.LightDirty.Count))}, meshes left {string.Join(", ", Vessels.All.Select(o => o.MeshDirty.Count))}");
+        }
+        int W = Blocks.Water, sand = GameAssets.BlockReg.Id("sand");
+        // the bank: sand on layer 2 with the lake's water beside it (layer 2) and open ground (empty layer 2 over the ground) beyond
+        // (a channel through it: from the water's edge out through the sand to the first empty cell, 3 wide)
+        (int x, int z, int dx, int dz, int len)? bank = null;
+        foreach (var (x, y, z, id, _) in v.Cells())
+        {
+            if (y != 2 || id != W) continue;
+            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                int n = 1; while (n <= 8 && v.Get(v.Wrap(x + dx * n), 2, z + dz * n) == sand) n++;
+                if (n > 1 && n <= 8 && v.Get(v.Wrap(x + dx * n), 2, z + dz * n) == 0) { bank = (x, z, dx, dz, n - 1); break; }
+            }
+            if (bank != null) break;
+        }
+        if (bank is not { } b) { Console.WriteLine("BENCHLEAK no lake bank found"); return 1; }
+        int lake = v.Cells().Count(q => q.id == W);
+        Console.WriteLine($"BENCHLEAK spill: {v.Name} ({v.Count:#,0} blocks), {lake:#,0} water cells; a channel {b.len} cells long, 3 wide, through its bank at ring cell {b.x - Vessel.RX},2,{b.z}");
+        double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; const double dt = 1 / 60.0;
+        string[] names = { "VesselPhysics", "WaterSim", "BlockActions(+VesselWater)", "GasRooms.Work", "Entities", "meshes+light" };
+        Action[] steps = { () => VesselPhysics.Tick(dt), () => WaterSim.WaterTick(dt), () => BlockActions.Tick(dt), () => GasRooms.Work(2), () => Entities.Tick(dt), () => { foreach (var o in Vessels.All) VesselMesh.Sections(o); } };
+        var sum = new double[names.Length]; var worst = new double[names.Length]; int slow = 0; double worstFrame = 0; long moved0 = VesselWater.Moved;
+        int warm = 0;
+        for (int f = 0; f < 660; f++)
+        {
+            ChunkLoader.frameNo++;
+            if (f == 59 && warm++ < 3000 && Vessels.All.Any(o => o.LightDirty.Count > 0 || o.MeshDirty.Count > 0 || GasRooms.Jobs > 0)) f--; // (the load's own light and rooms first)
+            if (f == 60) { VesselMesh.Rebuilds = VesselMesh.RebuildTicks = VesselMesh.RebuildMax = VesselMesh.LightRebuilds = 0; VesselLight.Relights = VesselLight.RelightTicks = VesselLight.MarkSky = VesselLight.MarkSpread = VesselLight.MarkRooms = VesselLight.MarkByEdits = 0; }
+            if (f == 60) { VesselWater.ProfFlowMax = VesselWater.ProfFlow = VesselWater.ProfLower = VesselWater.ProfToward = VesselWater.LowerCalls = VesselWater.TowardCalls = 0; }
+            if (f == 60 && Environment.GetEnvironmentVariable("SPILL_OFF") == null) { int ax = b.dz != 0 ? 1 : 0, az = b.dx != 0 ? 1 : 0; for (int n = 1; n <= b.len; n++) for (int o = -1; o <= 1; o++) { int cx = v.Wrap(b.x + b.dx * n + ax * o), cz = b.z + b.dz * n + az * o; if (v.Get(cx, 2, cz) == sand) VesselEditing.Break(v, cx, 2, cz); } }
+            double tot = 0; var last = new double[names.Length];
+            for (int s = 0; s < steps.Length; s++)
+            {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); steps[s](); double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / F; last[s] = ms;
+                if (f >= 60) { sum[s] += ms; worst[s] = Math.Max(worst[s], ms); } tot += ms;
+            }
+            if (f >= 60) { worstFrame = Math.Max(worstFrame, tot); if (tot > 16.7) slow++; }
+            if (f >= 60 && (f - 60) % 60 == 0) Console.WriteLine($"  {(f - 60) / 60.0:0} s: {tot:0.0} ms (" + string.Join(", ", names.Select((n, k) => $"{n} {last[k]:0.0}")) + $"); light dirty {v.LightDirty.Count}, water moved so far {VesselWater.Moved - moved0:#,0}, active {v.Wet?.Active.Count ?? 0:#,0}, waiting {v.Wet?.Waiting.Count ?? 0:#,0}");
+        }
+        Console.WriteLine($"BENCHLEAK spill: {VesselWater.Moved - moved0:#,0} water moves in 10 s; frames over 16.7 ms: {slow} of 600, worst {worstFrame:0.0} ms");
+        Console.WriteLine("  average (ms): " + string.Join(", ", names.Select((n, k) => $"{n} {sum[k] / 600:0.00}")));
+        Console.WriteLine($"  vessel water: flowing {VesselWater.ProfFlow / F:0} ms in all (worst step {VesselWater.ProfFlowMax / F:0.0}), phase changes {VesselWater.ProfPhase / F:0} ms (worst {VesselWater.ProfPhaseMax / F:0.0}); level searches {VesselWater.LowerCalls:#,0} taking {VesselWater.ProfLower / F:0} ms, moving water (cells set) {VesselWater.ProfGive / F:0} ms, last levels' searches {VesselWater.TowardCalls:#,0} taking {VesselWater.ProfToward / F:0} ms");
+        Console.WriteLine($"  sections made again: {VesselMesh.Rebuilds:#,0} ({VesselMesh.LightRebuilds:#,0} for light) taking {VesselMesh.RebuildTicks / F:0} ms, worst {VesselMesh.RebuildMax / F:0.0} ms; light spread again {VesselLight.Relights:#,0} times taking {VesselLight.RelightTicks / F:0} ms; marked by sky columns {VesselLight.MarkSky}, light cells changed {VesselLight.MarkSpread}, rooms whole {VesselLight.MarkRooms}, round edits {VesselLight.MarkByEdits}");
+        Console.WriteLine("  worst (ms): " + string.Join(", ", names.Select((n, k) => $"{n} {worst[k]:0.0}")));
+        return 0;
+    }
+
     public static int Run(string name, int ci, int cz)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);

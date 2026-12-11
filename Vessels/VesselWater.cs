@@ -74,6 +74,8 @@ public static class VesselWater
     }
 
     static double flowClock, phaseClock;
+    /// <summary>Time spent flowing and in phase changes (Stopwatch ticks; the benches).</summary>
+    public static long ProfFlow, ProfPhase, ProfFlowMax, ProfPhaseMax, ProfLower, LowerCalls, ProfGive, ProfToward, TowardCalls;
     /// <summary>Every machine step: water moves a cell every 0.1 s; once a second it freezes, melts or boils.</summary>
     public static void Tick(double dt)
     {
@@ -87,8 +89,11 @@ public static class VesselWater
             if (v.Count == 0) continue;
             var w = Of(v);
             if (flow) Wake(v, w, flowDt);
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             if (flow && w.Active.Count > 0) Flow(v, w);
+            long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
             if (phase && w.Water.Count + w.Ice.Count > 0) Phase(v, w, phaseDt);
+            long t2 = System.Diagnostics.Stopwatch.GetTimestamp(); ProfFlow += t1 - t0; ProfPhase += t2 - t1; ProfFlowMax = Math.Max(ProfFlowMax, t1 - t0); ProfPhaseMax = Math.Max(ProfPhaseMax, t2 - t1);
         }
     }
 
@@ -131,14 +136,29 @@ public static class VesselWater
         var list = new List<long>(Math.Min(w.Active.Count, MoveBudget));
         foreach (long k in w.Active) { list.Add(k); if (list.Count >= MoveBudget) break; }
         foreach (long k in list) w.Active.Remove(k);
-        lowerLeft = LowerBudget;
+        lowerLeft = LowerBudget; lowerFrom = System.Diagnostics.Stopwatch.GetTimestamp(); noLower.Clear();
         foreach (long k in list)
         {
             var c = Vessel.Unkey(k);
             if (v.Get(c.x, c.y, c.z) != W) continue;
             int d = v.InRing(c.x) ? ringD : straightD; if (d < 0) { w.Floating.Add(k); continue; } // weightless: it stays
-            if (StepOne(v, c, d)) w.MovedLately = true; else w.Waiting.Add(k);
+            if (StepOne(v, c, d)) w.MovedLately = true; else if (!Settled(v, c, d)) w.Waiting.Add(k); // (settled: only a change beside it wakes it)
         }
+    }
+    /// <summary>Water at c that nothing but a change beside it could move: no room below it, and beside it only blocks and water as high as
+    /// it (a lake's inside and the flat top of a settled sheet). It isn't tried again each second with the water still moving (a ring's
+    /// lake of 16,000 cells was, all at once: a frame of 84 ms a second while a spill ran); Changed wakes it when a cell beside it changes.</summary>
+    static bool Settled(Vessel v, (int x, int y, int z) c, int d)
+    {
+        if (Room(v, Step(c, v, d)) > 0) return false;
+        int L = Level(v, c);
+        for (int s = 0; s < 6; s++)
+        {
+            if (s >> 1 == d >> 1) continue;
+            var n = Step(c, v, s); int id = v.Get(n.x, n.y, n.z);
+            if (id == W ? Level(v, n) != L : Free(v, n.x, n.y, n.z)) return false;
+        }
+        return true;
     }
     /// <summary>A water cell's level: 1..8 (state 0 = 8), 0 for any other cell.</summary>
     public static int Level(Vessel v, int x, int y, int z) { if (v.Get(x, y, z) != W) return 0; int st = v.StateAt(x, y, z); return st is > 0 and < 8 ? st : 8; }
@@ -169,6 +189,10 @@ public static class VesselWater
     }
     /// <summary>Moves some levels of water from a to b (b empty or water with room for them).</summary>
     static void Give(Vessel v, (int x, int y, int z) a, (int x, int y, int z) b, int n)
+    {
+        long tg0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { GiveNow(v, a, b, n); } finally { ProfGive += System.Diagnostics.Stopwatch.GetTimestamp() - tg0; }
+    }
+    static void GiveNow(Vessel v, (int x, int y, int z) a, (int x, int y, int z) b, int n)
     {
         int la = Level(v, a), lb = Level(v, b); n = Math.Min(n, la);
         if (n <= 0) return;
@@ -207,13 +231,16 @@ public static class VesselWater
         return false;
     }
     /// <summary>Searches for <see cref="Lower"/> a flow step at most (each up to <see cref="LowerCells"/> cells): the rest wait a second.</summary>
-    public const int LowerBudget = 64, LowerCells = 4096;
-    static int lowerLeft;
+    public const int LowerBudget = 64, LowerCells = 4096; public const double LowerMs = 2;
+    static int lowerLeft; static long lowerFrom; static readonly HashSet<long> noLower = new();
     /// <summary>The nearest cell with room and at most <paramref name="most"/> levels, across the step of water one level lower than c's
     /// (most + 1 levels) beside it on c's layer, however wide (null: none, or the search's budget spent).</summary>
     static (int x, int y, int z)? Lower(Vessel v, (int x, int y, int z) c, Span<int> side, int most)
     {
-        if (lowerLeft <= 0) return null; lowerLeft--;
+        // (a search that found nothing marks the flat water it crossed: the rest of it skips the same search this step; all of a step's
+        // searches share LowerMs: in a ring's lake 3,000 searches of up to 4,096 cells took 492 ms of a spill's 10 s, a step up to 67 ms)
+        if (lowerLeft <= 0 || noLower.Contains(Vessel.CellKey(c.x, c.y, c.z)) || System.Diagnostics.Stopwatch.GetTimestamp() - lowerFrom > LowerMs * System.Diagnostics.Stopwatch.Frequency / 1000) return null;
+        lowerLeft--; long tl0 = System.Diagnostics.Stopwatch.GetTimestamp(); try {
         var seen = new HashSet<long> { Vessel.CellKey(c.x, c.y, c.z) }; var q = new Queue<(int x, int y, int z)>(); q.Enqueue(c);
         Span<int> sd = stackalloc int[4]; side.CopyTo(sd);
         while (q.Count > 0 && seen.Count < LowerCells)
@@ -227,11 +254,17 @@ public static class VesselWater
                 if (ls == most + 1) q.Enqueue(s);
             }
         }
+        noLower.UnionWith(seen);
         return null;
+        } finally { ProfLower += System.Diagnostics.Stopwatch.GetTimestamp() - tl0; LowerCalls++; }
     }
     /// <summary>The first step toward the nearest place within <see cref="Reach"/> cells along c's layer (through empty cells) where water
     /// can fall (null: none).</summary>
     static (int x, int y, int z)? Toward(Vessel v, (int x, int y, int z) c, int d, Span<int> side, int start)
+    {
+        long tt0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { return TowardNow(v, c, d, side, start); } finally { ProfToward += System.Diagnostics.Stopwatch.GetTimestamp() - tt0; TowardCalls++; }
+    }
+    static (int x, int y, int z)? TowardNow(Vessel v, (int x, int y, int z) c, int d, Span<int> side, int start)
     {
         var seen = new HashSet<long> { Vessel.CellKey(c.x, c.y, c.z) }; var q = new Queue<((int x, int y, int z) at, (int x, int y, int z) first, int r)>();
         for (int i = 0; i < 4; i++) { var s = Step(c, v, side[(start + i) & 3]); if (Free(v, s.x, s.y, s.z) && seen.Add(Vessel.CellKey(s.x, s.y, s.z))) q.Enqueue((s, s, 1)); }
