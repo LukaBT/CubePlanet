@@ -65,10 +65,10 @@ public static partial class SelfTest
             // ---- undocked: the part at the joint keeps the bearing; the rocket its hull
             foreach (var c in rk.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(rk.At(c.x, c.y, c.z));
             for (int t = 0; t < 60; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
-            int seamN = rk.Seams.FirstOrDefault()?.Count ?? 0;
+            int seamN = rk.Seams.FirstOrDefault()?.Cells.Count ?? 0; string rkName = rk.Name, stName = spine.Name;
             int off = VesselDocking.Undock(rk);
             var sp2 = b.Spine; var rk2 = Vessels.All.FirstOrDefault(q => q != ring && q != sp2);
-            Check(off == 1 && Bearings.All.Contains(b) && sp2.Ring == null && sp2.Count == spineN && rk2 != null && rk2.Ring is { Hull: true } && rk2.Count == rkN && seamN == Math.Min(spineN, rkN) && sp2.Seams.Count == 0,
+            Check(off == 1 && Bearings.All.Contains(b) && sp2.Ring == null && sp2.Count == spineN && rk2 != null && rk2.Ring is { Hull: true } && rk2.Count == rkN && seamN == Math.Min(spineN, rkN) && sp2.Seams.Count == 0 && sp2.Name == stName && rk2.Name == rkName,
                   $"undocked ({off} off{(VesselDocking.UndockRefused is string ur ? ": " + ur : "")}): the station's part ({sp2.Count} blocks, no band) keeps the bearing, the rocket ({rk2?.Count} blocks) its hull");
         }
         finally

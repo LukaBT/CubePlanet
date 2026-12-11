@@ -1820,11 +1820,13 @@ The copies are being replaced by shared rules, one system at a time, each checke
 pump 2,000 s: at 0.5 t/s, 437 t of oxygen and 105 t of methane went over, keeping 125 t and 35 t to land), undock, land.
 CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own (`--landsaved NAME`).
 
-- **Undocking cut the station in two.** Undock parts a docked pair along its hatch and along hull pressed against hull in the docking
-  plane round it. Docked, the two are one vessel, and the station's own hull goes on across that plane round its axial hatch (the ship
-  docks deep in a tube through its tank): the cut took 72,282 of its still part's 174,973 blocks off with the ship, and that piece
-  (stepped beside the ship, 118 ms a step) left the landing at 6 s a 0.1 s tick. Now docking keeps a seam (Vessel.Seams: the smaller
-  side's cells, saved with the vessel), and undocking cuts hull against hull only where the cells across the plane came from the
-  other vessel (VesselDocking.Contact; a docking saved before seams were kept cuts as before). The same went for U in the pod, which
-  undocks the whole joined vessel's docked pairs. HullDockTest checks it.
+- **Undocking cut the station in two.** Docked, the two are one vessel, and the station sits in the Starship's grid: the ship has a
+  hull skin, and a cut on a hull's axis cuts the whole hull across (VesselPhysics.HullCuts: staging a hull rocket). The docking hatch
+  is on that axis, so undocking cut every link across its plane, the station's own body round its tube too: 72,282 of its still part's
+  174,973 blocks came off with the ship, and that piece (stepped beside the ship, 118 ms a step) left the landing at 6 s a 0.1 s tick.
+  Undocking now doesn't make hull cuts (VesselSplit.Split hullCuts: false). And the hull pressed against hull round the hatch it parts
+  is only where the two came from different vessels: docking keeps a seam (Vessel.Seams: the smaller side's cells and both names,
+  saved with the vessel), and undocking cuts across it only (VesselDocking.Contact; a docking saved before seams were kept cuts as
+  before) and gives each piece its name back (the ship had come off as "Vessel 4", the station kept "Starship"). The same went for U in
+  the pod. `--benchleak NAME dock` docks a saved world's Starship at its station and undocks it, in a minute; HullDockTest checks it.
 - CP_TICK_PROF=1 prints each part of a physics tick (autopilots, contacts, each vessel's step) for the benches.

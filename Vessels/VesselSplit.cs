@@ -121,8 +121,10 @@ public static class VesselSplit
         return result;
     }
 
-    /// <summary>Splits v into its connected parts, the decouplers in fired cut on their north side. Returns the vessels (v first).</summary>
-    public static List<Vessel> Split(Vessel v, List<VesselPhysics.DecouplerCell> fired)
+    /// <summary>Splits v into its connected parts, the decouplers in fired cut on their north side. Returns the vessels (v first).
+    /// <paramref name="hullCuts"/>: a decoupler on a hull's axis cuts the whole hull across (staging); undocking passes false (it cuts only
+    /// what docked: with a ship docked into a station on its hull's axis, the plane cut the station's own body in two).</summary>
+    public static List<Vessel> Split(Vessel v, List<VesselPhysics.DecouplerCell> fired, bool hullCuts = true)
     {
         var cutSet = new HashSet<(long, long)>();
         if (fired != null)
@@ -132,7 +134,7 @@ public static class VesselSplit
                 long a = Vessel.CellKey(d.X, d.Y, d.Z), b = Vessel.CellKey(bx, by, bz);
                 cutSet.Add((a, b)); cutSet.Add((b, a));
             }
-        var planes = fired == null ? new List<double>() : VesselPhysics.HullCuts(v, fired); // (a decoupler on a hull's axis cuts the whole hull)
+        var planes = fired == null || !hullCuts ? new List<double>() : VesselPhysics.HullCuts(v, fired); // (a decoupler on a hull's axis cuts the whole hull)
         // connected parts
         var part = new Dictionary<long, int>(); var parts = new List<List<(int x, int y, int z, int id, int st)>>(); var nb = new List<(int x, int y, int z)>();
         foreach (var c in v.Cells())

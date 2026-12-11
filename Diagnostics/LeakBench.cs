@@ -221,6 +221,39 @@ public static class LeakBench
         return 0;
     }
 
+    /// <summary>--benchleak NAME dock: the saved world's Starship put against the station's 3 x 3 docking hatch and docked, then undocked: the
+    /// docked pairs, the seam, the cut and the pieces that come off (each with its block count).</summary>
+    public static int RunDockUndock(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"DOCK no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true;
+        var spine = Bearings.All.FirstOrDefault()?.Spine; var ship = Vessels.All.Where(v => v.Ring is not { Hull: false } && Bearings.Of(v) == null).OrderByDescending(v => v.Count).FirstOrDefault();
+        if (spine == null || ship == null) { Console.WriteLine("DOCK no station or ship"); return 1; }
+        var pa = VesselDocking.Ports(spine).Where(q => q.Size == 3).FirstOrDefault(); var pb = VesselDocking.Ports(ship).FirstOrDefault(q => q.Size == 3);
+        if (pa == null || pb == null) { Console.WriteLine("DOCK no 3 x 3 ports"); return 1; }
+        // the ship turned so its port faces the station's, its grid along the station's
+        V3 want = -pa.NW, have = pb.NW, ax = M.Cross(have, want); double ang = Math.Acos(Math.Clamp(M.Dot(have, want), -1, 1));
+        if (ax.Len < 1e-9) ax = Math.Abs(have.X) < .9 ? M.Cross(have, new V3(1, 0, 0)) : M.Cross(have, new V3(0, 1, 0));
+        if (ang > 1e-9) { ax = M.Nrm(ax); ship.Ex = M.Rot(ship.Ex, ax, ang); ship.Ey = M.Rot(ship.Ey, ax, ang); ship.Ez = M.Rot(ship.Ez, ax, ang); }
+        V3[] sa = { spine.Ex, spine.Ey, spine.Ez }; V3 Snap(V3 d) { V3 best = d; double bd = -2; foreach (var a in sa) foreach (var sg in new[] { 1.0, -1.0 }) { double dd = M.Dot(d, a * sg); if (dd > bd) { bd = dd; best = a * sg; } } return best; }
+        ship.Ex = Snap(ship.Ex); ship.Ey = Snap(ship.Ey); ship.Ez = M.Cross(ship.Ex, ship.Ey);
+        pb = VesselDocking.Ports(ship).First(q => q.Size == 3);
+        ship.Pos += pa.Face - pb.Face; ship.Vel = spine.Vel; ship.AngVel = spine.AngVel;
+        int sN = spine.Count, shN = ship.Count;
+        var joined = VesselDocking.Dock(pa, pb, out string why);
+        if (joined == null) { Console.WriteLine("DOCK refused: " + why); return 1; }
+        Console.WriteLine($"DOCK joined {joined.Name}: {joined.Count:#,0} blocks (station {sN:#,0} + ship {shN:#,0}); seams {joined.Seams.Count} of {string.Join(", ", joined.Seams.Select(q => q.Cells.Count))} cells");
+        foreach (var p in VesselPhysics.Get(joined).Ports)
+            if (VesselDocking.Docked(joined, p.x, p.y, p.z, p.n)) Console.WriteLine($"DOCK docked pair: {DEFS[joined.Get(p.x, p.y, p.z)]?.IdName} at {p.x},{p.y},{p.z} facing {p.n.X:0},{p.n.Y:0},{p.n.Z:0}; in the seam {joined.Seams.Any(q => q.Cells.Contains(Vessel.CellKey(p.x, p.y, p.z)))}");
+        var before = Vessels.All.ToHashSet();
+        int off = VesselDocking.Undock(joined);
+        Console.WriteLine($"DOCK undocked {off} ({VesselDocking.UndockRefused ?? "ok"}): {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {v.Count:#,0}{(before.Contains(v) ? "" : " NEW")}"))}");
+        return 0;
+    }
+
     public static int RunSpill(string name)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
