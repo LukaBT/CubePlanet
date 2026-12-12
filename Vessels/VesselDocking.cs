@@ -15,6 +15,9 @@ public static class VesselDocking
     static readonly Dictionary<(int, int, long, long), double> held = new();
     /// <summary>Vessel pairs just undocked: they can't dock again until their ports are a metre apart.</summary>
     static readonly HashSet<(int, int)> apart = new();
+    /// <summary>The pairs just undocked, for saving (a world saved the moment after undocking docked again on loading: the two still touched).</summary>
+    public static System.Text.Json.Nodes.JsonArray SaveApart() => new(apart.Select(p => (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonArray(p.Item1, p.Item2)).ToArray());
+    public static void LoadApart(System.Text.Json.Nodes.JsonNode j) { apart.Clear(); if (j is System.Text.Json.Nodes.JsonArray a) foreach (var p in a.OfType<System.Text.Json.Nodes.JsonArray>()) apart.Add(((int)p[0], (int)p[1])); }
     public static string LastMessage;
 
     /// <summary>A docking port: its cell (a Docking Hatch's main part), the local direction of its docking face, the middle of its face's

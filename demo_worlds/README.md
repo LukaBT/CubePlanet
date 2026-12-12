@@ -23,18 +23,26 @@ Made with `CubePlanet --demobigstation "Big Ring Station"`.
 
 ## Earth to Ring Station
 
-The same station (its town and drive) in orbit, and on a launch pad under its orbit a Starship-like rocket, 5,000 t at liftoff: a
-booster with 33 methane engines and a ship with 3 methane engines and 3 vacuum engines on one 9 m hull, 123 m tall, the ship's nose cut
-flat for a 3 x 3 docking hatch, and 1,780 t of cargo (steel ingots in 24 chests in the payload bay). You start sitting in the ship's pod.
+The same station (its town and drive) in orbit, now with a propellant depot at its docking hatch (a 439 t liquid oxygen tank and a
+163 t liquid methane tank), and on a launch pad under its orbit a Starship-like tanker, 3,700 t at liftoff: a booster with 33 methane
+engines and a ship with 3 methane engines and 3 vacuum engines on one 9 m hull, 123 m tall, the ship's nose cut flat for a 3 x 3 docking
+hatch, four landing legs, and its tanks full (932 t of liquid oxygen, 243 t of liquid methane) to deliver. You start sitting in the
+ship's pod.
 
 - Press **G**: the launch autopilot waits for the launch window (about 5 minutes from the start; time warp with `.`, back with `,`),
   launches, drops the booster at 27 km, steers the ship straight into an orbit that reaches the station's height just behind it, and
-  docks at its axial hatch (down the tube through the station's tank): about 37 minutes of game time.
-- Docked: F leaves the seat, the ladder goes up to the ship's hatch. Open it and the station's hatch (right click) and float through
-  into the station.
+  docks at its axial hatch (down the tube through the station's tank): about 32 minutes of game time.
+- Docked: F leaves the seat, the ladder goes up to the ship's hatch. Open it and the station's hatch (right click) and the ship's air
+  joins the station's.
+- Deliver the propellant: right click the Propellant Pump in the ship's bay, pick oxygen, then methane, and how much (the fuel lines run
+  through the docking hatches to the depot's tanks; 0.5 t a second). Keep about 125 t of oxygen and 35 t of methane to fly home.
+- Undock (U) and press **P**: the landing autopilot backs the ship away from the station, waits for the deorbit point (about half an
+  hour), burns, falls tail first and lands on its pad on its legs. Flown headless, it touched down 0.3 m from the pad's middle at
+  3.6 m/s with 665 m/s still in its tanks.
 - G again during the flight gives you the controls back.
 
-Made with `CubePlanet --demoearthlaunch "Earth to Ring Station"`.
+Made with `CubePlanet --demoearthlaunch "Earth to Ring Station"`; `--demosecs 4000` flies the whole trip without a window (launch,
+dock, deliver, undock, land).
 
 ## Starship Landing
 

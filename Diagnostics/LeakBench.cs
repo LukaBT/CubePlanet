@@ -211,6 +211,7 @@ public static class LeakBench
         var j = WorldSave.ReadInfo(w.Folder);
         World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true;
+        if (int.TryParse(Environment.GetEnvironmentVariable("PORTS_TICK"), out int ptk)) for (int t = 0; t < ptk; t++) VesselPhysics.Tick(.1); // (ticked first: docked again or not)
         foreach (var v in Vessels.All)
         {
             var ports = VesselPhysics.Get(v).Ports;
@@ -241,6 +242,7 @@ public static class LeakBench
             foreach (var c in jd.Cells().Where(q => q.id == GameAssets.BlockReg.Id("docking_hatch_3") && DEFS[q.id].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(jd.At(c.x, c.y, c.z));
             for (int t = 0; t < 30; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
             int offA = VesselDocking.Undock(jd); Console.WriteLine($"DOCK undocked {offA}: {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {v.Count:#,0}"))}; pilot in {Pilot.V?.Name}");
+            if (Environment.GetEnvironmentVariable("DOCK_SAVEAS") is string sva) { WorldSave.SaveTo(WorldSave.FolderFor(sva), sva); Console.WriteLine($"DOCK saved as '{sva}'"); return 0; }
             double F = System.Diagnostics.Stopwatch.Frequency / 1000.0; double[] tot = new double[3]; int n = 0; Dictionary<int, int> ringIds = null;
             for (int t = 0; t < (int.TryParse(Environment.GetEnvironmentVariable("DOCK_STEPS"), out int dsn) ? dsn : 3000); t++)
             {
