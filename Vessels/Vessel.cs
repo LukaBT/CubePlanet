@@ -53,6 +53,8 @@ public sealed class Vessel
     /// <summary>Where vessels docked into this one: for each docking, the cells (CellKey) one side had (the smaller), so undocking parts the
     /// two along it and nowhere else (VesselDocking.Undock). Saved.</summary>
     public List<DockSeam> Seams = new();
+    /// <summary>The pilot's engine groups, and the thrusters switched off with one (cell keys). Saved.</summary>
+    public readonly List<EngineGroup> Groups = new(); public readonly HashSet<long> RcsOff = new();
     /// <summary>A docking's seam: the cells one side brought (CellKey), and the names of that side and the other, given back on undocking.</summary>
     public sealed class DockSeam { public HashSet<long> Cells = new(); public string Name, Other; public bool HadBearing; }
     /// <summary>The spin the SAS holds in HoldSpin mode, about the local axes (rad/s): constant in the vessel's own frame for a clean spin.</summary>

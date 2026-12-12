@@ -41,6 +41,7 @@ public sealed class FlightData
         /// skin, held by it); what holds together when the decouplers fire is one.</summary>
         public readonly Dictionary<int, int> Goes = new();
         public int One(int s) { while (Goes.TryGetValue(s, out int t) && t != s) s = t; return s; }
+        public readonly List<(int x, int y, int z)> Legs = new();
         public int Ver, Count; public bool Ship; public long At; public readonly Dictionary<int, double> SegKg = new(); public readonly Dictionary<int, (int lo, int hi)> SegY = new();
         public Picture Pic;
     }
@@ -126,14 +127,14 @@ public sealed class FlightData
                 {
                     if (!Mine(x, y, z)) continue; int s = sh.One(Seg(x, y, z)); var ent = v.Entity(x, y, z); double m = Vessel.CellMass(id, ent, st);
                     if (DEFS[id]?.Vessel?.Tank != null) m -= ent?.Num("fill") ?? DEFS[id].State.Find("fill")?.DefNumber ?? 0;
-                    sh.SegKg[s] = sh.SegKg.GetValueOrDefault(s) + m; sh.Count++;
+                    sh.SegKg[s] = sh.SegKg.GetValueOrDefault(s) + m; sh.Count++; if (BEH[id] is LandingLegBehavior) sh.Legs.Add((x, y, z));
                     int py = v.InRing(x) ? (int)Math.Floor(v.Point(x + .5, y + .5, z + .5).Y) : y;
                     sh.SegY[s] = sh.SegY.TryGetValue(s, out var r) ? (Math.Min(r.lo, py), Math.Max(r.hi, py)) : (py, py);
                 }
             }
             sh.Pic = v.Count <= 250000 ? Draw(v, Mine, (x, y, z) => sh.One(Seg(x, y, z)), inf) : null; shapes[v.Id] = sh; if (shapes.Count > 40) shapes.Clear();
         }
-        fd.Pic = sh.Pic; fd.Blocks = sh.Count; fd.one = sh.One;
+        fd.Pic = sh.Pic; fd.Blocks = sh.Count; fd.one = sh.One; fd.Legs = sh.Legs;
 
         // ---- stages: the segments by where they start, from the bottom (side boosters start together: one stage)
         foreach (var (s, y) in sh.SegY.OrderBy(q => q.Value.lo))
@@ -181,7 +182,7 @@ public sealed class FlightData
         foreach (var st in fd.Stages) st.Name = fd.Stages.Count == 1 ? fd.Name.ToUpperInvariant() : st.HasEngines ? $"STAGE {st.No}" : $"PART {st.No}";
         fd.Mass = fd.Stages.Sum(s => s.Mass); foreach (var p in fd.Props) if (!p.Thrusters) { fd.PropKg += p.Kg; fd.PropCap += p.Cap; } else fd.ThrusterKg += p.Kg;
         fd.Props.Sort((a, b) => a.Thrusters != b.Thrusters ? (a.Thrusters ? 1 : -1) : b.Cap.CompareTo(a.Cap)); fd.Dv = fd.Stages.Sum(s => s.Dv);
-        double lit = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out && Mine(e.X, e.Y, e.Z)).Sum(e => e.D.Thrust(bar)), w = (fd.Mass + alsoPushed) * grav;
+        double lit = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out && Mine(e.X, e.Y, e.Z)).Sum(e => e.D.Thrust(bar) * EngineGroups.LimitNow(v, e.Key)), w = (fd.Mass + alsoPushed) * grav;
         if (w > 0) { if (lit > 0) { fd.TwrNow = lit * Math.Clamp(v.Throttle, 0, 1) / w; fd.TwrFull = lit / w; } else fd.TwrFull = fd.Stages.FirstOrDefault(s => s.HasEngines)?.Twr ?? 0; }
         return fd;
     }
@@ -211,6 +212,44 @@ public sealed class FlightData
             pic.Tanks.Add(new Picture.Tank { X0 = (tx0 - a0) / cell, X1 = (tx1 - a0) / cell, Y0 = (ty0 - b0) / cell, Y1 = (ty1 - b0) / cell, Room = room, Prop = v.Entity(x, y, z) is { } e ? TankPortBehavior.Prop(e) : "liquid_oxygen" });
         }
         return pic;
+    }
+
+    // ---------- what comes apart and joins ----------
+    /// <summary>Its landing legs' cells.</summary>
+    public List<(int x, int y, int z)> Legs = new();
+    /// <summary>Is a cell (by its key) on the pod's side of the docking (all of a vessel that is not docked)?</summary>
+    public static Func<long, bool> MineOf(Vessel v, (int x, int y, int z) pod) { var ship = ShipCells(v, pod, out bool others); return ship == null ? _ => true : k => ship.Contains(k) != others; }
+    /// <summary>Decouplers side by side that let go the same way: fired together. Up: m over the vessel's lowest block; A, B: what is on its two sides.</summary>
+    public sealed class Joint { public List<VesselPhysics.DecouplerCell> Cells = new(); public bool Hull; public double Up; public string A, B; }
+    public List<Joint> Joints()
+    {
+        var inf = VesselPhysics.Get(V); var res = new List<Joint>(); var left = inf.Decouplers.Where(d => mine(d.X, d.Y, d.Z)).OrderBy(d => d.Y).ToList(); int foot = Stages.Count > 0 ? Stages[0].MinY : V.MinY;
+        string Side(int x, int y, int z) => inf.Seg.TryGetValue(Vessel.CellKey(x, y, z), out int s) && StageOfSeg(s) is { } st ? st.Name : null;
+        while (left.Count > 0)
+        {
+            var j = new Joint(); j.Cells.Add(left[0]); left.RemoveAt(0);
+            for (int i = 0; i < j.Cells.Count; i++)
+                for (int k = left.Count - 1; k >= 0; k--)
+                { var (a, b) = (j.Cells[i], left[k]); if (Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z) == 1 && M.Dot(a.North, b.North) > .9) { j.Cells.Add(b); left.RemoveAt(k); } }
+            var c = j.Cells[0]; double cut = VesselPhysics.HullCut(V, c.X, c.Y, c.Z, c.North); j.Hull = !double.IsNaN(cut); j.Up = j.Cells.Average(q => q.Y) - foot; var (nx, ny, nz) = V.Next(c.X, c.Y, c.Z, Vessel.FaceOf(c.North));
+            j.A = Side(c.X, c.Y, c.Z); j.B = Side(nx, ny, nz);
+            if (j.Hull) { string lo = Stages.LastOrDefault(s => s.MinY < cut - .5)?.Name, hi = Stages.FirstOrDefault(s => s.MinY >= cut - 1.5 && s.Name != lo)?.Name; (j.A, j.B) = (lo ?? j.A, hi ?? j.B); }
+            j.A ??= "NOTHING"; j.B ??= "NOTHING"; res.Add(j);
+        }
+        return res;
+    }
+    public sealed class Dock { public VesselDocking.Port P; public bool Docked, Hatch, Open; public string With; public double Up; }
+    /// <summary>Its docking ports and hatches: free, or docked to what.</summary>
+    public List<Dock> Docks()
+    {
+        var res = new List<Dock>(); int foot = Stages.Count > 0 ? Stages[0].MinY : V.MinY;
+        foreach (var p in VesselDocking.Ports(V))
+        {
+            if (!mine(p.X, p.Y, p.Z)) continue; var at = V.At(p.X, p.Y, p.Z); bool dk = VesselDocking.Docked(V, p.X, p.Y, p.Z, p.N); string with = null;
+            if (dk) { long a = Vessel.CellKey(p.X, p.Y, p.Z), b = Vessel.CellKey(p.X + (int)Math.Round(p.N.X), p.Y + (int)Math.Round(p.N.Y), p.Z + (int)Math.Round(p.N.Z)); if (V.Seams.FirstOrDefault(s => s.Cells.Contains(a) != s.Cells.Contains(b)) is { } sm) with = sm.Cells.Contains(a) ? sm.Other : sm.Name; }
+            res.Add(new Dock { P = p, Docked = dk, With = with, Hatch = HatchBehavior.IsHatch(at.Id), Open = HatchBehavior.IsHatch(at.Id) && HatchBehavior.IsOpen(at), Up = p.Y - foot });
+        }
+        return res.OrderBy(d => d.Docked ? 0 : 1).ToList();
     }
 
     // ---------- rooms ----------

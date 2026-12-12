@@ -207,6 +207,7 @@ public static class VesselDocking
             if (b.Engines.Contains(Vessel.CellKey(c.x, c.y, c.z))) a.Engines.Add(Vessel.CellKey(x + tx, y + ty, z + tz));
         }
         foreach (var g in groups) Relabel(a, g);
+        EngineGroups.Join(a, b, k => { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); });
         // the seam: the smaller side's cells, so undocking parts these two along it and not a vessel joined earlier (a station's own hull
         // across the docking plane round a hatch deep in it was cut through: its drive came off with the ship); B's own seams come along
         {

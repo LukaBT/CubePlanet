@@ -280,7 +280,7 @@ public static class LaunchAutopilot
     internal static double MaxThrust(Vessel v)
     {
         var inf = VesselPhysics.Get(v); double bar = VesselPhysics.BarOverride ?? Atmosphere.Outside(v.ToWorld(v.CoM).Len).Bar; // (as the physics sees it)
-        return inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out).Sum(e => e.D.Thrust(bar));
+        return inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out).Sum(e => e.D.Thrust(bar) * EngineGroups.LimitNow(v, e.Key));
     }
     /// <summary>One tick of a burn of the velocity change dv (world): the nose onto it, then the throttle for about 0.4 s of it (never
     /// more than MaxAccel); RCS for what is too small for the engine. Returns true while there is still something to burn.</summary>

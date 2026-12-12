@@ -17,7 +17,7 @@ public static class Pilot
     {
         if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
-        UI.Note("Seated. Tab flight computer, W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
+        UI.Note("Seated. Tab flight computer, 1-9 engine groups, W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
     }
 
     /// <summary>Out of the seat: the player stands beside the pod, aboard the vessel (Riding: floating in orbit, standing on a pad), in
@@ -74,6 +74,7 @@ public static class Pilot
     public static bool Key(Keys k)
     {
         if (!Seated) return false;
+        if (k >= Keys.D1 && k <= Keys.D9 && UI.GroupKey(V, (int)k - (int)Keys.D0)) return true; // its engine groups
         switch (k)
         {
             case Keys.Space:

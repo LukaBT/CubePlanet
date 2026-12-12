@@ -1964,4 +1964,22 @@ columns as fit, the wheel scrolls, 4 times a second.
 - The HUD's m/s left counts every lit engine, not the first kind alone (5,593 m/s for the tanker's ship, it said 5,346).
 - `--fccheck PREFIX` (with --bench, --world, --benchplayer) takes a picture of every page and clicks its buttons.
 
-To come: engine groups and single decouplers; orbits (drawn, and flown to ones typed in) and landing anywhere; docking from any orbit.
+To come: orbits (drawn, and flown to ones typed in) and landing anywhere; docking from any orbit.
+
+## 36. The flight computer, step 2: engine groups, decouplers, docking (2026-12-12)
+
+- **Engine groups** (Vessels/EngineGroups.cs): the engines of a stage drawn from behind, picked by clicking or dragging over them (or by kind;
+  thrusters by the way they push), made into a group with a name. A group is switched on and off (its button, or **1 to 9** in the seat)
+  and limited (5 to 100 % of the throttle; an engine in several groups: the lowest). Switching on leaves the throttle where it is; a group
+  that would fire into the stage under it asks first. READY-MADE GROUPS makes one for each kind in each stage, a kind of more than six
+  as its centre and its outer ones. Thrust to weight, the ion engines' power and the propellant used follow the limits.
+- **While an autopilot flies, limits and switched off thrusters don't count**: it plans with all the vessel has.
+- **Groups go with their engines**: staging and breaking up (EngineGroups.Part) share them out, docking turns them into the other grid
+  (Join), undocking takes them out again, and vessels.json keeps them ("engine_groups").
+- **Space** in flight with only some of the bottom stage's engines lit drops that stage (it lit the rest before); standing on the pad it
+  still lights the rest.
+- **Decouplers** are listed one by one (blocks side by side that let go the same way are one): how high, between which stages, how hard they
+  push; FIRE IT asks first, SHOW marks them on the ship. **Docking ports and hatches**: free or docked to what, undocked one at a time,
+  the hatch opened and closed with its own rules (it won't open onto a vacuum). **Landing legs** out and in together.
+- `--fccheck` makes groups, clicks engines on the map and names one; --selftest covers limits, thrusters, saving, staging and a shuttle's group
+  through docking turned over and undocking.

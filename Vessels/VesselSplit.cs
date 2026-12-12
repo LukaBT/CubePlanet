@@ -110,6 +110,7 @@ public static class VesselSplit
                 if (v.Engines.Remove(k)) nv.Engines.Add(k);
                 v.Set(x, y, z, 0); if (seated && k == seatKey) seat = true;
             }
+            EngineGroups.Part(v, nv, k => { var (x, y, z) = Vessel.Unkey(k); return nv.Get(x, y, z) != 0; });
             Vessels.Add(nv); result.Add(nv);
             if (seat) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); } // (the pilot goes with their seat)
         }
@@ -176,6 +177,7 @@ public static class VesselSplit
                     if (v.Engines.Remove(k)) nv.Engines.Add(k);
                     v.Set(x, y, z, 0);
                 }
+                EngineGroups.Part(v, nv, k => { var (x, y, z) = Vessel.Unkey(k); return nv.Get(x, y, z) != 0; });
                 Vessels.Add(nv); result.Add(nv);
                 if (i == seatPart) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); } // (the pilot goes with their seat)
             }
@@ -224,7 +226,10 @@ public static class VesselSplit
     public static string Stage(Vessel v)
     {
         var inf = VesselPhysics.Get(v);
-        string ignite = Ignite(v, inf); if (ignite != null) return ignite;
+        // some of the bottom stage's engines burning already (a group of them): in flight that is the stage used, and it goes; standing still
+        // the rest are lit
+        bool flying = !v.Asleep && v.Throttle > 0 && inf.Decouplers.Count > 0 && BottomLit(v, inf);
+        string ignite = flying ? null : Ignite(v, inf); if (ignite != null) return ignite;
         if (inf.Decouplers.Count == 0) return "No more stages";
         int low = inf.Decouplers.Min(d => d.Y); var fire = inf.Decouplers.Where(d => d.Y == low).ToList();
         var parts = Split(v, fire);
@@ -244,6 +249,11 @@ public static class VesselSplit
     {
         var inf = VesselPhysics.Get(v); if (inf.Decouplers.Count == 0) return "No decouplers";
         int low = inf.Decouplers.Min(d => d.Y); return $"{Split(v, inf.Decouplers.Where(d => d.Y == low).ToList()).Count - 1} part(s) let go";
+    }
+    static bool BottomLit(Vessel v, VesselPhysics.Info inf)
+    {
+        var main = inf.Engines.Where(e => !e.D.Rcs).ToList(); if (main.Count == 0) return false;
+        int seg = main.Select(e => e.Seg).Distinct().OrderBy(s => inf.SegMinY[s]).First(); return main.Any(e => e.Seg == seg && v.Engines.Contains(e.Key));
     }
     static string Ignite(Vessel v, VesselPhysics.Info inf)
     {

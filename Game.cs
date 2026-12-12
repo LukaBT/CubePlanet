@@ -407,7 +407,7 @@ public class Game : GameWindow
     {
         if (Gpu.ShotPath != null || el < fcNext) return false;
         if (!Pilot.Seated) { Console.WriteLine("FCCHECK nobody in a pod"); return true; }
-        if (!UI.fcOpen && fcStep < 15) { UI.ToggleFlightComputer(); fcNext = el + 1.5; return false; }
+        if (!UI.fcOpen && fcStep < 30) { UI.ToggleFlightComputer(); fcNext = el + 1.5; return false; }
         int page = fcShot / 2;
         if (page >= UI.FcPages.Length)
         {   // then its buttons, clicked with the mouse: a page, a stage's engines (asked twice), a room's name typed, the view of ship and station
@@ -418,7 +418,11 @@ public class Game : GameWindow
             {
                 case 0: Press("STAGES"); return false; case 1: Press("LIGHT ENGINES"); return false; case 2: Pic("LIGHT ENGINES clicked once"); return false; case 3: Press("SURE? CLICK AGAIN"); return false; case 4: Pic("clicked again"); return false;
                 case 5: Press("ROOMS"); return false; case 6: Press("RENAME"); return false; case 7: foreach (char c in "Crew deck") UI.FcChar(c); return false; case 8: Pic("a room being named"); return false; case 9: UI.FcCommit(true); return false; case 10: Pic("named"); return false;
-                case 11: Press("OVERVIEW"); return false; case 12: Press("SHOWING: THE SHIP"); return false; case 13: Pic("overview again (docked: ship and station)"); return false; case 14: Press("CLOSE (TAB)"); return false; case 15: Console.WriteLine($"FCCHECK closed: {!UI.fcOpen}"); return true;
+                case 11: Press("OVERVIEW"); return false; case 12: Press("SHOWING: THE SHIP"); return false; case 13: Pic("overview again (docked: ship and station)"); return false; case 14: Press("ENGINES"); return false; case 15: Press("READY-MADE GROUPS"); return false; case 16: Press("SWITCH ON (1)"); return false; case 17: Pic("ready-made groups, the first on"); return false;
+                case 18: case 19: case 20: UI.FcPressEngine = (k - 18) * 5; return false; case 21: Pic("three engines picked on the map"); return false; case 22: Press("MAKE A GROUP"); return false; case 23: foreach (char c in "Test trio") UI.FcChar(c); UI.FcCommit(true); return false;
+                case 24: UI.scroll = -11; return false; case 25: Pic("a group made of them, scrolled"); return false; case 26: UI.scroll = -60; return false; case 27: Pic("the end of the page"); return false;
+                case 28: { bool used = UI.GroupKey(pv, 2); Console.WriteLine($"FCCHECK key 2: {used}, {UI.toast}; groups {string.Join(", ", pv.Groups.Select(g => $"{g.Name} {g.Cells.Count}"))}"); return false; }
+                case 29: Press("CLOSE (TAB)"); return false; case 30: Console.WriteLine($"FCCHECK closed: {!UI.fcOpen}"); return true;
             }
         }
         if (fcShot % 2 == 0 && !fcReady) { UI.FcGo(page); fcReady = true; fcNext = el + .8; return false; }

@@ -29,6 +29,7 @@ public static class VesselSave
                 ["ring"] = v.Ring is { } rg ? new JsonObject { ["n"] = rg.N, ["r"] = rg.Rout, ["layers"] = rg.T, ["width"] = rg.W, ["cx"] = rg.Cx, ["cy"] = rg.Cy, ["z0"] = rg.Z0, ["hull"] = rg.Hull, ["nose"] = rg.Nose, ["tip"] = rg.Tip } : null,
                 ["seams"] = v.Seams.Count == 0 ? null : new JsonArray(v.Seams.Select(sm => (JsonNode)new JsonObject { ["name"] = sm.Name, ["other"] = sm.Other, ["bearing"] = sm.HadBearing, ["cells"] = new JsonArray(sm.Cells.SelectMany(k => new[] { Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)) }).Select(q => (JsonNode)q).ToArray()) }).ToArray()),
                 ["engines"] = new JsonArray(v.Engines.Select(k => (JsonNode)new JsonArray(Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)))).ToArray()),
+                ["engine_groups"] = EngineGroups.Save(v),
                 ["home"] = v.Home ? new JsonObject { ["band"] = v.HomeB, ["face"] = v.HomeF, ["x"] = v.HomeX, ["y"] = v.HomeY, ["z"] = v.HomeZ } : null,
             });
             using var ms = new MemoryStream();
@@ -97,6 +98,7 @@ public static class VesselSave
             if (n["ring"] is JsonObject rj) v.Ring = rj["hull"] is JsonNode hu && (bool)hu ? RingBand.HullSkin((double)rj["r"], (int)rj["width"], (double)rj["cy"], (double)rj["cx"], (double)rj["z0"], (int)rj["n"], rj["nose"] is JsonNode no ? (int)no : 0, rj["tip"] is JsonNode tp ? (double)tp : 0, asSaved: true) : new RingBand((double)rj["r"], (int)rj["layers"], (int)rj["width"], (double)rj["cx"], (double)rj["cy"], (double)rj["z0"], (int)rj["n"]); // before its cells: they are placed on it
             if (n["engines"] is JsonArray ea) foreach (var a in ea) v.Engines.Add(Vessel.CellKey((int)a[0], (int)a[1], (int)a[2]));
             if (n["seams"] is JsonArray seamsJ) foreach (var sm in seamsJ.OfType<JsonObject>()) { var ds = new Vessel.DockSeam { Name = (string)sm["name"], Other = (string)sm["other"], HadBearing = sm["bearing"] is JsonNode hb && (bool)hb }; if (sm["cells"] is JsonArray cj) for (int i = 0; i + 2 < cj.Count; i += 3) ds.Cells.Add(Vessel.CellKey((int)cj[i], (int)cj[i + 1], (int)cj[i + 2])); v.Seams.Add(ds); }
+            EngineGroups.Load(v, n["engine_groups"]);
             if (n["home"] is JsonObject h) { v.Home = true; v.HomeB = (int)h["band"]; v.HomeF = (int)h["face"]; v.HomeX = (int)h["x"]; v.HomeY = (int)h["y"]; v.HomeZ = (int)h["z"]; }
             var cells = new List<(int x, int y, int z, int id, int st)>(); var ents = new Dictionary<long, BlockEntity>();
             // buffered, the chunk arrays read whole: 2-byte reads straight from the decompressor took 19 s for a 300,000-block ring

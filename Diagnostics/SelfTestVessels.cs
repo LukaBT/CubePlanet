@@ -106,7 +106,8 @@ public static partial class SelfTest
             var pa = VesselDocking.Ports(st).First(); var pb = VesselDocking.Ports(sh).First();
             bool ready = VesselDocking.Ready(pa, pb, out string notWhy);
             var (p0, l0) = Mom(new[] { st, sh });
-            var m = VesselDocking.Dock(pa, pb, out string why);
+            sh.Groups.Add(new EngineGroup { Name = "MAIN", Limit = .6, Cells = VesselPhysics.Get(sh).Engines.Where(e => !e.D.Rcs).Select(e => e.Key).ToHashSet() }); int grouped = sh.Groups[0].Cells.Count; // (an engine group goes with its engine, turned into the station's grid and back out)
+            var m = VesselDocking.Dock(pa, pb, out string why); bool groupIn = m != null && m.Groups.Count == 1 && m.Groups[0].Limit == .6 && grouped > 0 && EngineGroups.Engines(m, m.Groups[0]).Count == grouped && m.Groups[0].Cells.Contains(Vessel.CellKey(0, 10, 0));
             var (p1, l1) = Mom(Vessels.All);
             // the heavier one (the station, with its chest) keeps its grid; the shuttle's engine (nozzle down in its grid) is now nozzle up, 10 cells out
             var keep = m; int engine = m?.Get(0, 10, 0) ?? 0; V3 nozzle = engine != 0 ? VesselPhysics.NorthDir(DEFS[engine], m.StateAt(0, 10, 0)) : new V3();
@@ -116,6 +117,9 @@ public static partial class SelfTest
             // ---- undocking: two vessels again, pushed apart along the ports, momentum kept
             int off = m == null ? 0 : VesselDocking.Undock(m); var (p2, l2) = Mom(Vessels.All);
             var other = Vessels.All.FirstOrDefault(v => v != m);
+            var withEngine = Vessels.All.FirstOrDefault(v => VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)); var without = Vessels.All.FirstOrDefault(v => v != withEngine); // (either side may keep the grid)
+            Check(groupIn && withEngine != null && without != null && without.Groups.Count == 0 && withEngine.Groups.Count == 1 && withEngine.Groups[0].Name == "MAIN" && withEngine.Groups[0].Limit == .6 && EngineGroups.Engines(withEngine, withEngine.Groups[0]).Count == grouped,
+                  $"its engine group ({grouped} engine) goes with it into the station's grid ({(groupIn ? "found" : "LOST")}) and out again (on {withEngine?.Name}, the one with the engine, {withEngine?.Count} blocks; the other has {without?.Groups.Count})");
             double sep = other == null ? 0 : M.Dot(other.Vel - m.Vel, M.Nrm(other.ToWorld(other.CoM) - m.ToWorld(m.CoM)));
             Check(off == 1 && Vessels.All.Count == 2 && Math.Min(other.Count, m.Count) == 6 && other.Count + m.Count == n && sep > 0 && (p2 - p1).Len < 1e-9 * p1.Len && (l2 - l1).Len < 1e-9 * l1.Len,
                   $"undocking splits them at the ports again ({other?.Count} blocks come off, {sep:0.000} m/s apart), momentum kept");

@@ -11,19 +11,20 @@ namespace CubePlanet;
 public static partial class UI
 {
     public static bool fcOpen; static int fcPage; static double fcScroll, fcHeight; static bool fcWhole;
-    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ROOMS", "POWER" };
+    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ENGINES", "ROOMS", "POWER" };
     static FlightData fd; static List<FlightData.RoomInfo> fcRooms = new(); static List<FlightData.Grid> fcGrids = new(); static List<(string text, bool red)> fcAlarms = new(); static long fcAt; static Vessel fcV;
     static string fcAsk; static long fcAskT; // a button that asks to be clicked again
-    static GasRoom fcNaming; static string fcName = "";
-    /// <summary>A room's name is being typed: the keyboard is the box's.</summary>
-    public static bool FcEditing => fcOpen && fcNaming != null;
-    public static void FcChar(char c) { c = char.ToUpperInvariant(c); if (fcNaming != null && fcName.Length < 24 && FONT.ContainsKey(c)) fcName += c; }
+    static object fcTyping; static Action<string> fcKeep; static string fcName = "";
+    /// <summary>A name is being typed (a room's, an engine group's): the keyboard is the box's.</summary>
+    public static bool FcEditing => fcOpen && fcTyping != null;
+    static void FcType(object what, Action<string> keep) { fcTyping = what; fcKeep = keep; fcName = ""; }
+    public static void FcChar(char c) { c = char.ToUpperInvariant(c); if (fcTyping != null && fcName.Length < EngineGroup.MaxName && FONT.ContainsKey(c)) fcName += c; }
     public static void FcBackspace() { if (fcName.Length > 0) fcName = fcName[..^1]; }
-    public static void FcCommit(bool keep) { if (keep && fcNaming != null) FlightData.Rename(fcNaming, fcName); fcNaming = null; fcAt = 0; }
+    public static void FcCommit(bool keep) { if (keep && fcTyping != null) fcKeep(fcName); fcTyping = null; fcAt = 0; }
 
     public static void ToggleFlightComputer() { if (fcOpen) { CloseFlightComputer(); return; } if (!Pilot.Seated) return; CloseScreen(); settingsOpen = false; fcOpen = true; fcAt = 0; }
-    public static void CloseFlightComputer() { fcOpen = false; fcNaming = null; fcAsk = null; }
-    public static void FcGo(int page) { fcPage = Math.Clamp(page, 0, FcPages.Length - 1); fcScroll = 0; fcNaming = null; }
+    public static void CloseFlightComputer() { fcOpen = false; fcTyping = null; fcAsk = null; fcPaint = false; }
+    public static void FcGo(int page) { fcPage = Math.Clamp(page, 0, FcPages.Length - 1); fcScroll = 0; fcTyping = null; }
 
     // ---------- text of numbers ----------
     static readonly CultureInfo IC = CultureInfo.InvariantCulture;
@@ -42,6 +43,8 @@ public static partial class UI
     sealed class FcBox
     {
         public string Title; public readonly List<(double h, Action<double, double, double> draw)> Rows = new(); public double Lines => 1.7 + Rows.Sum(r => r.h);
+        /// <summary>The column it keeps (-1: under the shortest): boxes that change must not move the buttons of others under the mouse.</summary>
+        public int Col = -1;
         public FcBox(string t) { Title = t; }
         public FcBox Row(string label, string value, Col? c = null)
         { Rows.Add((1, (x, y, w) => { var k = c ?? cWhite; double room = w - TextW(value, fs) - 2 * GW * fs; int n = Math.Max(0, (int)(room / (GW * fs))); Text(label.Length > n ? label[..n] : label, x, y, fs, cDim.R, cDim.G, cDim.B); Text(value, x + w - TextW(value, fs) + fs, y, fs, k.R, k.G, k.B); })); return this; }
@@ -94,14 +97,14 @@ public static partial class UI
         if (fd.CanSplit) { string t = fcWhole ? "SHOWING: SHIP AND STATION" : "SHOWING: THE SHIP"; double tw = TextW(t, fs) + 12 * fs; if (FcButton(tx + 8 * fs, y, tw, t, cWhite)) { fcWhole = !fcWhole; fcAt = 0; } }
         { double tw = TextW("CLOSE (TAB)", fs) + 12 * fs; if (FcButton(x + w - pad - tw, y, tw, "CLOSE (TAB)", cDim)) { CloseFlightComputer(); return; } }
         y += 13 * fs + pad;
-        var boxes = fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcRoomsPage(), _ => FcPower() };
+        var boxes = fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcEngines(v), 3 => FcRoomsPage(), _ => FcPower() };
         // the boxes into columns, each under the shortest one; scrolled by the wheel
         fcTop = y; fcBottom = H - m - pad; double gap = 6 * fs, cw0 = 46 * GW * fs; int cols = Math.Clamp((int)((w - 2 * pad + gap) / (cw0 + gap)), 1, 4); double cw = (w - 2 * pad - gap * (cols - 1)) / cols;
         double view = fcBottom - fcTop; if (scroll != 0) { fcScroll -= scroll * 3 * lh; scroll = 0; } fcScroll = Math.Clamp(fcScroll, 0, Math.Max(0, fcHeight - view));
         var top = new double[cols];
         foreach (var b in boxes)
         {
-            int c = Array.IndexOf(top, top.Min()); double bx = x + pad + c * (cw + gap), by = top[c], bh = b.Lines * lh + 4 * fs; top[c] += bh + gap;
+            int c = b.Col >= 0 && cols > 1 ? Math.Min(b.Col, cols - 1) : Array.IndexOf(top, top.Min()); double bx = x + pad + c * (cw + gap), by = top[c], bh = b.Lines * lh + 4 * fs; top[c] += bh + gap;
             double sy = fcTop + by - fcScroll, y0 = Math.Max(sy, fcTop), y1 = Math.Min(sy + bh, fcBottom); if (y1 <= y0) continue;
             Rect(bx, y0, cw, y1 - y0, 1, 1, 1, .055f); double ry = sy + 5 * fs, ix = bx + 7 * fs, iw = cw - 14 * fs;
             if (ry >= fcTop - 1 && ry + 8 * fs <= fcBottom) Text(b.Title, ix, ry, fs, cBlue.R, cBlue.G, cBlue.B);
@@ -225,9 +228,9 @@ public static partial class UI
             if (!i.Tank) b.Row("OXYGEN TO BREATHE", $"{i.O2Bar.ToString("0.000", IC)} BAR  {(i.O2Bar < .16 ? "TOO LITTLE" : i.O2Bar > .5 ? "TOO MUCH" : "GOOD")}", i.O2Bar is >= .16 and <= .5 ? cGood : cBad);
             if (Math.Abs(r.HeatInW) + Math.Abs(r.HeatOutW) > 1) b.Row("HEAT IN / LOST", $"{(r.HeatInW / 1000).ToString("N1", IC)} / {(r.HeatOutW / 1000).ToString("N1", IC)} KW");
             (i.Tank ? b : b.Row("WALLS HOLD", $"{r.WeakRating.ToString("0.0", IC)} BAR")).Row("LEAKS", r.Leaking ? $"{r.Holes} M2 OF HOLES" : "NONE", r.Leaking ? cBad : cGood);
-            if (fcNaming == r) b.Note("NAME: " + fcName + (Environment.TickCount64 / 400 % 2 == 0 ? "_" : ""), cWarn).Note("ENTER: KEEP IT   ESC: CANCEL");
-            else if (r.Leaking && r.HoleCells is { Count: > 0 }) b.Buttons(("SHOW THE LEAK", false, () => FcShowLeak(r)), ("RENAME", false, () => { fcNaming = r; fcName = ""; }));
-            else b.Buttons(("RENAME", false, () => { fcNaming = r; fcName = ""; }));
+            if (fcTyping == r) b.Note("NAME: " + fcName + (Environment.TickCount64 / 400 % 2 == 0 ? "_" : ""), cWarn).Note("ENTER: KEEP IT   ESC: CANCEL");
+            else if (r.Leaking && r.HoleCells is { Count: > 0 }) b.Buttons(("SHOW THE LEAK", false, () => FcShowLeak(r)), ("RENAME", false, () => FcType(r, s => FlightData.Rename(r, s))));
+            else b.Buttons(("RENAME", false, () => FcType(r, s => FlightData.Rename(r, s))));
         }
         return res;
     }

@@ -41,7 +41,24 @@ public static partial class SelfTest
                       && Math.Abs(s2.PropKg - 150000) < 2000 && Math.Abs(s2.Dv - dv2) < .01 && Math.Abs(d.Dry + d.PropKg + d.ThrusterKg - d.Mass) < 1e-6 && d.Pic != null && d.Pic.Tanks.Count == 4,
                       $"the flight computer: {d.Stages.Count} stages of {s1.Mass / 1000:0.0} and {s2.Mass / 1000:0.0} t, together {d.Mass / 1000:0.0} of {ss.Mass / 1000:0.0} t; {s1.Engines.Where(e => !e.Rcs).Sum(e => e.Count)} and {s2.Engines.Where(e => !e.Rcs).Sum(e => e.Count)} engines, {s1.ThrustVac / 1e6:0.0} MN; the ship's {s2.PropKg / 1000:0.0} t give {s2.Dv:0} m/s; 4 tanks in its side view ({d.Pic?.Tanks.Count})");
             }
+            // ---- engine groups: ready-made, switched, limited, saved, the thrusters of one put off; then staged: each group goes with its engines
+            int boosterGroups = 0, shipGroups = 0;
+            {
+                var d = FlightData.Make(ss, null, false); int made = EngineGroups.Standard(ss, e => d.StageOfSeg(e.Seg)?.No ?? 0, _ => true); var inf = VesselPhysics.Get(ss); V3 com = ss.ToWorld(ss.CoM);
+                var ce = ss.Groups.First(g => g.Name == "S1 CENTRE"); var ou = ss.Groups.First(g => g.Name == "S1 OUTER"); EngineGroups.Switch(ss, ce, true); int litC = ss.Engines.Count; EngineGroups.Switch(ss, ou, true); ou.Limit = .5; ss.Throttle = 1;
+                double one = inf.Engines.First(e => ce.Cells.Contains(e.Key)).D.Thrust(0), th = VesselPhysics.Burn(ss, inf, com, 0, .001).thrust, want = one * (ce.Cells.Count + ou.Cells.Count * .5);
+                EngineGroups.Switch(ss, ou, false); double th2 = VesselPhysics.Burn(ss, inf, com, 0, .001).thrust; ss.Throttle = 0;
+                var rcs = new EngineGroup { Name = "THRUSTERS", Cells = inf.Engines.Where(e => e.D.Rcs).Select(e => e.Key).ToHashSet() }; ss.Groups.Add(rcs); ss.Trans = new V3(1, 0, 0); double f1 = VesselPhysics.Burn(ss, inf, com, 0, .001).F.Len; EngineGroups.Switch(ss, rcs, false); double f2 = VesselPhysics.Burn(ss, inf, com, 0, .001).F.Len; ss.Trans = new V3();
+                string j1 = EngineGroups.Save(ss).ToJsonString(); EngineGroups.Load(ss, System.Text.Json.Nodes.JsonNode.Parse(j1)); bool same = EngineGroups.Save(ss).ToJsonString() == j1 && ss.Groups.Count == 5 && ss.RcsOff.Count == rcs.Cells.Count; EngineGroups.Switch(ss, ss.Groups[^1], true); ss.Groups.RemoveAt(4);
+                var js = d.Joints(); var dk = d.Docks();
+                Check(made == 4 && ce.Cells.Count + ou.Cells.Count == 33 && litC == ce.Cells.Count && Math.Abs(th / want - 1) < 1e-6 && Math.Abs(th2 / (one * ce.Cells.Count) - 1) < 1e-6 && f1 > 100 && f2 < 1e-6 && same && ss.RcsOff.Count == 0,
+                      $"engine groups: {made} ready-made ({ce.Cells.Count} in the booster's centre, {ou.Cells.Count} outer); the outer at 50 % gives {th / 1e6:0.0} of {want / 1e6:0.0} MN, off {th2 / 1e6:0.0}; thrusters push {f1 / 1000:0.0} kN, switched off {f2 / 1000:0.0}; saved and loaded the same");
+                Check(js.Count == 1 && js[0].Hull && js[0].A == "STAGE 1" && js[0].B == "STAGE 2" && dk.Count == 1 && !dk[0].Docked && dk[0].Hatch && d.Legs.Count == 4, $"the flight computer lists {js.Count} decoupler ({(js.Count > 0 ? js[0].A + " / " + js[0].B : "-")}), {dk.Count} docking hatch, {d.Legs.Count} landing legs");
+                ss.Engines.Clear(); ss.Throttle = 0;
+            }
             ss.Asleep = false; VesselSplit.Stage(ss); VesselSplit.Stage(ss); ss.Throttle = 0;
+            foreach (var o in Vessels.All) { var en = VesselPhysics.Get(o).Engines.Select(e => e.Key).ToHashSet(); foreach (var eg in o.Groups) if (eg.Cells.IsSubsetOf(en)) { if (VesselPhysics.Get(o).Pod != null) shipGroups++; else boosterGroups++; } }
+            Check(shipGroups == 2 && boosterGroups == 2 && Vessels.All.Sum(o => o.Groups.Count) == 4, $"staged, the booster takes its {boosterGroups} engine groups and the ship keeps its {shipGroups}");
             // (the self-test's planet is 1.2 km across: gravity there falls to a quarter in 2.5 km. Steady gravity and sea-level air instead.)
             VesselPhysics.GravityOverride = p => up * -9.81; VesselPhysics.DensityOverride = 1.2; VesselPhysics.BarOverride = 1.01325;
             var ship = Vessels.All.FirstOrDefault(o => VesselPhysics.Get(o).Pod != null); foreach (var o in Vessels.All.Where(o => o != ship).ToList()) Vessels.Remove(o);

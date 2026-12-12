@@ -245,7 +245,7 @@ public sealed class IonEngineBehavior : BlockBehavior, IEnergyMachine
     {
         if (e.Pos.V == 0 || e.Pos.Vessel is not { } v || DEFS[e.BlockId]?.Vessel?.Engine is not { } d) return 0;
         long k = Vessel.CellKey(e.Pos.X, e.Pos.Y, e.Pos.Z);
-        return v.Engines.Contains(k) && v.Throttle > 0 ? d.Power * Math.Clamp(v.Throttle, 0, 1) : 0;
+        return v.Engines.Contains(k) && v.Throttle > 0 ? d.Power * Math.Clamp(v.Throttle, 0, 1) * EngineGroups.LimitNow(v, k) : 0;
     }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { double w = Want(e); if (w > 0) p.Demand = w * dt; }
     public void Settle(BlockEntity e, double dt, double made, double got) { double w = Want(e); e.SetNum("powered", w > 0 ? Math.Clamp(got / (w * dt), 0, 1) : 0); }

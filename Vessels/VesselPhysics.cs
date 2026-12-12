@@ -450,7 +450,8 @@ public static class VesselPhysics
                 // RCS: in proportion to how much the commanded translation points its way, plus how well its push turns the vessel the
                 // commanded way (only thrusters whose push is mostly a turn that way: not those that would mostly shove it); engines: lit
                 // ones at the throttle
-                double thr = e.D.Rcs ? Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) : v.Engines.Contains(e.Key) ? Math.Clamp(v.Throttle, 0, 1) : 0;
+                double thr = e.D.Rcs ? Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) : v.Engines.Contains(e.Key) ? Math.Clamp(v.Throttle, 0, 1) * EngineGroups.LimitNow(v, e.Key) : 0;
+                if (e.D.Rcs && EngineGroups.ThrusterOff(v, e.Key)) { e.Fire = 0; continue; } // (switched off with its group)
                 if (e.D.Rcs && turnL > 1e-6)
                 {
                     V3 arm = v.DirToWorld(e.At - comL), tq = M.Cross(arm, v.DirToWorld(e.Dir)); double tl = tq.Len, c = tl > 1e-9 ? M.Dot(tq / tl, turnW / turnL) : 0;
