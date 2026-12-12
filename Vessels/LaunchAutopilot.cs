@@ -260,7 +260,8 @@ public static class LaunchAutopilot
         return (kg, cap > 0 ? kg / cap : 0);
     }
     /// <summary>The velocity change (m/s) the burning engines still have in their tanks (vacuum Isp).</summary>
-    public static double DvLeft(Vessel v)
+    /// <param name="all">Every engine lit (or of the stage lit next) counted by its flow, for what is shown; the autopilots plan with the first's alone.</param>
+    public static double DvLeft(Vessel v, bool all = false)
     {
         var inf = VesselPhysics.Get(v); var e = inf.Engines.FirstOrDefault(q => !q.D.Rcs && v.Engines.Contains(q.Key)) ?? inf.Engines.FirstOrDefault(q => !q.D.Rcs);
         if (e == null) return 0;
@@ -272,7 +273,9 @@ public static class LaunchAutopilot
             if (room.Holds == TankPortBehavior.LiquidOf(e.D.Fuel)) f += TankPortBehavior.Kg(room); else if (room.Holds == TankPortBehavior.LiquidOf(e.D.Oxidizer)) o += TankPortBehavior.Kg(room);
         }
         double burnable = Math.Min(f * (1 + e.D.Mix), e.D.Mix > 0 ? o * (1 + e.D.Mix) / e.D.Mix : f);
-        return e.D.IspVac * VesselPart.G0 * Math.Log(v.Mass / (v.Mass - burnable));
+        double ve = e.D.IspVac * VesselPart.G0;
+        if (all) { var es = inf.Engines.Where(q => !q.D.Rcs && q.Seg == e.Seg && (v.Engines.Count == 0 || !v.Engines.Contains(e.Key) || v.Engines.Contains(q.Key))).ToList(); double fl = es.Sum(q => q.D.MassFlow); if (fl > 0) ve = es.Sum(q => q.D.ThrustVac) / fl; }
+        return ve * Math.Log(v.Mass / (v.Mass - burnable));
     }
     internal static double MaxThrust(Vessel v)
     {

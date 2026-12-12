@@ -1941,3 +1941,27 @@ up, and the ship burnt 470 t to make up for it.
   off; the user's lost a thruster). It stands 22 m off now. Whole missions with 115, 130 and 145 t kept: 0.3 to 0.4 m off the middle, 0.6 to
   3.5 m/s; 105 t runs dry 127 m up.
 - CP_LAND_DBG=1 prints the landing burn twice a second, LAUNCH_HUD=1 the pod's HUD in --launchsaved.
+
+## 35. The flight computer, step 1: overview, stages, rooms, power (2026-12-12)
+
+**Tab** in a pod's seat opens it (Tab, Esc or its button close it; Esc from the seat still opens the settings). The game runs on behind it
+and the flight keys still fly. Numbers: Vessels/FlightData.cs (no drawing, tested); pages: UI/FlightComputer.cs, boxes of rows in as many
+columns as fit, the wheel scrolls, 4 times a second.
+
+- **The strip** on every page: how the ship flies (landed, in the air, suborbital, in orbit, docked), height, speed, climb, thrust to weight
+  now and full, delta-v, propellant, the cabin's air, power, and alarms: a leaking room, low oxygen or pressure, power short, batteries
+  empty within 10 minutes, the ground within 2 minutes (no autopilot landing), the burning stage under 5 %.
+- **Overview**: a side view (stages by colour, the tanks filled as they are), masses, propellant by kind (thrusters' own apart), stages, engines.
+- **Stages**: what holds together when the decouplers fire (VesselPhysics' segments joined across a hull's skin: its frames and thruster
+  pods are not stages). Mass, propellant by kind, engines, thrust, what it lifts, thrust to weight, burn time, delta-v (each propellant's
+  engines in turn), what it can't burn for want of the other. LIGHT ENGINES leaves the throttle alone; DROP THIS STAGE fires its decouplers;
+  both ask twice and do nothing while an autopilot flies.
+- **Rooms**: pressure, temperature, volume, gas mass and make-up, oxygen's share of the pressure, liquid, heat, walls, leaks (SHOW THE LEAK
+  marks the hole's cells red for a minute). RENAME keeps the name in the valve's or port's block entity.
+- **Power**, by network: made, used, wanted, lost, batteries and how long they last, machines by kind; a click switches every machine of a kind
+  off or on (a number in its block entity, EnergyNet.OffKey: it plans nothing). A station's idle networks are one box.
+- **Docked**, a ship is part of the station's vessel: it is shown alone (the docking seam's side the pod is on), or with the station.
+- The HUD's m/s left counts every lit engine, not the first kind alone (5,593 m/s for the tanker's ship, it said 5,346).
+- `--fccheck PREFIX` (with --bench, --world, --benchplayer) takes a picture of every page and clicks its buttons.
+
+To come: engine groups and single decouplers; orbits (drawn, and flown to ones typed in) and landing anywhere; docking from any orbit.

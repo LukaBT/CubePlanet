@@ -34,6 +34,13 @@ public static partial class SelfTest
                 ss.Engines.Clear(); ss.Throttle = 0; ss.Asleep = true; bool refused = !LandingAutopilot.Start(ss, out string pw) && ss.Engines.Count == 0;
                 Check(kept && refused, $"a Starship on its pad: lighting it twice lights {lit1} engines and lets no stage go ({l1}; {l2}); the landing autopilot leaves it alone ({pw})");
             }
+            {   // ---- the flight computer's stages: two, their masses adding up to the vessel's, the booster's engines and thrust, the ship's tanks and speed
+                var d = FlightData.Make(ss, null, false); var s1 = d.Stages[0]; var s2 = d.Stages[^1]; var inf = VesselPhysics.Get(ss);
+                double th = inf.Engines.Where(e => !e.D.Rcs && e.Y < DemoWorld.SsY0 + DemoWorld.SsBoosterTop).Sum(e => e.D.ThrustVac), dv2 = s2.ThrustVac / s2.Flow * Math.Log(s2.Mass / (s2.Mass - s2.Burnable));
+                Check(d.Stages.Count == 2 && Math.Abs(d.Mass - ss.Mass) < 1e-6 * ss.Mass && s1.Engines.Where(e => !e.Rcs).Sum(e => e.Count) == 33 && s2.Engines.Where(e => !e.Rcs).Sum(e => e.Count) == 6 && Math.Abs(s1.ThrustVac - th) < 1 && Math.Abs(s1.MassLit - ss.Mass) < 1
+                      && Math.Abs(s2.PropKg - 150000) < 2000 && Math.Abs(s2.Dv - dv2) < .01 && Math.Abs(d.Dry + d.PropKg + d.ThrusterKg - d.Mass) < 1e-6 && d.Pic != null && d.Pic.Tanks.Count == 4,
+                      $"the flight computer: {d.Stages.Count} stages of {s1.Mass / 1000:0.0} and {s2.Mass / 1000:0.0} t, together {d.Mass / 1000:0.0} of {ss.Mass / 1000:0.0} t; {s1.Engines.Where(e => !e.Rcs).Sum(e => e.Count)} and {s2.Engines.Where(e => !e.Rcs).Sum(e => e.Count)} engines, {s1.ThrustVac / 1e6:0.0} MN; the ship's {s2.PropKg / 1000:0.0} t give {s2.Dv:0} m/s; 4 tanks in its side view ({d.Pic?.Tanks.Count})");
+            }
             ss.Asleep = false; VesselSplit.Stage(ss); VesselSplit.Stage(ss); ss.Throttle = 0;
             // (the self-test's planet is 1.2 km across: gravity there falls to a quarter in 2.5 km. Steady gravity and sea-level air instead.)
             VesselPhysics.GravityOverride = p => up * -9.81; VesselPhysics.DensityOverride = 1.2; VesselPhysics.BarOverride = 1.01325;

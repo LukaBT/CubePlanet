@@ -54,6 +54,13 @@ public static partial class SelfTest
             var joined = VesselDocking.Dock(pa, pb, out string why);
             Check(joined != null && Math.Abs(joined.Mass - m0) < 1e-6 * m0 && (joined.Vel - vel0).Len < 1e-3 && (b.Vcom - vel0).Len < 1e-3,
                   $"docked, the spine's tank liquid (a lump: {m0 / 2000:0} t) comes along at once: the joined mass {joined?.Mass / 1000:0} t of {m0 / 1000:0} t, its speed {((joined?.Vel ?? vel0) - vel0).Len:0.000} m/s off, the pair's {(b.Vcom - vel0).Len:0.000} m/s (it was shared over the mass without it: +28 % for the big station)");
+            {   // the flight computer: the docked ship alone, and the two together
+                var seam = joined?.Seams.FirstOrDefault(); bool shipSmaller = seam != null && seam.Cells.Count == joined.Cells().Count(c => seam.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z)));
+                (int x, int y, int z)? at = null; if (seam != null) foreach (var c in joined.Cells()) if (seam.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) { at = (c.x, c.y, c.z); break; }
+                var part = joined == null ? null : FlightData.Make(joined, at, true); var rest = joined == null ? null : FlightData.Make(joined, null, false);
+                Check(part != null && shipSmaller && part.ShipOnly && part.CanSplit && part.Blocks == seam.Cells.Count && part.Mass < rest.Mass && Math.Abs(rest.Mass - joined.Mass) < 1e-6 * joined.Mass,
+                      $"the flight computer takes the docked side alone ({part?.Blocks} blocks, {part?.Mass / 1000:0.0} t) or the whole ({rest?.Mass / 1000:0.0} t, the vessel {joined?.Mass / 1000:0.0})");
+            }
             double moved = (b.Point - P0).Len, turned = Math.Acos(Math.Clamp(M.Dot(b.Axis, A0), -1, 1));
             Check(joined == rk && b.Spine == rk && Bearings.Of(rk) == b && !Vessels.All.Contains(spine) && rk.Count == spineN + rkN && rk.Ring is { Hull: true } && moved < .05 && turned < 1e-9 && Math.Abs(b.RingSpin - spin0) < 1e-9,
                   $"docked ({why ?? "joined"}): the spine's {spineN} blocks came into the rocket's grid (the rocket keeps its hull), the bearing's spine is the rocket now; the joint's point {moved * 1000:0} mm from where it was, its axis {turned:0e0} rad off, the ring on at {Pilot.Rpm(b.RingSpin):0.00} rpm");

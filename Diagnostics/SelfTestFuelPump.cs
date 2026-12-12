@@ -41,7 +41,17 @@ public static partial class SelfTest
             v.Set(2, 2, 8, 0); Ticks(30);
             double b2 = TankPortBehavior.Kg(tb);
             Check(Math.Abs(b2 - b1) < 1e-6 && PropellantPumpBehavior.TanksOn(pump, true).Count == 0, $"undocked (a docking port gone) the line ends and it stops: {Mass.Text(b2)} still");
-            Put(2, 2, 8, "docking_port"); Ticks(800);
+            Put(2, 2, 8, "docking_port");
+            // ---- the flight computer's power and room pages: the pump's use, its battery emptying, switched off and on; the tanks' kg; a name
+            {
+                FlightData.Power(v); Ticks(5); var g1 = FlightData.Power(v); var k1 = g1.Count == 1 ? g1[0].Kinds.FirstOrDefault(k => k.Id == pumpId) : null; double usedW = k1?.Used ?? 0, fromB = g1.Count == 1 ? g1[0].FromBatteries : 0, empty = g1.Count == 1 ? g1[0].EmptyIn : 0;
+                if (k1 != null) FlightData.Switch(k1, true); double bOff = TankPortBehavior.Kg(tb); Ticks(5); double moved = TankPortBehavior.Kg(tb) - bOff; var g2 = FlightData.Power(v); int off = g2.Sum(g => g.Kinds.Where(k => k.Id == pumpId).Sum(k => k.Off));
+                if (k1 != null) FlightData.Switch(k1, false); Ticks(5); double again = TankPortBehavior.Kg(tb) - bOff;
+                var rooms = FlightData.Rooms(v, null); FlightData.Rename(ta, "MAIN TANK"); bool named = FlightData.Rooms(v, null).Any(r => r.Name == "MAIN TANK" && r.Room == ta) && TankPortBehavior.Tank(ta.Valve) == ta; FlightData.Rename(ta, "");
+                Check(Math.Abs(usedW - PropellantPumpBehavior.Power) < .5 && fromB > usedW - .01 && empty > 0 && empty <= BatteryBehavior.Capacity / usedW && moved == 0 && off == 1 && again > 500 && rooms.Count == 2 && rooms.All(r => r.Tank) && Math.Abs(rooms.Sum(r => r.LiquidKg) - TankPortBehavior.Kg(ta) - TankPortBehavior.Kg(tb)) < 1 && named,
+                      $"the flight computer: the pump uses {usedW:0.0} E/s, the battery gives {fromB:0.0} and is empty in {empty:0} s; switched off it moves {moved:0} kg, on again {again:0}; 2 tanks with {rooms.Sum(r => r.LiquidKg) / 1000:0.0} t, one renamed");
+            }
+            Ticks(800);
             double a3 = TankPortBehavior.Kg(ta), b3 = TankPortBehavior.Kg(tb);
             Check(a3 < 1 && Math.Abs(a3 + b3 - a0) < 1e-3 && pump.Num("flow") == 0,
                   $"docked again it runs until the tank behind it is empty: {Mass.Text(b3)} moved in all, {Mass.Text(a3)} left, nothing lost; then idle");

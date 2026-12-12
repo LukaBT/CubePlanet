@@ -48,6 +48,7 @@ public static partial class UI
         if (startScreen) { DrawStart(); return; }
         if (underwater) Rect(0, 0, W, H, 31 / 255f, 79 / 255f, 168 / 255f, .33f);
         DrawNav();
+        if (fcOpen) { DrawFlightComputer(); if (toastT > 0) toastT -= dt; if (toastT > 0) { double tw0 = TextW(toast, S) + 20; Rect(W / 2.0 - tw0 / 2, H - 30 * S, tw0, 12 * S + 8, 0, 0, 0, .85f); Text(toast, W / 2.0, H - 30 * S + 4, S, 1, 1, 1, 1, true); } if (settingsOpen) DrawSettings(); return; }
         // crosshair
         if (!Camera.C.orbit) { double cx = W / 2.0, cy = H / 2.0, L = 8 * S; Rect(cx - L - 1, cy - 1.5, 2 * L + 2, 3, 0, 0, 0, .5f); Rect(cx - 1.5, cy - L - 1, 3, 2 * L + 2, 0, 0, 0, .5f); Rect(cx - L, cy - 1, 2 * L, 2, 1, 1, 1, 1); Rect(cx - 1, cy - L, 2, 2 * L, 1, 1, 1, 1); }
         // HUD text

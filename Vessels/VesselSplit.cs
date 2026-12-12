@@ -239,6 +239,12 @@ public static class VesselSplit
         foreach (var e in inf.Engines) if (v.Engines.Contains(e.Key)) e.Out = false; // (found dry or not as they burn)
         return s;
     }
+    /// <summary>Fires the lowest decouplers and nothing else: the bottom stage goes, the next one is not lit (the flight computer's button).</summary>
+    public static string Drop(Vessel v)
+    {
+        var inf = VesselPhysics.Get(v); if (inf.Decouplers.Count == 0) return "No decouplers";
+        int low = inf.Decouplers.Min(d => d.Y); return $"{Split(v, inf.Decouplers.Where(d => d.Y == low).ToList()).Count - 1} part(s) let go";
+    }
     static string Ignite(Vessel v, VesselPhysics.Info inf)
     {
         var withEngines = inf.Engines.Where(e => !e.D.Rcs).Select(e => e.Seg).Distinct().ToList(); if (withEngines.Count == 0) return null;

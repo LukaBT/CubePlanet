@@ -280,7 +280,7 @@ public static class EnergyNet
         {
             if (s.level[s.node[i]] != 1) { WrongVoltage[net.Machines[i].Pos.Key] = s.level[s.node[i]]; continue; } // machines run on LV only
             long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-            MachineOf(net.Machines[i]).Plan(net.Machines[i], dt, ref plans[i]);
+            if (net.Machines[i].Num(OffKey) < .5) MachineOf(net.Machines[i]).Plan(net.Machines[i], dt, ref plans[i]); // (switched off from a flight computer: it makes and takes nothing)
             if (TypeProf != null) Note("plan " + DEFS[net.Machines[i].BlockId].IdName, tp);
             s.fix += plans[i].Fixed; s.dis += plans[i].Dispatch; s.dst += plans[i].DispatchStore; s.dem += plans[i].Demand; s.flex += plans[i].Flexible; s.sin += plans[i].StoreIn; s.sout += plans[i].StoreOut;
         }
@@ -386,9 +386,14 @@ public static class EnergyNet
         for (int i = 0; i < n; i++) if (net.Machines[i].Numbers.TryGetValue("energy", out double st) && BEH[net.Machines[i].BlockId] is BatteryBehavior) { net.Stored += st; net.Capacity += BatteryBehavior.Capacity; }
         s.mo = mo; s.go = go;
     }
+    /// <summary>A machine's number that switches it off (FlightData.Switch).</summary>
+    public const string OffKey = "switched_off";
+    /// <summary>What each machine made and got in the last step (E/s), kept only while someone looks (a flight computer's power page).</summary>
+    public static readonly Dictionary<long, (double made, double got)> LastFlow = new(); public static long WatchUntil;
     static void SettleStep(Step s, double dt)
     {
         var net = s.net; int n = net.Machines.Count;
+        if (Environment.TickCount64 < WatchUntil) for (int i = 0; i < n; i++) LastFlow[net.Machines[i].Pos.Key] = (s.mo[i] / dt, s.go[i] / dt); else if (LastFlow.Count > 0) LastFlow.Clear();
         for (int i = 0; i < n; i++)
         {
             long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;

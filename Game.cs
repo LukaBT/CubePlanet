@@ -149,7 +149,7 @@ public class Game : GameWindow
     bool Captured => CursorState == CursorState.Grabbed;
     void UpdateCursor()
     {
-        bool want = !(UI.startScreen || UI.settingsOpen || UI.invOpen);
+        bool want = !(UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen);
         if (want && !Captured) CursorState = CursorState.Grabbed; else if (!want && Captured) CursorState = CursorState.Normal;
     }
     /// <summary>Saves the world and goes back to the start screen (Esc > Leave world).</summary>
@@ -160,7 +160,7 @@ public class Game : GameWindow
         WorldSave.WaitPending();
         World.Leave();
         WorldSave.Current = null; WorldSave.CurrentName = null;
-        UI.settingsOpen = false; UI.CloseScreen(); UI.startScreen = true; UI.RefreshWorlds();
+        UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.startScreen = true; UI.RefreshWorlds();
         PlayerInventory.Init(); UI.Pick(2);
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
         if (name != null) UI.Note($"Saved {name}", 3);
@@ -199,6 +199,7 @@ public class Game : GameWindow
     void ToggleSettings()
     {
         if (UI.invOpen) { UI.CloseScreen(); return; } // Esc closes an open window first
+        if (UI.fcOpen) { UI.CloseFlightComputer(); return; }
         UI.settingsOpen = !UI.settingsOpen;
     }
 
@@ -207,6 +208,7 @@ public class Game : GameWindow
         base.OnTextInput(e);
         if (UI.SignEditing) { UI.SignChar((char)e.Unicode); return; }
         if (UI.NumEditing) { UI.NumChar((char)e.Unicode); return; }
+        if (UI.FcEditing) { UI.FcChar((char)e.Unicode); return; }
         if (UI.recipeSearchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.recipeSearch.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_' || ch == '-')) UI.recipeSearch += ch; return; }
         if (UI.searchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.search.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_')) UI.search += ch; return; }
         if (!UI.startScreen) return;
@@ -229,6 +231,11 @@ public class Game : GameWindow
             if (e.Key == Keys.Backspace) UI.NumBackspace();
             else if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.NumCommit();
             else if (e.Key == Keys.Escape) UI.NumCancel();
+            return;
+        }
+        if (UI.FcEditing)
+        {   // a room's name typed on the flight computer
+            if (e.Key == Keys.Backspace) UI.FcBackspace(); else if (e.Key is Keys.Enter or Keys.KeyPadEnter) UI.FcCommit(true); else if (e.Key == Keys.Escape) UI.FcCommit(false);
             return;
         }
         if (UI.recipeSearchFocus && UI.invOpen)
@@ -258,6 +265,7 @@ public class Game : GameWindow
         if (e.Key == Keys.F11) { UI.OnFullscreen?.Invoke(); return; }
         if (e.Key == Keys.F10 && !e.IsRepeat) { Settings.SET.vsync = Settings.SET.vsync > .5 ? 0 : 1; UI.Note(Settings.SET.vsync > .5 ? "VSync ON" : "VSync OFF (uncapped FPS)", 2); return; }
         if (e.IsRepeat) return;
+        if (Pilot.Seated && e.Key == Keys.Tab && !UI.settingsOpen && !UI.invOpen) { UI.ToggleFlightComputer(); return; } // the flight computer (Esc: settings)
         if (Pilot.Seated && Pilot.Key(e.Key)) return; // flying a vessel: Space stages, Z / X throttle, T SAS, C camera, F leave
         double t = Renderer.NowMs;
         switch (e.Key)
@@ -290,7 +298,7 @@ public class Game : GameWindow
         if (Program.Bench > 0) return;
         if (UI.startScreen) return;
         double deltaY = -e.OffsetY * 100;
-        if (UI.settingsOpen || UI.invOpen) UI.scroll += e.OffsetY; // settings panel / item palette scroll; the hotbar stays put
+        if (UI.settingsOpen || UI.invOpen || UI.fcOpen) UI.scroll += e.OffsetY; // settings panel / item palette scroll; the hotbar stays put
         else if (Camera.C.orbit) Camera.Zoom(Math.Pow(1.002, deltaY));
         else if (PlayerPhysics.P.on) UI.Pick((PlayerInventory.Selected + (deltaY > 0 ? 1 : 9)) % 10 + 1);
         else Camera.spd = Math.Max(.05, Math.Min(5000, Camera.spd * Math.Pow(1.2, -Math.Sign(deltaY))));
@@ -392,6 +400,32 @@ public class Game : GameWindow
     /// warp): a look from the control building, M, the countdown at 10x, liftoff at 1x, the climb at 5x, the coast at 10x, the orbit at
     /// 50x, the approach at 10x and the docking at 5x, M back to the building. A picture with the HUD at each step; true when done.</summary>
     int playShot, playPh = -1; double playNext = 3, playPhAt;
+    /// <summary>--fccheck prefix (a bench with --world, --benchplayer and a pilot in a pod): the flight computer opened, a picture of each page (and
+    /// of each scrolled down), prefix_N.png.</summary>
+    int fcShot, fcStep; double fcNext = 6;
+    bool FcCheckStep(double el)
+    {
+        if (Gpu.ShotPath != null || el < fcNext) return false;
+        if (!Pilot.Seated) { Console.WriteLine("FCCHECK nobody in a pod"); return true; }
+        if (!UI.fcOpen && fcStep < 15) { UI.ToggleFlightComputer(); fcNext = el + 1.5; return false; }
+        int page = fcShot / 2;
+        if (page >= UI.FcPages.Length)
+        {   // then its buttons, clicked with the mouse: a page, a stage's engines (asked twice), a room's name typed, the view of ship and station
+            if (Gpu.ShotPath != null) return false; int k = fcStep++; fcNext = el + .7; var pv = Pilot.V;
+            void Press(string b) { UI.FcPress = b; }
+            void Pic(string what) { Gpu.ShotPath = $"{Program.FcCheck}_{fcShot}.png"; Console.WriteLine($"FCCHECK {fcShot}: {what} | engines lit {pv.Engines.Count}, throttle {pv.Throttle:0.00}, note {UI.toast}"); fcShot++; }
+            switch (k)
+            {
+                case 0: Press("STAGES"); return false; case 1: Press("LIGHT ENGINES"); return false; case 2: Pic("LIGHT ENGINES clicked once"); return false; case 3: Press("SURE? CLICK AGAIN"); return false; case 4: Pic("clicked again"); return false;
+                case 5: Press("ROOMS"); return false; case 6: Press("RENAME"); return false; case 7: foreach (char c in "Crew deck") UI.FcChar(c); return false; case 8: Pic("a room being named"); return false; case 9: UI.FcCommit(true); return false; case 10: Pic("named"); return false;
+                case 11: Press("OVERVIEW"); return false; case 12: Press("SHOWING: THE SHIP"); return false; case 13: Pic("overview again (docked: ship and station)"); return false; case 14: Press("CLOSE (TAB)"); return false; case 15: Console.WriteLine($"FCCHECK closed: {!UI.fcOpen}"); return true;
+            }
+        }
+        if (fcShot % 2 == 0 && !fcReady) { UI.FcGo(page); fcReady = true; fcNext = el + .8; return false; }
+        if (fcShot % 2 == 1 && !fcReady) { UI.scroll = -40; fcReady = true; fcNext = el + .5; return false; }
+        Gpu.ShotPath = $"{Program.FcCheck}_{fcShot}.png"; Console.WriteLine($"FCCHECK {fcShot}: {UI.FcPages[page]}{(fcShot % 2 == 1 ? ", scrolled down" : "")}"); fcShot++; fcReady = false; fcNext = el + .4; return false;
+    }
+    bool fcReady;
     bool PlayLaunchStep(double el)
     {
         void Press(Keys k, int n = 1) { for (int i = 0; i < n; i++) OnKeyDown(new KeyboardKeyEventArgs(k, 0, 0, false)); }
@@ -561,6 +595,7 @@ public class Game : GameWindow
         if (Program.EvaDemo != null) EvaDemoStep((now - benchT0) / 1000);
         if (Program.StationCheck != null) StationCheck.Step((now - benchT0) / 1000);
         if (Program.PlayLaunch != null && PlayLaunchStep((now - benchT0) / 1000)) { Close(); return; }
+        if (Program.FcCheck != null && FcCheckStep((now - benchT0) / 1000)) { Close(); return; }
         if (Program.LaunchCheck != null) { LaunchCheck.Step((now - benchT0) / 1000); if (LaunchCheck.Finished && Gpu.ShotPath == null) { Close(); return; } }
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);

@@ -7,6 +7,7 @@ public static class Program
     public static bool OrientShow, HatchShow; // --orientshow: bench builds a wall in front of the camera with blocks placed onto its face
     public static bool Showcase; // --showcase: bench places example blocks in front of the camera
     public static string PlayLaunch; public static bool DockView; // --playlaunch prefix (with --world of a --demolaunch world, --benchplayer): played with key presses, prefix_N.png
+    public static string FcCheck; // --fccheck prefix (with --bench, --world, --benchplayer): the flight computer's pages, prefix_N.png
     public static string LaunchCheck; // --launchcheck prefix (with --world of a --demolaunch world, --benchplayer): the mission watched, prefix_N.png
     public static string StationCheck; // --stationcheck prefix (with --world of a --demostation world, --benchplayer): a scripted look around the station, prefix_N.png
     public static string EvaDemo; // --evademo prefix (with --world of a --demoorbit world): leaves the seat at 3 s and floats beside the ship; prefix_N.png every 4 s
@@ -43,6 +44,7 @@ public static class Program
             if (args[i] == "--evademo") EvaDemo = args[i + 1];
             if (args[i] == "--stationcheck") StationCheck = args[i + 1];
             if (args[i] == "--launchcheck") LaunchCheck = args[i + 1];
+            if (args[i] == "--fccheck") FcCheck = args[i + 1];
             if (args[i] == "--playlaunch") PlayLaunch = args[i + 1];
             if (args[i] == "--dockview") DockView = true; // with --playlaunch: after docking, a look at the docked rocket from its pod and aboard
             if (args[i] == "--demoroot") WorldSave.Root = args[i + 1]; // a bench's --world from another worlds folder
