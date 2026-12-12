@@ -74,6 +74,13 @@ public static class LandingAutopilot
             sepFrom = v.ToWorld(v.CoM) - away.ToWorld(away.CoM); sepDir = M.Nrm(sepFrom);
             var port = VesselDocking.Ports(v).OrderBy(p => (p.Face - away.BoundsCentre).Len).FirstOrDefault();
             if (port != null) sepDir = -port.NW;
+            // by a ring station: along its turning axis, away from the ring's plane: off the axis the band (200 m out, 200 m wide) is in
+            // the way (backing out of the hatch took a ship into it); along the axis it keeps its distance from the axis and leaves the band's width
+            if (Bearings.Of(away) is { } br)
+            {
+                V3 ax = M.Nrm(br.Axis), rc = br.Ring.ToWorld(br.Ring.CoM); double side = M.Dot(v.ToWorld(v.CoM) - rc, ax);
+                sepDir = side >= 0 ? ax : -ax;
+            }
         }
         Go(away != null ? Separate : orbit ? Deorbit : h > 3000 ? Coast : Descent);
         Note($"to the pad {Ground(v.ToWorld(v.CoM)) / 1000:0.0} km away round the planet, {h / 1000:0.0} km up; {LaunchAutopilot.DvLeft(v):0} m/s in its tanks, {Mass.Text(v.Mass)}");
@@ -202,7 +209,10 @@ public static class LandingAutopilot
                 {
                     // RCS straight out the way it undocked (no engines by the station) until it is Clear m from where it was
                     var o = away; bool there = o != null && Vessels.All.Contains(o); double moved = there ? (com - o.ToWorld(o.CoM) - sepFrom).Len : 0;
-                    if (!there || moved > Clear || Clock - PhaseClock > 400) { Quiet(v); Note($"{moved:0} m clear of {o?.Name ?? "it"}"); Go(OrbitLow() > LaunchAutopilot.AirTop ? Deorbit : Coast); return; }
+                    // done once clear of every vessel's reach round it (a ring station's ring, 450 m across: 250 m from where it undocked was
+                    // still inside it, and waiting there for the deorbit point the two orbits' slow swing took the ship into the turning band)
+                    bool clear = Vessels.All.All(q => q == v || (com - q.BoundsCentre).Len > q.BoundsRadius + v.BoundsRadius + 30);
+                    if (!there || (moved > Clear && clear) || Clock - PhaseClock > 1200) { Quiet(v); Note($"{moved:0} m from where it undocked, {(clear ? "clear of" : "STILL NEAR")} {o?.Name ?? "it"}"); Go(OrbitLow() > LaunchAutopilot.AirTop ? Deorbit : Coast); return; }
                     LaunchAutopilot.Burn(v, o.Vel + sepDir * 2 - vel, .05); v.Throttle = 0;
                     State = $"{names[Phase]}  {moved:0} OF {Clear:0} M CLEAR OF {o.Name.ToUpperInvariant()}";
                     return;

@@ -379,6 +379,29 @@ public static class LeakBench
         EnergyNet.TypeProf = null; return 0;
     }
 
+    /// <summary>--benchleak NAME rooms: each vessel's mass (its lumps: tanks' liquid), its tank ports' contents, and every room aboard:
+    /// size, pressure, leaking and where its holes are.</summary>
+    public static int RunRooms(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"ROOMS no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true;
+        int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
+        foreach (var v in Vessels.All) v.RefreshContents(100000);
+        for (int t = 0; t < 3; t++) VesselPhysics.Tick(.1); // (a few steps: what the game weighs as it runs)
+        Console.WriteLine($"ROOMS pilot in {(Pilot.Seated ? Pilot.V.Name : "-")}");
+        foreach (var v in Vessels.All)
+        {
+            Console.WriteLine($"ROOMS {v.Name}: {v.Count:#,0} blocks, {Mass.Text(v.Mass)} (tanks' liquid {Mass.Text(v.LumpMass)}){(Bearings.Of(v) is { } br ? $"; with its bearing's other half {Mass.Text(br.Ring.Mass + br.Spine.Mass)}" : "")}");
+            foreach (var c in v.Cells().Where(q => BEH[q.id] is TankPortBehavior)) { var r = TankPortBehavior.Tank(v.At(c.x, c.y, c.z)); Console.WriteLine($"  tank port at {c.x - (v.InRing(c.x) ? Vessel.RX : 0)},{c.y},{c.z}: {(r == null ? "no room" : $"{Mass.Text(TankPortBehavior.Kg(r))}, {r.CellCount:#,0} cells, {r.Bar:0.000} bar{(r.Leaking ? " LEAKING" : "")}")}"); }
+        }
+        foreach (var r in GasRooms.All.Values.Distinct().Where(r => r.Valve.V != 0))
+            Console.WriteLine($"ROOMS room by {DEFS[r.Valve.Id]?.IdName} on {r.Valve.Vessel?.Name} at {r.Valve.X},{r.Valve.Y},{r.Valve.Z}: {r.CellCount:#,0} cells, {r.Bar:0.000} bar{(r.Leaking ? $", LEAKING {r.Holes} holes: {string.Join(" ", (r.HoleCells ?? new()).Take(12))}" : "")}");
+        return 0;
+    }
+
     public static int RunSpill(string name)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);

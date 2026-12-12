@@ -269,7 +269,9 @@ public static class GasRooms
         if (vessels != null)
             foreach (var r in All.Values.ToArray())
             {
-                if (!r.Leaking || r.HoleCells == null || !vessels.Contains(r.Valve.V) || Busy(r.Key) || (fell != null && fell.Contains(r))) continue;
+                // (one with a hole on a vessel edited: a ring station's hall is one room over both halves, its valve on the ring; a hole
+                // plugged on its still part was never looked at, and the room said it leaked till the game was loaded again)
+                if (!r.Leaking || r.HoleCells == null || !(vessels.Contains(r.Valve.V) || r.HoleCells.Exists(h => vessels.Contains(h.V))) || Busy(r.Key) || (fell != null && fell.Contains(r))) continue;
                 if (!Recheck(r)) { (fell ??= new()).Add(r); LocalFellBack++; StartRefill(r); continue; }
                 (done ??= new()).Add(r);
             }

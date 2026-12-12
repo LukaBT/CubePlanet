@@ -1863,4 +1863,12 @@ CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own
   ring station's axis, partly sideways toward the turning band (a replay: hit at 24 m/s, spun to 0.8 rad/s, a ring block broken). Now it
   backs out straight from its docking port nearest the other, and the other is the nearest vessel (its still part, not its ring).
 - **Saved just undocked.** The pairs just undocked are saved (undocked_pairs): a world saved that moment docked again on loading.
+- **A loaded ring station without its hydrogen.** A tank's liquid was weighed only as a vessel's engines burned (VesselPhysics.Burn);
+  a ring station's halves step through their bearing, so once loaded it weighed 478 kt, not 612 (the pod said 7.85 kt for the still
+  part: its blocks alone; its engines pushed it 28 % too hard). Every vessel's tanks are weighed each step now (WeighTanks; cached, a
+  room unchanged costs nothing), and the pod shows a ring station's whole mass and the part you are in.
+- **A plugged hole still leaking.** After an edit, only leaking rooms whose valve was on the vessel edited were looked at again; a ring
+  station's hall is one room over both halves with its valve on the ring, so a hole plugged on its still part (the user's 9 m2, by the
+  docking hatch) left it "leaking" till the game was loaded again. Now one with a hole on a vessel edited is looked at too. HullDockTest
+  breaks a wall of the hall on the still part and plugs it.
 - CP_TICK_PROF=1 prints each part of a physics tick (autopilots, contacts, each vessel's step) for the benches.

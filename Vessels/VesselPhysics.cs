@@ -323,6 +323,13 @@ public static class VesselPhysics
         if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         TickOnce(dt);
     }
+    /// <summary>Its tanks' liquid in its mass (TankPortBehavior.Lumps: unchanged, nothing is done). It was weighed only as its engines
+    /// burned: a loaded ring station, its halves stepping through their bearing, weighed 478 kt without its 133 kt of hydrogen (the pod
+    /// said 7.85 kt for its still part; its engines pushed it 28 % too hard; a ship docking at it sped it up).</summary>
+    internal static void WeighTanks(Vessel v)
+    {
+        var inf = Get(v); if (inf.FuelPorts.Count > 0 || v.LumpMass > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z)));
+    }
     /// <summary>Benches: each part of a tick timed and printed (CP_TICK_PROF).</summary>
     public static bool TickProf = Environment.GetEnvironmentVariable("CP_TICK_PROF") != null;
     /// <summary>Block entities a vessel weighs again each step (Vessel.RefreshContents).</summary>
@@ -339,6 +346,7 @@ public static class VesselPhysics
             if (!Vessels.All.Contains(v)) continue;
             tp = T(); string what = "";
             v.RefreshContents(MassSlice); if (Pilot.V == v) Pilot.UpdateMass();
+            WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
             if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) { if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }

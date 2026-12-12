@@ -28,6 +28,7 @@ public static partial class DemoWorld
         WorldSave.LoadInto(w.Folder); World.Started = true;
         Console.WriteLine($"LANDSAVED seated {Pilot.Seated} in {Pilot.V?.Name}; home pad {LandingAutopilot.HasPad}; {(Pilot.V == null ? 0 : (Pilot.V.ToWorld(Pilot.V.CoM).Len - R) / 1000):0.0} km up");
         if (!Pilot.Seated) return 1;
+        { int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; } } // (the tanks' rooms formed, as some seconds into the game: their propellant weighed)
         if (!LandingAutopilot.Start(Pilot.V, out string why)) { Console.WriteLine("LANDSAVED P: " + why); return 1; }
         Console.WriteLine("LANDSAVED P: " + why);
         int logged = 0; double tt = 0;

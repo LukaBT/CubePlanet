@@ -61,6 +61,29 @@ public static partial class SelfTest
             var hall1 = GasRooms.Of(ring.At(Vessel.RX + 60, 2, 4)); var cab1 = GasRooms.Of(rk.At(1, 10, 1));
             Check(hallOk0 && hall1 != null && !hall1.Leaking && Math.Abs(hall1.Bar - 1) < .01 && cab1 != null && cab1 != hall1 && !cab1.Leaking,
                   $"the station's air closes again through the bearing's passage into its spine, now in the rocket's grid ({hall1?.CellCount} cells, {hall1?.Bar:0.000} bar{(hall1?.Leaking == true ? $", LEAKING {hall1.Holes}" : "")}); the rocket's cabin is its own room ({cab1?.CellCount} cells)");
+            // a hole broken to space in the hall's wall on the still part (the room's valve is on the ring), then plugged: it says sealed again
+            // at once (only a hole on the valve's vessel was looked at: the room leaked on till the game was loaded again)
+            if (hall1?.Cells is { } hc)
+            {
+                (int x, int y, int z, int id, int st)? wall = null;
+                foreach (var c in rk.Cells())
+                {
+                    if (!hc.Walls.Contains(rk.At(c.x, c.y, c.z)) || !Blocks.AIRT[c.id]) continue;
+                    bool inside = false, outside = false;
+                    for (int d = 0; d < 6; d++) { var nq = rk.At(c.x + DX[d], c.y + DY[d], c.z + DZ[d]); if (hc.List.Contains(nq)) inside = true; else if (nq.Id == 0) outside = true; }
+                    if (inside && outside) { wall = (c.x, c.y, c.z, c.id, c.state); break; }
+                }
+                if (wall is { } wl)
+                {
+                    rk.Set(wl.x, wl.y, wl.z, 0); for (int t = 0; t < 20; t++) { GasRooms.Work(1000); BlockActions.Tick(.1); }
+                    var leaking = GasRooms.Of(ring.At(Vessel.RX + 60, 2, 4)); bool leaked = leaking?.Leaking == true;
+                    rk.Set(wl.x, wl.y, wl.z, wl.id, wl.st); for (int t = 0; t < 20; t++) { GasRooms.Work(1000); BlockActions.Tick(.1); }
+                    var after = GasRooms.Of(ring.At(Vessel.RX + 60, 2, 4)); after?.SetAir(1); // (the air the hole let out put back for the checks after)
+                    Check(leaked && after != null && !after.Leaking,
+                          $"a hole broken in the hall's wall on the still part makes the hall leak ({leaked}), and plugged again it is sealed again at once ({(after == null ? "no room" : after.Leaking ? $"STILL LEAKING, {after.Holes} holes" : "sealed")}), though the room's valve is on the ring");
+                }
+                else Check(false, "a wall of the hall on the still part with space behind it, for the hole");
+            }
             foreach (var c in rk.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.OpenNow(rk.At(c.x, c.y, c.z));
             for (int t = 0; t < 100; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); GasRooms.Work(1000); }
             var one = GasRooms.Of(ring.At(Vessel.RX + 60, 2, 4));
