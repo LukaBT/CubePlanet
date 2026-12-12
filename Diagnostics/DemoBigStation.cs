@@ -248,6 +248,25 @@ public static partial class DemoWorld
         }
         for (; logged < LaunchAutopilot.Log.Count; logged++) Console.WriteLine($"DEMOEARTHLAUNCH {LaunchAutopilot.Log[logged]}");
         bool docked = LaunchAutopilot.Phase == LaunchAutopilot.Done;
+        return AfterDocking(docked, tt);
+    }
+    /// <summary>--demoearthlaunch NAME with CP_FROM_DOCKED=SAVE (no flight up): the world saved just docked (CP_SAVE_DOCKED) loaded,
+    /// its rooms formed and its tanks weighed, then the rest as the whole mission: hatches, the cargo handed over, undock, land.</summary>
+    public static int RunFromDocked(string save)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == save);
+        if (w == null) { Console.WriteLine($"DEMOEARTHLAUNCH no saved world '{save}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true; P.on = true;
+        int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
+        foreach (var v in Vessels.All) VesselPhysics.WeighTanks(v);
+        Console.WriteLine($"DEMOEARTHLAUNCH from '{save}': {string.Join(", ", Vessels.All.Select(v => $"{v.Name} {Mass.Text(v.Mass)}"))}; pilot in {(Pilot.Seated ? Pilot.V.Name : "-")}");
+        return AfterDocking(true, 0);
+    }
+    static int AfterDocking(bool docked, double tt)
+    {
+        string Orb(Vessel v) { if (v == null) return "-"; V3 c = v.ToWorld(v.CoM); double r = c.Len, mu = PlanetBody.Mu, en = v.Vel.Len2 / 2 - mu / r, a = -mu / (2 * en); V3 hv = M.Cross(c, v.Vel); double e = Math.Sqrt(Math.Max(0, 1 + 2 * en * hv.Len2 / (mu * mu))); return $"{v.Name} {(r - R) / 1000:0.00} km {v.Vel.Len:0.00} m/s e {e:0.0000} thr {v.Throttle:0.00} trans {v.Trans.Len:0.00} turn {v.RcsTurn.Len:0.00} sas {v.Sas}"; }
         if (docked)
         {   // the crew goes across: both docking hatches opened (as right clicks would), the rooms join
             var sp2 = Bearings.All.FirstOrDefault()?.Spine; int hatch = Id("docking_hatch_3"), opened = 0;
@@ -299,8 +318,13 @@ public static partial class DemoWorld
                 int lg = 0; double lt = 0, llog = 0;
                 while (lt < 9000 && LandingAutopilot.V != null)
                 {
-                    double d = Math.Min(1, LandingAutopilot.MaxDt); long tk = System.Diagnostics.Stopwatch.GetTimestamp(); VesselPhysics.Tick(d); lt += d;
+                    double d = Math.Min(60, LandingAutopilot.MaxDt); long tk = System.Diagnostics.Stopwatch.GetTimestamp(); VesselPhysics.Tick(d); lt += d;
                     double tms = (System.Diagnostics.Stopwatch.GetTimestamp() - tk) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    if (lt < 900 && Math.Floor(lt / 20) != Math.Floor((lt - d) / 20) && Bearings.All.FirstOrDefault() is { } nb2)
+                    {
+                        V3 shc = ship.ToWorld(ship.CoM);
+                        Console.WriteLine($"DEMOEARTHLAUNCH near {lt:0} s: {(shc - nb2.Spine.ToWorld(nb2.Spine.CoM)).Len:0.0} m from the still part, {(shc - nb2.Ring.ToWorld(nb2.Ring.CoM)).Len:0.0} from the ring; {(ship.Vel - nb2.Spine.Vel).Len:0.00} m/s apart, spin {ship.AngVel.Len:0.000}; contacts {VesselContacts.LastCount} (hardest {VesselContacts.LastImpact:0.00}), near {VesselContacts.Near(ship)}; throttle {ship.Throttle:0.00}, trans {ship.Trans.Len:0.00}; {LandingAutopilot.State}");
+                    }
                     if (lt < 3 || tms > 500) Console.WriteLine($"DEMOEARTHLAUNCH landing tick at {lt:0.0} s took {tms:0} ms; {LandingAutopilot.State}; vessels {Vessels.All.Count}");
                     for (; lg < LandingAutopilot.Log.Count; lg++) Console.WriteLine($"DEMOEARTHLAUNCH landing {LandingAutopilot.Log[lg]}");
                     if (lt >= llog) { llog += LandingAutopilot.Phase >= LandingAutopilot.Descent ? 5 : 120; Console.WriteLine($"DEMOEARTHLAUNCH landing {lt,7:0} s  {LandingAutopilot.State}"); }

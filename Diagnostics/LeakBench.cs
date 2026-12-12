@@ -217,6 +217,7 @@ public static class LeakBench
             var ports = VesselPhysics.Get(v).Ports;
             V3 c = v.ToWorld(v.CoM); double r = c.Len, mu = PlanetBody.Mu, en = v.Vel.Len2 / 2 - mu / r, a = -mu / (2 * en);
             V3 hv = M.Cross(c, v.Vel); double e = Math.Sqrt(Math.Max(0, 1 + 2 * en * hv.Len2 / (mu * mu)));
+            Console.WriteLine($"PORTS {v.Name} bounds radius {v.BoundsRadius:0.0} m, centre {(v.BoundsCentre - Vessels.All[0].BoundsCentre).Len:0.0} m from {Vessels.All[0].Name}'s; mass centre {(v.ToWorld(v.CoM) - v.BoundsCentre).Len:0.0} m from its bounds' centre{(v.Ring is { Hull: false } rr ? $"; ring band radius {rr.Rout:0}, width {rr.W}" : "")}");
             Console.WriteLine($"PORTS {v.Name} ({v.Count:#,0} blocks): {ports.Count} ports; {(r - R) / 1000:0.0} km up, {v.Vel.Len:0} m/s (circular {Math.Sqrt(mu / r):0}); orbit e {e:0.000}, periapsis {(a * (1 - e) - R) / 1000:0} km, apoapsis {(a * (1 + e) - R) / 1000:0} km");
             foreach (var p in ports)
                 Console.WriteLine($"  {DEFS[v.Get(p.x, p.y, p.z)]?.IdName} at {p.x - (v.InRing(p.x) ? Vessel.RX : 0)},{p.y},{p.z} facing {p.n.X:0},{p.n.Y:0},{p.n.Z:0}{(VesselDocking.Docked(v, p.x, p.y, p.z, p.n) ? "  DOCKED to " + DEFS[v.Get(p.x + (int)Math.Round(p.n.X), p.y + (int)Math.Round(p.n.Y), p.z + (int)Math.Round(p.n.Z))]?.IdName : "")}");

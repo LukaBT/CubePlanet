@@ -1859,9 +1859,19 @@ CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own
   corners with a block of the other within half a metre (any block in the cells round them), and the steps after test only those until
   the two may have moved half a metre against each other (turning measured about the middle of those corners); 2,000 corners a step,
   9.7 ms of physics a 0.1 s step, the same 110 touching.
-- **Backing out into the ring.** The landing autopilot's separation pushed away from the other vessel's middle: from a ship docked on a
-  ring station's axis, partly sideways toward the turning band (a replay: hit at 24 m/s, spun to 0.8 rad/s, a ring block broken). Now it
-  backs out straight from its docking port nearest the other, and the other is the nearest vessel (its still part, not its ring).
+- **Separating and the deorbit burn.** Separating went through LaunchAutopilot.Burn, which turns the ship to fire its main engines
+  and pushes nothing while it turns: the ship only drifted on the undocking's push (0.2 m/s), partly sideways into the ring's turning band
+  (caught at 42 m/s and carried round). And when the deorbit point came while it was still turning, it burned late, past the point,
+  the solution said "less", and it stayed in orbit, coasting for ever. Now it backs off with its RCS alone (1 m/s, its attitude held):
+  along a ring station's turning axis away from the ring's plane (elsewhere away from the other's middle), till clear of every
+  vessel's reach (a ring's by its cylinder); the deorbit burn starts only once it is turned to it (within 0.1 rad: later in the pass or
+  the next time round); a burn that left it in orbit goes back to waiting for the deorbit point. Waiting, it coasts on rails (no
+  steering till 2 minutes before the burn, steps up to 60 s). Flown from the world saved just docked (CP_FROM_DOCKED=NAME
+  --demoearthlaunch X): cargo over, undocked, 250 m clear in 291 s, landed 0.7 m from the pad's middle, 35 s of real time (it was
+  28 minutes, and didn't land).
+- **Near a ring, by its cylinder.** Two vessels count as near (stepped in 0.02 s steps for contacts) when their bounding spheres come
+  within reach; a ring's is 300 m. Now a vessel outside the cylinder a ring sweeps turning (its band's outer radius, its width) is not
+  near it.
 - **Saved just undocked.** The pairs just undocked are saved (undocked_pairs): a world saved that moment docked again on loading.
 - **A loaded ring station without its hydrogen.** A tank's liquid was weighed only as a vessel's engines burned (VesselPhysics.Burn);
   a ring station's halves step through their bearing, so once loaded it weighed 478 kt, not 612 (the pod said 7.85 kt for the still

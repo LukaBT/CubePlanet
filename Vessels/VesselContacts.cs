@@ -38,9 +38,24 @@ public static class VesselContacts
                 var ba = Bearings.All.Count > 0 ? Bearings.Of(a) : null; if (ba != null && ba == Bearings.Of(b)) continue; // one station's halves
                 double ra = a.BoundsRadius, rb = b.BoundsRadius, close = (a.Vel - b.Vel).Len + a.AngVel.Len * ra + b.AngVel.Len * rb;
                 if ((a.BoundsCentre - b.BoundsCentre).Len > ra + rb + close * dt + .5) continue;
+                // a ring station's ring is a short wide cylinder, not its 300 m sphere: what is outside the cylinder it sweeps turning can't
+                // be touched by it (a ship backed off its still part was "near" the ring for half an hour, stepped in 0.02 s steps)
+                if (OutsideRing(a, b, dt) || OutsideRing(b, a, dt)) continue;
                 pairs.Add((a, b)); near.Add(a); near.Add(b);
             }
         foreach (var v in near) pose[v] = (v.Pos, v.Ex, v.Ey, v.Ez);
+    }
+    /// <summary>Vessel o (a sphere round its bounds) is clear of ring r's cylinder (the band's outer radius round its axis, its width
+    /// along it) by more than they close in dt: the ring can't touch it whichever way it turns.</summary>
+    /// <summary>Vessel o is clear of ring r's cylinder (r is a ring station's ring), however long: for the landing autopilot backing off.</summary>
+    public static bool OutsideRingOf(Vessel r, Vessel o) => r.Ring is { Hull: false } && OutsideRing(r, o, 0);
+    static bool OutsideRing(Vessel r, Vessel o, double dt)
+    {
+        if (r.Ring is not { Hull: false } rg) return false;
+        V3 l = r.ToLocal(o.BoundsCentre); double dx = l.X - rg.Cx, dy = l.Y - rg.Cy, radial = Math.Max(0, Math.Sqrt(dx * dx + dy * dy) - rg.Rout - 1);
+        double along = Math.Max(0, Math.Max(rg.Z0 - l.Z, l.Z - (rg.Z0 + rg.W))), gap = Math.Sqrt(radial * radial + along * along);
+        double close = (o.Vel - r.Vel).Len + o.AngVel.Len * o.BoundsRadius; // (the ring's own turning stays inside its cylinder)
+        return gap > o.BoundsRadius + close * dt + .5;
     }
     /// <summary>
     /// Where each vessel near another was at the start of this step: vessels step one after another (a ring station's two halves in one
@@ -164,6 +179,8 @@ public static class VesselContacts
     public const double Margin = .5;
     /// <summary>Benches: each pair's corners kept.</summary>
     public static string KeptText() => string.Join(", ", nearCache.Select(kv => $"{kv.Key.Item1.Name} in {kv.Key.Item2.Name}: {kv.Value.Keep.Count} kept"));
+    /// <summary>Benches: no kept corners, a full pass every step (CP_NO_CONTACT_CACHE).</summary>
+    public static bool NoCache = Environment.GetEnvironmentVariable("CP_NO_CONTACT_CACHE") != null;
     /// <summary>Full passes made (benches).</summary>
     public static long FullPasses;
     /// <summary>b's frame as seen from a's: its rotation and the place of a's origin in b's local coordinates (the step-start poses).</summary>
@@ -222,6 +239,7 @@ public static class VesselContacts
     /// <summary>How far a's farthest kept corner may have moved in b's frame since the pair's full pass (rotation and shift between).</summary>
     static double Moved(NearSet nc, double[,] Rm, V3 T)
     {
+        if (NoCache) return double.PositiveInfinity; // (benches: a full pass every step, to compare)
         double f = 0; var dc = new double[3]; double[] c = { nc.C.X, nc.C.Y, nc.C.Z };
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { double d = Rm[i, j] - nc.Rm[i, j]; f += d * d; dc[i] += d * c[j]; }
         // a corner p moves (dR) p + dT = (dR)(p - C) + (dR C + dT)

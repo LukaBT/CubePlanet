@@ -54,7 +54,13 @@ public static class LandingAutopilot
     public static double Overshoot = 1000;
     public static bool Debug = Environment.GetEnvironmentVariable("CP_LAND_DEBUG") == "1"; static double dbgAt;
     /// <summary>The longest game-time step it may be ticked with: a second while it waits or coasts above the air, 0.1 s otherwise.</summary>
-    public static double MaxDt => V == null ? double.PositiveInfinity : Phase is Deorbit or Coast && Height() > LaunchAutopilot.AirTop + 2000 ? 1 : .1;
+    public static double MaxDt => V == null ? double.PositiveInfinity : Phase == Deorbit && burnIn > TurnLead + 2 ? Math.Clamp((burnIn - TurnLead) / 2, 1, 60) : Phase is Deorbit or Coast && Height() > LaunchAutopilot.AirTop + 2000 ? 1 : .1;
+    /// <summary>Waiting for the deorbit point, it coasts (no steering: on rails, time warp at no cost) till this long before the burn,
+    /// then turns to it. Before, it held its attitude all the way round: half an hour of short steps.</summary>
+    public const double TurnLead = 120;
+    /// <summary>How fast it backs off a vessel it undocked from (m/s, its RCS).</summary>
+    public const double SepSpeed = 1;
+    static double burnIn = -1;
 
     /// <summary>P in a pod: starts it (why: what it does, or why it can't).</summary>
     public static bool Start(Vessel v, out string why)
@@ -65,20 +71,16 @@ public static class LandingAutopilot
         if (!inf.Engines.Any(e => !e.D.Rcs)) { why = "this vessel has no engines"; return false; }
         if (inf.FuelPorts.Count > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z))); // (its tanks' liquid weighed now: just loaded, it isn't till its first burn)
         if (LaunchAutopilot.V == v) LaunchAutopilot.Abort();
-        V = v; Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;
+        V = v; Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; burnIn = -1; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;
         bottomY = v.SMinY;
         double h = Height(); bool orbit = OrbitLow() > LaunchAutopilot.AirTop; away = Near(v);
         if (away != null)
-        {   // out the way it docked: straight back from its docking port nearest the other (away from the other's middle went sideways
-            // from a ship docked on a ring station's axis, into the turning ring)
+        {   // which way to back off: along a ring station's turning axis, away from the ring's plane (anywhere else its band, 200 m out,
+            // or a spoke sweeps through); else straight away from the other's middle
             sepFrom = v.ToWorld(v.CoM) - away.ToWorld(away.CoM); sepDir = M.Nrm(sepFrom);
-            var port = VesselDocking.Ports(v).OrderBy(p => (p.Face - away.BoundsCentre).Len).FirstOrDefault();
-            if (port != null) sepDir = -port.NW;
-            // by a ring station: along its turning axis, away from the ring's plane: off the axis the band (200 m out, 200 m wide) is in
-            // the way (backing out of the hatch took a ship into it); along the axis it keeps its distance from the axis and leaves the band's width
             if (Bearings.Of(away) is { } br)
             {
-                V3 ax = M.Nrm(br.Axis), rc = br.Ring.ToWorld(br.Ring.CoM); double side = M.Dot(v.ToWorld(v.CoM) - rc, ax);
+                V3 ax = M.Nrm(br.Axis); double side = M.Dot(v.ToWorld(v.CoM) - br.Ring.ToWorld(br.Ring.CoM), ax);
                 sepDir = side >= 0 ? ax : -ax;
             }
         }
@@ -109,13 +111,8 @@ public static class LandingAutopilot
     /// <summary>Another vessel its bounds touch (it has just undocked from it), or null.</summary>
     static Vessel Near(Vessel v)
     {
-        Vessel best = null; double bd = double.MaxValue; // (the nearest, by the gap between their bounds: a station's still part, not its ring)
-        foreach (var o in Vessels.All)
-        {
-            if (o == v) continue; double gap = (o.BoundsCentre - v.BoundsCentre).Len - o.BoundsRadius - v.BoundsRadius;
-            if (gap < 20 && gap < bd) { bd = gap; best = o; }
-        }
-        return best;
+        foreach (var o in Vessels.All) if (o != v && (o.BoundsCentre - v.BoundsCentre).Len < o.BoundsRadius + v.BoundsRadius + 20) return o;
+        return null;
     }
     static double CdaTail(Vessel v) => Math.Max(1, VesselPhysics.Get(v).CdA[3]);
     /// <summary>The drag it expects before it has met any air: its tail's, and its long sides' a few degrees off it (3: what holding it
@@ -207,30 +204,35 @@ public static class LandingAutopilot
         {
             case Separate:
                 {
-                    // RCS straight out the way it undocked (no engines by the station) until it is Clear m from where it was
+                    // its RCS alone pushing it off at up to SepSpeed, its attitude held (it went through LaunchAutopilot.Burn, which turned the
+                    // ship to fire its main engines and pushed nothing while it turned: it drifted on the undocking's push, a ship docked on a
+                    // ring station's axis sideways into the turning band), till it is clear of every vessel's reach round it
                     var o = away; bool there = o != null && Vessels.All.Contains(o); double moved = there ? (com - o.ToWorld(o.CoM) - sepFrom).Len : 0;
-                    // done once clear of every vessel's reach round it (a ring station's ring, 450 m across: 250 m from where it undocked was
-                    // still inside it, and waiting there for the deorbit point the two orbits' slow swing took the ship into the turning band)
-                    bool clear = Vessels.All.All(q => q == v || (com - q.BoundsCentre).Len > q.BoundsRadius + v.BoundsRadius + 30);
+                    bool clear = Vessels.All.All(q => q == v || q.Count == 0 || (com - q.BoundsCentre).Len > q.BoundsRadius + v.BoundsRadius + 20 || VesselContacts.OutsideRingOf(q, v));
                     if (!there || (moved > Clear && clear) || Clock - PhaseClock > 1200) { Quiet(v); Note($"{moved:0} m from where it undocked, {(clear ? "clear of" : "STILL NEAR")} {o?.Name ?? "it"}"); Go(OrbitLow() > LaunchAutopilot.AirTop ? Deorbit : Coast); return; }
-                    LaunchAutopilot.Burn(v, o.Vel + sepDir * 2 - vel, .05); v.Throttle = 0;
-                    State = $"{names[Phase]}  {moved:0} OF {Clear:0} M CLEAR OF {o.Name.ToUpperInvariant()}";
+                    v.Throttle = 0; v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3();
+                    V3 dv = o.Vel + sepDir * SepSpeed - vel; dv -= sepDir * Math.Min(0, M.Dot(dv, sepDir)); // (never back toward it)
+                    if (dv.Len < .05) v.Trans = new V3(); else { V3 loc = new(M.Dot(dv, v.Ex), M.Dot(dv, v.Ey), M.Dot(dv, v.Ez)); v.Trans = loc / Math.Max(Math.Abs(loc.X), Math.Max(Math.Abs(loc.Y), Math.Abs(loc.Z))); }
+                    State = $"{names[Phase]}  {moved:0} M FROM WHERE IT UNDOCKED{(clear ? "" : ", NOT CLEAR YET")}";
                     return;
                 }
             case Deorbit:
                 {
-                    LaunchAutopilot.Aim(v, -vel); v.Throttle = 0; v.Trans = new V3();
+                    double aimErr = burnIn < 0 || burnIn <= TurnLead + 2 ? LaunchAutopilot.Aim(v, -vel) : 9; if (aimErr == 9) Quiet(v); // (far from the burn: coasting)
+                    v.Throttle = 0; v.Trans = new V3();
                     if (Clock < nextSolve) return; nextSolve = Clock + 2;
                     // the touchdown with the planned retrograde burn now: when it has come round to the pad, the burn solved and started
                     var (at, _, hit) = Impact(com, vel - M.Nrm(vel) * DeorbitDv, m, cda);
                     V3 n = M.Nrm(M.Cross(com, vel)); double ahead = hit ? Miss(at, n).along : double.MaxValue;
                     State += $"  BURN IN ABOUT {(hit ? ahead / vel.Len : 0):0} S";
+                    burnIn = hit && ahead > 0 ? ahead / vel.Len : hit && ahead < -30000 ? (2 * Math.PI * com.Len + ahead) / vel.Len : -1; // (past it: round again)
                     if (!hit || ahead > 0 || ahead < -30000) return; // (just past it: once round)
+                    if (aimErr > .1) { State += "  TURNING TO IT"; return; } // (not turned to it yet: it burns once it is, later in this pass, or the next time round)
                     var s = Solve(com, vel, m, cda, DeorbitDv, 0, Overshoot);
                     if (s.miss > 2000 || s.a < 0) { if (Clock - PhaseClock > 7200) Fail($"no deorbit burn found ({s.miss:0} m off)"); return; }
                     plan = (s.a, s.b); dvLeft = -M.Nrm(vel) * s.a + n * s.b; lastVel = vel; nextSolve = Clock + 1; burnBias = Overshoot; burnDir = M.Nrm(dvLeft);
                     Note($"deorbit: {s.a:0.0} m/s back, {s.b:0.0} m/s across, the touchdown {s.miss:0} m from the pad; {LaunchAutopilot.DvLeft(v):0} m/s in its tanks");
-                    Go(DeorbitBurn); return;
+                    burnIn = -1; Go(DeorbitBurn); return;
                 }
             case DeorbitBurn:
                 {
@@ -254,6 +256,10 @@ public static class LandingAutopilot
                 return;
             case Coast:
                 {
+                    if (h > LaunchAutopilot.AirTop + 2000 && Clock >= nextSolve && OrbitLow() > LaunchAutopilot.AirTop)
+                    {   // a burn that left it in orbit (it came round too late to it): the deorbit point again
+                        Note("still in orbit: waiting for the deorbit point again"); burnIn = -1; Go(Deorbit); return;
+                    }
                     // corrections: above the air and high in it, each a burn to what puts the touchdown on the pad
                     double[] at = { LaunchAutopilot.AirTop + 1000, 40000, 25000, 15000 }, aim = { Overshoot, 600, 400, 250 }; // (each aims a little long: the next brakes)
                     if (corrections < at.Length && h < at[corrections] && Clock >= nextSolve)
