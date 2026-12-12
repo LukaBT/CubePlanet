@@ -119,7 +119,7 @@ public sealed class TankPortBehavior : BlockBehavior
 /// </summary>
 public sealed class PropellantPumpBehavior : BlockBehavior, IEnergyMachine
 {
-    public const double Rate = 500, Power = 4;
+    public const double Rate = 2000, Power = 12;
     static readonly string[] Names = { "LIQUID HYDROGEN", "LIQUID OXYGEN", "LIQUID METHANE", "LIQUID ARGON", "OFF" };
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public override bool Usable => true;

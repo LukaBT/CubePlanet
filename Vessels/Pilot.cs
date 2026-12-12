@@ -159,9 +159,11 @@ public static class Pilot
         }
         int burning = inf.Engines.Count(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out), all = inf.Engines.Count(e => !e.D.Rcs), rcs = inf.Engines.Count(e => e.D.Rcs);
         string pct(double a, double b) => b > 0 ? $"{a / b * 100:0}%" : "-";
+        // thrust to weight, and the stage's propellant with the speed it gives, on a vessel with engines of its own (not a station's)
+        string stage = ""; if (all > 0 && Bearings.Of(v) == null) { var (tw, twMax) = LaunchAutopilot.ThrustToWeight(v); var (kg, full) = LaunchAutopilot.StagePropellant(v); stage = $"\nTHRUST TO WEIGHT {tw:0.00} (FULL {twMax:0.00})" + (full > 0 ? $"  STAGE PROPELLANT {CubePlanet.Mass.Text(kg)} ({full * 100:0}%)" : "") + $"  {LaunchAutopilot.DvLeft(v):0} M/S LEFT"; }
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
                $"\nTHROTTLE {v.Throttle * 100:0}%  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
-               (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
+               stage + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, v.Vel)}";
     }
 }

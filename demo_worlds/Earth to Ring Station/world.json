@@ -3,7 +3,7 @@
   "version": 1,
   "seed": 1337,
   "radius": 300000,
-  "saved": "2026-12-12T02:33:43",
+  "saved": "2026-12-12T17:09:04",
   "camera": {
     "pos": [
       195380.2368717221,
@@ -79,7 +79,7 @@
         "t": 293
       },
       "filter": 0,
-      "free": 385,
+      "free": 693,
       "leaking": false,
       "holes": 0,
       "water": 0,
@@ -89,7 +89,7 @@
       "reg_bar": 1.013,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 293.14966215918344,
+      "temp": 293.149662518671,
       "joined": [],
       "hole_cells": []
     },
@@ -128,7 +128,7 @@
         "t": 293
       },
       "filter": 0,
-      "free": 385,
+      "free": 693,
       "leaking": false,
       "holes": 0,
       "water": 0,
@@ -138,7 +138,7 @@
       "reg_bar": 1.013,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 293.14966215918344,
+      "temp": 293.149662518671,
       "joined": [],
       "hole_cells": []
     },
@@ -425,7 +425,7 @@
       "free": 2329,
       "leaking": false,
       "holes": 0,
-      "water": 11572.45741721602,
+      "water": 9876.91955950158,
       "liquid": "base:liquid_oxygen",
       "vent": false,
       "reg": false,
@@ -474,7 +474,7 @@
       "free": 1724,
       "leaking": false,
       "holes": 0,
-      "water": 8679.190929854523,
+      "water": 7407.559826333875,
       "liquid": "base:liquid_methane",
       "vent": false,
       "reg": false,

@@ -22,6 +22,9 @@ public static partial class DemoWorld
     public const double StarshipLiftoff = 5_000_000;
     /// <summary>The propellant loaded (kg): booster and ship (tuned for the most cargo at the station, VESSELS.md section 26).</summary>
     public static double StarshipBoosterProp = 2_109_000, StarshipShipProp = 741_000;
+    /// <summary>The tanker's booster load (kg): it burns out 60 to 100 m/s short of orbit with the ship's tanks full (2,109 t let it go with 690 t
+    /// still in it; VESSELS.md section 34).</summary>
+    public const double TankerBoosterProp = 1_800_000;
     /// <summary>The hull's levels (m up from the bottom of the hull, layer 0 at vessel y 2): the booster's tanks 0..68, the hot-staging
     /// ring's two layers (68: the booster's top bulkhead, 69: the ship's engines), the ship's tanks 70..94, the payload bay from 94 (the
     /// hull's straight part ends at 102, the nose is 18 m) with decks at 95, 99, 103, 107 and 111 (things stand on decks: one in the bulkhead's
@@ -170,7 +173,7 @@ public static partial class DemoWorld
         // the fuel line: up the axis through the methane tank from its port, across under the bulkhead, the feedthrough in it, the pump on it
         for (int y = SsY0 + shipSplit + 1; y < top; y++) Pv(0, y, 0, "liquid_pipe");
         Pv(1, top - 1, 0, "liquid_pipe"); Pv(1, top, 0, "pipe_feedthrough");
-        Pv(1, bay, 0, "propellant_pump", "up"); foreach (var (x, z) in new[] { (1, 1), (0, 1), (2, 1), (1, 2) }) Pv(x, bay, z, "battery"); // (8,000 E: 4 E/s for 500 kg/s, about 1,000 t)
+        Pv(1, bay, 0, "propellant_pump", "up"); foreach (var (x, z) in new[] { (1, 1), (0, 1), (2, 1), (1, 2) }) Pv(x, bay, z, "battery"); // (8,000 E: 12 E/s for 2 t/s, about 1,200 t)
         for (int y = bay + 1; y < hy; y++) Pv(1, y, 0, "liquid_pipe");
         // the gas: a manifold of two pipes on the bay's floor, four bottles round it, the compressor over its end, a line up to the hatch
         Pv(0, bay, -1, "gas_pipe"); Pv(0, bay, -2, "gas_pipe");
@@ -203,8 +206,8 @@ public static partial class DemoWorld
         if (!site) { Console.WriteLine("STARSHIPCLIMB no dry flat place"); return 1; }
         Vessels.Clear(); GasRooms.Reset(); P.on = false;
         for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) { Cell(x, -1, z, Id("stone")); for (int y = 1; y <= 140; y++) Cell(x, y, z, 0); Cell(x, 0, z, Id("launch_pad")); }
-        StarshipBoosterProp = EnvNum("CP_SSBOOST", StarshipBoosterProp); StarshipShipProp = EnvNum("CP_SSSHIP", StarshipShipProp);
-        var rocket = BuildStarship(StarshipBoosterProp, StarshipShipProp, out string rep);
+        StarshipBoosterProp = EnvNum("CP_SSBOOST", StarshipBoosterProp); StarshipShipProp = EnvNum("CP_SSSHIP", StarshipShipProp); StarshipTanker = EnvNum("CP_SSTANKER", 0) > .5;
+        var rocket = BuildStarship(StarshipBoosterProp, StarshipShipProp, out string rep); StarshipTanker = false;
         if (rocket == null) { Console.WriteLine("STARSHIPCLIMB " + rep); return 1; }
         Console.WriteLine("STARSHIPCLIMB " + rep);
         // the target in the pad's orbit plane, where the launch window opens 30 s from now
@@ -214,6 +217,18 @@ public static partial class DemoWorld
         var tg = new Vessel { Name = "Target", Asleep = false, Sas = true }; tg.Ex = fwd; tg.Ey = stUp; tg.Ez = M.Cross(fwd, stUp); tg.Pos = stUp * r2;
         tg.Set(0, 0, 0, Id("command_pod"), 0, new BlockEntity(default, Id("command_pod"), DEFS[Id("command_pod")].State)); Vessels.Add(tg);
         tg.Vel = fwd * Math.Sqrt(PlanetBody.Mu / tg.ToWorld(tg.CoM).Len);
+        if (Environment.GetEnvironmentVariable("CP_CLIMBMODEL") != null)
+        {   // the numbers a model of the climb needs: each stage's thrust by outside pressure, mass flow, drag area, masses; the air by height
+            void Stage(Vessel v, string name)
+            {
+                var inf = VesselPhysics.Get(v); int seg = inf.Engines.Where(e => !e.D.Rcs).OrderBy(e => inf.SegMinY[e.Seg]).First().Seg; var es = inf.Engines.Where(e => !e.D.Rcs && e.Seg == seg).ToList();
+                TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z)));
+                Console.WriteLine($"MODEL {name} mass {v.Mass:0} prop {v.LumpMass:0} cda {string.Join(",", inf.CdA.Select(c => c.ToString("0.0")))} flow {es.Sum(e => e.D.MassFlow):0.0} thrust {string.Join(",", new[] { 0, .25, .5, .75, 1.01325 }.Select(b => es.Sum(e => e.D.Thrust(b)).ToString("0")))} wheels {inf.WheelTorque:0}");
+            }
+            Stage(rocket, "whole"); var vb = VesselSplit.Split(rocket, VesselPhysics.Get(rocket).Decouplers.ToList()); foreach (var q in vb) Stage(q, q.Name.Replace(" ", "_"));
+            for (int km = 0; km <= 80; km++) { var o = Atmosphere.Outside(R + km * 1000); Console.WriteLine($"MODEL air {km} {o.Density:0.000000} {o.Bar:0.000000} {PlanetBody.Gravity(R + km * 1000):0.0000}"); }
+            Console.WriteLine($"MODEL target {h:0} mu {PlanetBody.Mu:0.000e0} airtop {LaunchAutopilot.AirTop:0}"); return 0;
+        }
         if (!LaunchAutopilot.Start(rocket, tg)) { Console.WriteLine("STARSHIPCLIMB no pod"); return 1; }
         int logged = 0; double tt = 0, log = 0; if (secs <= 0) secs = 3000;
         while (tt < secs && LaunchAutopilot.Phase < LaunchAutopilot.Rendezvous && LaunchAutopilot.V != null)
@@ -224,6 +239,7 @@ public static partial class DemoWorld
         }
         for (; logged < LaunchAutopilot.Log.Count; logged++) Console.WriteLine($"STARSHIPCLIMB {LaunchAutopilot.Log[logged]}");
         bool ok = LaunchAutopilot.Phase == LaunchAutopilot.Rendezvous;
+        foreach (var o in Vessels.All.Where(o => o != tg)) { TankPortBehavior.Lumps(o, VesselPhysics.Get(o).FuelPorts.Select(p => (p.x, p.y, p.z))); Console.WriteLine($"STARSHIPCLIMB {o.Name}: {Mass.Text(o.Mass)}, of it propellant {Mass.Text(o.LumpMass)}"); }
         Console.WriteLine($"STARSHIPCLIMB {(ok ? "IN THE TRANSFER ORBIT" : "FAILED: " + LaunchAutopilot.State)} after {tt:0} s");
         return ok ? 0 : 1;
     }

@@ -66,7 +66,7 @@ public static partial class SelfTest
                          && TankPortBehavior.Kg(ta) == a0;
             Check(apart && a0 > 20000, $"undocked the tanker's pump has its own tank at its intake ({Mass.Text(a0)} of liquid oxygen) and nothing at its outlet, its compressor nowhere to put gas: nothing moves");
 
-            // docked: the pump moves 500 kg/s through the two hatches into the depot's tank, the compressor oxygen into its gas tank
+            // docked: the pump moves 2 t/s through the two hatches into the depot's tank, the compressor oxygen into its gas tank
             for (int i = 0; i < 8 && Vessels.All.Count > 1; i++) VesselDocking.Tick(.1);
             var v = Vessels.All.Count == 1 ? Vessels.All[0] : null;
             if (v == null) { Check(false, $"the two ships dock ({Vessels.All.Count} vessels)"); return; }
@@ -75,12 +75,12 @@ public static partial class SelfTest
             bool rev() => pump.Num("reverse") > .5;
             double KgB() => KgOn(!rev());
             double KgA() => KgOn(rev());
-            Ticks(100);
+            Ticks(25);
             double b1 = KgB(), a1 = KgA();
             var depotGas = GasNet.Reach(v.At(4, 1, 1), comp.Pos, Gas.Oxygen).Select(r => r.store).OfType<TankStore>().FirstOrDefault(t => t.Key != gasA.Key);
             double gas1 = depotGas?.Mol ?? 0;
-            Check(b1 > 4500 && b1 <= 5000 + 1e-6 && Math.Abs(a0 - a1 - b1) < 1e-3 && depotGas != null && gas1 > 1 && depotGas.Gas == Gas.Oxygen,
-                  $"docked hatch to hatch: the pump moves {Mass.Text(b1)} of liquid oxygen into the depot's tank in 10 s at 500 kg/s (the tanker lost as much), the compressor {gas1:0} mol of oxygen gas into its gas tank ({depotGas?.Bar ?? 0:0.00} bar), both through the hatches (and a Pipe Feedthrough on each line)");
+            Check(b1 > 4000 && b1 <= 5000 + 1e-6 && Math.Abs(a0 - a1 - b1) < 1e-3 && depotGas != null && gas1 > 1 && depotGas.Gas == Gas.Oxygen,
+                  $"docked hatch to hatch: the pump moves {Mass.Text(b1)} of liquid oxygen into the depot's tank in 2.5 s at 2 t/s (the tanker lost as much), the compressor {gas1:0} mol of oxygen gas into its gas tank ({depotGas?.Bar ?? 0:0.00} bar), both through the hatches (and a Pipe Feedthrough on each line)");
 
             // an amount: 2 t asked for, it stops at 2 t (DONE); reversed, it takes it back out of the depot
             BEH[pump.BlockId].UiSet(pump, "amount_t", 2); Ticks(100);

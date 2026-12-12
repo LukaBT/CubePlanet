@@ -60,6 +60,9 @@ public static class LandingAutopilot
     public const double TurnLead = 120;
     /// <summary>How fast it backs off a vessel it undocked from (m/s, its RCS).</summary>
     public const double SepSpeed = 1;
+    /// <summary>Clear of it, pushed on this fast (m/s) back along the orbit: a push out of the orbit's plane alone (a ring station's axis) swings
+    /// back through the station half a turn round the planet later (13 minutes: waiting for the deorbit point it came down on it).</summary>
+    public const double AlongSpeed = 1.5; static bool leaving;
     static double burnIn = -1;
 
     /// <summary>P in a pod: starts it (why: what it does, or why it can't).</summary>
@@ -85,6 +88,7 @@ public static class LandingAutopilot
                 sepDir = side >= 0 ? ax : -ax;
             }
         }
+        leaving = false;
         Go(away != null ? Separate : orbit ? Deorbit : h > 3000 ? Coast : Descent);
         Note($"to the pad {Ground(v.ToWorld(v.CoM)) / 1000:0.0} km away round the planet, {h / 1000:0.0} km up; {LaunchAutopilot.DvLeft(v):0} m/s in its tanks, {Mass.Text(v.Mass)}");
         v.Sas = true; v.HoldSpin = false; why = "Landing autopilot: down onto the launch pad (time warp: . and , ; P: off)"; return true;
@@ -99,6 +103,7 @@ public static class LandingAutopilot
     /// <summary>The lowest point of the vessel's straight cells along its axis (its engines' ends), world.</summary>
     static V3 Bottom(Vessel v) => v.ToWorld(new V3(v.CoM.X, bottomY, v.CoM.Z));
     /// <summary>Height of its bottom over the pad's top (along the pad's up near the pad, the radius past the pad's elsewhere).</summary>
+    static readonly bool BurnDbg = Environment.GetEnvironmentVariable("CP_LAND_DBG") != null; static int dbgN;
     static double Height() { if (V == null) return 0; V3 b = Bottom(V); return b.Len - PadTop.Len; }
     /// <summary>Distance round the planet from a point to the pad (m, along the pad's sphere).</summary>
     static double Ground(V3 p) => Math.Acos(Math.Clamp(M.Dot(M.Nrm(p), PadUp), -1, 1)) * PadTop.Len;
@@ -210,9 +215,12 @@ public static class LandingAutopilot
                     // ring station's axis sideways into the turning band), till it is clear of every vessel's reach round it
                     var o = away; bool there = o != null && Vessels.All.Contains(o); double moved = there ? (com - o.ToWorld(o.CoM) - sepFrom).Len : 0;
                     bool clear = Vessels.All.All(q => q == v || q.Count == 0 || (com - q.BoundsCentre).Len > q.BoundsRadius + v.BoundsRadius + 20 || VesselContacts.OutsideRingOf(q, v));
-                    if (!there || (moved > Clear && clear) || Clock - PhaseClock > 1200) { Quiet(v); Note($"{moved:0} m from where it undocked, {(clear ? "clear of" : "STILL NEAR")} {o?.Name ?? "it"}"); Go(OrbitLow() > LaunchAutopilot.AirTop ? Deorbit : Coast); return; }
+                    if (there && !leaving && moved > Clear && clear) { leaving = true; Note($"{moved:0} m out: on along the orbit, or it would swing back to it"); }
+                    V3 back = -M.Nrm(there ? o.Vel : vel); bool off = leaving && (!there || M.Dot(vel - o.Vel, back) > AlongSpeed - .1);
+                    if (!there || off || Clock - PhaseClock > 1200) { Quiet(v); Note($"{moved:0} m from where it undocked, {(clear ? "clear of" : "STILL NEAR")} {o?.Name ?? "it"}"); Go(OrbitLow() > LaunchAutopilot.AirTop ? Deorbit : Coast); return; }
                     v.Throttle = 0; v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3();
                     V3 dv = o.Vel + sepDir * SepSpeed - vel; dv -= sepDir * Math.Min(0, M.Dot(dv, sepDir)); // (never back toward it)
+                    if (leaving) dv = back * (AlongSpeed - M.Dot(vel - o.Vel, back));
                     if (dv.Len < .05) v.Trans = new V3(); else { V3 loc = new(M.Dot(dv, v.Ex), M.Dot(dv, v.Ey), M.Dot(dv, v.Ez)); v.Trans = loc / Math.Max(Math.Abs(loc.X), Math.Max(Math.Abs(loc.Y), Math.Abs(loc.Z))); }
                     State = $"{names[Phase]}  {moved:0} M FROM WHERE IT UNDOCKED{(clear ? "" : ", NOT CLEAR YET")}";
                     return;
@@ -335,6 +343,7 @@ public static class LandingAutopilot
                     double thr = aCmd.Len / Math.Max(A, 1e-6), floor = hh > 20 && vz < -3 ? .12 : 0;
                     v.Throttle = Math.Clamp(Math.Max(floor, ang < .35 ? thr : ang < .8 ? thr * .5 : 0), 0, 1);
                     if (v.Throttle > 0 && v.Engines.Count == 0) VesselSplit.Stage(v);
+                    if (BurnDbg && (dbgN++ % 5) == 0) Console.WriteLine($"LANDBURN {Clock:0.0} h {hh:0} down {-vz:0.0} across {vh.Len:0.0} off {off.Len:0} tgo {tgo:0.0} want {aCmd.Len:0.0} A {A:0.0} tip {Math.Acos(Math.Clamp(M.Dot(M.Nrm(aCmd), PadUp), -1, 1)) * 57.3:0} ang {ang * 57.3:0.0} spin {v.AngVel.Len * 57.3:0.0} thr {v.Throttle:0.00} goal {(goal - PadTop).Len:0}");
                     State += $"  {hh:0} M OVER THE PAD, {-vz:0.0} M/S DOWN, {off.Len:0.0} M OFF, {tgo:0} S TO GO";
                     if (LaunchAutopilot.DvLeft(v) < 1 && still == 0) Fail($"out of propellant {hh:0} m up");
                     return;

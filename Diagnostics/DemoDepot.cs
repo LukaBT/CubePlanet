@@ -19,8 +19,8 @@ public static partial class DemoWorld
             if (!replace && sp.Get(a, c, Zo(o)) != 0) { bad ??= $"the depot: something at {a} {c} {o} ({DEFS[sp.Get(a, c, Zo(o))]?.Name})"; return false; }
             int id = Id(n); sp.Set(a, c, Zo(o), id, 0, DEFS[id].State.Entity.Count > 0 ? new BlockEntity(default, id, DEFS[id].State) : null); put++; return true;
         }
-        const int End = 33, A0 = -13, A1 = -7, O0 = 21, PortO = 30;
-        // the two tanks: x -13..-7, o 21..33; oxygen y 1..9, methane y -9..-1 (5 x 7 x 11 inside each)
+        const int End = 33, A0 = -17, A1 = -7, O0 = 21, PortO = 30;
+        // the two tanks: x -17..-7, o 21..33; oxygen y 1..9, methane y -9..-1 (9 x 7 x 11 inside each)
         foreach (var (c0, c1) in new[] { (1, 9), (-9, -1) })
             for (int a = A0; a <= A1; a++) for (int c = c0; c <= c1; c++) for (int o = O0; o <= End; o++)
                         if (a == A0 || a == A1 || c == c0 || c == c1 || o == O0 || o == End) Put(a, c, o, "tank_wall");

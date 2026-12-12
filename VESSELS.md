@@ -1249,7 +1249,7 @@ content needs, (2) new blocks, (3) the ring's four districts built by a command,
   ring cell were not bent onto the ring; felt gravity for a ring cell's machines (WaterMachines.G) was along the vessel's y, not the
   cell's. Not yet: an elevator up a spoke (its rails can't cross the seam between the band and the spoke's straight cells, and a spoke is
   over the 96 rails a motor takes).
-- **Propellant Pump** (new block; 500 kg/s for 4 E/s): moves one propellant (right click: hydrogen, oxygen, methane, off) from the tanks
+- **Propellant Pump** (new block; 2 t/s for 12 E/s, first 500 kg/s for 4): moves one propellant (right click: hydrogen, oxygen, methane, off) from the tanks
   whose fuel lines reach its back into those whose lines reach its front and whose ports are set to it, to their brim. Docking ports and
   hatches now pass fuel lines on (VesselPhysics.ConductsFuel): docked ships are one grid, so a depot's line runs through the two hatches
   into the ship's tanks.
@@ -1910,3 +1910,34 @@ ship come down alone 11 km away.
   top spin and blocks lost. LAUNCH_SECS; LAUNCH_TICK (s a tick: the game's frames at 5x are 0.083, this found what 1 s steps hid);
   LAUNCH_KICK=along,up,side (m/s, at the transfer); LAUNCH_KEYS=P@1,G@8 presses keys in the pod instead, in the game's frame order.
   `--launchcheck` presses P then G itself in a world saved on the pad.
+
+## 34. A booster burnt to the last drop, and twice the cargo (2026-12-12)
+
+The user landed the tanker with propellant to spare and asked for the first stage to be used up. It was let go at 27.5 km or 950 m/s
+whatever it had left (a tuned stop for the 5,000 t cargo Starship): the tanker's with 685 t of 2,109, climbing 756 of its 839 m/s straight
+up, and the ship burnt 470 t to make up for it.
+
+- **Too strong for this planet.** A model of the climb (the rocket's and the air's own numbers, CP_CLIMBMODEL=1 --starshipclimb prints
+  them) showed the booster alone nearly orbits. Loaded with 1,800 t (TankerBoosterProp) it burns out at 35 km, 1,565 m/s, climbing 251,
+  about 160 m/s short of orbit, falls back, and the ship arrives with full tanks less 85 t.
+- **The climb by thrust to weight** (ClimbFor, Light 0..1): the cargo Starship (1.26) keeps its climb; from 1.7 up a flatter one
+  (RefTiltLight, an earlier and larger kick, up to 5 degrees off the velocity). The booster burns till it is dry; it is let go before only
+  when it would come within 60 m/s of orbit itself or throw the ship over 76 km (a booster loaded with more: the older worlds').
+- **The ship, let go nearly in orbit** (wayUp 1): along its velocity while the air still pushes (turned out of the wind at 35 km it
+  tumbled at 80 degrees a second), on 8 % thrust so its engines can steer, more when it is off; then engines off, coasting up; one burn
+  along the orbit at the top. A second stage with far to go (the cargo Starship's) is steered all the way as before.
+- **Delivered: 954 t** (759 oxygen, 195 methane) with 130 t kept to land, from 3,390 t at liftoff; it was 542 t from 3,700. The depot's
+  tanks are 9 m wide inside, not 5 (791 t and 293 t). The Propellant Pump moves 2 t/s for 12 E/s (was 0.5 for 4).
+- **HUD in the pod**: thrust to weight now and at full throttle, what the burning stage's tanks hold and how full they are, the m/s left.
+  The launch autopilot's "DOCKED" goes when the ship undocks.
+- 6 flights of 6 docked without a block lost, at steps of 1/12 to 1 s, knocked up to 11 m/s off on the transfer.
+- **Leaving a station for good.** Backing off along a ring station's axis is a push out of the orbit's plane, which swings back through the
+  station half a turn round the planet later: waiting 20 minutes for the deorbit point, the ship came down on it. Clear of it (250 m) it
+  now also pushes 1.5 m/s back along the orbit and drifts kilometres off.
+- **Long ticks lost time.** A vessel that can't coast moves at most 250 steps of 0.1 s a tick; the landing autopilot waits in ticks of up to
+  60 s, and a ring station with a trace of steering left on it from the docking fell 52 km behind in each (which hid the collision
+  above). Ticks are cut at 20 s, and undocking leaves nobody's hand on either part.
+- **The launch tower** stood 10 m from the pad's middle, 130 m tall; a ship coming down 5 m off hit its top (19.6 m/s onto the ground, 154 m
+  off; the user's lost a thruster). It stands 22 m off now. Whole missions with 115, 130 and 145 t kept: 0.3 to 0.4 m off the middle, 0.6 to
+  3.5 m/s; 105 t runs dry 127 m up.
+- CP_LAND_DBG=1 prints the landing burn twice a second, LAUNCH_HUD=1 the pod's HUD in --launchsaved.

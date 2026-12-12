@@ -3,7 +3,7 @@ namespace CubePlanet;
 public static partial class SelfTest
 {
     // VESSELS.md section 22: refuelling. On a vessel a full liquid oxygen tank's port, a fuel line, a Propellant Pump, two docking ports
-    // face to face (a docked pair: they pass fuel lines on) and a line on to an empty tank's port: the pump moves 500 kg/s into it for 4 E/s
+    // face to face (a docked pair: they pass fuel lines on) and a line on to an empty tank's port: the pump moves 2 t/s into it for 12 E/s
     // from a battery; with a docking port gone (undocked) it stops; run on, it stops when the tank behind it is empty, nothing lost.
     static void FuelPumpTest()
     {
@@ -34,10 +34,10 @@ public static partial class SelfTest
             BEH[pa.BlockId].UiSet(pa, "fill", 1); bat.SetNum("energy", BatteryBehavior.Capacity); pump.SetNum("prop", 1);
             double a0 = TankPortBehavior.Kg(ta), b0 = TankPortBehavior.Kg(tb), e0 = bat.Num("energy");
             var behind = PropellantPumpBehavior.TanksOn(pump, false); var ahead = PropellantPumpBehavior.TanksOn(pump, true);
-            Ticks(100);
+            Ticks(25);
             double a1 = TankPortBehavior.Kg(ta), b1 = TankPortBehavior.Kg(tb), used = e0 - bat.Num("energy");
-            Check(behind.Count == 1 && ahead.Count == 1 && Math.Abs(b1 - 5000) < 100 && Math.Abs(a0 - a1 - (b1 - b0)) < 1e-6 && used > 30 && used < 50,
-                  $"a Propellant Pump between a full liquid oxygen tank ({Mass.Text(a0)}) and an empty one, its line through two docking ports face to face, moves {Mass.Text(b1 - b0)} in 10 s for {used:0.0} E; the first tank lost as much");
+            Check(behind.Count == 1 && ahead.Count == 1 && Math.Abs(b1 - 5000) < 100 && Math.Abs(a0 - a1 - (b1 - b0)) < 1e-6 && used > 25 && used < 40,
+                  $"a Propellant Pump between a full liquid oxygen tank ({Mass.Text(a0)}) and an empty one, its line through two docking ports face to face, moves {Mass.Text(b1 - b0)} in 2.5 s for {used:0.0} E; the first tank lost as much");
             v.Set(2, 2, 8, 0); Ticks(30);
             double b2 = TankPortBehavior.Kg(tb);
             Check(Math.Abs(b2 - b1) < 1e-6 && PropellantPumpBehavior.TanksOn(pump, true).Count == 0, $"undocked (a docking port gone) the line ends and it stops: {Mass.Text(b2)} still");

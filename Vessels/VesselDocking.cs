@@ -303,6 +303,7 @@ public static class VesselDocking
             if (seam != null) usedSeams.Add(seam);
         }
         if (cuts.Count == 0) return 0;
+        if (LaunchAutopilot.V == null && LaunchAutopilot.Phase == LaunchAutopilot.Done) LaunchAutopilot.Phase = LaunchAutopilot.Pad; // (its "DOCKED" line goes: it stayed on the HUD all the way down to the pad)
         // a ring station's bearing stays with the station: the part on the side that had it when they docked (the one nearest the joint
         // could be the ship: docked at the axial hatch, on the bearing's axis, it flew off with the whole ring on it)
         var bs0 = usedSeams.FirstOrDefault();
@@ -310,6 +311,7 @@ public static class VesselDocking
         var parts = VesselSplit.Split(v, cuts, hullCuts: false, bearingPart: bearingPart);
         if (parts.Count == 1) UndockRefused = "Can't undock: the two hulls still touch beside the ports";
         else foreach (var s in usedSeams) v.Seams.Remove(s); // (parted along it; the pieces that came off start with none)
+        foreach (var pc in parts) { pc.Trans = pc.RcsTurn = new V3(); pc.Pitch = pc.Yaw = pc.Roll = 0; } // (nobody's hand on either: a trace of steering left kept the station from coasting)
         for (int i = 1; i < parts.Count; i++) { parts[i].Name = "Vessel " + parts[i].Id; apart.Add(Key(v, parts[i])); }
         // each piece its own name back: the one mostly of the seam's side cells its side's, the other the other's
         foreach (var s in usedSeams)

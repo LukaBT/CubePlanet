@@ -213,9 +213,9 @@ public static partial class DemoWorld
                 for (int y = 0; y <= 140; y++) Cell(x, y, z, 0);
             }
         for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) Cell(x, 0, z, pad);
-        for (int y = 0; y <= 130; y++) for (int x = 10; x <= 12; x++) for (int z = -1; z <= 1; z++) if (x != 11 || z != 0 || y % 10 == 0) Cell(x, y, z, wall); // the tower beside it, clear of the rocket
-        StarshipBoosterProp = EnvNum("CP_SSBOOST", StarshipBoosterProp); StarshipShipProp = EnvNum("CP_SSSHIP", StarshipShipProp);
-        StarshipTanker = EnvNum("CP_SSTANKER", 1) > .5; // (a tanker: its tanks to the brim and no steel, for the depot)
+        for (int y = 0; y <= 130; y++) for (int x = 21; x <= 23; x++) for (int z = -1; z <= 1; z++) if (x != 22 || z != 0 || y % 10 == 0) Cell(x, y, z, wall); // the tower, clear of the rocket going up and of the ship coming down (10 m off, the ship hit its top)
+        StarshipTanker = EnvNum("CP_SSTANKER", 1) > .5;
+        StarshipBoosterProp = EnvNum("CP_SSBOOST", StarshipTanker ? TankerBoosterProp : StarshipBoosterProp); StarshipShipProp = EnvNum("CP_SSSHIP", StarshipShipProp); // (a tanker: its tanks to the brim and no steel, for the depot)
         var rocket = BuildStarship(StarshipBoosterProp, StarshipShipProp, out string ssr); StarshipTanker = false;
         if (rocket == null) { Console.WriteLine("DEMOEARTHLAUNCH the Starship: " + ssr); return 1; }
         Console.WriteLine("DEMOEARTHLAUNCH Starship: " + ssr);
@@ -283,7 +283,7 @@ public static partial class DemoWorld
             var crew = GasRooms.Of(sp2.At(cx0, cy0, cz0)); var hall = GasRooms.Of(Bearings.All[0].Ring.At(Vessel.RX + 100, 2, Bearings.All[0].Ring.Ring.W / 2));
             Console.WriteLine($"DEMOEARTHLAUNCH {opened} docking hatches opened: crew room {crew?.CellCount} cells {crew?.Bar:0.000} bar, the same room as the ring's hall: {crew != null && crew == hall}{(crew?.Leaking == true ? " LEAKING" : "")}");
             // the cargo handed over (VESSELS.md section 28): the ship's pump set to oxygen, then methane, for all it holds but what it keeps to
-            // land (CP_KEEP t, 160: 3.6 to 1); its compressor on. Then the hatches shut, undocked, and flown back down onto its pad (P)
+            // land (CP_KEEP t, 130: 3.6 to 1); its compressor on. Then the hatches shut, undocked, and flown back down onto its pad (P)
             int pumpId = Id("propellant_pump"), compId = Id("gas_compressor");
             var pc = sp2.Cells().FirstOrDefault(q => q.id == pumpId); var cc = sp2.Cells().FirstOrDefault(q => q.id == compId);
             var pump = pc.id == pumpId ? sp2.Entity(pc.x, pc.y, pc.z) : null; var comp = cc.id == compId ? sp2.Entity(cc.x, cc.y, cc.z) : null;
@@ -292,7 +292,7 @@ public static partial class DemoWorld
                 .Where(t => t.r != null && t.r.Free < 5000).Select(t => $"{TankPortBehavior.Props[(int)(sp2.Entity(t.q.x, t.q.y, t.q.z)?.Num("prop") ?? 0)]} {Mass.Text(TankPortBehavior.Kg(t.r))} of {Mass.Text(t.r.Free * Propellants.Density(TankPortBehavior.Props[(int)(sp2.Entity(t.q.x, t.q.y, t.q.z)?.Num("prop") ?? 0)]))}"));
             double Aboard(int prop) => PropellantPumpBehavior.Side(pump, false).Select(TankPortBehavior.Tank).Where(r => r != null && r.Holds == TankPortBehavior.LiquidOf(TankPortBehavior.Props[prop])).Sum(TankPortBehavior.Kg);
             Console.WriteLine($"DEMOEARTHLAUNCH tanks before: {Tanks()}");
-            double keep = EnvNum("CP_KEEP", 160) * 1000; var beh = BEH[pumpId]; comp?.SetNum("on", 1);
+            double keep = EnvNum("CP_KEEP", 130) * 1000; var beh = BEH[pumpId]; comp?.SetNum("on", 1);
             foreach (var (pp, share) in new[] { (1, 3.6 / 4.6), (2, 1 / 4.6) })
             {
                 double give = Math.Max(0, Aboard(pp) - keep * share);

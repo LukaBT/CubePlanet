@@ -317,7 +317,7 @@ public static class VesselPhysics
     public static void Tick(double dt)
     {
         if (Vessels.All.Count == 0 || dt <= 0) return;
-        double most = Math.Min(LaunchAutopilot.MaxDt, LandingAutopilot.MaxDt); // the autopilots steer in short steps (time warp would give them one long one a frame)
+        double most = Math.Min(LongestTick, Math.Min(LaunchAutopilot.MaxDt, LandingAutopilot.MaxDt)); // the autopilots steer in short steps (time warp would give them one long one a frame)
         if (dt > most * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / most), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         VesselContacts.Find(dt); // vessels near each other step together, a step at a time (each would take all its steps before the next moved)
         if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
@@ -334,6 +334,9 @@ public static class VesselPhysics
     public static bool TickProf = Environment.GetEnvironmentVariable("CP_TICK_PROF") != null;
     /// <summary>Block entities a vessel weighs again each step (Vessel.RefreshContents).</summary>
     public const int MassSlice = 256;
+    /// <summary>The longest tick taken in one go (s): a vessel that can't coast moves at most 250 steps of 0.1 s in one, and a longer tick's
+    /// rest was lost (a ring station stepping through its bearing fell 52 km behind in each 60 s of a landing autopilot's wait).</summary>
+    const double LongestTick = 20;
     static void TickOnce(double dt)
     {
         bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
