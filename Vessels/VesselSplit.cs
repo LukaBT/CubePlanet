@@ -231,6 +231,14 @@ public static class VesselSplit
         string next = Ignite(v, VesselPhysics.Get(v));
         return $"Stage: {parts.Count - 1} part(s) let go" + (next != null ? "; " + next : "");
     }
+    /// <summary>Lights the bottom stage's engines and never lets a stage go (liftoff). With them lit already and the throttle shut (P or Space,
+    /// then X, on the pad) Stage dropped the full booster there and lit the ship on top of it, too weak to lift itself.</summary>
+    public static string Light(Vessel v)
+    {
+        var inf = VesselPhysics.Get(v); string s = Ignite(v, inf) ?? "engines lit already"; v.Asleep = false;
+        foreach (var e in inf.Engines) if (v.Engines.Contains(e.Key)) e.Out = false; // (found dry or not as they burn)
+        return s;
+    }
     static string Ignite(Vessel v, VesselPhysics.Info inf)
     {
         var withEngines = inf.Engines.Where(e => !e.D.Rcs).Select(e => e.Seg).Distinct().ToList(); if (withEngines.Count == 0) return null;

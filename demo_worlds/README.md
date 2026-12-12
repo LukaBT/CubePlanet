@@ -31,7 +31,7 @@ ship's pod.
 
 - Press **G**: the launch autopilot waits for the launch window (about 5 minutes from the start; time warp with `.`, back with `,`),
   launches, drops the booster at 27 km, steers the ship straight into an orbit that reaches the station's height just behind it, and
-  docks at its axial hatch (down the tube through the station's tank): about 32 minutes of game time.
+  comes round to its axis clear of the turning ring and docks at its axial hatch (down the tube through the station's tank): about 45 minutes of game time.
 - Docked: F leaves the seat, the ladder goes up to the ship's hatch. Open it and the station's hatch (right click) and the ship's air
   joins the station's.
 - Deliver the propellant: right click the Propellant Pump in the ship's bay, pick oxygen, then methane, and how much (the fuel lines run

@@ -76,7 +76,10 @@ public static class Pilot
         if (!Seated) return false;
         switch (k)
         {
-            case Keys.Space: UI.Note(VesselSplit.Stage(V), 3); return true;
+            case Keys.Space:
+                if (LaunchAutopilot.V == V || LandingAutopilot.V == V) UI.Note($"The {(LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : "landing autopilot has the controls (P: off)")}", 3);
+                else UI.Note(VesselSplit.Stage(V), 3);
+                return true;
             case Keys.Z: V.Throttle = 1; return true;
             case Keys.X: V.Throttle = 0; return true;
             case Keys.T: UI.Note(CycleSas(V), 3); return true;

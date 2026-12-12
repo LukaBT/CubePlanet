@@ -100,6 +100,15 @@ public static class LaunchAutopilot
     static double airTop = -1;
     /// <summary>Where the air ends (m up): its density 0 from there.</summary>
     public static double AirTop { get { if (airTop < 0) { double h = 20000; while (h < 400000 && Atmosphere.Outside(R + h).Density > 0) h += 250; airTop = h; } return airTop; } }
+    /// <summary>How far out from a ring station's port (m, on its turning axis) the approach stops: the docking autopilot flies it in along the
+    /// axis from there. From the side, the way to the standoff point leads through the ring (its rim at 44 m/s threw a Starship off at 36 m/s).</summary>
+    public const double GateOut = 350;
+    /// <summary>Before the gate, a corner: this far (m) ahead of or behind it along the orbit, as high over the ring already. Height and distance
+    /// one after the other (straight across, in under a third of an orbit: a longer way loops back through the ring's height): a ship gaining its height as it closed in, slow to turn, was late with a burn and coasted into the ring. Along the
+    /// orbit nothing drifts, an overshoot passes over the ring, and the way across from there to the gate never comes lower.</summary>
+    public const double CornerOut = 1500;
+    static int leg; static double cornerSide; // the point it flies to: 2 the corner, 1 the gate, 0 the standoff point (a target without a ring)
+    static string LegName => leg == 2 ? "corner" : leg == 1 ? "gate" : "standoff point";
     static int podX, podY, podZ, podId, dockCount; static double arriveAt = double.NaN;
     static double Mu => VesselPhysics.RailMu;
     static double calm; // seconds before the program next has to act (waiting, coasting), else 0
@@ -136,12 +145,13 @@ public static class LaunchAutopilot
         V = rocket; Target = target; Clock = 0; Log.Clear(); Go(Pad); arriveAt = double.NaN; ClimbFor(rocket); staged = 0; liftLead = double.NaN;
         Note(Guided ? $"climb: guided (up to {KickAlt:0} m, tipped {KickTilt:0.##} deg, a gravity turn under {GuidedMaxQ / 1000:0} kPa; after staging guided into a {InsertAlt / 1000:0} km x target orbit; mass over drag area {Beta:0} kg/m2)"
                     : $"climb: tilt {TurnTilt:0} deg by {TurnTo / 1000:0} km, at most {MaxQ / 1000:0} kPa (mass over drag area {Beta:0} kg/m2)");
+        if (LandingAutopilot.V == rocket) LandingAutopilot.Abort(); // (one autopilot at the controls)
         rocket.Sas = true; rocket.HoldSpin = false; rocket.RcsTurn = new V3(); return true;
     }
     /// <summary>The mission for the world save (null when none is flying): the two vessels' ids, the phase, the clocks, the pod's cell.</summary>
     public static JsonObject Save() => V == null || Target == null ? null : new JsonObject
     {
-        ["vessel"] = V.Id, ["target"] = Target.Id, ["phase"] = Phase, ["clock"] = Clock, ["phase_clock"] = PhaseClock,
+        ["vessel"] = V.Id, ["target"] = Target.Id, ["phase"] = Phase, ["clock"] = Clock, ["phase_clock"] = PhaseClock, ["leg"] = leg, ["corner_side"] = cornerSide,
         ["arrive_at"] = double.IsNaN(arriveAt) ? null : arriveAt, ["pod"] = new JsonArray(podX, podY, podZ), ["climb"] = new JsonArray(TurnTo, TurnTilt, MaxQ, AscentDrift, Direct ? 1 : 0, Guided ? 1 : 0, staged),
     };
     /// <summary>After the vessels are loaded: the saved mission flies on (a docking phase starts its docking autopilot again).</summary>
@@ -153,6 +163,7 @@ public static class LaunchAutopilot
         if (v == null || t == null || j["pod"] is not JsonArray pa) return;
         (podX, podY, podZ) = ((int)pa[0], (int)pa[1], (int)pa[2]); podId = v.Get(podX, podY, podZ); if (podId == 0) return;
         V = v; Target = t; Phase = (int)j["phase"]; Clock = (double)j["clock"]; PhaseClock = (double)j["phase_clock"];
+        leg = j["leg"] is JsonNode lj ? (int)lj : 0; cornerSide = j["corner_side"] is JsonNode cs ? (double)cs : 0;
         arriveAt = j["arrive_at"] is JsonNode aa ? (double)aa : double.NaN; dockCount = Vessels.All.Count;
         if (j["climb"] is JsonArray cj && cj.Count >= 4) { TurnTo = (double)cj[0]; TurnTilt = (double)cj[1]; MaxQ = (double)cj[2]; AscentDrift = (double)cj[3]; Direct = cj.Count > 4 && (double)cj[4] > .5; Guided = cj.Count > 5 && (double)cj[5] > .5; staged = cj.Count > 6 ? (int)(double)cj[6] : 0; } else { TurnTo = 40000; TurnTilt = 40; MaxQ = 30000; AscentDrift = .637; Direct = false; Guided = false; staged = 0; }
         if (Phase is Done or Failed) V = null;
@@ -297,9 +308,14 @@ public static class LaunchAutopilot
                 ClimbFor(v); // (again each step: a hull's tanks are rooms, which form again a few seconds after loading: till then it weighs as if dry)
                 double lead = Guided ? GuidedLead(r2) : LaunchLead(r2), wait = (lead - phi) / Math.Sqrt(Mu / (r2 * r2 * r2)); // the target's lead grows as it flies on
                 if (wait < 0) wait += 2 * Math.PI / Math.Sqrt(Mu / (r2 * r2 * r2));
-                calm = wait;
+                calm = wait; v.Throttle = 0; // (it stands there till then, engines lit or not)
                 State = $"T-{wait:0} S  (LIFTOFF WHEN THE TARGET LEADS BY {lead * 180 / Math.PI:0.00} DEG, NOW {phi * 180 / Math.PI:0.00})";
-                if (phi >= lead && phi < lead + .05) { liftLead = phi; Note($"liftoff: {VesselSplit.Stage(v)} ({Mass.Text(v.Mass)}, mass over drag area {Beta:0} kg/m2: {(Guided ? "the guided climb" : Direct ? "the heavy climb" : "the light climb")}; {DvLeft(v):0} m/s in this stage)"); v.Throttle = 1; v.Asleep = false; Go(Ascent); }
+                if (phi >= lead && phi < lead + .05)
+                {
+                    liftLead = phi; string lit0 = VesselSplit.Light(v); double tw = MaxThrust(v) / (v.Mass * PlanetBody.Gravity(r.Len));
+                    if (tw < 1.02) { Quiet(v); Note($"too heavy to lift off: thrust to weight {tw:0.00} ({Mass.Text(v.Mass)})"); Go(Failed); Abort(); return; }
+                    Note($"liftoff: {lit0} (thrust to weight {tw:0.00}, {Mass.Text(v.Mass)}, mass over drag area {Beta:0} kg/m2: {(Guided ? "the guided climb" : Direct ? "the heavy climb" : "the light climb")}; {DvLeft(v):0} m/s in this stage)"); v.Throttle = 1; v.Asleep = false; Go(Ascent);
+                }
                 return;
             }
             case Ascent:
@@ -390,45 +406,51 @@ public static class LaunchAutopilot
                     var (ra, _) = Kepler.Propagate(r, vel, Mu, t); var (ta, va) = Kepler.Propagate(rt, vt, Mu, t); double phiA = Ahead(ra, ta, M.Nrm(M.Cross(ta, va)));
                     Note($"rendezvous from {(rt - r).Len / 1000:0.00} km, {DvLeft(v):0} m/s left; at the apoapsis the target {phiA * r2:0} m ahead" +
                          (double.IsNaN(liftLead) ? "" : $" (its lead {liftLead * 180 / Math.PI:0.000} deg at liftoff, {phiA * 180 / Math.PI:0.000} there: drift {(phiA - liftLead):0.0000} rad)"));
-                    arriveAt = double.NaN; Go(Rendezvous);
+                    arriveAt = double.NaN; leg = Bearings.Of(Target) != null ? 2 : 0; Go(Rendezvous);
+                    if (port != null) { V3 ahead = M.Cross(h, rt / r2); double na = M.Dot(port.Value.n, ahead); cornerSide = Math.Abs(na) > .5 ? Math.Sign(na) : M.Dot(r - rt, ahead) >= 0 ? 1 : -1; } // (a port facing along the orbit: out on its side)
                 }
                 return;
             }
             case Rendezvous: case Stop:
             {
                 var port = PortOf(Target); if (port == null) { Go(Failed); Note("no free docking port on the target"); Abort(); return; }
-                V3 P = port.Value.at + port.Value.n * Standoff, rho = r - P, vrel = vel - vt;
+                V3 P = port.Value.at + port.Value.n * (leg > 0 ? GateOut : Standoff) + (leg == 2 ? M.Cross(h, rt / r2) * (cornerSide * CornerOut) : new V3()), rho = r - P, vrel = vel - vt;
                 var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
                 if (vrel.Len > 3 && lit.Count > 0 && lit.All(e => e.Out)) // dry with more to cancel than the RCS thrusters can: it would drift on for ever
                 { Quiet(v); Note($"out of propellant {rho.Len / 1000:0.0} km from the target, still {vrel.Len:0} m/s off its speed: too heavy for this rocket"); Go(Failed); Abort(); return; }
                 bool slow = FlipTime(v) > 30;
-                if (Phase == Stop && rho.Len > 300 && vrel.Len < 1) { Note($"stopped {rho.Len:0} m from the standoff point: back to it"); arriveAt = double.NaN; Go(Rendezvous); return; } // (overshot)
-                if (Phase == Stop || rho.Len < 40)
+                if (leg == 1 && rho.Len > 1.4 * CornerOut) { leg = 2; arriveAt = double.NaN; if (Phase == Stop) Go(Rendezvous); Note($"{rho.Len:0} m from the gate: back to the corner"); return; }
+                if (Phase == Stop && rho.Len > (leg > 0 ? 150 : 300) && vrel.Len < (leg > 0 ? .35 : 1)) { Note($"stopped {rho.Len:0} m from the {LegName}: back to it"); arriveAt = double.NaN; Go(Rendezvous); return; } // (overshot)
+                if (leg == 2 && rho.Len < 150 && (vrel - M.Cross(h * Math.Sqrt(Mu / (r2 * r2 * r2)), r - rt)).Len < 3) { leg = 1; arriveAt = double.NaN; Note($"at the corner, {rho.Len:0} m off: over to the gate on the station's axis"); return; }
+                if (Phase == Stop || leg < 2 && rho.Len < 40)
                 {
                     if (Phase != Stop) Go(Stop);
-                    State = $"STOPPING: {vrel.Len:0.00} M/S, {rho.Len:0} M FROM THE STANDOFF POINT";
-                    if (Burn(v, -vrel, .05)) { if (v.Throttle == 0 && v.Trans.Len2 > 0) Aim(v, -port.Value.n); return; }
+                    State = $"STOPPING: {vrel.Len:0.00} M/S, {rho.Len:0} M FROM THE {LegName.ToUpperInvariant()}";
+                    if (Burn(v, -vrel, leg > 0 ? .3 : .05)) { if (v.Throttle == 0 && v.Trans.Len2 > 0) Aim(v, -port.Value.n); return; }
                     Quiet(v); dockCount = Vessels.All.Count;
                     if (!VesselDocking.StartAssist(v)) { Go(Failed); Note("the docking autopilot found no port"); Abort(); return; }
-                    Note($"at the standoff point ({(r - port.Value.at).Len:0} m from the port, {DvLeft(v):0} m/s left): the docking autopilot takes over"); Go(Docking); return;
+                    Note($"at the {(leg > 0 ? "gate on the station's axis" : "standoff point")} ({(r - port.Value.at).Len:0} m from the port, {DvLeft(v):0} m/s left): the docking autopilot takes over"); Go(Docking); return;
                 }
                 // the plan: arrive at the standoff point at arriveAt (planned again when it runs low)
                 double tl = arriveAt - Clock;
                 double flip = slow ? FlipTime(v) : 0;
                 V3 x = rt / r2, z = h, y = M.Cross(z, x); double n = Math.Sqrt(Mu / (r2 * r2 * r2));
-                V3 w = z * n, rr = rho, vv = vrel - M.Cross(w, rho); // relative position and velocity in the target's turning frame
-                if (double.IsNaN(arriveAt) || tl < (slow ? Math.Max(12, flip / 2) : 12))
-                {   // the cheapest arrival (it was d / (2 + d / 150) s, or d / (1 + d / 300) for a slow turner: fast and dear from far)
-                    double d = rho.Len; tl = PlanTime(rr, vv, x, y, z, n, slow ? Math.Max(60, 1.2 * flip) : 40, out double cost); arriveAt = Clock + tl;
-                    Note($"plan: {d:0} m to the standoff point in {tl:0} s, about {cost:0.0} m/s; {DvLeft(v):0} m/s left");
+                V3 w = z * n, q = P - rt, rr = r - rt; V3 vv = vrel - M.Cross(w, rr); // relative position and velocity in the target's turning frame (q: the point to reach)
+                if (double.IsNaN(arriveAt) || tl < (slow && vv.Len > 4 ? Math.Max(12, flip) : 12))
+                {   // (a slow turner plans its braking a whole turn before it arrives: at half of one a Starship coming at 24 m/s was still
+                    // turning as it flew past the standoff point and into the station; under 4 m/s its thrusters stop it without a turn, and a
+                    // plan made again and again a turn ahead would never arrive)
+                    // the cheapest arrival (it was d / (2 + d / 150) s, or d / (1 + d / 300) for a slow turner: fast and dear from far)
+                    double d = rho.Len; tl = PlanTime(rr, vv, q, x, y, z, n, slow ? Math.Max(60, 1.2 * flip) : 40, leg > 0 ? RingRoom(v, Target) : null, leg == 1 ? 1.9 / n : double.MaxValue, out double cost); arriveAt = Clock + tl;
+                    Note($"plan: {d:0} m to the {LegName} in {tl:0} s, about {cost:0.0} m/s; {DvLeft(v):0} m/s left");
                 }
                 double x0 = M.Dot(rr, x), y0 = M.Dot(rr, y), z0 = M.Dot(rr, z), c = Math.Cos(n * tl), s = Math.Sin(n * tl), nt = n * tl;
-                // Clohessy-Wiltshire: r(t) = Frr r0 + Frv v0 = 0  ->  v0
+                // Clohessy-Wiltshire: r(t) = Frr r0 + Frv v0 = q  ->  v0 (a point off the target's orbit: the tide pulls on the way there)
                 double a11 = s / n, a12 = 2 * (1 - c) / n, a21 = -2 * (1 - c) / n, a22 = (4 * s - 3 * nt) / n;
-                double b1 = -(4 - 3 * c) * x0, b2 = -(6 * (s - nt) * x0 + y0), det = a11 * a22 - a12 * a21;
-                double vx = (b1 * a22 - a12 * b2) / det, vy = (a11 * b2 - a21 * b1) / det, vz = Math.Abs(s) > 1e-6 ? -c * z0 * n / s : 0;
+                double b1 = M.Dot(q, x) - (4 - 3 * c) * x0, b2 = M.Dot(q, y) - (6 * (s - nt) * x0 + y0), det = a11 * a22 - a12 * a21;
+                double vx = (b1 * a22 - a12 * b2) / det, vy = (a11 * b2 - a21 * b1) / det, vz = Math.Abs(s) > 1e-6 ? (M.Dot(q, z) - c * z0) * n / s : 0;
                 V3 want = x * vx + y * vy + z * vz, dvw = want - (x * M.Dot(vv, x) + y * M.Dot(vv, y) + z * M.Dot(vv, z));
-                State = $"RENDEZVOUS: {rho.Len:0} M TO THE STANDOFF POINT, ARRIVING IN {tl:0} S, CLOSING {vrel.Len:0.0} M/S, BURN {dvw.Len:0.00} M/S";
+                State = $"RENDEZVOUS: {rho.Len:0} M TO THE {LegName.ToUpperInvariant()}, ARRIVING IN {tl:0} S, CLOSING {vrel.Len:0.0} M/S, BURN {dvw.Len:0.00} M/S";
                 V3 face = slow && vrel.Len > 1 ? -vrel : -port.Value.n; // (a slow turner keeps its engines toward where it goes: ready to brake)
                 if (!Burn(v, dvw, .1)) { Quiet(v); Aim(v, face); }
                 else if (v.Throttle == 0 && v.Trans.Len2 > 0) Aim(v, face);
@@ -509,23 +531,45 @@ public static class LaunchAutopilot
     /// now plus the one stopping there), with a light weight on time (2 m/s a 1,000 s), no sooner than tMin and within one target orbit.
     /// A fast approach is dear: 16 km in 300 s took about 110 m/s; in about a third of an orbit it takes a few.
     /// </summary>
-    static double PlanTime(V3 rho, V3 vv, V3 x, V3 y, V3 z, double n, double tMin, out double cost)
+    static double PlanTime(V3 rho, V3 vv, V3 q, V3 x, V3 y, V3 z, double n, double tMin, (V3 a, double r, double z)? ring, double tMax, out double cost)
     {
         double x0 = M.Dot(rho, x), y0 = M.Dot(rho, y), z0 = M.Dot(rho, z), vx0 = M.Dot(vv, x), vy0 = M.Dot(vv, y), vz0 = M.Dot(vv, z);
         double best = tMin, bc = double.MaxValue, period = 2 * Math.PI / n;
-        for (double t = tMin; t <= period; t += 5)
+        for (double t = tMin; t <= Math.Min(period, Math.Max(tMax, tMin)); t += 5)
         {
             double c = Math.Cos(n * t), s = Math.Sin(n * t), nt = n * t;
             double a11 = s / n, a12 = 2 * (1 - c) / n, a21 = -2 * (1 - c) / n, a22 = (4 * s - 3 * nt) / n, det = a11 * a22 - a12 * a21;
             if (Math.Abs(det) < 1e-6 / n || Math.Abs(s) < .02) continue; // (near whole orbits the solution blows up)
-            double b1 = -(4 - 3 * c) * x0, b2 = -(6 * (s - nt) * x0 + y0);
-            double vx = (b1 * a22 - a12 * b2) / det, vy = (a11 * b2 - a21 * b1) / det, vz = -c * z0 * n / s;
+            double b1 = M.Dot(q, x) - (4 - 3 * c) * x0, b2 = M.Dot(q, y) - (6 * (s - nt) * x0 + y0);
+            double vx = (b1 * a22 - a12 * b2) / det, vy = (a11 * b2 - a21 * b1) / det, vz = (M.Dot(q, z) - c * z0) * n / s;
             double d1 = Math.Sqrt((vx - vx0) * (vx - vx0) + (vy - vy0) * (vy - vy0) + (vz - vz0) * (vz - vz0));
             double ex = 3 * n * s * x0 + c * vx + 2 * s * vy, ey = 6 * n * (c - 1) * x0 - 2 * s * vx + (4 * c - 3) * vy, ez = -n * s * z0 + c * vz;
             double cc = d1 + Math.Sqrt(ex * ex + ey * ey + ez * ez) + .002 * t;
+            if (ring != null && Through(x0, y0, z0, vx, vy, vz, n, t, new V3(M.Dot(ring.Value.a, x), M.Dot(ring.Value.a, y), M.Dot(ring.Value.a, z)), ring.Value.r, ring.Value.z)) cc += 1000; // (only when there is no other way)
             if (cc < bc) { bc = cc; best = t; }
         }
-        cost = bc - .002 * best; return best;
+        cost = (bc >= 1000 ? bc - 1000 : bc) - .002 * best; return best;
+    }
+    /// <summary>The room a ring station's ring takes up, with the vessel's own size round it: its axis (world), how far out from it, how far
+    /// along it either way from the target's centre; null for a target without one.</summary>
+    static (V3 a, double r, double z)? RingRoom(Vessel v, Vessel t)
+    {
+        if (Bearings.Of(t) is not { } br || br.Ring.Ring is not { } rb) return null;
+        V3 a = M.Nrm(br.Axis); double off = Math.Abs(M.Dot(br.Ring.ToWorld(br.Ring.CoM) - t.ToWorld(t.CoM), a)), own = v.BoundsRadius + 15;
+        return (a, rb.Rout + own, rb.W / 2.0 + off + own);
+    }
+    /// <summary>Whether the coasting path from here (target's turning frame) comes into the ring's room on its way (out of it at first).</summary>
+    static bool Through(double x0, double y0, double z0, double vx, double vy, double vz, double n, double tEnd, V3 a, double rr, double zz)
+    {
+        bool was = true;
+        for (int k = 0; k <= 60; k++)
+        {
+            double t = tEnd * k / 60, c = Math.Cos(n * t), s = Math.Sin(n * t), nt = n * t;
+            V3 p = new((4 - 3 * c) * x0 + s / n * vx + 2 * (1 - c) / n * vy, 6 * (s - nt) * x0 + y0 - 2 * (1 - c) / n * vx + (4 * s - 3 * nt) / n * vy, c * z0 + s / n * vz);
+            double h = M.Dot(p, a); bool inside = Math.Abs(h) < zz && (p - a * h).Len < rr;
+            if (inside && !was) return true; was = inside;
+        }
+        return false;
     }
 
     public static string HudLine() => V == null && Phase == Failed && Log.Count > 0 ? "\nLAUNCH AUTOPILOT FAILED: " + FailReason() : V == null && Phase != Done ? null : $"\nLAUNCH AUTOPILOT ({V?.Name.ToUpperInvariant() ?? "DONE"}): {names[Phase]}  {State}  (M: {(Watching ? "BACK" : "WATCH")})";

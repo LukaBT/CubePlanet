@@ -517,7 +517,7 @@ public static class VesselPhysics
         bool rails = OnRails(comW, v.BoundsRadius * 2); V3 velPre = v.Vel; int contacts = 0, resting = 0;
         if (rails) Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, F * (h / m), h, RailMu);
         else { v.Rail = null; v.Vel += (g * m + F) * (h / m); }
-        w += Mul(Ii, T - M.Cross(w, Mul(Iw, w))) * h; v.AngVel = w; v.AngAcc = (w - w0) * (1 / h);
+        w += Mul(Ii, T) * h; v.AngVel = w; V3 dwT = w - w0; // (its turning over, free of torque: below, as it turns)
         if (!rails)
         {   // ---- the ground, before it moves: the contacts take out the speed into the ground first, so it doesn't sink a little every step
             // (and get lifted out again: that fed a tall rocket's rocking on its corners)
@@ -534,9 +534,22 @@ public static class VesselPhysics
             comW += v.Pos - pos0; w = v.AngVel;
         }
         if (steering && v.HoldSpin) v.SpinL = new V3(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)); // let go: the SAS holds the spin there is then
+        V3 Lw = Mul(Iw, w), wb = w; // (its angular momentum: kept while it turns)
+        if (w.Len2 > .0025) // over half a turn a minute: turned at the spin it has halfway (a midpoint step: a tumbling body keeps its turning energy too)
+        {
+            V3 x0 = v.Ex, y0 = v.Ey, z0 = v.Ez, a0 = w / w.Len; double half = w.Len * h / 2;
+            v.Ex = M.Rot(x0, a0, half); v.Ey = M.Rot(y0, a0, half); v.Ez = M.Rot(z0, a0, half);
+            w = Mul(Inv(WorldInertia(v)), Lw); v.Ex = x0; v.Ey = y0; v.Ez = z0;
+        }
         double ang = w.Len * h;
         if (ang > 1e-14) { V3 ax = w / w.Len; v.Ex = M.Rot(v.Ex, ax, ang); v.Ey = M.Rot(v.Ey, ax, ang); v.Ez = M.Rot(v.Ez, ax, ang); }
         Orthonormalise(v);
+        if (ang > 1e-14)
+        {   // the angular momentum stays the same while the body turns: the spin is what it gives with the body as it is now. (The gyroscopic
+            // torque -w x I w added by plain Euler steps fed a tumbling wreck energy: 31 rpm grew to 221 and on until its place was no number)
+            w = Mul(Inv(WorldInertia(v)), Lw); v.AngVel = w; dwT += w - wb;
+        }
+        v.AngAcc = dwT * (1 / h); // (the contacts' knocks are not in it)
         v.Pos = comW - v.DirToWorld(comL);
         if (v.Vel.Len2 > 1e-8 || w.Len2 > 1e-8) v.Home = false;
         Last.Bar = bar; Last.Rho = rho; Last.Thrust = thrustSum; Last.Drag = dragSum;

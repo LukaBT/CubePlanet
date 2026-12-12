@@ -378,7 +378,7 @@ public static class VesselDocking
         // ---- translation: where my port face is against the target's
         V3 fa = aTarget.Face, fb = aMine.Face, d = fb - fa; double gap = M.Dot(d, nT); V3 lat = d - nT * gap;
         V3 va = t.Vel + M.Cross(t.AngVel, fa - t.ToWorld(t.CoM)), vb = v.Vel + M.Cross(v.AngVel, fb - v.ToWorld(v.CoM)), vr = vb - va;
-        double approach = aligned > 3 || lat.Len > .5 ? Math.Min(.5, Math.Max(0, gap - 3) * .1) : Math.Min(.5, .08 + .15 * Math.Max(0, gap - 1));
+        double approach = aligned > 3 || lat.Len > .5 ? Math.Min(Math.Clamp(gap / 120, .5, 1.5), Math.Max(0, gap - 3) * .1) : Math.Min(Math.Clamp(gap / 120, .5, 1.5), .08 + .15 * Math.Max(0, gap - 1)); // (over 60 m out faster: in from a ring station's gate)
         // no faster than its RCS can stop it in half the gap (a heavy ship's thrusters push it a few mm/s^2: at 0.5 m/s it would sail past)
         double m0 = v.Mass; double[] f0 = inf.RcsForce; V3 nL = new(Math.Abs(M.Dot(nT, v.Ex)), Math.Abs(M.Dot(nT, v.Ey)), Math.Abs(M.Dot(nT, v.Ez)));
         int axn = nL.X >= nL.Y && nL.X >= nL.Z ? 0 : nL.Y >= nL.Z ? 1 : 2; double brake = Math.Min(f0[2 * axn], f0[2 * axn + 1]) / m0;

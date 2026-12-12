@@ -1882,3 +1882,31 @@ CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own
   docking hatch) left it "leaking" till the game was loaded again. Now one with a hole on a vessel edited is looked at too. HullDockTest
   breaks a wall of the hall on the still part and plugs it.
 - CP_TICK_PROF=1 prints each part of a physics tick (autopilots, contacts, each vessel's step) for the benches.
+
+## 33. A booster left on its pad, and the way in to a ring station (2026-12-12)
+
+The user's Starship did not lift off ("thrust to weight under 1"): the save showed its booster full on the pad, 33 engines lit, and the
+ship come down alone 11 km away.
+
+- **Liftoff lights, it doesn't stage.** Liftoff was VesselSplit.Stage: with the booster's engines lit already and the throttle shut (P on
+  the pad, or Space then X) it let the booster go and lit the ship's six engines on top of it, which can't lift it full. Now
+  VesselSplit.Light lights the bottom stage and never lets one go; the throttle is held shut till liftoff; under a thrust to weight of
+  1.02 the autopilot says so and stops. P refuses a vessel standing on the ground; G ends a landing autopilot; Space does nothing while
+  either autopilot flies (it says so).
+- **The way in to a ring station: corner, gate, axis.** Flown in the window the ship came in at 24 m/s, was still turning to brake when it
+  passed the standoff point (a turn takes it up to 200 s, it planned its braking half of that ahead), and hit the station. Headless it
+  had docked, by luck: from the side, the way to a point 150 m out on the axis leads through the ring, whose rim (44 m/s) threw it off in 3
+  flights of 6 once its approach was changed a little. Now three points (LaunchAutopilot.leg): a corner 1,500 m ahead of or behind the
+  station and 350 m from the port along the axis already (nothing drifts far along the orbit; an overshoot passes over the ring); straight
+  across to the gate on the axis (in under a third of an orbit: the cheapest way was 25 minutes and looped back through the ring's
+  height); from there the docking autopilot in along the axis (up to 1.5 m/s far out). Paths through the ring's room (its cylinder
+  with the ship's size round it) are refused, a fast slow turner plans its braking a whole turn ahead, and the plan counts the tide at a
+  point off the station's orbit. A target without a ring is flown to as before. 12 flights of 12 docked without a block lost, at steps of
+  1/60 to 1 s and knocked up to 11 m/s off on the transfer.
+- **A tumbling wreck gains no spin.** The gyroscopic torque, added by plain Euler steps, fed a tumbling body energy: the ship hit by the
+  ring went from 31 rpm to 221 and on until its position was no number and the game stopped. StepOnce now keeps the angular momentum
+  as the body turns, with a midpoint step above half a turn a minute. SpinTest tumbles a slab at 40 rpm for 300 s.
+- `--launchsaved NAME` (no window) loads a saved world with its pilot in the pod and flies G: mass, thrust to weight, the mission, its
+  top spin and blocks lost. LAUNCH_SECS; LAUNCH_TICK (s a tick: the game's frames at 5x are 0.083, this found what 1 s steps hid);
+  LAUNCH_KICK=along,up,side (m/s, at the transfer); LAUNCH_KEYS=P@1,G@8 presses keys in the pod instead, in the game's frame order.
+  `--launchcheck` presses P then G itself in a world saved on the pad.

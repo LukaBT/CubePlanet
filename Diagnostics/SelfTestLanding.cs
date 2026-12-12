@@ -27,6 +27,13 @@ public static partial class SelfTest
             V3 top = b.Center + up * .5; LandingAutopilot.SetPad(top);
             var ss = DemoWorld.BuildStarship(top + up * 2500 - ex * 150 - up * (DemoWorld.SsY0 + DemoWorld.SsShipBottom), ex, up, ez, 1000, 150000, 0, out string rep);
             if (ss == null) { Check(false, "the demo Starship builds: " + rep); return; }
+            // ---- liftoff lights the booster, engines lit already or not, and never lets it go; P refuses a rocket standing on its pad
+            {
+                int n0 = Vessels.All.Count, c0 = ss.Count; string l1 = VesselSplit.Light(ss); int lit1 = ss.Engines.Count; ss.Throttle = 0; string l2 = VesselSplit.Light(ss);
+                bool kept = Vessels.All.Count == n0 && ss.Count == c0 && ss.Engines.Count == lit1 && lit1 == 33;
+                ss.Engines.Clear(); ss.Throttle = 0; ss.Asleep = true; bool refused = !LandingAutopilot.Start(ss, out string pw) && ss.Engines.Count == 0;
+                Check(kept && refused, $"a Starship on its pad: lighting it twice lights {lit1} engines and lets no stage go ({l1}; {l2}); the landing autopilot leaves it alone ({pw})");
+            }
             ss.Asleep = false; VesselSplit.Stage(ss); VesselSplit.Stage(ss); ss.Throttle = 0;
             // (the self-test's planet is 1.2 km across: gravity there falls to a quarter in 2.5 km. Steady gravity and sea-level air instead.)
             VesselPhysics.GravityOverride = p => up * -9.81; VesselPhysics.DensityOverride = 1.2; VesselPhysics.BarOverride = 1.01325;

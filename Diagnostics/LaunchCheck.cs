@@ -28,6 +28,7 @@ public static class LaunchCheck
         if (!watching)
         {
             if (shot == 0) { Shot("the rocket on its pad from the control building"); next = el + 1; return; }
+            if (LaunchAutopilot.V == null && Pilot.Seated && LaunchAutopilot.Phase == LaunchAutopilot.Pad) { foreach (var kk in new[] { OpenTK.Windowing.GraphicsLibraryFramework.Keys.P, OpenTK.Windowing.GraphicsLibraryFramework.Keys.G }) { Pilot.Key(kk); Console.WriteLine($"LAUNCHCHECK {kk} pressed: {UI.toast}"); } } // (a world saved before G: pressed now, as a player would)
             LaunchAutopilot.ToggleWatch(); watching = LaunchAutopilot.Watching; next = el + 1.5;
             if (!watching) { Console.WriteLine("LAUNCHCHECK no mission to watch"); next = 1e9; }
             return;
@@ -39,7 +40,7 @@ public static class LaunchCheck
                 next = el + 2; return;
             case LaunchAutopilot.Ascent:
                 Warp(el - phaseAt < 8 ? 0 : 2);
-                if (!staged && LaunchAutopilot.Log.Any(l => l.Contains("staging"))) { staged = true; Shot("staging: the first stage let go, the vacuum engine lit"); next = el + 2; return; }
+                if (!staged && LaunchAutopilot.Log.Any(l => l.Contains("staging at"))) { staged = true; Shot("staging: the first stage let go, the vacuum engine lit"); next = el + 2; return; }
                 Shot(el - phaseAt < 8 ? "liftoff" : "the climb"); next = el + (el - phaseAt < 8 ? 2 : 4); return;
             case LaunchAutopilot.ToApo: case LaunchAutopilot.Circularise: Warp(3); Shot("coasting to the apoapsis / circularising"); next = el + 4; return;
             case LaunchAutopilot.Phasing: case LaunchAutopilot.Transfer: Warp(4); Shot(ph == LaunchAutopilot.Phasing ? "the parking orbit" : "the transfer up to the station"); next = el + 4; return;

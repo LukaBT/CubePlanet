@@ -19,6 +19,53 @@ public static partial class DemoWorld
     public static int RunLandingWorld(string name, double secs) => RunLanding(name, secs);
 
     /// <summary>--landsaved NAME: a saved world loaded as the game loads it (no window), P pressed for the seated pilot, the landing flown.</summary>
+    /// <summary>--launchsaved NAME (no window): a saved world with the pilot in a rocket's pod on its pad: its mass, propellant, first-stage
+    /// thrust and thrust to weight as loaded (its rooms formed, its tanks weighed), then G pressed and the first LAUNCH_SECS (300) s flown.</summary>
+    public static int RunLaunchSaved(string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
+        if (w == null) { Console.WriteLine($"LAUNCHSAVED no saved world '{name}'"); return 1; }
+        var j = WorldSave.ReadInfo(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        WorldSave.LoadInto(w.Folder); World.Started = true; P.on = true;
+        if (!Pilot.Seated) { Console.WriteLine("LAUNCHSAVED no pilot seated"); return 1; }
+        var v = Pilot.V; void Report(string when)
+        {
+            var inf = VesselPhysics.Get(v); double low = inf.Engines.Count == 0 ? 0 : inf.Engines.Min(e => e.Y);
+            double thrust = inf.Engines.Where(e => !e.D.Rcs && e.Y == low).Sum(e => e.D.Thrust(1.01325)), allThrust = LaunchAutopilot.MaxThrust(v);
+            Console.WriteLine($"LAUNCHSAVED {when}: {v.Name} {Mass.Text(v.Mass)} (tanks' liquid {Mass.Text(v.LumpMass)}), lowest engines' thrust {thrust / 1e6:0.0} MN (all: {allThrust / 1e6:0.0} MN), thrust to weight {thrust / (v.Mass * 9.81):0.00}; {LaunchAutopilot.DvLeft(v):0} m/s; asleep {v.Asleep}");
+        }
+        Report("loaded");
+if (Environment.GetEnvironmentVariable("LAUNCH_KEYS") is { } lks) // keys pressed in the pod ("Space@0.5,G@3"), the game's own frame order, nothing formed first
+        {
+            var keys = lks.Split(',').Select(a => a.Split('@')).Select(a => (key: Enum.Parse<OpenTK.Windowing.GraphicsLibraryFramework.Keys>(a[0]), at: double.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture))).ToList();
+            double t = 0, show = 0, until = double.TryParse(Environment.GetEnvironmentVariable("LAUNCH_SECS"), out double lu) ? lu : 60; int seen = 0;
+            while (t < until)
+            {
+                while (keys.Count > 0 && t >= keys[0].at - 1e-9) { UI.toast = null; Pilot.Key(keys[0].key); Console.WriteLine($"LAUNCHSAVED {t:0.00} s {keys[0].key}: {UI.toast}"); keys.RemoveAt(0); show = t; }
+                for (; seen < LaunchAutopilot.Log.Count; seen++) Console.WriteLine("LAUNCHSAVED   autopilot " + LaunchAutopilot.Log[seen]);
+                if (t >= show) { show = t + (LaunchAutopilot.V != null && LaunchAutopilot.Phase == LaunchAutopilot.Pad ? 60 : 5); var pv = Pilot.V; var pi = VesselPhysics.Get(pv); Console.WriteLine($"LAUNCHSAVED {t,6:0.00} s  {pv.Name} {Mass.Text(pv.Mass)} liquid {Mass.Text(pv.LumpMass)}, lit {pv.Engines.Count} out {pi.Engines.Count(e => pv.Engines.Contains(e.Key) && e.Out)}, throttle {pv.Throttle:0.00}, {(pv.ToWorld(pv.CoM).Len - R):0.0} m, {pv.Vel.Len:0.0} m/s, asleep {pv.Asleep}, vessels {Vessels.All.Count}"); }
+                double dt = keys.Count == 0 && LaunchAutopilot.V != null && LaunchAutopilot.Phase == LaunchAutopilot.Pad ? 10 / 60.0 : 1 / 60.0; // (the countdown at 10x)
+                VesselPhysics.Tick(dt); GasRooms.Work(2); Entities.Tick(dt); t += dt;
+            }
+            return 0;
+        }
+        int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
+        foreach (var o in Vessels.All) VesselPhysics.WeighTanks(o);
+        Report("rooms formed, tanks weighed");
+        if (!LaunchAutopilot.StartFromPod(v, out string why)) { Console.WriteLine("LAUNCHSAVED G: " + why); return 1; }
+        Console.WriteLine("LAUNCHSAVED G: " + why);
+        double secs = double.TryParse(Environment.GetEnvironmentVariable("LAUNCH_SECS"), out double ls) ? ls : 300, tt = 0, next = 0, topSpin = 0, nearest = 1e9; int logged = 0, blocks = 0; bool kicked = false;
+        while (tt < secs && LaunchAutopilot.Phase < LaunchAutopilot.Done)
+        {
+            double tk = double.TryParse(Environment.GetEnvironmentVariable("LAUNCH_TICK"), System.Globalization.CultureInfo.InvariantCulture, out double ltk) ? ltk : 1; if (!kicked && LaunchAutopilot.Phase == LaunchAutopilot.Transfer) { kicked = true; if (Environment.GetEnvironmentVariable("LAUNCH_KICK") is { } lk && LaunchAutopilot.V is { } kv) { var kk = lk.Split(',').Select(q => double.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); V3 ku = M.Nrm(kv.Pos), kf = M.Nrm(kv.Vel); kv.Vel += kf * kk[0] + ku * kk[1] + M.Cross(ku, kf) * kk[2]; } }
+            VesselPhysics.Tick(tk); tt += tk; if (LaunchAutopilot.Phase >= LaunchAutopilot.Rendezvous && LaunchAutopilot.V is { } rv) { topSpin = Math.Max(topSpin, rv.AngVel.Len * 9.549); if (LaunchAutopilot.Target is { } tv) nearest = Math.Min(nearest, (rv.ToWorld(rv.CoM) - tv.ToWorld(tv.CoM)).Len); if (LaunchAutopilot.Phase < LaunchAutopilot.Docking) blocks = rv.Count; }
+            for (; logged < LaunchAutopilot.Log.Count; logged++) Console.WriteLine($"LAUNCHSAVED {LaunchAutopilot.Log[logged]}");
+            if (tt >= next) { next += 10; var lv = LaunchAutopilot.V ?? v; Console.WriteLine($"LAUNCHSAVED {tt,5:0} s  {LaunchAutopilot.State}  {(lv.ToWorld(lv.CoM).Len - R) / 1000:0.00} km, {lv.Vel.Len:0} m/s, {Mass.Text(lv.Mass)}, throttle {lv.Throttle:0.00}, off aim/spin {lv.AngVel.Len * 9.549:0.00} rpm"); }
+        }
+        Console.WriteLine($"LAUNCHSAVED end {tt:0} s: phase {LaunchAutopilot.Phase} ({(LaunchAutopilot.Phase == LaunchAutopilot.Done ? "DOCKED" : "not docked")}); from the rendezvous on: top spin {topSpin:0.00} rpm, {blocks} blocks at the standoff point; station {string.Join(" / ", Vessels.All.Where(o => o.Count > 50000).Select(o => o.Count))} blocks; {Vessels.All.Count} vessels");
+        return 0;
+    }
     public static int RunLandSaved(string name)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);

@@ -111,6 +111,16 @@ public static partial class SelfTest
             V3 wAfter = v.AngVel; for (int i = 0; i < 500; i++) VesselPhysics.Tick(.02); double held = (v.AngVel - wAfter).Len;
             Check(M.Dot(dwWant, v.Ey) > 0 && (gained - dwWant).Len < .05 * dwWant.Len && used > 0 && held < .02 * gained.Len && (v.DirToWorld(v.SpinL) - wAfter).Len < 1e-6,
                   $"RCS at the ends spin it up: {gained.Len:0.000e0} rad/s in 10 s (torque / inertia: {dwWant.Len:0.000e0}), {used:0.00} kg of oxygen; let go, the SAS holds the new spin (changed {held:0e0} rad/s in 10 s)");
+            // ---- a tumbling wreck (a 2 x 4 x 12 slab knocked to 40 rpm about its middle axis) keeps its angular momentum and gains no spin
+            {
+                Vessels.Clear(); var tb = new Vessel { Name = "Wreck", Asleep = false, Sas = false, Ey = up, Ex = along }; tb.Ez = M.Cross(tb.Ex, tb.Ey); tb.Pos = face;
+                for (int x = 0; x < 2; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < 12; z++) tb.Set(x, y, z, stone);
+                Vessels.Add(tb); tb.Vel = along * Math.Sqrt(gm / tb.ToWorld(tb.CoM).Len); tb.AngVel = tb.Ey * 4.2 + tb.Ex * .3 + tb.Ez * .2;
+                V3 L0 = VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), tb.AngVel); double w0t = tb.AngVel.Len, top = 0, E0 = M.Dot(L0, tb.AngVel), Emax = 0;
+                for (int k = 0; k < 300 * 50; k++) { VesselPhysics.StepOnce(tb, .02); top = Math.Max(top, tb.AngVel.Len); Emax = Math.Max(Emax, M.Dot(VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), tb.AngVel), tb.AngVel)); }
+                V3 L1 = VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), tb.AngVel); double offL = (L1 - L0).Len / L0.Len;
+                Check(offL < 1e-6 && Emax < E0 * 1.05, $"a slab tumbling at {Pilot.Rpm(w0t):0} rpm for 300 s: its angular momentum {offL * 100:0.0000} % off, {Pilot.Rpm(top):0} rpm at most, {Emax / E0:0.00} x its turning energy at most");
+            }
         }
         finally
         {

@@ -69,6 +69,7 @@ public static class LandingAutopilot
         if (!HasPad) { why = "no home pad: it lands on the pad the last launch left from"; return false; }
         var inf = VesselPhysics.Get(v);
         if (!inf.Engines.Any(e => !e.D.Rcs)) { why = "this vessel has no engines"; return false; }
+        if (v.Asleep) { why = "it stands on the ground already"; return false; } // (on the pad it lit the booster's engines)
         if (inf.FuelPorts.Count > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z))); // (its tanks' liquid weighed now: just loaded, it isn't till its first burn)
         if (LaunchAutopilot.V == v) LaunchAutopilot.Abort();
         V = v; Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; burnIn = -1; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;
