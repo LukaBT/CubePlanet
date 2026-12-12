@@ -17,6 +17,8 @@ public static class VesselContacts
     static readonly List<(Vessel a, Vessel b)> pairs = new(); static readonly HashSet<Vessel> near = new();
     /// <summary>What the last <see cref="Step"/>s saw (tests, HUD): contacts, the hardest hit (m/s).</summary>
     public static int LastCount; public static double LastImpact;
+    /// <summary>Benches: corners tested, hits, and the time finding corners, working out their way out, and solving (Stopwatch ticks).</summary>
+    public static long ProfCorners, ProfHits, ProfFind, ProfOut, ProfSolve, ProfSteps;
 
     /// <summary>Is v in a pair that may touch this tick (it must step, not coast on rails)?</summary>
     public static bool Near(Vessel v) => near.Contains(v);
@@ -27,7 +29,7 @@ public static class VesselContacts
     /// <summary>Start of a tick of dt s: the pairs whose bounding spheres come within reach (what they close in dt, and 0.5 m).</summary>
     public static void Find(double dt)
     {
-        pairs.Clear(); near.Clear(); pose.Clear(); if (Off || Vessels.All.Count < 2) return;
+        pairs.Clear(); near.Clear(); pose.Clear(); PruneNear(); if (Off || Vessels.All.Count < 2) return;
         var all = Vessels.All;
         for (int i = 0; i < all.Count; i++)
             for (int j = i + 1; j < all.Count; j++)
@@ -79,6 +81,7 @@ public static class VesselContacts
     public static int Step(Vessel v, double h, out int resting)
     {
         resting = 0; if (pairs.Count == 0 || !near.Contains(v)) return 0;
+        long tf0 = System.Diagnostics.Stopwatch.GetTimestamp(); ProfSteps++;
         var me = Make(v); var hits = new List<Hit>();
         foreach (var (a, b) in pairs)
         {
@@ -88,7 +91,9 @@ public static class VesselContacts
             Corners(v, u, me, them, hits); // v's corners in u: v pushed out of u
             Corners(u, v, them, me, hits); // u's corners in v: u pushed out of v
         }
+        ProfFind += System.Diagnostics.Stopwatch.GetTimestamp() - tf0; ProfHits += hits.Count;
         LastCount = hits.Count; if (hits.Count == 0) return 0;
+        long ts0 = System.Diagnostics.Stopwatch.GetTimestamp(); try {
         // ---- impulses: each point's total impulse so far kept and never pulling (projected Gauss-Seidel, 16 rounds), toward parting at the
         //      bounce's share of how fast it hit (a hard hit) or not at all; friction up to its share of that point's push
         var acc = new double[hits.Count]; var target = new double[hits.Count];
@@ -143,8 +148,41 @@ public static class VesselContacts
         foreach (var c in hits) { Hurt(c.Owner, c.OwnCell, c.Impact); Hurt(c.Other, c.OtherCell, c.Impact); }
         foreach (var (o, cells) in broken) if (Vessels.All.Contains(o)) VesselSplit.Break(o, cells);
         return hits.Count;
+        } finally { ProfSolve += System.Diagnostics.Stopwatch.GetTimestamp() - ts0; }
     }
 
+    /// <summary>
+    /// Corners worth testing, per pair (a's corners in b): a full pass keeps those with a block of b within <see cref="Margin"/> m (any
+    /// block in the cells round them: a superset of all that can touch); the steps after it test only those, until a and b may have
+    /// moved <see cref="Margin"/> m against each other since (sliding and turning, for the farthest corner). Before, every step tested
+    /// every corner within reach: a Starship resting against a ring station's still part, 22,000 corners for 110 touching, 14.5 ms a
+    /// step, five steps each 0.1 s.
+    /// </summary>
+    sealed class NearSet { public int VerA, VerB; public List<(V3 p, int x, int y, int z)> Shell; public V3 T, C; public double[,] Rm; public double Far; public List<int> Keep = new(); }
+    static readonly Dictionary<(Vessel, Vessel), NearSet> nearCache = new();
+    /// <summary>How far (m) the corners kept round a pair reach, and so how far the two may move against each other before a full pass.</summary>
+    public const double Margin = .5;
+    /// <summary>Benches: each pair's corners kept.</summary>
+    public static string KeptText() => string.Join(", ", nearCache.Select(kv => $"{kv.Key.Item1.Name} in {kv.Key.Item2.Name}: {kv.Value.Keep.Count} kept"));
+    /// <summary>Full passes made (benches).</summary>
+    public static long FullPasses;
+    /// <summary>b's frame as seen from a's: its rotation and the place of a's origin in b's local coordinates (the step-start poses).</summary>
+    static (double[,] R, V3 t) Rel(Vessel a, Vessel b)
+    {
+        V3 ax = W(a, new V3(1, 0, 0)) - W(a, new V3()), ay = W(a, new V3(0, 1, 0)) - W(a, new V3()), az = W(a, new V3(0, 0, 1)) - W(a, new V3());
+        V3 bx = L(b, W(b, new V3()) + ax) , by = L(b, W(b, new V3()) + ay), bz = L(b, W(b, new V3()) + az), o = L(b, W(a, new V3()));
+        V3 b0 = L(b, W(b, new V3())); bx -= b0; by -= b0; bz -= b0;
+        return (new[,] { { bx.X, by.X, bz.X }, { bx.Y, by.Y, bz.Y }, { bx.Z, by.Z, bz.Z } }, o);
+    }
+    /// <summary>Any block of b in the cells round local point l (within a cell: straight cells, and a band's by where l falls on it).</summary>
+    static bool BlockNear(Vessel b, V3 l)
+    {
+        int x0 = (int)Math.Floor(l.X), y0 = (int)Math.Floor(l.Y), z0 = (int)Math.Floor(l.Z);
+        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) if (b.Get(x0 + dx, y0 + dy, z0 + dz) != 0) return true;
+        if (b.Ring != null && b.RingCellAt(l, out int rx, out int ry, out int rz, out _))
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) if (b.Get(b.Wrap(rx + dx), ry + dy, rz + dz) != 0) return true;
+        return false;
+    }
     /// <summary>The outer corners of a (owner) inside b's blocks, near b: each a hit pushing a's body out of b.</summary>
     static void Corners(Vessel a, Vessel b, Body ba, Body bb, List<Hit> hits)
     {
@@ -152,13 +190,27 @@ public static class VesselContacts
         // a few loose blocks by a big station (a plate broken off its floor): their own corners in it are enough; its shell, hundreds of
         // thousands of corners, is not made again after every edit for them (half a second each time)
         if (b.Count <= Debris && a.Count > 20000 && !inf.HasShell) return;
-        foreach (int i in inf.ShellNear(a, centre, reach))
+        // the corners kept for this pair, or a full pass now (a or b changed, or they may have moved Margin against each other since)
+        var (Rm, T) = Rel(a, b);
+        if (!nearCache.TryGetValue((a, b), out var nc) || nc.VerA != a.Ver || nc.VerB != b.Ver || !ReferenceEquals(nc.Shell, inf.Shell) || Moved(nc, Rm, T) > Margin * .9)
         {
-            var (p, x, y, z) = inf.Shell[i];
+            nc = new NearSet { VerA = a.Ver, VerB = b.Ver, Shell = inf.Shell, T = T, Rm = Rm }; nearCache[(a, b)] = nc; FullPasses++;
+            V3 sum = new(); int cnt = 0;
+            foreach (int i in inf.ShellNear(a, centre, reach))
+            {
+                var (p0, _, _, _) = inf.Shell[i]; sum += p0; cnt++; ProfCorners++;
+                if (BlockNear(b, L(b, W(a, p0)))) nc.Keep.Add(i);
+            }
+            // (turning measured about the middle of the corners looked at, not a's origin: a ring's is 200 m from the ship beside its hub)
+            nc.C = cnt > 0 ? sum / cnt : new V3(); foreach (int i in inf.ShellNear(a, centre, reach)) nc.Far = Math.Max(nc.Far, (inf.Shell[i].p - nc.C).Len);
+        }
+        foreach (int i in nc.Keep)
+        {
+            var (p, x, y, z) = inf.Shell[i]; ProfCorners++;
             V3 q = VesselPhysics.Inward(a, inf.Shell[i], .006); // 5 mm into its own cell: two faces flush against each other don't touch
             V3 w = W(a, q); V3 l = L(b, w); if (!b.SolidLocal(l)) continue;
             var open = new List<V3>(3); for (int k = 0; k < 6; k++) if (a.Get(a.Wrap(x + DX[k]), y + DY[k], z + DZ[k]) == 0) open.Add(a.DirToWorld(a.CellDir(x, y, z, new V3(DX[k], DY[k], DZ[k]))));
-            var (n, depth) = Out(b, l, open);
+            long to0 = System.Diagnostics.Stopwatch.GetTimestamp(); var (n, depth) = Out(b, l, open); ProfOut += System.Diagnostics.Stopwatch.GetTimestamp() - to0;
             b.CellAtLocal(l, out int ox, out int oy, out int oz);
             hits.Add(new Hit { W = w, N = n, P = ba, Q = bb, Depth = depth, Owner = a, Other = b, OwnCell = (x, y, z), OtherCell = (ox, oy, oz) });
         }
@@ -167,6 +219,16 @@ public static class VesselContacts
     /// <summary>The way a corner goes out of b's blocks from b's local point l (world direction) and how far: along b's six directions, the
     /// nearest free space among the ways back out of its own open faces (open: their outward directions, world; a corner on a cube's front
     /// face is pushed back, not out sideways at an edge, nor on through a thin plate's far side), else the nearest of all.</summary>
+    /// <summary>How far a's farthest kept corner may have moved in b's frame since the pair's full pass (rotation and shift between).</summary>
+    static double Moved(NearSet nc, double[,] Rm, V3 T)
+    {
+        double f = 0; var dc = new double[3]; double[] c = { nc.C.X, nc.C.Y, nc.C.Z };
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { double d = Rm[i, j] - nc.Rm[i, j]; f += d * d; dc[i] += d * c[j]; }
+        // a corner p moves (dR) p + dT = (dR)(p - C) + (dR C + dT)
+        return Math.Sqrt(f) * nc.Far + (new V3(dc[0], dc[1], dc[2]) + T - nc.T).Len;
+    }
+    /// <summary>Forgets the pairs of vessels gone (VesselPhysics: each tick).</summary>
+    internal static void PruneNear() { if (nearCache.Count == 0) return; foreach (var k in nearCache.Keys.Where(k => !Vessels.All.Contains(k.Item1) || !Vessels.All.Contains(k.Item2)).ToList()) nearCache.Remove(k); }
     static (V3 n, double depth) Out(Vessel b, V3 l, List<V3> open)
     {
         V3 best = default; double bd = double.MaxValue; V3 any = default; double ad = double.MaxValue;

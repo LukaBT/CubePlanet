@@ -36,7 +36,7 @@ public static class LandingAutopilot
     static double Mu => VesselPhysics.RailMu;
     /// <summary>The air's density at radius r, as the physics sees it (tests set it).</summary>
     static double Rho(double r) => VesselPhysics.DensityOverride ?? Atmosphere.Outside(r).Density;
-    static V3 burnDir; static double burnBias, missAt; static (double a, double b) plan; static V3 dvLeft, lastVel, sepFrom, fallVel; static int corrections; static double nextSolve, bottomY, still; static Vessel away;
+    static V3 burnDir; static double burnBias, missAt; static (double a, double b) plan; static V3 dvLeft, lastVel, sepFrom, fallVel; static int corrections; static double nextSolve, bottomY, still; static Vessel away; static V3 sepDir;
     /// <summary>The drag it really meets over what the tail-first drag area gives (a few degrees off its tail add the long sides' drag), learnt
     /// as it falls through the air; the predictions use it.</summary>
     static double lastK, dragK = 1, dragW, kPrior = 1;
@@ -68,7 +68,13 @@ public static class LandingAutopilot
         V = v; Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;
         bottomY = v.SMinY;
         double h = Height(); bool orbit = OrbitLow() > LaunchAutopilot.AirTop; away = Near(v);
-        if (away != null) sepFrom = v.ToWorld(v.CoM) - away.ToWorld(away.CoM);
+        if (away != null)
+        {   // out the way it docked: straight back from its docking port nearest the other (away from the other's middle went sideways
+            // from a ship docked on a ring station's axis, into the turning ring)
+            sepFrom = v.ToWorld(v.CoM) - away.ToWorld(away.CoM); sepDir = M.Nrm(sepFrom);
+            var port = VesselDocking.Ports(v).OrderBy(p => (p.Face - away.BoundsCentre).Len).FirstOrDefault();
+            if (port != null) sepDir = -port.NW;
+        }
         Go(away != null ? Separate : orbit ? Deorbit : h > 3000 ? Coast : Descent);
         Note($"to the pad {Ground(v.ToWorld(v.CoM)) / 1000:0.0} km away round the planet, {h / 1000:0.0} km up; {LaunchAutopilot.DvLeft(v):0} m/s in its tanks, {Mass.Text(v.Mass)}");
         v.Sas = true; v.HoldSpin = false; why = "Landing autopilot: down onto the launch pad (time warp: . and , ; P: off)"; return true;
@@ -96,8 +102,13 @@ public static class LandingAutopilot
     /// <summary>Another vessel its bounds touch (it has just undocked from it), or null.</summary>
     static Vessel Near(Vessel v)
     {
-        foreach (var o in Vessels.All) if (o != v && (o.BoundsCentre - v.BoundsCentre).Len < o.BoundsRadius + v.BoundsRadius + 20) return o;
-        return null;
+        Vessel best = null; double bd = double.MaxValue; // (the nearest, by the gap between their bounds: a station's still part, not its ring)
+        foreach (var o in Vessels.All)
+        {
+            if (o == v) continue; double gap = (o.BoundsCentre - v.BoundsCentre).Len - o.BoundsRadius - v.BoundsRadius;
+            if (gap < 20 && gap < bd) { bd = gap; best = o; }
+        }
+        return best;
     }
     static double CdaTail(Vessel v) => Math.Max(1, VesselPhysics.Get(v).CdA[3]);
     /// <summary>The drag it expects before it has met any air: its tail's, and its long sides' a few degrees off it (3: what holding it
@@ -192,7 +203,7 @@ public static class LandingAutopilot
                     // RCS straight out the way it undocked (no engines by the station) until it is Clear m from where it was
                     var o = away; bool there = o != null && Vessels.All.Contains(o); double moved = there ? (com - o.ToWorld(o.CoM) - sepFrom).Len : 0;
                     if (!there || moved > Clear || Clock - PhaseClock > 400) { Quiet(v); Note($"{moved:0} m clear of {o?.Name ?? "it"}"); Go(OrbitLow() > LaunchAutopilot.AirTop ? Deorbit : Coast); return; }
-                    LaunchAutopilot.Burn(v, o.Vel + M.Nrm(sepFrom) * 2 - vel, .05); v.Throttle = 0;
+                    LaunchAutopilot.Burn(v, o.Vel + sepDir * 2 - vel, .05); v.Throttle = 0;
                     State = $"{names[Phase]}  {moved:0} OF {Clear:0} M CLEAR OF {o.Name.ToUpperInvariant()}";
                     return;
                 }

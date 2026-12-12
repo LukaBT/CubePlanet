@@ -1849,4 +1849,18 @@ CP_SAVE_UNDOCKED=NAME saves the world just undocked, to land it again on its own
   the ship's grid, its deorbit burn moved nothing, and its speed swung 30 m/s as the ring turned. Now the docking's seam keeps which side
   had the bearing (DockSeam.HadBearing, saved), and undocking gives it back to that side (Split's bearingPart). The mission harness pumps
   in 1 s steps (the pump moves its rate a second) and CP_SAVE_DOCKED=NAME saves the world just docked.
+- **Phantom hits from a hull's skin.** The outer corners (VesselPhysics Info.Shell) of band cells were their raw cell coordinates,
+  524 km out along x: a hull ship's skin never touched the ground, and once a ring turn those raw corners lined up with the ring's own
+  band and "hit" it at 515 m/s (the contact point 524 km from both: its speed from the ring's spin there), breaking 58 ring blocks and
+  28 of the ship's, and holding a ship just undocked to the station (its deorbit burn moved nothing; its speed swung 30 m/s a turn).
+  The corners are now bent onto their band (Inward: a corner moved into its cell, bent too).
+- **Contacts 7.6 times cheaper.** Each step tested every outer corner within reach: a Starship resting against the still part, 22,000
+  corners for 110 touching, 14.5 ms a step, five steps every 0.1 s (74 ms of physics a 0.1 s step). Now a full pass per pair keeps the
+  corners with a block of the other within half a metre (any block in the cells round them), and the steps after test only those until
+  the two may have moved half a metre against each other (turning measured about the middle of those corners); 2,000 corners a step,
+  9.7 ms of physics a 0.1 s step, the same 110 touching.
+- **Backing out into the ring.** The landing autopilot's separation pushed away from the other vessel's middle: from a ship docked on a
+  ring station's axis, partly sideways toward the turning band (a replay: hit at 24 m/s, spun to 0.8 rad/s, a ring block broken). Now it
+  backs out straight from its docking port nearest the other, and the other is the nearest vessel (its still part, not its ring).
+- **Saved just undocked.** The pairs just undocked are saved (undocked_pairs): a world saved that moment docked again on loading.
 - CP_TICK_PROF=1 prints each part of a physics tick (autopilots, contacts, each vessel's step) for the benches.
