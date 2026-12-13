@@ -971,9 +971,12 @@ public static class GasRooms
     static double clock; static int legacy; // old saves' tanks not found yet
     /// <summary>Every step open rooms leak (and look again at once after an edit: a hole plugged); once a second the others fill again
     /// after an edit near them and blow out a wall past its rating. Then the flood fills under way go on a piece.</summary>
+    /// <summary>Bench: the room tick's parts (Stopwatch ticks): 0 edits, 1 leaks, 2 heat, 3 the once-a-second look, 4 fills under way.</summary>
+    public static readonly long[] TickProf = new long[5];
     public static void Tick(double dt)
     {
-        LocalUpdates();
+        long p0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        LocalUpdates(); TickProf[0] += System.Diagnostics.Stopwatch.GetTimestamp() - p0;
         if (All.Count == 0 && jobs.Count == 0) return;
         if (legacy > 0) // old saves' tanks: found as rooms as soon as they are loaded (before their valves look for rooms of their own)
         {
@@ -984,7 +987,9 @@ public static class GasRooms
         foreach (var r in All.Values.ToArray())
             if (r.Leaking && r.Valve.Loaded && All.ContainsKey(r.Key)) { Leak(r, dt); if (All.ContainsKey(r.Key) && !Busy(r.Key) && Touched(r)) StartRefill(r); }
         if (parted.Count > 0) AgeParted(dt);
+        long p1 = System.Diagnostics.Stopwatch.GetTimestamp(); TickProf[1] += p1 - p0;
         Heat(dt);
+        long p2 = System.Diagnostics.Stopwatch.GetTimestamp(); TickProf[2] += p2 - p1;
         clock += dt;
         if (clock >= 1)
         {
@@ -1001,7 +1006,8 @@ public static class GasRooms
                 Blowout(r);                        //  fills and local updates look again then: a station's hall has 600,000 of them, a 20 ms hitch a second)
             }
         }
-        RunJobs(Budget);
+        long p3 = System.Diagnostics.Stopwatch.GetTimestamp(); TickProf[3] += p3 - p2;
+        RunJobs(Budget); TickProf[4] += System.Diagnostics.Stopwatch.GetTimestamp() - p3;
     }
 
     // ---------- heat (a vessel's rooms) ----------
