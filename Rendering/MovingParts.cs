@@ -175,6 +175,102 @@ public static class MovingParts
     /// in parts of at most 16384 quads (16-bit indices).</summary>
     sealed class GSec { public V3 O; public GAlloc[] Parts, WParts; public int[] Quads, WQuads, ExtQuads; public VesselMesh.LQ[] Q; public int Seen; }
     static readonly Dictionary<VesselMesh.Section, GSec> gsecs = new(ReferenceEqualityComparer.Instance);
+    /// <summary>A batch: the sections of 2 x 2 x 2 chunks of a vessel (about 32 m) in one GPU copy, drawn with one push and a draw a part (a ring
+    /// station drew 2,700 sections one by one: the CPU recording them was what held its frame rate). Their outside faces first (ExtQuads), as in a
+    /// section. Made again when one of its sections is (an edit); the sections keep only their water on the GPU.</summary>
+    sealed class GBatch
+    {
+        public V3 O, C; public double Rad; public GAlloc[] Parts; public int[] Quads, ExtQuads; public VesselMesh.Section[] Of; public int Seen, Bytes;
+        /// <summary>Its faces by the way they face (outside 0..5, inside 6..11: the cube's six ways in the vessel's frame, by a face's normal's largest
+        /// part): where each group starts (GStart[12] = all), its mean normal, how far any normal in it is off that (|n - mean|), its box.</summary>
+        public int[] GStart; public V3[] GN, GLo, GHi; public double[] GOff;
+    }
+    /// <summary>Groups of a batch's faces all facing away from the camera are not drawn (CP_VESFACING=0: all drawn, to compare).</summary>
+    static readonly bool VesFacing = Environment.GetEnvironmentVariable("CP_VESFACING") != "0";
+    static int FaceGroup(V3 n) { double ax = Math.Abs(n.X), ay = Math.Abs(n.Y), az = Math.Abs(n.Z); return ax >= ay && ax >= az ? (n.X >= 0 ? 0 : 1) : ay >= az ? (n.Y >= 0 ? 2 : 3) : (n.Z >= 0 ? 4 : 5); }
+    /// <summary>Could any face of group g face the camera (at camL, the vessel's frame)? Its normals are within GOff of GN and its points in its box:
+    /// the most any face there can face the camera is dot(GN, cam) less the box's least dot(GN, p), plus GOff times the farthest the camera is from a
+    /// point of the box (bent faces round a ring: a few degrees apart in a batch).</summary>
+    static bool GroupFaces(GBatch b, int g, V3 camL)
+    {
+        V3 n = b.GN[g], lo = b.GLo[g], hi = b.GHi[g];
+        double least = (n.X >= 0 ? lo.X : hi.X) * n.X + (n.Y >= 0 ? lo.Y : hi.Y) * n.Y + (n.Z >= 0 ? lo.Z : hi.Z) * n.Z;
+        double most = M.Dot(n, camL) - least;
+        if (b.GOff[g] > 0) most += b.GOff[g] * ((camL - (lo + hi) * .5).Len + (hi - lo).Len * .5);
+        return most > -1e-3;
+    }
+    /// <summary>The batch's faces from quad a to quad e, a draw for each part it reaches.</summary>
+    static int DrawRange(GBatch b, GAlloc ix, int a, int e)
+    {
+        int drawn = 0;
+        for (int p = 0, p0 = 0; p < b.Parts.Length; p0 += b.Quads[p], p++)
+        {
+            int lo = Math.Max(a, p0), hi = Math.Min(e, p0 + b.Quads[p]); if (hi <= lo) continue;
+            Gpu.DrawShared(b.Parts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)((hi - lo) * 6), (uint)((lo - p0) * 6)); VesselDraws++; drawn += hi - lo;
+        }
+        return drawn;
+    }
+    static readonly Dictionary<(int v, long k), GBatch> gbat = new();
+    sealed class VGroups { public List<VesselMesh.Section> For; public readonly List<(long k, VesselMesh.Section[] of)> G = new(); }
+    static readonly Dictionary<Vessel, VGroups> vgroups = new(ReferenceEqualityComparer.Instance);
+    /// <summary>Sections drawn in batches (CP_VESBATCH=0: one by one, as before, to compare).</summary>
+    static readonly bool VesBatch = Environment.GetEnvironmentVariable("CP_VESBATCH") != "0";
+    /// <summary>v's sections by batch (kept while its section list is the same object: any section made again makes a new list).</summary>
+    static List<(long k, VesselMesh.Section[] of)> GroupsOf(Vessel v)
+    {
+        var secs = v.MeshSections; if (vgroups.TryGetValue(v, out var vg) && (secs == null || ReferenceEquals(vg.For, secs))) return vg.G;
+        if (secs == null || v.MeshByChunk == null) return null;
+        vg = new VGroups { For = secs }; var d = new Dictionary<long, List<(long k, VesselMesh.Section s)>>();
+        foreach (var (k, sc) in v.MeshByChunk) { var (cx, cy, cz) = Vessel.Unkey(k); long bk = Vessel.CellKey(cx >> 1, cy >> 1, cz >> 1); if (!d.TryGetValue(bk, out var l)) d[bk] = l = new(); l.Add((k, sc)); }
+        foreach (var (bk, l) in d) { l.Sort((a, b) => a.k.CompareTo(b.k)); vg.G.Add((bk, l.Select(q => q.s).ToArray())); }
+        vgroups[v] = vg; return vg.G;
+    }
+    static bool SameOf(VesselMesh.Section[] a, VesselMesh.Section[] b) { if (a.Length != b.Length) return false; for (int i = 0; i < a.Length; i++) if (!ReferenceEquals(a[i], b[i])) return false; return true; }
+    static GBatch UploadBatch(VesselMesh.Section[] of)
+    {
+        V3 lo = new(1e18, 1e18, 1e18), hi = -lo; int n = 0, ne = 0;
+        foreach (var sc in of) { V3 r = new(sc.Rad, sc.Rad, sc.Rad), a = sc.O - r, b2 = sc.O + r; lo = new V3(Math.Min(lo.X, a.X), Math.Min(lo.Y, a.Y), Math.Min(lo.Z, a.Z)); hi = new V3(Math.Max(hi.X, b2.X), Math.Max(hi.Y, b2.Y), Math.Max(hi.Z, b2.Z)); n += sc.Q.Length; ne += sc.ExtN; }
+        // the outside faces of all first, then the inside ones; each by the way it faces
+        var groups = new List<VesselMesh.LQ>[12]; for (int g = 0; g < 12; g++) groups[g] = new();
+        foreach (var sc in of) for (int i = 0; i < sc.Q.Length; i++) groups[FaceGroup(sc.Q[i].N) + (i < sc.ExtN ? 0 : 6)].Add(sc.Q[i]);
+        var all = new VesselMesh.LQ[n]; int at = 0;
+        V3 c = (lo + hi) * .5; var b = new GBatch { O = new V3(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), C = c, Of = of, Bytes = n * 64, GStart = new int[13], GN = new V3[12], GLo = new V3[12], GHi = new V3[12], GOff = new double[12] };
+        for (int g = 0; g < 12; g++)
+        {
+            b.GStart[g] = at; var l = groups[g]; l.CopyTo(all, at); at += l.Count; if (l.Count == 0) continue;
+            V3 sum = new(), glo = new(1e18, 1e18, 1e18), ghi = -glo;
+            foreach (var q in l) { sum += q.N; foreach (var pt in new[] { q.A, q.B, q.C, q.D }) { glo = new V3(Math.Min(glo.X, pt.X), Math.Min(glo.Y, pt.Y), Math.Min(glo.Z, pt.Z)); ghi = new V3(Math.Max(ghi.X, pt.X), Math.Max(ghi.Y, pt.Y), Math.Max(ghi.Z, pt.Z)); } }
+            V3 mean = sum.Len > 1e-9 ? M.Nrm(sum) : new V3(1, 0, 0); double off = 0; foreach (var q in l) off = Math.Max(off, (M.Nrm(q.N) - mean).Len);
+            b.GN[g] = mean; b.GOff[g] = off < 1e-6 ? 0 : off; b.GLo[g] = glo; b.GHi[g] = ghi;
+        }
+        b.GStart[12] = at;
+        foreach (var sc in of) b.Rad = Math.Max(b.Rad, (sc.O - c).Len + sc.Rad);
+        (b.Parts, b.Quads) = UploadQuads(all, b.O, 108);
+        b.ExtQuads = new int[b.Quads.Length]; for (int p = 0, q0 = 0; p < b.Quads.Length; q0 += b.Quads[p], p++) b.ExtQuads[p] = Math.Clamp(ne - q0, 0, b.Quads[p]);
+        return b;
+    }
+    static void FreeBatch(GBatch b) { if (b.Parts != null) foreach (var a in b.Parts) Gpu.Free(a); b.Parts = null; }
+    /// <summary>The vessels' batches up to date (after their sections): a batch whose sections changed is made again, within the upload budget
+    /// (till then its old copy is drawn); batches no longer in use freed.</summary>
+    static void PrepareBatches(ref int budget, V3 cam)
+    {
+        foreach (var v in Vessels.All)
+        {
+            if (v.Count == 0 || (v.BoundsCentre - cam).Len > VesselRange + v.BoundsRadius || GroupsOf(v) is not { } gs) continue;
+            foreach (var (bk, of) in gs)
+            {
+                var key = (v.Id, bk); bool have = gbat.TryGetValue(key, out var b);
+                if (have && SameOf(b.Of, of)) { b.Seen = prepFrame; continue; }
+                if (budget <= 0) { if (have) b.Seen = prepFrame; continue; }
+                if (have) FreeBatch(b);
+                b = UploadBatch(of); b.Seen = prepFrame; gbat[key] = b; budget -= b.Bytes;
+                Shadows.cas[0].dirty = Shadows.cas[1].dirty = true;
+            }
+        }
+        List<(int, long)> gone = null; foreach (var (k, b) in gbat) if (b.Seen != prepFrame) (gone ??= new()).Add(k);
+        if (gone != null) foreach (var k in gone) { FreeBatch(gbat[k]); gbat.Remove(k); }
+        if (vgroups.Count > Vessels.All.Count) foreach (var v in vgroups.Keys.Where(x => !Vessels.All.Contains(x)).ToList()) vgroups.Remove(v);
+    }
     static int prepFrame; static byte[] secBuf = new byte[1 << 16];
     /// <summary>Vertices uploaded per frame at most (bytes): a big station first seen appears over a few frames instead of stalling one.</summary>
     public const int UploadBudget = 12 << 20;
@@ -199,10 +295,11 @@ public static class MovingParts
                         if (pass == 0) { V3 sw = v.Pos + v.DirToWorld(s.O); if (!Camera.Vis(sw.X, sw.Y, sw.Z, s.Rad)) continue; }
                         if (budget <= 0) continue;
                         if (g != null) FreeSec(g);
-                        g = Upload(s); g.Seen = prepFrame; seen++; gsecs[s] = g; s.G = g; budget -= s.Q.Length * 64;
+                        g = Upload(s); g.Seen = prepFrame; seen++; gsecs[s] = g; s.G = g; budget -= (VesBatch ? s.W?.Length ?? 0 : s.Q.Length) * 64;
                         Shadows.cas[0].dirty = Shadows.cas[1].dirty = true; // its shadow changed (a resting vessel edited)
                     }
                 }
+        if (VesBatch) PrepareBatches(ref budget, cam);
         if (seen == gsecs.Count) return; // all still in use (a section made again, or a vessel gone, leaves one unseen)
         List<VesselMesh.Section> gone = null;
         foreach (var (s, g) in gsecs) if (g.Seen != prepFrame) (gone ??= new()).Add(s);
@@ -217,6 +314,19 @@ public static class MovingParts
         {
             if (v.Count == 0 || v.MeshSections == null || (v.BoundsCentre - cam).Len > v.BoundsRadius + Shadows.VesselShadowRange) continue;
             var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez);
+            if (VesBatch)
+            {
+                if (GroupsOf(v) is { } gs)
+                    foreach (var (bk, _) in gs)
+                    {
+                        if (!gbat.TryGetValue((v.Id, bk), out var b) || b.Parts == null) continue;
+                        V3 bw = v.Pos + v.DirToWorld(b.C); if (!Shadows.InCasc(cs, bw.X, bw.Y, bw.Z, b.Rad)) continue;
+                        V3 bo = v.Pos + v.DirToWorld(b.O) - cam;
+                        Gpu.Push((float)bo.X, (float)bo.Y, (float)bo.Z, k); Gpu.PushK((float)qx, (float)qy, (float)qz, (float)qw); any = true;
+                        for (int p = 0; p < b.Parts.Length; p++) if (b.ExtQuads[p] > 0) Gpu.DrawShared(b.Parts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(b.ExtQuads[p] * 6));
+                    }
+                continue;
+            }
             foreach (var s in v.MeshSections)
             {
                 if (s.ExtN == 0 || s.G is not GSec g || g.Parts == null || g.Q != s.Q) continue;
@@ -257,7 +367,7 @@ public static class MovingParts
     static GSec Upload(VesselMesh.Section s)
     {
         var g = new GSec { O = new V3(Math.Floor(s.O.X), Math.Floor(s.O.Y), Math.Floor(s.O.Z)), Q = s.Q };
-        (g.Parts, g.Quads) = UploadQuads(s.Q, g.O, 108);
+        (g.Parts, g.Quads) = VesBatch ? (null, Array.Empty<int>()) : UploadQuads(s.Q, g.O, 108); // (batched: its faces go in its batch's copy)
         g.ExtQuads = new int[g.Quads.Length]; for (int p = 0, q0 = 0; p < g.Quads.Length; q0 += g.Quads[p], p++) g.ExtQuads[p] = Math.Clamp(s.ExtN - q0, 0, g.Quads[p]); // (the outside faces come first)
         (g.WParts, g.WQuads) = UploadQuads(s.W ?? Array.Empty<VesselMesh.LQ>(), g.O, WaterShade);
         return g;
@@ -311,18 +421,63 @@ public static class MovingParts
     {
         V3 qv = new(q.x, q.y, q.z), t = M.Cross(qv, p) * 2; return p + t * q.w + M.Cross(qv, t);
     }
-    public static long VesselDraws, VesTicks;
+    public static long VesselDraws, VesTicks, VesselQuadsDrawn;
+    /// <summary>Beyond this far (m) past a section's edge, a vessel the camera is not inside draws only that section's outside faces.</summary>
+    public const double InteriorRange = 150;
+    /// <summary>The interior left out far off (CP_VESLOD=0: always drawn, to compare).</summary>
+    static readonly bool VesLod = Environment.GetEnvironmentVariable("CP_VESLOD") != "0";
+    /// <summary>Is the camera in one of v's sealed spaces (a room of its, or its ring's hall)?</summary>
+    static bool CamInside(Vessel v, V3 cam)
+    {
+        V3 l = v.ToLocal(cam);
+        if (v.Ring is { Hull: false } && v.RingCellAt(l, out _, out _, out _, out _)) return true; // (anywhere in a ring's band: its hall, a building or a spoke's foot in it)
+        return GasRooms.Around(v.At((int)Math.Floor(l.X), (int)Math.Floor(l.Y), (int)Math.Floor(l.Z))) != null;
+    }
+    static bool InReach(Vessel v, V3 cam) => (v.BoundsCentre - cam).Len < v.BoundsRadius + 2;
+    /// <summary>Is v drawn whole (inside and out)? When the camera is in one of its sealed spaces, or in any vessel's sealed space within its reach
+    /// (a station's hub looks down its spokes into the ring's hall: another vessel's). Seen from open space or from beyond its reach, what is inside
+    /// it can only be seen through a window close by.</summary>
+    static bool DrawWhole(Vessel v, V3 cam, ref int camSealed)
+    {
+        if (!VesLod || CamInside(v, cam)) return true;
+        if (Bearings.Of(v) is { } br && br.Other(v) is { } ov && CamInside(ov, cam)) return true; // (a ring station's two halves: the hall and the hub see into each other up the spokes)
+        if (!InReach(v, cam)) return false;
+        if (camSealed < 0) { camSealed = 0; foreach (var o in Vessels.All) if (o.Count > 0 && InReach(o, cam) && CamInside(o, cam)) { camSealed = 1; break; } }
+        return camSealed > 0;
+    }
     static void AddVessels(V3 org)
     {
         if (Vessels.All.Count == 0) return;
-        Flush(org); var cam = new V3(C.x, C.y, C.z); var ix = QuadIx();
+        Flush(org); var cam = new V3(C.x, C.y, C.z); var ix = QuadIx(); int camSealed = -1; // (-1: not looked up yet this frame)
         foreach (var v in Vessels.All)
         {
             if (v.Count == 0) continue;
             V3 c = v.BoundsCentre; if ((c - cam).Len > VesselRange + v.BoundsRadius) continue;
             // its sections on the GPU, those out of view left out; one push (where and how turned) and a draw each
             var (qx, qy, qz, qw) = Quat(v.Ex, v.Ey, v.Ez); bool any = false, ringV = v.Ring is { Hull: false };
-            if (v.MeshSections != null)
+            // seen from outside it, its far sections show only their outside faces: a ring station's town (most of its million blocks) is
+            // inside its sealed hall, out of sight from a ship docked at its hub or one flying by
+            bool whole = DrawWhole(v, cam, ref camSealed); V3 camL = v.ToLocal(cam);
+            if (VesBatch && GroupsOf(v) is { } gs)
+                foreach (var (bk, _) in gs)
+                {
+                    if (!gbat.TryGetValue((v.Id, bk), out var gb) || gb.Parts == null) continue; // (not uploaded yet)
+                    V3 bw = v.Pos + v.DirToWorld(gb.C); if (!Camera.Vis(bw.X, bw.Y, bw.Z, gb.Rad)) continue;
+                    V3 o = v.Pos + v.DirToWorld(gb.O) - cam;
+                    Gpu.PushAll((float)o.X, (float)o.Y, (float)o.Z, 0, (float)qx, (float)qy, (float)qz, (float)qw,
+                                (float)gb.O.X, (float)gb.O.Y, (float)gb.O.Z, ringV ? 1 : 0, ringV ? (float)v.Ring.Cx : 0, ringV ? (float)v.Ring.Cy : 0, (float)RingDay.Now, 0); any = true;
+                    bool outer = !whole && (bw - cam).Len - gb.Rad > InteriorRange;
+                    // its groups facing the camera, runs of them in one draw (a part each); far off and seen from outside: its outside faces only
+                    int gEnd = outer ? 6 : 12, run = -1;
+                    for (int g = 0; g <= gEnd; g++)
+                    {
+                        bool empty = g < gEnd && gb.GStart[g + 1] == gb.GStart[g], on = g < gEnd && !empty && (!VesFacing || GroupFaces(gb, g, camL));
+                        if (empty) continue;
+                        if (on) { if (run < 0) run = gb.GStart[g]; continue; }
+                        if (run >= 0) { VesselQuadsDrawn += DrawRange(gb, ix, run, gb.GStart[g]); run = -1; }
+                    }
+                }
+            else if (v.MeshSections != null)
                 foreach (var s in v.MeshSections)
                 {
                     if (s.G is not GSec g || g.Parts == null || g.Q != s.Q) continue; // not uploaded yet
@@ -332,7 +487,12 @@ public static class MovingParts
                     // axis), the ring's daylight (one push for all of it)
                     Gpu.PushAll((float)o.X, (float)o.Y, (float)o.Z, 0, (float)qx, (float)qy, (float)qz, (float)qw,
                                 (float)g.O.X, (float)g.O.Y, (float)g.O.Z, ringV ? 1 : 0, ringV ? (float)v.Ring.Cx : 0, ringV ? (float)v.Ring.Cy : 0, (float)RingDay.Now, 0); any = true;
-                    for (int p = 0; p < g.Parts.Length; p++) { Gpu.DrawShared(g.Parts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(g.Quads[p] * 6)); VesselDraws++; }
+                    bool outer = !whole && (sw - cam).Len - s.Rad > InteriorRange;
+                    for (int p = 0; p < g.Parts.Length; p++)
+                    {
+                        int n = outer ? g.ExtQuads[p] : g.Quads[p]; if (n == 0) continue;
+                        Gpu.DrawShared(g.Parts[p], ix, Silk.NET.Vulkan.IndexType.Uint16, (uint)(n * 6)); VesselDraws++; VesselQuadsDrawn += n;
+                    }
                 }
             if (any) { Gpu.Push(0, 0, 0, 0); Gpu.PushR(0, 0, 0, 0, 0, 0, (float)RingDay.Now, 0); } // the turn off again (Push clears uK)
             V3 vorg = new(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), b = v.Pos - vorg;

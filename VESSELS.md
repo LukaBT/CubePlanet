@@ -2120,3 +2120,23 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
   cost about 1.2 ms. The ring station world runs at 160 to 190 FPS, the cost now mostly drawing it.
 - **Benches**: CP_WARP=level runs a bench warped; CP_SLOWMS=ms lists every frame longer than that (SLOW lines); the bench prints ROOMS (edits,
   flood fills, fills started) and REBUILDS (machine lists, energy networks, with their time). `--benchleak NAME machines` profiles the machine step headless.
+
+## 43. Drawing big vessels faster (2026-12-13)
+
+Measured on the user's ring station world (RX 5700 XT, their settings): seen from outside it ran at 153 FPS, inside the ring's hall at about
+220. Three changes, each with a switch to compare (Rendering/MovingParts.cs):
+
+- **Inside out of sight** (CP_VESLOD=0 to turn off): a vessel the camera is not inside draws, of its sections more than 150 m off, only their
+  outside faces (VesselMesh puts them first, ExtN). The camera is inside a vessel when it is in one of its rooms or anywhere in its ring's band;
+  the two halves of a ring station's bearing count as one (the hub sees the hall up the spokes), and a vessel is drawn whole while the camera is in
+  any vessel's sealed space within its reach. Outside the station: 2.62 M quads drawn became 1.04 M, 153 FPS 200; inside, nothing changes
+  (pictures the same: the first try counted the foot of a spoke as outside and left a far building out; anywhere in the band is inside now).
+- **Batches** (CP_VESBATCH=0): the sections of 2 x 2 x 2 chunks (about 32 m) share one GPU copy and one push; 2,700 draws became about 800 and
+  the CPU recording them 1.7 ms a frame 1.1 (outside 1.07 to 0.37). A batch is made again when one of its sections is; the sections keep their water.
+  On its own this left the GPU the limit (a quarter of the pixels gave 225 to 250 FPS: the vertices, not the pixels).
+- **Facing away** (CP_VESFACING=0): a batch's faces are grouped by the way they face (outside and inside, six ways each); a group that cannot
+  face the camera is not drawn. Bent faces round a ring are a few degrees apart in a batch: the test allows for that (GroupFaces), so it only
+  ever leaves out what faces away. Crossed plants are two faces back to back, as before. Inside the hall 2.47 M quads became 1.40 M (GPU 4.2 to
+  3.2 ms), 210 to 263 FPS; outside 1.03 M to 0.53 M, 214 to 236.
+- **Together**: the ring station world from outside 153 to 236 FPS, inside the hall about 220 to 263. The Starship Fleet world is unchanged (345).
+- The bench prints the quads drawn for vessels a frame, and VesselMesh rebuilds (all at loading: 3,661 on the ring world, 2.2 s spread over frames).
