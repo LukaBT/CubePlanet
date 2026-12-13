@@ -11,6 +11,8 @@ public static class Renderer
     internal static GAlloc hlIdx, lodIdx; internal static uint lodN;
     internal const int SMS = Gpu.SMS; internal const double SHE = 112;
     public static double RC0, RC1, HA, lodDelta;
+    /// <summary>Far terrain patches kept at most (a 16 x 16 patch is about 17 KB on the GPU).</summary>
+    internal const int LodKeep = 6000;
     /// <summary>Air above the camera this frame (Atmosphere.SkyAir, 0..1): sky brightness, haze, sunset colour, the glow from space.</summary>
     public static double Air = 1;
     public static bool LODON = true; public static double LODK = 1;
@@ -168,8 +170,11 @@ public static class Renderer
         Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0);
         if (frameNo % 120 == 0)
         {
-            lodDrop.Clear();
-            foreach (var kv in lodMap) if (kv.Value.t < frameNo - 240) lodDrop.Add(kv.Key);
+            // patches not used for 30 s go, and the oldest past 6,000 (about 100 MB); 240 frames (under a second at 300 FPS) dropped those
+            // behind the camera, and turned back they were drawn coarse for a few frames while made again (the LOD's flash)
+            lodDrop.Clear(); double now = NowMs;
+            foreach (var kv in lodMap) if (LodOld ? kv.Value.t < frameNo - 240 : now - kv.Value.tm > 30000) lodDrop.Add(kv.Key);
+            if (!LodOld && lodMap.Count - lodDrop.Count > LodKeep) lodDrop.AddRange(lodMap.Where(kv => now - kv.Value.tm <= 30000 && kv.Value.t < frameNo).OrderBy(kv => kv.Value.tm).Take(lodMap.Count - lodDrop.Count - LodKeep).Select(kv => kv.Key));
             foreach (var k in lodDrop) { Gpu.Free(lodMap[k].a); lodMap.Remove(k); }
         }
     }

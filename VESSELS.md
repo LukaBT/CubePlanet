@@ -2182,3 +2182,19 @@ far terrain 2.75 ms and its sea 2.1 ms of the GPU, though only ~150,000 triangle
   the ones seen from orbit); a marched ray looks it up once where it enters the layer (gCL).
 - **Measured**: 90 km 170 to 283 FPS (GPU 5.7 to 3.3 ms) with clouds now drawn; 500 km 492 to 660; the beach unchanged (146). Flying through
   thick cloud is still the costly case (the marched clouds: 8.6 ms at 3 km under a cloudy region). `--dxshaders` compiles them all for DirectX 11.
+
+## 46. The LOD's flash, and weather on the planet's scale (2026-12-13)
+
+- **The far terrain flashed** when moving or turning (since the LOD was added): patches unused for 240 frames (under a second at 300 FPS) were
+  thrown away, and so was every patch drawn as its four children (only drawn patches were marked used). Turned back toward them, or with one
+  child not made yet, there was nothing one level coarser to fall back to and whole regions dropped to the coarsest patches for a few frames.
+  Patches are kept 30 s now (by time, not frames; at most 6,000, about 100 MB, the oldest go first), and a patch drawn as its children is kept
+  (made if missing) so it covers for a missing child. Spinning the camera (bench CP_SPIN=deg/s; CP_LODOLD=1 the old keeping; the bench's
+  LODFALLBACK line): 20 km up, a region fell back far in 3,121 of 6,797 frames before, 47 now (loading); at the user's beach 2,756 of 4,887,
+  19 now.
+- **Clouds too even.** The large weather (section 45) was 37 and 53 km: still a few dozen round a planet 1,885 km round. It is 420, 160 and
+  53 km now, plus the climate's bands as on Earth (cloudy at the equator, a clear belt round 27 degrees, stormy round 55) and clear sky more
+  often (cLarge). From 1,500 km a few great systems and open oceans; from 90 km the equator's band and the clear belts either side.
+- **Is the far terrain flat?** No: each vertex sits at the terrain's real height (BuildLodData: R + the height there), lit by normals from its
+  neighbours; mountains are relief. But the highest ground is about 250 m on a 300 km planet (0.08 %; Everest is 0.14 % of Earth), so from orbit
+  it is almost flat, as it would be.

@@ -29,11 +29,15 @@ vec3 skyFog(vec3 d,vec3 up){vec3 h=d-up*dot(d,up);float l=length(h);h=l>1e-4?h/l
 float cRemap(float v,float l0,float h0,float l1,float h1){return l1+(v-l0)*(h1-l1)/max(h0-l0,1e-4);}
 // the large weather: whole systems of cloud and of clear sky, tens of km across (37 and 53 km: together they don't visibly repeat; the 4.3 and
 // 11 km noise alone covered the planet evenly, a grid of specks from orbit). gCL: set once for a ray that stays within a few km of one place
-float gCL=-1.;
+float gCL=-10.;
 float cMip(float d,float per){return max(0.,log2(d*1.3e-3*128./per));}
-float cLarge(vec3 p,float d){return textureLod(uCloudN,p*(1./53000.)+vec3(.13,.71,.29)+uWindW*.3,cMip(d,53000.)).r*.6+textureLod(uCloudN,p*(1./37000.)+vec3(.61,.17,.83)+uWindW*.5,cMip(d,37000.)).g*.4;}
+// what the large weather adds to the cover: systems hundreds of km across (420, 160 and 53 km: a few round the planet, not a grid) and the
+// climate's bands as on Earth: cloudy at the equator, a clear belt round 27 degrees (the deserts'), stormy round 55, and clear sky more often
+float cLarge(vec3 p,float d){float L=textureLod(uCloudN,p*(1./420000.)+vec3(.13,.71,.29)+uWindW*.05,0.).r*.5+textureLod(uCloudN,p*(1./160000.)+vec3(.61,.17,.83)+uWindW*.1,cMip(d,160000.)).r*.3
+  +textureLod(uCloudN,p*(1./53000.)+vec3(.27,.93,.41)+uWindW*.3,cMip(d,53000.)).g*.2;float la=abs(asin(clamp(p.y/length(p),-1.,1.)));
+  float band=.3*exp(-la*la/.0225)-.45*exp(-(la-.47)*(la-.47)/.0225)+.25*exp(-(la-.95)*(la-.95)/.04);return (L-.5)*2.6+band-.12;}
 float cWeather(vec3 p){float a=textureLod(uCloudN,p*(1./11000.)+uWindW,0.).r,b=textureLod(uCloudN,p*(1./4300.)+vec3(.37,.11,.71)+uWindW*2.,0.).g;
- return clamp((a*.7+b*.5-.62)*2.4+uCov*1.1+((gCL>=0.?gCL:cLarge(p,0.))-.5)*1.8,0.,1.);}
+ return clamp((a*.7+b*.5-.62)*2.4+uCov*1.1+(gCL>-9.?gCL:cLarge(p,0.)),0.,1.);}
 float cDens(vec3 p,float h,bool lite){
  float wc=cWeather(p);if(wc<.01)return 0.;
  float top=.3+.65*wc,prof=smoothstep(0.,.07,h)*(1.-smoothstep(top*.5,top,h));
@@ -44,7 +48,7 @@ float cDens(vec3 p,float h,bool lite){
 // cloud shadow on the ground: density where the sun ray crosses the lower part of the layer
 // seen from far (d: how far, m): the noise's smaller copy (mip) that fits a pixel there (about 1.3 mm a metre at this field of view), so the shapes stay,
 // filtered, instead of speckling and missing the cache; up close the full one, as cDens's lite look
-float cWeatherL(vec3 p,float d){float a=textureLod(uCloudN,p*(1./11000.)+uWindW,cMip(d,11000.)).r,b=textureLod(uCloudN,p*(1./4300.)+vec3(.37,.11,.71)+uWindW*2.,cMip(d,4300.)).g;return clamp((a*.7+b*.5-.62)*2.4+uCov*1.1+(cLarge(p,d)-.5)*1.8,0.,1.);}
+float cWeatherL(vec3 p,float d){float a=textureLod(uCloudN,p*(1./11000.)+uWindW,cMip(d,11000.)).r,b=textureLod(uCloudN,p*(1./4300.)+vec3(.37,.11,.71)+uWindW*2.,cMip(d,4300.)).g;return clamp((a*.7+b*.5-.62)*2.4+uCov*1.1+cLarge(p,d),0.,1.);}
 float cDensL(vec3 p,float h,float d){float wc=cWeatherL(p,d);if(wc<.01)return 0.;float top=.3+.65*wc,prof=smoothstep(0.,.07,h)*(1.-smoothstep(top*.5,top,h));
  return smoothstep(0.,.3,cRemap(textureLod(uCloudN,p*(1./850.)+uWind,cMip(d,850.)).r*prof,1.-wc,1.,0.,1.));}
 float cloudSh(vec3 wp,float dist){if(uCloudOn<.5)return 1.;float rm=uRc0+(uRc1-uRc0)*.3,b=dot(wp,uS),c=dot(wp,wp)-rm*rm,h=b*b-c;if(h<0.)return 1.;

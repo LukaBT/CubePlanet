@@ -15,13 +15,15 @@ public static class LodTerrain
     internal static readonly HashSet<long> lodPending = new();
     internal static readonly System.Collections.Concurrent.ConcurrentQueue<(long k, float[] vd, V3 o, int gen)> lodDone = new();
     internal const int LOD_INFLIGHT = 48;
+    /// <summary>Bench: places drawn one level coarser for a missing patch, and places that had to go further up; CP_LODOLD=1: the old keeping (to compare).</summary>
+    public static long FellBack, FellBackFar; public static readonly bool LodOld = Environment.GetEnvironmentVariable("CP_LODOLD") == "1";
     /// <summary>Cells along a patch's side (its vertices: Grid + 3 a side with the skirts). 16: the planet from orbit twice as detailed as with 8
     /// (the triangles cost little; the patches' pixels cost the time).</summary>
     internal const int Grid = 16;
     internal static long LodKey(int f, int lv, int i, int j) => (((long)f * 16 + lv) * 4096 + i) * 4096 + j;
     internal static LodMesh TryLod(int f, int lv, int i, int j)
     {
-        if (lodMap.TryGetValue(LodKey(f, lv, i, j), out var m)) { m.t = frameNo; return m; }
+        if (lodMap.TryGetValue(LodKey(f, lv, i, j), out var m)) { m.t = frameNo; m.tm = NowMs; return m; }
         return null;
     }
     internal static void RequestLod(int f, int lv, int i, int j)
@@ -40,7 +42,7 @@ public static class LodTerrain
             if (d.gen != WGEN) continue; // built for a world that was left meanwhile
             lodPending.Remove(d.k);
             if (lodMap.ContainsKey(d.k)) continue;
-            lodMap[d.k] = new LodMesh { a = Gpu.Upload(d.vd, d.vd.Length, Array.Empty<byte>(), 0), o = d.o, t = frameNo };
+            lodMap[d.k] = new LodMesh { a = Gpu.Upload(d.vd, d.vd.Length, Array.Empty<byte>(), 0), o = d.o, t = frameNo, tm = NowMs };
         }
     }
     /// <summary>Drops every patch (leaving a world).</summary>
@@ -103,11 +105,15 @@ public static class LodTerrain
         double dist = Math.Max(Math.Sqrt((c.X - C.x) * (c.X - C.x) + (c.Y - C.y) * (c.Y - C.y) + (c.Z - C.z) * (c.Z - C.z)) - cr, 1), edge = R * a * 1.2;
         if (lv < MAXL && (lv < MINL || edge / dist * LODK > .6))
         {
+            // this patch stays at hand (and is made if it isn't) while its children are drawn: when one of them is missing (a new one, turned
+            // into view) it covers for them, one level coarser, instead of a whole region dropping back to the coarsest patches for a few frames
+            if (!LodOld && lv > MINL && TryLod(f, lv, i, j) == null) RequestLod(f, lv, i, j);
             int mark = lodQ.Count; bool ok = true;
             for (int di = 0; di < 2; di++) for (int dj = 0; dj < 2; dj++) ok &= LodWalk(f, lv + 1, i * 2 + di, j * 2 + dj, hor, cd);
             if (ok) return true;
             var own = TryLod(f, lv, i, j);
-            if (own == null) return false;
+            if (own == null) { FellBackFar++; return false; } // (a level further up covers: the flash, when it is far up)
+            FellBack++;
             lodDrawn -= lodQ.Count - mark; lodQ.RemoveRange(mark, lodQ.Count - mark);
             lodQ.Add((own, (float)(own.o.X - C.x), (float)(own.o.Y - C.y), (float)(own.o.Z - C.z))); lodDrawn++;
             return true;

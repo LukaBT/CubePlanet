@@ -329,7 +329,7 @@ public class Game : GameWindow
         if (Captured && !UI.startScreen && Program.Bench == 0) Camera.Drag(e.DeltaX, e.DeltaY, 1);
     }
 
-    double flyHorT; readonly List<double> flyHor = new();
+    double flyHorT; readonly List<double> flyHor = new(); static readonly double BenchSpin = double.TryParse(Environment.GetEnvironmentVariable("CP_SPIN"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double bsp) ? bsp : 0; long lodFarSeen; int lodFarFrames;
     double benchT0 = -1, benchLast; int benchFrames; double benchWorst; bool shotDone, turned; double turnWorst; double loadDoneT = -1;
     // --benchedits (with --bench): 3..8 s no edits, then a block placed / broken every 0.15 s (like holding a mouse button) near the camera;
     // frame times of both phases are reported (--editsync: edited chunks meshed on the main thread, the old way, to compare)
@@ -629,6 +629,7 @@ public class Game : GameWindow
         if (Program.LaunchCheck != null) { LaunchCheck.Step((now - benchT0) / 1000); if (LaunchCheck.Finished && Gpu.ShotPath == null) { Close(); return; } }
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
+        if (BenchSpin != 0) { Camera.Turn(BenchSpin * Math.PI / 180 * Math.Min(ft, 100) / 1000, 0); if (LodTerrain.FellBackFar > lodFarSeen) { lodFarFrames++; lodFarSeen = LodTerrain.FellBackFar; } } // (CP_SPIN: the camera turning, deg/s; frames where a region fell back far)
         if (Program.FlySpeed > 0 && now - benchT0 > 5000 && now - flyHorT >= 250)
         {   // the ready horizon: how near the camera the nearest chunk is that can't be drawn yet (not made, or made and not meshed)
             flyHorT = now; double hz = World.RD * 32.0;
@@ -683,6 +684,7 @@ public class Game : GameWindow
             Console.WriteLine("DRAWN by distance (blocks): " + string.Join(", ", Renderer.DistIdx.Select((v, i) => $"{i * 64}-{i * 64 + 64}: {v * 100.0 / Math.Max(1, Renderer.DrawnIdx):0}%")));
             Console.WriteLine("PHASES per frame (ms): " + string.Join(", ", Renderer.PhaseName.Select((n, i) => $"{n} {phaseSum[i] / Math.Max(1, benchFrames):0.00}")));
             Console.WriteLine($"ROOMS work: edits {ms(GasRooms.ProfLocal):0} ms, flood fills {ms(GasRooms.ProfJobs):0} ms; fills started {GasRooms.JobsAsked} by valves, {GasRooms.JobsRefill} refills; {GasRooms.All.Count} rooms, {GasRooms.All.Values.Count(r => r.Cells == null)} not filled yet, largest {GasRooms.All.Values.Max(r => (double?)r.CellCount) ?? 0:0} cells");
+            Console.WriteLine($"LODFALLBACK one level coarser {LodTerrain.FellBack / Math.Max(1, benchFrames):0.00} places a frame, further up {LodTerrain.FellBackFar} times in {lodFarFrames} frames of {benchFrames}; {LodTerrain.lodMap.Count} patches kept");
             Console.WriteLine($"REBUILDS machine lists {EntityLists.Rebuilds} ({ms(EntityLists.RebuildTicks):0} ms in all), energy networks {EnergyNet.Rebuilds} ({ms(EnergyNet.RebuildTicks):0} ms in all), vessel sections {VesselMesh.Rebuilds} ({VesselMesh.LightRebuilds} for light; {ms(VesselMesh.RebuildTicks):0} ms in all)");
             Console.WriteLine("UPDATE per frame (ms): " + string.Join(", ", UpName.Select((n, i) => $"{n} {UpSum[i] / Math.Max(1, benchFrames):0.00}")));
             if (Program.TurnAt >= 0) Console.WriteLine($"TURN worst frame in the 2 s after a 180 degree turn: {turnWorst:0.0} ms");
