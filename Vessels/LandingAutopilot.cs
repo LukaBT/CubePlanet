@@ -7,7 +7,7 @@ namespace CubePlanet;
 /// (the pad the last launch left from) tail first, with nothing but a pilot's controls (throttle, steering, RCS). The planet doesn't turn
 /// and its air stands still, so the pad is a fixed point. The program:
 /// <list type="number">
-/// <item>Separate: just undocked (another vessel within <see cref="Clear"/> m), RCS away from it.</item>
+/// <item>Separate: just undocked (another vessel within <see cref="Separation.Clear"/> m), RCS away from it.</item>
 /// <item>Deorbit: tail first (its engines along its velocity), it waits until a retrograde burn of <see cref="DeorbitDv"/> would bring it
 /// down on the pad (<see cref="Impact"/>: a point mass with the planet's gravity and the air's drag on the vessel's tail-first drag area),
 /// then burns the change that does (solved for its along-track and cross-track parts).</item>
@@ -25,18 +25,21 @@ public static class LandingAutopilot
     public static Vessel V; public static int Phase; public static double Clock, PhaseClock; public static string State = "";
     public static readonly List<string> Log = new();
     /// <summary>The retrograde burn it plans to drop out of orbit with (m/s); the share of the thrust the landing burn plans on (the rest
-    /// steers); the speed it touches down at (m/s); how far from another vessel it gets before turning (m).</summary>
-    public static double DeorbitDv = 180; public const double IgniteShare = .85, BurnShare = .7, TouchSpeed = 1.5, Clear = 250;
-    /// <summary>The home pad: the middle of its top (world) and its up.</summary>
-    public static bool HasPad; public static V3 PadTop, PadUp;
-    public static void SetPad(V3 top) { PadTop = top; PadUp = M.Nrm(top); HasPad = true; }
-    public static JsonArray SavePad() => HasPad ? new JsonArray(PadTop.X, PadTop.Y, PadTop.Z) : null;
+    /// steers); the speed it touches down at (m/s).</summary>
+    public static double DeorbitDv = 180; public const double IgniteShare = .85, BurnShare = .7, TouchSpeed = 1.5;
+    /// <summary>Where it lands: the middle of the top there (world) and its up; the home pad, where P takes it.</summary>
+    public static V3 PadTop, PadUp, Home; public static bool HasPad; static bool picked;
+    public static void SetPad(V3 top) { Home = top; HasPad = true; At(top); }
+    static void At(V3 top) { PadTop = top; PadUp = M.Nrm(top); }
+    /// <summary>Is it landing somewhere picked (not on its home pad)?</summary>
+    public static bool OnSite => V != null && picked;
+    public static JsonArray SavePad() => HasPad ? new JsonArray(Home.X, Home.Y, Home.Z) : null;
     public static void LoadPad(JsonNode n) { HasPad = false; if (n is JsonArray a && a.Count == 3) SetPad(new V3((double)a[0], (double)a[1], (double)a[2])); }
 
     static double Mu => VesselPhysics.RailMu;
     /// <summary>The air's density at radius r, as the physics sees it (tests set it).</summary>
     static double Rho(double r) => VesselPhysics.DensityOverride ?? Atmosphere.Outside(r).Density;
-    static V3 burnDir; static double burnBias, missAt; static (double a, double b) plan; static V3 dvLeft, lastVel, sepFrom, fallVel; static int corrections; static double nextSolve, bottomY, still; static Vessel away; static V3 sepDir;
+    static V3 burnDir; static double burnBias, missAt; static (double a, double b) plan; static V3 dvLeft, lastVel, fallVel; static int corrections; static double nextSolve, bottomY, still; static Separation away;
     /// <summary>The drag it really meets over what the tail-first drag area gives (a few degrees off its tail add the long sides' drag), learnt
     /// as it falls through the air; the predictions use it.</summary>
     static double lastK, dragK = 1, dragW, kPrior = 1;
@@ -58,40 +61,30 @@ public static class LandingAutopilot
     /// <summary>Waiting for the deorbit point, it coasts (no steering: on rails, time warp at no cost) till this long before the burn,
     /// then turns to it. Before, it held its attitude all the way round: half an hour of short steps.</summary>
     public const double TurnLead = 120;
-    /// <summary>How fast it backs off a vessel it undocked from (m/s, its RCS).</summary>
-    public const double SepSpeed = 1;
-    /// <summary>Clear of it, pushed on this fast (m/s) back along the orbit: a push out of the orbit's plane alone (a ring station's axis) swings
-    /// back through the station half a turn round the planet later (13 minutes: waiting for the deorbit point it came down on it).</summary>
-    public const double AlongSpeed = 1.5; static bool leaving;
-    static double burnIn = -1;
+    static double burnIn = -1, siteAt;
 
     /// <summary>P in a pod: starts it (why: what it does, or why it can't).</summary>
     public static bool Start(Vessel v, out string why)
     {
-        why = null;
         if (!HasPad) { why = "no home pad: it lands on the pad the last launch left from"; return false; }
+        At(Home); picked = false; return Begin(v, out why);
+    }
+    /// <summary>The same onto any place (the top of the ground there, world).</summary>
+    public static bool StartAt(Vessel v, V3 top, out string why) { At(top); picked = true; return Begin(v, out why); }
+    static bool Begin(Vessel v, out string why)
+    {
+        why = null;
         var inf = VesselPhysics.Get(v);
         if (!inf.Engines.Any(e => !e.D.Rcs)) { why = "this vessel has no engines"; return false; }
         if (v.Asleep) { why = "it stands on the ground already"; return false; } // (on the pad it lit the booster's engines)
         if (inf.FuelPorts.Count > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z))); // (its tanks' liquid weighed now: just loaded, it isn't till its first burn)
-        if (LaunchAutopilot.V == v) LaunchAutopilot.Abort();
-        V = v; Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; burnIn = -1; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;
+        if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort();
+        V = v; Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; siteAt = 0; burnIn = -1; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;
         bottomY = v.SMinY;
-        double h = Height(); bool orbit = OrbitLow() > LaunchAutopilot.AirTop; away = Near(v);
-        if (away != null)
-        {   // which way to back off: along a ring station's turning axis, away from the ring's plane (anywhere else its band, 200 m out,
-            // or a spoke sweeps through); else straight away from the other's middle
-            sepFrom = v.ToWorld(v.CoM) - away.ToWorld(away.CoM); sepDir = M.Nrm(sepFrom);
-            if (Bearings.Of(away) is { } br)
-            {
-                V3 ax = M.Nrm(br.Axis); double side = M.Dot(v.ToWorld(v.CoM) - br.Ring.ToWorld(br.Ring.CoM), ax);
-                sepDir = side >= 0 ? ax : -ax;
-            }
-        }
-        leaving = false;
+        double h = Height(); bool orbit = OrbitLow() > LaunchAutopilot.AirTop; away = Separation.For(v);
         Go(away != null ? Separate : orbit ? Deorbit : h > 3000 ? Coast : Descent);
         Note($"to the pad {Ground(v.ToWorld(v.CoM)) / 1000:0.0} km away round the planet, {h / 1000:0.0} km up; {LaunchAutopilot.DvLeft(v):0} m/s in its tanks, {Mass.Text(v.Mass)}");
-        v.Sas = true; v.HoldSpin = false; why = "Landing autopilot: down onto the launch pad (time warp: . and , ; P: off)"; return true;
+        v.Sas = true; v.HoldSpin = false; why = $"Landing autopilot: down onto {(picked ? "the place picked" : "the launch pad")} (time warp: . and , ; P: off)"; return true;
     }
     public static void Abort() { if (V != null) Quiet(V); V = null; State = ""; }
     static void Go(int p) { Phase = p; PhaseClock = Clock; Note(names[p]); }
@@ -113,12 +106,6 @@ public static class LandingAutopilot
         if (Mu <= 0) return double.NegativeInfinity;
         V3 r = V.ToWorld(V.CoM), vv = V.Vel; double rl = r.Len, en = vv.Len2 / 2 - Mu / rl; V3 hv = M.Cross(r, vv);
         double e = (M.Cross(vv, hv) / Mu - r / rl).Len, p = hv.Len2 / Mu; return p / (1 + e) - R;
-    }
-    /// <summary>Another vessel its bounds touch (it has just undocked from it), or null.</summary>
-    static Vessel Near(Vessel v)
-    {
-        foreach (var o in Vessels.All) if (o != v && (o.BoundsCentre - v.BoundsCentre).Len < o.BoundsRadius + v.BoundsRadius + 20) return o;
-        return null;
     }
     static double CdaTail(Vessel v) => Math.Max(1, VesselPhysics.Get(v).CdA[3]);
     /// <summary>The drag it expects before it has met any air: its tail's, and its long sides' a few degrees off it (3: what holding it
@@ -194,7 +181,7 @@ public static class LandingAutopilot
         var v = V; Clock += dt; var inf = VesselPhysics.Get(v);
         V3 com = v.ToWorld(v.CoM), vel = v.Vel; double h = Height(), m = v.Mass, cda = CdaTail(v);
         V3 up = M.Nrm(com); double g = VesselPhysics.GravityAt(com).Len;
-        State = $"{names[Phase]}  {h / 1000:0.00} KM UP, {vel.Len:0} M/S, THE PAD {Ground(com) / 1000:0.0} KM AWAY";
+        State = $"{names[Phase]}  {h / 1000:0.00} KM UP, {vel.Len:0} M/S, {(picked ? "THE PLACE" : "THE PAD")} {Ground(com) / 1000:0.0} KM AWAY";
         {   // the drag learnt: the velocity's change less gravity, over what the model gives, while nothing else pushes (engines and RCS off)
             double rho = Rho(com.Len), model = .5 * rho * vel.Len2 * Math.Max(1, VesselPhysics.Get(v).CdA[3]) / m;
             V3 aNow = (vel - fallVel) * (1 / Math.Max(dt, 1e-6)) - VesselPhysics.GravityAt(com) - v.Ey * (v.Throttle * LaunchAutopilot.MaxThrust(v) / m); // (less its engines' push)
@@ -210,20 +197,8 @@ public static class LandingAutopilot
         {
             case Separate:
                 {
-                    // its RCS alone pushing it off at up to SepSpeed, its attitude held (it went through LaunchAutopilot.Burn, which turned the
-                    // ship to fire its main engines and pushed nothing while it turned: it drifted on the undocking's push, a ship docked on a
-                    // ring station's axis sideways into the turning band), till it is clear of every vessel's reach round it
-                    var o = away; bool there = o != null && Vessels.All.Contains(o); double moved = there ? (com - o.ToWorld(o.CoM) - sepFrom).Len : 0;
-                    bool clear = Vessels.All.All(q => q == v || q.Count == 0 || (com - q.BoundsCentre).Len > q.BoundsRadius + v.BoundsRadius + 20 || VesselContacts.OutsideRingOf(q, v));
-                    if (there && !leaving && moved > Clear && clear) { leaving = true; Note($"{moved:0} m out: on along the orbit, or it would swing back to it"); }
-                    V3 back = -M.Nrm(there ? o.Vel : vel); bool off = leaving && (!there || M.Dot(vel - o.Vel, back) > AlongSpeed - .1);
-                    if (!there || off || Clock - PhaseClock > 1200) { Quiet(v); Note($"{moved:0} m from where it undocked, {(clear ? "clear of" : "STILL NEAR")} {o?.Name ?? "it"}"); Go(OrbitLow() > LaunchAutopilot.AirTop ? Deorbit : Coast); return; }
-                    v.Throttle = 0; v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3();
-                    V3 dv = o.Vel + sepDir * SepSpeed - vel; dv -= sepDir * Math.Min(0, M.Dot(dv, sepDir)); // (never back toward it)
-                    if (leaving) dv = back * (AlongSpeed - M.Dot(vel - o.Vel, back));
-                    if (dv.Len < .05) v.Trans = new V3(); else { V3 loc = new(M.Dot(dv, v.Ex), M.Dot(dv, v.Ey), M.Dot(dv, v.Ez)); v.Trans = loc / Math.Max(Math.Abs(loc.X), Math.Max(Math.Abs(loc.Y), Math.Abs(loc.Z))); }
-                    State = $"{names[Phase]}  {moved:0} M FROM WHERE IT UNDOCKED{(clear ? "" : ", NOT CLEAR YET")}";
-                    return;
+                    if (away == null || away.Step(dt, Note)) { away = null; Go(OrbitLow() > LaunchAutopilot.AirTop ? Deorbit : Coast); return; }
+                    State = $"{names[Phase]}  {away.State}"; return;
                 }
             case Deorbit:
                 {
@@ -233,8 +208,9 @@ public static class LandingAutopilot
                     // the touchdown with the planned retrograde burn now: when it has come round to the pad, the burn solved and started
                     var (at, _, hit) = Impact(com, vel - M.Nrm(vel) * DeorbitDv, m, cda);
                     V3 n = M.Nrm(M.Cross(com, vel)); double ahead = hit ? Miss(at, n).along : double.MaxValue;
-                    State += $"  BURN IN ABOUT {(hit ? ahead / vel.Len : 0):0} S";
-                    burnIn = hit && ahead > 0 ? ahead / vel.Len : hit && ahead < -30000 ? (2 * Math.PI * com.Len + ahead) / vel.Len : -1; // (past it: round again)
+                    // (ahead is along the ground: up here the way round is longer. Past it: round again)
+                    double round = com.Len / PadTop.Len / vel.Len; burnIn = hit && ahead > 0 ? ahead * round : hit && ahead < -30000 ? (2 * Math.PI * PadTop.Len + ahead) * round : -1;
+                    State += $"  BURN IN {FlightData.Time(Math.Max(0, burnIn))}";
                     if (!hit || ahead > 0 || ahead < -30000) return; // (just past it: once round)
                     if (aimErr > .1) { State += "  TURNING TO IT"; return; } // (not turned to it yet: it burns once it is, later in this pass, or the next time round)
                     var s = Solve(com, vel, m, cda, DeorbitDv, 0, Overshoot);
@@ -257,7 +233,7 @@ public static class LandingAutopilot
                         if (s.miss < 5000) dvLeft = back * (air ? Math.Max(0, s.a) : s.a) + n * s.b;
                     }
                 }
-                if (M.Dot(dvLeft, burnDir) < .2 || !LaunchAutopilot.Burn(v, dvLeft, .2) || Clock - PhaseClock > 600) // (done once the way it planned is used up: drag in the air can take it past)
+                if (M.Dot(dvLeft, burnDir) < .2 || !LaunchAutopilot.Burn(v, dvLeft, .2) || Clock - PhaseClock > (corrections > 0 ? 60 : 600)) // (done once the way it planned is used up: drag in the air can take it past)
                 {
                     Quiet(v); var (at, t, _) = Impact(com, vel, m, cda); var (al, cr) = Miss(at, M.Nrm(M.Cross(com, vel)));
                     Note($"burnt: the touchdown in {t:0} s, {al:0} m short and {cr:0} m across; {LaunchAutopilot.DvLeft(v):0} m/s left"); Go(Coast);
@@ -276,7 +252,8 @@ public static class LandingAutopilot
                         nextSolve = Clock + 1;
                         bool air = h < LaunchAutopilot.AirTop; double bias = aim[corrections]; var s = Solve(com, vel, m, cda, 0, 0, bias); corrections++;
                         if (s.miss >= 3000) { Note($"correction {corrections} at {h / 1000:0.0} km: none found ({s.miss / 1000:0.0} km off)"); return; }
-                        if (air && s.a < 0) { Note($"correction {corrections} at {h / 1000:0.0} km: it would come down {-s.a:0} m/s short (no burning forward in the air: the landing burn flies it over)"); return; }
+                        // (forward it would have to turn right round: at 67 km it did so for 0.9 m/s, met the air nose first and never got its tail down again)
+                        if (s.a < 0) { Note($"correction {corrections} at {h / 1000:0.0} km: it would come down {-s.a:0.0} m/s short (no burning forward: the landing burn flies it over)"); return; }
                         if (air && Math.Sqrt(s.a * s.a + s.b * s.b) > 250) { Note($"correction {corrections} at {h / 1000:0.0} km: {s.a:0} m/s is too much in the air"); return; }
                         var (pa0, _, _) = Impact(com, vel, m, cda); var (al0, cr0) = Miss(pa0, M.Nrm(M.Cross(com, vel)), bias);
                         if (Math.Sqrt(al0 * al0 + cr0 * cr0) > 300 && Math.Sqrt(s.a * s.a + s.b * s.b) > .3)
@@ -301,6 +278,10 @@ public static class LandingAutopilot
                     V3 b = Bottom(v), rel = b - PadTop; double hh = M.Dot(rel, PadUp); V3 off = rel - PadUp * hh;
                     if (off.Len > 1000) hh = b.Len - PadTop.Len; // (far from the pad: over the planet's round)
                     double vz = M.Dot(vel, PadUp); V3 vh = vel - PadUp * vz;
+                    if (picked && hh < 350 && hh > 40 && Clock >= siteAt)
+                    {   // close by now: what really is there
+                        siteAt = Clock + 1; V3 t = LandingSite.Loaded(PadTop); if (Math.Abs(t.Len - PadTop.Len) > .2) { Note($"the ground is {t.Len - PadTop.Len:+0.0;-0.0} m from where it was expected"); At(t); }
+                    }
                     still = vel.Len < .3 ? still + dt : 0;
                     if (hh < .35 || still > 3 && Clock - PhaseClock > 5)
                     {

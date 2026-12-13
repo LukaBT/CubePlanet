@@ -1983,3 +1983,33 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
   the hatch opened and closed with its own rules (it won't open onto a vacuum). **Landing legs** out and in together.
 - `--fccheck` makes groups, clicks engines on the map and names one; --selftest covers limits, thrusters, saving, staging and a shuttle's group
   through docking turned over and undocking.
+
+## 37. The flight computer, step 3: any orbit, a landing anywhere, and a globe (2026-12-13)
+
+- **The Orbit page**: every number of the orbit flown, and the orbit wanted typed in (lowest and highest point in km, tilt, where it crosses
+  the equator; the last two may stay as they are). It says YES with the burns, their cost and time, or NO with the reason (in the air, too
+  little propellant, engines too weak, docked). FLY IT does it; on the pad LAUNCH INTO IT launches first.
+- **The plan** (Vessels/OrbitPlan.cs, only mathematics): heights are changed at the orbit's lowest or highest point, the plane where the two
+  planes cross. Every order is tried and the cheapest kept that stays 1.5 km over the air. A turn of more than 20 degrees is split, one step at each
+  crossing: 60 degrees in one burn left the ship falling into the planet.
+- **The autopilot** (Vessels/OrbitAutopilot.cs): leaves the vessel it undocked from (Vessels/Separation.cs, shared with the landing), then one
+  burn after another, each planned again from where the last left it. It coasts on rails in between. A ship already falling is brought into a
+  round orbit first, if it can turn and burn before the air. A turning burn steers by the velocity the new orbit has over the place the ship
+  is at now: steering by the one at the burn's middle, it fell from a 90 x 200 km orbit, where the climb changes all the while.
+- **The Landing page**: a latitude and longitude typed, a click on the globe, the home pad, or the place under the ship. LandingSite reads the
+  ground from the terrain itself (no chunk loaded) and looks within 400 m for a dry, flat spot without trees. It says whether the ship can
+  get there: turning the orbit over the place, the way down, thrust to weight at the touchdown. A full tanker is refused as too heavy.
+- **The globe** (UI/FlightComputerGlobe.cs): dragged to turn it, the wheel to zoom. Blue is the orbit now, yellow the one wanted, red rings
+  the burns, green the way down and other vessels. Its colours are the terrain's: the whole planet once on worker threads, and again, finer, for
+  what is seen close up and held still.
+- **A booster lying on the ground** burnt dry with its throttle open was woken every step for ever, and its 2,300 blocks were stepped each time: coming to rest
+  shuts the throttle now (a flight to 3,000 km went from over ten minutes of computing to seconds).
+- **The landing autopilot never turns round to push forward**: for 0.9 m/s too little at 67 km it did, met the air nose first and came down 9.7 km
+  off without propellant. The landing burn flies such small shortfalls over; a correction ends after a minute whatever happens. Its countdown to
+  the deorbit burn was a quarter short (metres on the ground over the speed in orbit) and showed negative numbers.
+- **Measured** (tanker's ship, from the station): 120 x 120 km within 0.2 km; 150 x 300 km with the tilt turned 10 degrees for 327 m/s (said 322);
+  a 60 degree turn for 1,575 (said 1,567); 3,000 km and back; launches from the pad into 120 km at 36.5 degrees and 150 km at 50. Landings on
+  beaches at 40 N 50 W and 30 N 100 E, from the station's orbit, 200 km round, 90 x 600 km and 120 x 300 km: within 1.1 m of the place, the cost
+  said within 40 m/s.
+- **Tests**: OrbitPlanTest in --selftest; `--orbittest NAME` flies a saved world's ship into ORBIT_GOALS="low,high,tilt;..." and lands it at
+  ORBIT_LAND="lat,lon;..."; FC_SCRIPT="press:ORBIT;type:peri=200;map:40,-50;pic:name" with --fccheck clicks through the pages in the window.

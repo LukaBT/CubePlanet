@@ -1,0 +1,164 @@
+using System.Text.Json.Nodes;
+
+namespace CubePlanet;
+
+/// <summary>
+/// Flies a vessel into the orbit asked for (VESSELS.md section 37): leaves a vessel it undocked from, then one burn of the plan (OrbitPlan)
+/// after another, each planned again from where the last left it, until the orbit is there. Between burns it coasts on rails (time warp at no
+/// cost) and turns to the next one in time. With a landing place it then hands over to the landing autopilot. <see cref="Look"/> says before
+/// whether the vessel can do it, what it costs and why not. Flown from the flight computer's Orbit and Landing pages.
+/// </summary>
+public static class OrbitAutopilot
+{
+    public const int Leaving = 0, Wait = 1, Burning = 2, Done = 3, Failed = 4;
+    static readonly string[] names = { "LEAVING", "COASTING TO THE BURN", "BURNING", "IN THE ORBIT ASKED FOR", "FAILED" };
+    public static Vessel V; public static int Phase = Done; public static double Clock, PhaseClock; public static string State = ""; public static readonly List<string> Log = new();
+    public static OrbitPlan.Goal Goal; public static OrbitPlan.Plan Plan; static double planAt; static int burnsDone, rescues; static double least; static Separation leave;
+    /// <summary>Where it lands after (null: it stays in the orbit).</summary>
+    public static V3? ThenLand;
+    static double Mu => VesselPhysics.RailMu;
+
+    /// <summary>The longest tick (s): long while it only coasts, short while it turns and burns.</summary>
+    public static double MaxDt => V == null ? double.PositiveInfinity : Phase == Wait && Next is { } b ? Math.Clamp((b - Clock - Lead(V)) / 2, .1, 60) : .1;
+    /// <summary>The clock when the next burn starts (null: none).</summary>
+    public static double? Next => Plan is { Burns.Count: > 0 } && Phase == Wait ? planAt + Plan.Burns[0].T - BurnTime(V, Plan.Burns[0].Dv.Len) / 2 : null;
+    /// <summary>How long before a burn it starts turning to it (s).</summary>
+    static double Lead(Vessel v) => Math.Clamp(LaunchAutopilot.FlipTime(v) * .8, 30, 240);
+    static double Flow(Vessel v) { var inf = VesselPhysics.Get(v); return inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out).Sum(e => e.D.MassFlow); }
+    /// <summary>How long its lit engines (the stage lit next when none is) burn for a change of speed.</summary>
+    public static double BurnTime(Vessel v, double dv)
+    {
+        var inf = VesselPhysics.Get(v); var es = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+        if (es.Count == 0) { var main = inf.Engines.Where(e => !e.D.Rcs).ToList(); if (main.Count == 0) return double.PositiveInfinity; int seg = main.OrderBy(e => inf.SegMinY[e.Seg]).First().Seg; es = main.Where(e => e.Seg == seg).ToList(); }
+        double f = es.Sum(e => e.D.ThrustVac), fl = es.Sum(e => e.D.MassFlow); return fl <= 0 ? double.PositiveInfinity : v.Mass / fl * (1 - Math.Exp(-dv * fl / f));
+    }
+
+    // ---------- can it? ----------
+    public sealed class Verdict { public bool Ok; public string Why = ""; public OrbitPlan.Plan Plan; public double Dv, Have, Time, LongestBurn; public bool FromPad; public double Left => Have - Dv; }
+    /// <summary>Is it standing on the ground (or barely off it)?</summary>
+    public static bool OnGround(Vessel v) => v.Asleep || v.ToWorld(v.CoM).Len - R < 5000 && v.Vel.Len < 50;
+    /// <summary>Whether v can reach an orbit, with the reason when not. have: the speed its tanks give (m/s); extra: more it needs after (a landing).</summary>
+    public static Verdict Look(Vessel v, OrbitPlan.Goal g, double have, double extra = 0)
+    {
+        var res = new Verdict { Have = have }; Verdict No(string why) { res.Ok = false; res.Why = why; return res; }
+        if (g.Apo < g.Peri - 1) return No("THE HIGHEST POINT IS UNDER THE LOWEST");
+        if (g.Peri < OrbitPlan.Floor) return No($"THE LOWEST POINT IS IN THE AIR: {Math.Ceiling(OrbitPlan.Floor / 1000):0} KM OR MORE");
+        if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return No("THIS VESSEL HAS NO ENGINES");
+        if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
+        V3 r = v.ToWorld(v.CoM), vel = v.Vel;
+        if (OnGround(v))
+        {   // from the ground: the climb costs about 1.7 times the speed round the planet at its surface (measured: the tanker's 2,800 and the cargo
+            // Starship's 2,900 m/s)
+            res.FromPad = true; double climb = 1.7 * Math.Sqrt(Mu / R); var (gr, gv) = LaunchAutopilot.AfterClimb(r, g); var pl = OrbitPlan.Make(gr, gv, g, 60);
+            if (pl == null) return No("NO WAY THERE THAT KEEPS OUT OF THE AIR");
+            res.Plan = pl; res.Dv = climb + pl.Dv + extra; res.Time = 700 + pl.Time; double tw = LaunchAutopilot.ThrustToWeight(v).full;
+            if (tw < 1.05) return No($"TOO HEAVY TO LIFT OFF: THRUST TO WEIGHT {tw:0.00}");
+            if (VesselPhysics.Get(v).Pod == null) return No("NO COMMAND POD");
+            if (res.Dv > have) return No($"ABOUT {res.Dv - have:0} M/S SHORT");
+            res.Ok = true; return res;
+        }
+        var (_, ecc, peri, _, per) = Kepler.Shape(r, vel, Mu); if (ecc >= 1) return No("IT IS LEAVING THE PLANET: NOT IN AN ORBIT");
+        var p = OrbitPlan.Make(r, vel, g, Lead(v) + 5);
+        if (p == null && peri < R + OrbitPlan.Floor && r.Len > R + LaunchAutopilot.AirTop)
+        {   // falling: a push to a round orbit first, if it can turn and burn before the air
+            V3 up = OrbitPlan.Level(r, vel, r.Len); double dv = (up - vel).Len; if (OrbitPlan.TimeToAir(r, vel) < LaunchAutopilot.FlipTime(v) + BurnTime(v, dv)) return No("IT FALLS INTO THE AIR BEFORE IT COULD BURN");
+            p = OrbitPlan.Make(r, up, g, Lead(v) + 5); if (p != null) { p.Burns.Insert(0, Out(r, vel, up)); p.Dv += dv; }
+        }
+        if (p == null) return No(peri < R + LaunchAutopilot.AirTop ? "IT FALLS INTO THE AIR BEFORE IT COULD BURN" : "NO WAY THERE THAT KEEPS OUT OF THE AIR");
+        res.Plan = p; res.Dv = p.Dv + extra; res.Time = p.Time; foreach (var b in p.Burns) res.LongestBurn = Math.Max(res.LongestBurn, BurnTime(v, b.Dv.Len));
+        if (res.Dv > have) return No($"{res.Dv - have:0} M/S SHORT");
+        if (res.LongestBurn > per * .16) return No($"ITS ENGINES ARE TOO WEAK: A BURN WOULD TAKE {FlightData.Time(res.LongestBurn)}");
+        res.Ok = true; return res;
+    }
+
+    static OrbitPlan.Burn Out(V3 r, V3 vel, V3 up) => new() { Kind = OrbitPlan.Kind.Round, Other = r.Len, R = r, VBefore = vel, VAfter = up, Dv = up - vel, What = "OUT OF THE FALL" };
+
+    // ---------- flying ----------
+    /// <summary>Flies v to the orbit (from the ground: the launch autopilot first). land: where it comes down after.</summary>
+    public static bool Start(Vessel v, OrbitPlan.Goal g, out string why, V3? land = null)
+    {
+        if (OnGround(v)) return LaunchAutopilot.StartToOrbit(v, g, out why);
+        if (LaunchAutopilot.V == v) LaunchAutopilot.Abort();
+        if (LandingAutopilot.V == v) LandingAutopilot.Abort();
+        if (VesselDocking.Assist == v) VesselDocking.StopAssist();
+        V = v; Goal = g; ThenLand = land; Clock = 0; burnsDone = rescues = 0; Log.Clear(); Plan = null; v.Sas = true; v.HoldSpin = false; if (Flow(v) <= 0) VesselSplit.Light(v); v.Throttle = 0;
+        leave = Separation.For(v); if (leave != null) { Go(Leaving); why = "Orbit autopilot: first away from " + leave.Away.Name; return true; }
+        if (!Replan()) { why = State; return false; }
+        why = V == null ? land != null ? LandingAutopilot.V == v ? "Landing autopilot on (time warp: . and ,)" : State : "It is in that orbit already" : "Orbit autopilot on (time warp: . and ,)"; return true;
+    }
+    public static void Abort() { if (V != null) Quiet(V); V = null; State = ""; Plan = null; ThenLand = null; Phase = Done; }
+    static void Go(int p) { Phase = p; PhaseClock = Clock; Note(names[p]); }
+    static void Note(string s) { Log.Add($"{Clock,7:0.0} s  {s}"); if (Program.PlayLaunch != null) Console.WriteLine("ORBIT " + Log[^1]); }
+    static void Quiet(Vessel v) { v.Throttle = 0; v.Trans = new V3(); v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3(); }
+    static void Fail(string why) { Note("FAILED: " + why); if (V != null) Quiet(V); V = null; Plan = null; Phase = Failed; State = "FAILED: " + why; }
+    static string Shape(Vessel v) { var e = OrbitPlan.Of(v.ToWorld(v.CoM), v.Vel); return $"{e.PeriAlt / 1000:0.0} X {e.ApoAlt / 1000:0.0} KM, TILT {e.Inc * 180 / Math.PI:0.00} DEG"; }
+
+    /// <summary>The way on from here: the next burn, or done.</summary>
+    static bool Replan()
+    {
+        var v = V; V3 r = v.ToWorld(v.CoM), vel = v.Vel; var p = OrbitPlan.Make(r, vel, Goal, Lead(v) + 5); if (p == null)
+        {   // falling into the air (a burn cut short): first a push along the way it goes, to the speed of a round orbit right here
+            if (r.Len > R + LaunchAutopilot.AirTop && OrbitPlan.Of(r, vel) is { Ecc: < 1 } el && el.PeriAlt < OrbitPlan.Floor && rescues++ < 3)
+            {
+                V3 up = OrbitPlan.Level(r, vel, r.Len); Plan = new OrbitPlan.Plan { Dv = (up - vel).Len }; Plan.Burns.Add(Out(r, vel, up));
+                planAt = Clock; least = double.MaxValue; Note($"falling ({Shape(v)}): {Plan.Dv:0} m/s to stay up, now"); Go(Burning); return true;
+            }
+            Fail("no way to that orbit from here that keeps out of the air"); return false;
+        }
+        if (Goal.Normal == null && (Goal.Inc != null || Goal.Node != null)) Goal = new OrbitPlan.Goal { Peri = Goal.Peri, Apo = Goal.Apo, Inc = Goal.Inc, Node = Goal.Node, Near = Goal.Near, PlaneNear = Goal.PlaneNear, Normal = Goal.NormalFrom(M.Nrm(M.Cross(r, vel))) }; // (one plane from the first plan on)
+        Plan = p; planAt = Clock;
+        if (p.Burns.Count == 0 || p.Dv < .9 || burnsDone >= 30) { Finish(); return true; }
+        Note($"{p.Burns.Count} burn{(p.Burns.Count == 1 ? "" : "s")} to go, {p.Dv:0.0} m/s: {p.Burns[0].What.ToLowerInvariant()} in {p.Burns[0].T:0} s, {p.Burns[0].Dv.Len:0.0} m/s; now {Shape(v)}"); Go(Wait); return true;
+    }
+    static void Finish()
+    {
+        var v = V; Quiet(v); Note($"there: {Shape(v)}; {LaunchAutopilot.DvLeft(v):0} m/s left"); Go(Done); State = names[Done] + ": " + Shape(v); V = null; Plan = null;
+        if (ThenLand is not { } at) return; ThenLand = null;
+        if (LandingAutopilot.StartAt(v, at, out string why)) Note("the landing autopilot takes over"); else { Note("no landing: " + why); State = "NO LANDING: " + why; Phase = Failed; }
+    }
+    public static void Step(double dt)
+    {
+        if (V == null) return; if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; }
+        var v = V; Clock += dt; V3 r = v.ToWorld(v.CoM), vel = v.Vel;
+        if (Phase == Leaving) { if (leave.Step(dt, Note)) { leave = null; Replan(); } else State = "LEAVING: " + leave.State; return; }
+        // its stage empty: the next one
+        var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+        if (lit.Count == 0 || lit.All(e => e.Out))
+        {
+            string s = lit.Count > 0 && VesselPhysics.Get(v).Decouplers.Count == 0 ? "No more stages" : VesselSplit.Stage(v); v.Throttle = 0;
+            if (s.StartsWith("No more")) { Fail("out of propellant: " + Shape(v)); return; } Note(s); return;
+        }
+        if (Phase == Wait)
+        {
+            var b = Plan.Burns[0]; double start = Next.Value - Clock; State = $"{b.What}, {b.Dv.Len:0.0} M/S IN {FlightData.Time(Math.Max(0, start))}; {Plan.Burns.Count} BURN{(Plan.Burns.Count == 1 ? "" : "S")} TO GO, NOW {Shape(v)}";
+            v.Throttle = 0; if (start > Lead(v)) { Quiet(v); return; } // (far from it: coasting)
+            v.Trans = new V3(); LaunchAutopilot.Aim(v, b.Dv); if (start <= 0) { least = double.MaxValue; Go(Burning); } return;
+        }
+        {   // the change still to make from where it is now: the same end wanted, not the same push (the burn takes a while, the way along the orbit
+            // turns under it)
+            var b = Plan.Burns[0]; V3 want = b.Kind == OrbitPlan.Kind.Plane ? Turned(b, r) : b.Kind == OrbitPlan.Kind.Round ? OrbitPlan.Level(r, vel, r.Len) : OrbitPlan.Reach(r, vel, b.Other), dv = want - vel; least = Math.Min(least, dv.Len);
+            State = $"{b.What}: {dv.Len:0.0} M/S TO GO, NOW {Shape(v)}"; double most = BurnTime(v, b.Dv.Len) * 2 + 240;
+            if (!(dv.Len < 2 && dv.Len > least + .15) && LaunchAutopilot.Burn(v, dv, .12) && Clock - PhaseClock < most) return; // (growing again near the end: it is past it, the next plan mends the rest)
+            Quiet(v); burnsDone++; Note($"burnt ({dv.Len:0.00} m/s off): {Shape(v)}; {LaunchAutopilot.DvLeft(v):0} m/s left"); Replan();
+        }
+    }
+
+    /// <summary>The velocity wanted during a plane burn: the one the orbit after it has over the place the body is at now. (Not the body's own speed
+    /// turned: halfway through it is slower and sinks, and that left its orbit 15 km lower. Nor the plan's at the burn's middle: between its
+    /// lowest and highest point the climb changes all the while, and it chased an old one till it fell.)</summary>
+    static V3 Turned(OrbitPlan.Burn b, V3 r) => OrbitPlan.VelocityOver(b.R, b.VAfter, r);
+
+    // ---------- saving ----------
+    static JsonArray Vec(V3 a) => new(a.X, a.Y, a.Z);
+    static V3 Vec(JsonNode n) => n is JsonArray a ? new V3((double)a[0], (double)a[1], (double)a[2]) : new V3();
+    public static JsonObject GoalJson(OrbitPlan.Goal g) => new() { ["peri"] = g.Peri, ["apo"] = g.Apo, ["inc"] = g.Inc, ["node"] = g.Node, ["near"] = g.Near, ["plane_near"] = g.PlaneNear, ["normal"] = g.Normal is { } n ? Vec(n) : null };
+    public static OrbitPlan.Goal GoalFrom(JsonNode j) => j is not JsonObject o ? null : new OrbitPlan.Goal { Peri = (double)o["peri"], Apo = (double)o["apo"], Inc = (double?)o["inc"], Node = (double?)o["node"], Near = (double?)o["near"] ?? OrbitPlan.HeightOk, PlaneNear = (double?)o["plane_near"] ?? OrbitPlan.PlaneOk, Normal = o["normal"] is JsonArray ? Vec(o["normal"]) : null };
+    public static JsonObject Save() => V == null ? null : new JsonObject { ["vessel"] = V.Id, ["goal"] = GoalJson(Goal), ["land"] = ThenLand is { } l ? Vec(l) : null };
+    /// <summary>Planned again from where the vessel is.</summary>
+    public static void Load(JsonObject j)
+    {
+        Abort(); Log.Clear(); if (j == null || Vessels.All.FirstOrDefault(o => o.Id == (int)j["vessel"]) is not { } v || GoalFrom(j["goal"]) is not { } g) return;
+        Start(v, g, out _, j["land"] is JsonArray ? Vec(j["land"]) : null);
+    }
+    public static string HudLine() => V == null ? Phase == Failed && Log.Count > 0 ? "\nORBIT AUTOPILOT " + State : null : $"\nORBIT AUTOPILOT ({V.Name.ToUpperInvariant()}): {(Phase == Leaving ? "" : names[Phase] + "  ")}{State}";
+}

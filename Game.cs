@@ -405,9 +405,20 @@ public class Game : GameWindow
     int fcShot, fcStep; double fcNext = 6;
     bool FcCheckStep(double el)
     {
-        if (Gpu.ShotPath != null || el < fcNext) return false;
+        fcFrames++; if (Gpu.ShotPath != null || el < fcNext) return false;
         if (!Pilot.Seated) { Console.WriteLine("FCCHECK nobody in a pod"); return true; }
         if (!UI.fcOpen && fcStep < 30) { UI.ToggleFlightComputer(); fcNext = el + 1.5; return false; }
+        if (Environment.GetEnvironmentVariable("FC_SCRIPT") is { Length: > 0 } script)
+        {   // FC_SCRIPT="press:ORBIT;type:peri=200;map:40,-50;scroll:-5;zoom:2;warp:10;wait:3;pic:what": done one by one
+            var ws = script.Split(';'); if (fcStep >= ws.Length) return true; var w = ws[fcStep++].Split(':', 2); string a = w.Length > 1 ? w[1] : ""; fcNext = el + .6; double F(string q) => double.Parse(q, System.Globalization.CultureInfo.InvariantCulture);
+            switch (w[0])
+            {
+                case "press": UI.FcPress = a; break; case "map": { var ll = a.Split(','); UI.FcPressMap = (F(ll[0]), F(ll[1])); break; } case "scroll": UI.scroll = F(a); break; case "wait": fcNext = el + F(a); break;
+                case "type": { var kv = a.Split('='); if (UI.FcEditing) { foreach (char c in kv[1]) UI.FcChar(c); UI.FcCommit(true); } else { UI.FcPress = kv[0]; fcStep--; } break; } case "key": OnKeyDown(new KeyboardKeyEventArgs(Enum.Parse<Keys>(a), 0, 0, false)); break;
+                case "pic": Gpu.ShotPath = $"{Program.FcCheck}_{fcShot}.png"; Console.WriteLine($"FCCHECK {fcShot}: {a} | note {UI.toast}; orbit: {OrbitAutopilot.State}; landing: {LandingAutopilot.State}; launch: {LaunchAutopilot.State}; {1000 / Math.Max(.01, el - fcPicAt) * fcFrames / 1000:0} FPS"); fcShot++; fcFrames = 0; fcPicAt = el; break;
+            }
+            return false;
+        }
         int page = fcShot / 2;
         if (page >= UI.FcPages.Length)
         {   // then its buttons, clicked with the mouse: a page, a stage's engines (asked twice), a room's name typed, the view of ship and station
@@ -429,7 +440,7 @@ public class Game : GameWindow
         if (fcShot % 2 == 1 && !fcReady) { UI.scroll = -40; fcReady = true; fcNext = el + .5; return false; }
         Gpu.ShotPath = $"{Program.FcCheck}_{fcShot}.png"; Console.WriteLine($"FCCHECK {fcShot}: {UI.FcPages[page]}{(fcShot % 2 == 1 ? ", scrolled down" : "")}"); fcShot++; fcReady = false; fcNext = el + .4; return false;
     }
-    bool fcReady;
+    bool fcReady; int fcFrames; double fcPicAt;
     bool PlayLaunchStep(double el)
     {
         void Press(Keys k, int n = 1) { for (int i = 0; i < n; i++) OnKeyDown(new KeyboardKeyEventArgs(k, 0, 0, false)); }

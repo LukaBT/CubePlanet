@@ -144,6 +144,42 @@ public static class LaunchAutopilot
         why = $"Launch autopilot to {best.Name}: it waits on the pad for the launch window, flies up and docks (time warp: . and , ; G: off)"; return true;
     }
 
+    /// <summary>A launch into an orbit, not to a vessel: a point going round in the wanted plane stands for the target (no vessel of the world's); once in
+    /// orbit the orbit autopilot goes on from there.</summary>
+    static Vessel ghost; static OrbitPlan.Goal goal; public static bool ToOrbit => V != null && Target == ghost && ghost != null;
+    /// <summary>The height of the orbit the climb leads to (m), whatever the one wanted.</summary>
+    public const double GhostAlt = 90000;
+    /// <summary>The plane a launch from r flies in for the orbit wanted: through the pad, tilted as asked (as near as the pad's latitude lets it), northward
+    /// or southward, whichever is nearer to the plane asked.</summary>
+    static V3 LaunchPlane(V3 r, OrbitPlan.Goal g)
+    {
+        V3 p = M.Nrm(r), e = M.Cross(new V3(0, 1, 0), p); e = e.Len > 1e-6 ? M.Nrm(e) : new V3(1, 0, 0); V3 n = M.Cross(p, e); double lat = Math.Abs(OrbitPlan.Lat(p)), inc = g.Normal is { } gn ? Math.Acos(Math.Clamp(gn.Y, -1, 1)) : g.Inc ?? lat;
+        inc = Math.Clamp(inc, lat + 1e-4, Math.PI - lat - 1e-4); double az = Math.Asin(Math.Clamp(Math.Cos(inc) / Math.Max(1e-6, Math.Cos(lat)), -1, 1));
+        V3 N(double a) => M.Nrm(M.Cross(p, e * Math.Sin(a) + n * Math.Cos(a))); V3 north = N(az), south = N(Math.PI - az);
+        V3? want = g.Normal ?? (g.Node is { } nd ? OrbitPlan.NormalOf(inc, nd) : null); return want is { } w && M.Dot(south, w) > M.Dot(north, w) ? south : north;
+    }
+    /// <summary>Where a launch from r ends (about): in its first orbit, a tenth of the way round.</summary>
+    public static (V3 r, V3 v) AfterClimb(V3 r, OrbitPlan.Goal g) { V3 n = LaunchPlane(r, g), q = M.Rot(M.Nrm(r), n, .6) * (R + 78000); return (q, M.Nrm(M.Cross(n, q)) * Math.Sqrt(Mu * (2 / q.Len - 2 / (q.Len + R + GhostAlt)))); }
+    public static bool StartToOrbit(Vessel rocket, OrbitPlan.Goal g, out string why)
+    {
+        if (VesselPhysics.Get(rocket).Pod == null) { why = "this vessel has no command pod"; return false; }
+        V3 r = rocket.ToWorld(rocket.CoM), n = LaunchPlane(r, g); ClimbFor(rocket); double r2 = R + GhostAlt, lead = (Guided ? GuidedLead(r2) : LaunchLead(r2)) - Math.Sqrt(Mu / (r2 * r2 * r2)) * 10;
+        MakeGhost(M.Rot(M.Nrm(r), n, lead) * r2, n); if (!Start(rocket, ghost)) { why = "it can't start"; return false; }
+        goal = g; why = "Launch autopilot: up into orbit, then to the one asked for (time warp: . and , ; G: off)"; return true;
+    }
+    static void MakeGhost(V3 at, V3 n)
+    {
+        ghost = new Vessel { Name = "The orbit", Asleep = false, Ey = M.Nrm(at), Ex = M.Nrm(M.Cross(n, at)) }; ghost.Ez = M.Cross(ghost.Ex, ghost.Ey); ghost.Set(0, 0, 0, Blocks.Stone); ghost.Pos = at - ghost.DirToWorld(ghost.CoM);
+        ghost.Vel = M.Nrm(M.Cross(n, at)) * Math.Sqrt(Mu / at.Len);
+    }
+    static void GhostStep(double dt) { var (p, w) = Kepler.Propagate(ghost.ToWorld(ghost.CoM), ghost.Vel, Mu, dt); ghost.Pos = p - ghost.DirToWorld(ghost.CoM); ghost.Vel = w; }
+    /// <summary>In orbit: the orbit autopilot takes it on to the one wanted.</summary>
+    static void HandOver()
+    {
+        var v = V; var g = goal; Quiet(v); Note("in orbit: the orbit autopilot takes over"); V = null; Target = null; ghost = null; Phase = Pad; State = "";
+        if (!OrbitAutopilot.Start(v, g, out string why)) UI.Note("Orbit autopilot: " + why, 6);
+    }
+
     public static bool Start(Vessel rocket, Vessel target)
     {
         var pod = VesselPhysics.Get(rocket).Pod; if (pod == null || target == null) return false;
@@ -152,13 +188,15 @@ public static class LaunchAutopilot
         V = rocket; Target = target; Clock = 0; Log.Clear(); Go(Pad); arriveAt = double.NaN; ClimbFor(rocket); staged = 0; topBurn = false; wayUp = 0; liftLead = double.NaN;
         Note(Guided ? $"climb: guided (up to {KickAlt:0} m, tipped {KickTilt:0.##} deg, a gravity turn under {GuidedMaxQ / 1000:0} kPa; after staging guided into a {InsertAlt / 1000:0} km x target orbit; mass over drag area {Beta:0} kg/m2)"
                     : $"climb: tilt {TurnTilt:0} deg by {TurnTo / 1000:0} km, at most {MaxQ / 1000:0} kPa (mass over drag area {Beta:0} kg/m2)");
-        if (LandingAutopilot.V == rocket) LandingAutopilot.Abort(); // (one autopilot at the controls)
+        if (LandingAutopilot.V == rocket) LandingAutopilot.Abort(); if (OrbitAutopilot.V == rocket) OrbitAutopilot.Abort(); // (one autopilot at the controls)
         rocket.Sas = true; rocket.HoldSpin = false; rocket.RcsTurn = new V3(); return true;
     }
+    static JsonArray Vec(V3 a) => new(a.X, a.Y, a.Z); static V3 Vec(JsonNode n) => n is JsonArray a ? new V3((double)a[0], (double)a[1], (double)a[2]) : new V3();
     /// <summary>The mission for the world save (null when none is flying): the two vessels' ids, the phase, the clocks, the pod's cell.</summary>
     public static JsonObject Save() => V == null || Target == null ? null : new JsonObject
     {
         ["vessel"] = V.Id, ["target"] = Target.Id, ["phase"] = Phase, ["clock"] = Clock, ["phase_clock"] = PhaseClock, ["leg"] = leg, ["corner_side"] = cornerSide,
+        ["orbit"] = ToOrbit ? new JsonObject { ["goal"] = OrbitAutopilot.GoalJson(goal), ["at"] = Vec(ghost.ToWorld(ghost.CoM)), ["normal"] = Vec(M.Nrm(M.Cross(ghost.ToWorld(ghost.CoM), ghost.Vel))) } : null,
         ["arrive_at"] = double.IsNaN(arriveAt) ? null : arriveAt, ["pod"] = new JsonArray(podX, podY, podZ), ["climb"] = new JsonArray(TurnTo, TurnTilt, MaxQ, AscentDrift, Direct ? 1 : 0, Guided ? 1 : 0, staged),
     };
     /// <summary>After the vessels are loaded: the saved mission flies on (a docking phase starts its docking autopilot again).</summary>
@@ -166,7 +204,8 @@ public static class LaunchAutopilot
     {
         V = null; Target = null; State = ""; Log.Clear(); Phase = Pad;
         if (j == null) return;
-        var v = Vessels.All.FirstOrDefault(o => o.Id == (int)j["vessel"]); var t = Vessels.All.FirstOrDefault(o => o.Id == (int)j["target"]);
+        var v = Vessels.All.FirstOrDefault(o => o.Id == (int)j["vessel"]); var t = Vessels.All.FirstOrDefault(o => o.Id == (int)j["target"]); ghost = null;
+        if (j["orbit"] is JsonObject jo) { MakeGhost(Vec(jo["at"]), Vec(jo["normal"])); goal = OrbitAutopilot.GoalFrom(jo["goal"]); t = ghost; }
         if (v == null || t == null || j["pod"] is not JsonArray pa) return;
         (podX, podY, podZ) = ((int)pa[0], (int)pa[1], (int)pa[2]); podId = v.Get(podX, podY, podZ); if (podId == 0) return;
         V = v; Target = t; Phase = (int)j["phase"]; Clock = (double)j["clock"]; PhaseClock = (double)j["phase_clock"];
@@ -320,7 +359,8 @@ public static class LaunchAutopilot
             var found = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId); if (found == null) { Go(Failed); Note("the rocket's command pod is gone (broken off or crashed)"); V = null; return; }
             V = found;
         }
-        if (!Vessels.All.Contains(Target))
+        if (ToOrbit) { GhostStep(dt); if (Phase is Phasing or Transfer) { HandOver(); return; } }
+        else if (!Vessels.All.Contains(Target))
         {
             if (Phase == Docking && VesselDocking.Assist == null) { Target = V; Go(Done); Note(VesselDocking.LastMessage ?? "docked"); V = null; State = "DOCKED"; return; } // (the target came into the rocket's grid: a hull skin keeps its grid)
             Go(Failed); Note("the target is gone"); Abort(); return;

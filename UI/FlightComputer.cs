@@ -4,14 +4,14 @@ namespace CubePlanet;
 
 /// <summary>
 /// The flight computer (VESSELS.md section 35): Tab in a pod's seat opens it, Tab or Esc closes it. A strip along the top (how the ship flies,
-/// its cabin, its power, what is wrong) over pages of boxes: overview, stages, rooms, power. The game runs on behind it and the flight
+/// its cabin, its power, what is wrong) over pages of boxes: overview, stages, engines, orbit, landing, rooms, power. The game runs on behind it and the flight
 /// keys still fly. Its numbers are <see cref="FlightData"/>'s, taken again four times a second; a box is a list of rows, the boxes fill as
 /// many columns as fit, and the mouse wheel scrolls.
 /// </summary>
 public static partial class UI
 {
     public static bool fcOpen; static int fcPage; static double fcScroll, fcHeight; static bool fcWhole;
-    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ENGINES", "ROOMS", "POWER" };
+    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ENGINES", "ORBIT", "LANDING", "ROOMS", "POWER" };
     static FlightData fd; static List<FlightData.RoomInfo> fcRooms = new(); static List<FlightData.Grid> fcGrids = new(); static List<(string text, bool red)> fcAlarms = new(); static long fcAt; static Vessel fcV;
     static string fcAsk; static long fcAskT; // a button that asks to be clicked again
     static object fcTyping; static Action<string> fcKeep; static string fcName = "";
@@ -97,21 +97,26 @@ public static partial class UI
         if (fd.CanSplit) { string t = fcWhole ? "SHOWING: SHIP AND STATION" : "SHOWING: THE SHIP"; double tw = TextW(t, fs) + 12 * fs; if (FcButton(tx + 8 * fs, y, tw, t, cWhite)) { fcWhole = !fcWhole; fcAt = 0; } }
         { double tw = TextW("CLOSE (TAB)", fs) + 12 * fs; if (FcButton(x + w - pad - tw, y, tw, "CLOSE (TAB)", cDim)) { CloseFlightComputer(); return; } }
         y += 13 * fs + pad;
-        var boxes = fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcEngines(v), 3 => FcRoomsPage(), _ => FcPower() };
-        // the boxes into columns, each under the shortest one; scrolled by the wheel
-        fcTop = y; fcBottom = H - m - pad; double gap = 6 * fs, cw0 = 46 * GW * fs; int cols = Math.Clamp((int)((w - 2 * pad + gap) / (cw0 + gap)), 1, 4); double cw = (w - 2 * pad - gap * (cols - 1)) / cols;
+        fcTop = y; fcBottom = H - m - pad;
+        if (fcPage is FcOrbitPage or FcLandPage) { FcSpace(v, x + pad, y, w - 2 * pad, fcBottom - fcTop); return; }
+        FcBoxes(fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcEngines(v), 5 => FcRoomsPage(), _ => FcPower() }, x + pad, y, w - 2 * pad);
+    }
+    /// <summary>The boxes into as many columns as fit a width, from fcTop to fcBottom, each under the shortest one; scrolled by the wheel.</summary>
+    static void FcBoxes(List<FcBox> boxes, double x, double y, double w)
+    {
+        double gap = 6 * fs, cw0 = 46 * GW * fs; int cols = Math.Clamp((int)((w + gap) / (cw0 + gap)), 1, 4); double cw = (w - gap * (cols - 1)) / cols;
         double view = fcBottom - fcTop; if (scroll != 0) { fcScroll -= scroll * 3 * lh; scroll = 0; } fcScroll = Math.Clamp(fcScroll, 0, Math.Max(0, fcHeight - view));
         var top = new double[cols];
         foreach (var b in boxes)
         {
-            int c = b.Col >= 0 && cols > 1 ? Math.Min(b.Col, cols - 1) : Array.IndexOf(top, top.Min()); double bx = x + pad + c * (cw + gap), by = top[c], bh = b.Lines * lh + 4 * fs; top[c] += bh + gap;
+            int c = b.Col >= 0 && cols > 1 ? Math.Min(b.Col, cols - 1) : Array.IndexOf(top, top.Min()); double bx = x + c * (cw + gap), by = top[c], bh = b.Lines * lh + 4 * fs; top[c] += bh + gap;
             double sy = fcTop + by - fcScroll, y0 = Math.Max(sy, fcTop), y1 = Math.Min(sy + bh, fcBottom); if (y1 <= y0) continue;
             Rect(bx, y0, cw, y1 - y0, 1, 1, 1, .055f); double ry = sy + 5 * fs, ix = bx + 7 * fs, iw = cw - 14 * fs;
             if (ry >= fcTop - 1 && ry + 8 * fs <= fcBottom) Text(b.Title, ix, ry, fs, cBlue.R, cBlue.G, cBlue.B);
             ry += 1.4 * lh;
             foreach (var (rh, draw) in b.Rows) { if (ry >= fcTop - 1 && ry + Math.Min(rh * lh, view) - 2 * fs <= fcBottom + 1) draw(ix, ry, iw); ry += rh * lh; }
         }
-        fcHeight = top.Max(); if (fcHeight > view) { double sh = view * view / fcHeight; Rect(x + w - 4 * fs, fcTop + (view - sh) * (fcScroll / (fcHeight - view)), 2.5 * fs, sh, 1, 1, 1, .35f); }
+        fcHeight = top.Max(); if (fcHeight > view) { double sh = view * view / fcHeight; Rect(x + w + 2 * fs, fcTop + (view - sh) * (fcScroll / (fcHeight - view)), 2.5 * fs, sh, 1, 1, 1, .35f); }
     }
 
     /// <summary>The strip: how it flies, its cabin and power, and what is wrong (always seen, whatever the page).</summary>
@@ -209,7 +214,7 @@ public static partial class UI
     static string FcLight(Vessel v) { double t = v.Throttle; string s = VesselSplit.Light(v); v.Throttle = t; return s + (t <= 0 ? ": throttle up with Shift or Z" : ""); }
     static void FcDo(Vessel v, Func<Vessel, string> what)
     {
-        if (LaunchAutopilot.V == v || LandingAutopilot.V == v || VesselDocking.Assist == v) { Note("An autopilot is flying: switch it off first", 3); return; }
+        if (EngineGroups.Auto(v)) { Note("An autopilot is flying: switch it off first", 3); return; }
         Note(what(v), 3);
     }
 
