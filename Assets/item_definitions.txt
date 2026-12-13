@@ -7443,6 +7443,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "envelope_fabric",
+      "id": 428,
+      "name": "Envelope Fabric",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "envelope_fabric"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

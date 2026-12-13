@@ -32,7 +32,7 @@ public static class VesselPhysics
     {
         public int Ver, PartVer; internal Vessel V; bool dragDone, shellDone;
         /// <summary>Only plain blocks changed since (Vessel.PartVer the same): the drag and the shell are made again when next asked for.</summary>
-        internal void Reshaped(int ver) { Ver = ver; dragDone = false; shellDone = false; shell.Clear(); shellGrid = null; }
+        internal void Reshaped(int ver) { Ver = ver; dragDone = false; shellDone = false; shell.Clear(); shellGrid = null; shellBoxes = null; }
         public readonly List<EngineCell> Engines = new(); public readonly List<TankCell> Tanks = new(); public readonly List<DecouplerCell> Decouplers = new();
         /// <summary>Tank ports (their tanks are rooms: TankPortBehavior) and the fuel group each is in.</summary>
         public readonly List<(int x, int y, int z, int g)> FuelPorts = new();
@@ -46,6 +46,9 @@ public static class VesselPhysics
         /// turning vessel spread along it (one end into the air, the other away), which damps its rotation.</summary>
         public double[][,] Spread { get { EnsureDrag(); return spread; } }
         readonly double[][,] spread = new double[6][,];
+        /// <summary>Per face direction: each face of the silhouette (its middle, local) and its drag_cd: how much of it is in a liquid (Buoyancy.Under).</summary>
+        public List<(V3 p, double cd)>[] Faces { get { EnsureDrag(); return faces; } }
+        readonly List<(V3 p, double cd)>[] faces = { new(), new(), new(), new(), new(), new() };
         /// <summary>Outer corners (local) and the cell each belongs to: what touches the ground.</summary>
         public List<(V3 p, int x, int y, int z)> Shell { get { if (!shellDone) { shellDone = true; MakeShell(V, shell); } return shell; } }
         /// <summary>Is the shell made already (since the vessel's last change)?</summary>
@@ -82,7 +85,20 @@ public static class VesselPhysics
                         if (shellGrid.TryGetValue(Vessel.CellKey(bx, by, bz), out var list)) foreach (int i in list) yield return i;
         }
         Dictionary<long, List<int>> shellGrid;
-        void EnsureDrag() { if (!dragDone) { dragDone = true; MakeDrag(V, cda, cp, spread); } }
+        /// <summary>The shell's corners by 8 m boxes (the box's low corner, local, and its corners' indices): Contacts passes a box in open
+        /// sea or air by its own corners.</summary>
+        public List<(V3 lo, List<int> idx)> ShellBoxes
+        {
+            get
+            {
+                if (shellBoxes != null && shellBoxesOf == Shell) return shellBoxes;
+                var sh = Shell; var g = new Dictionary<(int, int, int), List<int>>();
+                for (int i = 0; i < sh.Count; i++) { V3 l = sh[i].p; var k = ((int)Math.Floor(l.X / 8), (int)Math.Floor(l.Y / 8), (int)Math.Floor(l.Z / 8)); if (!g.TryGetValue(k, out var list)) g[k] = list = new(); list.Add(i); }
+                shellBoxes = g.Select(kv => (new V3(kv.Key.Item1 * 8, kv.Key.Item2 * 8, kv.Key.Item3 * 8), kv.Value)).ToList(); shellBoxesOf = sh; return shellBoxes;
+            }
+        }
+        List<(V3 lo, List<int> idx)> shellBoxes; object shellBoxesOf;
+        void EnsureDrag() { if (!dragDone) { dragDone = true; MakeDrag(V, cda, cp, spread, faces); } }
         public double WheelTorque;
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
@@ -235,7 +251,7 @@ public static class VesselPhysics
     }
 
     /// <summary>Drag: for each face direction the outermost cell of every line of cells along it (the silhouette from that side).</summary>
-    static void MakeDrag(Vessel v, double[] CdA, V3[] Cp, double[][,] Spread)
+    static void MakeDrag(Vessel v, double[] CdA, V3[] Cp, double[][,] Spread, List<(V3 p, double cd)>[] Faces)
     {
         for (int k = 0; k < 6; k++)
         {
@@ -255,8 +271,8 @@ public static class VesselPhysics
                 int ea = ax == 0 ? e.x : ax == 1 ? e.y : e.z;
                 if (pos ? along > ea : along < ea) ends[line] = (x, y, z, ccd);
             }
-            double sum = 0; V3 c = new();
-            foreach (var (x, y, z, cd) in ends.Values) { sum += cd; c += (new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5) * cd; }
+            double sum = 0; V3 c = new(); Faces[k].Clear();
+            foreach (var (x, y, z, cd) in ends.Values) { sum += cd; V3 fp = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5; c += fp * cd; Faces[k].Add((fp, cd)); }
             CdA[k] = sum; Cp[k] = sum > 0 ? c / sum : new V3();
             var J = new double[3, 3];
             foreach (var (x, y, z, cd) in ends.Values)
@@ -352,7 +368,7 @@ public static class VesselPhysics
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
-            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) { if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
+            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) coast {Ms(tp):0.0} ms"); continue; }
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
@@ -488,18 +504,45 @@ public static class VesselPhysics
         // F: every force but gravity (gravity is the orbit's, or added when integrating below)
         V3 w = v.AngVel; double dragSum = 0;
         var (F, T, thrustSum, gimbalTorque) = Burn(v, inf, comW, bar, h);
+        // ---- a liquid it is in (Buoyancy, VESSELS.md section 47): held up by its dry cells under the surface, its bobbing soaked up; and
+        //      the air's lift (its blocks, its sealed rooms less their gas)
+        Buoyancy.Advance(h);
+        bool wet = Buoyancy.Step(v, comW, g, h, out V3 Fb, out V3 Tb, out double held) && v.Hydro is { InLiquid: true };
+        F += Fb; T += Tb; double rhoW = wet ? v.Hydro.Rho : 0;
+        if (rho > 0) Buoyancy.Air(v, comW, g, rho, ref F, ref T);
         // ---- drag: each face direction the flow meets, at its centre of pressure (its own velocity there), and the damping of the drag
         //      spread along the vessel: -1/2 rho |v| c Spread w (limited so it never more than halves the spin in one step)
         V3 wl = new(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)), Td = new();
-        if (rho > 0)
+        if (rho > 0 || wet)
             for (int k = 0; k < 6; k++)
             {
                 if (inf.CdA[k] <= 0) continue;
-                V3 nW = v.DirToWorld(Dirs[k]), cpW = v.ToWorld(inf.Cp[k]), vcp = v.Vel + M.Cross(w, cpW - comW);
-                double s2 = vcp.Len2; if (s2 < 1e-12) continue;
-                double s = Math.Sqrt(s2); V3 vh = vcp / s; double c = M.Dot(nW, vh); if (c <= 0) continue;
-                V3 f = vh * (-.5 * rho * s2 * inf.CdA[k] * c); F += f; T += M.Cross(cpW - comW, f); dragSum += f.Len;
-                if (wl.Len2 > 1e-12) Td += v.DirToWorld(Mul(inf.Spread[k], wl)) * (-.5 * rho * s * c);
+                // the share of this side's faces in the liquid: the liquid's drag there (with a little more at low speed: the waves it
+                // makes), the air's on the rest
+                double share = 0; V3 atW = new();
+                if (wet && Buoyancy.Under(v, inf.Faces[k], out share, out V3 atL)) atW = v.ToWorld(atL);
+                V3 nW = v.DirToWorld(Dirs[k]);
+                if (rho > 0 && share < 1)
+                {
+                    V3 cpW = v.ToWorld(inf.Cp[k]), vcp = v.Vel + M.Cross(w, cpW - comW);
+                    double s2 = vcp.Len2, s = Math.Sqrt(s2); V3 vh = s > 1e-6 ? vcp / s : new V3(); double c = M.Dot(nW, vh);
+                    if (s2 >= 1e-12 && c > 0)
+                    {
+                        V3 f = vh * (-.5 * rho * s2 * inf.CdA[k] * (1 - share) * c); F += f; T += M.Cross(cpW - comW, f); dragSum += f.Len;
+                        if (wl.Len2 > 1e-12) Td += v.DirToWorld(Mul(inf.Spread[k], wl)) * (-.5 * rho * (1 - share) * s * c);
+                    }
+                }
+                if (share > 0)
+                {
+                    V3 vcp = v.Vel + M.Cross(w, atW - comW); double s2 = vcp.Len2, s = Math.Sqrt(s2); V3 vh = s > 1e-6 ? vcp / s : new V3(); double c = M.Dot(nW, vh);
+                    if (s2 >= 1e-12 && c > 0)
+                    {
+                        // (at most half the speed there in a step: a light boat hitting the water fast would bounce back out)
+                        double mag = Math.Min(.5 * rhoW * s * (s + 1) * inf.CdA[k] * share * c, .5 * m * s / h);
+                        V3 f = vh * -mag; F += f; T += M.Cross(atW - comW, f); dragSum += mag;
+                        if (wl.Len2 > 1e-12) Td += v.DirToWorld(Mul(inf.Spread[k], wl)) * (-.5 * rhoW * share * (s + 1) * c);
+                    }
+                }
             }
         // ---- steering: reaction wheels + engine gimbal; SAS holds the attitude (or, in HoldSpin mode, the spin) when nothing is pressed
         var Iw = WorldInertia(v); var Ii = Inv(Iw);
@@ -565,6 +608,8 @@ public static class VesselPhysics
         else v.ContactAcc += (push - v.ContactAcc) * Math.Min(1, h / ContactSmooth);
         v.Accel += v.ContactAcc;
         bool burning = thrustSum > 0;
+        if (wet && Math.Abs(held - 1) < .005 && v.Hydro.Flooding == 0) resting++; // afloat in balance (not mid-bob, not filling): it may sleep like one resting on the ground
+        if (wet && v.Hydro.Flooding > 0) resting = 0;
         // resting: slow for half a second, or (a tall one jiggling on its corners by millimetres) staying put for a second: it sleeps
         V3 comNow = v.ToWorld(comL);
         if (resting > 0 && !burning)
@@ -611,13 +656,70 @@ public static class VesselPhysics
         }
     }
 
+    /// <summary>Per loaded planet chunk (by key, as of its version): a bit for each of its 32 layers with something in it a corner can hit
+    /// (a fence counts in the layer over it too, a fence at the top of the chunk below in its layer 0).</summary>
+    static readonly Dictionary<long, (int ver, uint mask)> solidLayers = new();
+    /// <summary>World point w's planet chunk (key), its layer there (0..31) and the chunk's solid layers (false: not loaded, or the core).</summary>
+    internal static bool LayersAt(V3 w, out long key, out int layer, out uint mask)
+    {
+        key = 0; layer = 0; mask = uint.MaxValue; int bi = P2b(w.X, w.Y, w.Z); if (bi < 0 || !Norm(bi, PF, PX, PY, PZ)) return false;
+        key = ck(NB, NF, NX >> 5, NY >> 5, NZ >> 5); layer = NY & 31;
+        if (!chunkMap.TryGetValue(key, out var ch) || ch.d == null)
+        {   // not loaded: a chunk wholly over the highest ground that nobody built in holds nothing (none are made up there: a balloon, a
+            // rocket just off its pad)
+            if (bands[NB].inner + (NY >> 5) * 32.0 > R + HMAX + 1 && !WorldSave.TryGetSaved(key, out _)) { mask = 0; return true; }
+            return false;
+        }
+        if (solidLayers.TryGetValue(key, out var c) && c.ver == ch.ver) { mask = c.mask; return true; }
+        uint m = 0; var d = ch.d;
+        for (int i = 0; i < d.Length; i++)
+        {
+            int id = d[i]; if (id == 0 || LIQ[id] || COLL[id] is { Length: 0 } && !VARG[id]) continue; // (water, its level a state: never hit)
+            int y = i >> 10; m |= 1u << y; if (TALL[id] && y < 31) m |= 1u << (y + 1);
+        }
+        if (AnyTall && (!chunkMap.TryGetValue(ck(ch.band, ch.face, ch.cx, ch.cy - 1, ch.cz), out var cb) || cb.d == null || HasTallTop(cb.d))) m |= 1;
+        if (solidLayers.Count > 50000) solidLayers.Clear();
+        solidLayers[key] = (ch.ver, m); mask = m; return true;
+    }
+    static bool HasTallTop(ushort[] d) { for (int i = 31 * 1024; i < 32 * 1024; i++) if (TALL[d[i]]) return true; return false; }
+    /// <summary>Is everything between these world points (an 8 m box's corners) in loaded planet layers with nothing solid?</summary>
+    static bool ClearBox(Span<V3> corners)
+    {
+        Span<long> keys = stackalloc long[8]; Span<int> lo = stackalloc int[8], hi = stackalloc int[8]; Span<uint> masks = stackalloc uint[8];
+        Span<double> rlo = stackalloc double[8], rhi = stackalloc double[8]; int n = 0; double r0 = double.MaxValue, r1 = 0;
+        foreach (var w in corners)
+        {
+            if (!LayersAt(w, out long k, out int y, out uint m)) return false;
+            double r = w.Len; r0 = Math.Min(r0, r); r1 = Math.Max(r1, r);
+            int j = 0; while (j < n && keys[j] != k) j++;
+            if (j == n) { keys[n] = k; lo[n] = hi[n] = y; masks[n] = m; rlo[n] = rhi[n] = r; n++; }
+            else { lo[j] = Math.Min(lo[j], y); hi[j] = Math.Max(hi[j], y); rlo[j] = Math.Min(rlo[j], r); rhi[j] = Math.Max(rhi[j], r); }
+        }
+        for (int j = 0; j < n; j++)
+        {
+            // (the box reaching on down or up out of this chunk: this chunk's layers to its bottom or top)
+            int a = r0 < rlo[j] - .5 ? 0 : lo[j], b = r1 > rhi[j] + .5 ? 31 : hi[j];
+            ulong bits = ((1UL << (b + 1)) - 1) & ~((1UL << a) - 1);
+            if ((masks[j] & bits) != 0) return false;
+        }
+        return true;
+    }
+
     /// <summary>Shell corners inside the planet's blocks: impulses that stop them going in (and friction), pushed back out; returns how many touch.</summary>
     static int Contacts(Vessel v, Info inf, V3 comL, double[,] Iw, double[,] Ii)
     {
         V3 comW = v.ToWorld(comL); if (comW.Len - R > HMAX + v.BoundsRadius + 2 && comW.Len > R) return 0;
-        var cs = new List<(V3 r, V3 n, double depth, int x, int y, int z)>();
-        foreach (var (p, x, y, z) in inf.Shell)
+        var cs = new List<(V3 r, V3 n, double depth, int x, int y, int z)>(); var shell = inf.Shell;
+        // (by 8 m boxes of its corners: a box in layers of planet chunks with nothing solid in them, open sea or air, is passed by at
+        // once: a Starship afloat tested its 5,000 corners against the blocks every step, 140 ms a second)
+        foreach (var (bl, idx) in inf.ShellBoxes)
         {
+            Span<V3> bc = stackalloc V3[8];
+            for (int q = 0; q < 8; q++) bc[q] = v.ToWorld(bl + new V3((q & 1) * 8, (q >> 1 & 1) * 8, (q >> 2 & 1) * 8));
+            if (ClearBox(bc)) continue;
+            foreach (int si in idx)
+            {
+            var (p, x, y, z) = shell[si];
             V3 w = v.ToWorld(p); if (!Collision.TerrainSolidAt(w.X, w.Y, w.Z)) continue;
             V3 n = M.Nrm(w); double d = 1.5;
             for (double s = .05; s <= 1.5; s += .05)
@@ -627,6 +729,7 @@ public static class VesselPhysics
                 d = hi; break;
             }
             cs.Add((w - comW, n, d, x, y, z));
+            }
         }
         if (cs.Count == 0) return 0;
         double m = v.Mass; V3 vel = v.Vel, om = v.AngVel; var impact = new double[cs.Count]; var jn = new double[cs.Count]; var jf = new double[cs.Count];

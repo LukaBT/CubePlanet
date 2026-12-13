@@ -183,7 +183,7 @@ public static class EntityPhysics
         }
         double vu = M.Dot(e.Vel, g); V3 vh = e.Vel - g * vu;
         // in water? resting things look only on the 4-a-second check (water flowing over them still lifts them within a quarter second)
-        if (check || !e.OnGround || vu > 0 || vh.Len2 >= 1e-4) { V3 mid = e.Pos + g * Math.Min(h * .5, .3); e.InLiquid = Blocks.Wet(GetAt(mid.X, mid.Y, mid.Z)); }
+        if (check || !e.OnGround || vu > 0 || vh.Len2 >= 1e-4) { V3 mid = e.Pos + g * Math.Min(h * .5, .3); e.InLiquid = Blocks.Wet(GetAt(mid.X, mid.Y, mid.Z)) && !Buoyancy.DryAt(mid); }
         // resting on the ground and not pushed: nothing to do (most dropped items most of the time)
         if (e.OnGround && !e.InLiquid && vu <= 0 && vh.Len2 < 1e-4 && (!check || HitSlice(e.Pos - g * .03, hw * .9, .01, .04)))
         { e.Vel = new V3(); e.HitWall = e.Blocked = false; return; }

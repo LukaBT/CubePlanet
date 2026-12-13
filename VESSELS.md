@@ -2198,3 +2198,48 @@ far terrain 2.75 ms and its sea 2.1 ms of the GPU, though only ~150,000 triangle
 - **Is the far terrain flat?** No: each vertex sits at the terrain's real height (BuildLodData: R + the height there), lit by normals from its
   neighbours; mountains are relief. But the highest ground is about 250 m on a 300 km planet (0.08 %; Everest is 0.14 % of Earth), so from orbit
   it is almost flat, as it would be.
+
+## 47. Every vessel in water and air: buoyancy, flooding, water drag (2026-12-13)
+
+The user asked for planes, boats, cars, trains, submarines and helicopters built from blocks, with no vessel knowing what it is: every
+vessel follows the same rules, and buoyancy is there for a rocket or a car as much as for a ship. The order agreed: (1) water and air as
+mediums, (2) motors and propellers, keel and rudder as wings in water, (3) wings and control surfaces, controls picked by each part's place
+as the RCS picks thrusters, (4) wheels, (5) rotors, (6) joints and rails, (7) submarines. Later: aircraft carriers, and the landing
+autopilot landing a rocket on one. This is step 1 (Vessels/Buoyancy.cs).
+
+- **The planet's water stays where it is**: a ship does not push the sea aside. Each vessel works out which of its own cells are dry. Its
+  cells (its box, a hull's inside and skin) are a graph joined across every face neither cell seals (Blocks.SealedFaces: where air goes,
+  water goes) and to the outside across faces onto open space. Built when the vessel is first near a liquid, again at most twice a second
+  while it changes; a vessel on dry land never builds one (the liquid is looked for first, in the column under its middle: sea, lake or
+  lava, any liquid by its density). Over 1.5 million cells (a ring station) it has no water rules.
+- **Where water goes**: a cell whose bottom is under the surface, joined to the outside by such cells. An open boat's hold stays dry until
+  its rim goes under; a sealed hull stays dry; a hole under the waterline lets water in. Cells with the open sky above them in a straight
+  line are wet at once (the sea round the hull, a hold swamped). Behind an opening each compartment fills from the bottom up at 0.6
+  sqrt(2 g d) m^3/s through each 1 m^2 face (d: the water outside over the water inside), and drains at once when the surface outside drops.
+  A vessel filling never sleeps; one afloat in balance (held up within 0.5 % of its weight, not filling) sleeps like one on the ground, and
+  a vessel asleep has its cells worked out once (a world opens with every vessel asleep).
+- **Buoyancy**: the liquid's weight for each dry cell's share under the surface, at their centre (cells more than 2 m under summed at each
+  look, ten a second and when the surface moved a metre on it; those near the surface each step). A ship floats as deep as its weight
+  needs and rights itself when its weight is low. The liquid soaks up bobbing (heave damped at about a seventh of critical) and rocking.
+- **Water drag**: each side's silhouette faces split between the air and the liquid by how far under they are; the liquid's drag on its
+  share at its own centre (1/2 rho v (v + 1 m/s) Cd A: the extra metre a second is the waves it makes), at most half the speed there in a
+  step (a light boat hitting the water fast bounced back out).
+- **Air**: the air's weight for its blocks' own volume (their collision boxes: a full block 1 m^3, a plate a sixteenth) and for each sealed
+  room, less the gas in it (rho_air x room - its gas's kg). A room of air at the outside's pressure nets nothing; a room of hydrogen lifts.
+  New block: Envelope Fabric, a plate of 0.5 kg that seals the face it lies on. A 12 m cube of it with a valve and 1 bar of hydrogen (882 kg,
+  1,728 m^3, 143 kg of gas) rises; filled with air it falls.
+- **Dry inside**: the player and animals are not in water in a dry cell (Buoyancy.DryAt: swimming, the underwater view), and the planet's
+  water is not drawn there: the vessels afloat nearest the camera (up to 4) give the shaders their dry cells near the surface as bits in the
+  frame's uniforms (uDryM, uDryN, uDryB: 65,536 cells), and terrain.frag drops planet water in them. CP_DRYMASK=0 draws it as before.
+- **Ground contact, faster**: each planet chunk keeps a bit for each of its 32 layers with anything a corner can hit (liquids never; a chunk
+  wholly over the highest ground that nobody built in holds nothing), and a vessel's corners are tested by 8 m boxes, a box in clear layers
+  passed at once. A Starship afloat tested its 5,000 corners against the blocks every step (140 ms a second); a balloon or a rocket just off
+  its pad, in chunks never made, took the slow way too.
+- **Checks** (FloatTest, 11): on a flat sea under 9.81 m/s^2 a sealed box of planks floats 2.48 m deep (its weight needs 2.48), an open one
+  2.07 m (2.06) with its hold dry; with a glass floor 4.23 m (4.23); holed in the floor it fills over seconds, its deck under 13 s later, and
+  sinks; tipped 15 degrees it rights itself to 0.2; pushed at 3 m/s on the water it slows to 1.1 m/s in 5 s; the balloon as above.
+- **Demo** (--demofloat NAME): on open sea near land a barge of planks (9 x 4 x 24, a glass cabin on deck: it trims 4 degrees by the stern),
+  an open boat, a leaky barge (glass floor, a hole cut as the world is saved: it fills and sinks once open), an empty Starship set upright on
+  the water (top-heavy, it falls over in about 20 s and floats on its side, 403 m^3 under for its 414 t) and the hydrogen balloon (it rises
+  about 8.5 m/s, turned so its heavy valve hangs down, until the thinner air holds up just its weight). Settling, the world's physics took
+  23 ms a second of game time with the Starship awake (the water's part about 6 ms).

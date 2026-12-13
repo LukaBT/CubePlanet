@@ -72,6 +72,8 @@ public sealed class Vessel
     /// <summary>Ignited engines (cell keys); they burn at the throttle until their propellant runs out.</summary>
     public readonly HashSet<long> Engines = new();
     internal VesselPhysics.Info InfoCache; internal double SleepT;
+    /// <summary>Its cells against a liquid it is in (Buoyancy: made when first in one).</summary>
+    internal Buoyancy.Space Hydro;
     /// <summary>Its loose water and ice (VesselWater; made when first looked at).</summary>
     internal VesselWater.Wet Wet;
     /// <summary>Resting on the ground: how long it has stayed put (within 3 cm and a quarter of a degree of where it was then).</summary>

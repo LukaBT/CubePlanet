@@ -8,6 +8,24 @@ public static class FrameUniforms
 {
     // ---------- per-frame uniforms: one std140 block shared by every pipeline (layout in Gpu.HEADER) ----------
     internal static void V3U(int i, double x, double y, double z) { UB[i] = (float)x; UB[i + 1] = (float)y; UB[i + 2] = (float)z; }
+    /// <summary>Vessels afloat near the camera (up to 4): each one's frame (camera-relative point to its cells), the box of its mask and
+    /// where its bits start; the bits (1: a dry cell, the planet's water not drawn there). Layout in header.glsl (uDryM, uDryN, uDryB).</summary>
+    static readonly bool NoDryMask = Environment.GetEnvironmentVariable("CP_DRYMASK") == "0"; // (comparisons: the sea drawn inside hulls as before)
+    static void DryMasks()
+    {
+        int nv = 0, word = 0; V3 cam = new(C.x, C.y, C.z);
+        if (!NoDryMask) foreach (var (v, s) in Buoyancy.Masks(cam))
+        {
+            int cells = s.MSX * s.MSY * s.MSZ, words = (cells + 31) / 32; if (word + words > 2048) break;
+            V3 d = cam - v.Pos; int b = 156 + nv * 20; V3[] E = { v.Ex, v.Ey, v.Ez };
+            for (int i = 0; i < 3; i++) { V3U(b + i * 4, E[i].X, E[i].Y, E[i].Z); UB[b + i * 4 + 3] = (float)M.Dot(E[i], d); }
+            UB[b + 12] = s.MX0; UB[b + 13] = s.MY0; UB[b + 14] = s.MZ0; UB[b + 15] = word * 32;
+            UB[b + 16] = s.MSX; UB[b + 17] = s.MSY; UB[b + 18] = s.MSZ; UB[b + 19] = 0;
+            for (int j = 0; j < words; j++) UB[240 + word + j] = BitConverter.Int32BitsToSingle((int)s.Mask[j]); // (raw bits: the shader reads them as uints)
+            word += words; nv++;
+        }
+        UB[236] = nv;
+    }
     internal static readonly float[] prevVP = new float[16]; internal static V3 prevC; internal static bool havePrev;
     internal static void FillUniforms(double fogK, double tn, double hz)
     {
@@ -48,6 +66,7 @@ public static class FrameUniforms
         UB[144] = SET.fxaa > .5 ? 1 : 0; UB[145] = shN; UB[146] = (float)Math.Clamp(SET.rscale, .25, 1); UB[147] = (float)Air; // uAir
         V3U(148, windW[0], windW[1], windW[2]); UB[151] = SET.clouds < 1.5 ? 24 : SET.clouds < 2.5 ? 40 : 64;
         V3U(152, windD[0], windD[1], windD[2]); UB[155] = SET.clouds > 0 ? 1 : 0;
+        DryMasks();
         Gpu.WriteUbo(UB);
         Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z);
     }

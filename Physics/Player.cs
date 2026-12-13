@@ -113,9 +113,11 @@ public static class PlayerPhysics
             if (!Mv(g, P.vu * dt, true)) { if (P.vu < 0) P.gnd = true; P.vu = 0; }
         }
         g = UpVec(P.p); P.gv = g;
-        P.wet = Wet(GetAt(P.p.X + g.X * .9, P.p.Y + g.Y * .9, P.p.Z + g.Z * .9));
-        P.head = Wet(GetAt(P.p.X + g.X * EYE, P.p.Y + g.Y * EYE, P.p.Z + g.Z * EYE));
-        feetWet = Wet(GetAt(P.p.X + g.X * .1, P.p.Y + g.Y * .1, P.p.Z + g.Z * .1));
+        // (in a dry cell of a vessel afloat, a hull's inside, the sea it sits in is not there: Buoyancy)
+        V3 chest = P.p + g * .9, eye = P.p + g * EYE;
+        P.wet = Wet(GetAt(chest.X, chest.Y, chest.Z)) && !Buoyancy.DryAt(chest);
+        P.head = Wet(GetAt(eye.X, eye.Y, eye.Z)) && !Buoyancy.DryAt(eye);
+        V3 feet = P.p + g * .1; feetWet = Wet(GetAt(feet.X, feet.Y, feet.Z)) && !Buoyancy.DryAt(feet);
     }
     static bool feetWet, pushBlocked;
     /// <summary>

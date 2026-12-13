@@ -8,6 +8,7 @@ layout(std140,set=0,binding=0) uniform Frame{
  vec3 uPC; float uSsr; vec2 uSunUV; float uRayK; float uBloomK;
  float uFxaa; float uShN; float uRS; float uAir;
  vec3 uWindW; float uCloudQ; vec3 uWindD; float uCloudOn;
+ vec4 uDryM[20]; vec4 uDryN; uvec4 uDryB[512]; // vessels afloat: their dry cells near the surface (Buoyancy.Masks: FrameUniforms)
 };
 layout(push_constant) uniform PC{ vec3 uO; float uWt; vec4 uK; vec4 uVO; vec4 uVA; }; // uVO, uVA: a vessel's water (MovingParts.DrawVesselWater)
 layout(set=0,binding=1) uniform sampler2DArray uT;

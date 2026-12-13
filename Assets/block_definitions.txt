@@ -40364,6 +40364,83 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "envelope_fabric",
+      "id": 342,
+      "name": "Envelope Fabric",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "fabric_grey"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.0625
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            196,
+            196,
+            192
+          ],
+          "default_state": "normal",
+          "hardness": 0.3,
+          "mass": 0.5,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 0.0625
+              }
+            ]
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "envelope_fabric",
+              "count": 1
+            }
+          ]
+        },
+        "instance_state": {}
+      }
     }
   ]
 }
