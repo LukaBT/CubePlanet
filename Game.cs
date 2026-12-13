@@ -56,7 +56,7 @@ public class Game : GameWindow
         PlayerInventory.Init(); UI.Pick(2);
         Renderer.VW = FramebufferSize.X; Renderer.VH = FramebufferSize.Y;
         ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
-        UI.OnStart = StartGame; UI.OnLeave = LeaveWorld; BlockActions.Spread = true; // (the window: each machine step's ticks spread over the frames)
+        UI.OnStart = StartGame; UI.OnLeave = LeaveWorld; BlockActions.Spread = true; GasRooms.BackgroundFills = true; // (the window: each machine step's ticks spread over the frames; vessels' rooms filled on background threads)
         if (Program.Bench > 0)
         {   // bench: fixed free camera above the spawn point; --world loads a saved world (saved again at the end only with --benchsave)
             var bw = Program.WorldArg == null ? null : WorldSave.List().FirstOrDefault(i => i.Name == Program.WorldArg);
@@ -673,7 +673,7 @@ public class Game : GameWindow
             Console.WriteLine($"COARSE chunk draws {Renderer.CoarseDrawn * 100.0 / Math.Max(1, Renderer.DrawnChunks):0}% (beyond {ChunkMeshes.CoarseDist:0} blocks)");
             Console.WriteLine("DRAWN by distance (blocks): " + string.Join(", ", Renderer.DistIdx.Select((v, i) => $"{i * 64}-{i * 64 + 64}: {v * 100.0 / Math.Max(1, Renderer.DrawnIdx):0}%")));
             Console.WriteLine("PHASES per frame (ms): " + string.Join(", ", Renderer.PhaseName.Select((n, i) => $"{n} {phaseSum[i] / Math.Max(1, benchFrames):0.00}")));
-            Console.WriteLine($"ROOMS work: edits {ms(GasRooms.ProfLocal):0} ms, flood fills {ms(GasRooms.ProfJobs):0} ms; fills started {GasRooms.JobsAsked} by valves, {GasRooms.JobsRefill} refills; {GasRooms.All.Count} rooms");
+            Console.WriteLine($"ROOMS work: edits {ms(GasRooms.ProfLocal):0} ms, flood fills {ms(GasRooms.ProfJobs):0} ms; fills started {GasRooms.JobsAsked} by valves, {GasRooms.JobsRefill} refills; {GasRooms.All.Count} rooms, {GasRooms.All.Values.Count(r => r.Cells == null)} not filled yet, largest {GasRooms.All.Values.Max(r => (double?)r.CellCount) ?? 0:0} cells");
             Console.WriteLine($"REBUILDS machine lists {EntityLists.Rebuilds} ({ms(EntityLists.RebuildTicks):0} ms in all), energy networks {EnergyNet.Rebuilds} ({ms(EnergyNet.RebuildTicks):0} ms in all), vessel sections {VesselMesh.Rebuilds} ({VesselMesh.LightRebuilds} for light; {ms(VesselMesh.RebuildTicks):0} ms in all)");
             Console.WriteLine("UPDATE per frame (ms): " + string.Join(", ", UpName.Select((n, i) => $"{n} {UpSum[i] / Math.Max(1, benchFrames):0.00}")));
             if (Program.TurnAt >= 0) Console.WriteLine($"TURN worst frame in the 2 s after a 180 degree turn: {turnWorst:0.0} ms");
@@ -682,6 +682,7 @@ public class Game : GameWindow
             Console.WriteLine($"PROF mesh (main thread) {ChunkWorkers.profBuildN} builds, {ms(ChunkWorkers.profBuildTicks) / Math.Max(1, ChunkWorkers.profBuildN):0.00} ms avg, {ChunkWorkers.profRebuild} were rebuilds");
             Console.WriteLine($"PROF scan {ChunkWorkers.profScanN}x, {ms(ChunkWorkers.profScanTicks) / Math.Max(1, ChunkWorkers.profScanN):0.0} ms avg (background)");
             if (Program.FlySpeed > 0) Console.WriteLine($"FLY {Program.FlySpeed} blocks/s: {slow25} frames over 25 ms, {slow50} over 50 ms");
+            { double secs = Math.Max(1, (now - benchT0) / 1000); Console.WriteLine($"SHADOWS redraws a second: " + string.Join(", ", Enumerable.Range(0, 3).Select(k => $"cascade {k} {Shadows.RedrawMoved[k] / secs:0.0} moved + {Shadows.RedrawDirty[k] / secs:0.0} for changed chunks"))); }
             if (Program.FlySpeed > 0 && flyHor.Count > 0)
             {
                 var hs = flyHor.OrderBy(x => x).ToList(); double Pc(double q) => hs[Math.Min(hs.Count - 1, (int)(q * hs.Count))];

@@ -677,6 +677,9 @@ public static class GasRooms
     {
         public GasRoom Room; public BlockPos Valve; public long Seq0; public Box Seen;
         public readonly List<(BlockPos start, Fill fl, IEnumerator<bool> it)> Parts = new();
+        /// <summary>The fill running on a background thread (null: on the main thread, a slice at a time); its result is taken up on the main thread
+        /// when it is done, as one done in slices would be (edits since Seq0 make it fill again).</summary>
+        public Task Bg;
         public long Key => Room?.Key ?? Valve.Key;
     }
     static readonly List<Job> jobs = new();
@@ -731,6 +734,8 @@ public static class GasRooms
         jobs.Add(j); JobsAsked++;
     }
     /// <summary>Starts filling a room again (after an edit near it, or loading).</summary>
+    /// <summary>Vessels' rooms fill again on background threads (off: in slices on the main thread, as tests expect them).</summary>
+    public static bool BackgroundFills;
     static void StartRefill(GasRoom r)
     {
         var start = r.Start; bool ok = Passable(start);
@@ -744,6 +749,9 @@ public static class GasRooms
             j.Parts.Add((start, fl, FloodSteps(fl, start, plug, r.LoadOuts)));
         }
         else j.Parts.Add((start, fl, FloodSteps(fl, start)));
+        // a vessel's room (a station's hall: 9.6 million cells, 2 ms a frame for half a minute after loading) fills on a background thread: it only
+        // reads the vessel's blocks and writes its own fill. Not a planet room (the world's chunks come and go under it as the player moves)
+        if (BackgroundFills && r.Valve.V != 0 && j.Parts.Count == 1) { var it0 = j.Parts[0].it; j.Bg = Task.Run(() => { while (it0.MoveNext()) { } }); }
         jobs.Add(j); JobsRefill++;
     }
     /// <summary>A room loaded from a save and not filled yet, filled now in one go (a hull's propellant tank: its liquid is the rocket's
@@ -792,7 +800,7 @@ public static class GasRooms
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); ProfLocal += t0 - tl;
         if (jobs.Count == 0) return;
         long lim = (long)(ms * System.Diagnostics.Stopwatch.Frequency / 1000);
-        while (jobs.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - t0 < lim) RunJobs(1);
+        while (jobs.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - t0 < lim && jobs.Exists(j => j.Bg == null || j.Bg.IsCompleted)) RunJobs(1); // (only background fills left: nothing to do here this frame)
         ProfJobs += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
     }
     /// <summary>Works on the flood fills under way: up to <see cref="Budget"/> slices in all, round the jobs and their parts in turn.</summary>
@@ -800,9 +808,15 @@ public static class GasRooms
     {
         while (budget > 0 && jobs.Count > 0)
         {
+            if (!jobs.Exists(j => j.Bg == null || j.Bg.IsCompleted)) return; // (only background fills under way: nothing to do here now)
             foreach (var j in jobs.ToArray())
             {
                 if (!jobs.Contains(j)) continue;
+                if (j.Bg != null)
+                {
+                    if (!j.Bg.IsCompleted) continue; // (still filling on its thread)
+                    if (j.Bg.IsFaulted) { jobs.Remove(j); j.Bg = null; if (j.Room is { } fr && All.ContainsKey(fr.Key)) { bool was = BackgroundFills; BackgroundFills = false; StartRefill(fr); BackgroundFills = was; } continue; } // (the vessel changed under it: again here)
+                }
                 for (int i = 0; i < j.Parts.Count && budget > 0; i++)
                 {
                     var (start, fl, it) = j.Parts[i]; budget--;
@@ -903,8 +917,9 @@ public static class GasRooms
     public static void Settle(Vessel v, double ms)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); bool Time() => System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds < ms; LocalUpdates();
-        foreach (var r in All.Values.ToArray()) if (r.Valve.V == v.Id && r.Cells != null && !Busy(r.Key) && Touched(r)) StartRefill(r);
-        while (jobs.Exists(j => j.Room != null && j.Valve.V == v.Id) && Time()) RunJobs(1);
+        bool bgWas = BackgroundFills; BackgroundFills = false; // (here and now: undocking waits for them)
+        try { foreach (var r in All.Values.ToArray()) if (r.Valve.V == v.Id && r.Cells != null && !Busy(r.Key) && Touched(r)) StartRefill(r); } finally { BackgroundFills = bgWas; }
+        while (jobs.Exists(j => j.Room != null && j.Valve.V == v.Id && (j.Bg == null || j.Bg.IsCompleted)) && Time()) RunJobs(1);
         foreach (var pt in parted.ToArray()) if (ValveOf(pt) is { } j && j.Valve.V == v.Id && Time()) { failed.Remove(j.Valve.Key); Form(j.Valve); }
     }
     /// <summary>Parted gas nobody took within <see cref="PartedWait"/> s goes back to its room.</summary>

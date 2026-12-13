@@ -2140,3 +2140,24 @@ Measured on the user's ring station world (RX 5700 XT, their settings): seen fro
   3.2 ms), 210 to 263 FPS; outside 1.03 M to 0.53 M, 214 to 236.
 - **Together**: the ring station world from outside 153 to 236 FPS, inside the hall about 220 to 263. The Starship Fleet world is unchanged (345).
 - The bench prints the quads drawn for vessels a frame, and VesselMesh rebuilds (all at loading: 3,661 on the ring world, 2.2 s spread over frames).
+
+## 44. Flying and the first half-minute after loading (2026-12-13)
+
+Measured flying the camera from the user's beach in Starship Fleet (render distance 12, their settings, 1920 x 1080): terrain never falls
+behind, even at 250 blocks/s (at least 124 blocks of it ready ahead, 1,700 chunks generated a second on the workers). The frame rate fell while
+flying, for two reasons fixed here (Rendering/Effects/Shadows.cs, Energy/GasRooms.cs):
+
+- **Shadows drawn again while moving.** The cascades follow the camera in snapped steps: cascade 1 (the whole chunk range, the costly one) every
+  6.75 blocks at render distance 12, cascade 0 every 1.75. They now move in bigger steps where they have room: cascade 0 in 32 texels (3.5 blocks;
+  past its edge the shader uses the next cascade), cascade 1 in steps up to 40 blocks within its 48-block margin past the farthest chunk, cascade
+  2 in 64 texels; along the light 128 texels (its depth range is hundreds of blocks). Pictures the same. At 60 blocks/s: cascade 1 drawn 15 times
+  a second became 7.6, cascade 0 41 became 24; shadows 2.5 ms of the GPU a frame became 1.2.
+- **The rooms filled again after loading.** A station's hall (9.6 million cells) took 3.8 s of flood fill on the main thread, 2 ms a frame for
+  the first half-minute or more. In the game a vessel room's fill now runs on a background thread (GasRooms.BackgroundFills): it only reads the
+  vessel's blocks and writes its own fill, taken up on the main thread when done (an edit meanwhile makes it fill again, as before; a fill that
+  fails because the vessel changed under it is done again on the main thread). Planet rooms and undocking (Settle) fill on the main thread as
+  before, and so do tests. The main thread's part: 3.8 s became 16 ms; all rooms filled, the hall with the same 9,627,516 cells.
+- **Together**, flying: 30 blocks/s 87 to 96 FPS (frames over 25 ms 26 to 8), 60 blocks/s 79 to 93 (43 to 15), 150 blocks/s 51 to 68.
+- **Benches**: FLYREADY (how far ahead terrain is ready), SHADOWS (each cascade's redraws a second, moved or for changed chunks), ROOMS (with
+  rooms not filled yet and the largest), CP_SIZE=WxH for the window. What is left while flying is mostly the terrain in view (coarse terrain
+  beyond 160 blocks halves it) and the vessels' own physics.

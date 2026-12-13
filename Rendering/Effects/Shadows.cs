@@ -14,6 +14,8 @@ public static class Shadows
     internal sealed class Casc { public readonly float[] LV = new float[16]; public long kx = long.MinValue, ky, kz; public double qa, ox, oy, cX, cY, E, D; public bool valid, dirty; public int last; public V3 sx, sy, fl, cam; }
     internal static readonly Casc[] cas = { new(), new(), new() };
     internal static int shN; internal static readonly bool[] shNeed = new bool[3];
+    /// <summary>Bench: each cascade's redraws, for moving (its snap cell or the sun step) and for a chunk changed in it.</summary>
+    public static readonly long[] RedrawMoved = new long[3], RedrawDirty = new long[3];
     /// <summary>Vessels near the camera cast shadows too (MovingParts.DrawVesselShadows): shVes; one of them moving or turning redraws the
     /// near cascades every frame (shVesMoving); high above the planet only vessels are drawn (shVesOnly: the planet is too far below).</summary>
     internal static bool shVes, shVesMoving, shVesOnly;
@@ -61,16 +63,22 @@ public static class Shadows
         {
             var c = cas[i];
             if (i >= want || shVesOnly && i >= 2) { c.valid = false; continue; }
-            double E = ext[i], D = E * 1.5 + HMAX * .8 + 60, stepw = 2 * E / SMS * 16;
+            // its snap step (texels: the box moves by whole texels, so shadows don't crawl): 32 texels (3.5 blocks) for the near cascade (beyond its edge
+            // the shader takes the next one, so it may sit a little off the camera: it was drawn again 40 times a second at 60 blocks/s); the far ones in bigger
+            // steps, as far as their margin allows (cascade 1 is 48 blocks bigger than the chunk range; a step of up to 40 blocks keeps the box's
+            // edge past the farthest chunk: flying, it was drawn again every 6.75 blocks at render distance 12, 15 times a second at 60 blocks/s);
+            // along the light only so the camera stays well inside its depth range (hundreds of blocks)
+            double E = ext[i], D = E * 1.5 + HMAX * .8 + 60, tex16 = 2 * E / SMS * 16, stepw = tex16 * (i == 0 ? 2 : i == 1 ? Math.Clamp(Math.Floor(40 / tex16), 1, 4) : 4), stepz = tex16 * 8;
             double lx = C.x * sx.X + C.y * sx.Y + C.z * sx.Z, ly = C.x * sy.X + C.y * sy.Y + C.z * sy.Z, lz = C.x * fl.X + C.y * fl.Y + C.z * fl.Z;
-            long kx = (long)M.JsRound(lx / stepw), ky = (long)M.JsRound(ly / stepw), kz = (long)M.JsRound(lz / stepw);
+            long kx = (long)M.JsRound(lx / stepw), ky = (long)M.JsRound(ly / stepw), kz = (long)M.JsRound(lz / stepz);
             bool moved = !c.valid || c.kx != kx || c.ky != ky || c.kz != kz || c.qa != qa || c.E != E || shVesMoving && (i == 0 || i == 1 && frameNo % 2 == 0); // (a vessel moving or spinning: its shadow moves every frame; the far cascade every other)
             bool redo = moved || (c.dirty && (i == 0 || frameNo - c.last >= 20));
             if (redo && i > 0 && farDone && !(shVesMoving && i == 1)) redo = false; // stagger the far cascades
             if (redo)
             {
+                if (moved) RedrawMoved[i]++; else RedrawDirty[i]++;
                 if (i > 0) farDone = true;
-                double ox = lx - kx * stepw, oy = ly - ky * stepw, oz = lz - kz * stepw;
+                double ox = lx - kx * stepw, oy = ly - ky * stepw;
                 c.sx = sx; c.sy = sy; c.fl = fl; c.E = E; c.D = D; c.ox = ox; c.oy = oy; c.cX = kx * stepw; c.cY = ky * stepw; c.cam = new V3(C.x, C.y, C.z);
                 c.kx = kx; c.ky = ky; c.kz = kz; c.qa = qa;
                 shNeed[i] = true;
