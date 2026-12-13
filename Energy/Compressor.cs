@@ -160,7 +160,9 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         var s = SpecOf(e.BlockId); double target = Math.Clamp(Target(e), MinIntake, s.MaxBar);
         e.SetNum("plan_n", 0); e.SetNum("flow", 0);
         e.SetNum("ambient", Atmosphere.At(e.Pos).Bar); e.SetNum("max_bar", s.MaxBar); e.SetNum("max_power", s.MaxPower);
-        var inl = Intake(e, s); var outl = Outlet(e, s); var lk = LockOf(e, inl); int gas = lk != null ? lk.Room?.Gas ?? 0 : GasOf(e, inl); e.SetNum("gas", gas);
+        var inl = Intake(e, s); var lk = LockOf(e, inl);
+        if (lk == null && !On(e)) { e.SetNum("status", 1); return; } // switched off and no airlock waiting on it: nothing more to look up (the fleet's ten idle compressors searched their pipes for every gas each step)
+        var outl = Outlet(e, s); int gas = lk != null ? lk.Room?.Gas ?? 0 : GasOf(e, inl); e.SetNum("gas", gas);
         bool lockWaits = lk != null && ((int)lk.Panel.Num("step") != 2 || lk.Room == null); double lockTo = lk != null ? lk.Panel.Num("pump_to") : 0;
         // pressures at both ends
         double pin = 0, tin = 293, srcMol = double.MaxValue;

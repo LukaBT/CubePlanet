@@ -149,7 +149,13 @@ public static class EnergyNet
         LastNetworks = built.Count;
     }
     /// <summary>Finds every network again: from each machine, a flood through cables, machines, transformers, anchors and wires.</summary>
+    /// <summary>Bench: networks found again, and the time it took (Stopwatch ticks).</summary>
+    public static long Rebuilds, RebuildTicks;
     static void Rebuild()
+    {
+        long rb0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { RebuildAll(); } finally { Rebuilds++; RebuildTicks += System.Diagnostics.Stopwatch.GetTimestamp() - rb0; }
+    }
+    static void RebuildAll()
     {
         builtVer = topoVer; builtEntities = BlockStates.entities.Count; builtWires = Wires.Links.Count;
         NetOf.Clear(); NodeNet.Clear(); built.Clear();

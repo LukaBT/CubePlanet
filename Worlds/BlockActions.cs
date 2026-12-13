@@ -127,12 +127,36 @@ public static class BlockActions
     static double tickAcc;
     /// <summary>Machine tick time per part (Stopwatch ticks): 0 tanks, 1 rotation networks, 2 energy networks (3 of it: building them), 3 block ticks.</summary>
     public static readonly long[] Prof = new long[5];
+    /// <summary>The game spreads each step's block entity ticks over the frames until the next step (a ring station's 28,000 crops and machines
+    /// in one frame every 0.1 s were a stutter: 5 to 8 ms in one frame of 3). Off: each step's ticks all at once (tests, benches, servers that
+    /// check right after a step).</summary>
+    public static bool Spread;
     public static void Tick(double dt)
     {
-        tickAcc += dt; if (tickAcc < .1) return; double all = tickAcc; tickAcc = 0;
+        tickAcc += dt;
+        if (pendN > 0) RunPending(tickAcc >= .1 ? pendN : (int)(pendN * Math.Min(1, tickAcc / .1))); // this step's ticks, as far as its time has gone
+        if (tickAcc < .1) return; double all = tickAcc; tickAcc = 0;
         if (BlockStates.entities.Count == 0 && Vessels.All.Count == 0) return; // (vessels' water flows with no machines anywhere)
-        // time warp: game time in steps of at most a quarter second, so machines and tanks see the same small steps as at 1x
-        int n = (int)Math.Ceiling(all / MaxStep - 1e-9); for (int i = 0; i < n; i++) TickStep(all / n);
+        // game time in steps of at most a quarter second, so machines and tanks see the same small steps after a long frame
+        int n = (int)Math.Ceiling(all / MaxStep - 1e-9); for (int i = 0; i < n; i++) TickStep(all / n, Spread && i == n - 1);
+    }
+    static BlockEntity[] pend = Array.Empty<BlockEntity>(); static int pendN, pendAt; static double pendStep; static long pendStepNo;
+    /// <summary>The pending step's ticks up to index upto.</summary>
+    static void RunPending(int upto)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (; pendAt < upto && pendAt < pendN; pendAt++) TickOne(pend[pendAt], pendAt, pendStep, pendStepNo);
+        if (pendAt >= pendN) { Array.Clear(pend, 0, pendN); pendN = pendAt = 0; }
+        Prof[3] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+    }
+    static void TickOne(BlockEntity e, int i, double step, long no)
+    {
+        var b = BEH[e.BlockId]; if (b == null) return;
+        int every = b.TickEvery; if (every > 1 && (i + no) % every != 0) return;
+        if (!EntityLists.Alive("tick", e)) return;
+        long tp = EnergyNet.TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        b.OnTick(e, step * every);
+        if (EnergyNet.TypeProf != null) EnergyNet.Note("tick " + DEFS[e.BlockId].IdName, tp);
     }
     static long stepNo;
     static readonly Dictionary<Type, bool> ticks = new();
@@ -144,8 +168,9 @@ public static class BlockActions
     }
     /// <summary>Longest machine step (s).</summary>
     public const double MaxStep = .25;
-    static void TickStep(double step)
+    static void TickStep(double step, bool spread = false)
     {
+        if (pendN > 0) RunPending(pendN); // (the last step's ticks first: steps stay in order)
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         GasRooms.Tick(step); // sealed rooms: leaks through holes, flood fills after edits, walls blowing out; their heat
         VesselWater.Tick(step); // vessels' loose water: flowing, freezing, melting, boiling
@@ -155,15 +180,11 @@ public static class BlockActions
         // the block entities whose behaviour ticks; those that tick every n-th step (farming: once a second) take turns, n steps' time each
         stepNo++;
         var list = EntityLists.Get("tick", e => BEH[e.BlockId] is { } b && Ticks(b));
-        for (int i = 0; i < list.Count; i++)
-        {
-            var e = list[i]; var b = BEH[e.BlockId]; if (b == null) continue;
-            int every = b.TickEvery; if (every > 1 && (i + stepNo) % every != 0) continue;
-            if (!EntityLists.Alive("tick", e)) continue;
-            long tp = EnergyNet.TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-            b.OnTick(e, step * every);
-            if (EnergyNet.TypeProf != null) EnergyNet.Note("tick " + DEFS[e.BlockId].IdName, tp);
+        if (spread)
+        {   // spread over the frames to the next step (Tick runs them as the step's time goes by); a copy: the list is made again in place
+            if (pend.Length < list.Count) pend = new BlockEntity[list.Count + list.Count / 4]; list.CopyTo(pend); pendN = list.Count; pendAt = 0; pendStep = step; pendStepNo = stepNo;
         }
+        else for (int i = 0; i < list.Count; i++) TickOne(list[i], i, step, stepNo);
         long t4 = System.Diagnostics.Stopwatch.GetTimestamp(); Prof[0] += t1 - t0; Prof[1] += t2 - t1; Prof[2] += t3 - t2; Prof[3] += t4 - t3;
     }
 }

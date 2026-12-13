@@ -728,7 +728,7 @@ public static class GasRooms
         var j = new Job { Valve = valve, Seq0 = Seq };
         foreach (var s in Sides(valve)) { var fl = new Fill(); j.Parts.Add((s, fl, FloodSteps(fl, s))); }
         if (j.Parts.Count == 0) { failed[valve.Key] = (j.Seq0, new Box { B = BandOf(valve), F = valve.F, X0 = valve.X, Y0 = valve.Y, Z0 = valve.Z, X1 = valve.X, Y1 = valve.Y, Z1 = valve.Z, Set = true }); return; }
-        jobs.Add(j);
+        jobs.Add(j); JobsAsked++;
     }
     /// <summary>Starts filling a room again (after an edit near it, or loading).</summary>
     static void StartRefill(GasRoom r)
@@ -744,7 +744,7 @@ public static class GasRooms
             j.Parts.Add((start, fl, FloodSteps(fl, start, plug, r.LoadOuts)));
         }
         else j.Parts.Add((start, fl, FloodSteps(fl, start)));
-        jobs.Add(j);
+        jobs.Add(j); JobsRefill++;
     }
     /// <summary>A room loaded from a save and not filled yet, filled now in one go (a hull's propellant tank: its liquid is the rocket's
     /// mass, which can't wait for the slices a station's hall shares the frames with: it took off weighing as if dry).</summary>
@@ -783,12 +783,17 @@ public static class GasRooms
     }
     /// <summary>Every frame: the flood fills under way go on for up to ms milliseconds (a big station's hall of millions of cells fills in a
     /// few seconds instead of minutes of the ticks' slices, and no frame takes long).</summary>
+    /// <summary>Bench: time in this frame's edits and in the flood fills (Stopwatch ticks), and the fills started (by valves asking, after edits).</summary>
+    public static long ProfLocal, ProfJobs, JobsAsked, JobsRefill;
     public static void Work(double ms)
     {
+        long tl = System.Diagnostics.Stopwatch.GetTimestamp();
         LocalUpdates(); // this frame's edits, settled where they are
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); ProfLocal += t0 - tl;
         if (jobs.Count == 0) return;
-        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(), lim = (long)(ms * System.Diagnostics.Stopwatch.Frequency / 1000);
+        long lim = (long)(ms * System.Diagnostics.Stopwatch.Frequency / 1000);
         while (jobs.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - t0 < lim) RunJobs(1);
+        ProfJobs += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
     }
     /// <summary>Works on the flood fills under way: up to <see cref="Budget"/> slices in all, round the jobs and their parts in turn.</summary>
     static void RunJobs(int budget)

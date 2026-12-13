@@ -10,14 +10,17 @@ public static class EntityLists
 {
     sealed class L { public readonly List<BlockEntity> Items = new(); public int Count = -1; public long At; public bool Stale; }
     static readonly Dictionary<string, L> lists = new();
+    /// <summary>Bench: lists made again, and the time it took (Stopwatch ticks).</summary>
+    public static long Rebuilds, RebuildTicks;
     public static List<BlockEntity> Get(string key, Func<BlockEntity, bool> keep)
     {
         if (!lists.TryGetValue(key, out var l)) lists[key] = l = new L();
         long now = Environment.TickCount64; int n = BlockStates.entities.Count;
         if (l.Stale || n != l.Count || now - l.At > 2000)
         {
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             l.Items.Clear(); foreach (var e in BlockStates.entities.Values) if (keep(e)) l.Items.Add(e);
-            l.Count = n; l.At = now; l.Stale = false;
+            l.Count = n; l.At = now; l.Stale = false; Rebuilds++; RebuildTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
         }
         return l.Items;
     }

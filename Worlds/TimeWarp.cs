@@ -1,11 +1,11 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Time warp (keys . faster, , slower, / back to 1x): one world clock for everything that runs on game time: the sun and the day, clouds,
-/// machines and energy, animals, items and arrows, crops and plant growth (vessels will warp with it). The player and the camera keep moving
-/// at normal speed, and so does autosaving. Water moves at its own rate (its work per frame is capped), so it does not speed up.
-/// <para>The machines, animals and growth run in more or longer steps when warping; when a frame's simulation takes longer than
-/// <see cref="BudgetMs"/> the warp actually run (<see cref="Actual"/>) backs off until it keeps up, and the readout says so.</para>
+/// Time warp (keys . faster, , slower, / back to 1x): vessels only, their orbits, flights and autopilots (VESSELS.md section 42, the user's
+/// choice: it used to be one clock for everything, and machines, rooms, animals and crops doing 1,000 times the work took the frame rate from
+/// 340 to 74). The sun and the day, machines and energy, rooms, water, animals, items and crops, the player and the camera keep normal time.
+/// <para>When a frame's vessel steps take longer than <see cref="BudgetMs"/> the warp actually run (<see cref="Actual"/>) backs off until it
+/// keeps up, and the readout says so.</para>
 /// </summary>
 public static class TimeWarp
 {
@@ -14,7 +14,7 @@ public static class TimeWarp
     public static double Want => Levels[Level];
     /// <summary>The warp the simulation keeps up with (at most <see cref="Want"/>).</summary>
     public static double Actual = 1;
-    public const double BudgetMs = 12;
+    public const double BudgetMs = 4;
     /// <summary>Game seconds in a frame of dt real seconds.</summary>
     public static double SimDt(double dt) => dt * (Level == 0 ? 1 : Actual);
     /// <summary>After a frame: how long its simulation took. Over budget: warp less; under: ramp up toward the chosen warp.</summary>

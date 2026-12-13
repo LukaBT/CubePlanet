@@ -2101,3 +2101,22 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
 - **Flown** (headless, LAUNCH INTO IT then LAND THERE as the pages do): into 120 km at 36.3 deg, then Alpha (16 deg turn, 1,084 m/s left);
   into 45 deg, Foxtrot (987 left); into 50 deg, Delta (a 54 deg turn: said 2,554 m/s, used 2,496, 209 left); 36.3 deg, Golf (41 deg turn,
   576 left). All within 1.2 m of the pad's middle, nothing else in the world touched.
+
+## 42. Time warp for vessels only, and the machine stutter (2026-12-13)
+
+- **Time warp speeds up vessels only** (the user's choice; it replaces "one world clock for warp" of the plan): their orbits, flights and
+  autopilots, and the player riding or floating with them. The sun and the day, machines and energy, rooms, water, animals, items and crops
+  keep normal time (Game.OnRenderFrame passes the warped step to VesselPhysics, Riding and SpaceTick only). The warp backs off when the vessels'
+  own steps take over 4 ms a frame (TimeWarp.BudgetMs; it was 12 ms for the whole simulation). Measured on the Starship Fleet world, seated on
+  the pad: 1000x took the frame rate from 341 to 74 FPS (machines 7.3 ms, animals and items 3.6, rooms 1.3 a frame); now 340 at any warp.
+- **The machine step every 0.1 s** ran all its block entity ticks in one frame: on a world with the big ring station's 28,000 crops and
+  machines that frame took 9 to 11 ms against 3 (a stutter ten times a second). In the game (BlockActions.Spread) each step's ticks are now spread
+  over the frames until the next step, in the same order (the rooms, rotation and energy networks still step at once, then the ticks).
+  Tests, benches without a window and a future server keep them all in the step.
+- **Gas compressors switched off** no longer search their pipes for every gas each step (the fleet's ten idle ones took 0.33 ms a step; 0.06 now);
+  one an airlock panel waits on still reports.
+- **What is left** (steady state, both worlds): no frame over 8 ms after the first 10 s on the fleet world but one; the first 10 s after loading
+  fill the big rooms (about 3.8 s of flood fill at 2 ms a frame) and build the energy networks once (37 ms). Machine lists made again every 2 s
+  cost about 1.2 ms. The ring station world runs at 160 to 190 FPS, the cost now mostly drawing it.
+- **Benches**: CP_WARP=level runs a bench warped; CP_SLOWMS=ms lists every frame longer than that (SLOW lines); the bench prints ROOMS (edits,
+  flood fills, fills started) and REBUILDS (machine lists, energy networks, with their time). `--benchleak NAME machines` profiles the machine step headless.
