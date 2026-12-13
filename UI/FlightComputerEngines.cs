@@ -131,6 +131,11 @@ public static partial class UI
             b.Buttons(("FIRE IT", true, () => FcDo(v, q => $"{VesselSplit.Split(q, j.Cells).Count - 1} part(s) let go")), ("SHOW", false, () => FcMark(v, j.Cells.Select(c => (c.X, c.Y, c.Z)))));
         }
         no = 0;
+        if (VesselDocking.Broken(v))
+        {
+            var bb = new FcBox("DOCKED, BUT THE HATCH IS BROKEN"); res.Add(bb); bb.Note("THE TWO HULLS STILL HOLD TOGETHER", cWarn).Note("YOU CAN'T DOCK AGAIN WITHOUT A NEW HATCH");
+            bb.Buttons(("UNDOCK", true, () => { if (auto) { Note("An autopilot is flying: switch it off first", 3); return; } int n = VesselDocking.Undock(v); Note(n > 0 ? $"Undocked ({n})" : VesselDocking.UndockRefused ?? "Not docked", 3); }));
+        }
         foreach (var d in fd.Docks())
         {
             var b = new FcBox($"DOCKING {(d.Hatch ? "HATCH" : "PORT")} {++no}"); res.Add(b); b.Row("WHERE", $"{d.Up.ToString("0", IC)} M UP, {d.P.Size} X {d.P.Size}").Row("STATE", d.Docked ? $"DOCKED{(d.With != null ? " TO " + d.With.ToUpperInvariant() : "")}" : "FREE", d.Docked ? cGood : cDim);

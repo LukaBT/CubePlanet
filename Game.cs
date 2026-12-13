@@ -406,7 +406,7 @@ public class Game : GameWindow
     bool FcCheckStep(double el)
     {
         fcFrames++; if (Gpu.ShotPath != null || el < fcNext) return false;
-        if (!Pilot.Seated) { Console.WriteLine("FCCHECK nobody in a pod"); return true; }
+        if (!Pilot.Seated) { if (el < 40) { fcNext = el + 1; return false; } Console.WriteLine("FCCHECK nobody in a pod"); return true; } // (a big station's world seats its pilot later)
         if (!UI.fcOpen && fcStep < 30) { UI.ToggleFlightComputer(); fcNext = el + 1.5; return false; }
         if (Environment.GetEnvironmentVariable("FC_SCRIPT") is { Length: > 0 } script)
         {   // FC_SCRIPT="press:ORBIT;type:peri=200;map:40,-50;scroll:-5;zoom:2;warp:10;wait:3;pic:what": done one by one

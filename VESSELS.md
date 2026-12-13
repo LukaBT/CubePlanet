@@ -2048,3 +2048,18 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
 - **A cabin shut off behind a hatch got an eighth too little air**: gas was shared out by cells, but an open hatch's cells hold half of one. By volume now.
 - DockingHatchTest covers all three; `--orbittest NAME` with ORBIT_SAVEUNDOCK=NEW saves in the moment of undocking, ORBIT_ROOMS=1 lists what every
   vessel's rooms hold.
+
+## 40. Undocking with a broken hatch (2026-12-13)
+
+- **A ship whose nose was mined away could not undock.** Undocking only cut pairs of whole docking ports; with the hatch broken off there was no
+  pair left, but the hull plates pressed against the station's still held the two together (the user's tanker ship: 504 nose blocks and the hatch
+  gone, 28 plates still touching). Undocking now also parts every docking seam that no port pair used, along the plane where the most blocks of
+  the two sides touch (VesselDocking.SeamCuts), and once more along the seam when a port pair's own cut leaves the hulls joined. A seam whose
+  hatch is open is still refused.
+- **The ENGINES page** shows "DOCKED, BUT THE HATCH IS BROKEN" with an UNDOCK button (asked twice) when a vessel has a seam but no whole pair of
+  ports (VesselDocking.Broken). The ship can't dock again until it has a new hatch.
+- **Tests**: DockingHatchTest docks a ship, breaks its hatch and some wall off, and undocks it along the seam (635 self-tests). `--orbittest NAME`
+  with ORBIT_JOINT=1 lists ports, seams and the blocks that touch across them, then undocks. `--repairship WORLD TEMPLATE` lists what a damaged
+  ship is missing against an undamaged docked copy; REPAIR_BREAK=NEW (REPAIR_KEEP=kinds to leave) saves that copy with the same blocks taken
+  off, still docked. On the user's ship made so, the button undocked it in the window with the 1,782 blocks it has in their save, the 28 plates
+  staying with the station. `--fccheck` waits up to 40 s for a big station's world to seat its pilot.

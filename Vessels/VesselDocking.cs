@@ -281,28 +281,51 @@ public static class VesselDocking
         }
     }
 
+    /// <summary>Where the two sides of a docking touch in its plane: every place there where a block of one side is against one of the other's (the plane
+    /// with the most of them: blocks built on since may touch elsewhere). For a docking whose hatch is broken: its ports no longer say where.</summary>
+    internal static List<VesselPhysics.DecouplerCell> SeamCuts(Vessel v, Vessel.DockSeam s)
+    {
+        var planes = new Dictionary<(int k, int at), List<(int x, int y, int z)>>();
+        foreach (var c in v.Cells())
+        {
+            if (!s.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) continue;
+            for (int k = 0; k < 6; k++)
+            {
+                int x = c.x + DX[k], y = c.y + DY[k], z = c.z + DZ[k]; if (v.Get(x, y, z) == 0 || s.Cells.Contains(Vessel.CellKey(x, y, z))) continue;
+                var key = (k, DX[k] != 0 ? c.x : DY[k] != 0 ? c.y : c.z); if (!planes.TryGetValue(key, out var l)) planes[key] = l = new(); l.Add((c.x, c.y, c.z));
+            }
+        }
+        if (planes.Count == 0) return new(); var (best, cells) = planes.OrderByDescending(q => q.Value.Count).First(); V3 n = new(DX[best.k], DY[best.k], DZ[best.k]);
+        return cells.Select(c => new VesselPhysics.DecouplerCell { X = c.x, Y = c.y, Z = c.z, North = n, Impulse = UndockImpulse / cells.Count }).ToList();
+    }
+    /// <summary>Docked to something, but with the hatch there broken (no whole pair of ports holds them)?</summary>
+    public static bool Broken(Vessel v) => v.Seams.Count > 0 && !VesselPhysics.Get(v).Ports.Any(p => Docked(v, p.x, p.y, p.z, p.n));
+
     /// <summary>Undocks every docked port pair of v (right-click on a docked 1 m port: just that pair). A pair with a hatch open stays
     /// (<see cref="UndockRefused"/> says why). Returns how many vessels came off.</summary>
     public static int Undock(Vessel v, (int x, int y, int z)? only = null)
     {
-        var cuts = new List<VesselPhysics.DecouplerCell>(); UndockRefused = null; var usedSeams = new List<Vessel.DockSeam>();
+        var cuts = new List<VesselPhysics.DecouplerCell>(); UndockRefused = null; var usedSeams = new List<Vessel.DockSeam>(); var held = new List<Vessel.DockSeam>();
         foreach (var p in VesselPhysics.Get(v).Ports)
         {
             if (!Docked(v, p.x, p.y, p.z, p.n)) continue;
             var other = (p.x + (int)Math.Round(p.n.X), p.y + (int)Math.Round(p.n.Y), p.z + (int)Math.Round(p.n.Z));
             if (only is { } o && o != (p.x, p.y, p.z) && o != other) continue;
             if (cuts.Any(c => (c.X, c.Y, c.Z) == other)) continue; // the pair once
+            var seam = v.Seams.FirstOrDefault(s => s.Cells.Contains(Vessel.CellKey(p.x, p.y, p.z)) != s.Cells.Contains(Vessel.CellKey(other.Item1, other.Item2, other.Item3)));
             var here = v.At(p.x, p.y, p.z); var there = v.At(other.Item1, other.Item2, other.Item3);
             if (HatchBehavior.IsHatch(here.Id) && HatchBehavior.IsOpen(here) || HatchBehavior.IsHatch(there.Id) && HatchBehavior.IsOpen(there))
-            { UndockRefused = "Can't undock: close the hatches first"; continue; }
+            { UndockRefused = "Can't undock: close the hatches first"; if (seam != null) held.Add(seam); continue; }
             // a Docking Hatch comes apart along its whole face, its push shared out; and so does hull pressed against hull all round it (a
             // hatch in a wall: the two walls touch), as far as the touching goes on in the docking plane
             var face = VesselEditing.Parts(v, p.x, p.y, p.z);
             foreach (var (x, y, z) in face) cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = p.n, Impulse = UndockImpulse / face.Count });
-            var seam = v.Seams.FirstOrDefault(s => s.Cells.Contains(Vessel.CellKey(p.x, p.y, p.z)) != s.Cells.Contains(Vessel.CellKey(other.Item1, other.Item2, other.Item3)));
             foreach (var (x, y, z) in Contact(v, face, p.n, seam?.Cells)) cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = p.n });
             if (seam != null) usedSeams.Add(seam);
         }
+        // a docking whose hatch was broken has no pair of ports any more, but its hulls still hold: along its seam (a ship with its nose mined away
+        // could not leave until its last plate was cut by hand)
+        if (only == null) foreach (var s in v.Seams) if (!usedSeams.Contains(s) && !held.Contains(s) && SeamCuts(v, s) is { Count: > 0 } sc) { cuts.AddRange(sc); usedSeams.Add(s); }
         if (cuts.Count == 0) return 0; GasRooms.Settle(v, 1500);
         if (LaunchAutopilot.V == null && LaunchAutopilot.Phase == LaunchAutopilot.Done) LaunchAutopilot.Phase = LaunchAutopilot.Pad; // (its "DOCKED" line goes: it stayed on the HUD all the way down to the pad)
         // a ring station's bearing stays with the station: the part on the side that had it when they docked (the one nearest the joint
@@ -310,6 +333,10 @@ public static class VesselDocking
         var bs0 = usedSeams.FirstOrDefault();
         Func<List<(int x, int y, int z, int id, int st)>, bool> bearingPart = bs0 == null ? null : pc => { int ins = 0; foreach (var c in pc) if (bs0.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) ins++; return bs0.HadBearing ? ins * 2 > pc.Count : ins * 2 < pc.Count; };
         var parts = VesselSplit.Split(v, cuts, hullCuts: false, bearingPart: bearingPart);
+        if (parts.Count == 1 && usedSeams.Count > 0)
+        {   // (hull against hull where the hatch's own touching does not reach: a piece between them mined out)
+            foreach (var s in usedSeams) cuts.AddRange(SeamCuts(v, s)); parts = VesselSplit.Split(v, cuts, hullCuts: false, bearingPart: bearingPart);
+        }
         if (parts.Count == 1) UndockRefused = "Can't undock: the two hulls still touch beside the ports";
         else foreach (var s in usedSeams) v.Seams.Remove(s); // (parted along it; the pieces that came off start with none)
         foreach (var pc in parts) { pc.Trans = pc.RcsTurn = new V3(); pc.Pitch = pc.Yaw = pc.Roll = 0; } // (nobody's hand on either: a trace of steering left kept the station from coasting)

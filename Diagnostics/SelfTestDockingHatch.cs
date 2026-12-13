@@ -100,6 +100,14 @@ public static partial class SelfTest
                 int o2 = VesselDocking.Undock(v2); Ticks(40); var st2 = Vessels.All.FirstOrDefault(o => o.Get(4, 1, 1) == hatch); var sh2 = Vessels.All.FirstOrDefault(o => o.Get(5, 1, 1) == hatch);
                 var t1 = st2 == null ? null : GasRooms.Around(st2.At(2, 2, 2)); var t2 = sh2 == null ? null : GasRooms.Around(sh2.At(7, 2, 2));
                 Check(same && o2 == 1 && t1 != null && t2 != null && t1 != t2 && Math.Abs(t1.Bar / bar - 1) < .01 && Math.Abs(t2.Bar / bar - 1) < .01, $"hatches shut and undocked in the same moment ({o2} {VesselDocking.UndockRefused}, one room before: {same}): {t1?.Bar:0.000} bar in the station, {t2?.Bar:0.000} in the ship ({bar:0.000} before), {t1?.Mol + t2?.Mol:0} of {mA:0} mol");
+                // docked once more, the ship's hatch broken off and some of its wall with it: the hulls still hold, and undocking parts them along the seam
+                if (t1 != null && t2 != null)
+                {
+                    var p1 = VesselDocking.Ports(st2).First(); var p2 = VesselDocking.Ports(sh2).First(); sh2.Pos += p1.Face - p2.Face; var v3 = VesselDocking.Dock(p1, p2, out _); int all3 = v3?.Count ?? 0;
+                    if (v3 != null) { foreach (var q in VesselEditing.Parts(v3, 5, 1, 1).ToList()) v3.Set(q.x, q.y, q.z, 0); v3.Set(5, 3, 1, 0); v3.Set(5, 3, 2, 0); }
+                    bool broken = v3 != null && VesselDocking.Broken(v3); int o3 = v3 == null ? 0 : VesselDocking.Undock(v3); var sides = Vessels.All.Select(o => o.Count).OrderBy(q => q).ToList();
+                    Check(broken && o3 == 1 && sides.Count == 2 && sides.Sum() == all3 - 6 && Vessels.All.All(o => o.Seams.Count == 0), $"a docked ship with its hatch broken off undocks along the seam ({o3} off, {string.Join(" and ", sides)} of {all3 - 6} blocks{(VesselDocking.UndockRefused is { } ur3 ? ": " + ur3 : "")})");
+                }
             }
         }
         finally { P.on = onWas; Vessels.Clear(); GasRooms.Reset(); }

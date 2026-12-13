@@ -23,6 +23,29 @@ public static partial class DemoWorld
             for (int i = 0; i < 400; i++) { GasRooms.Work(50); GasRooms.Tick(.1); foreach (var o in Vessels.All) foreach (var (_, e) in o.Ents.ToArray()) if (GasRooms.IsValve(e.BlockId)) GasRooms.Request(e.Pos); }
             foreach (var o in Vessels.All) { var rs = GasRooms.All.Values.Where(r => r.Valve.V == o.Id).ToList(); if (rs.Count > 0) Console.WriteLine($"ORBITTEST {when}: {o.Name} {rs.Count} rooms, {rs.Where(r => r.Water > 0).Sum(r => TankPortBehavior.Kg(r)) / 1000:N1} t of liquid, {rs.Sum(r => r.Mol) / 1000:N1} kmol of gas"); }
         }
+        if (Environment.GetEnvironmentVariable("ORBIT_JOINT") != null)
+        {   // what holds two docked vessels together: the ports, the seams, the cells that touch across them; then undocked
+            foreach (var o in Vessels.All)
+            {
+                var ps = VesselPhysics.Get(o).Ports; Console.WriteLine($"JOINT {o.Id} {o.Name}: {o.Count} blocks, ports {string.Join(" ", ps.Select(q => $"({q.x},{q.y},{q.z} n {q.n.X:0},{q.n.Y:0},{q.n.Z:0} size {q.size} docked {VesselDocking.Docked(o, q.x, q.y, q.z, q.n)})"))}, seams {o.Seams.Count}");
+                foreach (var sm in o.Seams)
+                {
+                    var touch = new List<string>(); int n = 0; var nb = new List<(int x, int y, int z)>(); var planes = new Dictionary<string, int>(); int side = 0, others0 = 0;
+                    foreach (var c in o.Cells()) { bool ins = sm.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z)); if (ins) side++; else others0++; o.AroundHold(c.x, c.y, c.z, nb); foreach (var q in nb) if (o.Get(q.x, q.y, q.z) != 0 && sm.Cells.Contains(Vessel.CellKey(q.x, q.y, q.z)) != ins && ins) { n++; string pl = $"{q.x - c.x},{q.y - c.y},{q.z - c.z} at y {c.y}"; planes[pl] = planes.GetValueOrDefault(pl) + 1; if (touch.Count < 40) touch.Add($"{c.x},{c.y},{c.z} {DEFS[c.id].IdName} > {q.x},{q.y},{q.z} {DEFS[o.Get(q.x, q.y, q.z)].IdName}"); } }
+                    Console.WriteLine($"JOINT   seam {sm.Name} / {sm.Other}: {side} cells one side, {others0} the other, {n} pairs touch: {string.Join("; ", planes.Select(q => q.Key + ": " + q.Value))}"); foreach (string t in touch) Console.WriteLine("JOINT     " + t);
+                }
+            }
+            if (Pilot.Seated)
+            {   // the pilot's vessel against the others near it: its ends in their grid, how fast it moves past, what its cells stand beside
+                var me = Pilot.V; Console.WriteLine($"JOINT pilot in {me.Id} {me.Name}; y {me.Cells().Min(c => c.y)}..{me.Cells().Max(c => c.y)}; engines {VesselPhysics.Get(me).Engines.Count(e => !e.D.Rcs)} main {VesselPhysics.Get(me).Engines.Count(e => e.D.Rcs)} rcs, dv {LaunchAutopilot.DvLeft(me):0}, mass {me.Mass / 1000:0} t");
+                foreach (var o in Vessels.All.Where(o => o != me && (o.ToWorld(o.CoM) - me.ToWorld(me.CoM)).Len < 2000))
+                {
+                    int near = 0, inside = 0; var ex = new List<string>(); double lo = 1e9, hi = -1e9; foreach (var c in me.Cells()) { V3 q = o.ToLocal(me.ToWorld(me.Point(c.x + .5, c.y + .5, c.z + .5))); lo = Math.Min(lo, q.Y); hi = Math.Max(hi, q.Y); int x = (int)Math.Floor(q.X), y = (int)Math.Floor(q.Y), z = (int)Math.Floor(q.Z); if (o.Get(x, y, z) != 0) { inside++; if (ex.Count < 25) ex.Add($"mine {c.x},{c.y},{c.z} {DEFS[c.id].IdName} in its {x},{y},{z} {DEFS[o.Get(x, y, z)].IdName}"); } else for (int k = 0; k < 6; k++) if (o.Get(x + DX[k], y + DY[k], z + DZ[k]) != 0) { near++; break; } }
+                    Console.WriteLine($"JOINT against {o.Id} {o.Name}: middle {o.ToLocal(me.ToWorld(me.CoM)).X:0.00} {o.ToLocal(me.ToWorld(me.CoM)).Y:0.00} {o.ToLocal(me.ToWorld(me.CoM)).Z:0.00} in its frame, its way {o.ToLocal(me.ToWorld(me.CoM) + me.Ey) - o.ToLocal(me.ToWorld(me.CoM))}, moving past {(me.Vel - o.Vel).Len:0.000} m/s, turning {(me.AngVel - o.AngVel).Len * 57.3:0.000} deg/s; {inside} of my cells inside its, {near} beside; y {lo:0.0}..{hi:0.0}"); foreach (var t in ex) Console.WriteLine("JOINT     " + t);
+                }
+            }
+            if (Pilot.Seated) { var pv = Pilot.V; int off = VesselDocking.Undock(pv); Console.WriteLine($"JOINT undock: {off}, {VesselDocking.UndockRefused ?? "(no reason)"}; vessels {string.Join(", ", Vessels.All.Select(o => $"{o.Name} {o.Count}"))}"); } return 0;
+        }
         if (Environment.GetEnvironmentVariable("ORBIT_ROOMS") != null) { Rooms("loaded"); return 0; }
         Vessel V() => Pilot.V; string Shape() { var e = OrbitPlan.Of(V().ToWorld(V().CoM), V().Vel); return $"{e.PeriAlt / 1000:0.00} x {e.ApoAlt / 1000:0.00} km, tilt {e.Inc * 180 / Math.PI:0.000}"; }
         double Thr() => DockAutopilot.ThrusterSpeed(V(), FlightData.Make(V(), (Pilot.PX, Pilot.PY, Pilot.PZ), false));
