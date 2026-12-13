@@ -117,7 +117,7 @@ public static class VesselSplit
         if (v.RingCount == 0) v.Ring = null;
         if (v.Count < Big * 4) v.RecomputeBounds(); // (a big station's bounds stay as they were: a piece off it shrinks them hardly at all)
         v.Home = false; VesselEditing.Reconnect(v);
-        foreach (var p in result) p.TrimHull();
+        foreach (var p in result) p.TrimHull(); VesselDocking.Parted(result); // (a docking's two sides gone apart: its seam goes)
         foreach (var p in result) { p.Vel = vel0 + M.Cross(w0, p.ToWorld(p.CoM) - com0); p.AngVel = w0; p.Asleep = false; p.SleepT = 0; }
         return result;
     }
@@ -184,7 +184,7 @@ public static class VesselSplit
             if (v.RingCount == 0) v.Ring = null; // the ring went with another part
             v.RecomputeBounds(); v.Home = false; VesselEditing.Reconnect(v); // its cables let go of the parts that left
         }
-        foreach (var p in result) p.TrimHull(); // (a part with the hull's top and none of its skin: no band; the rest's ends lower)
+        foreach (var p in result) p.TrimHull(); VesselDocking.Parted(result); // (a docking's two sides gone apart: its seam goes) // (a part with the hull's top and none of its skin: no band; the rest's ends lower)
         foreach (var p in result) { p.Vel = vel0 + M.Cross(w0, p.ToWorld(p.CoM) - com0); p.AngVel = w0; p.Asleep = false; p.SleepT = 0; }
         // the decouplers' push, equal and opposite on the two sides
         if (fired != null)

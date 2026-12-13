@@ -212,8 +212,13 @@ public static class VesselDocking
         // across the docking plane round a hatch deep in it was cut through: its drive came off with the ship); B's own seams come along
         {
             HashSet<long> side = aSmaller ? aCells : cells.Select(c => { var (x, y, z) = Mul(r, c.x, c.y, c.z); return Vessel.CellKey(x + tx, y + ty, z + tz); }).ToHashSet();
-            foreach (var bs in b.Seams) a.Seams.Add(new Vessel.DockSeam { Name = bs.Name, Other = bs.Other, HadBearing = bs.HadBearing, Cells = bs.Cells.Select(k => { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); }).ToHashSet() });
-            a.Seams.Add(new Vessel.DockSeam { Cells = side, Name = aSmaller ? a.Name : b.Name, Other = aSmaller ? b.Name : a.Name, HadBearing = aSmaller ? aSpine : bSpine });
+            long Moved(long k) { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); }
+            foreach (var bs in b.Seams) a.Seams.Add(new Vessel.DockSeam { Name = bs.Name, Other = bs.Other, HadBearing = bs.HadBearing, Cells = bs.Cells.Select(Moved).ToHashSet(),
+                Touch = bs.Touch?.Select(t => (Moved(t.cell), Vessel.FaceOf(Mul(r, new V3(DX[t.k], DY[t.k], DZ[t.k]))))).ToHashSet() });
+            // and what touched across the join as it was made: only these come apart again on undocking (blocks built across later hold)
+            var touch = new HashSet<(long cell, int k)>();
+            foreach (long k in side) { var (x, y, z) = Vessel.Unkey(k); if (a.Get(x, y, z) == 0) continue; for (int f = 0; f < 6; f++) { var (nx, ny, nz) = a.Next(x, y, z, f); if (a.Get(nx, ny, nz) != 0 && !side.Contains(Vessel.CellKey(nx, ny, nz))) touch.Add((k, f)); } }
+            a.Seams.Add(new Vessel.DockSeam { Cells = side, Name = aSmaller ? a.Name : b.Name, Other = aSmaller ? b.Name : a.Name, HadBearing = aSmaller ? aSpine : bSpine, Touch = touch });
         }
         if (movedPair != null) MoveSpine(movedPair, a, r, new V3(tx, ty, tz));
         VesselEditing.Reconnect(a); // cables: the moved ones' links were in B's grid, and the two ships' cables may meet at the join
@@ -281,31 +286,33 @@ public static class VesselDocking
         }
     }
 
-    /// <summary>Where the two sides of a docking touch in its plane: every place there where a block of one side is against one of the other's (the plane
-    /// with the most of them: blocks built on since may touch elsewhere). For a docking whose hatch is broken: its ports no longer say where.</summary>
-    internal static List<VesselPhysics.DecouplerCell> SeamCuts(Vessel v, Vessel.DockSeam s)
+    /// <summary>After v (parts[0]) split into parts (blocks mined away, a decoupler fired): a seam of v whose two sides went apart goes (v holds
+    /// under half of what the parts hold of one side), and v and the part with most of the other side get their sides' names back. A ship cut
+    /// free by hand left its station with the old seam: "docked, but the hatch is broken" for ever.</summary>
+    internal static void Parted(List<Vessel> parts)
     {
-        var planes = new Dictionary<(int k, int at), List<(int x, int y, int z)>>();
-        foreach (var c in v.Cells())
+        if (parts.Count < 2 || parts[0].Seams.Count == 0) return; var v = parts[0];
+        foreach (var s in v.Seams.ToList())
         {
-            if (!s.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) continue;
-            for (int k = 0; k < 6; k++)
-            {
-                int x = c.x + DX[k], y = c.y + DY[k], z = c.z + DZ[k]; if (v.Get(x, y, z) == 0 || s.Cells.Contains(Vessel.CellKey(x, y, z))) continue;
-                var key = (k, DX[k] != 0 ? c.x : DY[k] != 0 ? c.y : c.z); if (!planes.TryGetValue(key, out var l)) planes[key] = l = new(); l.Add((c.x, c.y, c.z));
-            }
+            (int ins, int outs) Count(Vessel o) { int i = 0, n = 0; foreach (var c in o.Cells()) { n++; if (s.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) i++; } return (i, n - i); }
+            var counts = parts.Select(Count).ToList(); int allIn = counts.Sum(c => c.ins), allOut = counts.Sum(c => c.outs);
+            if (counts[0].ins * 2 >= allIn && counts[0].outs * 2 >= allOut) continue; // (it still has both sides: something else came off)
+            v.Seams.Remove(s); bool vIn = counts[0].ins * 2 >= allIn;
+            if (!string.IsNullOrEmpty(vIn ? s.Name : s.Other)) v.Name = vIn ? s.Name : s.Other;
+            int best = -1; for (int i = 1; i < parts.Count; i++) if ((vIn ? counts[i].outs : counts[i].ins) > (best < 0 ? 0 : vIn ? counts[best].outs : counts[best].ins)) best = i;
+            if (best > 0 && !string.IsNullOrEmpty(vIn ? s.Other : s.Name)) parts[best].Name = vIn ? s.Other : s.Name;
         }
-        if (planes.Count == 0) return new(); var (best, cells) = planes.OrderByDescending(q => q.Value.Count).First(); V3 n = new(DX[best.k], DY[best.k], DZ[best.k]);
-        return cells.Select(c => new VesselPhysics.DecouplerCell { X = c.x, Y = c.y, Z = c.z, North = n, Impulse = UndockImpulse / cells.Count }).ToList();
     }
     /// <summary>Docked to something, but with the hatch there broken (no whole pair of ports holds them)?</summary>
     public static bool Broken(Vessel v) => v.Seams.Count > 0 && !VesselPhysics.Get(v).Ports.Any(p => Docked(v, p.x, p.y, p.z, p.n));
 
     /// <summary>Undocks every docked port pair of v (right-click on a docked 1 m port: just that pair). A pair with a hatch open stays
-    /// (<see cref="UndockRefused"/> says why). Returns how many vessels came off.</summary>
+    /// (<see cref="UndockRefused"/> says why). Only docking ports let go: what is cut is their faces and what touched across the docking
+    /// when it was made (<see cref="Vessel.DockSeam.Touch"/>); blocks built across it since, or a broken hatch, keep the two together.
+    /// Returns how many vessels came off.</summary>
     public static int Undock(Vessel v, (int x, int y, int z)? only = null)
     {
-        var cuts = new List<VesselPhysics.DecouplerCell>(); UndockRefused = null; var usedSeams = new List<Vessel.DockSeam>(); var held = new List<Vessel.DockSeam>();
+        var cuts = new List<VesselPhysics.DecouplerCell>(); UndockRefused = null; var usedSeams = new List<Vessel.DockSeam>();
         foreach (var p in VesselPhysics.Get(v).Ports)
         {
             if (!Docked(v, p.x, p.y, p.z, p.n)) continue;
@@ -315,29 +322,28 @@ public static class VesselDocking
             var seam = v.Seams.FirstOrDefault(s => s.Cells.Contains(Vessel.CellKey(p.x, p.y, p.z)) != s.Cells.Contains(Vessel.CellKey(other.Item1, other.Item2, other.Item3)));
             var here = v.At(p.x, p.y, p.z); var there = v.At(other.Item1, other.Item2, other.Item3);
             if (HatchBehavior.IsHatch(here.Id) && HatchBehavior.IsOpen(here) || HatchBehavior.IsHatch(there.Id) && HatchBehavior.IsOpen(there))
-            { UndockRefused = "Can't undock: close the hatches first"; if (seam != null) held.Add(seam); continue; }
-            // a Docking Hatch comes apart along its whole face, its push shared out; and so does hull pressed against hull all round it (a
-            // hatch in a wall: the two walls touch), as far as the touching goes on in the docking plane
+            { UndockRefused = "Can't undock: close the hatches first"; continue; }
+            // a Docking Hatch comes apart along its whole face, its push shared out; and so does hull pressed against hull round it as the
+            // two docked (a hatch in a wall: the two walls touch). A docking from before that was kept: what touches in the docking plane now
             var face = VesselEditing.Parts(v, p.x, p.y, p.z);
             foreach (var (x, y, z) in face) cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = p.n, Impulse = UndockImpulse / face.Count });
-            foreach (var (x, y, z) in Contact(v, face, p.n, seam?.Cells)) cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = p.n });
-            if (seam != null) usedSeams.Add(seam);
+            if (seam?.Touch is { } tc) { if (!usedSeams.Contains(seam)) foreach (var (k, f) in tc) { var (x, y, z) = Vessel.Unkey(k); cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = new V3(DX[f], DY[f], DZ[f]) }); } }
+            else foreach (var (x, y, z) in Contact(v, face, p.n, seam?.Cells)) cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = p.n });
+            if (seam != null && !usedSeams.Contains(seam)) usedSeams.Add(seam);
         }
-        // a docking whose hatch was broken has no pair of ports any more, but its hulls still hold: along its seam (a ship with its nose mined away
-        // could not leave until its last plate was cut by hand)
-        if (only == null) foreach (var s in v.Seams) if (!usedSeams.Contains(s) && !held.Contains(s) && SeamCuts(v, s) is { Count: > 0 } sc) { cuts.AddRange(sc); usedSeams.Add(s); }
-        if (cuts.Count == 0) return 0; GasRooms.Settle(v, 1500);
+        if (cuts.Count == 0)
+        {
+            if (UndockRefused == null && Broken(v)) UndockRefused = "Can't undock: the docking hatch is broken and only docking ports let go. Build a new hatch, or mine the blocks that hold the two";
+            return 0;
+        }
+        GasRooms.Settle(v, 1500);
         if (LaunchAutopilot.V == null && LaunchAutopilot.Phase == LaunchAutopilot.Done) LaunchAutopilot.Phase = LaunchAutopilot.Pad; // (its "DOCKED" line goes: it stayed on the HUD all the way down to the pad)
         // a ring station's bearing stays with the station: the part on the side that had it when they docked (the one nearest the joint
         // could be the ship: docked at the axial hatch, on the bearing's axis, it flew off with the whole ring on it)
         var bs0 = usedSeams.FirstOrDefault();
         Func<List<(int x, int y, int z, int id, int st)>, bool> bearingPart = bs0 == null ? null : pc => { int ins = 0; foreach (var c in pc) if (bs0.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) ins++; return bs0.HadBearing ? ins * 2 > pc.Count : ins * 2 < pc.Count; };
         var parts = VesselSplit.Split(v, cuts, hullCuts: false, bearingPart: bearingPart);
-        if (parts.Count == 1 && usedSeams.Count > 0)
-        {   // (hull against hull where the hatch's own touching does not reach: a piece between them mined out)
-            foreach (var s in usedSeams) cuts.AddRange(SeamCuts(v, s)); parts = VesselSplit.Split(v, cuts, hullCuts: false, bearingPart: bearingPart);
-        }
-        if (parts.Count == 1) UndockRefused = "Can't undock: the two hulls still touch beside the ports";
+        if (parts.Count == 1) UndockRefused = "Can't undock: blocks built across the docking hold the two together (only docking ports let go): take them off first";
         else foreach (var s in usedSeams) v.Seams.Remove(s); // (parted along it; the pieces that came off start with none)
         foreach (var pc in parts) { pc.Trans = pc.RcsTurn = new V3(); pc.Pitch = pc.Yaw = pc.Roll = 0; } // (nobody's hand on either: a trace of steering left kept the station from coasting)
         for (int i = 1; i < parts.Count; i++) { parts[i].Name = "Vessel " + parts[i].Id; apart.Add(Key(v, parts[i])); }

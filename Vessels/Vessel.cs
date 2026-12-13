@@ -56,7 +56,7 @@ public sealed class Vessel
     /// <summary>The pilot's engine groups, and the thrusters switched off with one (cell keys). Saved.</summary>
     public readonly List<EngineGroup> Groups = new(); public readonly HashSet<long> RcsOff = new();
     /// <summary>A docking's seam: the cells one side brought (CellKey), and the names of that side and the other, given back on undocking.</summary>
-    public sealed class DockSeam { public HashSet<long> Cells = new(); public string Name, Other; public bool HadBearing; }
+    public sealed class DockSeam { public HashSet<long> Cells = new(); public string Name, Other; public bool HadBearing; /** <summary>The blocks that touched across the docking when it was made: a cell of <see cref="Cells"/>' side and its face (Next) toward the other's. Undocking cuts only these and the ports: blocks built across since hold the two together. Null: docked before they were kept.</summary> */ public HashSet<(long cell, int k)> Touch; }
     /// <summary>The spin the SAS holds in HoldSpin mode, about the local axes (rad/s): constant in the vessel's own frame for a clean spin.</summary>
     public V3 SpinL;
     /// <summary>RCS translation command -1..1 along the local x, y, z axes.</summary>

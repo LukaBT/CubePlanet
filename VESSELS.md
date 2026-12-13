@@ -2071,3 +2071,14 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
   damaged save had its engines lit at 52 % and its Propellant Pump still unloading methane (293 t asked, 223.1 t moved): given methane, docked,
   the engines burnt it in seconds and the pump sent the rest back to the depot. "Earth to Ring Station 4 (repaired)" made so: undocked, 2,323
   blocks, 95.3 t oxygen and 26.5 t methane (1,463 m/s), cabin 1.01 bar.
+- **Only docking ports let go** (user's rule, later the same day; it replaces the seam cut and the UNDOCK button above). A docking now keeps
+  what touched across it as it was made (Vessel.DockSeam.Touch: a cell of the smaller side and its face toward the other, saved as "touch"):
+  the hatches' faces and, for a ship docked into a wall or onto a nose like the tanker, the hull pressed against hull round them (25 faces
+  for the test boxes' 5 x 5 walls). Undocking cuts only the docked hatches and these. A block built across the docking afterwards holds the two
+  together ("Can't undock: blocks built across the docking hold the two together"); a broken hatch leaves no port pair, so the ship can't
+  undock: build a new hatch where it was (its faces are among the kept ones) or mine the blocks that hold the two. The ENGINES page's box
+  says so, with no button. A docking saved before this has no "touch": it cuts what touches in the docking plane now, as before.
+- **Mined free**, a docking's two sides gone apart in any split (VesselDocking.Parted, from VesselSplit.Split and SplitOff): its seam goes and
+  the pieces get the two names back. The user's station had kept the seam of the docking their ship was cut out of.
+- **Tests**: DockingHatchTest: two blocks built across a docking hold it, taken off it undocks; a broken hatch can't undock, the ship's wall
+  mined away it comes off with no seam left, "Station" and "Ship" again.
