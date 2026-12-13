@@ -2161,3 +2161,24 @@ flying, for two reasons fixed here (Rendering/Effects/Shadows.cs, Energy/GasRoom
 - **Benches**: FLYREADY (how far ahead terrain is ready), SHADOWS (each cascade's redraws a second, moved or for changed chunks), ROOMS (with
   rooms not filled yet and the largest), CP_SIZE=WxH for the window. What is left while flying is mostly the terrain in view (coarse terrain
   beyond 160 blocks halves it) and the vessels' own physics.
+
+## 45. The planet from orbit: cheaper, more detailed, and its clouds (2026-12-13)
+
+Measured looking down from 90 km (the user's settings, 1920 x 1080; CP_ORBITCAM="km,lat,lon" puts the bench camera there): 170 FPS, the planet's
+far terrain 2.75 ms and its sea 2.1 ms of the GPU, though only ~150,000 triangles. Without clouds it was 0.5 ms each: the cost was their shadows.
+
+- **Cloud shadows far off.** Every pixel of the planet looked up the cloud noise where the sun's ray crosses the layer, the sea twice. The 128^3
+  noise had no mips: from orbit its 850 m shapes were read 10 to 15 texels a pixel apart, speckle that missed the cache. It has a mip chain now
+  (CloudNoise.Mips) and far lookups take the copy that fits the pixel (cMip, cDensL, cWeatherL); the clouds up close read the full one as
+  before (textureLod 0). Up close nothing changes.
+- **The sea far off** no longer works out its waves, ripples and foam where they fade to nothing (past 520 / 220 m): the same picture.
+- **Twice the detail**: a far terrain patch is a 16 x 16 grid (LodTerrain.Grid; it was 8 x 8): the triangles cost little.
+- **Clouds from orbit** (the user's request). The cloud pass gave up 70 layer-thicknesses away (16 km here), so none were drawn from orbit,
+  only their shadows. More than 8 km over the layer it now looks once where the view crosses the layer's middle (the mip that fits), lit as the
+  marched clouds are; 8 to 12 km up the two blend. The distance targets are half floats (65,504 m at most): from 90 km the ground's and the
+  clouds' distances both overflowed and the composite dropped the clouds; a cloud's is kept under 60 km, and a scene distance past that is far.
+- **Weather systems.** The 4.3 and 11 km noise covered the planet evenly (a grid of specks from orbit). A large weather of 37 and 53 km
+  (cLarge, periods that don't divide each other) now makes whole regions overcast and others clear, everywhere (the clouds over the ground are
+  the ones seen from orbit); a marched ray looks it up once where it enters the layer (gCL).
+- **Measured**: 90 km 170 to 283 FPS (GPU 5.7 to 3.3 ms) with clouds now drawn; 500 km 492 to 660; the beach unchanged (146). Flying through
+  thick cloud is still the costly case (the marched clouds: 8.6 ms at 3 km under a cloudy region). `--dxshaders` compiles them all for DirectX 11.

@@ -86,6 +86,15 @@ public class Game : GameWindow
     static void BenchView()
     {
         if (Environment.GetEnvironmentVariable("CP_HOUR") is { Length: > 0 } hs) { Sky.SUNA = (double.Parse(hs, System.Globalization.CultureInfo.InvariantCulture) - 12) / 24 * 2 * Math.PI; Sky.SunVec(); } // the ring's hour (RingDay)
+        // CP_ORBITCAM = "km,lat,lon": the free camera that high over that place, looking at the planet's middle (the planet's far terrain from orbit)
+        if (Environment.GetEnvironmentVariable("CP_ORBITCAM") is { Length: > 0 } oc && oc.Split(',') is { Length: 3 } ocp)
+        {
+            double Ov(string t) => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture);
+            V3 d = OrbitPlan.Dir(Ov(ocp[1]) * Math.PI / 180, Ov(ocp[2]) * Math.PI / 180), eye = d * (World.R + Ov(ocp[0]) * 1000);
+            var P0 = PlayerPhysics.P; P0.on = false; P0.ride = null; P0.space = true; C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+            V3 t0 = M.Nrm(M.Cross(d, Math.Abs(d.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0))); C.u = d; C.f = M.Nrm(-d * .99 + t0 * .14); // (up away from the planet, as the free camera keeps it; looking down as far as it lets)
+            if (Pilot.Seated) Pilot.Leave(); return;
+        }
         var v = PlayerPhysics.P.ride ?? Vessels.All.FirstOrDefault(); if (v == null) return;
         double[] N(string s) => s.Split(',').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         // CP_LOOKAT = "block,dx,dy,dz": the eyes (dx, dy, dz) from the first block of that name on any vessel (its own cells), looking at it

@@ -27,24 +27,34 @@ vec3 skyFog(vec3 d,vec3 up){vec3 h=d-up*dot(d,up);float l=length(h);h=l>1e-4?h/l
 // limited by a height profile (flat bases, rounded tops, taller where coverage is dense), eroded by Worley detail
 // (wispy at the bottom, billowy at the top). h = height inside the cloud layer, 0..1.
 float cRemap(float v,float l0,float h0,float l1,float h1){return l1+(v-l0)*(h1-l1)/max(h0-l0,1e-4);}
-float cWeather(vec3 p){float a=texture(uCloudN,p*(1./11000.)+uWindW).r,b=texture(uCloudN,p*(1./4300.)+vec3(.37,.11,.71)+uWindW*2.).g;
- return clamp((a*.7+b*.5-.62)*2.4+uCov*1.1,0.,1.);}
+// the large weather: whole systems of cloud and of clear sky, tens of km across (37 and 53 km: together they don't visibly repeat; the 4.3 and
+// 11 km noise alone covered the planet evenly, a grid of specks from orbit). gCL: set once for a ray that stays within a few km of one place
+float gCL=-1.;
+float cMip(float d,float per){return max(0.,log2(d*1.3e-3*128./per));}
+float cLarge(vec3 p,float d){return textureLod(uCloudN,p*(1./53000.)+vec3(.13,.71,.29)+uWindW*.3,cMip(d,53000.)).r*.6+textureLod(uCloudN,p*(1./37000.)+vec3(.61,.17,.83)+uWindW*.5,cMip(d,37000.)).g*.4;}
+float cWeather(vec3 p){float a=textureLod(uCloudN,p*(1./11000.)+uWindW,0.).r,b=textureLod(uCloudN,p*(1./4300.)+vec3(.37,.11,.71)+uWindW*2.,0.).g;
+ return clamp((a*.7+b*.5-.62)*2.4+uCov*1.1+((gCL>=0.?gCL:cLarge(p,0.))-.5)*1.8,0.,1.);}
 float cDens(vec3 p,float h,bool lite){
  float wc=cWeather(p);if(wc<.01)return 0.;
  float top=.3+.65*wc,prof=smoothstep(0.,.07,h)*(1.-smoothstep(top*.5,top,h));
- float sh=cRemap(texture(uCloudN,p*(1./850.)+uWind).r*prof,1.-wc,1.,0.,1.);
+ float sh=cRemap(textureLod(uCloudN,p*(1./850.)+uWind,0.).r*prof,1.-wc,1.,0.,1.);
  if(sh<=0.||lite)return smoothstep(0.,.3,sh);
- vec3 dt=texture(uCloudN,p*(1./150.)+uWindD).gba;float det=dt.x*.625+dt.y*.25+dt.z*.125;
+ vec3 dt=textureLod(uCloudN,p*(1./150.)+uWindD,0.).gba;float det=dt.x*.625+dt.y*.25+dt.z*.125;
  return smoothstep(0.,.3,cRemap(sh,mix(1.-det,det,clamp(h*3.,0.,1.))*.5,1.,0.,1.));} // steep ramp = crisp edges
 // cloud shadow on the ground: density where the sun ray crosses the lower part of the layer
-float cloudSh(vec3 wp){if(uCloudOn<.5)return 1.;float rm=uRc0+(uRc1-uRc0)*.3,b=dot(wp,uS),c=dot(wp,wp)-rm*rm,h=b*b-c;if(h<0.)return 1.;
- float t=-b+sqrt(h);if(t<0.)return 1.;return 1.-.8*smoothstep(0.,.35,cDens(wp+uS*t,.3,true));}
+// seen from far (d: how far, m): the noise's smaller copy (mip) that fits a pixel there (about 1.3 mm a metre at this field of view), so the shapes stay,
+// filtered, instead of speckling and missing the cache; up close the full one, as cDens's lite look
+float cWeatherL(vec3 p,float d){float a=textureLod(uCloudN,p*(1./11000.)+uWindW,cMip(d,11000.)).r,b=textureLod(uCloudN,p*(1./4300.)+vec3(.37,.11,.71)+uWindW*2.,cMip(d,4300.)).g;return clamp((a*.7+b*.5-.62)*2.4+uCov*1.1+(cLarge(p,d)-.5)*1.8,0.,1.);}
+float cDensL(vec3 p,float h,float d){float wc=cWeatherL(p,d);if(wc<.01)return 0.;float top=.3+.65*wc,prof=smoothstep(0.,.07,h)*(1.-smoothstep(top*.5,top,h));
+ return smoothstep(0.,.3,cRemap(textureLod(uCloudN,p*(1./850.)+uWind,cMip(d,850.)).r*prof,1.-wc,1.,0.,1.));}
+float cloudSh(vec3 wp,float dist){if(uCloudOn<.5)return 1.;float rm=uRc0+(uRc1-uRc0)*.3,b=dot(wp,uS),c=dot(wp,wp)-rm*rm,h=b*b-c;if(h<0.)return 1.;
+ float t=-b+sqrt(h);if(t<0.)return 1.;return 1.-.8*smoothstep(0.,.35,cDensL(wp+uS*t,.3,dist));}
 // direct sun + moon + hemispheric sky ambient + a dim head-torch in caves
 // gSE: the sun's height to use instead of its height over the planet at the point (a vessel's outside: eclSE)
 float gSE=-9.;
 vec3 lightIt(vec3 alb,vec3 n,vec3 up,vec3 wp,float sky,float sh,float dist){
  float se=gSE>-8.?gSE:dot(uS,up),dayF=smoothstep(-.16,.3,se),tw=1.-smoothstep(0.,.42,abs(se+.03));
- vec3 dir=sunCol(se)*2.7*max(dot(n,uS),0.)*sh*cloudSh(wp)*(1.-.8*uOvc);
+ vec3 dir=sunCol(se)*2.7*max(dot(n,uS),0.)*sh*cloudSh(wp,dist)*(1.-.8*uOvc);
  vec3 ambS=mix(vec3(.05,.07,.15),vec3(.5,.62,.9),dayF)+vec3(.3,.13,.06)*tw*.3;
  vec3 ambG=mix(vec3(.03,.035,.06),vec3(.3,.27,.22),dayF);
  vec3 amb=mix(ambG,ambS,dot(n,up)*.5+.5)*mix(.08,1.,sky)*gAO;dir*=.55+.45*gAO;
@@ -103,19 +113,21 @@ vec3 gNP,gLU;
 vec3 waterShade(vec3 wp,vec3 V,vec3 n,vec3 up,vec3 alb,float dist,float dep,out float al){
  vec3 ng=n,t1=normalize(cross(up,vec3(.31,.83,.47))),t2=cross(up,t1);vec2 p=vec2(dot(gNP,vec3(.62,.21,-.75)),dot(gNP,vec3(-.35,.9,.27)));
  float T=uWTm,lod=1.-smoothstep(40.,220.,dist),lw=1.-smoothstep(150.,520.,dist),topF=max(dot(ng,up),0.);
- vec4 wvv=waveSum(up)*(1.-gCalm);
+ vec4 wvv=vec4(0.);vec3 nw=ng;
+ if(lw>0.||lod>0.){ // (beyond 520 m they all fade to nothing: not worked out)
+ wvv=waveSum(up)*(1.-gCalm);
  vec2 g=vec2(1.,.3)*(1.7*.6*cos(1.7*dot(vec2(1.,.3),p)+T*1.3))+vec2(-.4,1.)*(2.3*.5*cos(2.3*dot(vec2(-.4,1.),p)-T*1.1))
   +vec2(.8,-.7)*(3.1*.3*cos(3.1*dot(vec2(.8,-.7),p)+T*1.7))+vec2(-.9,-.4)*(4.7*.2*cos(4.7*dot(vec2(-.9,-.4),p)-T*2.1));
  vec3 q=gNP*.09+vec3(T*.011,T*.007,T*.009);float h0=texture(uN,q).r;g+=vec2(texture(uN,q+t1*.02).r-h0,texture(uN,q+t2*.02).r-h0)*17.;
  vec3 q2=gNP*.4+vec3(-T*.03,T*.02,T*.025);float h1=texture(uN,q2).r;g+=vec2(texture(uN,q2+t1*.02).r-h1,texture(uN,q2+t2*.02).r-h1)*10.;
- vec3 nw=normalize(ng-wvv.yzw*lw*topF-(t1*g.x+t2*g.y)*.03*lod*uWR*(1.+1.5*uSea)*topF);
+ nw=normalize(ng-wvv.yzw*lw*topF-(t1*g.x+t2*g.y)*.03*lod*uWR*(1.+1.5*uSea)*topF);}
  bool under=dot(-V,ng)<0.;if(under)nw=-nw;
  float cs=max(dot(-V,nw),0.);
  bool rl=gRing>=0.;float se=dot(uS,gLU),dayF=rl?gRing:smoothstep(-.16,.3,se),dd=smoothstep(.04,.9,dep);
  vec3 wc=mix(vec3(.04,.46,.47),vec3(.01,.06,.2),dd);wc=mix(wc,alb*.7,.25);wc*=1.-.4*uStorm;
  vec3 body=(rl?lightRing(wc,nw,up,1.,gRing):lightIt(wc,nw,gLU,wp,1.,1.,dist))*.85+wc*.12*dayF*(1.-dd);
  float foam=0.;
- if(topF>.9){
+ if(topF>.9&&lod>0.){ // (foam fades out by 220 m)
   foam=smoothstep(.76,.9,texture(uN,gNP*.45+vec3(T*.02,-T*.015,0.)).r)*(1.-smoothstep(.1,.2,dep))*.6;
   float cr=smoothstep(.55,.9,wvv.x/waveMax())*smoothstep(.4,.7,texture(uN,gNP*.3+vec3(T*.03,0.,T*.02)).r)*.6;
   foam=max(foam,cr)*lod*uWF*(1.+1.2*uSea);

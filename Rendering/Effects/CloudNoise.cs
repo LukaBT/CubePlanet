@@ -18,6 +18,24 @@ public static class CloudNoise
         return d;
     }
 
+    /// <summary>The noise and its smaller copies (mips: each 2 x 2 x 2 texels averaged, down to one), so far-off pixels sample one that fits them
+    /// (the planet's cloud shadows and its clouds from orbit; the clouds up close keep using the full one).</summary>
+    public static byte[][] Mips(byte[] d0)
+    {
+        var l = new List<byte[]> { d0 }; int s = S;
+        while (s > 1)
+        {
+            var a = l[^1]; int h = s / 2; var b = new byte[h * h * h * 4];
+            for (int z = 0; z < h; z++) for (int y = 0; y < h; y++) for (int x = 0; x < h; x++) for (int c = 0; c < 4; c++)
+                        {
+                            int sum = 0; for (int k = 0; k < 8; k++) sum += a[(((z * 2 + (k >> 2)) * s + (y * 2 + ((k >> 1) & 1))) * s + (x * 2 + (k & 1))) * 4 + c];
+                            b[((z * h + y) * h + x) * 4 + c] = (byte)((sum + 4) / 8);
+                        }
+            l.Add(b); s = h;
+        }
+        return l.ToArray();
+    }
+
     static uint Hash(int x, int y, int z, int s)
     {
         unchecked

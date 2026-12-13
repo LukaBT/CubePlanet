@@ -15,6 +15,9 @@ public static class LodTerrain
     internal static readonly HashSet<long> lodPending = new();
     internal static readonly System.Collections.Concurrent.ConcurrentQueue<(long k, float[] vd, V3 o, int gen)> lodDone = new();
     internal const int LOD_INFLIGHT = 48;
+    /// <summary>Cells along a patch's side (its vertices: Grid + 3 a side with the skirts). 16: the planet from orbit twice as detailed as with 8
+    /// (the triangles cost little; the patches' pixels cost the time).</summary>
+    internal const int Grid = 16;
     internal static long LodKey(int f, int lv, int i, int j) => (((long)f * 16 + lv) * 4096 + i) * 4096 + j;
     internal static LodMesh TryLod(int f, int lv, int i, int j)
     {
@@ -48,7 +51,7 @@ public static class LodTerrain
     }
     internal static (float[] vd, V3 o) BuildLodData(int f, int lv, int i, int j)
     {
-        double a = PI / 2 / (1 << lv), u0 = -PI / 4 + i * a, v0 = -PI / 4 + j * a; const int G = 8, S = G + 3;
+        double a = PI / 2 / (1 << lv), u0 = -PI / 4 + i * a, v0 = -PI / 4 + j * a; const int G = Grid, S = G + 3;
         double sk = a * R * .12 + 1, lw = a * R / G * 1.2, seg = a * R / G; int seaSk = (int)Math.Ceiling(seg * seg / (8 * R) * 2 + 2);
         V3 o = GpA(f, u0 + a / 2, v0 + a / 2, R);
         var vd = new float[S * S * 12]; var pp = new double[S * S * 3]; int p = 0;

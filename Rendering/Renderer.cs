@@ -67,15 +67,15 @@ public static class Renderer
         // entity skins (layer = the skin's place in entity_texture_definitions.txt; each skin at the top-left of its layer), no mips
         var et = GameAssets.EntityTex;
         Gpu.texEntities = Gpu.MakeTexture(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, 4, (uint)et.W, (uint)et.H, 1, (uint)Math.Max(1, et.Count), new[] { et.Layers }, Filter.Nearest, Filter.Nearest, SamplerMipmapMode.Nearest, SamplerAddressMode.ClampToEdge);
-        // 128^3 cloud noise (cached on disk after the first start)
-        Gpu.texCloud = Gpu.MakeTexture(ImageType.Type3D, ImageViewType.Type3D, Format.R8G8B8A8Unorm, 4, CloudNoise.S, CloudNoise.S, CloudNoise.S, 1, new[] { CloudNoise.Get(Gpu.Cache) }, Filter.Linear, Filter.Linear, SamplerMipmapMode.Nearest, SamplerAddressMode.Repeat);
+        // 128^3 cloud noise (cached on disk after the first start) and its mips (far-off pixels: cloud shadows and the clouds from orbit)
+        Gpu.texCloud = Gpu.MakeTexture(ImageType.Type3D, ImageViewType.Type3D, Format.R8G8B8A8Unorm, 4, CloudNoise.S, CloudNoise.S, CloudNoise.S, 1, CloudNoise.Mips(CloudNoise.Get(Gpu.Cache)), Filter.Linear, Filter.Linear, SamplerMipmapMode.Linear, SamplerAddressMode.Repeat);
         // 64^3 tiling noise (does not depend on the seed, so it is built once at startup)
         Gpu.texNoise = Gpu.MakeTexture(ImageType.Type3D, ImageViewType.Type3D, Format.R8Unorm, 1, 64, 64, 64, 1, new[] { NoiseVolume.Build() }, Filter.Linear, Filter.Linear, SamplerMipmapMode.Nearest, SamplerAddressMode.Repeat);
         // highlight box indices (36 triangle + 24 line indices)
         ushort[] hi = { 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7 };
         hlIdx = Gpu.Upload(hi, hi.Length, Array.Empty<byte>(), 0);
-        // every LOD patch is the same 11x11 grid, so they all share one index buffer
-        const int S = 11; var ix = new ushort[(S - 1) * (S - 1) * 6]; int p = 0;
+        // every LOD patch is the same grid (LodTerrain.Grid + 3 a side), so they all share one index buffer
+        const int S = LodTerrain.Grid + 3; var ix = new ushort[(S - 1) * (S - 1) * 6]; int p = 0;
         for (int gi = 0; gi < S - 1; gi++) for (int gj = 0; gj < S - 1; gj++) { int q = gi * S + gj; ix[p++] = (ushort)q; ix[p++] = (ushort)(q + 1); ix[p++] = (ushort)(q + S); ix[p++] = (ushort)(q + 1); ix[p++] = (ushort)(q + S + 1); ix[p++] = (ushort)(q + S); }
         lodIdx = Gpu.Upload(ix, ix.Length, Array.Empty<byte>(), 0); lodN = (uint)ix.Length;
     }

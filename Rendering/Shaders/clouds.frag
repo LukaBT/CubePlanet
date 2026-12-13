@@ -6,6 +6,17 @@ void main(){
  vec2 uv=vec2(vQ.x*.5+.5,.5-.5*vQ.y);vec3 d=viewRay(),ro=uC;float r=length(ro);
  vec4 g4=textureGather(uSrc,uv,0);float sd=max(max(g4.x,g4.y),max(g4.z,g4.w)); // farthest scene point under this half-res pixel
  o=vec4(0.);oD=60000.;
+ // high over the layer (from orbit): one look where the view crosses its middle, its shapes from the noise's mip that fits the pixel, lit as
+ // the marched clouds are (sun, silver lining, sky), instead of marching through it (that stopped 70 layer-thicknesses away: from orbit no
+ // clouds were drawn); 8 to 12 km over it the two blend. A scene distance past 60 km is the half float's limit: far
+ float hiW=r>uRc1?smoothstep(8000.,12000.,r-uRc1):0.;vec4 hc=vec4(0.);float hT=60000.;
+ if(hiW>0.){vec2 m=rs(ro,d,(uRc0+uRc1)*.5);
+  if(m.x>0.&&(m.x<sd||sd>60000.)){hT=m.x;vec3 p=ro+d*hT,pu=normalize(p);float se=dot(uS,pu);
+   float al=smoothstep(.02,.45,cDensL(p,.5,hT))*smoothstep(.03,.25,abs(dot(d,pu)));
+   float cosT=dot(d,uS),ph=mix(hg(cosT,.6),hg(cosT,-.25),.35)*12.566,dayF=smoothstep(-.16,.3,se);
+   vec3 c=sunCol(se)*2.7*(.5*ph+.4)*(1.-.5*uStorm)+mix(vec3(.03,.04,.08),vec3(.5,.6,.85),dayF)*(1.-.45*uStorm);
+   hc=vec4(tmap(c),al);}
+  o=vec4(hc.rgb,hc.a*hiW);oD=min(hT,60000.);if(hiW>=1.)return;} // (the distances are half floats, 65,504 at most: from 90 km up the ground's and the clouds' both overflowed and the clouds were left out)
  vec2 a=rs(ro,d,uRc1),b=rs(ro,d,uRc0);float t0,t1;
  if(a.y<0.)return;
  if(r<uRc0){if(rs(ro,d,uR).x>0.)return;t0=b.y;t1=a.y;}
@@ -13,6 +24,7 @@ void main(){
  else{if(a.x<0.)return;t0=a.x;t1=b.x>t0?b.x:a.y;}
  float th=uRc1-uRc0;t1=min(t1,t0+th*(r>uRc1?3.:12.));t1=min(t1,sd); // grazing rays: the first ~12 layer-thicknesses decide what you see
  float far=th*70.;if(t1<=t0||t0>far)return;
+ gCL=cLarge(ro+d*t0,0.); // (the large weather where the ray enters: it hardly changes over the few km it marches)
  float len=t1-t0,N=uCloudQ,jt=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),T=1.,tHit=-1.;vec3 L=vec3(0.);
  float cosT=dot(d,uS),ph=mix(hg(cosT,.6),hg(cosT,-.25),.35)*12.566; // two-lobe phase: bright silver lining toward the sun
  int NL=uCloudQ>50.?6:uCloudQ>30.?5:3;
@@ -36,4 +48,4 @@ void main(){
  if(r>uRc1)al*=smoothstep(.4,.75,abs(dot(d,normalize(ro+d*t0))));
  vec3 c=L/max(1.-T,1e-3);float tf=tHit>0.?tHit:t0;
  float hz=max(1.-exp(-tf*uCF*.35),smoothstep(far*.25,far,tf));c=mix(c,skyFog(d,ro/r),hz);al*=1.-.9*hz*hz; // fade into the haze with distance
- o=vec4(tmap(c),al);oD=tf;}
+ vec4 mc=vec4(tmap(c),al);o=hiW>0.?vec4(mix(mc.rgb,hc.rgb,hc.a>0.?hiW:0.),mix(mc.a,hc.a,hiW)):mc;oD=min(hiW>0.&&hc.a>0.?min(tf,hT):tf,60000.);}
