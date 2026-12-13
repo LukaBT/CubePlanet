@@ -12,9 +12,11 @@ public class Game : GameWindow
     double lastT, editT, lastSpace, lastW, lastRender; bool blockClick; int hudFrame; string hudCache = "";
     bool wDown, autoLow, vkFallback; int startFrames;
 
+    /// <summary>The window's size at the start: 1280 x 720, or CP_SIZE="WxH" (benches at the player's own screen size).</summary>
+    static Vector2i StartSize() => Environment.GetEnvironmentVariable("CP_SIZE")?.Split('x') is { Length: 2 } wh && int.TryParse(wh[0], out int sw) && int.TryParse(wh[1], out int sh) ? new Vector2i(sw, sh) : new Vector2i(1280, 720);
     public Game() : base(GameWindowSettings.Default, new NativeWindowSettings
     {
-        ClientSize = new Vector2i(1280, 720), Title = "Cube Planet", API = ContextAPI.NoAPI, // Vulkan / Direct3D 11: GLFW creates no GL context
+        ClientSize = StartSize(), Title = "Cube Planet", API = ContextAPI.NoAPI, // Vulkan / Direct3D 11: GLFW creates no GL context
     }) { }
 
     protected override void OnLoad()
