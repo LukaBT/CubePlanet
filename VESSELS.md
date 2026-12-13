@@ -2243,3 +2243,38 @@ autopilot landing a rocket on one. This is step 1 (Vessels/Buoyancy.cs).
   the water (top-heavy, it falls over in about 20 s and floats on its side, 403 m^3 under for its 414 t) and the hydrogen balloon (it rises
   about 8.5 m/s, turned so its heavy valve hangs down, until the thinner air holds up just its weight). Settling, the world's physics took
   23 ms a second of game time with the Starship awake (the water's part about 6 ms).
+
+## 48. Propellers, fins and rudders, and the helm (2026-12-13)
+
+Step 2 of the plan in section 47: parts that push on whatever they are in, so boats can be driven (Vessels/Propulsion.cs).
+
+- **Propeller** (new block, 150 kg): electric, 15 E/s (184 kW) at full throttle from its network (touching a battery or on a cable), a
+  0.9 m disk. It pushes away from its north face like an engine's nozzle, and its thrust is what that power gives its disk in what it is in
+  (momentum theory: P = T (V/2 + sqrt(V^2/4 + T / 2 rho A)), 75 % of the power ahead, 50 % astern): 28.9 kN standing still in water,
+  3.1 kN in air (the ratio (1000 / 1.2)^(1/3) = 9.4), nothing in a vacuum. The throttle runs -1..1 on a vessel with propellers (astern);
+  crossing zero it stops there until the key is pressed again. Its blades turn as drawn. A battery (2,000 E) runs one for 133 s at full.
+- **Fin** (the rocket's fin block, now with lift): a flat plate that pushes along its normal by 1/2 rho v^2 S CN(a) in the flow it meets,
+  CN = 2 pi A / (A + 2) a (A its aspect ratio, 1: 2.09 a radian) up to the stall at 17 degrees, then toward a flat plate's 1.2 sin a, and
+  skin friction. A keel in water, a tail on a rocket. Its old flat-plate drag (1.05) is 0.05 now: the fin's own force is that drag. The
+  small rocket of --demolaunch still flies its whole mission and docks (1,699 s).
+- **Rudder** (new block): a fin hinged about its up, turning up to 30 degrees at 69 degrees a second. With a key held it turns, to the stall
+  at most, whichever way gives the torque asked for (worked out from where it is, as the RCS picks thrusters: a rudder at the bow turns the
+  other way); with nothing held, the SAS turns it to brake the turning. A fin behind a propeller is in its wash (1.5 x the induced speed
+  through the disk faster), so a boat steers at any speed, as real ones do.
+- **Helm** (new block, a seat with a wheel): a command seat whose front is where the vessel goes (a pod's top is where a rocket goes).
+  W / S pitch about its right, A / D turn about its up, Q / E roll about its front; the chase camera keeps the horizon level (the boat
+  heels, the view doesn't) and stays over the water.
+- **Assembling without a launch pad**: a vessel touching no ground at all is assembled where it is (a boat built in the water floats off,
+  a craft built on nothing falls); touching the ground it is refused as before.
+- **Fixed on the way**: the water's rocking damping (section 47) damped turning about the vertical too (a boat with full rudder turned
+  at 0.13 rpm); it damps only rocking now. The water's extra drag at low speed (the waves it makes) is 0.3 m/s, not 1.
+- **Checks** (BoatTest, 9): a 5 x 3 x 12 planks boat with a battery, a propeller under its stern, a rudder in the wash and a keel: 28.7
+  kN at the start (momentum theory 28.7); it settles at 2.0 m/s (its blunt bow is a 5 x 2 m plate pushing water); the rudder turns it left
+  61 degrees in 15 s and right 133 in 30, and the SAS stops the turn; astern 1.7 m/s; no push with the battery flat; the same propeller in
+  the air 9.4 times weaker; a keel slows sideways drift (0.94 m/s against 1.10 after 3 s); a helm's frame faces where it points; a fin's
+  lift curve.
+- **Demo** (--demoboats NAME): a motorboat 3 x 3 x 16 (108.9 t) with eight batteries and three propellers, a rudder in each one's wash, the
+  player at its helm. Full throttle: 3.6 m/s (13 km/h) at 65.6 kN; A held at full: 0.8 rpm, a circle about 22 m across, heeling 14
+  degrees, 1.8 m/s. Bench switch CP_HELM=throttle,turn holds the keys.
+- **Not yet**: drag sees only each cell's face, not the slope a stepped bow makes, so block hulls are slow; propellers have no torque
+  reaction (helicopters, step 5); a burning engine to turn a propeller (only electric ones now).

@@ -415,6 +415,8 @@ public class Game : GameWindow
     /// warp): a look from the control building, M, the countdown at 10x, liftoff at 1x, the climb at 5x, the coast at 10x, the orbit at
     /// 50x, the approach at 10x and the docking at 5x, M back to the building. A picture with the HUD at each step; true when done.</summary>
     int playShot, playPh = -1; double playNext = 3, playPhAt;
+    /// <summary>Benches: CP_HELM=throttle,turn holds the seat's throttle and its turn (A = +1) as if the keys were held.</summary>
+    static readonly (double thr, double turn)? HelmHold = Environment.GetEnvironmentVariable("CP_HELM") is { } hv && hv.Split(',') is { Length: 2 } hp ? (double.Parse(hp[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(hp[1], System.Globalization.CultureInfo.InvariantCulture)) : null;
     /// <summary>--fccheck prefix (a bench with --world, --benchplayer and a pilot in a pod): the flight computer opened, a picture of each page (and
     /// of each scrolled down), prefix_N.png.</summary>
     int fcShot, fcStep; double fcNext = 6;
@@ -752,6 +754,7 @@ public class Game : GameWindow
         {
             if (yaw != 0 || pit != 0) Camera.Turn(yaw * 1.8 * dt, pit * 1.8 * dt);
             if (Pilot.Seated) Pilot.Controls(kb, dt, menu);
+            if (Pilot.Seated && HelmHold is { } hh) { Pilot.V.Throttle = hh.thr; var (hx, hy, hz) = Pilot.PodFrame(); V3 hu = Pilot.Helm ? hy * hh.turn : hz * hh.turn; Pilot.V.Pitch = hu.X; Pilot.V.Roll = hu.Y; Pilot.V.Yaw = hu.Z; } // (benches: CP_HELM)
             else if (LaunchAutopilot.Watching) { } // watching the launch: the player waits where they stand
             else if (PlayerPhysics.P.on && !PlayerPhysics.P.space && PlayerPhysics.P.ride == null) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
             else if (!PlayerPhysics.P.on)

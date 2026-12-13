@@ -310,11 +310,12 @@ public static class Buoyancy
         V3 cbW = v.ToWorld(Mo / V), Fb = upW * (s.Rho * gl * V);
         F += Fb; T += M.Cross(cbW - comW, Fb); held = s.Held = s.Rho * V / m;
         // the liquid soaks up bobbing and rocking (waves carry it away): about a seventh of critical damping up and down, and the
-        // rocking a share of the way each second as much as it is held up
+        // rocking (not turning about the vertical) a share of the way each second as much as it is held up
         double vup = M.Dot(v.Vel, upW), c = .3 * Math.Sqrt(s.Rho * gl * Math.Max(awp, 1) * m), f = Math.Min(c * h / m, .5) * m / h;
         F -= upW * (vup * f);
         double kw = Math.Min(1, held) * .6; var Iw = VesselPhysics.WorldInertia(v);
-        T -= Mul(Iw, v.AngVel) * Math.Min(kw, .5 / h);
+        V3 rock = v.AngVel - upW * M.Dot(v.AngVel, upW); // (rocking only: turning about the vertical is the water's drag on the hull and its fins)
+        T -= Mul(Iw, rock) * Math.Min(kw, .5 / h);
         return true;
     }
     static V3 Mul(double[,] A, V3 x) => new(A[0, 0] * x.X + A[0, 1] * x.Y + A[0, 2] * x.Z, A[1, 0] * x.X + A[1, 1] * x.Y + A[1, 2] * x.Z, A[2, 0] * x.X + A[2, 1] * x.Y + A[2, 2] * x.Z);

@@ -19,7 +19,7 @@ public sealed class CommandPodBehavior : BlockBehavior
         {
             askPos = p; askT = now; Highlight.ClearMarks();
             foreach (var c in plan.Cells.Take(1500)) Highlight.Mark(Highlight.CellCorners(c), 1f, 1f, 1f, 6);
-            UI.Note($"Assemble: {plan.Cells.Count} blocks, {Mass.Text(plan.Mass)}, centre of mass {plan.CoMHeight:0.0} m above the pad. Use again to assemble", 6);
+            UI.Note($"Assemble: {plan.Cells.Count} blocks, {Mass.Text(plan.Mass)}, {(double.IsNaN(plan.CoMHeight) ? "on no launch pad (it floats or falls where it is)" : $"centre of mass {plan.CoMHeight:0.0} m above the pad")}. Use again to assemble", 6);
             return true;
         }
         askT = 0; Highlight.ClearMarks();

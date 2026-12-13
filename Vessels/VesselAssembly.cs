@@ -20,6 +20,7 @@ public static class VesselAssembly
         "farmland", "crop", "sprinkler", // farms (4d)
         "hatch", "airlock", // pressure hatches and the airlock panel (section 16)
         "heater", "thermostat", "radiator", "propellant_pump", "landing_leg", "elevator", "elevator_car", "elevator_stop", "sign", "ion_engine", "nuclear_engine",
+        "propeller", "control_fin", // boats and the like (section 48)
         // machines aboard (section 25): rotation (shafts, gearboxes, motors, generators, mills, the mechanical pump, wind turbines), the
         // coal furnace and generator (fire needs the air's oxygen), industry, transformers, belts and extractors, miners (they dig the ground
         // under a landed vessel), water machines (the vessel's water: a drain into its store, a spring out of it, turbines)
@@ -62,7 +63,8 @@ public static class VesselAssembly
                 if (Placed(nb)) q.Enqueue(nb);
             }
         }
-        if (padTop == int.MinValue || pod.Y <= padTop) return Fail(pl, "A rocket must stand on launch pad blocks (none under this one)", pod);
+        // (no launch pad: it must touch no ground at all, pass 2: a boat built in the water floats off, a craft built on nothing falls)
+        if (padTop != int.MinValue && pod.Y <= padTop) return Fail(pl, "The seat must be above the launch pad", pod);
         pl.PadTop = padTop;
         // pass 2: the vessel: everything connected above the pad's top
         seen = new HashSet<BlockPos> { pod }; q.Clear(); q.Enqueue(pod);
@@ -80,14 +82,14 @@ public static class VesselAssembly
                 int id = nb.Id; if (!Connects(id) || IsPad(id)) continue;
                 if (nb.B == pod.B && nb.F == pod.F && nb.Y <= padTop) continue;
                 seen.Add(nb);
-                if (!Placed(nb)) return Fail(pl, $"{DEFS[id]?.Name ?? "This block"} is part of the ground: leave a gap, or make it a launch pad", nb);
+                if (!Placed(nb)) return Fail(pl, $"{DEFS[id]?.Name ?? "This block"} is part of the ground: leave a gap (build it in the water, or on launch pad blocks)", nb);
                 q.Enqueue(nb);
             }
         }
         V3 s = new(); double m = 0;
         foreach (var p in pl.Cells) { double cm = Vessel.CellMass(p.Id, BlockStates.Entity(p)); m += cm; s += p.Center * cm; }
         pl.Mass = m; pl.CoM = m > 0 ? s * (1 / m) : pod.Center;
-        pl.CoMHeight = pl.CoM.Len - (bands[pod.B].inner + padTop + 1);
+        pl.CoMHeight = padTop == int.MinValue ? double.NaN : pl.CoM.Len - (bands[pod.B].inner + padTop + 1);
         pl.Ok = true; return pl;
     }
 

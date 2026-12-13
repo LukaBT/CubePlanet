@@ -83,6 +83,7 @@ public static partial class SelfTest
         MachinesAboardTest();
         EnginesTest();
         FloatTest();
+        BoatTest();
         StationTest();
         VesselLifeTest();
         HatchTest();
@@ -520,8 +521,13 @@ public static partial class SelfTest
         gch.d[gi] = 0;
         At(1, 3, 0).Set(Id("furnace")); var badM = VesselAssembly.Make(pod); At(1, 3, 0).Set(0);
         Check(badM.Ok || !(badM.Why ?? "").Contains("can't be on a vessel"), $"assembling with a machine on it (a coal furnace) is not refused for it: machines go aboard ({(badM.Ok ? "assembled" : badM.Why)})");
-        At(6, 0, 0).Set(Id("stone")); At(6, 1, 0).Set(Id("command_pod")); var badP = VesselAssembly.Make(At(6, 1, 0));
-        Check(!badP.Ok && badP.Why.Contains("launch pad"), $"a pod not on a launch pad is refused ({badP.Why})");
+        // no launch pad (VESSELS.md section 48): touching no ground it is a vessel where it is (in the air here: it falls); with the
+        // ground under it, refused
+        At(6, 0, 0).Set(Id("stone")); At(6, 1, 0).Set(Id("command_pod")); var airP = VesselAssembly.Make(At(6, 1, 0));
+        var ug = At(6, -1, 0); var uch = chunks[ck(bi, f, ug.X >> 5, ug.Y >> 5, ug.Z >> 5)]; int ui = (ug.X & 31) + 32 * ((ug.Z & 31) + 32 * (ug.Y & 31));
+        uch.d[ui] = (ushort)Id("stone"); var badP = VesselAssembly.Make(At(6, 1, 0)); uch.d[ui] = 0;
+        Check(airP.Ok && airP.Cells.Count == 2 && double.IsNaN(airP.CoMHeight) && !badP.Ok && badP.Why.Contains("ground"),
+              $"a pod on a stone on no launch pad: in the air it is a vessel ({(airP.Ok ? $"{airP.Cells.Count} blocks" : airP.Why)}); on the ground refused ({badP.Why})");
         // ---- the plan: 5 rocket blocks + chest + 3 planks; not the pad, the stone under it, nor the planks 3 blocks away
         var plan = VesselAssembly.Make(pod);
         var want = new[] { At(0, 1, 0), At(0, 2, 0), At(0, 3, 0), At(0, 4, 0), At(0, 5, 0), At(1, 2, 0), At(-1, 1, 0), At(-1, 2, 0), At(-1, 3, 0) };

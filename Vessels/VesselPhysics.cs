@@ -100,6 +100,8 @@ public static class VesselPhysics
         List<(V3 lo, List<int> idx)> shellBoxes; object shellBoxesOf;
         void EnsureDrag() { if (!dragDone) { dragDone = true; MakeDrag(V, cda, cp, spread, faces); } }
         public double WheelTorque;
+        /// <summary>Propellers and fins (Propulsion): where each is and which way it pushes or faces (the vessel's frame).</summary>
+        public readonly List<Propulsion.PropCell> Props = new(); public readonly List<Propulsion.FinCell> Fins = new();
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
         /// of its face (cell coordinates; a 1 m port: its own cell) and its size (m).</summary>
@@ -224,6 +226,12 @@ public static class VesselPhysics
                 inf.Ports.Add((x, y, z, NorthDir(d, st), c, Math.Max(1, (int)Math.Round(p.DockingSize))));
             }
             inf.WheelTorque += p.WheelTorque;
+            if (p.Prop != null || p.Fin != null)
+            {
+                var (no, upd, hinge) = Propulsion.Axes3(v, x, y, z, id, st); V3 at = v.Point(x + .5, y + .5, z + .5);
+                if (p.Prop != null) inf.Props.Add(new Propulsion.PropCell { X = x, Y = y, Z = z, D = p.Prop, Dir = -no, At = at }); // (it pushes away from its north face, as an engine)
+                if (p.Fin != null) inf.Fins.Add(new Propulsion.FinCell { X = x, Y = y, Z = z, D = p.Fin, N = p.Fin.NormalX ? M.Cross(upd, -no) : no, Hinge = hinge, At = at });
+            }
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
         var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)
@@ -368,7 +376,7 @@ public static class VesselPhysics
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
-            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
+            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0 && !(v.Throttle != 0 && Get(v).Props.Count > 0)) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) coast {Ms(tp):0.0} ms"); continue; }
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
@@ -517,8 +525,8 @@ public static class VesselPhysics
             for (int k = 0; k < 6; k++)
             {
                 if (inf.CdA[k] <= 0) continue;
-                // the share of this side's faces in the liquid: the liquid's drag there (with a little more at low speed: the waves it
-                // makes), the air's on the rest
+                // the share of this side's faces in the liquid: the liquid's drag there (with a little more at low speed, 0.3 m/s: the waves
+                // it makes), the air's on the rest
                 double share = 0; V3 atW = new();
                 if (wet && Buoyancy.Under(v, inf.Faces[k], out share, out V3 atL)) atW = v.ToWorld(atL);
                 V3 nW = v.DirToWorld(Dirs[k]);
@@ -538,14 +546,16 @@ public static class VesselPhysics
                     if (s2 >= 1e-12 && c > 0)
                     {
                         // (at most half the speed there in a step: a light boat hitting the water fast would bounce back out)
-                        double mag = Math.Min(.5 * rhoW * s * (s + 1) * inf.CdA[k] * share * c, .5 * m * s / h);
+                        double mag = Math.Min(.5 * rhoW * s * (s + .3) * inf.CdA[k] * share * c, .5 * m * s / h);
                         V3 f = vh * -mag; F += f; T += M.Cross(atW - comW, f); dragSum += mag;
-                        if (wl.Len2 > 1e-12) Td += v.DirToWorld(Mul(inf.Spread[k], wl)) * (-.5 * rhoW * share * (s + 1) * c);
+                        if (wl.Len2 > 1e-12) Td += v.DirToWorld(Mul(inf.Spread[k], wl)) * (-.5 * rhoW * share * (s + .3) * c);
                     }
                 }
             }
         // ---- steering: reaction wheels + engine gimbal; SAS holds the attitude (or, in HoldSpin mode, the spin) when nothing is pressed
         var Iw = WorldInertia(v); var Ii = Inv(Iw);
+        // ---- propellers and fins in the air or water they are in (Propulsion)
+        if (inf.Props.Count > 0 || inf.Fins.Count > 0) { Propulsion.Apply(v, inf, comW, rho, h, Iw, ref F, ref T); foreach (var pc in inf.Props) thrustSum += Math.Abs(pc.Thrust); }
         if (Td.Len2 > 0) { double dw = (Mul(Ii, Td) * h).Len, lim = .5 * w.Len; T += dw > lim ? Td * (lim / dw) : Td; }
         double tmax = inf.WheelTorque + gimbalTorque; V3 u = new(v.Pitch, v.Roll, v.Yaw);
         bool steering = u.Len2 > 1e-9 || v.RcsTurn.Len2 > 1e-12;

@@ -12,11 +12,15 @@ public static class Pilot
 {
     public static Vessel V; public static int PX, PY, PZ; public static bool Chase = true;
     public static bool Seated => V != null && Vessels.All.Contains(V) && V.Get(PX, PY, PZ) != 0;
+    /// <summary>The seat faces where it goes (a helm: boats, planes, cars), not up (a rocket's pod).</summary>
+    public static bool Helm => V != null && DEFS[V.Get(PX, PY, PZ)]?.Vessel is { NoseForward: true };
+    static double zeroHold;
 
     public static void Sit(Vessel v, int x, int y, int z)
     {
         if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
+        if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (past zero: astern, with propellers), X stop, A/D steer, W/S pitch, Q/E roll, T SAS, C camera, F leave", 8); return; }
         UI.Note("Seated. Tab flight computer, 1-9 engine groups, W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
     }
 
@@ -64,10 +68,19 @@ public static class Pilot
         if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
         if (LaunchAutopilot.V == V || OrbitAutopilot.V == V || LandingAutopilot.V == V || DockAutopilot.V == V) return; // so have the others (off: G; Tab, Orbit; P; Tab, Docking)
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
-        var (px, py, pz) = PodFrame(); V3 u = px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
+        // (at a helm: A / D turn about its up, Q / E roll about its front)
+        var (px, py, pz) = PodFrame(); V3 u = Helm ? px * K(Keys.S, Keys.W) + py * K(Keys.A, Keys.D) + pz * K(Keys.Q, Keys.E) : px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
         V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; V.RcsTurn = u; // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
         if (VesselDocking.Assist != V) V.Trans = px * K(Keys.L, Keys.J) + py * K(Keys.H, Keys.N) + pz * K(Keys.K, Keys.I);
-        double thr = K(Keys.LeftShift, Keys.LeftControl); if (thr != 0) V.Throttle = Math.Clamp(V.Throttle + thr * dt * .6, 0, 1);
+        // the throttle: 0..1, or -1..1 with propellers (astern); crossing zero it stops there until the key is let go and pressed again
+        double thr = K(Keys.LeftShift, Keys.LeftControl), lo = VesselPhysics.Get(V).Props.Count > 0 ? -1 : 0;
+        if (thr == 0) zeroHold = 0;
+        else if (zeroHold == 0)
+        {
+            double was = V.Throttle, now = Math.Clamp(was + thr * dt * .6, lo, 1);
+            if (was != 0 && Math.Sign(now) != Math.Sign(was)) { now = 0; zeroHold = 1; }
+            V.Throttle = now;
+        }
     }
 
     /// <summary>A key pressed while seated; true when it was a flight key.</summary>
@@ -131,6 +144,7 @@ public static class Pilot
     {
         if (V == null) return (new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1));
         int id = V.Get(PX, PY, PZ), o = BlockOrient.Can(id) ? BlockOrient.Of(V.StateAt(PX, PY, PZ)) : 0;
+        if (Helm) { var (n, up) = Propulsion.Axes(V, PX, PY, PZ, id, V.StateAt(PX, PY, PZ)); return (M.Cross(up, -n), up, -n); } // (right, up, back: its facing turned too)
         V3 T(V3 d) => V.CellDir(PX, PY, PZ, BlockOrient.Turn(o, d)); // in the pod cell's axes (a ring cell's: bent with the ring)
         return (T(new V3(1, 0, 0)), T(new V3(0, 1, 0)), T(new V3(0, 0, 1)));
     }
@@ -142,11 +156,20 @@ public static class Pilot
         if (!Seated) return;
         V3 seat = V.ToWorld(PX + .5, PY + .5, PZ + .5), cam = seat;
         if (Chase) { double d = V.BoundsRadius * 2.2 + 4; cam = V.BoundsCentre - C.f * d; }
+        if (Chase && V.Hydro is { InLiquid: true } hy && cam.Len < hy.LevelR + 2) cam = cam * ((hy.LevelR + 2) / cam.Len); // (afloat: the camera stays over the water)
         C.x = cam.X; C.y = cam.Y; C.z = cam.Z;
         P.gv = V.DirToWorld(PodFrame().y); // the view levels to the pod's up
+        if (Chase && Helm) P.gv = M.Nrm(seat); // (at a helm the chase camera keeps the horizon level: the boat heels in a turn, the view doesn't)
         P.p = seat - P.gv * .5; P.vh = new V3(); P.vu = 0;
     }
 
+    /// <summary>"  PROPELLERS 2: 31.4 KN" (their thrust, powered) on a vessel with propellers.</summary>
+    static string PropText(Vessel v, VesselPhysics.Info inf)
+    {
+        if (inf.Props.Count == 0) return "";
+        double t = 0, pw = 0; foreach (var p in inf.Props) { t += p.Thrust; pw += v.Entity(p.X, p.Y, p.Z)?.Num("powered") ?? 0; }
+        return $"  PROPELLERS {inf.Props.Count}: {t / 1000:0.0} KN{(v.Throttle != 0 && pw < inf.Props.Count * .99 ? $" (POWERED {pw / inf.Props.Count * 100:0}%)" : "")}";
+    }
     /// <summary>HUD lines while flying.</summary>
     public static string HudLine()
     {
@@ -163,7 +186,7 @@ public static class Pilot
         // thrust to weight, and the stage's propellant with the speed it gives, on a vessel with engines of its own (not a station's)
         string stage = ""; if (all > 0 && Bearings.Of(v) == null) { var (tw, twMax) = LaunchAutopilot.ThrustToWeight(v); var (kg, full) = LaunchAutopilot.StagePropellant(v); stage = $"\nTHRUST TO WEIGHT {tw:0.00} (FULL {twMax:0.00})" + (full > 0 ? $"  STAGE PROPELLANT {CubePlanet.Mass.Text(kg)} ({full * 100:0}%)" : "") + $"  {LaunchAutopilot.DvLeft(v, true):0} M/S LEFT"; }
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
-               $"\nTHROTTLE {v.Throttle * 100:0}%  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
+               $"\nTHROTTLE {(v.Throttle < 0 ? $"ASTERN {-v.Throttle * 100:0}%" : $"{v.Throttle * 100:0}%")}{PropText(v, inf)}  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
                stage + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, v.Vel)}";
     }

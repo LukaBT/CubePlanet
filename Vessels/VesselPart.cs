@@ -16,7 +16,16 @@ namespace CubePlanet;
 ///   The block's mass is the empty tank.</item>
 /// <item>decoupler {"impulse"}: splits the vessel here; pushes both sides apart with impulse N s.</item>
 /// <item>docking_port {"size"}: joins two vessels port to port (size 1 = a 1 m ring).</item>
-/// <item>command {"crew", "sas"}: a seat to fly from (crew seats); sas: it can hold the attitude.</item>
+/// <item>command {"crew", "sas", "nose"}: a seat to fly from (crew seats); sas: it can hold the attitude. nose "up" (a rocket's pod: its
+///   top is where it flies) or "forward" (a helm: it faces where it goes; A / D steer about its up, Q / E roll).</item>
+/// <item>propeller {"power", "diameter"}: an electric propeller (VESSELS.md section 48): power E/s at full throttle from its network, a disk
+///   diameter m across. It pushes away from its north face (like an engine's nozzle) in whatever it is in, air or water: the thrust
+///   that power gives a disk that size there (momentum theory), so in water many times what it gives in air. Reverses with the throttle.</item>
+/// <item>fin {"area", "aspect", "deflect", "normal"}: a flat plate across the block (its normal along north, or the block's x with
+///   normal "x") that lifts in the flow it meets, air
+///   or water (a keel, a wing, a tail): area m^2, aspect its span / chord (the lift slope 2 pi A / (A + 2)), stalling past about 17
+///   degrees. deflect (degrees): a control surface hinged about the block's up (a rudder, an elevator): it turns to give the torque the
+///   pilot (or the SAS) asks for, by where it is.</item>
 /// <item>reaction_wheel {"torque", "power"}: turns the vessel with torque N m about any axis, using power W while it does.</item>
 /// <item>group tag "launch_pad": launch pad and launch clamps; assembling a vessel stops at them (VESSELS.md section 3).</item>
 /// </list>
@@ -44,7 +53,11 @@ public sealed class VesselPart
     }
     public sealed class TankDef { public string Propellant = ""; public double Volume; public double Capacity => Volume * Propellants.Density(Propellant); }
 
-    public EngineDef Engine; public TankDef Tank;
+    public sealed class PropDef { public double Power, Diameter = .9; public double Area => Math.PI * Diameter * Diameter / 4; }
+    public sealed class FinDef { public double Area = 1, Aspect = 1, Deflect; public bool NormalX; }
+    public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin;
+    /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
+    public bool NoseForward;
     public double DecouplerImpulse, DockingSize, WheelTorque, WheelPower;
     public bool Decoupler, DockingPort, Command, Sas, LaunchPad;
     public int Crew;
@@ -76,7 +89,22 @@ public sealed class VesselPart
         }
         if (Get(e, D + "decoupler") is { ValueKind: JsonValueKind.Object } dc) { any = p.Decoupler = true; p.DecouplerImpulse = Num(dc, "impulse", 1000); }
         if (Get(e, D + "docking_port") is { ValueKind: JsonValueKind.Object } dp) { any = p.DockingPort = true; p.DockingSize = Num(dp, "size", 1); }
-        if (Get(e, D + "command") is { ValueKind: JsonValueKind.Object } cm) { any = p.Command = true; p.Crew = (int)Num(cm, "crew", 1); p.Sas = Bool(cm, "sas", true); }
+        if (Get(e, D + "command") is { ValueKind: JsonValueKind.Object } cm)
+        {
+            any = p.Command = true; p.Crew = (int)Num(cm, "crew", 1); p.Sas = Bool(cm, "sas", true);
+            string nose = Str(cm, "nose", "up"); if (nose != "up" && nose != "forward") throw new InvalidDataException($"{who}: command nose must be up or forward");
+            p.NoseForward = nose == "forward";
+        }
+        if (Get(e, D + "propeller") is { ValueKind: JsonValueKind.Object } pr)
+        {
+            any = true; p.Prop = new PropDef { Power = Num(pr, "power"), Diameter = Num(pr, "diameter", .9) };
+            if (p.Prop.Power <= 0 || p.Prop.Diameter <= 0 || p.Prop.Diameter > 30) throw new InvalidDataException($"{who}: propeller needs power > 0 and diameter 0..30 m");
+        }
+        if (Get(e, D + "fin") is { ValueKind: JsonValueKind.Object } fn)
+        {
+            any = true; p.Fin = new FinDef { Area = Num(fn, "area", 1), Aspect = Num(fn, "aspect", 1), Deflect = Num(fn, "deflect", 0), NormalX = Str(fn, "normal", "z") == "x" };
+            if (p.Fin.Area <= 0 || p.Fin.Aspect <= 0 || p.Fin.Deflect < 0 || p.Fin.Deflect > 60) throw new InvalidDataException($"{who}: fin needs area > 0, aspect > 0, deflect 0..60 degrees");
+        }
         if (Get(e, D + "reaction_wheel") is { ValueKind: JsonValueKind.Object } rw)
         {
             any = true; p.WheelTorque = Num(rw, "torque"); p.WheelPower = Num(rw, "power");

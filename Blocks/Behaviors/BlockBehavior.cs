@@ -41,6 +41,8 @@ public abstract class BlockBehavior
         ["propellant_pump"] = () => new PropellantPumpBehavior(),
         ["landing_leg"] = () => new LandingLegBehavior(),
         ["ion_engine"] = () => new IonEngineBehavior(),
+        ["propeller"] = () => new PropellerBehavior(),
+        ["control_fin"] = () => new ControlFinBehavior(),
         ["nuclear_engine"] = () => new NuclearEngineBehavior(),
         ["hatch"] = () => new HatchBehavior(),
         ["airlock"] = () => new AirlockBehavior(),
