@@ -56,6 +56,7 @@ public static class VesselSave
         var root = new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list };
         if (LaunchAutopilot.Save() is { } ap) root["launch_autopilot"] = ap; // a mission flying when saved flies on after loading
         if (OrbitAutopilot.Save() is { } oa) root["orbit_autopilot"] = oa; // (planned again from where it is on loading)
+        if (DockAutopilot.Save() is { } da) root["dock_autopilot"] = da;
         if (LandingAutopilot.SavePad() is { } hp) root["home_pad"] = hp; // where the landing autopilot lands (the pad the last launch left from)
         if (Bearings.All.Count > 0) root["bearings"] = Bearings.Save();
         if (VesselDocking.SaveApart() is { Count: > 0 } ap2) root["undocked_pairs"] = ap2; // (just undocked: not docking again till apart) // ring stations' bearings: which ring turns on which spine, how far round, its spin
@@ -128,7 +129,7 @@ public static class VesselSave
         LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject);
         LandingAutopilot.Abort(); LandingAutopilot.LoadPad(j["home_pad"]); OrbitAutopilot.Load(j["orbit_autopilot"] as JsonObject);
         Bearings.Load(j["bearings"]);
-        VesselDocking.LoadApart(j["undocked_pairs"]);
+        VesselDocking.LoadApart(j["undocked_pairs"]); DockAutopilot.Load(j["dock_autopilot"] as JsonObject); // (after the bearings: a ring station's ports)
         if (j["pilot"] is JsonObject pj && Vessels.All.FirstOrDefault(v => v.Id == (int)pj["vessel"]) is { } pv && pv.Get((int)pj["x"], (int)pj["y"], (int)pj["z"]) != 0)
             Pilot.Sit(pv, (int)pj["x"], (int)pj["y"], (int)pj["z"]);
     }

@@ -317,7 +317,7 @@ public static class VesselPhysics
     public static void Tick(double dt)
     {
         if (Vessels.All.Count == 0 || dt <= 0) return;
-        double most = Math.Min(LongestTick, Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), LandingAutopilot.MaxDt)); // the autopilots steer in short steps (time warp would give them one long one a frame)
+        double most = Math.Min(LongestTick, Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt))); // the autopilots steer in short steps (time warp would give them one long one a frame)
         if (dt > most * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / most), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         VesselContacts.Find(dt); // vessels near each other step together, a step at a time (each would take all its steps before the next moved)
         if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
@@ -340,7 +340,7 @@ public static class VesselPhysics
     static void TickOnce(double dt)
     {
         bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-        long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
+        long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
         tp = T(); VesselContacts.Find(dt); if (prof) Console.WriteLine($"  TICKPROF contacts.find {Ms(tp):0.0} ms, near {VesselContacts.Any}");

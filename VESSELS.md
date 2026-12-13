@@ -2013,3 +2013,27 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
   said within 40 m/s.
 - **Tests**: OrbitPlanTest in --selftest; `--orbittest NAME` flies a saved world's ship into ORBIT_GOALS="low,high,tilt;..." and lands it at
   ORBIT_LAND="lat,lon;..."; FC_SCRIPT="press:ORBIT;type:peri=200;map:40,-50;pic:name" with --fccheck clicks through the pages in the window.
+
+## 38. The flight computer, step 4: docking from any orbit (2026-12-13)
+
+- **The Docking page**: the vessels with docking ports, nearest first; the one picked with its orbit, its ports (one can be chosen) and how it moves
+  past; whether the autopilot can dock there: the burns, their cost and time, or why not (undock first, no free port, ports of different sizes,
+  it stands on the ground, falls or tumbles, too little propellant, thrusters too empty). FLY THERE AND DOCK, or LAUNCH AND DOCK from the pad. The globe
+  shows both orbits, the waiting orbit, where it leaves and where it meets the target.
+- **The plan** (Vessels/MeetPlan.cs): the path between two places in a given time (Lambert's problem) is searched for the cheapest moment to leave and time to
+  fly, arriving 3 km behind the target, from the orbit now and from about twenty waiting orbits in the target's plane; 1,000 s of waiting count as
+  1.5 m/s. At most about 0.1 s of computing, on a worker thread while the page is open.
+- **The autopilot** (Vessels/DockAutopilot.cs) leads the others: the launch autopilot up from a pad (a pad under a low round orbit: its own
+  timed mission, as key G), the orbit autopilot to the waiting orbit, then itself the burn toward the target, up to two corrections and the target's speed
+  matched, then the launch autopilot's approach and docking. Saved worlds fly on.
+- **Thrusters' propellant decides it for a heavy ship**: turning on them between burns took up to 1 m/s a burn (now the wheels turn it, with time enough
+  before each burn); darting 64 m aside while still turning to line up took 3.4 (now it turns first). Creeping in is dearer than
+  coming in at 1.5 m/s: 350 m beside a station the orbit's tide pulls at 5 mm/s^2 all the while. A ring station takes 6 to 8 m/s of it; with under 10
+  it isn't started, and with under 9.5 left it stops 3 km off rather than run dry beside the ring.
+- **An oval target orbit**: the approach's formulas are for round ones (a station in 80 x 1,200 km was passed at 636 m/s); it aims by the exact
+  path there. Ring stations in clearly oval orbits are refused.
+- **Flown** (no block lost but the dropped first stages'): the tanker's ship to its ring station from 200 km and 5 degrees off its plane (278 m/s, said
+  321), 15 degrees off (393, said 441), 90 x 300 km; the small rocket from 90 km to 120 x 300 and 80 x 1,200 km, from 90 x 900 to 500, from 2,000
+  km and 55 degrees off (1,328, said 1,374), half an orbit behind in the same orbit (28), and from its pad to a station 200 km up in another plane.
+- **Tests**: MeetPlanTest (500 paths, 40 whole ways flown as planned); `--orbittest NAME` with ORBIT_DOCK="vessel", ORBIT_PUT="vessel:low,high,tilt,node,where"
+  and ORBIT_SEAT="vessel".

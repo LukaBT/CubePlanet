@@ -660,7 +660,7 @@ Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was bu
 Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * Right-click its command pod to sit in it (sneak + right-click still puts an unmoved vessel back). While seated: **W / S** pitch,
   **A / D** yaw, **Q / E** roll, **Shift / Ctrl** throttle up / down, **Z** full throttle, **X** cut, **Space** next stage, **T** SAS
-  on / off (holds the attitude when no steering key is held), **C** chase camera / inside the pod, **F** leave the seat, **Tab** the flight computer (masses, stages, engine groups, decouplers, rooms, power, and a globe to fly into any orbit or land anywhere; VESSELS.md sections 35 to 37), **1 to 9** its engine groups. The HUD shows
+  on / off (holds the attitude when no steering key is held), **C** chase camera / inside the pod, **F** leave the seat, **Tab** the flight computer (masses, stages, engine groups, decouplers, rooms, power, and a globe to fly into any orbit, land anywhere or dock with any vessel; VESSELS.md sections 35 to 38), **1 to 9** its engine groups. The HUD shows
   altitude, speed, vertical speed, mass, throttle, burning engines, hydrogen and oxygen left, air pressure, gravity and orbit speed there.
 * **Aboard a moving vessel** (Physics/Riding.cs): leaving the seat (F) in flight you stay aboard, in the vessel's frame: you move and
   collide in its grid and the view turns with it. You feel gravity minus the vessel's own acceleration: in orbit nothing, so you

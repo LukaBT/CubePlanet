@@ -17,7 +17,7 @@ public sealed class EngineGroup
 public static class EngineGroups
 {
     /// <summary>Is an autopilot flying it (its limits don't count then)?</summary>
-    public static bool Auto(Vessel v) => LaunchAutopilot.V == v || LandingAutopilot.V == v || VesselDocking.Assist == v || OrbitAutopilot.V == v;
+    public static bool Auto(Vessel v) => LaunchAutopilot.V == v || LandingAutopilot.V == v || VesselDocking.Assist == v || OrbitAutopilot.V == v || DockAutopilot.V == v;
     /// <summary>What share of the throttle an engine gets now (1: all).</summary>
     public static double LimitNow(Vessel v, long key)
     {

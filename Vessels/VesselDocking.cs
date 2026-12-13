@@ -328,15 +328,16 @@ public static class VesselDocking
     /// <summary>The vessel the autopilot flies (null: off), and the ports it flies to.</summary>
     public static Vessel Assist; static Port aMine, aTarget; public static string AssistState = "";
     /// <summary>Turns the autopilot on for v toward the nearest free port of another vessel within 500 m (false if there is none).</summary>
-    public static bool StartAssist(Vessel v)
+    /// <param name="of">Only this vessel's ports.</param><param name="at">This one of them, when it is free.</param>
+    public static bool StartAssist(Vessel v, Vessel of = null, (int x, int y, int z)? at = null)
     {
-        Port best = null, mine = null; double bd = 500;
+        Port best = null, mine = null; double bd = of != null ? 1500 : 500;
         foreach (var o in Vessels.All)
         {
-            if (o == v) continue;
+            if (o == v || of != null && o != of) continue; bool only = at is { } a0 && Ports(o).Any(q => (q.X, q.Y, q.Z) == a0 && !Docked(o, q.X, q.Y, q.Z, q.N));
             foreach (var q in Ports(o))
             {
-                if (Docked(o, q.X, q.Y, q.Z, q.N)) continue;
+                if (Docked(o, q.X, q.Y, q.Z, q.N) || only && (q.X, q.Y, q.Z) != at) continue;
                 foreach (var m in Ports(v)) { if (m.Size != q.Size || Docked(v, m.X, m.Y, m.Z, m.N)) continue; double d = (q.Face - m.Face).Len; if (d < bd) { bd = d; best = q; mine = m; } }
             }
         }
@@ -392,6 +393,7 @@ public static class VesselDocking
         double latBrake = double.MaxValue;
         for (int k = 0; k < 3; k++) if (k != axn) latBrake = Math.Min(latBrake, Math.Min(f0[2 * k], f0[2 * k + 1]) / m0);
         double latL = lat.Len, vLat = latL < 1e-9 ? 0 : Math.Min(latL * .25, latBrake < 1e9 ? .7 * Math.Sqrt(latBrake * latL) + .005 : latL * .25);
+        bool lean = LaunchAutopilot.V == v && LaunchAutopilot.Lean; if (lean) vLat = Math.Min(vLat, .1 + latL / 120); // (little in its thrusters' tanks)
         if (latBrake is > 0 and < 1e9 && latL > .3)
         {
             V3 vLatNow = vr - nT * M.Dot(vr, nT); double tLat = 2 * Math.Sqrt(latL / latBrake) + vLatNow.Len / latBrake;
@@ -403,7 +405,7 @@ public static class VesselDocking
         double m = v.Mass; double[] f = inf.RcsForce;
         double Axis(double a, double fp, double fn) => a >= 0 ? (fp > 0 ? Math.Clamp(a * m / fp, 0, 1) : 0) : (fn > 0 ? -Math.Clamp(-a * m / fn, 0, 1) : 0);
         v.Trans = new V3(Axis(accL.X, f[0], f[1]), Axis(accL.Y, f[2], f[3]), Axis(accL.Z, f[4], f[5]));
-        if (v.Trans.Len2 < 1e-6) v.Trans = new V3();
+        if (v.Trans.Len2 < 1e-6 || lean && aligned > 8 && gap > 100 && vr.Len < 2) v.Trans = new V3(); // (first the turn, then the push: pushing while it turned took a third of all it had)
         AssistState = $"DOCKING: GAP {gap:0.00} M  OFF AXIS {lat.Len:0.00} M  CLOSING {-M.Dot(vr, nT):0.00} M/S  ALIGN {aligned:0.0} DEG";
     }
     static readonly int[][] Perms = { new[] { 0, 1, 2 }, new[] { 0, 2, 1 }, new[] { 1, 0, 2 }, new[] { 1, 2, 0 }, new[] { 2, 0, 1 }, new[] { 2, 1, 0 } };

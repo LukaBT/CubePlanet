@@ -78,7 +78,7 @@ public static class LandingAutopilot
         if (!inf.Engines.Any(e => !e.D.Rcs)) { why = "this vessel has no engines"; return false; }
         if (v.Asleep) { why = "it stands on the ground already"; return false; } // (on the pad it lit the booster's engines)
         if (inf.FuelPorts.Count > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z))); // (its tanks' liquid weighed now: just loaded, it isn't till its first burn)
-        if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort();
+        DockAutopilot.Yield(v); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort();
         V = v; Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; siteAt = 0; burnIn = -1; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;
         bottomY = v.SMinY;
         double h = Height(); bool orbit = OrbitLow() > LaunchAutopilot.AirTop; away = Separation.For(v);
@@ -176,6 +176,7 @@ public static class LandingAutopilot
     // ---------- each tick ----------
     public static void Step(double dt)
     {
+        LaunchAutopilot.Thrifty = false;
         if (V == null) return;
         if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; }
         var v = V; Clock += dt; var inf = VesselPhysics.Get(v);

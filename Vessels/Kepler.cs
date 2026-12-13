@@ -18,13 +18,13 @@ public static class Kepler
     }
 
     // Stumpff functions C(z) = (1 - cos sqrt z) / z and S(z) = (sqrt z - sin sqrt z) / sqrt z^3 (cosh / sinh for z < 0); series near 0
-    static double StC(double z)
+    internal static double StC(double z)
     {
         if (Math.Abs(z) < .1) return 1 / 2.0 - z / 24 + z * z / 720 - z * z * z / 40320 + z * z * z * z / 3628800;
         if (z > 0) { double s = Math.Sin(Math.Sqrt(z) / 2); return 2 * s * s / z; }
         double sh = Math.Sinh(Math.Sqrt(-z) / 2); return -2 * sh * sh / z;
     }
-    static double StS(double z)
+    internal static double StS(double z)
     {
         if (Math.Abs(z) < .1) return 1 / 6.0 - z / 120 + z * z / 5040 - z * z * z / 362880 + z * z * z * z / 39916800;
         if (z > 0) { double x = Math.Sqrt(z); return (x - Math.Sin(x)) / (z * x); }

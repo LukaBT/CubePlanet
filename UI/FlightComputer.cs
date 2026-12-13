@@ -4,14 +4,14 @@ namespace CubePlanet;
 
 /// <summary>
 /// The flight computer (VESSELS.md section 35): Tab in a pod's seat opens it, Tab or Esc closes it. A strip along the top (how the ship flies,
-/// its cabin, its power, what is wrong) over pages of boxes: overview, stages, engines, orbit, landing, rooms, power. The game runs on behind it and the flight
+/// its cabin, its power, what is wrong) over pages of boxes: overview, stages, engines, orbit, landing, docking, rooms, power. The game runs on behind it and the flight
 /// keys still fly. Its numbers are <see cref="FlightData"/>'s, taken again four times a second; a box is a list of rows, the boxes fill as
 /// many columns as fit, and the mouse wheel scrolls.
 /// </summary>
 public static partial class UI
 {
     public static bool fcOpen; static int fcPage; static double fcScroll, fcHeight; static bool fcWhole;
-    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ENGINES", "ORBIT", "LANDING", "ROOMS", "POWER" };
+    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ENGINES", "ORBIT", "LANDING", "DOCKING", "ROOMS", "POWER" };
     static FlightData fd; static List<FlightData.RoomInfo> fcRooms = new(); static List<FlightData.Grid> fcGrids = new(); static List<(string text, bool red)> fcAlarms = new(); static long fcAt; static Vessel fcV;
     static string fcAsk; static long fcAskT; // a button that asks to be clicked again
     static object fcTyping; static Action<string> fcKeep; static string fcName = "";
@@ -98,8 +98,8 @@ public static partial class UI
         { double tw = TextW("CLOSE (TAB)", fs) + 12 * fs; if (FcButton(x + w - pad - tw, y, tw, "CLOSE (TAB)", cDim)) { CloseFlightComputer(); return; } }
         y += 13 * fs + pad;
         fcTop = y; fcBottom = H - m - pad;
-        if (fcPage is FcOrbitPage or FcLandPage) { FcSpace(v, x + pad, y, w - 2 * pad, fcBottom - fcTop); return; }
-        FcBoxes(fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcEngines(v), 5 => FcRoomsPage(), _ => FcPower() }, x + pad, y, w - 2 * pad);
+        if (fcPage is FcOrbitPage or FcLandPage or FcDockPage) { FcSpace(v, x + pad, y, w - 2 * pad, fcBottom - fcTop); return; }
+        FcBoxes(fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcEngines(v), 6 => FcRoomsPage(), _ => FcPower() }, x + pad, y, w - 2 * pad);
     }
     /// <summary>The boxes into as many columns as fit a width, from fcTop to fcBottom, each under the shortest one; scrolled by the wheel.</summary>
     static void FcBoxes(List<FcBox> boxes, double x, double y, double w)

@@ -62,7 +62,7 @@ public static class Pilot
         if (menu) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
         double K(Keys a, Keys b) => (kb.IsKeyDown(a) ? 1 : 0) - (kb.IsKeyDown(b) ? 1 : 0);
         if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
-        if (LaunchAutopilot.V == V || OrbitAutopilot.V == V || LandingAutopilot.V == V) return; // so have the others (off: G; Tab, Orbit; P)
+        if (LaunchAutopilot.V == V || OrbitAutopilot.V == V || LandingAutopilot.V == V || DockAutopilot.V == V) return; // so have the others (off: G; Tab, Orbit; P; Tab, Docking)
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
         var (px, py, pz) = PodFrame(); V3 u = px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
         V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; V.RcsTurn = u; // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
@@ -78,7 +78,7 @@ public static class Pilot
         switch (k)
         {
             case Keys.Space:
-                if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V) UI.Note($"The {(LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
+                if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V || DockAutopilot.V == V) UI.Note($"The {(DockAutopilot.V == V ? "docking autopilot has the controls (off: Tab, Docking)" : LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
                 else UI.Note(VesselSplit.Stage(V), 3);
                 return true;
             case Keys.Z: V.Throttle = 1; return true;

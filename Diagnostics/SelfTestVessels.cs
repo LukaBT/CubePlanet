@@ -75,6 +75,7 @@ public static partial class SelfTest
         CouplingTest();
         LandingTest();
         OrbitPlanTest();
+        MeetPlanTest();
         SignTest();
         AnimalsAboardTest();
         ItemsAboardTest();

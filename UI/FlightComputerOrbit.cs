@@ -9,7 +9,7 @@ namespace CubePlanet;
 /// </summary>
 public static partial class UI
 {
-    const int FcOrbitPage = 3, FcLandPage = 4; const double Deg = Math.PI / 180;
+    const int FcOrbitPage = 3, FcLandPage = 4, FcDockPage = 5; const double Deg = Math.PI / 180;
     // the orbit wanted: km, deg (tilt and crossing null: as they are)
     static double wPeri = 90, wApo = 90; static double? wInc, wNode; static bool wSet; static Vessel wV; static OrbitAutopilot.Verdict oSay; static OrbitPlan.Plan oPlan; static long oAt;
     static LandingSite.Spot lSpot; static LandingSite.Verdict lSay; static long lAt; static bool lHome;
@@ -17,19 +17,19 @@ public static partial class UI
     /// <summary>The globe on the left, the page's boxes right of it.</summary>
     static void FcSpace(Vessel v, double x, double y, double w, double h)
     {
-        V3 r = v.ToWorld(v.CoM), vel = v.Asleep ? new V3() : v.Vel; var el = OrbitPlan.Of(r, v.Vel); bool ground = OrbitAutopilot.OnGround(v), land = fcPage == FcLandPage; long now = Environment.TickCount64;
-        if (wV != v) { wV = v; wSet = false; lSpot = null; lSay = null; oSay = null; }
+        V3 r = v.ToWorld(v.CoM), vel = v.Asleep ? new V3() : v.Vel; var el = OrbitPlan.Of(r, v.Vel); bool ground = OrbitAutopilot.OnGround(v), land = fcPage == FcLandPage, dock = fcPage == FcDockPage; long now = Environment.TickCount64;
+        if (wV != v) { wV = v; wSet = false; lSpot = null; lSay = null; oSay = null; dPick = null; dSay = null; dPort = null; }
         if (!wSet) { wSet = true; wInc = wNode = null; bool ok = !ground && el.Ecc < 1 && el.PeriAlt > OrbitPlan.Floor; wPeri = ok ? Math.Round(el.PeriAlt / 1000) : 90; wApo = ok ? Math.Round(el.ApoAlt / 1000) : 90; oAt = 0; }
         if (land && lSpot == null && LandingAutopilot.HasPad) FcHome();
         // asked again every second (the plan waits for points of the orbit that come nearer)
-        if (!land && now >= oAt) { oAt = now + 1000; FcAskOrbit(v, r, ground); }
+        if (dock) FcAskDock(v, now); else if (!land && now >= oAt) { oAt = now + 1000; FcAskOrbit(v, r, ground); }
         if (land && lSpot != null && now >= lAt) { lAt = now + 1000; lSay = LandingSite.Look(v, lSpot, fd.Dv); }
-        double gw = Math.Min(h, w * .56), gap = 6 * fs; var plan = OrbitAutopilot.V == v ? OrbitAutopilot.Plan : land ? lSay?.Orbit?.Plan : oPlan;
-        double reach = ground ? R + 100000 : el.Ecc < 1 ? Math.Max(el.Apo, r.Len) : r.Len * 1.5; if (plan != null) foreach (var b in plan.Burns) { var s = Kepler.Shape(b.R, b.VAfter, PlanetBody.Mu); if (s.e < 1) reach = Math.Max(reach, s.apo); }
+        double gw = Math.Min(h, w * .56), gap = 6 * fs; var plan = OrbitAutopilot.V == v ? OrbitAutopilot.Plan : dock ? FcDockWay(v)?.Orbit : land ? lSay?.Orbit?.Plan : oPlan;
+        double reach = ground ? R + 100000 : el.Ecc < 1 ? Math.Max(el.Apo, r.Len) : r.Len * 1.5; if (plan != null) foreach (var b in plan.Burns) { var s = Kepler.Shape(b.R, b.VAfter, PlanetBody.Mu); if (s.e < 1) reach = Math.Max(reach, s.apo); } if (dock && dPick != null) { var s = Kepler.Shape(dPick.ToWorld(dPick.CoM), dPick.Vel, PlanetBody.Mu); if (s.e < 1) reach = Math.Max(reach, s.apo); if (FcDockWay(v)?.Meet is { } mt) reach = Math.Max(reach, Math.Max(mt.R.Len, mt.At.Len)); }
         // seen from over the ship, a little to the side its orbit's pole is on (from right above it the orbit would be a line)
         V3 look = land && lSpot != null ? lSpot.Top : ground ? r : M.Nrm(r) * .8 + (el.Normal.Y >= 0 ? el.Normal : -el.Normal) * .6;
-        FcGlobe(x, y, gw, h, reach * 1.04, look, () => FcOver(v, r, vel, el, ground, land, plan), land ? d => FcPickPlace(d) : null);
-        FcBoxes(land ? FcLandBoxes(v, r, ground) : FcOrbitBoxes(v, r, el, ground), x + gw + gap, y, w - gw - gap);
+        FcGlobe(x, y, gw, h, reach * 1.04, look, () => { if (dock) FcOverDock(v, r, vel, el, ground, plan); else FcOver(v, r, vel, el, ground, land, plan); }, land ? d => FcPickPlace(d) : null);
+        FcBoxes(dock ? FcDockBoxes(v, r, ground) : land ? FcLandBoxes(v, r, ground) : FcOrbitBoxes(v, r, el, ground), x + gw + gap, y, w - gw - gap);
     }
     static void FcAskOrbit(Vessel v, V3 r, bool ground)
     {
@@ -140,15 +140,26 @@ public static partial class UI
     /// <summary>The autopilot that flies now: what it does, its last notes, the button that stops it.</summary>
     static void FcFlying(Vessel v, List<FcBox> res)
     {
+        if (DockAutopilot.V == v)
+        {
+            var d = new FcBox("DOCKING AUTOPILOT FLYING TO " + DockAutopilot.Target.Name.ToUpperInvariant()); res.Add(d); FcWrap(d, DockAutopilot.Step0 + (DockAutopilot.State.Length > 0 ? ": " + DockAutopilot.State : ""), cWhite); FcWarpStop(d, v); d.Gap().Note("ITS LAST NOTES");
+            foreach (string l in (LaunchAutopilot.V == v ? LaunchAutopilot.Log : OrbitAutopilot.V == v ? OrbitAutopilot.Log : DockAutopilot.Log).TakeLast(4)) FcWrap(d, l.Trim()); return;
+        }
         bool orb = OrbitAutopilot.V == v, lan = LandingAutopilot.V == v, up = LaunchAutopilot.V == v;
         if (orb || lan || up)
         {
             var b = new FcBox(orb ? "ORBIT AUTOPILOT FLYING" : lan ? "LANDING AUTOPILOT FLYING" : "LAUNCH AUTOPILOT FLYING"); res.Add(b); FcWrap(b, orb ? OrbitAutopilot.State : lan ? LandingAutopilot.State : LaunchAutopilot.State, cWhite);
-            if (orb && OrbitAutopilot.ThenLand != null) b.Note("THEN IT LANDS", cGood); b.Row("TIME WARP (KEYS , AND .)", TimeWarp.Text ?? "OFF", TimeWarp.Level > 0 ? cWarn : null).Buttons(("SLOWER", false, TimeWarp.Slower), ("FASTER", false, TimeWarp.Faster), ("NORMAL SPEED", false, TimeWarp.Stop)); b.Buttons(("STOP THE AUTOPILOT", true, () => { if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); Note("Autopilot off: the controls are yours", 4); }));
+            if (orb && OrbitAutopilot.ThenLand != null) b.Note("THEN IT LANDS", cGood); FcWarpStop(b, v);
             b.Gap().Note("ITS LAST NOTES"); foreach (string l in (orb ? OrbitAutopilot.Log : lan ? LandingAutopilot.Log : LaunchAutopilot.Log).TakeLast(4)) FcWrap(b, l.Trim()); return;
         }
-        string bad = fcPage == FcLandPage && LandingAutopilot.Phase == LandingAutopilot.Failed && LandingAutopilot.Log.Count > 0 ? LandingAutopilot.State : OrbitAutopilot.Phase == OrbitAutopilot.Failed && OrbitAutopilot.Log.Count > 0 ? OrbitAutopilot.State : null;
+        string bad = fcPage == FcDockPage ? DockAutopilot.Phase == DockAutopilot.Failed ? DockAutopilot.State : null : fcPage == FcLandPage && LandingAutopilot.Phase == LandingAutopilot.Failed && LandingAutopilot.Log.Count > 0 ? LandingAutopilot.State : OrbitAutopilot.Phase == OrbitAutopilot.Failed && OrbitAutopilot.Log.Count > 0 ? OrbitAutopilot.State : null;
         if (!string.IsNullOrEmpty(bad)) { var b = new FcBox("THE AUTOPILOT STOPPED"); res.Add(b); FcWrap(b, bad, cBad); }
+    }
+
+    static void FcWarpStop(FcBox b, Vessel v)
+    {
+        b.Row("TIME WARP (KEYS , AND .)", TimeWarp.Text ?? "OFF", TimeWarp.Level > 0 ? cWarn : null).Buttons(("SLOWER", false, TimeWarp.Slower), ("FASTER", false, TimeWarp.Faster), ("NORMAL SPEED", false, TimeWarp.Stop));
+        b.Buttons(("STOP THE AUTOPILOT", true, () => { if (DockAutopilot.V == v) DockAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); Note("Autopilot off: the controls are yours", 4); }));
     }
 
     // ---------- the landing page ----------

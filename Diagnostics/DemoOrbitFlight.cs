@@ -14,10 +14,12 @@ public static partial class DemoWorld
         double E(string k, double d) => double.TryParse(Environment.GetEnvironmentVariable(k), NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ? x : d; double tk = E("ORBIT_TICK", 1);
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name); if (w == null) { Console.WriteLine($"ORBITTEST no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder); World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(w.Folder); World.Started = true; PlayerPhysics.P.on = true;
+        if (!Pilot.Seated && Environment.GetEnvironmentVariable("ORBIT_SEAT") is { Length: > 0 } seat && Vessels.All.FirstOrDefault(v => v.Name == seat) is { } sv && VesselPhysics.Get(sv).Pod is { } pd) { LaunchAutopilot.Abort(); Pilot.Sit(sv, pd.x, pd.y, pd.z); }
         if (!Pilot.Seated) { Console.WriteLine("ORBITTEST no pilot seated"); return 1; }
         int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
         foreach (var o in Vessels.All) VesselPhysics.WeighTanks(o);
         Vessel V() => Pilot.V; string Shape() { var e = OrbitPlan.Of(V().ToWorld(V().CoM), V().Vel); return $"{e.PeriAlt / 1000:0.00} x {e.ApoAlt / 1000:0.00} km, tilt {e.Inc * 180 / Math.PI:0.000}"; }
+        double Thr() => DockAutopilot.ThrusterSpeed(V(), FlightData.Make(V(), (Pilot.PX, Pilot.PY, Pilot.PZ), false));
         double Have() => FlightData.Make(V(), (Pilot.PX, Pilot.PY, Pilot.PZ), false).Dv;
         if (V().Seams.Count > 0) { int hatch = GameAssets.BlockReg.Id("docking_hatch_3"); foreach (var c in V().Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(V().At(c.x, c.y, c.z)); for (int t = 0; t < 60; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); } int off = VesselDocking.Undock(V()); Console.WriteLine($"ORBITTEST undocked: {off} {VesselDocking.UndockRefused}"); }
         VesselPhysics.WeighTanks(V());
@@ -33,22 +35,33 @@ public static partial class DemoWorld
             return 0;
         }
         int bad = 0; double least = 1e9; var others = Vessels.All.Where(o => o != V()).Select(o => (o, o.Count)).ToList(); int blocks = V().Count;
-        bool Fly(string what, double limit)
+        double thLast = 0, dvLast = 0, dbgEvery = E("ORBIT_DBG", 50); bool Fly(string what, double limit)
         {
-            double t = 0; int seenO = 0, seenL = 0, seenA = 0; bool saved = false; var v0 = V();
+            double t = 0; int seenD = 0, seenO = 0, seenL = 0, seenA = 0; bool saved = false; var v0 = V();
             void Logs()
             {
-                if (seenA > LaunchAutopilot.Log.Count) seenA = 0; if (seenO > OrbitAutopilot.Log.Count) seenO = 0; if (seenL > LandingAutopilot.Log.Count) seenL = 0;
-                for (; seenA < LaunchAutopilot.Log.Count; seenA++) if (LaunchAutopilot.V != null || what.StartsWith("launch")) Console.WriteLine("ORBITTEST   up " + LaunchAutopilot.Log[seenA]);
-                for (; seenO < OrbitAutopilot.Log.Count; seenO++) Console.WriteLine("ORBITTEST   orbit " + OrbitAutopilot.Log[seenO]); for (; seenL < LandingAutopilot.Log.Count; seenL++) Console.WriteLine("ORBITTEST   landing " + LandingAutopilot.Log[seenL]);
+                if (seenD > DockAutopilot.Log.Count) seenD = 0; for (; seenD < DockAutopilot.Log.Count; seenD++) Console.WriteLine($"ORBITTEST   dock {DockAutopilot.Log[seenD]} [thrusters {Thr():0.0} m/s]"); if (seenA > LaunchAutopilot.Log.Count) seenA = 0; if (seenO > OrbitAutopilot.Log.Count) seenO = 0; if (seenL > LandingAutopilot.Log.Count) seenL = 0;
+                for (; seenA < LaunchAutopilot.Log.Count; seenA++) if (LaunchAutopilot.V != null || what.StartsWith("launch") || what.StartsWith("dock")) Console.WriteLine($"ORBITTEST   up {LaunchAutopilot.Log[seenA]} [thrusters {Thr():0.0} m/s]");
+                for (; seenO < OrbitAutopilot.Log.Count; seenO++) Console.WriteLine($"ORBITTEST   orbit {OrbitAutopilot.Log[seenO]} [thrusters {Thr():0.0} m/s]"); for (; seenL < LandingAutopilot.Log.Count; seenL++) Console.WriteLine("ORBITTEST   landing " + LandingAutopilot.Log[seenL]);
             }
-            while (t < limit && (OrbitAutopilot.V != null || LandingAutopilot.V != null || LaunchAutopilot.V != null))
+            double next = 0; while (t < limit && (DockAutopilot.V != null || OrbitAutopilot.V != null || LandingAutopilot.V != null || LaunchAutopilot.V != null))
             {
-                double dt = Math.Max(tk, Math.Min(20, Math.Min(OrbitAutopilot.MaxDt, Math.Min(LandingAutopilot.MaxDt, LaunchAutopilot.MaxDt)))); VesselPhysics.Tick(dt); t += dt; Logs(); if (Environment.GetEnvironmentVariable("ORBIT_DBG") != null && (int)(t / 50) != (int)((t - dt) / 50)) Console.WriteLine($"ORBITTEST   {t:0} s {OrbitAutopilot.State}{LandingAutopilot.State}; trans {V().Trans.Len:0.00}; thrusters' {string.Join(" ", FlightData.Make(V(), null, false).Props.Where(q => q.Thrusters).Select(q => $"{q.Id[7..]} {q.Full * 100:0}%"))}"); foreach (var (o, _) in others) if (Vessels.All.Contains(o)) least = Math.Min(least, (o.ToWorld(o.CoM) - V().ToWorld(V().CoM)).Len);
-                if (!saved && E("ORBIT_SAVE", 0) > .5 && t > 300 && OrbitAutopilot.V != null && OrbitAutopilot.Phase == OrbitAutopilot.Wait)
+                double dt = Math.Max(tk, Math.Min(20, Math.Min(Math.Min(OrbitAutopilot.MaxDt, DockAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, LaunchAutopilot.MaxDt)))); if (DockAutopilot.V == v0 && t >= next && Vessels.All.Contains(v0)) { next = t + 5; thLast = Thr(); dvLast = LaunchAutopilot.DvLeft(v0); } VesselPhysics.Tick(dt); t += dt; Logs(); if (Environment.GetEnvironmentVariable("ORBIT_DBG") != null && (int)(t / dbgEvery) != (int)((t - dt) / dbgEvery)) Console.WriteLine($"ORBITTEST   {t:0} s {(DockAutopilot.V != null ? DockAutopilot.State : OrbitAutopilot.State)}{LandingAutopilot.State}; trans {V().Trans.X:0.00} {V().Trans.Y:0.00} {V().Trans.Z:0.00}; turn {V().RcsTurn.Len:0.00}; thrusters {Thr():0.00} m/s"); foreach (var (o, _) in others) if (Vessels.All.Contains(o)) least = Math.Min(least, (o.ToWorld(o.CoM) - V().ToWorld(V().CoM)).Len);
+                if (!saved && E("ORBIT_SAVE", 0) > .5 && t > E("ORBIT_SAVEAT", 600) && DockAutopilot.V is { } dv0)
+                {
+                    saved = true; int dp = DockAutopilot.Phase; string txt = DockAutopilot.Save().ToJsonString(), la = LaunchAutopilot.Save()?.ToJsonString(), oa = OrbitAutopilot.Save()?.ToJsonString(); System.Text.Json.Nodes.JsonObject J(string q) => q == null ? null : System.Text.Json.Nodes.JsonNode.Parse(q) as System.Text.Json.Nodes.JsonObject;
+                    DockAutopilot.Load(null); LaunchAutopilot.Load(J(la)); OrbitAutopilot.Load(J(oa)); DockAutopilot.Load(J(txt)); Console.WriteLine($"ORBITTEST   saved and loaded in phase {dp}: {(DockAutopilot.V == dv0 ? $"flies on in phase {DockAutopilot.Phase}" : "LOST " + DockAutopilot.State)}"); seenO = seenD = seenA = 0;
+                }
+                if (!saved && E("ORBIT_SAVE", 0) > .5 && t > 300 && DockAutopilot.V == null && OrbitAutopilot.V != null && OrbitAutopilot.Phase == OrbitAutopilot.Wait)
                 { saved = true; var js = OrbitAutopilot.Save(); string txt = js.ToJsonString(); OrbitAutopilot.Load(System.Text.Json.Nodes.JsonNode.Parse(txt) as System.Text.Json.Nodes.JsonObject); Console.WriteLine($"ORBITTEST   saved and loaded in flight: {(OrbitAutopilot.V != null ? "flies on" : "LOST")}"); seenO = 0; }
             }
             Logs(); Console.WriteLine($"ORBITTEST {what}: {t:0} s"); return t < limit;
+        }
+        // vessels put into orbits outright: "name:low,high,tilt,node,where;..." (km and degrees; where: the angle from its lowest point)
+        foreach (var put in (Environment.GetEnvironmentVariable("ORBIT_PUT") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = put.Split(':'); var o = Vessels.All.First(q => q.Name == kv[0]); var a = kv[1].Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray(); V3 n = OrbitPlan.NormalOf(a[2] * Math.PI / 180, a[3] * Math.PI / 180), pd0 = OrbitPlan.Dir(0, a[3] * Math.PI / 180), qd = M.Cross(n, pd0); double pr = R + a[0] * 1000, ar = R + a[1] * 1000, ec = (ar - pr) / (ar + pr), sl = (pr + ar) / 2 * (1 - ec * ec), an = a[4] * Math.PI / 180, kk = Math.Sqrt(PlanetBody.Mu / sl);
+            o.Pos += (pd0 * Math.Cos(an) + qd * Math.Sin(an)) * (sl / (1 + ec * Math.Cos(an))) - o.ToWorld(o.CoM); o.Vel = (pd0 * -Math.Sin(an) + qd * (ec + Math.Cos(an))) * kk; o.AngVel = new V3(); o.Rail = null; o.Asleep = false; o.Sas = true; Console.WriteLine($"ORBITTEST put {o.Name} into {OrbitPlan.Of(o.ToWorld(o.CoM), o.Vel).PeriAlt / 1000:0.0} x {OrbitPlan.Of(o.ToWorld(o.CoM), o.Vel).ApoAlt / 1000:0.0} km");
         }
         if (E("ORBIT_FALL", 0) is > 0 and double slow)
         {   // thrown into a fall: this much slower and sinking at 60 m/s (its way out, "OUT OF THE FALL")
@@ -72,6 +85,14 @@ public static partial class DemoWorld
                 for (int t = 0; t < 60; t++) VesselPhysics.Tick(1); double tilt = Math.Acos(Math.Clamp(M.Dot(V().Ey, M.Nrm(b)), -1, 1)) * 180 / Math.PI;
                 Console.WriteLine($"ORBITTEST {(ok && tilt < 10 ? "OK" : "BAD")} landed {off:0.0} m from the place, tipped {tilt:0.0} deg, asleep {V().Asleep}; used {have - Have():0} m/s (said {look.Dv:0}); ship {V().Count} of {blocks} blocks"); break;
             }
+        foreach (string one in (Environment.GetEnvironmentVariable("ORBIT_DOCK") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {   // to the vessel of this name, and docked there
+            var tv = Vessels.All.FirstOrDefault(v => v.Name == one); var me = V(); var fd = FlightData.Make(me, (Pilot.PX, Pilot.PY, Pilot.PZ), false); long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var lk = DockAutopilot.Look(me, tv, fd); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; int both = Vessels.All.Sum(v => v.Count);
+            var te = OrbitPlan.Of(tv.ToWorld(tv.CoM), tv.Vel); Console.WriteLine($"ORBITTEST --- dock {one} ({te.PeriAlt / 1000:0.0} x {te.ApoAlt / 1000:0.0} km, tilt {te.Inc * 180 / Math.PI:0.00}): now {Shape()}, {lk.Distance / 1000:0} km away, planes {lk.Tilt * 180 / Math.PI:0.00} deg apart; {(lk.Ok ? "CAN" : "CAN'T: " + lk.Why)}{(lk.Close ? " (close by)" : lk.Direct ? " (straight up)" : "")}; {lk.Dv:0} of {lk.Have:0} m/s in {lk.Time:0} s; thrusters {lk.Thrusters:0.0} m/s; waiting orbit {(lk.Way?.Wait is { } wg ? $"{wg.Peri / 1000:0} x {wg.Apo / 1000:0} km, {lk.Way.Orbit.Dv:0} m/s" : "none")}; found in {ms:0} ms");
+            if (!lk.Ok) continue; if (!DockAutopilot.Start(me, tv, null, out string why)) { Console.WriteLine("ORBITTEST start: " + why); bad++; continue; } double tr = lk.Thrusters, dv0 = LaunchAutopilot.DvLeft(me); bool ended = Fly("dock " + one, 60000);
+            bool ok = ended && DockAutopilot.Phase == DockAutopilot.Done && DockAutopilot.State.StartsWith("DOCKED"); var now = Vessels.All.FirstOrDefault(v => v.Name == one) ?? Pilot.V; int lost = both - Vessels.All.Sum(v => v.Count); if (!ok || lost > 0) bad++;
+            Console.WriteLine($"ORBITTEST {(ok && lost == 0 ? "OK" : "BAD")} dock {one}: {DockAutopilot.State}, {lost} blocks lost; used {dv0 - dvLast:0} m/s (said {lk.Dv:0}), thrusters {tr:0.0} to {thLast:0.0} m/s"); if (!ok) break;
+        }
         if (Environment.GetEnvironmentVariable("ORBIT_WORLD") is { Length: > 0 } wn) { WorldSave.SaveTo(WorldSave.FolderFor(wn), wn); Console.WriteLine($"ORBITTEST saved as '{wn}'"); }
         Console.WriteLine($"ORBITTEST {(bad == 0 ? "ALL OK" : bad + " BAD")}; others {string.Join(" / ", others.Select(o => $"{o.o.Count - o.Count:+0;-0;0}"))} blocks"); return bad;
     }
