@@ -320,6 +320,7 @@ public class Game : GameWindow
         if (Captured && !UI.startScreen && Program.Bench == 0) Camera.Drag(e.DeltaX, e.DeltaY, 1);
     }
 
+    double flyHorT; readonly List<double> flyHor = new();
     double benchT0 = -1, benchLast; int benchFrames; double benchWorst; bool shotDone, turned; double turnWorst; double loadDoneT = -1;
     // --benchedits (with --bench): 3..8 s no edits, then a block placed / broken every 0.15 s (like holding a mouse button) near the camera;
     // frame times of both phases are reported (--editsync: edited chunks meshed on the main thread, the old way, to compare)
@@ -619,6 +620,13 @@ public class Game : GameWindow
         if (Program.LaunchCheck != null) { LaunchCheck.Step((now - benchT0) / 1000); if (LaunchCheck.Finished && Gpu.ShotPath == null) { Close(); return; } }
         // --flyspeed V: fly the free camera forward at V blocks/s (level with the ground) and record what each slow frame spent its time on
         if (Program.FlySpeed > 0) Camera.CamMove(Program.FlySpeed * Math.Min(ft, 100) / 1000, 0, 0, true);
+        if (Program.FlySpeed > 0 && now - benchT0 > 5000 && now - flyHorT >= 250)
+        {   // the ready horizon: how near the camera the nearest chunk is that can't be drawn yet (not made, or made and not meshed)
+            flyHorT = now; double hz = World.RD * 32.0;
+            foreach (var c in World.chunks.Values) if (!c.built) hz = Math.Min(hz, Math.Max(0, Math.Sqrt((c.mx - C.x) * (c.mx - C.x) + (c.my - C.y) * (c.my - C.y) + (c.mz - C.z) * (c.mz - C.z)) - c.cr));
+            if (ChunkLoader.pi < ChunkLoader.pending.Count) hz = Math.Min(hz, Math.Max(0, ChunkLoader.pending[ChunkLoader.pi].dd - 32));
+            flyHor.Add(hz);
+        }
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
         if (g0Last >= 0 && now - benchT0 > 3000 && ft > SlowMs)
         {
@@ -674,6 +682,11 @@ public class Game : GameWindow
             Console.WriteLine($"PROF mesh (main thread) {ChunkWorkers.profBuildN} builds, {ms(ChunkWorkers.profBuildTicks) / Math.Max(1, ChunkWorkers.profBuildN):0.00} ms avg, {ChunkWorkers.profRebuild} were rebuilds");
             Console.WriteLine($"PROF scan {ChunkWorkers.profScanN}x, {ms(ChunkWorkers.profScanTicks) / Math.Max(1, ChunkWorkers.profScanN):0.0} ms avg (background)");
             if (Program.FlySpeed > 0) Console.WriteLine($"FLY {Program.FlySpeed} blocks/s: {slow25} frames over 25 ms, {slow50} over 50 ms");
+            if (Program.FlySpeed > 0 && flyHor.Count > 0)
+            {
+                var hs = flyHor.OrderBy(x => x).ToList(); double Pc(double q) => hs[Math.Min(hs.Count - 1, (int)(q * hs.Count))];
+                Console.WriteLine($"FLYREADY {Program.FlySpeed} blocks/s, render distance {World.RD * 32} blocks: terrain ready ahead median {Pc(.5):0} blocks, 10% of the time under {Pc(.1):0}, least {hs[0]:0}; under 64 blocks {hs.Count(x => x < 64) * 100.0 / hs.Count:0}% of the time; generated {ChunkWorkers.profGenN} chunks ({ChunkWorkers.profGenN / Math.Max(1, (now - benchT0) / 1000):0}/s), meshed {ChunkWorkers.profMeshN}");
+            }
             if (Program.FlySpeed > 0 || slow50 > 0 || SlowMs < 25) foreach (var s in slow) Console.WriteLine(s); // (any bench: the frames over 50 ms, what they spent it on)
             Console.WriteLine($"PROF total main-thread mesh time {ms(ChunkWorkers.profBuildTicks):0} ms, wall {(now - benchT0) / 1000:0.0} s, first-load done at {loadDoneT:0.0} s");
         }
