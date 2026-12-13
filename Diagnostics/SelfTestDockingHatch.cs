@@ -76,6 +76,7 @@ public static partial class SelfTest
             // both shut: two rooms again; then they undock, pushed apart, each hatch whole
             VesselEditing.Use(v, 4, 2, 2); VesselEditing.Use(v, 5, 2, 2); Ticks(60);
             var r1 = GasRooms.Around(v.At(2, 2, 2)); var r2 = GasRooms.Around(v.At(7, 2, 2));
+            if (r2 != null) { r2.Liquid = Id("liquid_oxygen"); r2.Water = 3; } double m1 = r1?.Mol ?? 0, m2 = r2?.Mol ?? 0;
             off = VesselDocking.Undock(v);
             // both keep the grid: the station is the one with cell 4 1 1, the ship the one with 5 1 1
             var st = Vessels.All.FirstOrDefault(o => o.Get(4, 1, 1) == hatch); var sh = Vessels.All.FirstOrDefault(o => o.Get(5, 1, 1) == hatch);
@@ -83,6 +84,23 @@ public static partial class SelfTest
             double rel = apart ? M.Dot(sh.Vel - st.Vel, st.DirToWorld(new V3(1, 0, 0))) : 0;
             Check(r1 != null && r2 != null && r1 != r2 && apart && rel > 0,
                   $"shut, the rooms part ({r1?.Bar:0.000} and {r2?.Bar:0.000} bar) and the two undock (the hulls touching round the hatches come apart too), the ship moving off at {rel:0.000} m/s, each hatch whole{(off == 0 ? $" (not undocked: '{VesselDocking.UndockRefused}')" : "")}");
+            if (apart)
+            {   // saved the moment they came apart, before their valves have found their rooms again: what is in them is saved too
+                GasRooms.Load(System.Text.Json.Nodes.JsonNode.Parse(GasRooms.Save().ToJsonString())); string twice = GasRooms.Save().ToJsonString(); GasRooms.Load(System.Text.Json.Nodes.JsonNode.Parse(twice)); Ticks(40);
+                var s1 = GasRooms.Around(st.At(2, 2, 2)); var s2 = GasRooms.Around(sh.At(7, 2, 2));
+                Check(s1 != null && s2 != null && Math.Abs(s1.Mol - m1) < 1e-6 * m1 && Math.Abs(s2.Mol - m2) < .02 * m2 && Math.Abs(s2.Water - 3) < 1e-6 && s2.Holds == Id("liquid_oxygen"),
+                      $"saved and loaded the moment after undocking: the station keeps {s1?.Mol:0.0} of {m1:0.0} mol, the ship {s2?.Mol:0.0} of {m2:0.0} mol and {s2?.Water:0.0} of 3 eighths of liquid oxygen");
+                // docked again, both hatches open, shut and undocked in the same moment: each leaves with its share of the air
+                if (s2 != null) { s2.Water = 0; s2.Liquid = 0; } var po = VesselDocking.Ports(st).First(); var ps = VesselDocking.Ports(sh).First(); sh.Pos += po.Face - ps.Face; var v2 = VesselDocking.Dock(po, ps, out string whyD);
+                if (v2 == null) { Check(false, "docked again: " + whyD); return; }
+                Ticks(12); foreach (int hx in new[] { 4, 5 }) { var mp = CubePlanet.Electric.MainPart(v2.At(hx, 2, 2)); VesselEditing.Use(v2, hx, 2, 2); if (!HatchBehavior.IsOpen(mp)) VesselEditing.Use(v2, hx, 2, 2); for (int w = 0; w < 400 && !HatchBehavior.IsOpen(mp); w++) Ticks(1); Ticks(25); }
+                var all = GasRooms.Around(v2.At(2, 2, 2)); bool same = all != null && all == GasRooms.Around(v2.At(7, 2, 2)); double mA = all?.Mol ?? 0, bar = all?.Bar ?? 0;
+                foreach (int hx in new[] { 4, 5 }) HatchBehavior.CloseNow(CubePlanet.Electric.MainPart(v2.At(hx, 2, 2)));
+                for (int w = 0; w < 100 && new[] { 4, 5 }.Any(hx => HatchBehavior.IsOpen(CubePlanet.Electric.MainPart(v2.At(hx, 2, 2)))); w++) BlockActions.Tick(.1); // (the leaves swing shut; the rooms have not noticed yet)
+                int o2 = VesselDocking.Undock(v2); Ticks(40); var st2 = Vessels.All.FirstOrDefault(o => o.Get(4, 1, 1) == hatch); var sh2 = Vessels.All.FirstOrDefault(o => o.Get(5, 1, 1) == hatch);
+                var t1 = st2 == null ? null : GasRooms.Around(st2.At(2, 2, 2)); var t2 = sh2 == null ? null : GasRooms.Around(sh2.At(7, 2, 2));
+                Check(same && o2 == 1 && t1 != null && t2 != null && t1 != t2 && Math.Abs(t1.Bar / bar - 1) < .01 && Math.Abs(t2.Bar / bar - 1) < .01, $"hatches shut and undocked in the same moment ({o2} {VesselDocking.UndockRefused}, one room before: {same}): {t1?.Bar:0.000} bar in the station, {t2?.Bar:0.000} in the ship ({bar:0.000} before), {t1?.Mol + t2?.Mol:0} of {mA:0} mol");
+            }
         }
         finally { P.on = onWas; Vessels.Clear(); GasRooms.Reset(); }
     }

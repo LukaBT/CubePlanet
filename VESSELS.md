@@ -2037,3 +2037,14 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
   km and 55 degrees off (1,328, said 1,374), half an orbit behind in the same orbit (28), and from its pad to a station 200 km up in another plane.
 - **Tests**: MeetPlanTest (500 paths, 40 whole ways flown as planned); `--orbittest NAME` with ORBIT_DOCK="vessel", ORBIT_PUT="vessel:low,high,tilt,node,where"
   and ORBIT_SEAT="vessel".
+
+## 39. Saved the moment after undocking (2026-12-13)
+
+- **The ship loaded with empty tanks and no air.** When vessels split (undocking, staging) the contents of every room whose valve moved wait until
+  the valve has found its room again, a second or so; a world saved in that second left them out (the tanker's ship lost 1,083.7 t and its
+  cabin's air). They are saved now ("waits" in gas_rooms) and taken up again on loading. Contents still waiting when the vessel splits again go on with their valve.
+- **Undocked the instant a hatch had shut**, the ship's cabin was still one room with the station's and it left without its air: undocking settles the
+  vessel's rooms first (GasRooms.Settle, at most 1.5 s). The air between the two hatches still goes to space.
+- **A cabin shut off behind a hatch got an eighth too little air**: gas was shared out by cells, but an open hatch's cells hold half of one. By volume now.
+- DockingHatchTest covers all three; `--orbittest NAME` with ORBIT_SAVEUNDOCK=NEW saves in the moment of undocking, ORBIT_ROOMS=1 lists what every
+  vessel's rooms hold.

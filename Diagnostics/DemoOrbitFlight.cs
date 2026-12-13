@@ -18,10 +18,16 @@ public static partial class DemoWorld
         if (!Pilot.Seated) { Console.WriteLine("ORBITTEST no pilot seated"); return 1; }
         int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
         foreach (var o in Vessels.All) VesselPhysics.WeighTanks(o);
+        void Rooms(string when)
+        {   // what all the vessels' rooms hold (those just split off form again first)
+            for (int i = 0; i < 400; i++) { GasRooms.Work(50); GasRooms.Tick(.1); foreach (var o in Vessels.All) foreach (var (_, e) in o.Ents.ToArray()) if (GasRooms.IsValve(e.BlockId)) GasRooms.Request(e.Pos); }
+            foreach (var o in Vessels.All) { var rs = GasRooms.All.Values.Where(r => r.Valve.V == o.Id).ToList(); if (rs.Count > 0) Console.WriteLine($"ORBITTEST {when}: {o.Name} {rs.Count} rooms, {rs.Where(r => r.Water > 0).Sum(r => TankPortBehavior.Kg(r)) / 1000:N1} t of liquid, {rs.Sum(r => r.Mol) / 1000:N1} kmol of gas"); }
+        }
+        if (Environment.GetEnvironmentVariable("ORBIT_ROOMS") != null) { Rooms("loaded"); return 0; }
         Vessel V() => Pilot.V; string Shape() { var e = OrbitPlan.Of(V().ToWorld(V().CoM), V().Vel); return $"{e.PeriAlt / 1000:0.00} x {e.ApoAlt / 1000:0.00} km, tilt {e.Inc * 180 / Math.PI:0.000}"; }
         double Thr() => DockAutopilot.ThrusterSpeed(V(), FlightData.Make(V(), (Pilot.PX, Pilot.PY, Pilot.PZ), false));
         double Have() => FlightData.Make(V(), (Pilot.PX, Pilot.PY, Pilot.PZ), false).Dv;
-        if (V().Seams.Count > 0) { int hatch = GameAssets.BlockReg.Id("docking_hatch_3"); foreach (var c in V().Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(V().At(c.x, c.y, c.z)); for (int t = 0; t < 60; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); } int off = VesselDocking.Undock(V()); Console.WriteLine($"ORBITTEST undocked: {off} {VesselDocking.UndockRefused}"); }
+        if (V().Seams.Count > 0) { int hatch = GameAssets.BlockReg.Id("docking_hatch_3"); foreach (var c in V().Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(V().At(c.x, c.y, c.z)); for (int t = 0; t < 60; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); } int off = VesselDocking.Undock(V()); Console.WriteLine($"ORBITTEST undocked: {off} {VesselDocking.UndockRefused}"); if (Environment.GetEnvironmentVariable("ORBIT_SAVEUNDOCK") is { Length: > 0 } un) { WorldSave.SaveTo(WorldSave.FolderFor(un), un); Rooms("the moment after undocking, saved"); } }
         VesselPhysics.WeighTanks(V());
         if (E("ORBIT_KEEP", 0) is > 0 and double keep)
         {   // as after its cargo was handed over: this many tonnes of propellant left, in the engines' ratio

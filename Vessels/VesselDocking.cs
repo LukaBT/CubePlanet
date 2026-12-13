@@ -303,7 +303,7 @@ public static class VesselDocking
             foreach (var (x, y, z) in Contact(v, face, p.n, seam?.Cells)) cuts.Add(new VesselPhysics.DecouplerCell { X = x, Y = y, Z = z, North = p.n });
             if (seam != null) usedSeams.Add(seam);
         }
-        if (cuts.Count == 0) return 0;
+        if (cuts.Count == 0) return 0; GasRooms.Settle(v, 1500);
         if (LaunchAutopilot.V == null && LaunchAutopilot.Phase == LaunchAutopilot.Done) LaunchAutopilot.Phase = LaunchAutopilot.Pad; // (its "DOCKED" line goes: it stayed on the HUD all the way down to the pad)
         // a ring station's bearing stays with the station: the part on the side that had it when they docked (the one nearest the joint
         // could be the ship: docked at the axial hatch, on the bearing's axis, it flew off with the whole ring on it)

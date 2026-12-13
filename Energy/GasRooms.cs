@@ -692,7 +692,7 @@ public static class GasRooms
     {
         var r = new GasRoom { Valve = valve, Start = start, Seen = s0 }; Apply(r, fl);
         var air = Atmosphere.Outside(valve);
-        if (carried.Remove(valve.Key, out var was)) { r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; r.Temp = was.Temp; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); if (was.Water > 0) { r.Water = was.Water; r.Liquid = was.Liquid; r.PoolChanged(); } } // its gas (and a tank's liquid) came with the valve
+        if (carried.Remove(valve.Key, out var wc)) { var was = wc.room; r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; r.Temp = was.Temp; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); if (was.Water > 0) { r.Water = was.Water; r.Liquid = was.Liquid; r.PoolChanged(); } } // its gas (and a tank's liquid) came with the valve
         else if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
         if (joined.Remove(valve.Key, out var jn)) { r.SetFilter(jn.Filter); r.Vent = jn.Vent; r.Regulate = jn.Regulate; r.RegBar = jn.RegBar; r.RegO2 = jn.RegO2; Claim(r, fl); } // parted from the room it was joined to
         else Claim(r, fl);
@@ -722,7 +722,7 @@ public static class GasRooms
     public static void Request(BlockPos valve)
     {
         if (valve.InCore || !valve.Loaded || Busy(valve.Key) || legacy > 0) return;
-        if (Of(valve) is { } of && (of.Key == valve.Key || carried.ContainsKey(valve.Key))) { if (carried.Remove(valve.Key, out var was) && of.Key != valve.Key) Mix(of, was); return; } // two rooms joined (docked)
+        if (Of(valve) is { } of && (of.Key == valve.Key || carried.ContainsKey(valve.Key))) { if (carried.Remove(valve.Key, out var was) && of.Key != valve.Key) Mix(of, was.room); return; } // two rooms joined (docked)
         foreach (var r in All.Values) if (r.Cells == null && r.Valve.Loaded) return; // a loaded room not filled yet: it may be this valve's
         if (failed.TryGetValue(valve.Key, out var fd) && !EditedIn(fd.seen, fd.box)) return;
         var j = new Job { Valve = valve, Seq0 = Seq };
@@ -818,15 +818,18 @@ public static class GasRooms
     }
     // ---------- a valve that moved (built on the ground and launched, docked, split off, put back): its room's gas goes with it and fills
     // the room it forms next (two rooms that are now one mix) ----------
-    static readonly Dictionary<long, GasRoom> carried = new();
+    static readonly Dictionary<long, (BlockPos at, GasRoom room, BlockEntity of)> carried = new();
     /// <summary>A block entity changed cells (BlockEntity.Pos): a valve's room is let go and its gas waits for the valve's next room.</summary>
     public static void ValveMoved(BlockEntity e, BlockPos old)
     {
         if (!IsValve(e.BlockId)) return;
         jobs.RemoveAll(j => j.Valve.Key == old.Key); failed.Remove(old.Key); failed.Remove(e.Pos.Key);
-        if (!All.TryGetValue(old.Key, out var r) || r.Valve.Key != old.Key) return;
+        if (!All.TryGetValue(old.Key, out var r) || r.Valve.Key != old.Key)
+        {   // (moved again before its room was found: what waits for it goes on with it)
+            if (carried.TryGetValue(old.Key, out var w) && (w.of == null || w.of == e)) { carried.Remove(old.Key); carried[e.Pos.Key] = (e.Pos, w.room, e); } return;
+        }
         All.Remove(old.Key);
-        if (!r.Leaking && (r.Mol > 0 || r.Water > 0)) carried[e.Pos.Key] = r; // (a tank's liquid too: a stage split off with its tanks full and no gas in them lost it all)
+        if (!r.Leaking && (r.Mol > 0 || r.Water > 0)) carried[e.Pos.Key] = (e.Pos, r, e); // (a tank's liquid too: a stage split off with its tanks full and no gas in them lost it all)
         Reindex();
     }
     static void Mix(GasRoom r, GasRoom with)
@@ -843,7 +846,7 @@ public static class GasRooms
     internal sealed class Joined { public long Into; public BlockPos Valve; public int Filter; public bool Vent, Regulate; public double RegBar = Regulator.Bar, RegO2 = Regulator.O2; }
     static readonly Dictionary<long, Joined> joined = new();
     /// <summary>The gas of cells a room gave up as it parted from a room it had taken in, until that room forms again and takes it.</summary>
-    sealed class Parted { public GasRoom From; public CellSet Cells; public Contents Gas; public double Vapour, Age; }
+    sealed class Parted { public GasRoom From; public CellSet Cells, Half; public Contents Gas; public double Vapour, Age; }
     static readonly List<Parted> parted = new();
     /// <summary>Seconds parted gas waits for its room to form again before it goes back to the room it came from.</summary>
     public const double PartedWait = 20;
@@ -871,7 +874,8 @@ public static class GasRooms
         double frac = Math.Clamp((r.Free - fl.Free) / r.Free, 0, 1); var cc = r.C; var g = new Contents { T = cc.T };
         for (int i = 0; i < cc.G.Length; i++) { g.G[i] = cc.G[i] * frac; cc.G[i] -= g.G[i]; }
         r.Write(cc); double vap = r.Vapour * frac; r.Vapour -= vap;
-        parted.Add(new Parted { From = r, Cells = lost, Gas = g, Vapour = vap });
+        var halves = new CellSet(); foreach (var h in r.Cells.Half) if (lost.Contains(h)) halves.Add(h); // (a hatch's cells hold half)
+        parted.Add(new Parted { From = r, Cells = lost, Half = halves, Gas = g, Vapour = vap });
         foreach (var j in joined.Values) if (j.Into == r.Key) failed.Remove(j.Valve.Key); // they look for their rooms again now
     }
     /// <summary>A room forms: it takes the parted gas of the cells it covers.</summary>
@@ -880,11 +884,23 @@ public static class GasRooms
         foreach (var pt in parted.ToArray())
         {
             int n = pt.Cells.CountIn(fl.List); if (n == 0) continue;
-            double share = (double)n / pt.Cells.Count; var cc = r.C;
+            // (by volume, not by cells: an open hatch's cells count half, and a cabin shut off behind one got an eighth too little)
+            double share = (n - .5 * pt.Half.CountIn(fl.List)) / (pt.Cells.Count - .5 * pt.Half.Count); var cc = r.C;
             for (int i = 0; i < cc.G.Length; i++) { double m = pt.Gas.G[i] * share; cc.G[i] += m; pt.Gas.G[i] -= m; }
             cc.Equilibrate(r.Volume); r.Write(cc); r.Vapour += pt.Vapour * share; pt.Vapour -= pt.Vapour * share;
-            pt.Cells.ExceptWith(fl.List); if (pt.Cells.Count == 0) parted.Remove(pt);
+            pt.Cells.ExceptWith(fl.List); pt.Half.ExceptWith(fl.List); if (pt.Cells.Count == 0) parted.Remove(pt);
         }
+    }
+    /// <summary>The valve (its room joined into the one pt's gas came from) with pt's cells on one of its sides.</summary>
+    static Joined ValveOf(Parted pt) => joined.Values.FirstOrDefault(j => j.Into == pt.From.Key && Enumerable.Range(0, 6).Any(d => j.Valve.TryStep(d, out var s, out _) && pt.Cells.Contains(s)));
+    /// <summary>A vessel's rooms settled now, before it comes apart (a hatch closed a moment ago: its cabin's air was still the station's, and a
+    /// ship undocked within the second left without any). At most ms milliseconds.</summary>
+    public static void Settle(Vessel v, double ms)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); bool Time() => System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds < ms; LocalUpdates();
+        foreach (var r in All.Values.ToArray()) if (r.Valve.V == v.Id && r.Cells != null && !Busy(r.Key) && Touched(r)) StartRefill(r);
+        while (jobs.Exists(j => j.Room != null && j.Valve.V == v.Id) && Time()) RunJobs(1);
+        foreach (var pt in parted.ToArray()) if (ValveOf(pt) is { } j && j.Valve.V == v.Id && Time()) { failed.Remove(j.Valve.Key); Form(j.Valve); }
     }
     /// <summary>Parted gas nobody took within <see cref="PartedWait"/> s goes back to its room.</summary>
     static void AgeParted(double dt)
@@ -1026,7 +1042,18 @@ public static class GasRooms
     {
         var a = new JsonArray();
         static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.B, p.F, p.X, p.Y, p.Z }; // a vessel's: its id last
-        foreach (var r in All.Values) a.Add(new JsonObject { ["valve"] = P(r.Valve), ["start"] = P(r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2, ["vapour"] = r.Vapour, ["temp"] = r.Temp, ["joined"] = JoinedJson(r, P), ["hole_cells"] = HolesJson(r, P) });
+        JsonObject One(GasRoom r, BlockPos at, bool waits) => new JsonObject { ["valve"] = P(at), ["start"] = P(waits ? at : r.Start), ["contents"] = r.C.ToJson(), ["filter"] = r.Filter, ["free"] = r.Free, ["waits"] = waits, ["leaking"] = r.Leaking, ["holes"] = r.Holes, ["water"] = r.Water, ["liquid"] = r.Holds > 0 ? DEFS[r.Holds].FullName : "", ["vent"] = r.Vent, ["reg"] = r.Regulate, ["reg_bar"] = r.RegBar, ["reg_o2"] = r.RegO2, ["vapour"] = r.Vapour, ["temp"] = r.Temp, ["joined"] = JoinedJson(r, P), ["hole_cells"] = HolesJson(r, P) };
+        // what a hatch just closed between left in no room yet: with the valve whose room it will be (none: back in the room it came from)
+        var back = new Dictionary<GasRoom, Contents>(); var apart = new List<(BlockPos at, GasRoom r)>();
+        foreach (var pt in parted)
+        {
+            if (ValveOf(pt) is { } jv) { var w = new GasRoom { Valve = jv.Valve, Start = jv.Valve, Vapour = pt.Vapour, Temp = pt.From.Temp, Vent = jv.Vent, Regulate = jv.Regulate, RegBar = jv.RegBar, RegO2 = jv.RegO2 }; w.Write(pt.Gas.Clone()); w.SetFilter(jv.Filter); apart.Add((jv.Valve, w)); continue; }
+            if (!back.TryGetValue(pt.From, out var sum)) back[pt.From] = sum = new Contents { T = pt.Gas.T }; for (int i = 0; i < sum.G.Length; i++) sum.G[i] += pt.Gas.G[i];
+        }
+        foreach (var r in All.Values) { var o = One(r, r.Valve, false); if (back.TryGetValue(r, out var more)) { var cc = r.C.Clone(); for (int i = 0; i < cc.G.Length; i++) cc.G[i] += more.G[i]; o["contents"] = cc.ToJson(); } a.Add(o); }
+        // (a ship just undocked: its tanks and its cabin waited here to be found again, and a world saved that moment loaded them empty)
+        foreach (var (at, r, _) in carried.Values) a.Add(One(r, at, true));
+        foreach (var (at, r) in apart) if (!carried.ContainsKey(at.Key)) a.Add(One(r, at, true));
         return a;
     }
     static JsonArray HolesJson(GasRoom r, Func<BlockPos, JsonArray> P)
@@ -1063,6 +1090,7 @@ public static class GasRooms
                 r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2; r.Vapour = (double?)x["vapour"] ?? 0; r.Temp = (double?)x["temp"] ?? 293.15;
                 if (x["joined"] is JsonArray ja)
                     foreach (var jj in ja) { var jv = P(jj["valve"]); joined[jv.Key] = new Joined { Into = r.Key, Valve = jv, Filter = (int?)jj["filter"] ?? 0, Vent = (bool?)jj["vent"] ?? false, Regulate = (bool?)jj["reg"] ?? false, RegBar = (double?)jj["reg_bar"] ?? Regulator.Bar, RegO2 = (double?)jj["reg_o2"] ?? Regulator.O2 }; }
+                if ((bool?)x["waits"] == true) { r.Leaking = false; string wl = (string)x["liquid"] ?? ""; if (wl.Length > 0 && GameAssets.BlockReg.Has(wl)) r.Liquid = GameAssets.BlockReg.Id(wl); carried[r.Key] = (r.Valve, r, null); continue; } // (for its valve's next room)
                 if (r.Leaking) { r.LoadHoles = new(); if (x["hole_cells"] is JsonArray ha) foreach (var h in ha) r.LoadHoles.Add(P(h)); }
                 string ln = (string)x["liquid"] ?? ""; if (ln.Length > 0 && GameAssets.BlockReg.Has(ln)) r.Liquid = GameAssets.BlockReg.Id(ln);
                 All[r.Key] = r; if (r.Legacy != null) legacy++;
