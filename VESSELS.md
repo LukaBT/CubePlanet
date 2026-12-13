@@ -2082,3 +2082,22 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
   the pieces get the two names back. The user's station had kept the seam of the docking their ship was cut out of.
 - **Tests**: DockingHatchTest: two blocks built across a docking hold it, taken off it undocks; a broken hatch can't undock, the ship's wall
   mined away it comes off with no seam left, "Station" and "Ship" again.
+
+## 41. A Starship fleet and landing pads round the world (2026-12-13)
+
+- **`--demofleet NAME`** (Diagnostics/DemoFleet.cs, the user's request): the Earth launch world (radius 300 km, the big ring station in orbit
+  over it as in --demoearthlaunch) with a levelled concrete field of 225 x 145 m at 36.3 N 126.1 E, ten 15 x 15 launch pads in two rows of five
+  40 m apart, and a Starship (booster and ship, no cargo) on each, named Starship 1 to 10; the player is seated in Starship 1, whose pad is
+  the home pad (each launch makes the pad it leaves from its home pad). Built for the user as "Starship Fleet".
+- **Eight landing pads** round the planet (Alpha to Hotel, 112 to 695 km from the field): at each named place the nearest dry, flat spot
+  (LandingSite.Find, moved on a little where there is none), a 33 x 33 concrete apron, a 15 x 15 pad raised one block and four corner posts.
+  They are LandingAutopilot.Pads, saved as "landing_pads" with the world.
+- **The LANDING page** lists them (where, how far) with a button for each; a pad picked is landed on as built (LandingSite.AtPad), like the
+  home pad. The globe marks them. `--orbittest NAME` takes a pad's name in ORBIT_LAND.
+- **The loads** (FleetBoosterProp 1,200 t, FleetShipProp 330 t; CP_FLEETBOOST / CP_FLEETSHIP to try others): the booster stages at about 69 km
+  and 1,560 m/s and falls back; the ship has about 2,800 m/s in a 120 km orbit. Tried first: 1,800 / 500 t took the whole stack into orbit
+  on the booster (dropped later, in orbit); with 450 t or more left in its tanks the ship came down too fast to stop (its landing burn began
+  17 km off at 865 m/s and ran dry). Ships that land have to be light: 1,100 / 360 and 1,200 / 330 landed within 1.3 m.
+- **Flown** (headless, LAUNCH INTO IT then LAND THERE as the pages do): into 120 km at 36.3 deg, then Alpha (16 deg turn, 1,084 m/s left);
+  into 45 deg, Foxtrot (987 left); into 50 deg, Delta (a 54 deg turn: said 2,554 m/s, used 2,496, 209 left); 36.3 deg, Golf (41 deg turn,
+  576 left). All within 1.2 m of the pad's middle, nothing else in the world touched.

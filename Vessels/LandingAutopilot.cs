@@ -35,6 +35,11 @@ public static class LandingAutopilot
     public static bool OnSite => V != null && picked;
     public static JsonArray SavePad() => HasPad ? new JsonArray(Home.X, Home.Y, Home.Z) : null;
     public static void LoadPad(JsonNode n) { HasPad = false; if (n is JsonArray a && a.Count == 3) SetPad(new V3((double)a[0], (double)a[1], (double)a[2])); }
+    /// <summary>The world's named landing pads (a demo builds them round the planet): the LANDING page lists them, each picked as built (the
+    /// middle of its top), not looked for a flat place round it. Saved with the world.</summary>
+    public static readonly List<(string Name, V3 Top)> Pads = new();
+    public static JsonArray SavePads() => Pads.Count == 0 ? null : new JsonArray(Pads.Select(p => (JsonNode)new JsonObject { ["name"] = p.Name, ["top"] = new JsonArray(p.Top.X, p.Top.Y, p.Top.Z) }).ToArray());
+    public static void LoadPads(JsonNode n) { Pads.Clear(); if (n is JsonArray a) foreach (var o in a.OfType<JsonObject>()) if (o["top"] is JsonArray t && t.Count == 3) Pads.Add(((string)o["name"] ?? "PAD", new V3((double)t[0], (double)t[1], (double)t[2]))); }
 
     static double Mu => VesselPhysics.RailMu;
     /// <summary>The air's density at radius r, as the physics sees it (tests set it).</summary>

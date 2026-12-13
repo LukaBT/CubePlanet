@@ -39,6 +39,8 @@ public static class LandingSite
         V3 p = d * (R + h + 2); int b = BlockAccess.P2b(p.X, p.Y, p.Z); if (b < 0) return false;
         int f = BlockAccess.PF, x = BlockAccess.PX, y = BlockAccess.PY, z = BlockAccess.PZ, w = (int)Foot + 1; return Features.FeatsR(bands[b], f, x - w, z - w, x + w, z + w, y - 2, y + 40).Any(q => q.h > y);
     }
+    /// <summary>A built pad as the place (its top's middle, world): landed on as it is, not looked for a flat place round it.</summary>
+    public static Spot AtPad(V3 top, string name) => new() { Lat = OrbitPlan.Lat(top), Lon = OrbitPlan.Lon(top), Alt = top.Len - R, Top = top, Biome = name };
     /// <summary>The nearest place to land round a latitude and longitude (rad).</summary>
     public static Spot Find(double lat, double lon)
     {

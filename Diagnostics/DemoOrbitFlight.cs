@@ -107,7 +107,8 @@ public static partial class DemoWorld
         if (Environment.GetEnvironmentVariable("ORBIT_LAND") is { } ls)
             foreach (var one in ls.Split(';'))
             {
-                var p = one.Split(',').Select(a => double.Parse(a, CultureInfo.InvariantCulture) * Math.PI / 180).ToArray(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var spot = LandingSite.Find(p[0], p[1]); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds, have = Have(); var look = LandingSite.Look(V(), spot, have);
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); LandingSite.Spot spot; // (a landing pad by name: as built; else "lat,lon": the nearest flat place)
+                if (LandingAutopilot.Pads.FirstOrDefault(q => q.Name == one) is { Name: not null } lp) spot = LandingSite.AtPad(lp.Top, lp.Name); else { var p = one.Split(',').Select(a => double.Parse(a, CultureInfo.InvariantCulture) * Math.PI / 180).ToArray(); spot = LandingSite.Find(p[0], p[1]); } double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds, have = Have(); var look = LandingSite.Look(V(), spot, have);
                 Console.WriteLine($"ORBITTEST --- land {one}: {spot.Biome}, {spot.Alt:0} m up, moved {spot.Moved:0} m, {(spot.Ok ? "flat" : spot.Why)} ({ms:0} ms); {(look.Ok ? "CAN" : "CAN'T: " + look.Why)}; turn {look.Turn * 180 / Math.PI:0.0} deg, {look.Dv:0} of {have:0} m/s ({look.DownDv:0} down), t/w {look.Twr:0.0}, {look.LeftKg / 1000:0} t left");
                 if (!look.Ok) continue; if (!OrbitAutopilot.Start(V(), look.Goal, out string why, spot.Top)) { Console.WriteLine("ORBITTEST start: " + why); bad++; continue; }
                 bool ended = Fly("land " + one, 60000); V3 b = V().ToWorld(new V3(V().CoM.X, V().SMinY, V().CoM.Z)); double off = (M.Nrm(b) - M.Nrm(spot.Top)).Len * R; bool ok = ended && LandingAutopilot.Phase == LandingAutopilot.Landed && off < 15; if (!ok) bad++;

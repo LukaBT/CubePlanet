@@ -62,6 +62,7 @@ public static partial class UI
             if (c.Len - R > LaunchAutopilot.AirTop) GPath(GOrbit(c, o.Vel), S, cGood, .35, true); GDot(c, 2.5 * fs, cGood, o.Name.ToUpperInvariant());
         }
         if (LandingAutopilot.HasPad) GDot(LandingAutopilot.Home, 2.5 * fs, cWhite, "HOME PAD", true);
+        if (land) foreach (var (pn, pt) in LandingAutopilot.Pads) GDot(pt, 2 * fs, cWhite, pn.ToUpperInvariant(), true); // (the world's landing pads)
         if (landing) GPath(GFall(r, vel, R), lw, cWarn, .9, true);
         if (land && lSpot != null && !landing)
         {
@@ -165,6 +166,8 @@ public static partial class UI
     // ---------- the landing page ----------
     static void FcPickPlace(V3 d) { lSpot = LandingSite.Find(OrbitPlan.Lat(d), OrbitPlan.Lon(d)); lHome = false; lAt = 0; lSay = null; }
     /// <summary>The home pad as the place (built on: not looked for a flat one round it).</summary>
+    /// <summary>A named landing pad as the place (built on, as the home pad).</summary>
+    static void FcPad(string name, V3 top) { lSpot = LandingSite.AtPad(top, name.ToUpperInvariant() + " PAD"); lHome = true; lAt = 0; lSay = null; }
     static void FcHome() { V3 h = LandingAutopilot.Home; lSpot = new LandingSite.Spot { Lat = OrbitPlan.Lat(h), Lon = OrbitPlan.Lon(h), Alt = h.Len - R, Top = h, Biome = "Home pad" }; lHome = true; lAt = 0; lSay = null; }
     static List<FcBox> FcLandBoxes(Vessel v, V3 r, bool ground)
     {
@@ -173,6 +176,12 @@ public static partial class UI
         FcField(p, "LATITUDE (NORTH +)", "lat", la is { } a0 ? a0.ToString("0.000", IC) : "-", s => { if (FcNumber(s, out double k)) FcPickPlace(OrbitPlan.Dir(Math.Clamp(k, -90, 90) * Deg, (lo ?? 0) * Deg)); else FcBadNumber(s); });
         FcField(p, "LONGITUDE (EAST +)", "lon", lo is { } o0 ? o0.ToString("0.000", IC) : "-", s => { if (FcNumber(s, out double k)) FcPickPlace(OrbitPlan.Dir((la ?? 0) * Deg, k * Deg)); else FcBadNumber(s); });
         var bs = new List<(string, bool, Action)>(); if (LandingAutopilot.HasPad) bs.Add(("HOME PAD", false, FcHome)); bs.Add(("UNDER THE SHIP", false, () => FcPickPlace(M.Nrm(r)))); p.Buttons(bs.ToArray());
+        if (LandingAutopilot.Pads.Count > 0)
+        {   // the world's landing pads: each a button that picks it
+            var lp = new FcBox("LANDING PADS (CLICK ONE)"); res.Add(lp); var pads = LandingAutopilot.Pads;
+            foreach (var (pn, pt) in pads) lp.Row(pn.ToUpperInvariant(), $"{FcLatLon(pt)}, {FcKm(Math.Acos(Math.Clamp(M.Dot(M.Nrm(r), M.Nrm(pt)), -1, 1)) * R)} AWAY");
+            for (int i = 0; i < pads.Count; i += 4) lp.Buttons(pads.Skip(i).Take(4).Select(q => (q.Name.ToUpperInvariant(), false, (Action)(() => FcPad(q.Name, q.Top)))).ToArray());
+        }
         if (lSpot is { } t)
         {
             p.Row("GROUND", t.Biome).Row("HEIGHT", $"{N0(t.Alt)} M"); if (t.Ok && !lHome) p.Row("FLAT PLACE FOUND", t.Moved < 1 ? "RIGHT THERE" : $"{t.Moved:0} M FROM THERE", cGood); p.Row("FROM THE SHIP", FcKm(Math.Acos(Math.Clamp(M.Dot(M.Nrm(r), M.Nrm(t.Top)), -1, 1)) * R));
