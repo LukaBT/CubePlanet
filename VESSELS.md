@@ -2063,3 +2063,11 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
   ship is missing against an undamaged docked copy; REPAIR_BREAK=NEW (REPAIR_KEEP=kinds to leave) saves that copy with the same blocks taken
   off, still docked. On the user's ship made so, the button undocked it in the window with the 1,782 blocks it has in their save, the 28 plates
   staying with the station. `--fccheck` waits up to 40 s for a big station's world to seat its pilot.
+- **The user's ship mended** (`--repairship WORLD TEMPLATE NEW`, Diagnostics/DemoRepair.cs): the blocks the docked template ship has and the damaged
+  one lacks are put back (the ones stuck on the station taken off it), the hull's skin set back to its whole length (a broken nose had
+  trimmed it, and panels put back outside it held nothing: undocking shed 504 single blocks), the station's seam from the docking the nose broke out of
+  dropped, the ship moved into the station's grid and docked, methane from the depot for all its oxygen at 3.6 to 1, air in its cabin, its
+  engines shut and the throttle closed, and pumps moving oxygen or methane switched OFF; saved as NEW (refused if that world is there). The
+  damaged save had its engines lit at 52 % and its Propellant Pump still unloading methane (293 t asked, 223.1 t moved): given methane, docked,
+  the engines burnt it in seconds and the pump sent the rest back to the depot. "Earth to Ring Station 4 (repaired)" made so: undocked, 2,323
+  blocks, 95.3 t oxygen and 26.5 t methane (1,463 m/s), cabin 1.01 bar.
