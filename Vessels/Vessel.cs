@@ -46,7 +46,7 @@ public sealed class Vessel
     /// staging, splitting.</summary>
     public bool Asleep = true;
     /// <summary>Flight controls: throttle 0..1, SAS (hold attitude), steering -1..1 about the local x (pitch), z (yaw) and y (roll) axes.</summary>
-    public double Throttle; public bool Sas = true; public double Pitch, Yaw, Roll;
+    public double Throttle; public bool Sas = true; public double Pitch, Yaw, Roll, Brake; // (Brake: the wheels' brakes, 0..1: the pilot holding B)
     /// <summary>SAS mode with <see cref="Sas"/> on: false holds the attitude (brakes any turning), true holds the spin <see cref="SpinL"/>
     /// (a spinning station keeps its spin; steering changes it and the SAS then holds the new one).</summary>
     public bool HoldSpin;

@@ -2324,3 +2324,44 @@ Nothing knows it is a plane: the same parts on a boat or a rocket do the same th
 - **Not yet**: wheels (step 4: it can't take off from the ground yet, only start in the air); drag counts a face the flow meets at a slant
   by its projected area (a long fuselage at 10 degrees has a lot of drag, so block planes glide about 3 to 1; slender rockets would change
   with it); no downwash on the tail; the SAS doesn't pull back in a turn (it loses height unless the pilot does).
+
+## 50. Wheels: cars, and planes that take off from the ground (2026-12-14)
+
+Step 4 of the plan in section 47. A wheel is a part like any other: nothing knows it is a car or a plane's undercarriage
+(Vessels/WheelPhysics.cs).
+
+- **Wheel** (new block, 60 kg) and **Drive Wheel** (new block, 90 kg): a tyre 0.45 m in radius in a block, rolling along its north (placed
+  facing away from you: its front is where you look). Key "wheel": radius, travel, load, grip, steer, brake, torque, power. The Wheel
+  steers 35 degrees and brakes; the Drive Wheel brakes and has an electric motor (900 N m, 5 E/s = 61 kW at full throttle, from its
+  network like a propeller: a battery or cable touching it) and doesn't steer. Without power a Drive Wheel just rolls (a plane's main gear).
+- **Its spring**: the tyre reaches from the hub (the block's middle) along the block's down; what it finds there (the planet's blocks or
+  another vessel's) presses its spring in, which pushes back by load x g / (travel / 3) per metre (its load rating, 1,000 kg, presses it a
+  third of its 25 cm in), damped at half of critical for the mass it carries, solved as a soft constraint (stable at any step or mass).
+  Past its travel it bottoms out hard. The tyre's own bottom corners are not ground contacts while it stands on its wheel (they would
+  scrape); its other corners are, so a wheel on its side touches like a block.
+- **Its grip**: across the tyre it doesn't slide, along it it rolls, held back by its rolling resistance (1.5 % of its load) and its brake
+  (its torque over its radius), pushed by its motor (its torque over its radius, at most 90 % of its power over its speed). All of it
+  together at most its grip (1) times its load: past that it skids (SKIDDING on the HUD).
+- **Brakes**: B (held). With the throttle at zero and under 0.3 m/s a vessel's wheels hold by themselves (it doesn't roll away parked,
+  and it can sleep). The throttle goes past zero (astern) on a vessel with driven wheels, as with propellers.
+- **Steering**: a wheel that steers turns, as the pilot asks (A / D), the way that turns the vessel that way, worked out from where it is
+  against the centre of mass and the way it rolls (front wheels one way, rear wheels the other, a plane's nose wheel; backing, the other
+  way). No sharper than its grip holds at its speed, nor than would tip the vessel over: g times its wheels' spread each side of its
+  centre of mass over the height of its centre of mass above them (a tall narrow cart slows its steering before it rolls over).
+- **On another vessel**: a wheel stands on a vessel's blocks too; the push goes back into that vessel (unless it is asleep or half of a
+  ring station: then it is a wall). Carriers come later.
+- **Drawn**: the wheel's moving part steers ("angle") and rolls at the speed the ground passes under it ("angle2").
+- **The HUD**: WHEELS: how many of them are on the ground, BRAKES or HOLDING, SKIDDING.
+- **Checks** (WheelTest, 9; run last, like PlaneTest, on a planet of the game's own size with its gravity and air, on a strip of asphalt
+  1.5 km long laid over the open sea): a 3.15 t car (SelfTest.BuildCar: a 5 x 5 floor on four wheels, two of them driven from a battery)
+  set down on its wheels carries 99 % of its weight on its springs (6.3 to 6.9 cm in: weight over four over the spring, 6.6), its floor
+  0.88 m up, nothing else touching, and sleeps; full throttle 10.8 m/s in 10 s (12.7 the most its motors' torque allows), dead straight,
+  its wheels' turning matching the distance; A held: front wheels 15 degrees, it turns 126 degrees in 4 s at up to 0.80 g sideways,
+  sliding at most 6 degrees, upright; braking from 16 m/s in 23 m (0.60 g: its brakes give 0.57), then it holds and sleeps; astern 4.4 m/s
+  after 4 s; standing on a parked vessel's deck the same way; the jet (BuildJetOnWheels: a nose wheel and two main wheels on struts)
+  at full throttle, stick back at 60 m/s: lifts off after 509 m at 73 m/s, 117 m up 20 s later, no tail strike.
+- **Demo** (--demowheels NAME): the runway over the sea (25 m wide, a 160 m square at its start), the car parked on the square with the
+  player at its helm, the jet at the runway's start facing down it. Jet: Z for full throttle, from about 60 m/s hold S to lift its nose.
+- **Not yet**: a wheel is a ray from its hub, so a 1 m step taller than its hub is met by its block's corners (the ground pushes the
+  vessel up onto it: it climbs blocky steps with a jolt); no wheel spin or locking (a braked wheel slows the vessel to what its tyre
+  holds, it never spins up); heavy vessels need more wheels (one carries 1,000 kg well, about 3 t bottomed out); no retracting gear.

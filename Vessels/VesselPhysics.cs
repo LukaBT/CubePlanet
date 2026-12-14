@@ -102,6 +102,8 @@ public static class VesselPhysics
         public double WheelTorque;
         /// <summary>Propellers and fins (Propulsion): where each is and which way it pushes or faces (the vessel's frame).</summary>
         public readonly List<Propulsion.PropCell> Props = new(); public readonly List<Propulsion.FinCell> Fins = new();
+        /// <summary>Wheels (WheelPhysics), and by cell (their tyres' corners are left out of the ground contacts while they stand on them).</summary>
+        public readonly List<WheelPhysics.WheelCell> Wheels = new(); public readonly Dictionary<long, WheelPhysics.WheelCell> WheelAt = new();
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
         /// of its face (cell coordinates; a 1 m port: its own cell) and its size (m).</summary>
@@ -232,6 +234,7 @@ public static class VesselPhysics
                 if (p.Prop != null) inf.Props.Add(new Propulsion.PropCell { X = x, Y = y, Z = z, D = p.Prop, Dir = -Propulsion.Turned(v, x, y, z, id, st, new V3(0, 0, -1)), At = at }); // (it pushes away from its north face, as an engine)
                 if (p.Fin != null) { var (fnn, hinge) = Propulsion.FinAxes(v, x, y, z, id, st, p.Fin); inf.Fins.Add(new Propulsion.FinCell { X = x, Y = y, Z = z, D = p.Fin, N = fnn, Hinge = hinge, At = at }); }
             }
+            if (p.Wheel != null) { var wc = WheelPhysics.Make(v, x, y, z, id, st, p.Wheel); inf.Wheels.Add(wc); inf.WheelAt[wc.Key] = wc; }
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
         var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)
@@ -399,7 +402,7 @@ public static class VesselPhysics
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
-            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0 && !(v.Throttle != 0 && Get(v).Props.Count > 0)) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
+            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0 && !(v.Throttle != 0 && (Get(v).Props.Count > 0 || Get(v).Wheels.Any(w => w.D.Power > 0)))) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) coast {Ms(tp):0.0} ms"); continue; }
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
@@ -609,7 +612,9 @@ public static class VesselPhysics
         if (!rails)
         {   // ---- the ground, before it moves: the contacts take out the speed into the ground first, so it doesn't sink a little every step
             // (and get lifted out again: that fed a tall rocket's rocking on its corners)
-            velPre = v.Vel; contacts = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii); resting = contacts;
+            velPre = v.Vel;
+            if (!NoContacts && inf.Wheels.Count > 0) { contacts = WheelPhysics.Step(v, inf, comL, Ii, h, out resting, out double drive); thrustSum += drive; } // (its wheels: they hold it off the ground)
+            int cn = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii); contacts += cn; resting += cn;
             if (!Vessels.All.Contains(v) || v.Count == 0) return; // (broken up on the ground)
             contacts += VesselContacts.Step(v, h, out int rv); resting += rv; // other vessels likewise
             if (!Vessels.All.Contains(v) || v.Count == 0) return;
@@ -761,6 +766,7 @@ public static class VesselPhysics
             foreach (int si in idx)
             {
             var (p, x, y, z) = shell[si];
+            if (inf.Wheels.Count > 0 && WheelPhysics.Tyre(inf, p, x, y, z)) continue; // (a tyre standing on its wheel: its spring holds it)
             V3 w = v.ToWorld(p); if (!Collision.TerrainSolidAt(w.X, w.Y, w.Z)) continue;
             V3 n = M.Nrm(w); double d = 1.5;
             for (double s = .05; s <= 1.5; s += .05)

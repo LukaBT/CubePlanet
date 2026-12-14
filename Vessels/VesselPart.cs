@@ -26,6 +26,10 @@ namespace CubePlanet;
 ///   or water (a keel, a wing, a tail): area m^2, aspect its span / chord (the lift slope 2 pi A / (A + 2)), stalling past about 17
 ///   degrees. deflect (degrees): a control surface hinged about the block's up (a rudder, an elevator): it turns to give the torque the
 ///   pilot (or the SAS) asks for, by where it is.</item>
+/// <item>wheel {"radius", "travel", "load", "grip", "steer", "brake", "torque", "power"}: a wheel (VESSELS.md section 50) rolling along its
+///   north: a tyre radius m from its hub along the block's down, on a spring that gives travel m (load kg presses it a third of the way),
+///   gripping up to grip x its load, steering up to steer degrees, a brake and a motor of torque N m (the motor: power E/s at full throttle
+///   from its network; torque and power both or neither).</item>
 /// <item>reaction_wheel {"torque", "power"}: turns the vessel with torque N m about any axis, using power W while it does.</item>
 /// <item>group tag "launch_pad": launch pad and launch clamps; assembling a vessel stops at them (VESSELS.md section 3).</item>
 /// </list>
@@ -63,7 +67,11 @@ public sealed class VesselPart
     /// <summary>A fin: its plate's area (m^2) and the aspect of one block alone (fins side by side in one plane are one wing: Propulsion.Panels),
     /// how far it turns (a control surface, degrees), its plate's normal and its hinge in the block's own frame (x, y or z: z its north).</summary>
     public sealed class FinDef { public double Area = 1, Aspect = 1, Deflect; public V3 Normal = new(0, 0, -1), Hinge = new(0, 1, 0); }
-    public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin;
+    /// <summary>A wheel (Wheels): its tyre's radius (m), how far its spring gives before it bottoms out (m), the load (kg) that presses it a
+    /// third of the way in, its grip (the friction of its tyre), how far it steers (degrees), its brake's and its motor's torque (N m) and the
+    /// motor's power (E/s at full throttle, from its network; none: it rolls free).</summary>
+    public sealed class WheelDef { public double Radius = .45, Travel = .25, Load = 1000, Grip = 1, Steer, Brake, Torque, Power; }
+    public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin; public WheelDef Wheel;
     /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
     public bool NoseForward;
     public double DecouplerImpulse, DockingSize, WheelTorque, WheelPower;
@@ -117,6 +125,14 @@ public sealed class VesselPart
             p.Fin.Normal = Ax(Str(fn, "normal", "z")); p.Fin.Hinge = Ax(Str(fn, "hinge", p.Fin.Normal.Y != 0 ? "x" : "y"));
             if (Math.Abs(M.Dot(p.Fin.Normal, p.Fin.Hinge)) > .5) throw new InvalidDataException($"{who}: a fin's hinge lies in its plate (not along its normal)");
             if (p.Fin.Area <= 0 || p.Fin.Aspect <= 0 || p.Fin.Deflect < 0 || p.Fin.Deflect > 60) throw new InvalidDataException($"{who}: fin needs area > 0, aspect > 0, deflect 0..60 degrees");
+        }
+        if (Get(e, D + "wheel") is { ValueKind: JsonValueKind.Object } wh)
+        {
+            any = true; p.Wheel = new WheelDef { Radius = Num(wh, "radius", .45), Travel = Num(wh, "travel", .25), Load = Num(wh, "load", 1000), Grip = Num(wh, "grip", 1),
+                Steer = Num(wh, "steer", 0), Brake = Num(wh, "brake", 0), Torque = Num(wh, "torque", 0), Power = Num(wh, "power", 0) };
+            var w = p.Wheel;
+            if (w.Radius <= 0 || w.Radius > .5 || w.Travel <= 0 || w.Travel >= w.Radius || w.Load <= 0 || w.Grip <= 0 || w.Steer < 0 || w.Steer > 60 || w.Brake < 0 || w.Torque < 0 || w.Power < 0 || (w.Torque > 0) != (w.Power > 0))
+                throw new InvalidDataException($"{who}: wheel needs radius 0..0.5 m, travel under the radius, load > 0, grip > 0, steer 0..60 degrees, and torque with power (both or neither)");
         }
         if (Get(e, D + "reaction_wheel") is { ValueKind: JsonValueKind.Object } rw)
         {

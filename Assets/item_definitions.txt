@@ -7569,6 +7569,42 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "wheel",
+      "id": 436,
+      "name": "Wheel",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "wheel"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "drive_wheel",
+      "id": 437,
+      "name": "Drive Wheel",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "drive_wheel"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

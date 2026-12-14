@@ -224,6 +224,7 @@ public static class VesselContacts
         foreach (int i in nc.Keep)
         {
             var (p, x, y, z) = inf.Shell[i]; ProfCorners++;
+            if (inf.Wheels.Count > 0 && WheelPhysics.Tyre(inf, p, x, y, z)) continue; // (a tyre on its wheel: the wheel stands on the deck)
             V3 q = VesselPhysics.Inward(a, inf.Shell[i], .006); // 5 mm into its own cell: two faces flush against each other don't touch
             V3 w = W(a, q); V3 l = L(b, w); if (!b.SolidLocal(l)) continue;
             var open = new List<V3>(3); for (int k = 0; k < 6; k++) if (a.Get(a.Wrap(x + DX[k]), y + DY[k], z + DZ[k]) == 0) open.Add(a.DirToWorld(a.CellDir(x, y, z, new V3(DX[k], DY[k], DZ[k]))));

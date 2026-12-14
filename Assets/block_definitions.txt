@@ -41223,6 +41223,284 @@
           }
         }
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "wheel",
+      "id": 350,
+      "name": "Wheel",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "appliance_black"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            40,
+            40,
+            44
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "wheel",
+              "count": 1
+            }
+          ],
+          "mass": 60,
+          "airtight": false,
+          "drag_cd": 0.3,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "horizontal",
+          "placement_facing": "away",
+          "behavior": "wheel",
+          "boxes": [
+            {
+              "x": 0.4,
+              "y": 0.94,
+              "z": 0.4,
+              "w": 0.2,
+              "h": 0.06,
+              "d": 0.2,
+              "textures": {
+                "all": "steel_brushed"
+              }
+            }
+          ],
+          "moving_parts": [
+            {
+              "axis": "y",
+              "axis2": "x",
+              "pivot": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "speed": 1,
+              "boxes": [
+                {
+                  "x": 0.3,
+                  "y": 0.05,
+                  "z": 0.3,
+                  "w": 0.4,
+                  "h": 0.9,
+                  "d": 0.4,
+                  "textures": {
+                    "all": "appliance_black"
+                  }
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.3,
+                  "z": 0.05,
+                  "w": 0.4,
+                  "h": 0.4,
+                  "d": 0.9,
+                  "textures": {
+                    "all": "appliance_black"
+                  }
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.18,
+                  "z": 0.18,
+                  "w": 0.4,
+                  "h": 0.64,
+                  "d": 0.64,
+                  "textures": {
+                    "all": "appliance_black"
+                  }
+                },
+                {
+                  "x": 0.27,
+                  "y": 0.36,
+                  "z": 0.36,
+                  "w": 0.46,
+                  "h": 0.28,
+                  "d": 0.28,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                }
+              ]
+            }
+          ],
+          "wheel": {
+            "radius": 0.45,
+            "travel": 0.25,
+            "load": 1000,
+            "grip": 1.0,
+            "steer": 35,
+            "brake": 2000
+          }
+        },
+        "instance_state": {
+          "angle": {
+            "type": "number",
+            "default": 0
+          },
+          "angle2": {
+            "type": "number",
+            "default": 0
+          },
+          "powered": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    }
+,
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "drive_wheel",
+      "id": 351,
+      "name": "Drive Wheel",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "appliance_black"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            40,
+            40,
+            44
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "drive_wheel",
+              "count": 1
+            }
+          ],
+          "mass": 90,
+          "airtight": false,
+          "drag_cd": 0.3,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "horizontal",
+          "placement_facing": "away",
+          "behavior": "wheel",
+          "boxes": [
+            {
+              "x": 0.4,
+              "y": 0.94,
+              "z": 0.4,
+              "w": 0.2,
+              "h": 0.06,
+              "d": 0.2,
+              "textures": {
+                "all": "engine_mount"
+              }
+            }
+          ],
+          "moving_parts": [
+            {
+              "axis": "y",
+              "axis2": "x",
+              "pivot": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "speed": 1,
+              "boxes": [
+                {
+                  "x": 0.3,
+                  "y": 0.05,
+                  "z": 0.3,
+                  "w": 0.4,
+                  "h": 0.9,
+                  "d": 0.4,
+                  "textures": {
+                    "all": "appliance_black"
+                  }
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.3,
+                  "z": 0.05,
+                  "w": 0.4,
+                  "h": 0.4,
+                  "d": 0.9,
+                  "textures": {
+                    "all": "appliance_black"
+                  }
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.18,
+                  "z": 0.18,
+                  "w": 0.4,
+                  "h": 0.64,
+                  "d": 0.64,
+                  "textures": {
+                    "all": "appliance_black"
+                  }
+                },
+                {
+                  "x": 0.27,
+                  "y": 0.36,
+                  "z": 0.36,
+                  "w": 0.46,
+                  "h": 0.28,
+                  "d": 0.28,
+                  "textures": {
+                    "all": "engine_mount"
+                  }
+                }
+              ]
+            }
+          ],
+          "wheel": {
+            "radius": 0.45,
+            "travel": 0.25,
+            "load": 1000,
+            "grip": 1.0,
+            "brake": 2000,
+            "torque": 900,
+            "power": 5
+          }
+        },
+        "instance_state": {
+          "angle": {
+            "type": "number",
+            "default": 0
+          },
+          "angle2": {
+            "type": "number",
+            "default": 0
+          },
+          "powered": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
     }
   ]
 }
