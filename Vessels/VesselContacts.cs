@@ -36,6 +36,7 @@ public static class VesselContacts
             {
                 Vessel a = all[i], b = all[j]; if (a.Count == 0 || b.Count == 0 || a.Asleep && b.Asleep) continue;
                 var ba = Bearings.All.Count > 0 ? Bearings.Of(a) : null; if (ba != null && ba == Bearings.Of(b)) continue; // one station's halves
+                if (Joints.Any && Joints.Joined(a, b)) continue; // (joined: their joint holds them)
                 double ra = a.BoundsRadius, rb = b.BoundsRadius, close = (a.Vel - b.Vel).Len + a.AngVel.Len * ra + b.AngVel.Len * rb;
                 if ((a.BoundsCentre - b.BoundsCentre).Len > ra + rb + close * dt + .5) continue;
                 // a ring station's ring is a short wide cylinder, not its 300 m sphere: what is outside the cylinder it sweeps turning can't

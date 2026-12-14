@@ -106,6 +106,8 @@ public static class VesselPhysics
         public readonly List<WheelPhysics.WheelCell> Wheels = new(); public readonly Dictionary<long, WheelPhysics.WheelCell> WheelAt = new();
         /// <summary>Rotors (Rotors), and gas turbines (GasTurbineBehavior: as engines, for the tanks their fuel lines reach).</summary>
         public readonly List<CubePlanet.Rotors.RotorCell> Rotors = new(); public readonly List<EngineCell> Turbines = new();
+        /// <summary>Couplers (cell, the way its face looks, its strength in N) and pivots (cell, its facing): Joints.</summary>
+        public readonly List<(int x, int y, int z, V3 n, double strength)> Couplers = new(); public readonly List<(int x, int y, int z, V3 n)> Pivots = new();
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
         /// of its face (cell coordinates; a 1 m port: its own cell) and its size (m).</summary>
@@ -239,6 +241,8 @@ public static class VesselPhysics
             if (p.Wheel != null) { var wc = WheelPhysics.Make(v, x, y, z, id, st, p.Wheel); inf.Wheels.Add(wc); inf.WheelAt[wc.Key] = wc; }
             if (p.Rotor != null) inf.Rotors.Add(CubePlanet.Rotors.Make(v, x, y, z, id, st, p.Rotor));
             if (p.Turbine != null) inf.Turbines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), At = v.Point(x + .5, y + .5, z + .5) });
+            if (p.Coupler && !v.InRing(x)) inf.Couplers.Add((x, y, z, NorthDir(d, st), p.CouplerStrength));
+            if (p.Pivot && !v.InRing(x)) inf.Pivots.Add((x, y, z, NorthDir(d, st)));
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
         var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)
@@ -397,16 +401,18 @@ public static class VesselPhysics
         long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
+        Joints.Tick(); var groups = Joints.Any ? Joints.Groups() : null; // (pivots cut, couplers meeting couple; vessels joined step together)
         tp = T(); VesselContacts.Find(dt); if (prof) Console.WriteLine($"  TICKPROF contacts.find {Ms(tp):0.0} ms, near {VesselContacts.Any}");
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
+            if (groups != null && groups.TryGetValue(v, out var grp)) { if (grp[0] == v) StepGroup(grp, dt); continue; }
             tp = T(); string what = "";
             v.RefreshContents(MassSlice); if (Pilot.V == v) Pilot.UpdateMass();
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
-            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0 && !(v.Throttle != 0 && (Get(v).Props.Count > 0 || Get(v).Rotors.Count > 0 || Get(v).Wheels.Any(w => w.D.Power > 0)))) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
+            if (v.Asleep && !Wakes(v)) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) coast {Ms(tp):0.0} ms"); continue; }
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
@@ -416,12 +422,38 @@ public static class VesselPhysics
         tp = T(); VesselDocking.Tick(dt); if (prof) Console.WriteLine($"  TICKPROF docking.tick {Ms(tp):0.0} ms");
     }
 
+    /// <summary>Does it want to move (an engine burning, its RCS, a propeller, rotor or wheel motor with the throttle open): it wakes.</summary>
+    internal static bool Wakes(Vessel v) => (v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 != 0 || (v.Throttle != 0 && (Get(v).Props.Count > 0 || Get(v).Rotors.Count > 0 || Get(v).Wheels.Any(w => w.D.Power > 0)));
+    /// <summary>Vessels joined (Joints) for dt s: together, a step at a time, each step their forces and contacts (the first halves of their
+    /// steps), then the joints' impulses, then their moving; asleep all of them unless one wants to move (or moves at a joint: Joints.Wake
+    /// wakes the other side). They fall asleep together: one that would sleep
+    /// while another of them still moves stays awake, ready to (a carriage asleep on its bogies would hold them up as a wall: its weight
+    /// gone from their wheels).</summary>
+    static void StepGroup(List<Vessel> grp, double dt)
+    {
+        foreach (var u in grp) { u.RefreshContents(MassSlice); if (Pilot.V == u) Pilot.UpdateMass(); WeighTanks(u); }
+        foreach (var u in grp) if (u.Asleep && Wakes(u)) u.Asleep = false;
+        if (grp.All(u => u.Asleep)) { foreach (var u in grp) Buoyancy.Keep(u); return; }
+        int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
+        for (int i = 0; i < n; i++)
+        {
+            var live = grp.Where(u => Vessels.All.Contains(u) && u.Count > 0).ToList(); if (live.Count == 0) break;
+            Joints.Wake(live);
+            var awake = live.Where(u => !u.Asleep).ToList(); var halves = new List<IEnumerator<int>>();
+            foreach (var u in awake) { var it = StepParts(u, h).GetEnumerator(); if (it.MoveNext()) halves.Add(it); } // (forces and contacts)
+            Joints.Solve(live, h);
+            foreach (var it in halves) { it.MoveNext(); it.Dispose(); } // (moving)
+            if (live.All(u => u.Asleep)) break;
+            foreach (var u in awake) if (u.Asleep) { u.Asleep = false; u.SleepT = .5; } // (not yet: when all of them can)
+        }
+        foreach (var u in grp) if (u.Asleep) Buoyancy.Keep(u);
+    }
     /// <summary>Coasting on rails: no engine, RCS, steering or autopilot, no air, and either not turning or spinning cleanly: about a principal
     /// axis (w along I w: no wobble, so the spin stays the same however long) with nothing for the SAS to do (off, or holding this spin).</summary>
     internal static bool CanCoast(Vessel v)
     {
         if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.SpinTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
-        if (VesselContacts.Near(v)) return false; // another vessel within reach: stepped, to touch it
+        if (VesselContacts.Near(v) || Joints.Any && Joints.In(v)) return false; // another vessel within reach: stepped, to touch it (or joined to one)
         if (v.Count == 0 || v.Mass <= 0) return false;
         V3 w = v.AngVel;
         if (w.Len2 > 1e-12)
@@ -539,9 +571,14 @@ public static class VesselPhysics
         return (F, T, thrustSum, gimbalTorque);
     }
 
-    public static void StepOnce(Vessel v, double h)
+    public static void StepOnce(Vessel v, double h) { foreach (var _ in StepParts(v, h)) { } }
+    /// <summary>One step in two halves (StepOnce takes both): its forces and its contacts (the ground, its wheels, other vessels) on its
+    /// velocity; then (after the first yield) it moves. Vessels joined (StepGroup) take their first halves, then their joints' impulses, then
+    /// their second halves: the joints last before they move, so they hold exactly what the contacts leave (a carriage's weight goes through
+    /// its pivots onto its bogies' wheels).</summary>
+    internal static IEnumerable<int> StepParts(Vessel v, double h)
     {
-        var inf = Get(v); double m = v.Mass; if (m <= 0 || v.Count == 0) return;
+        var inf = Get(v); double m = v.Mass; if (m <= 0 || v.Count == 0) yield break;
         V3 comL = v.CoM, comW = v.ToWorld(comL); double r = comW.Len; V3 up = comW / r;
         V3 g = GravityAt(comW);
         double rho, bar;
@@ -620,17 +657,19 @@ public static class VesselPhysics
             velPre = v.Vel;
             if (!NoContacts && inf.Wheels.Count > 0) { contacts = WheelPhysics.Step(v, inf, comL, Ii, h, out resting, out double drive); thrustSum += drive; } // (its wheels: they hold it off the ground)
             int cn = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii); contacts += cn; resting += cn;
-            if (!Vessels.All.Contains(v) || v.Count == 0) return; // (broken up on the ground)
+            if (!Vessels.All.Contains(v) || v.Count == 0) yield break; // (broken up on the ground)
             contacts += VesselContacts.Step(v, h, out int rv); resting += rv; // other vessels likewise
-            if (!Vessels.All.Contains(v) || v.Count == 0) return;
-            w = v.AngVel; comW = v.ToWorld(comL) + v.Vel * h;
+            if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
         }
         else if (VesselContacts.Near(v))
         {   // in orbit: other vessels (the orbit's step is taken: the impulses count from the next; the overlap pushed out moves it now)
             V3 pos0 = v.Pos; velPre = v.Vel; contacts = VesselContacts.Step(v, h, out resting);
-            if (!Vessels.All.Contains(v) || v.Count == 0) return;
+            if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
             comW += v.Pos - pos0; w = v.AngVel;
         }
+        yield return 0; // (joined to other vessels: their joints now: StepGroup)
+        if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
+        if (!rails) { w = v.AngVel; comW = v.ToWorld(comL) + v.Vel * h; } else w = v.AngVel;
         if (steering && v.HoldSpin) v.SpinL = new V3(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)); // let go: the SAS holds the spin there is then
         V3 Lw = Mul(Iw, w), wb = w; // (its angular momentum: kept while it turns)
         if (w.Len2 > .0025) // over half a turn a minute: turned at the spin it has halfway (a midpoint step: a tumbling body keeps its turning energy too)
@@ -654,13 +693,16 @@ public static class VesselPhysics
         Last.Contacts = contacts;
         // the ground's push is felt aboard like thrust (a vessel resting on it: its weight, not free fall), smoothed over a few steps (the
         // contacts' impulses come step by step)
-        V3 push = contacts > 0 ? (v.Vel - velPre) * (1 / h) : new V3();
-        if (contacts > 0 && v.ContactAcc.Len2 == 0) v.ContactAcc = push; // (woken resting: its weight at once, not a moment of free fall)
+        // (and a joint's push likewise: a carriage on its bogies' pivots feels its weight)
+        V3 jp = Joints.Any ? Joints.TakePush(v) : new V3(); bool pushed = contacts > 0 || jp.Len2 > 0;
+        V3 push = contacts > 0 ? (v.Vel - velPre) * (1 / h) : jp; // (with contacts the joints' push is in the change already)
+        if (pushed && v.ContactAcc.Len2 == 0) v.ContactAcc = push; // (woken resting: its weight at once, not a moment of free fall)
         else v.ContactAcc += (push - v.ContactAcc) * Math.Min(1, h / ContactSmooth);
         v.Accel += v.ContactAcc;
         bool burning = thrustSum > 0;
         if (wet && Math.Abs(held - 1) < .005 && v.Hydro.Flooding == 0) resting++; // afloat in balance (not mid-bob, not filling): it may sleep like one resting on the ground
         if (wet && v.Hydro.Flooding > 0) resting = 0;
+        if (Joints.Any) { Joints.NoteResting(v, resting); if (resting == 0 && Joints.Holds(v)) resting = 1; } // (held up by a joint on something standing: standing too)
         // resting: slow for half a second, or (a tall one jiggling on its corners by millimetres) staying put for a second: it sleeps
         V3 comNow = v.ToWorld(comL);
         if (resting > 0 && !burning)

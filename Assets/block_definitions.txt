@@ -41961,6 +41961,598 @@
           }
         }
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "rail",
+      "id": 355,
+      "name": "Rail",
+      "stateless": false,
+      "group_tags": [
+        "rail"
+      ],
+      "textures": {
+        "all": "gravel"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.8,
+              "d": 1,
+              "textures": {
+                "all": "gravel"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.8,
+              "z": 0.1,
+              "w": 1,
+              "h": 0.1,
+              "d": 0.3,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0.8,
+              "z": 0.6,
+              "w": 1,
+              "h": 0.1,
+              "d": 0.3,
+              "textures": {
+                "all": "oak_planks"
+              }
+            },
+            {
+              "x": 0.4,
+              "y": 0.8,
+              "z": 0,
+              "w": 0.2,
+              "h": 0.2,
+              "d": 1,
+              "textures": {
+                "all": "steel_brushed"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "rotation": "horizontal",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            120,
+            112,
+            100
+          ],
+          "default_state": "normal",
+          "hardness": 1.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "rail",
+              "count": 1
+            }
+          ],
+          "mass": 1500,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "random_offset": false
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "rail_wheel",
+      "id": 356,
+      "name": "Rail Wheel",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "steel_brushed"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            40,
+            40,
+            44
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "rail_wheel",
+              "count": 1
+            }
+          ],
+          "mass": 150,
+          "airtight": false,
+          "drag_cd": 0.3,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "horizontal",
+          "placement_facing": "away",
+          "behavior": "wheel",
+          "boxes": [
+            {
+              "x": 0.4,
+              "y": 0.94,
+              "z": 0.4,
+              "w": 0.2,
+              "h": 0.06,
+              "d": 0.2,
+              "textures": {
+                "all": "steel_brushed"
+              }
+            }
+          ],
+          "moving_parts": [
+            {
+              "axis": "y",
+              "axis2": "x",
+              "pivot": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "speed": 1,
+              "boxes": [
+                {
+                  "x": 0.3,
+                  "y": 0.05,
+                  "z": 0.3,
+                  "w": 0.4,
+                  "h": 0.9,
+                  "d": 0.4,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.3,
+                  "z": 0.05,
+                  "w": 0.4,
+                  "h": 0.4,
+                  "d": 0.9,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.18,
+                  "z": 0.18,
+                  "w": 0.4,
+                  "h": 0.64,
+                  "d": 0.64,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                },
+                {
+                  "x": 0.27,
+                  "y": 0.36,
+                  "z": 0.36,
+                  "w": 0.46,
+                  "h": 0.28,
+                  "d": 0.28,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                },
+                {
+                  "x": 0.22,
+                  "y": 0.02,
+                  "z": 0.02,
+                  "w": 0.08,
+                  "h": 0.96,
+                  "d": 0.96,
+                  "textures": {
+                    "all": "engine_mount"
+                  }
+                }
+              ]
+            }
+          ],
+          "wheel": {
+            "radius": 0.45,
+            "travel": 0.1,
+            "load": 3000,
+            "grip": 0.3,
+            "brake": 3000,
+            "roll": 0.002,
+            "flange": 1.0
+          }
+        },
+        "instance_state": {
+          "angle": {
+            "type": "number",
+            "default": 0
+          },
+          "angle2": {
+            "type": "number",
+            "default": 0
+          },
+          "powered": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "rail_drive_wheel",
+      "id": 357,
+      "name": "Rail Drive Wheel",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "engine_mount"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            40,
+            40,
+            44
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "rail_drive_wheel",
+              "count": 1
+            }
+          ],
+          "mass": 220,
+          "airtight": false,
+          "drag_cd": 0.3,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "horizontal",
+          "placement_facing": "away",
+          "behavior": "wheel",
+          "boxes": [
+            {
+              "x": 0.4,
+              "y": 0.94,
+              "z": 0.4,
+              "w": 0.2,
+              "h": 0.06,
+              "d": 0.2,
+              "textures": {
+                "all": "engine_mount"
+              }
+            }
+          ],
+          "moving_parts": [
+            {
+              "axis": "y",
+              "axis2": "x",
+              "pivot": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "speed": 1,
+              "boxes": [
+                {
+                  "x": 0.3,
+                  "y": 0.05,
+                  "z": 0.3,
+                  "w": 0.4,
+                  "h": 0.9,
+                  "d": 0.4,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.3,
+                  "z": 0.05,
+                  "w": 0.4,
+                  "h": 0.4,
+                  "d": 0.9,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.18,
+                  "z": 0.18,
+                  "w": 0.4,
+                  "h": 0.64,
+                  "d": 0.64,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                },
+                {
+                  "x": 0.27,
+                  "y": 0.36,
+                  "z": 0.36,
+                  "w": 0.46,
+                  "h": 0.28,
+                  "d": 0.28,
+                  "textures": {
+                    "all": "steel_brushed"
+                  }
+                },
+                {
+                  "x": 0.22,
+                  "y": 0.02,
+                  "z": 0.02,
+                  "w": 0.08,
+                  "h": 0.96,
+                  "d": 0.96,
+                  "textures": {
+                    "all": "engine_mount"
+                  }
+                }
+              ]
+            }
+          ],
+          "wheel": {
+            "radius": 0.45,
+            "travel": 0.1,
+            "load": 3000,
+            "grip": 0.3,
+            "brake": 3000,
+            "roll": 0.002,
+            "flange": 1.0,
+            "torque": 3000,
+            "power": 20
+          }
+        },
+        "instance_state": {
+          "angle": {
+            "type": "number",
+            "default": 0
+          },
+          "angle2": {
+            "type": "number",
+            "default": 0
+          },
+          "powered": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "coupler",
+      "id": 358,
+      "name": "Coupler",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "steel_brushed"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            90,
+            90,
+            96
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "coupler",
+              "count": 1
+            }
+          ],
+          "mass": 80,
+          "airtight": false,
+          "drag_cd": 0.5,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "all",
+          "placement_facing": "away",
+          "behavior": "coupler",
+          "boxes": [
+            {
+              "x": 0.38,
+              "y": 0.38,
+              "z": 0.3,
+              "w": 0.24,
+              "h": 0.24,
+              "d": 0.7,
+              "textures": {
+                "all": "steel_brushed"
+              }
+            },
+            {
+              "x": 0.2,
+              "y": 0.25,
+              "z": 0,
+              "w": 0.6,
+              "h": 0.5,
+              "d": 0.3,
+              "textures": {
+                "all": "appliance_black"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.85,
+              "w": 1,
+              "h": 1,
+              "d": 0.15,
+              "textures": {
+                "all": "steel_brushed"
+              }
+            }
+          ],
+          "coupler": {
+            "strength": 400
+          }
+        },
+        "instance_state": {
+          "open": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "pivot",
+      "id": 359,
+      "name": "Pivot",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "steel_brushed"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            90,
+            90,
+            96
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "pivot",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": false,
+          "drag_cd": 0.8,
+          "crash_speed": 20,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "all",
+          "placement_facing": "away",
+          "behavior": "pivot",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.45,
+              "w": 1,
+              "h": 1,
+              "d": 0.55,
+              "textures": {
+                "all": "steel_brushed"
+              }
+            },
+            {
+              "x": 0.1,
+              "y": 0.1,
+              "z": 0.1,
+              "w": 0.8,
+              "h": 0.8,
+              "d": 0.35,
+              "textures": {
+                "all": "engine_mount"
+              }
+            },
+            {
+              "x": 0.3,
+              "y": 0.3,
+              "z": 0,
+              "w": 0.4,
+              "h": 0.4,
+              "d": 0.1,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "pivot": {}
+        },
+        "instance_state": {
+          "angle": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
     }
   ]
 }

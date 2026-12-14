@@ -5,7 +5,7 @@ public static class Vessels
 {
     public static readonly List<Vessel> All = new();
     public static int NextId = 1;
-    public static void Clear() { foreach (var v in All.ToArray()) Remove(v); Bearings.Clear(); NextId = 1; Highlight.VT = null; Pilot.V = null; P.ride = null; DockAutopilot.Load(null); LaunchAutopilot.V = null; OrbitAutopilot.Abort(); }
+    public static void Clear() { foreach (var v in All.ToArray()) Remove(v); Bearings.Clear(); Joints.Clear(); NextId = 1; Highlight.VT = null; Pilot.V = null; P.ride = null; DockAutopilot.Load(null); LaunchAutopilot.V = null; OrbitAutopilot.Abort(); }
     public static Vessel Add(Vessel v)
     {
         if (v.Id == 0) v.Id = NextId++; else NextId = Math.Max(NextId, v.Id + 1);

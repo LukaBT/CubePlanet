@@ -189,9 +189,16 @@ public static class Pilot
     static string WheelText(Vessel v, VesselPhysics.Info inf)
     {
         if (inf.Wheels.Count == 0) return ""; if (v.Asleep) return $"\nWHEELS: {inf.Wheels.Count}, STANDING STILL";
-        int on = inf.Wheels.Count(w => w.Touch); bool skid = inf.Wheels.Any(w => w.Skid);
-        bool hold = v.Throttle == 0 && v.Vel.Len < WheelPhysics.HoldBelow && on > 0;
-        return $"\nWHEELS: {on} OF {inf.Wheels.Count} ON THE GROUND{(v.Brake > 0 ? "  BRAKES" : hold ? "  HOLDING" : "")}{(skid ? "  SKIDDING" : "")}";
+        int on = inf.Wheels.Count(w => w.Touch), rail = inf.Wheels.Count(w => w.OnRail); bool skid = inf.Wheels.Any(w => w.Skid);
+        bool hold = v.Throttle == 0 && (Joints.Any ? Joints.Speed(v) : v.Vel.Len) < WheelPhysics.HoldBelow && on > 0;
+        return $"\nWHEELS: {on} OF {inf.Wheels.Count} ON THE GROUND{(rail > 0 ? $" ({rail} ON RAILS)" : "")}{(v.Brake > 0 ? "  BRAKES" : hold ? "  HOLDING" : "")}{(skid ? "  SKIDDING" : "")}";
+    }
+    /// <summary>"JOINED: 5 VESSELS, 31.3 T  COUPLINGS 2 (45 KN)  PIVOTS 2" on a vessel joined to others (Joints): what it pulls or carries.</summary>
+    static string JointText(Vessel v)
+    {
+        if (!Joints.Any || !Joints.In(v)) return "";
+        var g = Joints.Group(v); var js = Joints.All.Where(j => g.Contains(j.A)).ToList(); var cpl = js.Where(j => j.Kind == Joint.Kinds.Ball).ToList(); int piv = js.Count - cpl.Count;
+        return $"\nJOINED: {g.Count} VESSELS, {CubePlanet.Mass.Text(g.Sum(u => u.Mass))}{(cpl.Count > 0 ? $"  COUPLINGS {cpl.Count} ({cpl.Max(j => j.Force) / 1000:0} KN)" : "")}{(piv > 0 ? $"  PIVOTS {piv}" : "")}";
     }
     /// <summary>"ROTORS 2: LIFT 21.4 KN (99% OF ITS WEIGHT)  POWER 310 KW  HOVERING" on a vessel with rotors: their push up, the power they
     /// take (POWERED: less than they ask for), and whether the SAS holds it still over the ground.</summary>
@@ -222,7 +229,7 @@ public static class Pilot
         string stage = ""; if (all > 0 && Bearings.Of(v) == null) { var (tw, twMax) = LaunchAutopilot.ThrustToWeight(v); var (kg, full) = LaunchAutopilot.StagePropellant(v); stage = $"\nTHRUST TO WEIGHT {tw:0.00} (FULL {twMax:0.00})" + (full > 0 ? $"  STAGE PROPELLANT {CubePlanet.Mass.Text(kg)} ({full * 100:0}%)" : "") + $"  {LaunchAutopilot.DvLeft(v, true):0} M/S LEFT"; }
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
                $"\nTHROTTLE {(v.Throttle < 0 ? $"ASTERN {-v.Throttle * 100:0}%" : $"{v.Throttle * 100:0}%")}{PropText(v, inf)}  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}{tanks}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
-               stage + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
+               stage + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, v.Vel)}";
     }
 }

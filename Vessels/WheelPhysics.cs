@@ -9,7 +9,7 @@ namespace CubePlanet;
 /// to half of critical for what it carries (<see cref="Zeta"/>), solved as a soft constraint (stable whatever the step or the mass on it).
 /// Pressed past its travel it bottoms out: hard, like any block. Its tyre's bottom corners are not the vessel's corners while it stands on
 /// it (they would scrape); its other corners are.</item>
-/// <item>Its tyre grips: across it, it does not slide; along it, it rolls, held back by its rolling resistance (<see cref="Crr"/> of its load)
+/// <item>Its tyre grips: across it, it does not slide; along it, it rolls, held back by its rolling resistance (its roll times its load: a tyre 0.015, a steel wheel on a rail 0.002)
 /// and its brake (its torque over its radius), pushed by its motor (its torque over its radius, at most its power over its speed:
 /// <see cref="MotorEta"/> of what its network gives it). All of it together at most its grip times its load: past that it skids.</item>
 /// <item>It brakes when its pilot brakes (B), and holds on its own at a standstill with the throttle at zero (it doesn't roll away
@@ -18,13 +18,20 @@ namespace CubePlanet;
 /// front wheels one way, back wheels the other, a plane's nose wheel), no further than its tyre can hold at its speed, nor than
 /// would tip it over (its wheels' spread against the height of its centre of mass).</item>
 /// <item>It turns in the picture as it rolls (its block entity: "angle" its steering, "angle2" how far it has rolled).</item>
+/// <item>A wheel with a flange (a rail wheel) on a rail block is pulled onto the rail's line (<see cref="RailLine"/>: through the middles of
+/// the rail blocks joined to the one under it, the near ones counting most) by a spring (its coned tread: a vehicle's wheels pulled
+/// against each other keep it in the middle of its track and pointing along it), up to its flange times its load across it: pushed harder
+/// (too fast round a bend) it climbs off. It rides on its rail's top even where its own point is over the gap between two rail blocks (the
+/// corners of a bend laid in steps). Two side by side on two rails are a wheelset: the pair centres between the rails, each keeping
+/// its place on its axle. On a rail its tyre's own grip across is not used: the rail steers it (a vehicle's fixed axles would have to
+/// slide sideways round a bend).</item>
 /// </list>
 /// </summary>
 public static class WheelPhysics
 {
-    /// <summary>A spring's damping (of critical), a tyre's rolling resistance (of its load), its motor's efficiency, how fast it steers (rad/s),
+    /// <summary>A spring's damping (of critical), its motor's efficiency, how fast it steers (rad/s),
     /// and the speed (m/s) under which a vessel with the throttle at zero holds its brakes on.</summary>
-    public const double Zeta = .5, Crr = .015, MotorEta = .9, SteerRate = 1.5, HoldBelow = .3;
+    public const double Zeta = .5, MotorEta = .9, SteerRate = 1.5, HoldBelow = .3;
 
     public sealed class WheelCell
     {
@@ -35,6 +42,10 @@ public static class WheelPhysics
         /// <summary>Last step: standing on its tyre (its down within 60 degrees of the ground's), touching, skidding; its load (N) and how far
         /// its spring is in (m).</summary>
         public bool Upright, Touch, Skid; public double Load, Compress;
+        /// <summary>Last step, a flanged wheel: on a rail, how far it was off the rail's line (m) and the push of its flange across it (N).</summary>
+        public bool OnRail; public double RailOff, FlangeForce;
+        /// <summary>From it to its rail's line last step (its vessel's frame; zero: not on a rail).</summary>
+        internal V3 ToRail;
     }
 
     public static WheelCell Make(Vessel v, int x, int y, int z, int id, int st, VesselPart.WheelDef d) => new()
@@ -80,8 +91,92 @@ public static class WheelPhysics
 
     sealed class C
     {
-        public WheelCell W; public BlockEntity E; public V3 R, N, F, L, Vg, Axle, P; public Vessel G; public double X, Kn, Kf, Kl, Gamma, Bias, Jd, Bimp;
-        public double AccN, AccH, AccLong, AccLat; public bool Skid;
+        public WheelCell W; public BlockEntity E; public V3 R, N, F, L, Vg, Axle, P, Lat; public Vessel G; public double X, Kn, Kf, Kl, Gamma, Bias, Jd, Bimp, Off, Kr, GammaR, BiasR;
+        public double AccN, AccH, AccLong, AccLat, AccFl; public bool Skid, Rail;
+    }
+
+    // ---------- rails ----------
+    /// <summary>How far (blocks) a rail's line is looked for round a wheel, how much the blocks there count by their distance (m: the
+    /// Gaussian's width; a curve laid in steps is followed smoothly), and how far off its rail's line a wheel is pulled back with its whole
+    /// flange (m: a spring, as a real wheel's coned tread is; the planet's blocks are not all 1 m, so two rails three blocks apart are not
+    /// 3 m apart: the two wheels of a vehicle sit off their rails' lines alike, pulled out alike, and it runs in the middle).</summary>
+    public const int RailReach = 8; public const double RailSigma = 3, RailSpring = .6;
+    public static bool IsRail(int id) => id > 0 && (DEFS[id]?.HasTag("rail") ?? false);
+    static readonly List<V3> railPts = new(); static readonly List<(BlockPos p, V3 c)> railNb = new(); static readonly HashSet<long> railSeen = new();
+    /// <summary>
+    /// The rail line under a point p on the ground g (null: the planet; ground normal n): the rail block there and the rail blocks it runs on
+    /// to either way, joined face to face (or a block up or down: a slope), up to <see cref="RailReach"/> blocks each way, their middles fitted
+    /// with a line (weighted by their distance from p). Followed block by block, each step to the one nearest straight on (the way it went
+    /// over its last few blocks). Two rails must not touch (a track's rails three blocks apart, two between them, never meet in a bend laid in
+    /// steps; 2 m apart they meet corner to corner, and a wheel there would be pulled between them). False: no rail there (or a rail block
+    /// alone: no line).
+    /// </summary>
+    public static bool RailLine(Vessel g, V3 p, V3 n, out V3 mid, out V3 dir)
+    {
+        mid = dir = default; V3 q = p - n * .05; BlockPos c; int up = 1;
+        if (g == null) { if (!BlockPos.TryAt(q.X, q.Y, q.Z, out c)) return false; }
+        else
+        {
+            if (g.Ring != null) return false;
+            V3 l = g.ToLocal(q); c = BlockPos.InVessel(g.Id, (int)Math.Floor(l.X), (int)Math.Floor(l.Y), (int)Math.Floor(l.Z));
+            double ax = Math.Abs(M.Dot(n, g.Ex)), ay = Math.Abs(M.Dot(n, g.Ey)), az = Math.Abs(M.Dot(n, g.Ez)); up = ax > ay && ax > az ? 0 : ay >= az ? 1 : 2;
+        }
+        if (!c.Loaded || !IsRail(c.Id)) return false;
+        // the grid's offsets: across the layer (two axes) and up (the third)
+        void Next(BlockPos at)
+        {   // the rail blocks next to at: face to face across the layer, or a block up or down from those
+            railNb.Clear();
+            for (int k = 0; k < 4; k++)
+                for (int dh = -1; dh <= 1; dh++)
+                {
+                    int a = k == 0 ? 1 : k == 1 ? -1 : 0, b = k == 2 ? 1 : k == 3 ? -1 : 0;
+                    int ox = up == 0 ? dh : a, oy = up == 1 ? dh : up == 0 ? a : b, oz = up == 2 ? dh : b; // (a along i1, b along i2, dh up)
+                    if (at.TryOffset(ox, oy, oz, out var np) && np.Loaded && IsRail(np.Id) && !railSeen.Contains(np.Key)) railNb.Add((np, np.Center));
+                }
+        }
+        V3 Flat(V3 d) => d - n * M.Dot(d, n);
+        railPts.Clear(); railSeen.Clear(); railSeen.Add(c.Key); V3 c0 = c.Center; railPts.Add(c0);
+        Next(c); var starts = railNb.ToList();
+        if (starts.Count == 0) return false;
+        // its two ends: the two neighbours most nearly opposite each other (one: a rail's end)
+        var ends = new List<(BlockPos p, V3 c)> { starts[0] };
+        if (starts.Count > 1)
+        {
+            double best = 2; (int a, int b) pick = (0, 1);
+            for (int a = 0; a < starts.Count; a++) for (int b = a + 1; b < starts.Count; b++) { double d = M.Dot(M.Nrm(Flat(starts[a].c - c0)), M.Nrm(Flat(starts[b].c - c0))); if (d < best) { best = d; pick = (a, b); } }
+            ends = new() { starts[pick.a], starts[pick.b] };
+        }
+        foreach (var e in ends) railSeen.Add(e.p.Key);
+        foreach (var e in ends)
+        {
+            var trail = new List<V3> { c0, e.c }; var cur = e.p; railPts.Add(e.c);
+            for (int s = 1; s < RailReach; s++)
+            {
+                V3 back = trail[Math.Max(0, trail.Count - 4)], here = trail[^1], way = Flat(here - back); if (way.Len < 1e-6) break; way = way / way.Len;
+                Next(cur); (BlockPos p, V3 c) go = default; double near = 1.6;
+                foreach (var nb in railNb)
+                {
+                    V3 d = Flat(nb.c - here); if (M.Dot(d, way) <= -.2) continue;
+                    double l = (d - way).Len; if (l < near) { near = l; go = nb; }
+                }
+                if (go.c.Len2 == 0) break;
+                railSeen.Add(go.p.Key); railPts.Add(go.c); trail.Add(go.c); cur = go.p;
+            }
+        }
+        if (railPts.Count < 2) return false;
+        // a weighted line through them, across n
+        V3 e1 = M.Nrm(M.Cross(n, Math.Abs(n.X) < .9 ? new V3(1, 0, 0) : new V3(0, 1, 0))), e2 = M.Cross(n, e1);
+        double sw = 0; V3 mu = new();
+        foreach (var pt in railPts) { V3 d = pt - p; d -= n * M.Dot(d, n); double w = Math.Exp(-d.Len2 / (2 * RailSigma * RailSigma)); sw += w; mu += pt * w; }
+        if (sw <= 1e-12) return false; mu = mu / sw;
+        double saa = 0, sab = 0, sbb = 0;
+        foreach (var pt in railPts)
+        {
+            V3 d = pt - p; d -= n * M.Dot(d, n); double w = Math.Exp(-d.Len2 / (2 * RailSigma * RailSigma)); V3 r = pt - mu;
+            double ra = M.Dot(r, e1), rb = M.Dot(r, e2); saa += w * ra * ra; sab += w * ra * rb; sbb += w * rb * rb;
+        }
+        double th = .5 * Math.Atan2(2 * sab, saa - sbb); mid = mu; dir = e1 * Math.Cos(th) + e2 * Math.Sin(th);
+        return true;
     }
 
     static V3 Mul(double[,] A, V3 x) => VesselPhysics.Mul(A, x);
@@ -100,7 +195,7 @@ public static class WheelPhysics
         near.Clear();
         foreach (var u in Vessels.All) if (u != v && u.Count > 0 && (u.BoundsCentre - v.BoundsCentre).Len < u.BoundsRadius + v.BoundsRadius + 1) near.Add(u);
         double thr = Math.Clamp(v.Throttle, -1, 1), turn = M.Dot(v.DirToWorld(new V3(v.Pitch, v.Roll, v.Yaw)), up); // (the pilot's turn about the vertical)
-        double brake = Math.Max(Math.Clamp(v.Brake, 0, 1), thr == 0 && v.Vel.Len < HoldBelow ? 1 : 0);
+        double brake = Math.Max(Math.Clamp(v.Brake, 0, 1), thr == 0 && (Joints.Any ? Joints.Speed(v) : v.Vel.Len) < HoldBelow ? 1 : 0); // (held only when all of a train is still: not a wagon a locomotive pushes)
         // how hard it may turn before it tips: its wheels on the ground (last step) furthest out each side of its centre of mass, across the
         // way it goes, over how high its centre of mass is above them (g w / h: a tall narrow cart tips before its tyres slide)
         double tip = double.MaxValue; V3 vh = v.Vel - up * M.Dot(v.Vel, up);
@@ -119,7 +214,8 @@ public static class WheelPhysics
         {
             var e = v.Entity(w.X, w.Y, w.Z);
             V3 hub = v.ToWorld(w.At), s = v.DirToWorld(w.Down), sax = v.DirToWorld(w.SteerAxis), f0 = v.DirToWorld(w.Front), a0 = v.DirToWorld(w.RollAxis), r = hub - comW;
-            w.Upright = M.Dot(s, up) < -.5; w.Touch = w.Skid = false; w.Load = w.Compress = 0;
+            double lastLoad = w.Load; // (its tread's pull this step: as the load on it last step)
+            w.Upright = M.Dot(s, up) < -.5; w.Touch = w.Skid = w.OnRail = false; w.Load = w.Compress = w.RailOff = w.FlangeForce = 0;
             // ---- steering: full over the way that turns it as asked (from where it is, for the way it rolls), as far as its tyre can hold
             double delta = e?.Num("angle") ?? 0;
             if (w.D.Steer > 0)
@@ -144,13 +240,33 @@ public static class WheelPhysics
                 e?.SetNum("angle", delta);
             }
             if (!w.Upright) continue;
-            double d = Probe(hub, s, w.D.Radius, out var gv); if (d < 0) continue;
+            double d = Probe(hub, s, w.D.Radius, out var gv); V3 toRail = new();
+            if (d < 0 && w.D.Flange > 0 && w.ToRail.Len2 > 0)
+            {   // a rail wheel over a gap between two rail blocks (a bend laid in steps): it rides on its rail, where it was last step
+                toRail = v.DirToWorld(w.ToRail); d = Probe(hub + toRail, s, w.D.Radius, out gv);
+            }
+            if (d < 0) { w.ToRail = new V3(); continue; }
             V3 p = hub + s * d, n = gv == null ? M.Nrm(p) : FaceAgainst(gv, s);
             V3 fW = delta != 0 ? M.Rot(f0, sax, delta) : f0, ax = delta != 0 ? M.Rot(a0, sax, delta) : a0;
             V3 f = fW - n * M.Dot(fW, n); if (f.Len < 1e-6) continue; f = f / f.Len;
             var c = new C { W = w, E = e, P = p, R = p - comW, N = n, F = f, L = M.Cross(n, f), X = w.D.Radius - d, G = gv, Axle = ax };
             c.Vg = gv == null || gv.Asleep ? new V3() : Vessels.PointVel(gv, p);
             c.Kn = K(m, Ii, c.R, n); c.Kf = K(m, Ii, c.R, c.F); c.Kl = K(m, Ii, c.R, c.L);
+            // a flange on a rail: held across the rail's line
+            w.ToRail = new V3();
+            if (w.D.Flange > 0 && RailLine(gv, p + toRail, n, out V3 rmid, out V3 rdir))
+            {
+                V3 lat = M.Cross(n, rdir);
+                if (lat.Len > 1e-6)
+                {   // (a soft constraint as its spring: its whole flange at RailSpring off the line for the load on it, damped to half of critical;
+                    // a coned tread's pull is its load's: a wheel carrying little pulls little)
+                    c.Rail = true; c.Lat = lat / lat.Len; if (M.Dot(c.Lat, a0) < 0) c.Lat = -c.Lat; // (across the way its axle points: alike on every wheel)
+                    c.Off = M.Dot(p - rmid, c.Lat); c.Kr = K(m, Ii, c.R, c.Lat);
+                    V3 back = c.Lat * -c.Off; w.ToRail = new V3(M.Dot(back, v.Ex), M.Dot(back, v.Ey), M.Dot(back, v.Ez)); // (from it to its rail's line, its own frame)
+                    double kr = w.D.Flange * Math.Max(lastLoad, .1 * w.D.Load * VesselPart.G0) / RailSpring, cr = 2 * Zeta * Math.Sqrt(kr / c.Kr);
+                    c.GammaR = 1 / (h * (cr + h * kr)); c.BiasR = -h * kr / (cr + h * kr) / h; // (times how far off: below, once its partner is known)
+                }
+            }
             // its spring (a soft constraint: stiffness k, damping cd for the mass it carries there)
             double k = w.D.Load * VesselPart.G0 / (w.D.Travel / 3), cd = 2 * Zeta * Math.Sqrt(k / c.Kn);
             c.Gamma = 1 / (h * (cd + h * k)); c.Bias = h * k / (cd + h * k) * Math.Min(c.X, w.D.Travel) / h;
@@ -165,6 +281,19 @@ public static class WheelPhysics
             cs.Add(c);
         }
         if (cs.Count == 0) return 0;
+        // a wheelset: two rail wheels on rails, side by side (within 0.6 m along the way they roll, over 1 m apart across it), keep their own
+        // spacing: it is the pair that centres between its rails (pulled by how far its middle is off the track's), each wheel as far off
+        // its own rail's line as half the difference between the rails' spacing and theirs (the planet's blocks are not all 1 m)
+        foreach (var c in cs)
+        {
+            if (!c.Rail) continue; double off = c.Off;
+            foreach (var o in cs)
+            {
+                if (o == c || !o.Rail) continue; V3 d = o.P - c.P;
+                if (Math.Abs(M.Dot(d, c.F)) < .6 && Math.Abs(M.Dot(d, c.Lat)) > 1) { off = (c.Off + o.Off) / 2; break; }
+            }
+            c.BiasR *= off;
+        }
         // ---- the impulses together (projected Gauss-Seidel, 12 rounds): springs never pulling, bottoming out hard, the tyres' grip a circle
         V3 vel = v.Vel, om = v.AngVel;
         void Push(V3 r, V3 j) { vel += j * (1 / m); om += Mul(Ii, M.Cross(r, j)); }
@@ -179,24 +308,30 @@ public static class WheelPhysics
                     double nh = Math.Max(0, c.AccH - vn / c.Kn); Push(c.R, c.N * (nh - c.AccH)); c.AccH = nh;
                 }
                 V3 vp = vel + M.Cross(om, c.R) - c.Vg; double vf = M.Dot(vp, c.F), vl = M.Dot(vp, c.L), load = c.AccN + c.AccH;
-                double cap = c.W.D.Grip * load, res = c.Bimp + Crr * load;
-                double lat = c.AccLat - vl / c.Kl, along = c.Jd + Math.Clamp(c.AccLong - c.Jd - vf / c.Kf, -res, res);
+                double cap = c.W.D.Grip * load, res = c.Bimp + c.W.D.Roll * load;
+                double lat = c.Rail ? 0 : c.AccLat - vl / c.Kl, along = c.Jd + Math.Clamp(c.AccLong - c.Jd - vf / c.Kf, -res, res);
                 double t = Math.Sqrt(lat * lat + along * along); c.Skid = t > cap * 1.0001;
                 if (c.Skid) { double sc = t > 0 ? cap / t : 0; lat *= sc; along *= sc; }
                 Push(c.R, c.F * (along - c.AccLong) + c.L * (lat - c.AccLat)); c.AccLong = along; c.AccLat = lat;
+                if (c.Rail)
+                {   // its tread and flange: back toward the rail's line, at most its flange times its load
+                    double vr = M.Dot(vel + M.Cross(om, c.R) - c.Vg, c.Lat), lim = c.W.D.Flange * load;
+                    double fl = Math.Clamp(c.AccFl - (vr - c.BiasR + c.GammaR * c.AccFl) / (c.Kr + c.GammaR), -lim, lim); Push(c.R, c.Lat * (fl - c.AccFl)); c.AccFl = fl;
+                }
             }
         v.Vel = vel; v.AngVel = om;
         // ---- back on a vessel it stands on (one that gives: not asleep, not a ring station's half); bottomed out: lifted out gently
         double over = 0; V3 overN = new();
         foreach (var c in cs)
         {
-            V3 J = c.N * (c.AccN + c.AccH) + c.F * c.AccLong + c.L * c.AccLat;
+            V3 J = c.N * (c.AccN + c.AccH) + c.F * c.AccLong + c.L * c.AccLat + c.Lat * c.AccFl;
             if (c.G is { Asleep: false } gv && (Bearings.All.Count == 0 || Bearings.Of(gv) == null) && gv.Mass > 0)
             {
                 gv.Vel -= J * (1 / gv.Mass); gv.AngVel -= Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(gv)), M.Cross(c.P - gv.ToWorld(gv.CoM), J));
             }
             if (c.X - c.W.D.Travel > over) { over = c.X - c.W.D.Travel; overN = c.N; }
             var w = c.W; w.Touch = true; w.Skid = c.Skid; w.Load = (c.AccN + c.AccH) / h; w.Compress = c.X; drive += Math.Abs(c.Jd) / h;
+            w.OnRail = c.Rail; w.RailOff = c.Off; w.FlangeForce = Math.Abs(c.AccFl) / h;
             if (c.G == null || c.G.Asleep) resting++;
             // (drawn: rolling at the speed the ground passes under it)
             if (c.E != null)

@@ -2413,3 +2413,62 @@ square fly by the same code, and nothing knows it is a helicopter (Vessels/Rotor
 - **Not yet**: the blades are drawn 10 m across but only the hub's block collides (no blade strikes); no ground effect, vortex ring state
   or autorotation (a craft with its rotors stopped falls); no rotor wash on fins; a rotor's spin direction is set by hand, not by its
   neighbours.
+
+## 52. Joints and rails: trains (2026-12-14)
+
+Step 6 of the plan in section 47. Two new rules, for every vessel: vessels can be joined (the ring station's bearing made general), and a
+wheel with a flange follows a rail. A train is a locomotive, wagons and carriages coupled on a track; nothing knows it is a train
+(Vessels/Joints.cs, Vessels/WheelPhysics.cs).
+
+- **Joints**: two vessels stay rigid bodies of their own, joined at a point. A ball joint holds a point of one on a point of the other (a
+  coupling); a hinge also holds their axes in line, so all they can do is turn about it (a pivot). Joined vessels step together, a step
+  at a time: their forces and contacts first (the ground, wheels, other vessels), then the joints' impulses, then they move (the vessel
+  step is in two halves for this: VesselPhysics.StepParts). So a joint holds exactly what the contacts leave: a carriage's whole weight
+  goes through its pivots onto its bogies' wheels. Twelve rounds through a group's joints in turn; each impulse equal and opposite on the
+  two sides (momentum and angular momentum kept); a gap closed a fifth a step, at most 1 m/s. Joined vessels don't collide with each
+  other, never coast on rails (orbits), and sleep all together. One asleep is a wall that doesn't give until the other side moves at the
+  joint, or one of them wants to move (then all wake: a train starting). Held up by a joint on something standing, a vessel stands
+  too; the joint's push is felt aboard as the ground's is (1 g on a carriage carried only by its pivots).
+- **The control line**: the vessel with the pilot's seat (else the first with a seat) gives the vessels joined to it its throttle and
+  its brakes, as a train's control line does: B in a locomotive brakes every wagon. Wheels hold at a standstill with the throttle at
+  zero only when all of a train is still (not a wagon being pushed).
+- **Coupler** (new block, 80 kg, key "coupler": strength in kN, 400): two couplers of two vessels that meet face to face (touching,
+  within 0.5 m of each other's line: the knuckle gathers) couple on their own, a ball joint pulling their faces together. Past its
+  strength it breaks. Right click: open (uncoupling it; an open coupler doesn't couple), again: closed.
+- **Pivot** (new block, 120 kg, key "pivot"): what is built on its face turns about it. As soon as there is something on its face, held
+  to the rest by the pivot alone, the vessel is cut there into two vessels joined by a hinge through the middle of its face along its
+  facing (a bogie under a carriage: facing up). Saved with the world, both kinds (JSON "joints").
+- **Rail** (new block, 1.5 t, tag "rail"): a full block of ballast with a sleeper and a rail on top, on the planet or on a vessel. A rail
+  is a line of rail blocks joined face to face (or a block up or down: slopes); a track is two of them, three blocks apart (two blocks
+  between them: two rails 2 m apart meet corner to corner in a bend laid in steps, and a wheel there would be pulled between them).
+  Bends are laid in steps; the wheels follow them smoothly: a wheel's rail line is fitted through the middles of up to 8 rail blocks
+  each way along its rail from the one under it, the near ones counting most (within 0.17 m of the true curve).
+- **Rail Wheel and Rail Drive Wheel** (new blocks, 150 and 220 kg): steel wheels (radius 0.45 m, a stiff spring: 0.1 m of travel, 3 t
+  a third in), grip 0.3, rolling resistance 0.002 of their load (a tyre's 0.015: key "roll"), brake 3 kN m; the drive wheel a motor of
+  3 kN m and 20 E/s. Their flange (key "flange": 1) pulls each onto its rail's line by a spring, as a coned tread does, up to its
+  flange times its load: past that it climbs off (too fast round a bend; a wagon at 35 m/s into a 117 m bend tips off). Two side by
+  side on two rails are a wheelset: the pair centres between the rails, each wheel keeping its place on its axle. On a rail its tyre's
+  own grip across is not used (a vehicle's fixed axles would have to slide sideways round a bend); where its own point is over the gap
+  between two rail blocks of a bend laid in steps, it rides on its rail's top.
+- **The planet's grid is not 1 m**: its blocks are 1.15 by 1.18 m where the test runs, and skewed 3 degrees. Rails three blocks apart are
+  3.45 m apart there (up to 3.6 across a bend), a vehicle's wheels 3 m: each wheel runs that much off its rail's line, the vehicle in the
+  middle. (Tests measure along the grid's own cells for this.)
+- **Also**: Wheel, Drive Wheel, Main Rotor, Tail Rotor and Gas Turbine can now be built into a vessel from blocks (VesselAssembly refused
+  them: "can't be on a vessel yet"), as can couplers and pivots.
+- **The HUD**: WHEELS: how many on rails; JOINED: how many vessels, their mass, the couplings (the most force through one) and pivots.
+- **Checks** (TrainTest, 11; run last, on the 300 km planet over the open sea: a track 460 m straight, a quarter bend of 100.5 blocks,
+  200 m straight): a 7.1 t wagon set down carries its weight on its four rail wheels, in the middle of the track, and sleeps; a carriage
+  on two bogies (SelfTest.BuildBogieCar) is cut by its pivots into the carriage and two bogies, their wheels carrying 101.6 % of its
+  weight, and sleeps; the 14 t locomotive (SelfTest.BuildLoco: four drive wheels, two gas turbines between two methane tanks) backs onto
+  the wagon at 1 m/s and couples, its momentum kept to 1.5 %; pushed on, the wagon couples to the carriage: a train of 5 vessels,
+  31.3 t; full throttle to 12 m/s, 67 s along the straight and round the bend (93 degrees, the track's own), every wheel on its rail all
+  the way, the couplings and pivots at most 0.5 mm apart, 45 kN through them at most; in the bend its bogies turn 3.1 degrees against
+  each other (the track: 2.9); aboard the carriage its weight is felt (0.99 g); B in the locomotive stops the train at 0.26 g (all its
+  wheels' brakes or grip: 0.25; the locomotive's alone 0.09), and it sleeps; uncoupled by a right click, the locomotive and wagon pull
+  away and the carriage stays; saved and loaded, the joints as they were; a wagon at 35 m/s into the bend comes off.
+- **Demo** (--demotrains NAME): the test's track over the sea, the train on it coupled (locomotive, wagon, carriage), the player at the
+  locomotive's helm. Shift / Ctrl the throttle (past zero: astern), B the brakes, right click a coupler to uncouple.
+- **Not yet**: no switches (points: a rail block with two ways on), no buffers (couplings push and pull alike), no slack; joined vessels
+  don't collide with each other (two carriages on a tight bend can pass into each other); a locomotive turned round in a train drives
+  against the others (its throttle is given as it is, not by which way it faces); the ring station's bearing is still its own (a pivot is
+  the general one); a hinge turns freely (no motor, no lock).

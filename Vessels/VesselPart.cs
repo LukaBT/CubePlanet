@@ -76,8 +76,9 @@ public sealed class VesselPart
     public sealed class FinDef { public double Area = 1, Aspect = 1, Deflect; public V3 Normal = new(0, 0, -1), Hinge = new(0, 1, 0); }
     /// <summary>A wheel (Wheels): its tyre's radius (m), how far its spring gives before it bottoms out (m), the load (kg) that presses it a
     /// third of the way in, its grip (the friction of its tyre), how far it steers (degrees), its brake's and its motor's torque (N m) and the
-    /// motor's power (E/s at full throttle, from its network; none: it rolls free).</summary>
-    public sealed class WheelDef { public double Radius = .45, Travel = .25, Load = 1000, Grip = 1, Steer, Brake, Torque, Power; }
+    /// motor's power (E/s at full throttle, from its network; none: it rolls free), its rolling resistance (of its load) and its flange (a rail
+    /// wheel's: on a rail it holds the wheel on the rail's line, up to this times its load across it; 0: none).</summary>
+    public sealed class WheelDef { public double Radius = .45, Travel = .25, Load = 1000, Grip = 1, Steer, Brake, Torque, Power, Roll = .015, Flange; }
     /// <summary>A rotor (Rotors): its disk's diameter (m), its power (E/s at most, from its network), its blades' tip speed (m/s), how far its
     /// cyclic tilts its push (degrees: 0, none), the share of its push it can give backwards (a tail rotor's pitch both ways) and the way it
     /// turns about its push (1 or -1: its torque turns the vessel the other way).</summary>
@@ -96,6 +97,9 @@ public sealed class VesselPart
     public bool NoseForward;
     public double DecouplerImpulse, DockingSize, WheelTorque, WheelPower;
     public bool Decoupler, DockingPort, Command, Sas, LaunchPad;
+    /// <summary>A coupler (Joints: couples with another it meets face to face; breaks past its strength, N) and a pivot (what is built on its
+    /// face turns about it).</summary>
+    public bool Coupler, Pivot; public double CouplerStrength;
     public int Crew;
 
     /// <summary>The part keys of a block, or null when it has none. Bad numbers throw (the game refuses to start, like other bad content).</summary>
@@ -149,10 +153,11 @@ public sealed class VesselPart
         if (Get(e, D + "wheel") is { ValueKind: JsonValueKind.Object } wh)
         {
             any = true; p.Wheel = new WheelDef { Radius = Num(wh, "radius", .45), Travel = Num(wh, "travel", .25), Load = Num(wh, "load", 1000), Grip = Num(wh, "grip", 1),
-                Steer = Num(wh, "steer", 0), Brake = Num(wh, "brake", 0), Torque = Num(wh, "torque", 0), Power = Num(wh, "power", 0) };
+                Steer = Num(wh, "steer", 0), Brake = Num(wh, "brake", 0), Torque = Num(wh, "torque", 0), Power = Num(wh, "power", 0), Roll = Num(wh, "roll", .015), Flange = Num(wh, "flange", 0) };
             var w = p.Wheel;
-            if (w.Radius <= 0 || w.Radius > .5 || w.Travel <= 0 || w.Travel >= w.Radius || w.Load <= 0 || w.Grip <= 0 || w.Steer < 0 || w.Steer > 60 || w.Brake < 0 || w.Torque < 0 || w.Power < 0 || (w.Torque > 0) != (w.Power > 0))
-                throw new InvalidDataException($"{who}: wheel needs radius 0..0.5 m, travel under the radius, load > 0, grip > 0, steer 0..60 degrees, and torque with power (both or neither)");
+            if (w.Radius <= 0 || w.Radius > .5 || w.Travel <= 0 || w.Travel >= w.Radius || w.Load <= 0 || w.Grip <= 0 || w.Steer < 0 || w.Steer > 60 || w.Brake < 0 || w.Torque < 0 || w.Power < 0 || (w.Torque > 0) != (w.Power > 0)
+                || w.Roll < 0 || w.Roll > .3 || w.Flange < 0 || w.Flange > 3)
+                throw new InvalidDataException($"{who}: wheel needs radius 0..0.5 m, travel under the radius, load > 0, grip > 0, steer 0..60 degrees, torque with power (both or neither), roll 0..0.3, flange 0..3");
         }
         if (Get(e, D + "rotor") is { ValueKind: JsonValueKind.Object } ro)
         {
@@ -172,6 +177,12 @@ public sealed class VesselPart
             any = true; p.WheelTorque = Num(rw, "torque"); p.WheelPower = Num(rw, "power");
             if (p.WheelTorque <= 0) throw new InvalidDataException($"{who}: reaction_wheel needs torque > 0");
         }
+        if (Get(e, D + "coupler") is { ValueKind: JsonValueKind.Object } cp)
+        {
+            any = p.Coupler = true; p.CouplerStrength = Num(cp, "strength") * 1000;
+            if (p.CouplerStrength <= 0) throw new InvalidDataException($"{who}: coupler needs strength > 0 (kN)");
+        }
+        if (Get(e, D + "pivot") is { ValueKind: JsonValueKind.Object }) any = p.Pivot = true;
         if (Array.IndexOf(tags, "launch_pad") >= 0) { any = p.LaunchPad = true; }
         return any ? p : null;
     }

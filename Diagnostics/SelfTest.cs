@@ -105,6 +105,7 @@ public static partial class SelfTest
         PlaneTest(); // (last: it flies, and the wheels roll, on a planet of the game's own size)
         WheelTest();
         RotorTest();
+        TrainTest();
         Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
         return fails == 0 ? 0 : 1;
     }
