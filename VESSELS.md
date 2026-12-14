@@ -2365,3 +2365,51 @@ Step 4 of the plan in section 47. A wheel is a part like any other: nothing know
 - **Not yet**: a wheel is a ray from its hub, so a 1 m step taller than its hub is met by its block's corners (the ground pushes the
   vessel up onto it: it climbs blocky steps with a jolt); no wheel spin or locking (a braked wheel slows the vessel to what its tyre
   holds, it never spins up); heavy vessels need more wheels (one carries 1,000 kg well, about 3 t bottomed out); no retracting gear.
+
+## 51. Rotors: helicopters (2026-12-14)
+
+Step 5 of the plan in section 47. A rotor is a part like any other: one rotor and a small one at a tail, two in tandem or four in a
+square fly by the same code, and nothing knows it is a helicopter (Vessels/Rotors.cs).
+
+- **Main Rotor** (new block, 300 kg): a disk of blades 10 m across (tips at 200 m/s), up to 60 E/s (736 kW) from its network, pushing away
+  from its north face (placed on top of a craft, its face down on what holds it: it pushes up). Its cyclic tilts its push up to 8
+  degrees. **Tail Rotor** (new block, 60 kg): 2.4 m, 10 E/s, no cyclic, and it pushes both ways (half as hard backwards). Key "rotor":
+  diameter, power, tip, cyclic, reverse, hand. Right click a rotor: it turns the other way.
+- **Its push**: momentum theory for a disk the air also crosses (Glauert): standing still a main rotor gives 38.8 kN at full power;
+  going edgewise through the air the same power gives more (translational lift: half power, 24.5 kN standing, 40.4 at 30 m/s); climbing
+  through its own wash, less. At most what its blades hold before they stall (a thrust coefficient of 0.012: 46 kN at sea level), less
+  as it goes edgewise faster (its retreating blades: none at 45 % of its tip speed), none in a vacuum.
+- **Its torque**: the power it takes over its blades' speed turns the vessel the other way (a main rotor hovering a 2.2 t helicopter:
+  7.5 kN m). Something has to hold it: a tail rotor pushing sideways at the end of a boom, or a second rotor turning the other way.
+- **Collective and cyclic, for all of them together**: the throttle is how hard they lift (its share of what they give at full power);
+  each rotor's push and its cyclic's tilt are set so that together they lift as asked, push nothing sideways, and turn the vessel as
+  the pilot or the SAS asks, their torques included. When they can't do all of it, staying upright comes first, then lifting and turning,
+  and least the push sideways. No more turning is asked of them than they can give (a quick turn asked of a tandem otherwise tipped it
+  over). The tilt of each push turns the vessel by where it is (r x F) and by its hub's moment (as if 1 m further out for a 10 m rotor).
+- **Power**: a rotor asks its network for the power it used last step and 8 % of its rating more: it spools up in about a second. The
+  share it gets limits what it can push next step.
+- **Gas Turbine (Methane, Air)** (new block, 220 kg): up to 60 E/s for its network when it is used, burning methane from the tanks
+  touching it or on its fuel lines (as an engine's) with the oxygen of the air: 30 % of the fuel's heat, 1,223 E a kg (a hovering
+  helicopter burns about 90 kg an hour). As much as the air's oxygen allows (none in a vacuum or under water). A battery (2 t, 50 E/s)
+  can't lift itself on rotors; this is the "burning engine to turn a propeller" section 48 had not yet: boats and cars can use it too.
+- **The SAS on rotors**: holding a tilt as with fins (tipped forward, it flies on); held level, it hovers: it leans to stop the vessel
+  going along the ground and, built up over seconds, against a steady push (a tail rotor's push sideways: a helicopter hovers leaning 3
+  degrees, as real ones do). Turning about the vertical (A / D) it keeps doing that. Its nose follows its course only as far as it goes
+  where its nose points (cos^2 of the angle): a craft drifting sideways or backing holds its heading (planes and boats as before).
+- **Throttle at zero**: the rotors idle (no lift, no torque): a craft set down settles and sleeps.
+- **The HUD**: ROTORS: their lift and its share of the vessel's weight, the power they take, HOVERING.
+- **Checks** (RotorTest, 9; run last, on the 300 km planet over the open sea on a 60 m pad of asphalt): a main rotor's push against
+  momentum theory, more edgewise, none in a vacuum; a 2.2 t helicopter (SelfTest.BuildHeli: a 3 x 5 floor, a turbine between two methane
+  tanks, the main rotor on the turbine over its centre of mass, a cable boom 7 m back to a tail rotor) on the pad at zero throttle burns
+  nothing; at 75 % it lifts off in 1.7 s and climbs at 9 m/s, its turbine burning 1 kg for every 1,223 E it makes; hands off it hovers
+  20 s tilted at most 3 degrees, not turning, drifting 0.3 m, its tail rotor pushing 944 N x 8 m against 7.5 kN m; D held 3 s turns it
+  120 degrees on the spot, let go it stops; the collective lowered it sets down on the pad and sleeps; up again, W for a moment and the
+  SAS holds it tipped 13 degrees: 22 m/s after 15 s at its height, S back to level and it hovers again; without its tail rotor it spins
+  at 265 deg/s; two main rotors in tandem turning opposite ways (3.4 t, SelfTest.BuildTandem, no tail rotor) hover level and turn
+  77 degrees in 3 s by tilting their pushes opposite ways.
+- **Demo** (--demorotors NAME): the pad over the sea, the helicopter on it with the player at its helm and the tandem beside it. Shift
+  raises the collective (about 55 % hovers the helicopter); let go of the other keys held level and it hovers; W / S tip it forward and
+  back, A / D turn it, Q / E bank it; X idles the rotors.
+- **Not yet**: the blades are drawn 10 m across but only the hub's block collides (no blade strikes); no ground effect, vortex ring state
+  or autorotation (a craft with its rotors stopped falls); no rotor wash on fins; a rotor's spin direction is set by hand, not by its
+  neighbours.

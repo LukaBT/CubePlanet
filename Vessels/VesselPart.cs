@@ -30,6 +30,13 @@ namespace CubePlanet;
 ///   north: a tyre radius m from its hub along the block's down, on a spring that gives travel m (load kg presses it a third of the way),
 ///   gripping up to grip x its load, steering up to steer degrees, a brake and a motor of torque N m (the motor: power E/s at full throttle
 ///   from its network; torque and power both or neither).</item>
+/// <item>rotor {"diameter", "power", "tip", "cyclic", "reverse", "hand"}: a rotor (VESSELS.md section 51) pushing away from its north face
+///   (its mast's way up: a helicopter's rotor faces down): a disk diameter m across of blades whose tips go tip m/s, up to power E/s from its
+///   network; how hard it pushes is set for it (its collective) and its push tilted up to cyclic degrees, to lift as the throttle asks
+///   and turn the vessel as the pilot or the SAS asks, by where it is; it can push reverse x its most backwards; its torque turns the
+///   vessel against its hand (1: anticlockwise seen from where it pushes to).</item>
+/// <item>turbine {"power", "fuel", "efficiency"}: a gas turbine: up to power E/s for its network when it is used, burning fuel (a
+///   propellant from the tanks its fuel lines reach) with the oxygen of the air at efficiency.</item>
 /// <item>reaction_wheel {"torque", "power"}: turns the vessel with torque N m about any axis, using power W while it does.</item>
 /// <item>group tag "launch_pad": launch pad and launch clamps; assembling a vessel stops at them (VESSELS.md section 3).</item>
 /// </list>
@@ -71,7 +78,20 @@ public sealed class VesselPart
     /// third of the way in, its grip (the friction of its tyre), how far it steers (degrees), its brake's and its motor's torque (N m) and the
     /// motor's power (E/s at full throttle, from its network; none: it rolls free).</summary>
     public sealed class WheelDef { public double Radius = .45, Travel = .25, Load = 1000, Grip = 1, Steer, Brake, Torque, Power; }
-    public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin; public WheelDef Wheel;
+    /// <summary>A rotor (Rotors): its disk's diameter (m), its power (E/s at most, from its network), its blades' tip speed (m/s), how far its
+    /// cyclic tilts its push (degrees: 0, none), the share of its push it can give backwards (a tail rotor's pitch both ways) and the way it
+    /// turns about its push (1 or -1: its torque turns the vessel the other way).</summary>
+    public sealed class RotorDef
+    {
+        public double Diameter = 10, Power, Tip = 200, Cyclic, Reverse; public int Hand = 1;
+        public double Area => Math.PI * Diameter * Diameter / 4;
+        /// <summary>Its blades' turning speed (rad/s).</summary>
+        public double Omega => 2 * Tip / Diameter;
+    }
+    /// <summary>A gas turbine (TurbineBehavior): power (E/s at most) for its network on demand, burning fuel (a propellant from the tanks its
+    /// fuel lines reach) with the air's oxygen at an efficiency.</summary>
+    public sealed class TurbineDef { public double Power, Efficiency = .3; public string Fuel = "liquid_methane"; }
+    public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin; public WheelDef Wheel; public RotorDef Rotor; public TurbineDef Turbine;
     /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
     public bool NoseForward;
     public double DecouplerImpulse, DockingSize, WheelTorque, WheelPower;
@@ -134,6 +154,19 @@ public sealed class VesselPart
             if (w.Radius <= 0 || w.Radius > .5 || w.Travel <= 0 || w.Travel >= w.Radius || w.Load <= 0 || w.Grip <= 0 || w.Steer < 0 || w.Steer > 60 || w.Brake < 0 || w.Torque < 0 || w.Power < 0 || (w.Torque > 0) != (w.Power > 0))
                 throw new InvalidDataException($"{who}: wheel needs radius 0..0.5 m, travel under the radius, load > 0, grip > 0, steer 0..60 degrees, and torque with power (both or neither)");
         }
+        if (Get(e, D + "rotor") is { ValueKind: JsonValueKind.Object } ro)
+        {
+            any = true; p.Rotor = new RotorDef { Diameter = Num(ro, "diameter", 10), Power = Num(ro, "power"), Tip = Num(ro, "tip", 200), Cyclic = Num(ro, "cyclic", 0), Reverse = Num(ro, "reverse", 0), Hand = Num(ro, "hand", 1) < 0 ? -1 : 1 };
+            var r = p.Rotor;
+            if (r.Diameter <= 0 || r.Diameter > 30 || r.Power <= 0 || r.Tip <= 0 || r.Tip > 300 || r.Cyclic < 0 || r.Cyclic > 15 || r.Reverse < 0 || r.Reverse > 1)
+                throw new InvalidDataException($"{who}: rotor needs diameter 0..30 m, power > 0, tip 0..300 m/s, cyclic 0..15 degrees, reverse 0..1");
+        }
+        if (Get(e, D + "turbine") is { ValueKind: JsonValueKind.Object } tu)
+        {
+            any = true; p.Turbine = new TurbineDef { Power = Num(tu, "power"), Efficiency = Num(tu, "efficiency", .3), Fuel = Str(tu, "fuel", "liquid_methane") };
+            if (p.Turbine.Power <= 0 || p.Turbine.Efficiency <= 0 || p.Turbine.Efficiency > .6 || !Propellants.Known(p.Turbine.Fuel) || Propellants.Lhv(p.Turbine.Fuel) <= 0)
+                throw new InvalidDataException($"{who}: turbine needs power > 0, efficiency 0..0.6 and a fuel that burns (liquid_methane, liquid_hydrogen)");
+        }
         if (Get(e, D + "reaction_wheel") is { ValueKind: JsonValueKind.Object } rw)
         {
             any = true; p.WheelTorque = Num(rw, "torque"); p.WheelPower = Num(rw, "power");
@@ -155,6 +188,8 @@ public static class Propellants
         ["liquid_argon"] = 1395,     // at 87 K, 1 bar: an ion engine's propellant (the air separator's argon)
     };
     public static bool Known(string name) => name != null && Rho.ContainsKey(name);
+    /// <summary>The heat it gives burning in oxygen (J/kg, its lower heating value; 0: it doesn't burn).</summary>
+    public static double Lhv(string name) => name switch { "liquid_methane" => 50.0e6, "liquid_hydrogen" => 120.0e6, _ => 0 };
     public static double Density(string name) => name != null && Rho.TryGetValue(name, out double d) ? d : 0;
     public static IEnumerable<string> All => Rho.Keys;
 }

@@ -104,6 +104,8 @@ public static class VesselPhysics
         public readonly List<Propulsion.PropCell> Props = new(); public readonly List<Propulsion.FinCell> Fins = new();
         /// <summary>Wheels (WheelPhysics), and by cell (their tyres' corners are left out of the ground contacts while they stand on them).</summary>
         public readonly List<WheelPhysics.WheelCell> Wheels = new(); public readonly Dictionary<long, WheelPhysics.WheelCell> WheelAt = new();
+        /// <summary>Rotors (Rotors), and gas turbines (GasTurbineBehavior: as engines, for the tanks their fuel lines reach).</summary>
+        public readonly List<CubePlanet.Rotors.RotorCell> Rotors = new(); public readonly List<EngineCell> Turbines = new();
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
         /// of its face (cell coordinates; a 1 m port: its own cell) and its size (m).</summary>
@@ -201,7 +203,7 @@ public static class VesselPhysics
         }
         foreach (var t in inf.Tanks) t.Fuel = group[Vessel.CellKey(t.X, t.Y, t.Z)];
         for (int i = 0; i < inf.FuelPorts.Count; i++) { var p = inf.FuelPorts[i]; inf.FuelPorts[i] = (p.x, p.y, p.z, group[Vessel.CellKey(p.x, p.y, p.z)]); }
-        foreach (var e in inf.Engines)
+        foreach (var e in inf.Engines.Concat(inf.Turbines))
         {
             v.Around(e.X, e.Y, e.Z, nb); var gs = new HashSet<int>();
             foreach (var (nx, ny, nz) in nb) if (group.TryGetValue(Vessel.CellKey(nx, ny, nz), out int g)) gs.Add(g);
@@ -235,6 +237,8 @@ public static class VesselPhysics
                 if (p.Fin != null) { var (fnn, hinge) = Propulsion.FinAxes(v, x, y, z, id, st, p.Fin); inf.Fins.Add(new Propulsion.FinCell { X = x, Y = y, Z = z, D = p.Fin, N = fnn, Hinge = hinge, At = at }); }
             }
             if (p.Wheel != null) { var wc = WheelPhysics.Make(v, x, y, z, id, st, p.Wheel); inf.Wheels.Add(wc); inf.WheelAt[wc.Key] = wc; }
+            if (p.Rotor != null) inf.Rotors.Add(CubePlanet.Rotors.Make(v, x, y, z, id, st, p.Rotor));
+            if (p.Turbine != null) inf.Turbines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), At = v.Point(x + .5, y + .5, z + .5) });
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
         var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)
@@ -402,7 +406,7 @@ public static class VesselPhysics
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
-            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0 && !(v.Throttle != 0 && (Get(v).Props.Count > 0 || Get(v).Wheels.Any(w => w.D.Power > 0)))) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
+            if (v.Asleep && !(v.Engines.Count > 0 && v.Throttle > 0) && v.Trans.Len2 == 0 && !(v.Throttle != 0 && (Get(v).Props.Count > 0 || Get(v).Rotors.Count > 0 || Get(v).Wheels.Any(w => w.D.Power > 0)))) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) coast {Ms(tp):0.0} ms"); continue; }
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
@@ -590,6 +594,7 @@ public static class VesselPhysics
         var Iw = WorldInertia(v); var Ii = Inv(Iw);
         // ---- propellers and fins in the air or water they are in (Propulsion)
         if (inf.Props.Count > 0 || inf.Fins.Count > 0) { Propulsion.Apply(v, inf, comW, rho, h, Iw, ref F, ref T); foreach (var pc in inf.Props) thrustSum += Math.Abs(pc.Thrust); }
+        if (inf.Rotors.Count > 0) thrustSum += CubePlanet.Rotors.Apply(v, inf, comW, rho, h, Iw, ref F, ref T); // (its rotors: lifting and turning it)
         if (Td.Len2 > 0) { double dw = (Mul(Ii, Td) * h).Len, lim = .5 * w.Len; T += dw > lim ? Td * (lim / dw) : Td; }
         double tmax = inf.WheelTorque + gimbalTorque; V3 u = new(v.Pitch, v.Roll, v.Yaw);
         bool steering = u.Len2 > 1e-9 || v.RcsTurn.Len2 > 1e-12;
@@ -690,7 +695,7 @@ public static class VesselPhysics
             if (Array.IndexOf(en.Fuel, g) >= 0 && TankPortBehavior.Tank(v.At(x, y, z)) is { } r && r.Holds == liquid && r.Water > 0) yield return r;
     }
     /// <summary>Takes kg of a propellant from the tanks an engine's fuel lines reach, from each in proportion to what it holds.</summary>
-    static void Drain(Vessel v, Info inf, EngineCell en, string prop, double kg)
+    internal static void Drain(Vessel v, Info inf, EngineCell en, string prop, double kg)
     {
         double have = Available(v, inf, en, prop); if (have <= 0 || kg <= 0) return; double k = Math.Min(1, kg / have);
         foreach (var r in PortTanks(v, inf, en, prop).ToList()) r.Water -= r.Water * k; // (its mass: TankPortBehavior.Lumps, next step)

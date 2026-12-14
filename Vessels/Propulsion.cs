@@ -231,8 +231,9 @@ public static class Propulsion
     }
     /// <summary>How fast the SAS would have a vessel with control fins turn (world, rad/s): in HoldSpin mode its spin; else back toward the
     /// tilt it had when the controls were let go (its pitch and bank: a plane flies on level, or climbs on as it was), taking a second and a
-    /// half, and about the vertical as fast as its course turns (its nose follows where it goes: a banked plane turns, a boat stops turning).</summary>
-    static V3 SasSpin(Vessel v, V3 comW, double h)
+    /// half, and about the vertical as fast as its course turns (its nose follows where it goes: a banked plane turns, a boat stops turning),
+    /// as far as it goes where its nose points (cos^2 of the angle between: a craft drifting sideways or backing holds its heading).</summary>
+    internal static V3 SasSpin(Vessel v, V3 comW, double h)
     {
         if (v.HoldSpin) return v.DirToWorld(v.SpinL);
         V3 g = VesselPhysics.GravityAt(comW), up = g.Len2 > 1e-12 ? g / -g.Len : M.Nrm(comW), w = v.AngVel;
@@ -242,9 +243,20 @@ public static class Propulsion
         // its course's turning: the sideways push on it (along the ground) over its speed there
         V3 vh = v.Vel - up * M.Dot(v.Vel, up), ah = v.Accel - up * M.Dot(v.Accel, up); double s2 = vh.Len2;
         double course = s2 > 9 ? M.Dot(M.Cross(vh, ah), up) / s2 : 0;
+        if (course != 0 && Nose(v) is V3 nl)
+        {
+            V3 nw = v.DirToWorld(nl); nw -= up * M.Dot(nw, up); double c = nw.Len2 > 1e-6 ? Math.Max(0, M.Dot(vh, nw) / Math.Sqrt(s2 * nw.Len2)) : 0;
+            course *= c * c;
+        }
         return tilt + up * course;
     }
-    static V3 Mul(double[,] A, V3 x) => new(A[0, 0] * x.X + A[0, 1] * x.Y + A[0, 2] * x.Z, A[1, 0] * x.X + A[1, 1] * x.Y + A[1, 2] * x.Z, A[2, 0] * x.X + A[2, 1] * x.Y + A[2, 2] * x.Z);
+    /// <summary>Where the vessel's nose points (its frame): its command seat's front (a helm's) or top (a rocket's pod); null without one.</summary>
+    internal static V3? Nose(Vessel v)
+    {
+        if (VesselPhysics.Get(v).Pod is not var (x, y, z)) return null; int id = v.Get(x, y, z); if (id <= 0 || DEFS[id]?.Vessel is not { } p) return null;
+        var (n, up) = Axes(v, x, y, z, id, v.StateAt(x, y, z)); return p.NoseForward ? n : up;
+    }
+    internal static V3 Mul(double[,] A, V3 x) => new(A[0, 0] * x.X + A[0, 1] * x.Y + A[0, 2] * x.Z, A[1, 0] * x.X + A[1, 1] * x.Y + A[1, 2] * x.Z, A[2, 0] * x.X + A[2, 1] * x.Y + A[2, 2] * x.Z);
 }
 
 /// <summary>A propeller (<see cref="Propulsion"/>): it asks its network for its power at the throttle (ahead or backing) and is powered as

@@ -20,7 +20,7 @@ public static class Pilot
     {
         if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
-        if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (past zero: astern, with propellers or driven wheels), X stop, A/D steer, B brake, W/S pitch, Q/E roll, T SAS, C camera, F leave", 8); return; }
+        if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (rotors: how hard they lift; past zero: astern, with propellers or driven wheels), X stop, A/D steer, B brake, W/S pitch, Q/E roll, T SAS, C camera, F leave", 8); return; }
         UI.Note("Seated. Tab flight computer, 1-9 engine groups, W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
     }
 
@@ -193,6 +193,16 @@ public static class Pilot
         bool hold = v.Throttle == 0 && v.Vel.Len < WheelPhysics.HoldBelow && on > 0;
         return $"\nWHEELS: {on} OF {inf.Wheels.Count} ON THE GROUND{(v.Brake > 0 ? "  BRAKES" : hold ? "  HOLDING" : "")}{(skid ? "  SKIDDING" : "")}";
     }
+    /// <summary>"ROTORS 2: LIFT 21.4 KN (99% OF ITS WEIGHT)  POWER 310 KW  HOVERING" on a vessel with rotors: their push up, the power they
+    /// take (POWERED: less than they ask for), and whether the SAS holds it still over the ground.</summary>
+    static string RotorText(Vessel v, VesselPhysics.Info inf, V3 up, double r)
+    {
+        if (inf.Rotors.Count == 0) return ""; double lift = 0, pw = 0, got = 0; int on = 0;
+        foreach (var c in inf.Rotors) { lift += M.Dot(c.Fw, up); pw += c.Power; if (v.Entity(c.X, c.Y, c.Z) is { } e && e.Num("load") > 0) { on++; got += e.Num("powered"); } }
+        if (on == 0) return $"\nROTORS {inf.Rotors.Count}: STILL (THROTTLE: COLLECTIVE)";
+        double w = v.Mass * PlanetBody.Gravity(r);
+        return $"\nROTORS {inf.Rotors.Count}: LIFT {lift / 1000:0.0} KN ({lift / Math.Max(w, 1) * 100:0}% OF ITS WEIGHT)  POWER {pw / 1000:0} KW{(got < on * .99 ? $" (POWERED {got / on * 100:0}%)" : "")}{(Rotors.Hovering(v) ? "  HOVERING" : "")}";
+    }
     /// <summary>HUD lines while flying.</summary>
     public static string HudLine()
     {
@@ -212,7 +222,7 @@ public static class Pilot
         string stage = ""; if (all > 0 && Bearings.Of(v) == null) { var (tw, twMax) = LaunchAutopilot.ThrustToWeight(v); var (kg, full) = LaunchAutopilot.StagePropellant(v); stage = $"\nTHRUST TO WEIGHT {tw:0.00} (FULL {twMax:0.00})" + (full > 0 ? $"  STAGE PROPELLANT {CubePlanet.Mass.Text(kg)} ({full * 100:0}%)" : "") + $"  {LaunchAutopilot.DvLeft(v, true):0} M/S LEFT"; }
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
                $"\nTHROTTLE {(v.Throttle < 0 ? $"ASTERN {-v.Throttle * 100:0}%" : $"{v.Throttle * 100:0}%")}{PropText(v, inf)}  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}{tanks}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
-               stage + WingText(v, inf, com / r, r) + WheelText(v, inf) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
+               stage + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, v.Vel)}";
     }
 }

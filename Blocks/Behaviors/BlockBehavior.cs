@@ -43,6 +43,8 @@ public abstract class BlockBehavior
         ["ion_engine"] = () => new IonEngineBehavior(),
         ["propeller"] = () => new PropellerBehavior(),
         ["wheel"] = () => new WheelBehavior(),
+        ["rotor"] = () => new RotorBehavior(),
+        ["gas_turbine"] = () => new GasTurbineBehavior(),
         ["control_fin"] = () => new ControlFinBehavior(),
         ["nuclear_engine"] = () => new NuclearEngineBehavior(),
         ["hatch"] = () => new HatchBehavior(),
