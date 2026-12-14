@@ -25,7 +25,7 @@ public static class VesselSave
             {
                 ["id"] = v.Id, ["name"] = v.Name, ["state"] = v.Asleep ? "landed" : "flying", ["pos"] = Vec(v.Pos), ["ex"] = Vec(v.Ex), ["ey"] = Vec(v.Ey), ["ez"] = Vec(v.Ez),
                 ["vel"] = Vec(v.Vel), ["ang_vel"] = Vec(v.AngVel), ["blocks"] = v.Count, ["mass"] = v.Mass,
-                ["asleep"] = v.Asleep, ["throttle"] = v.Throttle, ["sas"] = v.Sas, ["water_store"] = v.WaterStore, ["hold_spin"] = v.HoldSpin, ["spin"] = Vec(v.SpinL),
+                ["asleep"] = v.Asleep, ["throttle"] = v.Throttle, ["sas"] = v.Sas, ["water_store"] = v.WaterStore, ["hold_spin"] = v.HoldSpin, ["hook_down"] = v.HookDown, ["spin"] = Vec(v.SpinL),
                 ["ring"] = v.Ring is { } rg ? new JsonObject { ["n"] = rg.N, ["r"] = rg.Rout, ["layers"] = rg.T, ["width"] = rg.W, ["cx"] = rg.Cx, ["cy"] = rg.Cy, ["z0"] = rg.Z0, ["hull"] = rg.Hull, ["nose"] = rg.Nose, ["tip"] = rg.Tip } : null,
                 ["seams"] = v.Seams.Count == 0 ? null : new JsonArray(v.Seams.Select(sm => (JsonNode)new JsonObject { ["name"] = sm.Name, ["other"] = sm.Other, ["bearing"] = sm.HadBearing, ["touch"] = sm.Touch == null ? null : new JsonArray(sm.Touch.SelectMany(t => new[] { Signed((int)(t.cell >> 42)), Signed((int)((t.cell >> 21) & 0x1FFFFF)), Signed((int)(t.cell & 0x1FFFFF)), t.k }).Select(q => (JsonNode)q).ToArray()), ["cells"] = new JsonArray(sm.Cells.SelectMany(k => new[] { Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)) }).Select(q => (JsonNode)q).ToArray()) }).ToArray()),
                 ["engines"] = new JsonArray(v.Engines.Select(k => (JsonNode)new JsonArray(Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)))).ToArray()),
@@ -96,7 +96,7 @@ public static class VesselSave
             int id = (int)n["id"]; string bf = Path.Combine(dir, $"v.{id}.bin"); if (!File.Exists(bf)) continue;
             var v = new Vessel { Id = id, Name = (string)n["name"] ?? "Vessel " + id, Pos = Vec(n["pos"]), Ex = Vec(n["ex"]), Ey = Vec(n["ey"]), Ez = Vec(n["ez"]),
                                  Vel = Vec(n["vel"]), AngVel = Vec(n["ang_vel"]) };
-            v.Asleep = n["asleep"] is JsonNode sl ? (bool)sl : true; v.Throttle = n["throttle"] is JsonNode th ? (double)th : 0; v.Sas = n["sas"] is not JsonNode sa || (bool)sa;
+            v.Asleep = n["asleep"] is JsonNode sl ? (bool)sl : true; v.Throttle = n["throttle"] is JsonNode th ? (double)th : 0; v.Sas = n["sas"] is not JsonNode sa || (bool)sa; v.HookDown = n["hook_down"] is JsonNode hd && (bool)hd;
             v.HoldSpin = n["hold_spin"] is JsonNode hs && (bool)hs; v.SpinL = Vec(n["spin"]);
             if (n["water_store"] is JsonNode ws && (double)ws > 0) VesselWater.SetStore(v, (double)ws);
             if (n["ring"] is JsonObject rj) v.Ring = rj["hull"] is JsonNode hu && (bool)hu ? RingBand.HullSkin((double)rj["r"], (int)rj["width"], (double)rj["cy"], (double)rj["cx"], (double)rj["z0"], (int)rj["n"], rj["nose"] is JsonNode no ? (int)no : 0, rj["tip"] is JsonNode tp ? (double)tp : 0, asSaved: true) : new RingBand((double)rj["r"], (int)rj["layers"], (int)rj["width"], (double)rj["cx"], (double)rj["cy"], (double)rj["z0"], (int)rj["n"]); // before its cells: they are placed on it

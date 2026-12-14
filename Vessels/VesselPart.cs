@@ -96,6 +96,12 @@ public sealed class VesselPart
     /// and its pump's power (E/s at full, from its network).</summary>
     public sealed class BallastDef { public double Volume = .9, Rate = .1, Power = 4; }
     public BallastDef Ballast;
+    /// <summary>A catapult (Carriers): the push it gives a wheeled vessel on it at full throttle (N), the energy it keeps (E) and how fast its
+    /// network refills it (E/s).</summary>
+    public sealed class CatapultDef { public double Force = 150e3, Capacity = 40, Power = 20; }
+    /// <summary>A tail hook (Carriers): how far under it it catches an arresting wire (m), the run-out it stops in (m), its most braking (g).</summary>
+    public sealed class HookDef { public double Reach = 1.2, RunOut = 60, MaxG = 4; }
+    public CatapultDef Catapult; public HookDef Hook;
     public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin; public WheelDef Wheel; public RotorDef Rotor; public TurbineDef Turbine;
     /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
     public bool NoseForward;
@@ -187,6 +193,16 @@ public sealed class VesselPart
             if (p.CouplerStrength <= 0) throw new InvalidDataException($"{who}: coupler needs strength > 0 (kN)");
         }
         if (Get(e, D + "pivot") is { ValueKind: JsonValueKind.Object }) any = p.Pivot = true;
+        if (Get(e, D + "catapult") is { ValueKind: JsonValueKind.Object } ca)
+        {
+            any = true; p.Catapult = new CatapultDef { Force = Num(ca, "force", 150) * 1000, Capacity = Num(ca, "capacity", 40), Power = Num(ca, "power", 20) };
+            if (p.Catapult.Force <= 0 || p.Catapult.Capacity <= 0 || p.Catapult.Power <= 0) throw new InvalidDataException($"{who}: catapult needs force (kN), capacity (E) and power (E/s) over 0");
+        }
+        if (Get(e, D + "hook") is { ValueKind: JsonValueKind.Object } hk)
+        {
+            any = true; p.Hook = new HookDef { Reach = Num(hk, "reach", 1.2), RunOut = Num(hk, "run_out", 60), MaxG = Num(hk, "max_g", 4) };
+            if (p.Hook.Reach <= 0 || p.Hook.RunOut <= 0 || p.Hook.MaxG <= 0) throw new InvalidDataException($"{who}: hook needs reach, run_out and max_g over 0");
+        }
         if (Get(e, D + "ballast") is { ValueKind: JsonValueKind.Object } bl)
         {
             any = true; p.Ballast = new BallastDef { Volume = Num(bl, "volume", .9), Rate = Num(bl, "rate", .1), Power = Num(bl, "power", 4) };

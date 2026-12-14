@@ -110,6 +110,8 @@ public static class VesselPhysics
         public readonly List<(int x, int y, int z, V3 n, double strength)> Couplers = new(); public readonly List<(int x, int y, int z, V3 n)> Pivots = new();
         /// <summary>Ballast tanks (CubePlanet.Ballast).</summary>
         public readonly List<CubePlanet.Ballast.Cell> Ballast = new();
+        /// <summary>Tail hooks (Carriers).</summary>
+        public readonly List<Carriers.HookCell> Hooks = new();
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
         /// of its face (cell coordinates; a 1 m port: its own cell) and its size (m).</summary>
@@ -246,6 +248,7 @@ public static class VesselPhysics
             if (p.Coupler && !v.InRing(x)) inf.Couplers.Add((x, y, z, NorthDir(d, st), p.CouplerStrength));
             if (p.Pivot && !v.InRing(x)) inf.Pivots.Add((x, y, z, NorthDir(d, st)));
             if (p.Ballast != null) inf.Ballast.Add(CubePlanet.Ballast.Make(v, x, y, z, p.Ballast));
+            if (p.Hook != null) inf.Hooks.Add(Carriers.MakeHook(v, x, y, z, p.Hook));
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
         var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)
@@ -426,7 +429,15 @@ public static class VesselPhysics
     }
 
     /// <summary>Does it want to move (an engine burning, its RCS, a propeller, rotor or wheel motor with the throttle open): it wakes.</summary>
-    internal static bool Wakes(Vessel v) => (v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 != 0 || (v.Throttle != 0 && (Get(v).Props.Count > 0 || Get(v).Rotors.Count > 0 || Get(v).Wheels.Any(w => w.D.Power > 0)));
+    internal static bool Wakes(Vessel v) => (v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 != 0 || (v.Throttle != 0 && (Get(v).Props.Count > 0 || Get(v).Rotors.Count > 0 || Get(v).Wheels.Any(w => w.D.Power > 0)))
+        || Carried(v);
+    /// <summary>Asleep on a vessel (its wheels or its blocks on it) that is awake and moving: it wakes, to go with it.</summary>
+    static bool Carried(Vessel v)
+    {
+        if (!v.Asleep) return false;
+        foreach (var w in Get(v).Wheels) if (w.On is { Asleep: false } o && Vessels.All.Contains(o) && (o.Vel.Len2 > .0025 || o.AngVel.Len2 > 1e-6)) return true;
+        return VesselContacts.RestsOn.TryGetValue(v, out var u) && !u.Asleep && Vessels.All.Contains(u) && (u.Vel.Len2 > .0025 || u.AngVel.Len2 > 1e-6);
+    }
     /// <summary>Vessels joined (Joints) for dt s: together, a step at a time, each step their forces and contacts (the first halves of their
     /// steps), then the joints' impulses, then their moving; asleep all of them unless one wants to move (or moves at a joint: Joints.Wake
     /// wakes the other side). They fall asleep together: one that would sleep
@@ -670,6 +681,7 @@ public static class VesselPhysics
             if (!Vessels.All.Contains(v) || v.Count == 0) yield break; // (broken up on the ground)
             contacts += VesselContacts.Step(v, h, out int rv); resting += rv; // other vessels likewise
             if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
+            if (inf.Hooks.Count > 0) Carriers.Hooks(v, inf, comL, Ii, h); // (its tail hook: an arresting wire under it)
         }
         else if (VesselContacts.Near(v))
         {   // in orbit: other vessels (the orbit's step is taken: the impulses count from the next; the overlap pushed out moves it now)

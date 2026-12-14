@@ -16,6 +16,8 @@ public static class OrbitAutopilot
     public static OrbitPlan.Goal Goal; public static OrbitPlan.Plan Plan; static double planAt; static int burnsDone, rescues; static double least; static Separation leave;
     /// <summary>Where it lands after (null: it stays in the orbit).</summary>
     public static V3? ThenLand;
+    /// <summary>The vessel whose pad it lands on after (ThenLand: where that pad was when it was picked), or null.</summary>
+    public static Vessel ThenShip;
     static double Mu => VesselPhysics.RailMu;
 
     /// <summary>The longest tick (s): long while it only coasts, short while it turns and burns.</summary>
@@ -76,18 +78,18 @@ public static class OrbitAutopilot
     // ---------- flying ----------
     /// <summary>Flies v to the orbit (from the ground: the launch autopilot first). land: where it comes down after.</summary>
     /// <param name="left">It has left the vessel it undocked from already (loaded again: leaving twice took 4 m/s of its thrusters' propellant).</param>
-    public static bool Start(Vessel v, OrbitPlan.Goal g, out string why, V3? land = null, bool left = false)
+    public static bool Start(Vessel v, OrbitPlan.Goal g, out string why, V3? land = null, bool left = false, Vessel ship = null)
     {
         DockAutopilot.Yield(v); if (OnGround(v)) return LaunchAutopilot.StartToOrbit(v, g, out why);
         if (LaunchAutopilot.V == v) LaunchAutopilot.Abort();
         if (LandingAutopilot.V == v) LandingAutopilot.Abort();
         if (VesselDocking.Assist == v) VesselDocking.StopAssist();
-        V = v; Goal = g; ThenLand = land; Clock = 0; burnsDone = rescues = 0; Log.Clear(); Plan = null; v.Sas = true; v.HoldSpin = false; if (Flow(v) <= 0) VesselSplit.Light(v); v.Throttle = 0;
+        V = v; Goal = g; ThenLand = land; ThenShip = land != null ? ship : null; Clock = 0; burnsDone = rescues = 0; Log.Clear(); Plan = null; v.Sas = true; v.HoldSpin = false; if (Flow(v) <= 0) VesselSplit.Light(v); v.Throttle = 0;
         leave = left ? null : Separation.For(v); if (leave != null) { Go(Leaving); why = "Orbit autopilot: first away from " + leave.Away.Name; return true; }
         if (!Replan()) { why = State; return false; }
         why = V == null ? land != null ? LandingAutopilot.V == v ? "Landing autopilot on (time warp: . and ,)" : State : "It is in that orbit already" : "Orbit autopilot on (time warp: . and ,)"; return true;
     }
-    public static void Abort() { if (V != null) Quiet(V); V = null; State = ""; Plan = null; ThenLand = null; Phase = Done; }
+    public static void Abort() { if (V != null) Quiet(V); V = null; State = ""; Plan = null; ThenLand = null; ThenShip = null; Phase = Done; }
     static void Go(int p) { Phase = p; PhaseClock = Clock; Note(names[p]); }
     static void Note(string s) { Log.Add($"{Clock,7:0.0} s  {s}"); if (Program.PlayLaunch != null) Console.WriteLine("ORBIT " + Log[^1]); }
     static void Quiet(Vessel v) { v.Throttle = 0; v.Trans = new V3(); v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3(); }
@@ -114,8 +116,8 @@ public static class OrbitAutopilot
     static void Finish()
     {
         var v = V; Quiet(v); Note($"there: {Shape(v)}; {LaunchAutopilot.DvLeft(v):0} m/s left"); Go(Done); State = names[Done] + ": " + Shape(v); V = null; Plan = null;
-        if (ThenLand is not { } at) return; ThenLand = null;
-        if (LandingAutopilot.StartAt(v, at, out string why)) Note("the landing autopilot takes over"); else { Note("no landing: " + why); State = "NO LANDING: " + why; Phase = Failed; }
+        if (ThenLand is not { } at) return; ThenLand = null; var ship = ThenShip; ThenShip = null;
+        if (ship != null && Vessels.All.Contains(ship) ? LandingAutopilot.StartOnShip(v, ship, out string why) : LandingAutopilot.StartAt(v, at, out why)) Note("the landing autopilot takes over"); else { Note("no landing: " + why); State = "NO LANDING: " + why; Phase = Failed; }
     }
     public static void Step(double dt)
     {
@@ -154,12 +156,12 @@ public static class OrbitAutopilot
     static V3 Vec(JsonNode n) => n is JsonArray a ? new V3((double)a[0], (double)a[1], (double)a[2]) : new V3();
     public static JsonObject GoalJson(OrbitPlan.Goal g) => new() { ["peri"] = g.Peri, ["apo"] = g.Apo, ["inc"] = g.Inc, ["node"] = g.Node, ["near"] = g.Near, ["plane_near"] = g.PlaneNear, ["normal"] = g.Normal is { } n ? Vec(n) : null };
     public static OrbitPlan.Goal GoalFrom(JsonNode j) => j is not JsonObject o ? null : new OrbitPlan.Goal { Peri = (double)o["peri"], Apo = (double)o["apo"], Inc = (double?)o["inc"], Node = (double?)o["node"], Near = (double?)o["near"] ?? OrbitPlan.HeightOk, PlaneNear = (double?)o["plane_near"] ?? OrbitPlan.PlaneOk, Normal = o["normal"] is JsonArray ? Vec(o["normal"]) : null };
-    public static JsonObject Save() => V == null ? null : new JsonObject { ["vessel"] = V.Id, ["goal"] = GoalJson(Goal), ["land"] = ThenLand is { } l ? Vec(l) : null, ["left"] = leave == null };
+    public static JsonObject Save() => V == null ? null : new JsonObject { ["vessel"] = V.Id, ["goal"] = GoalJson(Goal), ["land"] = ThenLand is { } l ? Vec(l) : null, ["ship"] = ThenShip?.Id, ["left"] = leave == null };
     /// <summary>Planned again from where the vessel is.</summary>
     public static void Load(JsonObject j)
     {
         Abort(); Log.Clear(); if (j == null || Vessels.All.FirstOrDefault(o => o.Id == (int)j["vessel"]) is not { } v || GoalFrom(j["goal"]) is not { } g) return;
-        Start(v, g, out _, j["land"] is JsonArray ? Vec(j["land"]) : null, (bool?)j["left"] ?? false);
+        Start(v, g, out _, j["land"] is JsonArray ? Vec(j["land"]) : null, (bool?)j["left"] ?? false, j["ship"] is JsonNode sh ? Vessels.ById((int)sh) : null);
     }
     public static string HudLine() => V == null ? Phase == Failed && Log.Count > 0 ? "\nORBIT AUTOPILOT " + State : null : $"\nORBIT AUTOPILOT ({V.Name.ToUpperInvariant()}): {(Phase == Leaving ? "" : names[Phase] + "  ")}{State}";
 }

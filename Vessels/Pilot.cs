@@ -96,6 +96,9 @@ public static class Pilot
                 else UI.Note(VesselSplit.Stage(V), 3);
                 return true;
             case Keys.Z: V.Throttle = 1; return true;
+            case Keys.R:
+                if (VesselPhysics.Get(V).Hooks.Count == 0) return false;
+                V.HookDown = !V.HookDown; UI.Note(V.HookDown ? "Tail hook down: it catches an arresting wire it passes over (R: up)" : "Tail hook up", 3); return true;
             case Keys.X: V.Throttle = 0; return true;
             case Keys.T: UI.Note(CycleSas(V), 3); return true;
             case Keys.C: Chase = !Chase; return true;
@@ -195,6 +198,11 @@ public static class Pilot
     }
     /// <summary>"BALLAST 4: 62% FULL  HOLDING 40 M  DEPTH 40.2 M" on a vessel with ballast tanks: how full they are, what they do (H: blow,
     /// N: flood; SAS: hold the depth), and how deep it is.</summary>
+    static string HookHud(Vessel v, VesselPhysics.Info inf)
+    {
+        if (inf.Hooks.Count == 0) return ""; string t = Carriers.HookText(v);
+        return $"\nTAIL HOOK {(v.HookDown ? "DOWN" : "UP")} (R){(t != "" ? "  " + t : "")}";
+    }
     static string BallastText(Vessel v, VesselPhysics.Info inf, V3 com)
     {
         if (inf.Ballast.Count == 0) return ""; double w = 0, cap = 0;
@@ -238,7 +246,7 @@ public static class Pilot
         string stage = ""; if (all > 0 && Bearings.Of(v) == null) { var (tw, twMax) = LaunchAutopilot.ThrustToWeight(v); var (kg, full) = LaunchAutopilot.StagePropellant(v); stage = $"\nTHRUST TO WEIGHT {tw:0.00} (FULL {twMax:0.00})" + (full > 0 ? $"  STAGE PROPELLANT {CubePlanet.Mass.Text(kg)} ({full * 100:0}%)" : "") + $"  {LaunchAutopilot.DvLeft(v, true):0} M/S LEFT"; }
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
                $"\nTHROTTLE {(v.Throttle < 0 ? $"ASTERN {-v.Throttle * 100:0}%" : $"{v.Throttle * 100:0}%")}{PropText(v, inf)}  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}{tanks}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
-               stage + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + BallastText(v, inf, com) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
+               stage + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + BallastText(v, inf, com) + HookHud(v, inf) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, v.Vel)}";
     }
 }

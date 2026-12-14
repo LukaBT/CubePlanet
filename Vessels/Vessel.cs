@@ -50,6 +50,8 @@ public sealed class Vessel
     /// <summary>SAS mode with <see cref="Sas"/> on: false holds the attitude (brakes any turning), true holds the spin <see cref="SpinL"/>
     /// (a spinning station keeps its spin; steering changes it and the SAS then holds the new one).</summary>
     public bool HoldSpin;
+    /// <summary>Its tail hooks lowered (R at the helm): only a lowered hook catches an arresting wire (Carriers).</summary>
+    public bool HookDown;
     /// <summary>Where vessels docked into this one: for each docking, the cells (CellKey) one side had (the smaller), so undocking parts the
     /// two along it and nowhere else (VesselDocking.Undock). Saved.</summary>
     public List<DockSeam> Seams = new();

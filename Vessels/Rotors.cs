@@ -304,6 +304,7 @@ public sealed class GasTurbineBehavior : BlockBehavior, IEnergyMachine
     {
         double o2 = VesselPhysics.BarOverride is double b ? b * Earth02 : Atmosphere.Outside(v.ToWorld(c.At).Len).O2Bar;
         var hs = v.Hydro; double wet = hs is { InLiquid: true } ? Math.Clamp(hs.Level - M.Dot(c.At, hs.UpL) + .5, 0, 1) : 0;
+        if (wet > 0 && Buoyancy.DryAt(v.ToWorld(c.At))) wet = 0; // (under the waterline in a dry hull: a ship's engine room is not under water)
         return Math.Min(1.2, o2 / (VesselPart.SeaBar * Earth02)) * (1 - wet);
     }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)

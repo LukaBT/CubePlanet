@@ -12,17 +12,18 @@ public static partial class UI
     const int FcOrbitPage = 3, FcLandPage = 4, FcDockPage = 5; const double Deg = Math.PI / 180;
     // the orbit wanted: km, deg (tilt and crossing null: as they are)
     static double wPeri = 90, wApo = 90; static double? wInc, wNode; static bool wSet; static Vessel wV; static OrbitAutopilot.Verdict oSay; static OrbitPlan.Plan oPlan; static long oAt;
-    static LandingSite.Spot lSpot; static LandingSite.Verdict lSay; static long lAt; static bool lHome;
+    static LandingSite.Spot lSpot; static LandingSite.Verdict lSay; static long lAt; static bool lHome; static Vessel lShip; // (lShip: the vessel whose pad was picked)
 
     /// <summary>The globe on the left, the page's boxes right of it.</summary>
     static void FcSpace(Vessel v, double x, double y, double w, double h)
     {
         V3 r = v.ToWorld(v.CoM), vel = v.Asleep ? new V3() : v.Vel; var el = OrbitPlan.Of(r, v.Vel); bool ground = OrbitAutopilot.OnGround(v), land = fcPage == FcLandPage, dock = fcPage == FcDockPage; long now = Environment.TickCount64;
-        if (wV != v) { wV = v; wSet = false; lSpot = null; lSay = null; oSay = null; dPick = null; dSay = null; dPort = null; }
+        if (wV != v) { wV = v; wSet = false; lSpot = null; lShip = null; lSay = null; oSay = null; dPick = null; dSay = null; dPort = null; }
         if (!wSet) { wSet = true; wInc = wNode = null; bool ok = !ground && el.Ecc < 1 && el.PeriAlt > OrbitPlan.Floor; wPeri = ok ? Math.Round(el.PeriAlt / 1000) : 90; wApo = ok ? Math.Round(el.ApoAlt / 1000) : 90; oAt = 0; }
         if (land && lSpot == null && LandingAutopilot.HasPad) FcHome();
         // asked again every second (the plan waits for points of the orbit that come nearer)
         if (dock) FcAskDock(v, now); else if (!land && now >= oAt) { oAt = now + 1000; FcAskOrbit(v, r, ground); }
+        if (land && lShip != null && Vessels.All.Contains(lShip) && LandingAutopilot.PadOn(lShip) is { } shp) { V3 t = lShip.ToWorld(shp); lSpot.Top = t; lSpot.Lat = OrbitPlan.Lat(t); lSpot.Lon = OrbitPlan.Lon(t); } // (the ship's pad: where it has sailed to)
         if (land && lSpot != null && now >= lAt) { lAt = now + 1000; lSay = LandingSite.Look(v, lSpot, fd.Dv); }
         double gw = Math.Min(h, w * .56), gap = 6 * fs; var plan = OrbitAutopilot.V == v ? OrbitAutopilot.Plan : dock ? FcDockWay(v)?.Orbit : land ? lSay?.Orbit?.Plan : oPlan;
         double reach = ground ? R + 100000 : el.Ecc < 1 ? Math.Max(el.Apo, r.Len) : r.Len * 1.5; if (plan != null) foreach (var b in plan.Burns) { var s = Kepler.Shape(b.R, b.VAfter, PlanetBody.Mu); if (s.e < 1) reach = Math.Max(reach, s.apo); } if (dock && dPick != null) { var s = Kepler.Shape(dPick.ToWorld(dPick.CoM), dPick.Vel, PlanetBody.Mu); if (s.e < 1) reach = Math.Max(reach, s.apo); if (FcDockWay(v)?.Meet is { } mt) reach = Math.Max(reach, Math.Max(mt.R.Len, mt.At.Len)); }
@@ -164,10 +165,10 @@ public static partial class UI
     }
 
     // ---------- the landing page ----------
-    static void FcPickPlace(V3 d) { lSpot = LandingSite.Find(OrbitPlan.Lat(d), OrbitPlan.Lon(d)); lHome = false; lAt = 0; lSay = null; }
+    static void FcPickPlace(V3 d) { lSpot = LandingSite.Find(OrbitPlan.Lat(d), OrbitPlan.Lon(d)); lHome = false; lShip = null; lAt = 0; lSay = null; }
     /// <summary>The home pad as the place (built on: not looked for a flat one round it).</summary>
     /// <summary>A named landing pad as the place (built on, as the home pad).</summary>
-    static void FcPad(string name, V3 top) { lSpot = LandingSite.AtPad(top, name.ToUpperInvariant() + " PAD"); lHome = true; lAt = 0; lSay = null; }
+    static void FcPad(string name, V3 top, Vessel ship = null) { lSpot = LandingSite.AtPad(top, name.ToUpperInvariant() + " PAD"); lHome = true; lShip = ship; lAt = 0; lSay = null; }
     static void FcHome() { V3 h = LandingAutopilot.Home; lSpot = new LandingSite.Spot { Lat = OrbitPlan.Lat(h), Lon = OrbitPlan.Lon(h), Alt = h.Len - R, Top = h, Biome = "Home pad" }; lHome = true; lAt = 0; lSay = null; }
     static List<FcBox> FcLandBoxes(Vessel v, V3 r, bool ground)
     {
@@ -181,6 +182,13 @@ public static partial class UI
             var lp = new FcBox("LANDING PADS (CLICK ONE)"); res.Add(lp); var pads = LandingAutopilot.Pads;
             foreach (var (pn, pt) in pads) lp.Row(pn.ToUpperInvariant(), $"{FcLatLon(pt)}, {FcKm(Math.Acos(Math.Clamp(M.Dot(M.Nrm(r), M.Nrm(pt)), -1, 1)) * R)} AWAY");
             for (int i = 0; i < pads.Count; i += 4) lp.Buttons(pads.Skip(i).Take(4).Select(q => (q.Name.ToUpperInvariant(), false, (Action)(() => FcPad(q.Name, q.Top)))).ToArray());
+        }
+        var ships = Vessels.All.Where(s => s != v && s.Count > 0 && LandingAutopilot.PadOn(s) != null).Take(8).ToList();
+        if (ships.Count > 0)
+        {   // pads on vessels (a ship's deck): followed as they move
+            var sp = new FcBox("PADS ON VESSELS (CLICK ONE: IT FOLLOWS IT)"); res.Add(sp);
+            foreach (var s in ships) { V3 t0 = s.ToWorld(LandingAutopilot.PadOn(s).Value); sp.Row(s.Name.ToUpperInvariant(), $"{FcLatLon(t0)}, {FcKm(Math.Acos(Math.Clamp(M.Dot(M.Nrm(r), M.Nrm(t0)), -1, 1)) * R)} AWAY, {s.Vel.Len:0.0} M/S"); }
+            for (int i = 0; i < ships.Count; i += 4) sp.Buttons(ships.Skip(i).Take(4).Select(s => (s.Name.ToUpperInvariant(), false, (Action)(() => FcPad(s.Name, s.ToWorld(LandingAutopilot.PadOn(s).Value), s)))).ToArray());
         }
         if (lSpot is { } t)
         {
@@ -196,7 +204,7 @@ public static partial class UI
                 a.Row("TURNS ITS ORBIT BY", FcDeg(q.Turn)).Row("TO PASS OVER THE PLACE", $"{N0(Math.Max(0, q.Dv - q.DownDv))} M/S").Row("THE WAY DOWN, ABOUT", $"{N0(q.DownDv)} M/S").Row("THE SHIP HAS", $"{N0(q.Have)} M/S", q.Have < q.Dv ? cBad : null).Row("LEFT AFTER", $"{N0(Math.Max(0, q.Left))} M/S, {FcT(Math.Max(0, q.LeftKg))}");
                 if (q.Twr > 0) a.Row("THRUST TO WEIGHT AT TOUCHDOWN", q.Twr.ToString("0.00", IC), q.Twr < 1.3 ? cBad : null); a.Row("READY TO COME DOWN IN", FlightData.Time(q.Orbit.Time));
             }
-            if (q.Ok && !busy) a.Buttons(("LAND THERE", true, () => { Note(OrbitAutopilot.Start(v, q.Goal, out string why, lSpot.Top) ? why : OrbitAutopilot.V == null && LandingAutopilot.V == v ? "Landing autopilot on" : "Landing: " + why, 5); }));
+            if (q.Ok && !busy) a.Buttons(("LAND THERE", true, () => { Note(OrbitAutopilot.Start(v, q.Goal, out string why, lSpot.Top, ship: lShip) ? why : OrbitAutopilot.V == null && LandingAutopilot.V == v ? "Landing autopilot on" : "Landing: " + why, 5); }));
             else if (busy) a.Note("AN AUTOPILOT IS FLYING: STOP IT FIRST", cWarn);
         }
         var k2 = new FcBox("ON THE GLOBE"); res.Add(k2); k2.Note("GREEN LINE: THE WAY DOWN", cGood).Note("YELLOW: THE ORBIT THAT PASSES OVER IT", cWarn).Note("BLUE: YOUR ORBIT NOW", cBlue).Gap().Note("IT LOOKS FOR DRY, FLAT GROUND WITHOUT TREES").Note($"WITHIN {LandingSite.Reach:0} M OF THE PLACE YOU PICK.").Note("PLACES UNDER YOUR ORBIT COST THE LEAST.");

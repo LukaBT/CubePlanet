@@ -44,6 +44,8 @@ public static class WheelPhysics
         public bool Upright, Touch, Skid; public double Load, Compress;
         /// <summary>Last step, a flanged wheel: on a rail, how far it was off the rail's line (m) and the push of its flange across it (N).</summary>
         public bool OnRail; public double RailOff, FlangeForce;
+        /// <summary>Last step: the vessel it stood on (null: the planet).</summary>
+        public Vessel On;
         /// <summary>From it to its rail's line last step (its vessel's frame; zero: not on a rail).</summary>
         internal V3 ToRail;
     }
@@ -208,7 +210,10 @@ public static class WheelPhysics
         near.Clear();
         foreach (var u in Vessels.All) if (u != v && u.Count > 0 && (u.BoundsCentre - v.BoundsCentre).Len < u.BoundsRadius + v.BoundsRadius + 1) near.Add(u);
         double thr = Math.Clamp(v.Throttle, -1, 1), turn = M.Dot(v.DirToWorld(new V3(v.Pitch, v.Roll, v.Yaw)), up); // (the pilot's turn about the vertical)
-        double brake = Math.Max(Math.Clamp(v.Brake, 0, 1), thr == 0 && (Joints.Any ? Joints.Speed(v) : v.Vel.Len) < HoldBelow ? 1 : 0); // (held only when all of a train is still: not a wagon a locomotive pushes)
+        // (still: against what it stands on, a ship's deck or the ground; and all of a train, not a wagon a locomotive pushes)
+        Vessel under = null; foreach (var w0 in ws) if (w0.Touch && w0.On is { Asleep: false } o && Vessels.All.Contains(o)) { under = o; break; }
+        double still = under != null ? (v.Vel - Vessels.PointVel(under, comW)).Len : Joints.Any ? Joints.Speed(v) : v.Vel.Len;
+        double brake = Math.Max(Math.Clamp(v.Brake, 0, 1), thr == 0 && still < HoldBelow ? 1 : 0); // (parked on a moving ship's deck it held nothing: its speed over the ground was the ship's)
         // how hard it may turn before it tips: its wheels on the ground (last step) furthest out each side of its centre of mass, across the
         // way it goes, over how high its centre of mass is above them (g w / h: a tall narrow cart tips before its tyres slide)
         double tip = double.MaxValue; V3 vh = v.Vel - up * M.Dot(v.Vel, up);
@@ -223,6 +228,7 @@ public static class WheelPhysics
             if (on >= 2 && hs / on > .05) tip = g * Math.Min(sp, sm) / (hs / on);
         }
         var cs = new List<C>();
+        Carriers.Catapult(v, ws, comW, Ii, h, near); // (a wheel over a catapult: its push, on the vessel and back on what it is built on)
         foreach (var w in ws)
         {
             var e = v.Entity(w.X, w.Y, w.Z);
@@ -357,7 +363,7 @@ public static class WheelPhysics
             }
             if (c.X - c.W.D.Travel > over) { over = c.X - c.W.D.Travel; overN = c.N; }
             var w = c.W; w.Touch = true; w.Skid = c.Skid; w.Load = (c.AccN + c.AccH) / h; w.Compress = c.X; drive += Math.Abs(c.Jd) / h;
-            w.OnRail = c.Rail; w.RailOff = c.Off; w.FlangeForce = Math.Abs(c.AccFl) / h;
+            w.OnRail = c.Rail; w.RailOff = c.Off; w.FlangeForce = Math.Abs(c.AccFl) / h; w.On = c.G;
             if (c.G == null || c.G.Asleep) resting++;
             // (drawn: rolling at the speed the ground passes under it)
             if (c.E != null)

@@ -2553,3 +2553,41 @@ each vessel, its wheels and flanges; CP_VESSELLOG_WHEELS: each wheel) it was thr
   half turn at up to 28 m/s, every wheel on its rails, the joints within 2 mm; a wagon at 55 m/s into the bend still comes off.
 - **In the game loop** the train laps the loop at full throttle; past 30 m/s (110 km/h) on the 207 m bends it rocks onto its outer wheels,
   and at 46 m/s it tips over, as a real train would (nothing limits a locomotive's speed but its power and the air).
+
+## 56. Aircraft carriers: catapults, arresting wires, and landing on a moving pad (2026-12-14)
+
+A carrier is only a ship that is big enough: the carrier in the test and the Carrier world is built from the blocks there already (Hull
+Skin, gas turbines on methane, batteries, eight propellers, 24 rudders, a helm) with three new blocks on its deck. Nothing in it knows it
+is a carrier; the blocks work wherever they are, on a ship, a station or the ground.
+
+- **Catapult** (block 362): a deck block with a slot, laid in a line, each facing the way it launches (the way you look placing it). A wheeled vessel over it at full
+  throttle (Z) with its brakes off is pushed along the line at 150 kN, not through its tyres: the first of its wheels over a catapult block
+  (within 2 m of the block's top, the first block under it: a launch bar on its nose wheel) is held on the line's middle (the shuttle) and
+  pulled. The bar also pulls the nose down onto the deck, as hard as stops the push (low, under its centre of mass) from lifting the
+  nose: without it the jet sat back on its tail and dragged its tail hook. Whatever the catapult is built on takes the push back. Each block
+  keeps up to 40 E of charge, refilled at 20 E/s from its network, and spends the push's energy across it (force times speed): an
+  unpowered catapult pushes nothing.
+- **Arresting wire** (block 363) and **tail hook** (block 364): a vessel's lowered hook (R at the helm, shown on the HUD) passing over a
+  wire within 1.2 m catches it if it is going faster than 5 m/s against it. Caught, it is braked against what holds the wire, at the hook,
+  to a stop over the hook's 60 m run-out (its speed squared over twice the run-out left, at most 4 g), and that vessel takes the pull. A
+  raised hook catches nothing, so a launch rolls over the wires.
+- **Landing on a moving pad**: the landing autopilot can follow a vessel's pad (the launch pad blocks on its top nearest its middle).
+  While it falls it aims where the pad will be when it gets there (the vessel's velocity over the time left); in the landing burn it flies
+  in the pad's frame (its velocity against the pad's, the pad's top where it is each step) and touches down against the deck. A launch
+  from a vessel's deck makes that vessel the home pad, so P after a launch from the carrier lands back on the carrier, wherever it has
+  sailed (saved with the world). The flight computer's LANDING page lists the pads on vessels ("PADS ON VESSELS"), and its LAND THERE
+  passes the vessel on through the orbit autopilot. Also, for any landing, the burn never brakes the fall less than stops it at the
+  touchdown speed a metre over the pad (a lander closing a late drift reached the deck at 5 m/s); the Starship's ship in the Earth launch
+  demo now touches down 1.5 m from the pad's middle at 0.6 m/s (1.0 and 0.5 before).
+- **Fixes found on the way**: a vessel asleep on another (a car on the deck) woke and went with it when that one moved (it was left
+  behind on the sea); a parked wheeled vessel's hold compares its speed with what it stands on (it held nothing on a moving deck); a gas
+  turbine is not drowned by sea outside a dry hull.
+- **Checks** (CarrierTest, 6, on the game's 300 km planet in open sea): the 5 kt carrier floats level 2.48 m deep (its weight over its
+  water: 2.47); at full throttle it makes 2.6 m/s on its turbines with the car parked on deck staying within 3 cm; its rudders turn it 48
+  degrees in 40 s; a 3.3 t jet on the catapult goes off the bow 1.9 s later at 79 m/s (it needs 73) and climbs, the carrier taking the
+  push back (228 kN s, past its own speeding up); a jet rolling onto the stern at 45 m/s with its hook down is stopped by a wire in 63 m
+  at 2 g, still on the deck; a 13 t lander falling 1.5 km onto the sailing carrier from 150 m astern touches down 1.1 m from the pad's
+  middle at 2.4 m/s against the deck and rides on with it.
+- **The Carrier world** (--democarrier NAME): the carrier in open sea, the jet on its catapult with the player in its seat, the lander on
+  its pad (its home pad). In the jet Z launches it (pull up as it leaves the bow); R lowers the hook to land on the wires. In the lander,
+  Z lifts it, and P lands it back on the carrier. The carrier's helm is on deck at the bow.

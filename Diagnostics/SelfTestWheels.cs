@@ -3,7 +3,7 @@ namespace CubePlanet;
 public static partial class SelfTest
 {
     static int FacingOf(int id, string f) { var ff = DEFS[id].State.Find("facing"); if (ff == null) return 0; int i = Array.IndexOf(ff.Values, f); return i < 0 ? 0 : (int)ff.With(0, i); }
-    static void PutPart(Vessel v, int x, int y, int z, int id, string facing = null) => v.Set(x, y, z, id, facing == null ? 0 : FacingOf(id, facing), DEFS[id].State.Entity.Count > 0 ? new BlockEntity(default, id, DEFS[id].State) : null);
+    internal static void PutPart(Vessel v, int x, int y, int z, int id, string facing = null) => v.Set(x, y, z, id, facing == null ? 0 : FacingOf(id, facing), DEFS[id].State.Entity.Count > 0 ? new BlockEntity(default, id, DEFS[id].State) : null);
 
     /// <summary>A small car (VESSELS.md section 50) built from blocks: a hull-skin floor 5 x 5 over four wheels at its corners (4 m apart:
     /// its centre of mass 1.5 m up, it slides before it tips), the front two steering, the back two driven by their motors from a battery

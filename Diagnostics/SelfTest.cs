@@ -107,6 +107,7 @@ public static partial class SelfTest
         RotorTest();
         TrainTest();
         SubTest();
+        CarrierTest();
         Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
         return fails == 0 ? 0 : 1;
     }

@@ -196,7 +196,7 @@ public static class LaunchAutopilot
     {
         DockAutopilot.Yield(rocket); WantPort = null; Lean = false; var pod = VesselPhysics.Get(rocket).Pod; if (pod == null || target == null) return false;
         (podX, podY, podZ) = pod.Value; podId = rocket.Get(podX, podY, podZ);
-        if (rocket.Asleep || rocket.Vel.Len < 1) LandingAutopilot.SetPad(rocket.ToWorld(new V3(rocket.CoM.X, rocket.SMinY, rocket.CoM.Z))); // (its home pad: where it stands)
+        if (rocket.Asleep || rocket.Vel.Len < 1 || Carriers.ShipUnder(rocket.ToWorld(new V3(rocket.CoM.X, rocket.SMinY, rocket.CoM.Z)), out _) is { } on && (rocket.Vel - on.Vel).Len < 1) LandingAutopilot.SetPad(rocket.ToWorld(new V3(rocket.CoM.X, rocket.SMinY, rocket.CoM.Z))); // (its home pad: where it stands)
         V = rocket; Target = target; Clock = 0; Log.Clear(); Go(Pad); arriveAt = double.NaN; ClimbFor(rocket); staged = 0; topBurn = false; wayUp = 0; liftLead = double.NaN;
         Note(Guided ? $"climb: guided (up to {KickAlt:0} m, tipped {KickTilt:0.##} deg, a gravity turn under {GuidedMaxQ / 1000:0} kPa; after staging guided into a {InsertAlt / 1000:0} km x target orbit; mass over drag area {Beta:0} kg/m2)"
                     : $"climb: tilt {TurnTilt:0} deg by {TurnTo / 1000:0} km, at most {MaxQ / 1000:0} kPa (mass over drag area {Beta:0} kg/m2)");

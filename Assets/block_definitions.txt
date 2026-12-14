@@ -42666,6 +42666,311 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "catapult",
+      "id": 362,
+      "name": "Catapult",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "steel_plate"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            120,
+            124,
+            130
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "catapult",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 25,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "horizontal",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 0.45,
+              "h": 1,
+              "d": 1,
+              "textures": {
+                "all": "steel_plate"
+              }
+            },
+            {
+              "x": 0.55,
+              "y": 0,
+              "z": 0,
+              "w": 0.45,
+              "h": 1,
+              "d": 1,
+              "textures": {
+                "all": "steel_plate"
+              }
+            },
+            {
+              "x": 0.45,
+              "y": 0,
+              "z": 0,
+              "w": 0.1,
+              "h": 1,
+              "d": 1,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "placement_facing": "away",
+          "behavior": "catapult",
+          "catapult": {
+            "force": 150,
+            "capacity": 40,
+            "power": 20
+          }
+        },
+        "instance_state": {
+          "charge": {
+            "type": "number",
+            "default": 0
+          },
+          "pushed": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "arresting_wire",
+      "id": 363,
+      "name": "Arresting Wire",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "hull_skin"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            120,
+            124,
+            130
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "arresting_wire",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 25,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "horizontal",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 0.45,
+              "textures": {
+                "all": "hull_skin"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.55,
+              "w": 1,
+              "h": 1,
+              "d": 0.45,
+              "textures": {
+                "all": "hull_skin"
+              }
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.45,
+              "w": 1,
+              "h": 1,
+              "d": 0.1,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tail_hook",
+      "id": 364,
+      "name": "Tail Hook",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "steel_brushed"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            120,
+            124,
+            130
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tail_hook",
+              "count": 1
+            }
+          ],
+          "mass": 80,
+          "airtight": false,
+          "drag_cd": 0.3,
+          "crash_speed": 20,
+          "random_offset": false,
+          "model": "boxes",
+          "rotation": "all",
+          "boxes": [
+            {
+              "x": 0.42,
+              "y": 0,
+              "z": 0.42,
+              "w": 0.16,
+              "h": 1,
+              "d": 0.16,
+              "textures": {
+                "all": "steel_brushed"
+              }
+            },
+            {
+              "x": 0.38,
+              "y": 0,
+              "z": 0.3,
+              "w": 0.24,
+              "h": 0.12,
+              "d": 0.3,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": [],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "hook": {
+            "reach": 1.2,
+            "run_out": 60,
+            "max_g": 4
+          },
+          "placement_facing": "away"
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

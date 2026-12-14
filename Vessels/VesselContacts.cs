@@ -118,7 +118,7 @@ public static class VesselContacts
             var c = hits[i]; double vn = M.Dot(VelAt(c.P, c.W) - VelAt(c.Q, c.W), c.N);
             c.Impact = Math.Max(0, -vn); hits[i] = c; LastImpact = Math.Max(LastImpact, c.Impact);
             if (Environment.GetEnvironmentVariable("CP_CONTACT_DBG") is string cdb && c.Impact > (double.TryParse(cdb, out double cdt) ? cdt : 5))
-                Console.WriteLine($"CONTACT {c.P.V.Name} vs {c.Q.V.Name}: {c.Impact:0.0} m/s; P vel {c.P.Vel.Len:0.0} w {c.P.W.Len:0.000} r {(c.W - c.P.Com).Len:0.0} at {VelAt(c.P, c.W).Len:0.0}; Q vel {c.Q.Vel.Len:0.0} w {c.Q.W.Len:0.000} r {(c.W - c.Q.Com).Len:0.0} at {VelAt(c.Q, c.W).Len:0.0}; P-Q vel {(c.P.Vel - c.Q.Vel).Len:0.00}; depth {c.Depth:0.000}; moves {c.P.Moves}/{c.Q.Moves}");
+                Console.WriteLine($"CONTACT {c.P.V.Name} vs {c.Q.V.Name}: {c.Impact:0.0} m/s cells {c.OwnCell} {c.Owner?.Name} / {c.OtherCell}; P vel {c.P.Vel.Len:0.0} w {c.P.W.Len:0.000} r {(c.W - c.P.Com).Len:0.0} at {VelAt(c.P, c.W).Len:0.0}; Q vel {c.Q.Vel.Len:0.0} w {c.Q.W.Len:0.000} r {(c.W - c.Q.Com).Len:0.0} at {VelAt(c.Q, c.W).Len:0.0}; P-Q vel {(c.P.Vel - c.Q.Vel).Len:0.00}; depth {c.Depth:0.000}; moves {c.P.Moves}/{c.Q.Moves}");
             target[i] = c.Impact > VesselPhysics.BounceFrom ? VesselPhysics.Bounce * c.Impact : 0;
         }
         for (int it = 0; it < 16; it++)
@@ -153,7 +153,7 @@ public static class VesselContacts
             if (c.P.Moves) c.P.V.Pos += move * (sp / sum);
             if (c.Q.Moves) c.Q.V.Pos -= move * (sq / sum);
         }
-        foreach (var c in hits) if ((c.P.V == v && !c.Q.Moves && c.Q.V.Asleep) || (c.Q.V == v && !c.P.Moves && c.P.V.Asleep)) resting++;
+        foreach (var c in hits) if ((c.P.V == v && !c.Q.Moves && c.Q.V.Asleep) || (c.Q.V == v && !c.P.Moves && c.P.V.Asleep)) { resting++; RestsOn.AddOrUpdate(v, c.P.V == v ? c.Q.V : c.P.V); }
         // ---- crashes: a corner that hit faster than its block (or the block it hit) can take breaks it
         var broken = new Dictionary<Vessel, HashSet<(int, int, int)>>();
         void Hurt(Vessel o, (int x, int y, int z) cell, double speed)
@@ -265,4 +265,7 @@ public static class VesselContacts
     static readonly V3[] Dirs = { new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1) };
     /// <summary>A vessel that doesn't give because it sleeps wakes when hit faster than this (m/s): a landed vessel bumped hard moves.</summary>
     public const double WakeFrom = 1;
+    /// <summary>The vessel each vessel last rested on (its blocks on the other's, the other asleep): when that one moves, it wakes
+    /// (VesselPhysics: a car parked on a ship's deck, both asleep, stayed where it was in the world when the ship sailed off under it).</summary>
+    public static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vessel, Vessel> RestsOn = new();
 }
