@@ -69,6 +69,12 @@ public static class VesselContacts
     static V3 L(Vessel v, V3 w) { if (!pose.TryGetValue(v, out var p)) return v.ToLocal(w); V3 d = w - p.pos; return new V3(M.Dot(d, p.ex), M.Dot(d, p.ey), M.Dot(d, p.ez)); }
     static V3 Centre(Vessel v) => W(v, new V3((v.MinX + v.MaxX + 1) * .5, (v.MinY + v.MaxY + 1) * .5, (v.MinZ + v.MaxZ + 1) * .5));
 
+    /// <summary>Is u above v, against the gravity there (resting on it)?</summary>
+    static bool OnTopOf(Vessel u, Vessel v)
+    {
+        V3 cu = W(u, u.CoM), cv = W(v, v.CoM), g = VesselPhysics.GravityAt(cv); if (g.Len2 < 1e-6) return false;
+        return M.Dot(cu - cv, -g) > 0;
+    }
     /// <summary>Does v give when hit (false: a wall: asleep, or half of a ring station)?</summary>
     static bool Moves(Vessel v) => !v.Asleep && (Bearings.All.Count == 0 || Bearings.Of(v) == null);
 
@@ -103,9 +109,16 @@ public static class VesselContacts
         {
             if (a != v && b != v) continue;
             var u = a == v ? b : a; if (!Vessels.All.Contains(u) || u.Count == 0) continue;
-            var them = Make(u);
+            var them = Make(u); int n0 = hits.Count;
             Corners(v, u, me, them, hits); // v's corners in u: v pushed out of u
             Corners(u, v, them, me, hits); // u's corners in v: u pushed out of v
+            if (hits.Count > n0 && u.Asleep && me.Moves && (v.Vel.Len2 > .0025 || v.AngVel.Len2 > 1e-6) && (Bearings.All.Count == 0 || Bearings.Of(u) == null) && OnTopOf(u, v))
+            {   // moving under one asleep on it (a jet parked on a carrier's deck as it gets under way): it wakes and goes with it, not a wall
+                // (the carrier stood still at full throttle against the jet and the lander asleep on its deck). One asleep under a vessel
+                // that moves (set down on it) is still a wall: a landed vessel.
+                u.Asleep = false; u.SleepT = u.SteadyT = 0; hits.RemoveRange(n0, hits.Count - n0); them = Make(u);
+                Corners(v, u, me, them, hits); Corners(u, v, them, me, hits);
+            }
         }
         ProfFind += System.Diagnostics.Stopwatch.GetTimestamp() - tf0; ProfHits += hits.Count;
         LastCount = hits.Count; if (hits.Count == 0) return 0;

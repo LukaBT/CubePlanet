@@ -232,7 +232,7 @@ public class Game : GameWindow
     protected override void OnKeyDown(KeyboardKeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (Program.Bench > 0 && Program.PlayLaunch == null) return; // benches ignore keys (--playlaunch presses its own)
+        if (Program.Bench > 0 && Program.PlayLaunch == null && !PlayScript.Pressing) return; // benches ignore keys (--playlaunch and CP_PLAY press their own)
         if (UI.SignEditing)
         {   // writing on a sign: Enter a new line, Backspace, Esc done
             if (e.Key == Keys.Backspace) UI.SignBackspace(); else if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.SignNewLine(); else if (e.Key == Keys.Escape) UI.CloseScreen();
@@ -627,6 +627,7 @@ public class Game : GameWindow
         if (Program.EvaDemo != null) EvaDemoStep((now - benchT0) / 1000);
         if (Program.StationCheck != null) StationCheck.Step((now - benchT0) / 1000);
         if (VesselLog.Every > 0) VesselLog.Step((now - benchT0) / 1000); // (CP_VESSELLOG: vehicles watched in the game loop)
+        if (PlayScript.Active) { PlayScript.Step((now - benchT0) / 1000, k => OnKeyDown(new KeyboardKeyEventArgs(k, 0, 0, false))); if (PlayScript.Quit && Gpu.ShotPath == null) { Close(); return; } } // (CP_PLAY: a world played by a script)
         if (Program.PlayLaunch != null && PlayLaunchStep((now - benchT0) / 1000)) { Close(); return; }
         if (Program.FcCheck != null && FcCheckStep((now - benchT0) / 1000)) { Close(); return; }
         if (Program.LaunchCheck != null) { LaunchCheck.Step((now - benchT0) / 1000); if (LaunchCheck.Finished && Gpu.ShotPath == null) { Close(); return; } }
@@ -746,6 +747,7 @@ public class Game : GameWindow
             jump = kb.IsKeyDown(Keys.Space); sneak = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift); ctrl = kb.IsKeyDown(Keys.LeftControl) || kb.IsKeyDown(Keys.RightControl);
             up = (jump ? 1 : 0) - (kb.IsKeyDown(Keys.LeftShift) ? 1 : 0);
         }
+        if (PlayScript.Active) PlayScript.Input(ref fw, ref sd, ref jump, ref sneak, ref ctrl); // (benches: CP_PLAY's held keys)
         if (Camera.C.orbit)
         {
             Camera.Drag(-sd * dt * 180, 0, 1); if (yaw != 0 || pit != 0) Camera.Drag(yaw * dt * 450, -pit * dt * 450, 1);
@@ -754,7 +756,7 @@ public class Game : GameWindow
         else
         {
             if (yaw != 0 || pit != 0) Camera.Turn(yaw * 1.8 * dt, pit * 1.8 * dt);
-            if (Pilot.Seated) Pilot.Controls(kb, dt, menu);
+            if (Pilot.Seated) { Pilot.Controls(kb, dt, menu); PlayScript.Stick(); }
             if (Pilot.Seated && HelmHold is { } hh) { Pilot.V.Throttle = hh.thr; var (hx, hy, hz) = Pilot.PodFrame(); V3 hu = Pilot.Helm ? hy * hh.turn : hz * hh.turn; Pilot.V.Pitch = hu.X; Pilot.V.Roll = hu.Y; Pilot.V.Yaw = hu.Z; } // (benches: CP_HELM)
             else if (LaunchAutopilot.Watching) { } // watching the launch: the player waits where they stand
             else if (PlayerPhysics.P.on && !PlayerPhysics.P.space && PlayerPhysics.P.ride == null) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);

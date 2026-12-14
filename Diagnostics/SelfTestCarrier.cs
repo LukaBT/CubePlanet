@@ -112,7 +112,7 @@ public static partial class SelfTest
 
             // ---- a car parked on its deck, and the helm's throttle up: it sails on its turbines, the car carried along
             var car = BuildCar("car on deck"); car.Ey = ship.Ey; car.Ez = ship.Ez; car.Ex = ship.Ex; car.Pos = ship.ToWorld(new V3(5.5, 8.02, 30)) - car.DirToWorld(new V3(.5, 0, 2.5)); Vessels.Add(car); // (clear of the catapult's run)
-            Run(3); V3 carL0 = ship.ToLocal(car.ToWorld(car.CoM));
+            Run(3); car.Asleep = true; car.Vel = ship.Vel; car.AngVel = new V3(); V3 carL0 = ship.ToLocal(car.ToWorld(car.CoM)); // (asleep, as in a world just loaded: the carrier stood still against it as against a wall)
             double e0 = Enumerable.Range(-9, 18).Sum(x => ship.Entity(x, 1, 99)?.Num("energy") ?? 0), burned0 = new[] { -6, -2, 2, 6 }.Sum(x => ship.Entity(x, 1, 96)?.Num("burned") ?? 0);
             ship.Throttle = 1; double v60 = 0; Run(120, () => { if (dbg && (int)(Ahead(ship) * 100) % 50 == 0) { } }); v60 = Ahead(ship); Run(30); double v90 = Ahead(ship); Log(ship, "sailing");
             double burned = new[] { -6, -2, 2, 6 }.Sum(x => ship.Entity(x, 1, 96)?.Num("burned") ?? 0) - burned0, e1 = Enumerable.Range(-9, 18).Sum(x => ship.Entity(x, 1, 99)?.Num("energy") ?? 0);

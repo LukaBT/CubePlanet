@@ -134,6 +134,8 @@ public static class LandingAutopilot
         var inf = VesselPhysics.Get(v);
         if (!inf.Engines.Any(e => !e.D.Rcs)) { why = "this vessel has no engines"; return false; }
         if (v.Asleep) { why = "it stands on the ground already"; return false; } // (on the pad it lit the booster's engines)
+        if (Carriers.ShipUnder(v.ToWorld(new V3(v.CoM.X, v.SMinY, v.CoM.Z)), out _) is { } deck && deck != v && (v.Vel - Vessels.PointVel(deck, v.ToWorld(v.CoM))).Len < 1)
+        { why = $"it stands on {deck.Name} already"; return false; } // (carried on a ship's deck it is awake: it tried to fly away from it, unlit, for ever)
         if (inf.FuelPorts.Count > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z))); // (its tanks' liquid weighed now: just loaded, it isn't till its first burn)
         DockAutopilot.Yield(v); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort();
         V = v; Ship = null; padVel = new V3(); Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; siteAt = 0; burnIn = -1; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;

@@ -353,6 +353,17 @@ public static partial class SelfTest
                 double back = (Rel() - j0).Len, jh = PlayerPhysics.JumpSpeed * PlayerPhysics.JumpSpeed / (2 * PlayerPhysics.Gravity);
                 Check(stayed && !spaced && Math.Abs(peak - jh) < .15 && back < .1 && Riding.Ground,
                       $"jumping on it the player stays in its frame ({air / 60.0:0.00} s in the air, {peak:0.00} m up: {jh:0.00} as on the ground) and lands back {back * 100:0.0} cm from where they jumped");
+                // flying aboard (double Space): in the wagon's frame, carried along as it rolls: up a second, held there, then flying off and back
+                // down onto it
+                V3 f0 = Rel(); PlayerPhysics.ToggleFly(); bool flying = P.fly; double drift = 0; bool kept = true;
+                for (int i = 0; i < 60; i++) { Frame(1 / 60.0, jump: true); kept &= P.ride == rw; }
+                for (int i = 0; i < 40; i++) { Frame(1 / 60.0); kept &= P.ride == rw; } // (its climb eases off)
+                double rose = Rel().Y - f0.Y; V3 f1 = Rel();
+                for (int i = 0; i < 60; i++) { Frame(1 / 60.0); kept &= P.ride == rw; } drift = (Rel() - f1).Len;
+                PlayerPhysics.ToggleFly(); bool stopped = !P.fly; for (int i = 0; i < 240 && !Riding.Ground; i++) Frame(1 / 60.0);
+                double offSpot = Math.Sqrt((Rel().X - f0.X) * (Rel().X - f0.X) + (Rel().Z - f0.Z) * (Rel().Z - f0.Z));
+                Check(flying && kept && rose > 10 && drift < .1 && stopped && P.ride == rw && Riding.Ground && offSpot < .2 && rw.Vel.Len > 9,
+                      $"flying aboard (double Space) on the wagon at {rw.Vel.Len:0.0} m/s: {rose:0.0} m up in a second, in its frame (held {drift * 100:0.0} cm in a second), and down again onto it {offSpot * 100:0.0} cm from where they took off");
                 // off its side: out of its frame near the ground, not flying freely (no free camera, no space), on at its speed, into the sea
                 double vLeave = 0, vAfter = 0, tAir = 0; bool left = false, freeFlight = false, weightless = false; double tt = 0;
                 Frame(1 / 60.0, sd: 1, jump: true);

@@ -2591,3 +2591,27 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 - **The Carrier world** (--democarrier NAME): the carrier in open sea, the jet on its catapult with the player in its seat, the lander on
   its pad (its home pad). In the jet Z launches it (pull up as it leaves the bow); R lowers the hook to land on the wires. In the lander,
   Z lifts it, and P lands it back on the carrier. The carrier's helm is on deck at the bow.
+
+## 57. Flying aboard moving vessels, and the world played by a script (2026-12-14)
+
+- **Flying aboard** (double Space, or F): it was refused on any vessel that was awake (a sailing carrier, a moving train), as if the
+  player floated there as in orbit. It is now refused only where they really float (aboard in free fall: Riding.Floating). Elsewhere they
+  fly in the vessel's frame, as over the planet (the same speeds and keys), carried along as it moves: up over a train at 15 m/s they stay
+  over the same spot of it. More than 60 m out of its bounds (Riding.FlyReach) they fly on over the planet. Flying off again they fall
+  back in its frame and land on it. The HUD says FLYING IN ITS FRAME.
+- **A vessel asleep on a moving one wakes**: a sleeping vessel counted as a wall (a landed one) in contacts, so the carrier in the Carrier
+  world, at full throttle, stood still against the jet and the lander asleep on its deck (in the test the car on deck was still awake).
+  A vessel that moves under one asleep on top of it (against gravity) now wakes it, and it goes with it. One asleep underneath (a vessel
+  set down onto it) is still a wall, as a landed vessel should be.
+- **The landing autopilot on a deck**: P while standing on a ship's deck (awake, carried) tried to fly away from the ship unlit for ever.
+  It now says it stands on that ship already, as it does on the ground.
+- **CP_PLAY** (benches, with --benchplayer): a world played by a script in the game loop, "time:action=arg;...": key presses (key=F),
+  held keys (hold=W / free=W), the seat's stick (stick=1,0,0), turning the view, a vessel's throttle as if someone were at its helm
+  (set=Carrier,1), into a seat (sit=Lander), pictures (pic=name: CP_PLAYSHOT_name.png), a block's state (dump=Vessel,block), quit. Each
+  second a PLAY line says where the player is (aboard what, flying or standing) and how the vessels go (Diagnostics/PlayScript.cs).
+- **Checks**: TrainTest (15): flying aboard the wagon rolling at 9.6 m/s, 20 m up in a second, held in its frame within 1.1 cm, down again
+  9 cm from where they took off. CarrierTest's car on deck starts asleep (as after loading a world) and is carried. Played in the game loop
+  (CP_PLAY): on the Carrier world under way at 1.3 to 1.9 m/s, out of the jet, flying 21 m over the deck, 45 m ahead and back down onto
+  it; the jet off the catapult at 79 m/s from 1 m/s in 2 s, 161 m up climbing 16 s later; the lander up to 808 m and back on the carrier's
+  pad with P (the burn's miss 25.7 m to 0.4 m, 2.6 m/s down at touchdown) riding on with it; on a fresh train world, flying 15 m over the
+  locomotive at 15 to 18 m/s and landing back on it 0.7 m from where they took off.

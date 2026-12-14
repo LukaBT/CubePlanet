@@ -14,6 +14,8 @@ public static class Riding
     /// 3 m/s to a stop in about 2 s, so a push up does not carry you on into the ceiling); below this felt gravity
     /// (m/s^2) the player floats; reach (m) out of the bounds before free flight; body height (m) along the up axis.</summary>
     public const double FloatSpeed = 3, FloatResponse = 1.5, FloatDrag = 2, Weightless = .3, Reach = 3, H = 1.8, BoardSpeed = 3;
+    /// <summary>Flying aboard, the vessel's frame holds within this far of its bounds (m); further, the player flies on over the planet.</summary>
+    public const double FlyReach = 60;
     public static Vessel V => P.ride;
     /// <summary>The local axis (0 x, 1 y, 2 z) and its sign the player's head points along: away from the felt gravity (the vessel's up
     /// while floating).</summary>
@@ -405,8 +407,8 @@ public static class Riding
         if (v == null || dt <= 0) return;
         { int ride = Elevator.Update(dt, jump, sneak); if ((ride & 1) != 0) jump = false; if ((ride & 2) != 0) sneak = false; } // elevator cars move (one on this vessel carries the player)
         if (P.ride != v) return;
-        if (P.fly && !v.Asleep) P.fly = false; // no flying in free fall (PlayerPhysics.ToggleFly): you float with the vessel
-        if (!Vessels.All.Contains(v) || P.on && P.fly) { Unboard(); return; }
+        if (P.fly && Floating && !v.Asleep) P.fly = false; // no flying in free fall (PlayerPhysics.ToggleFly): you float with the vessel
+        if (!Vessels.All.Contains(v)) { Unboard(); return; }
         V3 com = v.ToWorld(v.CoM);
         // the vessel's own acceleration apart from gravity: its velocity change less the gravity it fell in (trapezoid); landed it holds
         // the player up against gravity
@@ -450,7 +452,15 @@ public static class Riding
         for (int s = 0; s < n; s++)
         {
             V3 fs = spin ? felt0 + SpinAt(P.lp, lv) : Felt; FeltMove = fs;
-            if (Floating)
+            if (P.fly && !Floating)
+            {   // flying aboard (double Space): as flying over the planet, in the vessel's frame: it carries the player along as it moves
+                V3 f2 = lf - u * M.Dot(lf, u); if (f2.Len < .05) { f2 = lu - u * M.Dot(lu, u); if (M.Dot(lf, u) > 0) f2 = -f2; }
+                f2 = M.Nrm(f2); V3 r2 = M.Nrm(M.Cross(f2, u)); V3 w = f2 * fw + r2 * sd; if (w.Len > 1) w = M.Nrm(w);
+                double k = 1 - Math.Exp(-8 * h), vu = M.Dot(lv, u); V3 vh = lv - u * vu;
+                vh += (w * (Camera.FLYS * (ctrl ? 3 : 1)) - vh) * k; vu += (((jump ? 1 : 0) - (sneak ? 1 : 0)) * Camera.FLYS * (ctrl ? 2 : 1) - vu) * k;
+                lv = vh + u * vu; climbing = false;
+            }
+            else if (Floating)
             {
                 V3 dir = lf * fw + lr * sd + lu * ((jump ? 1 : 0) - (sneak ? 1 : 0)); if (dir.Len > 1) dir = M.Nrm(dir);
                 if (dir.Len2 > 0) lv += (dir * FloatSpeed * (ctrl ? 2 : 1) - lv) * (1 - Math.Exp(-FloatResponse * h));
@@ -546,7 +556,8 @@ public static class Riding
         V3 eye = P.p + uw * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
         camL = v.ToLocal(eye); camW = eye; camHave = true; // a switch to the free camera next frame starts here (the vessel moves first)
         bool aloft = !Floating && !Ground && Over(v, P.p, uw); // (jumped: in the air over its blocks, it stays the frame the player falls back in)
-        if (!Near(v, P.p, Reach) || !Attached(v, P.p, uw) && !aloft) Unboard(); // (only inside it, touching it or over it: see Attached)
+        if (P.fly && !Floating) aloft = Near(v, P.p, FlyReach); // (flying aboard: its frame within FlyReach of it)
+        if (!Near(v, P.p, P.fly ? FlyReach : Reach) || !Attached(v, P.p, uw) && !aloft) Unboard(); // (only inside it, touching it or over it: see Attached)
         else if (v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && (!Near(v, P.p, .5) && !aloft || Ground && !StandsOn(v, P.p, uw))) Unboard(); // (landed, settled or still rocking) // stepped off a landed vessel (onto the ground, though still in its bounds: a toppled part's frame is tilted against the ground, and walking on the ground in it went up a slope it could not step up)
     }
 
@@ -658,6 +669,6 @@ public static class Riding
     public static string Hud()
     {
         if (P.ride is not { } v) return null;
-        return $"\nABOARD {v.Name.ToUpperInvariant()}  {(Floating ? "FLOATING (W A S D / SPACE / SHIFT: PUSH, CTRL: FASTER)" : $"WALKING  {Felt.Len:0.00} M/S^2")}  SPEED HERE {P.lv.Len:0.0} M/S{(v.Ring is { Hull: false } ? $"  RING TIME {RingDay.Text()}" : "")}";
+        return $"\nABOARD {v.Name.ToUpperInvariant()}  {(Floating ? "FLOATING (W A S D / SPACE / SHIFT: PUSH, CTRL: FASTER)" : P.fly ? "FLYING IN ITS FRAME (DOUBLE SPACE: STOP)" : $"WALKING  {Felt.Len:0.00} M/S^2")}  SPEED HERE {P.lv.Len:0.0} M/S{(v.Ring is { Hull: false } ? $"  RING TIME {RingDay.Text()}" : "")}";
     }
 }

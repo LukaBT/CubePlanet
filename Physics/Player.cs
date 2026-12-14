@@ -43,10 +43,10 @@ public static class PlayerPhysics
         for (int i = 0; i < 400 && Pcol(P.p, HW); i++) { V3 q = M.Nrm(P.p); P.p = P.p + q * .5; }
         SyncCam();
     }
-    /// <summary>In free fall with a moving vessel or on an orbit (aboard a vessel that is not landed, or flying freely in space)?
-    /// Flying (F, double Space) is off there: the player already floats, and flying would drop them out of the vessel's frame at a
-    /// standstill over the ground while it flies on.</summary>
-    public static bool FreeFall => P.space || P.ride is { Asleep: false };
+    /// <summary>In free fall with a moving vessel or on an orbit (floating aboard a vessel, or flying freely in space)? Flying (F, double
+    /// Space) is off there: the player already floats. Aboard a vessel that is not floating (a ship, a train, a plane: anything the
+    /// planet's gravity presses them onto) they fly in its frame (Riding.Tick), carried along as it moves.</summary>
+    public static bool FreeFall => P.space || P.ride is { Asleep: false } && Riding.Floating;
     /// <summary>F / double Space: flying on or off (not in free fall: a note instead).</summary>
     public static void ToggleFly()
     {
