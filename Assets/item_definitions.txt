@@ -7749,6 +7749,42 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "ballast_tank",
+      "id": 446,
+      "name": "Ballast Tank",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "ballast_tank"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "pressure_hull",
+      "id": 447,
+      "name": "Pressure Hull",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "pressure_hull"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

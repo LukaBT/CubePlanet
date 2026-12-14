@@ -2472,3 +2472,39 @@ wheel with a flange follows a rail. A train is a locomotive, wagons and carriage
   don't collide with each other (two carriages on a tight bend can pass into each other); a locomotive turned round in a train drives
   against the others (its throttle is given as it is, not by which way it faces); the ring station's bearing is still its own (a pivot is
   the general one); a hinge turns freely (no motor, no lock).
+
+## 53. Submarines: ballast and crush depth (2026-12-14)
+
+Step 7, the last of the plan in section 47. Two new rules for every vessel in water: ballast tanks make it heavier or lighter than the
+water it displaces, and the water's pressure crushes walls that can't take it. Nothing knows it is a submarine (Vessels/Ballast.cs,
+Buoyancy.Crush).
+
+- **Ballast Tank** (new block, 300 kg, key "ballast": volume 0.9 m^3, rate 0.1 m^3/s, power 4 E/s): a sealed block (it displaces its 1 m^3
+  whatever it holds) that holds sea water, weighed with the vessel (its block entity "water", kg: the vessel's mass and centre of mass move
+  with it). It floods through its own sea valve when it is under the surface (0.6 sqrt(2 g d) through 0.02 m^2, at most its rate; out of
+  the water nothing comes in). Its pump empties it from its network against the water's pressure at its depth: 90 % of its power over that
+  pressure (44 m down, 4.3 bar: 1 cubic metre for 0.48 MJ), at most its rate; near the surface it costs next to nothing.
+- **The pilot**: N floods the tanks (down), H blows them (up). Let go under water with the SAS on: they hold that depth, their water changed
+  as fast as needed to stop the vessel rising or sinking (a mass rate from its vertical speed and acceleration, then back to the depth at
+  most 1 m/s), and moved between tanks fore and aft or either side to hold it level (by its tilt, less what its rocking already takes it back
+  by in 4 s). They never start holding on their own at the surface. A vessel whose ballast is at work never sleeps however near its balance.
+- **Crush depth**: a dry room under the surface with water outside a wall: the wall's blocks, up to 4 thick from the room out to the water
+  along each axis, take the water's pressure at the room's depth over the 1 bar inside (rho g d), together as much as their crush pressures
+  added up (key "crush", bar; without it half the block's crash_speed: glass 3, wood 6, stone 7.5, metal 10). Past that they all give in:
+  broken, and the water comes in through the hole (section 47's flooding). Looked at with the water, ten times a second, and only for rooms
+  deeper than the weakest block's pressure.
+- **Pressure Hull** (new block, 1 t, crush 60 bar: about 600 m of water); **Hull Skin** takes 4 bar (40 m: a thin skin).
+- **The HUD**: BALLAST: how full, FLOODING / BLOWING / HOLDING its depth, the depth.
+- **This planet's seas** are at most about 90 m deep where the tests looked (20,000 places).
+- **Checks** (SubTest, 8; run last, on the 300 km planet over its deep sea, 89 m to the bed): a 240.7 t submarine of Pressure Hull
+  (SelfTest.BuildSub: 5 x 4 x 12 round a room 3 x 2 x 10, a tower 1 x 2 x 2, eight ballast tanks, its battery in its stern wall driving a
+  propeller, stone and planks trimmed to 3.3 t lighter than its 244 m^3 of water) floats level, its tower out; N floods 7.2 t in 29 s and it
+  dives, let go at 18 m it comes back there and holds 18.0 to 18.1 m, level within 0.1 degrees; down to 44 m (4.3 bar) and held, its hull
+  whole; its propeller takes it 34 m ahead in 40 s holding its depth; H from 44 m pumps out 3.6 t and it surfaces in 61 s, its battery
+  giving 1.81 MJ (the pressure times what was pumped over 90 %: 1.71); a tank on a raft's deck floods nothing; a box of Hull Skin round a
+  room of air sinking is crushed 40.9 m down (4 bar: 40.8 m) and floods; one of window glass two blocks thick at 61.3 m (2 x 3 bar: 61.2).
+- **Demo** (--demosubs NAME): the submarine afloat over the deep sea, the player at its helm. N dives, H rises, let go under water and it
+  holds its depth; Shift / Ctrl its propeller, A / D its rudder.
+- **Not yet**: no compressed air to blow tanks (electric pumps only); the room's own pressure is taken as 1 bar (a room pumped up would hold
+  more); no dive planes on the helm's pitch at speed beyond the fins of section 48; the water's pressure does not squeeze a hull's volume;
+  a broken wall's blocks are simply gone (no debris).

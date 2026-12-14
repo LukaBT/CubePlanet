@@ -56,6 +56,8 @@ public static class Buoyancy
         // ---- the last step (HUD, tests)
         /// <summary>Compartments filling at the last look.</summary>
         public bool InLiquid; public double Disp, Awp, Level, Held; public V3 UpL; public int WetN, Flooding;
+        /// <summary>Gravity there (m/s^2, for the water's pressure), and the wall blocks the water crushed at the last look (Crush).</summary>
+        public double G; public readonly List<(int x, int y, int z)> Crushed = new();
     }
 
     /// <summary>Its water graph (null: none worked out yet; made again at most twice a second while it changes).</summary>
@@ -267,7 +269,49 @@ public static class Buoyancy
             if (h + .5 <= L - Margin) { s.DeepV += 1; s.DeepM += P[i]; } else s.Near.Add(i);
         }
         s.WetN = wetN;
+        Crush(v, s, upL, L);
         MakeMask(v, s, upL, L);
+    }
+
+    // ======================================================================= crushed
+    /// <summary>Test hook: no crushing.</summary>
+    public static bool NoCrush;
+    static double minCrush = -1;
+    static readonly (int x, int y, int z)[] Steps = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
+    /// <summary>The last crushing (tests, HUD): which vessel, how deep (m) the room was, the water's pressure there (bar), how many blocks.</summary>
+    public static (Vessel v, double depth, double bar, int blocks) LastCrush;
+    /// <summary>
+    /// The water's pressure on a vessel's walls: a dry room (dry open cells) under the surface with water outside a wall of it: the wall's
+    /// blocks (up to 4 thick, from the room out to the water along each axis) take the pressure of the water at the room's depth over the
+    /// 1 bar inside (rho g d), together as much as their crush pressures added up (BlockDefinition.Crush: a thicker wall takes more). Past
+    /// that they give in, all of them: they break (Crushed: Step's caller takes them out) and the water comes in through the hole.
+    /// </summary>
+    static void Crush(Vessel v, Space s, V3 upL, double L)
+    {
+        s.Crushed.Clear(); if (NoCrush || s.BIdx != null || s.Rho <= 0 || s.G <= 0) return;
+        if (minCrush < 0) { minCrush = double.MaxValue; foreach (var d in DEFS) if (d != null) minCrush = Math.Min(minCrush, d.Crush); }
+        double dMin = minCrush * 1e5 / (s.Rho * s.G); var seen = new HashSet<long>(); var walls = new List<(int x, int y, int z)>();
+        for (int i = 0; i < s.N; i++)
+        {
+            if (!s.Open[i] || s.Wet[i]) continue;
+            double depth = L - s.H[i]; if (depth < dMin) continue;
+            double pa = s.Rho * s.G * depth; var (x, y, z) = CellOf(s, i, v);
+            foreach (var (dx, dy, dz) in Steps)
+            {
+                walls.Clear(); double holds = 0; bool water = false;
+                for (int t = 1; t <= 4; t++)
+                {
+                    int cx = x + dx * t, cy = y + dy * t, cz = z + dz * t, j = IndexOf(s, v, cx, cy, cz);
+                    if (j < 0) { water = M.Dot(new V3(cx + .5, cy + .5, cz + .5), upL) < L; break; } // (past its box: the sea, if under the surface)
+                    if (s.Open[j]) { water = s.Wet[j]; break; } // (open: the water, or another dry room: nothing pushes)
+                    int id = v.Get(cx, cy, cz); if (id <= 0) break;
+                    walls.Add((cx, cy, cz)); holds += DEFS[id].Crush * 1e5;
+                }
+                if (!water || walls.Count == 0 || pa <= holds) continue;
+                foreach (var c in walls) if (seen.Add(Vessel.CellKey(c.x, c.y, c.z))) s.Crushed.Add(c);
+                LastCrush = (v, depth, pa / 1e5, s.Crushed.Count);
+            }
+        }
     }
 
     // ======================================================================= every step
@@ -294,7 +338,7 @@ public static class Buoyancy
         double L = M.Dot(comL, upL) + (s.LevelR - r);
         double lo = double.MaxValue; for (int i = 0; i < s.NCorner; i++) lo = Math.Min(lo, M.Dot(s.Corners[i], upL));
         if (L < lo - .5) return false; // all of it over the surface
-        s.InLiquid = true; s.Level = L; s.UpL = upL;
+        s.InLiquid = true; s.Level = L; s.UpL = upL; s.G = g.Len;
         double tilt = Math.Acos(Math.Clamp(M.Dot(upL, s.TickUp), -1, 1)) * s.RMax;
         if (s.TickAge >= TickS || Math.Abs(L - s.TickL) > Margin * .5 || tilt > Margin * .5) { long tt = Now; Tick(v, s, upL, L, Math.Min(s.TickAge, 1)); TTick += Now - tt; NTick++; }
         long ts = Now; NStep++;

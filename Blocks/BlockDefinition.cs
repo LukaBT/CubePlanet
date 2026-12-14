@@ -28,6 +28,7 @@ namespace CubePlanet;
 ///                         which faces seal comes from its collision boxes in that state (Blocks.SealedFaces: a plate seals one face)
 ///   drag_cd [1.05]        drag coefficient of its faces that meet the air on a vessel (flat 1.05, nose cone 0.3)
 ///   crash_speed [10]      impact speed in m/s that breaks it on a vessel (glass 6, plants 5, soil 8, wood 12, stone 15, metal 20)
+///   crush [crash_speed/2] bar a wall of it takes between water outside and a dry room inside a vessel before it gives in
 ///   engine, fuel_tank, decoupler, docking_port, command, reaction_wheel: rocket parts, see <see cref="VesselPart"/>
 ///   render.layer [opaque] opaque (hides neighbour faces) | cutout | translucent | liquid
 ///   render.connect_group  faces between two blocks of the same group are hidden (leaves, glass, ice)
@@ -86,6 +87,9 @@ public sealed class BlockDefinition
     /// <summary>properties.definition.drag_cd: drag coefficient of its exposed faces (a flat face 1.05, a nose cone less); crash_speed: m/s
     /// of impact that breaks it. Every block says both (DragSet / CrashSet: the key is there).</summary>
     public double DragCd = 1.05, CrashSpeed = 10; public bool DragSet, CrashSet;
+    /// <summary>properties.definition.crush: the pressure (bar) a wall of it takes before it gives in (the water's outside a dry room deep
+    /// under: Buoyancy.Crush); without the key, half its crash_speed (glass 3 bar, about 30 m of water; wood 6, stone 7.5, metal 10).</summary>
+    public double Crush = 5;
     /// <summary>Rocket part keys (engine, fuel_tank, decoupler, docking_port, command, reaction_wheel; the "launch_pad" group tag); null: none.</summary>
     public VesselPart Vessel;
     public int[] LodColor = { 128, 128, 128 };
@@ -173,6 +177,7 @@ public sealed class BlockDefinition
         b.AirtightSet = Get(e, D + "airtight") is { ValueKind: JsonValueKind.True or JsonValueKind.False }; b.Airtight = Bool(e, D + "airtight");
         b.DragSet = Get(e, D + "drag_cd") is { ValueKind: JsonValueKind.Number }; b.DragCd = Num(e, D + "drag_cd", 1.05);
         b.CrashSet = Get(e, D + "crash_speed") is { ValueKind: JsonValueKind.Number }; b.CrashSpeed = Num(e, D + "crash_speed", 10);
+        b.Crush = Num(e, D + "crush", b.CrashSpeed / 2); if (b.Crush <= 0) throw new InvalidDataException($"{who}: crush must be > 0 bar");
         b.Vessel = VesselPart.Parse(e, who, b.Tags);
         if (Get(e, D + "lod_color") is { ValueKind: JsonValueKind.Array } lc && lc.GetArrayLength() >= 3) b.LodColor = lc.EnumerateArray().Take(3).Select(v => v.GetInt32()).ToArray();
         string[] models = { "cube", "cross", "liquid", "attached", "boxes" }, layers = { "opaque", "cutout", "translucent", "liquid" }, sways = { "none", "leaves", "plant", "underwater" };

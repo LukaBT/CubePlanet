@@ -21,7 +21,7 @@ public static class VesselAssembly
         "hatch", "airlock", // pressure hatches and the airlock panel (section 16)
         "heater", "thermostat", "radiator", "propellant_pump", "landing_leg", "elevator", "elevator_car", "elevator_stop", "sign", "ion_engine", "nuclear_engine",
         "propeller", "control_fin", // boats and the like (section 48)
-        "wheel", "rotor", "gas_turbine", "coupler", "pivot", // cars, helicopters, trains (sections 50 to 52)
+        "wheel", "rotor", "gas_turbine", "coupler", "pivot", "ballast_tank", // cars, helicopters, trains, submarines (sections 50 to 53)
         // machines aboard (section 25): rotation (shafts, gearboxes, motors, generators, mills, the mechanical pump, wind turbines), the
         // coal furnace and generator (fire needs the air's oxygen), industry, transformers, belts and extractors, miners (they dig the ground
         // under a landed vessel), water machines (the vessel's water: a drain into its store, a spring out of it, turbines)

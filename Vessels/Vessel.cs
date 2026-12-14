@@ -210,10 +210,10 @@ public sealed class Vessel
     {
         AddMass(x, y, z, dm); long k = CellKey(x, y, z); if (entMass.ContainsKey(k)) entMass[k] += dm;
     }
-    /// <summary>The block entities whose mass can change (an inventory, a tank's propellant): what <see cref="RefreshContents"/> weighs again
+    /// <summary>The block entities whose mass can change (an inventory, a tank's propellant, a ballast tank's water): what <see cref="RefreshContents"/> weighs again
     /// every step (a ring's tens of thousands of crops and farmland hold none).</summary>
     readonly HashSet<long> massEnts = new();
-    static bool HoldsMass(BlockEntity e) => e.Inventories.Count > 0 || DEFS[e.BlockId]?.Vessel?.Tank != null;
+    static bool HoldsMass(BlockEntity e) => e.Inventories.Count > 0 || DEFS[e.BlockId]?.Vessel is { } p && (p.Tank != null || p.Ballast != null);
     /// <summary>Recounts what the block entities hold (chests filled or emptied through their window, tanks): returns true if the mass changed.
     /// most: weigh at most this many, going round them step by step (physics, every step: a ring's frame has thousands of propellant tanks
     /// and a town hundreds of chests; burning already takes its propellant's mass off as it goes, so only what a hand moves waits a little).</summary>
@@ -284,7 +284,7 @@ public sealed class Vessel
         double m = d.Mass / Math.Max(1, d.Parts.Length);
         if (id == Blocks.Ice && DEFS[Blocks.Water] is { } wd) m = wd.Mass; // ice aboard is frozen water (VesselWater: as high as the water was): it weighs what the water did
         if ((id == Blocks.Water || id == Blocks.Ice) && state is > 0 and < 8) m *= state / 8.0; // a vessel's water or ice cell part full (VesselWater levels)
-        if (e != null) { foreach (var s in e.AllItems()) m += CubePlanet.Mass.Of(s); if (d.Vessel?.Tank != null) m += e.Num("fill"); }
+        if (e != null) { foreach (var s in e.AllItems()) m += CubePlanet.Mass.Of(s); if (d.Vessel?.Tank != null) m += e.Num("fill"); if (d.Vessel?.Ballast != null) m += e.Num("water"); }
         else if (d.Vessel?.Tank != null) m += d.State.Find("fill")?.DefNumber ?? 0; // a tank with no block entity yet holds its default (full)
         return m;
     }

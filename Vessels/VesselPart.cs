@@ -92,6 +92,10 @@ public sealed class VesselPart
     /// <summary>A gas turbine (TurbineBehavior): power (E/s at most) for its network on demand, burning fuel (a propellant from the tanks its
     /// fuel lines reach) with the air's oxygen at an efficiency.</summary>
     public sealed class TurbineDef { public double Power, Efficiency = .3; public string Fuel = "liquid_methane"; }
+    /// <summary>A ballast tank (Ballast): the water it holds (m^3), how fast its sea valve floods it and its pump empties it at most (m^3/s),
+    /// and its pump's power (E/s at full, from its network).</summary>
+    public sealed class BallastDef { public double Volume = .9, Rate = .1, Power = 4; }
+    public BallastDef Ballast;
     public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin; public WheelDef Wheel; public RotorDef Rotor; public TurbineDef Turbine;
     /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
     public bool NoseForward;
@@ -183,6 +187,11 @@ public sealed class VesselPart
             if (p.CouplerStrength <= 0) throw new InvalidDataException($"{who}: coupler needs strength > 0 (kN)");
         }
         if (Get(e, D + "pivot") is { ValueKind: JsonValueKind.Object }) any = p.Pivot = true;
+        if (Get(e, D + "ballast") is { ValueKind: JsonValueKind.Object } bl)
+        {
+            any = true; p.Ballast = new BallastDef { Volume = Num(bl, "volume", .9), Rate = Num(bl, "rate", .1), Power = Num(bl, "power", 4) };
+            if (p.Ballast.Volume <= 0 || p.Ballast.Volume > 1 || p.Ballast.Rate <= 0 || p.Ballast.Power <= 0) throw new InvalidDataException($"{who}: ballast needs volume 0..1 m^3, rate > 0, power > 0");
+        }
         if (Array.IndexOf(tags, "launch_pad") >= 0) { any = p.LaunchPad = true; }
         return any ? p : null;
     }

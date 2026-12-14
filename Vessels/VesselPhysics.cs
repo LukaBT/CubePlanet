@@ -108,6 +108,8 @@ public static class VesselPhysics
         public readonly List<CubePlanet.Rotors.RotorCell> Rotors = new(); public readonly List<EngineCell> Turbines = new();
         /// <summary>Couplers (cell, the way its face looks, its strength in N) and pivots (cell, its facing): Joints.</summary>
         public readonly List<(int x, int y, int z, V3 n, double strength)> Couplers = new(); public readonly List<(int x, int y, int z, V3 n)> Pivots = new();
+        /// <summary>Ballast tanks (CubePlanet.Ballast).</summary>
+        public readonly List<CubePlanet.Ballast.Cell> Ballast = new();
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
         /// of its face (cell coordinates; a 1 m port: its own cell) and its size (m).</summary>
@@ -243,6 +245,7 @@ public static class VesselPhysics
             if (p.Turbine != null) inf.Turbines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), At = v.Point(x + .5, y + .5, z + .5) });
             if (p.Coupler && !v.InRing(x)) inf.Couplers.Add((x, y, z, NorthDir(d, st), p.CouplerStrength));
             if (p.Pivot && !v.InRing(x)) inf.Pivots.Add((x, y, z, NorthDir(d, st)));
+            if (p.Ballast != null) inf.Ballast.Add(CubePlanet.Ballast.Make(v, x, y, z, p.Ballast));
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
         var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)
@@ -581,6 +584,7 @@ public static class VesselPhysics
         var inf = Get(v); double m = v.Mass; if (m <= 0 || v.Count == 0) yield break;
         V3 comL = v.CoM, comW = v.ToWorld(comL); double r = comW.Len; V3 up = comW / r;
         V3 g = GravityAt(comW);
+        if (inf.Ballast.Count > 0) CubePlanet.Ballast.Step(v, inf, comW, g, h); // (its ballast tanks flooding or pumped out: its mass)
         double rho, bar;
         if (DensityOverride.HasValue && BarOverride.HasValue) { rho = DensityOverride.Value; bar = BarOverride.Value; }
         else { var air = Atmosphere.Outside(r); rho = DensityOverride ?? air.Density; bar = BarOverride ?? air.Bar; }
@@ -591,6 +595,12 @@ public static class VesselPhysics
         //      the air's lift (its blocks, its sealed rooms less their gas)
         Buoyancy.Advance(h);
         bool wet = Buoyancy.Step(v, comW, g, h, out V3 Fb, out V3 Tb, out double held) && v.Hydro is { InLiquid: true };
+        if (v.Hydro is { Crushed.Count: > 0 } crushed)
+        {   // walls the water's pressure crushed (Buoyancy.Crush): out, and the step taken again from the next with what is left
+            var cells = crushed.Crushed.ToList(); crushed.Crushed.Clear();
+            UI.Note($"{v.Name}: the water crushed {cells.Count} block{(cells.Count == 1 ? "" : "s")} of its hull, {Buoyancy.LastCrush.depth:0} m down ({Buoyancy.LastCrush.bar:0.0} bar)", 5);
+            VesselSplit.Break(v, cells); yield break;
+        }
         F += Fb; T += Tb; double rhoW = wet ? v.Hydro.Rho : 0;
         if (rho > 0) Buoyancy.Air(v, comW, g, rho, ref F, ref T);
         // ---- drag: each face direction the flow meets, at its centre of pressure (its own velocity there), and the damping of the drag
@@ -702,6 +712,7 @@ public static class VesselPhysics
         bool burning = thrustSum > 0;
         if (wet && Math.Abs(held - 1) < .005 && v.Hydro.Flooding == 0) resting++; // afloat in balance (not mid-bob, not filling): it may sleep like one resting on the ground
         if (wet && v.Hydro.Flooding > 0) resting = 0;
+        if (inf.Ballast.Count > 0 && CubePlanet.Ballast.Busy(v)) resting = 0; // (its ballast at work: not asleep in the water)
         if (Joints.Any) { Joints.NoteResting(v, resting); if (resting == 0 && Joints.Holds(v)) resting = 1; } // (held up by a joint on something standing: standing too)
         // resting: slow for half a second, or (a tall one jiggling on its corners by millimetres) staying put for a second: it sleeps
         V3 comNow = v.ToWorld(comL);

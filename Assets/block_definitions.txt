@@ -31891,7 +31891,8 @@
           "mass": 40,
           "airtight": true,
           "drag_cd": 0.8,
-          "crash_speed": 25
+          "crash_speed": 25,
+          "crush": 4
         },
         "instance_state": {}
       }
@@ -42552,6 +42553,118 @@
             "default": 0
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "ballast_tank",
+      "id": 360,
+      "name": "Ballast Tank",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "side": "high_pressure_gas_tank",
+        "top": "tank_wall",
+        "bottom": "tank_wall"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            120,
+            120,
+            130
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "ballast_tank",
+              "count": 1
+            }
+          ],
+          "mass": 300,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "crush": 60,
+          "random_offset": false,
+          "behavior": "ballast_tank",
+          "ballast": {
+            "volume": 0.9,
+            "rate": 0.1,
+            "power": 4
+          }
+        },
+        "instance_state": {
+          "water": {
+            "type": "number",
+            "default": 0
+          },
+          "flow": {
+            "type": "number",
+            "default": 0
+          },
+          "pump": {
+            "type": "number",
+            "default": 0
+          },
+          "powered": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "pressure_hull",
+      "id": 361,
+      "name": "Pressure Hull",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "tank_wall"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            120,
+            130,
+            140
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 1.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "pressure_hull",
+              "count": 1
+            }
+          ],
+          "mass": 1000,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 25,
+          "crush": 60
+        },
+        "instance_state": {}
       }
     }
   ]
