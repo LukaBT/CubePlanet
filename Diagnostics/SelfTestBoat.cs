@@ -72,11 +72,12 @@ public static partial class SelfTest
             var hv = Boat("helm", false); hv.Set(2, 2, 5, helm, Facing(helm, "east")); Pilot.Sit(hv, 2, 2, 5); var (hx, hy, hz) = Pilot.PodFrame(); bool helmOk = Pilot.Helm; Pilot.Leave();
             Check(helmOk && (hz - new V3(-1, 0, 0)).Len < 1e-9 && (hy - up0).Len < 1e-9 && (hx - new V3(0, 0, 1)).Len < 1e-9, $"a helm facing east: its front {-hz}, its up {hy}, its right {hx}");
 
-            // ---- a fin's lift: 2 pi A / (A + 2) per radian up to the stall, then less
-            double c10 = Propulsion.Cn(10 * Math.PI / 180, 1), c17 = Propulsion.Cn(Propulsion.Stall, 1), c30 = Propulsion.Cn(30 * Math.PI / 180, 1);
-            V3 ff = Propulsion.FinForce(new V3(0, 0, -5), M.Nrm(new V3(1, 0, Math.Tan(10 * Math.PI / 180))), 1000, 1, 1);
-            Check(Math.Abs(c10 - 2 * Math.PI / 3 * 10 * Math.PI / 180) < 1e-9 && c30 < 1.2 * .75 && Math.Abs(ff.Len / (.5 * 1000 * 25 * c10) - 1) < .05,
-                  $"a 1 m^2 fin at 10 degrees in water at 5 m/s: {ff.Len / 1000:0.00} kN (CN {c10:0.00}; at the stall {c17:0.00}, at 30 degrees {c30:0.00})");
+            // ---- a fin's lift: 2 pi A / (A + 2) per radian up to the stall, then less; across the flow, its drag along it
+            double a10 = 10 * Math.PI / 180; var (c10, d10) = Propulsion.Coeffs(a10, 1); var (c17, _) = Propulsion.Coeffs(Propulsion.Stall, 1); var (c30, d30) = Propulsion.Coeffs(30 * Math.PI / 180, 1);
+            V3 fu = new(0, 0, -5), ff = Propulsion.FinForce(fu, M.Nrm(new V3(1, 0, Math.Tan(a10))), 1000, 1, 1); double q5 = .5 * 1000 * 25;
+            double lift = Math.Abs(ff.X), drag = ff.Z; // (the flow along -z: lift along x, drag along +z)
+            Check(Math.Abs(c10 - 2 * Math.PI / 3 * a10) < 1e-9 && c30 < c17 && d30 > d10 && Math.Abs(lift / (q5 * c10) - 1) < .01 && Math.Abs(drag / (q5 * d10) - 1) < .01,
+                  $"a 1 m^2 fin at 10 degrees in water at 5 m/s: lift {lift / 1000:0.00} kN (CL {c10:0.00}; at the stall {c17:0.00}, at 30 degrees {c30:0.00}), drag {drag / 1000:0.00} kN (CD {d10:0.000}; at 30 degrees {d30:0.00})");
         }
         finally
         {

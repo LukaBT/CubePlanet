@@ -159,9 +159,9 @@ public sealed class FlightData
             foreach (var g in es.GroupBy(e => v.Get(e.X, e.Y, e.Z)))
             {
                 var d = g.First().D; int n = g.Count();
-                st.Engines.Add(new EngineType { Name = DEFS[g.Key]?.Name ?? "ENGINE", Count = n, Rcs = d.Rcs, Lit = g.Count(e => v.Engines.Contains(e.Key)), Out = g.Count(e => v.Engines.Contains(e.Key) && e.Out), Thrust = d.Thrust(bar) * n, ThrustVac = d.ThrustVac * n, Isp = d.IspVac });
+                st.Engines.Add(new EngineType { Name = DEFS[g.Key]?.Name ?? "ENGINE", Count = n, Rcs = d.Rcs, Lit = g.Count(e => v.Engines.Contains(e.Key)), Out = g.Count(e => v.Engines.Contains(e.Key) && e.Out), Thrust = d.Thrust(bar) * n, ThrustVac = d.Thrust(0) * n, Isp = d.IspVac });
                 if (d.Rcs) continue;
-                st.Thrust += d.Thrust(bar) * n; st.ThrustVac += d.ThrustVac * n; st.Flow += d.MassFlow * n;
+                st.Thrust += d.Thrust(bar) * n; st.ThrustVac += d.Thrust(0) * n; st.Flow += d.MassFlow * n;
             }
             st.Engines.Sort((a, b) => a.Rcs != b.Rcs ? (a.Rcs ? 1 : -1) : b.ThrustVac.CompareTo(a.ThrustVac));
             st.HasEngines = st.Flow > 0; st.Lit = st.Engines.Where(e => !e.Rcs).Sum(e => e.Lit); st.MassLit = fd.Stages.Where(q => q.MinY >= st.MinY).Sum(q => q.Mass) + alsoPushed;

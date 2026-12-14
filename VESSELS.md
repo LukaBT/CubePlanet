@@ -2278,3 +2278,48 @@ Step 2 of the plan in section 47: parts that push on whatever they are in, so bo
   degrees, 1.8 m/s. Bench switch CP_HELM=throttle,turn holds the keys.
 - **Not yet**: drag sees only each cell's face, not the slope a stepped bow makes, so block hulls are slow; propellers have no torque
   reaction (helicopters, step 5); a burning engine to turn a propeller (only electric ones now).
+
+## 49. Wings, control surfaces and jets: planes (2026-12-14)
+
+Step 3 of the plan in section 47: the fin of section 48 becomes a wing, control fins learn to fly a plane, and an engine that breathes air.
+Nothing knows it is a plane: the same parts on a boat or a rocket do the same things (Vessels/Propulsion.cs).
+
+- **A fin is a wing**: the flow meeting it at an angle a lifts it across the flow (1/2 rho v^2 S CL) and holds it back along it (CD):
+  CL = 2 pi A / (A + 2) a up to the stall (17 degrees), CD = 0.02 + CL^2 / (pi A 0.8), the longer the wing the less its lift costs; past
+  the stall over the next 20 degrees toward a flat plate's (1.2 sin a along its normal). Before, it was pushed along its normal only (the
+  plate's drag even at small angles).
+- **Fins side by side are one wing** (Propulsion.Panels): neighbours in one plane with their normals the same way. Its aspect A is its span
+  squared over its blocks, the span taken across the flow (the plate's two axes weighted by the flow's way in it), and twice that for each
+  end against another block of the vessel (a wing root on a fuselage: the air can't spill round it). A 5 x 2 half wing on a fuselage:
+  aspect 5; a lone block: 1. A keel under a hull, a rudder under a stern: the same rule.
+- **Wing** (new block, 30 kg): a flat plate lying flat (normal up), 1 m^2. **Control Surface** (new block, 25 kg): a plate lying flat
+  hinged across (its x), turning 25 degrees: elevators and ailerons are the same block, the physics picks what each does. A fin's normal and
+  hinge are any of its block's axes now ("normal", "hinge": x, y or z).
+- **Control fins, the pilot's**: each tries nine angles and turns to the one that turns the vessel most the way asked, in the flow it meets
+  (so past the stall only when that still turns it more), in proportion to how much of its turn is that way. Ailerons turn opposite ways by
+  themselves; a tailplane's elevators also help roll.
+- **Control fins, the SAS's**: with nothing pressed it holds the tilt (pitch and bank) the vessel had when the keys were let go (the way up
+  as seen in its own frame, so its course is free), taking a second and a half, and turns about the vertical as fast as its course turns
+  (the nose follows where it goes: a banked plane turns, a boat stops turning). On top of what each fin does undeflected (a plane's tail
+  keeps it pointing into the wind), and each fin's trim builds up from it over a fraction of a second (a nose-heavy plane's elevators sit
+  2 degrees up). HoldSpin mode holds the spin as before.
+- **Jet Engine (Methane, Air)** (new block, 250 kg): an engine whose oxidizer is the air (air_breathing: thrust 15 kN at sea level, Isp
+  3,000 s on its fuel alone, 0.51 kg/s of methane). Its thrust and its fuel go as the oxygen in the air there (at most 1.2 times), none in a
+  vacuum, in air without oxygen or under water. Staged and throttled like any engine; it takes fuel from the tanks it touches.
+- **Stepped hulls**: a silhouette face in a staircase (the lines either side of it one or two blocks further out on one side and in on the
+  other) meets the flow at a slant and gets Newton's cos^2 of it, 1 / (1 + g^2) for g steps per block (at least 0.1): a 7 m bow stepped one
+  block a row has 12.0 m^2 of drag instead of 16.8. A lone step, a peak or a cliff is not a slope.
+- **The HUD** shows the fuel of each propellant a vessel carries (CH4 too), and on a vessel with wings: their angle of attack, what they
+  lift as a share of its weight, and STALL when any is past its stall.
+- **Fixed on the way**: a vessel's fins together can take at most half the speed across them in a step (each fin could; 41 of them threw a
+  plane hitting the sea out at millions of m/s).
+- **Checks** (PlaneTest, 10; flat gravity: the test world is 1.2 km across, where 110 m/s is an orbit): a wing's aspect from its span and
+  root; two jets' 29.6 kN, none in a vacuum or under water; a 2.5 t jet (SelfTest.BuildJet) hands off at full throttle held level by the SAS
+  at 144 m/s, wings 98 % of its weight; a second's pitch up and the SAS holds the new pitch (climbing 47 m/s); ailerons opposite, rolling at
+  140 deg/s both ways; banked 41 degrees and let go it holds the bank and turns 69 degrees in 20 s (g tan(bank) / speed: 72); stick back at
+  idle the wings stall and the nose drops; it glides 2.9 to 1 with no fuel; a stepped bow's drag. BoatTest's fin check is now on CL and CD.
+- **Demo** (--demoplanes NAME): the jet flying 600 m over the sea near land, its engines lit at 70 %, the player at its helm. Hands off
+  for 30 s: 114 m/s (411 km/h), 23 m lower; banked 46 degrees and let go: 4.1 deg/s.
+- **Not yet**: wheels (step 4: it can't take off from the ground yet, only start in the air); drag counts a face the flow meets at a slant
+  by its projected area (a long fuselage at 10 degrees has a lot of drag, so block planes glide about 3 to 1; slender rockets would change
+  with it); no downwash on the tail; the SAS doesn't pull back in a turn (it loses height unless the pilot does).

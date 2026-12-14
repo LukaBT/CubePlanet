@@ -32,7 +32,7 @@ public static class VesselPhysics
     {
         public int Ver, PartVer; internal Vessel V; bool dragDone, shellDone;
         /// <summary>Only plain blocks changed since (Vessel.PartVer the same): the drag and the shell are made again when next asked for.</summary>
-        internal void Reshaped(int ver) { Ver = ver; dragDone = false; shellDone = false; shell.Clear(); shellGrid = null; shellBoxes = null; }
+        internal void Reshaped(int ver) { Ver = ver; dragDone = false; shellDone = false; shell.Clear(); shellGrid = null; shellBoxes = null; if (Fins.Count > 0) Propulsion.Panels(V, Fins); } // (a wing's root put on or taken off)
         public readonly List<EngineCell> Engines = new(); public readonly List<TankCell> Tanks = new(); public readonly List<DecouplerCell> Decouplers = new();
         /// <summary>Tank ports (their tanks are rooms: TankPortBehavior) and the fuel group each is in.</summary>
         public readonly List<(int x, int y, int z, int g)> FuelPorts = new();
@@ -228,9 +228,9 @@ public static class VesselPhysics
             inf.WheelTorque += p.WheelTorque;
             if (p.Prop != null || p.Fin != null)
             {
-                var (no, upd, hinge) = Propulsion.Axes3(v, x, y, z, id, st); V3 at = v.Point(x + .5, y + .5, z + .5);
-                if (p.Prop != null) inf.Props.Add(new Propulsion.PropCell { X = x, Y = y, Z = z, D = p.Prop, Dir = -no, At = at }); // (it pushes away from its north face, as an engine)
-                if (p.Fin != null) inf.Fins.Add(new Propulsion.FinCell { X = x, Y = y, Z = z, D = p.Fin, N = p.Fin.NormalX ? M.Cross(upd, -no) : no, Hinge = hinge, At = at });
+                V3 at = v.Point(x + .5, y + .5, z + .5);
+                if (p.Prop != null) inf.Props.Add(new Propulsion.PropCell { X = x, Y = y, Z = z, D = p.Prop, Dir = -Propulsion.Turned(v, x, y, z, id, st, new V3(0, 0, -1)), At = at }); // (it pushes away from its north face, as an engine)
+                if (p.Fin != null) { var (fnn, hinge) = Propulsion.FinAxes(v, x, y, z, id, st, p.Fin); inf.Fins.Add(new Propulsion.FinCell { X = x, Y = y, Z = z, D = p.Fin, N = fnn, Hinge = hinge, At = at }); }
             }
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
@@ -255,15 +255,19 @@ public static class VesselPhysics
         foreach (var e in inf.Engines) if (e.D.Rcs) for (int k = 0; k < 6; k++) inf.RcsForce[k] += e.D.ThrustVac * Math.Max(0, M.Dot(e.Dir, Dirs[k]));
         foreach (var t in inf.Tanks) t.Seg = inf.Seg.GetValueOrDefault(Vessel.CellKey(t.X, t.Y, t.Z));
         FuelGroups(v, inf);
+        if (inf.Fins.Count > 0) Propulsion.Panels(v, inf.Fins);
         return inf;
     }
 
-    /// <summary>Drag: for each face direction the outermost cell of every line of cells along it (the silhouette from that side).</summary>
+    /// <summary>Drag: for each face direction the outermost cell of every line of cells along it (the silhouette from that side). A face
+    /// in a staircase (the lines on both sides of it one or two blocks further out on one side and in on the other: a stepped bow, a
+    /// stepped nose) is a slope: the air or water meets it at a slant and it takes cos^2 of it (Newton's: 1 / (1 + g^2), g the steps per
+    /// block; at least 0.1).</summary>
     static void MakeDrag(Vessel v, double[] CdA, V3[] Cp, double[][,] Spread, List<(V3 p, double cd)>[] Faces)
     {
         for (int k = 0; k < 6; k++)
         {
-            int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z, double cd)>();
+            int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z, double cd)>(); var bent = new HashSet<(int, int)>();
             foreach (var (x0, y0, z0, cid, _) in v.Cells())
             {
                 int x = x0, y = y0, z = z0; double noseK = 1;
@@ -275,10 +279,29 @@ public static class VesselPhysics
                 }
                 int along = ax == 0 ? x : ax == 1 ? y : z; var line = ax == 0 ? (y, z) : ax == 1 ? (x, z) : (x, y);
                 double ccd = (DEFS[cid]?.DragCd ?? 1.05) * noseK;
+                if (noseK != 1) bent.Add(line);
                 if (!ends.TryGetValue(line, out var e)) { ends[line] = (x, y, z, ccd); continue; }
                 int ea = ax == 0 ? e.x : ax == 1 ? e.y : e.z;
                 if (pos ? along > ea : along < ea) ends[line] = (x, y, z, ccd);
             }
+            // staircases: how far out each line's end is, against its neighbours' on both sides
+            int Out((int x, int y, int z, double cd) e) { int a = ax == 0 ? e.x : ax == 1 ? e.y : e.z; return pos ? a : -a; }
+            var slanted = new List<((int, int) line, double k)>();
+            foreach (var (line, e) in ends)
+            {
+                if (bent.Contains(line)) continue; // (a hull's nose: slanted already)
+                int o = Out(e); double g2 = 0;
+                for (int s = 0; s < 2; s++)
+                {
+                    var lo = s == 0 ? (line.Item1 - 1, line.Item2) : (line.Item1, line.Item2 - 1); var hi = s == 0 ? (line.Item1 + 1, line.Item2) : (line.Item1, line.Item2 + 1);
+                    if (!ends.TryGetValue(lo, out var el) || !ends.TryGetValue(hi, out var eh)) continue;
+                    int dl = o - Out(el), dh = Out(eh) - o;
+                    if (dl * dh <= 0 || Math.Abs(dl) > 2 || Math.Abs(dh) > 2) continue; // (no step, a peak or a hollow, or a cliff: not a slope)
+                    double g = (dl + dh) / 2.0; g2 += g * g;
+                }
+                if (g2 > 0) slanted.Add((line, Math.Max(.1, 1 / (1 + g2))));
+            }
+            foreach (var (line, sk) in slanted) { var e = ends[line]; ends[line] = (e.x, e.y, e.z, e.cd * sk); }
             double sum = 0; V3 c = new(); Faces[k].Clear();
             foreach (var (x, y, z, cd) in ends.Values) { sum += cd; V3 fp = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5; c += fp * cd; Faces[k].Add((fp, cd)); }
             CdA[k] = sum; Cp[k] = sum > 0 ? c / sum : new V3();
@@ -460,6 +483,8 @@ public static class VesselPhysics
     /// <summary>The engines and RCS thrusters of v this step (their propellant drained): the force (world, N), its torque about the world
     /// point `about` (v's centre of mass, or a bearing pair's), the burning engines' thrust (N: RCS left out) and the turn their gimbals
     /// give (N m).</summary>
+    /// <summary>Oxygen's share of Earth's air (by mol).</summary>
+    const double Earth02 = .2095;
     internal static (V3 F, V3 T, double thrust, double gimbal) Burn(Vessel v, Info inf, V3 about, double bar, double h)
     {
         if (inf.FuelPorts.Count > 0 || v.LumpMass > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z))); // its tanks' liquid: its mass
@@ -467,7 +492,7 @@ public static class VesselPhysics
         // ---- engines: propellant from the tanks of their own segment, thrust at the engine
         bool rcs = v.Trans.Len2 > 1e-12 || v.RcsTurn.Len2 > 1e-12 || v.SpinTurn.Len2 > 1e-12;
         V3 turnW = v.DirToWorld(v.RcsTurn); double turnL = turnW.Len;
-        V3 spinW = v.DirToWorld(v.SpinTurn); double spinL = spinW.Len;
+        V3 spinW = v.DirToWorld(v.SpinTurn); double spinL = spinW.Len; double o2 = -1;
         if ((v.Engines.Count > 0 && v.Throttle > 0) || rcs)
             foreach (var e in inf.Engines)
             {
@@ -487,13 +512,19 @@ public static class VesselPhysics
                     if (c > .5 && tl > .5) thr = Math.Min(1, thr + c * Math.Min(1, spinL));
                 }
                 if (e.D.Power > 0) thr *= Math.Clamp(v.Entity(e.X, e.Y, e.Z)?.Num("powered") ?? 0, 0, 1); // an ion engine: as far as its network powers it
+                if (e.D.AirBreathing && thr > 0)
+                {   // a jet: as much fuel and thrust as the oxygen it takes in (Earth's air at sea level: its rating), none under water
+                    if (o2 < 0) o2 = BarOverride.HasValue ? bar * Earth02 : Atmosphere.Outside(v.ToWorld(comL).Len).O2Bar;
+                    var hs = v.Hydro; double wet = hs is { InLiquid: true } ? Math.Clamp(hs.Level - M.Dot(e.At, hs.UpL) + .5, 0, 1) : 0;
+                    thr *= Math.Min(1.2, o2 / (VesselPart.SeaBar * Earth02)) * (1 - wet);
+                }
                 e.Fire = 0; if (thr <= 0) continue;
                 double needF = e.D.FuelFlow * thr * h, needO = e.D.OxidizerFlow * thr * h;
                 double frac = Math.Min(Available(v, inf, e, e.D.Fuel) / Math.Max(needF, 1e-12), needO > 0 ? Available(v, inf, e, e.D.Oxidizer) / needO : 1);
                 frac = Math.Clamp(frac, 0, 1); e.Out = frac <= 0;
                 if (frac <= 0) continue;
                 Drain(v, inf, e, e.D.Fuel, needF * frac); if (needO > 0) Drain(v, inf, e, e.D.Oxidizer, needO * frac);
-                double f = e.D.Thrust(bar) * thr * frac; e.Fire = thr * frac; if (!e.D.Rcs) thrustSum += f;
+                double f = (e.D.AirBreathing ? e.D.ThrustVac : e.D.Thrust(bar)) * thr * frac; e.Fire = thr * frac; if (!e.D.Rcs) thrustSum += f;
                 V3 dirW = v.DirToWorld(e.Dir), at = v.ToWorld(e.At); F += dirW * f; T += M.Cross(at - about, dirW * f);
                 gimbalTorque += f * Math.Sin(e.D.Gimbal * Math.PI / 180) * (e.At - comL).Len;
             }

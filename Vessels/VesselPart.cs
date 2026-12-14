@@ -42,19 +42,27 @@ public sealed class VesselPart
         /// <summary>An electric engine (an ion engine): E/s it needs at full throttle; it pushes (and uses propellant) only as far as it gets
         /// them (IonEngineBehavior). 0: a rocket.</summary>
         public double Power;
+        /// <summary>A jet (air_breathing): its oxidizer is the air it takes in. Its thrust (ThrustVac: at sea level on Earth) and its fuel go
+        /// as the oxygen in the air there (at most 1.2 times), none in a vacuum, in air without oxygen or under water (VesselPhysics.Burn).
+        /// Its Isp counts only the fuel it carries.</summary>
+        public bool AirBreathing;
+        /// <summary>A jet's share of its sea-level thrust at an outside pressure (bar) of Earth's air.</summary>
+        public double AirShare(double bar) => Math.Min(1.2, bar / SeaBar);
         /// <summary>kg/s of propellant at full throttle (fuel + oxidizer).</summary>
         public double MassFlow => ThrustVac / (IspVac * G0);
         /// <summary>Isp at an outside pressure (bar): straight line from vacuum to sea level, never below zero.</summary>
         public double Isp(double bar) => Math.Max(0, IspVac - (IspVac - IspSea) * bar / SeaBar);
         /// <summary>Thrust in N at full throttle at an outside pressure (bar).</summary>
-        public double Thrust(double bar) => MassFlow * Isp(bar) * G0;
+        public double Thrust(double bar) => AirBreathing ? ThrustVac * AirShare(bar) : MassFlow * Isp(bar) * G0;
         public double FuelFlow => MassFlow / (1 + Mix);
         public double OxidizerFlow => MassFlow * Mix / (1 + Mix);
     }
     public sealed class TankDef { public string Propellant = ""; public double Volume; public double Capacity => Volume * Propellants.Density(Propellant); }
 
     public sealed class PropDef { public double Power, Diameter = .9; public double Area => Math.PI * Diameter * Diameter / 4; }
-    public sealed class FinDef { public double Area = 1, Aspect = 1, Deflect; public bool NormalX; }
+    /// <summary>A fin: its plate's area (m^2) and the aspect of one block alone (fins side by side in one plane are one wing: Propulsion.Panels),
+    /// how far it turns (a control surface, degrees), its plate's normal and its hinge in the block's own frame (x, y or z: z its north).</summary>
+    public sealed class FinDef { public double Area = 1, Aspect = 1, Deflect; public V3 Normal = new(0, 0, -1), Hinge = new(0, 1, 0); }
     public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin;
     /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
     public bool NoseForward;
@@ -74,8 +82,10 @@ public sealed class VesselPart
             {
                 Fuel = Str(en, "fuel", "liquid_hydrogen"), Oxidizer = Str(en, "oxidizer", "liquid_oxygen"), Mix = Num(en, "mix", 6),
                 ThrustVac = Num(en, "thrust_vac"), IspSea = Num(en, "isp_sea"), IspVac = Num(en, "isp_vac"), Gimbal = Num(en, "gimbal"), Rcs = Bool(en, "rcs", false), Power = Num(en, "power", 0),
+                AirBreathing = Bool(en, "air_breathing", false),
             };
             var g = p.Engine;
+            if (g.AirBreathing) { g.ThrustVac = Num(en, "thrust"); g.IspSea = g.IspVac = Num(en, "isp"); g.Mix = 0; } // (a jet: its thrust at sea level, its Isp on its fuel alone)
             if (g.ThrustVac <= 0 || g.IspVac <= 0 || g.IspSea < 0 || g.IspSea > g.IspVac || g.Mix < 0 || g.Gimbal < 0 || g.Gimbal > 30)
                 throw new InvalidDataException($"{who}: engine needs thrust_vac > 0, 0 <= isp_sea <= isp_vac, mix >= 0, gimbal 0..30");
             if (!Propellants.Known(g.Fuel) || (g.Mix > 0 && !Propellants.Known(g.Oxidizer)))
@@ -102,7 +112,10 @@ public sealed class VesselPart
         }
         if (Get(e, D + "fin") is { ValueKind: JsonValueKind.Object } fn)
         {
-            any = true; p.Fin = new FinDef { Area = Num(fn, "area", 1), Aspect = Num(fn, "aspect", 1), Deflect = Num(fn, "deflect", 0), NormalX = Str(fn, "normal", "z") == "x" };
+            any = true; p.Fin = new FinDef { Area = Num(fn, "area", 1), Aspect = Num(fn, "aspect", 1), Deflect = Num(fn, "deflect", 0) };
+            V3 Ax(string s) => s switch { "x" => new V3(1, 0, 0), "y" => new V3(0, 1, 0), "z" => new V3(0, 0, -1), _ => throw new InvalidDataException($"{who}: fin normal and hinge are x, y or z") };
+            p.Fin.Normal = Ax(Str(fn, "normal", "z")); p.Fin.Hinge = Ax(Str(fn, "hinge", p.Fin.Normal.Y != 0 ? "x" : "y"));
+            if (Math.Abs(M.Dot(p.Fin.Normal, p.Fin.Hinge)) > .5) throw new InvalidDataException($"{who}: a fin's hinge lies in its plate (not along its normal)");
             if (p.Fin.Area <= 0 || p.Fin.Aspect <= 0 || p.Fin.Deflect < 0 || p.Fin.Deflect > 60) throw new InvalidDataException($"{who}: fin needs area > 0, aspect > 0, deflect 0..60 degrees");
         }
         if (Get(e, D + "reaction_wheel") is { ValueKind: JsonValueKind.Object } rw)

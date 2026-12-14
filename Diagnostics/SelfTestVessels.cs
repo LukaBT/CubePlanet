@@ -84,6 +84,7 @@ public static partial class SelfTest
         EnginesTest();
         FloatTest();
         BoatTest();
+        PlaneTest();
         StationTest();
         VesselLifeTest();
         HatchTest();

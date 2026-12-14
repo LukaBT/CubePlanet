@@ -170,24 +170,40 @@ public static class Pilot
         double t = 0, pw = 0; foreach (var p in inf.Props) { t += p.Thrust; pw += v.Entity(p.X, p.Y, p.Z)?.Num("powered") ?? 0; }
         return $"  PROPELLERS {inf.Props.Count}: {t / 1000:0.0} KN{(v.Throttle != 0 && pw < inf.Props.Count * .99 ? $" (POWERED {pw / inf.Props.Count * 100:0}%)" : "")}";
     }
+    /// <summary>"WINGS: AOA 6 DEG  LIFT 12.0 KN (95% OF ITS WEIGHT)  STALL" on a vessel with wings (fins that don't turn) moving through
+    /// air or water: the angle the flow meets them at (by their area), what they lift (up), and whether any is past its stall.</summary>
+    static string WingText(Vessel v, VesselPhysics.Info inf, V3 up, double r)
+    {
+        double area = 0, aoa = 0, lift = 0; bool stall = false;
+        foreach (var f in inf.Fins)
+        {
+            lift += M.Dot(f.Fw, up); if (f.D.Deflect > 0 || f.Speed < 3) continue;
+            area += f.D.Area; aoa += f.Aoa * f.D.Area; stall |= f.Aoa > Propulsion.Stall;
+        }
+        if (area <= 0 || v.Asleep) return "";
+        double w = v.Mass * PlanetBody.Gravity(r);
+        return $"\nWINGS: AOA {aoa / area * 180 / Math.PI:0} DEG  LIFT {lift / 1000:0.0} KN ({lift / Math.Max(w, 1) * 100:0}% OF ITS WEIGHT){(stall ? "  STALL" : "")}";
+    }
     /// <summary>HUD lines while flying.</summary>
     public static string HudLine()
     {
         if (!Seated) return null;
         var v = V; var inf = VesselPhysics.Get(v); V3 com = v.ToWorld(v.CoM); double r = com.Len, alt = r - R, vs = M.Dot(v.Vel, com / r);
-        double h2 = 0, o2 = 0, h2c = 0, o2c = 0;
+        var fuel = new SortedDictionary<string, (double f, double cap)>(); // (each propellant its tanks hold: how full)
         foreach (var t in inf.Tanks)
         {
             double f = v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0, cap = DEFS[v.Get(t.X, t.Y, t.Z)]?.Vessel?.Tank?.Capacity ?? 0;
-            if (t.Prop == "liquid_hydrogen") { h2 += f; h2c += cap; } else { o2 += f; o2c += cap; }
+            var (a, b) = fuel.GetValueOrDefault(t.Prop); fuel[t.Prop] = (a + f, b + cap);
         }
+        string Short(string p) => p switch { "liquid_hydrogen" => "H2", "liquid_oxygen" => "O2", "liquid_methane" => "CH4", _ => p.Replace("liquid_", "").ToUpperInvariant() };
+        string tanks = fuel.Count == 0 ? "  H2 -  O2 -" : string.Concat(fuel.Select(kv => $"  {Short(kv.Key)} {pct(kv.Value.f, kv.Value.cap)}"));
         int burning = inf.Engines.Count(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out), all = inf.Engines.Count(e => !e.D.Rcs), rcs = inf.Engines.Count(e => e.D.Rcs);
         string pct(double a, double b) => b > 0 ? $"{a / b * 100:0}%" : "-";
         // thrust to weight, and the stage's propellant with the speed it gives, on a vessel with engines of its own (not a station's)
         string stage = ""; if (all > 0 && Bearings.Of(v) == null) { var (tw, twMax) = LaunchAutopilot.ThrustToWeight(v); var (kg, full) = LaunchAutopilot.StagePropellant(v); stage = $"\nTHRUST TO WEIGHT {tw:0.00} (FULL {twMax:0.00})" + (full > 0 ? $"  STAGE PROPELLANT {CubePlanet.Mass.Text(kg)} ({full * 100:0}%)" : "") + $"  {LaunchAutopilot.DvLeft(v, true):0} M/S LEFT"; }
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
-               $"\nTHROTTLE {(v.Throttle < 0 ? $"ASTERN {-v.Throttle * 100:0}%" : $"{v.Throttle * 100:0}%")}{PropText(v, inf)}  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}  H2 {pct(h2, h2c)}  O2 {pct(o2, o2c)}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
-               stage + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
+               $"\nTHROTTLE {(v.Throttle < 0 ? $"ASTERN {-v.Throttle * 100:0}%" : $"{v.Throttle * 100:0}%")}{PropText(v, inf)}  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}{tanks}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
+               stage + WingText(v, inf, com / r, r) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, v.Vel)}";
     }
 }
