@@ -267,6 +267,48 @@ public static partial class SelfTest
             while (tf < 12) { Run(.1); tf += .1; if (Flanged(new[] { fast }).Any(w => w.Touch && !w.OnRail)) offF++; tilt = Math.Max(tilt, Math.Acos(Math.Clamp(M.Dot(fast.Ey, U(fast)), -1, 1)) * 180 / Math.PI); }
             double fall = top - fast.ToWorld(fast.CoM).Len;
             Check(fall > 1 || tilt > 45 || offF > 0, $"too fast: a wagon at 35 m/s into the bend (over 1 g across) comes off the rails ({(tilt > 45 ? $"tipped {tilt:0} degrees" : offF > 0 ? "its flanges off the rails" : "")}{(fall > 1 ? $", {fall:0} m below them" : "")})");
+
+            // ---- the player on a wagon rolling at 10 m/s (frames as the game takes them: walking, the vessels, aboard or flying freely)
+            Vessels.Clear(); GasRooms.Reset();
+            var rw = Place(BuildWagon("rolling wagon"), 100, new V3(1, 0, 3)); Run(1); V3 fwd = Fwd(rw); rw.Asleep = false; rw.Vel = fwd * 10;
+            bool onWas = P.on, flyWas = P.fly; var cfWas = C.f; P.on = true; P.fly = false; P.space = false; P.ride = null; P.core = false; P.rail = null;
+            try
+            {
+                V3 spot = new(-.5, 2.02, 4.5); P.p = rw.ToWorld(spot); P.vh = rw.Vel; P.vu = 0; P.gnd = false; C.f = fwd; C.u = U(rw); Camera.CamUpdate(0);
+                void Frame(double dt, double fw = 0, double sd = 0, bool jump = false)
+                {
+                    if (P.ride == null && !P.space) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, false, false);
+                    BlockActions.Tick(dt); VesselPhysics.Tick(dt);
+                    if (P.ride != null) Riding.Tick(dt, fw, sd, jump, false, false); else PlayerPhysics.SpaceTick(dt, fw, sd, jump, false);
+                    Camera.CamUpdate(dt);
+                }
+                V3 Rel() => rw.ToLocal(P.p);
+                for (int i = 0; i < 60; i++) Frame(1 / 60.0);
+                V3 r0 = Rel(); bool aboard = P.ride == rw; for (int i = 0; i < 60; i++) Frame(1 / 60.0); double slid = (Rel() - r0).Len;
+                Check(aboard && P.ride == rw && slid < .05 && rw.Vel.Len > 9,
+                      $"standing on a wagon rolling at {rw.Vel.Len:0.0} m/s the player is aboard it: carried along ({slid * 100:0.0} cm off where they stood after a second)");
+                // a jump straight up: in the wagon's frame all the way (the same gravity as walking), back down on the same spot
+                V3 j0 = Rel(); double peak = 0; bool stayed = true, spaced = false; int air = 0;
+                Frame(1 / 60.0, jump: true);
+                for (int i = 0; i < 120; i++) { Frame(1 / 60.0); stayed &= P.ride == rw; spaced |= P.space; peak = Math.Max(peak, Rel().Y - j0.Y); if (!Riding.Ground) air++; }
+                double back = (Rel() - j0).Len, jh = PlayerPhysics.JumpSpeed * PlayerPhysics.JumpSpeed / (2 * PlayerPhysics.Gravity);
+                Check(stayed && !spaced && Math.Abs(peak - jh) < .15 && back < .1 && Riding.Ground,
+                      $"jumping on it the player stays in its frame ({air / 60.0:0.00} s in the air, {peak:0.00} m up: {jh:0.00} as on the ground) and lands back {back * 100:0.0} cm from where they jumped");
+                // off its side: out of its frame near the ground, not flying freely (no free camera, no space), on at its speed, into the sea
+                double vLeave = 0, vAfter = 0, tAir = 0; bool left = false, freeFlight = false, weightless = false; double tt = 0;
+                Frame(1 / 60.0, sd: 1, jump: true);
+                for (int i = 0; i < 300 && !(left && (P.gnd || P.wet)); i++)
+                {
+                    Frame(1 / 60.0, sd: 1); tt += 1 / 60.0;
+                    freeFlight |= P.space; weightless |= Camera.Weightless();
+                    if (!left && P.ride == null) { left = true; vLeave = M.Dot(P.vh + PlayerPhysics.UpVec(P.p) * P.vu, fwd); }
+                    if (left && !P.gnd && !P.wet) { vAfter = M.Dot(P.vh, fwd); tAir += 1 / 60.0; } // (its last speed in the air)
+                }
+                V3 below = P.p - PlayerPhysics.UpVec(P.p) * .1; string landedOn = BN[GetAt(below.X, below.Y, below.Z)];
+                Check(left && !freeFlight && !weightless && vLeave > 9 && vAfter > 8.5 && (P.gnd || P.wet),
+                      $"jumping off its side the player leaves it falling as anywhere on the planet (not flying freely, the view level), going on at {vLeave:0.0} m/s along the track ({vAfter:0.0} after {tAir:0.00} s in the air), and lands {(P.wet ? "in the water" : $"on {landedOn}")} 2 m below");
+            }
+            finally { P.on = onWas; P.fly = flyWas; P.ride = null; P.space = false; C.f = cfWas; }
         }
         finally
         {

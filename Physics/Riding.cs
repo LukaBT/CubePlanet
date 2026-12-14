@@ -130,6 +130,19 @@ public static class Riding
                 if (v.SolidAt(feet - upW * d + a1 * (o[0] * hw) + a2 * (o[1] * hw))) return true;
         return false;
     }
+    /// <summary>In the air over the vessel's blocks: one of them under the feet (their middle or corners), within <see cref="OverReach"/> m
+    /// down. A jump aboard stays in its frame (the player lands back where they jumped on a moving train); off its side they leave it.</summary>
+    public static bool Over(Vessel v, V3 feet, V3 upW)
+    {
+        V3 a1 = M.Nrm(M.Cross(upW, Math.Abs(upW.X) < .9 ? new V3(1, 0, 0) : new V3(0, 1, 0))), a2 = M.Cross(upW, a1); double hw = PlayerPhysics.HW;
+        for (double d = .05; d <= OverReach; d += .25)
+        {
+            if (v.SolidAt(feet - upW * d)) return true;
+            foreach (var o in Collision.HOF) if (v.SolidAt(feet - upW * d + a1 * (o[0] * hw) + a2 * (o[1] * hw))) return true;
+        }
+        return false;
+    }
+    public const double OverReach = 3;
     /// <summary>Does a vessel carry the player (feet at world point feet, up along upW)? Only inside it (within its hull's skin, within a
     /// ring's band, in one of its rooms) or touching one of its blocks (within 8 cm of the body). Anywhere near its bounds it did: on the
     /// ground beside a landed rocket the player rocked with it, and floating up to a ring station from outside its spin pulled them out
@@ -530,8 +543,9 @@ public static class Riding
         P.p = v.ToWorld(P.lp); V3 uw = v.DirToWorld(u); P.gv = uw; P.vh = new V3(); P.vu = 0;
         V3 eye = P.p + uw * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
         camL = v.ToLocal(eye); camW = eye; camHave = true; // a switch to the free camera next frame starts here (the vessel moves first)
-        if (!Near(v, P.p, Reach) || !Attached(v, P.p, uw)) Unboard(); // (only inside it or touching it: see Attached)
-        else if (v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && (!Near(v, P.p, .5) || Ground && !StandsOn(v, P.p, uw))) Unboard(); // (landed, settled or still rocking) // stepped off a landed vessel (onto the ground, though still in its bounds: a toppled part's frame is tilted against the ground, and walking on the ground in it went up a slope it could not step up)
+        bool aloft = !Floating && !Ground && Over(v, P.p, uw); // (jumped: in the air over its blocks, it stays the frame the player falls back in)
+        if (!Near(v, P.p, Reach) || !Attached(v, P.p, uw) && !aloft) Unboard(); // (only inside it, touching it or over it: see Attached)
+        else if (v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && (!Near(v, P.p, .5) && !aloft || Ground && !StandsOn(v, P.p, uw))) Unboard(); // (landed, settled or still rocking) // stepped off a landed vessel (onto the ground, though still in its bounds: a toppled part's frame is tilted against the ground, and walking on the ground in it went up a slope it could not step up)
     }
 
     /// <summary>Across a ring station's bearing onto its other half: the body turns about its middle to the other half's way up nearest the

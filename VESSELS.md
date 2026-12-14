@@ -2508,3 +2508,22 @@ Buoyancy.Crush).
 - **Not yet**: no compressed air to blow tanks (electric pumps only); the room's own pressure is taken as 1 bar (a room pumped up would hold
   more); no dive planes on the helm's pitch at speed beyond the fins of section 48; the water's pressure does not squeeze a hull's volume;
   a broken wall's blocks are simply gone (no debris).
+
+## 54. Jumping on and off moving vessels (2026-12-14)
+
+The user: jumping aboard, the view went strange (as in space) and the player fell through the water; they slid off vessels; a jump aboard
+did not feel like one on the ground; and jumping off a vehicle they should keep its velocity, as in real life.
+
+- **Why**: aboard, the player was taken out of the vessel's frame as soon as their feet were 8 cm off its blocks; out of it faster than
+  2 m/s they flew freely (the mode for orbits: the view turns freely, no water, the real 9.81 m/s^2 rather than the game's gravity), and
+  slower they walked as on the ground, where nothing carried them on a vessel that was awake (a boat afloat, a moving train): it slid away
+  under them.
+- **Now**: standing on any vessel's blocks boards it (not only one at rest), so it carries the player. In the air over its blocks (within
+  3 m: a jump) the player stays in its frame, with the same gravity and jump as walking, and lands back where they jumped. Off it (over
+  its side, out of its bounds) they fly freely only out of the air (under 0.02 kg/m^3, about 30 km up) or on an orbit; in the air they fall,
+  land and swim as anywhere on the planet, keeping the vessel's velocity: faster than walking in the air it is kept, slowed only by the
+  air's drag (g / 55^2 v^2: a body falls at most 55 m/s; thinner air, less), the keys steering it at 2 m/s^2.
+- **Checks** (in TrainTest and SubTest): on a wagon rolling at 9.9 m/s the player is carried (0.0 cm off after a second); a jump on it
+  stays in its frame (1.42 m up: 1.35 on the ground) and lands 0.6 cm from where it left; off its side they are not flying freely, go on at
+  9.7 m/s (9.5 after 0.48 s in the air) and land 2 m below (on sea ice there); off a submarine's deck moving at 5 m/s into the sea the
+  water holds them (sinking at most 3.3 m/s, their 5.9 m/s slowed to 2.4).

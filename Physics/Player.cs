@@ -89,7 +89,13 @@ public static class PlayerPhysics
         double sp = P.fly ? FLYS * (ctrl ? 3 : 1) : sneak ? 1.8 : (ctrl || sprint) && fw > 0 ? 5.8 : 4.3;
         if (P.wet && !P.fly) sp *= .55;
         double k = P.fly ? 8 : P.gnd ? 14 : P.wet ? 4 : 2.5, a = 1 - Math.Exp(-k * dt); V3 vh = Pj(P.vh);
-        vh = vh + (w * sp - vh) * a;
+        if (!P.fly && !P.gnd && !P.wet && vh.Len > sp + .5)
+        {   // in the air faster than walking (off a moving vessel, a fall's sideways speed): it keeps its speed, slowed by the air's drag (a body
+            // falls at most 55 m/s: g / 55^2 times v^2, as thin as the air), the keys steering it a little
+            double kd = RealG / (55 * 55) * VesselPhysics.DensityAt(P.p) / 1.225, hs = vh.Len;
+            vh -= vh * Math.Min(1, kd * hs * dt); vh += w * (AirSteer * dt);
+        }
+        else vh = vh + (w * sp - vh) * a;
         if (P.fly) P.vu += (((jump ? 1 : 0) - (sneak ? 1 : 0)) * FLYS * (ctrl ? 2 : 1) - P.vu) * (1 - Math.Exp(-8 * dt));
         else if (P.wet)
         {
@@ -146,22 +152,31 @@ public static class PlayerPhysics
         for (int i = 0; i < n; i++) PStep(h, fw, sd, jump, sneak, ctrl);
         Conveyor.CarryPlayer(dt); // standing on a conveyor belt carries the player
         stepLag *= Math.Exp(-dt * 14); if (stepLag < 1e-3) stepLag = 0;
-        // standing on a landed vessel's blocks (in at its hatch, up its ladder): aboard it (Riding), whose collisions know its thin plates
+        // standing on a vessel's blocks (in at its hatch, up its ladder): aboard it (Riding), whose collisions know its thin plates
         // and floors; the planet's walking tests a body against them only 0.6 m apart up it. On the ground in its bounds: not (Riding
         // leaves it there too)
+        // the same on one that moves (a boat afloat, a train, a plane on its runway): aboard, it carries the player (walking on it as on the
+        // ground, it slid away under them)
         if (!P.fly && P.on)
             foreach (var q in Vessels.All)
-                if (q.Count > 0 && q.Asleep && Riding.Near(q, P.p, 0) && Riding.StandsOn(q, P.p, UpVec(P.p))) { V3 g = UpVec(P.p); SyncCam(); Riding.Board(q, P.vh + g * P.vu); return; }
+                if (q.Count > 0 && Riding.Near(q, P.p, 0) && Riding.StandsOn(q, P.p, UpVec(P.p))) { V3 g = UpVec(P.p); SyncCam(); Riding.Board(q, P.vh + g * P.vu); return; }
         SyncCam();
     }
     // ---------- free flight (out of a flying vessel) ----------
     /// <summary>Suit push (m/s^2) with W A S D / Space / Shift in free flight, along the view; drag area (m^2, drag coefficient included).</summary>
     public const double SuitAccel = 1.5, SpaceCdA = .8;
-    /// <summary>Out of a vessel moving at vel: below 2 m/s the player walks as usual, faster they fly freely with that velocity.</summary>
+    /// <summary>How hard the keys steer a body flying through the air faster than walking (m/s^2).</summary>
+    public const double AirSteer = 2;
+    /// <summary>Air thinner than this (kg/m^3: about 30 km up), or on an orbit: out of a vessel the player flies freely on their own
+    /// trajectory (SpaceTick); in the air under it they walk, jump and fall as anywhere on the planet, keeping their velocity.</summary>
+    public const double SpaceAir = .02;
+    /// <summary>Out of a vessel moving at vel: high up (out of the air, or on an orbit) and faster than 2 m/s they fly freely with that
+    /// velocity; in the air near the planet they fall and swim as usual, carried on at the vessel's velocity (jumping off a train or out of a
+    /// plane, they go on at its speed, slowed by the air).</summary>
     public static void StartSpace(V3 vel)
     {
         P.vel = vel; P.rail = null;
-        if (vel.Len > 2 && !P.fly) { P.space = true; P.vh = new V3(); P.vu = 0; P.gnd = false; }
+        if (vel.Len > 2 && !P.fly && (VesselPhysics.OnRails(P.p, 2) || VesselPhysics.DensityAt(P.p) < SpaceAir)) { P.space = true; P.vh = new V3(); P.vu = 0; P.gnd = false; }
         else EndSpace(true);
     }
     /// <summary>Back to walking: keep the velocity (as the falling and sideways speed walking knows) or stop dead (hit the ground).</summary>

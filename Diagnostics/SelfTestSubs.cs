@@ -127,6 +127,38 @@ public static partial class SelfTest
             Check(!Ballast.Submerged(sub) && Math.Abs(sub.Hydro.Held - 1) < .02 && Water(sub) < w0 && used > .8 * want && used < 1.3 * want + 2e5,
                   $"H from {dStart:0} m: it pumps out {w0 - Water(sub):0} kg against the water's pressure and comes up in {tf:0} s, floating again; its battery gave {used / 1e6:0.00} MJ (the water's pressure times what was pumped, over the pumps' 90 %: {want / 1e6:0.00})");
 
+            // ---- the player on its deck, moving at 5 m/s: aboard; off its side into the sea, the water holds them as anywhere (not falling
+            //      through it, flying freely)
+            {
+                bool onWas = P.on, flyWas = P.fly; var cfWas = C.f; P.on = true; P.fly = false; P.space = false; P.ride = null; P.core = false; P.rail = null;
+                try
+                {
+                    V3 upS = M.Nrm(sub.ToWorld(sub.CoM)), fwdS = M.Nrm(-sub.Ez - upS * M.Dot(-sub.Ez, upS));
+                    sub.Asleep = false; sub.Vel = fwdS * 5; P.p = sub.ToWorld(new V3(-1.5, 4.02, 2.5)); P.vh = sub.Vel; P.vu = 0; P.gnd = false; C.f = fwdS; C.u = upS; Camera.CamUpdate(0);
+                    void Frame(double dt, double sd = 0, bool jump = false)
+                    {
+                        if (P.ride == null && !P.space) PlayerPhysics.PlayerUpdate(dt, 0, sd, jump, false, false);
+                        BlockActions.Tick(dt); VesselPhysics.Tick(dt);
+                        if (P.ride != null) Riding.Tick(dt, 0, sd, jump, false, false); else PlayerPhysics.SpaceTick(dt, 0, sd, jump, false);
+                        Camera.CamUpdate(dt);
+                    }
+                    for (int i = 0; i < 30; i++) { sub.Vel = fwdS * 5; Frame(1 / 60.0); }
+                    bool aboard = P.ride == sub; double vBoard = sub.Vel.Len;
+                    Frame(1 / 60.0, sd: -1, jump: true); bool left = false, space = false; double tWet = -1, sink = 0, t = 0, vIn = 0;
+                    for (int i = 0; i < 360; i++)
+                    {
+                        Frame(1 / 60.0, sd: -1); t += 1 / 60.0; space |= P.space || Camera.Weightless();
+                        if (!left && P.ride == null) left = true;
+                        if (left && P.wet && tWet < 0) { tWet = t; vIn = P.vh.Len; }
+                        if (tWet >= 0 && t > tWet + 1) sink = Math.Max(sink, -P.vu);
+                    }
+                    double vNow = P.vh.Len;
+                    Check(aboard && left && !space && tWet > 0 && sink <= 5.01 && vNow < vIn,
+                          $"standing on its deck moving at {vBoard:0.0} m/s the player is aboard; off its side they are not flying freely but in the sea, which holds them as anywhere (sinking at most {sink:0.0} m/s, their {vIn:0.0} m/s slowed to {vNow:0.0})");
+                }
+                finally { P.on = onWas; P.fly = flyWas; P.ride = null; P.space = false; C.f = cfWas; }
+            }
+
             // ---- a tank out of the water does not flood
             Vessels.Clear(); GasRooms.Reset();
             {
