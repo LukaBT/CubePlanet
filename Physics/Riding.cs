@@ -121,10 +121,12 @@ public static class Riding
     static readonly string[] Names = { "east", "west", "top", "bottom", "south", "north" }; // the floor's face: down along +x, -x, +y, -y, +z, -z
 
     /// <summary>Do the vessel's own blocks hold up a body with its feet at world point feet, up along upW (any of the feet's points over a
-    /// block within 6 cm: a deck's plate is 6.25 cm)? Standing on the ground beside a landed vessel, in its bounds, they don't.</summary>
+    /// block within 6 cm: a deck's plate is 6.25 cm)? Standing on the ground beside a landed vessel, in its bounds, they don't. The feet's
+    /// points as walking on the planet takes them (Pcol: along its grid), so both agree on a deck's edge (they did not: half over one,
+    /// riding said off it and walking said on it, and the player was left standing on a moving wagon's edge walking, not carried).</summary>
     public static bool StandsOn(Vessel v, V3 feet, V3 upW)
     {
-        V3 a1 = M.Nrm(M.Cross(upW, Math.Abs(upW.X) < .9 ? new V3(1, 0, 0) : new V3(0, 1, 0))), a2 = M.Cross(upW, a1); double hw = PlayerPhysics.HW;
+        var (a1, a2) = Collision.GridAx(feet, upW); double hw = PlayerPhysics.HW;
         foreach (var o in Collision.HOF)
             foreach (double d in new[] { .02, .06 })
                 if (v.SolidAt(feet - upW * d + a1 * (o[0] * hw) + a2 * (o[1] * hw))) return true;

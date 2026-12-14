@@ -184,7 +184,7 @@ public static class PlayerPhysics
     {
         P.space = false; V3 g = UpVec(P.p);
         if (!keep) { P.vh = new V3(); P.vu = 0; P.vel = new V3(); return; }
-        P.vu = Math.Clamp(M.Dot(P.vel, g), -55, 55); P.vh = P.vel - g * M.Dot(P.vel, g); P.vel = new V3();
+        P.vu = Math.Clamp(M.Dot(P.vel, g), -55, 55); P.vh = P.vel - g * M.Dot(P.vel, g); P.vel = new V3(); P.gnd = false; // (on the ground or not: the next step finds out; the flag from before boarding was stale)
     }
     /// <summary>
     /// Free flight, after the vessels moved (Game): the player falls on their own trajectory, with the vessels' gravity, air and steps

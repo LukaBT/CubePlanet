@@ -626,6 +626,7 @@ public class Game : GameWindow
         if (Program.DockDemo != null) DockDemoStep((now - benchT0) / 1000);
         if (Program.EvaDemo != null) EvaDemoStep((now - benchT0) / 1000);
         if (Program.StationCheck != null) StationCheck.Step((now - benchT0) / 1000);
+        if (VesselLog.Every > 0) VesselLog.Step((now - benchT0) / 1000); // (CP_VESSELLOG: vehicles watched in the game loop)
         if (Program.PlayLaunch != null && PlayLaunchStep((now - benchT0) / 1000)) { Close(); return; }
         if (Program.FcCheck != null && FcCheckStep((now - benchT0) / 1000)) { Close(); return; }
         if (Program.LaunchCheck != null) { LaunchCheck.Step((now - benchT0) / 1000); if (LaunchCheck.Finished && Gpu.ShotPath == null) { Close(); return; } }

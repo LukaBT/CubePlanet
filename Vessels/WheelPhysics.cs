@@ -91,17 +91,27 @@ public static class WheelPhysics
 
     sealed class C
     {
-        public WheelCell W; public BlockEntity E; public V3 R, N, F, L, Vg, Axle, P, Lat; public Vessel G; public double X, Kn, Kf, Kl, Gamma, Bias, Jd, Bimp, Off, Kr, GammaR, BiasR;
+        public WheelCell W; public BlockEntity E; public V3 R, N, F, L, Vg, Axle, P, Lat; public Vessel G; public double X, Kn, Kf, Kl, Gamma, Bias, Jd, Bimp, Off, Kr, GammaR, BiasR, Stop;
         public double AccN, AccH, AccLong, AccLat, AccFl; public bool Skid, Rail;
     }
 
     // ---------- rails ----------
     /// <summary>How far (blocks) a rail's line is looked for round a wheel, how much the blocks there count by their distance (m: the
-    /// Gaussian's width; a curve laid in steps is followed smoothly), and how far off its rail's line a wheel is pulled back with its whole
-    /// flange (m: a spring, as a real wheel's coned tread is; the planet's blocks are not all 1 m, so two rails three blocks apart are not
-    /// 3 m apart: the two wheels of a vehicle sit off their rails' lines alike, pulled out alike, and it runs in the middle).</summary>
-    public const int RailReach = 8; public const double RailSigma = 3, RailSpring = .6;
+    /// Gaussian's width; a curve laid in steps is followed smoothly), how far off its rail's line a wheel (a wheelset: its middle off the
+    /// track's) is pulled back with its whole flange (m: a spring, as a real wheel's coned tread is), and how far off it goes at most (its
+    /// flange against the rail: past that it is stopped hard, up to its flange times its load). (The planet's blocks are not all 1 m, so two
+    /// rails three blocks apart are not 3 m apart: a wheelset's two wheels sit off their rails' lines alike, and its middle is what is held.
+    /// A spring soft enough for that, 0.6 m to its whole flange, let a locomotive entering a bend at 21 m/s swing half a metre and drop off.)</summary>
+    public const int RailReach = 8; public const double RailSigma = 3;
+    public static readonly double RailSpring = Env("CP_RAILSPRING", .1), RailStop = Env("CP_RAILSTOP", .25);
+    static double Env(string n, double d) => double.TryParse(Environment.GetEnvironmentVariable(n), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double x) ? x : d;
     public static bool IsRail(int id) => id > 0 && (DEFS[id]?.HasTag("rail") ?? false);
+    /// <summary>Is the cell at world point q (on the ground g: null, the planet) a rail block?</summary>
+    static bool IsRailUnder(Vessel g, V3 q)
+    {
+        if (g == null) return BlockPos.TryAt(q.X, q.Y, q.Z, out var p) && p.Loaded && IsRail(p.Id);
+        V3 l = g.ToLocal(q); return IsRail(g.Get((int)Math.Floor(l.X), (int)Math.Floor(l.Y), (int)Math.Floor(l.Z)));
+    }
     static readonly List<V3> railPts = new(); static readonly List<(BlockPos p, V3 c)> railNb = new(); static readonly HashSet<long> railSeen = new();
     /// <summary>
     /// The rail line under a point p on the ground g (null: the planet; ground normal n): the rail block there and the rail blocks it runs on
@@ -153,10 +163,13 @@ public static class WheelPhysics
             for (int s = 1; s < RailReach; s++)
             {
                 V3 back = trail[Math.Max(0, trail.Count - 4)], here = trail[^1], way = Flat(here - back); if (way.Len < 1e-6) break; way = way / way.Len;
-                Next(cur); (BlockPos p, V3 c) go = default; double near = 1.6;
+                // (where the planet's grid is skewed, a step along one of its axes goes partly backward along the rail: at 119 degrees a
+                // sideways step is 0.55 m back; a follower that would not step back stopped at every such step, and its line, through one
+                // side's blocks only, was half a metre off: blocks already taken are never taken again, so only a step right back is refused)
+                Next(cur); (BlockPos p, V3 c) go = default; double near = 2.5;
                 foreach (var nb in railNb)
                 {
-                    V3 d = Flat(nb.c - here); if (M.Dot(d, way) <= -.2) continue;
+                    V3 d = Flat(nb.c - here); if (M.Dot(d, way) <= -.9 * d.Len) continue;
                     double l = (d - way).Len; if (l < near) { near = l; go = nb; }
                 }
                 if (go.c.Len2 == 0) break;
@@ -245,6 +258,17 @@ public static class WheelPhysics
             {   // a rail wheel over a gap between two rail blocks (a bend laid in steps): it rides on its rail, where it was last step
                 toRail = v.DirToWorld(w.ToRail); d = Probe(hub + toRail, s, w.D.Radius, out gv);
             }
+            if (d < 0 && w.D.Flange > 0)
+            {   // still nothing: across its tread, along its axle up to half a block either way (a rail block's top is a block wide; the
+                // smooth line a wheel follows past a rail's step runs along the edge between two of them, and a wheel just past the edge of
+                // one, over the gap beside the next, dropped off the track at 22 m/s)
+                V3 axle = v.DirToWorld(w.RollAxis);
+                foreach (double o in new[] { .25, -.25, .5, -.5 })
+                {
+                    double dd = Probe(hub + axle * o, s, w.D.Radius, out var gg);
+                    if (dd >= 0 && IsRailUnder(gg, hub + axle * o + s * (dd + .05))) { d = dd; gv = gg; toRail = axle * o; break; }
+                }
+            }
             if (d < 0) { w.ToRail = new V3(); continue; }
             V3 p = hub + s * d, n = gv == null ? M.Nrm(p) : FaceAgainst(gv, s);
             V3 fW = delta != 0 ? M.Rot(f0, sax, delta) : f0, ax = delta != 0 ? M.Rot(a0, sax, delta) : a0;
@@ -292,7 +316,7 @@ public static class WheelPhysics
                 if (o == c || !o.Rail) continue; V3 d = o.P - c.P;
                 if (Math.Abs(M.Dot(d, c.F)) < .6 && Math.Abs(M.Dot(d, c.Lat)) > 1) { off = (c.Off + o.Off) / 2; break; }
             }
-            c.BiasR *= off;
+            c.BiasR *= off; c.Stop = Math.Abs(off) > RailStop ? off - Math.Sign(off) * RailStop : 0; // (its flange against the rail: back hard)
         }
         // ---- the impulses together (projected Gauss-Seidel, 12 rounds): springs never pulling, bottoming out hard, the tyres' grip a circle
         V3 vel = v.Vel, om = v.AngVel;
@@ -316,7 +340,9 @@ public static class WheelPhysics
                 if (c.Rail)
                 {   // its tread and flange: back toward the rail's line, at most its flange times its load
                     double vr = M.Dot(vel + M.Cross(om, c.R) - c.Vg, c.Lat), lim = c.W.D.Flange * load;
-                    double fl = Math.Clamp(c.AccFl - (vr - c.BiasR + c.GammaR * c.AccFl) / (c.Kr + c.GammaR), -lim, lim); Push(c.R, c.Lat * (fl - c.AccFl)); c.AccFl = fl;
+                    double fl = c.Stop != 0 ? c.AccFl - (vr + .3 * c.Stop / h) / c.Kr // (past its stop: hard, back a third of the way past it a step)
+                                            : c.AccFl - (vr - c.BiasR + c.GammaR * c.AccFl) / (c.Kr + c.GammaR);
+                    fl = Math.Clamp(fl, -lim, lim); Push(c.R, c.Lat * (fl - c.AccFl)); c.AccFl = fl;
                 }
             }
         v.Vel = vel; v.AngVel = om;

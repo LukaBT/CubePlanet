@@ -2527,3 +2527,29 @@ did not feel like one on the ground; and jumping off a vehicle they should keep 
   stays in its frame (1.42 m up: 1.35 on the ground) and lands 0.6 cm from where it left; off its side they are not flying freely, go on at
   9.7 m/s (9.5 after 0.48 s in the air) and land 2 m below (on sea ice there); off a submarine's deck moving at 5 m/s into the sea the
   water holds them (sinking at most 3.3 m/s, their 5.9 m/s slowed to 2.4).
+
+## 55. Trains that stay on their rails (2026-12-14)
+
+The user's train in the Trains world left the rails at the bend and fell into the sea. Watched in the game loop (CP_VESSELLOG = seconds:
+each vessel, its wheels and flanges; CP_VESSELLOG_WHEELS: each wheel) it was three faults, none of them the train being too fast:
+
+- **A wheel over a rail block's edge found nothing**: a wheel looks straight down for its rail. Where a rail steps sideways a block (a
+  bend laid in blocks), the smooth line the wheels follow runs along the edge between two blocks, and a wheel just past one's edge, over
+  the gap beside the next, dropped. A flanged wheel that finds nothing under it now looks across its tread, along its axle up to half a
+  block either way, for its rail's top.
+- **The planet's grid is skewed**: near the game's start its cells' two directions are 119 degrees apart (1.13 and 1.12 m). A bend laid
+  out in cells was an ellipse in the world, under half its radius where it was tightest. The test and demo track is now designed in true
+  metres and laid into the grid there (SelfTest.GridShape, TrackCells, TrackSite): a loop of two 460 m straights and two half turns of
+  transition curves (46 m) round 207 m arcs, so a train at full throttle goes round for ever (on a line it ran off the end).
+- **The rail follower stopped at a skewed step**: on that grid a step along one of its axes goes 0.55 m back along the rail; the follower
+  refused any step back, stopped at every one, and fitted its line through one side's blocks only: half a metre off. It now takes any block
+  not already taken except one right back.
+- **Also**: the tread spring is stiffer (its whole flange at 0.1 m off, a wheelset's middle against the track's) with a stop at 0.25 m
+  (the flange against the rail: hard), as wheelsets now cancel the grid's uneven rail spacing (CP_RAILSPRING / CP_RAILSTOP for benches);
+  standing on a deck's edge, riding and walking now ask the same points of the feet (Riding.StandsOn along the planet's grid); leaving a
+  vessel the walking ground flag is no longer the one from before boarding. The test vehicles keep their weight low (stone in the
+  locomotive's and wagon's floors, hung under the carriage), as real ones do.
+- **Checks** (TrainTest, now 14, at full throttle as a player holds it, also passing at the demo's skewed site: TRAIN_SITE): round the
+  half turn at up to 28 m/s, every wheel on its rails, the joints within 2 mm; a wagon at 55 m/s into the bend still comes off.
+- **In the game loop** the train laps the loop at full throttle; past 30 m/s (110 km/h) on the 207 m bends it rocks onto its outer wheels,
+  and at 46 m/s it tips over, as a real train would (nothing limits a locomotive's speed but its power and the air).
