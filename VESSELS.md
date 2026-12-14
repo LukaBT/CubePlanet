@@ -2313,11 +2313,12 @@ Nothing knows it is a plane: the same parts on a boat or a rocket do the same th
   lift as a share of its weight, and STALL when any is past its stall.
 - **Fixed on the way**: a vessel's fins together can take at most half the speed across them in a step (each fin could; 41 of them threw a
   plane hitting the sea out at millions of m/s).
-- **Checks** (PlaneTest, 10; flat gravity: the test world is 1.2 km across, where 110 m/s is an orbit): a wing's aspect from its span and
-  root; two jets' 29.6 kN, none in a vacuum or under water; a 2.5 t jet (SelfTest.BuildJet) hands off at full throttle held level by the SAS
-  at 144 m/s, wings 98 % of its weight; a second's pitch up and the SAS holds the new pitch (climbing 47 m/s); ailerons opposite, rolling at
-  140 deg/s both ways; banked 41 degrees and let go it holds the bank and turns 69 degrees in 20 s (g tan(bank) / speed: 72); stick back at
-  idle the wings stall and the nose drops; it glides 2.9 to 1 with no fuel; a stepped bow's drag. BoatTest's fin check is now on CL and CD.
+- **Checks** (PlaneTest, 10; run last, on a planet of the game's own size, 300 km, with its own gravity and air: the self-test's world
+  is put back after): a wing's aspect from its span and root; two jets' 26.7 kN 1 km up (0.90 bar), none in a vacuum or under water; a
+  2.5 t jet (SelfTest.BuildJet) hands off at full throttle held level by the SAS at 144 m/s, wings 97 % of its weight; a second's pitch up
+  and the SAS holds the new pitch (climbing 41 m/s); ailerons opposite, rolling at 140 deg/s both ways; banked 43 degrees and let go it
+  holds the bank and turns 73 degrees in 20 s (g tan(bank) / speed: 78); stick back at idle the wings stall and the nose drops; it glides
+  3.0 to 1 with no fuel; a stepped bow's drag. BoatTest's fin check is now on CL and CD.
 - **Demo** (--demoplanes NAME): the jet flying 600 m over the sea near land, its engines lit at 70 %, the player at its helm. Hands off
   for 30 s: 114 m/s (411 km/h), 23 m lower; banked 46 degrees and let go: 4.1 deg/s.
 - **Not yet**: wheels (step 4: it can't take off from the ground yet, only start in the air); drag counts a face the flow meets at a slant

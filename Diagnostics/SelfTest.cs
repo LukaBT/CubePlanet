@@ -102,6 +102,7 @@ public static partial class SelfTest
         BowAnimalTest();
         FaunaTest();
         SaveReload();
+        PlaneTest(); // (last: it flies on a planet of the game's own size)
         Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
         return fails == 0 ? 0 : 1;
     }

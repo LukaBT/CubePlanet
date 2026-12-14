@@ -32,15 +32,16 @@ public static partial class SelfTest
         return v;
     }
 
-    // VESSELS.md section 49: wings, control surfaces and jets, under the same rules as any vessel. Sea-level air (1.2 kg/m^3, 1 bar),
-    // 9.81 m/s^2 straight down (-y: the test world is 1.2 km across, where 110 m/s would be an orbit), a sea far below.
+    // VESSELS.md section 49: wings, control surfaces and jets, under the same rules as any vessel. On a planet of the game's own size
+    // (300 km: the self-test's 1.2 km one is put back after), its own gravity and air, the plane well above its highest ground (nothing
+    // to touch). Run last (Run): the world changes under it.
     static void PlaneTest()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
-        double gs = 9.81, Rw = R; V3 up0 = new(0, 1, 0);
-        VesselPhysics.NoContacts = true; VesselPhysics.DensityOverride = 1.2; VesselPhysics.BarOverride = 1; VesselPhysics.GravityOverride = p => up0 * -gs;
-        Buoyancy.LevelOverride = Rw - 5000;
-        bool dbg = Environment.GetEnvironmentVariable("PLANE_DEBUG") != null, dbg2 = Environment.GetEnvironmentVariable("PLANE_DEBUG") == "2";
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        double Rw = R; V3 up0 = new(0, 1, 0);
+        VesselPhysics.NoContacts = true;
+        bool dbg = Environment.GetEnvironmentVariable("PLANE_DEBUG") != null;
         try
         {
             // ---- wings: fins side by side in a plane are one wing; its aspect from its span across the flow, twice for a root on the vessel
@@ -62,53 +63,54 @@ public static partial class SelfTest
                 v.Pos = up0 * (Rw + alt) - v.DirToWorld(v.CoM); v.Vel = -v.Ez * speed; Vessels.Add(v); return v;
             }
             void Run(double secs, Vessel v = null, Action each = null) { for (double t = 0; t < secs - 1e-9; t += .1) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); each?.Invoke(); } }
-            double Alt(Vessel v) => M.Dot(v.ToWorld(v.CoM), up0) - Rw;
-            double Pitch(Vessel v) => Math.Asin(Math.Clamp(M.Dot(-v.Ez, up0), -1, 1)) * 180 / Math.PI;
-            double Bank(Vessel v) => Math.Atan2(M.Dot(v.Ex, up0), M.Dot(v.Ey, up0)) * -180 / Math.PI;
-            string State(Vessel v) { var fins = VesselPhysics.Get(v).Fins; double l = fins.Sum(f => M.Dot(f.Fw, up0)); return $"alt {Alt(v):0} m, {v.Vel.Len:0.0} m/s, climbing {M.Dot(v.Vel, up0):+0.0;-0.0} m/s, pitch {Pitch(v):+0.0;-0.0}, bank {Bank(v):+0;-0}, lift {l / (v.Mass * gs) * 100:0}% of its weight"; }
+            V3 U(Vessel v) => M.Nrm(v.ToWorld(v.CoM)); // (up where it is)
+            double Alt(Vessel v) => v.ToWorld(v.CoM).Len - Rw;
+            double Pitch(Vessel v) => Math.Asin(Math.Clamp(M.Dot(-v.Ez, U(v)), -1, 1)) * 180 / Math.PI;
+            double Bank(Vessel v) => Math.Atan2(M.Dot(v.Ex, U(v)), M.Dot(v.Ey, U(v))) * -180 / Math.PI;
+            double Weight(Vessel v) => v.Mass * PlanetBody.Gravity(v.ToWorld(v.CoM).Len);
+            double Lift(Vessel v) => VesselPhysics.Get(v).Fins.Sum(f => M.Dot(f.Fw, U(v))) / Weight(v);
+            double Climb(Vessel v) => M.Dot(v.Vel, U(v));
+            string State(Vessel v) => $"alt {Alt(v):0} m, {v.Vel.Len:0.0} m/s, climbing {Climb(v):+0.0;-0.0} m/s, pitch {Pitch(v):+0.0;-0.0}, bank {Bank(v):+0;-0}, lift {Lift(v) * 100:0}% of its weight";
 
-            // ---- the jet: its thrust at sea level from the oxygen in the air, none in a vacuum, none under water
+            // ---- the jet: its thrust from the oxygen in the air there (its rating at sea level), none in a vacuum, none under water
             {
-                var j = Fly("jet", 0); var e = VesselPhysics.Get(j).Engines[0]; j.Throttle = 1;
-                double air = VesselPhysics.Burn(j, VesselPhysics.Get(j), j.ToWorld(j.CoM), 1, .001).thrust;
-                VesselPhysics.BarOverride = 0; double vac = VesselPhysics.Burn(j, VesselPhysics.Get(j), j.ToWorld(j.CoM), 0, .001).thrust; VesselPhysics.BarOverride = 1;
-                double want = 2 * e.D.ThrustVac / VesselPart.SeaBar; // (two of them)
+                var j = Fly("jet", 0); var e = VesselPhysics.Get(j).Engines[0]; j.Throttle = 1; var a = Atmosphere.Outside(j.ToWorld(j.CoM).Len);
+                double air = VesselPhysics.Burn(j, VesselPhysics.Get(j), j.ToWorld(j.CoM), a.Bar, .001).thrust;
+                VesselPhysics.BarOverride = 0; double vac = VesselPhysics.Burn(j, VesselPhysics.Get(j), j.ToWorld(j.CoM), 0, .001).thrust; VesselPhysics.BarOverride = null;
+                double want = 2 * e.D.ThrustVac * Math.Min(1.2, a.O2Bar / (VesselPart.SeaBar * .2095)); // (two of them)
                 Check(Math.Abs(air / want - 1) < .01 && vac == 0 && e.D.Mix == 0,
-                      $"two jet engines at 1 bar push {air / 1000:0.0} kN (each rated {e.D.ThrustVac / 1000:0} kN at 1.013 bar), each burning {e.D.FuelFlow:0.00} kg/s of methane and no oxygen of its own; in a vacuum {vac:0} N");
-                Buoyancy.LevelOverride = Rw + 1001; j.Hydro = null; Run(.3); double wet = VesselPhysics.Last.Thrust; Buoyancy.LevelOverride = Rw - 5000;
+                      $"two jet engines 1 km up ({a.Bar:0.000} bar) push {air / 1000:0.0} kN (each rated {e.D.ThrustVac / 1000:0} kN at sea level), each burning {e.D.FuelFlow:0.00} kg/s of methane and no oxygen of its own; in a vacuum {vac:0} N");
+                Buoyancy.LevelOverride = Rw + 1001; j.Hydro = null; Run(.3); double wet = VesselPhysics.Last.Thrust; Buoyancy.LevelOverride = null; j.Hydro = null;
                 Check(wet < 1, $"under water it gives nothing ({wet:0} N)");
             }
 
-            // ---- hands off with the SAS at full throttle: it flies (its wings hold it up, it climbs on its spare thrust)
-            var p = Fly("plane", 60); if (dbg) Console.WriteLine($"PLANE {p.Mass:0} kg, CoM z {p.CoM.Z:0.00}, {VesselPhysics.Get(p).Fins.Count} fins");
-            p.Throttle = 1; double a0 = Alt(p);
-            int tk = 0; Run(60, p, dbg ? () => { if (++tk % (dbg2 ? 2 : 50) == 0) { Console.WriteLine("  " + State(p)); V3 uu = up0; foreach (var gr in VesselPhysics.Get(p).Fins.GroupBy(f => (f.Z, f.D.Deflect > 0))) Console.WriteLine($"     z {gr.Key.Z} {(gr.Key.Item2 ? "ctl" : "fix")} n {gr.Count()}: up {gr.Sum(f => M.Dot(f.Fw, uu)) / 1000:0.0} kN, aoa {gr.Average(f => f.Aoa) * 180 / Math.PI:0.0}, defl {gr.Average(f => p.Entity(f.X, f.Y, f.Z)?.Num("angle") ?? 0) * 180 / Math.PI:0.0}"); } } : null);
-            double a1 = Alt(p), sp1 = p.Vel.Len, lift1 = VesselPhysics.Get(p).Fins.Sum(f => M.Dot(f.Fw, up0)) / (p.Mass * gs);
+            // ---- hands off with the SAS at full throttle: it flies level (its wings hold it up, its elevators trimmed)
+            var p = Fly("plane", 60); p.Throttle = 1; double a0 = Alt(p); int tk = 0;
+            Run(60, p, dbg ? () => { if (++tk % 50 == 0) Console.WriteLine("  " + State(p)); } : null);
+            double a1 = Alt(p), sp1 = p.Vel.Len, lift1 = Lift(p);
             Check(Math.Abs(a1 - a0) < 300 && sp1 > 80 && Math.Abs(Bank(p)) < 5 && Math.Abs(Pitch(p)) < 5 && Math.Abs(lift1 - 1) < .15,
                   $"hands off at full throttle the SAS holds it level (its elevators trimmed): after a minute {State(p)}");
 
             // ---- the elevators: pitching up it climbs harder; the ailerons: it rolls (both ways)
-            var q = Fly("pitch", 70); q.Throttle = 1; Run(10); double pa = Pitch(q), ha = Alt(q); q.Pitch = 1; Run(1); double pb = Pitch(q); q.Pitch = 0; Run(15);
-            double pc = Pitch(q), climb = M.Dot(q.Vel, up0);
+            var q = Fly("pitch", 70); q.Throttle = 1; Run(10); double pa = Pitch(q); q.Pitch = 1; Run(1); double pb = Pitch(q); q.Pitch = 0; Run(15);
+            double pc = Pitch(q), climb = Climb(q);
             Check(pb > pa + 10 && Math.Abs(pc - pb) < 5 && climb > 10, $"pitching up for a second its nose rises from {pa:+0;-0} to {pb:+0;-0} degrees; let go, the SAS holds it there ({pc:+0;-0} 15 s on): it climbs at {climb:0} m/s");
-            var r = Fly("roll", 70); r.Throttle = .6; Run(3); r.Yaw = 1; double l0 = 0, rl = 0, rr = 0, aL = 0, aR = 0;
+            var r = Fly("roll", 70); r.Throttle = .6; Run(3); r.Yaw = 1; double rl = 0;
             Run(1.5, r, () => { rl = Math.Max(rl, Math.Abs(M.Dot(r.AngVel, -r.Ez)) * 180 / Math.PI); });
-            aL = r.Entity(-5, 0, 7)?.Num("angle") ?? 0; aR = r.Entity(5, 0, 7)?.Num("angle") ?? 0; l0 = Bank(r);
+            double aL = r.Entity(-5, 0, 7)?.Num("angle") ?? 0, aR = r.Entity(5, 0, 7)?.Num("angle") ?? 0, l0 = Bank(r);
             r.Yaw = -1; Run(3); double l1 = Bank(r); r.Yaw = 0;
             Check(Math.Abs(l0) > 20 && Math.Sign(l1 - l0) != Math.Sign(l0) && aL * aR < 0 && rl > 20,
                   $"the ailerons turn opposite ways ({aL * 180 / Math.PI:+0;-0} and {aR * 180 / Math.PI:+0;-0} degrees) and it rolls at up to {rl:0} deg/s: banked {l0:+0;-0} degrees in 1.5 s, then back the other way to {l1:+0;-0}");
 
-            // ---- a turn: rolled to 45 degrees and let go, the SAS holds the bank (and the nose where it was): it turns, its course following
+            // ---- a turn: rolled to 40 degrees and let go, the SAS holds the bank (and the nose where it was): it turns, its course following
             {
                 var tv = Fly("turn", 110, 1000, true, 2); tv.Throttle = 1; Run(5);
-                V3 H() { V3 f = -tv.Ez; f -= up0 * M.Dot(f, up0); return M.Nrm(f); }
+                V3 H() { V3 u = U(tv), f = -tv.Ez; f -= u * M.Dot(f, u); return M.Nrm(f); }
                 V3 hd0 = H(); tv.Yaw = -.4; int n = 0; while (Math.Abs(Bank(tv)) < 40 && n++ < 50) Run(.1); tv.Yaw = 0; double b0 = Bank(tv), al0 = Alt(tv), bmin = 999, bmax = 0, slip = 0; int tt = 0;
-                Run(20, tv, () => { double bb = Math.Abs(Bank(tv)); if (tt >= 50) { bmin = Math.Min(bmin, bb); bmax = Math.Max(bmax, bb); } V3 vv = M.Nrm(tv.Vel); slip = Math.Max(slip, Math.Abs(Math.Asin(Math.Clamp(M.Dot(vv, tv.Ex), -1, 1))) * 180 / Math.PI);
-                    ++tt; if (dbg && tt % 20 == 0) { Console.WriteLine($"  turn {State(tv)}, heading {Math.Acos(Math.Clamp(M.Dot(hd0, H()), -1, 1)) * 180 / Math.PI:0}, slip {Math.Asin(Math.Clamp(M.Dot(vv, tv.Ex), -1, 1)) * 180 / Math.PI:0.0}, hold {tv.FinHold}");
-                        foreach (var fn in VesselPhysics.Get(tv).Fins.Where(f => f.D.Deflect > 0)) Console.Write($" ({fn.X},{fn.Y},{fn.Z}) {tv.Entity(fn.X, fn.Y, fn.Z)?.Num("angle") * 180 / Math.PI:0} t{fn.Trim:0.00}"); Console.WriteLine(); } });
-                double turned = Math.Acos(Math.Clamp(M.Dot(hd0, H()), -1, 1)) * 180 / Math.PI;
+                Run(20, tv, () => { double bb = Math.Abs(Bank(tv)); if (++tt > 50) { bmin = Math.Min(bmin, bb); bmax = Math.Max(bmax, bb); } slip = Math.Max(slip, Math.Abs(Math.Asin(Math.Clamp(M.Dot(M.Nrm(tv.Vel), tv.Ex), -1, 1))) * 180 / Math.PI); });
+                double turned = Math.Acos(Math.Clamp(M.Dot(hd0, H()), -1, 1)) * 180 / Math.PI, g = PlanetBody.Gravity(tv.ToWorld(tv.CoM).Len);
                 Check(bmin > Math.Abs(b0) - 15 && bmax < Math.Abs(b0) + 15 && slip < 10 && turned > 45 && Alt(tv) - al0 > -300,
-                      $"rolled to {b0:+0;-0} degrees and let go the SAS holds the bank ({bmin:0} to {bmax:0} degrees from 5 s on) and it turns {turned:0} degrees in 20 s (g tan(bank) / speed: {9.81 * Math.Tan(Math.Abs(b0) * Math.PI / 180) / tv.Vel.Len * 20 * 180 / Math.PI:0}), slipping at most {slip:0.0} degrees ({Alt(tv) - al0:+0;-0} m)");
+                      $"rolled to {b0:+0;-0} degrees and let go the SAS holds the bank ({bmin:0} to {bmax:0} degrees from 5 s on) and it turns {turned:0} degrees in 20 s (g tan(bank) / speed: {g * Math.Tan(Math.Abs(b0) * Math.PI / 180) / tv.Vel.Len * 20 * 180 / Math.PI:0}), slipping at most {slip:0.0} degrees ({Alt(tv) - al0:+0;-0} m)");
             }
 
             // ---- the stall: slow, nose held high, the wings stall and the nose drops
@@ -119,7 +121,8 @@ public static partial class SelfTest
 
             // ---- gliding with no fuel: it comes down slowly, its glide (speed over sink) as its wings and drag give (a blocky jet: its fuselage's
             //      underside meets the air at a slant, all of it drag: about 3 to 1)
-            var gl = Fly("glider", 70, 1500, false, -10); int tg = 0; Run(40, gl, dbg ? () => { if (++tg % 40 == 0) Console.WriteLine($"  glider {State(gl)}, drag {VesselPhysics.Last.Drag:0} N, CoM z {gl.CoM.Z:0.00}, mass {gl.Mass:0}"); } : null); double h0 = Alt(gl); Run(20); double sink = (h0 - Alt(gl)) / 20, hv = Math.Sqrt(Math.Max(0, gl.Vel.Len2 - Math.Pow(M.Dot(gl.Vel, up0), 2)));
+            var gl = Fly("glider", 70, 1500, false, -10); Run(40); double h0 = Alt(gl); Run(20);
+            double sink = (h0 - Alt(gl)) / 20, hv = Math.Sqrt(Math.Max(0, gl.Vel.Len2 - Climb(gl) * Climb(gl)));
             Check(sink > 0 && hv / sink > 2.5 && hv / sink < 25, $"without fuel, the SAS holding its nose 10 degrees down, it glides {hv / sink:0.0} m for each metre it sinks ({hv:0} m/s ahead, sinking {sink:0.0} m/s)");
 
             // ---- drag: a stepped bow (a staircase of blocks) meets the air at a slant: less drag than a flat front
@@ -135,6 +138,7 @@ public static partial class SelfTest
         {
             Pilot.V = null; Vessels.Clear(); GasRooms.Reset(); Buoyancy.LevelOverride = null;
             VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null;
+            World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
         }
     }
 }
