@@ -11,6 +11,22 @@ namespace CubePlanet;
 /// </summary>
 public static partial class DemoWorld
 {
+    /// <summary>The self-test's train on the track laid from the site's origin (its rails on the row y 1), coupled, facing along it: the
+    /// locomotive at block 40, a wagon and a carriage behind it. Returns the locomotive (its helm at (1, 2, 0)).</summary>
+    static Vessel PlaceTrain()
+    {
+        // (the grid's cells here are not 1 m, nor square: places along the track from its cells' middles)
+        V3 Mid(double x) { int xi = (int)Math.Floor(x); double fx = x - xi; V3 a = (At(xi, 2, 0).Center + At(xi, 2, 1).Center) * .5, b = (At(xi + 1, 2, 0).Center + At(xi + 1, 2, 1).Center) * .5; V3 m = a * (1 - fx) + b * fx; return m - M.Nrm(m) * .5; }
+        V3 u0 = M.Nrm(Mid(40)), fw = M.Nrm(Mid(41) - Mid(39)); fw = M.Nrm(fw - u0 * M.Dot(fw, u0));
+        void Orient(Vessel v) { v.Ey = u0; v.Ez = -fw; v.Ex = M.Cross(v.Ey, v.Ez); }
+        // the locomotive at block 40 of the track; the wagon behind it, coupler to coupler; the carriage behind that
+        var loco = SelfTest.BuildLoco("Locomotive"); Orient(loco); loco.Pos = Mid(40) + u0 * .02 - loco.DirToWorld(new V3(1, 0, 3.5)); Vessels.Add(loco);
+        V3 Face(Vessel v, double z) => v.ToWorld(new V3(.5, 1.5, z));
+        var wag = SelfTest.BuildWagon("Wagon"); Orient(wag); wag.Pos = loco.Pos + (Face(loco, 8) - wag.DirToWorld(new V3(.5, 1.5, -1)) - loco.Pos); Vessels.Add(wag);
+        var car = SelfTest.BuildBogieCar("Carriage"); Orient(car); car.Pos = wag.Pos + (Face(wag, 7) - car.DirToWorld(new V3(.5, 1.5, -1)) - wag.Pos); Vessels.Add(car);
+        return loco;
+    }
+
     public static int RunTrainsWorld(string name)
     {
         string folder = WorldSave.FolderFor(name);
@@ -25,15 +41,7 @@ public static partial class DemoWorld
         var gs = SelfTest.GridShape(At(0, 2, 0));
         Console.WriteLine($"DEMOTRAINS site: band {bi} face {f} x {x0} z {z0} y {y0}; its grid {gs.axU:0.000} m along x, {Math.Sqrt(gs.azU * gs.azU + gs.azV * gs.azV):0.000} along z, {Math.Atan2(gs.azV, gs.azU) * 180 / Math.PI:0.0} degrees between; the loop's arcs {SelfTest.TrackR:0} m");
         Vessels.Clear(); GasRooms.Reset(); P.on = false;
-        // (the grid's cells here are not 1 m, nor square: places along the track from its cells' middles)
-        V3 Mid(double x) { int xi = (int)Math.Floor(x); double fx = x - xi; V3 a = (At(xi, 2, 0).Center + At(xi, 2, 1).Center) * .5, b = (At(xi + 1, 2, 0).Center + At(xi + 1, 2, 1).Center) * .5; V3 m = a * (1 - fx) + b * fx; return m - M.Nrm(m) * .5; }
-        V3 u0 = M.Nrm(Mid(40)), fw = M.Nrm(Mid(41) - Mid(39)); fw = M.Nrm(fw - u0 * M.Dot(fw, u0));
-        void Orient(Vessel v) { v.Ey = u0; v.Ez = -fw; v.Ex = M.Cross(v.Ey, v.Ez); }
-        // the locomotive at block 40 of the track; the wagon behind it, coupler to coupler; the carriage behind that
-        var loco = SelfTest.BuildLoco("Locomotive"); Orient(loco); loco.Pos = Mid(40) + u0 * .02 - loco.DirToWorld(new V3(1, 0, 3.5)); Vessels.Add(loco);
-        V3 Face(Vessel v, double z) => v.ToWorld(new V3(.5, 1.5, z));
-        var wag = SelfTest.BuildWagon("Wagon"); Orient(wag); wag.Pos = loco.Pos + (Face(loco, 8) - wag.DirToWorld(new V3(.5, 1.5, -1)) - loco.Pos); Vessels.Add(wag);
-        var car = SelfTest.BuildBogieCar("Carriage"); Orient(car); car.Pos = wag.Pos + (Face(wag, 7) - car.DirToWorld(new V3(.5, 1.5, -1)) - wag.Pos); Vessels.Add(car);
+        var loco = PlaceTrain();
         for (int k = 0; k < 80 && !Vessels.All.All(v => v.Asleep); k++) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); }
         var train = Joints.Group(loco);
         Console.WriteLine($"DEMOTRAINS track: {n} rail blocks; train: {train.Count} vessels ({Joints.All.Count(j => j.Kind == Joint.Kinds.Ball)} couplings, {Joints.All.Count(j => j.Kind == Joint.Kinds.Hinge)} pivots), {train.Sum(v => v.Mass) / 1000:0.0} t, {(Vessels.All.All(v => v.Asleep) ? "standing" : "not settled")}");

@@ -114,8 +114,9 @@ public static partial class SelfTest
     }
     /// <summary>A site for the track over open sea, looking round direction dir0 (turning about side, a step further out each try): every
     /// tenth of its rails' cells over sea more than 3 m deep, for that site's grid. Its band, face, cell (x0, z0), the sea's layer y0 and the
-    /// rails' cells (from x0, z0); false: none found in tries.</summary>
-    internal static bool TrackSite(V3 dir0, V3 side, double start, int tries, out int bi, out int f, out int x0, out int z0, out int y0, out HashSet<(int x, int z)> cells)
+    /// rails' cells (from x0, z0); false: none found in tries. also: what else the ground's heights (m over the sea, at cells from x0, z0) must
+    /// be (a world with more than the track).</summary>
+    internal static bool TrackSite(V3 dir0, V3 side, double start, int tries, out int bi, out int f, out int x0, out int z0, out int y0, out HashSet<(int x, int z)> cells, Func<Func<int, int, double>, bool> also = null)
     {
         bi = -1; f = x0 = z0 = y0 = 0; cells = null;
         for (int t = 0; t < tries; t++)
@@ -128,7 +129,7 @@ public static partial class SelfTest
             int yy = (int)Math.Round(R - B.inner); var (axU, azU, azV) = GridShape(new BlockPos(false, b, ff, xx, yy + 2, zz));
             var cs = TrackCells(axU, azU, azV); int k = 0; bool sea = true;
             foreach (var (x, z) in cs) if (k++ % 10 == 0 && H(xx + x, zz + z) >= -3) { sea = false; break; }
-            if (!sea) continue;
+            if (!sea || also != null && !also((x, z) => H(xx + x, zz + z))) continue;
             bi = b; f = ff; x0 = xx; z0 = zz; y0 = yy; cells = cs; return true;
         }
         return false;

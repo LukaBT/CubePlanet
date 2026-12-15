@@ -63,8 +63,8 @@ public static class Pilot
     public static void Controls(KeyboardState kb, double dt, bool menu)
     {
         if (!Seated) return;
-        if (menu) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
-        double K(Keys a, Keys b) => (kb.IsKeyDown(a) ? 1 : 0) - (kb.IsKeyDown(b) ? 1 : 0);
+        if (menu && !PlayScript.Active) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
+        bool Down(Keys k) => PlayScript.Active ? PlayScript.Down(k) : kb.IsKeyDown(k); double K(Keys a, Keys b) => (Down(a) ? 1 : 0) - (Down(b) ? 1 : 0); // (benches: the keys CP_PLAY holds)
         if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
         if (LaunchAutopilot.V == V || OrbitAutopilot.V == V || LandingAutopilot.V == V || DockAutopilot.V == V) return; // so have the others (off: G; Tab, Orbit; P; Tab, Docking)
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
@@ -73,7 +73,7 @@ public static class Pilot
         V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; V.RcsTurn = u; // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
         if (VesselDocking.Assist != V) V.Trans = px * K(Keys.L, Keys.J) + py * K(Keys.H, Keys.N) + pz * K(Keys.K, Keys.I);
         // the throttle: 0..1, or -1..1 with propellers or driven wheels (astern); crossing zero it stops there until the key is let go and pressed again
-        V.Brake = kb.IsKeyDown(Keys.B) ? 1 : 0; // (the wheels' brakes, held)
+        V.Brake = Down(Keys.B) ? 1 : 0; // (the wheels' brakes, held)
         var pinf = VesselPhysics.Get(V); double thr = K(Keys.LeftShift, Keys.LeftControl), lo = pinf.Props.Count > 0 || pinf.Wheels.Any(w => w.D.Power > 0) ? -1 : 0;
         if (thr == 0) zeroHold = 0;
         else if (zeroHold == 0)

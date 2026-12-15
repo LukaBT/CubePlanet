@@ -7,6 +7,24 @@ namespace CubePlanet;
 /// </summary>
 public static partial class DemoWorld
 {
+    /// <summary>The motorboat: 3 x 3 x 16 (its bow at z 0, along -z), sealed under its deck; three propellers under its stern (they touch each
+    /// other and the batteries: one network), a rudder in each one's wash, its helm at (1, 3, 10); its batteries full. Not placed.</summary>
+    internal static Vessel BuildMotorboat(string name)
+    {
+        int planks = Id("oak_planks"), prop = Id("propeller"), rudder = Id("rudder"), battery = Id("battery"), helm = Id("helm");
+        var mb = new Vessel { Name = name, Asleep = false, Sas = true };
+        for (int z = 0; z < 16; z++) for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++)
+                {
+                    if (z == 0 && x != 1) continue; // the bow narrows
+                    bool wall = x == 0 || x == 2 || y == 0 || y == 2 || z <= 1 || z == 15;
+                    if (wall) mb.Set(x, y, z, planks);
+                }
+        void Battery(int y, int z) { SelfTest.PutPart(mb, 1, y, z, battery); mb.Entity(1, y, z)?.SetNum("energy", BatteryBehavior.Capacity); }
+        Battery(0, 15); Battery(1, 15); for (int z = 9; z <= 14; z++) Battery(1, z);
+        for (int x = 0; x < 3; x++) { SelfTest.PutPart(mb, x, 0, 16, prop, "south"); SelfTest.PutPart(mb, x, 0, 17, rudder, "east"); }
+        SelfTest.PutPart(mb, 1, 3, 10, helm, "north"); return mb;
+    }
+
     public static int RunBoatsWorld(string name)
     {
         string folder = WorldSave.FolderFor(name);
@@ -16,25 +34,11 @@ public static partial class DemoWorld
         bool site = false; for (int t = 0; t < 4000 && !site; t++) site = SeaSite(M.Rot(up0, M.Rot(side, up0, t * .7), t * .0005));
         if (!site) { Console.WriteLine("DEMOBOATS no open sea near land"); return 1; }
         Vessels.Clear(); GasRooms.Reset(); P.on = false;
-        int planks = Id("oak_planks"), prop = Id("propeller"), rudder = Id("rudder"), fin = Id("fin"), battery = Id("battery"), helm = Id("helm");
+        int battery = Id("battery");
         var (ax, upg, az) = At(0, 0, 0).Axes();
         V3 ey = M.Nrm(upg), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = az - ey * M.Dot(az, ey); ez = M.Nrm(ez - ex * M.Dot(ez, ex));
-        Vessel New(string nm, int x, int y, int z) { var v = new Vessel { Name = nm, Asleep = false, Sas = true }; v.Ex = ex; v.Ey = ey; v.Ez = ez; v.Pos = At(x, y, z).Center - (ex + ey + ez) * .5; return v; }
-        int Facing(int id, string f) { var ff = DEFS[id].State.Find("facing"); int i = Array.IndexOf(ff.Values, f); return i < 0 ? 0 : (int)ff.With(0, i); }
-        void Put(Vessel v, int x, int y, int z, int id, string facing = null) { v.Set(x, y, z, id, facing == null ? 0 : Facing(id, facing), DEFS[id].State.Entity.Count > 0 ? new BlockEntity(default, id, DEFS[id].State) : null); }
         void Charge(Vessel v) { foreach (var (x, y, z, id, _) in v.Cells().ToList()) if (id == battery) v.Entity(x, y, z)?.SetNum("energy", BatteryBehavior.Capacity); }
-        // ---- the motorboat: 3 x 3 x 16 (its bow at z 0, along -z), sealed under its deck; three propellers under its stern (they touch each
-        //      other and the batteries: one network), a rudder in each one's wash, a keel
-        var mb = New("Motorboat", -10, -1, -10);
-        for (int z = 0; z < 16; z++) for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++)
-                {
-                    if (z == 0 && x != 1) continue; // the bow narrows
-                    bool wall = x == 0 || x == 2 || y == 0 || y == 2 || z <= 1 || z == 15;
-                    if (wall) mb.Set(x, y, z, planks);
-                }
-        Put(mb, 1, 0, 15, battery); Put(mb, 1, 1, 15, battery); for (int z = 9; z <= 14; z++) Put(mb, 1, 1, z, battery);
-        for (int x = 0; x < 3; x++) { Put(mb, x, 0, 16, prop, "south"); Put(mb, x, 0, 17, rudder, "east"); }
-        Put(mb, 1, 3, 10, helm, "north"); Charge(mb); Vessels.Add(mb);
+        var mb = BuildMotorboat("Motorboat"); mb.Ex = ex; mb.Ey = ey; mb.Ez = ez; mb.Pos = At(-10, -1, -10).Center - (ex + ey + ez) * .5; Vessels.Add(mb);
         Console.WriteLine($"DEMOBOATS motorboat {mb.Mass / 1000:0.0} t");
         for (int s = 0; s < 30; s++) for (int k = 0; k < 10; k++) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); }
         foreach (var v in new[] { mb }) Console.WriteLine($"DEMOBOATS {v.Name}: {(v.Hydro is { InLiquid: true } h ? $"held {h.Held * 100:0} %, " : "")}{v.Vel.Len:0.00} m/s{(v.Asleep ? ", asleep" : "")}");

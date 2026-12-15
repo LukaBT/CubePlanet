@@ -7,7 +7,7 @@ namespace CubePlanet;
 /// done once its time has come:
 /// <list type="bullet">
 /// <item>key=F: a key pressed (as typed: Space twice within 0.3 s toggles flying, F leaves a seat, R the tail hook, P the landing autopilot)</item>
-/// <item>hold=W / free=W: a key held down, or let go (W A S D Space LeftShift LeftControl: walking, jumping, flying)</item>
+/// <item>hold=W / free=W: a key held down, or let go (W A S D Space LeftShift LeftControl: walking, jumping, flying; in a seat any of its keys)</item>
 /// <item>stick=pitch,roll,yaw: the seat's stick held there (-1..1), as the arrow-less keys would; stick=off lets go</item>
 /// <item>turn=yaw,pitch: the view turned (degrees)</item>
 /// <item>pic=name: a picture, CP_PLAYSHOT_name.png (CP_PLAYSHOT: the path's start), and a line of what is happening</item>
@@ -81,6 +81,8 @@ public static class PlayScript
         string others = string.Join(", ", Vessels.All.Where(o => o.Count > 0 && o != Pilot.V).Take(8).Select(o => $"{o.Name} {o.Vel.Len:0.0} m/s{(o.Asleep ? " asleep" : "")}"));
         Console.WriteLine($"PLAY {el,5:0.0}s {(what != null ? "[" + what + "] " : "")}{where}, speed {(P.ride != null || P.space ? Riding.WorldVel() : P.vh + PlayerPhysics.UpVec(P.p) * P.vu).Len:0.0} m/s{fl}{land} | {others}{(UI.toast is { Length: > 0 } t ? " | note: " + t : "")}");
     }
+    /// <summary>Does the script hold k? (The seat's keys: Pilot.Controls.)</summary>
+    public static bool Down(Keys k) => held.Contains(k);
     /// <summary>The keys the script holds, in place of the keyboard's (benches ignore the keyboard).</summary>
     public static void Input(ref double fw, ref double sd, ref bool jump, ref bool sneak, ref bool ctrl)
     {

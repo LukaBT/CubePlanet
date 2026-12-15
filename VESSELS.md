@@ -2615,3 +2615,23 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   it; the jet off the catapult at 79 m/s from 1 m/s in 2 s, 161 m up climbing 16 s later; the lander up to 808 m and back on the carrier's
   pad with P (the burn's miss 25.7 m to 0.4 m, 2.6 m/s down at touchdown) riding on with it; on a fresh train world, flying 15 m over the
   locomotive at 15 to 18 m/s and landing back on it 0.7 m from where they took off.
+
+## 58. One world with every vehicle, made anew on demand (2026-12-16)
+
+- **--demovehicles [NAME]** (NAME: Vehicles; no window, about 20 s): a base in the open sea, each vehicle parked, fuelled and at rest,
+  with a board beside it that says its keys: the car, the helicopter and the tandem on the apron, the jet at the start of a 1 km runway, a
+  Starship (no cargo) on its launch pad, the train on its loop beside the apron, and at the dock the motorboat, the submarine and the
+  carrier (steps up to its deck) with a jet on its catapult and a lander on its pad, which P brings back to it. The player starts on the
+  apron before the car. All are the vessels the self-tests build, under the same rules.
+- **--rebuild** makes it anew: the new world is built first, then the old one is moved to world_backups with the time in its name (nothing is
+  deleted) and the new one takes its place. Only a world this command made (demovehicles.txt in its folder), and not while the game runs.
+  **rebuild-vehicles.bat** in the project's folder does it with a double click (it builds the game first).
+- The site: SelfTest.TrackSite looks for the train's loop and now also takes what else the sea must be (under the runway and the base more
+  than 3 m deep, off the dock 15 m, 40 m for the submarine).
+- CP_PLAY's held keys now go through the seat's own key handling (Pilot.Controls), so a script flies with the keys a player uses.
+- **Played in the game loop** with those keys: the car to 8.8 m/s, steered, braked to a stop in 2 s; the helicopter up and off at 20 m/s; the
+  tandem to 126 m; the train to 27.8 m/s through the bends; the jet off the runway after 12 s, 295 m up 15 s later; the motorboat 3.6 m/s;
+  the submarine down to 19 m and up again; the carrier's jet off the catapult and climbing; the lander to 666 m and back on the sailing
+  carrier's pad; the Starship past 14 km.
+- **Found, not changed**: a vessel's contact with the planet's blocks only ever pushes it up (VesselPhysics.Contacts: each corner inside a block
+  goes out along the local up), as if the ground had no sides: a boat that hits a quay at 3.5 m/s climbs 4 m over it and falls back.
