@@ -2633,5 +2633,22 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   tandem to 126 m; the train to 27.8 m/s through the bends; the jet off the runway after 12 s, 295 m up 15 s later; the motorboat 3.6 m/s;
   the submarine down to 19 m and up again; the carrier's jet off the catapult and climbing; the lander to 666 m and back on the sailing
   carrier's pad; the Starship past 14 km.
-- **Found, not changed**: a vessel's contact with the planet's blocks only ever pushes it up (VesselPhysics.Contacts: each corner inside a block
-  goes out along the local up), as if the ground had no sides: a boat that hits a quay at 3.5 m/s climbs 4 m over it and falls back.
+- **Found** (changed since: section 59): a vessel's contact with the planet's blocks only ever pushed it up, as if the ground had no sides: a
+  boat that hit a quay at 3.5 m/s climbed 4 m over it and fell back.
+
+## 59. Walls stop vessels (2026-12-16)
+
+- **Why**: each corner of a vessel inside one of the planet's blocks (VesselPhysics.Contacts) was pushed out upward, whatever face it had
+  come in by. A boat climbed a quay, a car drove up and over a wall three blocks high, a helicopter rose through a ceiling.
+- **Now** (SideOut) it goes out by the face it came in by: the top, one of its column's four sides, or its underside: the one its velocity
+  crossed last (how deep over how fast into it), or hardly moving the nearest. A side counts only where the next cell is open, so in the
+  middle of flat ground there is none; the faces follow the planet's grid where it is at a slant. The push, the friction and the crash
+  (a block that hits faster than it can take breaks) act along that face.
+- **As before**: a corner less than 5 cm under a top goes up (standing, landing); a wheel goes up a step one block high, and what hangs on
+  wheels over its edge (35 cm), or a car could cross no natural ground. Only corners held up count as resting: a vessel leaning on a
+  wall alone does not fall asleep there.
+- **Checks** (WallTest, 6, on the 300 km planet; the code before fails five of them): a 109 t motorboat into a quay head on at 3.6 m/s and at
+  45 degrees, its propellers running on, stops at its face (3 cm into it, 0.16 m up); a car into a wall at 8 m/s likewise; a car still
+  climbs a step one block high; a jet at 60 m/s stops at a wall 12 blocks high; a helicopter stays under a ceiling one block thick.
+- **Gaps**: only a vessel's corners are looked at (a thin post can pass between them); a jet that hits a wall at 60 m/s loses one block (the
+  first corner to hit takes up the whole vessel's speed): real wrecks belong to the fast collisions planned.

@@ -677,7 +677,7 @@ public static class VesselPhysics
             // (and get lifted out again: that fed a tall rocket's rocking on its corners)
             velPre = v.Vel;
             if (!NoContacts && inf.Wheels.Count > 0) { contacts = WheelPhysics.Step(v, inf, comL, Ii, h, out resting, out double drive); thrustSum += drive; } // (its wheels: they hold it off the ground)
-            int cn = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii); contacts += cn; resting += cn;
+            int ups = 0, cn = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii, h, out ups); contacts += cn; resting += ups; // (resting: held up, not only against a wall)
             if (!Vessels.All.Contains(v) || v.Count == 0) yield break; // (broken up on the ground)
             contacts += VesselContacts.Step(v, h, out int rv); resting += rv; // other vessels likewise
             if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
@@ -821,11 +821,42 @@ public static class VesselPhysics
         return true;
     }
 
-    /// <summary>Shell corners inside the planet's blocks: impulses that stop them going in (and friction), pushed back out; returns how many touch.</summary>
-    static int Contacts(Vessel v, Info inf, V3 comL, double[,] Iw, double[,] Ii)
+    /// <summary>
+    /// The way out of the planet's blocks for a corner at w inside them, moving at vp, whose way up is dUp long: the face it came in by (the
+    /// one its velocity crossed last, by how far back it is; hardly moving, the nearest): the top (false), or a side of its column or the
+    /// underside (true: n out of it, d how deep). A side is a way out only where the next cell is open: in the middle of flat ground there is
+    /// none. (Every corner went out upward: a boat that hit a quay at 3.5 m/s climbed 4 m over it.)
+    /// </summary>
+    static bool SideOut(V3 w, V3 vp, double dUp, double h, out V3 n, out double d)
     {
+        n = new V3(); d = 0; if (!BlockPos.TryAt(w.X, w.Y, w.Z, out var bp) || bp.Core) return false;
+        var (ax, up, az) = bp.Axes(); V3 nx = M.Nrm(M.Cross(up, az)), nz = M.Nrm(M.Cross(up, ax)); // (the faces' ways out: the grid may be at a slant)
+        double reach = Math.Min(4, 1 + vp.Len * h * 1.5), best = dUp / (Math.Max(0, -M.Dot(vp, up)) + SideEase);
+        foreach (V3 q in new[] { nx, -nx, nz, -nz, -up })
+        {
+            double into = Math.Max(0, -M.Dot(vp, q)) + SideEase;
+            for (double s = .05; s <= reach && (s - .05 + SideSlack) / into < best; s += .05)
+            {
+                V3 t = w + q * s; if (Collision.TerrainSolidAt(t.X, t.Y, t.Z)) continue;
+                double lo = s - .05, hi = s; for (int b = 0; b < 6; b++) { double mid = (lo + hi) * .5; V3 tm = w + q * mid; if (Collision.TerrainSolidAt(tm.X, tm.Y, tm.Z)) lo = mid; else hi = mid; }
+                double at = (hi + SideSlack) / into; if (at < best) { best = at; n = q; d = hi; }
+                break;
+            }
+        }
+        return d > 0;
+    }
+    /// <summary>A corner this little under a top goes up whatever it does (m: standing, landing; of a vessel rolling on its wheels); a side counts this much further off than it
+    /// is (m), and every speed into a face this much higher (m/s: hardly moving, the nearest face).</summary>
+    const double UpSurely = .05, WheelLip = .35, SideSlack = .04, SideEase = .3;
+
+    /// <summary>Shell corners inside the planet's blocks: impulses that stop them going in (and friction), pushed back out; returns how many
+    /// touch. ups: how many of them are held up (the others are against a wall or under a ceiling: SideOut).</summary>
+    static int Contacts(Vessel v, Info inf, V3 comL, double[,] Iw, double[,] Ii, double h, out int ups)
+    {
+        ups = 0;
         V3 comW = v.ToWorld(comL); if (comW.Len - R > HMAX + v.BoundsRadius + 2 && comW.Len > R) return 0;
-        var cs = new List<(V3 r, V3 n, double depth, int x, int y, int z)>(); var shell = inf.Shell;
+        var cs = new List<(V3 r, V3 n, double depth, int x, int y, int z)>(); var shell = inf.Shell; List<(V3 n, double depth)> sides = null; double deepest = 0;
+        double lip = UpSurely; foreach (var wh in inf.Wheels) if (wh.Touch) { lip = WheelLip; break; }
         // (by 8 m boxes of its corners: a box in layers of planet chunks with nothing solid in them, open sea or air, is passed by at
         // once: a Starship afloat tested its 5,000 corners against the blocks every step, 140 ms a second)
         foreach (var (bl, idx) in inf.ShellBoxes)
@@ -838,13 +869,18 @@ public static class VesselPhysics
             var (p, x, y, z) = shell[si];
             if (inf.Wheels.Count > 0 && WheelPhysics.Tyre(inf, p, x, y, z)) continue; // (a tyre standing on its wheel: its spring holds it)
             V3 w = v.ToWorld(p); if (!Collision.TerrainSolidAt(w.X, w.Y, w.Z)) continue;
-            V3 n = M.Nrm(w); double d = 1.5;
+            V3 n = M.Nrm(w); double d = 1.5; bool top = false;
             for (double s = .05; s <= 1.5; s += .05)
             {
                 V3 q = w + n * s; if (Collision.TerrainSolidAt(q.X, q.Y, q.Z)) continue;
                 double lo = s - .05, hi = s; for (int b = 0; b < 6; b++) { double mid = (lo + hi) * .5; V3 qm = w + n * mid; if (Collision.TerrainSolidAt(qm.X, qm.Y, qm.Z)) lo = mid; else hi = mid; }
-                d = hi; break;
+                d = hi; top = true; break;
             }
+            // (a wheel goes up a step a block high, as it did, and what hangs on wheels over its edge, its springs in: without it a car could
+            // cross no natural ground)
+            if (d > lip && !(top && d < 1.1 && inf.WheelAt.ContainsKey(Vessel.CellKey(x, y, z))) && SideOut(w, v.Vel + M.Cross(v.AngVel, w - comW), top ? d : 4, h, out V3 sn, out double sd))
+            { n = sn; d = sd; (sides ??= new()).Add((n, d)); }
+            else { ups++; deepest = Math.Max(deepest, d); }
             cs.Add((w - comW, n, d, x, y, z));
             }
         }
@@ -873,9 +909,14 @@ public static class VesselPhysics
         // resting on the ground and rocking slowly on its base (a tall rocket on its engines): the ground and its gear soak the rock up
         // (lifting it out by its deepest corner each step fed the rock: a landed Starship rocked 3 to 8 degrees for good); a topple, which
         // speeds up, is left alone
-        { V3 up = M.Nrm(comW); V3 rock = om - up * M.Dot(om, up); if (rock.Len < RockDamped) om -= rock * (1 - Math.Exp(-RockDamp * Step)); }
+        if (ups > 0) { V3 up = M.Nrm(comW); V3 rock = om - up * M.Dot(om, up); if (rock.Len < RockDamped) om -= rock * (1 - Math.Exp(-RockDamp * Step)); }
         v.Vel = vel; v.AngVel = om;
-        double deepest = cs.Max(c => c.depth); V3 upC = M.Nrm(comW); if (deepest > .01) v.Pos += upC * ((deepest - .01) * .3); // (gently: lifting it by its deepest corner raises the rest)
+        V3 upC = M.Nrm(comW); if (deepest > .01) v.Pos += upC * ((deepest - .01) * .3); // (gently: lifting it by its deepest corner raises the rest)
+        if (sides != null)
+        {   // out of the walls likewise, each only by what the others didn't move it already
+            V3 off = new(); foreach (var (n, depth) in sides) { double need = (depth - .01) * .3 - M.Dot(off, n); if (need > 0) off += n * need; }
+            v.Pos += off;
+        }
         // crashes: a corner that hit faster than its block can take breaks that block
         var broken = new HashSet<(int, int, int)>();
         for (int i = 0; i < cs.Count; i++) { var c = cs[i]; int id = v.Get(c.x, c.y, c.z); if (id != 0 && impact[i] > (DEFS[id]?.CrashSpeed ?? 10)) broken.Add((c.x, c.y, c.z)); }
