@@ -41,6 +41,57 @@ public static class Rotors
     /// along the ground, taking <see cref="HoverP"/> s, and builds up a lean against a steady push over <see cref="HoverI"/> s.</summary>
     const double HoverTilt = .09, HoverLean = .26, HoverP = 2.5, HoverI = 8;
 
+    // ---------- helped: flown by where it should go, not by its collective and its tilt ----------
+    /// <summary>The speeds (m/s) the pilot's keys ask for: ahead and back (W / S), sideways (Q / E), up and down (Shift / Ctrl); the most it leans
+    /// for them (rad); how fast it takes up a speed (s) and a height (1/s).</summary>
+    public const double GoFast = 25, GoSide = 12, GoUp = 7, GoDown = 5, GoLean = .42; const double GoP = 1.2, AltP = .6, ClimbP = .5, AttP = 2.5, AttMax = 1;
+    /// <summary>Do its rotors carry it (they can lift it, upward as it stands, and nothing else pushes it: no propeller, no engine)?</summary>
+    public static bool Lifts(Vessel v)
+    {
+        var inf = VesselPhysics.Get(v); if (inf.Rotors.Count == 0 || inf.Props.Count > 0 || inf.Engines.Count > 0 || v.Mass <= 0) return false;
+        V3 up = M.Nrm(v.ToWorld(v.CoM)); double s = 0; foreach (var c in inf.Rotors) s += Cap(c.D, 1.225, 0) * Math.Max(0, M.Dot(v.DirToWorld(c.Dir), up));
+        return s > v.Mass * 9.81;
+    }
+    /// <summary>Its help on, from where it is (or that much higher, m).</summary>
+    public static void Engage(Vessel v, double higher = 0) { v.RotorHold = true; v.RotorDown = 0; v.RotorAlt = higher > 0 ? v.ToWorld(v.CoM).Len + higher : double.NaN; v.Throttle = Math.Max(v.Throttle, .05); v.FinHold = null; }
+    /// <summary>How far under its lowest point the ground, a deck or the sea is (m; 30: further).</summary>
+    static double Clearance(Vessel v, V3 comW, V3 up)
+    {
+        double low = 0; foreach (var (p, _, _, _) in VesselPhysics.Get(v).Shell) low = Math.Min(low, M.Dot(v.ToWorld(p) - comW, up));
+        V3 foot = comW + up * (low - .05); double sea = foot.Len - R;
+        for (double d = 0; d < 30; d += .5)
+        {
+            V3 q = foot - up * d; if (d >= sea && sea > -1 && GetAt(q.X, q.Y, q.Z) is int id && LIQ[id] || Collision.TerrainSolidAt(q.X, q.Y, q.Z)) return d;
+            foreach (var u in Vessels.All) if (u != v && u.Count > 0 && (u.BoundsCentre - q).Len2 < u.BoundsRadius * u.BoundsRadius && u.SolidAt(q)) return d;
+        }
+        return 30;
+    }
+    /// <summary>
+    /// The SAS on and its rotors carrying it: the push along their lift L it needs (N) to climb as asked (Shift / Ctrl), or to keep the height it
+    /// had when they were let go, and the turning that leans it as far as it takes to go as asked over the ground (W S Q E), or to stop there; A D
+    /// turn it. Sinking, it slows near the ground, and once it stands there its rotors idle. (Its throttle was its collective and its keys its
+    /// turning speed: nobody can hold a height by hand, and W held four seconds flew it into the ground.)
+    /// </summary>
+    static (double ask, V3 want) Assist(Vessel v, V3 comW, V3 L, V3 up, double gl, double fullLift, double h)
+    {
+        double vz = M.Dot(v.Vel, up), alt = comW.Len, climb = Math.Clamp(v.RotorClimb, -1, 1), vw;
+        if (climb != 0 || double.IsNaN(v.RotorAlt))
+        {
+            vw = climb > 0 ? climb * GoUp : climb * Math.Min(GoDown, .6 + .35 * Clearance(v, comW, up)); v.RotorAlt = climb != 0 ? alt + vz * .8 : alt; // (let go: the height it comes to rest at)
+            v.RotorDown = climb < 0 && Math.Abs(vz) < .15 ? v.RotorDown + h : 0; if (v.RotorDown > .6) { v.RotorHold = false; v.Throttle = 0; v.RotorDown = 0; return (0, new V3()); } // (it stands)
+        }
+        else { v.RotorDown = 0; vw = Math.Clamp((v.RotorAlt - alt) * AltP, -GoDown, GoUp); }
+        double a = Math.Clamp((vw - vz) / ClimbP, -5, 5), ask = Math.Clamp(v.Mass * (gl + a) / Math.Max(.5, M.Dot(L, up)), .1 * v.Mass * gl, fullLift);
+        // over the ground: the speed asked for, ahead and to the side as it faces
+        V3 cmd = v.DirToWorld(new V3(v.Pitch, v.Roll, v.Yaw)); double turn = M.Dot(cmd, up); V3 tip = cmd - up * turn, go = M.Cross(tip, up); if (go.Len > 1) go = M.Nrm(go); // (tipped that way its lift pulls it that way)
+        V3 ahead = -v.Ez; ahead = M.Nrm(ahead - up * M.Dot(ahead, up)); double along = M.Dot(go, ahead); V3 vh = v.Vel - up * vz, asked = ahead * (along * GoFast) + (go - ahead * along) * GoSide;
+        double cap = gl * Math.Tan(GoLean); Hover.TryGetValue(v, out V3 trim); V3 miss = asked - vh;
+        if (miss.Len < 4) trim += miss * (h / HoverI); trim -= up * M.Dot(trim, up); if (trim.Len > cap) trim = trim * (cap / trim.Len); Hover.Set(v, trim); // (against its drag, its tail rotor's push)
+        V3 acc = trim + miss / GoP; if (acc.Len > cap) acc = acc * (cap / acc.Len);
+        V3 lean = M.Cross(L, M.Nrm(up * gl + acc)) * AttP; if (lean.Len > AttMax) lean = lean * (AttMax / lean.Len);
+        return (ask, lean - up * M.Dot(lean, up) + up * (Math.Clamp(turn, -1, 1) * RateMax));
+    }
+
     public sealed class RotorCell
     {
         public int X, Y, Z; public long Key; public VesselPart.RotorDef D; public V3 Dir, E1, E2, At;
@@ -114,8 +165,15 @@ public static class Rotors
         bool turnOnly = pilot && v.Sas && !v.HoldSpin && Math.Abs(M.Dot(cmdW, up)) > .9 * cmdW.Len; // (turning about the vertical: the SAS keeps its tilt)
         if ((pilot && !turnOnly) || !v.Sas || v.HoldSpin) v.FinHold = null;
         V3 tq = new(); bool hovering = false;
-        if (pilot || v.Sas)
+        if (v.RotorHold && v.Sas && !v.HoldSpin)
         {
+            double fl = 0; for (int i = 0; i < n; i++) fl += full[i] * Math.Max(0, M.Dot(dirW[i], L));
+            (ask, V3 want) = Assist(v, comW, L, up, gl, fl, h); v.FinHold = null; hovering = true; if (!v.RotorHold) return 0; // (set down)
+            v.Throttle = Math.Clamp(ask / fl, .02, 1); V3 al = (want - w) / Tc; if (al.Len > 2 * AlphaMax) al = al * (2 * AlphaMax / al.Len); tq = Propulsion.Mul(Iw, al);
+        }
+        else if (pilot || v.Sas)
+        {
+            v.RotorAlt = double.NaN; // (its help off a while: on again, it holds the height it has then)
             V3 want = pilot && !turnOnly ? cmdW * RateMax : Propulsion.SasSpin(v, comW, h);
             if ((!pilot || turnOnly) && !v.HoldSpin && v.FinHold is V3 held)
             {
@@ -194,17 +252,17 @@ public static class Rotors
         }
         // no more turning asked for than they can give at full power (each push from the middle of its range to its end, its tilt's at
         // half its push): what can't be had would only be bought with what can (a quick turn asked of a tandem's cyclic tilted it over)
-        double capP = 0, capY = 0;
+        double capP = 0, capY = 0, ty = M.Dot(tq, L), pushY = 0; // (pushY: what turns it about their lift by their own pushes, a tail rotor's: all of it, the way asked)
         for (int i = 0; i < n; i++)
         {
             double hub = HubArm * rs[i].D.Diameter, mm = tilt[i] * .5 * full[i];
             void Cap(V3 t, double range) { double y = M.Dot(t, L); capP += (t - L * y).Len * range; capY += Math.Abs(y) * range; }
-            Cap(M.Cross(r[i], dirW[i]), .5 * full[i] * (1 + rs[i].D.Reverse));
+            { V3 t = M.Cross(r[i], dirW[i]); double y = M.Dot(t, L); capP += (t - L * y).Len * .5 * full[i] * (1 + rs[i].D.Reverse); pushY += Math.Abs(y) * full[i] * (y * ty >= 0 ? 1 : rs[i].D.Reverse); }
             Cap(M.Cross(r[i], e1[i]) + M.Cross(dirW[i], e1[i]) * hub, mm); Cap(M.Cross(r[i], e2[i]) + M.Cross(dirW[i], e2[i]) * hub, mm);
         }
-        double ty = M.Dot(tq, L); V3 tp = tq - L * ty;
+        V3 tp = tq - L * ty;
         if (tp.Len > CapShare * capP) tp = tp * (CapShare * capP / tp.Len);
-        ty = Math.Clamp(ty, -CapShare * capY, CapShare * capY);
+        double mostY = CapShare * capY + pushY; ty = Math.Clamp(ty, -mostY, mostY);
         V3 tqw = tp * sw + L * (ty * sy);
         var want = new double[] { ask, 0, 0, 0, tqw.X, tqw.Y, tqw.Z };
         double Mm(int k) => tilt[k / 3] * Math.Abs(x[k - k % 3]); // (a push across: at most its tilt x its push)

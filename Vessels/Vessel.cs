@@ -79,10 +79,13 @@ public sealed class Vessel
     /// <summary>The tilt its control fins' SAS holds (Propulsion.Apply): the way up as it saw it (its own frame) when the controls were let
     /// go: its pitch and bank, its course free; null: none yet.</summary>
     internal V3? FinHold;
+    /// <summary>Flown on its rotors with their help (Rotors.Assist): on, the climb the pilot asks for (-1..1, Shift / Ctrl), the height it holds (m
+    /// from the planet's middle; NaN: from where it is when let go).</summary>
+    public bool RotorHold; public double RotorClimb, RotorAlt = double.NaN; internal double RotorDown;
     /// <summary>Its loose water and ice (VesselWater; made when first looked at).</summary>
     internal VesselWater.Wet Wet;
     /// <summary>Resting on the ground: how long it has stayed put (within 3 cm and a quarter of a degree of where it was then).</summary>
-    internal double SteadyT; internal V3 SteadyAt, SteadyUp;
+    internal double SteadyT, StuckT; internal V3 SteadyAt, SteadyUp, StuckAt, StuckUp, StuckFwd;
     /// <summary>Where it was assembled: planet cell of local (0, 0, 0); Home = it has not moved since (it can be put back block for block).</summary>
     public bool Home; public int HomeB, HomeF, HomeX, HomeY, HomeZ;
     public int Count;

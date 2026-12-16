@@ -2652,3 +2652,23 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   climbs a step one block high; a jet at 60 m/s stops at a wall 12 blocks high; a helicopter stays under a ceiling one block thick.
 - **Gaps**: only a vessel's corners are looked at (a thin post can pass between them); a jet that hits a wall at 60 m/s loses one block (the
   first corner to hit takes up the whole vessel's speed): real wrecks belong to the fast collisions planned.
+
+## 60. Frame rate with many vehicles, and helicopters anyone can fly (2026-12-16)
+
+- **The drop**: the user's Vehicles world, after playing in it, ran at 143 FPS; parked vehicles at 399. All of it was vessel physics (5.6 ms a
+  frame). Two causes. Vessels that could not move but had their throttle open, or only leaned on something, were stepped for ever (a
+  helicopter on its back, a ship against a quay, a submarine on the sea's bed, a spent booster); and the ground contacts of a big hull
+  looked up thousands of its corners' blocks every step (the carrier: 3.5 ms a step), as its shortcut passed a box of corners only where
+  whole layers of a chunk were empty.
+- **Now**: a vessel held by the ground, a wall or the water that has not moved 5 cm or turned a quarter of a degree in 3 s, flown by nobody
+  and no autopilot, is at rest (its throttle closed). Contacts test each box of corners (as tight as its corners) against its chunks' solid
+  cells, a bit a cell, kept per chunk version; also for chunks not loaded (a ship sailing on with nobody near: saved or generated once).
+- **Measured** (the user's settings, RX 5700 XT): their world 143 to 698 FPS; a carrier under way 180 to 306; a carrier, a boat, a submarine, the
+  train and a helicopter all running about 200. --vesselprof WORLD [Vessel=throttle ...] prints what each vessel costs a step, part by part.
+- **Helicopters** (Rotors.Assist), with the SAS on, from the seat: Shift / Ctrl go up and down (7 and 5 m/s, slower near the ground), let go
+  and it holds its height; W / S ahead and back (25 m/s), Q / E sideways (12 m/s), let go and it stops and hovers; A / D turn it; set down, its
+  rotors idle. Z: up 20 m and hold. T (SAS off): by hand, as before. It leans at most 24 degrees, and its push makes up for the lean. The
+  throttle was the collective and the keys a turning speed: no height held itself, and W held four seconds flew it into the ground.
+  A tail rotor may now give all of its push (taking off it was held back, and the helicopter turned 30 degrees a second).
+- **Checks** (RotorTest, 13): the helicopter and the tandem flown so: up at 7 m/s without turning, height held within 0.1 m hovering and 1 m
+  at 24 m/s, stopped from that in 7 s, flown back over the pad and set down at 1.1 m/s.

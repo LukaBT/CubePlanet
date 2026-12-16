@@ -98,8 +98,8 @@ public static partial class DemoWorld
             }
         }
         Sign(7, -24, "north", "CAR", "SHIFT CTRL THROTTLE", "A D STEER  B BRAKE");
-        Sign(43, -24, "north", "HELICOPTER", "SHIFT CTRL LIFT", "W S TIP  A D TURN");
-        Sign(80, -24, "north", "TANDEM HELICOPTER", "SHIFT CTRL LIFT", "W S TIP  A D TURN");
+        Sign(43, -24, "north", "HELICOPTER", "SHIFT UP  CTRL DOWN", "W S FLY  A D TURN", "LET GO TO HOVER");
+        Sign(80, -24, "north", "TANDEM HELICOPTER", "SHIFT UP  CTRL DOWN", "W S FLY  A D TURN", "LET GO TO HOVER");
         Sign(40, -6, "north", "TRAIN", "SHIFT CTRL THROTTLE", "B BRAKE", "BENDS UNDER 30 M/S");
         Sign(-4, RunZ + 14, "north", "JET", "Z FULL THROTTLE", "HOLD S AT 60 M/S");
         Sign(-28, PadZ, "east", "STARSHIP", "SPACE LIGHTS ENGINES", "Z FULL THROTTLE", "TAB FLIGHT COMPUTER");

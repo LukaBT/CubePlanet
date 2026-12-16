@@ -158,6 +158,30 @@ public static partial class SelfTest
             Check(fwd > 15 && tiltHeld > 6 && Math.Abs(Alt(heli) - a0) < 10 && Math.Abs(fwd2) < 2,
                   $"up again, W held {tw:0.0} s tips its nose down; let go, the SAS holds it tipped ({tiltHeld:0.0} degrees on average) and it flies forward: {fwd:0.0} m/s after 15 s, staying at its height ({Alt(heli) - a0:+0.0;-0.0} m); S held until it is level, the SAS hovers it: {fwd2:0.0} m/s 15 s later");
 
+            // ---- helped (the SAS on, flown from the seat): Shift up and let go, it holds its height; W, it goes ahead as fast as asked and no
+            //      further over; let go, it stops; sideways; Ctrl down onto the pad, its rotors idle and it sleeps. The helicopter and the tandem
+            foreach (bool two in new[] { false, true })
+            {
+                Vessels.Clear(); GasRooms.Reset(); var ch = two ? Place(BuildTandem("tandem"), new V3(.5, 0, 6)) : Place(BuildHeli("helicopter"), new V3(.5, 0, 3)); int nc = ch.Count; Run(2);
+                double lean = 0, off = 0; V3 pad0 = ch.ToWorld(ch.CoM); void Lean() => lean = Math.Max(lean, Tilt(ch)); V3 Flown() => (ch.ToWorld(ch.CoM) - pad0) - U(ch) * M.Dot(ch.ToWorld(ch.CoM) - pad0, U(ch));
+                Rotors.Engage(ch); ch.RotorClimb = 1; V3 hUp = Fwd(ch); Run(8, () => { Lean(); Log(ch, "helped up"); }); double spun = Math.Abs(Heading(ch, hUp)); double vUp = Climb(ch); ch.RotorClimb = 0; Run(5, Lean); double hold = Alt(ch), drift0 = Flown().Len;
+                Run(15, () => { Lean(); off = Math.Max(off, Math.Abs(Alt(ch) - hold)); }); double leanHover = lean, offHover = off, shifted = Flown().Len - drift0; lean = 0;
+                ch.Pitch = -1; Run(10, () => { Lean(); off = Math.Max(off, Math.Abs(Alt(ch) - hold)); Log(ch, "helped ahead"); }); double go = M.Dot(Across(ch), Fwd(ch)); ch.Roll = 1; V3 hd = Fwd(ch); Run(3, Lean); double bend = Heading(ch, hd); ch.Pitch = ch.Roll = 0;
+                double ts2 = 0; while (Across(ch).Len > .5 && ts2 < 20) { Run(.1, () => { Lean(); off = Math.Max(off, Math.Abs(Alt(ch) - hold)); }); ts2 += .1; } Log(ch, "helped stopped");
+                ch.Yaw = -1; Run(5, Lean); double sideV = Across(ch).Len, ahead = Math.Abs(M.Dot(Across(ch), Fwd(ch))); ch.Yaw = 0; Run(6);
+                Check(vUp > 5 && offHover < 1 && shifted < 1.5 && leanHover < 6 && go > 18 && lean < 32 && off < 3 && Math.Abs(bend) > 35 && spun < 8 && ts2 < 10 && sideV > 5 && ahead < 2,
+                      $"flown with its SAS's help, the {(two ? "tandem" : "helicopter")}: Shift, up at {vUp:0.0} m/s, turning {spun:0} degrees meanwhile; let go it holds its height within {offHover:0.0} m, moving {shifted:0.0} m in 15 s; W held 10 s: {go:0} m/s ahead, leaning {lean:0} degrees at most, its height within {off:0.0} m; A with it turns it {Math.Abs(bend):0} degrees in 3 s; let go it stops in {ts2:0.0} s; sideways at {sideV:0.0} m/s");
+                // back over the pad and down
+                for (int i = 0; i < 900 && Flown().Len > 3; i++)
+                {   // (a pilot flying back: the keys by where the pad is)
+                    V3 to = -Flown(), fw2 = Fwd(ch), rt = M.Cross(fw2, U(ch)); double ff = M.Dot(to, fw2), rr = M.Dot(to, rt); ch.Pitch = -Math.Clamp(ff / 40, -1, 1); ch.Yaw = -Math.Clamp(rr / 20, -1, 1); Run(.1);
+                }
+                ch.Pitch = ch.Yaw = 0; Run(4); double away = Flown().Len, vDown = 0, hit = 0; ch.RotorClimb = -1; double td = 0; while (ch.RotorHold && td < 60) { double c0 = -Climb(ch), al0 = Alt(ch); Run(.1, () => Log(ch, "helped down")); td += .1; vDown = Math.Max(vDown, c0); if (al0 < 2.2) hit = Math.Max(hit, c0); }
+                ch.RotorClimb = 0; double tz = 0; while (!ch.Asleep && tz < 10) { Run(.1); tz += .1; }
+                Check(!ch.RotorHold && ch.Throttle == 0 && ch.Asleep && ch.Count == nc && vDown > 2 && hit < 1.2 && Tilt(ch) < 4,
+                      $"flown back over the pad ({away:0.0} m from where it stood), Ctrl held: down at {vDown:0.0} m/s at most, the last metre at {hit:0.0}; set down after {td:0} s its rotors idle and it sleeps, nothing broken");
+            }
+
             // ---- no tail rotor: the main rotor's torque turns it the other way and nothing holds it
             Vessels.Clear(); GasRooms.Reset();
             var bare = Place(BuildHeli("no tail rotor", false), new V3(.5, 0, 3)); thrI = .75; bare.Throttle = .75;

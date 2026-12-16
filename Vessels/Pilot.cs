@@ -20,6 +20,7 @@ public static class Pilot
     {
         if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
+        if (Helm && v.Sas && Rotors.Lifts(v)) { UI.Note("At the helm, on rotors. Shift / Ctrl up and down (let go: it holds its height), W/S ahead and back (let go: it stops), A/D turn, Q/E sideways, X rotors off, T flies it by hand, C camera, F leave", 8); return; }
         if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (rotors: how hard they lift; past zero: astern, with propellers or driven wheels), X stop, A/D steer, B brake, W/S pitch, Q/E roll, T SAS, C camera, F leave", 8); return; }
         UI.Note("Seated. Tab flight computer, 1-9 engine groups, W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
     }
@@ -31,7 +32,7 @@ public static class Pilot
     public static void Leave()
     {
         var v = V; V = null; if (v == null) return;
-        v.Pitch = v.Yaw = v.Roll = v.Brake = 0; v.RcsTurn = new V3(); v.SetRider(0, 0, 0, 0);
+        v.Pitch = v.Yaw = v.Roll = v.Brake = v.RotorClimb = 0; v.RcsTurn = new V3(); v.SetRider(0, 0, 0, 0);
         if (!P.on) return;
         V3 c = v.ToWorld(PX + .5, PY + .5, PZ + .5), up = M.Nrm(c);
         if (Vessels.All.Contains(v) && Riding.SpotNear(v, v.ToLocal(c), (PX, PY, PZ), M.Nrm(v.CellDir(PX, PY, PZ, PodUp(v))), out V3 feet, out var way))
@@ -75,6 +76,10 @@ public static class Pilot
         // the throttle: 0..1, or -1..1 with propellers or driven wheels (astern); crossing zero it stops there until the key is let go and pressed again
         V.Brake = Down(Keys.B) ? 1 : 0; // (the wheels' brakes, held)
         var pinf = VesselPhysics.Get(V); double thr = K(Keys.LeftShift, Keys.LeftControl), lo = pinf.Props.Count > 0 || pinf.Wheels.Any(w => w.D.Power > 0) ? -1 : 0;
+        if (V.Sas && !V.HoldSpin && Rotors.Lifts(V))
+        {   // on rotors, the SAS on: up and down, the height held between (Rotors.Assist)
+            V.RotorClimb = thr; if (thr > 0 && !V.RotorHold) Rotors.Engage(V); return;
+        }
         if (thr == 0) zeroHold = 0;
         else if (zeroHold == 0)
         {
@@ -95,11 +100,11 @@ public static class Pilot
                 if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V || DockAutopilot.V == V) UI.Note($"The {(DockAutopilot.V == V ? "docking autopilot has the controls (off: Tab, Docking)" : LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
                 else UI.Note(VesselSplit.Stage(V), 3);
                 return true;
-            case Keys.Z: V.Throttle = 1; return true;
+            case Keys.Z: if (V.Sas && !V.HoldSpin && Rotors.Lifts(V)) { Rotors.Engage(V, 20); UI.Note("Up 20 m, then it holds that height (Shift / Ctrl: up, down)", 3); return true; } V.Throttle = 1; return true;
             case Keys.R:
                 if (VesselPhysics.Get(V).Hooks.Count == 0) return false;
                 V.HookDown = !V.HookDown; UI.Note(V.HookDown ? "Tail hook down: it catches an arresting wire it passes over (R: up)" : "Tail hook up", 3); return true;
-            case Keys.X: V.Throttle = 0; return true;
+            case Keys.X: V.Throttle = 0; V.RotorHold = false; return true;
             case Keys.T: UI.Note(CycleSas(V), 3); return true;
             case Keys.C: Chase = !Chase; return true;
             case Keys.F: Leave(); return true;
@@ -223,9 +228,10 @@ public static class Pilot
     {
         if (inf.Rotors.Count == 0) return ""; double lift = 0, pw = 0, got = 0; int on = 0;
         foreach (var c in inf.Rotors) { lift += M.Dot(c.Fw, up); pw += c.Power; if (v.Entity(c.X, c.Y, c.Z) is { } e && e.Num("load") > 0) { on++; got += e.Num("powered"); } }
-        if (on == 0) return $"\nROTORS {inf.Rotors.Count}: STILL (THROTTLE: COLLECTIVE)";
+        bool helped = v.Sas && !v.HoldSpin && Rotors.Lifts(v);
+        if (on == 0) return $"\nROTORS {inf.Rotors.Count}: STILL ({(helped ? "SHIFT: TAKE OFF" : "THROTTLE: COLLECTIVE")})";
         double w = v.Mass * PlanetBody.Gravity(r);
-        return $"\nROTORS {inf.Rotors.Count}: LIFT {lift / 1000:0.0} KN ({lift / Math.Max(w, 1) * 100:0}% OF ITS WEIGHT)  POWER {pw / 1000:0} KW{(got < on * .99 ? $" (POWERED {got / on * 100:0}%)" : "")}{(Rotors.Hovering(v) ? "  HOVERING" : "")}";
+        return $"\nROTORS {inf.Rotors.Count}: LIFT {lift / 1000:0.0} KN ({lift / Math.Max(w, 1) * 100:0}% OF ITS WEIGHT)  POWER {pw / 1000:0} KW{(got < on * .99 ? $" (POWERED {got / on * 100:0}%)" : "")}{(helped && v.RotorHold ? $"\n  SHIFT CTRL: UP DOWN{(v.RotorClimb == 0 && !double.IsNaN(v.RotorAlt) ? $" (HOLDING {v.RotorAlt - R:0} M)" : "")}  W S: AHEAD BACK  A D: TURN  Q E: SIDEWAYS  T: BY HAND" : Rotors.Hovering(v) ? "  HOVERING" : "")}";
     }
     /// <summary>HUD lines while flying.</summary>
     public static string HudLine()
