@@ -2651,7 +2651,7 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   45 degrees, its propellers running on, stops at its face (3 cm into it, 0.16 m up); a car into a wall at 8 m/s likewise; a car still
   climbs a step one block high; a jet at 60 m/s stops at a wall 12 blocks high; a helicopter stays under a ceiling one block thick.
 - **Gaps**: only a vessel's corners are looked at (a thin post can pass between them); a jet that hits a wall at 60 m/s loses one block (the
-  first corner to hit takes up the whole vessel's speed): real wrecks belong to the fast collisions planned.
+  first corner to hit takes up the whole vessel's speed; changed since: section 61).
 
 ## 60. Frame rate with many vehicles, and helicopters anyone can fly (2026-12-16)
 
@@ -2672,3 +2672,37 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   A tail rotor may now give all of its push (taking off it was held back, and the helicopter turned 30 degrees a second).
 - **Checks** (RotorTest, 13): the helicopter and the tandem flown so: up at 7 m/s without turning, height held within 0.1 m hovering and 1 m
   at 24 m/s, stopped from that in 7 s, flown back over the pad and set down at 1.1 m/s.
+
+## 61. Explosions, explosives, and crashes that wreck (2026-12-16)
+
+- **One rule** (Physics/Explosions.cs), on the ground, a vessel, in the air, under water and in space. An explosion is so many kg of TNT
+  (4.184 MJ each). Its energy goes out along rays spread evenly (up to 7,238, traced on all cores), thins with the square of the distance,
+  and the air soaks up the rest over 8 x kg^1/3 m (water twice that). A block takes what the rays through it carry: under its toughness it
+  stands and shields what is behind it; over, it breaks and the surplus goes on. The planet's blocks and every vessel's, in one pass.
+- **Toughness**: a block's "blast" (kJ) in its definition, else 320 x mass x crash_speed J. Dirt and stone are set so craters are as big as
+  real ones (1.6 t: some 620 blocks of dirt, 170 of stone). Glass 4, planks 400, bricks 600, stone bricks 4,000, reinforced glass 900.
+- **Pushed**: what stands takes the blast's impulse on each face it meets, so vessels are thrown and turned by where they were hit; in a
+  vacuum only the explosive's own gas pushes. Animals are hurt by its pressure, the player is thrown (and told if it would have killed).
+- **Charges** ("charge": kg, fuse, impact, sensitive): dynamite (5 kg, 4 s), demolition charge (100 kg, 8 s), TNT (1,600 kg, 12 s). Right
+  click lights the fuse, again puts it out, and says how far is safe. Goes off too: by a blast that reaches it, or by a hit (12 to 15 m/s):
+  a bomb is a charge dropped from a decoupler. **Detonator**: right click links a charge (ground or vessel), right click elsewhere fires all
+  linked within 5 km.
+- **Fuel**: tanks opened by a blast or a crash let out what they hold. Of fuel and the oxygen it needs a tenth has mixed when it lights (less
+  in big tanks), the rest burns as a fireball; fuel alone burns in air, not in space; what spilled lingers 12 s for a tank opened later.
+- **Crashes**: a corner over its block's crash speed is crushed and the vessel comes on, row after row, each taking its toughness out of the
+  speed (a jet into a wall at 60 m/s lost one block of 64 before, some 45 now). Water over 30 m/s is hard: part of the speed its drag takes
+  breaks the foremost blocks (a jet dived into the sea at 78 m/s floated up whole). Opened tanks go off, so a crash can explode.
+- **Looks**: flash, fireball (drawn at most 45 m), smoke, flying bits, and a shake that comes with the sound's delay.
+- **Kept smooth**: at most 14 loose pieces of three blocks or fewer stay as vessels; craters open over a few frames; for 12 s after a blast
+  vessels' time may run slower than the clock rather than the game stand still. The worst case, the fuelled Starship (73 t of TNT at once,
+  8 explosions): 151 FPS on average over the run, frames of 60 to 210 ms for about 1.5 s. 1.6 t on the ground: about 70 ms once.
+- **Moving water was slow** for another reason: each water face a chunk's mesher drew asked the flow record for its Count, which takes all the
+  dictionary's locks, and the main thread stood in line about a millisecond for every move. Now a flag (WaterFlow.Any): after a jet's crash
+  into the sea the worst frame went from 305 to 54 ms.
+- **A vessel whose place is no number** (a splinter spun up without end crashed the game once) is now lost with a line in the log, and
+  nothing turns faster than 50 rad/s.
+- **Blast range** in the Vehicles world: beside the runway, a hut, a wall to stand behind and one of each charge, a chest with more and the
+  detonator (what the player carries has its weight: with 64 TNT, 100 t, no helicopter lifts; the helm now says so). CP_PLAY: goto=block,m, slot=n, use, blast, blow, report.
+- **Checks**: BlastTest (8) and WallTest's jet into a wall and into the sea.
+- **Gaps**: no sound, the player has no health, fires don't spread, water shows no shock wave, and a 5 km/s impact is still worked out as a
+  slow crash (the fast collisions planned next).

@@ -12,6 +12,8 @@ namespace CubePlanet;
 /// <item>turn=yaw,pitch: the view turned (degrees)</item>
 /// <item>pic=name: a picture, CP_PLAYSHOT_name.png (CP_PLAYSHOT: the path's start), and a line of what is happening</item>
 /// <item>set=Name,throttle: a vessel's throttle (someone at its helm); sit=Name: into a vessel's seat</item>
+/// <item>blast=kg,ahead,right,up: an explosion there from the eyes (m); blow=Vessel,kg,x,y,z: one at a vessel's local point; report: what the last explosion did</item>
+/// <item>goto=block,m: the player so far before the nearest charge (or chest) of that kind, looking at it; slot=n: the hotbar's; use: a right click</item>
 /// <item>log: that line alone; quit: the bench ends</item>
 /// </list>
 /// Each second a PLAY line: the player (aboard what, flying, height over it) and the vessel being flown.
@@ -19,7 +21,7 @@ namespace CubePlanet;
 public static class PlayScript
 {
     static readonly List<(double t, string a, string arg)> steps = Parse(Environment.GetEnvironmentVariable("CP_PLAY"));
-    static int next; static double lastLog = -1;
+    static int next; static double lastLog = -1, lastEl;
     static readonly HashSet<Keys> held = new();
     static (double p, double r, double y)? stick;
     public static bool Active => steps.Count > 0;
@@ -40,6 +42,7 @@ public static class PlayScript
     /// <summary>One frame at el s: the steps due now (press: a key typed into the game).</summary>
     public static void Step(double el, Action<Keys> press)
     {
+        double gap = (el - lastEl) * 1000; lastEl = el; if (gap > 60 && el > 4) Console.WriteLine($"PLAY {el,5:0.0}s a frame of {gap:0} ms ({Explosions.Count} explosions, the last {Explosions.Last.Kg:0} kg: rays {Explosions.Last.RayMs:0}, breaking {Explosions.Last.BreakMs:0} ms; {Vessels.All.Count} vessels)");
         while (next < steps.Count && steps[next].t <= el && Gpu.ShotPath == null)
         {
             var (t, a, arg) = steps[next++];
@@ -64,7 +67,22 @@ public static class PlayScript
                             }
                         break;
                     }
-                case "log": Say(el, arg); break;
+                case "blast": { var n = Nums(arg); V3 f = C.f, u = C.u, c = new V3(C.x, C.y, C.z) + f * n[1] + C.rt * n[2] + u * n[3]; Explosions.Set(n[0], 0, c, what: "script"); Say(el, $"{n[0]} kg of TNT, {n[1]} m ahead"); break; }
+                case "blow": { var kv = arg.Split(','); if (Vessels.All.FirstOrDefault(o => o.Name == kv[0]) is { } bv) { double N(int i) => double.Parse(kv[i], System.Globalization.CultureInfo.InvariantCulture); Explosions.Set(N(1), 0, bv.ToWorld(new V3(N(2), N(3), N(4))), what: "script"); } Say(el, $"a charge on {arg}"); break; }
+                case "report": { var r = Explosions.Last; Say(el, $"{Explosions.Count} explosions; the last {r.Kg:0} kg ({r.What}), fire {r.Fire:0} kg: {r.Ground} blocks of the ground, {r.Aboard} of vessels, {r.Pieces} pieces, {r.Set} charges set off, {r.Rays} rays to {r.Reach:0} m, {r.Ms:0} ms (rays {r.RayMs:0}, breaking {r.BreakMs:0}); {Vessels.All.Count} vessels ({Vessels.All.Count(v => !v.Asleep)} awake)"); break; }
+                case "goto":
+                    {   // before the nearest block of that kind that keeps something (a charge, a chest)
+                        var kv = arg.Split(','); int want = GameAssets.BlockReg.Id(kv[0]); double off = kv.Length > 1 ? Nums(kv[1])[0] : 3; V3 me = PlayerPhysics.P.p; if (Pilot.Seated) Pilot.Leave();
+                        if (BlockStates.entities.Values.Where(e => e.BlockId == want && e.Pos.Vessel == null).OrderBy(e => (e.Pos.Center - me).Len2).FirstOrDefault() is { } g)
+                        {
+                            V3 c = g.Pos.Center, u = M.Nrm(c), o = me - c; o = M.Nrm(o - u * M.Dot(o, u)); var P = PlayerPhysics.P; P.ride = null; P.p = c - u * .45 + o * off; P.vh = new V3(); P.vu = 0;
+                            V3 eye = P.p + u * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.u = u; C.f = M.Nrm(c - eye);
+                        }
+                        Say(el, $"before {arg}"); break;
+                    }
+                case "slot": PlayerInventory.Selected = int.Parse(arg); break;
+                case "use": BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;
+                case "log": Say(el, $"{arg} note: {UI.NoteText}"); break;
                 case "quit": Quit = true; break;
             }
         }

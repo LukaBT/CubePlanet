@@ -281,6 +281,9 @@
     },
     {
       "name": "tropical_fish_spawner"
+    },
+    {
+      "name": "detonator"
     }
   ]
 }

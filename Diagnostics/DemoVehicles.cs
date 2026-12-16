@@ -4,7 +4,8 @@ namespace CubePlanet;
 /// --demovehicles [NAME] [--rebuild] (NAME: "Vehicles"): every kind of vehicle in one world (VESSELS.md section 58), on a planet of the
 /// game's own size, each with a sign that says its keys: a base of asphalt a block over the open sea with a car, a helicopter and a tandem,
 /// a runway 1 km long with the jet at its start, a Starship on its launch pad, a train on its loop beside it, and at its dock a motorboat, a
-/// submarine and the aircraft carrier with a jet on its catapult and a lander on its pad. The player stands on the apron.
+/// submarine and the aircraft carrier with a jet on its catapult and a lander on its pad; beside the runway a blast range (section 61). The
+/// player stands on the apron.
 /// --rebuild: a world of that name made by this command before is made anew: the new one is built first, then the old one moved to
 /// world_backups (nothing is deleted) and the new one put in its place. Any other world is left alone.
 /// </summary>
@@ -43,6 +44,13 @@ public static partial class DemoWorld
         for (int x = PadX - 12; x <= RunEnd; x++) for (int z = DockZ; z <= -4; z++)
                 if (Ground(x, z) && !(Ground(x - 1, z) && Ground(x + 1, z) && Ground(x, z - 1) && Ground(x, z + 1))) for (int y = -3; y <= 0; y++) Cell(x, y, z, stone);
         foreach (var (x, z) in track) Cell(x, 1, z, rail);
+        // ---- the blast range beside the runway: earth four blocks deep (it craters; a hundred metres to the nearest vehicle), a hut with glass
+        //      windows, a concrete wall to stand behind, and a charge of each kind
+        const int RX = 210, RZ = -27; int dirt = Id("dirt"), grass = Id("grass"), wallB = Id("concrete_white"), planks = Id("oak_planks"), glass = Id("glass");
+        for (int x = RX; x <= RX + 70; x++) for (int z = RZ; z <= -6; z++) for (int y = -3; y <= 1; y++) Cell(x, y, z, x == RX || x == RX + 70 || z == -6 ? stone : y == 1 ? grass : dirt);
+        for (int x = 0; x < 6; x++) for (int z = 0; z < 6; z++) for (int y = 0; y <= 4; y++)
+                { bool edge = x is 0 or 5 || z is 0 or 5, window = y is 1 or 2 && (x is 2 or 3 || z is 2 or 3), door = z == 0 && x == 1 && y < 2; if (y == 4 || edge && !door) Cell(RX + 44 + x, 2 + y, -18 + z, y < 4 && window ? glass : planks); }
+        for (int z = -20; z <= -14; z++) for (int y = 2; y <= 4; y++) for (int x = 0; x < 2; x++) Cell(RX + 12 + x, y, z, wallB);
         Vessels.Clear(); GasRooms.Reset(); P.on = false; LandingAutopilot.Pads.Clear(); LandingAutopilot.HasPad = false;
         V3 Top(int x, int z) { V3 c = At(x, 2, z).Center; return c - M.Nrm(c) * .5; }
         var (axg, _, _) = At(50, 2, RunZ).Axes(); V3 uMid = M.Nrm(Top(50, RunZ)), along = M.Nrm(axg - uMid * M.Dot(axg, uMid));
@@ -106,6 +114,13 @@ public static partial class DemoWorld
         Sign(20, DockZ + 1, "south", "MOTORBOAT", "SHIFT CTRL THROTTLE", "A D STEER");
         Sign(28, DockZ + 1, "south", "SUBMARINE BY THE PIER", "N DIVE  H RISE", "SHIFT CTRL THROTTLE");
         Sign(95, DockZ + 1, "south", "CARRIER  UP THE STEPS", "JET  Z CATAPULT  S UP", "LANDER  SPACE Z", "P LANDS IT BACK");
+
+        Sign(RX + 5, -10, "north", "BLAST RANGE", "RIGHT CLICK A CHARGE", "TO LIGHT ITS FUSE", "STAND BEHIND THE WALL");
+        for (int k = 0; k < 5; k++) Put(RX + 24 + k * 2, 2, -22, "dynamite");
+        Put(RX + 40, 2, -15, "demolition_charge"); Put(RX + 60, 2, -15, "tnt");
+        // (more of them in a chest there, not in hand: what the player carries has its weight, and 64 TNT are 100 t no helicopter lifts)
+        Put(RX + 8, 2, -18, "chest", "north"); var kit = new (string item, int n)[] { ("detonator", 1), ("dynamite", 64), ("demolition_charge", 32), ("tnt", 16) };
+        for (int i = 0; i < kit.Length; i++) E(RX + 8, 2, -18).Inv("slots")[i] = new ItemStack(GameAssets.ItemReg.Id(kit[i].item), kit[i].n);
 
         Console.WriteLine($"DEMOVEHICLES site: band {bi} face {f} x {x0} z {z0} y {y0}; {Vessels.All.Count} vessels:");
         foreach (var v in Vessels.All) Console.WriteLine($"DEMOVEHICLES   {v.Name}: {v.Mass / 1000:0.0} t, {v.Count} blocks, {(v.Asleep ? "at rest" : $"NOT SETTLED ({v.Vel.Len:0.00} m/s)")}");

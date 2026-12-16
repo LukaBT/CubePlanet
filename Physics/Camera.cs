@@ -80,7 +80,11 @@ public static class Camera
         }
         C.rt = M.Nrm(M.Cross(C.f, C.u)); C.up = M.Cross(C.rt, C.f);
         visTan = Math.Tan(C.fov / 2);
-        C.vp = M.Mul(M.VkPersp(C.fov, C.asp, C.near), M.Look(C.f, C.u));
+        V3 lf = C.f, lu = C.u; if (Explosions.Shaking > 0 && !C.orbit)
+        {   // a blast shakes the view (only as it is drawn: where it looks stays)
+            double t = Environment.TickCount64 * .001, a = Explosions.Shaking * .25; lf = M.Nrm(lf + C.rt * (Math.Sin(t * 47) * a) + C.up * (Math.Sin(t * 61 + 1) * a)); lu = M.Nrm(lu + C.rt * (Math.Sin(t * 39 + 2) * a * .6)); lu = M.Nrm(lu - lf * M.Dot(lu, lf));
+        }
+        C.vp = M.Mul(M.VkPersp(C.fov, C.asp, C.near), M.Look(lf, lu));
     }
     public static bool Vis(double wx, double wy, double wz, double rad)
     {

@@ -623,7 +623,7 @@ public static class Mesher
                         if (dark) { I = gx[fc + 6]; Interlocked.Increment(ref StatDarkFaces); } // no light at all: deep in a cave
                         if (A == vs) Interlocked.Increment(ref StatFaces);
                         int fst = StAt(x, y, z); float lay = Varies(id, fst) ? LayTex(id, Variant(id, fst).Faces[fc]) : Lay(id, fc);
-                        int flow = wt && WaterFlow.Cells.Count > 0 ? FlowBits(x, y, z, fc) : 0;
+                        int flow = wt && WaterFlow.Any ? FlowBits(x, y, z, fc) : 0;
                         // ambient occlusion: per corner, count the opaque blocks touching it in the layer in front of the face (2 sides + diagonal)
                         bool doAO = aoOn && !wt && !isT && OPQ[id] != 0;
                         if (doAO)

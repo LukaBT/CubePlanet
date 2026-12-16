@@ -81,6 +81,13 @@ public static partial class SelfTest
             }
             Fill(180, 183, 2, 13, -30, 30, 0);
 
+            // ---- into the sea: a jet dived into it at 80 m/s breaks up; set down on it at 8 m/s it floats whole
+            {
+                int Dive(double speed, out double left) { Vessels.Clear(); GasRooms.Reset(); V3 sea = At(-30, 0, 0).Center, down = -M.Nrm(sea); var jet = Place(BuildJetOnWheels("jet"), M.Nrm(sea) * (surf + 20), new V3(.5, 0, 5), face); if (speed > 20) { V3 f0 = M.Nrm(down * 2 + face); jet.Ez = -f0; jet.Ex = M.Nrm(M.Cross(M.Nrm(sea), jet.Ez)); jet.Ey = M.Cross(jet.Ez, jet.Ex); jet.Vel = f0 * speed; } else { jet.Pos += down * 16; jet.Vel = down * speed; } int n0 = jet.Count; Run(4); left = Vessels.All.Sum(v => v.Count); return n0; }
+                int n1 = Dive(80, out double wreck), n2 = Dive(8, out double whole);
+                Check(wreck < n1 * .85 && whole == n2, $"a jet dived into the sea at 80 m/s breaks up ({wreck:0} of its {n1} blocks left, {Explosions.Count} explosions so far); coming down on it at 8 m/s it stays whole ({whole:0})");
+            }
+
             // ---- a helicopter lifting off under a ceiling one block thick: it stops under it
             Fill(205, 235, 12, 12, -15, 15, stone);
             {

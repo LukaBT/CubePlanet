@@ -69,6 +69,19 @@ public static class VesselContacts
     static V3 L(Vessel v, V3 w) { if (!pose.TryGetValue(v, out var p)) return v.ToLocal(w); V3 d = w - p.pos; return new V3(M.Dot(d, p.ex), M.Dot(d, p.ey), M.Dot(d, p.ez)); }
     static V3 Centre(Vessel v) => W(v, new V3((v.MinX + v.MaxX + 1) * .5, (v.MinY + v.MaxY + 1) * .5, (v.MinZ + v.MaxZ + 1) * .5));
 
+    /// <summary>A vessel's cell hit something at so many m/s: a charge there or beside it goes off if that is enough for it.</summary>
+    public static void Struck(Vessel v, (int x, int y, int z) c, double speed)
+    {
+        for (int k = -1; k < 6; k++)
+        {
+            int x = c.x, y = c.y, z = c.z; if (k >= 0) (x, y, z) = v.Next(x, y, z, k, out _);
+            int id = v.Get(x, y, z); if (ChargeBehavior.Is(id) && speed >= DEFS[id].Vessel.Charge.Impact && v.Entity(x, y, z) is { } e) pending.Add((e, v.ToWorld(v.Point(x + .5, y + .5, z + .5))));
+        }
+    }
+    static readonly List<(BlockEntity e, V3 at)> pending = new();
+    /// <summary>Those struck go off (after the step: they leave their vessel).</summary>
+    public static void FireStruck() { if (pending.Count == 0) return; var l = pending.GroupBy(q => q.e).Select(q => q.First()).ToList(); pending.Clear(); foreach (var (e, at) in l) if (e.Pos.Id == e.BlockId) ChargeBehavior.Fire(e); else Explosions.Set(DEFS[e.BlockId].Vessel.Charge.Kg, 0, at, what: DEFS[e.BlockId].Name); } // (or the hit broke it: there)
+
     /// <summary>Is u above v, against the gravity there (resting on it)?</summary>
     static bool OnTopOf(Vessel u, Vessel v)
     {
@@ -174,8 +187,8 @@ public static class VesselContacts
             int id = o.Get(cell.x, cell.y, cell.z); if (id == 0 || speed <= (DEFS[id]?.CrashSpeed ?? 10)) return;
             if (!broken.TryGetValue(o, out var s)) broken[o] = s = new(); s.Add(cell);
         }
-        foreach (var c in hits) { Hurt(c.Owner, c.OwnCell, c.Impact); Hurt(c.Other, c.OtherCell, c.Impact); }
-        foreach (var (o, cells) in broken) if (Vessels.All.Contains(o)) VesselSplit.Break(o, cells);
+        foreach (var c in hits) { if (c.Impact > 2) { Struck(c.Owner, c.OwnCell, c.Impact); Struck(c.Other, c.OtherCell, c.Impact); } Hurt(c.Owner, c.OwnCell, c.Impact); Hurt(c.Other, c.OtherCell, c.Impact); }
+        foreach (var (o, cells) in broken) if (Vessels.All.Contains(o)) Explosions.Wreck(o, cells, false);
         return hits.Count;
         } finally { ProfSolve += System.Diagnostics.Stopwatch.GetTimestamp() - ts0; }
     }

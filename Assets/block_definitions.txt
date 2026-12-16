@@ -331,6 +331,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 1200,
           "growth": {
             "leaves": "base:oak_leaves",
             "leaf_max": 45
@@ -1925,6 +1926,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 1200,
           "growth": {
             "leaves": "base:birch_leaves",
             "leaf_max": 45
@@ -1991,6 +1993,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 1200,
           "growth": {
             "leaves": "base:spruce_leaves",
             "leaf_max": 45
@@ -2057,6 +2060,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 1200,
           "growth": {
             "leaves": "base:jungle_leaves",
             "leaf_max": 45
@@ -2123,6 +2127,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 1200,
           "growth": {
             "leaves": "base:acacia_leaves",
             "leaf_max": 45
@@ -2184,7 +2189,8 @@
           "mass": 750,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 400
         },
         "instance_state": {}
       }
@@ -2242,7 +2248,8 @@
           "mass": 450,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 400
         },
         "instance_state": {}
       }
@@ -2300,7 +2307,8 @@
           "mass": 830,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 400
         },
         "instance_state": {}
       }
@@ -2358,7 +2366,8 @@
           "mass": 650,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 400
         },
         "instance_state": {}
       }
@@ -2416,7 +2425,8 @@
           "mass": 2400,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "blast": 4000
         },
         "instance_state": {}
       }
@@ -2474,7 +2484,8 @@
           "mass": 2400,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "blast": 4000
         },
         "instance_state": {}
       }
@@ -2532,7 +2543,8 @@
           "mass": 2400,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "blast": 4000
         },
         "instance_state": {}
       }
@@ -2588,6 +2600,7 @@
               "count": 1
             }
           ],
+          "blast": 4,
           "mass": 2500,
           "airtight": true,
           "drag_cd": 1.05,
@@ -2647,6 +2660,7 @@
               "count": 1
             }
           ],
+          "blast": 900,
           "mass": 3000,
           "airtight": true,
           "pressure_rating": 3,
@@ -5645,6 +5659,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 1200,
           "growth": {
             "leaves": "base:cherry_leaves",
             "leaf_max": 45
@@ -5706,7 +5721,8 @@
           "mass": 630,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 400
         },
         "instance_state": {}
       }
@@ -5769,6 +5785,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 1200,
           "growth": {
             "leaves": "base:palm_leaves",
             "leaf_max": 45
@@ -5830,7 +5847,8 @@
           "mass": 550,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 400
         },
         "instance_state": {}
       }
@@ -7292,7 +7310,8 @@
           "mass": 375,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 200
         },
         "instance_state": {
           "half": {
@@ -7528,7 +7547,8 @@
           "mass": 1200,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "blast": 2000
         },
         "instance_state": {
           "half": {
@@ -8273,7 +8293,8 @@
           "mass": 562.5,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 300
         },
         "instance_state": {
           "half": {
@@ -9029,7 +9050,8 @@
           "mass": 1800,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "blast": 3000
         },
         "instance_state": {
           "half": {
@@ -11143,7 +11165,8 @@
           "mass": 281,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 60
         },
         "instance_state": {
           "half": {
@@ -11610,7 +11633,8 @@
           "mass": 375,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "blast": 200
         },
         "instance_state": {}
       }
@@ -11758,7 +11782,8 @@
           "mass": 1200,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "blast": 2000
         },
         "instance_state": {}
       }
@@ -32617,7 +32642,8 @@
           "mass": 900,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "blast": 600
         },
         "instance_state": {}
       }
@@ -32659,7 +32685,8 @@
           "mass": 900,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "blast": 600
         },
         "instance_state": {}
       }
@@ -32701,7 +32728,8 @@
           "mass": 1600,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "blast": 600
         },
         "instance_state": {}
       }
@@ -32743,7 +32771,8 @@
           "mass": 1600,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "blast": 600
         },
         "instance_state": {}
       }
@@ -32785,7 +32814,8 @@
           "mass": 1600,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "blast": 600
         },
         "instance_state": {}
       }
@@ -34473,6 +34503,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 600,
           "boxes": [
             {
               "x": 0,
@@ -35232,6 +35263,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "blast": 600,
           "boxes": [
             {
               "x": 0,
@@ -39827,6 +39859,7 @@
               "count": 1
             }
           ],
+          "blast": 4,
           "mass": 250,
           "airtight": true,
           "drag_cd": 1.05,
@@ -42970,6 +43003,316 @@
           "placement_facing": "away"
         },
         "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "dynamite",
+      "id": 365,
+      "name": "Dynamite (5 kg)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "dynamite"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            45
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "wood_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "dynamite",
+              "count": 1
+            }
+          ],
+          "mass": 6,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.3,
+              "y": 0,
+              "z": 0.36,
+              "w": 0.4,
+              "h": 0.42,
+              "d": 0.28,
+              "textures": {
+                "all": "dynamite",
+                "top": "tnt_top",
+                "bottom": "tnt_top"
+              }
+            },
+            {
+              "x": 0.48,
+              "y": 0.42,
+              "z": 0.48,
+              "w": 0.04,
+              "h": 0.2,
+              "d": 0.04,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "charge",
+          "charge": {
+            "tnt": 5,
+            "fuse": 4,
+            "impact": 15
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.28,
+                "y": 0,
+                "z": 0.34,
+                "w": 0.44,
+                "h": 0.5,
+                "d": 0.32
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.28,
+                "y": 0,
+                "z": 0.34,
+                "w": 0.44,
+                "h": 0.5,
+                "d": 0.32
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "fuse": {
+            "type": "number",
+            "default": 0
+          },
+          "linked": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "demolition_charge",
+      "id": 366,
+      "name": "Demolition Charge (100 kg)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "charge_side"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            45
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "wood_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "demolition_charge",
+              "count": 1
+            }
+          ],
+          "mass": 115,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.12,
+              "y": 0,
+              "z": 0.12,
+              "w": 0.76,
+              "h": 0.6,
+              "d": 0.76,
+              "textures": {
+                "all": "charge_side",
+                "top": "tnt_top",
+                "bottom": "charge_side"
+              }
+            },
+            {
+              "x": 0.4,
+              "y": 0.6,
+              "z": 0.4,
+              "w": 0.2,
+              "h": 0.08,
+              "d": 0.2,
+              "textures": {
+                "all": "appliance_black"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "charge",
+          "charge": {
+            "tnt": 100,
+            "fuse": 8,
+            "impact": 12
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.12,
+                "y": 0,
+                "z": 0.12,
+                "w": 0.76,
+                "h": 0.68,
+                "d": 0.76
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.12,
+                "y": 0,
+                "z": 0.12,
+                "w": 0.76,
+                "h": 0.68,
+                "d": 0.76
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "fuse": {
+            "type": "number",
+            "default": 0
+          },
+          "linked": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tnt",
+      "id": 367,
+      "name": "TNT (1,600 kg)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "tnt_side"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            45
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "wood_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tnt",
+              "count": 1
+            }
+          ],
+          "mass": 1650,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 1,
+              "d": 1,
+              "textures": {
+                "all": "tnt_side",
+                "top": "tnt_top",
+                "bottom": "tnt_top"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "charge",
+          "charge": {
+            "tnt": 1600,
+            "fuse": 12,
+            "impact": 12
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "fuse": {
+            "type": "number",
+            "default": 0
+          },
+          "linked": {
+            "type": "number",
+            "default": 0
+          }
+        }
       }
     }
   ]

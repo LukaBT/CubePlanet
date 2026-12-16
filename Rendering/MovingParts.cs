@@ -20,7 +20,7 @@ public static class MovingParts
     }
     static void DrawInner()
     {
-        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0) || C.orbit) return;
+        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0 && Explosions.Fx.Count == 0) || C.orbit) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
         float day = (float)RingDay.Now; Gpu.PushR(0, 0, 0, 0, 0, 0, day, 0); // a ring's daylight for what is drawn aboard (uVA.z; the vessels' sections push theirs)
@@ -33,6 +33,7 @@ public static class MovingParts
         quads = AddSigns(org, quads);
         quads = AddBelts(org, quads);
         long tv0 = System.Diagnostics.Stopwatch.GetTimestamp(); AddVessels(org); VesTicks += System.Diagnostics.Stopwatch.GetTimestamp() - tv0;
+        AddBlasts(org);
         long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
         Flush(org);
     }
@@ -792,6 +793,24 @@ public static class MovingParts
             }
         }
         return quads;
+    }
+
+    /// <summary>Explosions (Explosions.Fx): fire, smoke, spray and flying bits of blocks, each a turning cube.</summary>
+    static void AddBlasts(V3 org)
+    {
+        if (Explosions.Fx.Count == 0) return; Flush(org);
+        float fire = LayTex(Lava, TEXF[Lava * 6]), smoke = LayTex(OakLeaves, GameAssets.BlockTex("smoke_dark")), ash = LayTex(OakLeaves, GameAssets.BlockTex("smoke_light")), water = LayTex(Water, TEXF[Water * 6 + 2]);
+        int[][] F = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } }; var cs = new V3[8]; V3 cam = new(C.x, C.y, C.z);
+        foreach (var b in Explosions.Fx)
+        {
+            if (b.T < 0 || (b.P - cam).Len2 > 4e6) continue; if (QN + 12 > MaxQuads) Flush(org);
+            double q = b.T / b.Life, s = b.Size * (b.Kind == 0 ? Math.Min(1, b.T * 14 + .3) * (1 - q * q * .7) : b.Kind == 1 ? Math.Min(1, .35 + q * 2) * (1 - Math.Max(0, q - .45) / .55) : b.Kind == 3 ? 1 - q : Math.Min(1, (1 - q) * 5)) * .5; if (s < .01) continue;
+            float lay = b.Kind == 0 ? (q < .72 ? fire : smoke) : b.Kind == 1 ? (q < .35 + b.Spin * .1 ? smoke : ash) : b.Kind == 3 ? water : LayTex(b.Id, TEXF[b.Id * 6]);
+            double a = b.Spin * b.T + b.Size * 9, c = Math.Cos(a), n = Math.Sin(a); V3 x = new(c, n * .6, n * .8), y = M.Nrm(M.Cross(new V3(-n * .3, .9, c * .4), x)), z = M.Cross(x, y), p = b.P - org;
+            for (int i = 0; i < 8; i++) cs[i] = p + x * ((i & 1) != 0 ? s : -s) + y * ((i & 2) != 0 ? s : -s) + z * ((i & 4) != 0 ? s : -s);
+            foreach (var f in F) { V3 u = cs[f[0]], v = cs[f[1]], w = cs[f[2]], d = cs[f[3]]; Quad(u, v, w, d, M.Nrm(M.Cross(w - u, d - v)), lay); }
+        }
+        Flush(org);
     }
 
     /// <summary>Sprinklers that just sprayed (<see cref="SprinklerBehavior"/>): water drops flying out in turning arcs to the edge of its reach.</summary>

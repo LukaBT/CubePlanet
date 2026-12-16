@@ -20,6 +20,9 @@ public static class WaterFlow
     }
     // read by the mesher on worker threads, written on the main thread
     public static readonly ConcurrentDictionary<long, Rec> Cells = new();
+    /// <summary>Some water moves (the mesher asks for every water face: the dictionary's own Count takes all its locks, and the main thread, adding a
+    /// move, stood a millisecond in line behind the workers for each).</summary>
+    public static volatile bool Any;
     public static double Now; // simulation clock (seconds)
 
     /// <summary>units of water moved from cell 'from' by (dx, dy, dz): counted for both cells.</summary>
@@ -35,7 +38,7 @@ public static class WaterFlow
     static void Add(long k, int b, int f, int x, int y, int z, int dx, int dy, int dz, double units)
     {
         var r = Cells.GetOrAdd(k, _ => new Rec { b = b, f = f, x = x, y = y, z = z, t = Now });
-        Decay(r);
+        Any = true; Decay(r);
         double a = units / Tau; r.fx += dx * a; r.fz += dz * a; if (dy < 0) r.fall += a;
     }
     static void Decay(Rec r)
@@ -65,9 +68,10 @@ public static class WaterFlow
     public static void Tick(double dt)
     {
         Now += dt; sweepT += dt; if (sweepT < .5) return; sweepT = 0;
+        bool any = false;
         foreach (var (k, r) in Cells)
         {
-            Decay(r);
+            Decay(r); any = true;
             int c = Code(r.fx, r.fz, r.fall);
             if (c != r.code)
             {
@@ -76,8 +80,9 @@ public static class WaterFlow
             }
             if (c == 0 && Math.Abs(r.fx) + Math.Abs(r.fz) + r.fall < .05) Cells.TryRemove(k, out _);
         }
+        Any = any;
     }
     /// <summary>Drawn flow of a cell (the snapshot code, 0 = still).</summary>
     public static int CodeAt(long k) => Cells.TryGetValue(k, out var r) ? r.code : 0;
-    public static void Clear() { Cells.Clear(); }
+    public static void Clear() { Cells.Clear(); Any = false; }
 }

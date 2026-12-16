@@ -80,6 +80,8 @@ public static class Pilot
         {   // on rotors, the SAS on: up and down, the height held between (Rotors.Assist)
             V.RotorClimb = thr; if (thr > 0 && !V.RotorHold) Rotors.Engage(V); return;
         }
+        if (thr > 0 && zeroHold == 0 && V.Throttle < .05 && pinf.Rotors.Count > 0 && pinf.Props.Count == 0 && pinf.Engines.Count == 0 && pinf.Wheels.Count == 0 && !Rotors.Lifts(V))
+            UI.Note($"Too heavy for its rotors: {V.Mass / 1000:0.0} t{(Mass() > 500 ? $", {Mass() / 1000:0.0} t of it what you carry" : "")}", 5);
         if (thr == 0) zeroHold = 0;
         else if (zeroHold == 0)
         {

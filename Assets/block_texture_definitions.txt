@@ -1382,6 +1382,24 @@
     },
     {
       "name": "landing_leg"
+    },
+    {
+      "name": "tnt_side"
+    },
+    {
+      "name": "tnt_top"
+    },
+    {
+      "name": "charge_side"
+    },
+    {
+      "name": "dynamite"
+    },
+    {
+      "name": "smoke_dark"
+    },
+    {
+      "name": "smoke_light"
     }
   ]
 }

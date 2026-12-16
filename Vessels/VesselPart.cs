@@ -101,6 +101,9 @@ public sealed class VesselPart
     public sealed class CatapultDef { public double Force = 150e3, Capacity = 40, Power = 20; }
     /// <summary>A tail hook (Carriers): how far under it it catches an arresting wire (m), the run-out it stops in (m), its most braking (g).</summary>
     public sealed class HookDef { public double Reach = 1.2, RunOut = 60, MaxG = 4; }
+    /// <summary>An explosive charge (ChargeBehavior): kg of TNT, its fuse (s), the hit (m/s) and the blast energy on it (J) that set it off.</summary>
+    public sealed class ChargeDef { public double Kg = 1, Fuse = 5, Impact = 12, Sensitive = 30e3; }
+    public ChargeDef Charge;
     public CatapultDef Catapult; public HookDef Hook;
     public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin; public WheelDef Wheel; public RotorDef Rotor; public TurbineDef Turbine;
     /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
@@ -117,6 +120,7 @@ public sealed class VesselPart
     {
         const string D = "properties.definition.";
         var p = new VesselPart(); bool any = false;
+        if (Get(e, D + "charge") is { ValueKind: JsonValueKind.Object } cg) { any = true; p.Charge = new ChargeDef { Kg = Num(cg, "tnt", 1), Fuse = Num(cg, "fuse", 5), Impact = Num(cg, "impact", 12), Sensitive = Num(cg, "sensitive", 30) * 1000 }; }
         if (Get(e, D + "engine") is { ValueKind: JsonValueKind.Object } en)
         {
             any = true;

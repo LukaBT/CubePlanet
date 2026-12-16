@@ -412,8 +412,9 @@ public static class VesselPhysics
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
-            if (groups != null && groups.TryGetValue(v, out var grp)) { if (grp[0] == v) StepGroup(grp, dt); continue; }
+            if (groups != null && groups.TryGetValue(v, out var grp)) { if (grp[0] == v) { tp = T(); StepGroup(grp, dt); if (prof) Console.WriteLine($"  TICKPROF group of {v.Name} ({grp.Count}) {Ms(tp):0.0} ms"); } continue; }
             tp = T(); string what = "";
+            if (!Finite(v)) { Console.WriteLine($"VESSEL {v.Name} ({v.Count} blocks) lost: its place or speed was no number (pos {v.Pos.X}, vel {v.Vel.X}, turning {v.AngVel.X}, mass {v.Mass})"); Vessels.Remove(v); continue; } // (never a crash of the game)
             v.RefreshContents(MassSlice); if (Pilot.V == v) Pilot.UpdateMass();
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
@@ -425,7 +426,7 @@ public static class VesselPhysics
             for (int i = 0; i < n && !v.Asleep && Vessels.All.Contains(v); i++) StepOnce(v, h);
             if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}{n} steps {Ms(tp):0.0} ms");
         }
-        tp = T(); VesselDocking.Tick(dt); if (prof) Console.WriteLine($"  TICKPROF docking.tick {Ms(tp):0.0} ms");
+        VesselContacts.FireStruck(); tp = T(); VesselDocking.Tick(dt); if (prof) Console.WriteLine($"  TICKPROF docking.tick {Ms(tp):0.0} ms");
     }
 
     /// <summary>Does it want to move (an engine burning, its RCS, a propeller, rotor or wheel motor with the throttle open): it wakes.</summary>
@@ -668,7 +669,7 @@ public static class VesselPhysics
                 V3 damp = Mul(Iw, want - w) * (1 / .3); double dl = damp.Len; T += dl > tmax ? damp * (tmax / dl) : damp;
             }
         }
-        V3 w0 = w;
+        V3 w0 = w, velWas = v.Vel;
         v.Accel = F / m;
         // ---- integrate: on rails the centre of mass follows its orbit exactly (the other forces change the orbit); lower, semi-implicit Euler
         bool rails = OnRails(comW, v.BoundsRadius * 2); V3 velPre = v.Vel; int contacts = 0, resting = 0;
@@ -683,6 +684,7 @@ public static class VesselPhysics
             Sect("wheels"); int ups = 0, cn = NoContacts ? 0 : Contacts(v, inf, comL, Iw, Ii, h, out ups); contacts += cn; resting += ups; // (resting: held up, not only against a wall)
             Sect("ground contacts");
             if (!Vessels.All.Contains(v) || v.Count == 0) yield break; // (broken up on the ground)
+            if (wet && !NoContacts && velWas.Len2 > SlamFrom * SlamFrom) { Slam(v, inf, velWas, h); if (!Vessels.All.Contains(v) || v.Count == 0) yield break; }
             contacts += VesselContacts.Step(v, h, out int rv); resting += rv; Sect("vessel contacts"); // other vessels likewise
             if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
             if (inf.Hooks.Count > 0) Carriers.Hooks(v, inf, comL, Ii, h); // (its tail hook: an arresting wire under it)
@@ -696,6 +698,7 @@ public static class VesselPhysics
         yield return 0; // (joined to other vessels: their joints now: StepGroup)
         if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
         if (!rails) { w = v.AngVel; comW = v.ToWorld(comL) + v.Vel * h; } else w = v.AngVel;
+        if (w.Len2 > MostSpin * MostSpin) { w = w * (MostSpin / w.Len); v.AngVel = w; } // (a splinter a few blocks long, hit over and over, spun up without end)
         if (steering && v.HoldSpin) v.SpinL = new V3(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)); // let go: the SAS holds the spin there is then
         V3 Lw = Mul(Iw, w), wb = w; // (its angular momentum: kept while it turns)
         if (w.Len2 > .0025) // over half a turn a minute: turned at the spin it has halfway (a midpoint step: a tumbling body keeps its turning energy too)
@@ -753,6 +756,9 @@ public static class VesselPhysics
         if (v.SleepT > .5 || v.SteadyT > 1 || stuck) { v.StuckT = 0; v.Asleep = true; v.Throttle = 0; /* (a booster burnt dry came down with it open: it was woken every step for ever, and its 2,300 blocks stepped) */ v.Vel = new V3(); v.AngVel = new V3(); v.SleepT = v.SteadyT = 0; v.ContactAcc = new V3(); }
     }
 
+    static bool Finite(Vessel v) => double.IsFinite(v.Pos.X + v.Pos.Y + v.Pos.Z + v.Vel.X + v.Vel.Y + v.Vel.Z + v.AngVel.X + v.AngVel.Y + v.AngVel.Z + v.Ex.X + v.Ey.X + v.Ez.X);
+    /// <summary>The fastest a vessel turns (rad/s: eight turns a second).</summary>
+    const double MostSpin = 50;
     static readonly double StuckTurn = Math.Cos(.0045);
     /// <summary>Is somebody or an autopilot at its controls?</summary>
     static bool Flown(Vessel v) => Pilot.V == v || LaunchAutopilot.V == v || OrbitAutopilot.V == v || LandingAutopilot.V == v || DockAutopilot.V == v || VesselDocking.Assist == v || Joints.Any && Joints.In(v);
@@ -884,6 +890,22 @@ public static class VesselPhysics
     }
 
     /// <summary>
+    /// Hitting the water fast (over <see cref="SlamFrom"/> m/s): the speed its drag takes off the vessel in a step goes partly into breaking it, its
+    /// foremost blocks first, each at what it takes to crush it (at 80 m/s the water's push is 30 bar: a jet dived into the sea stopped in two
+    /// lengths, whole).
+    /// </summary>
+    static void Slam(Vessel v, Info inf, V3 was, double h)
+    {
+        double lost = .5 * v.Mass * (was.Len2 - v.Vel.Len2) * SlamShare; if (lost <= 0) return; V3 go = M.Nrm(was), gl = new(M.Dot(go, v.Ex), M.Dot(go, v.Ey), M.Dot(go, v.Ez));
+        var cells = new List<(int, int, int)>();
+        foreach (var (x, y, z, id, _) in v.Cells().OrderByDescending(q => M.Dot(v.Point(q.x + .5, q.y + .5, q.z + .5), gl)).Take(400))
+        {
+            double need = Explosions.Toughness(id) * CrushShare; if (lost < need) break; lost -= need; cells.Add((x, y, z)); VesselContacts.Struck(v, (x, y, z), was.Len);
+        }
+        if (cells.Count > 0) Explosions.Wreck(v, cells, false);
+    }
+    const double SlamFrom = 30, SlamShare = .4;
+    /// <summary>
     /// The way out of the planet's blocks for a corner at w inside them, moving at vp, whose way up is dUp long: the face it came in by (the
     /// one its velocity crossed last, by how far back it is; hardly moving, the nearest): the top (false), or a side of its column or the
     /// underside (true: n out of it, d how deep). A side is a way out only where the next cell is open: in the middle of flat ground there is
@@ -909,7 +931,7 @@ public static class VesselPhysics
     }
     /// <summary>A corner this little under a top goes up whatever it does (m: standing, landing; of a vessel rolling on its wheels); a side counts this much further off than it
     /// is (m), and every speed into a face this much higher (m/s: hardly moving, the nearest face).</summary>
-    const double UpSurely = .05, WheelLip = .35, SideSlack = .04, SideEase = .3;
+    const double CrushShare = .15, UpSurely = .05, WheelLip = .35, SideSlack = .04, SideEase = .3;
 
     /// <summary>Shell corners inside the planet's blocks: impulses that stop them going in (and friction), pushed back out; returns how many
     /// touch. ups: how many of them are held up (the others are against a wall or under a ceiling: SideOut).</summary>
@@ -947,15 +969,19 @@ public static class VesselPhysics
             }
         }
         if (cs.Count == 0) return 0;
+        // a corner that hits faster than its block takes gives way: it pushes only as much as breaking it takes (its toughness over its speed),
+        // so the rest of the vessel comes on, row after row, till its speed is used up (a jet at 60 m/s lost one block and stood still)
+        var most = new double[cs.Count];
         double m = v.Mass; V3 vel = v.Vel, om = v.AngVel; var impact = new double[cs.Count]; var jn = new double[cs.Count]; var jf = new double[cs.Count];
         for (int it = 0; it < 12; it++)
             for (int i = 0; i < cs.Count; i++)
             {
                 var (r, n, _, _, _, _) = cs[i];
-                V3 vp = vel + M.Cross(om, r); double vn = M.Dot(vp, n); if (it == 0) impact[i] = Math.Max(0, -vn);
+                V3 vp = vel + M.Cross(om, r); double vn = M.Dot(vp, n); if (it == 0) { impact[i] = Math.Max(0, -vn); int cid = v.Get(cs[i].x, cs[i].y, cs[i].z); most[i] = impact[i] > (DEFS[cid]?.CrashSpeed ?? 10) ? Explosions.Toughness(cid) * CrushShare / impact[i] : double.MaxValue; }
                 if (vn < 0)
                 {
                     double k = 1 / m + M.Dot(n, M.Cross(Mul(Ii, M.Cross(r, n)), r)), j = -(1 + (it == 0 && impact[i] > BounceFrom ? Bounce : 0)) * vn / k; // (resting: no bounce)
+                    j = Math.Min(j, most[i] - jn[i]); if (j <= 0) continue;
                     vel += n * (j / m); om += Mul(Ii, M.Cross(r, n * j)); jn[i] += j;
                 }
                 if (jn[i] <= 0) continue; // (friction only where it presses)
@@ -981,8 +1007,8 @@ public static class VesselPhysics
         }
         // crashes: a corner that hit faster than its block can take breaks that block
         var broken = new HashSet<(int, int, int)>();
-        for (int i = 0; i < cs.Count; i++) { var c = cs[i]; int id = v.Get(c.x, c.y, c.z); if (id != 0 && impact[i] > (DEFS[id]?.CrashSpeed ?? 10)) broken.Add((c.x, c.y, c.z)); }
-        if (broken.Count > 0) VesselSplit.Break(v, broken);
+        for (int i = 0; i < cs.Count; i++) { var c = cs[i]; int id = v.Get(c.x, c.y, c.z); if (id != 0 && impact[i] > (DEFS[id]?.CrashSpeed ?? 10)) broken.Add((c.x, c.y, c.z)); if (impact[i] > 2) VesselContacts.Struck(v, (c.x, c.y, c.z), impact[i]); }
+        if (broken.Count > 0) Explosions.Wreck(v, broken, false);
         return cs.Count;
     }
 }

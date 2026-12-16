@@ -601,7 +601,7 @@ sealed faces of stone, slabs, stairs, plates in all six facings, doors and chest
 ## Rocket parts (Vessels/VesselPart.cs; the plan is VESSELS.md)
 Phase 0 of the vessel plan: the blocks and keys a rocket needs. Nothing flies yet: assembling, flight and orbits are the next phases.
 Every block now also says `drag_cd` (drag coefficient of its faces that meet the air: a flat face 1.05, the nose cone 0.3) and
-`crash_speed` (impact in m/s that breaks it: plants 5, glass and ice 6, loose soil 8, wood 12, stone 15, metal 20); both are fields in the
+`crash_speed` (impact in m/s that breaks it: plants 5, glass and ice 6, loose soil 8, wood 12, stone 15, metal 20; `blast`, kJ, is what an explosion needs to break it, if not from those two: VESSELS.md section 61); both are fields in the
 AssetEditor block form next to `mass`. Part keys, all in real units:
 * `engine` {fuel, oxidizer, mix (oxidizer / fuel by mass), thrust_vac (N), isp_sea, isp_vac (s), gimbal (degrees)}: the nozzle is the
   north face, placed "away" (it points away from you: place it looking down and it fires down). Propellant flow is the same at any

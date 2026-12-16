@@ -62,7 +62,7 @@ public static class BlockAccess
     public static int P2b(double x, double y, double z)
     {
         double r = Math.Sqrt(x * x + y * y + z * z);
-        if (r < CORE || r >= OUTER) return -1;
+        if (!(r >= CORE && r < OUTER)) return -1; // (no number: nowhere)
         int bi = Math.Min(bandOf(r), BC - 1); Band B = bands[bi]; int f = FaceOf(x, y, z);
         V3 n = N[f], u = U[f], v = V[f];
         double pn = x * n.X + y * n.Y + z * n.Z;

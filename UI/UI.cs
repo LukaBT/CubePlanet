@@ -47,6 +47,7 @@ public static partial class UI
     {
         if (startScreen) { DrawStart(); return; }
         if (underwater) Rect(0, 0, W, H, 31 / 255f, 79 / 255f, 168 / 255f, .33f);
+        if (Explosions.Flash > .01) Rect(0, 0, W, H, 1, .93f, .78f, (float)Explosions.Flash);
         DrawNav();
         if (fcOpen) { DrawFlightComputer(); if (toastT > 0) toastT -= dt; if (toastT > 0) { double tw0 = TextW(toast, S) + 20; Rect(W / 2.0 - tw0 / 2, H - 30 * S, tw0, 12 * S + 8, 0, 0, 0, .85f); Text(toast, W / 2.0, H - 30 * S + 4, S, 1, 1, 1, 1, true); } if (settingsOpen) DrawSettings(); return; }
         // crosshair

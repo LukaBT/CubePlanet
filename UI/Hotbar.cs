@@ -6,6 +6,8 @@ public static partial class UI
     /// <summary>Selects hotbar slot i (1..10).</summary>
     public static void Pick(int i) => PlayerInventory.Selected = Math.Clamp(i - 1, 0, 9);
     public static void Note(string msg, double secs = 5) { toast = msg; toastT = secs; }
+    /// <summary>The note on the screen (the play script).</summary>
+    public static string NoteText => toast;
 
     static void DrawHotbar()
     {
