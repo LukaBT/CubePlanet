@@ -1099,13 +1099,23 @@ copying by short collections), the game thread above normal priority and all bac
 * **Caves (Caves & Cliffs style):** cheese caverns, spaghetti tunnels with varying thickness, a wide tunnel network in
   some regions, and ravines that open to the surface in lowlands. Caves reach about 100 blocks below sea level
   (`CAVB` in `World.cs`); `World.CaveS()` holds all the thresholds.
-* **Lakes from the terrain** (Generation/Hydrology.cs, Generation/Lakes.cs): when a world is created, the smoothed terrain is sampled
-  about every 8 blocks over all 6 cube faces (at most 512 x 512 per face on big planets) and every hollow is filled up to its lowest rim
-  (priority flood from the sea; ~0.5 s, from the seed, nothing saved; `--hydrostats [--hydropng file]`). A filled hollow at least a block
-  deep is a lake: columns below its surface are water up to it, the shore stays at least a block above the highest lake nearby, no caves
-  within 40 blocks below lake water (nor in the top 14 blocks under low coasts), no trees in water. Lake water is plain still water with no
-  special rules, exactly like a pool a player builds. There are no generated rivers with special behaviour: everything natural can be
-  remade by the player (the terrain's own lowland river valleys are cut below sea level and simply hold sea water).
+* **Terrain versions** (`World.TerrainV`, "terrain" in world.json; none written: 1): only edited chunks are saved, the rest is made again, so a
+  world keeps the generator it was made with. New worlds have version 2. `--newterrain NAME` makes a copy of a world with the newest one (its
+  edited chunks come along as they are); the world itself stays as it was.
+* **Version 2** (2026-12-18), after looking over the 300 km planet: what used to set in all at once at some line (canyons, swamps, badlands,
+  icebergs, sand bars, mountains at a coast, oases dug down to the sea's level high up) fades in; borders between biomes and coasts wander
+  (they ran dead smooth for kilometres); rivers go on through higher ground in wider valleys; peaks are no longer cut off flat.
+* **Lakes** (Generation/LakeTiles.cs): the ground is looked at in tiles of 1,024 x 1,024 blocks, every 8 blocks, the first time something in one
+  is asked for (about 40 ms; those round and ahead of the camera in the background); each hollow at least 1.6 blocks deep fills up to its
+  lowest rim, a tile's edge counting as open. The shore is where the real ground comes through; where the samples missed a dip the rim is
+  raised to the water. No caves within 40 blocks below lake water, no trees or buildings in it; the distant terrain shows them too. Lake
+  water is plain still water with no special rules, exactly like a pool a player builds.
+* **Version 1's lakes** (Generation/Hydrology.cs, Lakes.cs): one map of the whole planet, at most 512 x 512 cells a cube face. On a planet of
+  300 km a cell was 920 blocks: square lakes with straight dams round them, standing up to 20 blocks over the rivers through them.
+* **Looking it over** (no window): `--terrainaudit [--radius N] [--seed N] [--sites N] [--terrain V] [--auditpng DIR]` (water standing against
+  air, steps of 5 blocks and more, dead straight ones, with pictures), `--terrainblocks` (water beside or over air in the made blocks),
+  `--terrainmap DIR [--mapstep N]` (maps). 300 places on the 300 km planet, version 1 against 2: water against air 9,044 and 0, steps 67,196 and
+  1,303 (most in canyon walls), straight ones 80 and 0; about 21 million blocks of water over five worlds, none beside air.
 * **Aquifers and lava:** like Minecraft's aquifers, the planet is split into ~40-block regions (Voronoi on the sphere, Generation/Aquifers.cs); each is dry (25 %) or has one water level (-54..-2), so flooded caves are level and at rest when generated. Where a cave crosses into a region with another level, a 3-block stone barrier keeps the water apart. The deepest caves hold lava lakes (static blocks, self-lit, solid).
 * **Deepslate:** stone changes to deepslate 56-72 blocks below the surface (and the whole core is deepslate).
 * **Ores:** coal, copper, iron, gold, redstone, lapis, diamond and (mountains only) emerald, each in its own depth range with

@@ -11,7 +11,7 @@ public static class WorldBench
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
         if (w == null) { Console.WriteLine($"BENCHWORLD no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder);
         // load the chunks the machines are in (in the game the ones around the player are loaded)
         foreach (var e in BlockStates.entities.Values.ToArray())

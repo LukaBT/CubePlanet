@@ -78,6 +78,6 @@ public static partial class SelfTest
                 Check(FastImpacts.Count > c0 && Blocks("Alpha") < 8 && dug > 60 && deep is >= 3 and < 19, $"a {54} t block of steel on the ground at 1,500 m/s ({E / Explosions.Tnt:0} kg of TNT's worth): {Blocks("Alpha")} of its 27 blocks left, a crater of {dug} blocks, {deep} deep");
             }
         }
-        finally { Vessels.Clear(); GasRooms.Reset(); Explosions.Clear(); World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { Vessels.Clear(); GasRooms.Reset(); Explosions.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
     }
 }

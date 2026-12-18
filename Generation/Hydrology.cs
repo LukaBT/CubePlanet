@@ -1,7 +1,7 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Lakes from the terrain, computed once when a world is created (from the seed, so nothing is saved): the smoothed terrain is sampled on a
+/// Lakes of worlds made with terrain version 1 (since: <see cref="LakeTiles"/>), computed once when a world is created (from the seed, so nothing is saved): the smoothed terrain is sampled on a
 /// grid over all 6 cube faces (about every 8 blocks; coarser on big planets, at most 512 x 512 per face), and every hollow is filled up to
 /// its lowest rim (priority flood from the sea, as water would fill it). A filled hollow at least a block deep is a lake with a flat surface.
 /// Lake water is ordinary still water, exactly like a pool a player builds: no special rules (<see cref="Lakes.Apply"/> draws it).
@@ -33,6 +33,7 @@ public static class Hydrology
     public static int CellAt(int f, int i, int j) => i >= 0 && i < N && j >= 0 && j < N ? Id(f, i, j) : CellOf(Center(f, i, j));
     static readonly int[] DI = { -1, -1, -1, 0, 0, 1, 1, 1 }, DJ = { -1, 0, 1, -1, 1, -1, 0, 1 };
 
+    public static void Clear() { H = Fill = S = null; Kind = null; Near = null; }
     public static void Build()
     {
         N = (int)Math.Clamp(Math.Round(PI / 2 * R / 8), 16, 512); CellAng = PI / 2 / N; CellBlocks = PI / 2 * R / N;

@@ -92,7 +92,7 @@ public static partial class SelfTest
         finally
         {
             Explosions.Clear(); VesselPhysics.DensityOverride = null; Pilot.V = null; Vessels.Clear(); GasRooms.Reset();
-            World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
+            World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
         }
     }
 }

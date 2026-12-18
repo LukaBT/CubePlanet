@@ -60,6 +60,7 @@ public static class ChunkLoader
     }
     public static void LoadStep()
     {
+        LakeTiles.Ahead(new V3(C.x, C.y, C.z));
         double dm = Math.Sqrt((C.x - lastScan.X) * (C.x - lastScan.X) + (C.y - lastScan.Y) * (C.y - lastScan.Y) + (C.z - lastScan.Z) * (C.z - lastScan.Z));
         ApplyScan();
         if (dm > 12 || frameNo % 90 == 0)

@@ -15,6 +15,7 @@ namespace CubePlanet;
 /// <item>blast=kg,ahead,right,up: an explosion there from the eyes (m); blow=Vessel,kg,x,y,z: one at a vessel's local point; report: what the last explosion did</item>
 /// <item>goto=block,m: the player so far before the nearest charge (or chest) of that kind, looking at it; slot=n: the hotbar's; use: a right click</item>
 /// <item>shoot=block,n,m/s,ahead: a cube of n blocks a side thrown the way the eyes look; look=Vessel,x,y,z: at a place on it; impact: what the last fast one did</item>
+/// <item>at=lat,lon,height,heading,pitch: flying over that place</item>
 /// <item>log: that line alone; quit: the bench ends</item>
 /// </list>
 /// Each second a PLAY line: the player (aboard what, flying, height over it) and the vessel being flown.
@@ -88,6 +89,12 @@ public static class PlayScript
                             V3 eye = P.p + u * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.u = u; C.f = M.Nrm(c - eye);
                         }
                         Say(el, $"before {arg}"); break;
+                    }
+                case "at":
+                    {   // at=lat,lon,height,heading,pitch: flying there (degrees; m over the ground or the water; the heading from north)
+                        var n = Nums(arg); double la = n[0] * Math.PI / 180, lo = n[1] * Math.PI / 180, hd = n[3] * Math.PI / 180, pt = n[4] * Math.PI / 180; V3 u = new(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo)); TerrainGen.Terrain(u.X, u.Y, u.Z, 0);
+                        double top = Math.Max(Math.Max(TerrainGen.gH, 0), double.IsNaN(Lakes.gLS) ? 0 : Lakes.gLS); var P = PlayerPhysics.P; P.ride = null; P.p = u * (R + top + n[2]); P.vh = new V3(); P.vu = 0; P.fly = true; P.space = false;
+                        V3 east = M.Nrm(M.Cross(new V3(0, 1, 0), u)), north = M.Cross(u, east), f = north * Math.Cos(hd) + east * Math.Sin(hd); V3 eye = P.p + u * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.u = u; C.f = M.Nrm(f * Math.Cos(pt) + u * Math.Sin(pt)); Say(el, $"at {arg}"); break;
                     }
                 case "slot": PlayerInventory.Selected = int.Parse(arg); break;
                 case "use": BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;

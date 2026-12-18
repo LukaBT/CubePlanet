@@ -187,7 +187,7 @@ public static partial class SelfTest
         finally
         {
             Pilot.V = null; Vessels.Clear(); GasRooms.Reset(); Buoyancy.LastCrush = default;
-            World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
+            World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
         }
     }
 }

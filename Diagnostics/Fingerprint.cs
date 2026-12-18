@@ -4,15 +4,15 @@ namespace CubePlanet;
 /// Headless "world fingerprint" (no window, no GPU): generates the block data of every chunk the loader would create around the
 /// bench spawn point for a fixed radius / seed / render distance, plus the Cartesian core chunks, and prints one hash over all of it.
 /// Refactors must keep this hash identical; it is the safety net for the restructure (see PLAN.md, phase 0).
-/// Usage: CubePlanet --fingerprint [--radius N] [--seed N] [--fprd CHUNKS]
+/// Usage: CubePlanet --fingerprint [--radius N] [--seed N] [--fprd CHUNKS] [--terrain VERSION]
 /// </summary>
 public static class Fingerprint
 {
-    public static void Run(double radius, int seed, int rd)
+    public static void Run(double radius, int seed, int rd, int terrain = World.TerrainLatest)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         PlayerPhysics.P.on = false; // same camera as --bench (free camera 30 blocks above the spawn point)
-        World.InitWorldData(radius, seed);
+        World.InitWorldData(radius, seed, terrain);
         ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         double cx = Camera.C.x, cy = Camera.C.y, cz = Camera.C.z;
 
@@ -49,6 +49,6 @@ public static class Fingerprint
             for (int s = 0; s < 64; s += 8) Add((byte)(ch.key >> s));
             foreach (ushort v in ch.d) { Add((byte)v); if (v > 255) Add((byte)(v >> 8)); if (v != 0) blocks++; } // low byte (+ high byte when used): same hash as the old 1-byte data
         }
-        Console.WriteLine($"FINGERPRINT radius {World.R} seed {seed} rd {rd}: {list.Count} chunks, {blocks} non-air blocks, hash {h:X16} ({sw.Elapsed.TotalSeconds:0.0} s)");
+        Console.WriteLine($"FINGERPRINT radius {World.R} seed {seed}{(terrain > 1 ? $" terrain {terrain}" : "")} rd {rd}: {list.Count} chunks, {blocks} non-air blocks, hash {h:X16} ({sw.Elapsed.TotalSeconds:0.0} s)");
     }
 }

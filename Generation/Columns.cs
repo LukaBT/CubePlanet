@@ -35,6 +35,8 @@ public static class Columns
                 c.rs[i] = (float)Lakes.gLS; c.rn[i] = (float)Lakes.gLN;
                 if (gH > c.hi) c.hi = gH; if (gH < c.lo) c.lo = gH;
             }
+        // (its highest block is its lakes' water too: a chunk over the ground but under a deep lake's surface was taken for sky, and left empty)
+        if (TerrainV >= 2) for (int i = 0; i < CS * CS; i++) if (c.rs[i] > c.hi) c.hi = c.rs[i];
         colCache[key] = c; return c;
     }
     public static Col ColsPeek(Band B, int f, int cx, int cz) =>

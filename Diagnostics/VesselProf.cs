@@ -9,7 +9,7 @@ public static class VesselProf
     public static int Run(string name, string[] set)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name); if (w == null) { Console.WriteLine($"VESSELPROF no saved world '{name}'"); return 1; }
-        var j = WorldSave.ReadInfo(w.Folder); World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        var j = WorldSave.ReadInfo(w.Folder); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true; Pilot.Leave();
         foreach (var s in set) { var kv = s.Split('='); if (Vessels.All.FirstOrDefault(v => v.Name == kv[0]) is { } v) { v.Throttle = double.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture); v.Asleep = false; } }
         double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;

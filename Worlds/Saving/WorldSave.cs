@@ -137,6 +137,19 @@ public static class WorldSave
     }
     static bool IsCoreKey(long k) => k >= long.MinValue + 1 && k < long.MinValue + 1 + (1L << 24);
 
+    /// <summary>--newterrain NAME: a copy of a saved world that takes the newest terrain where nothing was built or dug (the chunks that were edited come
+    /// along as they are, so their edges may not meet the ground round them); the world itself is left alone.</summary>
+    public static int CopyWithNewTerrain(string name)
+    {
+        var w = List().FirstOrDefault(i => i.Name == name); if (w == null) { Console.WriteLine($"NEWTERRAIN no world '{name}' in {Root}"); return 1; }
+        var j = ReadInfo(w.Folder); if (TerrainOf(j) >= World.TerrainLatest) { Console.WriteLine($"NEWTERRAIN '{name}' has the newest terrain already"); return 1; }
+        string copy = name + " (new terrain)", to = FolderFor(copy); if (Directory.Exists(to)) { Console.WriteLine($"NEWTERRAIN '{to}' is there already: not touching it"); return 1; }
+        foreach (string d in Directory.GetDirectories(w.Folder, "*", SearchOption.AllDirectories)) Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(w.Folder, d))); Directory.CreateDirectory(to);
+        foreach (string f in Directory.GetFiles(w.Folder, "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(to, Path.GetRelativePath(w.Folder, f)));
+        j["name"] = copy; j["terrain"] = World.TerrainLatest; File.WriteAllText(Path.Combine(to, "world.json"), j.ToJsonString()); Console.WriteLine($"NEWTERRAIN made '{copy}' in {to}; '{name}' is as it was"); return 0;
+    }
+    /// <summary>The terrain version a saved world was made with (none written: 1, before there were any).</summary>
+    public static int TerrainOf(JsonNode j) => j["terrain"] is { } t ? (int)t : 1;
     static JsonObject WorldJson(string name)
     {
         JsonArray V(V3 v) => new(v.X, v.Y, v.Z);
@@ -145,7 +158,7 @@ public static class WorldSave
         var items = new JsonObject(); foreach (var i in GameAssets.ItemReg.All) items[i.FullName] = i.Id;
         return new JsonObject
         {
-            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["saved"] = DateTime.Now.ToString("s"),
+            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["saved"] = DateTime.Now.ToString("s"),
             ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u), ["orbit"] = C.orbit },
             ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space || P.ride != null, ["vel"] = V(Riding.WorldVel()), ["selected"] = PlayerInventory.Selected,
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of

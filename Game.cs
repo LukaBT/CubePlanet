@@ -187,15 +187,16 @@ public class Game : GameWindow
         if (w != null)
         {
             var j = WorldSave.ReadInfo(w.Folder);
-            UI.startScreen = false; World.InitWorld((double)j["radius"], (int)j["seed"]);
-            try { WorldSave.LoadInto(w.Folder); WorldSave.Current = w.Folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
+            UI.startScreen = false; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j));
+            long lt0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { WorldSave.LoadInto(w.Folder); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = w.Folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
             catch (Exception ex) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); }
         }
         else
         {
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad));
-            UI.startScreen = false; World.InitWorld(rad, seed);
+            UI.startScreen = false; World.InitWorld(rad, seed, Program.Terrain);
             if (Program.Bench <= 0)
             {
                 string name = UI.nameStr.Trim(); var existing = WorldSave.List().Select(i => i.Folder).ToHashSet();
@@ -690,6 +691,10 @@ public class Game : GameWindow
             Console.WriteLine($"ROOMS work: edits {ms(GasRooms.ProfLocal):0} ms, flood fills {ms(GasRooms.ProfJobs):0} ms; fills started {GasRooms.JobsAsked} by valves, {GasRooms.JobsRefill} refills; {GasRooms.All.Count} rooms, {GasRooms.All.Values.Count(r => r.Cells == null)} not filled yet, largest {GasRooms.All.Values.Max(r => (double?)r.CellCount) ?? 0:0} cells");
             Console.WriteLine($"LODFALLBACK one level coarser {LodTerrain.FellBack / Math.Max(1, benchFrames):0.00} places a frame, further up {LodTerrain.FellBackFar} times in {lodFarFrames} frames of {benchFrames}; {LodTerrain.lodMap.Count} patches kept");
             Console.WriteLine($"REBUILDS machine lists {EntityLists.Rebuilds} ({ms(EntityLists.RebuildTicks):0} ms in all), energy networks {EnergyNet.Rebuilds} ({ms(EnergyNet.RebuildTicks):0} ms in all), vessel sections {VesselMesh.Rebuilds} ({VesselMesh.LightRebuilds} for light; {ms(VesselMesh.RebuildTicks):0} ms in all)");
+            {   // what it holds, and what reading and writing the world took (CP_SAVETO: a folder to write it to, as the game saves)
+                double saveMs = -1; if (Environment.GetEnvironmentVariable("CP_SAVETO") is { Length: > 0 } st) { long s0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { WorldSave.SaveTo(st, "bench"); saveMs = ms(System.Diagnostics.Stopwatch.GetTimestamp() - s0); } catch (Exception ex) { Console.WriteLine("MEMORY saving failed: " + ex.Message); } }
+                Console.WriteLine($"MEMORY {Environment.WorkingSet / 1e6:0} MB in all, {GC.GetTotalMemory(false) / 1e6:0} MB of objects, collections {GC.CollectionCount(0)} / {GC.CollectionCount(1)} / {GC.CollectionCount(2)}, paused {GC.GetTotalPauseDuration().TotalMilliseconds:0} ms in all; world read in {loadMs:0} ms, written in {saveMs:0} ms; {Vessels.All.Count} vessels ({Vessels.All.Count(v => !v.Asleep)} awake, {Vessels.All.Sum(v => (long)v.Count)} blocks), {BlockStates.entities.Count} block entities, {chunks.Count} chunks");
+            }
             Console.WriteLine("UPDATE per frame (ms): " + string.Join(", ", UpName.Select((n, i) => $"{n} {UpSum[i] / Math.Max(1, benchFrames):0.00}")));
             if (Program.TurnAt >= 0) Console.WriteLine($"TURN worst frame in the 2 s after a 180 degree turn: {turnWorst:0.0} ms");
             Console.WriteLine($"PROF gen {ChunkWorkers.profGenN} chunks, {ms(ChunkWorkers.profGenTicks) / Math.Max(1, ChunkWorkers.profGenN):0.00} ms avg (worker), {ChunkWorkers.profSyncGen} generated synchronously on main thread");
@@ -709,6 +714,7 @@ public class Game : GameWindow
     }
     /// <summary>Bench: game logic time by system (printed as UPDATE per frame).</summary>
     internal static readonly string[] UpName = { "vesselphysics", "riding", "camera", "chunkload", "breathing", "water", "blockactions", "gasrooms", "entities", "misc", "target" };
+    static double loadMs; // (a saved world read: the bench says)
     internal static readonly double[] UpSum = new double[11]; static long upT; internal static bool UpOn;
     internal static readonly double[] UpCur = new double[11], UpPrev = new double[11]; // (this frame's, last frame's: slow frames list them)
     static void UpT(int i) { long t = System.Diagnostics.Stopwatch.GetTimestamp(); if (i >= 0) { double d = (t - upT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; UpCur[i] += d; if (UpOn) UpSum[i] += d; } upT = t; }

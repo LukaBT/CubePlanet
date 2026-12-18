@@ -20,7 +20,7 @@ public static partial class DemoWorld
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
         if (w == null) { Console.WriteLine($"DEMOWORLD no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         var (xa, xb, za, zb) = MetalsBox();
         if (!FindBigSite(xa, xb, za, zb)) { Console.WriteLine("DEMOWORLD could not find the metal works' site"); return 1; }
         const int HallChests = 2 * 4 + 1 + 12; // the row: a hub, 4 pairs of machine chests, 12 storage chests

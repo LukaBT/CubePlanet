@@ -19,6 +19,9 @@ public static class World
     /// <summary>World-size scaling: biome regions (BSC), landforms such as mountains/rivers/ocean relief (LSC) and continent wavelength (LCN, blocks).</summary>
     public static double BSC = 1, LSC = 1, LCN = 900;
     public static int SEEDV = 1;
+    /// <summary>The terrain generator's version this world was made with (world.json "terrain"; none: 1). A world keeps its own: only its edited chunks
+    /// are saved, so a changed generator would put other ground beside what was built.</summary>
+    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 2;
     public static int bandOf(double r) => 31 - BitOperations.LeadingZeroCount((uint)Math.Floor(r / CORE));
 
     public static bool Started;
@@ -43,21 +46,21 @@ public static class World
     }
 
     // ---------- world creation ----------
-    public static void InitWorld(double radius, int seed)
+    public static void InitWorld(double radius, int seed, int terrain = TerrainLatest)
     {
-        InitWorldData(radius, seed); MakeAtmosphereResources(); SetHour(9); C.d = R * 3;
+        InitWorldData(radius, seed, terrain); MakeAtmosphereResources(); SetHour(9); C.d = R * 3;
         Started = true; P.ready = true; if (P.on) ToPlayer();
     }
     /// <summary>World parameters, bands and spawn point only (no GPU): shared by InitWorld and the headless world fingerprint.</summary>
-    public static void InitWorldData(double radius, int seed)
+    public static void InitWorldData(double radius, int seed, int terrain = TerrainLatest)
     {
-        R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
+        TerrainV = terrain; R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
         double rr0 = R / 1200; BSC = Math.Max(1, Math.Sqrt(rr0)); LSC = Math.Max(1, Math.Pow(rr0, .3)); LCN = R <= 1000 ? R * .9 : 900 * Math.Pow(R / 1000, .85);
         HS = R <= 1200 ? Math.Max(.4, R / 1000) : Math.Min(2.5, 1.2 * Math.Pow(rr0, .2)); OD = 24 * Math.Max(1, HS); HMAX = Math.Ceiling(96 * HS + 12); MH = 70 * HS; HA = Math.Acos(R / (R + HMAX)) + .02; DEP = Math.Max(48, R - CORE);
         BC = bandOf(R + HMAX + 2) + 1; OUTER = CORE << BC; bands.Clear();
         for (int b = 0; b < BC; b++) { int fc = FC0 << b, cols = fc * CS; bands.Add(new Band { b = b, fc = fc, cols = cols, rows = (CORE / CS) * (1 << b) * CS, inner = CORE << b, d = PI / 2 / cols }); }
         lodDelta = bands[bandOf(R)].d; spd = Math.Max(1, R / 1200);
-        Hydrology.Build(); // lakes (filled terrain hollows) before anything generates terrain columns
+        if (TerrainV < 2) Hydrology.Build(); else Hydrology.Clear(); // version 1's lakes, before anything generates terrain columns (since: LakeTiles)
         Spawn();
     }
     internal static void Spawn()

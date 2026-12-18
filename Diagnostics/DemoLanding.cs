@@ -26,7 +26,7 @@ public static partial class DemoWorld
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
         if (w == null) { Console.WriteLine($"LAUNCHSAVED no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true; P.on = true;
         if (!Pilot.Seated) { Console.WriteLine("LAUNCHSAVED no pilot seated"); return 1; }
         var v = Pilot.V; void Report(string when)
@@ -71,7 +71,7 @@ if (Environment.GetEnvironmentVariable("LAUNCH_KEYS") is { } lks) // keys presse
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
         if (w == null) { Console.WriteLine($"LANDSAVED no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true;
         Console.WriteLine($"LANDSAVED seated {Pilot.Seated} in {Pilot.V?.Name}; home pad {LandingAutopilot.HasPad}; {(Pilot.V == null ? 0 : (Pilot.V.ToWorld(Pilot.V.CoM).Len - R) / 1000):0.0} km up");
         if (!Pilot.Seated) return 1;

@@ -96,7 +96,7 @@ public static class Structures
         {
             int wy = G(0, 0).y; Found(-2, -2, 2, 2, wy, Fl); Box(-2, wy + 1, -2, 2, wy + 7, 2, Carve); Box(-1, wy, -1, 1, wy, 1, Fl);
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (x != 0 || z != 0) L(x, wy + 1, z, Fl);
-            L(0, wy, 0, Water);
+            L(0, wy, 0, Water); if (TerrainV >= 2) L(0, wy - 1, 0, Fl); // (a bottom: over a cave its water hung in the air)
             foreach (var (a, c) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) }) { L(a, wy + 2, c, Lg); L(a, wy + 3, c, Lg); }
             Box(-1, wy + 4, -1, 1, wy + 4, 1, Rf);
             int NN = 3 + (int)Math.Floor(Rn() * 4); var occ = new List<int[]> { new[] { -2, -2, 2, 2 } }; var doors = new List<int[]>(); int made = 0;
@@ -116,7 +116,7 @@ public static class Structures
                 else
                 {
                     Found(x, z, x + 6, z + 6, hi, Dirt); Box(x, hi + 1, z, x + 6, hi + 3, z + 6, Carve);
-                    for (int a2 = 0; a2 < 7; a2++) for (int c = 0; c < 7; c++) L(x + a2, hi, z + c, (a2 == 0 || c == 0 || a2 == 6 || c == 6) ? Lg : (a2 == 3 && c == 3) ? Water : (a2 % 2 != 0 ? HayBale : Dirt));
+                    for (int a2 = 0; a2 < 7; a2++) for (int c = 0; c < 7; c++) L(x + a2, hi, z + c, (a2 == 0 || c == 0 || a2 == 6 || c == 6) ? Lg : (a2 == 3 && c == 3) ? Water : (a2 % 2 != 0 ? HayBale : Dirt)); if (TerrainV >= 2) L(x + 3, hi - 1, z + 3, Dirt);
                     dc = new[] { x + 3, z + 3 };
                     if (dx != 0 || dz != 0) dc = new[] { dz != 0 ? x + 3 : (dx > 0 ? x + 6 : x), dx != 0 ? z + 3 : (dz > 0 ? z + 6 : z) };
                 }
@@ -257,6 +257,8 @@ public static class Structures
             case 29: k = u < .3 ? 0 : -1; break;
             case 11: k = u < .15 && H < 30 * HS ? 5 : -1; break;
         }
+        if (k >= 0 && TerrainV >= 2) // (nothing built stands in a lake)
+            for (int i = 0; i < 9 && k >= 0; i++) { ColT(B, f, px + (i % 3 - 1) * 9, pz + (i / 3 - 1) * 9); if (!double.IsNaN(Lakes.gLS)) k = -1; }
         if (k >= 0)
         {
             var S = MkStruct(k, B, f, px, pz, b);

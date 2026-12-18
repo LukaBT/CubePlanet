@@ -13,7 +13,7 @@ public static partial class DemoWorld
     {
         double E(string k, double d) => double.TryParse(Environment.GetEnvironmentVariable(k), NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ? x : d; double tk = E("ORBIT_TICK", 1);
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name); if (w == null) { Console.WriteLine($"ORBITTEST no saved world '{name}'"); return 1; }
-        var j = WorldSave.ReadInfo(w.Folder); World.InitWorldData((double)j["radius"], (int)j["seed"]); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(w.Folder); World.Started = true; PlayerPhysics.P.on = true;
+        var j = WorldSave.ReadInfo(w.Folder); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(w.Folder); World.Started = true; PlayerPhysics.P.on = true;
         if (!Pilot.Seated && Environment.GetEnvironmentVariable("ORBIT_SEAT") is { Length: > 0 } seat && Vessels.All.FirstOrDefault(v => v.Name == seat) is { } sv && VesselPhysics.Get(sv).Pod is { } pd) { LaunchAutopilot.Abort(); Pilot.Sit(sv, pd.x, pd.y, pd.z); }
         if (!Pilot.Seated) { Console.WriteLine("ORBITTEST no pilot seated"); return 1; }
         int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }

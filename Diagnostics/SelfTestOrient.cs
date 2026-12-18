@@ -64,6 +64,7 @@ public static partial class SelfTest
         bool uprightCrop = BlockActions.Place(c0, wheat, -ax, out string why2, false, 0); // upright: no farmland under it
         bool sideCrop = BlockActions.Place(c0, wheat, -ax, out string why3, false, 4);
         bool states = BlockOrient.Of(f0.State) == 4 && BlockOrient.Of(c0.State) == 4;
+        if (!c0.Loaded) { var lc = new Chunk { key = ck(c0.B, c0.F, c0.X >> 5, c0.Y >> 5, c0.Z >> 5), band = c0.B, face = c0.F, cx = c0.X >> 5, cy = c0.Y >> 5, cz = c0.Z >> 5 }; AddChunk(lc); ChunkGenerator.Ensure(lc); } // (crops grow in loaded chunks only)
         Farming.SetMoisture(f0, 8); var ce = BlockStates.EntityOrNew(c0, wheat); int age0 = CropBehavior.AgeOf(wheat, c0.State);
         if (ce != null) { ce.SetNum("timer", 0); BEH[wheat].OnTick(ce, .01); }
         int grew = CropBehavior.AgeOf(wheat, c0.State) - age0, m = Farming.MoistureAt(f0);

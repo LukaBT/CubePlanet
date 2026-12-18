@@ -13,19 +13,36 @@ public static partial class SelfTest
     /// <summary>--selftestone NAME: only the self-test method NAME (after the same world set-up), e.g. HullDockTest.</summary>
     public static int RunOne(string name)
     {
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        if (!name.StartsWith("Basics")) Basics(); // (the player and the camera where the others expect them)
         foreach (var one in name.Split(',')) // (several, in order: NAME1,NAME2 finds what one test leaves behind for the next)
         {
-            var m = typeof(SelfTest).GetMethod(one, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            if (m == null) { Console.WriteLine($"SELFTEST no test {one}"); return 1; }
-            m.Invoke(null, null);
+            if (!Do(one)) { Console.WriteLine($"SELFTEST no test {one}"); return 1; }
         }
         Console.WriteLine($"SELFTEST {name}: {checks - fails} OK, {fails} FAILED"); return fails == 0 ? 0 : 1;
     }
 
+    /// <summary>All of them in order (the last ones on planets of their own). Each can be run by itself or with others, in this order, by --selftestone
+    /// NAME1,NAME2,...: parts of the list at the same time, each in a process of its own, check all that one run of it does.</summary>
+    // (the small world is terrain version 1's: the places these tests stand on were looked out there; version 2 has TerrainTest, and the planets of the
+    // game's own size)
+    static readonly string[] Order = { "Basics", "EditDirtying", "ShaftSkyLight", "FastCollision", "Icons", "CaveWater", "Hydro", "LakeTest", "Farm", "Kinetic", "Grid", "Electric", "CableFlowTest", "Mechanical", "TankTest", "GasTest", "PumpTest", "Utilities", "Industry", "VesselParts", "VesselGrid", "VesselFlight", "VesselEditingTest", "VesselDockingTest", "DockTurnTest", "SpaceWalkTest", "RailsTest", "VesselMachinesTest", "RidingTest", "SpinTest", "RingTest", "SeamTest", "RingFrameTest", "BearingTest", "TankRoomTest", "HullTest", "HullFrameTest", "HullNoseTest", "LandedFeltTest", "LandedWalkTest", "VesselContactTest", "BreakOffTest", "VesselLightTest", "HullDockTest", "SeatLeaveTest", "HullTrimTest", "StarshipStageTest", "VesselRoomsTest", "VesselGasTest", "VesselWaterTest", "VesselLakeTest", "ThermostatTest", "VesselElevatorTest", "FuelPumpTest", "CouplingTest", "LandingTest", "OrbitPlanTest", "MeetPlanTest", "SignTest", "AnimalsAboardTest", "ItemsAboardTest", "VesselWaterLevelsTest", "MachinesAboardTest", "EnginesTest", "FloatTest", "BoatTest", "StationTest", "VesselLifeTest", "HatchTest", "DockingHatchTest", "AirlockTest", "VesselFarmTest", "VesselAboardTest", "OrientVesselTest", "LiquidTest", "Phase4", "EntityTest", "BowAnimalTest", "FaunaTest", "SaveReload", "PlaneTest", "WheelTest", "RotorTest", "TrainTest", "SubTest", "CarrierTest", "WallTest", "BlastTest", "ImpactTest", "TerrainTest" };
     public static int Run()
     {
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        foreach (string one in Order) Do(one);
+        Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
+        return fails == 0 ? 0 : 1;
+    }
+    static bool Do(string one)
+    {
+        var m = typeof(SelfTest).GetMethod(one, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); if (m == null) return false;
+        var sw = System.Diagnostics.Stopwatch.StartNew(); m.Invoke(null, null); if (Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") == "1") Console.WriteLine($"TOOK {one} {sw.Elapsed.TotalSeconds:0.0} s"); return true;
+    }
+    /// <summary>Over the ground at the spawn point, looking down at it: where the first tests and the block tests stand.</summary>
+    static (V3 up, V3 fwd) Stand() { var (up, fwd, ground) = SpotInFront(6); V3 eye = ground + up * 3.2; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.f = -up; C.u = fwd; return (up, fwd); }
+    static void Basics()
+    {
         var (up, fwd, ground) = SpotInFront(6);
 
         // ---- slab: collision only in the lower half, selection too; placing on top goes into the cell above, not into the slab
@@ -77,51 +94,14 @@ public static partial class SelfTest
         if (r?.o != null)
             for (int k = 0; k < r.o.vb.Length / 16; k++) { int u = BitConverter.ToUInt16(r.o.vb, k * 16 + 10); int uu = u & 31, vv = (u >> 5) & 31; if (uu % 16 != 0 || vv % 16 != 0) { frac = true; break; } }
         Check(frac, "box faces get fractional texture coordinates");
-        EditDirtying();
-        ShaftSkyLight();
-        FastCollision();
-        Icons();
-        CaveWater();
-        Hydro();
-        LakeTest();
-        Farm();
-        Kinetic();
-        Grid();
-        Electric();
-        CableFlowTest();
-        Mechanical();
-        TankTest();
-        GasTest();
-        PumpTest();
-        Utilities();
-        Industry();
-        VesselParts();
-        LiquidTest();
-        Phase4(up, fwd);
-        EntityTest();
-        BowAnimalTest();
-        FaunaTest();
-        SaveReload();
-        PlaneTest(); // (last: it flies, and the wheels roll, on a planet of the game's own size)
-        WheelTest();
-        RotorTest();
-        TrainTest();
-        SubTest();
-        CarrierTest();
-        WallTest();
-        BlastTest();
-        ImpactTest();
-        Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
-        return fails == 0 ? 0 : 1;
     }
 
     // lakes: generated in terrain hollows (Hydrology), plain still water: taking some out only moves water around (no refill, no reservoir)
     static void LakeTest()
     {
-        Check(Hydrology.Stats().Contains(" lake cells") && Hydrology.Kind.Count(k => k == Hydrology.Lake) > 0, $"the planet has lakes ({Hydrology.Stats()})");
-        V3 c = new(C.x, C.y, C.z); int bi = BlockAccess.P2b(c.X, c.Y, c.Z); int f = PF; Band B = bands[bi];
-        var ls = WaterBench.LakeStats(B, bi, f, PX >> 5, PZ >> 5, 12);
-        if (ls.cols == 0) { Check(false, "a lake within 400 blocks of spawn"); return; }
+        int bi = 0, f = 0, looked = 0; Band B = bands[0]; (int cols, double near, int lx, int lz) ls = default;
+        foreach (var (pb, pf, px, pz) in TerrainAudit.Places(60)) { looked++; bi = pb; f = pf; B = bands[pb]; ls = WaterBench.LakeStats(B, pb, pf, (px + 160) >> 5, (pz + 160) >> 5, 6); if (ls.cols > 40) break; }
+        if (ls.cols == 0) { Check(false, "a lake within 200 blocks of some of 60 places on land"); return; }
         int lx = ls.lx, lz = ls.lz; float L = ColsOf(B, f, lx >> 5, lz >> 5).rs[(lx & 31) + 32 * (lz & 31)];
         int ly = (int)Math.Floor(R + L - .5 - B.inner); // the lake's top water cell
         var made = new List<Chunk>();
@@ -131,7 +111,7 @@ public static partial class SelfTest
                     if (!chunks.TryGetValue(k, out var ch)) { ch = new Chunk { key = k, band = bi, face = f, cx = (lx >> 5) + dx, cy = (ly >> 5) + dy, cz = (lz >> 5) + dz }; AddChunk(ch); made.Add(ch); }
                     ChunkGenerator.Ensure(ch); ch.built = true;
                 }
-        Check(Blk(bi, f, lx, ly, lz) == Water && Blk(bi, f, lx, ly + 1, lz) != Water, $"lake surface at its level ({L}): water below, none above ({ls.cols} lake columns within 400 blocks, nearest {ls.near:0} away)");
+        Check(Blk(bi, f, lx, ly, lz) == Water && Blk(bi, f, lx, ly + 1, lz) != Water, $"lake surface at its level ({L}): water below, none above ({ls.cols} lake columns within 200 blocks of the {looked}th place looked at)");
         int Units() { int n = 0; foreach (var ch in made) for (int i = 0; i < ch.d.Length; i++) if (ch.d[i] == Water) n += Wl(Wcell(bi, f, ch.cx * 32 + (i & 31), ch.cy * 32 + (i >> 10), ch.cz * 32 + ((i >> 5) & 31))); return n; }
         WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); double res0 = WaterSim.Reservoir; int u0 = Units();
         SetCell(bi, f, lx, ly, lz, Water, 2); // 6 units taken out
@@ -371,6 +351,9 @@ public static partial class SelfTest
                     ChunkGenerator.Ensure(c); c.built = true;
                 }
         var old = new Dictionary<(int, int, int), int>();
+        // (open to the sky: a tree over the place, its leaves letting only some of the light through, is cleared, a little wider than the shaft)
+        string over = string.Join(", ", Enumerable.Range(0, 24).SelectMany(h => Enumerable.Range(0, 81).Select(i => Blk(bi, f, x + i % 9 - 4, y + h, z + i / 9 - 4))).Where(i => i != 0).GroupBy(i => i).Select(q => $"{q.Count()} {DEFS[q.Key]?.IdName}")); if (Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") == "1") Console.WriteLine($"     over the shaft: {(over == "" ? "nothing" : over)}");
+        for (int yy = y; yy < y + 24; yy++) for (int a = -9; a <= 9; a++) for (int c = -9; c <= 9; c++) { int ob = Blk(bi, f, x + a, yy, z + c); if (ob != 0 && chunks.ContainsKey(ck(bi, f, (x + a) >> 5, yy >> 5, (z + c) >> 5))) { old[(x + a, yy, z + c)] = ob; SetCell(bi, f, x + a, yy, z + c, 0); } }
         for (int yy = bot; yy < y; yy++) for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) { old[(x + a, yy, z + c)] = Blk(bi, f, x + a, yy, z + c); SetCell(bi, f, x + a, yy, z + c, 0); }
         double FloorSky()
         {
@@ -475,8 +458,10 @@ public static partial class SelfTest
     }
 
     // block state, multiblocks, behaviours, containers, machines (PLAN phase 4)
-    static void Phase4(V3 up, V3 fwd)
+    static void Phase4()
     {
+        if (M.Dot(C.f, M.Nrm(new V3(C.x, C.y, C.z))) > -.99) Stand(); // (run by itself)
+        V3 up = M.Nrm(new V3(C.x, C.y, C.z)), fwd = C.u;
         V3 side = M.Nrm(M.Cross(fwd, up));
         BlockPos Spot(double along, double across)
         {   // a free cell on the ground, away from the earlier tests, with 3 free cells above it

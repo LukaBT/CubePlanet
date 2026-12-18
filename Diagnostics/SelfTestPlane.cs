@@ -138,7 +138,7 @@ public static partial class SelfTest
         {
             Pilot.V = null; Vessels.Clear(); GasRooms.Reset(); Buoyancy.LevelOverride = null;
             VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null;
-            World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
+            World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
         }
     }
 }

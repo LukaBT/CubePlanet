@@ -38,60 +38,6 @@ public static partial class SelfTest
         double dry = DEFS[Id("rocket_engine")].Mass + 3 * DEFS[Id("liquid_hydrogen_tank")].Mass + DEFS[Id("liquid_oxygen_tank")].Mass + DEFS[Id("command_pod")].Mass;
         double used = burn * en.MassFlow, dv = en.IspVac * VesselPart.G0 * Math.Log((dry + fuel + ox) / (dry + fuel + ox - used));
         Check(burn > 10 && burn < 60 && dv > 1000 && dv < 4000, $"a pod on 1 engine, 3 hydrogen tanks and 1 oxygen tank: burns {burn:0.0} s, {dv:0} m/s in vacuum (Tsiolkovsky)");
-        VesselGrid();
-        VesselFlight();
-        VesselEditingTest();
-        VesselDockingTest();
-        DockTurnTest();
-        SpaceWalkTest();
-        RailsTest();
-        VesselMachinesTest();
-        RidingTest();
-        SpinTest();
-        RingTest();
-        SeamTest();
-        RingFrameTest();
-        BearingTest();
-        TankRoomTest();
-        HullTest();
-        HullFrameTest();
-        HullNoseTest();
-        LandedFeltTest();
-        LandedWalkTest();
-        VesselContactTest();
-        BreakOffTest();
-        VesselLightTest();
-        HullDockTest();
-        SeatLeaveTest();
-        HullTrimTest();
-        StarshipStageTest();
-        VesselRoomsTest();
-        VesselGasTest();
-        VesselWaterTest();
-        VesselLakeTest();
-        ThermostatTest();
-        VesselElevatorTest();
-        FuelPumpTest();
-        CouplingTest();
-        LandingTest();
-        OrbitPlanTest();
-        MeetPlanTest();
-        SignTest();
-        AnimalsAboardTest();
-        ItemsAboardTest();
-        VesselWaterLevelsTest();
-        MachinesAboardTest();
-        EnginesTest();
-        FloatTest();
-        BoatTest();
-        StationTest();
-        VesselLifeTest();
-        HatchTest();
-        DockingHatchTest();
-        AirlockTest();
-        VesselFarmTest();
-        VesselAboardTest();
-        OrientVesselTest();
     }
 
     // docking: two ships in orbit (gravity of a radius-300,000 world, no air); the merge keeps momentum, turns the blocks; undocking; the autopilot
@@ -446,6 +392,7 @@ public static partial class SelfTest
             V3 foot = pl.ToWorld(.5, 0, .5); double gapH = M.Dot(foot - ground, up);
             Check(pl.Asleep && M.Dot(pl.Ey, up) > .995 && Math.Abs(gapH) < .25 && pl.Count == 11, $"a vessel dropped 2 m lands upright and rests ({(pl.Asleep ? $"asleep after {t:0.0} s" : "still moving")}, base {gapH:+0.00;-0.00} m from the ground, tilt {Math.Acos(Math.Min(1, M.Dot(pl.Ey, up))) * 180 / Math.PI:0.0} deg)");
             Vessels.Remove(pl);
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 7; y <= 30; y++) if (gp.TryOffset(x, y, z, out var c)) c.Set(0); // (open air over it, whatever hill stands there)
             var gl = Make(ground + up * 25, (0, 0, 0, "glass", null)); gl.Ex = ex; gl.Ey = ey; gl.Ez = ez; gl.Pos = ground + up * 25;
             for (t = 0; t < 5 && Vessels.All.Contains(gl); t += h) VesselPhysics.StepOnce(gl, h);
             Check(!Vessels.All.Contains(gl), $"a glass block falling 25 m breaks on the ground (crash speed {DEFS[Id("glass")].CrashSpeed} m/s)");
