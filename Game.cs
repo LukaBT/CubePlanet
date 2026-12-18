@@ -643,6 +643,7 @@ public class Game : GameWindow
             flyHor.Add(hz);
         }
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+        if (ft > 250 && now - benchT0 <= 3000 + ft) Console.WriteLine($"FREEZE {(now - benchT0) / 1000:0.0}s {ft:0} ms: " + string.Join(" ", Renderer.PhaseName.Select((n, i) => (n, v: i >= 9 ? Renderer.Phase[i] : prevPhase[i])).Where(p => p.v >= 5).Select(p => $"{p.n} {p.v:0}")) + " | update: " + string.Join(" ", UpName.Select((n, i) => (n, v: UpPrev[i])).Where(q => q.v >= 5).Select(q => $"{q.n} {q.v:0}"))); // (opening a world: the frames the log below leaves out)
         if (g0Last >= 0 && now - benchT0 > 3000 && ft > SlowMs)
         {
             if (ft > 25) slow25++; if (ft > 50) slow50++;
