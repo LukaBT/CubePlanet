@@ -408,7 +408,7 @@ public static class VesselPhysics
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
         Joints.Tick(); var groups = Joints.Any ? Joints.Groups() : null; // (pivots cut, couplers meeting couple; vessels joined step together)
-        tp = T(); VesselContacts.Find(dt); if (prof) Console.WriteLine($"  TICKPROF contacts.find {Ms(tp):0.0} ms, near {VesselContacts.Any}");
+        tp = T(); VesselContacts.Find(dt); if (FastImpacts.Tick(VesselContacts.Pairs, dt)) VesselContacts.Find(dt); if (prof) Console.WriteLine($"  TICKPROF contacts.find {Ms(tp):0.0} ms, near {VesselContacts.Any}");
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;

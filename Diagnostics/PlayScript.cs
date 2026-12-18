@@ -14,6 +14,7 @@ namespace CubePlanet;
 /// <item>set=Name,throttle: a vessel's throttle (someone at its helm); sit=Name: into a vessel's seat</item>
 /// <item>blast=kg,ahead,right,up: an explosion there from the eyes (m); blow=Vessel,kg,x,y,z: one at a vessel's local point; report: what the last explosion did</item>
 /// <item>goto=block,m: the player so far before the nearest charge (or chest) of that kind, looking at it; slot=n: the hotbar's; use: a right click</item>
+/// <item>shoot=block,n,m/s,ahead: a cube of n blocks a side thrown the way the eyes look; look=Vessel,x,y,z: at a place on it; impact: what the last fast one did</item>
 /// <item>log: that line alone; quit: the bench ends</item>
 /// </list>
 /// Each second a PLAY line: the player (aboard what, flying, height over it) and the vessel being flown.
@@ -69,6 +70,14 @@ public static class PlayScript
                     }
                 case "blast": { var n = Nums(arg); V3 f = C.f, u = C.u, c = new V3(C.x, C.y, C.z) + f * n[1] + C.rt * n[2] + u * n[3]; Explosions.Set(n[0], 0, c, what: "script"); Say(el, $"{n[0]} kg of TNT, {n[1]} m ahead"); break; }
                 case "blow": { var kv = arg.Split(','); if (Vessels.All.FirstOrDefault(o => o.Name == kv[0]) is { } bv) { double N(int i) => double.Parse(kv[i], System.Globalization.CultureInfo.InvariantCulture); Explosions.Set(N(1), 0, bv.ToWorld(new V3(N(2), N(3), N(4))), what: "script"); } Say(el, $"a charge on {arg}"); break; }
+                case "shoot":
+                    {   // shoot=block,n,m/s,ahead: a cube of n blocks a side from that far ahead of the eyes, that fast the way they look
+                        var kv = arg.Split(','); int sid = GameAssets.BlockReg.Id(kv[0]), sn = int.Parse(kv[1]); V3 f = C.f, at = new V3(C.x, C.y, C.z) + f * Nums(kv[3])[0];
+                        var sv = new Vessel { Name = "Shot", Asleep = false, Sas = false, Home = false, Ez = f * -1, Ex = C.rt, Ey = M.Cross(f * -1, C.rt) }; for (int x = 0; x < sn; x++) for (int y = 0; y < sn; y++) for (int z = 0; z < sn; z++) sv.Set(x, y, z, sid);
+                        sv.Pos = at - sv.DirToWorld(new V3(sn, sn, sn) * .5); sv.Vel = f * Nums(kv[2])[0]; Vessels.Add(sv); Say(el, $"shot {arg}"); break;
+                    }
+                case "impact": { var r = FastImpacts.Last; Say(el, $"{FastImpacts.Count} impacts; the last {r.A} on {r.B} at {r.Speed:0} m/s: {r.BrokeA} and {r.BrokeB} blocks, {r.Kg:0.0} kg of TNT, {r.Through:0} kg through, {r.Fragments} fragments, {r.Ms:0.0} ms ({r.LineMs:0.0} the lines); {Vessels.All.Count} vessels"); break; }
+                case "look": { if (Vessels.All.FirstOrDefault(o => o.Name == arg.Split(',')[0]) is { } lv) { var n = Nums(arg[(arg.IndexOf(',') + 1)..]); V3 eye = new(C.x, C.y, C.z); C.f = M.Nrm(lv.ToWorld(new V3(n[0], n[1], n[2])) - eye); } break; }
                 case "report": { var r = Explosions.Last; Say(el, $"{Explosions.Count} explosions; the last {r.Kg:0} kg ({r.What}), fire {r.Fire:0} kg: {r.Ground} blocks of the ground, {r.Aboard} of vessels, {r.Pieces} pieces, {r.Set} charges set off, {r.Rays} rays to {r.Reach:0} m, {r.Ms:0} ms (rays {r.RayMs:0}, breaking {r.BreakMs:0}); {Vessels.All.Count} vessels ({Vessels.All.Count(v => !v.Asleep)} awake)"); break; }
                 case "goto":
                     {   // before the nearest block of that kind that keeps something (a charge, a chest)

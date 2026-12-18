@@ -2705,4 +2705,23 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   detonator (what the player carries has its weight: with 64 TNT, 100 t, no helicopter lifts; the helm now says so). CP_PLAY: goto=block,m, slot=n, use, blast, blow, report.
 - **Checks**: BlastTest (8) and WallTest's jet into a wall and into the sea.
 - **Gaps**: no sound, the player has no health, fires don't spread, water shows no shock wave, and a 5 km/s impact is still worked out as a
-  slow crash (the fast collisions planned next).
+  slow crash (changed since: section 62).
+
+## 62. Fast collisions (2026-12-18)
+
+- **Why**: vessels' contacts test corners where a step ends. At 3 km/s a step is 60 m: ships on crossing orbits went through each other.
+- **Now** (Vessels/FastImpacts.cs): from 100 m/s against each other, or into the ground, all of the way a vessel goes in the tick is looked along,
+  on lines half a metre apart, whatever the tick (time warp too). On each line the bits of both meet in the order they come. Two blocks: what
+  the meeting sets free breaks either, or the weaker gives way to what is behind the other. Broken bits fly on as rubble with the momentum both
+  had; it breaks what it meets or is stopped by it, and spreads over open gaps, so a thin plate well before a hull shields it.
+- **Momentum** is kept: what one loses and does not fly on as rubble, the other gets (a 40 kg plate at 3,009 m/s slows a 4,860 t ship by
+  2.5 cm/s). Rubble that came through goes on as a few loose blocks, no heavier than it was: they hit what they meet next.
+- **What it sets free** goes off there as an explosion (section 61): nothing to speak of under 300 m/s, half of it from 2 km/s up. Opened tanks
+  and struck charges go off as in any crash. Skimming the ground is no crash: only the speed into it counts.
+- **Cost**: pairs that pass each other are dropped by their spheres' ways (and stay on rails); a meeting's lines take about 0.6 ms, the
+  explosion after it the rest.
+- **Checks** (ImpactTest, 8, on orbits 90 km up with the planet's own gravity): two hollow ships on one orbit the opposite ways round at 3,009 m/s,
+  met at eight points of a step, none goes through; 2 m beside each other nothing happens; a plate into a solid hull; a shield; no mass out of
+  nothing; a tick of 1 s; 200 m/s; a block of steel on the ground at 1,500 m/s. Both launch demos are as before. CP_PLAY: shoot, look, impact.
+- **Gaps**: a vessel's turning during the tick is not followed; rubble's dust is gone (no clouds of it to fly through); wings and antennas count
+  as whole blocks; the player outside a vessel is not hit.

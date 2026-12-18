@@ -27,7 +27,7 @@ public static class Explosions
     public sealed class Report { public double Kg, Fire, Reach, Ms; public string What = ""; public int Ground, Aboard, Pieces, Set, Rays; public double RayMs, BreakMs; public V3 At; public double Air; }
     public static Report Last = new(); public static int Count;
     /// <summary>Wrecks are flying (an explosion these last seconds): the game lets vessels' time run slower rather than stand still catching up.</summary>
-    public static bool Busy => Count > 0 && clock - lastAt < 12; static double lastAt = -1e9;
+    public static bool Busy => clock - lastAt < 12; static double lastAt = -1e9;
     public static int Pending => due.Count + todo.Count;
     public static void Clear() { due.Clear(); todo.Clear(); Fx.Clear(); Shake.Clear(); spills.Clear(); Flash = 0; }
 
@@ -45,6 +45,13 @@ public static class Explosions
             V3 at = d.V != null && Vessels.All.Contains(d.V) ? d.V.ToWorld(d.L) : d.At; Detonate(at, d.Kg, d.What, d.Fire);
         }
         Remove(int.MaxValue, 6); TickFx(dt);
+    }
+    /// <summary>A block of the ground an impact broke: out over the next frames, like a blast's.</summary>
+    public static void Dig(BlockPos p) { if (p.Id is > 0 and int id) todo.Enqueue((p, id)); }
+    /// <summary>A hard hit with no blast to speak of: sparks, flying along d.</summary>
+    public static void Sparks(V3 at, double J, V3 d)
+    {
+        int n = (int)Math.Clamp(Math.Cbrt(J) / 8, 4, 60); for (int i = 0; i < n; i++) Fx.Add(new Bit { P = at, V = (d * .5 + Any()) * (10 + 25 * rnd.NextDouble()), Life = .3 + .5 * rnd.NextDouble(), Size = .12 + .12 * rnd.NextDouble(), Spin = 5, Kind = 0 }); lastAt = clock;
     }
     /// <summary>Everything broken taken out now (tests).</summary>
     public static void Finish() { while (todo.Count > 0) Remove(int.MaxValue); }

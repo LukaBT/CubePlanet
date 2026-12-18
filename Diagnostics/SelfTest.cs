@@ -110,6 +110,7 @@ public static partial class SelfTest
         CarrierTest();
         WallTest();
         BlastTest();
+        ImpactTest();
         Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
         return fails == 0 ? 0 : 1;
     }

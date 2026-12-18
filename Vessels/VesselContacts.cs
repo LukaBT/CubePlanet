@@ -25,6 +25,7 @@ public static class VesselContacts
     /// <summary>A vessel this small next to a big one is tested by its own corners only, unless the big one's shell is made already.</summary>
     public const int Debris = 64;
     public static bool Any => pairs.Count > 0;
+    public static IReadOnlyList<(Vessel a, Vessel b)> Pairs => pairs;
 
     /// <summary>Start of a tick of dt s: the pairs whose bounding spheres come within reach (what they close in dt, and 0.5 m).</summary>
     public static void Find(double dt)
@@ -38,7 +39,9 @@ public static class VesselContacts
                 var ba = Bearings.All.Count > 0 ? Bearings.Of(a) : null; if (ba != null && ba == Bearings.Of(b)) continue; // one station's halves
                 if (Joints.Any && Joints.Joined(a, b)) continue; // (joined: their joint holds them)
                 double ra = a.BoundsRadius, rb = b.BoundsRadius, close = (a.Vel - b.Vel).Len + a.AngVel.Len * ra + b.AngVel.Len * rb;
-                if ((a.BoundsCentre - b.BoundsCentre).Len > ra + rb + close * dt + .5) continue;
+                V3 apart = b.BoundsCentre - a.BoundsCentre; if (apart.Len > ra + rb + close * dt + .5) continue;
+                // (fast ones: only those whose ways come together, with what gravity may bend them: ships passing 5 km off at 3 km/s stay on their orbits)
+                if (FastImpacts.Fast(a, b) && !FastImpacts.Meet(apart, a.Vel - b.Vel, ra + rb + 1 + dt * dt + (a.AngVel.Len * ra + b.AngVel.Len * rb) * dt, dt)) continue;
                 // a ring station's ring is a short wide cylinder, not its 300 m sphere: what is outside the cylinder it sweeps turning can't
                 // be touched by it (a ship backed off its still part was "near" the ring for half an hour, stepped in 0.02 s steps)
                 if (OutsideRing(a, b, dt) || OutsideRing(b, a, dt)) continue;
@@ -121,7 +124,7 @@ public static class VesselContacts
         foreach (var (a, b) in pairs)
         {
             if (a != v && b != v) continue;
-            var u = a == v ? b : a; if (!Vessels.All.Contains(u) || u.Count == 0) continue;
+            var u = a == v ? b : a; if (!Vessels.All.Contains(u) || u.Count == 0 || FastImpacts.Fast(u, v)) continue; // (fast: FastImpacts, all along their way)
             var them = Make(u); int n0 = hits.Count;
             Corners(v, u, me, them, hits); // v's corners in u: v pushed out of u
             Corners(u, v, them, me, hits); // u's corners in v: u pushed out of v
