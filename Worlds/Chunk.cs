@@ -20,11 +20,17 @@ public class Chunk
     public bool mfail;         // background mesh threw: retry on the main thread
     /// <summary>Holds a block giving off light ("light_level": Sea Lantern, Ceiling / Street Light, lava, magma): the mesher lights round it
     /// (cached per version: a change of its blocks looks again).</summary>
-    public bool HasLight()
+    public bool HasLight() { Look(); return hasLight; }
+    /// <summary>Holds a block of the power or rotation grid (GridCache keeps those when the chunk goes). Nearly always known from its meshing, on a
+    /// worker: looked for when it was dropped, on the main thread, flying fast cost 4 ms a frame and 40 ms in one.</summary>
+    public bool HasGrid() { Look(); return hasGrid; }
+    void Look()
     {
-        var dd = d; if (dd == null) return false; int v = ver; if (lightVer == v) return hasLight;
-        bool any = false; for (int i = 0; i < dd.Length; i++) if (LIGHTL[dd[i]] > 0) { any = true; break; }
-        hasLight = any; lightVer = v; return any;
+        var dd = d; if (dd == null) { hasLight = hasGrid = false; return; }
+        int v = ver; if (Volatile.Read(ref lookVer) == v) return;
+        bool light = false, grid = false; int last = 0; // (runs of one block: looked up once)
+        for (int i = 0; i < dd.Length; i++) { int id = dd[i]; if (id == last) continue; last = id; if (LIGHTL[id] > 0) light = true; if (GridCache.IsGridId(id)) grid = true; }
+        hasLight = light; hasGrid = grid; Volatile.Write(ref lookVer, v);
     }
-    int lightVer = int.MinValue; bool hasLight;
+    int lookVer = int.MinValue; bool hasLight, hasGrid;
 }

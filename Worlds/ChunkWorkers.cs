@@ -46,7 +46,7 @@ public static class ChunkWorkers
                 continue;
             }
             if (Interlocked.CompareExchange(ref c.gst, 1, 0) != 0) continue;
-            try { Generate(c); } catch { c.gfail = true; c.gst = 0; }
+            try { Generate(c); c.HasGrid(); } catch { c.gfail = true; c.gst = 0; }
         }
     }
 

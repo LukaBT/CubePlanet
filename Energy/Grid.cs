@@ -237,7 +237,7 @@ public static class GridCache
     {
         if (ch?.d == null || ch.core) return; // the core is always in memory
         var d = ch.d; int bx = ch.cx * 32, by = ch.cy * 32, bz = ch.cz * 32; List<Cell> found = null;
-        for (int i = 0; i < d.Length; i++)
+        if (ch.HasGrid()) for (int i = 0; i < d.Length; i++)
         {
             int id = d[i]; if (id == 0 || !IsGridId(id)) continue;
             int x = i & 31, z = (i >> 5) & 31, y = i >> 10; var p = new BlockPos(false, ch.band, ch.face, bx + x, by + y, bz + z);
