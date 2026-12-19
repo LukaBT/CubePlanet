@@ -1111,6 +1111,10 @@ Direct3D 11; "Full quality clouds, rays, reflections" in the settings, `fullfx`,
 
 Measured at 1920x1080 and the highest settings, one run at a time (Ryzen 5 3600, RX 5700 XT):
 
+With the clouds, rays and reflections above, the build before all of it against this one, back to back: new 300 km worlds 128 to 140 -> 172 to 188 FPS,
+Orbit Demo 97 -> 158, World 1 146 -> 247, Starship Fleet 156 -> 306, Vehicles 257 -> 323, flying at 60 m/s 113 -> 155 and at 300 m/s 71 -> 132. Ring
+stations seen from space, 300 to 560 FPS, are 0 to 2 % slower. (Compare builds back to back: the same build gave 561 FPS one day and 512 the next.)
+
 * **Opening a ring station**: the first frame 0.4 s in place of 3.5 to 4.2. A vessel's sections are made on all cores, the nearest first, within
   each frame's time (`VesselMesh.SideBySide`); its shell only where something is near; its tanks, light and water are found side by side while the
   world loads (0.8 s longer on the loading screen); a hall's light check is spread over frames.
