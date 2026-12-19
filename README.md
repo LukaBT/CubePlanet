@@ -1093,6 +1093,20 @@ copying by short collections), the game thread above normal priority and all bac
 `--iconsheet file.png` (no window): every inventory icon in one picture, rasterized from the same faces the UI draws. Like Minecraft, no icon pictures are stored: a block item is drawn live in its slot from its 3D model (Items/ItemIcons.cs: a cached list of faces, drawn back to front with the block textures), plants as their block texture, and only items with `icon` "texture" (door, ingots...) use the item atlas (32 px).
 `--fingerprint [--radius N] [--seed N] [--fprd CHUNKS]` (no window): generates every chunk around the bench spawn point (default 12 chunks) plus the core and prints a hash of the block data. `checks/check.ps1` builds, compares the hashes with `checks/fingerprint.txt`, runs the self-test and takes the screenshots in `checks/out` (references in `checks/ref`); refactors must keep the hashes identical.
 
+## Cheaper clouds, rays and reflections (2026-12-19)
+Near the sea the graphics card's time set the frame rate (9 ms a frame at 1920 x 1080, everything on). Looking the same, cheaper (both Vulkan and
+Direct3D 11; "Full quality clouds, rays, reflections" in the settings, `fullfx`, brings the old way back):
+* **Clouds**: a quarter of their half resolution pixels marched each frame, the other three looked up in the frame before's picture where that bit of
+  cloud was then, within what is round them now (cloud_resolve.frag).
+* **Cloud shadows**: a map of 8 km round where the sun's ray comes through the clouds, drawn every dozen frames (cloud_shadow.frag); before, every pixel
+  of ground and water worked out the clouds over it.
+* **God rays**: with the bloom chain's step at a quarter of the resolution instead of for every pixel. **Reflections**: 15 longer steps and the crossing
+  found between two of them, instead of 28.
+* **Measured** (RX 5700 XT, alone, all settings at their most): the sea 103 to about 150 FPS, World 1 154 to 236, Vehicles 278 to 334; new worlds on the 300 km
+  planet, three seeds, 134 / 141 / 128 to 164 / 173 / 158, flying at 60 m/s 113 to 137. Pictures differ by 0.1 to 3 of 255 (plants swaying).
+* **What is left there**: the ground, 3 to 4 of 6 ms, and that is its triangles, not its pixels (at a quarter of the pixels 2.1 of 3.0 ms). Drawing the
+  nearest chunks first gained nothing.
+
 ## World generation (v2)
 * **Terrain:** erosion noise decides flat vs rugged regions, domain-warped ridged noise gives sharper peaks, valleys are cut
   into highlands and worn-down uplands get terraced plateaus. Tuning lives in `World.Terrain()`.

@@ -10,6 +10,7 @@ public static class DxProbe
         {
             ("terrain", WV + Glsl.PV_VS, CB + Glsl.PV_FS), ("shadow", Glsl.PS_VS, Glsl.PS_FS), ("lodshadow", Glsl.LS_VS, Glsl.LS_FS), ("lod", Glsl.PL_VS, CB + Glsl.PL_FS),
             ("lodsea", WV + Glsl.PW_VS, CB + Glsl.PW_FS), ("sky", Glsl.FSV, CB + Glsl.RAY + Glsl.PK_FS), ("clouds", Glsl.FSV, CB + Glsl.RAY + Glsl.CLOUD_FS),
+            ("cloud_resolve", Glsl.FSV, Glsl.RAY + Glsl.CLOUD_RESOLVE), ("cloud_shadow", Glsl.FSV, CB + Glsl.CLOUD_SHADOW),
             ("glow", Glsl.FSV, CB + Glsl.RAY + Glsl.PG_FS), ("highlight", Glsl.PHL_VS, Glsl.PHL_FS), ("bloom_pre", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_PRE),
             ("bloom_down", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_DOWN), ("bloom_up", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_UP), ("composite", Glsl.FSV, Glsl.POST_COMMON + Glsl.COMPOSITE),
             ("ui", Glsl.UI_VS, Glsl.UI_FS),

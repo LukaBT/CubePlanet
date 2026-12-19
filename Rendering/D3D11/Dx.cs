@@ -30,7 +30,7 @@ public static unsafe class Dx
     static uint samples = 1;
     const DxFmt HDR = DxFmt.FormatR16G16B16A16Float, DIST = DxFmt.FormatR16Float, BACK = DxFmt.FormatR8G8B8A8Unorm;
     sealed class Tgt { public ID3D11Texture2D* tex; public ID3D11RenderTargetView* rtv; public ID3D11ShaderResourceView* srv; public uint w, h; }
-    static readonly Tgt[] sceneCol = new Tgt[2], sceneDist = new Tgt[2]; static Tgt msCol, msDist, cloudCol, cloudDist;
+    static readonly Tgt[] sceneCol = new Tgt[2], sceneDist = new Tgt[2]; static Tgt msCol, msDist, cloudLow, cloudLowD, cloudSh; static readonly Tgt[] cloudCol = new Tgt[2], cloudDist = new Tgt[2];
     static ID3D11Texture2D* depthTex; static ID3D11DepthStencilView* depthDsv;
     static ID3D11Texture2D* bloomTex; static ID3D11RenderTargetView*[] bloomRtv = new ID3D11RenderTargetView*[Gpu.BLM]; static ID3D11ShaderResourceView*[] bloomSrv = new ID3D11ShaderResourceView*[Gpu.BLM]; static (uint w, uint h)[] bloomExt = new (uint, uint)[Gpu.BLM];
     static ID3D11Texture2D* shadowTex; static readonly ID3D11DepthStencilView*[] shadowDsv = new ID3D11DepthStencilView*[Gpu.CASC]; static ID3D11ShaderResourceView* shadowSrv;
@@ -147,13 +147,14 @@ public static unsafe class Dx
             var sv = new ShaderResourceViewDesc { Format = HDR, ViewDimension = D3DSrvDimension.D3DSrvDimensionTexture2D }; sv.Texture2D = new Tex2DSrv(m, 1);
             ID3D11ShaderResourceView* s; Chk(dev->CreateShaderResourceView((ID3D11Resource*)bt, &sv, &s), "bloom srv"); bloomSrv[m] = s;
         }
-        cloudCol = MkTarget(bw, bh, HDR, 1, 0); cloudDist = MkTarget(bw, bh, DIST, 1, 60000);
+        for (int f = 0; f < 2; f++) { cloudCol[f] = MkTarget(bw, bh, HDR, 1, 0); cloudDist[f] = MkTarget(bw, bh, DIST, 1, 60000); }
+        cloudLow = MkTarget((bw + 1) / 2, (bh + 1) / 2, HDR, 1, 0); cloudLowD = MkTarget((bw + 1) / 2, (bh + 1) / 2, DIST, 1, 60000); cloudSh = MkTarget(Gpu.CSMS, Gpu.CSMS, HDR, 1, 1); FrameUniforms.CloudMapLost();
     }
     static void DestroyTargets()
     {
         ctx->ClearState(); bound = null;
         for (int f = 0; f < 2; f++) { Rel(ref sceneCol[f]); Rel(ref sceneDist[f]); }
-        Rel(ref msCol); Rel(ref msDist); Rel(ref cloudCol); Rel(ref cloudDist);
+        Rel(ref msCol); Rel(ref msDist); for (int f = 0; f < 2; f++) { Rel(ref cloudCol[f]); Rel(ref cloudDist[f]); } Rel(ref cloudLow); Rel(ref cloudLowD); Rel(ref cloudSh);
         if (depthDsv != null) { depthDsv->Release(); depthTex->Release(); depthDsv = null; depthTex = null; }
         for (int m = 0; m < Gpu.BLM; m++) { if (bloomRtv[m] != null) bloomRtv[m]->Release(); if (bloomSrv[m] != null) bloomSrv[m]->Release(); bloomRtv[m] = null; bloomSrv[m] = null; }
         if (bloomTex != null) { bloomTex->Release(); bloomTex = null; }
@@ -249,8 +250,8 @@ public static unsafe class Dx
     }
     // textures with a single mip level: sampled at level 0 explicitly (HLSL refuses implicit-gradient samples inside loops with a varying count,
     // e.g. ray marches through the noise volume and the previous frame); shadow compares likewise (the cascades have no mips)
-    // by register: 3 noise, 4 font, 5 / 6 previous frame, 7 cloud noise, 9 entity skins, 10..14 post inputs (the block and item arrays, 1 and 8, keep their mips)
-    static readonly int[] OneMip = { 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14 };
+    // by register: 3 noise, 4 font, 5 / 6 previous frame, 7 cloud noise, 9 entity skins, 10..14 post inputs, 15 the clouds' shadows (the block and item arrays, 1 and 8, keep their mips)
+    static readonly int[] OneMip = { 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15 };
     static readonly Regex TexDecl = new(@"(\w+)\s*:\s*register\(t(\d+)\)", RegexOptions.Compiled);
     static string ExplicitLod(string h)
     {
@@ -420,17 +421,25 @@ public static unsafe class Dx
         srv[9] = (ID3D11ShaderResourceView*)(Gpu.texEntities?.dxsrv ?? 0); smp[9] = (ID3D11SamplerState*)(Gpu.texEntities?.dxsmp ?? 0);
         ctx->PSSetShaderResources(1, 9, &srv[1]); ctx->VSSetShaderResources(1, 9, &srv[1]);
         ctx->PSSetSamplers(1, 9, &smp[1]); ctx->VSSetSamplers(1, 9, &smp[1]);
+        var cs = drawingCloudSh ? null : cloudSh.srv; var ls = linClamp; ctx->PSSetShaderResources(15, 1, &cs); ctx->PSSetSamplers(15, 1, &ls);
     }
-    /// <summary>Post-processing inputs t10..t14 (Vulkan set 1): 0 bright pass, 1..5 downsample, 6..10 upsample, 11 composite, 12 clouds.</summary>
+    static bool drawingCloudSh;
+    public static void CloudShadowMap()
+    {
+        var r = cloudSh.rtv; Targets(1, &r, null); Viewport(Gpu.CSMS, Gpu.CSMS); drawingCloudSh = true; BindGlobals(false); drawingCloudSh = false;
+        Bind(Gpu.pCloudShadow); SetPush(1f / Gpu.CSMS, 1f / Gpu.CSMS, 0, 0); DrawFull();
+    }
+    /// <summary>Post-processing inputs t10..t14 (Vulkan set 1): 0 bright pass, 1..5 downsample, 6..10 upsample, 11 composite, 12 clouds, 13 a quarter of them put together.</summary>
     static void BindPost(int i)
     {
         var srv = stackalloc ID3D11ShaderResourceView*[5]; var smp = stackalloc ID3D11SamplerState*[5];
         for (int k = 0; k < 5; k++) smp[k] = linClamp;
-        srv[2] = cloudCol.srv; srv[3] = cloudDist.srv; srv[4] = sceneDist[fi].srv;
+        int cf = i >= 12 ? 1 - fi : fi; srv[2] = cloudCol[cf].srv; srv[3] = cloudDist[cf].srv; srv[4] = sceneDist[fi].srv; // (cf: while they are drawn, the frame before's)
         if (i == 0) srv[0] = srv[1] = sceneCol[fi].srv;
         else if (i < Gpu.BLM) srv[0] = srv[1] = bloomSrv[i - 1];
-        else if (i < 11) { int k = Gpu.BLM - 2 - (i - Gpu.BLM); srv[0] = srv[1] = bloomSrv[k + 1]; }
+        else if (i < 11) { int k = Gpu.BLM - 2 - (i - Gpu.BLM); srv[0] = srv[1] = bloomSrv[k + 1]; if (k == 1) srv[1] = sceneCol[fi].srv; }
         else if (i == 11) { srv[0] = sceneCol[fi].srv; srv[1] = bloomSrv[0]; }
+        else if (i == 13) { srv[0] = cloudLow.srv; srv[1] = cloudLowD.srv; }
         else srv[0] = srv[1] = sceneDist[fi].srv;
         ctx->PSSetShaderResources(10, 5, srv); ctx->PSSetSamplers(10, 5, smp);
     }
@@ -453,7 +462,7 @@ public static unsafe class Dx
         ctx->ClearRenderTargetView(rt[0], c0); ctx->ClearRenderTargetView(rt[1], c1); ctx->ClearDepthStencilView(depthDsv, (uint)ClearFlag.Depth, 0, 0);
         Viewport(SW, SH); BindGlobals(false);
     }
-    public static void PostProcess(bool doBloom, bool doClouds)
+    public static void PostProcess(bool doBloom, bool doClouds, int turn)
     {
         if (samples > 1)
         {
@@ -463,9 +472,14 @@ public static unsafe class Dx
         }
         if (doClouds)
         {
-            var rt = stackalloc ID3D11RenderTargetView*[2]; rt[0] = cloudCol.rtv; rt[1] = cloudDist.rtv;
-            Targets(2, rt, null); Viewport(cloudCol.w, cloudCol.h); BindGlobals(false); BindPost(12);
-            Bind(Gpu.pCloud); SetPush(1f / W, 1f / H, 0, 0); DrawFull();
+            var rt = stackalloc ID3D11RenderTargetView*[2]; uint cw = cloudCol[fi].w, chh = cloudCol[fi].h;
+            if (turn >= 0)
+            {
+                rt[0] = cloudLow.rtv; rt[1] = cloudLowD.rtv; Targets(2, rt, null); Viewport(cloudLow.w, cloudLow.h); BindGlobals(false); BindPost(12);
+                Bind(Gpu.pCloud); SetPush(1f / cw, 1f / chh, turn, 1); DrawFull();
+            }
+            rt[0] = cloudCol[fi].rtv; rt[1] = cloudDist[fi].rtv; Targets(2, rt, null); Viewport(cw, chh); BindGlobals(false); BindPost(turn >= 0 ? 13 : 12);
+            Bind(turn >= 0 ? Gpu.pCloudResolve : Gpu.pCloud); if (turn >= 0) SetPush(1f / cw, 1f / chh, turn, 1); else SetPush(1f / W, 1f / H, 0, 0); DrawFull();
         }
         if (doBloom)
         {

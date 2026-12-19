@@ -35,6 +35,8 @@ public static class Renderer
         pSea = Gpu.MakePipe("lodsea", WV + Glsl.PW_VS, CB + Glsl.PW_FS, new PipeCfg { layout = VL.LodSea, blend = BlendMode.Alpha, depthWrite = false });
         pSky = Gpu.MakePipe("sky", Glsl.FSV, CB + Glsl.RAY + Glsl.PK_FS, new PipeCfg { layout = VL.None, cmp = CompareOp.GreaterOrEqual, depthWrite = false, writeDist = true });
         Gpu.pCloud = Gpu.MakePipe("clouds", Glsl.FSV, CB + Glsl.RAY + Glsl.CLOUD_FS, new PipeCfg { layout = VL.None, pass = RP.Cloud, depthTest = false, depthWrite = false });
+        Gpu.pCloudResolve = Gpu.MakePipe("cloud_resolve", Glsl.FSV, Glsl.RAY + Glsl.CLOUD_RESOLVE, new PipeCfg { layout = VL.None, pass = RP.Cloud, depthTest = false, depthWrite = false });
+        Gpu.pCloudShadow = Gpu.MakePipe("cloud_shadow", Glsl.FSV, CB + Glsl.CLOUD_SHADOW, new PipeCfg { layout = VL.None, pass = RP.Post, depthTest = false, depthWrite = false });
         pGlow = Gpu.MakePipe("glow", Glsl.FSV, CB + Glsl.RAY + Glsl.PG_FS, new PipeCfg { layout = VL.None, depthTest = false, depthWrite = false, blend = BlendMode.Add });
         pHlTri = Gpu.MakePipe("highlight", Glsl.PHL_VS, Glsl.PHL_FS, new PipeCfg { layout = VL.Pos3, cmp = CompareOp.GreaterOrEqual, depthWrite = false, blend = BlendMode.Alpha });
         var post = new PipeCfg { layout = VL.None, pass = RP.Post, depthTest = false, depthWrite = false };
@@ -114,6 +116,7 @@ public static class Renderer
         ShadowDraw(); Prof(4, ref q0);
 
         ChunkMeshes.FaceCull = SET.facecull > .5; ChunkMeshes.DarkCull = SET.darkcull > .5; ChunkMeshes.PlantDist = SET.plantdist; ChunkMeshes.CoarseDist = SET.lodmesh; Mesher.CoarseMeshes = SET.lodmesh > 0; ChunkMeshes.UpdateOutside();
+        if (CloudMapDue) Gpu.CloudShadowMap();
         Gpu.Mark(1);
         Gpu.BeginScene();
         // 1) opaque voxel terrain; remember which chunks are visible for the water/glass passes
@@ -167,7 +170,7 @@ public static class Renderer
         Gpu.Mark(4);
         DrawHighlight();
         // post-processing: bloom chain, then the composite (FXAA, bloom, god rays) into the swapchain; the UI is drawn on top of it
-        Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0);
+        Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0, SET.fullfx < .5 ? frameNo & 3 : -1);
         if (frameNo % 120 == 0)
         {
             // patches not used for 30 s go, and the oldest past 6,000 (about 100 MB); 240 frames (under a second at 300 FPS) dropped those

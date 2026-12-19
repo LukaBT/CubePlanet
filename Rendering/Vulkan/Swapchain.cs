@@ -92,12 +92,20 @@ public static unsafe partial class Gpu
             Check(vk.CreateFramebuffer(dev, &fbi, null, out bloomFB[m]), "bloom framebuffer");
         }
         cloudExt = new Extent2D(bw, bh);
-        cloudCol = MkImage(ImageType.Type2D, ImageViewType.Type2D, HDR, bw, bh, 1, 1, 1, tgtUse, ImageAspectFlags.ColorBit);
-        cloudDist = MkImage(ImageType.Type2D, ImageViewType.Type2D, DIST, bw, bh, 1, 1, 1, tgtUse, ImageAspectFlags.ColorBit);
+        cloudLowExt = new Extent2D((bw + 1) / 2, (bh + 1) / 2);
+        Framebuffer CloudFb(GTex col, GTex dist, Extent2D e)
         {
-            var at = stackalloc ImageView[2]; at[0] = cloudCol.view; at[1] = cloudDist.view;
-            var fbi = new FramebufferCreateInfo { SType = StructureType.FramebufferCreateInfo, RenderPass = cloudRP, AttachmentCount = 2, PAttachments = at, Width = bw, Height = bh, Layers = 1 };
-            Check(vk.CreateFramebuffer(dev, &fbi, null, out cloudFB), "cloud framebuffer");
+            var at = stackalloc ImageView[2]; at[0] = col.view; at[1] = dist.view;
+            var fbi = new FramebufferCreateInfo { SType = StructureType.FramebufferCreateInfo, RenderPass = cloudRP, AttachmentCount = 2, PAttachments = at, Width = e.Width, Height = e.Height, Layers = 1 };
+            Check(vk.CreateFramebuffer(dev, &fbi, null, out var fb), "cloud framebuffer"); return fb;
+        }
+        GTex Tgt(Format fm, Extent2D e) => MkImage(ImageType.Type2D, ImageViewType.Type2D, fm, e.Width, e.Height, 1, 1, 1, tgtUse, ImageAspectFlags.ColorBit);
+        for (int f = 0; f < FIF; f++) { cloudCol[f] = Tgt(HDR, cloudExt); cloudDist[f] = Tgt(DIST, cloudExt); cloudFB[f] = CloudFb(cloudCol[f], cloudDist[f], cloudExt); }
+        cloudLow = Tgt(HDR, cloudLowExt); cloudLowD = Tgt(DIST, cloudLowExt); cloudLowFB = CloudFb(cloudLow, cloudLowD, cloudLowExt);
+        cloudSh = Tgt(HDR, new Extent2D(CSMS, CSMS));
+        {
+            var at = cloudSh.view; var fbi = new FramebufferCreateInfo { SType = StructureType.FramebufferCreateInfo, RenderPass = postRP, AttachmentCount = 1, PAttachments = &at, Width = CSMS, Height = CSMS, Layers = 1 };
+            Check(vk.CreateFramebuffer(dev, &fbi, null, out cloudShFB), "cloud shadow framebuffer"); FrameUniforms.CloudMapLost();
         }
         // start every sampled target cleared and in shader-read layout (the first frame reads the "previous" frame)
         OneShot(c =>
@@ -110,7 +118,7 @@ public static unsafe partial class Gpu
                 Transition(c, img, ImageAspectFlags.ColorBit, ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal, mips, 1);
             }
             for (int f = 0; f < FIF; f++) { Clr(sceneCol[f].img, 1, 0); Clr(sceneDist[f].img, 1, 60000); }
-            Clr(bloom.img, BLM, 0); Clr(cloudCol.img, 1, 0); Clr(cloudDist.img, 1, 60000);
+            Clr(bloom.img, BLM, 0); Clr(cloudLow.img, 1, 0); Clr(cloudLowD.img, 1, 60000); Clr(cloudSh.img, 1, 1); for (int f = 0; f < FIF; f++) { Clr(cloudCol[f].img, 1, 0); Clr(cloudDist[f].img, 1, 60000); }
         });
         if (dsets[0].Handle != 0 && texBlocks != null) WriteDescriptors();
     }
@@ -126,7 +134,9 @@ public static unsafe partial class Gpu
         foreach (var f in bloomFB) vk.DestroyFramebuffer(dev, f, null);
         foreach (var v in bloomViews) vk.DestroyImageView(dev, v, null);
         bloomFB = Array.Empty<Framebuffer>(); bloomViews = Array.Empty<ImageView>(); DestroyTex(ref bloom);
-        if (cloudFB.Handle != 0) vk.DestroyFramebuffer(dev, cloudFB, null); cloudFB = default; DestroyTex(ref cloudCol); DestroyTex(ref cloudDist);
+        for (int f = 0; f < FIF; f++) { if (cloudFB[f].Handle != 0) vk.DestroyFramebuffer(dev, cloudFB[f], null); cloudFB[f] = default; DestroyTex(ref cloudCol[f]); DestroyTex(ref cloudDist[f]); }
+        if (cloudLowFB.Handle != 0) vk.DestroyFramebuffer(dev, cloudLowFB, null); cloudLowFB = default; DestroyTex(ref cloudLow); DestroyTex(ref cloudLowD);
+        if (cloudShFB.Handle != 0) vk.DestroyFramebuffer(dev, cloudShFB, null); cloudShFB = default; DestroyTex(ref cloudSh);
     }
     static void Recreate() { vk.DeviceWaitIdle(dev); DestroySwapchainResources(); CreateSwapchain(); needRecreate = false; }
     public static void Resize() { if (Dx.On) Dx.Resize(); else needRecreate = true; }

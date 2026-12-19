@@ -52,7 +52,9 @@ float cWeatherL(vec3 p,float d){float a=textureLod(uCloudN,p*(1./11000.)+uWindW,
 float cDensL(vec3 p,float h,float d){float wc=cWeatherL(p,d);if(wc<.01)return 0.;float top=.3+.65*wc,prof=smoothstep(0.,.07,h)*(1.-smoothstep(top*.5,top,h));
  return smoothstep(0.,.3,cRemap(textureLod(uCloudN,p*(1./850.)+uWind,cMip(d,850.)).r*prof,1.-wc,1.,0.,1.));}
 float cloudSh(vec3 wp,float dist){if(uCloudOn<.5)return 1.;float rm=uRc0+(uRc1-uRc0)*.3,b=dot(wp,uS),c=dot(wp,wp)-rm*rm,h=b*b-c;if(h<0.)return 1.;
- float t=-b+sqrt(h);if(t<0.)return 1.;return 1.-.8*smoothstep(0.,.35,cDensL(wp+uS*t,.3,dist));}
+ float t=-b+sqrt(h);if(t<0.)return 1.;vec3 q=wp+uS*t;
+ if(uCM0.w>0.){vec2 m=vec2(dot(q,uCM0.xyz),dot(q,uCM1.xyz))*uCM0.w;if(max(abs(m.x),abs(m.y))<.99)return textureLod(uCloudS,m*.5+.5,0.).r;}
+ return 1.-.8*smoothstep(0.,.35,cDensL(q,.3,dist));}
 // direct sun + moon + hemispheric sky ambient + a dim head-torch in caves
 // gSE: the sun's height to use instead of its height over the planet at the point (a vessel's outside: eclSE)
 float gSE=-9.;
@@ -101,6 +103,18 @@ vec3 reflCol(vec3 wp,vec3 Rd,vec3 up,float dist){
  vec3 sky=gRing>=0.?ringSky():skyCol(Rd,up,uS);
  if(uSsr<.5||dist>420.)return sky;
  vec3 r0=wp-(gVW?uC:uPC);float t=.35,dt=.5;
+ if(uCM1.w>.5){ // longer steps, as far in all; what a step went past is found between its two ends by how deep each lies
+  float tp=0.,dp=-1.;
+  for(int i=0;i<15;i++){
+   vec3 rl=r0+Rd*t;vec4 cp=uPVP*vec4(rl,1.);if(cp.w<=.05)break;
+   vec2 uv=cp.xy/cp.w*.5+.5;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;
+   float sd=texture(uHistD,uv).r,pd=length(rl),in1=pd-sd;
+   if(in1>.08&&in1<dt*1.1+.6){
+    float f=dp<0.?clamp(-dp/max(in1-dp,1e-3),0.,1.):1.;vec3 rh=r0+Rd*mix(tp,t,f);vec4 ch=uPVP*vec4(rh,1.);vec2 u2=ch.xy/ch.w*.5+.5;
+    vec2 e=smoothstep(0.,.07,u2)*smoothstep(0.,.07,1.-u2);vec4 h=texture(uHist,u2);
+    return mix(sky,itm(h.rgb),e.x*e.y*h.a*(1.-smoothstep(260.,420.,dist))*(1.-smoothstep(.85,1.,float(i)/15.)));}
+   tp=t;dp=in1;t+=dt;dt*=1.47;}
+  return sky;}
  for(int i=0;i<28;i++){
   vec3 rl=r0+Rd*t;vec4 cp=uPVP*vec4(rl,1.);if(cp.w<=.05)break;
   vec2 uv=cp.xy/cp.w*.5+.5;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;

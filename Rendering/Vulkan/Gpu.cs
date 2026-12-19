@@ -43,21 +43,23 @@ public static unsafe partial class Gpu
     public const int BLM = 6; static GTex bloom; static ImageView[] bloomViews = Array.Empty<ImageView>(); static Framebuffer[] bloomFB = Array.Empty<Framebuffer>(); static Extent2D[] bloomExt = Array.Empty<Extent2D>();
     static Framebuffer[] finalFB = Array.Empty<Framebuffer>();
     // volumetric clouds: half resolution colour (+alpha) and entry distance, composited over the scene in the final pass
-    static RenderPass cloudRP; static GTex cloudCol, cloudDist; static Framebuffer cloudFB; static Extent2D cloudExt;
+    static RenderPass cloudRP; static readonly GTex[] cloudCol = new GTex[FIF], cloudDist = new GTex[FIF]; static readonly Framebuffer[] cloudFB = new Framebuffer[FIF]; static Extent2D cloudExt;
+    // a quarter of their pixels, marched each frame, put together with the frame before's; and their shadows' map (Renderer.CloudMap)
+    static GTex cloudLow, cloudLowD, cloudSh; static Framebuffer cloudLowFB, cloudShFB; static Extent2D cloudLowExt; public const uint CSMS = 1024;
     public const int SMS = 2048, CASC = 3; public static GTex shadow; static readonly ImageView[] shadowLayer = new ImageView[CASC]; static readonly Framebuffer[] shadowFB = new Framebuffer[CASC];
     static Sampler linClamp, blockPlain, blockAniso; static bool anisoOn;
 
     // descriptors / layout
     static DescriptorSetLayout dsl, dsl1; static PipelineLayout playout; static DescriptorPool dpool;
     static readonly DescriptorSet[] dsets = new DescriptorSet[FIF];
-    const int PSETS = 13; static readonly DescriptorSet[,] psets = new DescriptorSet[FIF, PSETS];
+    const int PSETS = 14; static readonly DescriptorSet[,] psets = new DescriptorSet[FIF, PSETS];
     static PipelineCache pcache; static string CacheDir;
 
     // per-frame host-visible rings (staging for uploads + dynamic vertices) and uniform buffers
     sealed class Ring { public Buffer buf; public DeviceMemory mem; public byte* ptr; public ulong size, off; }
     static readonly List<Ring>[] rings = { new(), new() }; static readonly int[] ringCur = new int[FIF];
     static readonly Buffer[] ubo = new Buffer[FIF]; static readonly DeviceMemory[] uboMem = new DeviceMemory[FIF]; static readonly float*[] uboPtr = new float*[FIF];
-    public const int UBO_FLOATS = 2288; // (156 + the dry masks of vessels afloat: 80 + 4 + 2048)
+    public const int UBO_FLOATS = 2296; // (156 + the dry masks of vessels afloat: 80 + 4 + 2048, + the clouds' shadow map: 8)
     static readonly List<GAlloc>[] pendFree = { new(), new() };
 
     // mesh heap
@@ -67,7 +69,7 @@ public static unsafe partial class Gpu
     // textures bound at fixed slots: 1 block array, 2 shadow cascades, 3 noise, 4 font, 5/6 previous frame colour / distance
     public static GTex texBlocks, texNoise, texFont, texCloud, texItems, texEntities;
     // post-processing pipelines (created by Renderer.InitGpu)
-    public static Pipe pBloomPre, pBloomDown, pBloomUp, pComposite, pCloud;
+    public static Pipe pBloomPre, pBloomDown, pBloomUp, pComposite, pCloud, pCloudResolve, pCloudShadow;
     public static string Cache => CacheDir;
 
     // ======================================================================= init

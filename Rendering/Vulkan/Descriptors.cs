@@ -20,10 +20,11 @@ public static unsafe partial class Gpu
     static void CreateDescriptorLayout()
     {
         var all = ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit;
-        var b = stackalloc DescriptorSetLayoutBinding[10];
+        var b = stackalloc DescriptorSetLayoutBinding[11];
         b[0] = new DescriptorSetLayoutBinding { Binding = 0, DescriptorType = DescriptorType.UniformBuffer, DescriptorCount = 1, StageFlags = all };
         for (uint i = 1; i < 10; i++) b[i] = new DescriptorSetLayoutBinding { Binding = i, DescriptorType = DescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = all };
-        var li = new DescriptorSetLayoutCreateInfo { SType = StructureType.DescriptorSetLayoutCreateInfo, BindingCount = 10, PBindings = b };
+        b[10] = new DescriptorSetLayoutBinding { Binding = 15, DescriptorType = DescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = all }; // (15: the same slot under Direct3D, past the post inputs)
+        var li = new DescriptorSetLayoutCreateInfo { SType = StructureType.DescriptorSetLayoutCreateInfo, BindingCount = 11, PBindings = b };
         Check(vk.CreateDescriptorSetLayout(dev, &li, null, out dsl), "dsl");
         var b1 = stackalloc DescriptorSetLayoutBinding[5];
         for (uint i = 0; i < 5; i++) b1[i] = new DescriptorSetLayoutBinding { Binding = i, DescriptorType = DescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = all };
@@ -34,7 +35,7 @@ public static unsafe partial class Gpu
         var pli = new PipelineLayoutCreateInfo { SType = StructureType.PipelineLayoutCreateInfo, SetLayoutCount = 2, PSetLayouts = ls, PushConstantRangeCount = 1, PPushConstantRanges = &pcr };
         Check(vk.CreatePipelineLayout(dev, &pli, null, out playout), "pipeline layout");
         var ps = stackalloc DescriptorPoolSize[2];
-        ps[0] = new DescriptorPoolSize(DescriptorType.UniformBuffer, FIF); ps[1] = new DescriptorPoolSize(DescriptorType.CombinedImageSampler, FIF * 9 + FIF * PSETS * 5);
+        ps[0] = new DescriptorPoolSize(DescriptorType.UniformBuffer, FIF); ps[1] = new DescriptorPoolSize(DescriptorType.CombinedImageSampler, FIF * 10 + FIF * PSETS * 5);
         var dpi = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = FIF + FIF * PSETS, PoolSizeCount = 2, PPoolSizes = ps };
         Check(vk.CreateDescriptorPool(dev, &dpi, null, out dpool), "descriptor pool");
         var lays = stackalloc DescriptorSetLayout[FIF]; for (int i = 0; i < FIF; i++) lays[i] = dsl;
@@ -72,13 +73,17 @@ public static unsafe partial class Gpu
             WriteImg(dsets[f], 7, texCloud.smp, texCloud.view);
             WriteImg(dsets[f], 8, texItems.smp, texItems.view); // item pictures (layer = the item's texture)
             WriteImg(dsets[f], 9, texEntities.smp, texEntities.view); // entity skins
+            WriteImg(dsets[f], 15, linClamp, cloudSh.view); // the clouds' shadows
             // post sets (bindings: 0/1 = per-pass inputs, 2 = cloud colour, 3 = cloud distance, 4 = scene distance)
-            // 0 = bright-pass from the scene, 1..5 = downsample from mip i-1, 6..10 = upsample into mip 4..0 from the mip below, 11 = composite, 12 = clouds
-            for (int i = 0; i < PSETS; i++) { WriteImg(psets[f, i], 2, linClamp, cloudCol.view); WriteImg(psets[f, i], 3, linClamp, cloudDist.view); WriteImg(psets[f, i], 4, linClamp, sceneDist[f].view); }
+            // 0 = bright-pass from the scene, 1..5 = downsample from mip i-1, 6..10 = upsample into mip 4..0 from the mip below, 11 = composite, 12 = clouds, 13 = a quarter of them put together
+            for (int i = 0; i < PSETS; i++) { WriteImg(psets[f, i], 2, linClamp, cloudCol[f].view); WriteImg(psets[f, i], 3, linClamp, cloudDist[f].view); WriteImg(psets[f, i], 4, linClamp, sceneDist[f].view); }
             WriteImg(psets[f, 0], 0, linClamp, sceneCol[f].view); WriteImg(psets[f, 0], 1, linClamp, sceneCol[f].view);
             for (int m = 1; m < BLM; m++) { WriteImg(psets[f, m], 0, linClamp, bloomViews[m - 1]); WriteImg(psets[f, m], 1, linClamp, bloomViews[m - 1]); }
             for (int k = BLM - 2, i = 0; k >= 0; k--, i++) { WriteImg(psets[f, BLM + i], 0, linClamp, bloomViews[k + 1]); WriteImg(psets[f, BLM + i], 1, linClamp, bloomViews[k + 1]); }
             WriteImg(psets[f, 11], 0, linClamp, sceneCol[f].view); WriteImg(psets[f, 11], 1, linClamp, bloomViews[0]);
+            WriteImg(psets[f, BLM + BLM - 3], 1, linClamp, sceneCol[f].view); // (the last step up but one: the scene, for the god rays)
+            WriteImg(psets[f, 13], 0, linClamp, cloudLow.view); WriteImg(psets[f, 13], 1, linClamp, cloudLowD.view); WriteImg(psets[f, 13], 2, linClamp, cloudCol[pf].view); WriteImg(psets[f, 13], 3, linClamp, cloudDist[pf].view);
+            WriteImg(psets[f, 12], 2, linClamp, cloudCol[pf].view); WriteImg(psets[f, 12], 3, linClamp, cloudDist[pf].view);
             WriteImg(psets[f, 12], 0, linClamp, sceneDist[f].view); WriteImg(psets[f, 12], 1, linClamp, sceneDist[f].view);
         }
     }

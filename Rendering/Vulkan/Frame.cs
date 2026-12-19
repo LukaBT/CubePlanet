@@ -72,15 +72,20 @@ public static unsafe partial class Gpu
         BeginPass(sceneRP, sceneFB[fi], sceneExt, cv, 5);
     }
     /// <summary>Ends the scene, runs the bloom chain if enabled, opens the swapchain pass and draws the composite (FXAA, bloom, god rays).</summary>
-    public static void PostProcess(bool doBloom, bool doClouds)
+    /// <param name="turn">which of each 2 x 2 of the clouds' pixels is worked out this frame (0..3); -1: all of them.</param>
+    public static void PostProcess(bool doBloom, bool doClouds, int turn)
     {
-        if (Dx.On) { Dx.PostProcess(doBloom, doClouds); return; }
+        if (Dx.On) { Dx.PostProcess(doBloom, doClouds, turn); return; }
         EndPass();
         Mark(5);
         if (doClouds)
         {
-            BeginPass(cloudRP, cloudFB, cloudExt, null, 0);
-            Bind(pCloud); BindPostSet(12); Push(1f / ext.Width, 1f / ext.Height, 0, 0); DrawFull();
+            if (turn >= 0)
+            {
+                BeginPass(cloudRP, cloudLowFB, cloudLowExt, null, 0); Bind(pCloud); BindPostSet(12); Push(1f / cloudExt.Width, 1f / cloudExt.Height, turn, 1); DrawFull();
+                BeginPass(cloudRP, cloudFB[fi], cloudExt, null, 0); Bind(pCloudResolve); BindPostSet(13); Push(1f / cloudExt.Width, 1f / cloudExt.Height, turn, 1); DrawFull();
+            }
+            else { BeginPass(cloudRP, cloudFB[fi], cloudExt, null, 0); Bind(pCloud); BindPostSet(12); Push(1f / ext.Width, 1f / ext.Height, 0, 0); DrawFull(); }
         }
         EndPass(); Mark(6);
         if (doBloom)
@@ -103,6 +108,12 @@ public static unsafe partial class Gpu
         BeginFinal(0, 0, 0);
         Bind(pComposite); BindPostSet(11); Push(1f / sceneExt.Width, 1f / sceneExt.Height, 0, 0); DrawFull();
         Mark(8);
+    }
+    /// <summary>Draws the map of the clouds' shadows (cloud_shadow.frag), outside the other passes.</summary>
+    public static void CloudShadowMap()
+    {
+        if (Dx.On) { Dx.CloudShadowMap(); return; }
+        FlushUploads(); BeginPass(postRP, cloudShFB, new Extent2D(CSMS, CSMS), null, 0); Bind(pCloudShadow); Push(1f / CSMS, 1f / CSMS, 0, 0); DrawFull(); EndPass();
     }
     /// <summary>Swapchain pass (the start screen draws only this, the game draws its composite into it first). The UI goes on top.</summary>
     public static void BeginFinal(float r, float g, float b)

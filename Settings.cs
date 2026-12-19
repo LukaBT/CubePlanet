@@ -18,6 +18,7 @@ public class Settings
     public double rscale = 1; // render resolution (fraction of the window); the UI always stays at full resolution
     public double tick = 1; // tick speed: how much faster farm blocks (soil, crops) tick than normal
     public double renderer = 0; // 0: Vulkan (DirectX 11 when this PC has no Vulkan), 1: DirectX 11 (applies on the next start)
+    public double fullfx = 0; // 1: clouds, god rays, water reflections and cloud shadows worked out for every pixel every frame (slower, hardly different)
     public double realgrav = 0; // 1: the player falls with real gravity (9.81 m/s^2, 1 block = 1 m) instead of the game's ~3 g
 
     public static readonly string[] PresetNames = { "LOW", "MEDIUM", "HIGH", "ULTRA" };

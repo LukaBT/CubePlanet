@@ -15,10 +15,5 @@ void main(){vec2 uv=uvOf(),px=uO.xy;
  if(uRS<.99){vec3 nb=sc(uv+vec2(px.x,0.))+sc(uv-vec2(px.x,0.))+sc(uv+vec2(0.,px.y))+sc(uv-vec2(0.,px.y));c=clamp(c+(c-nb*.25)*(1.-uRS)*1.1,0.,1.);}
  vec4 cl=cloudAt(uv);c=mix(c,cl.rgb,cl.a);
  if(uBloomK>0.)c+=texture(uSrc2,uv).rgb*uBloomK;
- // god rays: march toward the sun through open sky (scene alpha 0 = sky), brightest close to the sun
- if(uRayK>0.){const int NS=36;vec2 d=(uSunUV-uv)/float(NS);vec2 p=uv+d*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-  vec3 acc=vec3(0.);float il=1.;vec2 asp=vec2(uAsp,1.);
-  for(int i=0;i<NS;i++){p+=d;vec2 pc=clamp(p,vec2(0.),vec2(1.));vec4 s=texture(uSrc,pc);float ca=uCloudOn>.5?texture(uSrc3,pc).a:0.;
-   float w=exp(-length((p-uSunUV)*asp)*4.);acc+=max(min(s.rgb,vec3(3.))-.8,0.)*(1.-s.a)*(1.-ca)*il*w;il*=.965;}
-  c+=acc*(uRayK/float(NS));}
+ if(uRayK>0.&&!(uCM1.w>.5&&uBloomK>0.))c+=godRays(uSrc,uv)*uRayK; // (else they came with the bloom)
  o=vec4(c,1.);}

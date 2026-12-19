@@ -26,6 +26,22 @@ public static class FrameUniforms
         }
         UB[236] = nv;
     }
+    /// <summary>Half the side of the map of the clouds' shadows (m): what is farther off works its own out. 8 m a texel.</summary>
+    const double CloudMapHalf = 4096; static V3 cm1, cm2, cmAt; static int cmAge = int.MaxValue / 2; internal static bool CloudMapDue;
+    /// <summary>The map's axes, round where the sun's ray to the camera comes through the clouds (kilometres off while the sun is low); made anew when it moved, and every few frames as the clouds drift (Renderer.Render draws it then).</summary>
+    static void CloudMap()
+    {
+        bool fast = SET.fullfx < .5; V3 c = new(C.x, C.y, C.z); double r = c.Len; bool on = fast && SET.clouds > 0 && r > R * .9 && r < RC0; CloudMapDue = false;
+        if (on)
+        {
+            double rm = RC0 + (RC1 - RC0) * .3, b = M.Dot(c, SUN); V3 u = M.Nrm(c + SUN * (-b + Math.Sqrt(b * b - r * r + rm * rm)));
+            if (++cmAge > 12 || (u * RC0 - cmAt).Len > 600) { cmAge = 0; cmAt = u * RC0; cm1 = M.Nrm(Math.Abs(u.Y) < .9 ? M.Cross(new V3(0, 1, 0), u) : M.Cross(new V3(1, 0, 0), u)); cm2 = M.Cross(u, cm1); CloudMapDue = true; }
+        }
+        else cmAge = int.MaxValue / 2;
+        V3U(2288, cm1.X, cm1.Y, cm1.Z); UB[2291] = on ? (float)(1 / CloudMapHalf) : 0; V3U(2292, cm2.X, cm2.Y, cm2.Z); UB[2295] = fast ? 1 : 0;
+    }
+    /// <summary>The map has to be drawn again (its picture was lost: the window changed its size).</summary>
+    internal static void CloudMapLost() => cmAge = int.MaxValue / 2;
     internal static readonly float[] prevVP = new float[16]; internal static V3 prevC; internal static bool havePrev;
     internal static void FillUniforms(double fogK, double tn, double hz)
     {
@@ -66,7 +82,7 @@ public static class FrameUniforms
         UB[144] = SET.fxaa > .5 ? 1 : 0; UB[145] = shN; UB[146] = (float)Math.Clamp(SET.rscale, .25, 1); UB[147] = (float)Air; // uAir
         V3U(148, windW[0], windW[1], windW[2]); UB[151] = SET.clouds < 1.5 ? 24 : SET.clouds < 2.5 ? 40 : 64;
         V3U(152, windD[0], windD[1], windD[2]); UB[155] = SET.clouds > 0 ? 1 : 0;
-        DryMasks();
+        CloudMap(); DryMasks();
         Gpu.WriteUbo(UB);
         Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z);
     }

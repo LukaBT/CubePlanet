@@ -24,6 +24,7 @@ public static class Glsl
     public static readonly string PW_FS = Load("lod_sea.frag");
     public static readonly string PK_FS = Load("sky.frag"); // sky, stars, aurora
     public static readonly string CLOUD_FS = Load("clouds.frag"); // volumetric clouds (half resolution)
+    public static readonly string CLOUD_RESOLVE = Load("cloud_resolve.frag"), CLOUD_SHADOW = Load("cloud_shadow.frag"); // a quarter of the clouds a frame put together; their shadows' map
     public static readonly string PG_FS = Load("glow.frag"); // atmosphere limb glow
     public static readonly string LS_VS = Load("lod_shadow.vert"); // LOD terrain shadow pass
     public static readonly string LS_FS = Load("lod_shadow.frag");

@@ -3,7 +3,10 @@ vec2 rs(vec3 ro,vec3 rd,float rad){float b=dot(ro,rd),c=dot(ro,ro)-rad*rad,h=b*b
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float hg(float c,float g){float g2=g*g;return(1.-g2)/pow(1.+g2-2.*g*c,1.5)*.0795775;}
 void main(){
- vec2 uv=vec2(vQ.x*.5+.5,.5-.5*vQ.y);vec3 d=viewRay(),ro=uC;float r=length(ro);
+ // (uWt: a quarter of the pixels, the one of each 2 x 2 whose turn it is, uO.z: cloud_resolve.frag puts them together)
+ vec2 px=gl_FragCoord.xy,uv=vec2(vQ.x*.5+.5,.5-.5*vQ.y);vec3 d;
+ if(uWt>.5){int k=int(uO.z+.5);px=floor(px)*2.+vec2(k==1||k==2?1.5:.5,k==1||k==3?1.5:.5);uv=px*uO.xy;d=viewRayAt(vec2(uv.x*2.-1.,1.-2.*uv.y));}else d=viewRay();
+ vec3 ro=uC;float r=length(ro);
  vec4 g4=textureGather(uSrc,uv,0);float sd=max(max(g4.x,g4.y),max(g4.z,g4.w)); // farthest scene point under this half-res pixel
  o=vec4(0.);oD=60000.;
  // high over the layer (from orbit): one look where the view crosses its middle, its shapes from the noise's mip that fits the pixel, lit as
@@ -25,7 +28,7 @@ void main(){
  float th=uRc1-uRc0;t1=min(t1,t0+th*(r>uRc1?3.:12.));t1=min(t1,sd); // grazing rays: the first ~12 layer-thicknesses decide what you see
  float far=th*70.;if(t1<=t0||t0>far)return;
  gCL=cLarge(ro+d*t0,0.); // (the large weather where the ray enters: it hardly changes over the few km it marches)
- float len=t1-t0,N=uCloudQ,jt=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),T=1.,tHit=-1.;vec3 L=vec3(0.);
+ float len=t1-t0,N=uCloudQ,jt=fract(sin(dot(px,vec2(12.9898,78.233)))*43758.5453),T=1.,tHit=-1.;vec3 L=vec3(0.);
  float cosT=dot(d,uS),ph=mix(hg(cosT,.6),hg(cosT,-.25),.35)*12.566; // two-lobe phase: bright silver lining toward the sun
  int NL=uCloudQ>50.?6:uCloudQ>30.?5:3;
  for(int i=0;i<64;i++){if(float(i)>=N||T<.02)break;
