@@ -37,6 +37,9 @@ public static class GenProfile
         Console.WriteLine($"  meshing {meshed} chunks: {mesh:0} ms ({mesh / Math.Max(1, meshed):0.00} ms/chunk)");
         string[] mn = { "neighbour data", "skylight", "blocks + faces", "boxes / plants", "pack" };
         for (int i = 0; i < mn.Length; i++) if (M2[i] > 0) Console.WriteLine($"  {"- " + mn[i],-30} {ms(M2[i]),7:0} ms  {ms(M2[i]) / mesh * 100,5:0.0} %");
+        // the coarse mesh is only made with its setting on (lodmesh): the chunks again without it
+        bool was = Mesher.CoarseMeshes; Mesher.CoarseMeshes = false; sw.Restart(); foreach (var ch in list) { if (ch.emp || ch.d == null) continue; BlockAccess.ResetBlkCache(); Mesher.Build(ch, out _); } Mesher.CoarseMeshes = was;
+        Console.WriteLine($"  meshing without the coarse mesh: {sw.Elapsed.TotalMilliseconds / Math.Max(1, meshed):0.00} ms/chunk");
         Console.WriteLine($"GENPROFILE total {gen + mesh:0} ms ({(gen + mesh) / list.Count:0.00} ms/chunk); this PC: {Environment.ProcessorCount} threads, {Math.Clamp(Environment.ProcessorCount - 2, 1, 14)} chunk workers");
     }
 }

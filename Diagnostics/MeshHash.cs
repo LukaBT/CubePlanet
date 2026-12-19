@@ -27,7 +27,7 @@ public static class MeshHash
         ulong tri = 0; // order-independent: the sum of every triangle's hash (its three vertices' bytes, in winding order)
         void Tris(MeshData m)
         {
-            if (m == null) return; int n = m.i16?.Length ?? m.i32?.Length ?? 0;
+            if (m == null) return; int n = m.n;
             uint I(int k) => m.i16 != null ? m.i16[k] : m.i32[k];
             for (int t = 0; t + 2 < n; t += 3)
             {
@@ -40,9 +40,9 @@ public static class MeshHash
         {
             Tris(m);
             if (m == null) { Add(0); return; }
-            foreach (var b in m.vb) Add(b); verts += m.vb.Length / 16;
-            if (m.i16 != null) foreach (var x in m.i16) { Add((byte)x); Add((byte)(x >> 8)); }
-            if (m.i32 != null) foreach (var x in m.i32) { Add((byte)x); Add((byte)(x >> 8)); Add((byte)(x >> 16)); }
+            foreach (var b in m.vb.AsSpan(0, m.bytes)) Add(b); verts += m.bytes / 16;
+            if (m.i16 != null) foreach (var x in m.i16.AsSpan(0, m.n)) { Add((byte)x); Add((byte)(x >> 8)); }
+            if (m.i32 != null) foreach (var x in m.i32.AsSpan(0, m.n)) { Add((byte)x); Add((byte)(x >> 8)); Add((byte)(x >> 16)); }
         }
         var sw = System.Diagnostics.Stopwatch.StartNew();
         foreach (var ch in list) { BlockAccess.ResetBlkCache(); var r = Mesher.Build(ch, out _); for (int s = 0; s < 64; s += 8) Add((byte)(ch.key >> s)); if (r == null) { Add(9); continue; } AddMesh(r.o); AddMesh(r.w); }

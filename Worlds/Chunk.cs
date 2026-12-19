@@ -28,9 +28,11 @@ public class Chunk
     {
         var dd = d; if (dd == null) { hasLight = hasGrid = false; return; }
         int v = ver; if (Volatile.Read(ref lookVer) == v) return;
-        bool light = false, grid = false; int last = 0; // (runs of one block: looked up once)
-        for (int i = 0; i < dd.Length; i++) { int id = dd[i]; if (id == last) continue; last = id; if (LIGHTL[id] > 0) light = true; if (GridCache.IsGridId(id)) grid = true; }
-        hasLight = light; hasGrid = grid; Volatile.Write(ref lookVer, v);
+        bool grid = false, lit = false; int last = 0; List<int> l = null; // (runs of one block: looked up once)
+        for (int i = 0; i < dd.Length; i++) { int id = dd[i]; if (id != last) { last = id; lit = LIGHTL[id] > 0; if (GridCache.IsGridId(id)) grid = true; } if (lit) (l ??= new()).Add(i); }
+        lights = l?.ToArray() ?? Array.Empty<int>(); hasLight = l != null; hasGrid = grid; Volatile.Write(ref lookVer, v);
     }
-    int lookVer = int.MinValue; bool hasLight, hasGrid;
+    int lookVer = int.MinValue; bool hasLight, hasGrid; int[] lights = Array.Empty<int>();
+    /// <summary>The cells (indices in d) of its blocks giving off light.</summary>
+    public int[] Lights() { Look(); return lights; }
 }

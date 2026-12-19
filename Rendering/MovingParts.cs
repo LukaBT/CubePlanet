@@ -71,7 +71,7 @@ public static class MovingParts
         if (vs.Count > 0)
         {
             var md = Mesher.Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), ReadOnlySpan<uint>.Empty);
-            Gpu.DrawDynamicIndexedBytes(md.vb, md.vb.Length, quadIx, (uint)(Math.Min(vs.Count / 40, 65536 / 4) * 6)); vs.Clear();
+            Gpu.DrawDynamicIndexedBytes(md.vb, md.bytes, quadIx, (uint)(Math.Min(vs.Count / 40, 65536 / 4) * 6)); vs.Clear(); md.Done();
         }
         if (pkN > 0) { Gpu.DrawDynamicIndexedBytes(pk, pkN, quadIx, (uint)(Math.Min(pkN / 64, 65536 / 4) * 6)); pkN = 0; }
         return 0;

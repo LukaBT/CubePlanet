@@ -7,5 +7,16 @@ namespace CubePlanet;
 ///   snorm8x4 normal; the 4th byte holds the material flags (sway leaves / plant / underwater, emissive, no shadow, ice), read as uint8 by the shaders
 /// Indices are 16-bit whenever the mesh has fewer than 65536 vertices.
 /// </summary>
-public class MeshData { public byte[] vb; public ushort[] i16; public uint[] i32; public int n; }
+/// <summary>Its buffers are used again (a chunk's vertices are about 110 KB: new ones each time had the garbage collector going through everything several
+/// times a second while flying): <see cref="bytes"/> of vb and <see cref="n"/> indices are its, what lies after them is not.</summary>
+public class MeshData
+{
+    public byte[] vb; public ushort[] i16; public uint[] i32; public int bytes, n;
+    /// <summary>Uploaded: its buffers go to the next mesh. Never twice, and nothing may look in them after.</summary>
+    public void Done()
+    {
+        if (vb != null) System.Buffers.ArrayPool<byte>.Shared.Return(vb); if (i16 != null) System.Buffers.ArrayPool<ushort>.Shared.Return(i16); if (i32 != null) System.Buffers.ArrayPool<uint>.Shared.Return(i32);
+        vb = null; i16 = null; i32 = null;
+    }
+}
 public class BuildResult { public MeshData o, w, c; public int[] cgroups; public int nw; public V3 org; public int[] groups; public V3 cen; public V3[] ax; public double[] half; public double ang; }

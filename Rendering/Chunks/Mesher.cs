@@ -27,7 +27,20 @@ public static class Mesher
     /// <summary>Index groups of an opaque mesh: 6 lit directions, 6 dark directions, box models and the rest, plants.</summary>
     internal const int Groups = 14;
     [ThreadStatic] internal static byte[] sOp, sLt; [ThreadStatic] internal static int[] sQ; [ThreadStatic] internal static ushort[] sPad; [ThreadStatic] internal static int[] sLow;
-    [ThreadStatic] internal static List<long> tWait;
+    [ThreadStatic] internal static List<long> tWait; [ThreadStatic] static double[] sTu, sTv, sLX, sLY, sLZ, sLL; [ThreadStatic] static List<uint> sAll; [ThreadStatic] static byte[] sBl, sBo; [ThreadStatic] static Queue<int> sBq;
+    /// <summary>From a cell's index in its chunk to the three beside corner i of its face fc, in the layer in front of it (its sides, its diagonal): the ambient
+    /// occlusion of cells at least two from the chunk's border, whose neighbours are all in it.</summary>
+    static readonly int[] AoStep = MakeAoStep();
+    static int[] MakeAoStep()
+    {
+        var o = new int[6 * 4 * 3]; int[] st = { 1, CS * CS, CS };
+        for (int fc = 0; fc < 6; fc++)
+        {
+            int axn = DX[fc] != 0 ? 0 : DY[fc] != 0 ? 1 : 2, t1 = axn == 0 ? 1 : 0, t2 = axn == 2 ? 1 : 2, n = DX[fc] + DY[fc] * CS * CS + DZ[fc] * CS;
+            for (int i = 0; i < 4; i++) { int a = CN[fc][i * 3 + t1] == 1 ? st[t1] : -st[t1], b = CN[fc][i * 3 + t2] == 1 ? st[t2] : -st[t2], k = (fc * 4 + i) * 3; o[k] = n + a; o[k + 1] = n + b; o[k + 2] = n + a + b; }
+        }
+        return o;
+    }
     internal static bool WLGet(long k, out int lv) { if (BlockStates.TryGet(k, out ushort s)) { lv = LevelOf(s); return true; } lv = 0; return false; } // water level (state of a water cell)
 
     /// <summary>Meshes a chunk (thread-safe for non-core chunks). wait = neighbour chunk keys that were missing (the chunk is re-lit when they appear).</summary>
@@ -41,7 +54,7 @@ public static class Mesher
     /// sky carries the block light too: sky + 100 x level (0..15), packed into the top 4 bits of the sky word.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static unsafe MeshData Pack(ReadOnlySpan<float> v, ReadOnlySpan<uint> ix)
     {
-        int nv = v.Length / 10; var vb = new byte[nv * 16];
+        int nv = v.Length / 10; var vb = System.Buffers.ArrayPool<byte>.Shared.Rent(nv * 16); // (given back once uploaded: MeshData.Done)
         fixed (byte* pb = vb)
             for (int k = 0; k < nv; k++)
             {
@@ -57,9 +70,9 @@ public static class Mesher
                 sbyte* nn = (sbyte*)(pb + k * 16 + 12);
                 nn[0] = (sbyte)Math.Round(v[o + 7] * 127); nn[1] = (sbyte)Math.Round(v[o + 8] * 127); nn[2] = (sbyte)Math.Round(v[o + 9] * 127); ((byte*)nn)[3] = (byte)(lf >> 16); // 4th byte: material flags (Blocks.Mat*)
             }
-        var md = new MeshData { vb = vb, n = ix.Length };
-        if (nv < 65536) { md.i16 = new ushort[ix.Length]; for (int i = 0; i < ix.Length; i++) md.i16[i] = (ushort)ix[i]; }
-        else md.i32 = ix.ToArray();
+        var md = new MeshData { vb = vb, bytes = nv * 16, n = ix.Length };
+        if (nv < 65536) { md.i16 = System.Buffers.ArrayPool<ushort>.Shared.Rent(ix.Length); for (int i = 0; i < ix.Length; i++) md.i16[i] = (ushort)ix[i]; }
+        else { md.i32 = System.Buffers.ArrayPool<uint>.Shared.Rent(ix.Length); ix.CopyTo(md.i32); }
         return md;
     }
     internal static bool Sup(int b) => OPQ[b] != 0 || TGR[b] == 1;
@@ -127,11 +140,11 @@ public static class Mesher
         Ensure(ch);
         if (ch.emp && !ed) return null;
         if (ch.solid && !ed && R0 + CS <= R - CAVB - 1) return null; // buried stone: no visible faces
-        ushort[] d = ch.d; long tB = System.Diagnostics.Stopwatch.GetTimestamp(), tL = 0, tX = 0, tP = 0; // phase times for --genprofile (Prof)
-        var tu = new double[CS + 1]; var tv = new double[CS + 1];
+        ushort[] d = ch.d; int nFaces = 0, nDark = 0, nPlant = 0; /* (counted here, added to the shared counts once: bumped face by face by all the workers they waited for each other) */ long tB = System.Diagnostics.Stopwatch.GetTimestamp(), tL = 0, tX = 0, tP = 0; // phase times for --genprofile (Prof)
+        var tu = sTu ??= new double[CS + 1]; var tv = sTv ??= new double[CS + 1];
         for (int i = 0; i <= CS; i++) { tu[i] = Math.Tan(-PI / 4 + (ch.cz * CS + i) * B.d); tv[i] = Math.Tan(-PI / 4 + (ch.cx * CS + i) * B.d); }
         // the grid directions of the 33 x 33 integer corners (most vertices sit on them): the same arithmetic as below, done once per corner
-        var LX = new double[(CS + 1) * (CS + 1)]; var LY2 = new double[LX.Length]; var LZ = new double[LX.Length]; var LL = new double[LX.Length];
+        var LX = sLX ??= new double[(CS + 1) * (CS + 1)]; var LY2 = sLY ??= new double[LX.Length]; var LZ = sLZ ??= new double[LX.Length]; var LL = sLL ??= new double[LX.Length];
         for (int zi = 0; zi <= CS; zi++) for (int xi = 0; xi <= CS; xi++)
             {
                 double a = tu[zi], b = tv[xi], X = n.X + u.X * a + v.X * b, Y = n.Y + u.Y * a + v.Y * b, Z = n.Z + u.Z * a + v.Z * b; int k = zi * (CS + 1) + xi;
@@ -337,18 +350,32 @@ public static class Mesher
                     if (gx < 0 || gx >= BW || gz < 0 || gz >= BW || gy < 0 || gy >= BH) continue;
                     seeds.Add(((gy * BW + gz) * BW + gx, Math.Min(15, l.Level)));
                 }
-            var nb = new Chunk[27]; bool blocks = false;
-            for (int i = 0; i < 27; i++) { chunkMap.TryGetValue(ck(ch.band, f, ch.cx + i % 3 - 1, ch.cy + i / 9 - 1, ch.cz + (i / 3) % 3 - 1), out var c); nb[i] = c != null && c.d != null ? c : null; if (nb[i] != null && nb[i].HasLight()) blocks = true; }
-            if (seeds.Count == 0 && !blocks) return;
-            int N3 = BW * BW * BH; var bl = new byte[N3]; var bo = new byte[N3]; var q = new Queue<int>();
-            for (int gy = 0; gy < BH; gy++) for (int gz = 0; gz < BW; gz++) for (int gx = 0; gx < BW; gx++)
+            // a light gives one level less a block: one farther from the chunk (and the cells round it its faces look at) than its level lights nothing in it.
+            // (With lava anywhere in the 27 chunks the box of 62 x 62 x 62 cells was made and flooded, a millisecond a chunk)
+            bool Reaches(int lx, int ly, int lz, int lv) => Math.Max(0, Math.Max(-1 - lx, lx - CS)) + Math.Max(0, Math.Max(-1 - ly, ly - CS)) + Math.Max(0, Math.Max(-1 - lz, lz - CS)) < lv;
+            seeds.RemoveAll(s => !Reaches(s.i % BW - BM, s.i / (BW * BW) - BM, s.i / BW % BW - BM, s.lv));
+            var nb = new ushort[27][];
+            for (int i = 0; i < 27; i++)
+            {
+                int ox = i % 3 - 1, oy = i / 9 - 1, oz = (i / 3) % 3 - 1; chunkMap.TryGetValue(ck(ch.band, f, ch.cx + ox, ch.cy + oy, ch.cz + oz), out var c); if (c == null || (nb[i] = c.d) == null || !c.HasLight()) continue;
+                foreach (int k in c.Lights())
+                {
+                    int lv = LIGHTL[nb[i][k]], lx = ox * CS + (k & 31), lz = oz * CS + (k >> 5 & 31), ly = oy * CS + (k >> 10);
+                    if (lv > 0 && Reaches(lx, ly, lz, lv) && lx >= -BM && lx < CS + BM && ly >= -BM && ly < CS + BM && lz >= -BM && lz < CS + BM) seeds.Add((((ly + BM) * BW + lz + BM) * BW + lx + BM, lv));
+                }
+            }
+            if (seeds.Count == 0) return;
+            int N3 = BW * BW * BH; var bl = sBl ??= new byte[N3]; var bo = sBo ??= new byte[N3]; Array.Clear(bl); var q = sBq ??= new(); q.Clear();
+            for (int gy = 0; gy < BH; gy++) for (int gz = 0; gz < BW; gz++)
+                {
+                    int ly = gy - BM, lz = gz - BM, cr = (ly < 0 ? 0 : ly >= CS ? 2 : 1) * 9 + (lz < 0 ? 0 : lz >= CS ? 2 : 1) * 3, at = (gy * BW + gz) * BW + BM, from = 32 * ((lz & 31) + 32 * (ly & 31));
+                    for (int o = 0; o < 3; o++)
                     {
-                        int lx = gx - BM, ly = gy - BM, lz = gz - BM, cxo = lx < 0 ? 0 : lx >= CS ? 2 : 1, cyo = ly < 0 ? 0 : ly >= CS ? 2 : 1, czo = lz < 0 ? 0 : lz >= CS ? 2 : 1;
-                        var c = nb[cyo * 9 + czo * 3 + cxo]; int i = (gy * BW + gz) * BW + gx;
-                        if (c == null) { bo[i] = 1; continue; }
-                        int id = c.d[(lx & 31) + 32 * ((lz & 31) + 32 * (ly & 31))]; bo[i] = BlockLight.Pass(id) ? (byte)0 : (byte)1; // (the same rule as vessels')
-                        if (blocks && LIGHTL[id] > 0) seeds.Add((i, LIGHTL[id]));
+                        int x0 = o == 0 ? -BM : o == 1 ? 0 : CS, x1 = o == 0 ? 0 : o == 1 ? CS : CS + BM; var cd = nb[cr + o];
+                        if (cd == null) { bo.AsSpan(at + x0, x1 - x0).Fill(1); continue; }
+                        for (int x = x0; x < x1; x++) bo[at + x] = BlockLight.Pass(cd[from + (x & 31)]) ? (byte)0 : (byte)1; // (the same rule as vessels')
                     }
+                }
             foreach (var (i, lv) in seeds) if (bl[i] < lv) { bl[i] = (byte)lv; q.Enqueue(i); }
             var win = new LightWindow(bl, bo, BW, BH); BlockLight.Spread(ref win, q); // (the same flood as vessels')
             BL = bl;
@@ -373,7 +400,7 @@ public static class Mesher
         var gx = pGx; foreach (var g in gx) g.Clear();
         var plantIx = pPl; plantIx.Clear(); List<uint> pqTarget = ix; // plants (cross / vine / special models) get their own group
         V3 Pw(double a, double b, double c) { V3 t = Pt(a, b, c); return new V3(t.X - org.X, t.Y - org.Y, t.Z - org.Z); }
-        void PQ(V3[] p, bool rev, float lay, double sky, V3 nn)
+        void PQ(ReadOnlySpan<V3> p, bool rev, float lay, double sky, V3 nn)
         {
             uint first = (uint)(vs.Count / 10);
             for (int i = 0; i < 4; i++)
@@ -384,7 +411,7 @@ public static class Mesher
             }
             var T = pqTarget; T.Add(first); T.Add(first + 1); T.Add(first + 2); T.Add(first); T.Add(first + 2); T.Add(first + 3);
         }
-        void PQUV(V3[] p, float lay, double sky, V3 nn, float[] uv)
+        void PQUV(ReadOnlySpan<V3> p, float lay, double sky, V3 nn, float[] uv)
         {
             uint first = (uint)(vs.Count / 10);
             for (int i = 0; i < 4; i++)
@@ -394,7 +421,7 @@ public static class Mesher
             }
             ix.Add(first); ix.Add(first + 1); ix.Add(first + 2); ix.Add(first); ix.Add(first + 2); ix.Add(first + 3);
         }
-        void Two(V3[] p, float lay, double sky, V3 nn) { PQ(p, false, lay, sky, nn); PQ(new[] { p[3], p[2], p[1], p[0] }, true, lay, sky, nn); }
+        void Two(ReadOnlySpan<V3> p, float lay, double sky, V3 nn) { PQ(p, false, lay, sky, nn); PQ(stackalloc V3[] { p[3], p[2], p[1], p[0] }, true, lay, sky, nn); }
         int StAt(int x, int y, int z) => ch.st?[x + CS * (z + CS * y)] ?? 0; // state word of a cell of this chunk
         // blocks of the 1-block border around the chunk, looked up once each (ambient occlusion and face culling ask for them many times)
         var pad = sPad ??= new ushort[(CS + 2) * (CS + 2) * (CS + 2)]; Array.Fill(pad, (ushort)0xFFFF);
@@ -483,12 +510,12 @@ public static class Mesher
                 {   // turned any way up (a crop on farmland on a wall): the same quads turned about the cell's centre, lit along its own up
                     V3 Tp(double a, double b, double c) { var t = BlockOrient.TurnPoint(po, a, b, c); return Pw(x + t.X, y + t.Y, z + t.Z); }
                     var (ux, uy, uz) = BlockOrient.Dir[po]; V3 tu = M.Nrm(Pw(x + .5 + ux, y + .5 + uy, z + .5 + uz) - Pw(x + .5, y + .5, z + .5));
-                    Two(new[] { Tp(lo + X, 0, lo + Z), Tp(hi + X, 0, hi + Z), Tp(hi + X, 1, hi + Z), Tp(lo + X, 1, lo + Z) }, lay, sky, tu);
-                    Two(new[] { Tp(lo + X, 0, hi + Z), Tp(hi + X, 0, lo + Z), Tp(hi + X, 1, lo + Z), Tp(lo + X, 1, hi + Z) }, lay, sky, tu);
+                    Two(stackalloc V3[] { Tp(lo + X, 0, lo + Z), Tp(hi + X, 0, hi + Z), Tp(hi + X, 1, hi + Z), Tp(lo + X, 1, lo + Z) }, lay, sky, tu);
+                    Two(stackalloc V3[] { Tp(lo + X, 0, hi + Z), Tp(hi + X, 0, lo + Z), Tp(hi + X, 1, lo + Z), Tp(lo + X, 1, hi + Z) }, lay, sky, tu);
                     return;
                 }
-                Two(new[] { Pw(x + lo + X, y, z + lo + Z), Pw(x + hi + X, y, z + hi + Z), Pw(x + hi + X, y + 1, z + hi + Z), Pw(x + lo + X, y + 1, z + lo + Z) }, lay, sky, up);
-                Two(new[] { Pw(x + lo + X, y, z + hi + Z), Pw(x + hi + X, y, z + lo + Z), Pw(x + hi + X, y + 1, z + lo + Z), Pw(x + lo + X, y + 1, z + hi + Z) }, lay, sky, up);
+                Two(stackalloc V3[] { Pw(x + lo + X, y, z + lo + Z), Pw(x + hi + X, y, z + hi + Z), Pw(x + hi + X, y + 1, z + hi + Z), Pw(x + lo + X, y + 1, z + lo + Z) }, lay, sky, up);
+                Two(stackalloc V3[] { Pw(x + lo + X, y, z + hi + Z), Pw(x + hi + X, y, z + lo + Z), Pw(x + hi + X, y + 1, z + lo + Z), Pw(x + lo + X, y + 1, z + hi + Z) }, lay, sky, up);
             }
         }
         // water surface openness (used to fade waves in small ponds): ocean-like if most of the surrounding surface is water
@@ -540,23 +567,65 @@ public static class Mesher
             return m.Value;
         }
         var qd = new double[12]; var aoq = new int[4];
+        // rows of cells as bits (bit x + 1; the rows just outside from the chunks beside it, nothing known there: 0): opaque ones, water, opaque ones that
+        // are no liquid; and of the chunk's own rows those with a block, and plain ones (no plant or box model: drawn even when walled in)
+        const int RW = CS + 2; Span<ulong> opaque = stackalloc ulong[RW * RW], water = stackalloc ulong[RW * RW], block = stackalloc ulong[RW * RW]; opaque.Clear(); water.Clear(); block.Clear();
+        Span<uint> full = stackalloc uint[CS * CS], plain = stackalloc uint[CS * CS];
+        for (int k = 0; k < CS * CS; k++)
+        {
+            uint bf = 0, bo = 0, bp = 0, bw2 = 0, bb = 0; var row = d.AsSpan(k * CS, CS);
+            for (int x = 0; x < CS; x++)
+            {
+                int id = row[x]; if (id == 0) continue; uint m = 1u << x; bf |= m; if (id == Water) { bw2 |= m; continue; }
+                if (OPQ[id] != 0) { bo |= m; if (!LIQ[id]) bb |= m; } if (MODEL[id] != ModelBoxes && SPC[id] == 0) bp |= m;
+            }
+            int r = (k & (CS - 1)) + 1 + RW * ((k >> 5) + 1); full[k] = bf; plain[k] = bp; opaque[r] = (ulong)bo << 1; water[r] = (ulong)bw2 << 1; block[r] = (ulong)bb << 1;
+        }
+        ushort[] Beside(int dx, int dy, int dz)
+        {
+            int x = ch.cx + dx, y = ch.cy + dy, z = ch.cz + dz; if (x < 0 || y < 0 || z < 0 || x >= B.fc || z >= B.fc || y >= B.rows / CS) return null;
+            return chunkMap.TryGetValue(ck(ch.band, f, x, y, z), out var nc) ? Volatile.Read(ref nc.d) : null;
+        }
+        for (int s = -1; s <= 1; s += 2)
+        {
+            int at = s < 0 ? CS - 1 : 0, bit = s < 0 ? 0 : CS + 1; // (the neighbour's layer next to this chunk; a row's bit for it)
+            if (Beside(s, 0, 0) is { } nx0) for (int k = 0; k < CS * CS; k++) { int id = nx0[at + CS * k]; if (id == 0) continue; int r = (k & (CS - 1)) + 1 + RW * ((k >> 5) + 1); Bits(id, r, 1UL << bit, opaque, water, block); }
+            if (Beside(0, s, 0) is { } ny0) for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { int id = ny0[x + CS * (z + CS * at)]; if (id != 0) Bits(id, z + 1 + RW * (s < 0 ? 0 : CS + 1), 2UL << x, opaque, water, block); }
+            if (Beside(0, 0, s) is { } nz0) for (int y = 0; y < CS; y++) for (int x = 0; x < CS; x++) { int id = nz0[x + CS * (at + CS * y)]; if (id != 0) Bits(id, (s < 0 ? 0 : CS + 1) + RW * (y + 1), 2UL << x, opaque, water, block); }
+        }
+        static void Bits(int id, int r, ulong m, Span<ulong> opaque, Span<ulong> water, Span<ulong> block)
+        { if (id == Water) water[r] |= m; else if (OPQ[id] != 0) { opaque[r] |= m; if (!LIQ[id]) block[r] |= m; } }
         for (int y = 0; y < CS; y++)
         {
             if (!ed) { if (R0 + y > R + HMAX) break; if (R0 + y + 1 < R - DEP) continue; }
             for (int z = 0; z < CS; z++)
-                for (int x = 0; x < CS; x++)
+            {
+                int rk = z + CS * y; uint look = full[rk]; if (look == 0) continue;
+                int r = z + 1 + RW * (y + 1); ulong o0 = opaque[r], k0 = block[r], w0 = water[r];
+                // buried: all six neighbours (inside this chunk) opaque -> no face of any kind can show (most cells of a chunk)
+                if (y > 0 && y < CS - 1 && z > 0 && z < CS - 1) look &= ~(plain[rk] & (uint)(o0 >> 1) & 0x7FFFFFFEu & (uint)((o0 << 1 & o0 >> 1 & opaque[r - 1] & opaque[r + 1] & opaque[r - RW] & opaque[r + RW]) >> 1));
+                // the same at the chunk's border, against the chunks beside it (a liquid there may show a step: not those)
+                look &= ~(plain[rk] & (uint)((k0 & k0 << 1 & k0 >> 1 & block[r - 1] & block[r + 1] & block[r - RW] & block[r + RW]) >> 1));
+                // water with water over it, water or something solid under it, and on each side a block, or water that is covered too: no face of it shows
+                // (WaterSurface.Hidden, Wall). The sea's inside, cell by cell and side by side, was nineteen of every twenty sides looked at
+                if (w0 != 0)
                 {
-                    int id = d[x + CS * (z + CS * y)];
-                    if (id == 0) continue;
-                    if (MODEL[id] == ModelBoxes) { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); BoxModel(id, x, y, z); long e = System.Diagnostics.Stopwatch.GetTimestamp() - tq; tX += e; Interlocked.Add(ref Prof[3], e); continue; }
+                    ulong up = water[r + RW], cov = up | opaque[r + RW], side = k0 | w0 & cov;
+                    ulong zm = block[r - 1] | water[r - 1] & (water[r - 1 + RW] | opaque[r - 1 + RW]), zp = block[r + 1] | water[r + 1] & (water[r + 1 + RW] | opaque[r + 1 + RW]);
+                    look &= ~(uint)((w0 & up & (water[r - RW] | opaque[r - RW]) & side << 1 & side >> 1 & zm & zp) >> 1);
+                }
+                for (; look != 0; look &= look - 1)
+                {
+                    int x = System.Numerics.BitOperations.TrailingZeroCount(look), id = d[x + CS * rk];
+                    if (MODEL[id] == ModelBoxes) { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); BoxModel(id, x, y, z); long e = System.Diagnostics.Stopwatch.GetTimestamp() - tq; tX += e; continue; }
                     if (SPC[id] != 0)
                     {
-                        { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); int pv0 = plantIx.Count; pqTarget = plantIx; Special(id, x, y, z); pqTarget = ix; Interlocked.Add(ref StatPlantIdx, plantIx.Count - pv0); long e = System.Diagnostics.Stopwatch.GetTimestamp() - tq; tX += e; Interlocked.Add(ref Prof[3], e); }
+                        { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); int pv0 = plantIx.Count; pqTarget = plantIx; Special(id, x, y, z); pqTarget = ix; nPlant += plantIx.Count - pv0; long e = System.Diagnostics.Stopwatch.GetTimestamp() - tq; tX += e; }
                         if (!UWP[id]) continue;
                         id = Water; // an underwater plant sits inside water: give its cell the water faces too (otherwise it leaves a hole in the surface)
                     }
                     if (ch.solid && x > 0 && x < CS - 1 && y > 0 && y < CS - 1 && z > 0 && z < CS - 1) continue;
-                    // buried: all six neighbours (inside this chunk) opaque -> no face of any kind can show (most cells of a chunk)
+                    // (a plant under water: its cell's water, walled in)
                     if (x > 0 && x < CS - 1 && y > 0 && y < CS - 1 && z > 0 && z < CS - 1)
                     {
                         int ci = x + CS * (z + CS * y);
@@ -620,13 +689,22 @@ public static class Mesher
                         if (EMI[id]) sky = 1; // self-lit blocks (lava, magma, sea lanterns)
                         bool dark = A == vs && sky <= 0 && !EMI[id];
                         if (!wt) { int bl = BlAt(nx, ny, nz); sky += 100 * bl; if (bl > 0) dark = false; } // block light (lamps), see Pack
-                        if (dark) { I = gx[fc + 6]; Interlocked.Increment(ref StatDarkFaces); } // no light at all: deep in a cave
-                        if (A == vs) Interlocked.Increment(ref StatFaces);
+                        if (dark) { I = gx[fc + 6]; nDark++; } // no light at all: deep in a cave
+                        if (A == vs) nFaces++;
                         int fst = StAt(x, y, z); float lay = Varies(id, fst) ? LayTex(id, Variant(id, fst).Faces[fc]) : Lay(id, fc);
                         int flow = wt && WaterFlow.Any ? FlowBits(x, y, z, fc) : 0;
                         // ambient occlusion: per corner, count the opaque blocks touching it in the layer in front of the face (2 sides + diagonal)
                         bool doAO = aoOn && !wt && !isT && OPQ[id] != 0;
-                        if (doAO)
+                        if (doAO && x > 1 && x < CS - 2 && y > 1 && y < CS - 2 && z > 1 && z < CS - 2)
+                        {
+                            int ci = x + CS * rk; var st = AoStep.AsSpan(fc * 12, 12);
+                            for (int i = 0; i < 4; i++)
+                            {
+                                int sA = OPQ[d[ci + st[i * 3]]] != 0 ? 1 : 0, sB = OPQ[d[ci + st[i * 3 + 1]]] != 0 ? 1 : 0, cr = OPQ[d[ci + st[i * 3 + 2]]] != 0 ? 1 : 0;
+                                aoq[i] = sA + sB == 2 ? 0 : 3 - (sA + sB + cr);
+                            }
+                        }
+                        else if (doAO)
                         {
                             int axn = DX[fc] != 0 ? 0 : DY[fc] != 0 ? 1 : 2, t1 = axn == 0 ? 1 : 0, t2 = axn == 2 ? 1 : 2;
                             for (int i = 0; i < 4; i++)
@@ -653,16 +731,17 @@ public static class Mesher
                         else { si[0] = first; si[1] = first + 1; si[2] = first + 2; si[3] = first; si[4] = first + 2; si[5] = first + 3; }
                     }
                 }
+            }
         }
         // opaque indices: the six direction groups in GroupOrder, then everything else (plants, box models); group starts kept for the renderer
         int[] groups = new int[Groups + 1]; int nOpq = ix.Count + plantIx.Count; foreach (var g in gx) nOpq += g.Count;
         {
-            var all = new List<uint>(nOpq);
+            var all = sAll ??= new(); all.Clear(); all.EnsureCapacity(nOpq);
             for (int k = 0; k < 12; k++) { groups[k] = all.Count; all.AddRange(gx[GroupOrder[k % 6] + (k >= 6 ? 6 : 0)]); }
             groups[12] = all.Count; all.AddRange(ix); groups[13] = all.Count; all.AddRange(plantIx); groups[14] = all.Count;
             ix.Clear(); ix.AddRange(all);
         }
-        Interlocked.Add(ref StatAllIdx, ix.Count);
+        Interlocked.Add(ref StatAllIdx, ix.Count); Interlocked.Add(ref StatFaces, nFaces); Interlocked.Add(ref StatDarkFaces, nDark); Interlocked.Add(ref StatPlantIdx, nPlant); Interlocked.Add(ref Prof[3], tX);
         int nw = wi.Count, goff = wv.Count / 10;
         if (ix.Count == 0 && nw == 0 && gi2.Count == 0) return null;
         var res = new BuildResult { org = org };

@@ -7,11 +7,11 @@ namespace CubePlanet;
 public static class ChunkMeshes
 {
     // ---------- mesh upload ----------
-    internal static Mesh MkMesh(MeshData md) => new Mesh
+    internal static Mesh MkMesh(MeshData md)
     {
-        a = md.i16 != null ? Gpu.Upload(md.vb, md.vb.Length, md.i16, md.i16.Length) : Gpu.Upload(md.vb, md.vb.Length, md.i32, md.i32.Length),
-        vb = (uint)md.vb.Length, n = md.n, i16 = md.i16 != null,
-    };
+        var m = new Mesh { a = md.i16 != null ? Gpu.Upload(md.vb, md.bytes, md.i16, md.n) : Gpu.Upload(md.vb, md.bytes, md.i32, md.n), vb = (uint)md.bytes, n = md.n, i16 = md.i16 != null };
+        md.Done(); return m;
+    }
     internal static void DropMesh(Mesh m) { if (m != null) Gpu.Free(m.a); }
     internal static void DrawM(Mesh m, uint count, uint first = 0) => Gpu.DrawMesh(m.a, m.vb, count, first, m.i16 ? IndexType.Uint16 : IndexType.Uint32);
     /// <summary>
@@ -101,9 +101,26 @@ public static class ChunkMeshes
                     if (dx == 0 && dy == 0 && dz == 0) continue;
                     int x = ch.cx + dx, y = ch.cy + dy, z = ch.cz + dz;
                     if (x < 0 || z < 0 || x >= B.fc || z >= B.fc || y < 0 || y >= nrow) continue;
-                    if (chunks.TryGetValue(ck(ch.band, ch.face, x, y, z), out var n) && Volatile.Read(ref n.d) == null && !n.gfail) return false;
+                    if (chunks.TryGetValue(ck(ch.band, ch.face, x, y, z), out var n)) { if (Volatile.Read(ref n.d) == null && !n.gfail) return false; }
+                    else if (moving && Coming(B, ch.face, x, y, z)) return false;
                 }
         return true;
+    }
+    static V3 camWas, camSpeed; static double camT; static bool moving;
+    /// <summary>The camera's speed (m/s, over the last quarter of a second), for <see cref="Coming"/>.</summary>
+    static void NoteCamera()
+    {
+        double t = NowMs, dt = (t - camT) / 1000; if (dt < .25) return; V3 at = new(C.x, C.y, C.z);
+        camSpeed = dt < 1 ? (at - camWas) / dt : new V3(); if (camSpeed.Len > 2000) camSpeed = new V3(); camWas = at; camT = t; moving = camSpeed.Len > 20;
+    }
+    /// <summary>Is a chunk that isn't there yet about to be: in range within half a second at the camera's speed, and at a height chunks are made at
+    /// (ChunkLoader.ScanCore)? Flying, the chunks at the edge were meshed without the next ones and again as those came: a quarter of all meshes, the
+    /// more the faster a mesh was made.</summary>
+    static bool Coming(Band B, int f, int x, int y, int z)
+    {
+        double rMin = B.inner + y * CS; if (rMin > R + HMAX || rMin + CS < R - DEP || rMin + CS <= R - CAVB - 2) return false;
+        V3 at = Gp(B, f, z * CS + 16, x * CS + 16, rMin + 16), cam = new(C.x, C.y, C.z); double range = RD * CS;
+        return (at - cam).Len < range || (at - (cam + camSpeed * .5)).Len < range;
     }
     internal static readonly List<(double d, Chunk c)> meshQ = new();
     internal static int meshPubFrame;
@@ -120,7 +137,7 @@ public static class ChunkMeshes
             if (r.failed) { ch.mfail = true; continue; }
             ch.relight = ch.ver != r.ver; if (!ch.relight) ch.urgent = false; Upload(ch, r.r, r.wait, false); // changed while it was meshed (flowing water, another edit): mesh it again
         }
-        PublishGen();
+        PublishGen(); NoteCamera();
         buildQ.Clear(); meshQ.Clear(); bool urgent = false;
         foreach (var ch in chunks.Values)
         {
