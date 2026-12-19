@@ -61,6 +61,21 @@ public static partial class SelfTest
             int c0 = Explosions.Count; BEH[dyn].OnUse(At(-4, 1, 0), dyn, 0); Run(3.5); int early = Explosions.Count - c0; Run(1.5); int all = Explosions.Count - c0; int left = 0; for (int k = 0; k < 5; k++) if (At(k * 2 - 4, 1, 0).Id == dyn) left++;
             Check(early == 0 && all == 5 && left == 0, $"dynamite's fuse lit: nothing in 3.5 s, then it goes off ({all} explosions within a second, {left} left): each of five in a row sets off the next");
 
+            // ---- the sizes of TNT: each goes off as what it says; a stack is one charge, lit, reached by a blast, or aboard a vessel
+            {
+                string said = ""; bool ok = true; double was = 0; void Stack(int id) { var d = DEFS[id]; if (d.Parts.Length == 0) At(0, 1, 0).Set(id); else foreach (var q in d.Parts) { var c = At(q.X, 1 + q.Y, q.Z); c.Set(id, (int)d.State.Apply(0, q.State)); } }
+                foreach (var name in new[] { "tnt_25", "tnt_250", "tnt_800", "tnt", "tnt_stack_2", "tnt_stack_3" })
+                {
+                    int id = Id(name), n = (int)Math.Round(Math.Cbrt(Math.Max(1, DEFS[id].Parts.Length))); double kg = DEFS[id].Vessel.Charge.Kg, room = n == 1 ? DEFS[id].Boxes[0].Box is var bx ? (bx.X1 - bx.X0) * (bx.Y1 - bx.Y0) * (bx.Z1 - bx.Z0) : 1 : n * n * n, density = DEFS[id].Mass / room;
+                    Clean(); Explosions.Clear(); Fill(-8, 8, 1, 6, -8, 8, 0); Stack(id); var main = CubePlanet.Electric.MainPart(At(n - 1, n, n - 1)); int c2 = Explosions.Count; ChargeBehavior.Fire(BlockStates.EntityOrNew(main, id)); int left2 = 0; for (int k = 0; k < Math.Max(1, DEFS[id].Parts.Length); k++) if (At(k % n, 1 + k / (n * n), k / n % n).Id == id) left2++;
+                    bool one = Explosions.DueCount == 1 && Math.Abs(Explosions.DueKg - kg) < 1e-6 && left2 == 0; Explosions.Clear(); ok &= one && kg > was && density is > 1300 and < 1800; was = kg; said += $"{kg:N0} kg ({density:0} kg/m3{(one ? "" : ": NOT ONE CHARGE")}), ";
+                }
+                int s2 = Id("tnt_stack_2"); Clean(); Explosions.Clear(); Fill(-8, 8, 1, 6, -8, 8, 0); Stack(s2); Explosions.Detonate(At(-3, 1, 0).Center, 25); int hit = Explosions.DueCount; double hitKg = Explosions.DueKg; Explosions.Clear(); Explosions.Finish();
+                Clean(); var sv = new Vessel { Name = "box", Sas = false, Asleep = false, Ey = up }; sv.Ex = M.Nrm(M.Cross(up, new V3(.3, .2, .9))); sv.Ez = M.Cross(sv.Ex, sv.Ey); for (int x = -1; x < 4; x++) for (int z = -1; z < 4; z++) sv.Set(x, -1, z, hull);
+                for (int k = 0; k < 8; k++) sv.Set(k & 1, k >> 2, k >> 1 & 1, s2, (int)DEFS[s2].State.Apply(0, DEFS[s2].Parts[k].State)); sv.Pos = At(0, 15, 0).Center; Vessels.Add(sv); Explosions.Clear(); Explosions.Detonate(sv.ToWorld(new V3(1, 1, -2)), 25); int aboard = Explosions.DueCount; Explosions.Clear(); Explosions.Finish();
+                Check(ok && hit == 1 && hitKg == 13000 && aboard == 1, $"TNT in six sizes, each as dense as TNT is: {said}a blast on a stack of eight blocks sets off {hit} charge of {hitKg:N0} kg, on one aboard a vessel {aboard}");
+            }
+
             // ---- a vessel beside it in the air: broken where it was hit, the rest thrown away from it; momentum by the impulse; in a vacuum far less
             double Thrown(double kg, double dist, double? air, out int broke)
             {

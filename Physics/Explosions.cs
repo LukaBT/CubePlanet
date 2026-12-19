@@ -26,6 +26,8 @@ public static class Explosions
     /// <summary>The last one (tests, HUD).</summary>
     public sealed class Report { public double Kg, Fire, Reach, Ms; public string What = ""; public int Ground, Aboard, Pieces, Set, Rays; public double RayMs, BreakMs; public V3 At; public double Air; }
     public static Report Last = new(); public static int Count;
+    /// <summary>Charges set off that have yet to go off, and their kg in all (checks).</summary>
+    public static int DueCount => due.Count; public static double DueKg => due.Sum(d => d.Kg);
     /// <summary>Wrecks are flying (an explosion these last seconds): the game lets vessels' time run slower rather than stand still catching up.</summary>
     public static bool Busy => clock - lastAt < 12; static double lastAt = -1e9;
     public static int Pending => due.Count + todo.Count;
@@ -155,7 +157,7 @@ public static class Explosions
         foreach (var t in cells.Values)
         {
             if (t.Id == 0 || t.V != null || t.Got <= 0) continue;
-            if (DEFS[t.Id]?.Vessel?.Charge is { } ch && t.Got > ch.Sensitive) { rep.Set++; Set(ch.Kg, .03 + (t.At - c).Len / 3000, t.At, what: DEFS[t.Id].Name); BlockStates.entities.Remove(t.P.Key); t.P.Set(0); continue; } // (out at once: another blast this moment doesn't set it off again)
+            if (DEFS[t.Id]?.Vessel?.Charge is { } ch && t.Got > ch.Sensitive) { if (t.P.Id == t.Id) { V3 mid = ChargeBehavior.TakeOut(t.P, t.Id); rep.Set++; Set(ch.Kg, .03 + (mid - c).Len / 3000, mid, what: DEFS[t.Id].Name); } continue; } // (out at once: another blast this moment doesn't set it off again)
             if (t.Broken) { rep.Ground++; todo.Enqueue((t.P, t.Id)); }
             else if (t.Id == Grass && t.Got > 60e3 && t.P.Id == Grass) t.P.Set(GameAssets.BlockReg.Id("dirt")); // (scorched)
         }
@@ -163,10 +165,14 @@ public static class Explosions
         // ---- vessels: what broke, then each piece that is left pushed by what hit it
         foreach (var g in cells.Values.Where(t => t.V != null && t.Got > 0).GroupBy(t => t.V).ToList())
         {
-            var v = g.Key; if (!Vessels.All.Contains(v)) continue; var broke = new List<(int x, int y, int z)>();
+            var v = g.Key; if (!Vessels.All.Contains(v)) continue; var broke = new List<(int x, int y, int z)>(); HashSet<(int, int, int)> taken = null; // (a stack's blocks: one charge)
             foreach (var t in g)
             {
-                if (DEFS[t.Id]?.Vessel?.Charge is { } ch && t.Got > ch.Sensitive) { rep.Set++; Set(ch.Kg, .03 + (t.At - c).Len / 3000, v.ToWorld(v.Point(t.X + .5, t.Y + .5, t.Z + .5)), what: DEFS[t.Id].Name); broke.Add((t.X, t.Y, t.Z)); }
+                if (DEFS[t.Id]?.Vessel?.Charge is { } ch && t.Got > ch.Sensitive) {
+                    if (taken?.Contains((t.X, t.Y, t.Z)) == true) continue; taken ??= new(); V3 mid = new(); var ps = VesselEditing.Parts(v, t.X, t.Y, t.Z);
+                    foreach (var (px, py, pz) in ps) { taken.Add((px, py, pz)); broke.Add((px, py, pz)); mid += v.Point(px + .5, py + .5, pz + .5); }
+                    mid = v.ToWorld(mid / ps.Count); rep.Set++; Set(ch.Kg, .03 + (mid - c).Len / 3000, mid, what: DEFS[t.Id].Name);
+                }
                 else if (t.Broken) broke.Add((t.X, t.Y, t.Z));
             }
             int before = Vessels.All.Count; var was = new HashSet<Vessel>(Vessels.All); if (broke.Count > 0) { rep.Aboard += broke.Count; Debris(c, g.Where(t => t.Broken), kg); Wreck(v, broke, true); }
@@ -306,10 +312,10 @@ public sealed class ChargeBehavior : BlockBehavior
     public static bool Is(int id) => id > 0 && DEFS[id]?.Vessel?.Charge != null;
     public override bool OnUse(BlockPos p, int id, int state)
     {
-        var e = BlockStates.EntityOrNew(p, id); var d = DEFS[id].Vessel.Charge; if (e == null) return false;
+        p = Electric.MainPart(p); var e = BlockStates.EntityOrNew(p, id); var d = DEFS[id].Vessel.Charge; if (e == null) return false;
         if (Detonator.Held) { bool on = e.Num("linked") < .5; e.SetNum("linked", on ? 1 : 0); UI.Note(on ? $"{DEFS[id].Name} linked to the detonator (right click away from a charge: fire)" : $"{DEFS[id].Name}: link undone", 3); return true; }
         if (e.Num("fuse") > 0) { e.SetNum("fuse", 0); UI.Note("The fuse is out", 2); }
-        else { e.SetNum("fuse", d.Fuse); UI.Note($"The fuse burns: {d.Kg:0} kg of TNT go off in {d.Fuse:0} s. Get {SafeFrom(d.Kg):0} m away, or behind something solid (right click: put it out)", 5); }
+        else { e.SetNum("fuse", d.Fuse); UI.Note($"The fuse burns: {d.Kg:N0} kg of TNT go off in {d.Fuse:0} s. Get {SafeFrom(d.Kg):0} m away, or behind something solid (right click: put it out)", 5); }
         return true;
     }
     /// <summary>How far off its pressure is under 20 kPa (m).</summary>
@@ -318,16 +324,27 @@ public sealed class ChargeBehavior : BlockBehavior
     {
         double f = e.Num("fuse"); if (f <= 0) return; f -= dt; e.SetNum("fuse", Math.Max(f, 1e-6)); if (f <= 0) { e.SetNum("fuse", 0); Fire(e); }
     }
+    /// <summary>The charge one of whose blocks is p (of the ground) out, all of it (a stack is several blocks); where its middle was.</summary>
+    public static V3 TakeOut(BlockPos p, int id)
+    {
+        var l = new List<(BlockPos pos, int part)>(); if (!BlockActions.Parts(p, id, p.State, l) || l.Count == 0) l = new() { (p, 0) };
+        V3 mid = new(); foreach (var (q, _) in l) mid += q.Center; foreach (var (q, _) in l) if (q.Id == id) { BlockStates.entities.Remove(q.Key); q.Set(0); }
+        return mid / l.Count;
+    }
     /// <summary>It goes off.</summary>
     public static void Fire(BlockEntity e, double after = 0)
     {
-        var p = e.Pos; int id = e.BlockId; if (p.Id != id || !Is(id)) return; double kg = DEFS[id].Vessel.Charge.Kg; V3 at = p.Center; string n = DEFS[id].Name;
-        if (p.Vessel is { } v) { VesselSplit.Break(v, new[] { (p.X, p.Y, p.Z) }); Explosions.Set(kg, after, at, Vessels.All.Contains(v) ? v : null, v.Point(p.X + .5, p.Y + .5, p.Z + .5), n); }
-        else { BlockStates.entities.Remove(p.Key); p.Set(0); Explosions.Set(kg, after, at, what: n); }
+        var p = e.Pos; int id = e.BlockId; if (p.Id != id || !Is(id)) return; double kg = DEFS[id].Vessel.Charge.Kg; string n = DEFS[id].Name;
+        if (p.Vessel is { } v)
+        {
+            var ps = VesselEditing.Parts(v, p.X, p.Y, p.Z); V3 l = new(); foreach (var (x, y, z) in ps) l += v.Point(x + .5, y + .5, z + .5); l = l / ps.Count; V3 at = v.ToWorld(l);
+            VesselSplit.Break(v, ps); Explosions.Set(kg, after, at, Vessels.All.Contains(v) ? v : null, l, n);
+        }
+        else Explosions.Set(kg, after, TakeOut(p, id), what: n);
     }
     public override string Describe(BlockEntity e)
     {
-        var d = DEFS[e.BlockId].Vessel.Charge; return $"{DEFS[e.BlockId].Name.ToUpperInvariant()}: {d.Kg:0} KG OF TNT" + (e.Num("fuse") > 0 ? $"  FUSE BURNING: {e.Num("fuse"):0.0} S" : $"  RIGHT CLICK: LIGHT ITS {d.Fuse:0} S FUSE") + (e.Num("linked") > .5 ? "  LINKED TO THE DETONATOR" : "") + $"  (A HIT OVER {d.Impact:0} M/S SETS IT OFF)";
+        var d = DEFS[e.BlockId].Vessel.Charge; return $"{DEFS[e.BlockId].Name.ToUpperInvariant()}: {d.Kg:N0} KG OF TNT" + (e.Num("fuse") > 0 ? $"  FUSE BURNING: {e.Num("fuse"):0.0} S" : $"  RIGHT CLICK: LIGHT ITS {d.Fuse:0} S FUSE") + (e.Num("linked") > .5 ? "  LINKED TO THE DETONATOR" : "") + $"  (A HIT OVER {d.Impact:0} M/S SETS IT OFF)";
     }
 }
 

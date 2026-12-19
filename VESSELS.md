@@ -2683,7 +2683,9 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   real ones (1.6 t: some 620 blocks of dirt, 170 of stone). Glass 4, planks 400, bricks 600, stone bricks 4,000, reinforced glass 900.
 - **Pushed**: what stands takes the blast's impulse on each face it meets, so vessels are thrown and turned by where they were hit; in a
   vacuum only the explosive's own gas pushes. Animals are hurt by its pressure, the player is thrown (and told if it would have killed).
-- **Charges** ("charge": kg, fuse, impact, sensitive): dynamite (5 kg, 4 s), demolition charge (100 kg, 8 s), TNT (1,600 kg, 12 s). Right
+- **Charges** ("charge": kg, fuse, impact, sensitive): dynamite (5 kg, 4 s), demolition charge (100 kg, 8 s), TNT by the size of its block at
+  real TNT's density: 25 kg (6 s), 250 kg (10 s), 800 kg (12 s), 1,600 kg (12 s), and stacks of 2x2x2 (13 t, 30 s) and 3x3x3 (44 t, 60 s),
+  each one charge however it is set off. Right
   click lights the fuse, again puts it out, and says how far is safe. Goes off too: by a blast that reaches it, or by a hit (12 to 15 m/s):
   a bomb is a charge dropped from a decoupler. **Detonator**: right click links a charge (ground or vessel), right click elsewhere fires all
   linked within 5 km.

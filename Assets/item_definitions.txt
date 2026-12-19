@@ -7909,6 +7909,96 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tnt_25",
+      "id": 455,
+      "name": "TNT (25 kg)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "tnt_25"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tnt_250",
+      "id": 456,
+      "name": "TNT (250 kg)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "tnt_250"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tnt_800",
+      "id": 457,
+      "name": "TNT (800 kg)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "tnt_800"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tnt_stack_2",
+      "id": 458,
+      "name": "TNT Stack 2x2x2 (13,000 kg)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 8,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "tnt_stack_2"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "tnt_stack_3",
+      "id": 459,
+      "name": "TNT Stack 3x3x3 (44,000 kg)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 8,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "tnt_stack_3"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

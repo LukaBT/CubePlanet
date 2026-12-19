@@ -78,7 +78,7 @@ public static class VesselContacts
         for (int k = -1; k < 6; k++)
         {
             int x = c.x, y = c.y, z = c.z; if (k >= 0) (x, y, z) = v.Next(x, y, z, k, out _);
-            int id = v.Get(x, y, z); if (ChargeBehavior.Is(id) && speed >= DEFS[id].Vessel.Charge.Impact && v.Entity(x, y, z) is { } e) pending.Add((e, v.ToWorld(v.Point(x + .5, y + .5, z + .5))));
+            int id = v.Get(x, y, z); if (ChargeBehavior.Is(id) && speed >= DEFS[id].Vessel.Charge.Impact && BlockStates.EntityOrNew(Electric.MainPart(v.At(x, y, z)), id) is { } e) pending.Add((e, v.ToWorld(v.Point(x + .5, y + .5, z + .5))));
         }
     }
     static readonly List<(BlockEntity e, V3 at)> pending = new();

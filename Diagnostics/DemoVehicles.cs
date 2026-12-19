@@ -119,7 +119,7 @@ public static partial class DemoWorld
         for (int k = 0; k < 5; k++) Put(RX + 24 + k * 2, 2, -22, "dynamite");
         Put(RX + 40, 2, -15, "demolition_charge"); Put(RX + 60, 2, -15, "tnt");
         // (more of them in a chest there, not in hand: what the player carries has its weight, and 64 TNT are 100 t no helicopter lifts)
-        Put(RX + 8, 2, -18, "chest", "north"); var kit = new (string item, int n)[] { ("detonator", 1), ("dynamite", 64), ("demolition_charge", 32), ("tnt", 16) };
+        Put(RX + 8, 2, -18, "chest", "north"); var kit = new (string item, int n)[] { ("detonator", 1), ("dynamite", 64), ("demolition_charge", 32), ("tnt", 16), ("tnt_25", 32), ("tnt_250", 16), ("tnt_800", 8), ("tnt_stack_2", 4), ("tnt_stack_3", 2) };
         for (int i = 0; i < kit.Length; i++) E(RX + 8, 2, -18).Inv("slots")[i] = new ItemStack(GameAssets.ItemReg.Id(kit[i].item), kit[i].n);
 
         Console.WriteLine($"DEMOVEHICLES site: band {bi} face {f} x {x0} z {z0} y {y0}; {Vessels.All.Count} vessels:");

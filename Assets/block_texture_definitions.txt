@@ -1400,6 +1400,36 @@
     },
     {
       "name": "smoke_light"
+    },
+    {
+      "name": "tnt_25_side"
+    },
+    {
+      "name": "tnt_25_top"
+    },
+    {
+      "name": "tnt_250_side"
+    },
+    {
+      "name": "tnt_250_top"
+    },
+    {
+      "name": "tnt_800_side"
+    },
+    {
+      "name": "tnt_800_top"
+    },
+    {
+      "name": "tnt_stack_2_side"
+    },
+    {
+      "name": "tnt_stack_2_top"
+    },
+    {
+      "name": "tnt_stack_3_side"
+    },
+    {
+      "name": "tnt_stack_3_top"
     }
   ]
 }

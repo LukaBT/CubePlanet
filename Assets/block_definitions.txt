@@ -43314,6 +43314,891 @@
           }
         }
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tnt_25",
+      "id": 368,
+      "name": "TNT (25 kg)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "tnt_25_side"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            45
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "wood_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tnt_25",
+              "count": 1
+            }
+          ],
+          "mass": 27,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.37,
+              "y": 0,
+              "z": 0.37,
+              "w": 0.26,
+              "h": 0.26,
+              "d": 0.26,
+              "textures": {
+                "all": "tnt_25_side",
+                "top": "tnt_25_top",
+                "bottom": "tnt_25_top"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "charge",
+          "charge": {
+            "tnt": 25,
+            "fuse": 6,
+            "impact": 12
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.37,
+                "y": 0,
+                "z": 0.37,
+                "w": 0.26,
+                "h": 0.26,
+                "d": 0.26
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.37,
+                "y": 0,
+                "z": 0.37,
+                "w": 0.26,
+                "h": 0.26,
+                "d": 0.26
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "fuse": {
+            "type": "number",
+            "default": 0
+          },
+          "linked": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tnt_250",
+      "id": 369,
+      "name": "TNT (250 kg)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "tnt_250_side"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            45
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "wood_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tnt_250",
+              "count": 1
+            }
+          ],
+          "mass": 260,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.23,
+              "y": 0,
+              "z": 0.23,
+              "w": 0.54,
+              "h": 0.54,
+              "d": 0.54,
+              "textures": {
+                "all": "tnt_250_side",
+                "top": "tnt_250_top",
+                "bottom": "tnt_250_top"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "charge",
+          "charge": {
+            "tnt": 250,
+            "fuse": 10,
+            "impact": 12
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.23,
+                "y": 0,
+                "z": 0.23,
+                "w": 0.54,
+                "h": 0.54,
+                "d": 0.54
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.23,
+                "y": 0,
+                "z": 0.23,
+                "w": 0.54,
+                "h": 0.54,
+                "d": 0.54
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "fuse": {
+            "type": "number",
+            "default": 0
+          },
+          "linked": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tnt_800",
+      "id": 370,
+      "name": "TNT (800 kg)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "tnt_800_side"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            45
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "wood_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tnt_800",
+              "count": 1
+            }
+          ],
+          "mass": 830,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.0,
+              "y": 0,
+              "z": 0.0,
+              "w": 1,
+              "h": 0.5,
+              "d": 1,
+              "textures": {
+                "all": "tnt_800_side",
+                "top": "tnt_800_top",
+                "bottom": "tnt_800_top"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "charge",
+          "charge": {
+            "tnt": 800,
+            "fuse": 12,
+            "impact": 12
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.0,
+                "y": 0,
+                "z": 0.0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.0,
+                "y": 0,
+                "z": 0.0,
+                "w": 1,
+                "h": 0.5,
+                "d": 1
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "fuse": {
+            "type": "number",
+            "default": 0
+          },
+          "linked": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tnt_stack_2",
+      "id": 371,
+      "name": "TNT Stack 2x2x2 (13,000 kg)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "tnt_stack_2_side"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            45
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "wood_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tnt_stack_2",
+              "count": 1
+            }
+          ],
+          "mass": 13400,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.0,
+              "y": 0,
+              "z": 0.0,
+              "w": 1,
+              "h": 1,
+              "d": 1,
+              "textures": {
+                "all": "tnt_stack_2_side",
+                "top": "tnt_stack_2_top",
+                "bottom": "tnt_stack_2_top"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "charge",
+          "charge": {
+            "tnt": 13000,
+            "fuse": 30,
+            "impact": 12
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.0,
+                "y": 0,
+                "z": 0.0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.0,
+                "y": 0,
+                "z": 0.0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "multiblock": {
+            "parts": [
+              {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "state": {
+                  "part": "p000"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  0,
+                  0
+                ],
+                "state": {
+                  "part": "p100"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  0,
+                  1
+                ],
+                "state": {
+                  "part": "p001"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  0,
+                  1
+                ],
+                "state": {
+                  "part": "p101"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  1,
+                  0
+                ],
+                "state": {
+                  "part": "p010"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  1,
+                  0
+                ],
+                "state": {
+                  "part": "p110"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  1,
+                  1
+                ],
+                "state": {
+                  "part": "p011"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  1,
+                  1
+                ],
+                "state": {
+                  "part": "p111"
+                }
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "part": {
+            "type": "string",
+            "values": [
+              "p000",
+              "p100",
+              "p001",
+              "p101",
+              "p010",
+              "p110",
+              "p011",
+              "p111"
+            ],
+            "default": "p000"
+          },
+          "fuse": {
+            "type": "number",
+            "default": 0
+          },
+          "linked": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tnt_stack_3",
+      "id": 372,
+      "name": "TNT Stack 3x3x3 (44,000 kg)",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "tnt_stack_3_side"
+      },
+      "properties": {
+        "definition": {
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            45
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "wood_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tnt_stack_3",
+              "count": 1
+            }
+          ],
+          "mass": 45300,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "random_offset": false,
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0.0,
+              "y": 0,
+              "z": 0.0,
+              "w": 1,
+              "h": 1,
+              "d": 1,
+              "textures": {
+                "all": "tnt_stack_3_side",
+                "top": "tnt_stack_3_top",
+                "bottom": "tnt_stack_3_top"
+              }
+            }
+          ],
+          "rotation": "horizontal",
+          "behavior": "charge",
+          "charge": {
+            "tnt": 44000,
+            "fuse": 60,
+            "impact": 12
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.0,
+                "y": 0,
+                "z": 0.0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.0,
+                "y": 0,
+                "z": 0.0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "multiblock": {
+            "parts": [
+              {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "state": {
+                  "part": "p000"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  0,
+                  0
+                ],
+                "state": {
+                  "part": "p100"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  0,
+                  0
+                ],
+                "state": {
+                  "part": "p200"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  0,
+                  1
+                ],
+                "state": {
+                  "part": "p001"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  0,
+                  1
+                ],
+                "state": {
+                  "part": "p101"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  0,
+                  1
+                ],
+                "state": {
+                  "part": "p201"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  0,
+                  2
+                ],
+                "state": {
+                  "part": "p002"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  0,
+                  2
+                ],
+                "state": {
+                  "part": "p102"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  0,
+                  2
+                ],
+                "state": {
+                  "part": "p202"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  1,
+                  0
+                ],
+                "state": {
+                  "part": "p010"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  1,
+                  0
+                ],
+                "state": {
+                  "part": "p110"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  1,
+                  0
+                ],
+                "state": {
+                  "part": "p210"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  1,
+                  1
+                ],
+                "state": {
+                  "part": "p011"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  1,
+                  1
+                ],
+                "state": {
+                  "part": "p111"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  1,
+                  1
+                ],
+                "state": {
+                  "part": "p211"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  1,
+                  2
+                ],
+                "state": {
+                  "part": "p012"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  1,
+                  2
+                ],
+                "state": {
+                  "part": "p112"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  1,
+                  2
+                ],
+                "state": {
+                  "part": "p212"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  2,
+                  0
+                ],
+                "state": {
+                  "part": "p020"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  2,
+                  0
+                ],
+                "state": {
+                  "part": "p120"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  2,
+                  0
+                ],
+                "state": {
+                  "part": "p220"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  2,
+                  1
+                ],
+                "state": {
+                  "part": "p021"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  2,
+                  1
+                ],
+                "state": {
+                  "part": "p121"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  2,
+                  1
+                ],
+                "state": {
+                  "part": "p221"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  2,
+                  2
+                ],
+                "state": {
+                  "part": "p022"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  2,
+                  2
+                ],
+                "state": {
+                  "part": "p122"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  2,
+                  2
+                ],
+                "state": {
+                  "part": "p222"
+                }
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "part": {
+            "type": "string",
+            "values": [
+              "p000",
+              "p100",
+              "p200",
+              "p001",
+              "p101",
+              "p201",
+              "p002",
+              "p102",
+              "p202",
+              "p010",
+              "p110",
+              "p210",
+              "p011",
+              "p111",
+              "p211",
+              "p012",
+              "p112",
+              "p212",
+              "p020",
+              "p120",
+              "p220",
+              "p021",
+              "p121",
+              "p221",
+              "p022",
+              "p122",
+              "p222"
+            ],
+            "default": "p000"
+          },
+          "fuse": {
+            "type": "number",
+            "default": 0
+          },
+          "linked": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
     }
   ]
 }
