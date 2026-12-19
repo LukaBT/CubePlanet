@@ -19,7 +19,7 @@ public static class PlayerPhysics
     public static double stepLag;
 
     // Gravity always points at the planet centre. Its strength follows the shell theorem for a uniform planet: inverse-square above the surface (R/r)^2, linear in depth below it (r/R)
-    public static double GravK(double r) => r >= R ? (R / r) * (R / r) : r / R;
+    public static double GravK(double r) => (r >= R ? (R / r) * (R / r) : r / R) * (PlanetBody.Surface / PlanetBody.G0);
     internal static void UpdMode(V3 p)
     {
         double r = p.Len;

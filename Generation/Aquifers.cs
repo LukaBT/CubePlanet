@@ -44,6 +44,10 @@ public static class Aquifers
     public static int CaveFill(double rel, int stone, (double level, double barrierTop) aq) =>
         rel < -(CAVB - 20) ? Lava : rel < aq.barrierTop ? stone : rel < aq.level ? Water : 0;
 
+    /// <summary>The same where the caves go down under mountains too (terrain version 3): lava at the bottom from a height on, level through a chunk column.</summary>
+    public static int CaveFill(double rel, int stone, (double level, double barrierTop) aq, double lava) => rel < lava ? Lava : rel < aq.barrierTop ? stone : rel < aq.level ? Water : 0;
+    public static double LavaTop(Col c) => Math.Floor(c.lo / 8) * 8 - (CAVB - 20);
+
     static ulong Hash(int x, int y, int z)
     {
         var o = OFF[26];

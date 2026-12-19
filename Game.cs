@@ -187,16 +187,17 @@ public class Game : GameWindow
         if (w != null)
         {
             var j = WorldSave.ReadInfo(w.Folder);
-            UI.startScreen = false; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j));
+            UI.startScreen = false; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j));
             long lt0 = System.Diagnostics.Stopwatch.GetTimestamp();
             ReadyCode.Start(); try { WorldSave.LoadInto(w.Folder); GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = w.Folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
             catch (Exception ex) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); }
         }
         else
         {
+            var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && UI.planetStr.Trim().Length > 0 && !UI.OnEarth || planet?.Kind == PlanetKind.Gas) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad));
-            UI.startScreen = false; World.InitWorld(rad, seed, Program.Terrain);
+            UI.startScreen = false; World.InitWorld(rad, seed, Program.Terrain, planet);
             if (Program.Bench <= 0)
             {
                 string name = UI.nameStr.Trim(); var existing = WorldSave.List().Select(i => i.Folder).ToHashSet();
@@ -227,6 +228,7 @@ public class Game : GameWindow
         if (!UI.startScreen) return;
         char c = (char)e.Unicode;
         if (UI.field == 0) { if (UI.nameStr.Length < 24 && (char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_')) UI.nameStr += c; }
+        else if (UI.field == 3) { if (UI.planetStr.Length < 24 && (char.IsLetterOrDigit(c) || c == ':')) UI.planetStr += c; }
         else if (c >= '0' && c <= '9') { if (UI.field == 1) { if (UI.radiusStr.Length < 8) UI.radiusStr += c; } else if (UI.seedStr.Length < 9) UI.seedStr += c; }
         else if (c == '-' && UI.field == 2 && UI.seedStr.Length == 0) UI.seedStr = "-";
     }
@@ -266,11 +268,11 @@ public class Game : GameWindow
         if (UI.startScreen)
         {
             if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) StartGame(null);
-            else if (e.Key == Keys.Tab) UI.field = (UI.field + 1) % 3;
+            else if (e.Key == Keys.Tab) UI.field = (UI.field + 1) % 4;
             else if (e.Key == Keys.Backspace)
             {
                 static string Cut(string t) => t.Length > 0 ? t[..^1] : t;
-                if (UI.field == 0) UI.nameStr = Cut(UI.nameStr); else if (UI.field == 1) UI.radiusStr = Cut(UI.radiusStr); else UI.seedStr = Cut(UI.seedStr);
+                if (UI.field == 0) UI.nameStr = Cut(UI.nameStr); else if (UI.field == 3) UI.planetStr = Cut(UI.planetStr); else if (UI.field == 1) UI.radiusStr = Cut(UI.radiusStr); else UI.seedStr = Cut(UI.seedStr);
             }
             else if (e.Key == Keys.Escape) Close();
             return;
@@ -739,7 +741,7 @@ public class Game : GameWindow
         var SET = Settings.SET; var kb = KeyboardState;
         // apply settings
         int rd = (int)SET.rd; if (rd != World.RD) { World.RD = rd; ChunkLoader.lastScan = new V3(1e9, 0, 0); }
-        Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(SET.tilt);
+        Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? World.Planet.Tilt : SET.tilt);
 
         double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
         ChunkLoader.frameNo++; if (SET.pause < .5) Sky.SUNA += dt * 2 * Math.PI / SET.day; Sky.SunVec(); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);

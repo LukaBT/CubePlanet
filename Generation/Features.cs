@@ -272,7 +272,7 @@ public static class Features
         ColT(B, f, px, pz); int b = gB; double H = gH; int t = gT;
         if (!double.IsNaN(Lakes.gLS)) return PLC[key] = null; // no trees in lakes
         double hmin = (b == 16 || b == 25 || b == 26) ? .3 : 1.2; // palms may grow right at the waterline
-        if (H >= hmin && H < 40 * HS && gI == 0)
+        if (H >= hmin && (H < 40 * HS || TerrainV >= 3) && gI == 0)
         {
             double p = 0; int k = -1;
             switch (b)

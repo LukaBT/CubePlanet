@@ -12,7 +12,7 @@ public static partial class DemoWorld
     {
         void LoadW(string name)
         {
-            var w = WorldSave.List().First(i => i.Name == name); var j = WorldSave.ReadInfo(w.Folder); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(w.Folder); World.Started = true; PlayerPhysics.P.on = true;
+            var w = WorldSave.List().First(i => i.Name == name); var j = WorldSave.ReadInfo(w.Folder); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(w.Folder); World.Started = true; PlayerPhysics.P.on = true;
             for (int i = 0; i < 3000 && (GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)); i++) { GasRooms.Work(50); GasRooms.Tick(.1); }
         }
         LoadW(template); var tv = Pilot.V; int hatch = GameAssets.BlockReg.Id("docking_hatch_3"); foreach (var c in tv.Cells().Where(q => q.id == hatch && DEFS[hatch].PartOf((uint)q.state) == 0).ToList()) HatchBehavior.CloseNow(tv.At(c.x, c.y, c.z));

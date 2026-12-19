@@ -42,7 +42,7 @@ public static class LodTerrain
             if (d.gen != WGEN) continue; // built for a world that was left meanwhile
             lodPending.Remove(d.k);
             if (lodMap.ContainsKey(d.k)) continue;
-            lodMap[d.k] = new LodMesh { a = Gpu.Upload(d.vd, d.vd.Length, Array.Empty<byte>(), 0), o = d.o, t = frameNo, tm = NowMs };
+            var lm = LodMesh.Of(d.vd, d.o); lm.a = Gpu.Upload(d.vd, d.vd.Length, Array.Empty<byte>(), 0); lm.o = d.o; lm.t = frameNo; lm.tm = NowMs; lodMap[d.k] = lm;
         }
     }
     /// <summary>Drops every patch (leaving a world).</summary>
@@ -120,6 +120,8 @@ public static class LodTerrain
         }
         var m = TryLod(f, lv, i, j);
         if (m == null) { RequestLod(f, lv, i, j); return false; }
+        // (it is there: by what is really in it, not by the highest mountain there could be)
+        if (!Vis(m.c.X, m.c.Y, m.c.Z, m.r) || ang - cr / R > hor + Math.Acos(R / (R + m.top)) + .002) return true;
         lodQ.Add((m, (float)(m.o.X - C.x), (float)(m.o.Y - C.y), (float)(m.o.Z - C.z))); lodDrawn++;
         return true;
     }

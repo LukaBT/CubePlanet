@@ -39,6 +39,7 @@ public static class ChunkGenerator
         // a chunk saved with the world is used as saved (then newer edits on top), not generated
         if (WorldSave.TryGetSaved(ch.key, out var savedD)) { Array.Copy(savedD, d, d.Length); goto edits; }
         long q0 = Ts(); Col c = ColsOf(B, f, ch.cx, ch.cz); Interlocked.Add(ref Prof[0], Ts() - q0); q0 = Ts();
+        bool v3 = TerrainV >= 3; double lava = v3 ? Aquifers.LavaTop(c) : 0; // (version 3: caves by how deep under the ground, not under the sea's level)
         double r0 = B.inner + ch.cy * CS; int salt = ch.cx * 7919 + ch.cz * 104729;
         List<Feat> fl = null;
         if (!has)
@@ -48,7 +49,7 @@ public static class ChunkGenerator
                 fl = Feats(ch, B, f); Interlocked.Add(ref Prof[5], Ts() - q0); Interlocked.Increment(ref Prof[8]); q0 = Ts();
                 if (fl.Count == 0) { ch.emp = true; Volatile.Write(ref ch.d, d); return; }
             }
-            else if (r0 + CS <= R - CAVB && r0 + CS <= R + c.lo)
+            else if (v3 ? r0 + CS <= R + c.lo - CAVB : r0 + CS <= R - CAVB && r0 + CS <= R + c.lo)
             {
                 // buried below every cave: solid stone turning to deepslate, plus ore veins
                 double sMin = R + c.lo - (r0 + CS), sMax = R + c.hi - r0;
@@ -78,7 +79,7 @@ public static class ChunkGenerator
                         continue;
                     }
                     id = s <= 1 ? top : s <= 1 + fd ? (fill == FillBands ? BANDS[(((int)Math.Floor(r - R) % 24) + 24) % 24] : fill) : StoneAt(s, i, r, salt);
-                    if (id != 0 && rel > -CAVB && s >= minS && !(rel > rni - 40) && !(lowCoast && rel > -14))
+                    if (id != 0 && (v3 ? s < CAVB : rel > -CAVB) && s >= minS && !(rel > rni - 40) && !(lowCoast && rel > -14))
                     {
                         if (NG == null)
                         {
@@ -99,7 +100,7 @@ public static class ChunkGenerator
                         int kx2 = x >> 2, ky2 = y >> 2, kz2 = z >> 2, q = (ky2 * 9 + kz2) * 9 + kx2;
                         if (Tri(NG[q], NG[q + 1], NG[q + 81], NG[q + 82], NG[q + 9], NG[q + 10], NG[q + 90], NG[q + 91], (x & 3) / 4.0, (y & 3) / 4.0, (z & 3) / 4.0) > 0)
                         {
-                            id = Aquifers.CaveFill(rel, id, aq[i]); // lava lakes at the bottom, barriers, flooded caves, else air
+                            id = v3 ? Aquifers.CaveFill(rel, id, aq[i], lava) : Aquifers.CaveFill(rel, id, aq[i]); // lava lakes at the bottom, barriers, flooded caves, else air
                         }
                     }
                     if (id != 0) d[x + CS * (z + CS * y)] = (ushort)id;

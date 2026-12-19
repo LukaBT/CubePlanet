@@ -39,6 +39,24 @@ public static class Columns
         if (TerrainV >= 2) for (int i = 0; i < CS * CS; i++) if (c.rs[i] > c.hi) c.hi = c.rs[i];
         colCache[key] = c; return c;
     }
+    // ---------- which chunks hold anything ----------
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<long, (float lo, float hi)> spans = new(); static int spanGen = -1;
+    /// <summary>About how low and high the ground is in a chunk column (terrain version 3, whose mountains are kilometres high): its own columns' when they
+    /// are made, else from five looks at it, with room for what they missed.</summary>
+    static (float lo, float hi) Span(Band B, int f, int cx, int cz)
+    {
+        if (spanGen != WGEN) { spans.Clear(); spanGen = WGEN; } long key = (((long)(B.b * 6 + f) * 1048576) + cx) * 1048576 + cz; if (spans.TryGetValue(key, out var s)) return s; if (spans.Count > 60000) spans.Clear();
+        float lo = 1e9f, hi = -1e9f; for (int k = 0; k < 5; k++) { double a = k == 0 ? 16 : (k & 1) * 32, b = k == 0 ? 16 : (k > 2 ? 1 : 0) * 32; V3 t = GpA(f, -PI / 4 + (cz * CS + a) * B.d, -PI / 4 + (cx * CS + b) * B.d, 1); Terrain(t.X, t.Y, t.Z, 4); lo = Math.Min(lo, (float)gH); hi = Math.Max(hi, (float)gH); }
+        float more = 10 + (hi - lo) * .6f; return spans[key] = (lo - more, Math.Max(hi, 0) + more);
+    }
+    /// <summary>Can nothing of a chunk be seen, unless something was built or dug there: all sky, or stone under every cave? (rMin: how far from the centre it
+    /// starts.) Such chunks are not made at all.</summary>
+    public static bool Nothing(Band B, int f, int cx, int cy, int cz)
+    {
+        double rMin = B.inner + cy * CS; if (rMin > R + HMAX || rMin + CS < R - DEP) return true; if (TerrainV < 3) return rMin + CS <= R - CAVB - 2;
+        if (cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return true; var (lo, hi) = Span(B, f, cx, cz); return rMin > R + hi + 36 || rMin + CS <= R + lo - CAVB - 2;
+    }
+
     public static Col ColsPeek(Band B, int f, int cx, int cz) =>
         colCache.TryGetValue((((long)(B.b * 6 + f) * 1048576) + cx) * 1048576 + cz, out var c) ? c : null;
 }

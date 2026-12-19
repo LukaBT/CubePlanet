@@ -63,7 +63,7 @@ public static class TerrainAudit
     /// something stirs it), by where it is.</summary>
     public static int Blocks(double radius, int seed, int sites, int version)
     {
-        World.InitWorldData(radius, seed, version); long water = 0, open = 0, under = 0, cave = 0, sea = 0; var worst = new System.Collections.Concurrent.ConcurrentBag<(int n, string where)>();
+        World.InitWorldData(radius, seed, version, Program.PlanetArg); long water = 0, open = 0, under = 0, cave = 0, sea = 0; var worst = new System.Collections.Concurrent.ConcurrentBag<(int n, string where)>();
         Parallel.ForEach(Places(sites), new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount * 2 / 3) }, q =>
         {
             var B = bands[q.b]; int cx0 = (q.x + 160) >> 5, cz0 = (q.z + 160) >> 5; double hi = 2; for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) hi = Math.Max(hi, Columns.ColsOf(B, q.f, cx0 + a, cz0 + b).hi);
@@ -96,11 +96,11 @@ public static class TerrainAudit
     }
     public static int Maps(double radius, int seed, string dir, double step, int version, int count)
     {
-        World.InitWorldData(radius, seed, version); Directory.CreateDirectory(dir); int i = 0; foreach (var (b, f, x, z) in Places(count)) Map(M.Nrm(new BlockPos(false, b, f, x + 160, (int)(R - bands[b].inner), z + 160).Center), step, Path.Combine(dir, $"{i++:00}.png")); return 0;
+        World.InitWorldData(radius, seed, version, Program.PlanetArg); Directory.CreateDirectory(dir); int i = 0; foreach (var (b, f, x, z) in Places(count)) Map(M.Nrm(new BlockPos(false, b, f, x + 160, (int)(R - bands[b].inner), z + 160).Center), step, Path.Combine(dir, $"{i++:00}.png")); return 0;
     }
     public static int Run(double radius, int seed, int sites, string dir, int version)
     {
-        World.InitWorldData(radius, seed, version); var t0 = System.Diagnostics.Stopwatch.StartNew(); var places = Places(sites); var res = new System.Collections.Concurrent.ConcurrentBag<Site>();
+        World.InitWorldData(radius, seed, version, Program.PlanetArg); var t0 = System.Diagnostics.Stopwatch.StartNew(); var places = Places(sites); var res = new System.Collections.Concurrent.ConcurrentBag<Site>();
         Parallel.ForEach(places, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount * 2 / 3) }, p => res.Add(Look(p.b, p.f, p.x, p.z)));
         var l = res.OrderByDescending(s => s.Score).ToList(); long cols = (long)l.Count * Size * Size;
         Console.WriteLine($"TERRAINAUDIT terrain {version}, radius {radius:0}, seed {seed}: {l.Count} places of {Size} x {Size} blocks ({cols / 1e6:0.0} million columns, {t0.Elapsed.TotalSeconds:0} s): {l.Sum(s => (long)s.Walls)} blocks of water standing against air at {l.Count(s => s.Walls > 0)} places; {l.Sum(s => (long)s.Steps)} steps of 5 blocks or more at {l.Count(s => s.Steps > 0)}; {l.Sum(s => (long)s.Straight)} dead straight ones at {l.Count(s => s.Straight > 0)}; lakes at {l.Count(s => s.Lake > 0)} ({l.Sum(s => (long)s.Lake) * 100.0 / cols:0.0} % of it)");

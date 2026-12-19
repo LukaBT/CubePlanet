@@ -26,6 +26,7 @@ public static class Sky
     public static void MakeAtmosphereResources()
     {
         double CH = HMAX * 1.05 + 12, CT = Math.Max(90, HMAX * .9); // cloud layer thick enough for towering cumulus
+        if (TerrainV >= 3) { CH = Math.Max(60, 2000 * Planet.High); CT = Math.Max(90, 1300 * Planet.High); } // (two kilometres up, life-size: high mountains stand out of them)
         RC0 = R + CH; RC1 = RC0 + CT;
     }
 

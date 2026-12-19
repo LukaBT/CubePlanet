@@ -48,12 +48,9 @@ public static class ChunkLoader
                     long key = ck(bi, PF, PX >> 5, PY >> 5, PZ >> 5);
                     if (chunkMap.ContainsKey(key) || seen.Contains(key)) continue;
                     seen.Add(key);
-                    double rMin = bands[bi].inner + (PY >> 5) * CS;
-                    if (rMin > R + HMAX && !ec.Contains(key)) continue;
-                    if (rMin + CS < R - DEP && !ec.Contains(key)) continue;
-                    // pure stone below the deepest cave can never show a face (unless dug into): don't even create the chunk
-                    if (rMin + CS <= R - CAVB - 2 && !ec.Contains(key)) continue;
-                    pending.Add(new Pend { bi = bi, f = PF, cx = PX >> 5, cy = PY >> 5, cz = PZ >> 5, key = key, dd = dd });
+                    // sky over everything and pure stone below the deepest cave can never show a face (unless built or dug there): don't even create the chunk
+                    int pf = PF, pcx = PX >> 5, pcy = PY >> 5, pcz = PZ >> 5; if (!ec.Contains(key) && Columns.Nothing(bands[bi], pf, pcx, pcy, pcz)) continue;
+                    pending.Add(new Pend { bi = bi, f = pf, cx = pcx, cy = pcy, cz = pcz, key = key, dd = dd });
                 }
         pending.Sort((a, b) => a.dd.CompareTo(b.dd));
         return pending;

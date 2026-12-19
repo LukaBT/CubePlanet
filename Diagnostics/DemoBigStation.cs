@@ -257,7 +257,7 @@ public static partial class DemoWorld
         var w = WorldSave.List().FirstOrDefault(i => i.Name == save);
         if (w == null) { Console.WriteLine($"DEMOEARTHLAUNCH no saved world '{save}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true; P.on = true;
         int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
         foreach (var v in Vessels.All) VesselPhysics.WeighTanks(v);

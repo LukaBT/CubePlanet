@@ -149,7 +149,7 @@ public static class Renderer
         // the atmosphere's limb glow from orbit (added over the sky and the planet), then what moves: blades, shafts, vessels, entities.
         // These come after the glow (it has no depth test) so a vessel's walls hide it from inside; they are opaque and depth-tested, so
         // drawing them after the planet and the sky changes nothing else
-        if (Air < .1) { Gpu.Bind(pGlow); Gpu.DrawFull(); }
+        if (Air < .1 && !Atmosphere.Airless) { Gpu.Bind(pGlow); Gpu.DrawFull(); }
         Gpu.Bind(pOpaque); MovingParts.Draw();
         Gpu.Mark(3);
         // 4) translucent voxel water (writes depth so the LOD sea behind it is rejected), then glass + ice
@@ -166,11 +166,11 @@ public static class Renderer
             var w = ch.wmesh; if (w == null || w.n <= w.nw) continue;
             Gpu.Push((float)(w.org.X - C.x), (float)(w.org.Y - C.y), (float)(w.org.Z - C.z), 2); DrawM(w, (uint)(w.n - w.nw), (uint)w.nw);
         }
-        DrawLod(pSea);
+        if (World.Planet.Sea > 0) DrawLod(pSea);
         Gpu.Mark(4);
         DrawHighlight();
         // post-processing: bloom chain, then the composite (FXAA, bloom, god rays) into the swapchain; the UI is drawn on top of it
-        Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0, SET.fullfx < .5 ? frameNo & 3 : -1);
+        Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0 && Atmosphere.Cloudy, SET.fullfx < .5 ? frameNo & 3 : -1);
         if (frameNo % 120 == 0)
         {
             // patches not used for 30 s go, and the oldest past 6,000 (about 100 MB); 240 frames (under a second at 300 FPS) dropped those

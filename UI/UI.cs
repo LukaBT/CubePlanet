@@ -11,7 +11,7 @@ public static partial class UI
     // ---------- input state fed by the window ----------
     public static double mx, my, scroll; public static bool down, clicked, rclicked;
     public static bool settingsOpen, startScreen = true; public static string toast = ""; public static double toastT;
-    public static string radiusStr = "1200", seedStr = "1337"; public static int field;
+    public static string radiusStr = "1200", seedStr = "1337", planetStr = "earth"; public static int field;
     /// <summary>Radius the start screen offers for a new world (benches and tools use 1200 unless --radius is given).</summary>
     public const string NewWorldRadius = "300000";
 

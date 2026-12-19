@@ -1,0 +1,251 @@
+using System.Runtime.CompilerServices;
+
+namespace CubePlanet;
+
+/// <summary>
+/// The ground of a planet from what it is (<see cref="PlanetDef"/>; terrain version 3): its relief from its plates (<see cref="Plates"/>), continents with
+/// shelves and sea floors, mountain belts with ridges and valleys as water cuts them, volcanoes, craters where nothing wears them down, rivers
+/// (<see cref="Rivers"/>); then its climate (warm by latitude and height, wet by the belts of rain and dryness and by how far the sea is), and by that its
+/// surface. Results go in <see cref="TerrainGen"/>'s slots, as the older versions' do. Heights are life-size ones x <see cref="PlanetDef.High"/>.
+/// </summary>
+public static class PlanetTerrain
+{
+    static PlanetDef P; static PlanetLook look; static bool sea, life, plates; static double hm, hv, abyss, shelf, landH, rel, bias, lift, mean, spread, lapse, craters, ridgeL, small; public static double Top, Low;
+    /// <summary>Is there water to make rivers and lakes of?</summary>
+    public static bool Wet => sea && look == PlanetLook.Temperate;
+    struct Cone { public V3 At; public double R, H, Calm; }
+    static Cone[] cones = Array.Empty<Cone>(); static List<int>[] coneAt; const int CG = 24;
+
+    /// <summary>Everything about the planet that its columns are made from: the plates, how high the sea stands, volcanoes, rivers.</summary>
+    public static void Make(PlanetDef p)
+    {
+        P = p; look = p.Look; sea = p.Sea > 0; life = p.Life; plates = p.Plates; double v = p.High; hm = Math.Max(24, p.Mountains * v); hv = p.Volcanoes * v; abyss = Math.Max(20, 4300 * v * Math.Clamp(Math.Sqrt(Math.Max(p.Water, .2)), .5, 2.5)); shelf = Math.Max(5, 140 * v); landH = hm * .085; rel = hm / 1920; small = Math.Min(1, R / 60000);
+        mean = p.Temp - 273.15; spread = p.Spread; lapse = 6.5 / 1000 * Math.Min(1.4, p.Gravity / 9.81) / v; craters = p.Craters; ridgeL = Math.Max(260, hm * 2.8); Plates.Make(p.Seed, plates); Rivers.Clear(); cones = Array.Empty<Cone>(); coneAt = null;
+        // how high the sea stands: so much of the planet under it as it has water for
+        const int n = 6000; var l = new double[n]; double ga = PI * (3 - Math.Sqrt(5)); V3 Dir(int i) { double y = 1 - 2 * (i + .5) / n, q = Math.Sqrt(1 - y * y); return new V3(q * Math.Cos(ga * i), y, q * Math.Sin(ga * i)); }
+        bias = 0; Parallel.For(0, n, i => l[i] = Crust(Dir(i), R * .01, out _)); Array.Sort(l); bias = l[(int)Math.Clamp((sea ? p.Sea : .55) * n, 0, n - 1)];
+        lift = sea ? 0 : 4 + abyss * .34 + (craters > 0 ? hm * .2 : 0); // (dry: its low plains are its lowest ground, over the level water would have)
+        Volcanoes(p, Dir);
+        Top = Math.Ceiling(Math.Max(hm, hv) * 1.04 + lift + 40); Low = sea ? -Math.Ceiling(abyss * 2.7) : 0;
+        if (Wet) Rivers.Build((u, lw) => { double h = Ground(u, lw, out var g); return (h, Rain(u, h, g.l, lw)); });
+    }
+    static void Volcanoes(PlanetDef p, Func<int, V3> dir)
+    {
+        if (hv <= 0) return; var r = new Random(p.Seed ^ 0x5EED); var l = new List<Cone>(); V3 Any() { double y = r.NextDouble() * 2 - 1, a = r.NextDouble() * 2 * PI, q = Math.Sqrt(1 - y * y); return new V3(q * Math.Cos(a), y, q * Math.Sin(a)); }
+        double flat = plates ? 5.2 : 11; void Add(V3 at, double h, double calm) { at = M.Nrm(at); double rad = Math.Min(h * flat / R, .12); if (h > 8) l.Add(new Cone { At = at, R = rad, H = h, Calm = calm }); }
+        if (plates)
+        {   // over hot spots: a chain carried off by the plate, the older ones lower; and along trenches, a row of them on the side that stays up
+            for (int k = 0; k < 14; k++) { V3 at = Any(), go = Plates.Drift(at); double h = hv * (.55 + .45 * r.NextDouble()), gap = h * flat / R * 1.25; if (go.Len > 1e-6) go = M.Nrm(go); else go = new(); for (int i = 0; i < 6; i++) { Add(at, (h + (sea ? Depth(at) : 0)) * Math.Pow(.78, i), i); at = M.Nrm(at + go * (gap * (.8 + .5 * r.NextDouble())) + Any() * gap * .25); } }
+            for (int i = 0, got = 0; i < 24000 && got < 150; i++) { V3 at = Any(); Plates.At(at); if (Plates.Push < .16 || Plates.Push > .34 || Plates.Trench > .02) continue; got++; double d = sea ? Depth(at) : 0; Add(at, hv * (.22 + .45 * r.NextDouble() * r.NextDouble()) + d * .95, r.Next(3)); }
+        }
+        else { int k = look == PlanetLook.Lava ? 60 : 16; for (int i = 0; i < k; i++) Add(Any(), hv * Math.Pow(1 - i / (double)k, 1.6) * (.75 + .25 * r.NextDouble()), look is PlanetLook.Lava or PlanetLook.Hothouse ? r.Next(2) : 3); }
+        cones = l.ToArray(); coneAt = new List<int>[6 * CG * CG]; double a0 = PI / 2 / CG;
+        for (int f = 0; f < 6; f++) for (int i = 0; i < CG; i++) for (int j = 0; j < CG; j++) { V3 c = GpA(f, -PI / 4 + (i + .5) * a0, -PI / 4 + (j + .5) * a0, 1); for (int q = 0; q < cones.Length; q++) if ((cones[q].At - c).Len < cones[q].R + a0) (coneAt[(f * CG + i) * CG + j] ??= new()).Add(q); }
+    }
+    /// <summary>How much of a mountain range is at u (0..1), and its ground (for pictures).</summary>
+    public static (double uplift, double h) RangeAt(V3 u) { double h = Ground(u, 60, out var g); return (g.cone > 0 ? 0 : g.uplift, h); }
+    static double Depth(V3 at) { double l = Crust(at, R * .01, out _) - bias; return l < 0 ? -Floor(-l) : 0; }
+
+    /// <summary>How much of a continent is here (over <see cref="bias"/>: land), from the plates and the shapes on them; sets Plates' slots.</summary>
+    static double Crust(V3 u, double lw, out V3 q)
+    {
+        double x = u.X * R, y = u.Y * R, z = u.Z * R, a = R * .42, b = R * .045;
+        q = new V3(u.X + Fb(x, y, z, a, 2, 8, lw) * .34 + Fb(x, y, z, b, 4, 8, lw) * .045, u.Y + Fb(x, y, z, a, 2, 9, lw) * .34 + Fb(x, y, z, b, 4, 9, lw) * .045, u.Z + Fb(x, y, z, a, 2, 10, lw) * .34 + Fb(x, y, z, b, 4, 10, lw) * .045);
+        Plates.At(q); return Fb(x, y, z, R * 1.05, 5, 0, lw) * 1.5 + Plates.Kont * .3;
+    }
+    /// <summary>The sea floor's depth so far (in crust) from the coast: a shelf, the slope down, the deep plain.</summary>
+    static double Floor(double q) => -(shelf * Math.Min(1, q / .035) * (.35 + .65 * Math.Min(1, q / .035)) + (abyss - shelf) * M.Sm(.035, .13, q));
+
+    struct Lay { public double l, uplift, steep, cone, calm, crater, crack; }
+    /// <summary>Perlin noise and how it changes along x, y, z.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    static double Noise3D(double x, double y, double z, out double dx, out double dy, out double dz)
+    {
+        int X = (int)Math.Floor(x), Y = (int)Math.Floor(y), Z = (int)Math.Floor(z); x -= X; y -= Y; z -= Z; X &= 255; Y &= 255; Z &= 255; var P = PERM;
+        double u = x * x * x * (x * (x * 6 - 15) + 10), v = y * y * y * (y * (y * 6 - 15) + 10), w = z * z * z * (z * (z * 6 - 15) + 10), du = 30 * x * x * (x * (x - 2) + 1), dv = 30 * y * y * (y * (y - 2) + 1), dw = 30 * z * z * (z * (z - 2) + 1);
+        int A = P[X] + Y, AA = P[A] + Z, AB = P[A + 1] + Z, B = P[X + 1] + Y, BA = P[B] + Z, BB = P[B + 1] + Z; double s = 0; dx = dy = dz = 0;
+        for (int c = 0; c < 8; c++)
+        {
+            int i = c & 1, j = c >> 1 & 1, k = c >> 2; int h = (P[(i == 0 ? j == 0 ? AA : AB : j == 0 ? BA : BB) + k] & 15) * 3; double gx = G12[h], gy = G12[h + 1], gz = G12[h + 2], g = gx * (x - i) + gy * (y - j) + gz * (z - k);
+            double wu = i == 0 ? 1 - u : u, wv = j == 0 ? 1 - v : v, ww = k == 0 ? 1 - w : w, W = wu * wv * ww; s += W * g; dx += W * gx + (i == 0 ? -du : du) * wv * ww * g; dy += W * gy + (j == 0 ? -dv : dv) * wu * ww * g; dz += W * gz + (k == 0 ? -dw : dw) * wu * wv * g;
+        }
+        return s;
+    }
+    static readonly double[] G12 = Grads(); static double[] Grads() { var g = new double[48]; for (int h = 0; h < 16; h++) { g[h * 3] = Grd(h, 1, 0, 0); g[h * 3 + 1] = Grd(h, 0, 1, 0); g[h * 3 + 2] = Grd(h, 0, 0, 1); } return g; }
+    /// <summary>Mountains as water leaves them (0 to about 1): sharp ridges that branch, valleys that stay smooth (each finer ridge only as high as the one it is
+    /// on); and how steep they are (per metre, for a height of 1).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    static double Ridges(V3 u, double x, double y, double z, double L, int oct, double lw, out double steep)
+    {
+        int m = NOct(oct, L, lw); double f = 1 / L, amp = 1, w = 1, s = 0, gx = 0, gy = 0, gz = 0;
+        for (int i = 0; i < oct; i++)
+        {
+            if (i >= m) { s += amp * w * .3; amp *= .5; w *= .55; continue; }
+            var o = OFF[(i * 5 + 4) % 48]; double n = Noise3D(x * f + o[0], y * f + o[1], z * f + o[2], out double dx, out double dy, out double dz), r = 1 - Math.Min(1, Math.Abs(n) * 1.75), r2 = r * r, k = -2 * r * 1.75 * Math.Sign(n) * f * amp * w;
+            if (r <= 0) k = 0; s += amp * w * r2; gx += k * dx; gy += k * dy; gz += k * dz; w = Math.Min(1, r2 * 1.7); amp *= .5; f *= 2.04;
+        }
+        double up = gx * u.X + gy * u.Y + gz * u.Z; gx -= up * u.X; gy -= up * u.Y; gz -= up * u.Z; steep = Math.Sqrt(gx * gx + gy * gy + gz * gz) / 1.62; return s / 1.62;
+    }
+    /// <summary>The height (m over the sea's level) at u without its rivers.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    static double Ground(V3 u, double lw, out Lay g)
+    {
+        g = default; double x = u.X * R, y = u.Y * R, z = u.Z * R, l = Crust(u, lw, out _) - bias, push = Plates.Push, trench = Plates.Trench, pull = Plates.Pull, rift = Plates.Rift;
+        double coast = Math.Exp(-l * l / .012); if (coast > .01) l += Fb(x, y, z, Math.Max(R * .02, 300), 6, 1, lw) * .085 * coast; g.l = l; double H;
+        double rough = M.Sm(-.22, .3, Fb(x, y, z, Math.Max(R * .07, 900), 3, 2, lw));
+        if (l < 0 && sea)
+        {
+            double q = -l; H = Floor(q); double deep = M.Sm(.03, .12, q); H += deep * (Fb(x, y, z, 2600 * small + 200, 4, 3, lw) * abyss * .16 + pull * abyss * .42 - M.Sm(.1, .55, trench) * abyss * 1.45); // (the ridges where plates part, the trenches where one goes under)
+            H += Fb(x, y, z, 320, 3, 5, lw) * Math.Min(14, shelf * .5) * M.Sm(.002, .03, q); if (H > -.3) H = -.3;
+        }
+        else
+        {
+            double land = sea ? M.Sm(0, .05, l) : 1, inland = sea ? 1 - Math.Exp(-l * 6) : .5;
+            // mountains: where plates push together, and worn ones where they once did; the rest low, with hills here and there
+            double along = .62 + .9 * Fb(x, y, z, R * .06, 2, 6, lw), U = M.Sm(.06, .6, push * along * 1.35), old = M.Sm(.80, .97, Ridge(x, y, z, R * .55, 2, 7, lw)) * .42 * (.6 + .8 * rough); if (!plates) { U = 0; old = M.Sm(.1, .5, l) * .8 * rough + M.Sm(.86, .99, Ridge(x, y, z, R * .5, 2, 7, lw)) * .8; }
+            U = (1 - (1 - U) * (1 - old)) * land;
+            double hills = landH * .3 * (.25 + rough) / Math.Sqrt(Math.Max(rel, .05)) * Math.Min(1, Math.Sqrt(rel) + .35);
+            double plateau = M.Sm(.02, .2, Fb(x, y, z, R * .2, 4, 29, lw)) * M.Sm(.05, .16, l + (sea ? 0 : .1)); // (uplands like Africa's)
+            H = 1.2 * land + landH * inland * (.45 + 1.0 * rough + 1.35 * plateau) + Fb(x, y, z, Math.Min(1500, R * .12), 5, 11, lw) * hills * Math.Min(1, l * 14 + (sea ? 0 : 1)) * 1.5 + Fb(x, y, z, 170, 3, 12, lw) * 2.6 * Math.Min(1, l * 30 + (sea ? 0 : 1));
+            if (U > .004)
+            {
+                double w = ridgeL * .3, e = Ridges(u, x + Fb(x, y, z, ridgeL * .9, 2, 13, lw) * w, y + Fb(x, y, z, ridgeL * .9, 2, 14, lw) * w, z + Fb(x, y, z, ridgeL * .9, 2, 15, lw) * w, ridgeL, 9, lw, out double st), k = hm * (.16 + .84 * U) * U * .95;
+                H += hm * .15 * U * U + k * e; g.steep = k * st; g.uplift = U;
+            }
+            if (rift > .02) { double c = M.Sm(.06, .6, rift) * land; H -= c * Math.Min(H * .75, landH * .9); g.crack = c; }
+            if (!sea) H += l < 0 ? -abyss * .34 * M.Sm(0, .16, -l) : 0;
+            if (H > hm * .74) { double from = hm * .74; H = from + (hm - from) * (1 - Math.Exp((from - H) / (hm - from))); }
+        }
+        if (coneAt != null) Cones(u, x, y, z, lw, ref H, ref g);
+        if (craters > 0) Craters(u, x, y, z, lw, ref H, ref g);
+        { double most = Math.Max(hm, hv), from = most * .8; if (H > from) H = from + (most - from) * (1 - Math.Exp((from - H) / (most - from))); }
+        H += lift; if (!sea && H < 2) H = 2 + .5 * Math.Tanh(H - 2); return H;
+    }
+    static void Cones(V3 u, double x, double y, double z, double lw, ref double H, ref Lay g)
+    {
+        int f = FaceOf(u.X, u.Y, u.Z); double pn = M.Dot(u, Cube.N[f]), a0 = PI / 2 / CG; int i = Math.Clamp((int)((Math.Atan2(M.Dot(u, Cube.U[f]), pn) + PI / 4) / a0), 0, CG - 1), j = Math.Clamp((int)((Math.Atan2(M.Dot(u, Cube.V[f]), pn) + PI / 4) / a0), 0, CG - 1);
+        var l = coneAt[(f * CG + i) * CG + j]; if (l == null) return;
+        foreach (int k in l)
+        {
+            ref Cone c = ref cones[k]; double d = (u - c.At).Len / c.R; if (d >= 1.12) continue; double wide = c.R * R; d *= 1 + .22 * Fb(x, y, z, wide * .5, 4, 16, lw) * M.Sm(.05, .4, d); if (d >= 1) continue;
+            double up = Math.Pow(1 - d, plates ? 1.75 : 1.35), rim = plates ? .055 : .09, h = c.H * up + Fb(x, y, z, Math.Max(40, wide * .12), 4, 17, lw) * c.H * .07 * up;
+            double bowl = M.Sm(rim, rim * .45, d); h -= bowl * c.H * .1; H += h; double s = M.Sm(1, .55, d); if (s > g.cone) { g.cone = s; g.calm = c.Calm; } if (bowl > .55 && c.Calm < 1) g.crater = 2; else if (bowl > .05) g.crater = Math.Max(g.crater, 1); g.steep += c.H * (plates ? 1.75 : 1.35) * Math.Pow(1 - d, .75) / wide;
+        }
+    }
+    /// <summary>Craters of four sizes, few big and many small: a bowl, a raised rim, and what was thrown out round it.</summary>
+    static void Craters(V3 u, double x, double y, double z, double lw, ref double H, ref Lay g)
+    {
+        for (int s = 0; s < 4; s++)
+        {
+            double L = R * .34 * Math.Pow(.27, s); if (L < 60 || lw > L) break; int gx = (int)Math.Floor(x / L), gy = (int)Math.Floor(y / L), gz = (int)Math.Floor(z / L);
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++)
+                    {
+                        int qx = gx + a, qy = gy + b, qz = gz + c; if (Features.HH(qx, qy, qz, 81 + s) > craters * .75) continue;
+                        V3 m = new((qx + Features.HH(qx, qy, qz, 91 + s)) * L, (qy + Features.HH(qx, qy, qz, 101 + s)) * L, (qz + Features.HH(qx, qy, qz, 111 + s)) * L); double ml = m.Len; if (Math.Abs(ml - R) > L * .5) continue; m = m * (R / ml);
+                        double rad = L * (.12 + .3 * Math.Pow(Features.HH(qx, qy, qz, 121 + s), 2)), d = (new V3(x, y, z) - m).Len / rad; if (d > 2.2) continue;
+                        double deep = Math.Min(rad * .34, hm * .17 + rad * .03), bowl = d < 1 ? (d * d - 1) * deep * .8 : 0, rim = deep * .32 * Math.Exp(-Math.Pow((d - 1) / .22, 2)); if (rad > R * .02) bowl = Math.Max(bowl, -deep * .62); // (the big ones have flat floors)
+                        H += bowl + rim; if (d < 1 && rad > L * .16) g.crater = Math.Max(g.crater, .5);
+                    }
+        }
+    }
+
+    /// <summary>The year's mean temperature (C) at u, H over the sea.</summary>
+    static double Warmth(V3 u, double H, double lw)
+    {
+        double s = Math.Abs(u.Y), x = u.X * R, y = u.Y * R, z = u.Z * R; return mean + spread * (.25 - s * s * s) - Math.Max(0, H - lift) * lapse + (Fb(x, y, z, R * .2, 2, 18, lw) * 7 + Fb(x, y, z, 1100 * small + 120, 3, 19, lw) * 2.4 + Fb(x, y, z, 110, 3, 30, lw) * 1.1) * Math.Min(1, spread / 30);
+    }
+    /// <summary>How wet (0..1): the belts air rises in (the equator, 60 degrees) and comes down dry in (30, the poles), drier far inland.</summary>
+    static double Rain(V3 u, double H, double l, double lw)
+    {
+        double lat = Math.Asin(Math.Clamp(u.Y, -1, 1)), x = u.X * R, y = u.Y * R, z = u.Z * R, belt = .5 + .42 * Math.Cos(6 * (lat + .12 * Fb(x, y, z, R * .3, 2, 26, lw)));
+        return Math.Clamp(belt * (1 - .38 * M.Sm(.04, .34, l)) + .1 + Fb(x, y, z, R * .16, 3, 27, lw) * .75 + Fb(x, y, z, 900 * small + 120, 3, 28, lw) * .16 + Fb(x, y, z, 100, 3, 31, lw) * .06, 0, 1);
+    }
+
+    /// <summary>A column's ground (TerrainGen.Land for terrain version 3).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public static void Land(double ux, double uy, double uz, double lw)
+    {
+        V3 u = new(ux, uy, uz); double H = Ground(u, lw, out var g), x = ux * R, y = uy * R, z = uz * R; Rivers.Level = double.NaN; Rivers.Edge = 1e9; gI = 0; gFD = 3;
+        double T = Warmth(u, H, lw);
+        if (sea) { if (Wet) { double was = H; H = Rivers.Cut(u, H, lw); if (H < was - 3) g.steep *= .6; } Living(u, x, y, z, lw, ref H, T, ref g); } else Bare(u, x, y, z, lw, ref H, T, ref g);
+        gH = H;
+    }
+    /// <summary>Planets with seas.</summary>
+    static void Living(V3 u, double x, double y, double z, double lw, ref double H, double T, ref Lay g)
+    {
+        double wet = Rain(u, H, g.l, lw), spot = Fb(x, y, z, 26, 2, 32, lw); gI = T < -11 ? 1 : 0; bool river = !double.IsNaN(Rivers.Level);
+        if (g.cone > .3 && H > 0 && (g.crater > 0 || g.calm < 2 && g.cone > .55))
+        {
+            gB = 30; gFD = 8; gF = Basalt; if (g.crater > 1) gT = Lava; else if (g.crater > 0) gT = Obsidian; else if (T < -6 && g.steep < 1.1) { gT = Snow; gFD = 2; } else gT = g.cone > .8 || Fb(x, y, z, 30, 2, 33, lw) > .05 ? Basalt : VolcanicAsh; return;
+        }
+        if (H < 0 || river)
+        {   // the sea's floor, a river's bed
+            double dep = river ? Rivers.Level - H : -H; gFD = 2; gF = Sand;
+            if (river) { gB = 0; gT = dep < 2 && spot > 0 || g.uplift > .2 ? Gravel : Sand; gF = gT; return; }
+            if (gI == 1) { gB = 23; gT = dep < 12 ? Gravel : Dirt; gF = gT; return; }
+            if (dep > 60) { gB = 24; gT = spot > .38 ? Clay : dep > abyss * .75 ? Gravel : Dirt; gF = Dirt; return; }
+            if (g.l > .0) { gB = 0; gT = dep < 5 ? Sand : Gravel; return; }
+            if (T > 22) { bool reef = dep > 2.2 && dep < 20 && Fb(x, y, z, 110, 2, 42, lw) > .06; gB = life && reef ? 21 : 31; gT = dep < 12 ? spot > .5 ? Clay : CoralSand : dep < 22 ? Sand : Gravel; return; }
+            if (T < 9) { gB = life ? 22 : 0; gT = dep < 8 ? Gravel : spot > .42 ? Clay : Dirt; gF = dep < 8 ? Gravel : Dirt; return; }
+            gB = dep > 34 ? 24 : 0; gT = spot > .5 && dep > 3 ? Clay : dep < 8 ? Sand : dep < 20 ? Gravel : Dirt; return;
+        }
+        double cliff = g.steep + .25 * Fb(x, y, z, 60, 2, 34, lw); bool high = g.uplift > .12 && H > hm * .07;
+        if (T < (high ? -5 : -10.5 + spot * 1.5) && !(cliff > 1.12 && T > -26))
+        {   // snow that stays: peaks, the ice of the poles
+            if (high) { gB = T < -15 ? 20 : 13; double gl = Fb(x, y, z, 38, 2, 33, lw); gT = T < -15 && gl > .2 ? gl > .34 ? BlueIce : PackedIce : Snow; gF = T < -15 ? PackedIce : Stone; gFD = T < -15 ? 7 : 2; }
+            else { gB = 5; gT = T < -17 && Fb(x, y, z, 420, 2, 33, lw) > .14 ? PackedIce : Snow; gF = T < -17 ? PackedIce : Dirt; gFD = T < -17 ? 12 : 3; }
+            return;
+        }
+        if (cliff > .95 && (high || cliff > 1.2)) { gB = 11; gFD = 1; gT = gF = Fb(x, y, z, 40, 2, 12, lw) > .3 ? Gravel : Stone; return; } // (too steep for soil)
+        if (!life)
+        {   // ground nothing grows on
+            gB = 37; gFD = 2; double k = Fb(x, y, z, 220, 3, 35, lw); if (T < -2) { gT = Snow; gF = Gravel; } else if (H < 3) gT = gF = Sand; else if (wet < .25 && T > 14) { gT = Sand; gF = Sandstone; gFD = 4; } else { gT = k > .18 ? Stone : k > -.08 ? Gravel : Dirt; gF = gT; } return;
+        }
+        if (H < 2.7 + spot && g.l < .03 && Rivers.Edge > 6)
+        {   // beaches
+            if (T > 22) { gB = 25; gT = Fb(x, y, z, 30, 2, 32, lw) > .1 ? CoralSand : Sand; gF = Sand; } else if (T < 4) { gB = 27; gT = gF = Gravel; } else { gB = 12; gT = gF = Sand; } return;
+        }
+        gF = Dirt;
+        // deserts: warm ones under the dry belt, cold ones far inland
+        double dry = M.Sm(.31, .22, wet) * M.Sm(5, 13, T); if (dry > .5)
+        {
+            double mesa = Fb(x, y, z, Math.Max(R * .03, 500), 3, 37, lw) + M.Sm(.02, .2, Fb(x, y, z, R * .14, 2, 40, lw)) * .24 - .16;
+            if (mesa > .1 && T > 13 && g.uplift < .5) { gFD = 64; gF = FillBands; gB = mesa > .24 ? 17 : 9; double st = H / 12, fl = Math.Floor(st); H += ((fl + M.Sm(.3, .7, st - fl)) * 12 - H) * M.Sm(.1, .17, mesa) * M.Sm(6, 14, H) * M.Sm(.5, .7, dry) * M.Sm(13, 15, T) * M.Sm(.5, .35, g.uplift); gT = H < 5 ? RedSand : BANDS[(((int)Math.Floor(H) % 24) + 24) % 24]; if (st - fl is < .25 or > .8 && Fb(x, y, z, 48, 2, 38, lw) > -.1) gT = RedSand; return; }
+            double d1 = 1 - Math.Abs(Fb(x, y, z, 95, 3, 36, lw) * 1.7); H += d1 * d1 * 14 * M.Sm(-.25, .3, Fb(x, y, z, 1300, 2, 43, lw)) * M.Sm(.5, .9, dry) * M.Sm(1, 6, H) * M.Sm(.4, .1, g.uplift) * M.Sm(4, 40, Rivers.Edge) * Math.Max(M.Sm(.1, .02, mesa), M.Sm(13, 11.5, T)) * M.Sm(.025, .06, g.l); gB = 8; gT = Sand; gF = Sandstone; gFD = 5; return;
+        }
+        double w2 = Fb(x, y, z, Math.Max(R * .012, 240), 5, 41, lw);
+        if (T < -3.5 && !high)
+        {   // tundra: moss, stones and snow left lying; before it the last, snowed-in woods
+            if (T > -7 && wet > .34) { gB = 18; gT = Fb(x, y, z, 130, 3, 33, lw) > -.06 ? Snow : TaigaGrass; return; }
+            double lie = Fb(x, y, z, 150, 3, 33, lw) + (T + 7.5) * -.06; gB = lie > 0 ? 5 : 1; gT = lie > .02 ? Snow : spot > .34 ? Gravel : TaigaGrass; return;
+        }
+        if (high && T < 2.5) { gB = w2 > 0 ? 29 : 1; gT = spot > .42 ? Stone : Grass; return; } // (over the trees: alpine meadows)
+        if (T < 6) { if (wet > .36) { bool old = w2 > .14; gB = old ? 19 : 4; gT = old && lw < 12 && Fb(x, y, z, 16, 2, 33, lw) <= .25 ? Podzol : TaigaGrass; } else { gB = 1; gT = Grass; } return; }
+        if (wet > .6 && T > 12 && H < 9 && g.uplift < .05 && w2 > -.05) { gB = 10; gT = SwampGrass; double pond = Fb(x, y, z, 24, 2, 7, lw); if (Rivers.Edge > 30) H += (Math.Min(H, -.6 - Math.Max(0, pond - .2) * 5) - H) * M.Sm(.12, .26, pond) * M.Sm(5, 2.5, H) * M.Sm(.6, .66, wet) * M.Sm(-.05, .05, w2) * M.Sm(12, 13.5, T); return; }
+        if (T > 21.5) { if (wet > .58) { gB = w2 > .16 ? 28 : 6; gT = JungleGrass; } else if (wet > .24) { gB = 7; gT = SavannaGrass; } else { gB = 7; gT = SavannaGrass; } return; }
+        if (T > 16) { if (wet > .62) { gB = 14; gT = Fb(x, y, z, 18, 2, 32, lw) > .2 ? MossBlock : LushGrass; } else if (wet > .4) { gB = 2; gT = Grass; } else if (wet > .3) { gB = 1; gT = Grass; } else { gB = 7; gT = SavannaGrass; } return; }
+        gT = Grass; if (wet > .43) gB = w2 < -.2 && wet > .5 ? 15 : w2 > .1 ? 3 : 2; else gB = w2 > .17 ? 29 : 1;
+    }
+    /// <summary>Planets without seas: rock, dust, sand, ice, lava.</summary>
+    static void Bare(V3 u, double x, double y, double z, double lw, ref double H, double T, ref Lay g)
+    {
+        double k = Fb(x, y, z, 260, 3, 35, lw), big = Fb(x, y, z, R * .25, 3, 39, lw), cliff = g.steep + .25 * Fb(x, y, z, 60, 2, 34, lw); gFD = 4;
+        if (g.crater > 1 && look != PlanetLook.Barren) { gB = 30; gT = Lava; gF = Basalt; gFD = 8; return; }
+        switch (look)
+        {
+            case PlanetLook.Lava:
+                gB = 36; gF = Basalt; gFD = 12; if (H < lift * .62 + k * 14) { gT = Lava; H = Math.Max(2, Math.Floor(H / 6) * 6 + .5); } else gT = k > .22 ? Obsidian : Basalt; return;
+            case PlanetLook.Hothouse:
+                gB = 35; gF = Basalt; gT = cliff > .9 ? Basalt : k > .16 ? Basalt : big > .05 ? OrangeTerracotta : BrownTerracotta; if (gT != Basalt) gF = gT; return;
+            case PlanetLook.Frozen:
+                gB = 34; gF = PackedIce; gFD = 24; gT = cliff > .9 ? BlueIce : k > .12 ? PackedIce : Snow; return;
+            case PlanetLook.Desert:
+                if (T < -105 || T < -12 && Math.Abs(u.Y) + .05 * Fb(x, y, z, R * .06, 4, 40, lw) > .972) { gB = 34; gT = k > .2 ? PackedIce : Snow; gF = PackedIce; gFD = 8; return; } // (its caps)
+                if (cliff > .85) { gB = 33; gT = gF = T < 20 ? RedTerracotta : Terracotta; return; }
+                if (k > .02 || big > .16) { double d1 = 1 - Math.Abs(Fb(x, y, z, 70, 2, 36, lw) * 1.7); H += d1 * d1 * 8 * M.Sm(.02, .2, Math.Max(k, big - .14)) * M.Sm(.5, .1, g.uplift); } gB = 33; (gT, gF) = T < 20 ? (k < -.2 ? Gravel : RedSand, k < -.2 ? RedTerracotta : RedSand) : (Sand, Sandstone); return;
+            default:
+                // dark plains of old lava in the low ground, grey dust elsewhere
+                bool mare = big + (lift - H) / (hm * .4) > .42; gB = mare ? 32 : 31 + 7; gT = cliff > .8 ? Stone : mare ? Basalt : k > .24 ? Gravel : VolcanicAsh; gF = cliff > .8 ? Stone : mare ? Basalt : VolcanicAsh; return;
+        }
+    }
+}

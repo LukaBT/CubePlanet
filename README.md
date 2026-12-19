@@ -1133,6 +1133,50 @@ Tried and left out: skipping chunks hidden behind others by occlusion queries. U
 underground, where their dark faces were not drawn anyway: 2 % fewer triangles and no more frames. A larger garbage collector budget paused less
 and ran slower.
 
+## Planets from their values (terrain version 3, 2026-12-19)
+
+New worlds are made by a generator that knows nothing of Earth: it is given what a planet is, works out what follows, and makes the ground of it
+(`Worlds/PlanetDef.cs`, `Generation/PlanetTerrain.cs`, `Plates.cs`, `Rivers.cs`). Worlds made before keep their version and their ground.
+
+**What decides a planet** (saved in world.json, "planet"):
+
+| value | Earth | what it decides |
+|---|---|---|
+| star's mass, age | 1 Sun, 4.6 billion years | its light, size, colour, how long it lives |
+| distance, how oval the orbit | 1 AU, 0.0167 | sunlight, year |
+| kind, share of iron | rock, 0.33 | density: radius from mass |
+| mass | 1 Earth | radius, gravity, escape speed (whether it keeps air), inner heat |
+| water | 1 (Earth's oceans) | sea level, whether its crust can move in plates |
+| air | 1.013 bar | pressure, warmth held in, whether craters are worn down |
+| day, tilt | 23.934 h, 23.44 degrees | how unlike the equator and the poles are |
+| seed | the world's | where things are on it |
+| scale | 21.2367 | how many times smaller the game's universe is |
+
+**What follows**: radius and gravity; sunlight; whether it keeps its air (light over escape speed^4, the "cosmic shoreline"); its temperature (Earth 15 C,
+Venus 463, Mars -59; really 15, 464, -63) and look (temperate, frozen, desert, hothouse, lava, barren); how much is sea; plates or not; life;
+how high mountains and volcanoes get; craters.
+
+**This Earth** is 1 : 21.2367. For gravity, warmth and sunlight to stay as they are, lengths are 1/s, masses 1/s^2, times 1/sqrt(s), a star's power
+1/s^2: radius 300 km, 1.32e22 kg, its sun 4.41e27 kg, 32,759 km in radius, 7,044,326 km away and giving 8.5e23 W, a year of 79.26 days and a real day
+of 5.19 hours (the game's own day length stays a setting). The world of seed 1337 is planet **2027294810:0:3** (`--findseed N` looks for others).
+
+**Mountains** are 1/sqrt(s), not 1/s: crust pushed together has a cross-section of the way its plates moved (which goes with the radius) times its
+thickness (which doesn't), so height goes with sqrt(radius / gravity): 1,920 m for Everest's 8,849, 800 m of mean sea depth for 3,688. Unscaled the
+rule gives Venus 9.1 km (really 11) and the Moon 11.4 (10.8). Nothing is higher than rock bears (1 / gravity).
+
+* **The ground**: 26 plates with poles of their own make mountain belts, trenches, island arcs, rifts and mid-ocean ridges by how they meet; continents have
+  shelves and uplands; ridges branch and valleys stay smooth as water cuts them (33 degrees steep on average, a kilometre up and down within 2 km).
+* **Rivers** drain the whole planet (0.7 s when a world opens): every one begins high, takes in others, cuts gorges through rims and ends in the sea. Their
+  water stands in level reaches behind sills of rock, so none stands against air.
+* **Climate**: warm by latitude and height, wet under the belts of rising air and dry at 30 degrees and far inland; biomes follow from that.
+* **Other planets**: craters and dark plains without air, red dunes and ice caps in thin air, baked rock under thick, lava close to the star. Gravity, air
+  and sky are the planet's. Gas giants have no ground.
+* **The universe**: `universe:star:planet`, three numbers, always the same planet. Star 0 is the Sun. Of 10.9 million planets 6.8 % have life; the one most
+  like Earth among them is 17524:9:3 (307 km, 14 C, 70 % sea).
+* On the start screen: PLANET (earth, venus, mars, mercury or three numbers), RANDOM, WITH LIFE. Commands: `--planet WHAT`, `--planets U[:S]` (lists them),
+  `--planetmap FILE.png` (a map, with figures beside the real Earth's), `--planetat LAT,LON`, `--findearth N`, `--findseed N`.
+* Not yet: the sun's size, colour and path in the sky are still Earth's, years have no seasons, and seas are water only.
+
 ## World generation (v2)
 * **Terrain:** erosion noise decides flat vs rugged regions, domain-warped ridged noise gives sharper peaks, valleys are cut
   into highlands and worn-down uplands get terraced plateaus. Tuning lives in `World.Terrain()`.
@@ -1140,7 +1184,7 @@ and ran slower.
   some regions, and ravines that open to the surface in lowlands. Caves reach about 100 blocks below sea level
   (`CAVB` in `World.cs`); `World.CaveS()` holds all the thresholds.
 * **Terrain versions** (`World.TerrainV`, "terrain" in world.json; none written: 1): only edited chunks are saved, the rest is made again, so a
-  world keeps the generator it was made with. New worlds have version 2. `--newterrain NAME` makes a copy of a world with the newest one (its
+  world keeps the generator it was made with. New worlds have version 3 (above). `--newterrain NAME` makes a copy of a world with the newest one (its
   edited chunks come along as they are); the world itself stays as it was.
 * **Version 2** (2026-12-18), after looking over the 300 km planet: what used to set in all at once at some line (canyons, swamps, badlands,
   icebergs, sand bars, mountains at a coast, oases dug down to the sea's level high up) fades in; borders between biomes and coasts wander

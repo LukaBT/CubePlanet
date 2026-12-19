@@ -12,7 +12,7 @@ public static class RoomReport
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
         if (w == null) { Console.WriteLine($"ROOMREPORT no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); var rideV = PlayerPhysics.P.ride; V3 rideL = PlayerPhysics.P.lp; PlayerPhysics.P.on = false;
         Console.WriteLine($"ROOMREPORT '{name}': {Vessels.All.Count} vessel(s), {GasRooms.All.Count} sealed room(s)");
         foreach (var v in Vessels.All) Console.WriteLine($"  vessel {v.Id} '{v.Name}': {v.Count} blocks, {Mass.Text(v.Mass)}{(v.Ring != null ? $", a ring {v.Ring.Rout:0.0} m out, {v.Ring.W} wide" : "")}");

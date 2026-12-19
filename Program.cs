@@ -5,6 +5,8 @@ public static class Program
     public static int Msaa = -1; // -1 = use the settings value
     /// <summary>The terrain version of a new world (--terrain N: to compare; worlds of before keep theirs: World.TerrainV).</summary>
     public static int Terrain = World.TerrainLatest;
+    /// <summary>--planet earth | mars | ... | universe:star:planet: the planet of a new world (Universe.Find).</summary>
+    public static PlanetDef PlanetArg;
     public static readonly List<string> Overrides = new(); public static bool SyncMesh, BenchEdits, EditSync, ForceDx, ForceVk, BenchLeave; public static double Hour = -1, Yaw, Pitch, Up, TurnAt = -1; // bench camera: --hour 18 --yaw 90 --pitch -20 // --syncmesh: mesh on the main thread (debug)
     public static bool OrientShow, HatchShow; // --orientshow: bench builds a wall in front of the camera with blocks placed onto its face
     public static bool Showcase; // --showcase: bench places example blocks in front of the camera
@@ -127,6 +129,12 @@ public static class Program
         if (Array.IndexOf(args, "--benchwater") >= 0) { WaterBench.Run(); return; } // headless cave water + water simulation cost
         NativeLibs.Preload("shaderc_shared.dll", "spirv-cross.dll"); // single-file .exe: native libraries live in the unpack folder
         if (Array.IndexOf(args, "--dxshaders") >= 0) { Environment.ExitCode = DxProbe.Run(); return; } // headless: every shader through the Direct3D 11 path
+        { int ip = Array.IndexOf(args, "--planet"); if (ip >= 0 && ip + 1 < args.Length) { PlanetArg = Universe.Find(args[ip + 1], out string why); if (PlanetArg == null) { Console.WriteLine("--planet: " + why); Environment.ExitCode = 1; return; } } }
+        { int ip = Array.IndexOf(args, "--planets"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.List(args[ip + 1]); return; } }
+        { int ip = Array.IndexOf(args, "--findearth"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Twin(int.Parse(args[ip + 1])); return; } }
+        { int ip = Array.IndexOf(args, "--planetat"); if (ip >= 0 && ip + 1 < args.Length) { var ll = args[ip + 1].Split(',').Select(q => double.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); Environment.ExitCode = PlanetMap.At(double.TryParse(UI.radiusStr, out var tr) ? tr : 300000, int.TryParse(UI.seedStr, out var ts) && ts != 0 ? ts : 1337, ll[0], ll[1], PlanetArg); return; } }
+        { int ip = Array.IndexOf(args, "--findseed"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Exact(int.Parse(args[ip + 1])); return; } }
+        { int ip = Array.IndexOf(args, "--planetmap"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Run(double.TryParse(UI.radiusStr, out var pr) ? pr : 300000, int.TryParse(UI.seedStr, out var ps) && ps != 0 ? ps : 1337, args[ip + 1], PlanetArg); return; } }
         if (Array.IndexOf(args, "--terrainaudit") >= 0) { int an = Array.IndexOf(args, "--sites"), ad = Array.IndexOf(args, "--auditpng"); Environment.ExitCode = TerrainAudit.Run(double.TryParse(UI.radiusStr, out var ar) ? ar : 1200, int.TryParse(UI.seedStr, out var as2) && as2 != 0 ? as2 : 1337, an >= 0 ? int.Parse(args[an + 1]) : 200, ad >= 0 ? args[ad + 1] : null, Array.IndexOf(args, "--terrain") is >= 0 and int av ? int.Parse(args[av + 1]) : World.TerrainLatest); return; } // headless: the terrain looked through for walls of water and sudden steps
         { int nt = Array.IndexOf(args, "--newterrain"); if (nt >= 0 && nt + 1 < args.Length) { Environment.ExitCode = WorldSave.CopyWithNewTerrain(args[nt + 1]); return; } } // headless: a copy of a world with the newest terrain
         if (Array.IndexOf(args, "--terrainblocks") >= 0) { int an = Array.IndexOf(args, "--sites"), av3 = Array.IndexOf(args, "--terrain"); Environment.ExitCode = TerrainAudit.Blocks(double.TryParse(UI.radiusStr, out var br) ? br : 1200, int.TryParse(UI.seedStr, out var bs2) && bs2 != 0 ? bs2 : 1337, an >= 0 ? int.Parse(args[an + 1]) : 60, av3 >= 0 ? int.Parse(args[av3 + 1]) : World.TerrainLatest); return; } // headless: water beside air in the made blocks

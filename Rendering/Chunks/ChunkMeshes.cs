@@ -126,7 +126,7 @@ public static class ChunkMeshes
     /// more the faster a mesh was made.</summary>
     static bool Coming(Band B, int f, int x, int y, int z)
     {
-        double rMin = B.inner + y * CS; if (rMin > R + HMAX || rMin + CS < R - DEP || rMin + CS <= R - CAVB - 2) return false;
+        double rMin = B.inner + y * CS; if (Columns.Nothing(B, f, x, y, z)) return false;
         V3 at = Gp(B, f, z * CS + 16, x * CS + 16, rMin + 16), cam = new(C.x, C.y, C.z); double range = RD * CS;
         return (at - cam).Len < range || (at - (cam + camSpeed * .5)).Len < range;
     }

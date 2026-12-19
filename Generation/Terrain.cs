@@ -15,7 +15,8 @@ public static class TerrainGen
     /// <summary>Filler value meaning "terracotta bands by height" (BaseBlk picks the band); 0 is never a real filler.</summary>
     public const int FillBands = 0;
     public static readonly string[] BNM = { "Ocean", "Plains", "Forest", "Birch Forest", "Taiga", "Snowy Plains", "Jungle", "Savanna", "Desert", "Badlands", "Swamp", "Mountains", "Beach", "Snowy Peaks",
-        "Lush Forest", "Cherry Grove", "Oasis", "Red Canyon", "Snowy Taiga", "Old Growth Taiga", "Glacier Peaks", "Coral Reef", "Kelp Forest", "Frozen Ocean", "Deep Ocean", "Tropical Beach", "Tropical Island", "Stony Shore", "Bamboo Jungle", "Flower Meadow", "Volcano", "Warm Ocean" };
+        "Lush Forest", "Cherry Grove", "Oasis", "Red Canyon", "Snowy Taiga", "Old Growth Taiga", "Glacier Peaks", "Coral Reef", "Kelp Forest", "Frozen Ocean", "Deep Ocean", "Tropical Beach", "Tropical Island", "Stony Shore", "Bamboo Jungle", "Flower Meadow", "Volcano", "Warm Ocean",
+        "Dark Plains", "Red Desert", "Ice Plains", "Scorched Plains", "Lava Plains", "Bare Land", "Dust Plains" }; // (from here: planets without life, terrain version 3)
 
     // noise slots used by the biome code (each slot has its own random offset): 27 lush/cherry, 28 oasis, 29 volcano, 30 canyon region, 31 islands, 32 sand/clay/island detail,
     // 33 ice / ash detail, 34 icebergs, 35 sea ridges, 36 trenches, 37 canyon lines, 38 canyon plateau, 39 meadow, 40 bamboo, 41 old growth, 42 coral reef
@@ -23,12 +24,21 @@ public static class TerrainGen
     public static void Terrain(double ux, double uy, double uz, double lw)
     {
         Land(ux, uy, uz, lw);
+        if (TerrainV >= 3)
+        {
+            Lakes.gLS = Lakes.gLN = double.NaN; double level = Rivers.Level, edge = Rivers.Edge; bool far = lw > 0;
+            if (double.IsNaN(level)) { if (PlanetTerrain.Wet && edge > 3) { LakeTiles.Apply(ux, uy, uz, lw); Rivers.Level = double.NaN; } if (edge < 30 && !far) Lakes.gLN = double.IsNaN(Lakes.gLN) ? gH : Math.Max(Lakes.gLN, gH); }
+            else if (far) { gH = level; gT = Water; Lakes.gLS = level; }
+            else Lakes.gLS = Lakes.gLN = level;
+            return;
+        }
         if (TerrainV >= 2) LakeTiles.Apply(ux, uy, uz, lw); else if (lw <= 0) Lakes.Apply(ux * R, uy * R, uz * R); // (version 1: lakes in the full-detail terrain only, not the distant LOD)
     }
     /// <summary>The ground without its lakes. Version 2 of the terrain (<see cref="World.TerrainV"/>) is the same ground with what used to set in
     /// all at once at some line (a canyon, a swamp, badlands, icebergs, mountains at a coast: cliffs along smooth curves) fading in.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] public static void Land(double ux, double uy, double uz, double lw)
     {
+        if (TerrainV >= 3) { PlanetTerrain.Land(ux, uy, uz, lw); return; }
         bool v2 = TerrainV >= 2; double sww = 0;
         double x = ux * R, y = uy * R, z = uz * R, lat = Math.Abs(uy), Lc = LCN, bs = BSC, ls = LSC, sl = Math.Sqrt(LSC), dw = Math.Min(1, (LSC - 1) / 2);
         double l = Fb(x, y, z, Lc, 4, 0, lw) * 2.1 + .1 * Fb(x, y, z, 130 * ls, 3, 1, lw) + .02; // continents: >0 land

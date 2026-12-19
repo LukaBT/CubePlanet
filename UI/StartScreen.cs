@@ -11,6 +11,17 @@ public static partial class UI
     static List<WorldSave.Info> worlds; static int armedDelete = -1; static double armedT;
     public static void RefreshWorlds() { worlds = WorldSave.List(); armedDelete = -1; }
 
+    /// <summary>The planet field says Earth (or nothing): the radius and seed typed are its.</summary>
+    public static bool OnEarth => planetStr.Trim().Length == 0 || planetStr.Trim().Equals("earth", StringComparison.OrdinalIgnoreCase);
+    /// <summary>The planet in the planet field (Universe.Find: a name, with the seed typed, or universe:star:planet); null: Earth, or none (why).</summary>
+    public static PlanetDef PickedPlanet(out string why)
+    {
+        why = null; if (OnEarth) return null; var p = Universe.Find(planetStr.Trim(), out why); if (p != null && !planetStr.Contains(':') && int.TryParse(seedStr, out int s) && s != 0) p = p with { Seed = s }; return p;
+    }
+    static string pickedFor; static string pickedText = ""; static bool pickedBad;
+    static readonly Random pick = new();
+    static void RandomPlanet(bool life) { for (int i = 0; i < 4000; i++) { int u = 1 + pick.Next(999999), s = 1 + pick.Next(99); var l = Universe.Planets(u, s); int n = pick.Next(l.Count); if (l[n].Kind == PlanetKind.Gas || life && !l[n].Life) continue; planetStr = $"{u}:{s}:{n + 1}"; return; } }
+
     static void DrawStart()
     {
         worlds ??= WorldSave.List();
@@ -38,8 +49,8 @@ public static partial class UI
         y += 14 * s;
         // ---- new world
         Text("NEW WORLD", lx, y, s * 1.4, 1, .85f, .4f); y += 18 * s;
-        string[] labels = { "NAME", "RADIUS", "SEED" }, vals = { nameStr.Length > 0 ? nameStr : (field == 0 ? "" : "(automatic)"), radiusStr, seedStr };
-        for (int i = 0; i < 3; i++)
+        string[] labels = { "NAME", "RADIUS", "SEED", "PLANET" }, vals = { nameStr.Length > 0 ? nameStr : (field == 0 ? "" : "(automatic)"), OnEarth ? radiusStr : "(the planet's)", OnEarth || !planetStr.Contains(':') ? seedStr : "(the planet's)", planetStr };
+        for (int i = 0; i < 4; i++)
         {
             bool on = field == i; double fx = lx + 90 * s, fw = lw * .5;
             Text(labels[i], lx + 6 * s, y + 3 * s, s * 1.2, .8f, .8f, .9f);
@@ -48,9 +59,16 @@ public static partial class UI
             if (clicked && In(fx, y, fw, rh)) { field = i; clicked = false; }
             y += rh;
         }
+        {   // what planet that is
+            string key = planetStr + "|" + radiusStr + "|" + seedStr; if (pickedFor != key) { pickedFor = key; var q = PickedPlanet(out string why); pickedBad = why != null || q?.Kind == PlanetKind.Gas; pickedText = why ?? (q ?? PlanetDef.Earth(double.TryParse(radiusStr, out double er) && er >= 200 ? er : 1200, 1)).Text; }
+            int cut = pickedText.Length > 84 ? pickedText.LastIndexOf(", ", 84) + 1 : 0; void Line(string t, double ly) => Text(t.Trim().ToUpperInvariant(), lx + 6 * s, ly, s, pickedBad ? 1 : .6f, pickedBad ? .5f : .85f, pickedBad ? .4f : .7f); // (two lines when it is long)
+            Line(cut > 0 ? pickedText[..cut] : pickedText, y + 3 * s); if (cut > 0) Line(pickedText[cut..], y + 13 * s); double px = lx + 90 * s + lw * .5 + 6 * s;
+            if (Button("RANDOM", px, y - rh, 58 * s, rh - 2 * s, .35f, .35f, .55f)) RandomPlanet(false); if (Button("WITH LIFE", px + 62 * s, y - rh, 66 * s, rh - 2 * s, .3f, .5f, .35f)) RandomPlanet(true); y += rh + (cut > 0 ? 10 * s : 0);
+        }
         if (Button("CREATE", lx + 90 * s, y + 2 * s, 80 * s, rh, .3f, .5f, .8f)) { OnStart?.Invoke(null); return; }
         y += rh + 14 * s;
         Text("TAB SWITCHES FIELD, ENTER CREATES (RADIUS 200-10000000). WORLDS SAVE EVERY MINUTE AND ON EXIT.", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
+        Text("PLANET: EARTH, VENUS, MARS, MERCURY, OR UNIVERSE:STAR:PLANET (THREE NUMBERS; STAR 0 IS THE SUN)", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
         Text("SAVED IN " + WorldSave.Root.ToUpperInvariant(), cx, y, s * .9, .5f, .6f, .7f, 1, true); y += 20 * s;
         string[] help = { "WASD WALK  SPACE JUMP (DOUBLE TAP = FLY)  CTRL OR DOUBLE TAP W SPRINT  SHIFT SNEAK/DOWN",
             "WHEEL OR 1-9,0 HOTBAR   LMB BREAK   RMB PLACE / USE   MMB PICK BLOCK   E INVENTORY", "V PLAYER/FREE CAMERA   F FLY   O PLANET ORBIT VIEW",

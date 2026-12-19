@@ -24,12 +24,12 @@ public static class Strata
     }
     // caves keep away from water they would let run out: 40 blocks below a river's / lake's surface near it, and the top 14 blocks below
     // sea level under low coasts and shallow sea (ground lower than 16)
-    public static bool Cavable(Col c, int i, double r) => gS > 0 && r - R > -CAVB && gS >= (c.h[i] < 3 ? 3 : 1.2) && !(r - R > c.rn[i] - 40) && !(c.h[i] < 16 && r - R > -14);
+    public static bool Cavable(Col c, int i, double r) => gS > 0 && (TerrainV >= 3 ? gS < CAVB : r - R > -CAVB) && gS >= (c.h[i] < 3 ? 3 : 1.2) && !(r - R > c.rn[i] - 40) && !(c.h[i] < 16 && r - R > -14);
     public static int Gen(Band B, int f, int bx, int by, int bz)
     {
         Col c = ColsOf(B, f, bx >> 5, bz >> 5); int i = (bx & 31) + 32 * (bz & 31); double r = B.inner + by + .5;
         int id = BaseBlk(c, i, r, (bx >> 5) * 7919 + (bz >> 5) * 104729);
         // same result as the chunk generator (a flooded cave is water here too, so the water simulation sees it at unloaded chunks)
-        return id != 0 && Cavable(c, i, r) && CaveAt(B, f, bx, by, bz) > 0 ? Aquifers.CaveFill(r - R, id, Aquifers.Column(f, -PI / 4 + (bz + .5) * B.d, -PI / 4 + (bx + .5) * B.d)) : id;
+        return id != 0 && Cavable(c, i, r) && CaveAt(B, f, bx, by, bz) > 0 ? (TerrainV >= 3 ? Aquifers.CaveFill(r - R, id, Aquifers.Column(f, -PI / 4 + (bz + .5) * B.d, -PI / 4 + (bx + .5) * B.d), Aquifers.LavaTop(c)) : Aquifers.CaveFill(r - R, id, Aquifers.Column(f, -PI / 4 + (bz + .5) * B.d, -PI / 4 + (bx + .5) * B.d))) : id;
     }
 }

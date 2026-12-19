@@ -71,7 +71,7 @@ public static class Camera
                     C.f = M.Nrm(M.Rot(C.f, ax, st)); C.u = M.Nrm(M.Rot(C.u, ax, st));
                 }
             }
-            C.near = P.on ? (P.fly ? .2 : .1) : Math.Max(.1, Math.Abs(alt) * .015); if (r < CORE + 40) C.near = .1; C.far = r + R + 100;
+            C.near = P.on ? (P.fly ? .2 : .1) : Math.Max(.1, Math.Abs(Over(alt, r)) * .015); if (r < CORE + 40) C.near = .1; C.far = r + R + 100;
             foreach (var v in Vessels.All) // a vessel near the camera high up (chase camera) must not be cut by a near plane grown with the height
             {
                 double gap = (v.BoundsCentre - new V3(C.x, C.y, C.z)).Len - v.BoundsRadius;
@@ -86,6 +86,9 @@ public static class Camera
         }
         C.vp = M.Mul(M.VkPersp(C.fov, C.asp, C.near), M.Look(lf, lu));
     }
+    /// <summary>How high the free camera is over what is under it (alt: over the sea's level). By its height over the sea alone, the near plane stood 24 m
+    /// off on a mountain of 1,600 m and cut the hillside in front of it open.</summary>
+    static double Over(double alt, double r) { if (TerrainV < 3 || alt <= 0 || alt > HMAX * 4 + 2000) return alt; TerrainGen.Land(C.x / r, C.y / r, C.z / r, 40); return Math.Max(0, alt - Math.Max(0, gH)); }
     public static bool Vis(double wx, double wy, double wz, double rad)
     {
         V3 rel = new(wx - C.x, wy - C.y, wz - C.z); double dp = M.Dot(rel, C.f);

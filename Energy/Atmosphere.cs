@@ -40,7 +40,15 @@ public static class Atmosphere
         new("none", "None (vacuum)", 0, 293, 0, 0),
     };
     public static int Index;
-    public static Preset Planet => Presets[Math.Clamp(Index, 0, Presets.Length - 1)];
+    public static Preset Planet => Own ?? Presets[Math.Clamp(Index, 0, Presets.Length - 1)];
+    /// <summary>The air of a planet made from its values (World.Planet): it is what it is, not a setting. Null: the setting's.</summary>
+    public static Preset Own;
+    /// <summary>Is there any air to see (a planet made from its values without air has none: a black sky, no glow round it).</summary>
+    public static bool Airless => Own != null && Own.Bar < Vacuum;
+    /// <summary>Has it clouds: there is water to make them of, or air as thick as Venus's.</summary>
+    public static bool Cloudy => Own == null || World.Planet.Sea > 0 || Own.Bar > 5;
+    public static Preset Of(PlanetDef p) => p.Bar < 1e-4 ? new("own", "None (vacuum)", 0, p.Temp, 0, 0)
+        : p.Life ? new("own", $"{p.Name}'s air ({p.Bar:0.00} bar)", p.Bar, p.Temp, CubePlanet.Gas.Air, 1) : new("own", $"{p.Name}'s air ({p.Bar:0.###} bar of carbon dioxide)", p.Bar, p.Temp, CubePlanet.Gas.CarbonDioxide, p.Bar > 20 ? .1 : 1, new[] { 0, .0005, .03, .01, .9595 });
     /// <summary>Below this a place counts as vacuum (bar).</summary>
     public const double Vacuum = 1e-4;
     /// <summary>Oxygen partial pressure fire needs (bar): air at sea level has 0.21; fire dies out in thin air or without oxygen.</summary>
@@ -96,8 +104,8 @@ public static class Atmosphere
     /// follow it. A planet without air is drawn with an air-like sky (its pressure ratio as if it had air).</summary>
     public static double SkyAir(double r)
     {
-        var pl = Planet; int gas = pl.Gas > 0 ? pl.Gas : CubePlanet.Gas.Air;
-        return Ratio(r, R, Top, CubePlanet.Gas.MolarMass[gas], pl.T);
+        var pl = Planet; int gas = pl.Gas > 0 ? pl.Gas : CubePlanet.Gas.Air; if (Own != null && pl.Bar < Vacuum) return 0; // (a planet that is what it is: a black sky without air, a dim one in thin air)
+        return Ratio(r, R, Top, CubePlanet.Gas.MolarMass[gas], pl.T) * (Own != null ? Math.Min(1, Math.Pow(pl.Bar, .16)) : 1);
     }
     /// <summary>Above the top the air is 0; just under it, this share of the surface pressure. The fade starts at FadeFrom of the top.</summary>
     public const double CutRatio = 1e-5, FadeFrom = .4;
@@ -110,7 +118,7 @@ public static class Atmosphere
     {
         double cloudBase = hmax * 1.05 + 12, cloudThick = Math.Max(90, hmax * .9);
         double game = Math.Max(rad * .22, cloudBase + cloudThick + 90);
-        double k = m * PlanetBody.G0 * rad / (8.314 * t), need = Math.Log(1 / CutRatio); // the real ratio far out is exp(-k)
+        double k = m * PlanetBody.Surface * rad / (8.314 * t), need = Math.Log(1 / CutRatio); // the real ratio far out is exp(-k)
         return k > need ? Math.Min(game, rad / (1 - need / k) - rad) : game;
     }
     /// <summary>p(r) / p(R) on a planet of radius rad whose air ends at top (m above the surface), for a gas of molar mass m (kg/mol) at
@@ -131,7 +139,7 @@ public static class Atmosphere
     public static double RealRatio(double r, double rad, double m, double t)
     {
         double k = m / (8.314 * t); rad = Math.Max(rad, 1);
-        double e = r >= rad ? -k * PlanetBody.G0 * rad * rad * (1 / rad - 1 / r) : k * PlanetBody.G0 * (rad * rad - r * r) / (2 * rad);
+        double e = r >= rad ? -k * PlanetBody.Surface * rad * rad * (1 / rad - 1 / r) : k * PlanetBody.Surface * (rad * rad - r * r) / (2 * rad);
         return Math.Exp(Math.Min(e, 700));
     }
 

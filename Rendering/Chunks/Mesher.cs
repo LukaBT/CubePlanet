@@ -143,7 +143,7 @@ public static class Mesher
         if (!ed && R0 > R + HMAX + 1) return null;
         Ensure(ch);
         if (ch.emp && !ed) return null;
-        if (ch.solid && !ed && R0 + CS <= R - CAVB - 1) return null; // buried stone: no visible faces
+        if (ch.solid && !ed && TerrainV < 3 && R0 + CS <= R - CAVB - 1) return null; // buried stone: no visible faces
         ushort[] d = ch.d; int nFaces = 0, nDark = 0, nPlant = 0; /* (counted here, added to the shared counts once: bumped face by face by all the workers they waited for each other) */ long tB = System.Diagnostics.Stopwatch.GetTimestamp(), tL = 0, tX = 0, tP = 0; // phase times for --genprofile (Prof)
         var tu = sTu ??= new double[CS + 1]; var tv = sTv ??= new double[CS + 1];
         for (int i = 0; i <= CS; i++) { tu[i] = Math.Tan(-PI / 4 + (ch.cz * CS + i) * B.d); tv[i] = Math.Tan(-PI / 4 + (ch.cx * CS + i) * B.d); }

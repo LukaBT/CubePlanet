@@ -17,7 +17,7 @@ public static partial class DemoWorld
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
         if (w == null) { Console.WriteLine($"DEMOWORLD no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         var (xa, xb, za, zb) = MetalsBox();
         if (!FindBigSite(xa, xb, za, zb)) { Console.WriteLine("DEMOWORLD could not find the metal works' site"); return 1; }
         int Zy = zb + 1, ya = -3, yb = 22; // the yard: x -4..46, z Zy..Zy+14

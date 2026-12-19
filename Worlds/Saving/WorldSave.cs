@@ -146,10 +146,12 @@ public static class WorldSave
         string copy = name + " (new terrain)", to = FolderFor(copy); if (Directory.Exists(to)) { Console.WriteLine($"NEWTERRAIN '{to}' is there already: not touching it"); return 1; }
         foreach (string d in Directory.GetDirectories(w.Folder, "*", SearchOption.AllDirectories)) Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(w.Folder, d))); Directory.CreateDirectory(to);
         foreach (string f in Directory.GetFiles(w.Folder, "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(to, Path.GetRelativePath(w.Folder, f)));
-        j["name"] = copy; j["terrain"] = World.TerrainLatest; File.WriteAllText(Path.Combine(to, "world.json"), j.ToJsonString()); Console.WriteLine($"NEWTERRAIN made '{copy}' in {to}; '{name}' is as it was"); return 0;
+        j["name"] = copy; j["terrain"] = World.TerrainLatest; j["planet"] = null; File.WriteAllText(Path.Combine(to, "world.json"), j.ToJsonString()); Console.WriteLine($"NEWTERRAIN made '{copy}' in {to}; '{name}' is as it was"); return 0;
     }
     /// <summary>The terrain version a saved world was made with (none written: 1, before there were any).</summary>
     public static int TerrainOf(JsonNode j) => j["terrain"] is { } t ? (int)t : 1;
+    /// <summary>The planet a saved world is on (terrain version 3; none written: Earth at its radius).</summary>
+    public static PlanetDef PlanetOf(JsonNode j) => TerrainOf(j) >= 3 ? PlanetDef.Load(j["planet"]) : null;
     static JsonObject WorldJson(string name)
     {
         JsonArray V(V3 v) => new(v.X, v.Y, v.Z);
@@ -158,7 +160,7 @@ public static class WorldSave
         var items = new JsonObject(); foreach (var i in GameAssets.ItemReg.All) items[i.FullName] = i.Id;
         return new JsonObject
         {
-            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["saved"] = DateTime.Now.ToString("s"),
+            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["saved"] = DateTime.Now.ToString("s"),
             ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u), ["orbit"] = C.orbit },
             ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space || P.ride != null, ["vel"] = V(Riding.WorldVel()), ["selected"] = PlayerInventory.Selected,
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of

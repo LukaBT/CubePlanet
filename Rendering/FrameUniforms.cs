@@ -31,7 +31,7 @@ public static class FrameUniforms
     /// <summary>The map's axes, round where the sun's ray to the camera comes through the clouds (kilometres off while the sun is low); made anew when it moved, and every few frames as the clouds drift (Renderer.Render draws it then).</summary>
     static void CloudMap()
     {
-        bool fast = SET.fullfx < .5; V3 c = new(C.x, C.y, C.z); double r = c.Len; bool on = fast && SET.clouds > 0 && r > R * .9 && r < RC0; CloudMapDue = false;
+        bool fast = SET.fullfx < .5; V3 c = new(C.x, C.y, C.z); double r = c.Len; bool on = fast && SET.clouds > 0 && Atmosphere.Cloudy && r > R * .9 && r < RC0; CloudMapDue = false;
         if (on)
         {
             double rm = RC0 + (RC1 - RC0) * .3, b = M.Dot(c, SUN); V3 u = M.Nrm(c + SUN * (-b + Math.Sqrt(b * b - r * r + rm * rm)));
@@ -58,7 +58,7 @@ public static class FrameUniforms
         UB[68] = (float)wvT; UB[69] = (float)R; UB[70] = (float)SEA; UB[71] = (float)SET.wvRip;
         UB[72] = (float)SET.wvFoam; UB[73] = (float)SET.wvOp; UB[74] = (float)OVERCAST; UB[75] = 0;   // uStorm
         UB[76] = 0; UB[77] = 0; UB[78] = 0; UB[79] = (float)CLOUD_COV;                               // uFlash, uSnow, uWet, uCov
-        UB[80] = shOn ? 1 : 0; UB[81] = SET.clouds > 0 ? 1 : 0; UB[82] = (float)WIND; UB[83] = (float)lodDelta;
+        UB[80] = shOn ? 1 : 0; UB[81] = SET.clouds > 0 && Atmosphere.Cloudy ? 1 : 0; UB[82] = (float)WIND; UB[83] = (float)lodDelta;
         UB[84] = (float)(C.orbit ? 0 : Math.Max(0, (RD - 1) * CS)); UB[85] = (float)(R - .2); UB[86] = SET.clouds > 1 ? 14 : 8; UB[87] = (float)(SET.fog / (R * .35 + 250) * hz);
         // previous frame camera (screen-space reflections read last frame's image)
         if (!havePrev) { Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z); havePrev = true; }
@@ -81,7 +81,7 @@ public static class FrameUniforms
         UB[140] = (float)sx; UB[141] = (float)sy; UB[142] = (float)rk; UB[143] = SET.bloom > .5 ? .14f : 0;
         UB[144] = SET.fxaa > .5 ? 1 : 0; UB[145] = shN; UB[146] = (float)Math.Clamp(SET.rscale, .25, 1); UB[147] = (float)Air; // uAir
         V3U(148, windW[0], windW[1], windW[2]); UB[151] = SET.clouds < 1.5 ? 24 : SET.clouds < 2.5 ? 40 : 64;
-        V3U(152, windD[0], windD[1], windD[2]); UB[155] = SET.clouds > 0 ? 1 : 0;
+        V3U(152, windD[0], windD[1], windD[2]); UB[155] = SET.clouds > 0 && Atmosphere.Cloudy ? 1 : 0;
         CloudMap(); DryMasks();
         Gpu.WriteUbo(UB);
         Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z);

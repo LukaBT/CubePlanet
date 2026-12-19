@@ -233,7 +233,7 @@ public static class Structures
         long key = ((long)(B.b * 6 + f) * 8388608 + qx + 8) * 8388608 + qz + 8;
         if (STC.TryGetValue(key, out var F)) return F;
         F = null; if (STC.Count > 3000) STC.Clear();
-        ColT(B, f, px, pz); int b = gB; double H = gH, u = HH(f, qx, qz, 13); int k = -1;
+        ColT(B, f, px, pz); int b = gB; double H = gH, u = HH(f, qx, qz, 13); int k = -1; if (TerrainV >= 3 && !Planet.Life) return STC[key] = null; // (nobody ever built there)
         switch (b)
         {
             case 8: k = u < .2 ? 1 : u < .5 ? 0 : -1; break;
@@ -255,7 +255,7 @@ public static class Structures
             case 25: case 26: k = u < .35 ? 0 : -1; break;
             case 28: k = u < .25 ? 2 : -1; break;
             case 29: k = u < .3 ? 0 : -1; break;
-            case 11: k = u < .15 && H < 30 * HS ? 5 : -1; break;
+            case 11: k = u < .15 && (H < 30 * HS || TerrainV >= 3 && H < 300) ? 5 : -1; break;
         }
         if (k >= 0 && TerrainV >= 2) // (nothing built stands in a lake)
             for (int i = 0; i < 9 && k >= 0; i++) { ColT(B, f, px + (i % 3 - 1) * 9, pz + (i / 3 - 1) * 9); if (!double.IsNaN(Lakes.gLS)) k = -1; }

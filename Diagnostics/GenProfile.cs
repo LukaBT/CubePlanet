@@ -9,7 +9,7 @@ public static class GenProfile
 {
     public static void Run(double radius, int seed)
     {
-        PlayerPhysics.P.on = false; World.InitWorldData(radius, seed); ChunkGenerator.mainTid = -1;
+        PlayerPhysics.P.on = false; World.InitWorldData(radius, seed, Program.Terrain, Program.PlanetArg); ChunkGenerator.mainTid = -1;
         double cx = Camera.C.x, cy = Camera.C.y, cz = Camera.C.z; int rd = 12;
         var list = new List<Chunk>(); var seen = new HashSet<long>(); int half = 16; double range = rd * World.CS; int n = (int)Math.Ceiling(range / half);
         for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) for (int k = -n; k <= n; k++)
@@ -20,8 +20,7 @@ public static class GenProfile
                     int bi = BlockAccess.P2b(px, py, pz); if (bi < 0) continue;
                     int f = BlockAccess.PF, ccx = BlockAccess.PX >> 5, ccy = BlockAccess.PY >> 5, ccz = BlockAccess.PZ >> 5; long key = BlockAccess.ck(bi, f, ccx, ccy, ccz);
                     if (!seen.Add(key)) continue; double rMin = World.bands[bi].inner + ccy * World.CS;
-                    if (rMin > World.R + World.HMAX || rMin + World.CS < World.R - World.DEP || rMin + World.CS <= World.R - World.CAVB - 2) continue;
-                    Band B = World.bands[bi]; if (ccx >= B.fc || ccz >= B.fc || ccy >= B.rows / World.CS) continue;
+                    Band B = World.bands[bi]; if (Columns.Nothing(B, f, ccx, ccy, ccz)) continue; if (ccx >= B.fc || ccz >= B.fc || ccy >= B.rows / World.CS) continue;
                     list.Add(new Chunk { key = key, band = bi, face = f, cx = ccx, cy = ccy, cz = ccz });
                 }
         list.Sort((p, q) => p.key.CompareTo(q.key));
