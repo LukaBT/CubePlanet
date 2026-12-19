@@ -741,10 +741,10 @@ public class Game : GameWindow
         var SET = Settings.SET; var kb = KeyboardState;
         // apply settings
         int rd = (int)SET.rd; if (rd != World.RD) { World.RD = rd; ChunkLoader.lastScan = new V3(1e9, 0, 0); }
-        Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? World.Planet.Tilt : SET.tilt);
+        Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
 
         double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
-        ChunkLoader.frameNo++; if (SET.pause < .5) Sky.SUNA += dt * 2 * Math.PI / SET.day; Sky.SunVec(); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
+        ChunkLoader.frameNo++; if (SET.pause < .5) Sky.Pass(dt / SET.day); Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
         Camera.C.asp = (double)w / h;
         bool menu = UI.settingsOpen || UI.invOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);

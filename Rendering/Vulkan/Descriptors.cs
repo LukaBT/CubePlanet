@@ -20,11 +20,12 @@ public static unsafe partial class Gpu
     static void CreateDescriptorLayout()
     {
         var all = ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit;
-        var b = stackalloc DescriptorSetLayoutBinding[11];
+        var b = stackalloc DescriptorSetLayoutBinding[12];
         b[0] = new DescriptorSetLayoutBinding { Binding = 0, DescriptorType = DescriptorType.UniformBuffer, DescriptorCount = 1, StageFlags = all };
         for (uint i = 1; i < 10; i++) b[i] = new DescriptorSetLayoutBinding { Binding = i, DescriptorType = DescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = all };
         b[10] = new DescriptorSetLayoutBinding { Binding = 15, DescriptorType = DescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = all }; // (15: the same slot under Direct3D, past the post inputs)
-        var li = new DescriptorSetLayoutCreateInfo { SType = StructureType.DescriptorSetLayoutCreateInfo, BindingCount = 11, PBindings = b };
+        b[11] = new DescriptorSetLayoutBinding { Binding = 16, DescriptorType = DescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = all }; // (16: t0 under Direct3D)
+        var li = new DescriptorSetLayoutCreateInfo { SType = StructureType.DescriptorSetLayoutCreateInfo, BindingCount = 12, PBindings = b };
         Check(vk.CreateDescriptorSetLayout(dev, &li, null, out dsl), "dsl");
         var b1 = stackalloc DescriptorSetLayoutBinding[5];
         for (uint i = 0; i < 5; i++) b1[i] = new DescriptorSetLayoutBinding { Binding = i, DescriptorType = DescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = all };
@@ -35,7 +36,7 @@ public static unsafe partial class Gpu
         var pli = new PipelineLayoutCreateInfo { SType = StructureType.PipelineLayoutCreateInfo, SetLayoutCount = 2, PSetLayouts = ls, PushConstantRangeCount = 1, PPushConstantRanges = &pcr };
         Check(vk.CreatePipelineLayout(dev, &pli, null, out playout), "pipeline layout");
         var ps = stackalloc DescriptorPoolSize[2];
-        ps[0] = new DescriptorPoolSize(DescriptorType.UniformBuffer, FIF); ps[1] = new DescriptorPoolSize(DescriptorType.CombinedImageSampler, FIF * 10 + FIF * PSETS * 5);
+        ps[0] = new DescriptorPoolSize(DescriptorType.UniformBuffer, FIF); ps[1] = new DescriptorPoolSize(DescriptorType.CombinedImageSampler, FIF * 11 + FIF * PSETS * 5);
         var dpi = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = FIF + FIF * PSETS, PoolSizeCount = 2, PPoolSizes = ps };
         Check(vk.CreateDescriptorPool(dev, &dpi, null, out dpool), "descriptor pool");
         var lays = stackalloc DescriptorSetLayout[FIF]; for (int i = 0; i < FIF; i++) lays[i] = dsl;
@@ -74,6 +75,7 @@ public static unsafe partial class Gpu
             WriteImg(dsets[f], 8, texItems.smp, texItems.view); // item pictures (layer = the item's texture)
             WriteImg(dsets[f], 9, texEntities.smp, texEntities.view); // entity skins
             WriteImg(dsets[f], 15, linClamp, cloudSh.view); // the clouds' shadows
+            WriteImg(dsets[f], 16, texSky.smp, texSky.view); // the planets and moons in the sky
             // post sets (bindings: 0/1 = per-pass inputs, 2 = cloud colour, 3 = cloud distance, 4 = scene distance)
             // 0 = bright-pass from the scene, 1..5 = downsample from mip i-1, 6..10 = upsample into mip 4..0 from the mip below, 11 = composite, 12 = clouds, 13 = a quarter of them put together
             for (int i = 0; i < PSETS; i++) { WriteImg(psets[f, i], 2, linClamp, cloudCol[f].view); WriteImg(psets[f, i], 3, linClamp, cloudDist[f].view); WriteImg(psets[f, i], 4, linClamp, sceneDist[f].view); }
@@ -86,6 +88,12 @@ public static unsafe partial class Gpu
             WriteImg(psets[f, 12], 2, linClamp, cloudCol[pf].view); WriteImg(psets[f, 12], 3, linClamp, cloudDist[pf].view);
             WriteImg(psets[f, 12], 0, linClamp, sceneDist[f].view); WriteImg(psets[f, 12], 1, linClamp, sceneDist[f].view);
         }
+    }
+    /// <summary>The maps of the bodies in this world's sky (Orrery.Bake: mips[level], all layers), in place of the last world's.</summary>
+    public static void SetSky(byte[][] mips, int layers)
+    {
+        var old = texSky; var t = MakeTexture(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, 4, Orrery.MapW, Orrery.MapH, 1, (uint)layers, mips, Filter.Linear, Filter.Linear, SamplerMipmapMode.Linear, SamplerAddressMode.Repeat);
+        if (Dx.On) { texSky = t; Dx.FreeTexture(old); return; } if (old != null) vk.DeviceWaitIdle(dev); texSky = t; if (old != null) { WriteDescriptors(); DestroyTex(ref old); }
     }
     public static bool AnisoSupported => !Dx.On && anisoSupported;
     public static void SetAniso(bool on)

@@ -14,13 +14,14 @@ public static class PlanetTerrain
     // moons: how lumpy, the mean radius, its axes and great hollows; kneaded into volcanoes; a skin of ice, how dirty, cracked
     static bool moon, hot, icy; static double lump, mid, axA, axB, axC, dirt, cracks; static (V3 at, double r, double deep)[] pits = Array.Empty<(V3, double, double)>();
     /// <summary>Is there water to make rivers and lakes of?</summary>
-    public static bool Wet => sea && look == PlanetLook.Temperate;
+    public static bool Wet => sea && look == PlanetLook.Temperate && !plain; static bool plain;
     struct Cone { public V3 At; public double R, H, Calm; }
     static Cone[] cones = Array.Empty<Cone>(); static List<int>[] coneAt; const int CG = 24;
 
     /// <summary>Everything about the planet that its columns are made from: the plates, how high the sea stands, volcanoes, rivers.</summary>
-    public static void Make(PlanetDef p)
+    public static void Make(PlanetDef p, bool map = false)
     {
+        plain = map; // (for its picture in another world's sky: without rivers)
         P = p; look = p.Look; sea = p.Sea > 0; life = p.Life; plates = p.Plates; double v = p.High; hm = Math.Max(24, p.Mountains * v); hv = p.Volcanoes * v; abyss = Math.Max(20, 4300 * v * Math.Clamp(Math.Sqrt(Math.Max(p.Water, .2)), .5, 2.5)); shelf = Math.Max(5, 140 * v); landH = hm * .085; rel = hm / 1920; small = Math.Min(1, R / 60000);
         mean = p.Temp - 273.15; spread = p.Spread; lapse = 6.5 / 1000 * Math.Min(1.4, p.Gravity / 9.81) / v; craters = p.Craters; ridgeL = Math.Max(260, hm * 2.8); Plates.Make(p.Seed, plates); Rivers.Clear(); cones = Array.Empty<Cone>(); coneAt = null;
         moon = p.IsMoon; lump = p.Lump; hot = moon && p.Volcanic && look != PlanetLook.Lava; icy = moon && (p.Kind == PlanetKind.Ice || p.Temp < 180 && p.Kneaded is > .02 and <= .3); cracks = icy && p.Kneaded > .02 ? 1 : 0; pits = Array.Empty<(V3, double, double)>();

@@ -253,7 +253,7 @@ public sealed class SolarPanelBehavior : BlockBehavior, IEnergyMachine
         // to 7 ms every 2 s)
         double t = e.Num("shade_t") - dt; if (t <= 0) { t = ShadeEvery * (.5 + (uint)(e.Pos.Key * 2654435761L >> 7) % 1000 / 1000.0); e.SetNum("sunlit", el > 0 ? Sunlit(e) : 1); } e.SetNum("shade_t", t);
         double lit = e.Num("shade_t") > 0 && e.Numbers.ContainsKey("sunlit") ? e.Num("sunlit") : 1;
-        double light = OnPanel(e.Pos, a, b) * (lit + (1 - lit) * (e.Pos.V != 0 ? 0 : Diffuse)) * Atmosphere.SunThrough(e.Pos), pw = Rated(id) * light - (track && light > 0 ? TrackCost * mode * Rated(id) : 0);
+        double light = OnPanel(e.Pos, a, b) * (lit + (1 - lit) * (e.Pos.V != 0 ? 0 : Diffuse)) * Atmosphere.SunThrough(e.Pos), pw = Rated(id) * light * Orrery.Power - (track && light > 0 ? TrackCost * mode * Rated(id) : 0);
         e.SetNum("light", light); p.Fixed = Math.Max(0, pw) * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got) => WaterMachines.Show(e, "power", made / dt);

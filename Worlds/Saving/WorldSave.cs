@@ -166,7 +166,7 @@ public static class WorldSave
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of
                                           // blocks, with the planet's up, could shove them out of a cramped room: through a ring station's bearing)
                                           ["ride"] = P.ride is { } rv && Vessels.All.Contains(rv) ? new JsonObject { ["vessel"] = rv.Id, ["lp"] = V(P.lp), ["up_axis"] = Riding.UpAxis, ["up_sign"] = Riding.UpSign } : null },
-            ["sun_angle"] = SUNA,
+            ["sun_angle"] = SUNA, ["sky_day"] = Sky.Day,
             ["water_reservoir"] = WaterSim.Reservoir, // water cycle: units in the sea / air (springs draw from it)
             ["wires"] = Wires.Save(), // power lines between pylons / connectors
             ["grid_cache"] = GridCache.Save(), // grid blocks of unloaded land
@@ -294,7 +294,9 @@ public static class WorldSave
             V3 lp = Vec(rj["lp"]); P.p = rv.ToWorld(lp); Riding.Board(rv, P.vel); P.lp = lp; P.p = rv.ToWorld(lp);
             Riding.UpAxis = (int?)rj["up_axis"] ?? 1; Riding.UpSign = (int?)rj["up_sign"] ?? 1; SyncCam();
         }
-        SUNA = (double)j["sun_angle"]; SunVec();
+        SUNA = (double)j["sun_angle"]; if (j["sky_day"] is { } sd) Sky.Day = (double)sd;
+        else { double t = (Atmosphere.Own != null ? World.Planet.Tilt : Settings.SET.tilt) * Math.PI / 180; V3 g = new(C.x, C.y, C.z); SetHour(12 + (SUNA - Math.Atan2(g.Y * Math.Sin(t) - g.Z * Math.Cos(t), g.X)) / (2 * Math.PI) * 24); } // (saved when the sun still went from west to east: the same hour of the day)
+        SunVec();
         void Stacks(JsonNode a, ItemStack[] into)
         {
             if (a is not JsonArray arr) return;

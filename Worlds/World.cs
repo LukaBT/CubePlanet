@@ -50,19 +50,22 @@ public static class World
     // ---------- world creation ----------
     public static void InitWorld(double radius, int seed, int terrain = TerrainLatest, PlanetDef planet = null)
     {
-        InitWorldData(radius, seed, terrain, planet); MakeAtmosphereResources(); SetHour(9); C.d = R * 3;
+        var sw = System.Diagnostics.Stopwatch.StartNew(); Orrery.Make(planet ?? PlanetDef.Earth(radius, seed)); var maps = Orrery.Bake(out int layers); if (Program.Bench > 0) Console.WriteLine($"SKY {Orrery.Bodies.Count} bodies, {Orrery.Bodies.Count(b => b.Map >= 0)} maps drawn in {sw.ElapsedMilliseconds} ms"); var drawn = Orrery.Bodies.Where(b => b.Map >= 0).Select(b => (b.Def, b.Map, b.Colour)).ToList(); Gpu.SetSky(maps, layers); // (before the world's own ground: the generator makes one at a time)
+        InitWorldData(radius, seed, terrain, planet); foreach (var (d, map, c) in drawn) if (Orrery.Bodies.Find(b => b.Def.Name == d.Name) is { } b) { b.Map = map; b.Colour = c; }
+        MakeAtmosphereResources(); SetHour(9); C.d = R * 3;
         Started = true; P.ready = true; if (P.on) ToPlayer();
     }
     /// <summary>World parameters, bands and spawn point only (no GPU): shared by InitWorld and the headless world fingerprint.</summary>
     /// <param name="planet">terrain version 3: the planet; none: Earth, at this radius.</param>
-    public static void InitWorldData(double radius, int seed, int terrain = TerrainTests, PlanetDef planet = null)
+    public static void InitWorldData(double radius, int seed, int terrain = TerrainTests, PlanetDef planet = null, bool sky = false)
     {
         if (terrain < 3) planet = null; Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
         PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity * (planet.IsMoon ? Math.Pow(planet.GameRadius / Math.Round(planet.Base), 2) : 1); Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
         TerrainV = terrain; R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
         double rr0 = R / 1200; BSC = Math.Max(1, Math.Sqrt(rr0)); LSC = Math.Max(1, Math.Pow(rr0, .3)); LCN = R <= 1000 ? R * .9 : 900 * Math.Pow(R / 1000, .85);
         HS = R <= 1200 ? Math.Max(.4, R / 1000) : Math.Min(2.5, 1.2 * Math.Pow(rr0, .2)); OD = 24 * Math.Max(1, HS); HMAX = Math.Ceiling(96 * HS + 12); MH = 70 * HS; HA = Math.Acos(R / (R + HMAX)) + .02; DEP = Math.Max(48, R - CORE);
-        if (terrain >= 3) { PlanetTerrain.Make(Planet); HMAX = PlanetTerrain.Top; HA = Math.Acos(R / (R + HMAX)) + .02; }
+        if (terrain >= 3) { PlanetTerrain.Make(Planet, sky); HMAX = PlanetTerrain.Top; HA = Math.Acos(R / (R + HMAX)) + .02; if (sky) return; } // (sky: only to draw it as it looks from another world, Orrery.Bake)
+        Orrery.Make(Planet);
         BC = bandOf(R + HMAX + 2) + 1; OUTER = CORE << BC; bands.Clear();
         for (int b = 0; b < BC; b++) { int fc = FC0 << b, cols = fc * CS; bands.Add(new Band { b = b, fc = fc, cols = cols, rows = (CORE / CS) * (1 << b) * CS, inner = CORE << b, d = PI / 2 / cols }); }
         lodDelta = bands[bandOf(R)].d; spd = Math.Max(1, R / 1200);

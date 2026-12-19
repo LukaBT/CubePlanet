@@ -29,14 +29,15 @@ public static partial class SelfTest
         // sun positions for this spot: noon, midnight, and a low sun (10..20 degrees up) as far east / west as possible
         double keepA = Sky.SUNA; V3 up = M.Nrm(At(0, 8, 0).Center); var (ax, _, _) = At(0, 8, 0).Axes();
         double noon = 0, night = 0, low = 0, ns = 0, bestN = -2, bestM = 2, bestL = -1, bestS = -1; var (_, _, azv) = At(0, 8, 0).Axes();
+        // (the season in which a low sun comes nearest along the blocks' own east and west: the panel that turns about one axis follows it there)
+        double keepDay = Sky.Day, season = 0; for (int d = 0; d < 366; d += 15) for (int i = 0; i < 720; i += 3) { Sky.Day = d; Sky.SUNA = i * Math.PI / 360; Sky.SunVec(); double el = M.Dot(Sky.SUN, up), ew = Math.Abs(M.Dot(Sky.SUN, ax)); if (el > Math.Sin(10 * Math.PI / 180) && el < Math.Sin(20 * Math.PI / 180) && ew > bestL) { bestL = ew; low = Sky.SUNA; season = d; } } Sky.Day = 0;
         for (int i = 0; i < 720; i++)
         {
-            Sky.SUNA = i * Math.PI / 360; Sky.SunVec(); double el = M.Dot(Sky.SUN, up), ew = Math.Abs(M.Dot(Sky.SUN, ax));
+            Sky.SUNA = i * Math.PI / 360; Sky.SunVec(); double el = M.Dot(Sky.SUN, up);
             if (el > bestN) { bestN = el; noon = Sky.SUNA; } if (el < bestM) { bestM = el; night = Sky.SUNA; }
-            if (el > Math.Sin(10 * Math.PI / 180) && el < Math.Sin(20 * Math.PI / 180) && ew > bestL) { bestL = ew; low = Sky.SUNA; }
             double nsc = Math.Abs(M.Dot(Sky.SUN, azv)); if (el > .25 && nsc > bestS) { bestS = nsc; ns = Sky.SUNA; } // sun well up and as far north / south as it gets
         }
-        void Sun(double a) { Sky.SUNA = a; Sky.SunVec(); }
+        void Sun(double a, double day = 0) { Sky.Day = day; Sky.SUNA = a; Sky.SunVec(); }
         Clear();
 
         // ----- lamp: coal generator -> cable -> lamp
@@ -81,7 +82,7 @@ public static partial class SelfTest
         double Pw(int n) { double e0 = E(2, 8, 0).Num("energy"); Ticks(n); return (E(2, 8, 0).Num("energy") - e0) / (n * .1) / BatteryBehavior.Efficiency; }
         Sun(noon); Ticks(5); double pNoon = Pw(20), sinNoon = M.Dot(Sky.SUN, up);
         Sun(night); Ticks(5); double pNight = Pw(10);
-        Sun(low); Ticks(5); double pFixed = Pw(20);
+        Sun(low, season); Ticks(5); double pFixed = Pw(20);
         sp.SetNum("mode", 1); Ticks(60); double pTrack = Pw(20);
         Check(Math.Abs(pNoon - 3 * sinNoon) < .1 && pNight == 0 && pTrack > pFixed * 2 && Math.Abs(sp.Num("angle")) > .5,
               $"small solar panel: noon {pNoon:0.00} E/s (sun {Math.Asin(sinNoon) * 180 / Math.PI:0} deg up), night {pNight:0.00}, low sun flat {pFixed:0.00} vs tracking {pTrack:0.00} E/s (tilted {sp.Num("angle") * 180 / Math.PI:0} deg)");
@@ -116,7 +117,7 @@ public static partial class SelfTest
         Check(At(1, 8, 1).Id == Id("solar_panel_medium") && ents == 1 && Math.Abs(pMed - 14 * sinNoon) < .3,
               $"a 2 x 2 solar panel ({ents} block entity) gives {pMed:0.0} E/s at noon through a cable on its far corner");
         Console.WriteLine($"ELECTRIC lamp block light {maxBl}; solar small noon {pNoon:0.0} / low sun flat {pFixed:0.00}, tracking {pTrack:0.00} E/s; medium {pMed:0.0} E/s; motor {mo.Num("drive"):0.0} E/s rotation");
-        Clear(); Sun(keepA);
+        Clear(); Sun(keepA, keepDay);
         foreach (var c in made) FreeChunk(c);
     }
 }

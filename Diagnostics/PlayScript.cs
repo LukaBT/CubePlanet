@@ -16,6 +16,7 @@ namespace CubePlanet;
 /// <item>goto=block,m: the player so far before the nearest charge (or chest) of that kind, looking at it; slot=n: the hotbar's; use: a right click</item>
 /// <item>shoot=block,n,m/s,ahead: a cube of n blocks a side thrown the way the eyes look; look=Vessel,x,y,z: at a place on it; impact: what the last fast one did</item>
 /// <item>at=lat,lon,height,heading,pitch: flying over that place</item>
+/// <item>see=Name,up,height,sun: where that planet or moon (or sun) stands so many degrees up and the sun so many, looking at it; day=n; sun=degrees round</item>
 /// <item>log: that line alone; quit: the bench ends</item>
 /// </list>
 /// Each second a PLAY line: the player (aboard what, flying, height over it) and the vessel being flown.
@@ -56,6 +57,15 @@ public static class PlayScript
                 case "stick": if (arg == "off") stick = null; else { var n = Nums(arg); stick = (n[0], n[1], n[2]); } Say(el, $"stick {arg}"); break;
                 case "turn": { var n = Nums(arg); Camera.Turn(n[0] * Math.PI / 180, n[1] * Math.PI / 180); break; }
                 case "pic": Gpu.ShotPath = (Environment.GetEnvironmentVariable("CP_PLAYSHOT") ?? "play") + "_" + arg + ".png"; Say(el, "picture " + arg); break;
+                case "day": Sky.Day = Nums(arg)[0]; Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"day {arg}"); break;
+                case "sun": Sky.SUNA = Nums(arg)[0] * Math.PI / 180; Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"sun at {arg}"); break; // (90: over longitude 0)
+                case "see":
+                    {   // see=Name,degrees up,m over the ground,the sun's height (degrees): where that body stands so high and the sun so high, on land, looking at it
+                        var kv = arg.Split(','); double N(int i) => double.Parse(kv[i], System.Globalization.CultureInfo.InvariantCulture); var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == kv[0]); V3 d = kv[0] == "sun" ? Sky.SUN : b?.Dir ?? Sky.SUN; double e = N(1) * Math.PI / 180, best = 1e9; V3 p = M.Nrm(M.Cross(d, Math.Abs(d.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0))), at = d;
+                        for (int i = 0; i < 720; i++) { V3 u = d * Math.Sin(e) + M.Rot(p, d, i * Math.PI / 360) * Math.Cos(e); TerrainGen.Terrain(u.X, u.Y, u.Z, 30); double off = Math.Abs(Math.Asin(M.Dot(u, Sky.SUN)) * 180 / Math.PI - N(3)) + (TerrainGen.gH < 2 ? 60 : 0); if (off < best) { best = off; at = u; } }
+                        TerrainGen.Terrain(at.X, at.Y, at.Z, 1); at *= World.R + Math.Max(0, TerrainGen.gH) + N(2); PlayerPhysics.P.on = false; C.x = at.X; C.y = at.Y; C.z = at.Z; V3 up = M.Nrm(at); C.u = up; C.f = M.Nrm(d - up * (M.Dot(d, up) * .55)); Camera.CamUpdate(0); Orrery.Step(at);
+                        Say(el, $"sees {kv[0]}: {(b == null ? "" : $"{b.Km:0} km off (life-size), {b.Angle * 360 / Math.PI:0.00} degrees wide, drawn {b.Shown * 360 / Math.PI:0.00}, {b.Phase * 100:0} % lit, magnitude {b.Magnitude:0.0}; ")}sun {Math.Asin(M.Dot(up, Sky.SUN)) * 180 / Math.PI:0} degrees up, covered {Orrery.Eclipse * 100:0} %"); break;
+                    }
                 case "set": { var kv = arg.Split(','); if (Vessels.All.FirstOrDefault(o => o.Name == kv[0]) is { } sv) { sv.Throttle = double.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture); sv.Asleep = false; } Say(el, $"{kv[0]}'s throttle at {kv[1]} (someone at its helm)"); break; }
                 case "sit": { if (Vessels.All.FirstOrDefault(o => o.Name == arg) is { } sv && VesselPhysics.Get(sv).Pod is { } pod) { if (Pilot.Seated) Pilot.Leave(); Pilot.Sit(sv, pod.x, pod.y, pod.z); } Say(el, $"into {arg}'s seat"); break; }
                 case "dump":

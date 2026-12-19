@@ -216,6 +216,7 @@ public static unsafe class Dx
         }
         finally { foreach (var p in pins) p.Free(); }
     }
+    public static void FreeTexture(GTex t) { if (t == null) return; if (t.dxsrv != 0) ((ID3D11ShaderResourceView*)t.dxsrv)->Release(); if (t.dxtex != 0) ((ID3D11Resource*)t.dxtex)->Release(); if (t.dxsmp != 0) ((ID3D11SamplerState*)t.dxsmp)->Release(); t.dxsrv = t.dxtex = t.dxsmp = 0; }
     public static GAlloc Upload<T1, T2>(T1[] a, int aCount, T2[] b, int bCount) where T1 : unmanaged where T2 : unmanaged
     {
         uint sa = (uint)(aCount * sizeof(T1)), sb = (uint)(bCount * sizeof(T2)), size = Math.Max(16, (sa + sb + 15) & ~15u);
@@ -230,7 +231,7 @@ public static unsafe class Dx
     // ======================================================================= shaders and pipelines
     static readonly Regex Push = new(@"layout\(push_constant\)\s*uniform", RegexOptions.Compiled), Set1 = new(@"set\s*=\s*1\s*,\s*binding\s*=\s*(\d)", RegexOptions.Compiled);
     /// <summary>The Vulkan shader header with Direct3D's register layout: push constants become uniform block 9 (b9), set 1 bindings 10..14.</summary>
-    static string Header => Set1.Replace(Push.Replace(Glsl.HEADER, "layout(std140,set=0,binding=9) uniform"), m => "set=0,binding=1" + m.Groups[1].Value);
+    static string Header => Set1.Replace(Push.Replace(Glsl.HEADER, "layout(std140,set=0,binding=9) uniform"), m => "set=0,binding=1" + m.Groups[1].Value).Replace("set=0,binding=16", "set=0,binding=0"); // (t0: the uniform block is b0)
     static string Hlsl(byte[] spirv, bool frag, string name)
     {
         cross ??= Cross.GetApi();
@@ -411,6 +412,7 @@ public static unsafe class Dx
     {
         var srv = stackalloc ID3D11ShaderResourceView*[10]; var smp = stackalloc ID3D11SamplerState*[10];
         int pf = 1 - fi;
+        srv[0] = (ID3D11ShaderResourceView*)(Gpu.texSky?.dxsrv ?? 0); smp[0] = (ID3D11SamplerState*)(Gpu.texSky?.dxsmp ?? 0);
         srv[1] = (ID3D11ShaderResourceView*)(Gpu.texBlocks?.dxsrv ?? 0); smp[1] = blockPoint;
         srv[2] = shadowPass ? null : shadowSrv; smp[2] = shadowCmp;
         srv[3] = (ID3D11ShaderResourceView*)(Gpu.texNoise?.dxsrv ?? 0); smp[3] = (ID3D11SamplerState*)(Gpu.texNoise?.dxsmp ?? 0);
@@ -419,6 +421,7 @@ public static unsafe class Dx
         srv[7] = (ID3D11ShaderResourceView*)(Gpu.texCloud?.dxsrv ?? 0); smp[7] = (ID3D11SamplerState*)(Gpu.texCloud?.dxsmp ?? 0);
         srv[8] = (ID3D11ShaderResourceView*)(Gpu.texItems?.dxsrv ?? 0); smp[8] = (ID3D11SamplerState*)(Gpu.texItems?.dxsmp ?? 0);
         srv[9] = (ID3D11ShaderResourceView*)(Gpu.texEntities?.dxsrv ?? 0); smp[9] = (ID3D11SamplerState*)(Gpu.texEntities?.dxsmp ?? 0);
+        ctx->PSSetShaderResources(0, 1, &srv[0]); ctx->PSSetSamplers(0, 1, &smp[0]);
         ctx->PSSetShaderResources(1, 9, &srv[1]); ctx->VSSetShaderResources(1, 9, &srv[1]);
         ctx->PSSetSamplers(1, 9, &smp[1]); ctx->VSSetSamplers(1, 9, &smp[1]);
         var cs = drawingCloudSh ? null : cloudSh.srv; var ls = linClamp; ctx->PSSetShaderResources(15, 1, &cs); ctx->PSSetSamplers(15, 1, &ls);

@@ -59,7 +59,7 @@ public static unsafe partial class Gpu
     sealed class Ring { public Buffer buf; public DeviceMemory mem; public byte* ptr; public ulong size, off; }
     static readonly List<Ring>[] rings = { new(), new() }; static readonly int[] ringCur = new int[FIF];
     static readonly Buffer[] ubo = new Buffer[FIF]; static readonly DeviceMemory[] uboMem = new DeviceMemory[FIF]; static readonly float*[] uboPtr = new float*[FIF];
-    public const int UBO_FLOATS = 2296; // (156 + the dry masks of vessels afloat: 80 + 4 + 2048, + the clouds' shadow map: 8)
+    public const int UBO_FLOATS = 2588; // (+ the sky's bodies: 36 + 256) (156 + the dry masks of vessels afloat: 80 + 4 + 2048, + the clouds' shadow map: 8)
     static readonly List<GAlloc>[] pendFree = { new(), new() };
 
     // mesh heap
@@ -67,7 +67,7 @@ public static unsafe partial class Gpu
     public static long HeapUsed;
 
     // textures bound at fixed slots: 1 block array, 2 shadow cascades, 3 noise, 4 font, 5/6 previous frame colour / distance
-    public static GTex texBlocks, texNoise, texFont, texCloud, texItems, texEntities;
+    public static GTex texBlocks, texNoise, texFont, texCloud, texItems, texEntities, texSky;
     // post-processing pipelines (created by Renderer.InitGpu)
     public static Pipe pBloomPre, pBloomDown, pBloomUp, pComposite, pCloud, pCloudResolve, pCloudShadow;
     public static string Cache => CacheDir;

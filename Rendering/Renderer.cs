@@ -73,6 +73,7 @@ public static class Renderer
         Gpu.texEntities = Gpu.MakeTexture(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, 4, (uint)et.W, (uint)et.H, 1, (uint)Math.Max(1, et.Count), new[] { et.Layers }, Filter.Nearest, Filter.Nearest, SamplerMipmapMode.Nearest, SamplerAddressMode.ClampToEdge);
         // 128^3 cloud noise (cached on disk after the first start) and its mips (far-off pixels: cloud shadows and the clouds from orbit)
         Gpu.texCloud = Gpu.MakeTexture(ImageType.Type3D, ImageViewType.Type3D, Format.R8G8B8A8Unorm, 4, CloudNoise.S, CloudNoise.S, CloudNoise.S, 1, CloudNoise.Mips(CloudNoise.Get(Gpu.Cache)), Filter.Linear, Filter.Linear, SamplerMipmapMode.Linear, SamplerAddressMode.Repeat);
+        { int nm = 0; for (int s = Orrery.MapW; s >= 4; s >>= 1) nm++; Gpu.SetSky(Enumerable.Range(0, nm).Select(k => new byte[(Orrery.MapW >> k) * (Orrery.MapH >> k) * 4]).ToArray(), 1); } // (until a world has its own)
         // 64^3 tiling noise (does not depend on the seed, so it is built once at startup)
         Gpu.texNoise = Gpu.MakeTexture(ImageType.Type3D, ImageViewType.Type3D, Format.R8Unorm, 1, 64, 64, 64, 1, new[] { NoiseVolume.Build() }, Filter.Linear, Filter.Linear, SamplerMipmapMode.Nearest, SamplerAddressMode.Repeat);
         // highlight box indices (36 triangle + 24 line indices)

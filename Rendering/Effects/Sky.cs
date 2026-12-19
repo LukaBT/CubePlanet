@@ -6,13 +6,15 @@ namespace CubePlanet;
 /// <summary>Sun position, time of day, atmosphere / cloud layer heights and the ambient wind drift.</summary>
 public static class Sky
 {
-    // sun orbits in a plane tilted from the planet's equator
-    internal static readonly V3 SA = new(1, 0, 0); internal static V3 SB = M.Nrm(new V3(0, Math.Sin(.41), -Math.Cos(.41))); public static V3 SUN = new(1, 0, 0); public static double SUNA;
-    public static void SetTilt(double v) { double t = v * PI / 180; SB = M.Nrm(new V3(0, Math.Sin(t), -Math.Cos(t))); }
+    /// <summary>The way to the sun; how far round it is (radians: the time of day, see Orrery.SunAt); the days since the world began (the time of year).</summary>
+    public static V3 SUN = new(1, 0, 0); public static double SUNA, Day;
+    public static void SetTilt(double v) => Orrery.Tilt = v * PI / 180;
+    /// <summary>Time goes on by so much of a day. (A planet that keeps one side to its sun: the sun stands still, the stars and the year go on.)</summary>
+    public static void Pass(double days) { Day += days; if (!World.Planet.Locked) SUNA += days * 2 * Math.PI; }
     /// <summary>Is the sun seen from world point p, the planet not in the way (its shadow is the cylinder behind it)?</summary>
     public static bool Sunlit(V3 p) { double b = M.Dot(p, SUN); return b > 0 || (p - SUN * b).Len > World.R; }
-    public static void SunVec() { double c = Math.Cos(SUNA), s = Math.Sin(SUNA); SUN = new V3(SA.X * c + SB.X * s, SA.Y * c + SB.Y * s, SA.Z * c + SB.Z * s); }
-    internal static double NoonAng() { double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); if (r == 0) r = 1; V3 g = new(C.x / r, C.y / r, C.z / r); return Math.Atan2(M.Dot(g, SB), M.Dot(g, SA)); }
+    public static void SunVec() { Orrery.Season(); SUN = Orrery.SunAt(SUNA); }
+    internal static double NoonAng() { double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); if (r == 0) r = 1; V3 g = new(C.x / r, C.y / r, C.z / r); return Math.Atan2(g.Z, g.X); }
     public static double LocalHour() { double h = 12 + ((SUNA - NoonAng()) / (2 * PI)) * 24; return ((h % 24) + 24) % 24; }
     public static void SetHour(double h) { SUNA = NoonAng() + (h - 12) / 24 * 2 * PI; SunVec(); }
 

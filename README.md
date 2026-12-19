@@ -1174,7 +1174,7 @@ rule gives Venus 9.1 km (really 11) and the Moon 11.4 (10.8). Nothing is higher 
 * On the start screen: PLANET (earth, venus, mars, mercury, a universe's number or `universe:star:planet`), RANDOM, WITH LIFE, UNIVERSE (one at random, at
   its home). Commands: `--planet WHAT`, `--planets U[:S]` (stars with their planets and moons), `--stars U[:S]` (the nearest stars),
   `--planetmap FILE.png` (a map, with figures beside the real Earth's), `--planetat LAT,LON`, `--findearth N`, `--findseed N`.
-* Not yet: the sun's size, colour and path in the sky are still Earth's, years have no seasons, and seas are water only.
+* Not yet: seas are water only.
 
 ## The universe from one number (2026-12-19)
 
@@ -1193,7 +1193,7 @@ body and its ground, and is asked for each thing apart (`Topic`), so a later rul
 * Of 10.9 million planets 6.8 % have life; the one most like Earth among them is 54991:4:4 (306 km, 14 C, 65 % sea).
 * A world saves its planet's values, its place and the number of the rules (`PlanetDef.Rules`: 2; worlds without it 1), so it stays as it is if rules change.
   Addresses `universe:star:planet` from before this are other planets now (worlds made from them keep theirs).
-* Not yet: the right sun, planets and moons in the sky, flying from one to another, loose rocks, travel between stars.
+* Not yet: flying from one to another, loose rocks, travel between stars.
 
 ## Worlds on moons (2026-12-19)
 
@@ -1211,6 +1211,25 @@ moon has a planet's values and `Orbit` (its planet, how far, how oval, how tilte
   (W A S D, Space, Shift). Double Space flies as always. Without air nothing slows a fall.
 * Without air the sunlight is white to the horizon and ends at once behind it. The middle of the side facing the planet is latitude 0, longitude 0.
 * Loose rocks under 200 m are in the lists only.
+
+## The sky of every world (2026-12-19)
+
+`Worlds/Orrery.cs` works out where the sun, planets and moons stand from their orbits and the days since the world began (`Sky.Day`, saved as "sky_day"); `sky.frag`
+draws them. One game day is one of the planet's own days, so a month and a year have as many as they should (Earth: 29.8 and 366).
+
+* **The sun** rises in the east (until now it rose in the west; old worlds open at the hour they were saved at) and stands higher in summer than in winter by
+  the planet's tilt. Its size, colour and strength follow from the star and the distance. An eye gets used to weak light, so the picture is darkened only by
+  strength^0.3; solar panels get the real share (3.7 % at Jupiter, at most three times Earth's). Planets that keep one side to their star have a sun that never moves.
+* **Moons and planets** show phases, come up later every day and cover each other. Near ones are drawn from a map of their own ground, made by the same generator
+  (Mars over Phobos is the Mars one would land on), giants with belts and a storm; far ones are points as bright as they would be. The stars turn with the sky.
+* **On a moon** its planet stands still over latitude 0, longitude 0 and goes through its phases once a day. From Io the sun is behind Jupiter for 5 % of every day.
+* **Eclipses**: the covered share of the sun is taken from its light, the sky's and the panels'. Night light comes from the brightest body there is: none at new
+  Moon, much under a full Jupiter.
+* **Sizes**: small discs, the sun too, are drawn up to 3.5 times as wide as they are, big ones as they are.
+* **Air** colours the sky: blue when clear, tan over Mars with a blue dusk, yellow over Venus, orange over Titan. Without air shadows are nearly black.
+* `OrreryTest` checks it against the real sky: the Moon 0.51 to 0.57 degrees wide, Jupiter 19.5 from Io (really 19.6), Venus never over 46 degrees from the sun (47).
+* CP_PLAY: `see=NAME,degrees up,m high,sun's height`, `day=N`, `sun=DEGREES`.
+* Not yet: rings, the planets' own surface clouds moving, animals and crops minding the seasons.
 
 ## World generation (v2)
 * **Terrain:** erosion noise decides flat vs rugged regions, domain-warped ridged noise gives sharper peaks, valleys are cut

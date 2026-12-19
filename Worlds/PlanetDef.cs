@@ -138,6 +138,9 @@ public sealed record PlanetDef
     public double GameYear => 365.256 * 86400 * Math.Sqrt(Math.Pow(Distance, 3) / Star.Mass) / Math.Sqrt(Scale);
     public double GameDay => Day * 3600 / Math.Sqrt(Scale);
 
+    /// <summary>Its year, life-size (hours). One so near its star that it turns once a year keeps one side to it: its sun never moves.</summary>
+    public double YearHours => 365.256 * 24 * Math.Sqrt(Math.Pow(Distance, 3) / Star.Mass);
+    public bool Locked => !IsMoon && Math.Abs(Day / YearHours - 1) < .02;
     public bool IsEarth => this with { At = null, Rules = RulesNow } == new PlanetDef { Seed = Seed, Scale = Scale };
     /// <summary>Earth in a universe so many times smaller that its radius is this (blocks): 300,000 is the game's own.</summary>
     public static PlanetDef Earth(double radius, int seed) => new() { Seed = seed, Scale = EarthKm * 1000 / radius };

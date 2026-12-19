@@ -17,7 +17,7 @@ void main(){
   if(m.x>0.&&(m.x<sd||sd>60000.)){hT=m.x;vec3 p=ro+d*hT,pu=normalize(p);float se=dot(uS,pu);
    float al=smoothstep(.02,.45,cDensL(p,.5,hT))*smoothstep(.03,.25,abs(dot(d,pu)));
    float cosT=dot(d,uS),ph=mix(hg(cosT,.6),hg(cosT,-.25),.35)*12.566,dayF=smoothstep(-.16,.3,se);
-   vec3 c=sunCol(se)*2.7*(.5*ph+.4)*(1.-.5*uStorm)+mix(vec3(.03,.04,.08),vec3(.5,.6,.85),dayF)*(1.-.45*uStorm);
+   vec3 c=sunCol(se)*2.7*(.5*ph+.4)*(1.-.5*uStorm)+mix(vec3(.03,.04,.08),vec3(.5,.6,.85)*uSk[0].rgb,dayF)*(1.-.45*uStorm);
    hc=vec4(tmap(c),al);}
   o=vec4(hc.rgb,hc.a*hiW);oD=min(hT,60000.);if(hiW>=1.)return;} // (the distances are half floats, 65,504 at most: from 90 km up the ground's and the clouds' both overflowed and the clouds were left out)
  vec2 a=rs(ro,d,uRc1),b=rs(ro,d,uRc0);float t0,t1;
@@ -43,7 +43,7 @@ void main(){
    const float sig=.13;
    float beer=exp(-ld*sig*1.8),pw=1.-exp(-ld*sig*3.),ms=exp(-ld*sig*.3)*.4; // Beer-Lambert, powder (dark edges facing away), cheap multiple scattering
    float dayF=smoothstep(-.16,.3,se);
-   vec3 amb=mix(vec3(.03,.04,.08),vec3(.5,.6,.85),dayF)*(.25+.75*h*h);
+   vec3 amb=mix(vec3(.03,.04,.08),vec3(.5,.6,.85)*uSk[0].rgb,dayF)*(.25+.75*h*h);
    vec3 lc=sunCol(se)*2.7*(beer*mix(1.,pw*2.,.5)*ph+ms)*(1.-.5*uStorm)+amb*(1.-.45*uStorm);
    float tr=exp(-dn*sig*dt);L+=T*lc*(1.-tr);T*=tr;}
  }

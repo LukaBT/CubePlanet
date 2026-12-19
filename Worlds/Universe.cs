@@ -209,6 +209,8 @@ public static class Universe
     };
     static List<PlanetDef> SunMoons(PlanetDef p) => SunMoonList.Where(m => m.planet == p.At.Planet).Select((m, i) => p with { At = p.At with { Moon = i + 1 }, Round = new(p, m.km, m.oval, m.tilt), Name = m.name, Kind = m.kind, Mass = m.mass > 0 ? m.mass : PlanetDef.MassOf(m.radius, m.kind, m.iron), Iron = m.iron, Water = 0, Air = m.air,
         Day = Orbit.Month(m.km, p.Mass) / 3600, Tilt = m.tilt, Seed = Ground(Child((uint)p.At.Universe, Topic.Moon, p.At.Planet * 100 + i)) }).ToList();
+    /// <summary>Where one of the Sun's planets is, by its name (null: none of them).</summary>
+    public static Place RealPlace(string name) { int i = Array.FindIndex(SunPlanets, q => q.Name == name); return i < 0 ? null : new(1, Sun, i + 1); }
     /// <summary>The seed of the ground of one of the Sun's planets.</summary>
     static int SunSeed(int universe, int planet) { var r = new Rng((uint)universe, 0, (uint)planet + 1000u); int s = (int)(r.Next() >> 33); return s == 0 ? 1 : s; }
     /// <summary>A universe whose Earth has this ground seed (0: none has).</summary>

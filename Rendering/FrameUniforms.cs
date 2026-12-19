@@ -75,14 +75,14 @@ public static class FrameUniforms
                 sx = cx / cw * .5 + .5; sy = cy / cw * .5 + .5;
                 double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), se = (SUN.X * C.x + SUN.Y * C.y + SUN.Z * C.z) / r;
                 double off = Math.Max(Math.Max(-sx, sx - 1), Math.Max(-sy, sy - 1));
-                rk = 1.6 * M.Sm(-.05, .15, se) * (1 - M.Sm(0, .6, off)) * M.Sm(.02, .5, Air); // sunset colour fades with the air
+                rk = 1.6 * M.Sm(-.05, .15, se) * (1 - M.Sm(0, .6, off)) * M.Sm(.02, .5, Air) * (1 - Orrery.Eclipse); // sunset colour fades with the air
             }
         }
         UB[140] = (float)sx; UB[141] = (float)sy; UB[142] = (float)rk; UB[143] = SET.bloom > .5 ? .14f : 0;
         UB[144] = SET.fxaa > .5 ? 1 : 0; UB[145] = shN; UB[146] = (float)Math.Clamp(SET.rscale, .25, 1); UB[147] = (float)Air; // uAir
         V3U(148, windW[0], windW[1], windW[2]); UB[151] = SET.clouds < 1.5 ? 24 : SET.clouds < 2.5 ? 40 : 64;
         V3U(152, windD[0], windD[1], windD[2]); UB[155] = SET.clouds > 0 && Atmosphere.Cloudy ? 1 : 0;
-        CloudMap(); DryMasks();
+        CloudMap(); DryMasks(); Orrery.Uniforms(UB, 2296);
         Gpu.WriteUbo(UB);
         Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z);
     }

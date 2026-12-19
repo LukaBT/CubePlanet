@@ -8,17 +8,17 @@ float gAO=1.; // ambient occlusion of the current fragment (1 = open), set by th
 float gBl=0.; // block light (lamps) of the current fragment 0..1, set by the terrain shader
 // (uAT 0: a world without air, its sunlight white down to the horizon and gone at once behind it)
 vec3 sunTint(float se){return uAT<=0.?vec3(1.,.97,.91):mix(vec3(1.,.36,.1),vec3(1.,.95,.84),smoothstep(0.,.5,se));}
-vec3 sunCol(float se){return sunTint(se)*(uAT<=0.?smoothstep(-.008,.008,se):smoothstep(-.07,.12,se));}
+vec3 sunCol(float se){return sunTint(se)*uSk[0].rgb*(uAT<=0.?smoothstep(-.008,.008,se):smoothstep(-.07,.12,se));}
 vec3 tmap(vec3 c){c*=.9;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 // analytic sky radiance seen along d by a viewer whose local up is 'up' (sun direction s)
 vec3 skyCol(vec3 d,vec3 up,vec3 s){
  float mu=dot(d,up),se=dot(s,up),sd=max(dot(d,s),0.);
  float day=smoothstep(-.14,.3,se),tw=1.-smoothstep(0.,.42,abs(se+.03)),k=pow(1.-clamp(mu,0.,1.),2.6);
- vec3 zen=mix(vec3(.004,.007,.02),vec3(.06,.18,.6),day),hor=mix(vec3(.012,.018,.04),vec3(.5,.68,.93),day);
+ vec3 zen=mix(vec3(.004,.007,.02),uSk[1].rgb*uSk[0].rgb,day),hor=mix(vec3(.012,.018,.04),uSk[2].rgb*uSk[0].rgb,day);
  vec3 c=mix(zen,hor,k);
- c+=tw*k*(vec3(1.1,.4,.12)*(.2+.8*pow(sd,3.))+vec3(.16,.1,.26)*(1.-sd)*.5);
+ c+=tw*k*(uSk[3].rgb*(.2+.8*pow(sd,3.))+vec3(.16,.1,.26)*(1.-sd)*.5)*uSk[0].rgb;
  float dl=smoothstep(-.1,.2,se);
- c+=dl*(pow(sd,18.)*vec3(1.,.8,.55)*.3+pow(sd,300.)*vec3(1.,.9,.75)*1.5);
+ c+=dl*(pow(sd,18.)*vec3(1.,.8,.55)*.3+pow(sd,300.)*vec3(1.,.9,.75)*1.5)*uSk[0].rgb;
  c*=mix(1.,.7,clamp(-mu*3.,0.,1.));
  c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*.75,uOvc*.85);c+=uFlash*vec3(.5,.55,.8)*(.3+.7*k);
  return c;}
@@ -60,12 +60,12 @@ float cloudSh(vec3 wp,float dist){if(uCloudOn<.5)return 1.;float rm=uRc0+(uRc1-u
 // gSE: the sun's height to use instead of its height over the planet at the point (a vessel's outside: eclSE)
 float gSE=-9.;
 vec3 lightIt(vec3 alb,vec3 n,vec3 up,vec3 wp,float sky,float sh,float dist){
- float se=gSE>-8.?gSE:dot(uS,up),dayF=smoothstep(-.16,.3,se),tw=1.-smoothstep(0.,.42,abs(se+.03));
+ float se=gSE>-8.?gSE:dot(uS,up),dayF=smoothstep(-.16,.3,se)*uSk[5].w /* (the sun covered: as by night) */,tw=1.-smoothstep(0.,.42,abs(se+.03));
  vec3 dir=sunCol(se)*2.7*max(dot(n,uS),0.)*sh*cloudSh(wp,dist)*(1.-.8*uOvc);
- vec3 ambS=mix(vec3(.05,.07,.15),vec3(.5,.62,.9),dayF)+vec3(.3,.13,.06)*tw*.3;
- vec3 ambG=mix(vec3(.03,.035,.06),vec3(.3,.27,.22),dayF);
+ vec3 ambS=mix(vec3(.05,.07,.15),uSk[4].rgb*uSk[0].rgb,dayF)+(uAT<=0.?vec3(0.):vec3(.3,.13,.06)*tw*.3*uSk[0].rgb);
+ vec3 ambG=mix(vec3(.03,.035,.06),vec3(.3,.27,.22)*uSk[0].rgb,dayF);
  vec3 amb=mix(ambG,ambS,dot(n,up)*.5+.5)*mix(.08,1.,sky)*gAO;dir*=.55+.45*gAO;
- vec3 moon=vec3(.12,.16,.3)*max(dot(n,-uS),0.)*(1.-dayF)*sky;
+ vec3 moon=uSk[8].rgb*max(dot(n,uSk[7].xyz),0.)*smoothstep(-.03,.12,dot(up,uSk[7].xyz))*(1.-dayF)*sky;
  vec3 lamp=vec3(1.,.78,.52)*1.6*gBl*gBl*gAO; // block light (lamps)
  return alb*(dir+amb*(1.-.3*uOvc)+moon+lamp+uFlash*vec3(.9,.95,1.2)*sky);}
 // a vessel's outside: the sun up (0.5) unless the planet hides it (in its shadow's cylinder behind it, soft at the edge: -0.3)
@@ -144,7 +144,7 @@ vec3 waterShade(vec3 wp,vec3 V,vec3 n,vec3 up,vec3 alb,float dist,float dep,out 
  float cs=max(dot(-V,nw),0.);
  bool rl=gRing>=0.;float se=dot(uS,gLU),dayF=rl?gRing:smoothstep(-.16,.3,se),dd=smoothstep(.04,.9,dep);
  vec3 wc=mix(vec3(.04,.46,.47),vec3(.01,.06,.2),dd);wc=mix(wc,alb*.7,.25);wc*=1.-.4*uStorm;
- vec3 body=(rl?lightRing(wc,nw,up,1.,gRing):lightIt(wc,nw,gLU,wp,1.,1.,dist))*.85+wc*.12*dayF*(1.-dd);
+ vec3 body=(rl?lightRing(wc,nw,up,1.,gRing):lightIt(wc,nw,gLU,wp,1.,1.,dist))*.85+wc*.12*dayF*(1.-dd)*(rl?vec3(1.):uSk[0].rgb);
  float foam=0.;
  if(topF>.9&&lod>0.){ // (foam fades out by 220 m)
   foam=smoothstep(.76,.9,texture(uN,gNP*.45+vec3(T*.02,-T*.015,0.)).r)*(1.-smoothstep(.1,.2,dep))*.6;
@@ -187,7 +187,7 @@ vec3 glassIce(vec3 wp,vec3 V,vec3 n,vec3 up,vec4 c,float L,float dist,float sky,
   float nz=texture(uN,wp*.035).r,nv=texture(uN,wp*.11+.3).r;
   float crack=(1.-smoothstep(0.,.03,abs(nv-.5)))*lodf,frost=smoothstep(.55,.8,texture(uN,wp*.5).r)*lodf;
   vec3 base=alb*mix(.8,1.15,nz);base=mix(base,vec3(.9,.95,1.),frost*.45+crack*.5);
-  vec3 col=lightIt(base,n,up,wp,sky,1.,dist)+base*(.18+.2*dayF)*sky;
+  vec3 col=lightIt(base,n,up,wp,sky,1.,dist)+base*(.18+.2*dayF*uSk[0].rgb)*sky;
   col=mix(col,refl,fr*.85)+sc*(pow(rs,90.)*3.+pow(rs,12.)*.12)*(1.-.5*crack);
   al=min(mix(.7,.95,fr)+crack*.15+frost*.08,.98);return col;}
  float fm=smoothstep(.8,1.,c.a);
