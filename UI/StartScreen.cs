@@ -62,7 +62,7 @@ public static partial class UI
             y += rh;
         }
         {   // what planet that is
-            string key = planetStr + "|" + radiusStr + "|" + seedStr; if (pickedFor != key) { pickedFor = key; var q = PickedPlanet(out string why); pickedBad = why != null || q?.Kind == PlanetKind.Gas; pickedText = why ?? (q ?? PlanetDef.Earth(double.TryParse(radiusStr, out double er) && er >= 200 ? er : 1200, 1)).Text; if (q?.At != null) { int moons = Universe.Moons(q).Count; pickedText += moons == 0 ? ", no moons" : moons == 1 ? ", 1 moon" : $", {moons} moons"; } }
+            string key = planetStr + "|" + radiusStr + "|" + seedStr; if (pickedFor != key) { pickedFor = key; var q = PickedPlanet(out string why); pickedBad = why != null || q?.Kind == PlanetKind.Gas; pickedText = why ?? (q ?? PlanetDef.Earth(double.TryParse(radiusStr, out double er) && er >= 200 ? er : 1200, 1)).Text; if (q?.At != null && !q.IsMoon) { int moons = Universe.Moons(q).Count; pickedText += moons == 0 ? ", no moons" : moons == 1 ? ", 1 moon" : $", {moons} moons"; } }
             int cut = pickedText.Length > 84 ? pickedText.LastIndexOf(", ", 84) + 1 : 0; void Line(string t, double ly) => Text(t.Trim().ToUpperInvariant(), lx + 6 * s, ly, s, pickedBad ? 1 : .6f, pickedBad ? .5f : .85f, pickedBad ? .4f : .7f); // (two lines when it is long)
             Line(cut > 0 ? pickedText[..cut] : pickedText, y + 3 * s); if (cut > 0) Line(pickedText[cut..], y + 13 * s); double px = lx + 90 * s + lw * .5 + 6 * s;
             if (Button("RANDOM", px, y - rh, 58 * s, rh - 2 * s, .35f, .35f, .55f)) RandomPlanet(false); if (Button("WITH LIFE", px + 62 * s, y - rh, 66 * s, rh - 2 * s, .3f, .5f, .35f)) RandomPlanet(true); if (Button("UNIVERSE", px + 132 * s, y - rh, 62 * s, rh - 2 * s, .3f, .4f, .6f)) planetStr = (1 + pick.Next(999999)).ToString(); y += rh + (cut > 0 ? 10 * s : 0);
@@ -70,7 +70,7 @@ public static partial class UI
         if (Button("CREATE", lx + 90 * s, y + 2 * s, 80 * s, rh, .3f, .5f, .8f)) { OnStart?.Invoke(null); return; }
         y += rh + 14 * s;
         Text("TAB SWITCHES FIELD, ENTER CREATES (RADIUS 200-10000000). WORLDS SAVE EVERY MINUTE AND ON EXIT.", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
-        Text("PLANET: EARTH, MARS, VENUS, MERCURY, A UNIVERSE (414: ITS HOME), UNIVERSE:STAR:PLANET (414:1:2)", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
+        Text("PLANET: EARTH, MARS, MOON, A UNIVERSE (414: ITS HOME), UNIVERSE:STAR:PLANET:MOON (414:0:2:3)", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
         Text("SAVED IN " + WorldSave.Root.ToUpperInvariant(), cx, y, s * .9, .5f, .6f, .7f, 1, true); y += 20 * s;
         string[] help = { "WASD WALK  SPACE JUMP (DOUBLE TAP = FLY)  CTRL OR DOUBLE TAP W SPRINT  SHIFT SNEAK/DOWN",
             "WHEEL OR 1-9,0 HOTBAR   LMB BREAK   RMB PLACE / USE   MMB PICK BLOCK   E INVENTORY", "V PLAYER/FREE CAMERA   F FLY   O PLANET ORBIT VIEW",

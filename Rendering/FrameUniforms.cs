@@ -47,7 +47,7 @@ public static class FrameUniforms
     {
         Array.Copy(C.vp, 0, UB, 0, 16); Array.Copy(cas[0].LV, 0, UB, 16, 16);
         V3U(32, SUN.X, SUN.Y, SUN.Z); UB[35] = (float)R;
-        V3U(36, C.x, C.y, C.z); UB[39] = (float)Atmosphere.Top; // height of the air (glow and aurora shell)
+        V3U(36, C.x, C.y, C.z); UB[39] = Atmosphere.Airless ? 0 : (float)Atmosphere.Top; // height of the air (glow and aurora shell); 0: none
         V3U(40, cloudDrift[0], cloudDrift[1], cloudDrift[2]); UB[43] = (float)(tn % 1000);
         V3U(44, windDir.X, windDir.Y, windDir.Z); UB[47] = (float)fogK;
         V3U(48, C.f.X, C.f.Y, C.f.Z); UB[51] = (float)Math.Tan(C.fov / 2);

@@ -16,19 +16,16 @@ public sealed record Place(int Universe, long Star, int Planet, int Moon = 0)
 /// too small for that, still big enough for the planets' round chunks. Rock: smaller, a loose rock of plain cubes.</summary>
 public enum MoonShape { Round, Lumpy, Rock }
 
-/// <summary>A moon: what it is (the same values as a planet's, its star and sunlight its planet's) and its orbit round its planet (life-size km, how
-/// oval, degrees to its planet's equator). It always turns the same side to its planet: its day is its month.</summary>
-public sealed record Moon(PlanetDef Body, PlanetDef Planet, double Km, double Oval, double Tilt)
+/// <summary>A moon's way round its planet (life-size km, how oval, degrees to its planet's equator). It always turns the same side to its planet, the
+/// one round latitude 0, longitude 0: its day is its month.</summary>
+public sealed record Orbit(PlanetDef Planet, double Km, double Oval, double Tilt)
 {
-    public const double RoundFrom = 10000, GridFrom = 200;
-    public MoonShape Shape => Body.GameRadius >= RoundFrom ? MoonShape.Round : Body.GameRadius >= GridFrom ? MoonShape.Lumpy : MoonShape.Rock;
-    /// <summary>Once round its planet (s, life-size).</summary>
+    /// <summary>Once round (s, life-size).</summary>
     public static double Month(double km, double planetMass) => 2 * Math.PI * Math.Sqrt(km * km * km / (398600.4 * planetMass));
-    public double GameKm => Km / Body.Scale;
-    public double GameMonth => Month(Km, Planet.Mass) / Math.Sqrt(Body.Scale);
-    /// <summary>How far from it its own gravity counts more than its planet's (km in the game).</summary>
-    public double GameReachKm => GameKm * Math.Pow(Body.Mass / Planet.Mass, .4);
-    public string Text => $"{Body.Name}: {(Shape == MoonShape.Round ? "" : Shape == MoonShape.Lumpy ? "lumpy " : "loose ")}{Body.Look.ToString().ToLowerInvariant()} {Body.Kind.ToString().ToLowerInvariant()} moon{(Body.Life ? " with life" : "")}, radius {PlanetDef.Length(Body.GameRadius)}, {(Body.Gravity < .1 ? $"{Body.Gravity:0.0000}" : $"{Body.Gravity:0.00}")} m/s2, {Body.Temp - 273.15:0} C, {Body.AirText}, {GameKm:N0} km away, round in {(GameMonth < 86400 ? $"{GameMonth / 3600:0.0} hours" : $"{GameMonth / 86400:0.0} days")}";
+    public double GameKm => Km / Planet.Scale;
+    public double GameMonth => Month(Km, Planet.Mass) / Math.Sqrt(Planet.Scale);
+    public System.Text.Json.Nodes.JsonObject Save() => new() { ["planet"] = Planet.Save(), ["km"] = Km, ["oval"] = Oval, ["tilt"] = Tilt };
+    public static Orbit Load(System.Text.Json.Nodes.JsonNode j) => j is System.Text.Json.Nodes.JsonObject ? new(PlanetDef.Load(j["planet"]), (double)j["km"], (double)j["oval"], (double)j["tilt"]) : null;
 }
 
 /// <summary>
@@ -140,9 +137,9 @@ public static class Universe
     /// <summary>A planet's moons, the nearest first. They stay between where its tides would tear them apart and where its star's pull would take them
     /// (a third of the way to the edge of its own). Giants made theirs from the disc round them: up to five big ones, each 3 to 200 millionths of
     /// their planet. A rock planet has a big one only if something hit it hard. Small ones were caught, or are crumbs close in.</summary>
-    public static List<Moon> Moons(PlanetDef p)
+    public static List<PlanetDef> Moons(PlanetDef p)
     {
-        var l = new List<Moon>(); if (p.At == null || p.At.Moon != 0) return l; if (p.At.Star == Sun) return SunMoons(p);
+        var l = new List<PlanetDef>(); if (p.At == null || p.IsMoon) return l; if (p.At.Star == Sun) return SunMoons(p);
         double lit = Math.Sqrt(p.Star.Light), rp = p.RadiusE * PlanetDef.EarthKm, hill = p.Distance * 149.598e6 * (1 - p.Oval) * Math.Cbrt(p.Mass / (3 * p.Star.Mass * 332946)), far = .33 * hill;
         bool gas = p.Kind == PlanetKind.Gas, icy = p.Distance > Snow * lit; double near = (gas ? 2.3 : 2.9) * rp;
         if (p.Distance < Locked * lit || far < near * 1.3) return l; // (one that keeps a side to its star has lost its moons to the tides)
@@ -167,7 +164,7 @@ public static class Universe
         {
             var (km, mass, kind, oval, tilt) = f[i]; var at = p.At with { Moon = i + 1 }; ulong own = Child(seed, Topic.Moon, i + 1); var q = new Rng(own, Topic.What); bool big = mass > .004;
             double iron = kind == PlanetKind.Ice || !big ? .3 : q.In(.04, .33), water = !big ? 0 : kind == PlanetKind.Ice ? q.In(0, .5) * mass : mass * Math.Exp(1.1 * q.N() + 1.4 * Math.Log(Math.Max(.05, p.Distance / lit))), air = big && q.U() < .4 ? mass / .0225 * Math.Exp(.3 + .8 * q.N()) : 0; if (water < .02) water = 0;
-            l.Add(new(p with { At = at, Name = at.Text.Replace(':', '-'), Kind = kind, Mass = mass, Iron = iron, Water = water, Air = air, Day = Moon.Month(km, p.Mass) / 3600, Tilt = tilt, Seed = Ground(own) }, p, km, oval, tilt));
+            l.Add(p with { At = at, Round = new(p, km, oval, tilt), Name = at.Text.Replace(':', '-'), Kind = kind, Mass = mass, Iron = iron, Water = water, Air = air, Day = Orbit.Month(km, p.Mass) / 3600, Tilt = tilt, Seed = Ground(own) });
         }
         return l;
     }
@@ -210,8 +207,8 @@ public static class Universe
         (8, "Triton", .00358, 0, PlanetKind.Ice, .3, 0, 354800, 0, 157),
         (8, "Nereid", 0, 170, PlanetKind.Ice, .3, 0, 5513800, .751, 7),
     };
-    static List<Moon> SunMoons(PlanetDef p) => SunMoonList.Where(m => m.planet == p.At.Planet).Select((m, i) => new Moon(p with { At = p.At with { Moon = i + 1 }, Name = m.name, Kind = m.kind, Mass = m.mass > 0 ? m.mass : PlanetDef.MassOf(m.radius, m.kind, m.iron), Iron = m.iron, Water = 0, Air = m.air,
-        Day = Moon.Month(m.km, p.Mass) / 3600, Tilt = m.tilt, Seed = Ground(Child((uint)p.At.Universe, Topic.Moon, p.At.Planet * 100 + i)) }, p, m.km, m.oval, m.tilt)).ToList();
+    static List<PlanetDef> SunMoons(PlanetDef p) => SunMoonList.Where(m => m.planet == p.At.Planet).Select((m, i) => p with { At = p.At with { Moon = i + 1 }, Round = new(p, m.km, m.oval, m.tilt), Name = m.name, Kind = m.kind, Mass = m.mass > 0 ? m.mass : PlanetDef.MassOf(m.radius, m.kind, m.iron), Iron = m.iron, Water = 0, Air = m.air,
+        Day = Orbit.Month(m.km, p.Mass) / 3600, Tilt = m.tilt, Seed = Ground(Child((uint)p.At.Universe, Topic.Moon, p.At.Planet * 100 + i)) }).ToList();
     /// <summary>The seed of the ground of one of the Sun's planets.</summary>
     static int SunSeed(int universe, int planet) { var r = new Rng((uint)universe, 0, (uint)planet + 1000u); int s = (int)(r.Next() >> 33); return s == 0 ? 1 : s; }
     /// <summary>A universe whose Earth has this ground seed (0: none has).</summary>
@@ -221,18 +218,18 @@ public static class Universe
     }
 
     // ---------- by what is typed
-    const string How = "a name (earth, mars), a universe's number (its home) or universe:star:planet";
-    /// <summary>"earth", "mars" ...; "414": that universe's home; "414:1:2": universe, star ("sun": the real one), planet. Null when there is none (why).</summary>
+    const string How = "a name (earth, mars, moon), a universe's number (its home) or universe:star:planet(:moon)";
+    /// <summary>"earth", "mars" ...; "414": that universe's home; "414:1:2" or "414:1:2:1": universe, star ("sun": the real one), planet, moon. Null when there is none (why).</summary>
     public static PlanetDef Find(string what, out string why)
     {
         why = null; what = what.Trim(); var p = what.Split(':'); bool Is(string name) => name.Equals(what, StringComparison.OrdinalIgnoreCase); if (p.Length == 1 && int.TryParse(what, out int home)) return Home(home);
         if (p.Length == 1)
         {   // (by its name, with whatever seed is typed for it: in no universe)
-            var s = Planets(1, Sun).FirstOrDefault(q => Is(q.Name)); if (s != null) return s with { At = null }; why = SunMoonList.Any(m => Is(m.name)) ? $"{what} is a moon: worlds on moons are not made yet" : $"no planet '{what}': give {How}"; return null;
+            var s = Planets(1, Sun).SelectMany(q => Moons(q).Prepend(q)).FirstOrDefault(q => Is(q.Name)); if (s != null) return s with { At = null }; why = $"no planet or moon '{what}': give {How}"; return null;
         }
         if (!int.TryParse(p[0], out int u) || !StarNumber(p[1], out long st)) { why = $"give {How}"; return null; }
         var l = Planets(u, st); if (p.Length == 2 || p.Length == 3 && p[2] == "") { why = $"star {p[1]} of universe {u} has {l.Count} planets: add :1 to :{l.Count}"; return null; }
         if (Place.Parse(what) is not { } at) { why = $"give {How}"; return null; } if (at.Planet > l.Count) { why = $"star {p[1]} of universe {u} has {l.Count} planets"; return null; }
-        var pl = l[at.Planet - 1]; if (at.Moon == 0) return pl; var moons = Moons(pl); why = at.Moon > moons.Count ? $"that planet has {(moons.Count == 0 ? "no moons" : $"{moons.Count} moon{(moons.Count == 1 ? "" : "s")}")}" : "worlds on moons are not made yet. " + moons[at.Moon - 1].Text; return null;
+        var pl = l[at.Planet - 1]; if (at.Moon == 0) return pl; var moons = Moons(pl); if (at.Moon <= moons.Count && moons[at.Moon - 1].Shape != MoonShape.Rock) return moons[at.Moon - 1]; why = at.Moon > moons.Count ? $"that planet has {(moons.Count == 0 ? "no moons" : $"{moons.Count} moon{(moons.Count == 1 ? "" : "s")}")}" : "too small for a world yet. " + moons[at.Moon - 1].Text; return null;
     }
 }

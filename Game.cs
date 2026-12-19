@@ -665,7 +665,7 @@ public class Game : GameWindow
             if (!turned && el >= Program.TurnAt) { turned = true; Camera.Turn(Math.PI, 0); }
             else if (turned && el < Program.TurnAt + 2 && ft > turnWorst) turnWorst = ft;
         }
-        if (loadDoneT < 0) { bool any = false; foreach (var c in World.chunks.Values) if (!c.built) { any = true; break; } if (!any && World.chunks.Count > 100) loadDoneT = (now - benchT0) / 1000; }
+        if (loadDoneT < 0) { bool any = false; foreach (var c in World.chunks.Values) if (!c.built && !c.core) { any = true; break; } if (!any && World.chunks.Count > 100) loadDoneT = (now - benchT0) / 1000; }
         if (now - benchT0 > 3000 && benchFrames == 0) { Entities.MergeMaxTicks = Entities.MergeTicks = Entities.MergePasses = 0; } // the slowest merge after the warm-up
         if (now - benchT0 > 3000) { UpOn = true; benchFrames++; benchWorst = Math.Max(benchWorst, ft); for (int i = 0; i < phaseSum.Length; i++) phaseSum[i] += prevPhase[i]; } else benchT0 = benchT0 + 0 * ft; // first 3 s = warm-up / loading
         if (Program.Shot != null && now - benchT0 >= Program.Bench * 1000 + 2900 && !shotDone) { Gpu.ShotPath = Program.Shot; shotDone = true; }

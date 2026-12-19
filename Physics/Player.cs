@@ -20,6 +20,12 @@ public static class PlayerPhysics
 
     // Gravity always points at the planet centre. Its strength follows the shell theorem for a uniform planet: inverse-square above the surface (R/r)^2, linear in depth below it (r/R)
     public static double GravK(double r) => (r >= R ? (R / r) * (R / r) : r / R) * (PlanetBody.Surface / PlanetBody.G0);
+    /// <summary>On a body with less gravity than this (m/s^2) and no air to speak of a step carries off into space: the suit's jets hold the walker
+    /// down (as if it were <see cref="SuitHold"/>), and a jump is let go of into free flight (SpaceTick), on a trajectory round the moon or away from it.</summary>
+    public const double WeakG = 1, SuitHold = 3;
+    public static bool Weak(V3 p) => PlanetBody.Surface < WeakG && VesselPhysics.DensityAt(p) < SpaceAir;
+    /// <summary>The fastest a body falls (m/s): 55 in air as at the sea, more in thin air, with none as fast as it gets.</summary>
+    static double Fastest(V3 p) { double d = VesselPhysics.DensityAt(p); return d > .6 ? 55 : d < 1e-4 ? 5000 : 55 * Math.Sqrt(1.225 / d); }
     internal static void UpdMode(V3 p)
     {
         double r = p.Len;
@@ -51,6 +57,7 @@ public static class PlayerPhysics
     public static void ToggleFly()
     {
         if (!P.on) return;
+        if (P.space && PlanetBody.Surface < WeakG && P.p.Len < R + HMAX * 2 + 2000) { EndSpace(false); P.fly = true; return; } // (after a jump off a small moon)
         if (FreeFall && !P.fly) { UI.Note("No flying here: you float along" + (P.ride != null ? " with " + P.ride.Name : "") + " (W A S D / Space / Shift push you)", 3); return; }
         P.fly = !P.fly; P.vu = 0;
     }
@@ -102,7 +109,12 @@ public static class PlayerPhysics
             P.vu -= 7 * gs * dt; if (jump) P.vu += 24 * dt; P.vu *= Math.Exp(-2.2 * dt); P.vu = Math.Max(-5, Math.Min(5, P.vu));
             if (jump && !P.head) P.vu = Math.Max(P.vu, 6.5);
         }
-        else { P.vu = Math.Max(-55, P.vu - Gravity * gs * dt); if (jump && P.gnd) P.vu = JumpSpeed; }
+        else if (Weak(P.p))
+        {
+            if (jump && P.gnd) { StartSpace(vh + g * RealJump); if (P.space) return; }
+            P.vu -= Math.Max(RealG * gs, SuitHold) * dt;
+        }
+        else { P.vu = Math.Max(-Fastest(P.p), P.vu - Gravity * gs * dt); if (jump && P.gnd) P.vu = JumpSpeed; }
         // climbing out of water like Minecraft: feet still in water, pushing against a wall (the bank) and jump held -> rise at climbing speed,
         // which lifts the feet over a 1 block high edge (the chest leaves the water earlier, so the swim lift alone stops too low)
         if (!P.fly && jump && feetWet && pushBlocked) P.vu = Math.Max(P.vu, 6);
@@ -149,7 +161,8 @@ public static class PlayerPhysics
     {
         int ride = Elevator.Update(dt, jump, sneak); if ((ride & 1) != 0) jump = false; if ((ride & 2) != 0) sneak = false; // elevator cars move (carrying the player); jump / sneak in one = ride
         int n = Math.Max(1, (int)Math.Ceiling(dt / .017)); double h = dt / n;
-        for (int i = 0; i < n; i++) PStep(h, fw, sd, jump, sneak, ctrl);
+        for (int i = 0; i < n && !P.space; i++) PStep(h, fw, sd, jump, sneak, ctrl);
+        if (P.space) { stepLag = 0; SyncCam(); return; } // (jumped off a small moon)
         Conveyor.CarryPlayer(dt); // standing on a conveyor belt carries the player
         stepLag *= Math.Exp(-dt * 14); if (stepLag < 1e-3) stepLag = 0;
         // standing on a vessel's blocks (in at its hatch, up its ladder): aboard it (Riding), whose collisions know its thin plates
@@ -229,6 +242,8 @@ public static class PlayerPhysics
                 {
                     V3 q = p0 + d * ((double)i / ns);
                     if (!Pcol(q, HW)) { last = q; continue; }
+                    // rising past a wall or a ledge (a jump off a small moon beside one): straight on up, the sideways speed lost
+                    V3 gu = UpVec(p0); double rise = M.Dot(P.vel, gu); if (rise > .3) { bool clear = true; for (double s = .25; clear && s < rise * dt; s += .25) clear = !Pcol(p0 + gu * s, HW); if (clear && !Pcol(p0 + gu * (rise * dt), HW)) { P.p = p0 + gu * (rise * dt); P.vel = gu * rise; SyncCam(); return; } }
                     double lo = 0, hi = 1; V3 a = last, b = q;
                     for (int j = 0; j < 8; j++) { double mid = (lo + hi) / 2; if (Pcol(a + (b - a) * mid, HW)) hi = mid; else lo = mid; }
                     P.p = a + (b - a) * lo; EndSpace(false); SyncCam(); return;

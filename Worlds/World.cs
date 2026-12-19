@@ -57,8 +57,8 @@ public static class World
     /// <param name="planet">terrain version 3: the planet; none: Earth, at this radius.</param>
     public static void InitWorldData(double radius, int seed, int terrain = TerrainTests, PlanetDef planet = null)
     {
-        if (terrain < 3) planet = null; Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.GameRadius; seed = planet.Seed; }
-        PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity; Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
+        if (terrain < 3) planet = null; Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
+        PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity * (planet.IsMoon ? Math.Pow(planet.GameRadius / Math.Round(planet.Base), 2) : 1); Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
         TerrainV = terrain; R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
         double rr0 = R / 1200; BSC = Math.Max(1, Math.Sqrt(rr0)); LSC = Math.Max(1, Math.Pow(rr0, .3)); LCN = R <= 1000 ? R * .9 : 900 * Math.Pow(R / 1000, .85);
         HS = R <= 1200 ? Math.Max(.4, R / 1000) : Math.Min(2.5, 1.2 * Math.Pow(rr0, .2)); OD = 24 * Math.Max(1, HS); HMAX = Math.Ceiling(96 * HS + 12); MH = 70 * HS; HA = Math.Acos(R / (R + HMAX)) + .02; DEP = Math.Max(48, R - CORE);
@@ -72,6 +72,11 @@ public static class World
     internal static void Spawn()
     {
         int n0 = 900; double ga = PI * (3 - Math.Sqrt(5)); double[] best = null, any = null;
+        if (Planet.IsMoon)
+        {   // on the side its planet stands over, not right under it; on level ground
+            double flat = 1e9; V3 to = new(0, 0, 1); for (int i = 0; i < n0; i++) { double y = 1 - 2 * (i + .5) / n0, rr = Math.Sqrt(1 - y * y), x = Math.Cos(ga * i) * rr, z = Math.Sin(ga * i) * rr; if (z is < .45 or > .85 || Math.Abs(y) > .5) continue; V3 u = new(x, y, z), e = M.Nrm(M.Cross(u, new V3(0, 1, 0))), n = M.Cross(u, e); double At(double a, double b) { V3 q = M.Nrm(u * R + e * a + n * b); Terrain(q.X, q.Y, q.Z, 1); return gH; } double h = At(0, 0), up = 0; if (gT == Lava) continue; for (int k = 0; k < 8; k++) up = Math.Max(up, Math.Abs(At(12 * Math.Cos(k * .785), 12 * Math.Sin(k * .785)) - h)); if (up < flat) { flat = up; best = new[] { x, y, z, h }; } }
+            n0 = 0;
+        }
         for (int i = 0; i < n0; i++)
         {
             double y = 1 - 2 * (i + .5) / n0, rr = Math.Sqrt(1 - y * y), th = ga * i, x = Math.Cos(th) * rr, z = Math.Sin(th) * rr;

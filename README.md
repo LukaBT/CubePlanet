@@ -1193,7 +1193,24 @@ body and its ground, and is asked for each thing apart (`Topic`), so a later rul
 * Of 10.9 million planets 6.8 % have life; the one most like Earth among them is 54991:4:4 (306 km, 14 C, 65 % sea).
 * A world saves its planet's values, its place and the number of the rules (`PlanetDef.Rules`: 2; worlds without it 1), so it stays as it is if rules change.
   Addresses `universe:star:planet` from before this are other planets now (worlds made from them keep theirs).
-* Not yet: worlds on moons, the right sun, planets and moons in the sky, flying from one to another, loose rocks, travel between stars.
+* Not yet: the right sun, planets and moons in the sky, flying from one to another, loose rocks, travel between stars.
+
+## Worlds on moons (2026-12-19)
+
+A new world can be on a moon: `moon`, `phobos`, `europa`, `titan` ... or `universe:star:planet:moon` (`414:0:2:3`), on the start screen or with `--planet`. A
+moon has a planet's values and `Orbit` (its planet, how far, how oval, how tilted), saved with the world ("planet" / "round").
+
+* **Round** ones (from 10 km) get the planets' ground with craters of six sizes instead of four, the smallest a few blocks wide, and dark plains of old lava
+  mostly on the side facing their planet. Nothing is higher than a sixteenth of the radius.
+* **Lumpy** ones (200 m to 10 km, `PlanetTerrain.Lumpy`) are longest towards their planet and shortest along their axis, with lumps and up to three great
+  hollows: the ground is up to 1.6 times as far from the middle in one place as in another. `World.R` is the depth of the deepest hollow (`PlanetDef.Base`).
+* **Ice** ones have a skin of ice, clean or dark with dust. **Tides** (`PlanetDef.Kneaded`: planet's mass, own size, how oval, distance^-7.5; Io 1) make a moon
+  all volcanoes and sulphur (over 0.3, Io) or its ice ever new, without craters and crossed by brown cracks (over 0.02, Europa). Of the real ones only Io erupts.
+* **Little gravity**: gravity is the moon's own (the Moon 1.51 m/s^2: a jump goes 8 m up with real gravity on). Where it is under 1 m/s^2 and there is no air, the
+  suit's jets hold you down while you walk, and a jump lets go into free flight: off Phobos (3.2 m/s to leave, a jump is 5) for good, unless you push back
+  (W A S D, Space, Shift). Double Space flies as always. Without air nothing slows a fall.
+* Without air the sunlight is white to the horizon and ends at once behind it. The middle of the side facing the planet is latitude 0, longitude 0.
+* Loose rocks under 200 m are in the lists only.
 
 ## World generation (v2)
 * **Terrain:** erosion noise decides flat vs rugged regions, domain-warped ridged noise gives sharper peaks, valleys are cut

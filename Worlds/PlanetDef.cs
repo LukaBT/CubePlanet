@@ -56,6 +56,9 @@ public sealed record PlanetDef
     public double Scale { get; init; } = Game;
     /// <summary>Where it is in its universe; null: nowhere (Earth, or a planet by its name with a seed typed for it).</summary>
     public Place At { get; init; }
+    /// <summary>A moon: round which planet, and how; null: a planet. Its star, distance and sunlight are its planet's.</summary>
+    public Orbit Round { get; init; }
+    public bool IsMoon => Round != null;
     /// <summary>The rules it was made by, kept with its world: 1 at first, 2 since the universe has moons (small bodies as dense as big ones, see
     /// <see cref="RadiusE"/>).</summary>
     public const int RulesNow = 2;
@@ -100,22 +103,33 @@ public sealed record PlanetDef
     /// <summary>Does its crust move in plates? It takes water to weaken it and inner heat to drive it: big enough, and not too old for its size.</summary>
     public bool Plates => Kind != PlanetKind.Gas && Water > .05 && Mass is > .25 and < 7 && Star.Age < 11 * Math.Pow(Mass, .6);
     /// <summary>Still hot enough inside for volcanoes (one that lost its heat has none).</summary>
-    public bool Volcanic => Kind is PlanetKind.Rock or PlanetKind.Water && (Mass > .06 || Look == PlanetLook.Lava);
+    public bool Volcanic => Kind is PlanetKind.Rock or PlanetKind.Water && (Mass > .06 || Look == PlanetLook.Lava || Kneaded > .3);
+    /// <summary>How hard its planet's tides knead a moon, heating it (1: Io, all volcanoes; Europa .06, its ice ever new; the Moon 0): by its planet's mass, its
+    /// own size, how oval its orbit is and, most of all, how near it is. (Those too small to be round are too stiff: Mimas has only craters.)</summary>
+    public double Kneaded => !IsMoon || Shape != MoonShape.Round ? 0 : Math.Pow(Round.Planet.Mass / 317.8, 2.5) * Math.Pow(RadiusE / .2853, 3) * Math.Pow(Round.Oval / .0041, 2) * Math.Pow(Round.Km / 421800, -7.5);
     /// <summary>The most that rock bears, life-size (m).</summary>
     public double Bears => 1.2 * Everest * PlanetBody.G0 / Gravity;
-    /// <summary>The highest mountains pushed up, life-size (m): see the class. Without plates only the old highlands; on a small moon no more
-    /// than a quarter of its radius in the game.</summary>
-    public double Mountains => Math.Min(GameRadius * .25 / High, Math.Min(Bears, Everest * Math.Sqrt(RadiusE * PlanetBody.G0 / Gravity)) * (Plates ? 1 : .55));
+    /// <summary>The highest mountains pushed up, life-size (m): see the class. Without plates only the old highlands; on a moon no more
+    /// than a sixteenth of its radius in the game.</summary>
+    public double Mountains => Math.Min(GameRadius * (IsMoon ? .06 : .25) / High, Math.Min(Bears, Everest * Math.Sqrt(RadiusE * PlanetBody.G0 / Gravity)) * (Plates ? 1 : .55));
     /// <summary>The highest volcanoes, life-size (m). With plates a volcano is carried off its source; without, it grows on over it to three quarters
     /// of what rock bears (Olympus Mons: 21.9 km).</summary>
-    public double Volcanoes => !Volcanic ? 0 : Plates ? Mountains * .62 : Bears * .78;
+    public double Volcanoes => !Volcanic ? 0 : IsMoon ? Math.Min(Bears * .78, 5000) : Plates ? Mountains * .62 : Bears * .78;
     /// <summary>How cratered (0..1): nothing wears craters down without air, and plates and seas leave none.</summary>
-    public double Craters => Plates || Look == PlanetLook.Lava ? 0 : Bar <= 0 ? 1 : Math.Clamp(.5 - Math.Log10(Math.Max(Bar, 1e-4) / .006) * .2, 0, .8);
+    public double Craters => Plates || Look == PlanetLook.Lava || Kneaded > .02 ? 0 : Bar <= 0 ? 1 : Math.Clamp(.5 - Math.Log10(Math.Max(Bar, 1e-4) / .006) * .2, 0, .8);
     /// <summary>How much warmer the equator is than the poles (K): thick air evens it out, a quick spin keeps it apart, a big tilt warms the poles.</summary>
     public double Spread => 46 * Math.Clamp(Math.Pow(Math.Max(Bar, .003), -.28), .12, 1.9) * Math.Clamp(Math.Pow(23.934 / Day, .15), .5, 1.3) * Math.Max(.25, 1 - Math.Pow(Math.Min(Tilt, 180 - Tilt) / 54, 2) * .6) / .887;
 
     // ---------- in the game's units
     public double GameRadius => RadiusE * EarthKm * 1000 / Scale;
+    public MoonShape Shape => GameRadius >= RoundFrom ? MoonShape.Round : GameRadius >= GridFrom ? MoonShape.Lumpy : MoonShape.Rock;
+    public const double RoundFrom = 10000, GridFrom = 200;
+    /// <summary>How lumpy (0: a ball; 1: as Phobos): a moon from 10 km down to 1.5 km in radius more and more.</summary>
+    public double Lump => IsMoon ? Math.Clamp(Math.Log(RoundFrom / GameRadius) / Math.Log(RoundFrom / 1500), 0, 1) : 0;
+    /// <summary>The radius its heights are counted from (World.R): its own, or for a lumpy one that of its deepest hollows, so that no ground is under it.</summary>
+    public double Base => GameRadius * (1 - .34 * Lump);
+    /// <summary>How far from a moon its own gravity counts more than its planet's (km in the game).</summary>
+    public double GameReachKm => IsMoon ? Round.GameKm * Math.Pow(Mass / Round.Planet.Mass, .4) : 0;
     /// <summary>A life-size height in the game's blocks: x 1 / sqrt(s).</summary>
     public double High => 1 / Math.Sqrt(Scale);
     public double GameDistanceKm => Distance * 149.598e6 / Scale;
@@ -133,17 +147,18 @@ public sealed record PlanetDef
 
     public static string Length(double m) => m >= 10000 ? $"{m / 1000:N0} km" : m >= 1000 ? $"{m / 1000:0.0} km" : $"{m:0} m";
     public string AirText => Bar < 1e-4 ? "no air" : Bar < .1 ? $"{Bar:0.000} bar" : $"{Bar:0.0} bar";
-    public string Text => Kind == PlanetKind.Gas ? $"{Name}: gas giant, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, no ground to stand on" : $"{Name}: {Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} planet{(Life ? " with life" : "")}, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, {Temp - 273.15:0} C, {AirText}, {Sea * 100:0} % sea, mountains to {Mountains * High:N0} m";
+    public string Text => IsMoon ? $"{Name}: {(Shape == MoonShape.Round ? "" : Shape == MoonShape.Lumpy ? "lumpy " : "loose ")}{Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} moon{(Life ? " with life" : "")}, radius {Length(GameRadius)}, {(Gravity < .1 ? $"{Gravity:0.0000}" : $"{Gravity:0.00}")} m/s2, {Temp - 273.15:0} C, {AirText}, {Round.GameKm:N0} km from {Round.Planet.Name}, round in {(Round.GameMonth < 86400 ? $"{Round.GameMonth / 3600:0.0} hours" : $"{Round.GameMonth / 86400:0.0} days")}" :
+        Kind == PlanetKind.Gas ? $"{Name}: gas giant, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, no ground to stand on" : $"{Name}: {Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} planet{(Life ? " with life" : "")}, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, {Temp - 273.15:0} C, {AirText}, {Sea * 100:0} % sea, mountains to {Mountains * High:N0} m";
 
     public JsonObject Save() => new()
     {
         ["name"] = Name, ["star_mass"] = Star.Mass, ["star_age"] = Star.Age, ["distance"] = Distance, ["oval"] = Oval, ["kind"] = Kind.ToString(), ["mass"] = Mass, ["iron"] = Iron, ["water"] = Water, ["air"] = Air,
-        ["day"] = Day, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale, ["rules"] = Rules, ["at"] = At?.Text,
+        ["day"] = Day, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale, ["rules"] = Rules, ["at"] = At?.Text, ["round"] = Round?.Save(),
     };
     public static PlanetDef Load(JsonNode j)
     {
         if (j is not JsonObject) return null; double D(string k) => (double)j[k];
         return new() { Name = (string)j["name"], Star = new(D("star_mass"), D("star_age")), Distance = D("distance"), Oval = D("oval"), Kind = Enum.Parse<PlanetKind>((string)j["kind"]), Mass = D("mass"), Iron = D("iron"), Water = D("water"), Air = D("air"),
-                       Day = D("day"), Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale"), Rules = j["rules"] is { } r ? (int)r : 1, At = Place.Parse((string)j["at"]) };
+                       Day = D("day"), Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale"), Rules = j["rules"] is { } r ? (int)r : 1, At = Place.Parse((string)j["at"]), Round = Orbit.Load(j["round"]) };
     }
 }

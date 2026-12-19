@@ -6,8 +6,9 @@ uniform float uR,uAT,uTime,uFog,uRc0,uRc1,uCov,uShOn,uCsOn;
 uniform sampler3D uN;
 float gAO=1.; // ambient occlusion of the current fragment (1 = open), set by the terrain shader
 float gBl=0.; // block light (lamps) of the current fragment 0..1, set by the terrain shader
-vec3 sunTint(float se){return mix(vec3(1.,.36,.1),vec3(1.,.95,.84),smoothstep(0.,.5,se));}
-vec3 sunCol(float se){return sunTint(se)*smoothstep(-.07,.12,se);}
+// (uAT 0: a world without air, its sunlight white down to the horizon and gone at once behind it)
+vec3 sunTint(float se){return uAT<=0.?vec3(1.,.97,.91):mix(vec3(1.,.36,.1),vec3(1.,.95,.84),smoothstep(0.,.5,se));}
+vec3 sunCol(float se){return sunTint(se)*(uAT<=0.?smoothstep(-.008,.008,se):smoothstep(-.07,.12,se));}
 vec3 tmap(vec3 c){c*=.9;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 // analytic sky radiance seen along d by a viewer whose local up is 'up' (sun direction s)
 vec3 skyCol(vec3 d,vec3 up,vec3 s){

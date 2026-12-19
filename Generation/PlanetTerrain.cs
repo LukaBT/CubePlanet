@@ -11,6 +11,8 @@ namespace CubePlanet;
 public static class PlanetTerrain
 {
     static PlanetDef P; static PlanetLook look; static bool sea, life, plates; static double hm, hv, abyss, shelf, landH, rel, bias, lift, mean, spread, lapse, craters, ridgeL, small; public static double Top, Low;
+    // moons: how lumpy, the mean radius, its axes and great hollows; kneaded into volcanoes; a skin of ice, how dirty, cracked
+    static bool moon, hot, icy; static double lump, mid, axA, axB, axC, dirt, cracks; static (V3 at, double r, double deep)[] pits = Array.Empty<(V3, double, double)>();
     /// <summary>Is there water to make rivers and lakes of?</summary>
     public static bool Wet => sea && look == PlanetLook.Temperate;
     struct Cone { public V3 At; public double R, H, Calm; }
@@ -21,6 +23,9 @@ public static class PlanetTerrain
     {
         P = p; look = p.Look; sea = p.Sea > 0; life = p.Life; plates = p.Plates; double v = p.High; hm = Math.Max(24, p.Mountains * v); hv = p.Volcanoes * v; abyss = Math.Max(20, 4300 * v * Math.Clamp(Math.Sqrt(Math.Max(p.Water, .2)), .5, 2.5)); shelf = Math.Max(5, 140 * v); landH = hm * .085; rel = hm / 1920; small = Math.Min(1, R / 60000);
         mean = p.Temp - 273.15; spread = p.Spread; lapse = 6.5 / 1000 * Math.Min(1.4, p.Gravity / 9.81) / v; craters = p.Craters; ridgeL = Math.Max(260, hm * 2.8); Plates.Make(p.Seed, plates); Rivers.Clear(); cones = Array.Empty<Cone>(); coneAt = null;
+        moon = p.IsMoon; lump = p.Lump; hot = moon && p.Volcanic && look != PlanetLook.Lava; icy = moon && (p.Kind == PlanetKind.Ice || p.Temp < 180 && p.Kneaded is > .02 and <= .3); cracks = icy && p.Kneaded > .02 ? 1 : 0; pits = Array.Empty<(V3, double, double)>();
+        if (moon) { hm = Math.Max(6, p.Mountains * v); abyss = Math.Min(abyss, hm * .5); rel = Math.Max(hm, 24) / 1920; dirt = new Random(p.Seed ^ 0xD127).NextDouble() * .6 - (cracks > 0 ? .5 : .3); }
+        if (lump > 0) { Lumps(p); return; }
         // how high the sea stands: so much of the planet under it as it has water for
         const int n = 6000; var l = new double[n]; double ga = PI * (3 - Math.Sqrt(5)); V3 Dir(int i) { double y = 1 - 2 * (i + .5) / n, q = Math.Sqrt(1 - y * y); return new V3(q * Math.Cos(ga * i), y, q * Math.Sin(ga * i)); }
         bias = 0; Parallel.For(0, n, i => l[i] = Crust(Dir(i), R * .01, out _)); Array.Sort(l); bias = l[(int)Math.Clamp((sea ? p.Sea : .55) * n, 0, n - 1)];
@@ -28,6 +33,21 @@ public static class PlanetTerrain
         Volcanoes(p, Dir);
         Top = Math.Ceiling(Math.Max(hm, hv) * 1.04 + lift + 40); Low = sea ? -Math.Ceiling(abyss * 2.7) : 0;
         if (Wet) Rivers.Build((u, lw) => { double h = Ground(u, lw, out var g); return (h, Rain(u, h, g.l, lw)); });
+    }
+    /// <summary>A moon too small to pull itself round: longest towards its planet, shortest along its axis (so the tides turn it), lumps, up to three hollows
+    /// nearly as wide as it is where something almost broke it.</summary>
+    static void Lumps(PlanetDef p)
+    {
+        var r = new Random(p.Seed ^ 0x10C7); mid = p.GameRadius; axA = 1 + lump * (.1 + .1 * r.NextDouble()); axB = 1 - lump * .05 * r.NextDouble(); axC = 1 - lump * (.07 + .09 * r.NextDouble()); bias = lift = Low = 0;
+        pits = new (V3, double, double)[r.Next(1, 4)]; for (int i = 0; i < pits.Length; i++) { double y = r.NextDouble() * 1.6 - .8, a = r.NextDouble() * 2 * PI, q = Math.Sqrt(1 - y * y), w = (.46 - .1 * i) * (.75 + .5 * r.NextDouble()); pits[i] = (new V3(q * Math.Cos(a), y, q * Math.Sin(a)), w, w * .2 * lump * mid); }
+        Top = Math.Ceiling(mid * (1 + .34 * lump) - R + hm + 20);
+    }
+    static double Lumpy(V3 u, double lw, out Lay g)
+    {
+        g = default; double x = u.X * R, y = u.Y * R, z = u.Z * R, H = mid / Math.Sqrt(u.Z * u.Z / (axA * axA) + u.X * u.X / (axB * axB) + u.Y * u.Y / (axC * axC)) - R;
+        H += Fb(x, y, z, mid * .8, 3, 1, lw) * mid * .2 * lump + Fb(x, y, z, mid * .17, 5, 2, lw) * hm * .9 + Fb(x, y, z, 30, 3, 12, lw) * 1.6;
+        foreach (var (at, r, deep) in pits) { double d = (u - at).Len / r; if (d > 2) continue; d *= 1 + .12 * Fb(x, y, z, mid * .3, 3, 5, lw); if (d < 1) { H += (d * d - 1) * deep; g.crater = .5; } H += deep * .22 * Math.Exp(-Math.Pow((d - 1) / .2, 2)); }
+        Craters(u, x, y, z, lw, ref H, ref g); double s = Math.Max(1.5, mid * .015); H = H > s * 30 ? H : s * Math.Log(1 + Math.Exp(H / s)); return Math.Min(H + 2, Top - 2);
     }
     static void Volcanoes(PlanetDef p, Func<int, V3> dir)
     {
@@ -38,7 +58,7 @@ public static class PlanetTerrain
             for (int k = 0; k < 14; k++) { V3 at = Any(), go = Plates.Drift(at); double h = hv * (.55 + .45 * r.NextDouble()), gap = h * flat / R * 1.25; if (go.Len > 1e-6) go = M.Nrm(go); else go = new(); for (int i = 0; i < 6; i++) { Add(at, (h + (sea ? Depth(at) : 0)) * Math.Pow(.78, i), i); at = M.Nrm(at + go * (gap * (.8 + .5 * r.NextDouble())) + Any() * gap * .25); } }
             for (int i = 0, got = 0; i < 24000 && got < 150; i++) { V3 at = Any(); Plates.At(at); if (Plates.Push < .16 || Plates.Push > .34 || Plates.Trench > .02) continue; got++; double d = sea ? Depth(at) : 0; Add(at, hv * (.22 + .45 * r.NextDouble() * r.NextDouble()) + d * .95, r.Next(3)); }
         }
-        else { int k = look == PlanetLook.Lava ? 60 : 16; for (int i = 0; i < k; i++) Add(Any(), hv * Math.Pow(1 - i / (double)k, 1.6) * (.75 + .25 * r.NextDouble()), look is PlanetLook.Lava or PlanetLook.Hothouse ? r.Next(2) : 3); }
+        else { int k = look == PlanetLook.Lava ? 60 : hot ? 110 : 16; for (int i = 0; i < k; i++) Add(Any(), hv * Math.Pow(1 - i / (double)k, 1.6) * (.75 + .25 * r.NextDouble()), hot || look is PlanetLook.Lava or PlanetLook.Hothouse ? r.Next(2) : 3); }
         cones = l.ToArray(); coneAt = new List<int>[6 * CG * CG]; double a0 = PI / 2 / CG;
         for (int f = 0; f < 6; f++) for (int i = 0; i < CG; i++) for (int j = 0; j < CG; j++) { V3 c = GpA(f, -PI / 4 + (i + .5) * a0, -PI / 4 + (j + .5) * a0, 1); for (int q = 0; q < cones.Length; q++) if ((cones[q].At - c).Len < cones[q].R + a0) (coneAt[(f * CG + i) * CG + j] ??= new()).Add(q); }
     }
@@ -90,6 +110,7 @@ public static class PlanetTerrain
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     static double Ground(V3 u, double lw, out Lay g)
     {
+        if (lump > 0) return Lumpy(u, lw, out g);
         g = default; double x = u.X * R, y = u.Y * R, z = u.Z * R, l = Crust(u, lw, out _) - bias, push = Plates.Push, trench = Plates.Trench, pull = Plates.Pull, rift = Plates.Rift;
         double coast = Math.Exp(-l * l / .012); if (coast > .01) l += Fb(x, y, z, Math.Max(R * .02, 300), 6, 1, lw) * .085 * coast; g.l = l; double H;
         double rough = M.Sm(-.22, .3, Fb(x, y, z, Math.Max(R * .07, 900), 3, 2, lw));
@@ -132,18 +153,18 @@ public static class PlanetTerrain
             double bowl = M.Sm(rim, rim * .45, d); h -= bowl * c.H * .1; H += h; double s = M.Sm(1, .55, d); if (s > g.cone) { g.cone = s; g.calm = c.Calm; } if (bowl > .55 && c.Calm < 1) g.crater = 2; else if (bowl > .05) g.crater = Math.Max(g.crater, 1); g.steep += c.H * (plates ? 1.75 : 1.35) * Math.Pow(1 - d, .75) / wide;
         }
     }
-    /// <summary>Craters of four sizes, few big and many small: a bowl, a raised rim, and what was thrown out round it.</summary>
+    /// <summary>Craters of four sizes (on moons six), few big and many small: a bowl, a raised rim, and what was thrown out round it.</summary>
     static void Craters(V3 u, double x, double y, double z, double lw, ref double H, ref Lay g)
     {
-        for (int s = 0; s < 4; s++)
+        for (int s = 0; s < (moon ? 6 : 4); s++) // (on moons down to a few blocks wide)
         {
-            double L = R * .34 * Math.Pow(.27, s); if (L < 60 || lw > L) break; int gx = (int)Math.Floor(x / L), gy = (int)Math.Floor(y / L), gz = (int)Math.Floor(z / L);
+            double L = R * .34 * Math.Pow(.27, s); if (L < (moon ? 14 : 60) || lw > L) break; int gx = (int)Math.Floor(x / L), gy = (int)Math.Floor(y / L), gz = (int)Math.Floor(z / L);
             for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++)
                     {
                         int qx = gx + a, qy = gy + b, qz = gz + c; if (Features.HH(qx, qy, qz, 81 + s) > craters * .75) continue;
                         V3 m = new((qx + Features.HH(qx, qy, qz, 91 + s)) * L, (qy + Features.HH(qx, qy, qz, 101 + s)) * L, (qz + Features.HH(qx, qy, qz, 111 + s)) * L); double ml = m.Len; if (Math.Abs(ml - R) > L * .5) continue; m = m * (R / ml);
                         double rad = L * (.12 + .3 * Math.Pow(Features.HH(qx, qy, qz, 121 + s), 2)), d = (new V3(x, y, z) - m).Len / rad; if (d > 2.2) continue;
-                        double deep = Math.Min(rad * .34, hm * .17 + rad * .03), bowl = d < 1 ? (d * d - 1) * deep * .8 : 0, rim = deep * .32 * Math.Exp(-Math.Pow((d - 1) / .22, 2)); if (rad > R * .02) bowl = Math.Max(bowl, -deep * .62); // (the big ones have flat floors)
+                        double deep = Math.Min(rad * .34, lump > 0 ? hm * .9 : hm * .17 + rad * .03), bowl = d < 1 ? (d * d - 1) * deep * .8 : 0, rim = deep * .32 * Math.Exp(-Math.Pow((d - 1) / .22, 2)); if (rad > R * .02) bowl = Math.Max(bowl, -deep * .62); // (the big ones have flat floors)
                         H += bowl + rim; if (d < 1 && rad > L * .16) g.crater = Math.Max(g.crater, .5);
                     }
         }
@@ -230,7 +251,7 @@ public static class PlanetTerrain
     static void Bare(V3 u, double x, double y, double z, double lw, ref double H, double T, ref Lay g)
     {
         double k = Fb(x, y, z, 260, 3, 35, lw), big = Fb(x, y, z, R * .25, 3, 39, lw), cliff = g.steep + .25 * Fb(x, y, z, 60, 2, 34, lw); gFD = 4;
-        if (g.crater > 1 && look != PlanetLook.Barren) { gB = 30; gT = Lava; gF = Basalt; gFD = 8; return; }
+        if (g.crater > 1 && (hot || look != PlanetLook.Barren)) { gB = 30; gT = Lava; gF = Basalt; gFD = 8; return; }
         switch (look)
         {
             case PlanetLook.Lava:
@@ -244,8 +265,18 @@ public static class PlanetTerrain
                 if (cliff > .85) { gB = 33; gT = gF = T < 20 ? RedTerracotta : Terracotta; return; }
                 if (k > .02 || big > .16) { double d1 = 1 - Math.Abs(Fb(x, y, z, 70, 2, 36, lw) * 1.7); H += d1 * d1 * 8 * M.Sm(.02, .2, Math.Max(k, big - .14)) * M.Sm(.5, .1, g.uplift); } gB = 33; (gT, gF) = T < 20 ? (k < -.2 ? Gravel : RedSand, k < -.2 ? RedTerracotta : RedSand) : (Sand, Sandstone); return;
             default:
+                if (hot)
+                {   // kneaded by its planet's tides: yellow and orange with sulphur, white where its smoke froze, black round the volcanoes
+                    double p2 = Fb(x, y, z, R * .07, 4, 36, lw); gB = 39; gF = Basalt; gFD = 3; gT = cliff > .9 || g.cone > .3 + .3 * k ? k > .1 ? Basalt : VolcanicAsh : p2 + big * .5 > .16 ? OrangeTerracotta : p2 < -.2 ? Snow : k > .25 ? Sandstone : YellowTerracotta; return;
+                }
+                if (icy)
+                {   // a skin of ice: clean or dark with dust by its age, the ever new one of a kneaded moon crossed by brown cracks
+                    double ln = cracks > 0 ? Math.Max(1 - Math.Abs(Fb(x, y, z, R * .3, 3, 36, lw)) * 32, 1 - Math.Abs(Fb(x, y, z, R * .13, 3, 37, lw)) * 48) : 0; gB = 34; gF = PackedIce; gFD = 24;
+                    gT = ln > .35 ? BrownTerracotta : cliff > .9 ? BlueIce : big * .9 + k * .5 + dirt > .22 && g.crater == 0 ? VolcanicAsh : k > .2 ? BlueIce : k > .02 ? PackedIce : Snow; if (gT == VolcanicAsh) gFD = 2; return;
+                }
                 // dark plains of old lava in the low ground, grey dust elsewhere
-                bool mare = big + (lift - H) / (hm * .4) > .42; gB = mare ? 32 : 31 + 7; gT = cliff > .8 ? Stone : mare ? Basalt : k > .24 ? Gravel : VolcanicAsh; gF = cliff > .8 ? Stone : mare ? Basalt : VolcanicAsh; return;
+                bool mare = lump == 0 && big + (lift - H) / (hm * .4) + (moon ? .3 * u.Z + .03 : 0) > .42; // (on a moon most of them face its planet)
+                 gB = mare ? 32 : 31 + 7; gT = cliff > .8 ? Stone : mare ? Basalt : k > .24 ? Gravel : VolcanicAsh; gF = cliff > .8 ? Stone : mare ? Basalt : VolcanicAsh; return;
         }
     }
 }

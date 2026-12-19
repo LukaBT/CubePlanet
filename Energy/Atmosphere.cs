@@ -48,7 +48,8 @@ public static class Atmosphere
     /// <summary>Has it clouds: there is water to make them of, or air as thick as Venus's.</summary>
     public static bool Cloudy => Own == null || World.Planet.Sea > 0 || Own.Bar > 5;
     public static Preset Of(PlanetDef p) => p.Bar < 1e-4 ? new("own", "None (vacuum)", 0, p.Temp, 0, 0)
-        : p.Life ? new("own", $"{p.Name}'s air ({p.Bar:0.00} bar)", p.Bar, p.Temp, CubePlanet.Gas.Air, 1) : new("own", $"{p.Name}'s air ({p.Bar:0.###} bar of carbon dioxide)", p.Bar, p.Temp, CubePlanet.Gas.CarbonDioxide, p.Bar > 20 ? .1 : 1, new[] { 0, .0005, .03, .01, .9595 });
+        : p.Life ? new("own", $"{p.Name}'s air ({p.Bar:0.00} bar)", p.Bar, p.Temp, CubePlanet.Gas.Air, 1) : p.Temp < 150 && p.IsMoon ? new("own", $"{p.Name}'s air ({p.Bar:0.###} bar of nitrogen)", p.Bar, p.Temp, CubePlanet.Gas.Nitrogen, 1) // (so cold that carbon dioxide is snow: as on Titan)
+        : new("own", $"{p.Name}'s air ({p.Bar:0.###} bar of carbon dioxide)", p.Bar, p.Temp, CubePlanet.Gas.CarbonDioxide, p.Bar > 20 ? .1 : 1, new[] { 0, .0005, .03, .01, .9595 });
     /// <summary>Below this a place counts as vacuum (bar).</summary>
     public const double Vacuum = 1e-4;
     /// <summary>Oxygen partial pressure fire needs (bar): air at sea level has 0.21; fire dies out in thin air or without oxygen.</summary>

@@ -25,14 +25,14 @@ public static partial class SelfTest
                 for (long s = 0; s < 1500; s++) foreach (var p in Universe.Planets(414, s))
                     {
                         var l = Universe.Moons(p); if (p.Kind == PlanetKind.Gas) { gasP++; gasM += l.Count; } else { rockP++; rockM += l.Count; } double hill = p.Distance * 149.598e6 * (1 - p.Oval) * Math.Cbrt(p.Mass / (3 * p.Star.Mass * 332946)), last = p.RadiusE * 6371 * 2.2;
-                        foreach (var m in l) { moons++; shapes[(int)m.Shape]++; small = Math.Min(small, m.Body.GameRadius); large = Math.Max(large, m.Body.GameRadius); if (m.Km * (1 - m.Oval) < last || m.Km * (1 + m.Oval) > hill * .5 || m.Body.Mass > p.Mass * .05 || m.Body.At.Moon != l.IndexOf(m) + 1 || !double.IsFinite(m.Body.Temp + m.Body.Gravity + m.GameReachKm) || m.GameReachKm * 1000 < m.Body.GameRadius * .5 && m.Shape == MoonShape.Round) astray++; last = m.Km * (1 + m.Oval); }
+                        foreach (var m in l) { moons++; shapes[(int)m.Shape]++; small = Math.Min(small, m.GameRadius); large = Math.Max(large, m.GameRadius); var o = m.Round; if (o.Km * (1 - o.Oval) < last || o.Km * (1 + o.Oval) > hill * .5 || m.Mass > p.Mass * .05 || m.At.Moon != l.IndexOf(m) + 1 || !double.IsFinite(m.Temp + m.Gravity + m.GameReachKm + m.Kneaded) || m.GameReachKm * 1000 < m.GameRadius * .5 && m.Shape == MoonShape.Round) astray++; last = o.Km * (1 + o.Oval); }
                     }
                 Check(astray == 0 && shapes.All(q => q > 50) && gasM > gasP && rockM > rockP / 10, $"{moons} moons of 1,500 stars ({gasM / (double)gasP:0.0} a giant, {rockM / (double)rockP:0.00} another planet): {shapes[0]} round, {shapes[1]} lumpy, {shapes[2]} loose rocks, {small:0} m to {large / 1000:0} km; {astray} out of their planet's hold or in each other's way");
-                var ours = Enumerable.Range(0, 8).SelectMany(i => Universe.Moons(sun[i])).ToDictionary(m => m.Body.Name); var mo = ours["Moon"]; bool right = true; string told = ""; foreach (var (name, km, g) in new[] { ("Moon", 1737.0, 1.62), ("Io", 1821, 1.80), ("Europa", 1561, 1.31), ("Ganymede", 2634, 1.43), ("Callisto", 2410, 1.24), ("Titan", 2575, 1.35), ("Triton", 1353, .78) }) { var m = ours[name].Body; right &= Math.Abs(m.RadiusE * 6371 / km - 1) < .12 && Math.Abs(m.Gravity / g - 1) < .22; told += $"{name} {m.RadiusE * 6371:0} km, {m.Gravity:0.00} m/s2 (really {km}, {g:0.00}); "; }
-                Check(right && ours.Count == 22 && Math.Abs(mo.GameMonth / 86400 - 5.93) < .03 && Math.Abs(mo.GameKm - 18101) < 1 && ours["Phobos"].Shape == MoonShape.Lumpy && ours["Mimas"].Shape is MoonShape.Lumpy && mo.Shape == MoonShape.Round && ours["Titan"].Body.Bar > 1 && mo.Body.Bar == 0, told + $"the Moon {mo.GameKm:N0} km off in the game, round in {mo.GameMonth / 86400:0.00} days");
+                var ours = Enumerable.Range(0, 8).SelectMany(i => Universe.Moons(sun[i])).ToDictionary(m => m.Name); var mo = ours["Moon"]; bool right = true; string told = ""; foreach (var (name, km, g) in new[] { ("Moon", 1737.0, 1.62), ("Io", 1821, 1.80), ("Europa", 1561, 1.31), ("Ganymede", 2634, 1.43), ("Callisto", 2410, 1.24), ("Titan", 2575, 1.35), ("Triton", 1353, .78) }) { var m = ours[name]; right &= Math.Abs(m.RadiusE * 6371 / km - 1) < .12 && Math.Abs(m.Gravity / g - 1) < .22; told += $"{name} {m.RadiusE * 6371:0} km, {m.Gravity:0.00} m/s2 (really {km}, {g:0.00}); "; }
+                Check(right && ours.Count == 22 && Math.Abs(mo.Round.GameMonth / 86400 - 5.93) < .03 && Math.Abs(mo.Round.GameKm - 18101) < 1 && ours["Phobos"].Shape == MoonShape.Lumpy && ours["Mimas"].Shape is MoonShape.Lumpy && mo.Shape == MoonShape.Round && ours["Titan"].Bar > 1 && mo.Bar == 0 && ours["Io"].Volcanic && ours["Europa"].Craters == 0 && ours["Europa"].Kneaded < .3 && mo.Craters == 1 && ours.Count(q => q.Value.Volcanic) == 1, told + $"the Moon {mo.Round.GameKm:N0} km off in the game, round in {mo.Round.GameMonth / 86400:0.00} days; Io alone kneaded into volcanoes");
                 var far = Universe.Planets(414, 1)[0]; var j = System.Text.Json.Nodes.JsonNode.Parse(far.Save().ToJsonString()); var back = PlanetDef.Load(j); var old = System.Text.Json.Nodes.JsonNode.Parse(sun[0].Save().ToJsonString()).AsObject(); old.Remove("rules"); old.Remove("at"); var was = PlanetDef.Load(old);
-                Check(back == far && back.At.Text == "414:1:1" && was.Rules == 1 && Math.Abs(was.RadiusE - (1.0693 - .21 * .7) * Math.Pow(.0553, .27)) < 1e-15 && Universe.Find("414:1:99", out string no1) == null && Universe.Find("414:1", out string no2) == null && Universe.Find("moon", out string no3) == null && Universe.Find("414:sun:3:1", out string no4) == null && Universe.Find("x:1:2", out string no5) == null && no1 != null && no2 != null && no3 != null && no4 != null && no5 != null && Universe.Find("2027294810:sun:3", out _)?.Seed == 1337 && Universe.Find("2027294810:sun:3", out _).IsEarth,
-                      "a planet is saved with its place; one saved before keeps its size; 2027294810:sun:3 is the Earth of seed 1337; what is no planet is said so");
+                Check(back == far && back.At.Text == "414:1:1" && was.Rules == 1 && Math.Abs(was.RadiusE - (1.0693 - .21 * .7) * Math.Pow(.0553, .27)) < 1e-15 && Universe.Find("414:1:99", out string no1) == null && Universe.Find("414:1", out string no2) == null && Universe.Find("moons", out string no3) == null && Universe.Find("414:0:3:1", out string no4) == null && Universe.Find("x:1:2", out string no5) == null && no1 != null && no2 != null && no3 != null && no4 != null && no5 != null && Universe.Find("2027294810:sun:3", out _)?.Seed == 1337 && Universe.Find("2027294810:sun:3", out _).IsEarth,
+                      "a planet is saved with its place; one saved before keeps its size; 2027294810:sun:3 is the Earth of seed 1337; what is no planet, or too small a moon, is said so");
             }
 
             // ---- the same values, the same planet, however they came; another seed, another
@@ -74,5 +74,69 @@ public static partial class SelfTest
             World.InitWorldData(0, 0, 3, sun[3]); Check(Math.Abs(PlanetBody.Gravity(World.R) - sun[3].Gravity) < 1e-9 && Math.Abs(PlayerPhysics.GravK(World.R) * 9.81 - sun[3].Gravity) < 1e-9 && Atmosphere.Outside(World.R).Bar is > .004 and < .008, $"standing on Mars: {PlayerPhysics.GravK(World.R) * 9.81:0.00} m/s2, {Atmosphere.Outside(World.R).Bar:0.0000} bar of carbon dioxide at {Atmosphere.Planet.T - 273.15:0} C");
         }
         finally { World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+    }
+    /// <summary>Worlds on moons: round and lumpy ones, their ground across the bands of the chunk grid, saved and opened, walking and jumping on them.</summary>
+    static void MoonTest()
+    {
+        bool wasOn = P.on; double wasReal = Settings.SET.realgrav;
+        try
+        {
+            double ga = Math.PI * (3 - Math.Sqrt(5)); V3 Dir(int i, int n) { double y = 1 - 2 * (i + .5) / n, q = Math.Sqrt(1 - y * y); return new V3(q * Math.Cos(ga * i), y, q * Math.Sin(ga * i)); }
+            // ---- moons of every size: their ground within what is loaded for it, and the blocks where the ground says, also where it crosses from one band into the next
+            var moons = new[] { "moon", "phobos", "deimos", "io", "europa", "titan", "mimas", "enceladus", "miranda" }.Select(n => Universe.Find(n, out _)).ToList();
+            for (int s = 0; s < 60 && moons.Count < 34; s++) foreach (var p in Universe.Planets(414, s)) moons.AddRange(Universe.Moons(p).Where(m => m.Shape != MoonShape.Rock).Take(1)); int places = 0, hollow = 0, badH = 0, badB = 0, across = 0, lumpy = 0; double widest = 0;
+            foreach (var m in moons)
+            {
+                World.InitWorldData(0, 0, 3, m); double lo = 1e9, hi = 0; object gate = new(); Parallel.For(0, 4000, i => { V3 u = Dir(i, 4000); TerrainGen.Terrain(u.X, u.Y, u.Z, 0); double h = TerrainGen.gH; lock (gate) { if (!double.IsFinite(h) || h < 1.4 || h > World.HMAX) badH++; lo = Math.Min(lo, h); hi = Math.Max(hi, h); } });
+                if (m.Shape == MoonShape.Lumpy) { lumpy++; widest = Math.Max(widest, (World.R + hi) / (World.R + lo)); } int b0 = World.bandOf(World.R + lo), b1 = World.bandOf(World.R + hi); if (b0 != b1) across++; double edge = World.CORE << b1; int looked = 0;
+                for (int i = 0; i < 4000 && looked < 24; i++)
+                {
+                    V3 u = Dir(i, 4000); TerrainGen.Terrain(u.X, u.Y, u.Z, 0); double g = World.R + TerrainGen.gH; if (b0 != b1 && Math.Abs(g - edge) > 6) continue; looked++; // (by the edge of two bands, when the ground crosses one)
+                    V3 c = u * (g + .5); int bi = BlockAccess.P2b(c.X, c.Y, c.Z); var B = World.bands[bi]; V3 w = M.Nrm(BlockAccess.Gp(B, BlockAccess.PF, BlockAccess.PZ + .5, BlockAccess.PX + .5, 1)); TerrainGen.Terrain(w.X, w.Y, w.Z, 0); g = World.R + TerrainGen.gH; // (the middle of a column)
+                    for (double d = 1.6; d < 40; d += 3) { V3 over = w * (g + d); if (BlockAccess.GetAt(over.X, over.Y, over.Z) != 0) { badB++;  } }
+                    int solid = 0; for (double d = 1.6; d < 12; d += 1) { V3 under = w * (g - d); if (BlockAccess.GetAt(under.X, under.Y, under.Z) != 0) solid++; } places++; if (solid < 4) hollow++;
+                }
+                World.chunks.Clear(); World.chunkMap.Clear();
+            }
+            Check(badH == 0 && badB == 0 && hollow < places * .1 && across >= 4 && lumpy >= 6, $"{moons.Count} moons made, {lumpy} lumpy (up to {widest:0.00} times as far out at one place as at another), the ground of {across} across two bands of the chunk grid: {badH} places out of bounds, {badB} blocks over the ground, rock under it at {places - hollow} of {places} places (caves at the others)");
+
+            // ---- every chunk there is of three small ones is made and meshed (none fails: one that does is left out without a word)
+            foreach (string name in new[] { "deimos", "phobos", "414:2:2:2" })
+            {
+                World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(0, 0, 3, Universe.Find(name, out _)); var all = new List<Chunk>(); for (int b = 0; b < World.BC; b++) { var B = World.bands[b]; for (int f = 0; f < 6; f++) for (int cx = 0; cx < B.fc; cx++) for (int cz = 0; cz < B.fc; cz++) for (int cy = 0; cy < B.rows / 32; cy++) if (!Columns.Nothing(B, f, cx, cy, cz)) { V3 t = BlockAccess.Gp(B, f, cz * 32 + 16, cx * 32 + 16, B.inner + cy * 32 + 16); all.Add(new Chunk { key = BlockAccess.ck(b, f, cx, cy, cz), band = b, face = f, cx = cx, cy = cy, cz = cz, mx = t.X, my = t.Y, mz = t.Z }); } }
+                var why = new System.Collections.Concurrent.ConcurrentDictionary<string, int>(); foreach (var ch in all) World.AddChunk(ch); int was = ChunkGenerator.mainTid; ChunkGenerator.mainTid = -1; int faces = 0;
+                Parallel.ForEach(all, ch => { try { ChunkGenerator.Generate(ch); ch.HasGrid(); } catch (Exception e) { why.AddOrUpdate($"{ch.band}:{ch.face}:{ch.cx},{ch.cy},{ch.cz} {e.GetType().Name} {e.StackTrace?.Split('\n')[0].Trim()}", 1, (_, n) => n + 1); } });
+                if (why.IsEmpty) Parallel.ForEach(all, ch => { try { var r = Mesher.Build(ch, out var w); if (r?.o != null) Interlocked.Increment(ref faces); } catch (Exception e) { why.AddOrUpdate($"mesh {ch.band}:{ch.face}:{ch.cx},{ch.cy},{ch.cz} {e.GetType().Name} {e.StackTrace?.Split('\n')[0].Trim()}", 1, (_, n) => n + 1); } });
+                ChunkGenerator.mainTid = was; Check(why.IsEmpty && faces > 100, $"all {all.Count} chunks of {World.Planet.Name} ({PlanetDef.Length(World.Planet.GameRadius)}) made and meshed, {faces} with something to see; {why.Count} failed{(why.IsEmpty ? "" : ": " + string.Join(" | ", why.Keys.Take(4)))}");
+            }
+
+            // ---- a moon is saved with its orbit and its planet, and is the same when it is opened again
+            {
+                var ph = Universe.Find("414:sun:4:1", out _); string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_moon"); if (Directory.Exists(dir)) Directory.Delete(dir, true); World.InitWorldData(0, 0, 3, ph); long a = PlanetMap.Print(); WorldSave.SaveTo(dir, "phobos"); var j = WorldSave.ReadInfo(dir);
+                World.InitWorldData(1200, 5, 1); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); long b = PlanetMap.Print(); Directory.Delete(dir, true); V3 s = new(Camera.C.x, Camera.C.y, Camera.C.z);
+                double mid = ph.GameRadius; Check(a == b && World.Planet == ph && World.Planet.Round.Planet.Name == "Mars" && Math.Abs(PlanetBody.Gravity(mid) - ph.Gravity) < 1e-9 && M.Nrm(s).Z > .4 && Atmosphere.Outside(World.R + 100).IsVacuum, $"a world on Phobos saved and opened again: the same ground, {PlanetBody.Gravity(mid):0.0000} m/s2 at its mean radius, Mars still its planet; it begins on the side Mars stands over");
+            }
+            // ---- walking and jumping on it
+            {
+                P.on = true; P.fly = P.space = false; P.ride = null; World.Started = false; P.ready = true; V3 u = M.Nrm(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); TerrainGen.Terrain(u.X, u.Y, u.Z, 0); P.p = u * (World.R + TerrainGen.gH + 3); PlayerPhysics.SyncCam(); V3 side = M.Nrm(M.Cross(u, new V3(0, 1, 0))); Camera.C.u = u; Camera.C.f = side; Camera.C.rt = M.Nrm(M.Cross(side, u)); Camera.C.up = u;
+                double Over() { V3 q = M.Nrm(P.p); TerrainGen.Terrain(q.X, q.Y, q.Z, 0); return P.p.Len - World.R - TerrainGen.gH; }
+                for (int i = 0; i < 240; i++) PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, false, false, false); bool stands = P.gnd && !P.space; V3 from = P.p; int off = 0; double high = 0;
+                for (int i = 0; i < 600; i++) { PlayerPhysics.PlayerUpdate(1 / 60.0, 1, 0, false, false, false); if (!P.gnd) off++; high = Math.Max(high, Over()); } double went = (P.p - from).Len; bool held = !P.space;
+                for (int i = 0; i < 60 && !P.gnd; i++) PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, false, false, false);
+                PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, true, false, false); bool flies = P.space; double v0 = P.vel.Len, esc = PlanetBody.EscapeSpeed(P.p.Len); for (int i = 0; i < 3600; i++) PlayerPhysics.SpaceTick(1 / 60.0, 0, 0, false, false); double up = Over(); bool away = P.space;
+                // back down by the suit's push: towards the ground, braking over it
+                int steps = 0; for (; steps < 36000 && P.space; steps++) { V3 g = M.Nrm(P.p); Camera.C.f = -g; double alt = Over(), down = -M.Dot(P.vel, g), want = Math.Min(15, Math.Sqrt(Math.Max(0, alt) * 1.2) + .5); V3 sideways = P.vel + g * down; P.vel -= sideways * .02; PlayerPhysics.SpaceTick(1 / 60.0, Math.Clamp(want - down, -1, 1), 0, false, false); } bool back = !P.space && Over() < 3;
+                for (int i = 0; i < 120; i++) PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, false, false, false); PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, true, false, false); bool again = P.space; PlayerPhysics.ToggleFly(); bool fly = P.fly && !P.space; P.fly = false;
+                Check(stands && held && went > 12 && high < 6 && flies && away && Math.Abs(v0 - 4.95) < .2 && v0 > esc && up > 60, $"on Phobos one stands and walks ({went:0} m in 10 s, never over {high:0.0} m up); a jump of {v0:0.0} m/s beats the {esc:0.0} m/s it takes to leave: {up:0} m up after a minute");
+                Check(back && again && fly, $"the suit's push brings one back down ({steps / 60.0:0} s); double Space after a jump flies");
+            }
+            {
+                Settings.SET.realgrav = 1; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(0, 0, 3, Universe.Find("moon", out _)); P.space = P.fly = false; V3 u = M.Nrm(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); TerrainGen.Terrain(u.X, u.Y, u.Z, 0); P.p = u * (World.R + TerrainGen.gH + 2); P.vu = 0; P.vh = new V3(); for (int i = 0; i < 300; i++) PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, false, false, false);
+                double r0 = P.p.Len, top = 0, air = 0; bool stood = P.gnd; PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, true, false, false); for (int i = 0; i < 900 && !P.gnd; i++) { PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, false, false, false); top = Math.Max(top, P.p.Len - r0); air += 1 / 60.0; }
+                P.p = u * (P.p.Len + 3000); P.vu = 0; double fast = 0; for (int i = 0; i < 12000 && !(P.gnd && i > 5); i++) { PlayerPhysics.PlayerUpdate(1 / 60.0, 0, 0, false, false, false); fast = Math.Max(fast, -P.vu); }
+                Check(stood && !P.space && Math.Abs(top - 4.95 * 4.95 / 2 / 1.509) < .5 && Math.Abs(air - 2 * 4.95 / 1.509) < .5 && fast is > 85 and < 100, $"on the Moon the jump that is 1.25 m on Earth goes {top:0.0} m up and lasts {air:0.0} s; from 3 km up one lands at {fast:0} m/s, no air slowing the fall");
+            }
+        }
+        finally { P.on = wasOn; P.space = P.fly = false; P.vu = 0; P.vh = P.vel = new V3(); Settings.SET.realgrav = wasReal; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
     }
 }
