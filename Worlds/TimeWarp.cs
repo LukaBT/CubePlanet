@@ -3,13 +3,13 @@ namespace CubePlanet;
 /// <summary>
 /// Time warp (keys . faster, , slower, / back to 1x): vessels only, their orbits, flights and autopilots (VESSELS.md section 42, the user's
 /// choice: it used to be one clock for everything, and machines, rooms, animals and crops doing 1,000 times the work took the frame rate from
-/// 340 to 74). The sun and the day, machines and energy, rooms, water, animals, items and crops, the player and the camera keep normal time.
+/// 340 to 74). The day on the ground (over the air the sun and the moons go with the vessels: Sky.Pass), machines and energy, rooms, water, animals, items and crops, the player and the camera keep normal time.
 /// <para>When a frame's vessel steps take longer than <see cref="BudgetMs"/> the warp actually run (<see cref="Actual"/>) backs off until it
 /// keeps up, and the readout says so.</para>
 /// </summary>
 public static class TimeWarp
 {
-    public static readonly double[] Levels = { 1, 2, 5, 10, 50, 100, 1000 };
+    public static readonly double[] Levels = { 1, 2, 5, 10, 50, 100, 1000, 10000 };
     public static int Level;
     public static double Want => Levels[Level];
     /// <summary>The warp the simulation keeps up with (at most <see cref="Want"/>).</summary>

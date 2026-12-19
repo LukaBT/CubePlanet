@@ -28,12 +28,12 @@ public static class EntitySave
     }
 
     /// <summary>Every saved entity serialized now (main thread), grouped by file name; written later by <see cref="Write"/>.</summary>
-    public static Dictionary<string, (int count, byte[] data)> Snapshot()
+    public static Dictionary<string, (int count, byte[] data)> Snapshot(Func<Entity, bool> which = null)
     {
         var groups = new Dictionary<string, (int count, MemoryStream ms, BinaryWriter w)>();
         foreach (var e in Entities.All)
         {
-            if (e.Removed || !e.Def.Saved) continue;
+            if (e.Removed || !e.Def.Saved || which != null && !which(e)) continue;
             if (e.Ride is { } rv)
             {   // aboard a vessel: its place in the vessel's grid (put aboard again when loaded), not where the vessel happens to be
                 double[] vals = { rv.Id, e.LPos.X, e.LPos.Y, e.LPos.Z, e.LVel.X, e.LVel.Y, e.LVel.Z, e.RideAxis, e.RideSign };
@@ -47,15 +47,17 @@ public static class EntitySave
         return groups.ToDictionary(kv => kv.Key, kv => { kv.Value.w.Flush(); return (kv.Value.count, kv.Value.ms.ToArray()); });
     }
     /// <summary>Writes the files and deletes entity files of regions that have no entities any more.</summary>
-    public static void Write(string worldFolder, Dictionary<string, (int count, byte[] data)> files)
+    /// <param name="more">Written beside what is there, under names that begin so (a ship come from another world).</param>
+    public static void Write(string worldFolder, Dictionary<string, (int count, byte[] data)> files, string more = null)
     {
         string dir = Path.Combine(worldFolder, Folder); Directory.CreateDirectory(dir);
         foreach (var (name, (count, data)) in files)
         {
             using var ms = new MemoryStream();
             using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) { w.Write("CPEN".ToCharArray()); w.Write(Version); w.Write(count); w.Write(data); }
-            WorldSave.WriteAtomic(Path.Combine(dir, name), ms.ToArray());
+            WorldSave.WriteAtomic(Path.Combine(dir, more == null ? name : more + name[2..]), ms.ToArray());
         }
+        if (more != null) return;
         foreach (var old in Directory.GetFiles(dir, "e.*.bin")) if (!files.ContainsKey(Path.GetFileName(old))) File.Delete(old);
     }
 

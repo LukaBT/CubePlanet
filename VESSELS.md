@@ -2727,3 +2727,22 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   nothing; a tick of 1 s; 200 m/s; a block of steel on the ground at 1,500 m/s. Both launch demos are as before. CP_PLAY: shoot, look, impact.
 - **Gaps**: a vessel's turning during the tick is not followed; rubble's dust is gone (no clouds of it to fly through); wings and antennas count
   as whole blocks; the player outside a vessel is not hit.
+
+## 63. To the moons and back (2026-12-19)
+
+`Vessels/Travel.cs` (from one world to another), `Vessels/MoonPilot.cs` (the flight), `Vessels/AirlessPilot.cs` (landing and launching without air), `Worlds/Orrery.cs` (where everything is).
+
+* **Frames.** `Orrery.Frame`: a world's middle, speed and axes among the stars. Over the air a planet's world doesn't turn; a moon's turns once a month with the moon. Going over is an exact
+  change of frame (patched conics: a moon's pull counts within its reach, the planet's outside it), both ways by the same orbit, so nothing jumps.
+* **The clock** goes on with every step of the vessels (`VesselPhysics.TickOnce`), not once a frame: at 10,000x a frame is 160 s, in which the Moon goes 35 km.
+* **Order of a change**: the world left is saved whole; the ship is written into the other world's folder; that opens as any save does; only then the first is saved without the ship. If
+  anything fails, it goes back to what was saved. Vessels keep their numbers: each body hands out its own million.
+* **Out**: every fortieth of every orbit for half a month ahead, six times of flight each, by Lambert's problem, the braking counted in; aimed beside the moon by flying it. The burn
+  follows the planned path, not the aim (nearly half round from it, the aim's plane flips). Corrected after 400 s and twice later.
+* **Back**: out against the moon's own way, so fast that what is left falls past the planet at the height wanted.
+* **Braking**: against its way at first, level at the end. Only level: a tenth more fuel; only against: after four minutes an orbit that came down.
+* **Weak engines**: a burn over a turn of x radians costs 1 + 0.18 x^2 as much; the verdict counts that in.
+* **Down without air**: half round before the place the orbit is lowered to just over the mountains; braking by Apollo's law, whose push fades so that the ship is upright when it stops; a
+  hover 60 m up, steered no faster than the ship can lean (its wheels, gimbals and inertia), till it stands still within 8 m; then straight down on its legs. A ship that falls over is a failure.
+* **Measured**: 748 m/s said to the Moon, 757 spent; 753 back, 755 spent; a station left in orbit 73 hours was found to the metre. Starship: landing about 720, launch 480.
+* `MoonTripTest`, `MoonLandingTest`; CP_PLAY `moon=Name`, `warp=level`, `fc=page`, `press=BUTTON`, `face=Name`.

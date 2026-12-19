@@ -17,6 +17,7 @@ namespace CubePlanet;
 /// <item>shoot=block,n,m/s,ahead: a cube of n blocks a side thrown the way the eyes look; look=Vessel,x,y,z: at a place on it; impact: what the last fast one did</item>
 /// <item>at=lat,lon,height,heading,pitch: flying over that place</item>
 /// <item>see=Name,up,height,sun: where that planet or moon (or sun) stands so many degrees up and the sun so many, looking at it; day=n; sun=degrees round</item>
+/// <item>moon=Name: the ship's autopilot flies to that moon (empty: back to the planet); warp=level; fc=page, press=button: the flight computer; face=Name: the eyes on that body</item>
 /// <item>log: that line alone; quit: the bench ends</item>
 /// </list>
 /// Each second a PLAY line: the player (aboard what, flying, height over it) and the vessel being flown.
@@ -57,8 +58,13 @@ public static class PlayScript
                 case "stick": if (arg == "off") stick = null; else { var n = Nums(arg); stick = (n[0], n[1], n[2]); } Say(el, $"stick {arg}"); break;
                 case "turn": { var n = Nums(arg); Camera.Turn(n[0] * Math.PI / 180, n[1] * Math.PI / 180); break; }
                 case "pic": Gpu.ShotPath = (Environment.GetEnvironmentVariable("CP_PLAYSHOT") ?? "play") + "_" + arg + ".png"; Say(el, "picture " + arg); break;
+                case "moon": { var m = Travel.Moons.FirstOrDefault(q => q.Def.Name == arg); string why = "no pilot"; bool ok = Pilot.Seated && MoonPilot.Start(Pilot.V, m, MoonPilot.Usual(m?.Def ?? World.Planet.Round.Planet), out why); MoonPilot.Loud = true; Say(el, $"to {(arg.Length > 0 ? arg : "the planet")}: {ok} {why}"); break; }
+                case "warp": while (TimeWarp.Level < int.Parse(arg)) TimeWarp.Faster(); while (TimeWarp.Level > int.Parse(arg)) TimeWarp.Slower(); break;
+                case "fc": if (arg == "off") UI.CloseFlightComputer(); else { if (!UI.fcOpen) UI.ToggleFlightComputer(); UI.FcGo(int.Parse(arg)); } break;
+                case "press": UI.FcPress = arg; break;
+                case "face": { var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == arg); V3 d = arg == "down" ? M.Nrm(new V3(C.x, C.y, C.z)) * -1 : b?.Dir ?? Sky.SUN; C.f = d; C.u = M.Nrm(M.Cross(M.Cross(d, new V3(0, 1, 0)), d)); Say(el, $"facing {arg}{(b == null ? "" : $", {b.Km / World.Planet.Scale:0} km off")}"); break; }
                 case "day": Sky.Day = Nums(arg)[0]; Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"day {arg}"); break;
-                case "sun": Sky.SUNA = Nums(arg)[0] * Math.PI / 180; Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"sun at {arg}"); break; // (90: over longitude 0)
+                case "sun": Sky.SetSun(Nums(arg)[0] * Math.PI / 180); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"sun at {arg}"); break; // (90: over longitude 0)
                 case "see":
                     {   // see=Name,degrees up,m over the ground,the sun's height (degrees): where that body stands so high and the sun so high, on land, looking at it
                         var kv = arg.Split(','); double N(int i) => double.Parse(kv[i], System.Globalization.CultureInfo.InvariantCulture); var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == kv[0]); V3 d = kv[0] == "sun" ? Sky.SUN : b?.Dir ?? Sky.SUN; double e = N(1) * Math.PI / 180, best = 1e9; V3 p = M.Nrm(M.Cross(d, Math.Abs(d.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0))), at = d;

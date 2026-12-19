@@ -91,6 +91,7 @@ public static class LandingSite
     }
     public static Verdict Look(Vessel v, Spot s, double have)
     {
+        if (AirlessPilot.Here) return AirlessPilot.Look(v, s, have);
         var res = new Verdict { Spot = s, Have = have }; Verdict No(string why) { res.Ok = false; res.Why = why; return res; }
         if (!s.Ok) return No(s.Why);
         var main = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs).ToList(); if (main.Count == 0) return No("THIS VESSEL HAS NO ENGINES");

@@ -130,7 +130,7 @@ public static class LandingAutopilot
     public static bool StartAt(Vessel v, V3 top, out string why) { At(top); picked = true; return Begin(v, out why); }
     static bool Begin(Vessel v, out string why)
     {
-        why = null;
+        why = null; if (AirlessPilot.Here) return AirlessPilot.Land(v, PadTop, out why); // (no air to slow it down)
         var inf = VesselPhysics.Get(v);
         if (!inf.Engines.Any(e => !e.D.Rcs)) { why = "this vessel has no engines"; return false; }
         if (v.Asleep) { why = "it stands on the ground already"; return false; } // (on the pad it lit the booster's engines)

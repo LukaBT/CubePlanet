@@ -104,9 +104,10 @@ public static class LaunchAutopilot
     }
     /// <summary>Stages dropped on this climb (the guided climb's second stage is guided into orbit).</summary>
     static int staged; static bool topBurn; static int wayUp; // (how the second stage goes up: 1 along its path and a burn at the top, 2 steered all the way)
-    static double airTop = -1;
+    static double airTop = -1, airR; static PlanetDef airPlanet; static int airKind;
     /// <summary>Where the air ends (m up): its density 0 from there.</summary>
-    public static double AirTop { get { if (airTop < 0) { double h = 20000; while (h < 400000 && Atmosphere.Outside(R + h).Density > 0) h += 250; airTop = h; } return airTop; } }
+    public static double AirTop { get { if (airTop < 0 || airR != R || airKind != Atmosphere.Index || !ReferenceEquals(airPlanet, World.Planet)) { airR = R; airKind = Atmosphere.Index; airPlanet = World.Planet; if (Atmosphere.Airless) return airTop = HMAX + 500; double h = 20000; // (no air: what the mountains leave)
+             while (h < 400000 && Atmosphere.Outside(R + h).Density > 0) h += 250; airTop = h; } return airTop; } }
     /// <summary>How far out from a ring station's port (m, on its turning axis) the approach stops: the docking autopilot flies it in along the
     /// axis from there. From the side, the way to the standoff point leads through the ring (its rim at 44 m/s threw a Starship off at 36 m/s).</summary>
     public const double GateOut = 350;
@@ -162,6 +163,7 @@ public static class LaunchAutopilot
     public static (V3 r, V3 v) AfterClimb(V3 r, OrbitPlan.Goal g) { V3 n = LaunchPlane(r, g), q = M.Rot(M.Nrm(r), n, .6) * (R + 78000); return (q, M.Nrm(M.Cross(n, q)) * Math.Sqrt(Mu * (2 / q.Len - 2 / (q.Len + R + GhostAlt)))); }
     public static bool StartToOrbit(Vessel rocket, OrbitPlan.Goal g, out string why)
     {
+        if (AirlessPilot.Here) return AirlessPilot.Launch(rocket, g, out why);
         if (VesselPhysics.Get(rocket).Pod == null) { why = "this vessel has no command pod"; return false; }
         V3 r = rocket.ToWorld(rocket.CoM), n = LaunchPlane(r, g); ClimbFor(rocket); double r2 = R + GhostAlt, lead = (Guided ? GuidedLead(r2) : LaunchLead(r2)) - Math.Sqrt(Mu / (r2 * r2 * r2)) * 10;
         MakeGhost(M.Rot(M.Nrm(r), n, lead) * r2, n); if (!Start(rocket, ghost)) { why = "it can't start"; return false; }

@@ -18,7 +18,7 @@ vec3 bodies(vec3 d,vec3 sp,float ext,out float cov){cov=0.;int n=int(uSk[1].w+.5
 void main(){vec3 d=viewRay();float r=length(uC);vec3 up=uC/r;float alt=max(r-uR,0.);
  float dens=sqrt(clamp(uAir,0.,1.)),se=dot(uS,up),mu=dot(d,up);
  vec3 col=skyCol(d,up,uS)*dens;
- vec3 dq=vec3(d.x*uSk[2].w+d.z*uSk[3].w,d.y,d.z*uSk[2].w-d.x*uSk[3].w); // (the stars stand still: the world turns under them)
+ vec3 dq=uSk[9].xyz*d.x+uSk[10].xyz*d.y+uSk[11].xyz*d.z; // (the stars stand still: the world turns under them)
  vec3 sp=dq*170.,ip=floor(sp),fp=fract(sp)-.5;float hv=h13(ip);
  float star=step(.985,hv)*(1.-smoothstep(.08,.3,length(fp)))*(.55+.45*sin(uTime*2.5+hv*80.));
  float sv=mix(1.,1.-smoothstep(-.14,.12,se),dens)*mix(1.,smoothstep(-.03,.2,mu),dens);

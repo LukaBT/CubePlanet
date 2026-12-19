@@ -10,7 +10,8 @@ public static partial class DemoWorld
 {
     /// <summary>Builds the two ships: the station's docking face at stationFace facing -along, the shuttle's gap m behind it (plus an offset
     /// to the side and a small turn, so lining up is part of docking), both in a circular orbit for gravity gm / r^2.</summary>
-    public static (Vessel station, Vessel shuttle) OrbitShips(V3 stationFace, V3 along, double gm, double gap, V3 sideOffset, double turnDeg)
+    /// <param name="tanks">So many more pairs of tanks between the shuttle's engine and the rest of it (a far traveller).</param>
+    public static (Vessel station, Vessel shuttle) OrbitShips(V3 stationFace, V3 along, double gm, double gap, V3 sideOffset, double turnDeg, int tanks = 0)
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
         int F(string block, string f) { var ff = DEFS[Id(block)].State.Find("facing"); return (int)ff.With(0, Array.IndexOf(ff.Values, f)); }
@@ -43,6 +44,14 @@ public static partial class DemoWorld
             (1, 1, 0, "liquid_pipe", null), (1, 1, 1, "liquid_pipe", null), (1, 2, 1, "liquid_pipe", null), (1, 3, 1, "liquid_pipe", null),
             (-1, 1, 0, "liquid_pipe", null), (-1, 1, -1, "liquid_pipe", null), (-1, 2, -1, "liquid_pipe", null), (-1, 3, -1, "liquid_pipe", null),
         }, stationFace - along * gap + sideOffset, new V3(.5, 6, .5));
+        if (tanks > 0)
+        {
+            var ff = DEFS[Id("vacuum_engine")].State; sh.Set(0, 0, 0, Id("liquid_oxygen_tank"), 0, new BlockEntity(default, Id("liquid_oxygen_tank"), DEFS[Id("liquid_oxygen_tank")].State)); // (the engine's place; it goes under them)
+            for (int i = 1; i < tanks * 2; i++) { string n = i % 2 == 1 ? "liquid_hydrogen_tank" : "liquid_oxygen_tank"; sh.Set(0, -i, 0, Id(n), 0, new BlockEntity(default, Id(n), DEFS[Id(n)].State)); }
+            sh.Set(0, -tanks * 2, 0, Id("vacuum_engine"), F("vacuum_engine", "down"), ff.Entity.Count > 0 ? new BlockEntity(default, Id("vacuum_engine"), ff) : null);
+            foreach (int ex in new[] { -1, 1 }) sh.Set(ex, -tanks * 2 + 1, 0, Id("vacuum_engine"), F("vacuum_engine", "down"), ff.Entity.Count > 0 ? new BlockEntity(default, Id("vacuum_engine"), ff) : null); // (three engines, the outer two beside the lowest tank)
+            foreach (int wy in new[] { -tanks / 2, -tanks, -tanks * 3 / 2 }) foreach (int wx in new[] { -1, 1 }) sh.Set(wx, wy, 0, Id("reaction_wheel"), 0); sh.RefreshContents(); // (so long a ship needs more to hold its nose)
+        }
         if (turnDeg != 0)
         {   // turned a little about the shuttle's own centre of mass
             V3 c = sh.ToWorld(sh.CoM), ax = M.Nrm(up + sh.Ez * .5); double a = turnDeg * Math.PI / 180;

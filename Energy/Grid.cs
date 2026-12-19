@@ -177,7 +177,7 @@ public static class Wires
 
     static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.Core, p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.Core, p.B, p.F, p.X, p.Y, p.Z }; // (an anchor on a vessel: its id last)
     static BlockPos P(JsonNode a) => a is JsonArray ar && ar.Count > 6 && (int)ar[6] != 0 ? BlockPos.OnVessel((int)ar[6], (int)ar[3], (int)ar[4], (int)ar[5]) : new((bool)a[0], (int)a[1], (int)a[2], (int)a[3], (int)a[4], (int)a[5]);
-    public static JsonArray Save() { var r = new JsonArray(); foreach (var l in Links) r.Add(new JsonObject { ["a"] = P(l.A), ["b"] = P(l.B), ["length"] = l.Length }); return r; }
+    public static JsonArray Save(Func<Link, bool> which = null) { var r = new JsonArray(); foreach (var l in Links) if (which == null || which(l)) r.Add(new JsonObject { ["a"] = P(l.A), ["b"] = P(l.B), ["length"] = l.Length }); return r; }
     public static void Load(JsonNode n)
     {
         Links.Clear(); Pending = null; if (n is not JsonArray a) return;

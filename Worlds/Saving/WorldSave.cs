@@ -16,6 +16,14 @@ public static class WorldSave
     public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "worlds");
     /// <summary>Folder of the world being played (null: nothing is saved, e.g. bench runs).</summary>
     public static string Current; public static string CurrentName;
+    /// <summary>The save's root folder, and the name of the body whose world is in it (the one it began on). The worlds of others one has flown to are in worlds/NAME in
+    /// it (<see cref="Travel"/>); Current is the folder of the one being played.</summary>
+    public static string Home, HomeBody;
+    /// <summary>A save is opened: where the player is in it (the root's world.json says in which world they were last).</summary>
+    public static string Enter(string root)
+    {
+        Home = root; var j = ReadInfo(root); HomeBody = PlanetOf(j)?.Name ?? "Earth"; string there = (string)j["active"]; if (there != null) { there = Path.Combine(root, there); if (File.Exists(Path.Combine(there, "world.json"))) return there; } return root;
+    }
 
     /// <summary>Saved chunk data by chunk key (guarded by EditLock: chunk workers read it while generating).</summary>
     static readonly Dictionary<long, ushort[]> saved = new();
@@ -69,12 +77,43 @@ public static class WorldSave
         try { var snap = Snapshot(Current, CurrentName); pending = Task.Run(() => Write(snap)); } catch (Exception e) { UI.Note("Saving failed: " + e.Message, 6); }
     }
     /// <summary>Waits for a running autosave (before saving again, loading or quitting).</summary>
+    // ---------- a ship going over to another world (Travel)
+    /// <summary>The vessels with what rides in them, the rooms and wires aboard, as a save has them.</summary>
+    public static JsonObject TakeParty(List<Vessel> party, out Dictionary<string, (int count, byte[] data)> things, out JsonArray rooms, out JsonArray wires)
+    {
+        var ids = party.Select(v => v.Id).ToHashSet(); var snap = VesselSave.Take(WriteEntity, v => ids.Contains(v.Id)); var root = JsonNode.Parse(System.Text.Encoding.UTF8.GetString(snap.Json)).AsObject(); foreach (string k in new[] { "launch_autopilot", "orbit_autopilot", "dock_autopilot", "landing_pads", "home_pad", "next_id", "moon_pilot" }) root.Remove(k); // (the flight to a moon goes on as it is: MoonPilot.Arrived)
+        var bins = new JsonObject(); foreach (var (id, b) in snap.Bins) bins[id.ToString()] = Convert.ToBase64String(b); root["bins"] = bins;
+        if (Pilot.Seated && !ids.Contains(Pilot.V.Id)) root.Remove("pilot");
+        things = EntitySave.Snapshot(e => e.Ride is { } r && ids.Contains(r.Id)); rooms = new(GasRooms.Save().Where(r => r["valve"] is JsonArray { Count: > 5 } v && ids.Contains((int)v[5])).Select(r => r.DeepClone()).ToArray());
+        wires = new(Wires.Save(l => ids.Contains(l.A.V)).Select(w => w.DeepClone()).ToArray()); return root;
+    }
+    /// <summary>Puts them into the save of another world, so that it opens with them in it.</summary>
+    public static void AddParty(string folder, JsonObject ships, Dictionary<string, (int count, byte[] data)> things, JsonArray rooms, JsonArray wires)
+    {
+        string dir = Path.Combine(folder, "vessels"), f = Path.Combine(dir, "vessels.json"); Directory.CreateDirectory(dir); foreach (var (id, b) in ships["bins"].AsObject()) WriteAtomic(Path.Combine(dir, $"v.{id}.bin"), Convert.FromBase64String((string)b));
+        var there = File.Exists(f) ? JsonNode.Parse(File.ReadAllText(f)).AsObject() : new JsonObject(); var ids = ships["vessels"].AsArray().Select(v => (int)v["id"]).ToHashSet();
+        foreach (string k in new[] { "vessels", "bearings", "joints", "undocked_pairs" }) { var l = there[k] as JsonArray ?? new JsonArray(); if (k == "vessels") foreach (var old in l.Where(v => ids.Contains((int)v["id"])).ToList()) l.Remove(old); if (ships[k] is JsonArray more) foreach (var n in more) l.Add(n.DeepClone()); if (there[k] == null && l.Count > 0) there[k] = l; }
+        there.Remove("pilot"); there.Remove("moon_pilot"); if (ships["pilot"] is { } p) there["pilot"] = p.DeepClone(); WriteAtomic(f, System.Text.Encoding.UTF8.GetBytes(there.ToJsonString()));
+        EntitySave.Write(folder, things, "e.aboard.");
+        var j = ReadInfo(folder).AsObject(); foreach (var (k, more) in new[] { ("gas_rooms", rooms), ("wires", wires) }) { var l = j[k] as JsonArray; if (l == null) j[k] = l = new JsonArray(); foreach (var n in more) l.Add(n.DeepClone()); } j["entity_next_uid"] = Math.Max((long?)j["entity_next_uid"] ?? 0, Entities.NextUid); WriteAtomic(Path.Combine(folder, "world.json"), System.Text.Encoding.UTF8.GetBytes(j.ToJsonString()));
+    }
+    /// <summary>Takes vessels that went away out of the save they left, with all that was aboard.</summary>
+    public static void Dropped(string folder, HashSet<int> ids)
+    {
+        string dir = Path.Combine(folder, "vessels"), f = Path.Combine(dir, "vessels.json"); if (!File.Exists(f)) return; var j = JsonNode.Parse(File.ReadAllText(f)).AsObject(); bool Is(JsonNode n) => n != null && ids.Contains((int)n);
+        void Out(JsonNode l, Func<JsonNode, bool> which) { if (l is JsonArray a) foreach (var n in a.Where(which).ToList()) a.Remove(n); }
+        Out(j["vessels"], v => Is(v["id"])); Out(j["bearings"], b => Is(b["ring"]) || Is(b["spine"])); Out(j["joints"], b => Is(b["a"]) || Is(b["b"])); Out(j["undocked_pairs"], b => Is(b[0]) || Is(b[1])); j.Remove("pilot"); foreach (string k in new[] { "launch_autopilot", "orbit_autopilot", "dock_autopilot", "moon_pilot" }) if (j[k] is { } ap && Is(ap["vessel"])) j.Remove(k);
+        WriteAtomic(f, System.Text.Encoding.UTF8.GetBytes(j.ToJsonString())); foreach (int id in ids) { string b = Path.Combine(dir, $"v.{id}.bin"); if (File.Exists(b)) File.Delete(b); }
+        var w = ReadInfo(folder).AsObject(); Out(w["gas_rooms"], r => r["valve"] is JsonArray { Count: > 5 } v && Is(v[5])); Out(w["wires"], l => l["a"] is JsonArray { Count: > 6 } p && Is(p[6])); if (w["player"] is JsonObject pl) pl["ride"] = null; WriteAtomic(Path.Combine(folder, "world.json"), System.Text.Encoding.UTF8.GetBytes(w.ToJsonString())); // (what rode in them finds no vessel there and is left out when it is opened)
+    }
+    /// <summary>Were a save's blocks, items and creatures numbered as they are now?</summary>
+    public static bool SameIds(JsonNode j) => j["block_ids"] is JsonObject b && b.Count == GameAssets.BlockReg.All.Count() && GameAssets.BlockReg.All.All(d => (int?)b[d.FullName] == d.Id) && j["item_ids"] is JsonObject i && i.Count == GameAssets.ItemReg.All.Count() && GameAssets.ItemReg.All.All(d => (int?)i[d.FullName] == d.Id) && j["entity_ids"] is JsonObject e && GameAssets.EntityReg.All.All(d => (int?)e[d.FullName] == d.Id);
     public static void WaitPending() { var t = pending; pending = null; try { t?.Wait(); } catch { } }
     public static void Save() { if (Current != null) SaveTo(Current, CurrentName); }
 
     public static void SaveTo(string folder, string name) { WaitPending(); Write(Snapshot(folder, name)); }
 
-    sealed class SaveSnap { public string Folder; public List<RegionFile.Record> Recs = new(); public byte[] Core, Json; public Dictionary<string, (int count, byte[] data)> Entities; public VesselSave.Snap Vessels; }
+    sealed class SaveSnap { public string Folder, Root; public List<RegionFile.Record> Recs = new(); public byte[] Core, Json; public Dictionary<string, (int count, byte[] data)> Entities; public VesselSave.Snap Vessels; }
 
     static SaveSnap Snapshot(string folder, string name)
     {
@@ -110,7 +149,7 @@ public static class WorldSave
         }
         snap.Entities = EntitySave.Snapshot(); // dropped items, animals, projectiles (not the player: world.json)
         snap.Vessels = VesselSave.Take(WriteEntity); // rockets: vessels/ (their own chunks)
-        snap.Json = System.Text.Encoding.UTF8.GetBytes(WorldJson(name).ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        var wj = WorldJson(name); if (Home != null && folder != Home && folder.StartsWith(Home)) snap.Root = Path.Combine(Home, "world.json"); snap.Json = System.Text.Encoding.UTF8.GetBytes(wj.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return snap;
     }
 
@@ -134,6 +173,10 @@ public static class WorldSave
         EntitySave.Write(snap.Folder, snap.Entities);
         VesselSave.Write(snap.Folder, snap.Vessels, WriteAtomic);
         WriteAtomic(Path.Combine(snap.Folder, "world.json"), snap.Json); // last: a world.json on disk means the rest is there
+        if (snap.Root != null && File.Exists(snap.Root))
+        {   // on another body: the save's root says so (it opens there), and that it was played now
+            var r = JsonNode.Parse(File.ReadAllText(snap.Root)); string there = Path.GetRelativePath(Path.GetDirectoryName(snap.Root), snap.Folder).Replace('\\', '/'); if ((string)r["active"] != there) { r["active"] = there; WriteAtomic(snap.Root, System.Text.Encoding.UTF8.GetBytes(r.ToJsonString())); } else File.SetLastWriteTimeUtc(snap.Root, DateTime.UtcNow);
+        }
     }
     static bool IsCoreKey(long k) => k >= long.MinValue + 1 && k < long.MinValue + 1 + (1L << 24);
 
@@ -166,7 +209,7 @@ public static class WorldSave
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of
                                           // blocks, with the planet's up, could shove them out of a cramped room: through a ring station's bearing)
                                           ["ride"] = P.ride is { } rv && Vessels.All.Contains(rv) ? new JsonObject { ["vessel"] = rv.Id, ["lp"] = V(P.lp), ["up_axis"] = Riding.UpAxis, ["up_sign"] = Riding.UpSign } : null },
-            ["sun_angle"] = SUNA, ["sky_day"] = Sky.Day,
+            ["sun_angle"] = SUNA, ["sky_day"] = Sky.Day, ["sky_epoch"] = Sky.Epoch, ["sky_lost"] = Sky.Lost, ["sky_hours"] = Orrery.Hours, ["sky_turn"] = Orrery.Turned,
             ["water_reservoir"] = WaterSim.Reservoir, // water cycle: units in the sea / air (springs draw from it)
             ["wires"] = Wires.Save(), // power lines between pylons / connectors
             ["grid_cache"] = GridCache.Save(), // grid blocks of unloaded land
@@ -294,7 +337,7 @@ public static class WorldSave
             V3 lp = Vec(rj["lp"]); P.p = rv.ToWorld(lp); Riding.Board(rv, P.vel); P.lp = lp; P.p = rv.ToWorld(lp);
             Riding.UpAxis = (int?)rj["up_axis"] ?? 1; Riding.UpSign = (int?)rj["up_sign"] ?? 1; SyncCam();
         }
-        SUNA = (double)j["sun_angle"]; if (j["sky_day"] is { } sd) Sky.Day = (double)sd;
+        SUNA = (double)j["sun_angle"]; Sky.Lost = (double?)j["sky_lost"] ?? 0; if ((double?)j["sky_epoch"] is { } se) Sky.Epoch = se; if (j["sky_day"] is { } sd) Sky.Day = (double)sd;
         else { double t = (Atmosphere.Own != null ? World.Planet.Tilt : Settings.SET.tilt) * Math.PI / 180; V3 g = new(C.x, C.y, C.z); SetHour(12 + (SUNA - Math.Atan2(g.Y * Math.Sin(t) - g.Z * Math.Cos(t), g.X)) / (2 * Math.PI) * 24); } // (saved when the sun still went from west to east: the same hour of the day)
         SunVec();
         void Stacks(JsonNode a, ItemStack[] into)

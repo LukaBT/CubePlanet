@@ -99,7 +99,7 @@ public static class Pilot
         switch (k)
         {
             case Keys.Space:
-                if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V || DockAutopilot.V == V) UI.Note($"The {(DockAutopilot.V == V ? "docking autopilot has the controls (off: Tab, Docking)" : LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
+                if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V || DockAutopilot.V == V || MoonPilot.V == V || AirlessPilot.V == V) UI.Note($"The {(DockAutopilot.V == V ? "docking autopilot has the controls (off: Tab, Docking)" : LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
                 else UI.Note(VesselSplit.Stage(V), 3);
                 return true;
             case Keys.Z: if (V.Sas && !V.HoldSpin && Rotors.Lifts(V)) { Rotors.Engage(V, 20); UI.Note("Up 20 m, then it holds that height (Shift / Ctrl: up, down)", 3); return true; } V.Throttle = 1; return true;

@@ -15,12 +15,13 @@ public static class VesselSave
     public sealed class Snap { public byte[] Json; public Dictionary<int, byte[]> Bins = new(); }
 
     /// <summary>On the main thread: everything to write (the vessels may change while an autosave writes).</summary>
-    public static Snap Take(Action<BinaryWriter, BlockEntity> writeEntity)
+    public static Snap Take(Action<BinaryWriter, BlockEntity> writeEntity, Func<Vessel, bool> which = null)
     {
         var s = new Snap(); var list = new JsonArray();
         JsonArray Vec(V3 v) => new(v.X, v.Y, v.Z);
         foreach (var v in Vessels.All)
         {
+            if (which != null && !which(v)) continue;
             list.Add(new JsonObject
             {
                 ["id"] = v.Id, ["name"] = v.Name, ["state"] = v.Asleep ? "landed" : "flying", ["pos"] = Vec(v.Pos), ["ex"] = Vec(v.Ex), ["ey"] = Vec(v.Ey), ["ez"] = Vec(v.Ez),
@@ -57,6 +58,7 @@ public static class VesselSave
         if (LaunchAutopilot.Save() is { } ap) root["launch_autopilot"] = ap; // a mission flying when saved flies on after loading
         if (OrbitAutopilot.Save() is { } oa) root["orbit_autopilot"] = oa; // (planned again from where it is on loading)
         if (DockAutopilot.Save() is { } da) root["dock_autopilot"] = da;
+        if (MoonPilot.Save() is { } mo) root["moon_pilot"] = mo; // (a flight to a moon or back)
         if (LandingAutopilot.SavePads() is { } lps) root["landing_pads"] = lps; // the named landing pads round the world
         if (LandingAutopilot.SavePad() is { } hp) root["home_pad"] = hp; // where the landing autopilot lands (the pad the last launch left from)
         if (Bearings.All.Count > 0) root["bearings"] = Bearings.Save();
@@ -128,7 +130,7 @@ public static class VesselSave
             Vessels.Add(v);
         }
         if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
-        LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject);
+        LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject); if (j["moon_pilot"] is JsonObject mp) MoonPilot.Load(mp);
         LandingAutopilot.Abort(); LandingAutopilot.LoadPad(j["home_pad"]); LandingAutopilot.LoadPads(j["landing_pads"]); OrbitAutopilot.Load(j["orbit_autopilot"] as JsonObject);
         Bearings.Load(j["bearings"]); Joints.Load(j["joints"]);
         VesselDocking.LoadApart(j["undocked_pairs"]); DockAutopilot.Load(j["dock_autopilot"] as JsonObject); // (after the bearings: a ring station's ports)

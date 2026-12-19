@@ -171,7 +171,7 @@ public class Game : GameWindow
         if (WorldSave.Current != null) try { WorldSave.Save(); } catch (Exception ex) { UI.Note("Saving failed: " + ex.Message, 8); return; } // keep playing rather than lose it
         WorldSave.WaitPending();
         World.Leave();
-        WorldSave.Current = null; WorldSave.CurrentName = null;
+        WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null;
         UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.startScreen = true; UI.RefreshWorlds();
         PlayerInventory.Init(); UI.Pick(2);
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
@@ -186,10 +186,10 @@ public class Game : GameWindow
         Thread.CurrentThread.Priority = ThreadPriority.AboveNormal; // the game / render thread goes first; all background work is below normal
         if (w != null)
         {
-            var j = WorldSave.ReadInfo(w.Folder);
+            string folder = WorldSave.Enter(w.Folder); var j = WorldSave.ReadInfo(folder); // (on the body the player was last)
             UI.startScreen = false; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j));
             long lt0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            ReadyCode.Start(); try { WorldSave.LoadInto(w.Folder); GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = w.Folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
+            ReadyCode.Start(); try { WorldSave.LoadInto(folder); GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
             catch (Exception ex) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); }
         }
         else
@@ -204,7 +204,7 @@ public class Game : GameWindow
                 if (name.Length == 0) { int n = 1; while (existing.Contains(WorldSave.FolderFor("World " + n))) n++; name = "World " + n; }
                 string folder = WorldSave.FolderFor(name), baseName = name;
                 for (int n = 2; existing.Contains(folder); n++) { name = baseName + " " + n; folder = WorldSave.FolderFor(name); }
-                WorldSave.Current = folder; WorldSave.CurrentName = name;
+                WorldSave.Current = WorldSave.Home = folder; WorldSave.HomeBody = World.Planet.Name; WorldSave.CurrentName = name;
                 try { WorldSave.Save(); UI.Note("New world: " + name, 3); } catch (Exception ex) { UI.Note("Cannot save to " + folder + ": " + ex.Message, 10); WorldSave.Current = null; }
             }
         }
@@ -744,7 +744,7 @@ public class Game : GameWindow
         Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
 
         double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
-        ChunkLoader.frameNo++; if (SET.pause < .5) Sky.Pass(dt / SET.day); Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
+        ChunkLoader.frameNo++; { var pp = PlayerPhysics.P; V3 here = Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : pp.on || Camera.C.orbit ? pp.p : new V3(Camera.C.x, Camera.C.y, Camera.C.z); Sky.Pass(SET.pause < .5 ? dt / SET.day : 0, Sky.Out(here.Len)); } Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
         Camera.C.asp = (double)w / h;
         bool menu = UI.settingsOpen || UI.invOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);
@@ -783,6 +783,7 @@ public class Game : GameWindow
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
+        if (Travel.Check()) { dt = 0; dtW = 0; } // (into a moon's world, or back into its planet's)
         UpT(1); Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); if (!Camera.C.orbit) ChunkLoader.LoadStep(); UpT(3);
         Breathing.Tick(dt); UpT(4); WaterSim.WaterTick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
         if (Program.Bench <= 0) WorldSave.Tick(dt);

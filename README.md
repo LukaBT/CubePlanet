@@ -1193,7 +1193,7 @@ body and its ground, and is asked for each thing apart (`Topic`), so a later rul
 * Of 10.9 million planets 6.8 % have life; the one most like Earth among them is 54991:4:4 (306 km, 14 C, 65 % sea).
 * A world saves its planet's values, its place and the number of the rules (`PlanetDef.Rules`: 2; worlds without it 1), so it stays as it is if rules change.
   Addresses `universe:star:planet` from before this are other planets now (worlds made from them keep theirs).
-* Not yet: flying from one to another, loose rocks, travel between stars.
+* Not yet: flying to other planets (moons: below), loose rocks, travel between stars.
 
 ## Worlds on moons (2026-12-19)
 
@@ -1211,6 +1211,21 @@ moon has a planet's values and `Orbit` (its planet, how far, how oval, how tilte
   (W A S D, Space, Shift). Double Space flies as always. Without air nothing slows a fall.
 * Without air the sunlight is white to the horizon and ends at once behind it. The middle of the side facing the planet is latitude 0, longitude 0.
 * Loose rocks under 200 m are in the lists only.
+
+## To the Moon and back (2026-12-19)
+
+A ship can fly from a planet to its moons and back (VESSELS.md section 63). In the seat: Tab, ORBIT, FLY TO A MOON: a click works out the way and what it costs, FLY THERE flies it.
+From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156 to stay, a day or two of flight: time warp now goes to 10,000x (keys , and .).
+
+* **Two clocks.** On the ground a day takes as long as the settings say, some thirty times too fast for orbits. Over the air the sky stands still, and moons and planets move with the
+  ships' own time, warp included, as fast as gravity says (`Sky.Out`, `Orrery.Coast`). The day on the ground waits meanwhile; rings keep their own days.
+* **One world at a time** is there in blocks (`Vessels/Travel.cs`). Within the reach of a moon's gravity (3,116 km from the Moon) the ship goes over to its world: same place, speed and
+  attitude, a fifth of a second to a second. Vessels within 20 km that fly along come too.
+* **What stays.** Each body has its own folder in the save: the world it began on in the save's root, the others in `worlds/NAME`. What you built, animals and machines stand still while
+  you are away; vessels in orbit are where it has taken them. A save opens on the body you were on.
+* **Landing without air** (`AirlessPilot`): LANDING page and P, launch from the ORBIT page. A Starship of 770 t stands 7 m from the place, leaning under a degree.
+* `--demomoon NAME`: a world with a fuelled Starship in orbit, ready to go.
+* Not yet: other planets, gas giants (their moons can't be left for them), autopilot landings on moons with air were not tried.
 
 ## The sky of every world (2026-12-19)
 

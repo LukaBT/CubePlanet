@@ -51,7 +51,7 @@ public static class OrbitAutopilot
         if (OnGround(v))
         {   // from the ground: the climb costs about 1.7 times the speed round the planet at its surface (measured: the tanker's 2,800 and the cargo
             // Starship's 2,900 m/s)
-            res.FromPad = true; double climb = 1.7 * Math.Sqrt(Mu / R); var (gr, gv) = LaunchAutopilot.AfterClimb(r, g); var pl = OrbitPlan.Make(gr, gv, g, 60);
+            res.FromPad = true; double climb = (AirlessPilot.Here ? 1.35 : 1.7) * Math.Sqrt(Mu / R); /* (no air to climb out of) */ var (gr, gv) = LaunchAutopilot.AfterClimb(r, g); var pl = OrbitPlan.Make(gr, gv, g, 60);
             if (pl == null) return No("NO WAY THERE THAT KEEPS OUT OF THE AIR");
             res.Plan = pl; res.Dv = climb + pl.Dv + extra; res.Time = 700 + pl.Time; double tw = LaunchAutopilot.ThrustToWeight(v).full;
             if (tw < 1.05) return No($"TOO HEAVY TO LIFT OFF: THRUST TO WEIGHT {tw:0.00}");
@@ -87,7 +87,7 @@ public static class OrbitAutopilot
         V = v; Goal = g; ThenLand = land; ThenShip = land != null ? ship : null; Clock = 0; burnsDone = rescues = 0; Log.Clear(); Plan = null; v.Sas = true; v.HoldSpin = false; if (Flow(v) <= 0) VesselSplit.Light(v); v.Throttle = 0;
         leave = left ? null : Separation.For(v); if (leave != null) { Go(Leaving); why = "Orbit autopilot: first away from " + leave.Away.Name; return true; }
         if (!Replan()) { why = State; return false; }
-        why = V == null ? land != null ? LandingAutopilot.V == v ? "Landing autopilot on (time warp: . and ,)" : State : "It is in that orbit already" : "Orbit autopilot on (time warp: . and ,)"; return true;
+        why = V == null ? land != null ? LandingAutopilot.V == v || AirlessPilot.V == v ? "Landing autopilot on (time warp: . and ,)" : State : "It is in that orbit already" : "Orbit autopilot on (time warp: . and ,)"; return true;
     }
     public static void Abort() { if (V != null) Quiet(V); V = null; State = ""; Plan = null; ThenLand = null; ThenShip = null; Phase = Done; }
     static void Go(int p) { Phase = p; PhaseClock = Clock; Note(names[p]); }

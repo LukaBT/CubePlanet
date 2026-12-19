@@ -9,7 +9,7 @@ layout(std140,set=0,binding=0) uniform Frame{
  float uFxaa; float uShN; float uRS; float uAir;
  vec3 uWindW; float uCloudQ; vec3 uWindD; float uCloudOn;
  vec4 uDryM[20]; vec4 uDryN; uvec4 uDryB[512]; vec4 uCM0; vec4 uCM1; // uCM: the map of the clouds' shadows; uCM1.w: the cheaper effects (Settings.fullfx off)
- vec4 uSk[9]; vec4 uBd[64]; // the sky of this world (Orrery.Uniforms): 0 the sun's light, its size; 1 the sky's blue, how many bodies; 2 its pale horizon, cos of the sky's turn; 3 dusk, its sin; 4 the light of the sky; 5 the sun's colour, how much of it is open; 6 the air's rim from space; 7 the brightest body at night; 8 its light. uBd: 4 a body
+ vec4 uSk[12]; vec4 uBd[64]; // the sky of this world (Orrery.Uniforms): 0 the sun's light, its size; 1 the sky's blue, how many bodies; 2 its pale horizon; 3 dusk; 4 the light of the sky; 5 the sun's colour, how much of it is open; 6 the air's rim from space; 7 the brightest body at night; 8 its light; 9 to 11 the world's axes among the stars. uBd: 4 a body
  // vessels afloat: their dry cells near the surface (Buoyancy.Masks: FrameUniforms)
 };
 layout(push_constant) uniform PC{ vec3 uO; float uWt; vec4 uK; vec4 uVO; vec4 uVA; }; // uVO, uVA: a vessel's water (MovingParts.DrawVesselWater)

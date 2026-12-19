@@ -41,7 +41,7 @@ public static class Kepler
             double per = 2 * Math.PI / (sm * alpha * Math.Sqrt(alpha));
             if (Math.Abs(t) >= per) t -= Math.Floor(t / per) * per;
         }
-        double chi = alpha > 1e-15 ? sm * alpha * t : sm * t / r0l, a1 = r0l * vr0 / sm, a2 = 1 - alpha * r0l;
+        double chi = alpha > 1e-15 ? sm * alpha * t : Far(alpha, t, r0l, M.Dot(r0, v0), mu) ?? sm * t / r0l, a1 = r0l * vr0 / sm, a2 = 1 - alpha * r0l;
         for (int i = 0; i < 60; i++)
         {
             double z = alpha * chi * chi, c = StC(z), s = StS(z), x2 = chi * chi;
@@ -57,6 +57,9 @@ public static class Kepler
             return (r, r0 * fd + v0 * gd);
         }
     }
+
+    /// <summary>Where to begin looking on a path that leaves, long after (Vallado): the plain guess ran past what a number holds.</summary>
+    static double? Far(double alpha, double t, double r0, double rv, double mu) { if (alpha > -1e-15 || t <= 0) return null; double a = 1 / alpha, g = -2 * mu * alpha * t / (rv + Math.Sqrt(-mu * a) * (1 - r0 * alpha)); return g > 2 ? Math.Sqrt(-a) * Math.Log(g) : null; }
 
     /// <summary>
     /// One step of h seconds on the rail: a body at r moving at v gets the velocity change dv (all forces but gravity, over this step) and
