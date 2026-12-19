@@ -92,8 +92,9 @@ public static partial class SelfTest
         var r = Mesher.Build(chunk, out _);
         bool frac = false;
         if (r?.o != null)
-            for (int k = 0; k < r.o.bytes / 16; k++) { int u = BitConverter.ToUInt16(r.o.vb, k * 16 + 10); int uu = u & 31, vv = (u >> 5) & 31; if (uu % 16 != 0 || vv % 16 != 0) { frac = true; break; } }
+            for (int k = 0; k < r.o.nearV; k++) { int u = BitConverter.ToUInt16(r.o.vb, k * 16 + 10); int uu = u & 31, vv = (u >> 5) & 31; if (uu % 16 != 0 || vv % 16 != 0) { frac = true; break; } }
         Check(frac, "box faces get fractional texture coordinates");
+        var (ff, fcov, fq) = MeshHash.FarCovers(r); Check(r?.far != null && ff > 0 && ff == fcov && fq < ff, $"far away its {ff} lit faces are drawn as {fq}, equal ones merged: every one covered, once ({fcov})");
     }
 
     // lakes: generated in terrain hollows (Hydrology), plain still water: taking some out only moves water around (no refill, no reservoir)
@@ -177,7 +178,7 @@ public static partial class SelfTest
         // the mesh shows each crop's stage (its state's texture, not the first stage's)
         int ripeTex = Variant(wheat, (int)DEFS[wheat].State.Find("age").With(0, CropBehavior.MaxAge(wheat))).Faces[2], seedTex = Variant(wheat, 0).Faces[2];
         var fch = chunks[ck(bi, f, (x0 + 4) >> 5, (y0 + 1) >> 5, (z0 + 3) >> 5)]; var fm = Mesher.Build(fch, out _); bool hasRipe = false;
-        if (fm?.o != null) for (int k = 0; k < fm.o.bytes / 16 && !hasRipe; k++) hasRipe = BitConverter.ToInt16(fm.o.vb, k * 16 + 6) == ripeTex;
+        if (fm?.o != null) for (int k = 0; k < fm.o.nearV && !hasRipe; k++) hasRipe = BitConverter.ToInt16(fm.o.vb, k * 16 + 6) == ripeTex;
         Check(ripeTex != seedTex && hasRipe, "ripe crops are drawn with their ripe texture");
         // tick speed: x20 grows wheat on wet farmland in a twentieth of the time
         { double keep = Settings.SET.tick; Settings.SET.tick = 20;
@@ -237,7 +238,7 @@ public static partial class SelfTest
         // flow: the falling water under the outlet is measured and drawn (flow bits in the water mesh)
         WaterFlow.Tick(.6);
         var oc = chunks[ck(bi, f, x0 >> 5, (y0 - 1) >> 5, z0 >> 5)]; var r = Mesher.Build(oc, out _); bool drawn = false;
-        if (r?.w != null) for (int k = 0; k < r.w.bytes / 16 && !drawn; k++) { int u = BitConverter.ToUInt16(r.w.vb, k * 16 + 10); drawn = ((u >> 10) & 63) >> 3 > 0; }
+        if (r?.w != null) for (int k = 0; k < r.w.nearV && !drawn; k++) { int u = BitConverter.ToUInt16(r.w.vb, k * 16 + 10); drawn = ((u >> 10) & 63) >> 3 > 0; }
         var fo = WaterFlow.At(Wcell(bi, f, x0 + 1, y0, z0 + 1).k);
         Check(fo.fall > 1 && drawn, $"flowing water is measured ({fo.fall:0.0} units/s falling) and drawn in the water mesh");
         // pump (on): lifts water from the basin back up into the tank through a pipe, using the battery's energy
@@ -361,7 +362,7 @@ public static partial class SelfTest
             V3 p = Gp(B, f, z + .5, x + .5, B.inner + bot) - r.org; double lo = 9;
             if (r.o == null) return -1;
             fixed (byte* pb = r.o.vb)
-                for (int k = 0; k < r.o.bytes / 16; k++)
+                for (int k = 0; k < r.o.nearV; k++)
                 {
                     short* s = (short*)(pb + k * 16); V3 q = new(s[0] / 256.0, s[1] / 256.0, s[2] / 256.0);
                     if ((q - p).Len < .75) lo = Math.Min(lo, (((ushort*)(pb + k * 16 + 8))[0] & 4095) / 120.0);

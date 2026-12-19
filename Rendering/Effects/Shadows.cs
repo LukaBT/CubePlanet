@@ -145,9 +145,9 @@ public static class Shadows
                 foreach (var ch in chunks.Values)
                 {
                     if (ch.mesh == null || !InCasc(cs, ch.mx, ch.my, ch.mz, ch.cr)) continue;
-                    var sm = ChunkMeshes.Pick(ch, (ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z));
+                    double sd2 = (ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z); var sm = ChunkMeshes.Pick(ch, sd2);
                     Gpu.Push((float)(sm.org.X - C.x), (float)(sm.org.Y - C.y), (float)(sm.org.Z - C.z), k);
-                    ChunkMeshes.DrawShadowCaster(sm);
+                    ChunkMeshes.DrawShadowCaster(sm, ChunkMeshes.Far(ch, sm, sd2));
                 }
                 if (shVes) MovingParts.DrawVesselShadows(cs, k);
             }

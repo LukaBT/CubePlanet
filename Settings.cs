@@ -14,6 +14,7 @@ public class Settings
     public double lodmesh = 160; // chunks farther than this draw a coarse 2 x 2 x 2 mesh (0 = off)
     public double plantdist = 0; // plants are drawn up to this many blocks away (0 = all; 160 saves ~3 % on the GPU)
     public double darkcull = 1; // don't draw unlit cave faces far away while the camera is outside (ChunkMeshes.DarkCull)
+    public double mergefar = 1; // equal faces side by side drawn as one far away (Mesher.Merge)
     public double facecull = 1; // skip chunk faces that point away from the camera (ChunkMeshes.DrawFacing) // animals spawn by themselves (Entities/NaturalSpawn.cs)
     public double rscale = 1; // render resolution (fraction of the window); the UI always stays at full resolution
     public double tick = 1; // tick speed: how much faster farm blocks (soil, crops) tick than normal

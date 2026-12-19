@@ -45,10 +45,10 @@ public static partial class SelfTest
         Sun(noon); Ticks(5); bool dayOff = !Lit() && !BlockLights.All.ContainsKey(At(2, 8, 0).Key);
         Sun(night); Ticks(5); bool nightOn = Lit() && BlockLights.All.ContainsKey(At(2, 8, 0).Key);
         var lch = chunks[ck(bi, f, (x0 + 2) >> 5, (y0 + 8) >> 5, z0 >> 5)]; var lm = Mesher.Build(lch, out _); int maxBl = 0;
-        if (lm?.o != null) for (int k = 0; k < lm.o.bytes / 16; k++) maxBl = Math.Max(maxBl, BitConverter.ToUInt16(lm.o.vb, k * 16 + 8) >> 12);
+        if (lm?.o != null) for (int k = 0; k < lm.o.nearV; k++) maxBl = Math.Max(maxBl, BitConverter.ToUInt16(lm.o.vb, k * 16 + 8) >> 12);
         Check(dayOff && nightOn && maxBl >= 7, $"a lamp on AUTO stays dark by day and lights at night (block light up to {maxBl} in the mesh)");
         // a block giving off light (a sea lantern, 15) lights the planet's blocks round it too, without power; taken away it is gone
-        int MaxBl(int x, int y, int z) { var c = chunks[ck(bi, f, (x0 + x) >> 5, (y0 + y) >> 5, (z0 + z) >> 5)]; var m = Mesher.Build(c, out _); int mx = 0; if (m?.o != null) for (int k = 0; k < m.o.bytes / 16; k++) mx = Math.Max(mx, BitConverter.ToUInt16(m.o.vb, k * 16 + 8) >> 12); return mx; }
+        int MaxBl(int x, int y, int z) { var c = chunks[ck(bi, f, (x0 + x) >> 5, (y0 + y) >> 5, (z0 + z) >> 5)]; var m = Mesher.Build(c, out _); int mx = 0; if (m?.o != null) for (int k = 0; k < m.o.nearV; k++) mx = Math.Max(mx, BitConverter.ToUInt16(m.o.vb, k * 16 + 8) >> 12); return mx; }
         Put(6, 8, 4, "sea_lantern"); int lanternBl = MaxBl(6, 8, 4);
         SetCell(bi, f, x0 + 6, y0 + 8, z0 + 4, 0); int afterBl = MaxBl(6, 8, 4);
         Check(lanternBl >= 14 && afterBl <= 8, $"a sea lantern on the planet lights the blocks round it with no power (block light up to {lanternBl} in the mesh); taken away only the lamp's is left ({afterBl})");

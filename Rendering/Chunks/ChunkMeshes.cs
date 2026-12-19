@@ -19,7 +19,7 @@ public static class ChunkMeshes
     /// group is skipped only when the camera is behind the plane of the chunk's farthest face in that direction, with room for the planet's
     /// curvature). Visible groups next to each other are drawn as one range. Returns the indices drawn.
     /// </summary>
-    internal static int DrawFacing(Mesh m, double cx, double cy, double cz, bool dark = true, bool plants = true)
+    internal static int DrawFacing(Mesh m, double cx, double cy, double cz, bool dark = true, bool plants = true, bool far = false)
     {
         var g = m.groups;
         if (g == null || !FaceCull) { DrawM(m, (uint)m.n); return m.n; }
@@ -27,7 +27,7 @@ public static class ChunkMeshes
         int runA = -1, runB = -1, drawn = 0;
         for (int k = 0; k < Mesher.Groups; k++)
         {
-            int a = g[k], b = g[k + 1]; if (b == a) continue;
+            int a = far ? m.far[k * 2] : g[k], b = far ? m.far[k * 2 + 1] : g[k + 1]; if (b == a) continue;
             bool vis = k < 12 && k >= 6 ? dark : k == 13 ? plants : true;
             if (vis && k < 12) { int fc = Mesher.GroupOrder[k % 6]; V3 n = m.ax[fc >> 1]; double s = M.Dot(d, n); if ((fc & 1) != 0) s = -s; vis = s > -(m.half[fc >> 1] + slack); }
             if (vis) { if (runB == a) runB = b; else { if (runA >= 0) { DrawM(m, (uint)(runB - runA), (uint)runA); drawn += runB - runA; } runA = a; runB = b; } }
@@ -40,9 +40,13 @@ public static class ChunkMeshes
     public static bool FaceCull = true;
     /// <summary>Shadow maps: the mesh without its dark (cave) groups while the camera is outside: those faces lie under the lit surface, which
     /// always casts the shadow first. Everything otherwise.</summary>
-    internal static void DrawShadowCaster(Mesh m)
+    internal static void DrawShadowCaster(Mesh m, bool far = false)
     {
         var g = m.groups;
+        if (far)
+        {
+            int f0 = m.far[0], f1 = m.far[11], rest = DarkCull && CamOutside ? g[12] : g[6]; if (f1 > f0) DrawM(m, (uint)(f1 - f0), (uint)f0); if (g[14] > rest) DrawM(m, (uint)(g[14] - rest), (uint)rest); return;
+        }
         if (g == null || !DarkCull || !CamOutside) { DrawM(m, (uint)m.n); return; }
         if (g[6] > 0) DrawM(m, (uint)g[6]);                                   // lit faces
         if (g[14] > g[12]) DrawM(m, (uint)(g[14] - g[12]), (uint)g[12]);     // box models, plants
@@ -56,6 +60,10 @@ public static class ChunkMeshes
     public static double CoarseDist = 160;
     /// <summary>The mesh to draw for a chunk at squared distance d2: the coarse one far away when it has one.</summary>
     internal static Mesh Pick(Chunk ch, double d2) => CoarseDist > 0 && ch.cmesh != null && d2 > (CoarseDist + ch.cr) * (CoarseDist + ch.cr) ? ch.cmesh : ch.mesh;
+    /// <summary>Chunks farther than this draw their equal faces merged (Settings mergefar): the same land with a third fewer triangles. Nearer, leaves sway
+    /// corner by corner.</summary>
+    public const double FarFrom = 128; public static bool MergeFar = true;
+    internal static bool Far(Chunk ch, Mesh m, double d2) => MergeFar && m.far != null && d2 > (FarFrom + ch.cr) * (FarFrom + ch.cr);
     static int outsideFrame = -100;
     /// <summary>Is there open sky above the camera (no opaque block in the 64 cells above it)? Checked every 10 frames.</summary>
     internal static void UpdateOutside()
@@ -70,7 +78,7 @@ public static class ChunkMeshes
         ShadowTouches(ch);
         DropMesh(ch.mesh); DropMesh(ch.wmesh); DropMesh(ch.cmesh); ch.mesh = ch.wmesh = ch.cmesh = null; if (clearDirty) ch.dirty = false; ch.built = true; ch.wait = wait; ch.waitStamp = -1; meshVer++;
         if (m == null) return;
-        if (m.o != null) { ch.mesh = MkMesh(m.o); ch.mesh.org = m.org; ch.mesh.groups = m.groups; ch.mesh.cen = m.cen; ch.mesh.ax = m.ax; ch.mesh.half = m.half; ch.mesh.ang = m.ang; }
+        if (m.o != null) { ch.mesh = MkMesh(m.o); ch.mesh.org = m.org; ch.mesh.n = m.o.near; ch.mesh.groups = m.groups; ch.mesh.far = m.far; ch.mesh.cen = m.cen; ch.mesh.ax = m.ax; ch.mesh.half = m.half; ch.mesh.ang = m.ang; }
         if (m.c != null) { ch.cmesh = MkMesh(m.c); ch.cmesh.org = m.org; ch.cmesh.groups = m.cgroups; ch.cmesh.cen = m.cen; ch.cmesh.ax = m.ax; ch.cmesh.half = m.half; ch.cmesh.ang = m.ang; }
         if (m.w != null) { ch.wmesh = MkMesh(m.w); ch.wmesh.org = m.org; ch.wmesh.nw = m.nw; }
     }

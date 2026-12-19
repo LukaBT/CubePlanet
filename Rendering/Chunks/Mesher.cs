@@ -13,6 +13,10 @@ public static class Mesher
     internal static bool Cul(int v, bool wt, int id) => wt ? (v == id || (id == Water && UWP[v]) || OPQ[v] != 0 || TGR[v] >= 2) : (OPQ[v] != 0 || (TGR[id] != 0 && TGR[v] == TGR[id]));
     // scratch buffers reused by every Build on the same thread (meshing runs on the worker threads) so meshing doesn't churn the GC
     [ThreadStatic] internal static List<float> pVs, pWv, pGv;
+    /// <summary>Also list the lit cube faces with equal ones side by side merged, for far away (<see cref="ChunkMeshes.FarFrom"/>; Settings mergefar).</summary>
+    public static bool MergeFar = true;
+    /// <summary>What a lit face looks like (texture, light, corner shading; 0: not merged) and its cell, by direction, as they are put in pGx.</summary>
+    [ThreadStatic] static List<ulong>[] pKey; [ThreadStatic] static List<int>[] pCell; [ThreadStatic] static int[] sAt;
     /// <summary>Statistics: opaque indices emitted in all, and by plants (cross / vine / special models).</summary>
     public static long StatAllIdx, StatPlantIdx, StatFaces, StatDarkFaces, StatCoarseIdx;
     /// <summary>Also build the coarse (2 x 2 x 2) mesh for far away (Settings lodmesh &gt; 0).</summary>
@@ -70,7 +74,7 @@ public static class Mesher
                 sbyte* nn = (sbyte*)(pb + k * 16 + 12);
                 nn[0] = (sbyte)Math.Round(v[o + 7] * 127); nn[1] = (sbyte)Math.Round(v[o + 8] * 127); nn[2] = (sbyte)Math.Round(v[o + 9] * 127); ((byte*)nn)[3] = (byte)(lf >> 16); // 4th byte: material flags (Blocks.Mat*)
             }
-        var md = new MeshData { vb = vb, bytes = nv * 16, n = ix.Length };
+        var md = new MeshData { vb = vb, bytes = nv * 16, n = ix.Length, near = ix.Length, nearV = nv };
         if (nv < 65536) { md.i16 = System.Buffers.ArrayPool<ushort>.Shared.Rent(ix.Length); for (int i = 0; i < ix.Length; i++) md.i16[i] = (ushort)ix[i]; }
         else { md.i32 = System.Buffers.ArrayPool<uint>.Shared.Rent(ix.Length); ix.CopyTo(md.i32); }
         return md;
@@ -398,6 +402,7 @@ public static class Mesher
         V3 org = Pt(0, 0, 0);
         var vs = pVs; var ix = pIx; var wv = pWv; var wi = pWi; var gv = pGv; var gi2 = pGi; vs.Clear(); ix.Clear(); wv.Clear(); wi.Clear(); gv.Clear(); gi2.Clear();
         var gx = pGx; foreach (var g in gx) g.Clear();
+        if (pKey == null) { pKey = new List<ulong>[6]; pCell = new List<int>[6]; for (int g = 0; g < 6; g++) { pKey[g] = new(1 << 12); pCell[g] = new(1 << 12); } } var fKey = pKey; var fCell = pCell; for (int g = 0; g < 6; g++) { fKey[g].Clear(); fCell[g].Clear(); }
         var plantIx = pPl; plantIx.Clear(); List<uint> pqTarget = ix; // plants (cross / vine / special models) get their own group
         V3 Pw(double a, double b, double c) { V3 t = Pt(a, b, c); return new V3(t.X - org.X, t.Y - org.Y, t.Z - org.Z); }
         void PQ(ReadOnlySpan<V3> p, bool rev, float lay, double sky, V3 nn)
@@ -566,6 +571,50 @@ public static class Mesher
                 }
             return m.Value;
         }
+        int[] groups = new int[Groups + 1]; int nearIx = 0, nearV = 0;
+        // the lit faces again with equal ones merged into rectangles, after the mesh in the same buffers (a face that stays alone by its own vertices):
+        // where each group starts and ends (the dark, box and plant groups: the mesh's own). Null: nothing to merge
+        int[] Merge()
+        {
+            var at = sAt ??= new int[CS * CS * CS]; int most = Math.Clamp((int)Math.Sqrt(.16 * R), 1, 31), made = 0; var far = new int[Groups * 2]; // (as long as the planet's curve under it stays within 2 cm)
+            for (int k = 0; k < 6; k++)
+            {
+                int fc = GroupOrder[k]; var key = fKey[fc]; var cell = fCell[fc]; var src = gx[fc]; var c = CN[fc]; far[k * 2] = ix.Count;
+                int ua = c[0] != c[3] ? 0 : c[1] != c[4] ? 1 : 2, va = c[3] != c[6] ? 0 : c[4] != c[7] ? 1 : 2, su = ua == 0 ? 1 : ua == 1 ? CS * CS : CS, sv = va == 0 ? 1 : va == 1 ? CS * CS : CS; // (its texture's u and v: along which axes)
+                static int Along(int cell, int axis) => axis == 0 ? cell & 31 : axis == 1 ? cell >> 10 : cell >> 5 & 31;
+                for (int j = 0; j < key.Count; j++) if (key[j] != 0) at[cell[j]] = j + 1;
+                for (int j = 0; j < key.Count; j++)
+                {
+                    int p = cell[j], lu = 1, lv = 1; ulong q = key[j]; if (q != 0 && at[p] != j + 1) continue; // (in one already)
+                    if (q != 0)
+                    {
+                        int mu = Math.Min(most, CS - Along(p, ua)), mv = Math.Min(most, CS - Along(p, va));
+                        bool Same(int i) { int f2 = at[i]; return f2 != 0 && key[f2 - 1] == q; }
+                        while (lu < mu && Same(p + lu * su)) lu++;
+                        for (; lv < mv; lv++) { bool row = true; for (int i = 0; i < lu && row; i++) row = Same(p + lv * sv + i * su); if (!row) break; }
+                        for (int b2 = 0; b2 < lv; b2++) for (int a2 = 0; a2 < lu; a2++) at[p + b2 * sv + a2 * su] = 0;
+                    }
+                    if (lu * lv == 1) { for (int i = 0; i < 6; i++) ix.Add(src[j * 6 + i]); continue; }
+                    made++; uint first = (uint)(vs.Count / 10); int like = (int)src[j * 6] * 10, x = p & 31, y = p >> 10, z = p >> 5 & 31, ao = (int)(q >> 56 & 3);
+                    float lay = vs[like + 5], sky = vs[like + 6], fx = vs[like + 7], fy = vs[like + 8], fz = vs[like + 9]; Span<V3> pt = stackalloc V3[4];
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int L(int axis) => axis == ua ? lu : axis == va ? lv : 1; V3 t = Pt(x + c[i * 3] * L(0), y + c[i * 3 + 1] * L(1), z + c[i * 3 + 2] * L(2)); pt[i] = new V3(t.X - org.X, t.Y - org.Y, t.Z - org.Z);
+                    }
+                    // 2 cm larger all round: its long sides don't show a hair of what is behind them where the faces beside it have more corners
+                    V3 du = M.Nrm(pt[1] - pt[0]) * .02, dv = M.Nrm(pt[3] - pt[0]) * .02;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        V3 t = pt[i] + du * (CU[i] * 2 - 1) + dv * (CV[i] * 2 - 1); vs.Add((float)t.X); vs.Add((float)t.Y); vs.Add((float)t.Z);
+                        vs.Add(CU[i] * lu + 128 * (ao | 4)); vs.Add(CV[i] * lv); vs.Add(lay); vs.Add(sky); vs.Add(fx); vs.Add(fy); vs.Add(fz); // (128 x: Pack's flow bits: the corner shading, and that u and v are whole blocks)
+                    }
+                    ix.Add(first); ix.Add(first + 1); ix.Add(first + 2); ix.Add(first); ix.Add(first + 2); ix.Add(first + 3);
+                }
+                far[k * 2 + 1] = ix.Count;
+            }
+            for (int k = 6; k < Groups; k++) { far[k * 2] = groups[k]; far[k * 2 + 1] = groups[k + 1]; }
+            if (made > 0) return far; ix.RemoveRange(nearIx, ix.Count - nearIx); return null;
+        }
         var qd = new double[12]; var aoq = new int[4];
         // rows of cells as bits (bit x + 1; the rows just outside from the chunks beside it, nothing known there: 0): opaque ones, water, opaque ones that
         // are no liquid; and of the chunk's own rows those with a block, and plain ones (no plant or box model: drawn even when walled in)
@@ -725,6 +774,10 @@ public static class Mesher
                             sa[o + 6] = (float)(sky + (wt && ab && c[i * 3 + 1] == 1 ? 2 + 2 * Opn(x + c[i * 3], y + 1, z + c[i * 3 + 2]) : 0));
                             sa[o + 7] = (float)fx; sa[o + 8] = (float)fy; sa[o + 9] = (float)fz;
                         }
+                        if (A == vs && !dark)
+                        {   // (a liquid's surface and corners shaded unlike each other are never merged)
+                            fKey[fc].Add(lq || aoq[0] != aoq[1] || aoq[0] != aoq[2] || aoq[0] != aoq[3] ? 0 : 1UL << 63 | (ulong)aoq[0] << 56 | (ulong)(uint)Math.Round(sky * 120) << 32 | (uint)lay); fCell[fc].Add(x + CS * rk);
+                        }
                         // split the quad along the diagonal that keeps the occlusion gradient smooth
                         int i0 = I.Count; System.Runtime.InteropServices.CollectionsMarshal.SetCount(I, i0 + 6); var si = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(I).Slice(i0, 6);
                         if (aoq[0] + aoq[2] < aoq[1] + aoq[3]) { si[0] = first + 1; si[1] = first + 2; si[2] = first + 3; si[3] = first + 1; si[4] = first + 3; si[5] = first; }
@@ -734,23 +787,25 @@ public static class Mesher
             }
         }
         // opaque indices: the six direction groups in GroupOrder, then everything else (plants, box models); group starts kept for the renderer
-        int[] groups = new int[Groups + 1]; int nOpq = ix.Count + plantIx.Count; foreach (var g in gx) nOpq += g.Count;
+        int nOpq = ix.Count + plantIx.Count; foreach (var g in gx) nOpq += g.Count;
         {
             var all = sAll ??= new(); all.Clear(); all.EnsureCapacity(nOpq);
             for (int k = 0; k < 12; k++) { groups[k] = all.Count; all.AddRange(gx[GroupOrder[k % 6] + (k >= 6 ? 6 : 0)]); }
             groups[12] = all.Count; all.AddRange(ix); groups[13] = all.Count; all.AddRange(plantIx); groups[14] = all.Count;
             ix.Clear(); ix.AddRange(all);
         }
-        Interlocked.Add(ref StatAllIdx, ix.Count); Interlocked.Add(ref StatFaces, nFaces); Interlocked.Add(ref StatDarkFaces, nDark); Interlocked.Add(ref StatPlantIdx, nPlant); Interlocked.Add(ref Prof[3], tX);
+        nearIx = ix.Count; nearV = vs.Count / 10; int[] farR = MergeFar ? Merge() : null;
+        Interlocked.Add(ref StatAllIdx, nearIx); Interlocked.Add(ref StatFaces, nFaces); Interlocked.Add(ref StatDarkFaces, nDark); Interlocked.Add(ref StatPlantIdx, nPlant); Interlocked.Add(ref Prof[3], tX);
         int nw = wi.Count, goff = wv.Count / 10;
         if (ix.Count == 0 && nw == 0 && gi2.Count == 0) return null;
         var res = new BuildResult { org = org };
         { // the chunk's block axes in the world at its centre (for the renderer's facing test), its half size along them, its angular size
             V3 c0 = Pt(16, 16, 16), ex = Pt(17, 16, 16) - Pt(15, 16, 16), ey = Pt(16, 17, 16) - Pt(16, 15, 16), ez = Pt(16, 16, 17) - Pt(16, 16, 15);
-            res.groups = groups; res.cen = c0; res.ax = new[] { M.Nrm(ex), M.Nrm(ey), M.Nrm(ez) }; res.half = new[] { ex.Len * 8 + .1, ey.Len * 8 + .1, ez.Len * 8 + .1 };
+            res.groups = groups; res.far = farR; res.cen = c0; res.ax = new[] { M.Nrm(ex), M.Nrm(ey), M.Nrm(ez) }; res.half = new[] { ex.Len * 8 + .1, ey.Len * 8 + .1, ez.Len * 8 + .1 };
             res.ang = 32 * Math.Max(ex.Len, ez.Len) * .5 / Math.Max(1, c0.Len) * 1.5 + .002;
         }
         if (ix.Count > 0) { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); res.o = Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ix)); tP += System.Diagnostics.Stopwatch.GetTimestamp() - tq; Interlocked.Add(ref Prof[4], System.Diagnostics.Stopwatch.GetTimestamp() - tq); }
+        if (res.o != null) { res.o.near = nearIx; res.o.nearV = nearV; }
         // ---- the coarse mesh for far away (ChunkMeshes.CoarseDist): 2 x 2 x 2 blocks a cell, 16^3 cells. A cell is solid when any of its blocks
         // is (its top half wins: the topmost solid block gives the look), unless its top half holds liquid and no solid block (shallow water
         // stays water); so coarse terrain covers the real one and a fine chunk next to a coarse one shows no gaps: a face on the chunk border is

@@ -12,6 +12,8 @@ namespace CubePlanet;
 public class MeshData
 {
     public byte[] vb; public ushort[] i16; public uint[] i32; public int bytes, n;
+    /// <summary>Of those, the indices and vertices of the mesh itself; after them the faces merged for far away (BuildResult.far).</summary>
+    public int near, nearV;
     /// <summary>Uploaded: its buffers go to the next mesh. Never twice, and nothing may look in them after.</summary>
     public void Done()
     {
@@ -19,4 +21,4 @@ public class MeshData
         vb = null; i16 = null; i32 = null;
     }
 }
-public class BuildResult { public MeshData o, w, c; public int[] cgroups; public int nw; public V3 org; public int[] groups; public V3 cen; public V3[] ax; public double[] half; public double ang; }
+public class BuildResult { public MeshData o, w, c; public int[] cgroups; public int nw; public V3 org; public int[] groups, far; public V3 cen; public V3[] ax; public double[] half; public double ang; }

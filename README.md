@@ -1107,6 +1107,28 @@ Direct3D 11; "Full quality clouds, rays, reflections" in the settings, `fullfx`,
 * **What is left there**: the ground, 3 to 4 of 6 ms, and that is its triangles, not its pixels (at a quarter of the pixels 2.1 of 3.0 ms). Drawing the
   nearest chunks first gained nothing.
 
+## Smoother everywhere else (2026-12-19)
+
+Measured at 1920x1080 and the highest settings, one run at a time (Ryzen 5 3600, RX 5700 XT):
+
+* **Opening a ring station**: the first frame 0.4 s in place of 3.5 to 4.2. A vessel's sections are made on all cores, the nearest first, within
+  each frame's time (`VesselMesh.SideBySide`); its shell only where something is near; its tanks, light and water are found side by side while the
+  world loads (0.8 s longer on the loading screen); a hall's light check is spread over frames.
+* **Flying at 300 m/s**: 60 frames over 25 ms became 1. A chunk left behind was looked through for power and rotation blocks on the main thread;
+  the workers note that once (`Chunk.HasGrid`). At the edge of the view a chunk waits for the next one ahead (`ChunkMeshes.Coming`) instead of
+  being meshed twice.
+* **Ships breaking up**: the longest frame 130 ms in place of 270. Every changed piece's parts, drag, shell and near corners are worked out side by
+  side at the start of a tick (`VesselPhysics.MakeReady`); the code of blasts and crashes is compiled while the world loads (`ReadyCode`), methods
+  with loops optimised from the start (`TieredCompilationQuickJitForLoops` off).
+* **Chunk meshes**: 1.45 ms in place of 2.3, the near mesh the same to the byte (`--meshhash`). Buried blocks and the sea's inside are passed over
+  32 cells at a time, block light is flooded only where a light reaches the chunk, and finished meshes use their buffers again.
+* **Equal faces merged far away** ("Merge equal faces far away", `mergefar`): past 128 blocks the lit faces side by side that look the same are
+  drawn as one (`Mesher.Merge`), a fifth fewer triangles and 7 to 9 % more frames. `--meshhash` prints FARMESH: every face covered, once.
+
+Tried and left out: skipping chunks hidden behind others by occlusion queries. Up to 40 % of the chunks in view were hidden, but nearly all of them
+underground, where their dark faces were not drawn anyway: 2 % fewer triangles and no more frames. A larger garbage collector budget paused less
+and ran slower.
+
 ## World generation (v2)
 * **Terrain:** erosion noise decides flat vs rugged regions, domain-warped ridged noise gives sharper peaks, valleys are cut
   into highlands and worn-down uplands get terraced plateaus. Tuning lives in `World.Terrain()`.

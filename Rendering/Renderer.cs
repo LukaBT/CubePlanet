@@ -115,7 +115,7 @@ public static class Renderer
         FillUniforms(fogK, tn, hz);
         ShadowDraw(); Prof(4, ref q0);
 
-        ChunkMeshes.FaceCull = SET.facecull > .5; ChunkMeshes.DarkCull = SET.darkcull > .5; ChunkMeshes.PlantDist = SET.plantdist; ChunkMeshes.CoarseDist = SET.lodmesh; Mesher.CoarseMeshes = SET.lodmesh > 0; ChunkMeshes.UpdateOutside();
+        ChunkMeshes.FaceCull = SET.facecull > .5; ChunkMeshes.DarkCull = SET.darkcull > .5; ChunkMeshes.PlantDist = SET.plantdist; ChunkMeshes.CoarseDist = SET.lodmesh; Mesher.CoarseMeshes = SET.lodmesh > 0; Mesher.MergeFar = ChunkMeshes.MergeFar = SET.mergefar > .5; ChunkMeshes.UpdateOutside();
         if (CloudMapDue) Gpu.CloudShadowMap();
         Gpu.Mark(1);
         Gpu.BeginScene();
@@ -137,7 +137,7 @@ public static class Renderer
             if (!dark) { double ddx = ch.mx - C.x, ddy = ch.my - C.y, ddz = ch.mz - C.z; dark = ddx * ddx + ddy * ddy + ddz * ddz < (ChunkMeshes.DarkNear + ch.cr) * (ChunkMeshes.DarkNear + ch.cr); }
             bool plants = true;
             if (ChunkMeshes.PlantDist > 0) { double pdx = ch.mx - C.x, pdy = ch.my - C.y, pdz = ch.mz - C.z, pr = ChunkMeshes.PlantDist + ch.cr; plants = pdx * pdx + pdy * pdy + pdz * pdz < pr * pr; }
-            int drawn = ChunkMeshes.DrawFacing(cm, C.x, C.y, C.z, dark, plants);
+            int drawn = ChunkMeshes.DrawFacing(cm, C.x, C.y, C.z, dark, plants, ChunkMeshes.Far(ch, cm, cd2));
             DrawnChunks++; DrawnIdx += drawn; AllIdx += cm.n;
             { double dd = Math.Sqrt((ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z)); DistIdx[Math.Min(DistIdx.Length - 1, (int)(dd / 64))] += drawn; }
         }
