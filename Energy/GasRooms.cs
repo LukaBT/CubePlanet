@@ -510,48 +510,62 @@ public static class GasRooms
         fl.Box = box;
         if (!Passable(start) || Beyond(start)) { fl.State = 1; yield break; }
         q.Enqueue(start); fl.List.Add(start);
+        // (each set with the chunk it was last asked about, and the vessel's chunk its blocks were last read from: nearly every step stays in them.
+        // Forgotten whenever the game goes on in between: blocks may change then)
+        var list = new CellSet.Cursor(fl.List); var walls = new CellSet.Cursor(fl.Walls); VesselChunk vc = null; var home = start.Vessel; var layer = new double[256]; int layer0 = start.Y - 128;
+        void Forget() { list = new CellSet.Cursor(fl.List); walls = new CellSet.Cursor(fl.Walls); vc = null; home = start.Vessel; }
+        int IdOf(in BlockPos p)
+        {
+            if (home == null || p.V != start.V) return p.Id; int x = home.Wrap(p.X), cx = x >> 4, cy = p.Y >> 4, cz = p.Z >> 4;
+            if (vc == null || vc.CX != cx || vc.CY != cy || vc.CZ != cz) vc = home.ChunkByKey(Vessel.CellKey(cx, cy, cz)); return vc == null ? 0 : vc.Ids[VesselChunk.Index(x, p.Y, p.Z)];
+        }
+        void Layers() { for (int i = 0; i < 256; i++) if (layer[i] != 0) { fl.Layers[layer0 + i] = fl.Layers.GetValueOrDefault(layer0 + i) + layer[i]; layer[i] = 0; } }
         int work = 0, limit = start.V != 0 ? GasRoom.MaxVesselCells : GasRoom.MaxCells;
         while (q.Count > 0)
         {
-            if (++work % Slice == 0) { fl.Box = box; yield return false; }
-            var a = q.Dequeue(); int ida = a.Id, ma = Mask(a, ida);
-            double room = ida == 0 || LIQ[ida] ? 1 : .5; fl.Free += room; fl.Layers[a.Y] = fl.Layers.GetValueOrDefault(a.Y) + room; if (room < 1) fl.Half.Add(a);
+            if (++work % Slice == 0) { fl.Box = box; yield return false; Forget(); }
+            var a = q.Dequeue(); int ida = IdOf(a), ma = Mask(a, ida);
+            double room = ida == 0 || LIQ[ida] ? 1 : .5; fl.Free += room; if ((uint)(a.Y - layer0) < 256) layer[a.Y - layer0] += room; else fl.Layers[a.Y] = fl.Layers.GetValueOrDefault(a.Y) + room; if (room < 1) fl.Half.Add(a);
             if (BandOf(a) != box.B || a.F != box.F) box.Wide = true;
             else { box.X0 = Math.Min(box.X0, a.X); box.X1 = Math.Max(box.X1, a.X); box.Y0 = Math.Min(box.Y0, a.Y); box.Y1 = Math.Max(box.Y1, a.Y); box.Z0 = Math.Min(box.Z0, a.Z); box.Z1 = Math.Max(box.Z1, a.Z); }
+            var band = home != null && a.V == start.V && home.InRing(a.X) ? home.Ring : null;
             for (int d = 0; d < 6; d++)
             {
-                if (!a.TryStep(d, out var b, out int db)) { fl.State = 1; fl.Box = box; fl.OutFrom = a; yield break; } // the edge of the world (db: b's face against a's; across a ring's seam not the opposite one)
-                if (fl.List.Contains(b)) continue;
-                if (b.InCore) { fl.Walls.Add(b); continue; } // the core: solid
-                if (plug != null && plug.Contains(b)) { fl.Walls.Add(b); continue; }
-                int idb = b.Id, mb = Mask(b, idb);
+                // within a ring's band a step is a step in its grid (nearly all of a station's tank: no need to ask about bearings and seams)
+                int by = a.Y + DY[d], bz = a.Z + DZ[d], db; BlockPos b; bool within = band != null && by >= 0 && by < band.T && bz >= 0 && bz < band.W;
+                if (within) { b = BlockPos.InVessel(a.V, home.Wrap(a.X + DX[d]), by, bz); db = d ^ 1; }
+                else if (!a.TryStep(d, out b, out db)) { fl.State = 1; fl.Box = box; fl.OutFrom = a; Layers(); yield break; } // the edge of the world (db: b's face against a's; across a ring's seam not the opposite one)
+                var cb = CellSet.ChunkOf(b, out int bit); if (list.Contains(cb, bit)) continue;
+                if (b.InCore) { walls.Add(cb, bit); continue; } // the core: solid
+                if (plug != null && plug.Contains(b)) { walls.Add(cb, bit); continue; }
+                int idb = IdOf(b), mb = Mask(b, idb);
                 bool sa = (ma >> d & 1) != 0, sb = (mb >> db & 1) != 0;
                 if (!sa && !sb)
                 {
                     if (outs != null && Beyond(b)) { outs.Add(a); continue; }
-                    if (outs != null && OpenToSpace(b, mb)) { outs.Add(b); fl.Walls.Add(b); continue; } // a hole: not gone into (a floor plate's
+                    if (outs != null && OpenToSpace(b, mb)) { outs.Add(b); walls.Add(cb, bit); continue; } // a hole: not gone into (a floor plate's
                     // cells under a lawn are open to space below: going in, the fill took in a whole layer of them)
-                    if (Beyond(b)) { fl.State = 1; fl.Box = box; fl.OutFrom = a; fl.OutTo = b; yield break; } // out of a vessel into space (not through a face this cell's block seals: a plate on its outer side)
-                    if (fl.List.Count >= limit) { fl.State = 1; fl.Box = box; yield break; }
-                    fl.List.Add(b); q.Enqueue(b); continue;
+                    if (!within && Beyond(b)) { fl.State = 1; fl.Box = box; fl.OutFrom = a; fl.OutTo = b; Layers(); yield break; } // out of a vessel into space (not through a face this cell's block seals: a plate on its outer side)
+                    if (fl.List.Count >= limit) { fl.State = 1; fl.Box = box; Layers(); yield break; }
+                    list.Add(cb, bit); q.Enqueue(b); continue;
                 }
-                fl.Walls.Add(b);
+                walls.Add(cb, bit);
                 // a face sealed between the room and a cell air can be in: whichever block seals it carries the difference
                 if (mb != 63) { double ra = sa ? Rating(ida) : 0, rb = sb ? Rating(idb) : 0; fl.Barrier(rb >= ra ? b : a, Math.Max(ra, rb)); }
             }
         }
-        fl.Box = box;
+        fl.Box = box; Layers();
         // a solid wall carries the difference only when something open is behind it; with only the room around it, it is inside
         foreach (var w in fl.Walls) // (not changed while this goes through it)
         {
-            if (++work % Slice == 0) yield return false;
-            if (w.InCore || fl.List.Contains(w) || Mask(w, w.Id) != 63) continue;
+            if (++work % Slice == 0) { yield return false; Forget(); }
+            if (w.InCore || Mask(w, IdOf(w)) != 63 || list.Contains(CellSet.ChunkOf(w, out int wb), wb)) continue;
             bool loaded = false;
             for (int d = 0; d < 6 && !loaded; d++)
             {
                 if (!w.TryStep(d, out var n, out _)) { loaded = true; break; }
-                if (n.InCore || fl.List.Contains(n)) continue;
-                if (Mask(n, n.Id) != 63) loaded = true;
+                if (n.InCore || list.Contains(CellSet.ChunkOf(n, out int nb), nb)) continue;
+                if (Mask(n, IdOf(n)) != 63) loaded = true;
             }
             if (loaded) fl.Barrier(w, Rating(w.Id)); else fl.Inner.Add(w);
         }
@@ -761,6 +775,16 @@ public static class GasRooms
         if (r == null || r.Cells != null || !All.ContainsKey(r.Key)) return;
         jobs.RemoveAll(j => j.Room == r); var start = r.Start; if (!Passable(start)) return;
         long s0 = Seq; var fl = Flood(start); Refilled(r, start, fl, s0);
+    }
+    /// <summary>After loading: the propellant tanks aboard vessels filled (their cells found) and their liquid's shape weighed, side by side: the first
+    /// step of their vessels needs them (one after the other in it they took the better part of a second for a ring station's hydrogen).</summary>
+    /// <param name="meanwhile">other work a world's first frame needs that only reads it, done at the same time.</param>
+    public static void FillTanks(params Action[] meanwhile)
+    {
+        var rs = All.Values.Where(r => r.Cells == null && r.Valve.V != 0 && r.Valve.Vessel != null && BEH[r.Valve.Id] is TankPortBehavior && Passable(r.Start)).ToList();
+        foreach (var r in rs) jobs.RemoveAll(j => j.Room == r); long s0 = Seq; var fl = new Fill[rs.Count];
+        Parallel.For(0, rs.Count + meanwhile.Length, i => { if (i < rs.Count) fl[i] = Flood(rs[i].Start); else meanwhile[i - rs.Count](); }); for (int i = 0; i < rs.Count; i++) if (rs[i].Cells == null) Refilled(rs[i], rs[i].Start, fl[i], s0);
+        Parallel.ForEach(rs.Where(r => r.Cells != null && r.Valve.Vessel != null), r => TankPortBehavior.Weigh(r.Valve.Vessel, r));
     }
     /// <summary>A room filled again: it changed shape, or it is open now (it starts to leak), or closed again.</summary>
     static void Refilled(GasRoom r, BlockPos start, Fill fl, long s0)

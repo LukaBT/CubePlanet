@@ -59,7 +59,12 @@ public sealed class RingFrameBehavior : BlockBehavior
     static int Glass() => GameAssets.BlockReg.Id("reinforced_glass");
 
     /// <summary>The frame's plan (made again only when its settings, its place or its vessel's ring changed).</summary>
-    public static Plan PlanOf(BlockEntity e)
+    public static Plan PlanOf(BlockEntity e) => PlanOf(e, true);
+    /// <summary>Plans' shapes being worked out on another thread (a 200 m ring's takes 0.4 s: looking at its frame held the game up that long).</summary>
+    sealed record Making(string key, Task<Plan> made);
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BlockEntity, Making> making = new();
+    /// <param name="wait">false: null while its shape is being worked out.</param>
+    static Plan PlanOf(BlockEntity e, bool wait)
     {
         var p = e.Pos; var v = p.Vessel;
         int R = (int)Math.Clamp(Math.Round(e.Num("radius")), RingBand.MinRadius, 2000), W = (int)Math.Clamp(Math.Round(e.Num("width")), 3, 400);
@@ -67,19 +72,25 @@ public sealed class RingFrameBehavior : BlockBehavior
         int pw = Math.Clamp((int)Math.Round(e.Num("power")), 0, PowerCables.Length - 1);
         string skey = $"{p.Key} {p.State} {v?.Id} {v?.Ring?.N} {R} {W} {L} {sp} {win} {brg} {rcs}", key = skey + " " + pw;
         if (plans.TryGetValue(e, out var old) && old.Key == key) return old;
+        int f = v == null ? 0 : (int)Math.Round(VesselPhysics.NorthDir(DEFS[p.Id], p.State).Z);
+        if (making.TryGetValue(e, out var m) && m.key != skey) { making.Remove(e); m = null; }
+        if (!wait && (!shapes.TryGetValue(e, out var sh0) || sh0.Key != skey) && (m == null || !m.made.IsCompleted))
+        {
+            if (m == null) making.Add(e, new Making(skey, Task.Run(() => Make(p, v, f, R, W, L, sp, win, brg, rcs)))); return null;
+        }
         // the shape again only when it changed: the power setting only puts the fittings in again (a 200 m ring: half a second, a millisecond)
-        if (!shapes.TryGetValue(e, out var shape) || shape.Key != skey) { shape = Make(p, v, R, W, L, sp, win, brg, rcs); shape.Key = skey; shapes.AddOrUpdate(e, shape); }
+        if (!shapes.TryGetValue(e, out var shape) || shape.Key != skey) { shape = m != null ? m.made.Result : Make(p, v, f, R, W, L, sp, win, brg, rcs); making.Remove(e); shape.Key = skey; shapes.AddOrUpdate(e, shape); }
         var pl = shape.Copy(); if (pl.Why == null) Fittings(shape, pl, pw); pl.Key = key; plans.AddOrUpdate(e, pl); return pl;
     }
 
     /// <summary>The spine's vestibule with a bearing: its inside's length along the axis past the hub (m).</summary>
     public const int Vestibule = 6;
-    static Plan Make(BlockPos p, Vessel v, int R, int W, int L, int spokes, bool windows, bool bearing, int spin)
+    /// <param name="f">the way its face looks along the axis (1 or -1; 0: not along it).</param>
+    static Plan Make(BlockPos p, Vessel v, int f, int R, int W, int L, int spokes, bool windows, bool bearing, int spin)
     {
         var pl = new Plan { V = v, R = R, W = W, Spokes = spokes, Windows = windows, Bearing = bearing, Rcs = spin > 0, Spin = spin };
         if (v == null) { pl.Why = "A ring frame builds on a vessel: put it on one in orbit (its hub)"; return pl; }
         if (v.InRing(p.X)) { pl.Why = "It goes on a straight cell (the hub), not on a ring's band"; return pl; }
-        var nd = VesselPhysics.NorthDir(DEFS[p.Id], p.State); int f = (int)Math.Round(nd.Z);
         if (f == 0) { pl.Why = "Turn it so its face (the ring picture) points north or south"; return pl; }
         int T = L > 0 ? L : Math.Min(RingBand.MaxLayers(R) + 2, RingBand.MaxLayers(R, RingBand.MaxNarrowing)); pl.T = T;
         if (spokes > 0 && W < 7) { pl.Why = "Spokes need the ring at least 7 wide"; return pl; }
@@ -559,5 +570,5 @@ public sealed class RingFrameBehavior : BlockBehavior
     }
 
     static string Dur(double s) => s < 120 ? $"{s:0} s" : s < 7200 ? $"{s / 60:0} min" : s < 172800 ? $"{s / 3600:0.0} h" : $"{s / 86400:0.0} days";
-    public override string Describe(BlockEntity e) => UiText(e, "status") is string s ? "RING FRAME: " + s.ToUpperInvariant() : "";
+    public override string Describe(BlockEntity e) => !double.IsPositiveInfinity(VesselMesh.MeshBudgetMs) && PlanOf(e, false) == null ? "RING FRAME: WORKING OUT ITS PLAN" : UiText(e, "status") is string s ? "RING FRAME: " + s.ToUpperInvariant() : "";
 }

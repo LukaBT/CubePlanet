@@ -189,7 +189,7 @@ public class Game : GameWindow
             var j = WorldSave.ReadInfo(w.Folder);
             UI.startScreen = false; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j));
             long lt0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            try { WorldSave.LoadInto(w.Folder); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = w.Folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
+            try { WorldSave.LoadInto(w.Folder); GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = w.Folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
             catch (Exception ex) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); }
         }
         else

@@ -46,6 +46,8 @@ public static class VesselWater
     static int W => Blocks.Water;
     static int I => Blocks.Ice;
 
+    /// <summary>Finds a vessel's water and ice (while a world loads: the first step would go through every block of a station).</summary>
+    public static void Find(Vessel v) => Of(v);
     static Wet Of(Vessel v)
     {
         if (v.Wet != null) return v.Wet;

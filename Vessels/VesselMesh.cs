@@ -28,9 +28,11 @@ public static class VesselMesh
         if (v.MeshByChunk == null)
         {
             if (v.Light is not { Built: true }) VesselLight.Build(v); else v.Light.SkyCols.Clear();
-            v.MeshByChunk = new(); foreach (var k in v.Chunks.Keys) Rebuild(v, k); v.MeshDirty.Clear(); v.LightDirty.Clear(); v.MeshSections = null;
+            v.MeshByChunk = new(); v.MeshDirty.Clear(); v.LightDirty.Clear(); v.MeshSections = null;
+            // all at once on all cores; drawn, a big one by its nearest parts first over some frames (a ring station's 3,000 sections, one after
+            // the other before anything was drawn, held the first frame up by two seconds)
+            if (double.IsPositiveInfinity(MeshBudgetMs) || v.Chunks.Count <= Few) RebuildAll(v, v.Chunks.Keys.ToArray(), double.PositiveInfinity, false, out _); else v.MeshDirty.UnionWith(v.Chunks.Keys);
         }
-        else
         {
             VesselLight.CheckRooms(); // a room filled, opened or went: inside and out change in its cells
             if (v.MeshDirty.Count > 0) Remeshed(v);
@@ -42,19 +44,21 @@ public static class VesselMesh
     /// frame; the rest keep their old meshes till their turn. Infinite (all at once) unless the renderer sets it: water spilling across a
     /// ring station's park changed a few sections every 0.1 s, and making them all at once on the main thread took frames of 20 to 37 ms.</summary>
     public static double MeshBudgetMs = double.PositiveInfinity; static long meshFrame = -1; static double meshUsed;
+    /// <summary>Up to this many sections to make again are an edit; more, a vessel first seen: it gets more of the frame.</summary>
+    const int Few = 64; const double FirstBudgetMs = 10;
     static void Remeshed(Vessel v)
     {
         if (meshFrame != ChunkLoader.frameNo) { meshFrame = ChunkLoader.frameNo; meshUsed = 0; }
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); double Ms() => (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-        List<long> order;
-        if (double.IsPositiveInfinity(MeshBudgetMs) || v.MeshDirty.Count == 1) order = v.MeshDirty.ToList();
-        else { V3 cam = v.ToLocal(new V3(C.x, C.y, C.z)); order = v.MeshDirty.OrderBy(k => { var (cx, cy, cz) = Vessel.Unkey(k); return (v.Point(cx * 16 + 8, cy * 16 + 8, cz * 16 + 8) - cam).Len2; }).ToList(); }
-        int n = 0;
-        foreach (var k in order)
-        {
-            if (n > 0 && meshUsed + Ms() > MeshBudgetMs) break;
-            Rebuild(v, k); v.LightDirty.Remove(k); v.MeshDirty.Remove(k); n++;
+        long[] order; bool first = v.MeshDirty.Count > Few; double budget = first ? Math.Max(MeshBudgetMs, FirstBudgetMs) : MeshBudgetMs;
+        if (double.IsPositiveInfinity(MeshBudgetMs) || v.MeshDirty.Count == 1) order = v.MeshDirty.ToArray();
+        else
+        {   // the nearest first; many: by the batches they are drawn in (2 x 2 x 2 sections: MovingParts), so each is uploaded once, whole
+            V3 cam = v.ToLocal(new V3(C.x, C.y, C.z)); int s = first ? 2 : 1;
+            order = v.MeshDirty.Select(k => { var (cx, cy, cz) = Vessel.Unkey(k); int bx = first ? cx >> 1 : cx, by = first ? cy >> 1 : cy, bz = first ? cz >> 1 : cz; return (k, b: Vessel.CellKey(bx, by, bz), d: (v.Point((bx + .5) * 16 * s, (by + .5) * 16 * s, (bz + .5) * 16 * s) - cam).Len2); }).OrderBy(q => q.d).ThenBy(q => q.b).Select(q => q.k).ToArray();
         }
+        int n = RebuildAll(v, order, budget - meshUsed - Ms(), false, out _);
+        for (int i = 0; i < n; i++) { v.LightDirty.Remove(order[i]); v.MeshDirty.Remove(order[i]); }
         meshUsed += Ms(); v.MeshSections = null;
     }
     /// <summary>Milliseconds a frame for sections made again for their light only (a room filled: a ring station's whole town, over seconds).</summary>
@@ -65,16 +69,15 @@ public static class VesselMesh
         if (budgetFrame != ChunkLoader.frameNo) { budgetFrame = ChunkLoader.frameNo; budgetUsed = 0; } // (one budget for all vessels)
         if (budgetUsed > LightBudgetMs) return;
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); V3 cam = v.ToLocal(new V3(C.x, C.y, C.z));
-        var order = v.LightDirty.Select(k => { var (cx, cy, cz) = Vessel.Unkey(k); return (k, d: (v.Point(cx * 16 + 8, cy * 16 + 8, cz * 16 + 8) - cam).Len2); }).OrderBy(t => t.d).ToList();
-        foreach (var (k, _) in order)
-        {
-            var before = v.MeshByChunk.TryGetValue(k, out var b0) ? b0 : null;
-            Rebuild(v, k, true); v.LightDirty.Remove(k); if (!(v.MeshByChunk.TryGetValue(k, out var b1) && ReferenceEquals(b1, before))) v.MeshSections = null;
-            if (budgetUsed + (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency > LightBudgetMs) break;
-        }
+        var order = v.LightDirty.Select(k => { var (cx, cy, cz) = Vessel.Unkey(k); return (k, d: (v.Point(cx * 16 + 8, cy * 16 + 8, cz * 16 + 8) - cam).Len2); }).OrderBy(t => t.d).Select(t => t.k).ToArray();
+        int n = RebuildAll(v, order, LightBudgetMs - budgetUsed, true, out bool other); if (other) v.MeshSections = null; for (int i = 0; i < n; i++) v.LightDirty.Remove(order[i]);
         budgetUsed += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     }
-    static ushort curSh = VesselLight.Exterior;
+    [ThreadStatic] static List<LQ> quads;
+    /// <summary>The box lo..hi grown to hold a face's corners.</summary>
+    public static void Grow(ref V3 lo, ref V3 hi, in LQ q) { Grow(ref lo, ref hi, q.A); Grow(ref lo, ref hi, q.B); Grow(ref lo, ref hi, q.C); Grow(ref lo, ref hi, q.D); }
+    static void Grow(ref V3 lo, ref V3 hi, V3 p) { lo = new V3(Math.Min(lo.X, p.X), Math.Min(lo.Y, p.Y), Math.Min(lo.Z, p.Z)); hi = new V3(Math.Max(hi.X, p.X), Math.Max(hi.Y, p.Y), Math.Max(hi.Z, p.Z)); }
+    [ThreadStatic] static ushort curSh; // (set by each cell before its faces)
     /// <summary>A face's light: from the cell it faces; a face inside its cell (a plate's, a post's) from the cell beyond it that way too when
     /// light passes there (a hull plate at the top of its cell: its outer face is outside, though its cell is in the hall), else the cell's own.</summary>
     static ushort FaceShade(Vessel v, int x, int y, int z, int fc, bool edge, bool sky)
@@ -85,21 +88,43 @@ public static class VesselMesh
     static bool SameLight(LQ[] a, LQ[] b) { for (int i = 0; i < a.Length; i++) if (a[i].Sh != b[i].Sh || a[i].Lay != b[i].Lay) return false; return true; }
     /// <summary>Sections made again (for a change, for light) and their time (Stopwatch ticks; the benches).</summary>
     public static long Rebuilds, RebuildTicks, RebuildMax, LightRebuilds;
-    static void Rebuild(Vessel v, long key, bool lightOnly = false)
+    /// <summary>Does jobs 0, 1, 2 ... of n on all cores, each core the next one as it gets free, until ms have gone by (at least one is done); the
+    /// caller waits. How many were done: the first so many of them.</summary>
+    public static int SideBySide(int n, double ms, Action<int> job)
     {
-        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { RebuildNow(v, key, lightOnly); }
+        if (n <= 0) return 0; if (n == 1) { job(0); return 1; }
+        long end = double.IsPositiveInfinity(ms) ? long.MaxValue : System.Diagnostics.Stopwatch.GetTimestamp() + (long)(Math.Max(0, ms) * System.Diagnostics.Stopwatch.Frequency / 1000); int next = 0;
+        void Work() { do { int i = Interlocked.Increment(ref next) - 1; if (i >= n) return; job(i); } while (System.Diagnostics.Stopwatch.GetTimestamp() < end); }
+        int cores = Math.Min(n, Environment.ProcessorCount); Parallel.For(0, cores, new ParallelOptions { MaxDegreeOfParallelism = cores }, w => { if (w == 0 || System.Diagnostics.Stopwatch.GetTimestamp() < end) Work(); });
+        return Math.Min(n, next);
+    }
+    /// <summary>Makes the sections keys[0..] again side by side for ms (they only read the vessel; the caller waits, so nothing changes it meanwhile).
+    /// How many were made; other: any is another than before.</summary>
+    static int RebuildAll(Vessel v, long[] keys, double ms, bool lightOnly, out bool other)
+    {
+        var made = new Section[keys.Length]; int n = SideBySide(keys.Length, ms, i => made[i] = Rebuild(v, keys[i], lightOnly)); other = false;
+        for (int i = 0; i < n; i++)
+        {
+            long k = keys[i]; v.MeshByChunk.TryGetValue(k, out var was); if (ReferenceEquals(was, made[i])) continue;
+            other = true; v.MeshByChunk.Remove(k); if (made[i] != null) v.MeshByChunk[k] = made[i];
+        }
+        return n;
+    }
+    static Section Rebuild(Vessel v, long key, bool lightOnly)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { return Make(v, key, lightOnly); }
         finally
         {
-            long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0; Rebuilds++; RebuildTicks += dt; RebuildMax = Math.Max(RebuildMax, dt); if (lightOnly) LightRebuilds++;
+            long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0; Interlocked.Increment(ref Rebuilds); Interlocked.Add(ref RebuildTicks, dt); RebuildMax = Math.Max(RebuildMax, dt); if (lightOnly) Interlocked.Increment(ref LightRebuilds);
             if (Environment.GetEnvironmentVariable("LIGHT_DBG") != null && dt * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 6) { var (cx, cy, cz) = Vessel.Unkey(key); Console.WriteLine($"  MESHDBG {v.Name} section {cx * 16 - (v.InRing(cx * 16) ? Vessel.RX : 0)},{cy * 16},{cz * 16} {(v.InRing(cx * 16) ? "ring" : "straight")}: {dt * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, {(v.MeshByChunk.TryGetValue(key, out var sct) ? sct.Q.Length + sct.W.Length : 0)} faces, {(v.Chunks.TryGetValue(key, out var ch) ? ch.Count : 0)} blocks"); }
         }
     }
-    static void RebuildNow(Vessel v, long key, bool lightOnly)
+    /// <summary>The section of one chunk (null: nothing to draw in it); made for its light alone and the same as before: the one before.</summary>
+    static Section Make(Vessel v, long key, bool lightOnly)
     {
         var keep = lightOnly && v.MeshByChunk.TryGetValue(key, out var was) ? was : null;
-        v.MeshByChunk.Remove(key);
-        if (!v.Chunks.TryGetValue(key, out var ch) || ch.Count == 0) return;
-        var l = new List<LQ>();
+        if (!v.Chunks.TryGetValue(key, out var ch) || ch.Count == 0) return null;
+        var l = quads ??= new(); l.Clear(); // (each thread's own, used again: a station's sections made garbage by the hundred MB)
         VesselLight.BeginSection(v, ch.CX, ch.CZ);
         try
         {
@@ -107,22 +132,22 @@ public static class VesselMesh
                 if (ch.Ids[i] != 0) CellQuads(l, v, ch.CX * 16 + (i & 15), ch.CY * 16 + (i >> 8), ch.CZ * 16 + ((i >> 4) & 15), ch.Ids[i], ch.St?[i] ?? 0);
         }
         finally { VesselLight.EndSection(); }
-        if (l.Count == 0) return;
-        V3 lo = new(1e18, 1e18, 1e18), hi = -lo;
+        if (l.Count == 0) return null;
+        V3 lo = new(1e18, 1e18, 1e18), hi = -lo; int water = 0, outside = 0;
         for (int i = 0; i < l.Count; i++)
         {
             var q = l[i]; q.Flip = M.Dot(M.Cross(q.B - q.A, q.C - q.A), q.N) < 0; l[i] = q; // drawn counter-clockwise seen from the front
-            foreach (var p in new[] { q.A, q.B, q.C, q.D }) { lo = new V3(Math.Min(lo.X, p.X), Math.Min(lo.Y, p.Y), Math.Min(lo.Z, p.Z)); hi = new V3(Math.Max(hi.X, p.X), Math.Max(hi.Y, p.Y), Math.Max(hi.Z, p.Z)); }
+            Grow(ref lo, ref hi, q); if (q.Water) water++; else if ((q.Sh & 4095) == VesselLight.Exterior) outside++;
         }
         V3 ctr = (lo + hi) * .5;
         // the faces outside first (they alone cast the sun's shadows: inside a sealed room no sunlight falls, and what is inside is behind
         // the walls that are outside)
-        var q0 = l.Where(q => !q.Water).ToArray(); var ext = q0.Where(q => (q.Sh & 4095) == VesselLight.Exterior).ToArray();
-        var qs = ext.Concat(q0.Where(q => (q.Sh & 4095) != VesselLight.Exterior)).ToArray();
-        var ns = new Section { O = ctr, Rad = (hi - ctr).Len, Q = qs, W = l.Where(q => q.Water).ToArray(), ExtN = ext.Length };
+        var qs = new LQ[l.Count - water]; var ws = water > 0 ? new LQ[water] : Array.Empty<LQ>(); int ie = 0, ii = outside, iw = 0;
+        foreach (var q in l) if (q.Water) ws[iw++] = q; else if ((q.Sh & 4095) == VesselLight.Exterior) qs[ie++] = q; else qs[ii++] = q;
+        var ns = new Section { O = ctr, Rad = (hi - ctr).Len, Q = qs, W = ws, ExtN = outside };
         // made again for its light alone and the same as before: the old one kept (no upload)
         if (keep != null && keep.Q.Length == ns.Q.Length && keep.W.Length == ns.W.Length && keep.ExtN == ns.ExtN && SameLight(keep.Q, ns.Q)) ns = keep;
-        v.MeshByChunk[key] = ns;
+        return ns;
     }
 
     static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1);

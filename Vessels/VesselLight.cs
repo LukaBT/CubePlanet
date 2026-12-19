@@ -174,9 +174,10 @@ public static class VesselLight
 
     // ---------- a ring's sky ----------
     const int SkyM = 4, CtxW = 16 + 2 * SkyM;
-    static Vessel ctxV; static int ctxX0, ctxZ0; static readonly (int lo, int hi)[] ctxCol = new (int, int)[CtxW * CtxW]; static readonly bool[] ctxHave = new bool[CtxW * CtxW];
+    // (each thread its own: sections are made side by side)
+    [ThreadStatic] static Vessel ctxV; [ThreadStatic] static int ctxX0, ctxZ0; [ThreadStatic] static (int lo, int hi)[] ctxCol; [ThreadStatic] static bool[] ctxHave;
     /// <summary>While a mesh section is made: its columns (and 4 round it) kept at hand.</summary>
-    public static void BeginSection(Vessel v, int cx, int cz) { ctxV = v; ctxX0 = cx * 16 - SkyM; ctxZ0 = cz * 16 - SkyM; Array.Clear(ctxHave); }
+    public static void BeginSection(Vessel v, int cx, int cz) { ctxV = v; ctxX0 = cx * 16 - SkyM; ctxZ0 = cz * 16 - SkyM; ctxCol ??= new (int, int)[CtxW * CtxW]; if (ctxHave == null) ctxHave = new bool[CtxW * CtxW]; else Array.Clear(ctxHave); }
     public static void EndSection() => ctxV = null;
     static (int lo, int hi) Col(Vessel v, int x, int z)
     {
@@ -190,7 +191,11 @@ public static class VesselLight
     }
     static (int lo, int hi) ColOf(Vessel v, int x, int z)
     {
-        var d = D(v); if (d.SkyCols.TryGetValue((x, z), out var r)) return r;
+        var d = D(v); lock (d.SkyCols) if (d.SkyCols.TryGetValue((x, z), out var r)) return r;
+        var col = MakeCol(v, x, z); lock (d.SkyCols) d.SkyCols[(x, z)] = col; return col;
+    }
+    static (int lo, int hi) MakeCol(Vessel v, int x, int z)
+    {
         int T = v.Ring?.T ?? 0, hi = 0, lo = 1; bool found = false;
         if (v.Ring != null && z >= 0 && z < v.Ring.W)
             for (int y = T - 1; y >= 0; y--)
@@ -199,7 +204,7 @@ public static class VesselLight
                 if (!found) { if (RINGSKY[id]) { found = true; hi = lo = y; } continue; }
                 if (Pass(id)) lo = y; else break;
             }
-        return d.SkyCols[(x, z)] = found ? (lo, hi) : (int.MaxValue, int.MinValue);
+        return found ? (lo, hi) : (int.MaxValue, int.MinValue);
     }
     static bool Open(Vessel v, int x, int y, int z) { var (lo, hi) = Col(v, x, z); return y >= lo && y < hi; }
     /// <summary>How open a ring's cell is to its sky (0..1): 1 with the sky straight up its column; round a roof's or a wall's edge less, a
@@ -251,7 +256,12 @@ public static class VesselLight
     /// those beside them) are made again for their light (inside and out change there), in the background.</summary>
     public static void CheckRooms()
     {
-        if (roomVer == GasRooms.Ver) return; roomVer = GasRooms.Ver;
+        if (roomVer != GasRooms.Ver) { roomVer = GasRooms.Ver; FindRooms(); }
+        if (marks.Count > 0 && markFrame != ChunkLoader.frameNo) { if (!double.IsPositiveInfinity(VesselMesh.MeshBudgetMs)) markFrame = ChunkLoader.frameNo; MarkOn(); }
+    }
+    static long markFrame = -1;
+    static void FindRooms()
+    {
         var now = new Dictionary<long, GasRooms.Fill>();
         foreach (var r in GasRooms.All.Values) if (r.Cells != null && !Tank(r) && HasVesselCells(r.Cells)) now[r.Valve.Key] = r.Cells;
         foreach (var (k, c) in now)
@@ -296,16 +306,32 @@ public static class VesselLight
     public static long MarkSky, MarkSpread, MarkRooms, MarkByEdits, DbgSkipped, DbgRing, DbgStraight;
     static void Mark(GasRooms.Fill f)
     {
-        MarkRooms++; var lowestSky = new Dictionary<(int, int, int), int>();
+        MarkRooms++;
         foreach (var set in new[] { f.List, f.Inner })
-            foreach (var c in set.Chunks)
+            foreach (var g in set.Chunks.Where(c => c.K < 0 && c.K != int.MinValue).GroupBy(c => (c.K, c.X, c.Z))) marks.Enqueue((f, g.ToArray()));
+    }
+    /// <summary>The rooms' chunks still to be looked at for <see cref="Mark"/>, those over one another together (they share a column of sky).</summary>
+    static readonly Queue<(GasRooms.Fill f, CellSet.Chunk[] cs)> marks = new(); const double MarkMs = 2;
+    /// <summary>Marks on, some a frame (a station's hall has 3,800 chunks: all in one frame held it up 0.1 s); all at once when nothing is drawn.</summary>
+    static void MarkOn()
+    {
+        long end = double.IsPositiveInfinity(VesselMesh.MeshBudgetMs) ? long.MaxValue : System.Diagnostics.Stopwatch.GetTimestamp() + (long)(MarkMs * System.Diagnostics.Stopwatch.Frequency / 1000);
+        do
+        {
+            var (f, cs) = marks.Dequeue(); if (Vessels.ById(-cs[0].K) is not { MeshByChunk: not null } v) continue;
+            var lowest = new Dictionary<(int, int, int), int>(); BeginSection(v, cs[0].X, cs[0].Z);
+            try
             {
-                if (c.K >= 0 || c.K == int.MinValue || Vessels.ById(-c.K) is not { MeshByChunk: not null } v) continue;
-                int sides = Changes(v, c, f, lowestSky); if (sides < 0) { DbgSkipped++; continue; } // (a room changes nothing in it)
-                if (v.InRing(c.X * 16)) DbgRing++; else DbgStraight++;
-                v.LightDirty.Add(Vessel.CellKey(c.X, c.Y, c.Z));
-                for (int k = 0; k < 6; k++) if ((sides >> k & 1) != 0) v.LightDirty.Add(Vessel.CellKey(v.Wrap((c.X + DX[k]) * 16) >> 4, c.Y + DY[k], c.Z + DZ[k]));
+                foreach (var c in cs)
+                {
+                    int sides = Changes(v, c, f, lowest); if (sides < 0) { DbgSkipped++; continue; } // (a room changes nothing in it)
+                    if (v.InRing(c.X * 16)) DbgRing++; else DbgStraight++;
+                    v.LightDirty.Add(Vessel.CellKey(c.X, c.Y, c.Z));
+                    for (int k = 0; k < 6; k++) if ((sides >> k & 1) != 0) v.LightDirty.Add(Vessel.CellKey(v.Wrap((c.X + DX[k]) * 16) >> 4, c.Y + DY[k], c.Z + DZ[k]));
+                }
             }
+            finally { EndSection(); }
+        } while (marks.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() < end);
     }
     /// <summary>Does a room's filling, changing or going change the light in chunk c (its cells inside or out)? -1: no (a ring's cells
     /// under its sky are inside whatever the rooms are); else which of the six chunks beside it (Cube order bits) have faces in front of

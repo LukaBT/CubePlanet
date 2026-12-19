@@ -239,23 +239,23 @@ public static class VesselContacts
         if (b.Count <= Debris && a.Count > 20000 && !inf.HasShell) return;
         // the corners kept for this pair, or a full pass now (a or b changed, or they may have moved Margin against each other since)
         var (Rm, T) = Rel(a, b);
-        if (!nearCache.TryGetValue((a, b), out var nc) || nc.VerA != a.Ver || nc.VerB != b.Ver || !ReferenceEquals(nc.Shell, inf.Shell) || Moved(nc, Rm, T) > Margin * .9)
+        if (!nearCache.TryGetValue((a, b), out var nc) || nc.VerA != a.Ver || nc.VerB != b.Ver || !ReferenceEquals(nc.Shell, inf.ShellPart) || Moved(nc, Rm, T) > Margin * .9)
         {
-            nc = new NearSet { VerA = a.Ver, VerB = b.Ver, Shell = inf.Shell, T = T, Rm = Rm }; nearCache[(a, b)] = nc; FullPasses++;
+            nc = new NearSet { VerA = a.Ver, VerB = b.Ver, Shell = inf.ShellPart, T = T, Rm = Rm }; nearCache[(a, b)] = nc; FullPasses++;
             V3 sum = new(); int cnt = 0;
             foreach (int i in inf.ShellNear(a, centre, reach))
             {
-                var (p0, _, _, _) = inf.Shell[i]; sum += p0; cnt++; ProfCorners++;
+                var (p0, _, _, _) = nc.Shell[i]; sum += p0; cnt++; ProfCorners++;
                 if (BlockNear(b, L(b, W(a, p0)))) nc.Keep.Add(i);
             }
             // (turning measured about the middle of the corners looked at, not a's origin: a ring's is 200 m from the ship beside its hub)
-            nc.C = cnt > 0 ? sum / cnt : new V3(); foreach (int i in inf.ShellNear(a, centre, reach)) nc.Far = Math.Max(nc.Far, (inf.Shell[i].p - nc.C).Len);
+            nc.C = cnt > 0 ? sum / cnt : new V3(); foreach (int i in inf.ShellNear(a, centre, reach)) nc.Far = Math.Max(nc.Far, (nc.Shell[i].p - nc.C).Len);
         }
         foreach (int i in nc.Keep)
         {
-            var (p, x, y, z) = inf.Shell[i]; ProfCorners++;
+            var (p, x, y, z) = nc.Shell[i]; ProfCorners++;
             if (inf.Wheels.Count > 0 && WheelPhysics.Tyre(inf, p, x, y, z)) continue; // (a tyre on its wheel: the wheel stands on the deck)
-            V3 q = VesselPhysics.Inward(a, inf.Shell[i], .006); // 5 mm into its own cell: two faces flush against each other don't touch
+            V3 q = VesselPhysics.Inward(a, nc.Shell[i], .006); // 5 mm into its own cell: two faces flush against each other don't touch
             V3 w = W(a, q); V3 l = L(b, w); if (!b.SolidLocal(l)) continue;
             var open = new List<V3>(3); for (int k = 0; k < 6; k++) if (a.Get(a.Wrap(x + DX[k]), y + DY[k], z + DZ[k]) == 0) open.Add(a.DirToWorld(a.CellDir(x, y, z, new V3(DX[k], DY[k], DZ[k]))));
             long to0 = System.Diagnostics.Stopwatch.GetTimestamp(); var (n, depth) = Out(b, l, open); ProfOut += System.Diagnostics.Stopwatch.GetTimestamp() - to0;

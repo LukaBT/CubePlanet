@@ -32,7 +32,7 @@ public static class VesselPhysics
     {
         public int Ver, PartVer; internal Vessel V; bool dragDone, shellDone;
         /// <summary>Only plain blocks changed since (Vessel.PartVer the same): the drag and the shell are made again when next asked for.</summary>
-        internal void Reshaped(int ver) { Ver = ver; dragDone = false; shellDone = false; shell.Clear(); shellGrid = null; shellBoxes = null; if (Fins.Count > 0) Propulsion.Panels(V, Fins); } // (a wing's root put on or taken off)
+        internal void Reshaped(int ver) { Ver = ver; dragDone = false; shellDone = false; shell.Clear(); shellSeen = null; shellLeft = null; shellGrid = null; gridAt = 0; shellBoxes = null; if (Fins.Count > 0) Propulsion.Panels(V, Fins); } // (a wing's root put on or taken off)
         public readonly List<EngineCell> Engines = new(); public readonly List<TankCell> Tanks = new(); public readonly List<DecouplerCell> Decouplers = new();
         /// <summary>Tank ports (their tanks are rooms: TankPortBehavior) and the fuel group each is in.</summary>
         public readonly List<(int x, int y, int z, int g)> FuelPorts = new();
@@ -50,7 +50,19 @@ public static class VesselPhysics
         public List<(V3 p, double cd)>[] Faces { get { EnsureDrag(); return faces; } }
         readonly List<(V3 p, double cd)>[] faces = { new(), new(), new(), new(), new(), new() };
         /// <summary>Outer corners (local) and the cell each belongs to: what touches the ground.</summary>
-        public List<(V3 p, int x, int y, int z)> Shell { get { if (!shellDone) { shellDone = true; MakeShell(V, shell); } return shell; } }
+        public List<(V3 p, int x, int y, int z)> Shell { get { if (!shellDone) { shellDone = true; shellSeen ??= new(); if (shellLeft == null) foreach (var c in V.Chunks.Values) MakeShell(V, c, shell, shellSeen); else foreach (var (c, _) in shellLeft) MakeShell(V, c, shell, shellSeen); shellSeen = null; shellLeft = null; } return shell; } }
+        /// <summary>The corners <see cref="ShellNear"/>'s indices are of: all of them, or of a big vessel those round the places asked about so far.</summary>
+        public List<(V3 p, int x, int y, int z)> ShellPart => V.Count > BigShell ? shell : Shell;
+        /// <summary>From this many blocks on the shell is made by the chunks something is near (a ship beside a ring station of 1.1 million blocks had all
+        /// of its shell made, 0.65 s, when the world opened and again after every block placed on it).</summary>
+        const int BigShell = 20000;
+        HashSet<(int, int, int)> shellSeen; List<(VesselChunk c, V3 mid)> shellLeft; int gridAt;
+        void ShellRound(V3 c, double r)
+        {
+            if (shellDone) return; shellSeen ??= new(); shellLeft ??= V.Chunks.Values.Where(q => q.Count > 0).Select(q => (q, V.Point(q.CX * 16 + 8, q.CY * 16 + 8, q.CZ * 16 + 8))).ToList();
+            for (int i = shellLeft.Count - 1; i >= 0; i--) { if ((shellLeft[i].mid - c).Len > r + 22) continue; MakeShell(V, shellLeft[i].c, shell, shellSeen); shellLeft[i] = shellLeft[^1]; shellLeft.RemoveAt(shellLeft.Count - 1); } // (22: a chunk's half diagonal, its cells round a ring up to 1.25 m wide, and a box)
+            if (shellLeft.Count == 0) { shellDone = true; shellSeen = null; shellLeft = null; }
+        }
         /// <summary>Is the shell made already (since the vessel's last change)?</summary>
         public bool HasShell => shellDone;
         readonly List<(V3 p, int x, int y, int z)> shell = new();
@@ -58,16 +70,18 @@ public static class VesselPhysics
         /// shell): what can touch another vessel there (VesselContacts). Ring cells' corners by where they are, bent onto the ring.</summary>
         public IEnumerable<int> ShellNear(Vessel v, V3 c, double r)
         {
-            var sh = Shell;
+            if (V.Count > BigShell) ShellRound(c, r);
+            var sh = ShellPart;
             if (sh.Count < 600) { for (int i = 0; i < sh.Count; i++) yield return i; yield break; }
-            if (shellGrid == null)
+            if (shellGrid == null || gridAt < sh.Count)
             {
-                shellGrid = new();
-                for (int i = 0; i < sh.Count; i++)
+                shellGrid ??= new();
+                for (int i = gridAt; i < sh.Count; i++)
                 {
                     V3 l = sh[i].p; long k = Vessel.CellKey((int)Math.Floor(l.X / 8), (int)Math.Floor(l.Y / 8), (int)Math.Floor(l.Z / 8));
                     if (!shellGrid.TryGetValue(k, out var list)) shellGrid[k] = list = new(); list.Add(i);
                 }
+                gridAt = sh.Count;
             }
             int x0 = (int)Math.Floor((c.X - r) / 8), x1 = (int)Math.Floor((c.X + r) / 8), y0 = (int)Math.Floor((c.Y - r) / 8), y1 = (int)Math.Floor((c.Y + r) / 8), z0 = (int)Math.Floor((c.Z - r) / 8), z1 = (int)Math.Floor((c.Z + r) / 8);
             if ((double)(x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > shellGrid.Count)
@@ -336,11 +350,11 @@ public static class VesselPhysics
     /// skin) bent onto it. (They were its cells' raw coordinates, 524 km out along x for band cells: a hull ship's skin never touched the
     /// ground, and once every turn of a ring its corners lined up with the ring's own band and "hit" it at hundreds of m/s, breaking
     /// blocks and holding a ship just undocked to the station.)</summary>
-    static void MakeShell(Vessel v, List<(V3 p, int x, int y, int z)> shell)
+    static void MakeShell(Vessel v, VesselChunk c0, List<(V3 p, int x, int y, int z)> shell, HashSet<(int, int, int)> seen)
     {
-        var seen = new HashSet<(int, int, int)>();
-        foreach (var (x, y, z, _, _) in v.Cells())
+        for (int ci = 0; ci < c0.Ids.Length; ci++)
         {
+            if (c0.Ids[ci] == 0) continue; int x = c0.CX * 16 + (ci & 15), y = c0.CY * 16 + (ci >> 8), z = c0.CZ * 16 + ((ci >> 4) & 15);
             bool open = false; for (int k = 0; k < 6 && !open; k++) open = v.Get(x + DX[k], y + DY[k], z + DZ[k]) == 0;
             if (!open) continue;
             bool band = v.Ring != null && v.InRing(x);

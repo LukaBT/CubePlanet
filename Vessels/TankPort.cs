@@ -78,6 +78,7 @@ public sealed class TankPortBehavior : BlockBehavior
     sealed class Shape { public int N; public V3 C; public double Xx, Yy, Zz, Xy, Xz, Yz; }
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GasRoom, Shape> shapes = new();
     /// <summary>A room's cells' middle and their mean second moments (vessel frame): its liquid spread evenly over them.</summary>
+    internal static void Weigh(Vessel v, GasRoom r) => ShapeOf(v, r);
     static Shape ShapeOf(Vessel v, GasRoom r)
     {
         int n = r.CellCount; if (shapes.TryGetValue(r, out var s) && s.N == n) return s;

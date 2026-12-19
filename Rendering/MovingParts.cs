@@ -181,7 +181,7 @@ public static class MovingParts
     /// section. Made again when one of its sections is (an edit); the sections keep only their water on the GPU.</summary>
     sealed class GBatch
     {
-        public V3 O, C; public double Rad; public GAlloc[] Parts; public int[] Quads, ExtQuads; public VesselMesh.Section[] Of; public int Seen, Bytes;
+        public V3 O, C; public double Rad; public GAlloc[] Parts; public int[] Quads, ExtQuads; public VesselMesh.Section[] Of; public int Seen, Bytes; public byte[][] Packed;
         /// <summary>Its faces by the way they face (outside 0..5, inside 6..11: the cube's six ways in the vessel's frame, by a face's normal's largest
         /// part): where each group starts (GStart[12] = all), its mean normal, how far any normal in it is off that (|n - mean|), its box.</summary>
         public int[] GStart; public V3[] GN, GLo, GHi; public double[] GOff;
@@ -227,34 +227,46 @@ public static class MovingParts
         vgroups[v] = vg; return vg.G;
     }
     static bool SameOf(VesselMesh.Section[] a, VesselMesh.Section[] b) { if (a.Length != b.Length) return false; for (int i = 0; i < a.Length; i++) if (!ReferenceEquals(a[i], b[i])) return false; return true; }
-    static GBatch UploadBatch(VesselMesh.Section[] of)
+    /// <summary>A batch made ready (its faces sorted and packed; on any thread), then given to the GPU (<see cref="Finish"/>: the main one).</summary>
+    static GBatch MakeBatch(VesselMesh.Section[] of)
     {
         V3 lo = new(1e18, 1e18, 1e18), hi = -lo; int n = 0, ne = 0;
         foreach (var sc in of) { V3 r = new(sc.Rad, sc.Rad, sc.Rad), a = sc.O - r, b2 = sc.O + r; lo = new V3(Math.Min(lo.X, a.X), Math.Min(lo.Y, a.Y), Math.Min(lo.Z, a.Z)); hi = new V3(Math.Max(hi.X, b2.X), Math.Max(hi.Y, b2.Y), Math.Max(hi.Z, b2.Z)); n += sc.Q.Length; ne += sc.ExtN; }
         // the outside faces of all first, then the inside ones; each by the way it faces
-        var groups = new List<VesselMesh.LQ>[12]; for (int g = 0; g < 12; g++) groups[g] = new();
-        foreach (var sc in of) for (int i = 0; i < sc.Q.Length; i++) groups[FaceGroup(sc.Q[i].N) + (i < sc.ExtN ? 0 : 6)].Add(sc.Q[i]);
-        var all = new VesselMesh.LQ[n]; int at = 0;
+        if (sorted == null || sorted.Length < n) sorted = new VesselMesh.LQ[Math.Max(n, 4096)]; var all = sorted; Span<int> start = stackalloc int[13], put = stackalloc int[12];
+        foreach (var sc in of) for (int i = 0; i < sc.Q.Length; i++) start[FaceGroup(sc.Q[i].N) + (i < sc.ExtN ? 0 : 6) + 1]++;
+        for (int g = 0; g < 12; g++) { start[g + 1] += start[g]; put[g] = start[g]; }
+        foreach (var sc in of) for (int i = 0; i < sc.Q.Length; i++) all[put[FaceGroup(sc.Q[i].N) + (i < sc.ExtN ? 0 : 6)]++] = sc.Q[i];
         V3 c = (lo + hi) * .5; var b = new GBatch { O = new V3(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), C = c, Of = of, Bytes = n * 64, GStart = new int[13], GN = new V3[12], GLo = new V3[12], GHi = new V3[12], GOff = new double[12] };
         for (int g = 0; g < 12; g++)
         {
-            b.GStart[g] = at; var l = groups[g]; l.CopyTo(all, at); at += l.Count; if (l.Count == 0) continue;
+            b.GStart[g] = start[g]; var l = all.AsSpan(start[g], start[g + 1] - start[g]); if (l.Length == 0) continue;
             V3 sum = new(), glo = new(1e18, 1e18, 1e18), ghi = -glo;
-            foreach (var q in l) { sum += q.N; foreach (var pt in new[] { q.A, q.B, q.C, q.D }) { glo = new V3(Math.Min(glo.X, pt.X), Math.Min(glo.Y, pt.Y), Math.Min(glo.Z, pt.Z)); ghi = new V3(Math.Max(ghi.X, pt.X), Math.Max(ghi.Y, pt.Y), Math.Max(ghi.Z, pt.Z)); } }
+            foreach (ref readonly var q in l) { sum += q.N; VesselMesh.Grow(ref glo, ref ghi, q); }
             V3 mean = sum.Len > 1e-9 ? M.Nrm(sum) : new V3(1, 0, 0); double off = 0; foreach (var q in l) off = Math.Max(off, (M.Nrm(q.N) - mean).Len);
             b.GN[g] = mean; b.GOff[g] = off < 1e-6 ? 0 : off; b.GLo[g] = glo; b.GHi[g] = ghi;
         }
-        b.GStart[12] = at;
+        b.GStart[12] = n;
         foreach (var sc in of) b.Rad = Math.Max(b.Rad, (sc.O - c).Len + sc.Rad);
-        (b.Parts, b.Quads) = UploadQuads(all, b.O, 108);
+        b.Packed = PackQuads(all, n, b.O, 108, out b.Quads);
         b.ExtQuads = new int[b.Quads.Length]; for (int p = 0, q0 = 0; p < b.Quads.Length; q0 += b.Quads[p], p++) b.ExtQuads[p] = Math.Clamp(ne - q0, 0, b.Quads[p]);
         return b;
     }
+    static void Finish(GBatch b) { b.Parts = Send(b.Packed, b.Quads); b.Packed = null; }
+    /// <summary>Packed faces (<see cref="PackQuads"/>: quads[p] in part p) given to the GPU.</summary>
+    static GAlloc[] Send(byte[][] packed, int[] quads)
+    {
+        var ga = new GAlloc[packed.Length];
+        for (int p = 0; p < ga.Length; p++) { int bytes = quads[p] * 64; ga[p] = Gpu.Upload(packed[p], bytes, Array.Empty<ushort>(), 0); System.Buffers.ArrayPool<byte>.Shared.Return(packed[p]); VesselUploads++; VesselUploadBytes += bytes; }
+        return ga;
+    }
+    [ThreadStatic] static VesselMesh.LQ[] sorted;
     static void FreeBatch(GBatch b) { if (b.Parts != null) foreach (var a in b.Parts) Gpu.Free(a); b.Parts = null; }
     /// <summary>The vessels' batches up to date (after their sections): a batch whose sections changed is made again, within the upload budget
     /// (till then its old copy is drawn); batches no longer in use freed.</summary>
     static void PrepareBatches(ref int budget, V3 cam)
     {
+        List<((int v, long k) key, VesselMesh.Section[] of, double d)> due = null;
         foreach (var v in Vessels.All)
         {
             if (v.Count == 0 || (v.BoundsCentre - cam).Len > VesselRange + v.BoundsRadius || GroupsOf(v) is not { } gs) continue;
@@ -262,19 +274,31 @@ public static class MovingParts
             {
                 var key = (v.Id, bk); bool have = gbat.TryGetValue(key, out var b);
                 if (have && SameOf(b.Of, of)) { b.Seen = prepFrame; continue; }
-                if (budget <= 0) { if (have) b.Seen = prepFrame; continue; }
-                if (have) FreeBatch(b);
-                b = UploadBatch(of); b.Seen = prepFrame; gbat[key] = b; budget -= b.Bytes;
-                Shadows.cas[0].dirty = Shadows.cas[1].dirty = true;
+                if (have) b.Seen = prepFrame;
+                var (bx, by, bz) = Vessel.Unkey(bk);
+                if (v.MeshDirty.Count > 64)
+                {   // a vessel first seen: a batch once all of its sections are made
+                    bool whole = true; for (int i = 0; i < 8 && whole; i++) whole = !v.MeshDirty.Contains(Vessel.CellKey(bx * 2 + (i & 1), by * 2 + (i >> 1 & 1), bz * 2 + (i >> 2))); if (!whole) continue;
+                }
+                (due ??= new()).Add((key, of, (v.ToWorld(v.Point((bx + .5) * 32, (by + .5) * 32, (bz + .5) * 32)) - cam).Len2));
             }
+        }
+        if (due != null)
+        {   // the nearest first, on all cores, as long as the frame's share of time and bytes lasts (at least one)
+            if (due.Count > 1) due.Sort((a, b) => a.d.CompareTo(b.d));
+            // (by the bytes their faces take: 64 each)
+            int most = 0; for (long bytes = 0; most < due.Count && bytes < budget; most++) foreach (var s in due[most].of) if (s != null) bytes += s.Q.Length * 64L;
+            var made = new GBatch[most]; int n = VesselMesh.SideBySide(most, UploadMs, i => made[i] = MakeBatch(due[i].of));
+            for (int i = 0; i < n; i++) { if (gbat.TryGetValue(due[i].key, out var old)) FreeBatch(old); Finish(made[i]); made[i].Seen = prepFrame; gbat[due[i].key] = made[i]; budget -= made[i].Bytes; }
+            if (n > 0) Shadows.cas[0].dirty = Shadows.cas[1].dirty = true;
         }
         List<(int, long)> gone = null; foreach (var (k, b) in gbat) if (b.Seen != prepFrame) (gone ??= new()).Add(k);
         if (gone != null) foreach (var k in gone) { FreeBatch(gbat[k]); gbat.Remove(k); }
         if (vgroups.Count > Vessels.All.Count) foreach (var v in vgroups.Keys.Where(x => !Vessels.All.Contains(x)).ToList()) vgroups.Remove(v);
     }
-    static int prepFrame; static byte[] secBuf = new byte[1 << 16];
+    static int prepFrame;
     /// <summary>Vertices uploaded per frame at most (bytes): a big station first seen appears over a few frames instead of stalling one.</summary>
-    public const int UploadBudget = 12 << 20;
+    public const int UploadBudget = 12 << 20; const double UploadMs = 6;
     public static long VesselUploads, VesselUploadBytes;
     /// <summary>Before the frame's render passes (uploads are recorded outside them): sections made again since the last frame (an edit)
     /// or not yet on the GPU are uploaded, those in view first; copies of sections that are gone (rebuilt, the vessel far away or removed)
@@ -381,12 +405,16 @@ public static class MovingParts
     internal static int WaterSh(int sh) { int s = sh & 4095; return s >= VesselLight.InteriorBase && s < VesselLight.SkyGlow ? sh : WaterShade; }
     static (GAlloc[], int[]) UploadQuads(VesselMesh.LQ[] qs, V3 o, int shade)
     {
-        const int Max = 65536 / 4; int parts = (qs.Length + Max - 1) / Max;
-        var ga = new GAlloc[parts]; var gq = new int[parts];
+        var packed = PackQuads(qs, qs.Length, o, shade, out var gq);
+        return (Send(packed, gq), gq);
+    }
+    /// <summary>Quads as the GPU takes them (64 bytes each), in parts of at most 16384.</summary>
+    static byte[][] PackQuads(VesselMesh.LQ[] qs, int count, V3 o, int shade, out int[] gq)
+    {
+        const int Max = 65536 / 4; int parts = (count + Max - 1) / Max; gq = new int[parts]; var res = new byte[parts][];
         for (int p = 0; p < parts; p++)
         {
-            int q0 = p * Max, n = Math.Min(Max, qs.Length - q0), bytes = n * 64;
-            if (secBuf.Length < bytes) secBuf = new byte[Math.Max(bytes, secBuf.Length * 2)];
+            int q0 = p * Max, n = Math.Min(Max, count - q0), bytes = n * 64; var secBuf = res[p] = System.Buffers.ArrayPool<byte>.Shared.Rent(bytes); // (given back once uploaded: Send)
             for (int i = 0; i < n; i++)
             {
                 var q = qs[q0 + i]; bool wq = shade == WaterShade; int lay = (int)q.Lay | (wq ? 0 : VesselLight.FlagVessel << 16), at = i * 64, sh = wq ? WaterSh(q.Sh) : q.Sh != 0 ? q.Sh : VesselLight.Exterior;
@@ -401,10 +429,9 @@ public static class MovingParts
                     PackV(secBuf, at + 32, q.B - o, lay, Uv(q.U0, q.V1), q.N, sh); PackV(secBuf, at + 48, q.A - o, lay, Uv(q.U0, q.V0), q.N, sh);
                 }
             }
-            ga[p] = Gpu.Upload(secBuf, bytes, Array.Empty<ushort>(), 0); gq[p] = n;
-            VesselUploads++; VesselUploadBytes += bytes;
+            gq[p] = n;
         }
-        return (ga, gq);
+        return res;
     }
     /// <summary>The unit quaternion (x, y, z, w) of the rotation taking the vessel's frame to the world's (columns Ex, Ey, Ez): the shader
     /// turns a vector p as p + w t + q x t with t = 2 q x p.</summary>

@@ -100,6 +100,20 @@ public sealed class CellSet : IEnumerable<BlockPos>
         }
     }
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    /// <summary>Looks in a set and remembers the chunk it last looked in: for going from cell to cell (a flood fill), most steps stay in it, and finding a chunk
+    /// is most of the work. One for each who looks (nothing shared: threads each have their own).</summary>
+    internal struct Cursor
+    {
+        readonly CellSet s; Chunk at; ulong[] w; bool have;
+        public Cursor(CellSet s) { this.s = s; at = default; w = null; have = false; }
+        void Go(in Chunk c) { if (have && at == c) return; at = c; have = true; s.chunks.TryGetValue(c, out w); }
+        public bool Contains(in Chunk c, int bit) { Go(c); return w != null && (w[bit >> 6] & 1UL << (bit & 63)) != 0; }
+        public bool Add(in Chunk c, int bit)
+        {
+            Go(c); if (w == null) s.chunks[c] = w = new ulong[64]; ulong m = 1UL << (bit & 63); if ((w[bit >> 6] & m) != 0) return false;
+            w[bit >> 6] |= m; s.Count++; return true;
+        }
+    }
     /// <summary>Its cells in chunk c (null: none).</summary>
     internal ulong[] In(Chunk c) => chunks.GetValueOrDefault(c);
 }
