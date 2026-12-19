@@ -231,26 +231,47 @@ public static class VesselContacts
         return false;
     }
     /// <summary>The outer corners of a (owner) inside b's blocks, near b: each a hit pushing a's body out of b.</summary>
+    static bool Stale(Vessel a, Vessel b, VesselPhysics.Info inf, double[,] Rm, V3 T, out NearSet nc) =>
+        !nearCache.TryGetValue((a, b), out nc) || nc.VerA != a.Ver || nc.VerB != b.Ver || !ReferenceEquals(nc.Shell, inf.ShellPart) || Moved(nc, Rm, T) > Margin * .9;
+    /// <summary>The corners of a near b's blocks now (it only looks: several at once may).</summary>
+    static NearSet FullPass(Vessel a, Vessel b, VesselPhysics.Info inf, double[,] Rm, V3 T)
+    {
+        V3 centre = L(a, Centre(b)); double reach = b.BoundsRadius + 1; var nc = new NearSet { VerA = a.Ver, VerB = b.Ver, Shell = inf.ShellPart, T = T, Rm = Rm };
+        V3 sum = new(); int cnt = 0;
+        foreach (int i in inf.ShellNear(a, centre, reach))
+        {
+            var (p0, _, _, _) = nc.Shell[i]; sum += p0; cnt++;
+            if (BlockNear(b, L(b, W(a, p0)))) nc.Keep.Add(i);
+        }
+        Interlocked.Add(ref ProfCorners, cnt);
+        // (turning measured about the middle of the corners looked at, not a's origin: a ring's is 200 m from the ship beside its hub)
+        nc.C = cnt > 0 ? sum / cnt : new V3(); foreach (int i in inf.ShellNear(a, centre, reach)) nc.Far = Math.Max(nc.Far, (nc.Shell[i].p - nc.C).Len);
+        return nc;
+    }
+    /// <summary>The pairs whose kept corners are out of date looked at again side by side, before the steps that use them (dozens of pieces of a ship
+    /// blown up, hundreds of pairs: one after the other 10 to 20 ms a tick). Only where both shells are there already (VesselPhysics.MakeReady).</summary>
+    public static void MakeReady()
+    {
+        if (pairs.Count < 4 || NoCache) return; var l = new List<(Vessel a, Vessel b, VesselPhysics.Info inf, double[,] R, V3 T)>();
+        foreach (var (p, q) in pairs)
+            for (int s = 0; s < 2; s++)
+            {
+                var (a, b) = s == 0 ? (p, q) : (q, p); if (a.InfoCache is not { } inf || inf.Ver != a.Ver || !inf.Whole || FastImpacts.Fast(a, b)) continue;
+                var (R, T) = Rel(a, b); if (Stale(a, b, inf, R, T, out _)) l.Add((a, b, inf, R, T));
+            }
+        if (l.Count < 4) return; var made = new NearSet[l.Count];
+        VesselMesh.SideBySide(l.Count, double.PositiveInfinity, i => made[i] = FullPass(l[i].a, l[i].b, l[i].inf, l[i].R, l[i].T));
+        for (int i = 0; i < made.Length; i++) { nearCache[(l[i].a, l[i].b)] = made[i]; FullPasses++; }
+    }
     static void Corners(Vessel a, Vessel b, Body ba, Body bb, List<Hit> hits)
     {
-        var inf = VesselPhysics.Get(a); V3 centre = L(a, Centre(b)); double reach = b.BoundsRadius + 1;
+        var inf = VesselPhysics.Get(a); 
         // a few loose blocks by a big station (a plate broken off its floor): their own corners in it are enough; its shell, hundreds of
         // thousands of corners, is not made again after every edit for them (half a second each time)
         if (b.Count <= Debris && a.Count > 20000 && !inf.HasShell) return;
         // the corners kept for this pair, or a full pass now (a or b changed, or they may have moved Margin against each other since)
         var (Rm, T) = Rel(a, b);
-        if (!nearCache.TryGetValue((a, b), out var nc) || nc.VerA != a.Ver || nc.VerB != b.Ver || !ReferenceEquals(nc.Shell, inf.ShellPart) || Moved(nc, Rm, T) > Margin * .9)
-        {
-            nc = new NearSet { VerA = a.Ver, VerB = b.Ver, Shell = inf.ShellPart, T = T, Rm = Rm }; nearCache[(a, b)] = nc; FullPasses++;
-            V3 sum = new(); int cnt = 0;
-            foreach (int i in inf.ShellNear(a, centre, reach))
-            {
-                var (p0, _, _, _) = nc.Shell[i]; sum += p0; cnt++; ProfCorners++;
-                if (BlockNear(b, L(b, W(a, p0)))) nc.Keep.Add(i);
-            }
-            // (turning measured about the middle of the corners looked at, not a's origin: a ring's is 200 m from the ship beside its hub)
-            nc.C = cnt > 0 ? sum / cnt : new V3(); foreach (int i in inf.ShellNear(a, centre, reach)) nc.Far = Math.Max(nc.Far, (nc.Shell[i].p - nc.C).Len);
-        }
+        if (Stale(a, b, inf, Rm, T, out var nc)) { nearCache[(a, b)] = nc = FullPass(a, b, inf, Rm, T); FullPasses++; }
         foreach (int i in nc.Keep)
         {
             var (p, x, y, z) = nc.Shell[i]; ProfCorners++;

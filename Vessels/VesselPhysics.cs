@@ -73,16 +73,7 @@ public static class VesselPhysics
             if (V.Count > BigShell) ShellRound(c, r);
             var sh = ShellPart;
             if (sh.Count < 600) { for (int i = 0; i < sh.Count; i++) yield return i; yield break; }
-            if (shellGrid == null || gridAt < sh.Count)
-            {
-                shellGrid ??= new();
-                for (int i = gridAt; i < sh.Count; i++)
-                {
-                    V3 l = sh[i].p; long k = Vessel.CellKey((int)Math.Floor(l.X / 8), (int)Math.Floor(l.Y / 8), (int)Math.Floor(l.Z / 8));
-                    if (!shellGrid.TryGetValue(k, out var list)) shellGrid[k] = list = new(); list.Add(i);
-                }
-                gridAt = sh.Count;
-            }
+            MakeGrid(sh);
             int x0 = (int)Math.Floor((c.X - r) / 8), x1 = (int)Math.Floor((c.X + r) / 8), y0 = (int)Math.Floor((c.Y - r) / 8), y1 = (int)Math.Floor((c.Y + r) / 8), z0 = (int)Math.Floor((c.Z - r) / 8), z1 = (int)Math.Floor((c.Z + r) / 8);
             if ((double)(x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > shellGrid.Count)
             {   // a sphere bigger than the shell's boxes: go through the boxes there are
@@ -99,6 +90,22 @@ public static class VesselPhysics
                         if (shellGrid.TryGetValue(Vessel.CellKey(bx, by, bz), out var list)) foreach (int i in list) yield return i;
         }
         Dictionary<long, List<int>> shellGrid;
+        void MakeGrid(List<(V3 p, int x, int y, int z)> sh)
+        {
+            if (shellGrid != null && gridAt >= sh.Count) return; shellGrid ??= new();
+            for (int i = gridAt; i < sh.Count; i++)
+            {
+                V3 l = sh[i].p; long k = Vessel.CellKey((int)Math.Floor(l.X / 8), (int)Math.Floor(l.Y / 8), (int)Math.Floor(l.Z / 8));
+                if (!shellGrid.TryGetValue(k, out var list)) shellGrid[k] = list = new(); list.Add(i);
+            }
+            gridAt = sh.Count;
+        }
+        /// <summary>Is all that a step asks for there (<see cref="Ready"/>)?</summary>
+        internal bool IsReady(bool air, bool ground) => (!air || dragDone) && (!ground || V.Count > BigShell || shellDone && shellBoxes != null && (shell.Count < 600 || shellGrid != null));
+        /// <summary>Works out now what its next step would ask for: the drag in air, the shell near the ground or another vessel.</summary>
+        internal void Ready(bool air, bool ground) { if (air) EnsureDrag(); if (ground && V.Count <= BigShell) { _ = ShellBoxes; if (shell.Count >= 600) MakeGrid(shell); } }
+        /// <summary>Can other threads look in its shell at the same time (made whole, nothing added as it is asked)?</summary>
+        internal bool Whole => V.Count <= BigShell && shellDone && (shell.Count < 600 || shellGrid != null);
         /// <summary>The shell's corners by 8 m boxes (the lowest and highest of its corners along each axis, local: no further than they go, a
         /// hull's edge beside a quay; and their indices): Contacts passes a box in open sea or air by its own corners.</summary>
         public List<(V3 lo, V3 hi, List<int> idx)> ShellBoxes
@@ -296,7 +303,9 @@ public static class VesselPhysics
     /// block; at least 0.1).</summary>
     static void MakeDrag(Vessel v, double[] CdA, V3[] Cp, double[][,] Spread, List<(V3 p, double cd)>[] Faces)
     {
-        for (int k = 0; k < 6; k++)
+        // (a direction a core, for more than a few hundred blocks: each has its own)
+        if (v.Count > 400) Parallel.For(0, 6, Side); else for (int k = 0; k < 6; k++) Side(k);
+        void Side(int k)
         {
             int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z, double cd)>(); var bent = new HashSet<(int, int)>();
             foreach (var (x0, y0, z0, cid, _) in v.Cells())
@@ -415,6 +424,20 @@ public static class VesselPhysics
     /// <summary>The longest tick taken in one go (s): a vessel that can't coast moves at most 250 steps of 0.1 s in one, and a longer tick's
     /// rest was lost (a ring station stepping through its bearing fell 52 km behind in each 60 s of a landing autopilot's wait).</summary>
     const double LongestTick = 20;
+    /// <summary>What the steps of all that changed since the last tick will ask for, worked out side by side first (a ship blown into thirty pieces: each
+    /// one's parts, drag, shell and which of its corners are near another were worked out one after the other as they were stepped, 60 ms and more).
+    /// Each vessel's is its own, made only from its blocks.</summary>
+    static void MakeReady()
+    {
+        List<(Vessel v, bool air, bool ground)> l = null;
+        foreach (var v in Vessels.All)
+        {
+            if (v.Count == 0 || v.Asleep || !Finite(v)) continue; V3 c = v.ToWorld(v.CoM); bool ground = !OnRails(c, v.BoundsRadius * 2) || VesselContacts.Near(v), air = DensityAt(c) > 0;
+            if (v.InfoCache is { } i && i.Ver == v.Ver && i.IsReady(air, ground)) continue; (l ??= new()).Add((v, air, ground));
+        }
+        if (l != null && (l.Count > 1 || l[0].v.Count > 400)) { l.Sort((a, b) => b.v.Count.CompareTo(a.v.Count)); VesselMesh.SideBySide(l.Count, double.PositiveInfinity, i => Get(l[i].v).Ready(l[i].air, l[i].ground)); }
+        VesselContacts.MakeReady();
+    }
     static void TickOnce(double dt)
     {
         bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -422,7 +445,7 @@ public static class VesselPhysics
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
         Joints.Tick(); var groups = Joints.Any ? Joints.Groups() : null; // (pivots cut, couplers meeting couple; vessels joined step together)
-        tp = T(); VesselContacts.Find(dt); if (FastImpacts.Tick(VesselContacts.Pairs, dt)) VesselContacts.Find(dt); if (prof) Console.WriteLine($"  TICKPROF contacts.find {Ms(tp):0.0} ms, near {VesselContacts.Any}");
+        tp = T(); VesselContacts.Find(dt); if (FastImpacts.Tick(VesselContacts.Pairs, dt)) VesselContacts.Find(dt); MakeReady(); if (prof) Console.WriteLine($"  TICKPROF contacts.find {Ms(tp):0.0} ms, near {VesselContacts.Any}");
         foreach (var v in Vessels.All.ToList())
         {
             if (!Vessels.All.Contains(v)) continue;
