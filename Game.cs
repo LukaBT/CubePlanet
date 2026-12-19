@@ -228,7 +228,7 @@ public class Game : GameWindow
         if (!UI.startScreen) return;
         char c = (char)e.Unicode;
         if (UI.field == 0) { if (UI.nameStr.Length < 24 && (char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_')) UI.nameStr += c; }
-        else if (UI.field == 3) { if (UI.planetStr.Length < 24 && (char.IsLetterOrDigit(c) || c == ':')) UI.planetStr += c; }
+        else if (UI.field == 3) { if (UI.planetStr.Length < 32 && (char.IsLetterOrDigit(c) || c == ':')) UI.planetStr += c; }
         else if (c >= '0' && c <= '9') { if (UI.field == 1) { if (UI.radiusStr.Length < 8) UI.radiusStr += c; } else if (UI.seedStr.Length < 9) UI.seedStr += c; }
         else if (c == '-' && UI.field == 2 && UI.seedStr.Length == 0) UI.seedStr = "-";
     }

@@ -1158,7 +1158,7 @@ how high mountains and volcanoes get; craters.
 
 **This Earth** is 1 : 21.2367. For gravity, warmth and sunlight to stay as they are, lengths are 1/s, masses 1/s^2, times 1/sqrt(s), a star's power
 1/s^2: radius 300 km, 1.32e22 kg, its sun 4.41e27 kg, 32,759 km in radius, 7,044,326 km away and giving 8.5e23 W, a year of 79.26 days and a real day
-of 5.19 hours (the game's own day length stays a setting). The world of seed 1337 is planet **2027294810:0:3** (`--findseed N` looks for others).
+of 5.19 hours (the game's own day length stays a setting). The world of seed 1337 is planet **2027294810:sun:3** (`--findseed N` looks for others).
 
 **Mountains** are 1/sqrt(s), not 1/s: crust pushed together has a cross-section of the way its plates moved (which goes with the radius) times its
 thickness (which doesn't), so height goes with sqrt(radius / gravity): 1,920 m for Everest's 8,849, 800 m of mean sea depth for 3,688. Unscaled the
@@ -1171,11 +1171,29 @@ rule gives Venus 9.1 km (really 11) and the Moon 11.4 (10.8). Nothing is higher 
 * **Climate**: warm by latitude and height, wet under the belts of rising air and dry at 30 degrees and far inland; biomes follow from that.
 * **Other planets**: craters and dark plains without air, red dunes and ice caps in thin air, baked rock under thick, lava close to the star. Gravity, air
   and sky are the planet's. Gas giants have no ground.
-* **The universe**: `universe:star:planet`, three numbers, always the same planet. Star 0 is the Sun. Of 10.9 million planets 6.8 % have life; the one most
-  like Earth among them is 17524:9:3 (307 km, 14 C, 70 % sea).
-* On the start screen: PLANET (earth, venus, mars, mercury or three numbers), RANDOM, WITH LIFE. Commands: `--planet WHAT`, `--planets U[:S]` (lists them),
+* On the start screen: PLANET (earth, venus, mars, mercury, a universe's number or `universe:star:planet`), RANDOM, WITH LIFE, UNIVERSE (one at random, at
+  its home). Commands: `--planet WHAT`, `--planets U[:S]` (stars with their planets and moons), `--stars U[:S]` (the nearest stars),
   `--planetmap FILE.png` (a map, with figures beside the real Earth's), `--planetat LAT,LON`, `--findearth N`, `--findseed N`.
 * Not yet: the sun's size, colour and path in the sky are still Earth's, years have no seasons, and seas are water only.
+
+## The universe from one number (2026-12-19)
+
+`Worlds/Universe.cs`. Everything comes from the universe's number by a chain of seeds: universe -> star -> planet -> moon (`414:0:2:3`). Each seed decides its own
+body and its ground, and is asked for each thing apart (`Topic`), so a later rule for one thing changes no other. Nothing is listed or stored.
+
+* **Stars** are numbered from 0 and every number is a star. Space is cut into cubes of 10 light years with 4 stars each, as many as round the Sun; the cubes are
+  numbered outward shell by shell, so the number tells the place and a place its nearest stars (3.5 light years to the next on average, up to 10^15 stars).
+* **Star 0 is home**, in the middle. Its seed is drawn again, always in the same order, until it has a planet with life, 30 to 90 % sea, 6 to 13 m/s^2,
+  5 to 25 C and air to breathe; a new world by the universe's number alone (`414`) begins there. Universe 414's is 414:0:3: 323 km, 11.0 m/s^2, 5 C, 83 % sea.
+* **The real Sun** is not one of them: `earth`, `mars` ..., or `414:sun:3`, with its 8 planets and 22 of its moons.
+* **Moons** lie between where their planet's tides would tear them apart and a third of the way to the edge of its pull. Giants have up to five big ones from the
+  disc they formed in (4 in all on average), rock planets a big one only if something hit them hard (3 in 10), and both small caught ones.
+  By radius in the game: from 10 km **round** (200 km life-size: where gravity makes a ball), from 200 m **lumpy**, both for the planets' round chunks; smaller
+  ones are **loose rocks** for plain cubes. A small body is as dense as a big one: the Moon comes out at 85 km and 1.51 m/s^2 (really 82, 1.62).
+* Of 10.9 million planets 6.8 % have life; the one most like Earth among them is 54991:4:4 (306 km, 14 C, 65 % sea).
+* A world saves its planet's values, its place and the number of the rules (`PlanetDef.Rules`: 2; worlds without it 1), so it stays as it is if rules change.
+  Addresses `universe:star:planet` from before this are other planets now (worlds made from them keep theirs).
+* Not yet: worlds on moons, the right sun, planets and moons in the sky, flying from one to another, loose rocks, travel between stars.
 
 ## World generation (v2)
 * **Terrain:** erosion noise decides flat vs rugged regions, domain-warped ridged noise gives sharper peaks, valleys are cut

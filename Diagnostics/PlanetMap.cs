@@ -48,26 +48,38 @@ public static class PlanetMap
         foreach (var ch in chunks.Values.ToList()) { var r = Mesher.Build(ch, out var wait); if (ch.cx == x >> 5) Console.WriteLine($"PLANETAT   mesh of {ch.cy - cy:+0;-0;0}: {(r?.o == null ? "none" : $"{r.o.near / 6} faces, {r.o.nearV} corners, groups {string.Join(" ", r.groups.Select((g, i) => i == 0 ? 0 : (g - r.groups[i - 1]) / 6).Skip(1))}")}; waits for {wait?.Count ?? 0}"); }
         return 0;
     }
+    /// <summary>--planets U: the universe's home star and the six nearest to it; U:S: that star (a number, or "sun"). With their planets and moons.</summary>
     public static int List(string what)
     {
-        var p = what.Split(':'); int u = int.Parse(p[0]), s0 = p.Length > 1 ? int.Parse(p[1]) : 0, s1 = p.Length > 1 ? s0 : 6;
-        for (int s = s0; s <= s1; s++) { var st = Universe.StarOf(u, s); Console.WriteLine($"STAR {u}:{s}  {st.Mass:0.00} Suns, {st.Age:0.0} of {st.Life:0.0} billion years old, light {st.Light:0.000}, {st.Heat:0} K"); int i = 0; foreach (var q in Universe.Planets(u, s)) Console.WriteLine($"  {++i}  {q.Distance:0.000} AU, {q.Mass:0.000} Earths, air {(q.Bar < 1e-4 ? 0 : q.Bar):0.###} bar, sea {q.Sea * 100:0} %, {(q.Plates ? "plates, " : "")}{(q.Life ? "LIFE, " : "")}{q.Text}"); }
+        var p = what.Split(':'); long one = 0; if (!int.TryParse(p[0], out int u) || p.Length > 1 && !Universe.StarNumber(p[1], out one)) { Console.WriteLine("--planets UNIVERSE or UNIVERSE:STAR"); return 1; }
+        var stars = p.Length > 1 ? new List<long> { one } : Universe.Near(u, new V3(), 20).Take(7).Select(q => q.star).ToList(); var home = Universe.Home(u).At;
+        foreach (long s in stars)
+        {
+            var st = Universe.StarOf(u, s); Console.WriteLine($"STAR {u}:{(s == Universe.Sun ? "sun" : s.ToString())}  {st.Colour}, {st.Mass:0.00} Suns, {st.Age:0.0} of {st.Life:0.0} billion years old, light {st.Light:0.000}, {st.Heat:0} K{(s > 0 ? $", {Universe.Where(u, s).Len:0.0} light years from home" : "")}"); int i = 0;
+            foreach (var q in Universe.Planets(u, s)) { Console.WriteLine($"  {++i}  {q.Distance:0.000} AU, {q.Mass:0.000} Earths{(q.Plates ? ", plates" : "")}{(q.At == home ? ", HOME" : q.Life ? ", LIFE" : "")}, {q.Text}"); int k = 0; foreach (var m in Universe.Moons(q)) Console.WriteLine($"       moon {++k}  {m.Text}"); }
+        }
         return 0;
     }
-    /// <summary>--findseed N: the universe whose planet 0:3 is this game's Earth of seed N, and the planet's values.</summary>
+    /// <summary>--stars U[:S]: the 20 stars nearest to one.</summary>
+    public static int Stars(string what)
+    {
+        var p = what.Split(':'); long one = 0; if (!int.TryParse(p[0], out int u) || p.Length > 1 && (!Universe.StarNumber(p[1], out one) || one < 0)) { Console.WriteLine("--stars UNIVERSE or UNIVERSE:STAR"); return 1; }
+        var at = Universe.Where(u, one); Console.WriteLine($"STARS nearest to {u}:{one}, which is at {at.X:0.0}, {at.Y:0.0}, {at.Z:0.0} light years from home");
+        foreach (var (s, ly) in Universe.Near(u, at, 14).Take(20)) { var st = Universe.StarOf(u, s); var l = Universe.Planets(u, s); var live = l.Where(q => q.Life).Select(q => q.At.Text).ToList(); Console.WriteLine($"STARS   {u}:{s,-6} {ly,5:0.0} light years, {st.Colour}, {st.Mass:0.00} Suns, {l.Count} planets, {l.Sum(q => Universe.Moons(q).Count)} moons{(live.Count > 0 ? ", LIFE on " + string.Join(" and ", live) : "")}"); }
+        return 0;
+    }
+    /// <summary>--findseed N: the universe whose planet sun:3 is this game's Earth of seed N, and the planet's values.</summary>
     public static int Exact(int seed)
     {
-        int u = Universe.WithEarthSeed(seed); if (u == 0) { Console.WriteLine($"FINDSEED no universe's Earth has the seed {seed}"); return 1; } var p = Universe.Find($"{u}:0:3", out _); World.InitWorldData(0, 0, 3, p); long a = Print(); World.InitWorldData(300000, seed, 3); long b = Print();
-        Console.WriteLine($"FINDSEED universe {u}, star 0, planet 3 is Earth with the seed {p.Seed}, {p.GameRadius:0} m: its ground {(a == b ? "is the same, sample for sample" : "DIFFERS")} ({a:X16}, {b:X16})"); Console.WriteLine($"FINDSEED   its sun {p.GameStarKm:0} km in radius, {p.GameDistanceKm:N0} km away; year {p.GameYear / 86400:0.00} days, day {p.GameDay / 3600:0.00} h"); return a == b ? 0 : 1;
+        int u = Universe.WithEarthSeed(seed); if (u == 0) { Console.WriteLine($"FINDSEED no universe's Earth has the seed {seed}"); return 1; } var p = Universe.Find($"{u}:sun:3", out _); World.InitWorldData(0, 0, 3, p); long a = Print(); World.InitWorldData(300000, seed, 3); long b = Print();
+        Console.WriteLine($"FINDSEED {u}:sun:3 is Earth with the seed {p.Seed}, {p.GameRadius:0} m: its ground {(a == b ? "is the same, sample for sample" : "DIFFERS")} ({a:X16}, {b:X16})"); Console.WriteLine($"FINDSEED   its sun {p.GameStarKm:0} km in radius, {p.GameDistanceKm:N0} km away; year {p.GameYear / 86400:0.00} days, day {p.GameDay / 3600:0.00} h"); return a == b ? 0 : 1;
     }
     /// <summary>The ground at 20,000 places as one number: the same for the same planet only. (31 m apart: without the lakes, whose maps take 40 ms a place.)</summary>
     public static long Print() { const int n = 20000; var h = new long[n]; double ga = PI * (3 - Math.Sqrt(5)); Parallel.For(0, n, i => { double y = 1 - 2 * (i + .5) / n, q = Math.Sqrt(1 - y * y); Terrain(q * Math.Cos(ga * i), y, q * Math.Sin(ga * i), 31); h[i] = BitConverter.DoubleToInt64Bits(gH) * 31 + gT * 7 + gB; }); long s = 17; foreach (long v in h) s = unchecked(s * 1099511628211L ^ v); return s; }
-    /// <summary>How unlike Earth a planet is: 0 the same; its star, orbit, size, sea, air, warmth, day and tilt, each by how far off it is.</summary>
-    static double Unlike(PlanetDef p) { double L(double a, double b) => Math.Pow(Math.Log(Math.Max(a, 1e-6) / b), 2); return L(p.Star.Mass, 1) + L(p.Distance, 1) + L(p.RadiusE, 1) * 4 + L(p.Gravity, 9.81) + Math.Pow((p.Sea - .71) * 3, 2) + L(p.Bar, 1.013) * .5 + Math.Pow((p.Temp - 288) / 12, 2) + L(p.Day, 23.934) * .5 + Math.Pow((p.Tilt - 23.44) / 25, 2) + L(p.Star.Age, 4.6) * .1; }
     public static int Twin(int universes)
     {
         var t0 = System.Diagnostics.Stopwatch.StartNew(); object gate = new(); double best = 1e9; PlanetDef bp = null; long seen = 0, live = 0;
-        Parallel.For(1, universes + 1, u => { double mb = 1e9; PlanetDef mp = null; long n = 0, l = 0; for (int s = 1; s <= 40; s++) foreach (var q in Universe.Planets(u, s)) { n++; if (!q.Life) continue; l++; double d = Unlike(q); if (d < mb) { mb = d; mp = q; } } lock (gate) { seen += n; live += l; if (mb < best) { best = mb; bp = mp; } } });
-        Console.WriteLine($"FINDEARTH {seen:N0} planets of {universes * 40L:N0} stars looked at in {t0.Elapsed.TotalSeconds:0} s: {live:N0} with life ({live * 100.0 / seen:0.0} %); the most like Earth ({Math.Sqrt(best):0.000} off): {bp.Name.Replace('-', ':')}"); Console.WriteLine($"FINDEARTH   star {bp.Star.Mass:0.000} Suns, {bp.Star.Age:0.00} billion years; {bp.Distance:0.000} AU, oval {bp.Oval:0.000}; {bp.Mass:0.000} Earths, iron {bp.Iron:0.00}, water {bp.Water:0.00}, air {bp.Air:0.00} bar, day {bp.Day:0.0} h, tilt {bp.Tilt:0.0}, seed {bp.Seed}"); Console.WriteLine("FINDEARTH   " + bp.Text); return 0;
+        Parallel.For(1, universes + 1, u => { double mb = 1e9; PlanetDef mp = null; long n = 0, l = 0; for (int s = 1; s <= 40; s++) foreach (var q in Universe.Planets(u, s)) { n++; if (!q.Life) continue; l++; double d = q.Unlike; if (d < mb) { mb = d; mp = q; } } lock (gate) { seen += n; live += l; if (mb < best) { best = mb; bp = mp; } } });
+        Console.WriteLine($"FINDEARTH {seen:N0} planets of {universes * 40L:N0} stars looked at in {t0.Elapsed.TotalSeconds:0} s: {live:N0} with life ({live * 100.0 / seen:0.0} %); the most like Earth ({Math.Sqrt(best):0.000} off): {bp.At.Text}"); Console.WriteLine($"FINDEARTH   star {bp.Star.Mass:0.000} Suns, {bp.Star.Age:0.00} billion years; {bp.Distance:0.000} AU, oval {bp.Oval:0.000}; {bp.Mass:0.000} Earths, iron {bp.Iron:0.00}, water {bp.Water:0.00}, air {bp.Air:0.00} bar, day {bp.Day:0.0} h, tilt {bp.Tilt:0.0}, seed {bp.Seed}"); Console.WriteLine("FINDEARTH   " + bp.Text); return 0;
     }
 }

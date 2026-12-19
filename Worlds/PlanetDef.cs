@@ -19,6 +19,7 @@ public sealed record Star(double Mass, double Age)
     public double Radius => Math.Pow(Mass, Mass < 1 ? .8 : .57);
     /// <summary>Its surface's temperature (K): what its colour follows.</summary>
     public double Heat => 5772 * Math.Pow(Light / (Radius * Radius), .25);
+    public string Colour => Heat < 3900 ? "red" : Heat < 5200 ? "orange" : Heat < 6000 ? "yellow" : Heat < 7500 ? "white" : "blue-white";
 }
 
 /// <summary>
@@ -53,10 +54,20 @@ public sealed record PlanetDef
     public double Tilt { get; init; } = 23.44;
     public int Seed { get; init; } = 1337;
     public double Scale { get; init; } = Game;
+    /// <summary>Where it is in its universe; null: nowhere (Earth, or a planet by its name with a seed typed for it).</summary>
+    public Place At { get; init; }
+    /// <summary>The rules it was made by, kept with its world: 1 at first, 2 since the universe has moons (small bodies as dense as big ones, see
+    /// <see cref="RadiusE"/>).</summary>
+    public const int RulesNow = 2;
+    public int Rules { get; init; } = RulesNow;
 
     // ---------- what follows
-    /// <summary>Radius (Earths): rock and iron by how much of each (Zeng 2016), water and ice are lighter.</summary>
-    public double RadiusE => Kind == PlanetKind.Gas ? Mass < 120 ? 1.1 * Math.Pow(Mass, .48) : 11.2 * Math.Pow(Mass / 318, -.02) : (1.0693 - .21 * Iron) * Math.Pow(Mass, .27) * (Kind == PlanetKind.Water ? 1.2 : Kind == PlanetKind.Ice ? 1.32 : 1);
+    /// <summary>Radius (Earths): rock and iron by how much of each (Zeng 2016), water and ice are lighter. Below a tenth of
+    /// Earth's mass nothing presses it together any more: as dense whatever the size (the Moon 1,803 km: really 1,737).</summary>
+    public double RadiusE => Kind == PlanetKind.Gas ? Mass < 120 ? 1.1 * Math.Pow(Mass, .48) : 11.2 * Math.Pow(Mass / 318, -.02) : Loose(Kind, Iron) * (Rules >= 2 && Mass < .1 ? Math.Pow(.1, .27) * Math.Cbrt(Mass / .1) : Math.Pow(Mass, .27));
+    static double Loose(PlanetKind k, double iron) => (1.0693 - .21 * iron) * (k == PlanetKind.Water ? 1.2 : k == PlanetKind.Ice ? 1.32 : 1);
+    /// <summary>The mass (Earths) of a small body (under a tenth of Earth's) of this radius (km, life-size).</summary>
+    public static double MassOf(double km, PlanetKind k, double iron) => .1 * Math.Pow(km / EarthKm / Loose(k, iron) / Math.Pow(.1, .27), 3);
     public double Gravity => PlanetBody.G0 * Mass / (RadiusE * RadiusE);
     /// <summary>The escape speed, life-size (km/s).</summary>
     public double Escape => 11.186 * Math.Sqrt(Mass / RadiusE);
@@ -92,8 +103,9 @@ public sealed record PlanetDef
     public bool Volcanic => Kind is PlanetKind.Rock or PlanetKind.Water && (Mass > .06 || Look == PlanetLook.Lava);
     /// <summary>The most that rock bears, life-size (m).</summary>
     public double Bears => 1.2 * Everest * PlanetBody.G0 / Gravity;
-    /// <summary>The highest mountains pushed up, life-size (m): see the class. Without plates only the old highlands.</summary>
-    public double Mountains => Math.Min(Bears, Everest * Math.Sqrt(RadiusE * PlanetBody.G0 / Gravity)) * (Plates ? 1 : .55);
+    /// <summary>The highest mountains pushed up, life-size (m): see the class. Without plates only the old highlands; on a small moon no more
+    /// than a quarter of its radius in the game.</summary>
+    public double Mountains => Math.Min(GameRadius * .25 / High, Math.Min(Bears, Everest * Math.Sqrt(RadiusE * PlanetBody.G0 / Gravity)) * (Plates ? 1 : .55));
     /// <summary>The highest volcanoes, life-size (m). With plates a volcano is carried off its source; without, it grows on over it to three quarters
     /// of what rock bears (Olympus Mons: 21.9 km).</summary>
     public double Volcanoes => !Volcanic ? 0 : Plates ? Mountains * .62 : Bears * .78;
@@ -112,84 +124,26 @@ public sealed record PlanetDef
     public double GameYear => 365.256 * 86400 * Math.Sqrt(Math.Pow(Distance, 3) / Star.Mass) / Math.Sqrt(Scale);
     public double GameDay => Day * 3600 / Math.Sqrt(Scale);
 
-    public bool IsEarth => this == new PlanetDef { Seed = Seed, Scale = Scale };
+    public bool IsEarth => this with { At = null, Rules = RulesNow } == new PlanetDef { Seed = Seed, Scale = Scale };
     /// <summary>Earth in a universe so many times smaller that its radius is this (blocks): 300,000 is the game's own.</summary>
     public static PlanetDef Earth(double radius, int seed) => new() { Seed = seed, Scale = EarthKm * 1000 / radius };
 
-    public string Text => Kind == PlanetKind.Gas ? $"{Name}: gas giant, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, no ground to stand on" : $"{Name}: {Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} planet{(Life ? " with life" : "")}, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, {Temp - 273.15:0} C, {(Bar < 1e-4 ? "no air" : Bar < .1 ? $"{Bar:0.000} bar" : $"{Bar:0.0} bar")}, {Sea * 100:0} % sea, mountains to {Mountains * High:N0} m";
+    /// <summary>How unlike Earth it is: 0 the same; its star, orbit, size, sea, air, warmth, day and tilt, each by how far off it is.</summary>
+    public double Unlike { get { static double L(double a, double b) => Math.Pow(Math.Log(Math.Max(a, 1e-6) / b), 2); return L(Star.Mass, 1) + L(Distance, 1) + L(RadiusE, 1) * 4 + L(Gravity, 9.81) + Math.Pow((Sea - .71) * 3, 2) + L(Bar, 1.013) * .5 + Math.Pow((Temp - 288) / 12, 2) + L(Day, 23.934) * .5 + Math.Pow((Tilt - 23.44) / 25, 2) + L(Star.Age, 4.6) * .1; } }
+
+    public static string Length(double m) => m >= 10000 ? $"{m / 1000:N0} km" : m >= 1000 ? $"{m / 1000:0.0} km" : $"{m:0} m";
+    public string AirText => Bar < 1e-4 ? "no air" : Bar < .1 ? $"{Bar:0.000} bar" : $"{Bar:0.0} bar";
+    public string Text => Kind == PlanetKind.Gas ? $"{Name}: gas giant, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, no ground to stand on" : $"{Name}: {Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} planet{(Life ? " with life" : "")}, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, {Temp - 273.15:0} C, {AirText}, {Sea * 100:0} % sea, mountains to {Mountains * High:N0} m";
 
     public JsonObject Save() => new()
     {
         ["name"] = Name, ["star_mass"] = Star.Mass, ["star_age"] = Star.Age, ["distance"] = Distance, ["oval"] = Oval, ["kind"] = Kind.ToString(), ["mass"] = Mass, ["iron"] = Iron, ["water"] = Water, ["air"] = Air,
-        ["day"] = Day, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale,
+        ["day"] = Day, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale, ["rules"] = Rules, ["at"] = At?.Text,
     };
     public static PlanetDef Load(JsonNode j)
     {
         if (j is not JsonObject) return null; double D(string k) => (double)j[k];
         return new() { Name = (string)j["name"], Star = new(D("star_mass"), D("star_age")), Distance = D("distance"), Oval = D("oval"), Kind = Enum.Parse<PlanetKind>((string)j["kind"]), Mass = D("mass"), Iron = D("iron"), Water = D("water"), Air = D("air"),
-                       Day = D("day"), Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale") };
-    }
-}
-
-/// <summary>
-/// The universe: from one seed, star n and its planets, each always the same. Star 0 is the Sun with its planets as they are: Earth is star 0,
-/// planet 3 of every universe. Masses, distances, water and air are drawn the way they are found: many small stars, few big; planets each
-/// some 1.4 to 2.1 times as far out as the last; rock inside the snow line, ice and giants beyond it.
-/// </summary>
-public static class Universe
-{
-    struct Rng { ulong s; public Rng(ulong a, ulong b, ulong c) { s = a * 0x9E3779B97F4A7C15UL ^ (b + 0x632BE59BD9B4E019UL) * 0xC2B2AE3D27D4EB4FUL ^ (c + 0x8CB92BA72F3D8DD7UL) * 0x165667B19E3779F9UL; Next(); Next(); }
-        public ulong Next() { s += 0x9E3779B97F4A7C15UL; ulong z = s; z = (z ^ z >> 30) * 0xBF58476D1CE4E5B9UL; z = (z ^ z >> 27) * 0x94D049BB133111EBUL; return z ^ z >> 31; }
-        public double U() => (Next() >> 11) * (1.0 / (1UL << 53)); public double In(double a, double b) => a + (b - a) * U(); public double N() => Math.Sqrt(-2 * Math.Log(1 - U())) * Math.Cos(2 * Math.PI * U()); }
-
-    static readonly PlanetDef[] Sun =
-    {
-        new() { Name = "Mercury", Distance = .387, Oval = .2056, Mass = .0553, Iron = .7, Water = 0, Air = 0, Day = 4222.6, Tilt = .03 },
-        new() { Name = "Venus", Distance = .723, Oval = .0068, Mass = .815, Iron = .31, Water = 0, Air = 92, Day = 2802, Tilt = 177.4 },
-        new(),
-        new() { Name = "Mars", Distance = 1.524, Oval = .0934, Mass = .1074, Iron = .24, Water = .001, Air = .006, Day = 24.66, Tilt = 25.19 },
-        new() { Name = "Jupiter", Distance = 5.203, Oval = .0489, Kind = PlanetKind.Gas, Mass = 317.8, Water = 0, Air = 0, Day = 9.93, Tilt = 3.13 },
-        new() { Name = "Saturn", Distance = 9.537, Oval = .0565, Kind = PlanetKind.Gas, Mass = 95.2, Water = 0, Air = 0, Day = 10.66, Tilt = 26.73 },
-        new() { Name = "Uranus", Distance = 19.19, Oval = .0457, Kind = PlanetKind.Gas, Mass = 14.5, Water = 0, Air = 0, Day = 17.24, Tilt = 97.77 },
-        new() { Name = "Neptune", Distance = 30.07, Oval = .0113, Kind = PlanetKind.Gas, Mass = 17.1, Water = 0, Air = 0, Day = 16.11, Tilt = 28.32 },
-    };
-
-    public static Star StarOf(int universe, int star) { if (star == 0) return new(1, 4.6); var r = new Rng((uint)universe, (uint)star, 0); return MakeStar(ref r); }
-    static Star MakeStar(ref Rng r)
-    {
-        double m = Math.Clamp(Math.Exp(-.55 + .62 * r.N()), .12, 4); var one = new Star(m, 1); return one with { Age = r.In(.1, .92) * Math.Min(one.Life, 12) };
-    }
-    /// <summary>The planets of star n (1 is the innermost).</summary>
-    public static List<PlanetDef> Planets(int universe, int star)
-    {
-        var l = new List<PlanetDef>(); if (star == 0) { for (int i = 0; i < Sun.Length; i++) l.Add(Sun[i] with { Seed = SeedOf(universe, 0, i + 1) }); return l; }
-        var r = new Rng((uint)universe, (uint)star, 0); var st = MakeStar(ref r); int n = 2 + (int)(r.U() * r.U() * 10) + (r.U() < .5 ? 1 : 0); double lit = Math.Sqrt(st.Light), snow = 2.7 * lit, a = r.In(.18, .55) * Math.Pow(st.Mass, .5);
-        for (int i = 1; i <= n; i++)
-        {
-            bool outer = a > snow; double u = r.U(), mass, iron = Math.Clamp(.33 + .1 * r.N(), .05, .75), water, air; PlanetKind k;
-            if (outer) { k = u < .45 ? PlanetKind.Gas : u < .85 ? PlanetKind.Ice : PlanetKind.Rock; mass = k == PlanetKind.Gas ? Math.Exp(r.In(Math.Log(12), Math.Log(900))) : Math.Clamp(Math.Exp(-2.6 + 1.3 * r.N()), .004, 5); }
-            else { k = u < .05 ? PlanetKind.Gas : u < .15 && a > .7 * lit ? PlanetKind.Water : PlanetKind.Rock; mass = k == PlanetKind.Gas ? Math.Exp(r.In(Math.Log(12), Math.Log(400))) : Math.Clamp(Math.Exp(-.35 + .9 * r.N()), .02, 8); }
-            // water comes from beyond the snow line: the nearer to it the more
-            water = k == PlanetKind.Gas ? 0 : k == PlanetKind.Water ? r.In(4, 12) : k == PlanetKind.Ice ? r.In(0, .5) * mass : mass * Math.Exp(1.1 * r.N() + 1.4 * Math.Log(Math.Max(.05, a / lit)));
-            if (water < .02) water = 0; air = k == PlanetKind.Gas ? 0 : mass * Math.Exp(.05 + 1.2 * r.N()) * (mass < .25 ? .06 : 1);
-            double day = Math.Clamp(Math.Exp(3.1 + .7 * r.N()), 4, 900); if (a < .3 * lit) day = 24 * 365.256 * Math.Sqrt(a * a * a / st.Mass); // (near its star: one side to it, turned once an orbit)
-            l.Add(new PlanetDef { Name = $"{universe}-{star}-{i}", Star = st, Distance = a, Oval = Math.Min(.35, Math.Abs(.06 * r.N())), Kind = k, Mass = mass, Iron = iron, Water = water, Air = air, Day = day, Tilt = Math.Min(175, Math.Abs(26 * r.N())), Seed = SeedOf(universe, star, i) });
-            a *= r.In(1.4, 2.1);
-        }
-        return l;
-    }
-    /// <summary>The seed of a planet's own ground, from the universe's and where it is.</summary>
-    public static int SeedOf(int universe, int star, int planet) { var r = new Rng((uint)universe, (uint)star, (uint)planet + 1000u); int s = (int)(r.Next() >> 33); return s == 0 ? 1 : s; }
-    /// <summary>A universe whose Earth has this ground seed (0: none has).</summary>
-    public static int WithEarthSeed(int seed)
-    {
-        long best = long.MaxValue; Parallel.For(1L, 1L << 31, (u, st) => { if (u >= Volatile.Read(ref best)) { st.Break(); return; } if (SeedOf((int)u, 0, 3) != seed) return; long was; do { was = Volatile.Read(ref best); if (u >= was) return; } while (Interlocked.CompareExchange(ref best, u, was) != was); st.Break(); }); return best == long.MaxValue ? 0 : (int)best;
-    }
-    /// <summary>"earth", "mars" ... or "universe:star:planet"; null when there is none there.</summary>
-    public static PlanetDef Find(string what, out string why)
-    {
-        why = null; var p = what.Split(':'); if (p.Length == 1) { var s = Planets(1, 0).FirstOrDefault(q => q.Name.Equals(what.Trim(), StringComparison.OrdinalIgnoreCase)); if (s == null) why = $"no planet '{what}' (or give universe:star:planet, three numbers)"; return s; }
-        if (p.Length != 3 || !int.TryParse(p[0], out int u) || !int.TryParse(p[1], out int st) || !int.TryParse(p[2], out int n)) { why = "a planet is universe:star:planet, three numbers"; return null; }
-        var l = Planets(u, st); if (n < 1 || n > l.Count) { why = $"star {st} of universe {u} has {l.Count} planets"; return null; } return l[n - 1];
+                       Day = D("day"), Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale"), Rules = j["rules"] is { } r ? (int)r : 1, At = Place.Parse((string)j["at"]) };
     }
 }
