@@ -252,8 +252,8 @@ public static class Orrery
     internal static byte[] Paint(PlanetDef d)
     {
         var px = new byte[MapW * MapH * 4]; bool gas = d.Kind == PlanetKind.Gas; var H = new float[MapW * MapH]; var T = new ushort[MapW * MapH]; var ice = new bool[MapW * MapH];
-        if (gas) SeedNoise(d.Seed); else { World.InitWorldData(0, 0, 3, d, true); double lw = World.R * Math.PI / MapH; Parallel.For(0, MapH, y => { double la = Math.PI / 2 - (y + .5) * Math.PI / MapH; for (int x = 0; x < MapW; x++) { double lo = (x + .5) * 2 * Math.PI / MapW - Math.PI; TerrainGen.Terrain(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo), lw); int k = y * MapW + x; H[k] = (float)TerrainGen.gH; T[k] = (ushort)TerrainGen.gT; ice[k] = TerrainGen.gB == 23; } }); }
-        bool wet = !gas && d.Sea > 0, thick = !gas && d.Bar > 5, tar = !gas && d.IsMoon && d.Temp < 150 && d.Bar > .05; double v = d.High, steep = Math.Max(20, d.Mountains * v * .25);
+        if (gas) SeedNoise(d.Seed); else { World.InitWorldData(0, 0, d.Terrain, d, true); double lw = World.R * Math.PI / MapH; Parallel.For(0, MapH, y => { double la = Math.PI / 2 - (y + .5) * Math.PI / MapH; for (int x = 0; x < MapW; x++) { double lo = (x + .5) * 2 * Math.PI / MapW - Math.PI; TerrainGen.Terrain(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo), lw); int k = y * MapW + x; H[k] = (float)TerrainGen.gH; T[k] = (ushort)TerrainGen.gT; ice[k] = TerrainGen.gB == 23; } }); }
+        bool haze = !gas && d.Lakes > 0, wet = !gas && d.Sea > 0, thick = !gas && d.Bar > 5, tar = !gas && d.IsMoon && d.Temp < 150 && d.Bar > .05; double v = d.High, steep = Math.Max(20, d.Mountains * v * .25);
         Parallel.For(0, MapH, y =>
         {
             double la = Math.PI / 2 - (y + .5) * Math.PI / MapH;
@@ -264,7 +264,7 @@ public static class Orrery
                 else
                 {
                     var c = TileColor(T[k]); double up = (H[k] - H[y * MapW + (x + MapW - 1) % MapW]) * .7 + (H[k] - H[Math.Max(0, y - 1) * MapW + x]) * .7, sh = Math.Clamp(1 + up / steep * .5, .65, 1.35); (r, g, b) = (c[0] * sh, c[1] * sh, c[2] * sh);
-                    if (wet && H[k] < 0) (r, g, b) = ice[k] ? (214, 228, 238) : H[k] > -180 * v ? (52, 120, 170) : (22, 58, 120);
+                    if (haze && H[k] < 0) (r, g, b) = (34, 22, 14); else if (wet && H[k] < 0) (r, g, b) = ice[k] ? (214, 228, 238) : H[k] > -180 * v ? (52, 120, 170) : (22, 58, 120);
                     double cloud = wet || thick ? Math.Clamp((Fb(ux, uy * 1.8, uz, 620, 5, 3, 4) + Fb(ux, uy * 2.5, uz, 190, 4, 5, 4) * .5) * 2.6 + .12, 0, .92) : 0; if (thick) cloud = .86 + cloud * .14;
                     var (cr, cg, cb) = tar ? (214.0, 150.0, 62.0) : thick ? (238.0, 218.0, 170.0) : (248.0, 250.0, 252.0); if (tar) cloud = .9 + .1 * Math.Clamp(Fb(ux, uy * 4, uz, 700, 3, 3, 4) + .5, 0, 1); if (thick) { double band = Fb(ux * .4, uy * 3, uz * .4, 500, 4, 6, 4) * 34; cr += band; cg += band; cb += band; }
                     r += (cr - r) * cloud; g += (cg - g) * cloud; b += (cb - b) * cloud;

@@ -25,7 +25,7 @@ public static class Ores
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static void ApplyOres(Chunk ch, ushort[] d, Col c, double r0, int f)
     {
         uint st = unchecked((uint)(HH(ch.band * 6 + f, ch.cx, ch.cy * 3 + 1, ch.cz * 5 + 2) * 4294967296.0)) | 1u;
-        double Rn() { st ^= st << 13; st ^= st >> 17; st ^= st << 5; return st / 4294967296.0; }
+        int host = Strata.Upper == Stone || Strata.Upper == PackedIce ? -1 : Strata.Upper; /* (other rock: the ores of stone; none in ice) */ double Rn() { st ^= st << 13; st ^= st >> 17; st ^= st << 5; return st / 4294967296.0; }
         foreach (var o in ORES)
         {
             int n = (int)o.tries; if (Rn() < o.tries - n) n++;
@@ -38,7 +38,7 @@ public static class Ores
                 for (int k = 0; k < o.size; k++)
                 {
                     int j = cx + CS * (cz + CS * cy), b = d[j];
-                    if (b == Stone) d[j] = (ushort)o.id; else if (b == Deepslate) d[j] = (ushort)o.deep;
+                    if (b == Stone) d[j] = (ushort)o.id; else if (b == Deepslate) d[j] = (ushort)o.deep; else if (b == host) d[j] = (ushort)o.id;
                     cx += (int)(Rn() * 3) - 1; cy += (int)(Rn() * 3) - 1; cz += (int)(Rn() * 3) - 1;
                     if (cx < 0 || cx >= CS || cy < 0 || cy >= CS || cz < 0 || cz >= CS) break;
                 }
@@ -60,7 +60,7 @@ public static class Ores
     /// <summary>Oil and its oil-shale cap where a reservoir lies in this chunk (only replaces stone, deepslate and ores). True if any was placed.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static bool ApplyOil(Chunk ch, ushort[] d, Col c, double r0, int f)
     {
-        int x0 = ch.cx * CS, z0 = ch.cz * CS; bool any = false;
+        int x0 = ch.cx * CS, z0 = ch.cz * CS; bool any = false; if (TerrainV >= 4 && !Planet.Life) return false; // (oil was alive once)
         for (int gz = (int)Math.Floor((z0 - 12.0) / OilGrid); gz <= (int)Math.Floor((z0 + CS + 12.0) / OilGrid); gz++)
             for (int gx = (int)Math.Floor((x0 - 12.0) / OilGrid); gx <= (int)Math.Floor((x0 + CS + 12.0) / OilGrid); gx++)
             {

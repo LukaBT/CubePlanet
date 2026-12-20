@@ -60,8 +60,9 @@ public sealed record PlanetDef
     public Orbit Round { get; init; }
     public bool IsMoon => Round != null;
     /// <summary>The rules it was made by, kept with its world: 1 at first, 2 since the universe has moons (small bodies as dense as big ones, see
-    /// <see cref="RadiusE"/>).</summary>
-    public const int RulesNow = 2;
+    /// <see cref="RadiusE"/>), 3 since ground follows what a body is made of (terrain version 4): bright ice throws sunlight back, cold worlds are as warm at their poles as their
+    /// equators, methane lies in lakes.</summary>
+    public const int RulesNow = 3;
     public int Rules { get; init; } = RulesNow;
 
     // ---------- what follows
@@ -100,8 +101,15 @@ public sealed record PlanetDef
             if (Runaway || Bar > 20) return PlanetLook.Hothouse; if (!Wet) return Kind == PlanetKind.Ice ? PlanetLook.Frozen : PlanetLook.Desert; return Warm(.306, Air, 1) < 273 - 8 ? PlanetLook.Frozen : PlanetLook.Temperate;
         }
     }
+    /// <summary>The version of the ground a new world on it gets: 3 (Generation/PlanetTerrain) before the ground followed what a body is made of, 4 since.</summary>
+    public int Terrain => Rules >= 3 ? 4 : 3;
+    double Cold => Distance / Math.Sqrt(Math.Max(Star.Light, 1e-9));
+    /// <summary>A skin of ice: how much sunlight it throws back (0: no such skin). Ever new ice is bright (Europa), fresh frost brighter (Triton), old ice dark with dust (Callisto).</summary>
+    double Bright => Rules < 3 || !(Kind == PlanetKind.Ice || IsMoon && Kneaded is > .02 and <= .3 && Bare(Sunlight, .12) < 180) ? 0 : Kneaded > .02 ? .6 : Cold > 20 ? .7 : .35;
+    /// <summary>How much of it lies under liquid methane (0: none): where the air is thick and cold enough for it, as on Titan.</summary>
+    public double Lakes { get { if (Rules < 3 || NoGround || Bar is < .12 or > 8 || Sea > 0 || !IsMoon && Kind != PlanetKind.Ice) return 0; double t = Temp; if (t < 88 || t > Frost.BoilsAt("liquid_methane", Bar) - 2) return 0; uint h = (uint)Seed * 2654435761u; h ^= h >> 15; return .06 + .3 * Math.Pow(1 - (h % 1000) / 1000.0, 2); } }
     /// <summary>The mean temperature at its sea's level (K): sunlight less what it throws back, and what its air holds in (Earth 288, Venus 737, Mars 210).</summary>
-    public double Temp => Kind == PlanetKind.Star ? Star.Heat : Look switch { PlanetLook.Temperate => Warm(.306, Bar, 1), PlanetLook.Frozen => Warm(.45, Bar, .8), PlanetLook.Desert => Warm(.25, Bar, 1.6), PlanetLook.Hothouse => Warm(.76, Bar, 1.555), PlanetLook.Gas => Bare(Sunlight, .34), _ => Bare(Sunlight, .12) };
+    public double Temp => Kind == PlanetKind.Star ? Star.Heat : Look switch { PlanetLook.Temperate => Warm(.306, Bar, 1), PlanetLook.Frozen => Rules >= 3 && !Wet && Bare(Sunlight, .12) < 150 ? Warm(.45, Bar, .35) : Warm(.45, Bar, .8), PlanetLook.Desert => Warm(.25, Bar, 1.6), PlanetLook.Hothouse => Warm(.76, Bar, 1.555), PlanetLook.Gas => Bare(Sunlight, .34), _ => Bare(Sunlight, Math.Max(.12, Bright)) };
     /// <summary>How much of it is sea (frozen over or not): its water over its area.</summary>
     public double Sea => Look is PlanetLook.Temperate or PlanetLook.Frozen && Wet ? Math.Min(.985, 1 - Math.Exp(-1.2379 * Water / (RadiusE * RadiusE))) : 0;
     /// <summary>Plants and animals, and the oxygen they make: a mild planet with seas that had two billion years.</summary>
@@ -124,7 +132,8 @@ public sealed record PlanetDef
     /// <summary>How cratered (0..1): nothing wears craters down without air, and plates and seas leave none.</summary>
     public double Craters => Plates || Look == PlanetLook.Lava || Kneaded > .02 ? 0 : Bar <= 0 ? 1 : Math.Clamp(.5 - Math.Log10(Math.Max(Bar, 1e-4) / .006) * .2, 0, .8);
     /// <summary>How much warmer the equator is than the poles (K): thick air evens it out, a quick spin keeps it apart, a big tilt warms the poles.</summary>
-    public double Spread => 46 * Math.Clamp(Math.Pow(Math.Max(Bar, .003), -.28), .12, 1.9) * Math.Clamp(Math.Pow(23.934 / Day, .15), .5, 1.3) * Math.Max(.25, 1 - Math.Pow(Math.Min(Tilt, 180 - Tilt) / 54, 2) * .6) / .887;
+    public double Spread { get { double s = Spread1; return Rules < 3 ? s : Math.Min(s, Temp * .5) * (Bar > .05 ? Math.Clamp(Math.Pow(Temp / 288, 2.5), .02, 1) : 1); } } // (cold air carries what little warmth there is everywhere: Titan's poles are 3 K colder)
+    double Spread1 => 46 * Math.Clamp(Math.Pow(Math.Max(Bar, .003), -.28), .12, 1.9) * Math.Clamp(Math.Pow(23.934 / Day, .15), .5, 1.3) * Math.Max(.25, 1 - Math.Pow(Math.Min(Tilt, 180 - Tilt) / 54, 2) * .6) / .887;
 
     // ---------- in the game's units
     public double GameRadius => RadiusE * EarthKm * 1000 / Scale;

@@ -167,7 +167,7 @@ public static class Renderer
             var w = ch.wmesh; if (w == null || w.n <= w.nw) continue;
             Gpu.Push((float)(w.org.X - C.x), (float)(w.org.Y - C.y), (float)(w.org.Z - C.z), 2); DrawM(w, (uint)(w.n - w.nw), (uint)w.nw);
         }
-        if (World.Planet.Sea > 0) DrawLod(pSea);
+        if (World.Planet.Sea > 0 || World.SeaId != Water) DrawLod(pSea);
         Gpu.Mark(4);
         DrawHighlight();
         // post-processing: bloom chain, then the composite (FXAA, bloom, god rays) into the swapchain; the UI is drawn on top of it

@@ -69,7 +69,7 @@ public sealed class Composition
         // ---------- what lies frozen on it, where it is coldest
         double pole = Coldest(d); var air = Atmosphere.Of(d); double[] make = air.Make; double sum = Math.Max(1e-12, make.Sum()); double Part(int s) => air.Bar * make[s] / sum; bool any = d.Water > 0 || ices > 0 || d.Kind == PlanetKind.Ice || d.IsMoon || cold > 1.2 || d.Mass < .06;
         if (any && (d.Bar > 1e-4 ? pole < 273 : pole < 150)) Put(Ices, "Water ice", pole); if (d.Kneaded > .3 && pole < 125) Put(Ices, "Sulphur dioxide frost", pole);
-        if (d.Bar > 1e-4 ? pole < Frost(Part(Substance.CO2)) : cold > 2.7 && pole < 80) Put(Ices, "Dry ice (carbon dioxide)", pole); if (d.Bar < 1e-4 && cold > 9 && pole < 75) Put(Ices, "Ammonia ice", pole); if (d.Bar < 1e-4 && cold > 20 && pole < 45) { Put(Ices, "Methane ice", pole); if (pole < 42) Put(Ices, "Nitrogen ice", pole); }
+        if (d.Bar > 1e-4 ? pole < Frost(Part(Substance.CO2)) : cold > 2.7 && pole < 80 && d.Kneaded <= .02) Put(Ices, "Dry ice (carbon dioxide)", pole); if (d.Bar < 1e-4 && cold > 9 && pole < 75) Put(Ices, "Ammonia ice", pole); if (d.Bar < 1e-4 && cold > 20 && pole < 45) { Put(Ices, "Methane ice", pole); if (pole < 42) Put(Ices, "Nitrogen ice", pole); }
 
         // ---------- its air
         if (d.Bar >= 1e-4) { string[] n = { "Hydrogen", "Oxygen", "Nitrogen", "Argon", "Carbon dioxide" }; for (int i = 0; i < n.Length; i++) Put(Air, n[i], 100 * make[i] / sum); Done(Air); }
@@ -77,7 +77,7 @@ public sealed class Composition
     /// <summary>How cold it gets (K, a year's mean): its poles under air; without any its poles and the bottoms of their craters.</summary>
     public static double Coldest(PlanetDef d) => d.Bar >= 1e-4 ? Math.Max(d.Temp * .3, d.Temp - d.Spread * .75 - (d.Bar < .1 ? 20 : 0)) : d.Temp * (d.Distance / Math.Sqrt(d.Star.Light) < 2 ? .4 : .78);
     /// <summary>At what temperature carbon dioxide freezes out under this much of it (bar): 195 K at 1, 148 at Mars's 0.006.</summary>
-    static double Frost(double bar) => bar < 1e-9 ? 0 : 3180 / (16.32 - Math.Log(bar));
+    static double Frost(double bar) => bar < 1e-9 ? 0 : CubePlanet.Frost.DryIceAt(bar);
     static void Done(List<(string what, double pct)> l)
     {
         double s = l.Sum(q => q.pct); for (int i = 0; i < l.Count; i++) l[i] = (l[i].what, l[i].pct * (s > 100 || s < 98 ? 100 / s : 1)); l.RemoveAll(q => q.pct < .005); l.Sort((a, b) => b.pct.CompareTo(a.pct));

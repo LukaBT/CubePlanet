@@ -62,6 +62,8 @@ public static partial class Blocks
     /// <summary>Per liquid (definition key "liquid"): density kg/m^3 [1000], viscosity = it moves every n-th tick [1], boil = units a second that
     /// boil off an open surface [0].</summary>
     public static readonly double[] LiquidDensity = new double[N], LiquidBoil = new double[N]; public static readonly int[] LiquidVisc = new int[N];
+    /// <summary>Liquids drawn as water is, clear and with waves (water; on a world with methane seas methane too).</summary>
+    public static readonly bool[] WAT = new bool[N];
     public static bool Wet(int id) => LIQ[id] || UWP[id];
     /// <summary>Colour of a surface block on the distant LOD terrain.</summary>
     public static int[] TileColor(int id) => LODC[id] ?? GrayLod;

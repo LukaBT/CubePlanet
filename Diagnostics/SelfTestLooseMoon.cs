@@ -14,7 +14,7 @@ public static partial class SelfTest
         try
         {
             // ---- made from its values
-            var def = Universe.Find("414:0:3:1", out _); WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; var v = Enter(def); var watch = System.Diagnostics.Stopwatch.StartNew(); var again = World.Moon.Make(); double ms = watch.Elapsed.TotalMilliseconds; bool same = Sum(again) == Sum(v); long ores = 0, deep = 0; foreach (var c in again.Chunks.Values.Where(c => c.Full).Take(60)) foreach (ushort b in c.Ids) { deep++; if (b != Blocks.Stone && b != Blocks.PackedIce) ores++; }
+            var def = Universe.Find("414:0:3:1", out _); WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; var v = Enter(def); var watch = System.Diagnostics.Stopwatch.StartNew(); var again = World.Moon.Make(); double ms = watch.Elapsed.TotalMilliseconds; bool same = Sum(again) == Sum(v); long ores = 0, deep = 0; foreach (var c in again.Chunks.Values.Where(c => c.Full).Take(60)) foreach (ushort b in c.Ids) { deep++; if (b != Strata.Upper) ores++; }
             double ball = 4 / 3.0 * Math.PI * Math.Pow(def.GameRadius, 3); Check(def.Shape == MoonShape.Rock && v != null && same && v.Count / ball is > .6 and < 1.5 && v.Chunks.Values.All(c => c.CX > -20) && ores / (double)deep is > .01 and < .08, $"a loose moon of {def.GameRadius:0} m: {v?.Count:N0} blocks in {ms:0} ms, always the same; ores {100.0 * ores / Math.Max(1, deep):0.0} % of its inside");
             // the biggest there is
             PlanetDef big = null; for (long s = 0; s < 4000 && big == null; s++) foreach (var p in Universe.Planets(414, s)) foreach (var m in Universe.Moons(p)) if (m.Shape == MoonShape.Rock && m.GameRadius > 188) big ??= m;

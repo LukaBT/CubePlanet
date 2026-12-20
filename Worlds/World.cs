@@ -21,7 +21,7 @@ public static class World
     public static int SEEDV = 1;
     /// <summary>The terrain generator's version this world was made with (world.json "terrain"; none: 1). A world keeps its own: only its edited chunks
     /// are saved, so a changed generator would put other ground beside what was built.</summary>
-    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 3, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
+    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 4, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
     /// <summary>What the planet is (terrain version 3: its ground is made from it; before: an Earth of this radius).</summary>
     public static PlanetDef Planet = new();
     /// <summary>No ground here: round a giant or a star (PlanetDef.NoGround). Nothing but ships, the sky and gravity.</summary>
@@ -37,7 +37,7 @@ public static class World
     /// machines, water, power lines, tanks, elevators. The caller saves the world first.</summary>
     public static void Leave()
     {
-        Started = false; TimeWarp.Reset(); HeatNear.Reset();
+        Started = false; TimeWarp.Reset(); HeatNear.Reset(); Frost.Forget();
         ChunkWorkers.SetGenList(Array.Empty<Chunk>()); ChunkWorkers.SetMeshList(Array.Empty<Chunk>());
         try { ChunkLoader.scanTask?.Wait(); } catch { }
         ChunkLoader.scanTask = null; ChunkLoader.pending.Clear(); ChunkLoader.pi = 0; ChunkLoader.lastScan = new V3(1e9, 0, 0);
@@ -63,18 +63,19 @@ public static class World
     /// <param name="planet">terrain version 3: the planet; none: Earth, at this radius.</param>
     public static void InitWorldData(double radius, int seed, int terrain = TerrainTests, PlanetDef planet = null, bool sky = false)
     {
-        Rock = planet is { IsMoon: true, Shape: MoonShape.Rock } && !sky; Void = Rock || planet is { NoGround: true } && !sky; Moon = null; if (Void) terrain = 3; if (terrain < 3) planet = null; Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
+        Rock = planet is { IsMoon: true, Shape: MoonShape.Rock } && !sky; Void = Rock || planet is { NoGround: true } && !sky; Moon = null; if (Void) terrain = planet.Terrain; if (terrain < 3) planet = null; if (terrain == 4 && planet is { Rules: < 3 }) terrain = 3; /* (a world of before, or one its save knows: its ground stays) */ Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
         PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity * (planet.IsMoon ? Math.Pow(planet.GameRadius / Math.Round(planet.Base), 2) : 1); Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
         TerrainV = terrain; R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
         double rr0 = R / 1200; BSC = Math.Max(1, Math.Sqrt(rr0)); LSC = Math.Max(1, Math.Pow(rr0, .3)); LCN = R <= 1000 ? R * .9 : 900 * Math.Pow(R / 1000, .85);
         HS = R <= 1200 ? Math.Max(.4, R / 1000) : Math.Min(2.5, 1.2 * Math.Pow(rr0, .2)); OD = 24 * Math.Max(1, HS); HMAX = Math.Ceiling(96 * HS + 12); MH = 70 * HS; HA = Math.Acos(R / (R + HMAX)) + .02; DEP = Math.Max(48, R - CORE);
         if (Void)
         {   // (no bands, so no chunk anywhere; "ground" at its radius: a giant's clouds, a star's face)
-            if (Rock) { PlanetTerrain.Make(Planet, true); Void = false; Moon = new LooseMoon(Planet); Void = true; R = Math.Round(Planet.GameRadius); PlanetBody.Surface = Planet.Gravity; } // (its ground from the generator, as its picture is)
+            Ground4(); if (Rock) { PlanetTerrain.Make(Planet, true); Void = false; Moon = new LooseMoon(Planet); Void = true; R = Math.Round(Planet.GameRadius); PlanetBody.Surface = Planet.Gravity; } // (its ground from the generator, as its picture is)
             HMAX = 100; DEP = 48; BC = OUTER = 0; bands.Clear(); lodDelta = 1e-3; spd = 1; Hydrology.Clear(); Orrery.Make(Planet); V3 out0 = M.Nrm(new V3(.3, .2, 1)); C.x = out0.X * R * 1.5; C.y = out0.Y * R * 1.5; C.z = out0.Z * R * 1.5; C.u = out0; C.f = M.Nrm(M.Cross(out0, new V3(0, 1, 0)));
             if (Rock) { foreach (var old in Vessels.All.Where(v => v.Rock != null).ToList()) Vessels.Remove(old); Vessels.Add(Moon.Make()); var (at, up) = Moon.Begin(); V3 eye = at + up * PlayerPhysics.EYE, e = M.Nrm(M.Cross(new V3(0, 1, 0), up)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.u = up; C.f = M.Nrm(M.Cross(up, e) - up * .35); }
             return;
         }
+        Ground4();
         if (terrain >= 3) { PlanetTerrain.Make(Planet, sky); HMAX = PlanetTerrain.Top; HA = Math.Acos(R / (R + HMAX)) + .02; if (sky) return; } // (sky: only to draw it as it looks from another world, Orrery.Bake)
         Orrery.Make(Planet);
         BC = bandOf(R + HMAX + 2) + 1; OUTER = CORE << BC; bands.Clear();
@@ -83,12 +84,23 @@ public static class World
         if (TerrainV < 2) Hydrology.Build(); else Hydrology.Clear(); // version 1's lakes, before anything generates terrain columns (since: LakeTiles)
         Spawn();
     }
+    /// <summary>What seas, rivers and lakes are of here; what stands in its caves (0: nothing), whether lava does at their bottom.</summary>
+    public static int SeaId = 9, CaveId = 9; public static bool CaveLava = true;
+    /// <summary>The liquid and the rock of this world: by what it is made of since terrain version 4, water and stone before.</summary>
+    static void Ground4()
+    {
+        bool own = TerrainV >= 4, lakes = own && Planet.Lakes > 0, wet = !own || Planet.Sea > 0; SeaId = lakes ? LiquidMethane : Water; CaveId = wet ? Water : lakes ? LiquidMethane : 0; CaveLava = !own || Planet.Volcanic || Planet.Look == PlanetLook.Lava; WAT[Water] = true; if (LiquidMethane > 0) WAT[LiquidMethane] = lakes;
+        (Strata.Upper, Strata.Lower) = !own || Planet.Sea > 0 || Planet.Life ? (Stone, Deepslate) : Planet.Look == PlanetLook.Lava ? (Basalt, Basalt) : Composition.Of(Planet).Kind switch
+        {
+            Composition.CrustKind.Granite => (Stone, Deepslate), Composition.CrustKind.Highlands => (Anorthosite, Basalt), Composition.CrustKind.Ice => (PackedIce, PackedIce), Composition.CrustKind.Raw => (Chondrite, Chondrite), Composition.CrustKind.Dark => (CarbonStone, CarbonStone), _ => (Basalt, Deepslate),
+        };
+    }
     internal static void Spawn()
     {
         int n0 = 900; double ga = PI * (3 - Math.Sqrt(5)); double[] best = null, any = null;
         if (Planet.IsMoon)
         {   // on the side its planet stands over, not right under it; on level ground
-            double flat = 1e9; V3 to = new(0, 0, 1); for (int i = 0; i < n0; i++) { double y = 1 - 2 * (i + .5) / n0, rr = Math.Sqrt(1 - y * y), x = Math.Cos(ga * i) * rr, z = Math.Sin(ga * i) * rr; if (z is < .45 or > .85 || Math.Abs(y) > .5) continue; V3 u = new(x, y, z), e = M.Nrm(M.Cross(u, new V3(0, 1, 0))), n = M.Cross(u, e); double At(double a, double b) { V3 q = M.Nrm(u * R + e * a + n * b); Terrain(q.X, q.Y, q.Z, 1); return gH; } double h = At(0, 0), up = 0; if (gT == Lava) continue; for (int k = 0; k < 8; k++) up = Math.Max(up, Math.Abs(At(12 * Math.Cos(k * .785), 12 * Math.Sin(k * .785)) - h)); if (up < flat) { flat = up; best = new[] { x, y, z, h }; } }
+            double flat = 1e9; V3 to = new(0, 0, 1); for (int i = 0; i < n0; i++) { double y = 1 - 2 * (i + .5) / n0, rr = Math.Sqrt(1 - y * y), x = Math.Cos(ga * i) * rr, z = Math.Sin(ga * i) * rr; if (z is < .45 or > .85 || Math.Abs(y) > .5) continue; V3 u = new(x, y, z), e = M.Nrm(M.Cross(u, new V3(0, 1, 0))), n = M.Cross(u, e); double At(double a, double b) { V3 q = M.Nrm(u * R + e * a + n * b); Terrain(q.X, q.Y, q.Z, 1); return gH; } double h = At(0, 0), up = 0; if (gT == Lava || TerrainV >= 4 && h < 2 && Planet.Lakes > 0) continue; for (int k = 0; k < 8; k++) up = Math.Max(up, Math.Abs(At(12 * Math.Cos(k * .785), 12 * Math.Sin(k * .785)) - h)); if (up < flat) { flat = up; best = new[] { x, y, z, h }; } }
             n0 = 0;
         }
         for (int i = 0; i < n0; i++)

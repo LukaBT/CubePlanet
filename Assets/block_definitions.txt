@@ -44199,6 +44199,702 @@
           }
         }
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "regolith",
+      "id": 460,
+      "name": "Regolith",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "regolith"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            112,
+            109,
+            106
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "regolith",
+              "count": 1
+            }
+          ],
+          "mass": 1660,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "dark_regolith",
+      "id": 461,
+      "name": "Dark Regolith",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "dark_regolith"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            64,
+            62,
+            66
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "dark_regolith",
+              "count": 1
+            }
+          ],
+          "mass": 1800,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "iron_regolith",
+      "id": 462,
+      "name": "Iron Regolith",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "iron_regolith"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            176,
+            96,
+            56
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "iron_regolith",
+              "count": 1
+            }
+          ],
+          "mass": 1500,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "anorthosite",
+      "id": 463,
+      "name": "Anorthosite",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "anorthosite"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            168,
+            166,
+            161
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "anorthosite",
+              "count": 1
+            }
+          ],
+          "mass": 2750,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "chondrite",
+      "id": 464,
+      "name": "Chondrite",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "chondrite"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            122,
+            114,
+            106
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "chondrite",
+              "count": 1
+            }
+          ],
+          "mass": 3400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "carbon_stone",
+      "id": 465,
+      "name": "Carbon Stone",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "carbon_stone"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            50,
+            48,
+            51
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "carbon_stone",
+              "count": 1
+            }
+          ],
+          "mass": 2200,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sulphur",
+      "id": 466,
+      "name": "Sulphur",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "sulphur"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            222,
+            198,
+            66
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sulphur",
+              "count": 1
+            }
+          ],
+          "mass": 2000,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 10
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sulphur_frost",
+      "id": 467,
+      "name": "Sulphur Dioxide Frost",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "sulphur_frost"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            238,
+            236,
+            208
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sulphur_frost",
+              "count": 1
+            }
+          ],
+          "mass": 1400,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 6
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "dry_ice",
+      "id": 468,
+      "name": "Dry Ice",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "dry_ice"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            230,
+            238,
+            245
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "dry_ice",
+              "count": 1
+            }
+          ],
+          "mass": 1560,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "nitrogen_ice",
+      "id": 469,
+      "name": "Nitrogen Ice",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "nitrogen_ice"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            242,
+            226,
+            218
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "nitrogen_ice",
+              "count": 1
+            }
+          ],
+          "mass": 1026,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "methane_ice",
+      "id": 470,
+      "name": "Methane Ice",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "methane_ice"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            206,
+            220,
+            212
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "methane_ice",
+              "count": 1
+            }
+          ],
+          "mass": 490,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tholin",
+      "id": 471,
+      "name": "Tholin Sand",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "tholin"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            116,
+            66,
+            30
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tholin",
+              "count": 1
+            }
+          ],
+          "mass": 1000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

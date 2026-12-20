@@ -1269,7 +1269,18 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
   plains, Io's sulphur, raw stone, dark stone with carbon and water, ice. Mars's has 12 % iron (Earth's 6), because less of it sank to its core.
 * **Ices** by the cold: water under 150 K without air, sulphur dioxide 125, carbon dioxide 80 (under Mars's air 148), ammonia 75, methane 45, nitrogen 42. So Mars has dry ice at its poles,
   Jupiter's moons only water ice, Saturn's dry ice too, and nitrogen ice begins at Neptune. A planet under 150 K has nitrogen for air, not carbon dioxide.
-* The ground and the ores do not follow it yet (the next steps).
+* **The ground follows it** in new worlds (terrain version 4; worlds of before, and bodies their save has been to, keep theirs block for block):
+  * the Moon has grey regolith over anorthosite, dark regolith over basalt in its plains, ice in the pits at its poles, where the sun never shines;
+  * Mars has iron regolith over basalt and caps of dry ice with water ice round them; Io sulphur and sulphur dioxide frost; small bodies chondrite, or carbon stone if they come from far out;
+  * ice moons are ice all through (no ores in it yet); from Neptune on nitrogen ice fills the low ground, with methane ice and brown tholin over it.
+  * Caves hold water only where there is water, lava only where the body is still hot, oil only where something lived. The other ores do not follow yet (the next step).
+* **Bright ice** throws sunlight back, so icy moons are as cold as really: Triton 38 K (it was 49), Ganymede 110, Titan 92.
+* **Methane seas**: where the air is thick and it is 88 to about 115 K (Titan; 1 body in 260 in universe 414) there are seas, lakes and rivers of liquid methane, most near the poles, dark and
+  brown. It flows, carries ships (less than half as dense as water: they lie deeper), can be pumped, and does not boil there. Everywhere else liquid methane, oxygen, argon and hydrogen
+  boil away in the open, as before; now by the place's temperature and pressure.
+* **Ices that go** (`Energy/Frost.cs`): dry ice, nitrogen ice, methane ice and sulphur dioxide frost last where it is cold enough. Put down in the warm they are gone in some minutes: dry ice
+  and nitrogen ice as gas, methane ice as liquid or gas. In a sealed room the gas stays: one block of dry ice is 35,000 mol, 7 bar in a room of 125 m^3, and nothing to breathe.
+* Not yet: gas from methane is not kept in rooms; water poured out on a cold world does not freeze; regolith has no use yet (the machines for it are a later step).
 * **Temperature** (`Energy/Climate.cs`) is the place's now: the one its ground was made with (latitude, height), the season (tilt and an oval orbit; the HUD names it after the hour), the hour
   (warmest two hours after noon), the sea near by. Under the ground it is the year's mean, then warmer the deeper; the sea is 4 C deep down. Without air it is the ground's: on the Moon 108 C at
   noon, -176 at night or in a shadow. Over the air: what a thing floating there in the sun or in the shadow gets to.

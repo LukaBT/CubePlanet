@@ -259,7 +259,7 @@ public static partial class UI
         if (d.Kind != PlanetKind.Gas)
         {
             bool air = d.Bar >= 1e-4; var c = new FcBox("ITS SURFACE"); l.Add(c); c.Row("WARMTH, ON AVERAGE", $"{MNum(d.Temp - 273.15, "0")} C").Row("AIR", d.AirText.ToUpperInvariant(), air ? null : cBad);
-            c.Row("SEA", d.Sea > 0 ? $"{MNum(d.Sea * 100, "0")}%{(d.Look == PlanetLook.Frozen ? ", FROZEN" : "")}" : "NONE").Row("LIFE", d.Life ? "PLANTS AND ANIMALS" : "NONE", d.Life ? cGood : null).Row("MOUNTAINS TO", $"{N0(d.Mountains * d.High)} M ({N0(d.Mountains)})").Row("VOLCANOES TO", d.Volcanoes > 0 ? $"{N0(d.Volcanoes * d.High)} M" : "NONE")
+            c.Row("SEA", d.Sea > 0 ? $"{MNum(d.Sea * 100, "0")}%{(d.Look == PlanetLook.Frozen ? ", FROZEN" : "")}" : d.Lakes > 0 ? $"{MNum(d.Lakes * 100, "0")}% LIQUID METHANE" : "NONE").Row("LIFE", d.Life ? "PLANTS AND ANIMALS" : "NONE", d.Life ? cGood : null).Row("MOUNTAINS TO", $"{N0(d.Mountains * d.High)} M ({N0(d.Mountains)})").Row("VOLCANOES TO", d.Volcanoes > 0 ? $"{N0(d.Volcanoes * d.High)} M" : "NONE")
                 .Row("CRUST", d.Plates ? "MOVING PLATES" : "ONE PIECE").Row("CRATERS", d.Craters > .6 ? "EVERYWHERE" : d.Craters > .2 ? "MANY" : d.Craters > 0 ? "FEW" : "NONE").Row("SEED OF ITS GROUND", d.Seed.ToString());
         }
         if (b.Moons.Count > 0) { var m = new FcBox($"ITS MOONS ({b.Moons.Count})"); l.Add(m); foreach (var q in b.Moons) m.Row(q.Label, $"R {PlanetDef.Length(q.Def.GameRadius).ToUpperInvariant()}, {N0(q.Def.Round.GameKm)} KM OFF"); MapPicks(m, b.Moons); } else if (b.Planet == null) l.Add(new FcBox("IT HAS NO MOONS"));

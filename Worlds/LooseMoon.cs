@@ -54,7 +54,7 @@ public sealed class LooseMoon
                     veins.Add(new Vein { X = (bx + (h / 100 % 1000) / 1000.0) * Box, Y = (by + (g / 100 % 1000) / 1000.0) * Box, Z = (bz + (w / 7 % 1000) / 1000.0) * Box, R2 = r * r, Id = (ushort)id });
                 }
         // (well inside, no need to ask how far out it goes)
-        double mid = new V3(x0 + 8, y0 + 8, z0 + 8).Len; bool inner = mid + 14 < Least - 32; ushort rock = (ushort)(icy ? Blocks.PackedIce : Blocks.Stone);
+        double mid = new V3(x0 + 8, y0 + 8, z0 + 8).Len; bool inner = mid + 14 < Least - 32; ushort rock = (ushort)(World.TerrainV >= 4 ? Strata.Upper : icy ? Blocks.PackedIce : Blocks.Stone);
         for (int i = 0; i < 4096; i++)
         {
             double x = x0 + (i & 15) + .5, y = y0 + (i >> 8) + .5, z = z0 + (i >> 4 & 15) + .5; int id = rock; double down = 99;

@@ -18,7 +18,7 @@ public static class SkyMaps
     /// <summary>The same for the same planet, wherever it is called what (its values, the version of how it is made and drawn).</summary>
     static string Key(PlanetDef d)
     {
-        var j = (d with { Name = "", At = null, Round = d.Round == null ? null : d.Round with { Planet = d.Round.Planet with { Name = "", At = null } } }).Save(); var h = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"1|{World.TerrainLatest}|{Orrery.MapW}|" + j.ToJsonString())); return Convert.ToHexString(h, 0, 12);
+        var j = (d with { Name = "", At = null, Round = d.Round == null ? null : d.Round with { Planet = d.Round.Planet with { Name = "", At = null } } }).Save(); var h = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"1|{d.Terrain}|{Orrery.MapW}|" + j.ToJsonString())); return Convert.ToHexString(h, 0, 12);
     }
     static string FileOf(string key) => Path.Combine(Dir, key + ".map");
     /// <summary>Its picture if it has been drawn before (RGBA, Orrery.MapW x MapH), else null.</summary>

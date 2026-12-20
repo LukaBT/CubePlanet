@@ -143,7 +143,7 @@ vec3 waterShade(vec3 wp,vec3 V,vec3 n,vec3 up,vec3 alb,float dist,float dep,out 
  bool under=dot(-V,ng)<0.;if(under)nw=-nw;
  float cs=max(dot(-V,nw),0.);
  bool rl=gRing>=0.;float se=dot(uS,gLU),dayF=rl?gRing:smoothstep(-.16,.3,se),dd=smoothstep(.04,.9,dep);
- vec3 wc=mix(vec3(.04,.46,.47),vec3(.01,.06,.2),dd);wc=mix(wc,alb*.7,.25);wc*=1.-.4*uStorm;
+ vec3 wc=mix(vec3(.04,.46,.47),vec3(.01,.06,.2),dd);wc=mix(wc,alb*.7,.25);wc*=1.-.4*uStorm;if(uDryN.y>.5)wc=mix(vec3(.16,.085,.03),vec3(.022,.012,.006),dd); // (a sea of methane: dark, brown with what falls into it)
  vec3 body=(rl?lightRing(wc,nw,up,1.,gRing):lightIt(wc,nw,gLU,wp,1.,1.,dist))*.85+wc*.12*dayF*(1.-dd)*(rl?vec3(1.):uSk[0].rgb);
  float foam=0.;
  if(topF>.9&&lod>0.){ // (foam fades out by 220 m)

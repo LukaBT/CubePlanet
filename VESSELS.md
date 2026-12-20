@@ -2793,4 +2793,4 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   the other one, write the ship into it, and only then take it out of the first. So a ship is never lost, whatever goes wrong in between.
 * **The same moment** there (`Orrery.Hours`); ships left in orbits have gone on in them. Only where one never was, on foot, it is nine in the morning: how that world lies is still open.
 * **With the ship** comes all that is joined to it, the other half of its bearing, and vessels whose middle is inside its box. One standing on the ground is let go from it. Autopilots are stopped.
-* Half a second to 1.5 s with the sky's pictures. `TeleportTest`; CP_PLAY `map=414-0-4`, `press=TELEPORT ME`.
+* Half a second to 1.5 s with the sky's pictures. (Into a world the save does not have yet with the newest ground: PlanetDef.Terrain.) `TeleportTest`; CP_PLAY `map=414-0-4`, `press=TELEPORT ME`.

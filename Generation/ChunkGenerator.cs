@@ -53,8 +53,8 @@ public static class ChunkGenerator
             {
                 // buried below every cave: solid stone turning to deepslate, plus ore veins
                 double sMin = R + c.lo - (r0 + CS), sMax = R + c.hi - r0;
-                if (sMin >= 72) Array.Fill(d, (ushort)Deepslate);
-                else if (sMax < 56) Array.Fill(d, (ushort)Stone);
+                if (sMin >= 72) Array.Fill(d, (ushort)Strata.Lower);
+                else if (sMax < 56) Array.Fill(d, (ushort)Strata.Upper);
                 else
                     for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) for (int y = 0; y < CS; y++)
                             { int i = x + CS * z; double r = r0 + y + .5; d[x + CS * (z + CS * y)] = (ushort)StoneAt(R + c.h[i] - r, i, r, salt); }
@@ -74,7 +74,7 @@ public static class ChunkGenerator
                     double r = r0 + y + .5, s = R + hi - r, rel = r - R; int id;
                     if (s <= 0)
                     {   // sea, river, air: never caves; above the sea and the river surface only air remains in this column
-                        id = rel < 0 ? (ice && rel > -1 ? Ice : Water) : rel < rsi ? Water : 0; if (id != 0) { d[x + CS * (z + CS * y)] = (ushort)id; continue; }
+                        id = rel < 0 ? (ice && rel > -1 ? Ice : SeaId) : rel < rsi ? SeaId : 0; if (id != 0) { d[x + CS * (z + CS * y)] = (ushort)id; continue; }
                         if (rel >= 0) break;
                         continue;
                     }

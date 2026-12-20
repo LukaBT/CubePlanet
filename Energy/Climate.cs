@@ -34,7 +34,7 @@ public static class Climate
     public static Now At(V3 p, bool shade = false)
     {
         double r = Math.Max(p.Len, 1), h = r - World.R; V3 u = p / r; var pl = Atmosphere.Planet; var d = World.Planet; double ground = 0; bool sea = false, rock = World.Rock;
-        if (rock) ground = World.Moon.Far(p) - World.R; else if (!World.Void) { TerrainGen.Terrain(u.X, u.Y, u.Z, 0); ground = TerrainGen.gH; sea = ground < 0 && d.Sea > 0; }
+        if (rock) ground = World.Moon.Far(p) - World.R; else if (!World.Void) { TerrainGen.Terrain(u.X, u.Y, u.Z, 0); ground = TerrainGen.gH; sea = ground < 0 && (d.Sea > 0 || SeaId != Water); }
         if (Atmosphere.Outside(r).IsVacuum || World.Void) return Bare(p, u, r, h - ground, shade, pl);
 
         // ---------- the year, and how high up
@@ -48,7 +48,7 @@ public static class Climate
         // ---------- under water, under ground
         if (h < 0 && sea && h > ground || Underwater(p))
         {
-            double top = Math.Max(Zero - 1.8, year + season * .4 + day * .1), deep = Math.Max(0, sea ? -h : 0); return new(d.Temp > 260 ? Zero + 4 + (top - Zero - 4) * Math.Exp(-deep / 45) : top, "WATER", year, season, day, deep);
+            double top = Math.Max(Zero - 1.8, year + season * .4 + day * .1), deep = Math.Max(0, sea ? -h : 0); if (SeaId != Water) return new(year, "METHANE", year, 0, 0, deep); return new(d.Temp > 260 ? Zero + 4 + (top - Zero - 4) * Math.Exp(-deep / 45) : top, "WATER", year, season, day, deep);
         }
         double under = Math.Max(0, ground - h - 1); if (under <= 0) return new(year + season + day, "AIR", year, season, day, 0);
         year = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, ground)); return new(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3) + Inside(under), "AIR", year, season, day, under);

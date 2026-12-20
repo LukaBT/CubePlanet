@@ -24,7 +24,7 @@ public static class FrameUniforms
             for (int j = 0; j < words; j++) UB[240 + word + j] = BitConverter.Int32BitsToSingle((int)s.Mask[j]); // (raw bits: the shader reads them as uints)
             word += words; nv++;
         }
-        UB[236] = nv;
+        UB[236] = nv; UB[237] = World.SeaId == Water ? 0 : 1; // (what the sea is of)
     }
     /// <summary>Half the side of the map of the clouds' shadows (m): what is farther off works its own out. 8 m a texel.</summary>
     const double CloudMapHalf = 4096; static V3 cm1, cm2, cmAt; static int cmAge = int.MaxValue / 2; internal static bool CloudMapDue;

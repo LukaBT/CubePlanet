@@ -152,7 +152,7 @@ public static class Program
         if (Array.IndexOf(args, "--fingerprint") >= 0)
         {   // headless world fingerprint (no window): --fingerprint [--radius N] [--seed N] [--fprd CHUNKS]
             int fprd = 12; int fi = Array.IndexOf(args, "--fprd"); if (fi >= 0 && fi + 1 < args.Length) int.TryParse(args[fi + 1], out fprd);
-            Fingerprint.Run(double.TryParse(UI.radiusStr, out var fr) ? fr : 1200, int.TryParse(UI.seedStr, out var fs) && fs != 0 ? fs : 1337, fprd, Array.IndexOf(args, "--terrain") is >= 0 and int fv ? int.Parse(args[fv + 1]) : World.TerrainLatest);
+            Fingerprint.Run(double.TryParse(UI.radiusStr, out var fr) ? fr : 1200, int.TryParse(UI.seedStr, out var fs) && fs != 0 ? fs : 1337, fprd, Array.IndexOf(args, "--terrain") is >= 0 and int fv ? int.Parse(args[fv + 1]) : World.TerrainLatest, Array.IndexOf(args, "--fpplanet") is >= 0 and int fpl ? Universe.Find(args[fpl + 1], out _) with { Rules = Array.IndexOf(args, "--fprules") is >= 0 and int fru ? int.Parse(args[fru + 1]) : PlanetDef.RulesNow } : null);
             return;
         }
         // a new world made on the start screen defaults to radius 300,000 (Earth gravity, space at 66 km, 1.55 km/s orbits: VESSELS.md);

@@ -185,14 +185,14 @@ public static class WaterSim
             if (visc > 1 && (tickNo + co.x + co.z) % visc != 0) { nextTick.Add(co); continue; } // a thick liquid (lava) moves only every few ticks
             int l = Wl(cur);
             var up0 = Wcell(cur.b, cur.F, cur.X, cur.Y + 1, cur.Z);
-            if (LiquidBoil[L] > 0 && up0.ok && Wfree(up0.id))
-            {   // boils away where it is open to the air (liquid oxygen at -183 C)
+            if (LiquidBoil[L] > 0 && up0.ok && Wfree(up0.id) && Frost.Boils(L, new BlockPos(false, cur.b, cur.F, cur.X, cur.Y, cur.Z).Center))
+            {   // boils away where it is open to the air (liquid oxygen at -183 C), if it is warm enough there
                 if (wrng.NextDouble() < LiquidBoil[L] / TicksPerSecond) { l--; Wput(cur, l, L); if (l == 0) continue; }
                 nextTick.Add(co);
             }
             var dn = Wcell(cur.b, cur.F, cur.X, cur.Y - 1, cur.Z);
             // the sea takes in water arriving on top of it (rivers, waterfalls): it goes back into the reservoir springs draw from
-            if (L == Water && dn.ok && dn.id == Water && Wl(dn) == 8 && AboveSea(cur.b, cur.F, cur.X, cur.Y, cur.Z)) { Reservoir += l; WaterFlow.Move(cur, 0, -1, 0, l); Wput(cur, 0, L); continue; }
+            if (L == SeaId && dn.ok && dn.id == L && Wl(dn) == 8 && AboveSea(cur.b, cur.F, cur.X, cur.Y, cur.Z)) { if (L == Water) Reservoir += l; WaterFlow.Move(cur, 0, -1, 0, l); Wput(cur, 0, L); continue; }
             // then by the liquid rules (the same on vessels): falling, pressure, toward a drop, evening out
             var g = new Cells(); LiquidStep.Step(ref g, cur, 3, wrng.Next(4), budget);
         }

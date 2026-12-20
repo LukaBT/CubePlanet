@@ -1430,6 +1430,42 @@
     },
     {
       "name": "tnt_stack_3_top"
+    },
+    {
+      "name": "regolith"
+    },
+    {
+      "name": "dark_regolith"
+    },
+    {
+      "name": "iron_regolith"
+    },
+    {
+      "name": "anorthosite"
+    },
+    {
+      "name": "chondrite"
+    },
+    {
+      "name": "carbon_stone"
+    },
+    {
+      "name": "sulphur"
+    },
+    {
+      "name": "sulphur_frost"
+    },
+    {
+      "name": "dry_ice"
+    },
+    {
+      "name": "nitrogen_ice"
+    },
+    {
+      "name": "methane_ice"
+    },
+    {
+      "name": "tholin"
     }
   ]
 }

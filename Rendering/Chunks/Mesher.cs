@@ -625,7 +625,7 @@ public static class Mesher
             uint bf = 0, bo = 0, bp = 0, bw2 = 0, bb = 0; var row = d.AsSpan(k * CS, CS);
             for (int x = 0; x < CS; x++)
             {
-                int id = row[x]; if (id == 0) continue; uint m = 1u << x; bf |= m; if (id == Water) { bw2 |= m; continue; }
+                int id = row[x]; if (id == 0) continue; uint m = 1u << x; bf |= m; if (WAT[id]) { bw2 |= m; continue; }
                 if (OPQ[id] != 0) { bo |= m; if (!LIQ[id]) bb |= m; } if (MODEL[id] != ModelBoxes && SPC[id] == 0) bp |= m;
             }
             int r = (k & (CS - 1)) + 1 + RW * ((k >> 5) + 1); full[k] = bf; plain[k] = bp; opaque[r] = (ulong)bo << 1; water[r] = (ulong)bw2 << 1; block[r] = (ulong)bb << 1;
@@ -643,7 +643,7 @@ public static class Mesher
             if (Beside(0, 0, s) is { } nz0) for (int y = 0; y < CS; y++) for (int x = 0; x < CS; x++) { int id = nz0[x + CS * (at + CS * y)]; if (id != 0) Bits(id, (s < 0 ? 0 : CS + 1) + RW * (y + 1), 2UL << x, opaque, water, block); }
         }
         static void Bits(int id, int r, ulong m, Span<ulong> opaque, Span<ulong> water, Span<ulong> block)
-        { if (id == Water) water[r] |= m; else if (OPQ[id] != 0) { opaque[r] |= m; if (!LIQ[id]) block[r] |= m; } }
+        { if (WAT[id]) water[r] |= m; else if (OPQ[id] != 0) { opaque[r] |= m; if (!LIQ[id]) block[r] |= m; } }
         for (int y = 0; y < CS; y++)
         {
             if (!ed) { if (R0 + y > R + HMAX) break; if (R0 + y + 1 < R - DEP) continue; }
@@ -680,7 +680,7 @@ public static class Mesher
                         int ci = x + CS * (z + CS * y);
                         if (OPQ[d[ci - 1]] != 0 && OPQ[d[ci + 1]] != 0 && OPQ[d[ci - CS]] != 0 && OPQ[d[ci + CS]] != 0 && OPQ[d[ci - CS * CS]] != 0 && OPQ[d[ci + CS * CS]] != 0) continue;
                     }
-                    bool lq = LIQ[id], wt = id == Water; // every liquid gets a surface; water is drawn by the water shader, the others opaque
+                    bool lq = LIQ[id], wt = WAT[id]; // every liquid gets a surface; water (a methane world's seas too) is drawn by the water shader, the others opaque
                     for (int fc = 0; fc < 6; fc++)
                     {
                         int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc];

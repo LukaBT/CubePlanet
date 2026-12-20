@@ -36,6 +36,8 @@ public static class VesselPhysics
         public readonly List<EngineCell> Engines = new(); public readonly List<TankCell> Tanks = new(); public readonly List<DecouplerCell> Decouplers = new();
         /// <summary>Tank ports (their tanks are rooms: TankPortBehavior) and the fuel group each is in.</summary>
         public readonly List<(int x, int y, int z, int g)> FuelPorts = new();
+        /// <summary>Ices that don't last in the warm (Frost).</summary>
+        public readonly List<(int x, int y, int z)> Ices = new();
         /// <summary>Segment of each cell: the parts the vessel would fall into if every decoupler fired (a decoupler stays with its south side).</summary>
         public readonly Dictionary<long, int> Seg = new(); public readonly List<int> SegMinY = new();
         /// <summary>Per local face direction (+x, -x, +y, -y, +z, -z): sum of drag_cd x 1 m^2 over the faces seen from that side, and their centre.</summary>
@@ -243,7 +245,7 @@ public static class VesselPhysics
         var inf = new Info { Ver = v.Ver, PartVer = v.PartVer, V = v };
         foreach (var (x, y, z, id, st) in v.Made())
         {
-            if (BEH[id] is TankPortBehavior) inf.FuelPorts.Add((x, y, z, -1)); // (a tank port has no vessel part: before the parts)
+            if (Frost.Is[id]) inf.Ices.Add((x, y, z)); if (BEH[id] is TankPortBehavior) inf.FuelPorts.Add((x, y, z, -1)); // (a tank port has no vessel part: before the parts)
             var d = DEFS[id]; var p = d?.Vessel; if (p == null) continue;
             // its place and push in the vessel's frame (a ring cell's bent onto the ring)
             if (p.Engine != null) inf.Engines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), D = p.Engine, Dir = -v.CellDir(x, y, z, NorthDir(d, st)), At = v.Point(x + .5, y + .5, z + .5) });

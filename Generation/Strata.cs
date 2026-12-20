@@ -8,15 +8,17 @@ public static class Strata
     /// <summary>Stone that turns into deepslate with depth (dithered between 56 and 72 blocks below the surface).</summary>
     public static int StoneAt(double s, int i, double r, int salt)
     {
-        if (s < 56) return Stone; if (s >= 72) return Deepslate;
+        if (s < 56) return Upper; if (s >= 72) return Lower; if (Upper == Lower) return Upper;
         int h = unchecked(salt * 374761393 ^ i * 668265263 ^ (int)Math.Floor(r) * 2147483647);
         h = unchecked((h ^ (int)((uint)h >> 13)) * 1274126177);
-        return (uint)(h ^ (int)((uint)h >> 16)) / 4294967296.0 < (s - 56) / 16 ? Deepslate : Stone;
+        return (uint)(h ^ (int)((uint)h >> 16)) / 4294967296.0 < (s - 56) / 16 ? Lower : Upper;
     }
+    /// <summary>The rock under the soil, and deep down (World.Ground4).</summary>
+    public static int Upper, Lower;
     public static int BaseBlk(Col c, int i, double r, int salt = 0)
     {
         double s = R + c.h[i] - r; gS = 0;
-        if (s <= 0) { double rel = r - R; return rel < 0 ? (c.ice[i] != 0 && rel > -1 ? Ice : Water) : rel < c.rs[i] ? Water : 0; } // sea, river, air
+        if (s <= 0) { double rel = r - R; return rel < 0 ? (c.ice[i] != 0 && rel > -1 ? Ice : SeaId) : rel < c.rs[i] ? SeaId : 0; } // sea, river, air
         gS = s;
         if (s <= 1) return c.t[i];
         if (s <= 1 + c.fd[i]) { int q = c.f[i]; return q == FillBands ? BANDS[(((int)Math.Floor(r - R) % 24) + 24) % 24] : q; }

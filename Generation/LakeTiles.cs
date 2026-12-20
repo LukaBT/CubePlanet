@@ -93,11 +93,11 @@ public static class LakeTiles
             int one = a != 0 ? a : b != 0 ? b : c != 0 ? c : d, two = a != 0 && a != one ? a : b != 0 && b != one ? b : c != 0 && c != one ? c : d != 0 && d != one ? d : 0;
             double Of(int id) => (a == id ? (1 - x) * (1 - y) : 0) + (b == id ? (1 - x) * y : 0) + (c == id ? x * (1 - y) : 0) + (d == id ? x * y : 0);
             double m1 = Of(one), m2 = two != 0 ? Of(two) : 0; if (m2 > m1) { (one, two) = (two, one); (m1, m2) = (m2, m1); } double S = t.Level[one];
-            if (far) { if (m1 >= .4 && gH < S) { gH = S; gT = Water; Lakes.gLS = S; } return; }
+            if (far) { if (m1 >= .4 && gH < S) { gH = S; gT = SeaId; Lakes.gLS = S; } return; }
             // the rim: the ground stands at least to the water all the way round where the samples missed a dip (no step: it fades in and out)
             static double Rim(double S, double m) => m < .1 ? S + .8 - 20 * (.1 - m) : S + .8 - 8 * Math.Max(0, m - .25) - 60 * Math.Max(0, m - .6);
             double rim = Rim(S, m1); if (two != 0) rim = Math.Max(rim, m2 > .1 && m1 > .1 ? Math.Max(S, t.Level[two]) + .8 : Rim(t.Level[two], m2)); if (gH < rim) gH = rim;
-            if (gH < S && m1 > .2) { Lakes.gLS = S; if (gH > S - 3) { gT = gB is 5 or 13 or 18 or 20 ? Gravel : Sand; gF = gT; gFD = 2; } else if (gT != Stone) { gT = Dirt; gF = Dirt; } }
+            if (gH < S && m1 > .2) { Lakes.gLS = S; if (SeaId != Water) { gT = gF = Tholin; gFD = 2; } else if (gH > S - 3) { gT = gB is 5 or 13 or 18 or 20 ? Gravel : Sand; gF = gT; gFD = 2; } else if (gT != Stone) { gT = Dirt; gF = Dirt; } }
         }
         else if (far) return;
         for (int e = Math.Max(0, i - 1); e <= Math.Min(t.N1, i + 2); e++) for (int g = Math.Max(0, j - 1); g <= Math.Min(t.N2, j + 2); g++) { int id = t.Id[e * w + g]; if (id != 0 && !(Lakes.gLN > t.Level[id])) Lakes.gLN = t.Level[id]; }

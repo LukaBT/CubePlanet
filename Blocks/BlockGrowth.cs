@@ -86,7 +86,7 @@ public static class BlockGrowth
         var d = ch.d; if (d == null) return;
         for (int k = 0; k < n; k++)
         {
-            int i = rng.Next(32768), id = d[i]; var r = Rules[id]; if (r == null) continue;
+            int i = rng.Next(32768), id = d[i]; if (Frost.Is[id]) Frost.Found(new BlockPos(false, ch.band, ch.face, ch.cx * 32 + (i & 31), ch.cy * 32 + (i >> 10), ch.cz * 32 + ((i >> 5) & 31))); var r = Rules[id]; if (r == null) continue;
             var p = new BlockPos(false, ch.band, ch.face, ch.cx * 32 + (i & 31), ch.cy * 32 + (i >> 10), ch.cz * 32 + ((i >> 5) & 31));
             TickCell(p, id, r);
         }

@@ -42,7 +42,7 @@ public static partial class UI
         else a = Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
         roomText = room == null ? null : RoomLine(room, new V3(C.x, C.y, C.z));
         // (outside: the place's own, by the sun, the season, the height; in a room the room's; what is hot close by is felt besides)
-        string tag = RoomTag(room, a.Indoor), heat = ""; double t = a.T; if (room == null) { var place = Climate.At(new V3(C.x, C.y, C.z), shaded); t = place.T; if (a.Bar <= 0) { double f0 = HeatNear.Feels(t, 0); return airText = $"VACUUM  {place.Of} {t - 273.15:0} C" + Heat(t, f0); } if (place.Of == "WATER") tag = " (WATER)"; }
+        string tag = RoomTag(room, a.Indoor), heat = ""; double t = a.T; if (room == null) { var place = Climate.At(new V3(C.x, C.y, C.z), shaded); t = place.T; if (a.Bar <= 0) { double f0 = HeatNear.Feels(t, 0); return airText = $"VACUUM  {place.Of} {t - 273.15:0} C" + Heat(t, f0); } if (place.Of is "WATER" or "METHANE") tag = $" ({place.Of})"; }
         string Heat(double from, double to) => to - from < 1 || HeatNear.What == null ? "" : $"  FEELS LIKE {to - 273.15:0} C ({HeatNear.What})"; heat = Heat(t, HeatNear.Feels(t, a.Bar)); string temp = $"{t - 273.15:0.0} C"; tag += heat;
         return airText = a.Bar <= 0 ? (room != null ? $"VACUUM {temp}{tag}" : "VACUUM") : $"{(a.Gas > 0 ? CubePlanet.Gas.Name(a.Gas).ToUpperInvariant() + " " : "")}{BarText(a.Bar)} BAR {temp}{tag}";
     }
