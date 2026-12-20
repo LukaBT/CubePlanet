@@ -3709,7 +3709,10 @@
               "water",
               "lava",
               "oil",
-              "liquid_oxygen"
+              "liquid_oxygen",
+              "liquid_methane",
+              "liquid_hydrogen",
+              "liquid_argon"
             ],
             "default": "water"
           }
@@ -8457,6 +8460,60 @@
           "places_block": {
             "namespace": "base",
             "id_name": "geyser_vent"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "liquid_methane",
+      "id": 486,
+      "name": "Liquid Methane",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "liquid_methane"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "liquid_hydrogen",
+      "id": 487,
+      "name": "Liquid Hydrogen",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "liquid_hydrogen"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "liquid_argon",
+      "id": 488,
+      "name": "Liquid Argon",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "liquid_argon"
           }
         },
         "instance_state": {}

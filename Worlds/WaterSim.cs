@@ -232,7 +232,7 @@ public static class WaterSim
         var f = bucket.Def.State.Find("liquid"); if (f == null) return Water;
         string n = f.Values[f.Index(bucket.State)]; return GameAssets.BlockReg.Has("base:" + n) ? GameAssets.BlockReg.Id("base:" + n) : Water;
     }
-    static bool SetBucketLiquid(ItemStack bucket, int liquid)
+    internal static bool SetBucketLiquid(ItemStack bucket, int liquid)
     {
         var f = bucket.Def.State.Find("liquid"); if (f == null) return liquid == Water;
         int i = Array.IndexOf(f.Values, DEFS[liquid].IdName); if (i < 0) return false;

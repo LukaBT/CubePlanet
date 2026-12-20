@@ -29,6 +29,11 @@ public static partial class SelfTest
         void Wake(int x, int y, int z) => WaterSim.Wake(bi, f, x0 + x, y0 + y, z0 + z);
         void Steps(int n) { for (int i = 0; i < n; i++) WaterSim.WaterStep(); }
 
+        // every liquid can be had: an item that pours it, and a bucket that takes it and keeps what it holds
+        {
+            var liquids = GameAssets.BlockReg.All.Where(b => LIQ[b.Id]).ToList(); var bucket = new ItemStack(GameAssets.ItemReg.Id("bucket"), 1); var fill = bucket.Def.State.Find("fill"); bucket.State = fill.With(bucket.State, 5); bool holds = liquids.All(b => WaterSim.SetBucketLiquid(bucket, b.Id) && WaterSim.BucketLiquid(bucket) == b.Id && fill.Value(bucket.State) == 5);
+            var without = liquids.Where(b => !GameAssets.ItemReg.All.Any(i => i.PlacesBlockId == b.Id)).Select(b => b.IdName).ToList(); Check(liquids.Count >= 7 && holds && without.Count == 0, $"{liquids.Count} liquids ({string.Join(", ", liquids.Select(b => b.IdName))}), each with an item and at home in a bucket{(without.Count > 0 ? "; none for " + string.Join(", ", without) : "")}");
+        }
         // oil under water in a 1 x 1 shaft: the water sinks, the oil rises
         Clear(); Pit(0, 0, 4, 6); Cell(0, 4, 0, Oil, 8); Cell(0, 5, 0, Water, 8); Wake(0, 4, 0); Wake(0, 5, 0); Steps(6);
         Check(At(0, 4, 0).Id == Water && At(0, 5, 0).Id == Oil, $"oil floats on water (bottom {DEFS[At(0, 4, 0).Id].IdName}, top {DEFS[At(0, 5, 0).Id].IdName})");
