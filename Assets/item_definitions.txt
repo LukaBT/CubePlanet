@@ -8215,6 +8215,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "meteoric_iron",
+      "id": 472,
+      "name": "Meteoric Iron",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "meteoric_iron"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

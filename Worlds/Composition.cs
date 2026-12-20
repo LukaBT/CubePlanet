@@ -34,12 +34,14 @@ public sealed class Composition
     };
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PlanetDef, Composition> made = new();
+    /// <summary>Earth's: what others' ores are measured against.</summary>
+    public static readonly Composition Earth = new(new PlanetDef());
     public static Composition Of(PlanetDef d) => made.GetValue(d, p => new Composition(p));
 
     Composition(PlanetDef d)
     {
         // (bodies differ a little from each other, always in the same way)
-        var rnd = new Random(d.Seed ^ 0x5EED); double Vary(double v, double by) => v * (1 + by * (rnd.NextDouble() * 2 - 1)); void Put(List<(string what, double pct)> l, string what, double pct) { if (pct > 0) l.Add((what, pct)); }
+        var rnd = new Random(d.Seed ^ 0x5EED); bool known = d.IsEarth; double Vary(double v, double by) => known ? v : v * (1 + by * (rnd.NextDouble() * 2 - 1)); /* (Earth's is known) */ void Put(List<(string what, double pct)> l, string what, double pct) { if (pct > 0) l.Add((what, pct)); }
         double light = Math.Max(d.Star.Light, 1e-9), cold = d.Distance / Math.Sqrt(light); // (how far out, in distances where sunlight is as on Earth)
         if (d.Kind == PlanetKind.Star) { Put(All, "Hydrogen", 73.5 - 35 * Math.Clamp(d.Star.Age / d.Star.Life, 0, 1) * .5); Put(All, "Oxygen", .77); Put(All, "Carbon", .29); Put(All, "Iron", .16); Put(All, "Neon", .12); Put(All, "Nitrogen", .09); Put(All, "Helium", 100 - All.Sum(a => a.pct)); Done(All); return; }
         if (d.Kind == PlanetKind.Gas)

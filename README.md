@@ -1272,8 +1272,14 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
 * **The ground follows it** in new worlds (terrain version 4; worlds of before, and bodies their save has been to, keep theirs block for block):
   * the Moon has grey regolith over anorthosite, dark regolith over basalt in its plains, ice in the pits at its poles, where the sun never shines;
   * Mars has iron regolith over basalt and caps of dry ice with water ice round them; Io sulphur and sulphur dioxide frost; small bodies chondrite, or carbon stone if they come from far out;
-  * ice moons are ice all through (no ores in it yet); from Neptune on nitrogen ice fills the low ground, with methane ice and brown tholin over it.
-  * Caves hold water only where there is water, lava only where the body is still hot, oil only where something lived. The other ores do not follow yet (the next step).
+  * ice moons are ice all through; from Neptune on nitrogen ice fills the low ground, with methane ice and brown tholin over it.
+  * Caves hold water only where there is water, lava only where the body is still hot, oil only where something lived.
+* **Ores follow too** (`Generation/OreRules.cs`, terrain version 5; worlds made before keep theirs). An element is not enough, something has to have gathered it: coal takes life, bauxite rain in
+  the warm, copper, gold, tin, lead, zinc, redstone and lapis hot water in cracks, iron ore water or air that rust, nickel and ilmenite molten rock, diamonds depth and a volcano.
+  * Mars: 1.6 x Earth's iron ore, a third of its copper, no coal. The Moon: ilmenite, hardly any copper. Io: sulphur. Ice moons: only what fell on them, carbon stone and some metal.
+  * **Meteoric iron** (7.8 t a block) lies near the surface where no air rusts it, and all through loose moons and others that never melted. The refiner melts a block into 58 nickel steel ingots,
+    without coal: the first metal one can make on a world without life.
+  * Sulphur lies in the ground of worlds with volcanoes or plates, Earth too; it has no use yet. The map lists every body's ores against Earth's.
 * **Bright ice** throws sunlight back, so icy moons are as cold as really: Triton 38 K (it was 49), Ganymede 110, Titan 92.
 * **Methane seas**: where the air is thick and it is 88 to about 115 K (Titan; 1 body in 260 in universe 414) there are seas, lakes and rivers of liquid methane, most near the poles, dark and
   brown. It flows, carries ships (less than half as dense as water: they lie deeper), can be pumped, and does not boil there. Everywhere else liquid methane, oxygen, argon and hydrogen

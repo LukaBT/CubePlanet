@@ -61,8 +61,8 @@ public sealed record PlanetDef
     public bool IsMoon => Round != null;
     /// <summary>The rules it was made by, kept with its world: 1 at first, 2 since the universe has moons (small bodies as dense as big ones, see
     /// <see cref="RadiusE"/>), 3 since ground follows what a body is made of (terrain version 4): bright ice throws sunlight back, cold worlds are as warm at their poles as their
-    /// equators, methane lies in lakes.</summary>
-    public const int RulesNow = 3;
+    /// equators, methane lies in lakes; 4 since its ores follow too (terrain version 5, OreRules).</summary>
+    public const int RulesNow = 4;
     public int Rules { get; init; } = RulesNow;
 
     // ---------- what follows
@@ -101,8 +101,8 @@ public sealed record PlanetDef
             if (Runaway || Bar > 20) return PlanetLook.Hothouse; if (!Wet) return Kind == PlanetKind.Ice ? PlanetLook.Frozen : PlanetLook.Desert; return Warm(.306, Air, 1) < 273 - 8 ? PlanetLook.Frozen : PlanetLook.Temperate;
         }
     }
-    /// <summary>The version of the ground a new world on it gets: 3 (Generation/PlanetTerrain) before the ground followed what a body is made of, 4 since.</summary>
-    public int Terrain => Rules >= 3 ? 4 : 3;
+    /// <summary>The version of the ground a new world on it gets: 3 (Generation/PlanetTerrain) before the ground followed what a body is made of, 4 then, 5 since its ores do (OreRules).</summary>
+    public int Terrain => Rules >= 4 ? 5 : Rules == 3 ? 4 : 3;
     double Cold => Distance / Math.Sqrt(Math.Max(Star.Light, 1e-9));
     /// <summary>A skin of ice: how much sunlight it throws back (0: no such skin). Ever new ice is bright (Europa), fresh frost brighter (Triton), old ice dark with dust (Callisto).</summary>
     double Bright => Rules < 3 || !(Kind == PlanetKind.Ice || IsMoon && Kneaded is > .02 and <= .3 && Bare(Sunlight, .12) < 180) ? 0 : Kneaded > .02 ? .6 : Cold > 20 ? .7 : .35;

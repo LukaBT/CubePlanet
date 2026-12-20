@@ -269,6 +269,7 @@ public static partial class UI
     static void MapMade(List<FcBox> l, PlanetDef d)
     {
         var c = Composition.Of(d); var b = new FcBox("WHAT IT IS MADE OF (BY WEIGHT)"); l.Add(b); foreach (var (what, pct) in c.All) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); void Named(string q, Col? k = null) => FcWrap(b, q, k);
+        var ores = OreRules.Of(d); if (ores.Count > 0) { b = new FcBox(d.Terrain < 5 ? "ORES IN ITS GROUND (A WORLD OF BEFORE)" : "ORES IN ITS GROUND, AGAINST EARTH"); l.Add(b); foreach (var (id, much) in ores.OrderByDescending(q => q.much)) b.Row(Blocks.DEFS[id].Name.ToUpperInvariant(), OreRules.Say(id, much), much >= 1.3 ? cGood : much < .1 ? cDim : null); }
         if (c.Crust.Count > 0) { b = new FcBox("ITS CRUST"); l.Add(b); Named(c.About, cWhite); foreach (var (what, pct) in c.Crust) if (pct >= .05) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); }
         if (c.Ices.Count > 0) { b = new FcBox("FROZEN WHERE IT IS COLDEST"); l.Add(b); b.Row("THERE, ON AVERAGE", $"{MNum(Composition.Coldest(d) - 273.15, "0")} C"); foreach (var (what, _) in c.Ices) b.Note(what.ToUpperInvariant(), cBlue); }
         if (c.Air.Count > 0) { b = new FcBox(d.NoGround ? "ITS CLOUD TOPS (BY VOLUME)" : "ITS AIR (BY VOLUME)"); l.Add(b); foreach (var (what, pct) in c.Air) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); }

@@ -22296,6 +22296,22 @@
                 "time": 30
               },
               {
+                "name": "METEORIC IRON IN THE ARC FURNACE (8 % NICKEL AS IT IS)",
+                "in": [
+                  [
+                    "meteoric_iron",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_steel_ingot",
+                    58
+                  ]
+                ],
+                "time": 200
+              },
+              {
                 "name": "KROLL PROCESS (TITANIUM)",
                 "in": [
                   [
@@ -44892,6 +44908,64 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "meteoric_iron",
+      "id": 472,
+      "name": "Meteoric Iron",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "meteoric_iron"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            138,
+            136,
+            134
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "meteoric_iron",
+              "count": 1
+            }
+          ],
+          "mass": 7800,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 40
         },
         "instance_state": {}
       }

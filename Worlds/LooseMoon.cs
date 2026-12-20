@@ -19,6 +19,7 @@ public sealed class LooseMoon
     /// <summary>From the generator, set up for this moon (World.InitWorldData), whose heights count from World.R.</summary>
     public LooseMoon(PlanetDef d)
     {
+        if (World.TerrainV >= 5) { (mine, places) = OreRules.Loose(d); mineAll = Math.Max(1, mine.Sum(o => o.often)); }
         Def = d; seed = d.Seed; icy = d.Kind == PlanetKind.Ice; n = Math.Clamp((int)(d.GameRadius * 2.2), 48, 480); int m = n + 1; far = new float[6 * m * m]; top = new ushort[far.Length]; under = new ushort[far.Length]; deep = new byte[far.Length]; double lw = d.GameRadius * 1.5 / n, r0 = World.R;
         Parallel.For(0, 6 * m, q =>
         {
@@ -40,6 +41,8 @@ public sealed class LooseMoon
     static uint Hash(int x, int y, int z, int s) { uint h = (uint)(x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ s * 668265263); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; return h ^ h >> 16; }
     /// <summary>Ores by how often: metals most, as in the iron and stony meteorites.</summary>
     static readonly (int id, int often)[] ores = { (Blocks.IronOre, 30), (Blocks.NickelOre, 22), (Blocks.CopperOre, 10), (Blocks.GoldOre, 8), (Blocks.TinOre, 7), (Blocks.ZincOre, 6), (Blocks.LeadOre, 5), (Blocks.RedstoneOre, 5), (Blocks.LapisOre, 3), (Blocks.DiamondOre, 4) }; static readonly int oftenAll = ores.Sum(o => o.often);
+    /// <summary>This one's own (terrain version 5: by what it is made of).</summary>
+    readonly (int id, int often)[] mine = ores; readonly int mineAll = oftenAll, places = 46;
     /// <summary>Veins: one round a place in most boxes of Box m, of 1 to 2.6 m in radius.</summary>
     const int Box = 7;
     struct Vein { public double X, Y, Z, R2; public ushort Id; }
@@ -50,7 +53,7 @@ public sealed class LooseMoon
         int x0 = cx * 16, y0 = cy * 16, z0 = cz * 16; var veins = new List<Vein>();
         for (int bx = Div(x0 - 3, Box); bx <= Div(x0 + 19, Box); bx++) for (int by = Div(y0 - 3, Box); by <= Div(y0 + 19, Box); by++) for (int bz = Div(z0 - 3, Box); bz <= Div(z0 + 19, Box); bz++)
                 {
-                    uint h = Hash(bx, by, bz, seed); if (h % 100 >= 46) continue; uint g = Hash(bx, by, bz, seed + 1), w = Hash(bx, by, bz, seed + 2); int pick = (int)(g % (uint)oftenAll), id = 0; foreach (var (o, t) in ores) { if (pick < t) { id = o; break; } pick -= t; } double r = 1 + 1.6 * (w % 1000) / 1000.0 * (w / 1000 % 1000) / 1000.0;
+                    uint h = Hash(bx, by, bz, seed); if (h % 100 >= places) continue; uint g = Hash(bx, by, bz, seed + 1), w = Hash(bx, by, bz, seed + 2); int pick = (int)(g % (uint)mineAll), id = 0; foreach (var (o, t) in mine) { if (pick < t) { id = o; break; } pick -= t; } double r = 1 + 1.6 * (w % 1000) / 1000.0 * (w / 1000 % 1000) / 1000.0;
                     veins.Add(new Vein { X = (bx + (h / 100 % 1000) / 1000.0) * Box, Y = (by + (g / 100 % 1000) / 1000.0) * Box, Z = (bz + (w / 7 % 1000) / 1000.0) * Box, R2 = r * r, Id = (ushort)id });
                 }
         // (well inside, no need to ask how far out it goes)

@@ -21,7 +21,7 @@ public static class World
     public static int SEEDV = 1;
     /// <summary>The terrain generator's version this world was made with (world.json "terrain"; none: 1). A world keeps its own: only its edited chunks
     /// are saved, so a changed generator would put other ground beside what was built.</summary>
-    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 4, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
+    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 5, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
     /// <summary>What the planet is (terrain version 3: its ground is made from it; before: an Earth of this radius).</summary>
     public static PlanetDef Planet = new();
     /// <summary>No ground here: round a giant or a star (PlanetDef.NoGround). Nothing but ships, the sky and gravity.</summary>
@@ -63,7 +63,7 @@ public static class World
     /// <param name="planet">terrain version 3: the planet; none: Earth, at this radius.</param>
     public static void InitWorldData(double radius, int seed, int terrain = TerrainTests, PlanetDef planet = null, bool sky = false)
     {
-        Rock = planet is { IsMoon: true, Shape: MoonShape.Rock } && !sky; Void = Rock || planet is { NoGround: true } && !sky; Moon = null; if (Void) terrain = planet.Terrain; if (terrain < 3) planet = null; if (terrain == 4 && planet is { Rules: < 3 }) terrain = 3; /* (a world of before, or one its save knows: its ground stays) */ Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
+        Rock = planet is { IsMoon: true, Shape: MoonShape.Rock } && !sky; Void = Rock || planet is { NoGround: true } && !sky; Moon = null; if (Void) terrain = planet.Terrain; if (terrain < 3) planet = null; if (terrain > 3 && planet != null) terrain = Math.Min(terrain, planet.Terrain); /* (a world of before, or one its save knows: its ground stays) */ Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
         PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity * (planet.IsMoon ? Math.Pow(planet.GameRadius / Math.Round(planet.Base), 2) : 1); Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
         TerrainV = terrain; R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
         double rr0 = R / 1200; BSC = Math.Max(1, Math.Sqrt(rr0)); LSC = Math.Max(1, Math.Pow(rr0, .3)); LCN = R <= 1000 ? R * .9 : 900 * Math.Pow(R / 1000, .85);
@@ -90,6 +90,7 @@ public static class World
     static void Ground4()
     {
         bool own = TerrainV >= 4, lakes = own && Planet.Lakes > 0, wet = !own || Planet.Sea > 0; SeaId = lakes ? LiquidMethane : Water; CaveId = wet ? Water : lakes ? LiquidMethane : 0; CaveLava = !own || Planet.Volcanic || Planet.Look == PlanetLook.Lava; WAT[Water] = true; if (LiquidMethane > 0) WAT[LiquidMethane] = lakes;
+        Ores.Here = TerrainV >= 5 ? OreRules.Veins(Planet) : null;
         (Strata.Upper, Strata.Lower) = !own || Planet.Sea > 0 || Planet.Life ? (Stone, Deepslate) : Planet.Look == PlanetLook.Lava ? (Basalt, Basalt) : Composition.Of(Planet).Kind switch
         {
             Composition.CrustKind.Granite => (Stone, Deepslate), Composition.CrustKind.Highlands => (Anorthosite, Basalt), Composition.CrustKind.Ice => (PackedIce, PackedIce), Composition.CrustKind.Raw => (Chondrite, Chondrite), Composition.CrustKind.Dark => (CarbonStone, CarbonStone), _ => (Basalt, Deepslate),

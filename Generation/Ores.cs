@@ -22,8 +22,29 @@ public static class Ores
         (IlmeniteOre, IlmeniteOre, 20, 300, 0.9, 6, false),
         (Bauxite, Bauxite, 1, 14, 1.5, 10, false),        // aluminium ore: weathered rock just under the soil, in big patches
     };
+    /// <summary>The veins of this world since terrain version 5 (<see cref="OreRules"/>; null: those of Earth everywhere).</summary>
+    internal static OreRules.Vein[] Here;
+    static void ApplyOwn(Chunk ch, ushort[] d, Col c, double r0, int f)
+    {
+        uint st = unchecked((uint)(HH(ch.band * 6 + f, ch.cx, ch.cy * 3 + 1, ch.cz * 5 + 2) * 4294967296.0)) | 1u; int upper = Strata.Upper, lower = Strata.Lower;
+        double Rn() { st ^= st << 13; st ^= st >> 17; st ^= st << 5; return st / 4294967296.0; }
+        foreach (var o in Here)
+        {
+            int n = (int)o.Tries; if (Rn() < o.Tries - n) n++;
+            for (int t = 0; t < n; t++)
+            {
+                int x = (int)(Rn() * CS), y = (int)(Rn() * CS), z = (int)(Rn() * CS), i = x + CS * z; double dp = R + c.h[i] - (r0 + y + .5); if (dp < o.Min || dp > o.Max || o.Mountains && c.b[i] != 11 && c.b[i] != 13 && c.b[i] != 20) continue; int cx = x, cy = y, cz = z;
+                for (int k = 0; k < o.Size; k++)
+                {
+                    int j = cx + CS * (cz + CS * cy), b = d[j]; if (b == Deepslate && b == lower) d[j] = (ushort)o.Deep; else if (b == upper || b == lower || o.Dust && (b == Regolith || b == DarkRegolith || b == IronRegolith)) d[j] = (ushort)o.Id;
+                    cx += (int)(Rn() * 3) - 1; cy += (int)(Rn() * 3) - 1; cz += (int)(Rn() * 3) - 1; if (cx < 0 || cx >= CS || cy < 0 || cy >= CS || cz < 0 || cz >= CS) break;
+                }
+            }
+        }
+    }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static void ApplyOres(Chunk ch, ushort[] d, Col c, double r0, int f)
     {
+        if (Here != null) { ApplyOwn(ch, d, c, r0, f); return; }
         uint st = unchecked((uint)(HH(ch.band * 6 + f, ch.cx, ch.cy * 3 + 1, ch.cz * 5 + 2) * 4294967296.0)) | 1u;
         int host = Strata.Upper == Stone || Strata.Upper == PackedIce ? -1 : Strata.Upper; /* (other rock: the ores of stone; none in ice) */ double Rn() { st ^= st << 13; st ^= st >> 17; st ^= st << 5; return st / 4294967296.0; }
         foreach (var o in ORES)
