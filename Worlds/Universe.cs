@@ -44,7 +44,7 @@ public static class Universe
     public const long Sun = -1, MaxStar = 1_000_000_000_000_000; public const double Cube = 10; public const int PerCube = 4;
 
     /// <summary>What a seed is asked for. Never renumber; a new use gets a new number.</summary>
-    enum Topic : ulong { Star = 11, Planet, Moon, Again, What, Orbits, Where, Ground, Family }
+    enum Topic : ulong { Star = 11, Planet, Moon, Again, What, Orbits, Where, Ground, Family, Rare, Belt, Little }
     struct Rng
     {
         ulong s;
@@ -62,7 +62,7 @@ public static class Universe
     static ulong StarSeed(int universe, long star)
     {
         ulong s = Number(universe, star); if (star != 0) return s;
-        for (int again = 0; again < 100000; again++) { ulong t = again == 0 ? s : Child(s, Topic.Again, again); if (Best(Family(t, universe, 0)) > 0) return t; }
+        for (int again = 0; again < 100000; again++) { ulong t = again == 0 ? s : Child(s, Topic.Again, again); if (Best(Family(t, universe, 0, false)) > 0) return t; }
         return s;
     }
 
@@ -105,13 +105,46 @@ public static class Universe
     }
 
     // ---------- planets
-    /// <summary>The planets of a star (1 is the innermost).</summary>
+    /// <summary>The planets of a star (1 is the innermost); after them its dwarf planets, asteroids and comets (<see cref="PlanetDef.Little"/>).</summary>
     public static List<PlanetDef> Planets(int universe, long star) => star == Sun ? SunPlanets.Select((p, i) => p with { At = new(universe, Sun, i + 1), Seed = SunSeed(universe, i + 1) }).ToList() : Family(StarSeed(universe, star), universe, star);
-    static List<PlanetDef> Family(ulong seed, int universe, long star)
+    static List<PlanetDef> Family(ulong seed, int universe, long star, bool all = true)
     {
         var l = new List<PlanetDef>(); var st = MakeStar(seed); var r = new Rng(seed, Topic.Orbits); int n = 2 + (int)(r.U() * r.U() * 10) + (r.U() < .5 ? 1 : 0); double lit = Math.Sqrt(st.Light), a = r.In(.18, .55) * Math.Pow(st.Mass, .5);
         for (int i = 1; i <= n; i++) { l.Add(MakePlanet(Child(seed, Topic.Planet, i), new(universe, star, i), st, a, lit)); a *= r.In(1.4, 2.1); }
-        return l;
+        if (all) { Rare(l, seed, lit); Little(l, seed, universe, star, st, lit); } return l;
+    }
+    /// <summary>Planets unlike the others, where nothing lives. One star in fourteen was born with more carbon than oxygen: carbon binds all the oxygen, and rock is made of what is left: graphite,
+    /// silicon carbide, tar, no water. And here and there a planet lost its rock when something as big hit it, most of them near their star: a bare iron core.</summary>
+    static void Rare(List<PlanetDef> l, ulong seed, double lit)
+    {
+        var r = new Rng(seed, Topic.Rare); bool rich = r.U() < .07; for (int i = 0; i < l.Count; i++)
+        {
+            double u = r.U(), k = r.U(); var p = l[i]; if (p.Kind != PlanetKind.Rock || p.Life || Fit(p)) continue;
+            if (rich) l[i] = p with { Carbon = .15 + .25 * k, Iron = Math.Min(p.Iron, .4), Water = 0 }; else if (u < (p.Distance < .6 * lit ? .14 : .03)) l[i] = p with { Iron = .82 + .1 * k, Mass = Math.Max(.02, p.Mass * .6), Water = 0 };
+        }
+    }
+    /// <summary>A belt of stones or ices that never became a planet (AU).</summary>
+    public readonly record struct Belt(double In, double Out, bool Icy);
+    /// <summary>A star's belts: one by the snow line where a giant's pull kept the stones stirred up, if no planet is in the way; one of ice beyond the last planet.</summary>
+    public static List<Belt> Belts(int universe, long star) { if (star == Sun) return new() { new(2.1, 3.3, false), new(39, 48, true) }; ulong seed = StarSeed(universe, star); var st = MakeStar(seed); return Belts(Family(seed, universe, star, false), seed, Math.Sqrt(st.Light)); }
+    static List<Belt> Belts(List<PlanetDef> l, ulong seed, double lit)
+    {
+        var res = new List<Belt>(); var r = new Rng(seed, Topic.Belt); bool inner = r.U() < .65, outer = r.U() < .75; for (int i = 0; i < 6; i++) { double a = r.In(2, 3.7) * lit; if (inner && !l.Any(p => p.Distance < 8 * lit && p.Distance * (1 + p.Oval) > a / 1.28 && p.Distance * (1 - p.Oval) < a * 1.28)) { inner = false; res.Add(new(a / 1.13, a * 1.13, false)); } }
+        double b = Math.Max(l.Count == 0 ? 0 : l[^1].Distance * r.In(1.35, 1.7), r.In(12, 22) * lit); if (outer) res.Add(new(b / 1.1, b * 1.1, true)); return res;
+    }
+    /// <summary>The biggest in its belts, and one or two comets that come in from far out.</summary>
+    static void Little(List<PlanetDef> l, ulong seed, int universe, long star, Star st, double lit)
+    {
+        int n = l.Count; void Add(double a, double oval, PlanetKind k, double km, double iron, double water, double day, double tilt) { var at = new Place(universe, star, l.Count + 1); l.Add(new PlanetDef { At = at, Name = at.Text.Replace(':', '-'), Star = st, Distance = a, Oval = oval, Kind = k, Mass = PlanetDef.MassOf(km, k, iron), Iron = iron, Water = water, Air = 0, Day = day, Tilt = tilt, Seed = Ground(Child(seed, Topic.Little, l.Count - n + 1)), Minor = true }); }
+        var r = new Rng(seed, Topic.Little); foreach (var b in Belts(l.ToList(), seed, lit))
+        {
+            int many = b.Icy ? 1 + (int)(r.U() * 4) : 2 + (int)(r.U() * 3); for (int i = 0; i < many; i++)
+            {
+                double a = r.In(b.In, b.Out), oval = Math.Min(b.Icy ? .4 : .28, Math.Abs(.13 * r.N())), km = b.Icy ? r.Log(260, 1250) : r.Log(60, 520), u = r.U(), day = r.Log(4, b.Icy ? 200 : 30), tilt = r.In(0, 170);
+                if (b.Icy) Add(a, oval, PlanetKind.Ice, km, .3, 0, day, tilt); else Add(a, oval, PlanetKind.Rock, km, u < .14 ? .9 : .3, u is > .14 and < .55 ? .15 * PlanetDef.MassOf(km, PlanetKind.Rock, .3) / 2.344e-4 : 0, day, tilt); // (metal, the core of one that broke; dark with water and carbon in it; dry stone)
+            }
+        }
+        int comets = 1 + (r.U() < .6 ? 1 : 0); for (int i = 0; i < comets; i++) { double q = r.In(.35, 1.2) * lit, far = (i == 0 ? r.In(4, 9) : r.Log(20, 90)) * lit, a = (q + far) / 2; Add(a, 1 - q / a, PlanetKind.Ice, r.Log(4.6, 28), .3, 0, r.Log(8, 80), r.In(0, 170)); }
     }
     /// <summary>Beyond this (x the distance at which sunlight is Earth's) water is ice, and worlds are made of it. Within Locked a body keeps one side to its star.</summary>
     const double Snow = 2.7, Locked = .3;
@@ -133,7 +166,7 @@ public static class Universe
     /// <summary>Where a universe begins: the planet of star 0 most like Earth.</summary>
     public static PlanetDef Home(int universe) => MostHabitable(universe, 0);
     /// <summary>The planet of a star that is best to live on: the one most like Earth of those fit to begin on; where none is, the one most like Earth with ground (null: giants only).</summary>
-    public static PlanetDef MostHabitable(int universe, long star) { var l = Planets(universe, star); int b = Best(l); return b > 0 ? l[b - 1] : l.Where(p => !p.NoGround).MinBy(p => p.Unlike); }
+    public static PlanetDef MostHabitable(int universe, long star) { var l = Planets(universe, star); int b = Best(l); return b > 0 ? l[b - 1] : l.Where(p => !p.NoGround && !p.Little).MinBy(p => p.Unlike); }
     /// <summary>Is it fit to begin on?</summary>
     public static bool Habitable(PlanetDef p) => !p.IsMoon && Fit(p);
 
@@ -143,7 +176,7 @@ public static class Universe
     /// their planet. A rock planet has a big one only if something hit it hard. Small ones were caught, or are crumbs close in.</summary>
     public static List<PlanetDef> Moons(PlanetDef p)
     {
-        var l = new List<PlanetDef>(); if (p.At == null || p.IsMoon) return l; if (p.At.Star == Sun) return SunMoons(p);
+        var l = new List<PlanetDef>(); if (p.At == null || p.IsMoon) return l; if (p.At.Star == Sun) return SunMoons(p); if (p.Little) return l;
         double lit = Math.Sqrt(p.Star.Light), rp = p.RadiusE * PlanetDef.EarthKm, hill = p.Distance * 149.598e6 * (1 - p.Oval) * Math.Cbrt(p.Mass / (3 * p.Star.Mass * 332946)), far = .33 * hill;
         bool gas = p.Kind == PlanetKind.Gas, icy = p.Distance > Snow * lit; double near = (gas ? 2.3 : 2.9) * rp;
         if (p.Distance < Locked * lit || far < near * 1.3) return l; // (one that keeps a side to its star has lost its moons to the tides)
@@ -184,7 +217,12 @@ public static class Universe
         new() { Name = "Saturn", Distance = 9.537, Oval = .0565, Kind = PlanetKind.Gas, Mass = 95.2, Water = 0, Air = 0, Day = 10.66, Tilt = 26.73 },
         new() { Name = "Uranus", Distance = 19.19, Oval = .0457, Kind = PlanetKind.Gas, Mass = 14.5, Water = 0, Air = 0, Day = 17.24, Tilt = 97.77 },
         new() { Name = "Neptune", Distance = 30.07, Oval = .0113, Kind = PlanetKind.Gas, Mass = 17.1, Water = 0, Air = 0, Day = 16.11, Tilt = 28.32 },
+        // the biggest asteroids (Psyche of metal, Vesta melted once and cooled, the others dark), the dwarf planets beyond Neptune, three comets
+        Tiny("Ceres", 2.766, .0785, 470, PlanetKind.Rock, 9.07, 4, water: .15), Tiny("Vesta", 2.362, .0887, 262, PlanetKind.Rock, 5.34, 29), Tiny("Pallas", 2.77, .231, 256, PlanetKind.Rock, 7.81, 84, water: .1), Tiny("Hygiea", 3.142, .112, 217, PlanetKind.Rock, 13.83, 30, water: .12), Tiny("Psyche", 2.923, .134, 111, PlanetKind.Rock, 4.196, 98, .9),
+        Tiny("Pluto", 39.48, .2488, 1188, PlanetKind.Ice, 153.29, 122.5), Tiny("Haumea", 43.1, .195, 780, PlanetKind.Ice, 3.915, 28), Tiny("Makemake", 45.4, .161, 715, PlanetKind.Ice, 22.83, 30), Tiny("Eris", 67.9, .436, 1163, PlanetKind.Ice, 378.9, 78),
+        Tiny("Halley", 17.83, .967, 5.5, PlanetKind.Ice, 52.8, 20), Tiny("Hale-Bopp", 186, .9951, 30, PlanetKind.Ice, 11.35, 60), Tiny("Tempel 2", 3.1, .537, 5.3, PlanetKind.Ice, 8.94, 40),
     };
+    static PlanetDef Tiny(string name, double a, double oval, double km, PlanetKind k, double day, double tilt, double iron = .3, double water = 0) { double m = PlanetDef.MassOf(km, k, iron); return new() { Name = name, Distance = a, Oval = oval, Kind = k, Mass = m, Iron = iron, Water = water * m / 2.344e-4, Air = 0, Day = day, Tilt = tilt, Minor = true }; }
     /// <summary>The bigger moons and Mars's two: mass in Earths or, for the small ones (0), the radius in km (as heavy as that much rock or ice).</summary>
     static readonly (int planet, string name, double mass, double radius, PlanetKind kind, double iron, double air, double km, double oval, double tilt)[] SunMoonList =
     {
@@ -210,6 +248,9 @@ public static class Universe
         (8, "Proteus", 0, 210, PlanetKind.Ice, .3, 0, 117600, .0005, .08),
         (8, "Triton", .00358, 0, PlanetKind.Ice, .3, 0, 354800, 0, 157),
         (8, "Nereid", 0, 170, PlanetKind.Ice, .3, 0, 5513800, .751, 7),
+        (14, "Charon", 0, 606, PlanetKind.Ice, .3, 0, 19600, .0002, .1),
+        (15, "Hiiaka", 0, 160, PlanetKind.Ice, .3, 0, 49880, .05, 1),
+        (17, "Dysnomia", 0, 310, PlanetKind.Ice, .3, 0, 37300, .006, 1),
     };
     static List<PlanetDef> SunMoons(PlanetDef p) => SunMoonList.Where(m => m.planet == p.At.Planet).Select((m, i) => p with { At = p.At with { Moon = i + 1 }, Round = new(p, m.km, m.oval, m.tilt), Name = m.name, Kind = m.kind, Mass = m.mass > 0 ? m.mass : PlanetDef.MassOf(m.radius, m.kind, m.iron), Iron = m.iron, Water = 0, Air = m.air,
         Day = Orbit.Month(m.km, p.Mass) / 3600, Tilt = m.tilt, Seed = Ground(Child((uint)p.At.Universe, Topic.Moon, p.At.Planet * 100 + i)) }).ToList();

@@ -47,8 +47,9 @@ public class Game : GameWindow
                 catch (Exception ex) { Console.Error.WriteLine("Vulkan is not available (" + ex.Message + "): using DirectX 11"); dx = true; vkFallback = true; }
             if (dx) { Dx.Init(WindowPtr, pick, Settings.SET.vsync > .5); Gpu.DeviceName = Dx.DeviceName; Gpu.Integrated = Dx.Integrated; }
         }
+        void Trace(string what) { if (Program.Bench > 0) Console.WriteLine($"START {what} after {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds:0.0} s"); } Trace("graphics card");
         Gpu.SetRenderScale(Settings.SET.rscale);
-        Renderer.InitGpu(); UI.Init(); Gpu.WriteDescriptors();
+        Renderer.InitGpu(); UI.Init(); Gpu.WriteDescriptors(); Trace("shaders");
         if (autoLow) UI.Note("Integrated graphics detected: LOW preset at 75% resolution (change it in Esc > GRAPHICS)", 8);
         Title = $"Cube Planet ({(Dx.On ? "DirectX 11" : "Vulkan")}, {Gpu.DeviceName})";
         if (vkFallback) UI.Note("This PC has no Vulkan: running on DirectX 11", 6);
@@ -774,7 +775,7 @@ public class Game : GameWindow
         }
         // vessels move before the camera follows them: at orbital speed (1.5 km/s) a camera one step behind is metres off, by a varying
         // amount each frame (the ships shake back and forth)
-        long simT = System.Diagnostics.Stopwatch.GetTimestamp(); Array.Copy(UpCur, UpPrev, UpCur.Length); Array.Clear(UpCur); UpT(-1); VesselPhysics.Tick(dtW); Explosions.Tick(Math.Min(dtW, .25)); UpT(0); TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency); // (the warp backs off when the vessels' steps take too long)
+        long simT = System.Diagnostics.Stopwatch.GetTimestamp(); Array.Copy(UpCur, UpPrev, UpCur.Length); Array.Clear(UpCur); UpT(-1); VesselPhysics.Tick(dtW); Explosions.Tick(Math.Min(dtW, .25)); Geysers.Tick(dtW); UpT(0); TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency); // (the warp backs off when the vessels' steps take too long)
         if (!Pilot.Seated && !LaunchAutopilot.Watching) // free flight or aboard a moving vessel: after the vessels, with their steps
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);

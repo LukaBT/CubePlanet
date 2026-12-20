@@ -21,7 +21,7 @@ public static class World
     public static int SEEDV = 1;
     /// <summary>The terrain generator's version this world was made with (world.json "terrain"; none: 1). A world keeps its own: only its edited chunks
     /// are saved, so a changed generator would put other ground beside what was built.</summary>
-    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 5, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
+    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 6, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
     /// <summary>What the planet is (terrain version 3: its ground is made from it; before: an Earth of this radius).</summary>
     public static PlanetDef Planet = new();
     /// <summary>No ground here: round a giant or a star (PlanetDef.NoGround). Nothing but ships, the sky and gravity.</summary>
@@ -64,7 +64,7 @@ public static class World
     public static void InitWorldData(double radius, int seed, int terrain = TerrainTests, PlanetDef planet = null, bool sky = false)
     {
         Rock = planet is { IsMoon: true, Shape: MoonShape.Rock } && !sky; Void = Rock || planet is { NoGround: true } && !sky; Moon = null; if (Void) terrain = planet.Terrain; if (terrain < 3) planet = null; if (terrain > 3 && planet != null) terrain = Math.Min(terrain, planet.Terrain); /* (a world of before, or one its save knows: its ground stays) */ Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
-        PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity * (planet.IsMoon ? Math.Pow(planet.GameRadius / Math.Round(planet.Base), 2) : 1); Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
+        PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity * (planet.Small ? Math.Pow(planet.GameRadius / Math.Round(planet.Base), 2) : 1); Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
         TerrainV = terrain; R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
         double rr0 = R / 1200; BSC = Math.Max(1, Math.Sqrt(rr0)); LSC = Math.Max(1, Math.Pow(rr0, .3)); LCN = R <= 1000 ? R * .9 : 900 * Math.Pow(R / 1000, .85);
         HS = R <= 1200 ? Math.Max(.4, R / 1000) : Math.Min(2.5, 1.2 * Math.Pow(rr0, .2)); OD = 24 * Math.Max(1, HS); HMAX = Math.Ceiling(96 * HS + 12); MH = 70 * HS; HA = Math.Acos(R / (R + HMAX)) + .02; DEP = Math.Max(48, R - CORE);
@@ -93,15 +93,15 @@ public static class World
         Ores.Here = TerrainV >= 5 ? OreRules.Veins(Planet) : null;
         (Strata.Upper, Strata.Lower) = !own || Planet.Sea > 0 || Planet.Life ? (Stone, Deepslate) : Planet.Look == PlanetLook.Lava ? (Basalt, Basalt) : Composition.Of(Planet).Kind switch
         {
-            Composition.CrustKind.Granite => (Stone, Deepslate), Composition.CrustKind.Highlands => (Anorthosite, Basalt), Composition.CrustKind.Ice => (PackedIce, PackedIce), Composition.CrustKind.Raw => (Chondrite, Chondrite), Composition.CrustKind.Dark => (CarbonStone, CarbonStone), _ => (Basalt, Deepslate),
+            Composition.CrustKind.Granite => (Stone, Deepslate), Composition.CrustKind.Highlands => (Anorthosite, Basalt), Composition.CrustKind.Ice => (PackedIce, PackedIce), Composition.CrustKind.Raw => (Chondrite, Chondrite), Composition.CrustKind.Dark => (CarbonStone, CarbonStone), Composition.CrustKind.Carbon => (Graphite, SiliconCarbide), Composition.CrustKind.Metal => (NickelIron, NickelIron), Composition.CrustKind.Comet => (PackedIce, PackedIce), _ => (Basalt, Deepslate),
         };
     }
     internal static void Spawn()
     {
         int n0 = 900; double ga = PI * (3 - Math.Sqrt(5)); double[] best = null, any = null;
-        if (Planet.IsMoon)
+        if (Planet.Small)
         {   // on the side its planet stands over, not right under it; on level ground
-            double flat = 1e9; V3 to = new(0, 0, 1); for (int i = 0; i < n0; i++) { double y = 1 - 2 * (i + .5) / n0, rr = Math.Sqrt(1 - y * y), x = Math.Cos(ga * i) * rr, z = Math.Sin(ga * i) * rr; if (z is < .45 or > .85 || Math.Abs(y) > .5) continue; V3 u = new(x, y, z), e = M.Nrm(M.Cross(u, new V3(0, 1, 0))), n = M.Cross(u, e); double At(double a, double b) { V3 q = M.Nrm(u * R + e * a + n * b); Terrain(q.X, q.Y, q.Z, 1); return gH; } double h = At(0, 0), up = 0; if (gT == Lava || TerrainV >= 4 && h < 2 && Planet.Lakes > 0) continue; for (int k = 0; k < 8; k++) up = Math.Max(up, Math.Abs(At(12 * Math.Cos(k * .785), 12 * Math.Sin(k * .785)) - h)); if (up < flat) { flat = up; best = new[] { x, y, z, h }; } }
+            double flat = 1e9; V3 to = new(0, 0, 1); int by = PlanetTerrain.Vents.Length; for (int i = 0; i < by * 12 || best == null && i < by * 12 + n0 || by == 0 && i < n0; i++) { int k0 = i - by * 12; double y = 1 - 2 * (Math.Max(k0, 0) + .5) / n0, rr = Math.Sqrt(1 - y * y), x = Math.Cos(ga * k0) * rr, z = Math.Sin(ga * k0) * rr; if (k0 < 0) { V3 q0 = M.Nrm(PlanetTerrain.Vents[i / 12] + new V3(Math.Cos(i * .52), Math.Sin(i * .52), Math.Sin(i * 1.7) * .3) * (Math.Min(170, R * .25) / R)); (x, y, z) = (q0.X, q0.Y, q0.Z); } /* (where there are geysers: in sight of one) */ if (Planet.IsMoon ? z is < .45 or > .85 || Math.Abs(y) > .5 : Math.Abs(y) > .6) continue; V3 u = new(x, y, z), e = M.Nrm(M.Cross(u, new V3(0, 1, 0))), n = M.Cross(u, e); double At(double a, double b) { V3 q = M.Nrm(u * R + e * a + n * b); Terrain(q.X, q.Y, q.Z, 1); return gH; } double h = At(0, 0), up = 0; if (gT == Lava || TerrainV >= 4 && h < 2 && Planet.Lakes > 0) continue; for (int k = 0; k < 8; k++) up = Math.Max(up, Math.Abs(At(12 * Math.Cos(k * .785), 12 * Math.Sin(k * .785)) - h)); if (up < flat) { flat = up; best = new[] { x, y, z, h }; } }
             n0 = 0;
         }
         for (int i = 0; i < n0; i++)

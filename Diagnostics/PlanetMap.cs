@@ -56,7 +56,7 @@ public static class PlanetMap
         foreach (long s in stars)
         {
             var st = Universe.StarOf(u, s); Console.WriteLine($"STAR {u}:{(s == Universe.Sun ? "sun" : s.ToString())}  {st.Colour}, {st.Mass:0.00} Suns, {st.Age:0.0} of {st.Life:0.0} billion years old, light {st.Light:0.000}, {st.Heat:0} K{(s > 0 ? $", {Universe.Where(u, s).Len:0.0} light years from home" : "")}"); int i = 0;
-            foreach (var q in Universe.Planets(u, s)) { Console.WriteLine($"  {++i}  {q.Distance:0.000} AU, {q.Mass:0.000} Earths{(q.Plates ? ", plates" : "")}{(q.At == home ? ", HOME" : q.Life ? ", LIFE" : "")}, {q.Text}"); int k = 0; foreach (var m in Universe.Moons(q)) Console.WriteLine($"       moon {++k}  {m.Text}"); }
+            foreach (var q in Universe.Planets(u, s)) { Console.WriteLine($"  {++i}  {q.Distance:0.000} AU, {(q.Mass < .001 ? q.Mass.ToString("0.0E0") : $"{q.Mass:0.000}")} Earths{(q.Plates ? ", plates" : "")}{(q.At == home ? ", HOME" : q.Life ? ", LIFE" : "")}, {q.Text}"); int k = 0; foreach (var m in Universe.Moons(q)) Console.WriteLine($"       moon {++k}  {m.Text}"); }
         }
         return 0;
     }

@@ -9,7 +9,7 @@ namespace CubePlanet;
 /// <item><b>Rain in the warm</b>: bauxite, what is left when all else is washed out of the soil.</item>
 /// <item><b>Water and air that rust</b>: iron ore, the more iron did not sink to the core the more. Without them iron stays in the rock, or in ilmenite.</item>
 /// <item><b>Molten rock, cooling</b>: nickel with sulphur at the bottom, ilmenite by the titanium in it (the Moon's dark plains).</item>
-/// <item><b>Pressure far down, and a volcano to bring it up</b>: diamonds.</item>
+/// <item><b>Pressure far down, and a volcano to bring it up</b>: diamonds; in a planet of carbon, everywhere. What can't be there without oxygen (iron ore) is not.</item>
 /// <item><b>Nothing at all</b>: meteoric iron, lying where it fell because no air rusts it, and all through small bodies that never melted.</item>
 /// </list>
 /// </summary>
@@ -21,10 +21,14 @@ public static class OreRules
     {
         var l = new List<(int, double)>(); if (p.NoGround) return l; if (p.Terrain < 5) { foreach (var o in Ores.ORES) l.Add((o.id, 1)); return l; }
         var c = Composition.Of(p); var kind = c.Kind; var earth = Composition.Earth; double E(string what) => c.Of(what) / Math.Max(1e-6, earth.Of(what)); bool wet = p.Sea > 0 || p.Life, air = p.Bar >= 1e-4, small = kind is Composition.CrustKind.Raw or Composition.CrustKind.Dark, ice = kind == Composition.CrustKind.Ice && !wet;
+        bool carbon = kind == Composition.CrustKind.Carbon, metal = kind == Composition.CrustKind.Metal; if (metal || kind == Composition.CrustKind.Comet)
+        {   // a bare core has what sank to it with the iron: nickel, gold; a comet only what dust it swept up
+            return metal ? new() { (GoldOre, 2.5), (NickelOre, 2.5), (CopperOre, .3), (MeteoricIron, 3) } : new() { (MeteoricIron, .4), (CarbonStone, 1) };
+        }
         double hot = wet ? p.Plates ? 1 : .7 : ice ? 0 : kind == Composition.CrustKind.Sulphur ? .5 : small ? .1 : !air ? .04 : p.Look == PlanetLook.Desert && p.Volcanic && p.Temp > 150 ? .35 : p.Look == PlanetLook.Hothouse ? .15 : .06, melted = ice || small ? 0 : 1;
         void Add(int id, double much) { if (much >= .01) l.Add((id, Math.Min(much, 3))); }
-        Add(CoalOre, p.Life ? 1 : 0); Add(CopperOre, small ? .15 : hot); Add(IronOre, ice ? 0 : wet ? Math.Clamp(E("Iron"), .5, 2) : E("Iron") * (small ? .04 : air && p.Temp > 150 && p.Look == PlanetLook.Desert ? .75 : .1)); Add(GoldOre, small ? .3 : hot);
-        Add(RedstoneOre, small ? 0 : hot); Add(LapisOre, small ? 0 : hot); Add(DiamondOre, p.Mass > .1 && (p.Plates || p.Volcanic) ? 1 : small ? .08 : 0); Add(EmeraldOre, p.Plates ? 1 : 0);
+        Add(CoalOre, p.Life ? 1 : 0); Add(CopperOre, small ? .15 : hot); Add(IronOre, ice || carbon ? 0 : wet ? Math.Clamp(E("Iron"), .5, 2) : E("Iron") * (small ? .04 : air && p.Temp > 150 && p.Look == PlanetLook.Desert ? .75 : .1)); Add(GoldOre, small ? .3 : hot);
+        Add(RedstoneOre, small ? 0 : hot); Add(LapisOre, small ? 0 : hot); Add(DiamondOre, carbon ? 3 : p.Mass > .1 && (p.Plates || p.Volcanic) ? 1 : small ? .08 : 0); Add(EmeraldOre, p.Plates ? 1 : 0);
         double granite = kind == Composition.CrustKind.Granite ? 1 : .35; Add(TinOre, small ? .05 : hot * granite); Add(LeadOre, small ? 0 : hot); Add(ZincOre, small ? 0 : hot); Add(NickelOre, small ? 2 : melted * (kind switch { Composition.CrustKind.Highlands => .3, Composition.CrustKind.Iron => .6, Composition.CrustKind.Sulphur => 1.5, Composition.CrustKind.Basalt => 1.3, _ => 1 }));
         Add(IlmeniteOre, ice ? 0 : E("Titanium")); Add(Bauxite, p.Sea > 0 && p.Look == PlanetLook.Temperate && p.Temp > 278 ? 1 : 0);
         Add(Blocks.Sulphur, ice || small ? 0 : kind == Composition.CrustKind.Sulphur ? 3 : p.Volcanic || p.Plates ? 1 : E("Sulphur") > 10 ? 1 : 0);

@@ -55,7 +55,7 @@ public static class Climate
     }
     static bool Underwater(V3 p) { int b = BlockAccess.GetAt(p.X, p.Y, p.Z); return b > 0 && LIQ[b] && b != Lava; }
     /// <summary>How much warmer it is so far under the ground (K): 25 a kilometre on Earth, life-size, as heights are scaled; less in a small planet that has cooled.</summary>
-    static double Inside(double m) { var d = World.Planet; return Math.Min(1500, m * .025 / d.High * Math.Clamp(Math.Pow(d.Mass, .35), .02, 1.6) * (d.Kneaded > .02 ? 4 : d.Volcanic ? 1 : .6)); }
+    static double Inside(double m) { var d = World.Planet; return Math.Min(1500, m * .025 / d.High * Math.Clamp(Math.Pow(d.Mass, .35), .02, 1.6) * (d.Kneaded > .02 || d.Cracked ? 4 : d.Volcanic ? 1 : .6)); }
 
     /// <summary>Without air: the ground's surface, or a thing floating over it.</summary>
     static Now Bare(V3 p, V3 u, double r, double over, bool shade, Atmosphere.Preset pl)

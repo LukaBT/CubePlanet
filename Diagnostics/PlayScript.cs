@@ -67,6 +67,16 @@ public static class PlayScript
                 case "face": { var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == arg); V3 d = arg == "down" ? M.Nrm(new V3(C.x, C.y, C.z)) * -1 : b?.Dir ?? Sky.SUN; C.f = d; C.u = M.Nrm(M.Cross(M.Cross(d, new V3(0, 1, 0)), d)); Say(el, $"facing {arg}{(b == null ? "" : $", {b.Km / World.Planet.Scale:0} km off")}"); break; }
                 case "day": Sky.Day = Nums(arg)[0]; Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"day {arg}"); break;
                 case "sun": Sky.SetSun(Nums(arg)[0] * Math.PI / 180); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"sun at {arg}"); break; // (90: over longitude 0)
+                case "comet":
+                    {   // comet=Name: on to the day in the next 150 years when its tail is longest in this sky, well off the sun
+                        var cb = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == arg); if (cb == null) { Say(el, "no comet " + arg); break; } double most = 0, on = Sky.Day; V3 eye0 = new(C.x, C.y, C.z); for (double day = Sky.Day; day < 55000; day += 3) { Sky.Day = day; Orrery.Step(eye0); double wide = Orrery.TailKm(cb.Def, cb.Au) / cb.Km * Geysers.Near(cb.Au, cb.Def) * M.Cross(cb.Light, cb.Dir).Len * (M.Dot(cb.Dir, Sky.SUN) < .7 ? 1 : 0); if (wide > most) { most = wide; on = day; } }
+                        Sky.Day = on; Sky.SunVec(); Orrery.Step(eye0); Say(el, $"day {on:0}: {arg} {cb.Au:0.00} AU from its star, {cb.Km / 149.598e6:0.00} from here, its tail {Orrery.TailKm(cb.Def, cb.Au) / 149.598e6:0.00} AU"); break;
+                    }
+                case "geyser":
+                    {   // geyser=m off,m up: beside one the sun shines on, just as it blows; it looks at it
+                        var n = Nums(arg); if (PlanetTerrain.Vents.Length == 0) { Say(el, "no geysers here"); break; } var (i, _) = PlanetTerrain.Vents.Select((u, i) => (i, sun: M.Dot(u, Sky.SUN))).OrderBy(q => Math.Abs(q.sun - .5)).First(); double when = Geysers.Clock; for (int k = 0; k < 4000 && !(Geysers.Blow(i, when) > .5 && Geysers.Blow(i, when - 14) > .5 && Geysers.Blow(i, when + 12) > .5); k++) when += .5; Geysers.Clock = when;
+                        V3 v = Geysers.At(i), up0 = M.Nrm(v), side = M.Nrm(M.Cross(up0, Sky.SUN)), u0 = M.Nrm(v + side * n[0]); TerrainGen.Terrain(u0.X, u0.Y, u0.Z, 1); V3 at = u0 * (World.R + Math.Max(0, TerrainGen.gH) + n[1]); PlayerPhysics.P.on = false; C.x = at.X; C.y = at.Y; C.z = at.Z; C.u = M.Nrm(at); C.f = M.Nrm(v + up0 * (n.Length > 2 ? n[2] : 30) - at); Camera.CamUpdate(0); Orrery.Step(at); Say(el, $"at geyser {i} of {PlanetTerrain.Vents.Length}, blowing {Geysers.Blow(i, when):0.00}"); break;
+                    }
                 case "see":
                     {   // see=Name,degrees up,m over the ground,the sun's height (degrees): where that body stands so high and the sun so high, on land, looking at it
                         var kv = arg.Split(','); double N(int i) => double.Parse(kv[i], System.Globalization.CultureInfo.InvariantCulture); var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == kv[0]); V3 d = kv[0] == "sun" ? Sky.SUN : b?.Dir ?? Sky.SUN; double e = N(1) * Math.PI / 180, best = 1e9; V3 p = M.Nrm(M.Cross(d, Math.Abs(d.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0))), at = d;

@@ -17,7 +17,7 @@ public static class TerrainGen
     public static readonly string[] BNM = { "Ocean", "Plains", "Forest", "Birch Forest", "Taiga", "Snowy Plains", "Jungle", "Savanna", "Desert", "Badlands", "Swamp", "Mountains", "Beach", "Snowy Peaks",
         "Lush Forest", "Cherry Grove", "Oasis", "Red Canyon", "Snowy Taiga", "Old Growth Taiga", "Glacier Peaks", "Coral Reef", "Kelp Forest", "Frozen Ocean", "Deep Ocean", "Tropical Beach", "Tropical Island", "Stony Shore", "Bamboo Jungle", "Flower Meadow", "Volcano", "Warm Ocean",
         "Dark Plains", "Red Desert", "Ice Plains", "Scorched Plains", "Lava Plains", "Bare Land", "Dust Plains", "Sulphur Plains", // (from here: planets without life, terrain version 3; and 4)
-        "Highlands", "Dry Ice Cap", "Nitrogen Plains", "Tholin Dunes", "Methane Sea", "Methane Shore", "Ice Uplands" };
+        "Highlands", "Dry Ice Cap", "Nitrogen Plains", "Tholin Dunes", "Methane Sea", "Methane Shore", "Ice Uplands", "Tar Flats", "Graphite Plains", "Iron Plains", "Comet Crust", "Geyser Field" };
 
     // noise slots used by the biome code (each slot has its own random offset): 27 lush/cherry, 28 oasis, 29 volcano, 30 canyon region, 31 islands, 32 sand/clay/island detail,
     // 33 ice / ash detail, 34 icebergs, 35 sea ridges, 36 trenches, 37 canyon lines, 38 canyon plateau, 39 meadow, 40 bamboo, 41 old growth, 42 coral reef

@@ -15,7 +15,7 @@ public static partial class DemoWorld
         foreach (string leg in to.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
             bool land = leg.EndsWith('!'); string goal = leg.TrimEnd('!'); var b = Travel.Moons.Concat(Travel.Planets).FirstOrDefault(q => q.Def.Name == goal); bool at = goal == World.Planet.Name; if (b == null && goal != Travel.Parent?.Name && !at) { Console.WriteLine($"TRIP no {goal} from here"); return 1; }
-            if (World.Planet.IsMoon && MoonPilot.Tiny(World.Planet) && leg != World.Planet.Name)
+            if (MoonPilot.Tiny(World.Planet) && leg != World.Planet.Name)
             {
                 string was = World.Planet.Name; bool aw = MoonPilot.FlyAway(ship, out string wa); Console.WriteLine($"TRIP away: {aw} {wa}"); if (!aw) return 1; Fly(5, 20000); if (ship == null) return 1; for (int i = 0; i < 30; i++) VesselPhysics.Tick(.1); Show($"away from {was} ({MoonPilot.State})"); if (goal == World.Planet.Name) continue; b = Travel.Moons.Concat(Travel.Planets).FirstOrDefault(q => q.Def.Name == goal);
             }
@@ -29,7 +29,7 @@ public static partial class DemoWorld
             if (!MoonPilot.Start(ship, b, high, out string why)) { Console.WriteLine("TRIP " + why); return 1; } double ms = Fly(frame, 400000); if (ship == null) { Console.WriteLine("TRIP the ship is gone"); return 1; } if (World.Planet.Name == Environment.GetEnvironmentVariable("TRIP_STOP")) break;
             for (int i = 0; i < 60; i++) VesselPhysics.Tick(.1); Show($"after {goal} ({MoonPilot.State}; {have - LaunchAutopilot.DvLeft(ship, true):0} m/s used, {ms:0.00} ms a frame)"); if (World.Planet.Name != goal || MoonPilot.Phase == MoonPilot.Failed) return 1;
             }
-            if (World.Planet.IsMoon && MoonPilot.Tiny(World.Planet))
+            if (MoonPilot.Tiny(World.Planet))
             {
                 Console.WriteLine($"TRIP beside {World.Planet.Name}: {ship.ToWorld(ship.CoM).Len - World.R:0} m off, {ship.Vel.Len:0.00} m/s"); if (!land) continue; double h0 = LaunchAutopilot.DvLeft(ship, true); bool tok = MoonPilot.TouchDown(ship, out string wt); Console.WriteLine($"TRIP touch down: {tok} {wt}"); if (!tok) return 1; Fly(1, 20000); if (ship == null) return 1; for (int i = 0; i < 600; i++) VesselPhysics.Tick(.1); V3 c = ship.ToWorld(ship.CoM), near = new V3(Math.Abs(c.X) > Math.Max(Math.Abs(c.Y), Math.Abs(c.Z)) ? Math.Sign(c.X) : 0, Math.Abs(c.Y) >= Math.Max(Math.Abs(c.X), Math.Abs(c.Z)) ? Math.Sign(c.Y) : 0, Math.Abs(c.Z) > Math.Max(Math.Abs(c.X), Math.Abs(c.Y)) ? Math.Sign(c.Z) : 0);
                 Console.WriteLine($"TRIP on {World.Planet.Name}: {MoonPilot.State}, leaning {Math.Acos(Math.Clamp(M.Dot(ship.Ey, World.Moon != null ? near : M.Nrm(c)), -1, 1)) * 57.3:0.0} degrees, {ship.Vel.Len:0.000} m/s, asleep {ship.Asleep}, {ship.Count} blocks, {h0 - LaunchAutopilot.DvLeft(ship, true):0} m/s used"); continue;

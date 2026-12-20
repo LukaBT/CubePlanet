@@ -13,8 +13,9 @@ namespace CubePlanet;
 public sealed class Composition
 {
     /// <summary>Granite: lands floated up by plates and water (Earth). Basalt: melted once and cooled (Mars, Venus). Highlands: bright rock that floated up on a sea of lava, dark lava plains in it (the
-    /// Moon). Iron: little rock over a big core (Mercury). Sulphur: turned inside out by volcanoes (Io). Raw: never melted, as stony meteorites. Dark: raw, with water and carbon in it. Ice.</summary>
-    public enum CrustKind { None, Granite, Basalt, Highlands, Iron, Sulphur, Raw, Dark, Ice }
+    /// Moon). Iron: little rock over a big core (Mercury). Sulphur: turned inside out by volcanoes (Io). Raw: never melted, as stony meteorites. Dark: raw, with water and carbon in it. Ice.
+    /// Carbon: graphite, silicon carbide and tar, where there was no oxygen left to make rock of. Metal: a core without its rock. Comet: dirty ice under a black crust.</summary>
+    public enum CrustKind { None, Granite, Basalt, Highlands, Iron, Sulphur, Raw, Dark, Ice, Carbon, Metal, Comet }
     /// <summary>Names and percent, most first.</summary>
     public readonly List<(string what, double pct)> All = new(), Crust = new(), Ices = new(), Air = new();
     public CrustKind Kind { get; private set; }
@@ -31,6 +32,9 @@ public sealed class Composition
         [CrustKind.Sulphur] = new[] { ("Oxygen", 43.0), ("Silicon", 19.0), ("Magnesium", 13.0), ("Iron", 11.0), ("Sulphur", 7.0), ("Calcium", 4.0), ("Aluminium", 2.2), ("Sodium", .5), ("Titanium", .2) },
         [CrustKind.Raw] = new[] { ("Oxygen", 37.0), ("Iron", 23.0), ("Silicon", 18.5), ("Magnesium", 14.9), ("Sulphur", 2.1), ("Nickel", 1.4), ("Calcium", 1.3), ("Aluminium", 1.1), ("Sodium", .6), ("Carbon", .1), ("Titanium", .06) },
         [CrustKind.Dark] = new[] { ("Oxygen", 43.2), ("Iron", 21.3), ("Silicon", 12.7), ("Magnesium", 11.5), ("Sulphur", 2.7), ("Carbon", 2.2), ("Hydrogen", 1.4), ("Calcium", 1.3), ("Nickel", 1.2), ("Aluminium", 1.1), ("Sodium", .4), ("Nitrogen", .15), ("Titanium", .05) },
+        [CrustKind.Carbon] = new[] { ("Carbon", 52.0), ("Silicon", 24.0), ("Iron", 8.0), ("Oxygen", 4.0), ("Magnesium", 3.0), ("Aluminium", 3.0), ("Sulphur", 2.0), ("Hydrogen", 1.6), ("Calcium", 1.2), ("Titanium", .8), ("Nitrogen", .4) },
+        [CrustKind.Metal] = new[] { ("Iron", 84.0), ("Nickel", 8.0), ("Oxygen", 3.0), ("Silicon", 2.0), ("Sulphur", 1.2), ("Magnesium", 1.0), ("Carbon", .3) },
+        [CrustKind.Comet] = new[] { ("Oxygen", 46.0), ("Carbon", 18.0), ("Hydrogen", 8.0), ("Silicon", 9.0), ("Iron", 8.0), ("Magnesium", 5.5), ("Nitrogen", 2.0), ("Sulphur", 2.0), ("Calcium", .6), ("Aluminium", .6) },
     };
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PlanetDef, Composition> made = new();
@@ -51,15 +55,15 @@ public sealed class Composition
         }
 
         // ---------- all of it
-        double km = d.RadiusE * PlanetDef.EarthKm, share = d.Kind == PlanetKind.Ice ? Math.Clamp(Vary(.48, .2), .2, .8) : d.Kind == PlanetKind.Water ? Vary(.32, .15) : 0, seas = Math.Min(.3, d.Water * Ocean / d.Mass); bool small = km < 250, dark = small && cold > 1.4 && d.Kind == PlanetKind.Rock;
-        double ices = Math.Max(share, dark ? Vary(.08, .4) : seas), dry = 1 - ices, carbon = dry * (dark ? .025 : cold > 2.7 ? Vary(.02, .5) : .0007), metal = small ? dry * Math.Max(.05, d.Iron * .4) : dry * d.Iron; double n2 = cold > 25 && d.Kind == PlanetKind.Ice ? ices * .03 : 0, other = cold > 9 ? ices * .06 : 0;
+        double km = d.RadiusE * PlanetDef.EarthKm, share = d.Kind == PlanetKind.Ice ? Math.Clamp(Vary(.48, .2), .2, .8) : d.Kind == PlanetKind.Water ? Vary(.32, .15) : 0, seas = Math.Min(.3, d.Water * Ocean / d.Mass); bool small = km < 250, metalled = d.Iron > .8, dark = cold > 1.4 && d.Kind == PlanetKind.Rock && !metalled && (d.Little ? d.Water > 0 || small : small);
+        double ices = Math.Max(share, dark ? d.Little && d.Water > 0 ? seas : Vary(.08, .4) : seas), dry = 1 - ices, carbon = d.Carbon > 0 ? dry * d.Carbon : dry * (dark ? .025 : cold > 2.7 ? Vary(.02, .5) : .0007), metal = small && !metalled ? dry * Math.Max(.05, d.Iron * .4) : dry * d.Iron; double n2 = cold > 25 && d.Kind == PlanetKind.Ice ? ices * .03 : 0, other = cold > 9 ? ices * .06 : 0;
         Put(All, "Rock", (dry - metal - carbon) * 100); Put(All, "Iron and nickel", metal * 100); Put(All, "Water", (ices - n2 - other) * 100); Put(All, "Ammonia and methane", other * 100); Put(All, "Nitrogen", n2 * 100); Put(All, "Carbon", carbon * 100); Done(All);
 
         // ---------- its crust
-        Kind = d.Kind == PlanetKind.Ice ? CrustKind.Ice : d.Kneaded > .3 ? CrustKind.Sulphur : d.Kneaded > .02 && d.Temp < 180 ? CrustKind.Ice : dark ? CrustKind.Dark : small ? CrustKind.Raw : d.Iron > .55 ? CrustKind.Iron : d.Plates ? CrustKind.Granite : d.Bar < 1e-4 && (d.IsMoon || d.Mass < .05) ? CrustKind.Highlands : CrustKind.Basalt;
+        Kind = d.Comet ? CrustKind.Comet : d.Kind == PlanetKind.Ice ? CrustKind.Ice : d.Carbon > 0 ? CrustKind.Carbon : metalled ? CrustKind.Metal : d.Little && !dark && !small ? CrustKind.Basalt : d.Kneaded > .3 ? CrustKind.Sulphur : d.Kneaded > .02 && d.Temp < 180 ? CrustKind.Ice : dark ? CrustKind.Dark : small ? CrustKind.Raw : d.Iron > .55 ? CrustKind.Iron : d.Plates ? CrustKind.Granite : d.Bar < 1e-4 && (d.IsMoon || d.Mass < .05) ? CrustKind.Highlands : CrustKind.Basalt;
         if (Kind == CrustKind.Ice)
         {   // ice as hard as rock; salt from a sea under it, dust that fell on it
-            double dust = d.Kneaded > .02 ? 2 : Vary(14, .6), salt = d.Kneaded > .02 ? 4 : 1; Put(Crust, "Rock dust", dust); Put(Crust, "Salts", salt); if (cold > 9) Put(Crust, "Ammonia", Vary(4, .4)); bool far = cold > 20 && Coldest(d) < 45; if (!far && d.Temp < 130) Put(Crust, "Carbon dioxide", Vary(2, .4)); if (far) { Put(Crust, "Nitrogen", Vary(22, .3)); Put(Crust, "Methane", 1); Put(Crust, "Carbon dioxide", 6); } Put(Crust, "Water ice", 100 - Crust.Sum(c => c.pct));
+            bool young = d.Kneaded > .02 || d.Cracked; double dust = young ? 2 : Vary(14, .6), salt = young ? 4 : 1; Put(Crust, "Rock dust", dust); Put(Crust, "Salts", salt); if (cold > 9) Put(Crust, "Ammonia", Vary(4, .4)); bool far = cold > 20 && Coldest(d) < 45; if (!far && d.Temp < 130) Put(Crust, "Carbon dioxide", Vary(2, .4)); if (far) { Put(Crust, "Nitrogen", Vary(22, .3)); Put(Crust, "Methane", 1); Put(Crust, "Carbon dioxide", 6); } Put(Crust, "Water ice", 100 - Crust.Sum(c => c.pct));
         }
         else
         {
@@ -71,7 +75,7 @@ public sealed class Composition
         // ---------- what lies frozen on it, where it is coldest
         double pole = Coldest(d); var air = Atmosphere.Of(d); double[] make = air.Make; double sum = Math.Max(1e-12, make.Sum()); double Part(int s) => air.Bar * make[s] / sum; bool any = d.Water > 0 || ices > 0 || d.Kind == PlanetKind.Ice || d.IsMoon || cold > 1.2 || d.Mass < .06;
         if (any && (d.Bar > 1e-4 ? pole < 273 : pole < 150)) Put(Ices, "Water ice", pole); if (d.Kneaded > .3 && pole < 125) Put(Ices, "Sulphur dioxide frost", pole);
-        if (d.Bar > 1e-4 ? pole < Frost(Part(Substance.CO2)) : cold > 2.7 && pole < 80 && d.Kneaded <= .02) Put(Ices, "Dry ice (carbon dioxide)", pole); if (d.Bar < 1e-4 && cold > 9 && pole < 75) Put(Ices, "Ammonia ice", pole); if (d.Bar < 1e-4 && cold > 20 && pole < 45) { Put(Ices, "Methane ice", pole); if (pole < 42) Put(Ices, "Nitrogen ice", pole); }
+        if (d.Bar > 1e-4 ? pole < Frost(Part(Substance.CO2)) : cold > 2.7 && pole < 80 && d.Kneaded <= .02 && !d.Cracked) Put(Ices, "Dry ice (carbon dioxide)", pole); if (d.Bar < 1e-4 && cold > 9 && pole < 75) Put(Ices, "Ammonia ice", pole); if (d.Bar < 1e-4 && cold > 20 && pole < 45) { Put(Ices, "Methane ice", pole); if (pole < 42) Put(Ices, "Nitrogen ice", pole); }
 
         // ---------- its air
         if (d.Bar >= 1e-4) { string[] n = { "Hydrogen", "Oxygen", "Nitrogen", "Argon", "Carbon dioxide" }; for (int i = 0; i < n.Length; i++) Put(Air, n[i], 100 * make[i] / sum); Done(Air); }
@@ -89,6 +93,6 @@ public sealed class Composition
     public string About => Kind switch
     {
         CrustKind.Granite => "Granite lands, basalt under the seas", CrustKind.Basalt => "Basalt: lava that cooled", CrustKind.Highlands => "Bright highlands, dark lava plains", CrustKind.Iron => "Thin rock over a big iron core", CrustKind.Sulphur => "Lava and sulphur from its volcanoes",
-        CrustKind.Raw => "Raw stone with bits of metal, never melted", CrustKind.Dark => "Dark raw stone with water and carbon", CrustKind.Ice => "Ice as hard as rock", _ => "No crust",
+        CrustKind.Raw => "Raw stone with bits of metal, never melted", CrustKind.Dark => "Dark raw stone with water and carbon", CrustKind.Ice => "Ice as hard as rock", CrustKind.Carbon => "Graphite, silicon carbide and tar", CrustKind.Metal => "Bare metal: a core without its rock", CrustKind.Comet => "A black crust over dirty ice", _ => "No crust",
     };
 }

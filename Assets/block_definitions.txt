@@ -22164,6 +22164,22 @@
                   ]
                 ],
                 "time": 20
+              },
+              {
+                "name": "GRAPHITE BROKEN UP FOR THE FIRE",
+                "in": [
+                  [
+                    "graphite",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "coal",
+                    64
+                  ]
+                ],
+                "time": 20
               }
             ],
             "burns": true
@@ -22461,6 +22477,22 @@
                   ]
                 ],
                 "time": 40
+              },
+              {
+                "name": "NICKEL IRON IN THE ARC FURNACE",
+                "in": [
+                  [
+                    "nickel_iron",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_steel_ingot",
+                    58
+                  ]
+                ],
+                "time": 200
               }
             ]
           }
@@ -45619,6 +45651,27 @@
                 ],
                 "steady": true,
                 "time": 60
+              },
+              {
+                "name": "SILICON CARBIDE PULLED APART",
+                "in": [
+                  [
+                    "silicon_carbide",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "silicon",
+                    36
+                  ],
+                  [
+                    "coal",
+                    36
+                  ]
+                ],
+                "steady": true,
+                "time": 600
               }
             ]
           }
@@ -46113,6 +46166,26 @@
                   9
                 ],
                 "time": 30
+              },
+              {
+                "name": "TAR (CARBON AND METHANE)",
+                "in": [
+                  [
+                    "tar",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "coal",
+                    24
+                  ]
+                ],
+                "liquid_out": [
+                  "liquid_methane",
+                  8
+                ],
+                "time": 60
               }
             ]
           }
@@ -46171,6 +46244,298 @@
             "default": 0
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "graphite",
+      "id": 481,
+      "name": "Graphite",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "graphite"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            58,
+            60,
+            66
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "graphite",
+              "count": 1
+            }
+          ],
+          "mass": 2200,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "silicon_carbide",
+      "id": 482,
+      "name": "Silicon Carbide",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "silicon_carbide"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            66,
+            92,
+            92
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "silicon_carbide",
+              "count": 1
+            }
+          ],
+          "mass": 3200,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 30
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "tar",
+      "id": 483,
+      "name": "Tar",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "tar"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            26,
+            22,
+            22
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "tar",
+              "count": 1
+            }
+          ],
+          "mass": 1200,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 6
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "nickel_iron",
+      "id": 484,
+      "name": "Nickel Iron",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "nickel_iron"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            148,
+            146
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "nickel_iron",
+              "count": 1
+            }
+          ],
+          "mass": 7800,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 40
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "geyser_vent",
+      "id": 485,
+      "name": "Geyser Vent",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "top": "geyser_vent",
+        "side": "packed_ice",
+        "bottom": "packed_ice"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            120,
+            170,
+            200
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "geyser_vent",
+              "count": 1
+            }
+          ],
+          "mass": 1400,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 10
+        },
+        "instance_state": {}
       }
     }
   ]

@@ -59,7 +59,7 @@ public static unsafe partial class Gpu
     sealed class Ring { public Buffer buf; public DeviceMemory mem; public byte* ptr; public ulong size, off; }
     static readonly List<Ring>[] rings = { new(), new() }; static readonly int[] ringCur = new int[FIF];
     static readonly Buffer[] ubo = new Buffer[FIF]; static readonly DeviceMemory[] uboMem = new DeviceMemory[FIF]; static readonly float*[] uboPtr = new float*[FIF];
-    public const int UBO_FLOATS = 2600; // (+ the sky's bodies: 48 + 256) (156 + the dry masks of vessels afloat: 80 + 4 + 2048, + the clouds' shadow map: 8)
+    public const int UBO_FLOATS = 2656; // (+ the sky's bodies: 48 + 256, rings and comets: 32 + 24) (156 + the dry masks of vessels afloat: 80 + 4 + 2048, + the clouds' shadow map: 8)
     static readonly List<GAlloc>[] pendFree = { new(), new() };
 
     // mesh heap

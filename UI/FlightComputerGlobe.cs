@@ -17,6 +17,7 @@ public static partial class UI
         ["Snowy Peaks"] = (236, 240, 246), ["Glacier Peaks"] = (198, 220, 236), ["Savanna"] = (168, 160, 82), ["Desert"] = (216, 198, 136), ["Oasis"] = (104, 158, 84), ["Badlands"] = (186, 104, 60), ["Red Canyon"] = (170, 84, 52),
         ["Mountains"] = (128, 130, 128), ["Stony Shore"] = (138, 138, 134), ["Beach"] = (222, 210, 160), ["Tropical Beach"] = (236, 222, 170), ["Volcano"] = (72, 58, 58),
         ["Dark Plains"] = (74, 72, 76), ["Dust Plains"] = (138, 134, 130), ["Highlands"] = (170, 168, 162), ["Red Desert"] = (176, 96, 56), ["Ice Plains"] = (206, 222, 236), ["Ice Uplands"] = (176, 204, 230), ["Dry Ice Cap"] = (232, 240, 246), ["Nitrogen Plains"] = (238, 222, 214), ["Sulphur Plains"] = (214, 190, 70), ["Tholin Dunes"] = (116, 66, 30), ["Methane Sea"] = (34, 22, 14), ["Methane Shore"] = (142, 88, 46),
+        ["Tar Flats"] = (30, 26, 26), ["Graphite Plains"] = (62, 64, 70), ["Iron Plains"] = (146, 142, 138), ["Comet Crust"] = (58, 52, 50), ["Geyser Field"] = (240, 246, 250),
     };
     static uint MapColour(V3 d, double width)
     {

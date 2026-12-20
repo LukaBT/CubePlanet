@@ -38,7 +38,7 @@ public static class OrbitAutopilot
     // ---------- can it? ----------
     public sealed class Verdict { public bool Ok; public string Why = ""; public OrbitPlan.Plan Plan; public double Dv, Have, Time, LongestBurn; public bool FromPad; public double Left => Have - Dv; }
     /// <summary>Is it standing on the ground (or barely off it)?</summary>
-    public static bool OnGround(Vessel v) => v.Asleep || v.ToWorld(v.CoM).Len - R < 5000 && v.Vel.Len < 50;
+    public static bool OnGround(Vessel v) => v.Asleep || v.ToWorld(v.CoM).Len - R < 5000 && v.Vel.Len < Math.Min(50, .4 * Math.Sqrt(PlanetBody.Mu / R)); // (round a small moon an orbit itself goes slower than 50 m/s: Enceladus 37, Psyche 29)
     /// <summary>Whether v can reach an orbit, with the reason when not. have: the speed its tanks give (m/s); extra: more it needs after (a landing).</summary>
     public static Verdict Look(Vessel v, OrbitPlan.Goal g, double have, double extra = 0)
     {

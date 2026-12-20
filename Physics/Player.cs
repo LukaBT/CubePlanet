@@ -115,6 +115,10 @@ public static class PlayerPhysics
             P.vu -= Math.Max(RealG * gs, SuitHold) * dt;
         }
         else { P.vu = Math.Max(-Fastest(P.p), P.vu - Gravity * gs * dt); if (jump && P.gnd) P.vu = JumpSpeed; }
+        if (!P.fly && !P.wet && Geysers.Any && Geysers.Push(P.p + g * .9, vh + g * P.vu, .7, .3, out _) is { Len2: > 0 } jet)
+        {   // in a geyser's jet: thrown up with it, where there is no air into free flight
+            V3 dv = jet * (dt / Geysers.Body); double up = M.Dot(dv, g); vh += dv - g * up; P.vu += up; if (P.vu > 2.5 && VesselPhysics.DensityAt(P.p) < SpaceAir) { StartSpace(vh + g * P.vu); if (P.space) return; }
+        }
         // climbing out of water like Minecraft: feet still in water, pushing against a wall (the bank) and jump held -> rise at climbing speed,
         // which lifts the feet over a 1 block high edge (the chest leaves the water earlier, so the swim lift alone stops too low)
         if (!P.fly && jump && feetWet && pushBlocked) P.vu = Math.Max(P.vu, 6);
@@ -226,7 +230,7 @@ public static class PlayerPhysics
         if (VesselPhysics.OnRails(P.p, 2) && push.Len2 == 0 && VesselPhysics.DensityAt(P.p) == 0) { n = 1; h = dt; }
         for (int i = 0; i < n; i++)
         {
-            double k = .5 * VesselPhysics.DensityAt(P.p) * P.vel.Len * SpaceCdA / m; V3 dv = push * h - P.vel * Math.Min(k * h, .5);
+            double k = .5 * VesselPhysics.DensityAt(P.p) * P.vel.Len * SpaceCdA / m; V3 dv = push * h - P.vel * Math.Min(k * h, .5); if (Geysers.Any) dv += Geysers.Push(P.p, P.vel, .7, .3, out _) * (h / Geysers.Body);
             if (VesselPhysics.OnRails(P.p, 2)) Kepler.Advance(ref P.rail, ref P.p, ref P.vel, dv, h, VesselPhysics.RailMu);
             else { P.rail = null; P.vel += VesselPhysics.GravityAt(P.p) * h + dv; P.p += P.vel * h; }
         }

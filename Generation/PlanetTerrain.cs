@@ -17,6 +17,8 @@ public static class PlanetTerrain
     static bool follow, haze; static Composition.CrustKind crust; static double dryIce; const double Nitrogen = 42;
     /// <summary>Is there water (or methane) to make rivers and lakes of?</summary>
     public static bool Wet => sea && (look == PlanetLook.Temperate || haze) && !plain; static bool plain;
+    /// <summary>Where geysers blow (terrain version 6; PlanetDef.Vents): the way to each from the middle. <see cref="Geysers"/> makes them blow.</summary>
+    public static V3[] Vents = Array.Empty<V3>(); static List<int>[] ventAt; static GeyserKind blows;
     struct Cone { public V3 At; public double R, H, Calm; }
     static Cone[] cones = Array.Empty<Cone>(); static List<int>[] coneAt; const int CG = 24;
 
@@ -27,7 +29,7 @@ public static class PlanetTerrain
         follow = World.TerrainV >= 4; haze = follow && p.Lakes > 0; crust = Composition.Of(p).Kind; { var air = Atmosphere.Of(p); dryIce = air.Bar > 1e-4 ? Frost.DryIceAt(Math.Max(1e-9, air.Bar * air.Make[Substance.CO2])) : 80; if (air.Bar > 1e-4 && air.Make[Substance.CO2] <= 0) dryIce = 0; }
         P = p; look = p.Look; sea = p.Sea > 0 || haze; life = p.Life; plates = p.Plates; double v = p.High; hm = Math.Max(24, p.Mountains * v); hv = p.Volcanoes * v; abyss = Math.Max(20, 4300 * v * Math.Clamp(Math.Sqrt(Math.Max(p.Water, .2)), .5, 2.5)); shelf = Math.Max(5, 140 * v); landH = hm * .085; rel = hm / 1920; small = Math.Min(1, R / 60000);
         mean = p.Temp - 273.15; spread = p.Spread; lapse = 6.5 / 1000 * Math.Min(1.4, p.Gravity / 9.81) / v; craters = p.Craters; ridgeL = Math.Max(260, hm * 2.8); Plates.Make(p.Seed, plates); Rivers.Clear(); cones = Array.Empty<Cone>(); coneAt = null;
-        moon = p.IsMoon; lump = p.Lump; hot = moon && p.Volcanic && look != PlanetLook.Lava; icy = moon && (p.Kind == PlanetKind.Ice || p.Temp < 180 && p.Kneaded is > .02 and <= .3); cracks = icy && p.Kneaded > .02 ? 1 : 0; pits = Array.Empty<(V3, double, double)>();
+        moon = p.Small; lump = p.Lump; hot = moon && p.Volcanic && look != PlanetLook.Lava; icy = moon && (p.Kind == PlanetKind.Ice || p.Temp < 180 && p.Kneaded is > .02 and <= .3); cracks = icy && (p.Kneaded > .02 || p.Cracked) ? 1 : 0; pits = Array.Empty<(V3, double, double)>(); Vents = Array.Empty<V3>(); ventAt = null; blows = World.TerrainV >= 6 ? p.Vents : GeyserKind.None; if (blows != GeyserKind.None) Mouths(p);
         if (moon) { hm = Math.Max(6, p.Mountains * v); abyss = Math.Min(abyss, hm * .5); rel = Math.Max(hm, 24) / 1920; dirt = new Random(p.Seed ^ 0xD127).NextDouble() * .6 - (cracks > 0 ? .5 : .3); }
         if (lump > 0) { Lumps(p); return; }
         // how high the sea stands: so much of the planet under it as it has water for
@@ -38,6 +40,36 @@ public static class PlanetTerrain
         Top = Math.Ceiling(Math.Max(hm, hv) * 1.04 + lift + 40); Low = sea ? -Math.Ceiling(abyss * 2.7) : 0;
         if (Wet) Rivers.Build((u, lw) => { double h = Ground(u, lw, out var g); return (h, Rain(u, h, g.l, lw)); });
     }
+    /// <summary>Where the geysers are: along the cracks of a skin of ice, anywhere on a frozen nitrogen world, on Io and on a comet.</summary>
+    static void Mouths(PlanetDef p)
+    {
+        var r = new Random(p.Seed ^ 0x6E75); int want = blows switch { GeyserKind.Water => 110, GeyserKind.Nitrogen => 70, GeyserKind.Sulphur => 60, _ => 12 }; var l = new List<V3>(); double apart = Math.Min(.12, 60 / R);
+        for (int i = 0; i < 60000 && l.Count < want; i++)
+        {
+            double y = r.NextDouble() * 2 - 1, a = r.NextDouble() * 2 * PI, q = Math.Sqrt(1 - y * y); V3 u = new(q * Math.Cos(a), y, q * Math.Sin(a)); if (blows == GeyserKind.Water && Crack(u.X * R, u.Y * R, u.Z * R, 0) < .8 || l.Any(o => (o - u).Len < apart)) continue; l.Add(u);
+        }
+        Vents = l.ToArray(); ventAt = new List<int>[6 * CG * CG]; double a0 = PI / 2 / CG, far = VentWide * 1.5 / R + a0;
+        for (int f = 0; f < 6; f++) for (int i = 0; i < CG; i++) for (int j = 0; j < CG; j++) { V3 c = GpA(f, -PI / 4 + (i + .5) * a0, -PI / 4 + (j + .5) * a0, 1); for (int q = 0; q < Vents.Length; q++) if ((Vents[q] - c).Len < far) (ventAt[(f * CG + i) * CG + j] ??= new()).Add(q); }
+    }
+    /// <summary>How far fresh snow lies round a geyser (m).</summary>
+    const double VentWide = 70;
+    static List<int> VentsBy(V3 u) { int f = FaceOf(u.X, u.Y, u.Z); double pn = M.Dot(u, Cube.N[f]), a0 = PI / 2 / CG; return ventAt[(f * CG + Math.Clamp((int)((Math.Atan2(M.Dot(u, Cube.U[f]), pn) + PI / 4) / a0), 0, CG - 1)) * CG + Math.Clamp((int)((Math.Atan2(M.Dot(u, Cube.V[f]), pn) + PI / 4) / a0), 0, CG - 1)]; }
+    /// <summary>The geyser nearest to u, if one is near (-1: none), and how far (m along the ground).</summary>
+    public static int VentNear(V3 u, out double d)
+    {
+        d = 1e9; int best = -1; if (ventAt == null || VentsBy(u) is not { } l) return -1; foreach (int i in l) { double q = (Vents[i] - u).Len * R; if (q < d) { d = q; best = i; } } return best;
+    }
+    /// <summary>How wide the columns are at this world's ground (m): 1 to 2, by its band.</summary>
+    static double Cell => PI / 2 * R / (((long)FC0 << bandOf(R)) * CS);
+    /// <summary>Round a geyser's mouth: a low cone of what it threw out, fresh over everything else.</summary>
+    static void Mouth(V3 u, double x, double y, double z, double lw, ref double H)
+    {
+        if (VentNear(u, out double d) < 0 || d > VentWide) return; H += 4.5 * Math.Exp(-d * d / 110) + 1.5 * Math.Exp(-d * d / 900);
+        if (d < .8 * Cell) { gB = 51; gT = GeyserVent; gF = PackedIce; gFD = 12; return; } if (d > VentWide * (.62 + .5 * Fb(x, y, z, 24, 3, 32, lw))) return; gB = 51;
+        gT = blows switch { GeyserKind.Sulphur => SulphurFrost, GeyserKind.Nitrogen => Fb(x, y, z, 14, 2, 33, lw) > .12 ? Tholin : NitrogenIce, GeyserKind.Comet => d < 20 ? DryIce : Snow, _ => Snow }; if (d < 12) { gF = gT; gFD = 3; }
+    }
+    /// <summary>Is there one of the long cracks here (over .35: in it)?</summary>
+    static double Crack(double x, double y, double z, double lw) => Math.Max(1 - Math.Abs(Fb(x, y, z, R * .3, 3, 36, lw)) * 32, 1 - Math.Abs(Fb(x, y, z, R * .13, 3, 37, lw)) * 48);
     /// <summary>A moon too small to pull itself round: longest towards its planet, shortest along its axis (so the tides turn it), lumps, up to three hollows
     /// nearly as wide as it is where something almost broke it.</summary>
     static void Lumps(PlanetDef p)
@@ -194,7 +226,8 @@ public static class PlanetTerrain
     {
         V3 u = new(ux, uy, uz); double H = Ground(u, lw, out var g), x = ux * R, y = uy * R, z = uz * R; Rivers.Level = double.NaN; Rivers.Edge = 1e9; gI = 0; gFD = 3;
         double T = Warmth(u, H, lw);
-        if (sea) { if (Wet) { double was = H; H = Rivers.Cut(u, H, lw); if (H < was - 3) g.steep *= .6; } if (haze) Haze(u, x, y, z, lw, ref H, T, ref g); else Living(u, x, y, z, lw, ref H, T, ref g); } else if (follow && look is not (PlanetLook.Lava or PlanetLook.Hothouse)) Made(u, x, y, z, lw, ref H, T, ref g); else Bare(u, x, y, z, lw, ref H, T, ref g);
+        if (sea) { if (Wet) { double was = H; H = Rivers.Cut(u, H, lw); if (H < was - 3) g.steep *= .6; } if (haze) Haze(u, x, y, z, lw, ref H, T, ref g); else Living(u, x, y, z, lw, ref H, T, ref g); } else if (follow && (look is not (PlanetLook.Lava or PlanetLook.Hothouse) || look != PlanetLook.Lava && crust >= Composition.CrustKind.Carbon)) Made(u, x, y, z, lw, ref H, T, ref g); else Bare(u, x, y, z, lw, ref H, T, ref g);
+        if (ventAt != null && lw < 40) Mouth(u, x, y, z, lw, ref H);
         gH = H;
     }
     /// <summary>Planets with seas.</summary>
@@ -272,16 +305,29 @@ public static class PlanetTerrain
     {
         double k = Fb(x, y, z, 260, 3, 35, lw), big = Fb(x, y, z, R * .25, 3, 39, lw), cliff = g.steep + .25 * Fb(x, y, z, 60, 2, 34, lw), K = T + 273.15, lat = Math.Abs(u.Y) + .03 * Fb(x, y, z, R * .06, 4, 40, lw), spot = Fb(x, y, z, 26, 2, 32, lw); gFD = 4;
         if (g.crater > 1 && (hot || look != PlanetLook.Barren)) { gB = 30; gT = Lava; gF = Basalt; gFD = 8; return; }
+        if (crust == Composition.CrustKind.Carbon)
+        {   // no oxygen was left to make rock of: graphite, silicon carbide where it broke open, and tar that ran into the low ground where it is warm enough to run
+            if (K is > 200 and < 520 && big + k * .6 + (lift - H) / (hm * .35) > .16 && cliff < .6) { gB = 47; gT = gF = Tar; gFD = 5; return; }
+            gB = 48; gT = cliff > .75 || k + spot * .25 > .2 || g.crater > 0 && spot > .3 ? SiliconCarbide : K < 200 && big > .05 ? Tholin : Graphite; gF = gT == SiliconCarbide ? SiliconCarbide : Graphite; return;
+        }
+        if (crust == Composition.CrustKind.Metal)
+        {   // a core without its rock: bare metal, thin dust in its hollows
+            gB = 49; gF = NickelIron; gFD = 3; gT = cliff > .55 || k + spot * .35 > -.02 ? NickelIron : P.Bar >= 1e-4 ? IronRegolith : DarkRegolith; return;
+        }
+        if (crust == Composition.CrustKind.Comet)
+        {   // what the sun left when the ice went: a crust blacker than coal, the ice showing where it broke
+            gB = 50; gF = cliff > .9 || k > .26 ? PackedIce : CarbonStone; gFD = 3; gT = cliff > .9 ? PackedIce : k > .26 ? spot > 0 ? DryIce : Snow : spot > .2 ? Tholin : spot < -.25 ? CarbonStone : DarkRegolith; return;
+        }
         if (hot)
         {   // turned inside out by its volcanoes: sulphur, white where its smoke froze, black rock round the vents
             double p2 = Fb(x, y, z, R * .07, 4, 36, lw); gB = 39; gF = Basalt; gFD = 3; gT = cliff > .9 || g.cone > .3 + .3 * k ? k > .1 ? Basalt : VolcanicAsh : p2 < -.2 ? SulphurFrost : p2 + big * .5 > .3 ? OrangeTerracotta : Sulphur; if (gT == Sulphur) { gF = Sulphur; gFD = 5; } return;
         }
         if (crust == Composition.CrustKind.Ice)
         {
-            gF = PackedIce; gFD = 12; if (K < Nitrogen && H < lift + hm * (.2 + .25 * k) && cliff < .7) { gB = 42; gT = gF = big > .34 && k > .1 ? Tholin : NitrogenIce; gFD = 10; if (gT == Tholin) gFD = 1; return; } // (nitrogen flows like a glacier and fills the low ground: Pluto's heart)
+            gF = PackedIce; gFD = 12; if (K < Nitrogen && H < lift + hm * (blows == GeyserKind.Nitrogen ? .06 + .2 * k - .35 * big : .2 + .25 * k) && cliff < .7) { gB = 42; gT = gF = big > .34 && k > .1 ? Tholin : NitrogenIce; gFD = 10; if (gT == Tholin) gFD = 1; return; } // (nitrogen flows like a glacier and fills the low ground: Pluto's heart)
             if (K < 48) { gB = 46; gT = cliff > .8 ? PackedIce : big > .2 && spot > -.1 ? Tholin : H > lift + hm * .3 || k > .05 ? MethaneIce : k < -.22 ? DryIce : PackedIce; if (gT is var q && q != PackedIce) { gF = gT == Tholin ? PackedIce : gT; gFD = 2; } return; }
             if (K < dryIce && lat > .8 && k > -.05 && cracks == 0 && cliff < .8) { gB = 41; gT = DryIce; gFD = 3; return; }
-            double ln = cracks > 0 ? Math.Max(1 - Math.Abs(Fb(x, y, z, R * .3, 3, 36, lw)) * 32, 1 - Math.Abs(Fb(x, y, z, R * .13, 3, 37, lw)) * 48) : 0; gB = cliff > .9 ? 46 : 34;
+            double ln = cracks > 0 ? Crack(x, y, z, lw) : 0; gB = cliff > .9 ? 46 : 34;
             gT = ln > .35 ? BrownTerracotta : cliff > .9 ? BlueIce : big * .9 + k * .5 + (moon ? dirt : 0) > .22 && g.crater == 0 ? DarkRegolith : k > .2 ? BlueIce : k > .02 ? PackedIce : Snow; if (gT == DarkRegolith) gFD = 2; return;
         }
         if (look == PlanetLook.Desert)
@@ -294,7 +340,7 @@ public static class PlanetTerrain
         }
         // no air: dust from a thousand million years of small impacts over the rock they broke; in the pits at the poles, where the sun never shines, ice
         if (lat > .965 && K < 400 && (g.crater > 0 || k < -.12) && cliff < .8) { gB = 34; gT = spot > 0 ? PackedIce : Regolith; gF = PackedIce; gFD = 5; return; }
-        bool mare = lump == 0 && big + (lift - H) / (hm * .4) + (moon ? .3 * u.Z + .03 : 0) > .42, dark = mare || crust is Composition.CrustKind.Dark or Composition.CrustKind.Iron or Composition.CrustKind.Basalt; int rock = mare ? Basalt : Strata.Upper;
+        bool mare = lump == 0 && big + (lift - H) / (hm * .4) + (P.IsMoon ? .3 * u.Z + .03 : 0) > .42, dark = mare || crust is Composition.CrustKind.Dark or Composition.CrustKind.Iron or Composition.CrustKind.Basalt; int rock = mare ? Basalt : Strata.Upper;
         gB = mare ? 32 : crust == Composition.CrustKind.Highlands ? 40 : 38; gT = cliff > .8 || k > .3 && spot > .1 ? rock : dark ? DarkRegolith : Regolith; gF = cliff > .8 ? rock : mare ? Basalt : gT; gFD = mare ? 6 : 5;
     }
     /// <summary>Planets without seas: rock, dust, sand, ice, lava.</summary>
@@ -321,7 +367,7 @@ public static class PlanetTerrain
                 }
                 if (icy)
                 {   // a skin of ice: clean or dark with dust by its age, the ever new one of a kneaded moon crossed by brown cracks
-                    double ln = cracks > 0 ? Math.Max(1 - Math.Abs(Fb(x, y, z, R * .3, 3, 36, lw)) * 32, 1 - Math.Abs(Fb(x, y, z, R * .13, 3, 37, lw)) * 48) : 0; gB = 34; gF = PackedIce; gFD = 24;
+                    double ln = cracks > 0 ? Crack(x, y, z, lw) : 0; gB = 34; gF = PackedIce; gFD = 24;
                     gT = ln > .35 ? BrownTerracotta : cliff > .9 ? BlueIce : big * .9 + k * .5 + dirt > .22 && g.crater == 0 ? VolcanicAsh : k > .2 ? BlueIce : k > .02 ? PackedIce : Snow; if (gT == VolcanicAsh) gFD = 2; return;
                 }
                 // dark plains of old lava in the low ground, grey dust elsewhere

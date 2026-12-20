@@ -15,6 +15,8 @@ public sealed class SkyBody
     /// <summary>How far it is (life-size km); its radius as an angle, as it is and as it is drawn (<see cref="Orrery.Shown"/>); how much of its disc is lit; 0..1 how
     /// much sun it gets (in its planet's shadow: nearly none); how bright it is as a point (astronomers' magnitudes: less is brighter, the full Moon -12.7).</summary>
     public double Km, Angle, Shown, Phase, Lit, Magnitude;
+    /// <summary>A giant's ring's axis (length 1); a comet: how far from its star (AU), its way along its orbit (both in the world's frame).</summary>
+    public V3 Axis, Going; public double Au;
     /// <summary>How much light it throws on the ground here (the full Moon on Earth: 1).</summary>
     public double Shine;
 }
@@ -34,7 +36,7 @@ public sealed class SkyBody
 /// </summary>
 public static class Orrery
 {
-    public const int Most = 16, Maps = 8, MapW = 512, MapH = 256; const double AU = 149.598e6, Deg = Math.PI / 180;
+    public const int Most = 16, Maps = 8, MapsAtStar = 20, MapW = 512, MapH = 256; const double AU = 149.598e6, Deg = Math.PI / 180;
     public static readonly List<SkyBody> Bodies = new();
     static PlanetDef own = new(), planet = new(); static SkyBody me; static bool star; static V3 eye;
     /// <summary>Is this the space round a star, between its planets (Travel)?</summary>
@@ -81,7 +83,7 @@ public static class Orrery
         double heat = planet.Star.Heat; double Black(double nm) => Math.Exp(.014388 / (nm * 1e-9) * (1 / 5772.0 - 1 / heat)); double r = Math.Pow(Black(610), .6), g = Math.Pow(Black(550), .6), b = Math.Pow(Black(465), .6), top = Math.Max(r, Math.Max(g, b)); SunColour = new(r / top, g / top, b / top);
         Step(new V3());
     }
-    static void Add(PlanetDef d, bool moon) { if (Bodies.Count < Most) Bodies.Add(new SkyBody(d, moon) { Colour = Plain(d) }); }
+    static void Add(PlanetDef d, bool moon) { Bodies.Add(new SkyBody(d, moon) { Colour = Plain(d) }); }
     /// <summary>The colour of one seen only as a point.</summary>
     internal static V3 Plain(PlanetDef d) => d.Kind == PlanetKind.Gas ? d.Mass < 40 && d.Temp < 120 ? new(.45, .65, .85) : new(.85, .72, .55) : d.Look switch { PlanetLook.Temperate => new(.45, .6, .85), PlanetLook.Frozen => new(.85, .9, .95), PlanetLook.Desert => new(.85, .5, .3), PlanetLook.Hothouse => new(.95, .88, .65), PlanetLook.Lava => new(.5, .25, .15), _ => d.Kind == PlanetKind.Ice ? new(.8, .85, .9) : new(.5, .48, .46) };
 
@@ -91,7 +93,7 @@ public static class Orrery
     /// <summary>On an oval orbit (radius 1) so far round by its mean speed: how far round it is, and how far out.</summary>
     internal static (double angle, double r) Round(double mean, double e)
     {
-        double E = mean; for (int i = 0; i < 12; i++) { double d = (E - e * Math.Sin(E) - mean) / (1 - e * Math.Cos(E)); E -= d; if (Math.Abs(d) < 1e-12) break; }
+        double E = mean; if (e > .6) { double m = Math.IEEERemainder(mean, 2 * Math.PI), lo = m - e, hi = m + e; for (int i = 0; i < 12; i++) { double c = (lo + hi) / 2; if (c - e * Math.Sin(c) < m) lo = c; else hi = c; } E = mean - m + (lo + hi) / 2; } /* (so oval that the quick way could miss: halved to near it first) */ for (int i = 0; i < 12; i++) { double d = (E - e * Math.Sin(E) - mean) / (1 - e * Math.Cos(E)); E -= d; if (Math.Abs(d) < 1e-12) break; }
         double half = Math.Floor(mean / (2 * Math.PI) + .5) * 2 * Math.PI; return (half + 2 * Math.Atan2(Math.Sqrt(1 + e) * Math.Sin((E - half) / 2), Math.Sqrt(1 - e) * Math.Cos((E - half) / 2)), 1 - e * Math.Cos(E));
     }
     /// <summary>A place on the planet's path's plane (E1, E2 across it, so far over it) in Q.</summary>
@@ -105,7 +107,11 @@ public static class Orrery
     }
     static double StartOf(PlanetDef d) => new SkyBody(d, false).Start; static double planetStart;
     /// <summary>The first hour after 0 at which it is spring there: when its world begins.</summary>
-    static double Equinox(PlanetDef d) { planetStart = StartOf(d); double m = (Math.PI / 2 - d.Oval - planetStart) / (2 * Math.PI); return (m - Math.Floor(m)) * d.YearHours; }
+    static double Equinox(PlanetDef d)
+    {
+        planetStart = StartOf(d); if (d.Comet) { double near = Math.Clamp(1.15 * Math.Sqrt(d.Star.Light), d.Distance * (1 - d.Oval) * 1.05, d.Distance), E = -Math.Acos(Math.Clamp((1 - near / d.Distance) / d.Oval, -1, 1)), q = (E - d.Oval * Math.Sin(E) - planetStart) / (2 * Math.PI); return (q - Math.Floor(q)) * d.YearHours; } // (a comet: on its way in, its ice beginning to go)
+        double m = (Math.PI / 2 - d.Oval - planetStart) / (2 * Math.PI); return (m - Math.Floor(m)) * d.YearHours;
+    }
     /// <summary>A moon on its way round its planet at an hour, in Q (life-size km).</summary>
     static V3 MoonQ(SkyBody b, double hours)
     {
@@ -150,6 +156,8 @@ public static class Orrery
             // its planet's shadow on a moon; which side of it faces here (a moon's the one to its planet, a planet's as it turns)
             double behind = -M.Dot(q, sunQ), side = b.IsMoon && behind > 0 ? (q + sunQ * behind).Len : 1e30; b.Lit = side > planetR + rad ? 1 : Math.Max(.03, M.Sm(planetR - rad, planetR + rad, side));
             b.Face = b.IsMoon ? M.Nrm(ToWorld(q)) * -1 : ToWorld(Turn(new V3(0, 0, 1), 2 * Math.PI * hours / b.Def.Day));
+            if (b.Def.Kind == PlanetKind.Gas) b.Axis = ToWorld(b.Host || b.IsMoon ? new V3(0, 1, 0) : Upright(Upright(new V3(0, 1, 0), b.Def.Tilt * Deg), -Tilt)); // (its own axis among the stars, seen from here)
+            if (b.Def.Comet) { V3 sunTo = Helio(b.Def, hours, b.Start, b.Lean); b.Au = sunTo.Len / AU; b.Going = M.Nrm(ToWorld(Helio(b.Def, hours + 2, b.Start, b.Lean) - sunTo)); }
             double from = b.IsMoon || b.Host ? SunKm : Helio(b.Def, hours, b.Start, b.Lean).Len, light = planet.Star.Light * Math.Pow(AU / from, 2) * Math.Pow(rad / b.Km, 2) * b.Phase * b.Lit * b.Grey * (b.Def.Kind == PlanetKind.Gas || b.Def.Bar > 5 ? .78 : .5); b.Shine = light / 4.4e-6; b.Magnitude = -12.7 - 2.5 * Math.Log10(Math.Max(1e-14, b.Shine));
         }
         Bodies.Sort((a, b) => b.Km.CompareTo(a.Km)); Eclipse = 0; Before = Lamp = null; V3 s1 = star ? Sky.SUN : M.Nrm(sun - see);
@@ -211,6 +219,9 @@ public static class Orrery
     public static double Turned => turn;
     public static double SunFor(double turned, PlanetDef p, double hours) { var keep = (planet, planetStart, Tilt); planet = p; planetStart = StartOf(p); Tilt = p.Tilt * Deg; double a = turned - Ascent(SeasonAt(hours, out _)); (planet, planetStart, Tilt) = keep; return a; }
 
+    /// <summary>A comet's tail (life-size km) when it is so far from its star: up to a third of the way from the Sun to Earth for a big one.</summary>
+    public static double TailKm(PlanetDef d, double au) { double a = Geysers.Near(au, d); return a <= 0 ? 0 : AU * (.03 + .3 * a) * Math.Clamp(Math.Pow(d.RadiusE * PlanetDef.EarthKm / 15, .35), .5, 1.3); }
+
     // ---------- what the shaders get (header.glsl: uSk0 .. uSk8, uBd)
     public static void Uniforms(float[] u, int at)
     {
@@ -224,12 +235,22 @@ public static class Orrery
             else if (World.Planet.IsMoon && air.T < 150) { blue = new(.42, .24, .07); pale = new(.8, .52, .2); dusk = new(.9, .4, .12); amb = new(.65, .45, .22); limb = new(.9, .55, .25); }
         }
         if (Atmosphere.Airless) amb = new(.085, .085, .09); // (shadows are lit by the ground alone)
-        V(0, SunColour * (SunBright * open), 2 * Math.Sin(SunShown / 2)); V(4, blue, Math.Min(Bodies.Count, Most)); V(8, pale, 0); V(12, dusk, 0); V(16, amb, 0); V(20, SunColour, open); V(24, limb, 0);
+        V(0, SunColour * (SunBright * open), 2 * Math.Sin(SunShown / 2)); V(4, blue, Math.Min(Bodies.Count, Most)); V(16, amb, 0); V(20, SunColour, open); V(24, limb, 0);
         double lamp = Lamp == null ? 0 : Math.Min(2.5, Math.Pow(Lamp.Shine, .35)); V(28, Lamp?.Dir ?? new V3(0, 1, 0), Lamp == null || Lamp.Shine < 1e-3 ? 0 : Lamp.Shown); V(32, new V3(.12, .16, .3) * (Lamp == null || Lamp.Shine < 1e-3 ? 0 : lamp), 0);
         V(36, AX, 0); V(40, AY, 0); V(44, AZ, 0); // (the stars stand still in Q)
-        for (int i = 0; i < Bodies.Count && i < Most; i++)
+        // the sixteen that are most to see: discs, then the brightest points, the farther first as they are
+        var see = Bodies; if (Bodies.Count > Most) { var best = Bodies.OrderBy(b => b.Shown >= .12 * Deg ? -1000 - b.Shown : b.Magnitude).Take(Most).ToHashSet(); see = Bodies.Where(best.Contains).ToList(); }
+        int rings = 0, comets = 0; for (int i = 0; i < see.Count && rings < 4; i++) if (see[i].Def.Kind == PlanetKind.Gas && see[i].Shown >= .12 * Deg && see[i].Def.Ring is { Thick: > 0 } r) { V(304 + rings * 8, see[i].Axis, i); V(308 + rings * 8, new V3(r.In, r.Out, r.Thick), 0); rings++; }
+        if (me == null && !star && own.Comet) { double a = Geysers.Near(SunKm / AU, own); if (a > 0) { V(336, new V3(0, 1, 0), -a); V(340, Sky.SUN * -1, 0); V(344, new V3(), 0); comets = 1; } }
+        foreach (var b in Bodies.Where(b => b.Def.Comet).OrderBy(b => b.Km)) if (comets < 2 && TailKm(b.Def, b.Au) is > 0 and var tail)
+            {
+                double au = b.Km / AU, a = Geysers.Near(b.Au, b.Def) * Math.Clamp(Math.Pow(b.Def.RadiusE * PlanetDef.EarthKm / 12, .4), .5, 1.4) * Math.Clamp(Math.Pow(1.2 / Math.Max(.05, au), .8), .06, 1.6), head = Math.Clamp(3e5 / b.Km, .0035, .05), far = Math.Min(tail / b.Km, 3);
+                V(336 + comets * 12, b.Dir, a); V(340 + comets * 12, b.Light * -far, head); V(344 + comets * 12, M.Nrm(b.Light * -1 - b.Going * .38) * (far * .7), 0); comets++;
+            }
+        V(8, pale, rings); V(12, dusk, comets);
+        for (int i = 0; i < see.Count && i < Most; i++)
         {
-            var b = Bodies[i]; int o = 48 + i * 16; bool dot = b.Shown < .12 * Deg; double lum = dot ? Math.Pow(Math.Clamp((5.5 - b.Magnitude) / 9, 0, 1), 1.5) * 4 : 1.15 / Math.Pow(b.Grey, 1.65) * b.Lit; // (a point: as bright as it looks; a disc: so that its lit side is bright, dark ones a little less)
+            var b = see[i]; int o = 48 + i * 16; bool dot = b.Shown < .12 * Deg; double lum = dot ? Math.Pow(Math.Clamp((5.5 - b.Magnitude) / 9, 0, 1), 1.5) * 4 : 1.15 / Math.Pow(b.Grey, 1.65) * b.Lit; // (a point: as bright as it looks; a disc: so that its lit side is bright, dark ones a little less)
             V(o, b.Dir, dot ? -1 : Math.Sin(Math.Min(b.Shown, 1.5))); V(o + 4, b.Light, b.Map); V(o + 8, b.Face, lum); V(o + 12, b.Colour, b.Def.Kind != PlanetKind.Gas && b.Def.Bar > .05 ? 1 : 0);
         }
     }
@@ -238,7 +259,7 @@ public static class Orrery
     /// <summary>Draws the bodies seen as more than a dot here (the world's own ground is made after: this uses the generator for each of them in turn).</summary>
     public static byte[][] Bake(out int layers)
     {
-        var l = Bodies.Where(b => Shown(Math.Asin(Math.Min(1, b.Def.RadiusE * PlanetDef.EarthKm / (star ? b.Def.GameReachKm * own.Scale : b.Host ? own.Round?.Km ?? planet.RadiusE * PlanetDef.EarthKm : b.IsMoon ? own.IsMoon ? Math.Abs(b.Def.Round.Km - own.Round.Km) : b.Def.Round.Km : b.Def.Distance == planet.Distance ? AU : Math.Abs(b.Def.Distance - planet.Distance) * AU)))) > .3 * Deg).OrderByDescending(b => b.Host).ThenByDescending(b => b.Angle).Take(Maps).ToList();
+        var l = Bodies.Where(b => Shown(Math.Asin(Math.Min(1, b.Def.RadiusE * PlanetDef.EarthKm / (star ? b.Def.GameReachKm * own.Scale : b.Host ? own.Round?.Km ?? planet.RadiusE * PlanetDef.EarthKm : b.IsMoon ? own.IsMoon ? Math.Abs(b.Def.Round.Km - own.Round.Km) : b.Def.Round.Km : b.Def.Distance == planet.Distance ? AU : Math.Abs(b.Def.Distance - planet.Distance) * AU)))) > .3 * Deg).OrderByDescending(b => b.Host).ThenByDescending(b => b.Angle).Take(star ? MapsAtStar : Maps).ToList();
         layers = Math.Max(1, l.Count); int n = 0; for (int s = MapW; s >= 4; s >>= 1) n++; var mips = new byte[n][]; for (int k = 0; k < n; k++) mips[k] = new byte[layers * (MapW >> k) * (MapH >> k) * 4];
         for (int i = 0; i < l.Count; i++)
         {

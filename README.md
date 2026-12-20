@@ -1319,6 +1319,31 @@ No coal, no air, often no water to be seen: three machines make what is needed o
 * Energies are shortened, as the aluminium cell's is: a real cell needs some 20 kWh for a kg of oxygen. No recipe makes mass.
 * For recipes (block definitions, "industry"): `"liquid_out": ["water", 7]`, and `"steady": true` for gas taken and given all the while. `RegolithTest`.
 
+## Dwarf planets, belts, comets, carbon and iron planets, rings, geysers (2026-12-20)
+
+New since `PlanetDef.Rules` 5 and terrain version 6; worlds made before keep their ground, and every universe's home planet is the one it was.
+
+* **Small bodies** (`PlanetDef.Little`) stand after a star's planets in its list, so planets keep their numbers. Round the Sun: Ceres, Vesta, Pallas, Hygiea, Psyche, Pluto (with Charon), Haumea, Makemake,
+  Eris and the comets Halley, Hale-Bopp and Tempel 2. Other stars have a belt of stones by the snow line if no planet is in the way, a belt of ice beyond the last planet, and one or two comets. All can
+  be begun on, flown to and teleported to. Like the planets they all go round in one plane. Belts are dots on the map; between the planets there are no loose stones to hit.
+* **Comets** go round on very oval orbits. Within 3.4 times Earth's distance (by their star's light) their ice goes: geysers on them, a haze round them, a blue tail of gas and a pale one of dust away from
+  the sun, in the sky and on the map. A new world on one begins on its way in.
+* **Carbon planets**: one star in fourteen was born with more carbon than oxygen. Its dead rock planets are graphite, silicon carbide and tar, with three times Earth's diamonds and no iron ore.
+  **Iron planets**: a core whose rock was knocked off, bare nickel iron; Psyche is one as small as an asteroid, with gold and nickel. Where something lives nothing is changed.
+* **Uses**: tar in the volatile oven gives 24 coal and 8 units of liquid methane, graphite in the smelter 64 coal, silicon carbide in the regolith cell 36 silicon and 36 coal, a block of nickel iron in the
+  refiner 58 ingots of nickel steel.
+* **Rings** (`PlanetDef.Ring`): Saturn's, thin ones round Uranus, and two in five of the other cold giants' (one in eight of the warm ones'). Drawn by sky.frag where the view meets their plane, with the
+  planet's shadow on them and theirs on it. They are only seen: a ship flies through. Moons go round in the same plane, so from most of them a ring is a thin line; Iapetus sees it open.
+* **Geysers** (`Energy/Geysers.cs`, where: `PlanetTerrain.Vents`): water from a sea under the ice (Europa, Enceladus and others like them), nitrogen by day (Triton, Pluto), sulphur dioxide (Io), a comet's
+  ices. Each blows for a while and rests. The jet pushes: one who steps into a mouth on Enceladus goes up some 400 m, a ship standing over it is lifted if it is light enough for the gravity there. A block
+  over the mouth stops it. What is in the pack doesn't count. A new world there begins in sight of one.
+* **Flying there**: the flight page lists them under the planets. Round comets and Psyche an orbit would go slower than some 30 m/s: the ship stops beside them instead (its course put right up to 14 times on
+  the way, the nearer the finer), TOUCH DOWN ON IT lands it, FLY AWAY leaves faster than it can be held. A moon in the way in (Charon) is passed through. Flown with a Starship from an orbit round Earth:
+  Tempel 2 and home 4.8 km/s, Psyche and home 4.9 km/s, Ceres 2.3 and Pluto 2.6 km/s one way.
+* Coming over a landing place by a small moon's ground the ship stays as high as the highest ground till it is near, then comes down in a cone (it flew into a hill on Enceladus).
+* Small cubes drawn far from the camera (explosions, geysers) lie at most 128 m from where their draw begins; farther ones get places of their own (they were squeezed to 128 m before).
+* For pictures (`CP_PLAY`): `geyser=off,up`, `comet=Name` (the day its tail is longest). `NewWorldsTest`.
+
 ## The sky of every world (2026-12-19)
 
 `Worlds/Orrery.cs` works out where the sun, planets and moons stand from their orbits and the days since the world began (`Sky.Day`, saved as "sky_day"); `sky.frag`

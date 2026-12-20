@@ -30,7 +30,8 @@ public static partial class Travel
     {
         var d = World.Planet; V3 s = Sky.SUN, u = new(s.X, 0, s.Z), y = new(0, 1, 0); u = M.Rot(u.Len > .1 && d.Kind != PlanetKind.Star ? M.Nrm(u) : new V3(1, 0, 0), y, .6); double r = World.R + MoonPilot.Usual(d);
         if (d.Kind == PlanetKind.Star) r = World.R * 11; else if (MoonPilot.Tiny(d)) { if (!World.Void) TerrainGen.Terrain(u.X, u.Y, u.Z, 0); return (u * (Math.Max(d.GameRadius + MoonPilot.Usual(d), (World.Moon?.Far(u) ?? World.R + TerrainGen.gH) + 100) + room), new V3()); }
-        return (u * r, M.Cross(y, u) * Math.Sqrt(PlanetBody.Mu / r));
+        if (d.Ring.Thick > 0) { r = World.R * 3.4; u = M.Nrm(u + y * .42); } // (over its rings and outside them, where they are seen whole)
+        return (u * r, M.Nrm(M.Cross(y, u)) * Math.Sqrt(PlanetBody.Mu / r));
     }
 
     /// <summary>To that body, alone or with the ship one sits in. False: it could not (a note says why), everything is as it was.</summary>

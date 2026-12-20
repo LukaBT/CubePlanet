@@ -1487,6 +1487,21 @@
     },
     {
       "name": "volatile_oven_front"
+    },
+    {
+      "name": "graphite"
+    },
+    {
+      "name": "silicon_carbide"
+    },
+    {
+      "name": "tar"
+    },
+    {
+      "name": "nickel_iron"
+    },
+    {
+      "name": "geyser_vent"
     }
   ]
 }

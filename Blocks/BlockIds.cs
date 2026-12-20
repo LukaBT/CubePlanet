@@ -19,6 +19,8 @@ public static partial class Blocks
     public static int HornCoralFan, Oil, OilShale, TinOre, LeadOre, ZincOre, NickelOre, IlmeniteOre, Bauxite;
     /// <summary>The ground of worlds without life, by what they are made of (terrain version 4), and the ices that don't last in the warm (<see cref="Frost"/>).</summary>
     public static int Regolith, DarkRegolith, IronRegolith, Anorthosite, Chondrite, CarbonStone, Sulphur, SulphurFrost, DryIce, NitrogenIce, MethaneIce, Tholin, LiquidMethane, MeteoricIron;
+    /// <summary>Carbon and iron planets, and the mouth of a geyser (terrain version 6).</summary>
+    public static int Graphite, SiliconCarbide, Tar, NickelIron, GeyserVent;
 
     // box-model examples (phase 3)
     public static int OakSlab, StoneSlab, CobblestoneSlab, OakStairs, StoneBrickStairs, OakFence;
@@ -60,6 +62,6 @@ public static partial class Blocks
         Lavender = r.Id("base:lavender"); Bamboo = r.Id("base:bamboo"); SweetBerryBush = r.Id("base:sweet_berry_bush"); Seagrass = r.Id("base:seagrass");
         Kelp = r.Id("base:kelp"); SeaPickle = r.Id("base:sea_pickle"); TubeCoralFan = r.Id("base:tube_coral_fan"); BrainCoralFan = r.Id("base:brain_coral_fan");
         BubbleCoralFan = r.Id("base:bubble_coral_fan"); FireCoralFan = r.Id("base:fire_coral_fan"); HornCoralFan = r.Id("base:horn_coral_fan"); Oil = r.Id("base:oil"); OilShale = r.Id("base:oil_shale");
-        Regolith = r.Id("base:regolith"); DarkRegolith = r.Id("base:dark_regolith"); IronRegolith = r.Id("base:iron_regolith"); Anorthosite = r.Id("base:anorthosite"); Chondrite = r.Id("base:chondrite"); CarbonStone = r.Id("base:carbon_stone"); Sulphur = r.Id("base:sulphur"); SulphurFrost = r.Id("base:sulphur_frost"); DryIce = r.Id("base:dry_ice"); NitrogenIce = r.Id("base:nitrogen_ice"); MethaneIce = r.Id("base:methane_ice"); Tholin = r.Id("base:tholin"); LiquidMethane = r.Id("base:liquid_methane"); MeteoricIron = r.Id("base:meteoric_iron"); Frost.Build();
+        Regolith = r.Id("base:regolith"); DarkRegolith = r.Id("base:dark_regolith"); IronRegolith = r.Id("base:iron_regolith"); Anorthosite = r.Id("base:anorthosite"); Chondrite = r.Id("base:chondrite"); CarbonStone = r.Id("base:carbon_stone"); Sulphur = r.Id("base:sulphur"); SulphurFrost = r.Id("base:sulphur_frost"); DryIce = r.Id("base:dry_ice"); NitrogenIce = r.Id("base:nitrogen_ice"); MethaneIce = r.Id("base:methane_ice"); Tholin = r.Id("base:tholin"); LiquidMethane = r.Id("base:liquid_methane"); MeteoricIron = r.Id("base:meteoric_iron"); Graphite = r.Id("base:graphite"); SiliconCarbide = r.Id("base:silicon_carbide"); Tar = r.Id("base:tar"); NickelIron = r.Id("base:nickel_iron"); GeyserVent = r.Id("base:geyser_vent"); Frost.Build();
     }
 }
