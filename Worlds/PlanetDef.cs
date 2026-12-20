@@ -69,8 +69,8 @@ public sealed record PlanetDef
     /// <summary>The rules it was made by, kept with its world: 1 at first, 2 since the universe has moons (small bodies as dense as big ones, see
     /// <see cref="RadiusE"/>), 3 since ground follows what a body is made of (terrain version 4): bright ice throws sunlight back, cold worlds are as warm at their poles as their
     /// equators, methane lies in lakes; 4 since its ores follow too (terrain version 5, OreRules); 5 since there are carbon and iron planets, dwarf planets, asteroids and comets, and geysers
-    /// (terrain version 6).</summary>
-    public const int RulesNow = 5;
+    /// (terrain version 6); 6 since there is uranium ore (terrain version 7).</summary>
+    public const int RulesNow = 6;
     public int Rules { get; init; } = RulesNow;
 
     // ---------- what follows
@@ -130,7 +130,7 @@ public sealed record PlanetDef
         }
     }
     /// <summary>The version of the ground a new world on it gets: 3 (Generation/PlanetTerrain) before the ground followed what a body is made of, 4 then, 5 since its ores do (OreRules), 6 since there are geysers and small bodies that are no moons.</summary>
-    public int Terrain => Rules >= 5 ? 6 : Rules == 4 ? 5 : Rules == 3 ? 4 : 3;
+    public int Terrain => Rules >= 6 ? 7 : Rules == 5 ? 6 : Rules == 4 ? 5 : Rules == 3 ? 4 : 3;
     double Cold => Distance / Math.Sqrt(Math.Max(Star.Light, 1e-9));
     /// <summary>A skin of ice: how much sunlight it throws back (0: no such skin). Ever new ice is bright (Europa), fresh frost brighter (Triton), old ice dark with dust (Callisto).</summary>
     double Bright => Rules < 3 || !(Kind == PlanetKind.Ice || IsMoon && Kneaded is > .02 and <= .3 && Bare(Sunlight, .12) < 180) || Comet ? 0 : Kneaded > .02 || Cracked ? .6 : Cold > 20 ? .7 : .35;

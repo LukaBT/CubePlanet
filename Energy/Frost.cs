@@ -34,7 +34,19 @@ public static class Frost
     {
         long now = Environment.TickCount64; if (now - last.when > 4000 || (p - last.at).Len > 24) last = (Climate.At(p).T, Atmosphere.Outside(p.Len).Bar, p, now); return last.t > BoilsAt(DEFS[liquid].IdName, last.bar);
     }
-    internal static void Forget() { last = default; lock (going) { going.Clear(); asked.Clear(); } }
+    static readonly Dictionary<long, (double rate, long when)> places = new();
+    /// <summary>How fast liquid water put down there freezes (a block's chance a second), or boils away (less than 0); 0: it stays. Asked of each chunk once in ten seconds. Under -20 C it
+    /// freezes while one looks on; in a milder frost ice grows far too slowly to see. Below 0.006 bar there is no liquid water: boiling, it freezes. In a room the room's air counts.</summary>
+    internal static double WaterAt(WC c)
+    {
+        long k = ck(c.b, c.F, c.X >> 5, c.Y >> 5, c.Z >> 5), now = Environment.TickCount64; if (!places.TryGetValue(k, out var p) || now - p.when > 10000)
+        {
+            if (places.Count > 4000) places.Clear(); V3 at = new BlockPos(false, c.b, c.F, c.X, c.Y, c.Z).Center; places[k] = p = (Rate(Atmosphere.Outside(at.Len).Bar, Climate.At(at).T), now);
+        }
+        if (p.rate == 0) return 0; return Beside(new BlockPos(false, c.b, c.F, c.X, c.Y, c.Z)) is { Leaking: false } room ? Rate(room.Bar, room.Temp) : p.rate;
+    }
+    static double Rate(double bar, double t) => bar < .0061 ? .3 : t < 253 ? Math.Clamp((253 - t) / 1600, .01, .15) : t > VesselWater.BoilingK(bar) ? -2 : 0;
+    internal static void Forget() { last = default; places.Clear(); lock (going) { going.Clear(); asked.Clear(); } }
 
     sealed class Block { public BlockPos At; public double Left = 1; public int Id; }
     static readonly Dictionary<long, Block> going = new(); static readonly List<BlockPos> asked = new(); static double clock;

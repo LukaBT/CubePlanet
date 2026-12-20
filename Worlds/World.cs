@@ -21,7 +21,7 @@ public static class World
     public static int SEEDV = 1;
     /// <summary>The terrain generator's version this world was made with (world.json "terrain"; none: 1). A world keeps its own: only its edited chunks
     /// are saved, so a changed generator would put other ground beside what was built.</summary>
-    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 6, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
+    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 7, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
     /// <summary>What the planet is (terrain version 3: its ground is made from it; before: an Earth of this radius).</summary>
     public static PlanetDef Planet = new();
     /// <summary>No ground here: round a giant or a star (PlanetDef.NoGround). Nothing but ships, the sky and gravity.</summary>
@@ -37,7 +37,7 @@ public static class World
     /// machines, water, power lines, tanks, elevators. The caller saves the world first.</summary>
     public static void Leave()
     {
-        Started = false; TimeWarp.Reset(); HeatNear.Reset(); Frost.Forget();
+        Started = false; TimeWarp.Reset(); HeatNear.Reset(); Frost.Forget(); WaterSim.Forget(); CoolingLoop.Reset(); ReactorBehavior.Reset(); SteamTurbineBehavior.Reset(); Radiation.Known.Clear();
         ChunkWorkers.SetGenList(Array.Empty<Chunk>()); ChunkWorkers.SetMeshList(Array.Empty<Chunk>());
         try { ChunkLoader.scanTask?.Wait(); } catch { }
         ChunkLoader.scanTask = null; ChunkLoader.pending.Clear(); ChunkLoader.pi = 0; ChunkLoader.lastScan = new V3(1e9, 0, 0);
@@ -77,7 +77,7 @@ public static class World
         }
         Ground4();
         if (terrain >= 3) { PlanetTerrain.Make(Planet, sky); HMAX = PlanetTerrain.Top; HA = Math.Acos(R / (R + HMAX)) + .02; if (sky) return; } // (sky: only to draw it as it looks from another world, Orrery.Bake)
-        Orrery.Make(Planet);
+        Orrery.Make(Planet); WaterSim.Forget();
         BC = bandOf(R + HMAX + 2) + 1; OUTER = CORE << BC; bands.Clear();
         for (int b = 0; b < BC; b++) { int fc = FC0 << b, cols = fc * CS; bands.Add(new Band { b = b, fc = fc, cols = cols, rows = (CORE / CS) * (1 << b) * CS, inner = CORE << b, d = PI / 2 / cols }); }
         lodDelta = bands[bandOf(R)].d; spd = 1;
@@ -89,8 +89,8 @@ public static class World
     /// <summary>The liquid and the rock of this world: by what it is made of since terrain version 4, water and stone before.</summary>
     static void Ground4()
     {
-        bool own = TerrainV >= 4, lakes = own && Planet.Lakes > 0, wet = !own || Planet.Sea > 0; SeaId = lakes ? LiquidMethane : Water; CaveId = wet ? Water : lakes ? LiquidMethane : 0; CaveLava = !own || Planet.Volcanic || Planet.Look == PlanetLook.Lava; WAT[Water] = true; if (LiquidMethane > 0) WAT[LiquidMethane] = lakes;
-        Ores.Here = TerrainV >= 5 ? OreRules.Veins(Planet) : null;
+        bool own = TerrainV >= 4, lakes = own && Planet.Lakes > 0, wet = !own || Planet.Sea > 0; SeaId = lakes ? LiquidMethane : Water; CaveId = wet ? Water : lakes ? LiquidMethane : 0; CaveLava = !own || Planet.Volcanic || Planet.Look == PlanetLook.Lava; WAT[Water] = !lakes; if (LiquidMethane > 0) WAT[LiquidMethane] = lakes; /* (the water shader draws one liquid a world: its sea's. Water put down on a methane world was drawn as methane, one surface with the lake) */
+        Ores.Here = TerrainV >= 5 ? OreRules.Veins(Planet).Where(v => TerrainV >= 7 || v.Id != UraniumOre).ToArray() : null; // (uranium only in the ground of version 7, whatever the planet's rules)
         (Strata.Upper, Strata.Lower) = !own || Planet.Sea > 0 || Planet.Life ? (Stone, Deepslate) : Planet.Look == PlanetLook.Lava ? (Basalt, Basalt) : Composition.Of(Planet).Kind switch
         {
             Composition.CrustKind.Granite => (Stone, Deepslate), Composition.CrustKind.Highlands => (Anorthosite, Basalt), Composition.CrustKind.Ice => (PackedIce, PackedIce), Composition.CrustKind.Raw => (Chondrite, Chondrite), Composition.CrustKind.Dark => (CarbonStone, CarbonStone), Composition.CrustKind.Carbon => (Graphite, SiliconCarbide), Composition.CrustKind.Metal => (NickelIron, NickelIron), Composition.CrustKind.Comet => (PackedIce, PackedIce), _ => (Basalt, Deepslate),

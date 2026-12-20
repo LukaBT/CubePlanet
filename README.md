@@ -1369,6 +1369,43 @@ New since `PlanetDef.Rules` 5 and terrain version 6; worlds made before keep the
 * Small cubes drawn far from the camera (explosions, geysers) lie at most 128 m from where their draw begins; farther ones get places of their own (they were squeezed to 128 m before).
 * For pictures (`CP_PLAY`): `geyser=off,up`, `comet=Name` (the day its tail is longest). `NewWorldsTest`.
 
+## Nuclear power, radiation, water in the cold (2026-12-20)
+
+**Water where it can't stay liquid** (`WaterSim.Cold`, `Frost.WaterAt`): water put down under -20 C freezes, the colder the quicker (some ten seconds on Titan), and where the air is under 0.006 bar
+(Mars, the Moon) at any temperature: boiling, it freezes. A block of ice takes a block of water; what ran apart near it is drawn in, a last thin film goes as frost. In a milder frost ice grows too
+slowly to see. The ground's own seas and rivers stay as they were made, worlds of before (no world of their own) are left alone. On a methane world the water shader draws the methane, water is drawn as
+water: before, water put into Titan's lake was drawn as methane and joined its surface (it was still water, sinking to the bottom). Under it the screen turns the colour of what one is in.
+
+**Radiation** (`Energy/Radiation.cs`), beside pressure and temperature under the compass, everywhere: green, yellow from 100 uSv/h, red where 5 Sv would come in less than a day; on the map
+"RADIATION ON IT". It only shows; nobody is harmed. Measured against: Earth's ground 0.11 uSv/h, the Moon 60 (57), Mars 27 (28), Io 1.48 Sv/h (1.5), Europa 223 mSv/h (225), Ganymede 3.3 mSv/h.
+* Cosmic rays, 77 uSv/h between the planets: the ground under one hides half, air by its weight overhead (Mars's half, Earth's all but a thousandth), a magnetic field most of the rest, at the equator
+  more. Rock overhead: a fifth left a metre. Belts round a planet with a field (Jupiter's fed by Io, a lighter giant's far weaker; Earth's begin over the air, so low orbits are under them, as
+  really). The star's particles with the square of the distance. The rock (granite most, ice none), uranium ore close by.
+* What gives it off (`IRadiant`): reactors running (2 million Sv/h a metre from a block of fuel at full power) or shut down, used fuel, a melted core, radioisotope generators, small reactors. Through
+  whatever lies between: 40 g/cm^2 take it to a third, so a reactor's steel wall leaves a twenty-thousandth and two metres of concrete a hundred-thousandth more.
+
+**Reactors of any size** (`Energy/Reactor.cs`): no multiplier on any of it.
+* The core is a closed room of reactor blocks (only the faces count, as for rooms): fuel, isotope targets and water inside; reactor walls, control rods, reactor pumps, steam generators and the
+  controller in its walls. What it can do follows from what it holds: one block of fuel or a hundred by the same rules. A block of fuel: 100 MW of heat for four years. Control rods: one for every 8.
+  Pumps and steam generators: 200 MW each. 3 x 3 x 3 fuel: 2.7 GW of heat, some 900 MW of electricity.
+* The controller (front out, back to the core): START, at most so many % of full power; the rods follow what the turbines take and keep the water at about 300 C. It fills with water through a
+  liquid pipe at a pump or at its front, from a tank or a cooling water intake (13.5 t for 27 blocks of fuel); started before that, it waits. Pumps need 400 kW each, a battery to start.
+* Shut down, what fission left behind still gives heat: 6 % at once, 1 % after hours. The steam then goes past the turbines straight into their condensers; hot water rising by itself carries 2 %.
+  What is left over boils the water away (a relief valve over 347 C), and the fuel melts at 1,230 C: ruined, it shines for ever, it does not explode. Unless that is switched off, the controller
+  shuts down when too hot, short of water, or when the pumps lose power.
+* **Steam turbines**, 10 MW a block, in a row; steam pipes from the steam generators, liquid pipes to the cooling. Each has its own transformer (`IAnyVoltage`): any cable voltage. What share of
+  the heat becomes electricity follows from the cold end: 34 % into a river, 32 % with cooling towers, 17 % with radiator panels (they must run hot to stay small).
+* **Cooling** (`Energy/CoolingLoop.cs`), shared by everything on one loop of liquid pipes, the coldest first: a cooling water intake in a river, a lake or the sea (70 MW for 150 kW; in a pool
+  somebody filled it boils it away), cooling towers (20 MW for 100 kW and 9 kg of water a second, needing air), radiator panels of 3 x 3 m (31 kW from a turbine, 57 kW from a small reactor, the
+  only way in a vacuum: 5,000 of them for a block of fuel at full power, so in space run it low or use small reactors).
+* **Small reactor**: one block, 1 MW for ten years, runs at 630 C; cools itself in air (by its density: a fiftieth on Mars) or water, otherwise by liquid pipes (60 panels in a vacuum). Too small to melt.
+* **Radioisotope generator**: 8 kg of plutonium-238, 300 W day and night for decades (half after 88 years), 4.5 kW of heat into a ship's room. Plutonium-238 from isotope targets put among the
+  fuel: spare neutrons, 4 kg in a target, at best a kilogram for 22 GWh of heat (sped up by the world's multiplier: no energy can be won that way round).
+* **Fuel**: uranium ore (since terrain version 7, `PlanetDef.Rules` 6; Earth as much as tin, Mars a sixth, the Moon a twentieth, icy moons none; worlds of before keep their ground) -> jaw crusher ->
+  ore concentrator (acid leaching: yellowcake) -> enrichment centrifuges (to 4.5 % U-235, 77 MWh real a batch) -> assembler: a block of fuel takes 100 blocks of ore. Used fuel comes back as spent fuel.
+* Everything may go on ships and stations. `--demonuclear NAME [--demosecs S]`: one block of fuel, four turbines, four towers, a tank, batteries as the load, a small reactor, a generator.
+  `ColdWaterTest`, `NuclearTest`.
+
 ## The sky of every world (2026-12-19)
 
 `Worlds/Orrery.cs` works out where the sun, planets and moons stand from their orbits and the days since the world began (`Sky.Day`, saved as "sky_day"); `sky.frag`

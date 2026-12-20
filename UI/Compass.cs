@@ -27,7 +27,7 @@ public static partial class UI
         Text(label, sx, ly, S * 1.1, r, g, b, a, true); Text(sub, sx, ly + (sy > h / 2 && !on ? -14 * S : 14 * S), S * .8, r, g, b, a * .8f, true);
     }
     static readonly string[] BN8 = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
-    static string airText, roomText; static int airFrame = -100; static bool shaded;
+    static string airText, roomText, raysText; static int raysFrame = -100; static int airFrame = -100; static bool shaded;
     /// <summary>Is the sun hidden here by what stands near (a wall, a roof, a hill)?</summary>
     internal static bool Shade(V3 p) { for (double s = 1.2; s < 60; s += s < 12 ? .8 : 3) { V3 q = p + Sky.SUN * s; int b = World.Rock ? 0 : BlockAccess.GetAt(q.X, q.Y, q.Z); if (b > 0 && AIRT[b]) return true; if (World.Rock && LooseMoon.Here is { } m) { m.CellAtLocal(m.ToLocal(q), out int x, out int y, out int z); if (m.Get(x, y, z) != 0) return true; } } return false; }
     /// <summary>The air where the camera is (a sealed room's gas, else the planet's air at that height) and its temperature, looked up every
@@ -68,7 +68,9 @@ public static partial class UI
     /// <summary>Air pressure and the time warp under the compass.</summary>
     static void DrawAirAndWarp(double y)
     {
-        Text(AirLine(), W / 2.0, y, S * .8, .78f, .9f, 1, .95f, true);
+        string line = AirLine(); if (raysText == null || (uint)(ChunkLoader.frameNo - raysFrame) >= 12) { raysFrame = ChunkLoader.frameNo; raysText = Radiation.Line(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); }
+        // (beside pressure and temperature: green as on Earth, yellow where an astronaut counts his days, red where one counts hours)
+        double tw = TextW(line + "  ", S * .8), all = tw + TextW(raysText, S * .8), x0 = (W - all) / 2; float hot = Radiation.Now < 100 ? 0 : Radiation.Now < 5e6 / 24 ? 1 : 2; Text(line, x0, y, S * .8, .78f, .9f, 1, .95f); Text(raysText, x0 + tw, y, S * .8, hot == 0 ? .7f : 1, hot == 0 ? 1 : hot == 1 ? .88f : .42f, hot == 0 ? .72f : .35f, .95f);
         if (roomText != null) { y += 11 * S; bool leak = roomText.Contains("LEAKING"); Text(roomText, W / 2.0, y, S * .75, 1, leak ? .45f : .9f, leak ? .4f : .75f, .95f, true); }
         if (TimeWarp.Text is { } wt) Text(wt, W / 2.0, y + 13 * S, S * .9, 1, .85f, .3f, 1, true);
     }

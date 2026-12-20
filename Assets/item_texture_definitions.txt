@@ -290,6 +290,21 @@
     },
     {
       "name": "titanium_oxide"
+    },
+    {
+      "name": "crushed_uranium_ore"
+    },
+    {
+      "name": "uranium_concentrate"
+    },
+    {
+      "name": "enriched_uranium"
+    },
+    {
+      "name": "depleted_uranium"
+    },
+    {
+      "name": "plutonium_238"
     }
   ]
 }

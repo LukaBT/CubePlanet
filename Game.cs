@@ -785,7 +785,7 @@ public class Game : GameWindow
         Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
         if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
-        if (ChunkLoader.frameNo % 6 == 0) UI.underwater = Blocks.Wet(BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z)) && !Buoyancy.DryAt(new V3(Camera.C.x, Camera.C.y, Camera.C.z));
+        if (ChunkLoader.frameNo % 6 == 0 && BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z) is var eye) UI.underwater = (UI.underMethane = eye == Blocks.LiquidMethane) | Blocks.Wet(eye) && !Buoyancy.DryAt(new V3(Camera.C.x, Camera.C.y, Camera.C.z));
         // block editing
         editT -= dt; bool L = Captured && Program.Bench == 0 && MouseState.IsButtonDown(MouseButton.Left), Rt = Captured && Program.Bench == 0 && MouseState.IsButtonDown(MouseButton.Right);
         if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }

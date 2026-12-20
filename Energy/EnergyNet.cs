@@ -168,8 +168,9 @@ public static class EnergyNet
         var wiresAt = new Dictionary<long, List<Wires.Link>>();
         foreach (var l in Wires.Links) { foreach (var p in new[] { l.A, l.B }) { if (!wiresAt.TryGetValue(p.Key, out var ls)) wiresAt[p.Key] = ls = new(); ls.Add(l); } l.Flow = l.LossNow = 0; }
         var q = new Queue<int>();
-        foreach (var e in BlockStates.entities.Values.ToArray())
+        Radiation.Known.Clear(); foreach (var e in BlockStates.entities.Values.ToArray())
         {
+            if (BEH[e.BlockId] is IRadiant) Radiation.Known.Add(e);
             if (MachineOf(e) == null || NetOf.ContainsKey(e.Pos.Key)) continue; // machines in unloaded land take part too (GridCache)
             // the network this machine belongs to: flood through cables, machines, transformers (front / back only), anchors and their wires
             var net = new Net(); var b = new Build(); var node = new List<int>(); var done = new HashSet<int>();
@@ -289,7 +290,7 @@ public static class EnergyNet
         var plans = s.plans; s.fix = s.dis = s.dem = s.flex = s.sin = s.sout = s.dst = 0; s.loads.Clear();
         for (int i = 0; i < n; i++)
         {
-            if (s.level[s.node[i]] != 1) { WrongVoltage[net.Machines[i].Pos.Key] = s.level[s.node[i]]; continue; } // machines run on LV only
+            if (s.level[s.node[i]] != 1 && BEH[net.Machines[i].BlockId] is not IAnyVoltage) { WrongVoltage[net.Machines[i].Pos.Key] = s.level[s.node[i]]; continue; } // machines run on LV only (but those with a transformer of their own)
             long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             if (net.Machines[i].Num(OffKey) < .5) MachineOf(net.Machines[i]).Plan(net.Machines[i], dt, ref plans[i]); // (switched off from a flight computer: it makes and takes nothing)
             if (TypeProf != null) Note("plan " + DEFS[net.Machines[i].BlockId].IdName, tp);

@@ -42,12 +42,12 @@ public static partial class UI
 
     // ---------- whole frame ----------
     public static string hud = "";
-    public static bool underwater;
+    public static bool underwater, underMethane;
     public static void Draw(double dt)
     {
         if (startScreen) { if (mapOpen) DrawMap(); else DrawStart(); return; }
         if (mapOpen) { DrawMap(); if (toastT > 0) toastT -= dt; if (toastT > 0) { double tw1 = TextW(toast, S) + 20; Rect(W / 2.0 - tw1 / 2, H - 40 * S, tw1, 12 * S + 8, 0, 0, 0, .85f); Text(toast, W / 2.0, H - 40 * S + 4, S, 1, 1, 1, 1, true); } return; }
-        if (underwater) Rect(0, 0, W, H, World.SeaId == Blocks.Water ? 31 / 255f : 70 / 255f, World.SeaId == Blocks.Water ? 79 / 255f : 38 / 255f, World.SeaId == Blocks.Water ? 168 / 255f : 14 / 255f, World.SeaId == Blocks.Water ? .33f : .6f);
+        if (underwater) Rect(0, 0, W, H, !underMethane ? 31 / 255f : 70 / 255f, !underMethane ? 79 / 255f : 38 / 255f, !underMethane ? 168 / 255f : 14 / 255f, !underMethane ? .33f : .6f);
         if (Explosions.Flash > .01) Rect(0, 0, W, H, 1, .93f, .78f, (float)Explosions.Flash);
         DrawNav();
         if (fcOpen) { DrawFlightComputer(); if (toastT > 0) toastT -= dt; if (toastT > 0) { double tw0 = TextW(toast, S) + 20; Rect(W / 2.0 - tw0 / 2, H - 30 * S, tw0, 12 * S + 8, 0, 0, 0, .85f); Text(toast, W / 2.0, H - 30 * S + 4, S, 1, 1, 1, 1, true); } if (settingsOpen) DrawSettings(); return; }

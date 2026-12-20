@@ -21,6 +21,8 @@ public static partial class Blocks
     public static int Regolith, DarkRegolith, IronRegolith, Anorthosite, Chondrite, CarbonStone, Sulphur, SulphurFrost, DryIce, NitrogenIce, MethaneIce, Tholin, LiquidMethane, MeteoricIron;
     /// <summary>Carbon and iron planets, and the mouth of a geyser (terrain version 6).</summary>
     public static int Graphite, SiliconCarbide, Tar, NickelIron, GeyserVent;
+    /// <summary>Uranium (terrain version 7) and what a reactor is built of.</summary>
+    public static int UraniumOre, SpentFuel, MeltedCore, ControlRod, SteamGenerator;
 
     // box-model examples (phase 3)
     public static int OakSlab, StoneSlab, CobblestoneSlab, OakStairs, StoneBrickStairs, OakFence;
@@ -47,6 +49,7 @@ public static partial class Blocks
         GoldOre = r.Id("base:gold_ore"); DiamondOre = r.Id("base:diamond_ore"); RedstoneOre = r.Id("base:redstone_ore"); LapisOre = r.Id("base:lapis_ore");
         TinOre = r.Id("base:tin_ore"); LeadOre = r.Id("base:lead_ore"); ZincOre = r.Id("base:zinc_ore"); NickelOre = r.Id("base:nickel_ore");
         IlmeniteOre = r.Id("base:ilmenite_ore"); Bauxite = r.Id("base:bauxite");
+        UraniumOre = r.Id("base:uranium_ore"); SpentFuel = r.Id("base:spent_fuel"); MeltedCore = r.Id("base:melted_core"); ControlRod = r.Id("base:control_rod"); SteamGenerator = r.Id("base:steam_generator");
         CopperOre = r.Id("base:copper_ore"); EmeraldOre = r.Id("base:emerald_ore"); Deepslate = r.Id("base:deepslate"); DeepslateCoalOre = r.Id("base:deepslate_coal_ore");
         DeepslateIronOre = r.Id("base:deepslate_iron_ore"); DeepslateGoldOre = r.Id("base:deepslate_gold_ore"); DeepslateDiamondOre = r.Id("base:deepslate_diamond_ore");
         DeepslateRedstoneOre = r.Id("base:deepslate_redstone_ore"); DeepslateLapisOre = r.Id("base:deepslate_lapis_ore"); DeepslateCopperOre = r.Id("base:deepslate_copper_ore");

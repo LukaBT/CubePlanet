@@ -3973,6 +3973,353 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "reactor_controller",
+      "id": 33,
+      "name": "Reactor",
+      "window": {
+        "width": 440,
+        "height": 134,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "REACTOR",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 16
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "on",
+          "text": "{block.on_text}",
+          "action": "toggle:on",
+          "position": {
+            "x": 8,
+            "y": 40
+          },
+          "size": {
+            "width": 80,
+            "height": 12
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "set",
+          "name": "At most (% of full power)",
+          "key": "block.set",
+          "min": 1,
+          "max": 100,
+          "step": 5,
+          "decimals": 0,
+          "unit": "%",
+          "position": {
+            "x": 96,
+            "y": 40
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "power",
+          "text": "{block.power_text}",
+          "position": {
+            "x": 8,
+            "y": 58
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "temp",
+          "text": "{block.temp_text}",
+          "position": {
+            "x": 8,
+            "y": 69
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "core",
+          "text": "{block.core_text}",
+          "position": {
+            "x": 8,
+            "y": 80
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "fuel",
+          "text": "{block.fuel_text}",
+          "position": {
+            "x": 8,
+            "y": 91
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "protect",
+          "text": "{block.protect_text}",
+          "action": "toggle:protect",
+          "position": {
+            "x": 8,
+            "y": 106
+          },
+          "size": {
+            "width": 136,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "note",
+          "text": "{block.protect_note}",
+          "position": {
+            "x": 150,
+            "y": 109
+          }
+        }
+      ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "small_reactor",
+      "id": 34,
+      "name": "Small Reactor",
+      "window": {
+        "width": 420,
+        "height": 78,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "SMALL REACTOR",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 16
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "on",
+          "text": "{block.on_text}",
+          "action": "toggle:on",
+          "position": {
+            "x": 8,
+            "y": 28
+          },
+          "size": {
+            "width": 80,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "power",
+          "text": "{block.power_text}",
+          "position": {
+            "x": 8,
+            "y": 46
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "cool",
+          "text": "{block.cool_text}",
+          "position": {
+            "x": 8,
+            "y": 57
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "fuel",
+          "text": "{block.fuel_text}",
+          "position": {
+            "x": 8,
+            "y": 68
+          }
+        }
+      ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "centrifuge",
+      "id": 35,
+      "name": "Enrichment Centrifuges",
+      "window": {
+        "width": 196,
+        "height": 166,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "Enrichment Centrifuges",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "slot",
+          "id_name": "input0",
+          "name": "Input",
+          "position": {
+            "x": 20,
+            "y": 29
+          },
+          "storage": {
+            "scope": "block",
+            "key": "input[0]"
+          }
+        },
+        {
+          "type": "slot",
+          "id_name": "input1",
+          "name": "Input",
+          "position": {
+            "x": 38,
+            "y": 29
+          },
+          "storage": {
+            "scope": "block",
+            "key": "input[1]"
+          }
+        },
+        {
+          "type": "slot",
+          "id_name": "input2",
+          "name": "Input",
+          "position": {
+            "x": 56,
+            "y": 29
+          },
+          "storage": {
+            "scope": "block",
+            "key": "input[2]"
+          }
+        },
+        {
+          "type": "progress_bar",
+          "id_name": "cook",
+          "position": {
+            "x": 80,
+            "y": 33
+          },
+          "size": {
+            "width": 26,
+            "height": 10
+          },
+          "current_from": "block.progress",
+          "orientation": "horizontal",
+          "max_from": "block.cook_time",
+          "color": [
+            240,
+            240,
+            240
+          ]
+        },
+        {
+          "type": "slot",
+          "id_name": "output0",
+          "name": "Output",
+          "position": {
+            "x": 116,
+            "y": 29
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[0]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "slot",
+          "id_name": "output1",
+          "name": "Output",
+          "position": {
+            "x": 134,
+            "y": 29
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[1]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "slot",
+          "id_name": "output2",
+          "name": "Output",
+          "position": {
+            "x": 152,
+            "y": 29
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[2]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
+        },
+        {
+          "type": "ui_panel",
+          "id_name": "player",
+          "position": {
+            "x": 0,
+            "y": 70
+          },
+          "ui_id": {
+            "namespace": "base",
+            "id_name": "player_inventory"
+          }
+        }
+      ]
     }
   ]
 }

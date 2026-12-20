@@ -99,6 +99,18 @@ public abstract class BlockBehavior
         ["status_lamp"] = () => new StatusLampBehavior(),
         ["crop"] = () => new CropBehavior(),
         ["command_pod"] = () => new CommandPodBehavior(),
+        ["reactor"] = () => new ReactorBehavior(),
+        ["reactor_fuel"] = () => new ReactorFuelBehavior(),
+        ["reactor_pump"] = () => new ReactorPumpBehavior(),
+        ["isotope_target"] = () => new IsotopeTargetBehavior(),
+        ["spent_fuel"] = () => new RadiantBlockBehavior(1e9, "SPENT FUEL"),
+        ["melted_core"] = () => new RadiantBlockBehavior(2e10, "MELTED CORE"),
+        ["steam_turbine"] = () => new SteamTurbineBehavior(),
+        ["cooling_intake"] = () => new CoolingIntakeBehavior(),
+        ["cooling_tower"] = () => new CoolingTowerBehavior(),
+        ["radiator_panel"] = () => new RadiatorPanelBehavior(),
+        ["small_reactor"] = () => new SmallReactorBehavior(),
+        ["rtg"] = () => new RtgBehavior(),
     };
     public static BlockBehavior Create(string name, string owner) =>
         Known.TryGetValue(name, out var f) ? f() : throw new InvalidDataException($"{owner}: unknown behavior '{name}' (known: {string.Join(", ", Known.Keys)})");

@@ -25,6 +25,8 @@ public static class WaterSim
     static long tickNo;
     /// <summary>Cells to look at again next tick (thick liquids waiting, liquid oxygen boiling).</summary>
     static readonly List<(int b, int f, int x, int y, int z)> nextTick = new();
+    /// <summary>Another world: what waited in the last one is not there.</summary>
+    internal static void Forget() { WAct.Clear(); wactQ.Clear(); nextTick.Clear(); allowance = 0; }
 
     internal static bool Wfree(int id) => id == 0 || (SPC[id] != 0 && ATT[id] == 0 && !UWP[id]);
     internal static int Wl(WC c) => LIQ[c.id] ? (BlockStates.TryGet(c.k, out ushort s) ? LevelOf(s) : 8) : 0;
@@ -155,6 +157,33 @@ public static class WaterSim
         return false;
     }
 
+    /// <summary>Water where there can be no liquid water for long (<see cref="Frost.WaterAt"/>): it freezes, quicker the colder it is (some ten seconds on Titan), or in a vacuum, or it boils
+    /// away. A block of ice takes a block of water: what has run apart near it is drawn in. The ground's own seas and rivers stay as they were made. True if cur itself changed.</summary>
+    static bool Cold(WC cur, (int b, int f, int x, int y, int z) co)
+    {
+        if (Atmosphere.Own == null) return false; double rate = Frost.WaterAt(cur); if (rate == 0) return false; nextTick.Add(co);
+        if (Strata.Gen(bands[cur.b], cur.F, cur.X, cur.Y, cur.Z) == Water) return false; int l = Wl(cur);
+        if (rate > 0 && wrng.NextDouble() >= rate / TicksPerSecond)
+        {   // freezing, it hardly runs: it only falls, or sinks through a lighter liquid, and freezes where it comes to lie (running out thin first, it froze in bits too small for a block)
+            var dn = Wcell(cur.b, cur.F, cur.X, cur.Y - 1, cur.Z); if (!dn.ok) return true;
+            if (Wfree(dn.id)) { WaterFlow.Move(cur, 0, -1, 0, l); Wput(dn, l, Water); Wput(cur, 0, Water); }
+            else if (dn.id == Water && Wl(dn) < 8) { int m = Math.Min(l, 8 - Wl(dn)); Wput(dn, Wl(dn) + m, Water); Wput(cur, l - m, Water); }
+            else if (LIQ[dn.id] && LiquidDensity[dn.id] < LiquidDensity[Water]) { int ld = Wl(dn), other = dn.id; Wput(dn, l, Water); Wput(cur, ld, other); }
+            return true;
+        }
+        if (rate < 0 && wrng.NextDouble() >= -rate / TicksPerSecond) return false; if (rate < 0) { Wput(cur, l - 1, Water); Reservoir += 1; return true; }
+        near.Clear(); seen.Clear(); near.Add(cur); seen.Add(cur.k); for (int i = 0; i < near.Count && i < 96 && l < 8; i++)
+        {
+            var at = near[i]; for (int d = 0; d < 6 && l < 8; d++)
+            {
+                var n = Wcell(at.b, at.F, at.X + DX[d], at.Y + DY[d], at.Z + DZ[d]); if (!n.ok || n.id != Water || !seen.Add(n.k)) continue; near.Add(n); int ln = Wl(n), m = Math.Min(ln, 8 - l); if (Strata.Gen(bands[n.b], n.F, n.X, n.Y, n.Z) == Water) continue;
+                Wput(n, ln - m, Water); l += m;
+            }
+        }
+        SetCell(cur.b, cur.F, cur.X, cur.Y, cur.Z, l >= 4 ? Ice : 0, 0, 0, true); Moves++; if (l < 4) Reservoir += l; return true; // (a last thin film: frost, gone)
+    }
+    static readonly List<WC> near = new(); static readonly HashSet<long> seen = new();
+
     // work per tick: the cells that were active when the tick started (at most 400; a cell moved during the tick is queued again but waits
     // for the next tick, so liquid moves one block per tick: falling and spreading at TicksPerSecond blocks a second) and 6 pressure searches.
     // WaterTick spreads a tick's work over the frames within a time budget.
@@ -181,6 +210,7 @@ public static class WaterSim
             var cur = Wcell(co.b, co.f, co.x, co.y, co.z); if (!cur.ok || !LIQ[cur.id]) continue;
             int L = cur.id;
             if (React(cur)) continue;
+            if (L == Water && Cold(cur, co)) continue;
             int visc = LiquidVisc[L];
             if (visc > 1 && (tickNo + co.x + co.z) % visc != 0) { nextTick.Add(co); continue; } // a thick liquid (lava) moves only every few ticks
             int l = Wl(cur);

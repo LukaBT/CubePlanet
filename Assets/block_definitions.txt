@@ -21097,6 +21097,22 @@
                 ],
                 "kwh": 3.6,
                 "time": 12
+              },
+              {
+                "in": [
+                  [
+                    "uranium_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "crushed_uranium_ore",
+                    16
+                  ]
+                ],
+                "kwh": 6,
+                "time": 12
               }
             ]
           }
@@ -21401,6 +21417,28 @@
                 ],
                 "water": 1,
                 "kwh": 3.5,
+                "time": 8
+              },
+              {
+                "name": "ACID LEACHING (YELLOWCAKE)",
+                "in": [
+                  [
+                    "crushed_uranium_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "uranium_concentrate",
+                    0.09
+                  ],
+                  [
+                    "tailings",
+                    0.9
+                  ]
+                ],
+                "water": 1,
+                "kwh": 7.5,
                 "time": 8
               }
             ]
@@ -26759,6 +26797,394 @@
                 "out": [
                   [
                     "sabatier_reactor",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "REACTOR FUEL",
+                "in": [
+                  [
+                    "enriched_uranium",
+                    16
+                  ],
+                  [
+                    "nickel_steel_ingot",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "reactor_fuel",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "CONTROL RODS",
+                "in": [
+                  [
+                    "silver_ingot",
+                    8
+                  ],
+                  [
+                    "steel_plate",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    12
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "control_rod",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "REACTOR WALL",
+                "in": [
+                  [
+                    "steel_plate",
+                    8
+                  ],
+                  [
+                    "nickel_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "reactor_wall",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "REACTOR CONTROLLER",
+                "in": [
+                  [
+                    "steel_plate",
+                    8
+                  ],
+                  [
+                    "circuit_board",
+                    8
+                  ],
+                  [
+                    "copper_coil",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "reactor_controller",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "REACTOR PUMP",
+                "in": [
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "copper_coil",
+                    4
+                  ],
+                  [
+                    "bearing",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "reactor_pump",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "STEAM GENERATOR",
+                "in": [
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "nickel_steel_ingot",
+                    10
+                  ]
+                ],
+                "out": [
+                  [
+                    "steam_generator",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "STEAM PIPES",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "steam_pipe",
+                    8
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "STEAM TURBINE",
+                "in": [
+                  [
+                    "nickel_steel_ingot",
+                    24
+                  ],
+                  [
+                    "copper_coil",
+                    16
+                  ],
+                  [
+                    "bearing",
+                    8
+                  ],
+                  [
+                    "steel_plate",
+                    8
+                  ],
+                  [
+                    "steel_rod",
+                    20
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "steam_turbine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "COOLING WATER INTAKE",
+                "in": [
+                  [
+                    "steel_plate",
+                    2
+                  ],
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "cooling_intake",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "COOLING TOWER",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    8
+                  ],
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    12
+                  ]
+                ],
+                "out": [
+                  [
+                    "cooling_tower",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RADIATOR PANEL",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    2
+                  ],
+                  [
+                    "copper_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "radiator_panel",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SMALL REACTOR",
+                "in": [
+                  [
+                    "enriched_uranium",
+                    10
+                  ],
+                  [
+                    "depleted_uranium",
+                    24
+                  ],
+                  [
+                    "nickel_steel_ingot",
+                    16
+                  ],
+                  [
+                    "copper_coil",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    8
+                  ],
+                  [
+                    "steel_plate",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "small_reactor",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RADIOISOTOPE GENERATOR (300 W)",
+                "in": [
+                  [
+                    "plutonium_238",
+                    2
+                  ],
+                  [
+                    "aluminium_plate",
+                    2
+                  ],
+                  [
+                    "silver_ingot",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "rtg",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "ISOTOPE TARGET",
+                "in": [
+                  [
+                    "uranium_concentrate",
+                    1
+                  ],
+                  [
+                    "nickel_steel_ingot",
+                    2
+                  ],
+                  [
+                    "aluminium_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "isotope_target",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "ENRICHMENT CENTRIFUGES",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    8
+                  ],
+                  [
+                    "nickel_steel_ingot",
+                    16
+                  ],
+                  [
+                    "bearing",
+                    16
+                  ],
+                  [
+                    "copper_coil",
+                    6
+                  ],
+                  [
+                    "circuit_board",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "centrifuge",
                     1
                   ]
                 ],
@@ -46912,6 +47338,1444 @@
       "ui_id": {
         "namespace": "base",
         "id_name": "sabatier_reactor"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "uranium_ore",
+      "id": 488,
+      "name": "Uranium Ore",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "uranium_ore"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            96,
+            104,
+            84
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "uranium_ore",
+              "count": 1
+            }
+          ],
+          "mass": 4000,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "reactor_fuel",
+      "id": 489,
+      "name": "Reactor Fuel",
+      "stateless": false,
+      "group_tags": [
+        "reactor_core"
+      ],
+      "textures": {
+        "top": "reactor_fuel_top",
+        "bottom": "reactor_fuel_top",
+        "side": "reactor_fuel"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "reactor_fuel",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            120,
+            130,
+            120
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "reactor_fuel",
+              "count": 1
+            }
+          ],
+          "mass": 4240,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "burnt": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "spent_fuel",
+      "id": 490,
+      "name": "Spent Fuel",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "top": "spent_fuel",
+        "bottom": "spent_fuel",
+        "side": "spent_fuel"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "spent_fuel",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            80,
+            90,
+            110
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "spent_fuel",
+              "count": 1
+            }
+          ],
+          "mass": 4240,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "spent": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "melted_core",
+      "id": 491,
+      "name": "Melted Core",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "melted_core"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "melted_core",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            70,
+            52,
+            40
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [],
+          "mass": 4300,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "spent": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "control_rod",
+      "id": 492,
+      "name": "Control Rods",
+      "stateless": true,
+      "group_tags": [
+        "reactor_wall"
+      ],
+      "textures": {
+        "top": "control_rod_top",
+        "bottom": "reactor_wall",
+        "side": "control_rod"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            130,
+            134,
+            140
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "control_rod",
+              "count": 1
+            }
+          ],
+          "mass": 1390,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "reactor_wall",
+      "id": 493,
+      "name": "Reactor Wall",
+      "stateless": true,
+      "group_tags": [
+        "reactor_wall"
+      ],
+      "textures": {
+        "all": "reactor_wall"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            118,
+            124,
+            132
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 3,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "reactor_wall",
+              "count": 1
+            }
+          ],
+          "mass": 4060,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "reactor_controller",
+      "id": 494,
+      "name": "Reactor Controller",
+      "stateless": false,
+      "group_tags": [
+        "reactor_wall",
+        "energy",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "north": "reactor_controller",
+        "side": "reactor_wall",
+        "top": "reactor_wall",
+        "bottom": "reactor_wall"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "reactor",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            96,
+            120,
+            110
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 4430,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "reactor_controller",
+              "count": 1
+            }
+          ],
+          "rotation": "horizontal"
+        },
+        "instance_state": {
+          "on": {
+            "type": "number",
+            "default": 0
+          },
+          "level": {
+            "type": "number",
+            "default": 0
+          },
+          "temp": {
+            "type": "number",
+            "default": 0
+          },
+          "water": {
+            "type": "number",
+            "default": 0
+          },
+          "heat": {
+            "type": "number",
+            "default": 0
+          },
+          "decay": {
+            "type": "number",
+            "default": 0
+          },
+          "d1": {
+            "type": "number",
+            "default": 0
+          },
+          "d2": {
+            "type": "number",
+            "default": 0
+          },
+          "d3": {
+            "type": "number",
+            "default": 0
+          },
+          "trip": {
+            "type": "number",
+            "default": 0
+          },
+          "melted": {
+            "type": "number",
+            "default": 0
+          },
+          "load": {
+            "type": "number",
+            "default": 0
+          },
+          "since": {
+            "type": "number",
+            "default": 0
+          },
+          "thirst": {
+            "type": "number",
+            "default": 0
+          },
+          "dry": {
+            "type": "number",
+            "default": 0
+          },
+          "boiled": {
+            "type": "number",
+            "default": 0
+          },
+          "burning": {
+            "type": "number",
+            "default": 0
+          },
+          "set": {
+            "type": "number",
+            "default": 100
+          },
+          "protect": {
+            "type": "number",
+            "default": 1
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "reactor_controller"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "reactor_pump",
+      "id": 495,
+      "name": "Reactor Pump",
+      "stateless": false,
+      "group_tags": [
+        "reactor_wall",
+        "energy",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "all": "reactor_pump"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "reactor_pump",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            110,
+            140
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "reactor_pump",
+              "count": 1
+            }
+          ],
+          "mass": 4580,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "run": {
+            "type": "number",
+            "default": 0
+          },
+          "want": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "steam_generator",
+      "id": 496,
+      "name": "Steam Generator",
+      "stateless": true,
+      "group_tags": [
+        "reactor_wall",
+        "steam_pipe"
+      ],
+      "textures": {
+        "all": "steam_generator"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            140,
+            130
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "steam_generator",
+              "count": 1
+            }
+          ],
+          "mass": 4660,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "steam_pipe",
+      "id": 497,
+      "name": "Steam Pipe",
+      "stateless": false,
+      "group_tags": [
+        "steam_pipe"
+      ],
+      "textures": {
+        "all": "steam_pipe"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "behavior": "connecting",
+          "connects_to": [
+            "steam_pipe"
+          ],
+          "connect_solid": false,
+          "boxes": [
+            {
+              "x": 0.1875,
+              "y": 0.1875,
+              "z": 0.1875,
+              "w": 0.625,
+              "h": 0.625,
+              "d": 0.625
+            }
+          ],
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "geometry": {
+            "collision": "boxes",
+            "selection": "boxes",
+            "state_overrides": [
+              {
+                "when": {
+                  "north": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.1875,
+                    "y": 0.1875,
+                    "z": 0,
+                    "w": 0.625,
+                    "h": 0.625,
+                    "d": 0.1875
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "south": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.1875,
+                    "y": 0.1875,
+                    "z": 0.8125,
+                    "w": 0.625,
+                    "h": 0.625,
+                    "d": 0.1875
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "east": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.8125,
+                    "y": 0.1875,
+                    "z": 0.1875,
+                    "w": 0.1875,
+                    "h": 0.625,
+                    "d": 0.625
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "west": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.1875,
+                    "z": 0.1875,
+                    "w": 0.1875,
+                    "h": 0.625,
+                    "d": 0.625
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "up": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.1875,
+                    "y": 0.8125,
+                    "z": 0.1875,
+                    "w": 0.625,
+                    "h": 0.1875,
+                    "d": 0.625
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "down": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.1875,
+                    "y": 0,
+                    "z": 0.1875,
+                    "w": 0.625,
+                    "h": 0.1875,
+                    "d": 0.625
+                  }
+                ]
+              }
+            ]
+          },
+          "lod_color": [
+            176,
+            120,
+            96
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "steam_pipe",
+              "count": 1
+            }
+          ],
+          "mass": 60,
+          "airtight": false,
+          "drag_cd": 0.15,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "north": {
+            "type": "boolean",
+            "default": false
+          },
+          "east": {
+            "type": "boolean",
+            "default": false
+          },
+          "south": {
+            "type": "boolean",
+            "default": false
+          },
+          "west": {
+            "type": "boolean",
+            "default": false
+          },
+          "up": {
+            "type": "boolean",
+            "default": false
+          },
+          "down": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "steam_turbine",
+      "id": 498,
+      "name": "Steam Turbine (10 MW)",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "steam_pipe",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "top": "steel",
+        "bottom": "steel_dark",
+        "side": "steam_turbine"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "steam_turbine",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            140,
+            146,
+            154
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "steam_turbine",
+              "count": 1
+            }
+          ],
+          "mass": 11480,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "can": {
+            "type": "number",
+            "default": 0
+          },
+          "why": {
+            "type": "number",
+            "default": 0
+          },
+          "dump": {
+            "type": "number",
+            "default": 0
+          },
+          "share": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "cooling_intake",
+      "id": 499,
+      "name": "Cooling Water Intake",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "all": "cooling_intake"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "cooling_intake",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            120,
+            130
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "cooling_intake",
+              "count": 1
+            }
+          ],
+          "mass": 1780,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "powered": {
+            "type": "number",
+            "default": 0
+          },
+          "site": {
+            "type": "number",
+            "default": 0
+          },
+          "heat": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "want": {
+            "type": "number",
+            "default": 0
+          },
+          "look": {
+            "type": "number",
+            "default": 0
+          },
+          "thirst": {
+            "type": "number",
+            "default": 0
+          },
+          "pond": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "cooling_tower",
+      "id": 500,
+      "name": "Cooling Tower",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "top": "cooling_tower_top",
+        "bottom": "concrete_grey",
+        "side": "cooling_tower"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "cooling_tower",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            176,
+            178,
+            180
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "cooling_tower",
+              "count": 1
+            }
+          ],
+          "mass": 2060,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "powered": {
+            "type": "number",
+            "default": 0
+          },
+          "site": {
+            "type": "number",
+            "default": 0
+          },
+          "heat": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "want": {
+            "type": "number",
+            "default": 0
+          },
+          "look": {
+            "type": "number",
+            "default": 0
+          },
+          "thirst": {
+            "type": "number",
+            "default": 0
+          },
+          "air": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "radiator_panel",
+      "id": 501,
+      "name": "Radiator Panel",
+      "stateless": false,
+      "group_tags": [
+        "liquid_pipe"
+      ],
+      "textures": {
+        "all": "radiator_panel"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "behavior": "radiator_panel",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            226,
+            228,
+            232
+          ],
+          "multiblock": {
+            "parts": [
+              {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "state": {
+                  "part": "main"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  0,
+                  0
+                ],
+                "state": {
+                  "part": "p1"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  0,
+                  0
+                ],
+                "state": {
+                  "part": "p2"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  0,
+                  1
+                ],
+                "state": {
+                  "part": "p3"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  0,
+                  1
+                ],
+                "state": {
+                  "part": "p4"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  0,
+                  1
+                ],
+                "state": {
+                  "part": "p5"
+                }
+              },
+              {
+                "offset": [
+                  0,
+                  0,
+                  2
+                ],
+                "state": {
+                  "part": "p6"
+                }
+              },
+              {
+                "offset": [
+                  1,
+                  0,
+                  2
+                ],
+                "state": {
+                  "part": "p7"
+                }
+              },
+              {
+                "offset": [
+                  2,
+                  0,
+                  2
+                ],
+                "state": {
+                  "part": "p8"
+                }
+              }
+            ]
+          },
+          "boxes": [
+            {
+              "x": 0.02,
+              "y": 0.4,
+              "z": 0.02,
+              "w": 0.96,
+              "h": 0.2,
+              "d": 0.96
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0.4,
+                "z": 0,
+                "w": 1,
+                "h": 0.2,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0.4,
+                "z": 0,
+                "w": 1,
+                "h": 0.2,
+                "d": 1
+              }
+            ]
+          },
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "radiator_panel",
+              "count": 1
+            }
+          ],
+          "mass": 890,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "look": {
+            "type": "number",
+            "default": 0
+          },
+          "part": {
+            "type": "string",
+            "values": [
+              "main",
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8"
+            ],
+            "default": "main"
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "small_reactor",
+      "id": 502,
+      "name": "Small Reactor (1 MW)",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "north": "small_reactor",
+        "side": "small_reactor_side",
+        "top": "small_reactor_side",
+        "bottom": "small_reactor_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "small_reactor",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            110,
+            124,
+            104
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 14550,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "small_reactor",
+              "count": 1
+            }
+          ],
+          "rotation": "horizontal"
+        },
+        "instance_state": {
+          "on": {
+            "type": "number",
+            "default": 0
+          },
+          "warm": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "can": {
+            "type": "number",
+            "default": 0
+          },
+          "heat": {
+            "type": "number",
+            "default": 0
+          },
+          "burnt": {
+            "type": "number",
+            "default": 0
+          },
+          "self": {
+            "type": "number",
+            "default": 0
+          },
+          "look": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "small_reactor"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "rtg",
+      "id": 503,
+      "name": "Radioisotope Generator",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "top": "rtg_top",
+        "bottom": "rtg_top",
+        "side": "rtg"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "rtg",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            70,
+            72,
+            78
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "rtg",
+              "count": 1
+            }
+          ],
+          "mass": 390,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "age": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "isotope_target",
+      "id": 504,
+      "name": "Isotope Target",
+      "stateless": false,
+      "group_tags": [
+        "reactor_core"
+      ],
+      "textures": {
+        "top": "isotope_target",
+        "bottom": "isotope_target",
+        "side": "isotope_target"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "isotope_target",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            120,
+            110,
+            150
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "isotope_target",
+              "count": 1
+            }
+          ],
+          "mass": 580,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20
+        },
+        "instance_state": {
+          "pu": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "centrifuge",
+      "id": 505,
+      "name": "Enrichment Centrifuges",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "north": "centrifuge",
+        "side": "steel_dark",
+        "top": "steel",
+        "bottom": "steel_dark"
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "centrifuge"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "behavior": "industry",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            156,
+            164
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 5980,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "centrifuge",
+              "count": 1
+            }
+          ],
+          "industry": {
+            "power": 80,
+            "kw": 4000,
+            "recipes": [
+              {
+                "name": "ENRICHMENT TO 4.5 % U-235",
+                "in": [
+                  [
+                    "uranium_concentrate",
+                    9
+                  ]
+                ],
+                "out": [
+                  [
+                    "enriched_uranium",
+                    1
+                  ],
+                  [
+                    "depleted_uranium",
+                    7
+                  ],
+                  [
+                    "tailings",
+                    0.5
+                  ]
+                ],
+                "kwh": 77000,
+                "time": 60
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "input": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "output": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "progress": {
+            "type": "number",
+            "default": 0
+          },
+          "cook_time": {
+            "type": "number",
+            "default": 10
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 1
+          },
+          "job": {
+            "type": "number",
+            "default": -1
+          }
+        }
       }
     }
   ]

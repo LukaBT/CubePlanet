@@ -26,7 +26,8 @@ public static class VesselAssembly
         // coal furnace and generator (fire needs the air's oxygen), industry, transformers, belts and extractors, miners (they dig the ground
         // under a landed vessel), water machines (the vessel's water: a drain into its store, a spring out of it, turbines)
         "shaft", "gearbox", "motor", "generator", "spring", "processor", "mechanical_pump", "wind_turbine", "coal_generator", "smelting",
-        "industry", "transformer", "conveyor", "extractor", "miner", "drain", "turbine" }; // a ring to live in (section 22) // pressure hatches and the airlock panel (section 16) // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
+        "industry", "transformer", "conveyor", "extractor", "miner", "drain", "turbine",
+        "reactor", "reactor_fuel", "reactor_pump", "isotope_target", "spent_fuel", "melted_core", "steam_turbine", "cooling_intake", "cooling_tower", "radiator_panel", "small_reactor", "rtg" /* nuclear power */ }; // a ring to live in (section 22) // pressure hatches and the airlock panel (section 16) // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
 
     public sealed class Plan
     {

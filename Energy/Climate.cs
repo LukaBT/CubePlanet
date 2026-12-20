@@ -48,7 +48,7 @@ public static class Climate
         // ---------- under water, under ground
         if (h < 0 && sea && h > ground || Underwater(p))
         {
-            double top = Math.Max(Zero - 1.8, year + season * .4 + day * .1), deep = Math.Max(0, sea ? -h : 0); if (SeaId != Water) return new(year, "METHANE", year, 0, 0, deep); return new(d.Temp > 260 ? Zero + 4 + (top - Zero - 4) * Math.Exp(-deep / 45) : top, "WATER", year, season, day, deep);
+            double top = Math.Max(Zero - 1.8, year + season * .4 + day * .1), deep = Math.Max(0, sea ? -h : 0); if (SeaId != Water) return new(year, BlockAccess.GetAt(p.X, p.Y, p.Z) == Water ? "WATER" : "METHANE", year, 0, 0, deep); return new(d.Temp > 260 ? Zero + 4 + (top - Zero - 4) * Math.Exp(-deep / 45) : top, "WATER", year, season, day, deep);
         }
         double under = Math.Max(0, ground - h - 1); if (under <= 0) return new(year + season + day, "AIR", year, season, day, 0);
         year = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, ground)); return new(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3) + Inside(under), "AIR", year, season, day, under);

@@ -34,7 +34,7 @@ public static partial class UI
         if (center) x -= TextW(s, sc) / 2;
         foreach (char ch0 in s)
         {
-            char ch = char.ToUpperInvariant(ch0); if (ch >= GN || !FONT.ContainsKey(ch)) ch = '?';
+            char ch = ch0 == '\u00B5' ? '\u0001' : ch0 == '\u00B0' ? '\u0002' : char.ToUpperInvariant(ch0); /* (the two signs past ASCII) */ if (ch >= GN || !FONT.ContainsKey(ch)) ch = '?';
             double u0 = (double)(ch * GW) / (GW * GN), u1 = (double)(ch * GW + GW) / (GW * GN);
             double w = GW * sc, h = GH * sc;
             V(x, y, u0, 0, r, g, b, a, 1, 0); V(x + w, y, u1, 0, r, g, b, a, 1, 0); V(x + w, y + h, u1, 1, r, g, b, a, 1, 0);

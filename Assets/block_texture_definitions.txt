@@ -1508,6 +1508,75 @@
     },
     {
       "name": "sabatier_front"
+    },
+    {
+      "name": "uranium_ore"
+    },
+    {
+      "name": "reactor_wall"
+    },
+    {
+      "name": "reactor_fuel"
+    },
+    {
+      "name": "reactor_fuel_top"
+    },
+    {
+      "name": "spent_fuel"
+    },
+    {
+      "name": "melted_core"
+    },
+    {
+      "name": "control_rod"
+    },
+    {
+      "name": "control_rod_top"
+    },
+    {
+      "name": "reactor_controller"
+    },
+    {
+      "name": "reactor_pump"
+    },
+    {
+      "name": "steam_generator"
+    },
+    {
+      "name": "steam_pipe"
+    },
+    {
+      "name": "steam_turbine"
+    },
+    {
+      "name": "cooling_intake"
+    },
+    {
+      "name": "cooling_tower"
+    },
+    {
+      "name": "cooling_tower_top"
+    },
+    {
+      "name": "radiator_panel"
+    },
+    {
+      "name": "small_reactor_side"
+    },
+    {
+      "name": "small_reactor"
+    },
+    {
+      "name": "rtg"
+    },
+    {
+      "name": "rtg_top"
+    },
+    {
+      "name": "isotope_target"
+    },
+    {
+      "name": "centrifuge"
     }
   ]
 }
