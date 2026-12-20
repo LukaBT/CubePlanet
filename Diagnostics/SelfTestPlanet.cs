@@ -212,6 +212,80 @@ public static partial class SelfTest
             pockets.Item1.CopyTo(PlayerInventory.Hotbar, 0); pockets.Item2.CopyTo(PlayerInventory.Main, 0); MoonPilot.Abort(); Travel.Headless = false; WorldSave.ResetWorldState(); WorldSave.Current = WorldSave.Home = null; WorldSave.Root = root; P.on = wasOn; P.space = false; Sky.Space = 0; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
     }
+    /// <summary>A Starship without its booster in a round orbit so high up, the player in its seat.</summary>
+    static Vessel TripShip(double h0, double fuel)
+    {
+        V3 n = OrbitPlan.NormalOf(.12, .4), at = OrbitPlan.Dir(0, .4), fwd = M.Nrm(M.Cross(n, at)); var ss = DemoWorld.BuildStarship(at * (World.R + h0), at, fwd, M.Cross(at, fwd), 1000, fuel, 0, out _); ss.Asleep = false; ss.Vel = fwd * 300; VesselSplit.Stage(ss); VesselSplit.Stage(ss); ss.Throttle = 0; var ship = Vessels.All.First(o => VesselPhysics.Get(o).Pod != null);
+        foreach (var o in Vessels.All.Where(o => o != ship).ToList()) Vessels.Remove(o); V3 c = ship.ToWorld(ship.CoM); ship.Vel = M.Nrm(M.Cross(n, c)) * Math.Sqrt(PlanetBody.Mu / c.Len); ship.AngVel = new V3(); ship.RefreshContents(); VesselPhysics.WeighTanks(ship); P.on = true; P.space = P.fly = false; P.ride = null; var (x, y, z) = VesselPhysics.Get(ship).Pod.Value; Pilot.Sit(ship, x, y, z); return ship;
+    }
+    /// <summary>Spheres of influence, the space between the planets, where a universe begins, what the map shows, the free camera.</summary>
+    static void SphereTest()
+    {
+        bool wasOn = P.on; string home = WorldSave.Home, body = WorldSave.HomeBody; WorldSave.Home = null;
+        try
+        {
+            // ---- from the masses: Earth's 924,600 km, the Moon's 66,200, Jupiter's 48.2 million, Mars's 577,000
+            PlanetDef D(string n) => Universe.Find(n, out _); double S(string n) => D(n).GameReachKm * D(n).Scale; Check(Math.Abs(S("earth") - 924600) < 1500 && Math.Abs(S("moon") - 66200) < 400 && Math.Abs(S("mars") - 577000) < 1500 && Math.Abs(S("jupiter") / 48.2e6 - 1) < .01, $"spheres of influence from the masses: Earth {S("earth"):0} km, the Moon {S("moon"):0}, Mars {S("mars"):0}, Jupiter {S("jupiter"):0} (life-size)");
+            int moons = 0, inside = 0; for (int u = 1; u < 40; u++) foreach (var p in Universe.Planets(u, 0)) foreach (var m in Universe.Moons(p)) { moons++; if (m.Round.GameKm * (1 + m.Round.Oval) < p.GameReachKm) inside++; } Check(moons > 100 && inside == moons, $"every moon goes round inside its planet's sphere ({inside} of {moons} in 39 universes)");
+            // ---- a universe begins on the planet of star 0 that is best to live on
+            int fit = 0, best = 0, n = 200; for (int u = 1; u <= n; u++) { UI.universeStr = u.ToString(); UI.planetStr = ""; var p = UI.PickedPlanet(out _); var l = Universe.Planets(u, 0); if (p != null && p.At.Star == 0 && Universe.Habitable(p)) fit++; if (l.Where(Universe.Habitable).MinBy(q => q.Unlike) == p) best++; } Check(fit == n && best == n, $"{n} universes by their number alone: {fit} begin on a planet of star 0 fit to live on, {best} on the best one of it");
+            UI.universeStr = "414"; UI.planetStr = "0:4"; var a = UI.PickedPlanet(out _); UI.planetStr = "17"; var b = UI.PickedPlanet(out _); UI.planetStr = "mars"; UI.seedStr = "77"; var c = UI.PickedPlanet(out _); UI.planetStr = "0:99"; var none = UI.PickedPlanet(out string why); Check(a.At.Text == "414:0:4" && b.At.Star == 17 && b == Universe.MostHabitable(414, 17) && c.Name == "Mars" && c.Seed == 77 && none == null && why != null, $"a place typed: 0:4 is {a.Name}, star 17 begins on {b.Name}, Mars with its seed; 0:99: {why}");
+            // ---- the space round a star: no ground, no chunks, its pull; the planets where every world's sky has them
+            World.InitWorldData(300000, 1337, 3); double h = 5000; Sky.Epoch = h; Sky.Day = 0; Orrery.Step(new V3()); var sun = Orrery.Sun; V3 marsNow = Orrery.PlanetInStar(Travel.Planets.First(q => q.Def.Name == "Mars")).At; var here = Orrery.HereInStar(); double vy = 2 * Math.PI * sun.Star.Mass * 149.598e9 / sun.Scale / (365.256 * 86400 / Math.Sqrt(sun.Scale));
+            World.InitWorldData(0, 0, 3, sun); Sky.Epoch = h; Sky.Day = 0; Orrery.Step(new V3(7e9, 0, 0)); ChunkLoader.LoadStep(); var mars = Travel.Moons.First(q => q.Def.Name == "Mars"); var earth = Travel.Moons.First(q => q.Def.Name == "Earth"); double off = (Orrery.Of(mars).At - marsNow).Len, g = VesselPhysics.GravityAt(new V3(7.0443e9, 0, 0)).Len; var fe = Orrery.Of(earth); var (_, ecc, _, _, year) = Kepler.Shape(fe.At, fe.Vel, PlanetBody.Mu);
+            Check(World.Void && World.chunks.Count == 0 && BlockAccess.GetAt(7e9, 0, 0) == 0 && Atmosphere.Airless && Sky.Sunlit(new V3(7e9, 0, 0)) && Travel.Moons.Count() == 8 && off < 1000 && Math.Abs(here.Vel.Len / vy - 1) < .02 && Math.Abs(g - .00593) < .0001, $"between the planets: no ground, {Travel.Moons.Count()} planets, Mars where Earth's sky has it ({off:0} m off); Earth goes at {here.Vel.Len:0} m/s, the Sun pulls with {g:0.00000} m/s2 there");
+            Check(Math.Abs(ecc - .0167) < .0002 && Math.Abs(year / (365.256 * 86400 / Math.Sqrt(sun.Scale)) - 1) < 1e-4, $"a ship let go at Earth's place with Earth's speed goes round as Earth does: oval {ecc:0.0000}, {year / 86400:0.00} days ({365.256 / Math.Sqrt(sun.Scale):0.00})");
+            // ---- falling in from the edge of a sphere, fast: the same place whether in one step or many
+            {
+                double mu = 9.48e10; V3 r = new(2.6774e7, 4e5, 0), v = new(-664.9, 0, 9); var (p1, w1) = Kepler.Propagate(r, v, mu, 39000); V3 q = r, w = v; for (int i = 0; i < 390; i++) (q, w) = Kepler.Propagate(q, w, mu, 100); double e0 = v.Len2 / 2 - mu / r.Len, e1 = w1.Len2 / 2 - mu / p1.Len; Check((p1 - q).Len < 5 && Math.Abs(e0 - e1) < 1e-3 * e0, $"a fast fall past a planet in one step of 11 hours or in 390: {(p1 - q).Len:0.000} m apart");
+            }
+            // ---- a giant: no ground either, itself in its sky
+            World.InitWorldData(0, 0, 3, D("jupiter")); Check(World.Void && Orrery.Bodies.Any(q => q.Host && q.Def.Name == "Jupiter") && Travel.Moons.Count() == 4 && Math.Abs(PlanetBody.Gravity(World.R) - D("jupiter").Gravity) < .01 && Travel.Parent?.Name == "Sun", "Jupiter has a world to fly round in, with its four moons");
+            // ---- the free camera: as fast near the ground on a planet of 300 km as on one of 1.2, and on a mountain as by the sea
+            {
+                World.InitWorldData(300000, 1337, 3); double s0 = 0, s1 = 0, hi = 0; V3 top = new(0, 0, 1); for (int i = 0; i < 4000; i++) { double y = 1 - 2 * (i + .5) / 4000, rr = Math.Sqrt(1 - y * y), t = 2.39996 * i; TerrainGen.Terrain(rr * Math.Cos(t), y, rr * Math.Sin(t), 40); if (TerrainGen.gH > hi) { hi = TerrainGen.gH; top = new(rr * Math.Cos(t), y, rr * Math.Sin(t)); } }
+                void At(V3 u, double over) { TerrainGen.Land(u.X, u.Y, u.Z, 40); V3 e = u * (World.R + Math.Max(0, TerrainGen.gH) + over); Camera.C.x = e.X; Camera.C.y = e.Y; Camera.C.z = e.Z; } At(new V3(0, 0, 1), 10); s0 = Camera.FreeSpeed(false, false); At(top, 10); s1 = Camera.FreeSpeed(false, false); Camera.C.x = 0; Camera.C.y = 0; Camera.C.z = World.R + 100000; double s2 = Camera.FreeSpeed(false, false);
+                At(top, 10); V3 c0 = new(Camera.C.x, Camera.C.y, Camera.C.z); Camera.FreeMove(1, 0, 0, true, false, false, 1 / 60.0); double first = (new V3(Camera.C.x, Camera.C.y, Camera.C.z) - c0).Len; for (int i = 0; i < 60; i++) Camera.FreeMove(0, 0, 0, true, false, false, 1 / 60.0); c0 = new(Camera.C.x, Camera.C.y, Camera.C.z); Camera.FreeMove(0, 0, 0, true, false, false, 1 / 60.0); double rest = (new V3(Camera.C.x, Camera.C.y, Camera.C.z) - c0).Len;
+                Check(s0 == 12 && s1 == 12 && hi > 800 && s2 is > 15000 and < 25000 && first < .06 && rest == 0, $"the free camera goes at {s0:0} m/s by the sea and {s1:0} on a mountain of {hi:0} m, at {s2 / 1000:0} km/s from 100 km up; a touch of a key moves it {first * 100:0} cm, let go it comes to rest");
+            }
+        }
+        finally { UI.planetStr = "earth"; UI.universeStr = "1"; UI.seedStr = "1337"; WorldSave.Home = home; WorldSave.HomeBody = body; P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+    }
+    /// <summary>To another planet and back with no window: a Starship flown by its autopilot from Earth out of its sphere, round the Sun, into Mars's, and home; saved and opened half way.</summary>
+    static void PlanetTripTest()
+    {
+        string root = WorldSave.Root; bool wasOn = P.on, loud = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") != null; string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_planets_" + Environment.ProcessId); Travel.Headless = true; MoonPilot.Loud = loud; var pockets = (PlayerInventory.Hotbar.ToArray(), PlayerInventory.Main.ToArray()); Array.Clear(PlayerInventory.Hotbar); Array.Clear(PlayerInventory.Main);
+        try
+        {
+            World.InitWorldData(300000, 1337, 3); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); if (Directory.Exists(dir)) Directory.Delete(dir, true); WorldSave.Home = WorldSave.Current = dir; WorldSave.CurrentName = "planets"; WorldSave.HomeBody = "Earth"; var ship = TripShip(100000, DemoWorld.StarshipShipProp); int id = ship.Id, blocks = ship.Count; for (int i = 0; i < 50; i++) VesselPhysics.Tick(.1);
+            var worlds = new List<string> { "Earth" }; double jump = 0, longest = 0; int frames = 0;
+            void Fly(int most, Func<bool> till) // (as the game does it, at a warp of 100,000: 1,666 s a frame)
+            {
+                for (int i = 0; i < most && (MoonPilot.V != null || OrbitAutopilot.V != null) && !till(); i++)
+                {
+                    Sky.Pass(0, Sky.Out(ship.ToWorld(ship.CoM).Len)); double t0 = MoonPilot.Clock; VesselPhysics.Tick(1666); longest = Math.Max(longest, MoonPilot.Clock - t0); frames++; V3 star = Orrery.ToStar(ship.ToWorld(ship.CoM)); if (!Travel.Check()) continue; ship = Vessels.ById(id); double was = (Orrery.ToStar(ship.ToWorld(ship.CoM)) - star).Len; jump = Math.Max(jump, was); worlds.Add(World.Planet.Name); if (loud) Console.WriteLine($"     into {World.Planet.Name}: {was * 1000:0} m beside where it was");
+                }
+            }
+            // ---- out
+            var mars = Travel.Planets.First(p => p.Def.Name == "Mars"); double have = LaunchAutopilot.DvLeft(ship, true), high = MoonPilot.Usual(mars.Def); var look = MoonPilot.Look(ship, mars, high, have); bool off = MoonPilot.Start(ship, mars, high, out string why); Fly(40000, () => Orrery.AtStar && MoonPilot.Clock > 0 && frames % 500 == 499); bool between = Orrery.AtStar && MoonPilot.Phase == MoonPilot.Coast;
+            // ---- saved between the planets, left, and opened again there: the flight goes on
+            WorldSave.Save(); V3 c0 = ship.Pos; double h0 = Orrery.Hours; MoonPilot.Abort(); World.Leave(); string there = WorldSave.Enter(dir); var j = WorldSave.ReadInfo(there); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(there); WorldSave.Current = there; ship = Vessels.ById(id);
+            Check(between && Path.GetFileName(there) == "Sun" && Orrery.AtStar && ship != null && (ship.Pos - c0).Len < .01 && Math.Abs(Orrery.Hours - h0) < 1e-6 && Pilot.V == ship && MoonPilot.V == ship && MoonPilot.Phase == MoonPilot.Coast, $"saved on the way, {c0.Len / 1e9:0.00} million km from the Sun, and opened again there with the flight going on"); if (loud) Console.WriteLine($"     between {between} ({World.Planet.Name}, phase {MoonPilot.Phase}), folder {there}, {(ship == null ? -1 : (ship.Pos - c0).Len):0.000} m off, clock {Orrery.Hours - h0:0.0E0}, seat {Pilot.V == ship}, flying {MoonPilot.V == ship}");
+            Fly(60000, () => false); for (int i = 0; i < 60; i++) VesselPhysics.Tick(.1); /* (weighed whole again) */ var el = OrbitPlan.Of(ship.ToWorld(ship.CoM), ship.Vel); double used = have - LaunchAutopilot.DvLeft(ship, true);
+            Check(look.Ok && off && World.Planet.Name == "Mars" && MoonPilot.Phase == MoonPilot.Done && el.Ecc < .03 && Math.Abs(el.PeriAlt - high) < 6000 && Pilot.V == ship && ship.Count == blocks && used < look.Way.All * 1.08, $"to Mars by way of {string.Join(", ", worlds)}: an orbit {el.PeriAlt / 1000:0} x {el.ApoAlt / 1000:0} km up after {look.Way?.Arrive / 86400:0} days; {look.Way?.All:0} m/s said, {used:0} spent{(off ? "" : ": " + why)}");
+            Check(jump < 2 && longest > 1600 && frames < 60000, $"over the edges of the spheres without a jump ({jump * 1000:0} m, life-size, at the most), in frames of up to {longest:0} s");
+            // ---- and home, to the Earth one left
+            for (int i = 0; i < 50; i++) VesselPhysics.Tick(.1); have = LaunchAutopilot.DvLeft(ship, true); var earth = Travel.Planets.First(p => p.Def.Name == "Earth"); bool known = earth.Def.Seed == 1337; look = MoonPilot.Look(ship, earth, 90000, have); bool off2 = MoonPilot.Start(ship, earth, 90000, out why); worlds.Clear(); Fly(60000, () => false); for (int i = 0; i < 60; i++) VesselPhysics.Tick(.1); el = OrbitPlan.Of(ship.ToWorld(ship.CoM), ship.Vel); used = have - LaunchAutopilot.DvLeft(ship, true);
+            Check(known && look.Ok && off2 && World.Planet.Name == "Earth" && World.SEEDV == 1337 && WorldSave.Current == dir && MoonPilot.Phase == MoonPilot.Done && el.Ecc < .03 && ship.Count == blocks && used < look.Way.All * 1.1, $"and home by way of {string.Join(", ", worlds)}: {el.PeriAlt / 1000:0} x {el.ApoAlt / 1000:0} km up; {look.Way?.All:0} m/s said, {used:0} spent{(off2 ? "" : ": " + why)}");
+            // ---- into a giant: the ship is lost, the player back where they began
+            WorldSave.Save(); World.Leave(); World.InitWorldData(0, 0, 3, Universe.Find("jupiter", out _)); WorldSave.Current = Path.Combine(dir, "worlds", "Jupiter"); Orrery.Step(new V3()); ship = TripShip(5000, 100000); ship.Vel = M.Nrm(ship.ToWorld(ship.CoM)) * -4000; bool gone = false; for (int i = 0; i < 200 && !gone; i++) { VesselPhysics.Tick(.1); gone = Travel.Check(); } TerrainGen.Terrain(M.Nrm(P.p).X, M.Nrm(P.p).Y, M.Nrm(P.p).Z, 0);
+            Check(gone && World.Planet.Name == "Earth" && !Pilot.Seated && P.ride == null && !P.space && Math.Abs(P.p.Len - World.R - Math.Max(0, TerrainGen.gH)) < 60, $"a ship that falls into Jupiter is gone, and the player back on {World.Planet.Name}'s ground ({P.p.Len - World.R - TerrainGen.gH:0} m over it)"); if (loud) Console.WriteLine($"     gone {gone}, on {World.Planet.Name}, seated {Pilot.Seated}, riding {P.ride != null}, space {P.space}");
+        }
+        finally
+        {
+            pockets.Item1.CopyTo(PlayerInventory.Hotbar, 0); pockets.Item2.CopyTo(PlayerInventory.Main, 0); if (Pilot.Seated) Pilot.Leave(); MoonPilot.Abort(); OrbitAutopilot.Abort(); Travel.Headless = false; WorldSave.ResetWorldState(); WorldSave.Current = WorldSave.Home = null; WorldSave.Root = root; P.on = wasOn; P.ride = null; P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; try { Directory.Delete(dir, true); } catch { }
+        }
+    }
     /// <summary>Down onto the Moon and up again with a Starship (no air: AirlessPilot), by the same calls as the flight computer's buttons.</summary>
     static void MoonLandingTest()
     {

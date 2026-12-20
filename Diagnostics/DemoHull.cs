@@ -41,7 +41,7 @@ public static partial class DemoWorld
         // floating in front of them
         V3 eye = big.ToWorld(6, 9, -22), look = M.Nrm(big.ToWorld(6, 9, 0) - eye), hu = up;
         P.on = true; P.fly = false; P.space = false; P.p = eye - hu * PlayerPhysics.EYE;
-        C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(big, Vessels.PointVel(big, P.p));
+        C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(big, Vessels.PointVel(big, P.p));
         Camera.CamUpdate(0); WorldSave.SaveTo(folder, name);
         foreach (var (v, r) in made)
         {
@@ -117,7 +117,7 @@ public static partial class DemoWorld
         // the player on the apron in front, looking up at them
         V3 feet = At(5, 0, -19).Center, upv = M.Nrm(feet); feet -= upv * .5;
         P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = feet; var look = At(6, 16, 0).Center;
-        C.x = feet.X + upv.X * 1.6; C.y = feet.Y + upv.Y * 1.6; C.z = feet.Z + upv.Z * 1.6; C.f = M.Nrm(look - new V3(C.x, C.y, C.z)); C.u = upv; C.orbit = false;
+        C.x = feet.X + upv.X * 1.6; C.y = feet.Y + upv.Y * 1.6; C.z = feet.Z + upv.Z * 1.6; C.f = M.Nrm(look - new V3(C.x, C.y, C.z)); C.u = upv;
         Camera.CamUpdate(0); WorldSave.SaveTo(folder, name);
         var pl = HullFrameBehavior.PlanOf(fe); double thrust = 8 * DEFS[Id("methane_engine")].Vessel.Engine.Thrust(1.01325);
         Console.WriteLine($"DEMOHULLFRAME {big.Name}: {big.Count} blocks, {Mass.Text(big.Mass)} ({string.Join(" + ", tanks.Select(r => $"{r?.Free:0} m3 {Mass.Text(TankPortBehavior.Kg(r))}{(r?.Leaking == true ? " LEAKING" : "")}"))}), {beh.UiText(fe, "tanks")}; thrust to weight {thrust / (big.Mass * 9.81):0.00}");

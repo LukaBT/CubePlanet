@@ -40,7 +40,7 @@ public static partial class DemoWorld
         var sub = Place(SelfTest.BuildSub("Submarine", LiquidDensity[liq]), new V3(.5, 0, 6), 3.5, new V3());
         for (int k = 0; k < 200 && !sub.Asleep; k++) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); }
         Console.WriteLine($"DEMOSUBS submarine {sub.Mass / 1000:0.0} t ({(sub.Asleep ? "afloat, settled" : "not settled")}), afloat over the deep sea");
-        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -sub.Ez; C.u = sub.Ey; C.orbit = false; Camera.CamUpdate(0);
+        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -sub.Ez; C.u = sub.Ey; Camera.CamUpdate(0);
         Pilot.Sit(sub, 0, 1, 2);
         WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOSUBS saved '{name}' in {folder}");

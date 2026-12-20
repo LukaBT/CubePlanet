@@ -44,7 +44,7 @@ public static partial class DemoWorld
         var tan = Place(SelfTest.BuildTandem("Tandem"), 0, 12, new V3(.5, 0, 6));
         for (int k = 0; k < 60 && !(heli.Asleep && tan.Asleep); k++) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); }
         Console.WriteLine($"DEMOROTORS pad {2 * Half + 1} m ({n} blocks of asphalt); helicopter {heli.Mass / 1000:0.00} t ({(heli.Asleep ? "parked" : "not settled")}), tandem {tan.Mass / 1000:0.00} t ({(tan.Asleep ? "parked" : "not settled")})");
-        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -heli.Ez; C.u = heli.Ey; C.orbit = false; Camera.CamUpdate(0);
+        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -heli.Ez; C.u = heli.Ey; Camera.CamUpdate(0);
         Pilot.Sit(heli, 0, 1, 0);
         WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOROTORS saved '{name}' in {folder}");

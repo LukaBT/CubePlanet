@@ -90,7 +90,7 @@ public static partial class DemoWorld
         Vessels.Clear();
         var (st, sh) = OrbitShips(d0 * (R + h), along, gm, 25, d0 * 1.5 + M.Cross(d0, along) * -1.0, 6);
         P.on = true; P.fly = false; Pilot.Sit(sh, 0, 4, 0);
-        C.f = along; C.u = d0; C.orbit = false; Pilot.Follow();
+        C.f = along; C.u = d0; Pilot.Follow();
         double r = st.ToWorld(st.CoM).Len;
         string report = $"DEMOORBIT radius {R:0} m, orbit {h / 1000:0} km up (air there {Atmosphere.Outside(R + h).Bar:0.0e0} bar), speed {st.Vel.Len:0.0} m/s, period {2 * Math.PI * r / st.Vel.Len / 60:0.0} min; " +
                         $"Station {st.Count} blocks {Mass.Text(st.Mass)}, Shuttle {sh.Count} blocks {Mass.Text(sh.Mass)} with you seated ({Mass.Text(sh.RiderMass)}), 25 m apart";

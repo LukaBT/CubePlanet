@@ -97,7 +97,7 @@ public static partial class DemoWorld
         }
         // the player in Starship 1's pod; its pad the home pad
         var s1 = fleet[0]; var (sx, sy, sz) = StarshipPod;
-        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = s1.ToWorld(sx + .5, sy + .1, sz + 1.5); C.f = s1.Ex; C.u = s1.Ey; C.orbit = false;
+        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = s1.ToWorld(sx + .5, sy + .1, sz + 1.5); C.f = s1.Ex; C.u = s1.Ey;
         Camera.CamUpdate(0); Pilot.Sit(s1, sx, sy, sz);
         var c1 = At(FleetPads[0].x, 0, FleetPads[0].z); LandingAutopilot.SetPad(c1.Center + M.Nrm(c1.Center) * .5);
         Console.WriteLine($"DEMOFLEET field at {OrbitPlan.Lat(padUp) * 180 / Math.PI:0.00}, {OrbitPlan.Lon(padUp) * 180 / Math.PI:0.00}; {fleet.Count} Starships, {fleet.Sum(v => v.Count)} blocks; delta-v {LaunchAutopilot.DvLeft(s1):0} m/s each");

@@ -22,7 +22,7 @@ public static class FlyBench
         {
             long t0 = Stopwatch.GetTimestamp();
             // free camera with sprint, as Game does it
-            double alt = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z) - World.R, sp = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * 5;
+            double alt = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z) - World.R, sp = 12 * Math.Max(1, World.R / 1200) * Math.Max(1, alt / 25) * dt * 5;
             if (World.R > 5000)
             {   // (a big planet: level, 90 m up at 300 m/s, as a fast jet; the free camera's own speed there is kilometres a second)
                 V3 pn = new V3(C.x, C.y, C.z) + C.f * (300 * dt), un = M.Nrm(pn); pn = un * (World.R + 90); C.x = pn.X; C.y = pn.Y; C.z = pn.Z; C.u = un; C.f = M.Nrm(C.f - un * M.Dot(C.f, un)); sp = 0;

@@ -120,7 +120,7 @@ if (Environment.GetEnvironmentVariable("LAUNCH_KEYS") is { } lks) // keys presse
         foreach (var o in Vessels.All.Where(o => o != ship).ToList()) Vessels.Remove(o); // (the booster: gone)
         if (ship == null) { Console.WriteLine("LANDTEST no ship after staging"); return 1; }
         var (px, py, pz) = StarshipPod; P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = ship.ToWorld(px + .5, py + .1, pz + 1.5);
-        C.f = ship.Ex; C.u = ship.Ey; C.orbit = false; Camera.CamUpdate(0); Pilot.Sit(ship, px, py, pz);
+        C.f = ship.Ex; C.u = ship.Ey; Camera.CamUpdate(0); Pilot.Sit(ship, px, py, pz);
         Console.WriteLine($"LANDTEST the ship: {ship.Count} blocks, {Mass.Text(ship.Mass)}, {LaunchAutopilot.DvLeft(ship):0} m/s; drag area tail first {VesselPhysics.Get(ship).CdA[3]:0} m2, nose first {VesselPhysics.Get(ship).CdA[2]:0} m2; " +
                           $"{(ship.ToWorld(ship.CoM).Len - R) / 1000:0.0} km up, {behind * 180 / Math.PI:0} deg before the pad; thrust {LaunchAutopilot.MaxThrust(ship) / 1e3:0} kN here");
         if (folder != null) { WorldSave.SaveTo(folder, save); Console.WriteLine($"DEMOLANDING saved '{save}' in {folder}"); if (secs <= 0) return 0; }

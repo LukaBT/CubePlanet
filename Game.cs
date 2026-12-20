@@ -91,7 +91,7 @@ public class Game : GameWindow
         {
             double Ov(string t) => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture);
             V3 d = OrbitPlan.Dir(Ov(ocp[1]) * Math.PI / 180, Ov(ocp[2]) * Math.PI / 180), eye = d * (World.R + Ov(ocp[0]) * 1000);
-            var P0 = PlayerPhysics.P; P0.on = false; P0.ride = null; P0.space = true; C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+            var P0 = PlayerPhysics.P; P0.on = false; P0.ride = null; P0.space = true; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
             V3 t0 = M.Nrm(M.Cross(d, Math.Abs(d.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0))); C.u = d; C.f = M.Nrm(-d * .99 + t0 * .14); // (up away from the planet, as the free camera keeps it; looking down as far as it lets)
             if (Pilot.Seated) Pilot.Leave(); return;
         }
@@ -107,7 +107,7 @@ public class Game : GameWindow
                     if (bid == 0 || cid != bid) continue;
                     V3 at = lv.ToWorld(bx + .5, by + .5, bz + .5), eye = lv.ToWorld(bx + .5 + d3[0], by + .5 + d3[1], bz + .5 + d3[2]);
                     V3 f = M.Nrm(at - eye), up = lv.DirToWorld(new V3(0, 1, 0));
-                    lookV = lv; lookE = new V3(bx + .5 + d3[0], by + .5 + d3[1], bz + .5 + d3[2]); lookAt = new V3(bx + .5, by + .5, bz + .5); var P = PlayerPhysics.P; P.on = false; P.ride = null; P.space = true; C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+                    lookV = lv; lookE = new V3(bx + .5 + d3[0], by + .5 + d3[1], bz + .5 + d3[2]); lookAt = new V3(bx + .5, by + .5, bz + .5); var P = PlayerPhysics.P; P.on = false; P.ride = null; P.space = true; C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
                     Console.WriteLine($"LOOKAT {lp4[0]} on {lv.Name} at {bx},{by},{bz}"); return;
                 }
         }
@@ -129,7 +129,7 @@ public class Game : GameWindow
                 V3 eye = rv.ToWorld(le), at = rv.ToWorld(lt), f = M.Nrm(at - eye);
                 V3 upl = new V3(rb.Cx - le.X, rb.Cy - le.Y, 0); V3 up = rv.DirToWorld(M.Nrm(upl));
                 var P = PlayerPhysics.P; P.on = true; P.fly = true; P.space = false; P.ride = null; P.p = eye - up * PlayerPhysics.EYE; Riding.Board(rv, Vessels.PointVel(rv, P.p));
-                C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+                C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
                 return;
             }
         }
@@ -138,7 +138,7 @@ public class Game : GameWindow
             V3 eye = v.ToWorld(c[0], c[1], c[2]), at = v.ToWorld(c[3], c[4], c[5]), up = v.DirToWorld(new V3(0, 1, 0)), f = M.Nrm(at - eye);
             // the player's body there, floating, its eyes at the point (the free camera's place is not kept on loading)
             var P = PlayerPhysics.P; P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = eye - up * PlayerPhysics.EYE; Riding.Board(v, Vessels.PointVel(v, P.p));
-            C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+            C.f = f; C.u = M.Nrm(up - f * M.Dot(up, f)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
         }
         if (Environment.GetEnvironmentVariable("CP_OPEN_UI") is { Length: > 0 } us && N(us) is { Length: 3 } u)
         {
@@ -161,7 +161,7 @@ public class Game : GameWindow
     bool Captured => CursorState == CursorState.Grabbed;
     void UpdateCursor()
     {
-        bool want = !(UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen);
+        bool want = !(UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen);
         if (want && !Captured) CursorState = CursorState.Grabbed; else if (!want && Captured) CursorState = CursorState.Normal;
     }
     /// <summary>Saves the world and goes back to the start screen (Esc > Leave world).</summary>
@@ -172,7 +172,7 @@ public class Game : GameWindow
         WorldSave.WaitPending();
         World.Leave();
         WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null;
-        UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.startScreen = true; UI.RefreshWorlds();
+        UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.startScreen = true; UI.RefreshWorlds();
         PlayerInventory.Init(); UI.Pick(2);
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
         if (name != null) UI.Note($"Saved {name}", 3);
@@ -194,7 +194,7 @@ public class Game : GameWindow
         }
         else
         {
-            var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && UI.planetStr.Trim().Length > 0 && !UI.OnEarth || planet?.Kind == PlanetKind.Gas) return; // (what is wrong stands on the start screen)
+            var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && !UI.OnEarth || planet is { NoGround: true }) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad));
             UI.startScreen = false; World.InitWorld(rad, seed, Program.Terrain, planet);
@@ -223,12 +223,14 @@ public class Game : GameWindow
         if (UI.SignEditing) { UI.SignChar((char)e.Unicode); return; }
         if (UI.NumEditing) { UI.NumChar((char)e.Unicode); return; }
         if (UI.FcEditing) { UI.FcChar((char)e.Unicode); return; }
+        if (UI.mapOpen) { if (UI.MapEditing) UI.MapChar((char)e.Unicode); return; }
         if (UI.recipeSearchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.recipeSearch.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_' || ch == '-')) UI.recipeSearch += ch; return; }
         if (UI.searchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.search.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_')) UI.search += ch; return; }
         if (!UI.startScreen) return;
         char c = (char)e.Unicode;
         if (UI.field == 0) { if (UI.nameStr.Length < 24 && (char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_')) UI.nameStr += c; }
         else if (UI.field == 3) { if (UI.planetStr.Length < 32 && (char.IsLetterOrDigit(c) || c == ':')) UI.planetStr += c; }
+        else if (UI.field == 4) { if (c >= '0' && c <= '9' && UI.universeStr.Length < 9) UI.universeStr += c; }
         else if (c >= '0' && c <= '9') { if (UI.field == 1) { if (UI.radiusStr.Length < 8) UI.radiusStr += c; } else if (UI.seedStr.Length < 9) UI.seedStr += c; }
         else if (c == '-' && UI.field == 2 && UI.seedStr.Length == 0) UI.seedStr = "-";
     }
@@ -265,14 +267,15 @@ public class Game : GameWindow
             else if (e.Key == Keys.Escape || e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.searchFocus = false;
             return;
         }
+        if (UI.MapKey(e.Key)) return;
         if (UI.startScreen)
         {
             if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) StartGame(null);
-            else if (e.Key == Keys.Tab) UI.field = (UI.field + 1) % 4;
+            else if (e.Key == Keys.Tab) UI.field = UI.NextField(UI.field);
             else if (e.Key == Keys.Backspace)
             {
                 static string Cut(string t) => t.Length > 0 ? t[..^1] : t;
-                if (UI.field == 0) UI.nameStr = Cut(UI.nameStr); else if (UI.field == 3) UI.planetStr = Cut(UI.planetStr); else if (UI.field == 1) UI.radiusStr = Cut(UI.radiusStr); else UI.seedStr = Cut(UI.seedStr);
+                if (UI.field == 0) UI.nameStr = Cut(UI.nameStr); else if (UI.field == 3) UI.planetStr = Cut(UI.planetStr); else if (UI.field == 4) UI.universeStr = Cut(UI.universeStr); else if (UI.field == 1) UI.radiusStr = Cut(UI.radiusStr); else UI.seedStr = Cut(UI.seedStr);
             }
             else if (e.Key == Keys.Escape) Close();
             return;
@@ -280,6 +283,7 @@ public class Game : GameWindow
         if (e.Key == Keys.F11) { UI.OnFullscreen?.Invoke(); return; }
         if (e.Key == Keys.F10 && !e.IsRepeat) { Settings.SET.vsync = Settings.SET.vsync > .5 ? 0 : 1; UI.Note(Settings.SET.vsync > .5 ? "VSync ON" : "VSync OFF (uncapped FPS)", 2); return; }
         if (e.IsRepeat) return;
+        if (Pilot.Seated && e.Key == Keys.M) { UI.ToggleMap(); return; }
         if (Pilot.Seated && e.Key == Keys.Tab && !UI.settingsOpen && !UI.invOpen) { UI.ToggleFlightComputer(); return; } // the flight computer (Esc: settings)
         if (Pilot.Seated && Pilot.Key(e.Key)) return; // flying a vessel: Space stages, Z / X throttle, T SAS, C camera, F leave
         double t = Renderer.NowMs;
@@ -289,8 +293,8 @@ public class Game : GameWindow
             case Keys.V: PlayerPhysics.SetMode(!PlayerPhysics.P.on); break;
             case Keys.Space: if (PlayerPhysics.P.on && t - lastSpace < 300) PlayerPhysics.ToggleFly(); lastSpace = t; break;
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
-            case Keys.O: Camera.SetOrbit(!Camera.C.orbit); break;
-            case Keys.M: LaunchAutopilot.ToggleWatch(); break; // watch the launch autopilot's rocket
+            case Keys.M: UI.ToggleMap(); break; // the universe
+            case Keys.O: LaunchAutopilot.ToggleWatch(); break; // watch the launch autopilot's rocket
             case Keys.B: Riding.SetFloor(); break; // floating aboard: the face you look at becomes the floor
             case Keys.G: VesselEditing.ToggleGrid(); break;
             case Keys.R: BlockOrient.ToggleMode(); break;
@@ -311,12 +315,11 @@ public class Game : GameWindow
     {
         base.OnMouseWheel(e);
         if (Program.Bench > 0) return;
-        if (UI.startScreen) return;
+        if (UI.startScreen && !UI.mapOpen) return;
         double deltaY = -e.OffsetY * 100;
-        if (UI.settingsOpen || UI.invOpen || UI.fcOpen) UI.scroll += e.OffsetY; // settings panel / item palette scroll; the hotbar stays put
-        else if (Camera.C.orbit) Camera.Zoom(Math.Pow(1.002, deltaY));
+        if (UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen) UI.scroll += e.OffsetY; // settings panel / item palette scroll; the hotbar stays put
         else if (PlayerPhysics.P.on) UI.Pick((PlayerInventory.Selected + (deltaY > 0 ? 1 : 9)) % 10 + 1);
-        else Camera.spd = Math.Max(.05, Math.Min(5000, Camera.spd * Math.Pow(1.2, -Math.Sign(deltaY))));
+        else Camera.spd = Math.Max(.05, Math.Min(500, Camera.spd * Math.Pow(1.2, -Math.Sign(deltaY))));
     }
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
@@ -478,7 +481,7 @@ public class Game : GameWindow
         bool seated = Pilot.Seated; // (the hull rocket's world: the player rides in its pod, G starts the mission, the chase camera watches)
         if (playShot == 0) { Shot(seated ? "seated in the rocket's pod on the pad" : "the pad from the control building"); playNext = el + 1; return false; }
         if (seated && LaunchAutopilot.V == null && ph < LaunchAutopilot.Done) { Press(Keys.G); WarpTo(3); Shot("pressed G (launch autopilot) and . three times (10x)"); playNext = el + 4; return false; }
-        if (!seated && !LaunchAutopilot.Watching && ph < LaunchAutopilot.Done) { Press(Keys.M); WarpTo(3); Shot("pressed M (watch) and . three times (10x)"); playNext = el + 4; return false; }
+        if (!seated && !LaunchAutopilot.Watching && ph < LaunchAutopilot.Done) { Press(Keys.O); WarpTo(3); Shot("pressed O (watch) and . three times (10x)"); playNext = el + 4; return false; }
         switch (ph)
         {
             case LaunchAutopilot.Pad: Shot("the countdown"); playNext = el + 4; return false;
@@ -494,7 +497,7 @@ public class Game : GameWindow
             default:
                 if (TimeWarp.Level != 0) { WarpTo(0); Shot(ph == LaunchAutopilot.Done ? "docked" : "FAILED"); playNext = el + 2; return false; }
                 if (Program.DockView && ph == LaunchAutopilot.Done) return DockViewStep(el, Press, Shot);
-                if (LaunchAutopilot.Watching) { Press(Keys.M); playNext = el + 2; return false; }
+                if (LaunchAutopilot.Watching) { Press(Keys.O); playNext = el + 2; return false; }
                 if (seated) { Shot("docked, still in the pod"); Console.WriteLine("PLAY log: " + string.Join(" / ", LaunchAutopilot.Log.Where(l => l.Contains("parking") || l.Contains("Docked") || l.Contains("out of") || l.Contains("gave up")))); playNext = el + 1e9; return true; }
                 Shot("pressed M: back in the control building"); Console.WriteLine("PLAY log: " + string.Join(" / ", LaunchAutopilot.Log.Where(l => l.Contains("staging") || l.Contains("parking") || l.Contains("Docked") || l.Contains("out of") || l.Contains("gave up"))));
                 playNext = el + 1e9; return true;
@@ -512,7 +515,7 @@ public class Game : GameWindow
         switch (dvStep)
         {
             case 0:
-                if (LaunchAutopilot.Watching) press(Keys.M, 1);
+                if (LaunchAutopilot.Watching) press(Keys.O, 1);
                 dvV = LaunchAutopilot.Target; int podId = GameAssets.BlockReg.Id("command_pod"), portId = GameAssets.BlockReg.Id("docking_port");
                 foreach (var (x, y, z, id, st) in dvV.Cells()) { if (id == podId && BlockOrient.Of(st) != 0) dvPod = (x, y, z); if (id == portId && VesselDocking.Docked(dvV, x, y, z, VesselPhysics.NorthDir(DEFS[id], st)) && y == 0) dvPort = (x, y, z); }
                 Console.WriteLine($"PLAY dockview: the rocket's pod at {dvPod} way up {BlockOrient.Names[BlockOrient.Of(dvV.StateAt(dvPod.x, dvPod.y, dvPod.z))]}, the lab's docked port at {dvPort}");
@@ -744,9 +747,9 @@ public class Game : GameWindow
         Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
 
         double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
-        ChunkLoader.frameNo++; { var pp = PlayerPhysics.P; V3 here = Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : pp.on || Camera.C.orbit ? pp.p : new V3(Camera.C.x, Camera.C.y, Camera.C.z); Sky.Pass(SET.pause < .5 ? dt / SET.day : 0, Sky.Out(here.Len)); } Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
+        ChunkLoader.frameNo++; { var pp = PlayerPhysics.P; V3 here = Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : pp.on ? pp.p : new V3(Camera.C.x, Camera.C.y, Camera.C.z); Sky.Pass(SET.pause < .5 ? dt / SET.day : 0, Sky.Out(here.Len)); } Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
         Camera.C.asp = (double)w / h;
-        bool menu = UI.settingsOpen || UI.invOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
+        bool menu = UI.settingsOpen || UI.invOpen || UI.mapOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);
         if (Program.Bench > 0) { yaw = 0; pit = 0; }
         double fw = 0, sd = 0, up = 0; bool jump = false, sneak = false, ctrl = false;
@@ -757,12 +760,6 @@ public class Game : GameWindow
             up = (jump ? 1 : 0) - (kb.IsKeyDown(Keys.LeftShift) ? 1 : 0);
         }
         if (PlayScript.Active) PlayScript.Input(ref fw, ref sd, ref jump, ref sneak, ref ctrl); // (benches: CP_PLAY's held keys)
-        if (Camera.C.orbit)
-        {
-            Camera.Drag(-sd * dt * 180, 0, 1); if (yaw != 0 || pit != 0) Camera.Drag(yaw * dt * 450, -pit * dt * 450, 1);
-            double z = -fw * dt * 1.2; if (z != 0) Camera.Zoom(Math.Exp(z)); if (up != 0) Camera.Zoom(Math.Exp(-up * dt * 1.2));
-        }
-        else
         {
             if (yaw != 0 || pit != 0) Camera.Turn(yaw * 1.8 * dt, pit * 1.8 * dt);
             if (Pilot.Seated) { Pilot.Controls(kb, dt, menu); PlayScript.Stick(); }
@@ -772,30 +769,29 @@ public class Game : GameWindow
             else if (!PlayerPhysics.P.on)
             {   // free camera; aboard a vessel or beside the body in free flight it moves in that frame, at walking-scale speeds
                 bool framed = PlayerPhysics.P.ride != null || PlayerPhysics.P.space;
-                double alt = framed ? 0 : Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z) - World.R, s = 12 * Camera.spd * Math.Max(1, alt / 25) * dt * (ctrl ? 5 : 1);
-                Camera.CamMove(fw * s, sd * s, up * s, Camera.C.lvl && !framed);
+                Camera.FreeMove(fw, sd, up, Camera.C.lvl && !framed, framed, ctrl, dt);
             }
         }
         // vessels move before the camera follows them: at orbital speed (1.5 km/s) a camera one step behind is metres off, by a varying
         // amount each frame (the ships shake back and forth)
         long simT = System.Diagnostics.Stopwatch.GetTimestamp(); Array.Copy(UpCur, UpPrev, UpCur.Length); Array.Clear(UpCur); UpT(-1); VesselPhysics.Tick(dtW); Explosions.Tick(Math.Min(dtW, .25)); UpT(0); TimeWarp.Measured((System.Diagnostics.Stopwatch.GetTimestamp() - simT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency); // (the warp backs off when the vessels' steps take too long)
-        if (!Camera.C.orbit && !Pilot.Seated && !LaunchAutopilot.Watching) // free flight or aboard a moving vessel: after the vessels, with their steps
+        if (!Pilot.Seated && !LaunchAutopilot.Watching) // free flight or aboard a moving vessel: after the vessels, with their steps
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
         if (Travel.Check()) { dt = 0; dtW = 0; } // (into a moon's world, or back into its planet's)
-        UpT(1); Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); if (!Camera.C.orbit) ChunkLoader.LoadStep(); UpT(3);
+        UpT(1); Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); ChunkLoader.LoadStep(); UpT(3);
         Breathing.Tick(dt); UpT(4); WaterSim.WaterTick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
         if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
-        if (ChunkLoader.frameNo % 6 == 0) UI.underwater = !Camera.C.orbit && Blocks.Wet(BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z)) && !Buoyancy.DryAt(new V3(Camera.C.x, Camera.C.y, Camera.C.z));
+        if (ChunkLoader.frameNo % 6 == 0) UI.underwater = Blocks.Wet(BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z)) && !Buoyancy.DryAt(new V3(Camera.C.x, Camera.C.y, Camera.C.z));
         // block editing
         editT -= dt; bool L = Captured && Program.Bench == 0 && MouseState.IsButtonDown(MouseButton.Left), Rt = Captured && Program.Bench == 0 && MouseState.IsButtonDown(MouseButton.Right);
         if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }
         if (!Captured) Bow.DrawT = 0; // a window opened while drawing: no shot
-        if (!Camera.C.orbit && Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
-        UpT(9); if ((L || Rt) && editT <= 0 && !Camera.C.orbit) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
-        if (Camera.C.orbit) { Highlight.TG = null; Highlight.VT = null; } else if (ChunkLoader.frameNo % 2 == 0) { Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10); Vessels.Target(PlayerPhysics.P.on ? 6 : 10); }
+        if (Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
+        UpT(9); if ((L || Rt) && editT <= 0) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
+        if (ChunkLoader.frameNo % 2 == 0) { Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10); Vessels.Target(PlayerPhysics.P.on ? 6 : 10); }
         UpT(10);
 
         Renderer.Prof(6, ref profT);

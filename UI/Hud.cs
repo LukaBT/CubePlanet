@@ -8,27 +8,28 @@ public static class Hud
     internal static readonly string[] FN = { "+X", "-X", "+Y", "-Y", "+Z", "-Z" };
     internal static string LocInfo()
     {
-        V3 p = P.on && !C.orbit ? P.p : new V3(C.x, C.y, C.z); int bi = P2b(p.X, p.Y, p.Z);
+        V3 p = P.on ? P.p : new V3(C.x, C.y, C.z); int bi = P2b(p.X, p.Y, p.Z);
         if (bi < 0)
         {
             int i = (int)Math.Floor(p.X), j = (int)Math.Floor(p.Y), k = (int)Math.Floor(p.Z);
+            if (World.Void || p.Len - R > LaunchAutopilot.AirTop) return $"{(World.Planet.IsMoon || Travel.Parent != null ? $"IN {World.Planet.Name.ToUpperInvariant()}'S SPHERE OF INFLUENCE, {(Travel.Reach(World.Planet) - p.Len) / 1000:N0} KM TO ITS EDGE" : Orrery.AtStar ? $"BETWEEN THE PLANETS, ROUND {World.Planet.Name.ToUpperInvariant()}" : "IN SPACE")}";
             return p.Len2 < CORE * CORE ? $"CARTESIAN CORE (r<{CORE})\nBLOCK x{i} y{j} z{k}\nCHUNK {i >> 5},{j >> 5},{k >> 5}  LOCAL {i & 31},{j & 31},{k & 31}" : "OUTSIDE WORLD";
         }
         Band B = bands[bi]; int pf = PF, px = PX, py = PY, pz = PZ;
         return $"FACE {FN[pf]} (#{pf})  BAND {bi} (r {B.inner}..{B.inner + B.rows})\nBLOCK x{px} y{py} z{pz}\nCHUNK {px >> 5},{py >> 5},{pz >> 5}  LOCAL {px & 31},{py & 31},{pz & 31}\nBIOME {BiomeName(p)}";
     }
+    static string SpeedText(double v) => v < 1000 ? $"{v:0} M/S" : $"{v / 1000:0.0} KM/S";
     public static string HudText()
     {
         double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); double h = LocalHour();
-        string mode = C.orbit ? "ORBIT" : P.on ? (P.fly ? "PLAYER FLY" : P.wet ? "SWIM" : P.gnd ? "WALK" : "AIR") : (C.lvl ? "FREECAM LEVEL" : "FREECAM");
-        return $"{mode}  ALT {(r - R):0.0}  R {R}  {(P.on && !C.orbit ? "" : "SPEED x" + spd.ToString("0.00"))}\n" +
+        string mode = P.on ? (P.fly ? "PLAYER FLY" : P.wet ? "SWIM" : P.gnd ? "WALK" : "AIR") : (C.lvl ? "FREECAM LEVEL" : "FREECAM");
+        return $"{mode}  ALT {(r - R):0.0}  R {R}  {(P.on ? "" : $"SPEED {SpeedText(Camera.FreeSpeed(P.ride != null || P.space, false))} (WHEEL x{spd:0.00})")}\n" +
                $"LAT {Math.Asin(C.y / r) * 180 / PI:0.0}  LON {Math.Atan2(C.x, C.z) * 180 / PI:0.0}  {(int)h:00}:{(int)((h % 1) * 60):00}\n" +
                $"RD {RD}  G {GravK(r) * PlayerPhysics.Gravity:0.00}  CHUNKS {chunks.Count}  LOD {lodDrawn}  {fps:0} FPS {(SET.vsync > .5 ? "VSYNC" : "UNCAPPED")}\n{LocInfo()}{Pilot.HudLine() ?? PlayerPhysics.SpaceHud() ?? Riding.Hud()}{MoonPilot.HudLine()}{AirlessPilot.HudLine()}{DockAutopilot.HudLine()}{LaunchAutopilot.HudLine()}{OrbitAutopilot.HudLine()}{LandingAutopilot.HudLine()}{Animal() ?? Target()}{VesselEditing.HudLine()}{BlockOrient.HudLine()}{Breathing.Hud()}";
     }
     /// <summary>The animal the player looks at: health, how fed and watered it is, what it is doing.</summary>
     static string Animal()
     {
-        if (C.orbit) return null;
         var e = Entities.Raycast(new V3(C.x, C.y, C.z), C.f, 12, out _); if (e == null) return null;
         string doing = e.Num("flee") > 0 ? "FLEEING" : ((int)e.Num("goal")) switch { 1 => "GOING TO EAT", 2 => "GOING TO DRINK", 3 => "GOING TO EAT", 4 => "HUNTING", _ => e.Num("walk") > 0 ? "WANDERING" : "RESTING" };
         string needs = e.Def.Needs == null ? "" : $"  FOOD {AnimalBehavior.FoodFrac(e) * 100:0}%  WATER {AnimalBehavior.WaterFrac(e) * 100:0}%";

@@ -2,8 +2,8 @@ using System.Text.Json.Nodes;
 
 namespace CubePlanet;
 
-/// <summary>What a planet is mostly made of. Gas: a giant, with no ground to stand on.</summary>
-public enum PlanetKind { Rock, Water, Ice, Gas }
+/// <summary>What a planet is mostly made of. Gas: a giant, with no ground to stand on. Star: no planet: the world of the space between them, round their star.</summary>
+public enum PlanetKind { Rock, Water, Ice, Gas, Star }
 /// <summary>What a planet looks like: follows from its values (<see cref="PlanetDef.Look"/>), never chosen.</summary>
 public enum PlanetLook { Temperate, Frozen, Desert, Hothouse, Lava, Barren, Gas }
 
@@ -67,18 +67,24 @@ public sealed record PlanetDef
     // ---------- what follows
     /// <summary>Radius (Earths): rock and iron by how much of each (Zeng 2016), water and ice are lighter. Below a tenth of
     /// Earth's mass nothing presses it together any more: as dense whatever the size (the Moon 1,803 km: really 1,737).</summary>
-    public double RadiusE => Kind == PlanetKind.Gas ? Mass < 120 ? 1.1 * Math.Pow(Mass, .48) : 11.2 * Math.Pow(Mass / 318, -.02) : Loose(Kind, Iron) * (Rules >= 2 && Mass < .1 ? Math.Pow(.1, .27) * Math.Cbrt(Mass / .1) : Math.Pow(Mass, .27));
+    public double RadiusE => Kind == PlanetKind.Star ? Star.Radius * 695700 / EarthKm : Kind == PlanetKind.Gas ? Mass < 120 ? 1.1 * Math.Pow(Mass, .48) : 11.2 * Math.Pow(Mass / 318, -.02) : Loose(Kind, Iron) * (Rules >= 2 && Mass < .1 ? Math.Pow(.1, .27) * Math.Cbrt(Mass / .1) : Math.Pow(Mass, .27));
     static double Loose(PlanetKind k, double iron) => (1.0693 - .21 * iron) * (k == PlanetKind.Water ? 1.2 : k == PlanetKind.Ice ? 1.32 : 1);
     /// <summary>The mass (Earths) of a small body (under a tenth of Earth's) of this radius (km, life-size).</summary>
     public static double MassOf(double km, PlanetKind k, double iron) => .1 * Math.Pow(km / EarthKm / Loose(k, iron) / Math.Pow(.1, .27), 3);
-    public double Gravity => PlanetBody.G0 * Mass / (RadiusE * RadiusE);
+    public double Gravity => Kind == PlanetKind.Star ? SunPull * Star.Mass / Math.Pow(RadiusE * EarthKm * 1000, 2) : PlanetBody.G0 * Mass / (RadiusE * RadiusE);
+    /// <summary>The Sun's pull, GM (m^3/s^2): what makes Earth's year 365.256 days. Its mass in Earths.</summary>
+    const double SunPull = 4 * Math.PI * Math.PI * 149.598e9 * 149.598e9 * 149.598e9 / (365.256 * 86400 * 365.256 * 86400); public const double SunMass = 332946;
+    /// <summary>No ground and no blocks: a giant, or the space round a star.</summary>
+    public bool NoGround => Kind is PlanetKind.Gas or PlanetKind.Star;
+    /// <summary>The star of a planet as a body of its own: the world one is in between the planets.</summary>
+    public static PlanetDef OfStar(PlanetDef p, Place at) => new() { Name = at.Star == Universe.Sun ? "Sun" : $"Star {at.Universe}-{at.Star}", Star = p.Star, Kind = PlanetKind.Star, Mass = p.Star.Mass * SunMass, Iron = 0, Water = 0, Air = 0, Day = 609, Tilt = 0, Oval = 0, Scale = p.Scale, At = new(at.Universe, at.Star, 0) };
     /// <summary>The escape speed, life-size (km/s).</summary>
     public double Escape => 11.186 * Math.Sqrt(Mass / RadiusE);
     /// <summary>Sunlight over its orbit (W/m^2 straight on).</summary>
     public double Sunlight => EarthSun * Star.Light / (Distance * Distance) / Math.Sqrt(1 - Oval * Oval);
     /// <summary>Does it keep its air? Sunlight and the star's wind strip it unless its gravity holds it: light over escape speed^4 (the "cosmic
     /// shoreline": Mercury 13 and the Moon 19 lost theirs, Mars 0.4, Venus 0.1 and Titan 0.1 did not).</summary>
-    public bool Holds => Kind != PlanetKind.Gas && Sunlight / EarthSun / Math.Pow(Escape / 5, 4) < 3;
+    public bool Holds => !NoGround && Sunlight / EarthSun / Math.Pow(Escape / 5, 4) < 3;
     static double Bare(double sun, double albedo) => Math.Pow(sun * (1 - albedo) / (4 * 5.670374e-8), .25);
     double Warm(double albedo, double bar, double k) => Bare(Sunlight, albedo) + 34 * k * Math.Sqrt(bar);
     bool Wet => Holds && Water > .02 && Air > .02;
@@ -90,18 +96,18 @@ public sealed record PlanetDef
     {
         get
         {
-            if (Kind == PlanetKind.Gas) return PlanetLook.Gas; if (Bare(Sunlight, .12) > 1000) return PlanetLook.Lava; if (Bar < 1e-4) return PlanetLook.Barren;
+            if (NoGround) return PlanetLook.Gas; if (Bare(Sunlight, .12) > 1000) return PlanetLook.Lava; if (Bar < 1e-4) return PlanetLook.Barren;
             if (Runaway || Bar > 20) return PlanetLook.Hothouse; if (!Wet) return Kind == PlanetKind.Ice ? PlanetLook.Frozen : PlanetLook.Desert; return Warm(.306, Air, 1) < 273 - 8 ? PlanetLook.Frozen : PlanetLook.Temperate;
         }
     }
     /// <summary>The mean temperature at its sea's level (K): sunlight less what it throws back, and what its air holds in (Earth 288, Venus 737, Mars 210).</summary>
-    public double Temp => Look switch { PlanetLook.Temperate => Warm(.306, Bar, 1), PlanetLook.Frozen => Warm(.45, Bar, .8), PlanetLook.Desert => Warm(.25, Bar, 1.6), PlanetLook.Hothouse => Warm(.76, Bar, 1.555), PlanetLook.Gas => Bare(Sunlight, .34), _ => Bare(Sunlight, .12) };
+    public double Temp => Kind == PlanetKind.Star ? Star.Heat : Look switch { PlanetLook.Temperate => Warm(.306, Bar, 1), PlanetLook.Frozen => Warm(.45, Bar, .8), PlanetLook.Desert => Warm(.25, Bar, 1.6), PlanetLook.Hothouse => Warm(.76, Bar, 1.555), PlanetLook.Gas => Bare(Sunlight, .34), _ => Bare(Sunlight, .12) };
     /// <summary>How much of it is sea (frozen over or not): its water over its area.</summary>
     public double Sea => Look is PlanetLook.Temperate or PlanetLook.Frozen && Wet ? Math.Min(.985, 1 - Math.Exp(-1.2379 * Water / (RadiusE * RadiusE))) : 0;
     /// <summary>Plants and animals, and the oxygen they make: a mild planet with seas that had two billion years.</summary>
     public bool Life => Look == PlanetLook.Temperate && Star.Age > 2 && Bar is > .15 and < 8;
     /// <summary>Does its crust move in plates? It takes water to weaken it and inner heat to drive it: big enough, and not too old for its size.</summary>
-    public bool Plates => Kind != PlanetKind.Gas && Water > .05 && Mass is > .25 and < 7 && Star.Age < 11 * Math.Pow(Mass, .6);
+    public bool Plates => !NoGround && Water > .05 && Mass is > .25 and < 7 && Star.Age < 11 * Math.Pow(Mass, .6);
     /// <summary>Still hot enough inside for volcanoes (one that lost its heat has none).</summary>
     public bool Volcanic => Kind is PlanetKind.Rock or PlanetKind.Water && (Mass > .06 || Look == PlanetLook.Lava || Kneaded > .3);
     /// <summary>How hard its planet's tides knead a moon, heating it (1: Io, all volcanoes; Europa .06, its ice ever new; the Moon 0): by its planet's mass, its
@@ -128,8 +134,10 @@ public sealed record PlanetDef
     public double Lump => IsMoon ? Math.Clamp(Math.Log(RoundFrom / GameRadius) / Math.Log(RoundFrom / 1500), 0, 1) : 0;
     /// <summary>The radius its heights are counted from (World.R): its own, or for a lumpy one that of its deepest hollows, so that no ground is under it.</summary>
     public double Base => GameRadius * (1 - .34 * Lump);
-    /// <summary>How far from a moon its own gravity counts more than its planet's (km in the game).</summary>
-    public double GameReachKm => IsMoon ? Round.GameKm * Math.Pow(Mass / Round.Planet.Mass, .4) : 0;
+    /// <summary>The radius of its sphere of influence (km in the game): nearer to it than this, its own gravity counts more than that of what it goes round, and a ship's
+    /// orbit is one round it. From the two masses and how far apart they are: distance x (mass / the other's mass)^(2/5) (Laplace). Earth's 43,540 km (life-size
+    /// 924,600), the Moon's 3,116 (66,200). A star's has no end.</summary>
+    public double GameReachKm => Kind == PlanetKind.Star ? double.PositiveInfinity : IsMoon ? Round.GameKm * Math.Pow(Mass / Round.Planet.Mass, .4) : GameDistanceKm * Math.Pow(Mass / (Star.Mass * SunMass), .4);
     /// <summary>A life-size height in the game's blocks: x 1 / sqrt(s).</summary>
     public double High => 1 / Math.Sqrt(Scale);
     public double GameDistanceKm => Distance * 149.598e6 / Scale;
@@ -151,7 +159,7 @@ public sealed record PlanetDef
     public static string Length(double m) => m >= 10000 ? $"{m / 1000:N0} km" : m >= 1000 ? $"{m / 1000:0.0} km" : $"{m:0} m";
     public string AirText => Bar < 1e-4 ? "no air" : Bar < .1 ? $"{Bar:0.000} bar" : $"{Bar:0.0} bar";
     public string Text => IsMoon ? $"{Name}: {(Shape == MoonShape.Round ? "" : Shape == MoonShape.Lumpy ? "lumpy " : "loose ")}{Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} moon{(Life ? " with life" : "")}, radius {Length(GameRadius)}, {(Gravity < .1 ? $"{Gravity:0.0000}" : $"{Gravity:0.00}")} m/s2, {Temp - 273.15:0} C, {AirText}, {Round.GameKm:N0} km from {Round.Planet.Name}, round in {(Round.GameMonth < 86400 ? $"{Round.GameMonth / 3600:0.0} hours" : $"{Round.GameMonth / 86400:0.0} days")}" :
-        Kind == PlanetKind.Gas ? $"{Name}: gas giant, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, no ground to stand on" : $"{Name}: {Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} planet{(Life ? " with life" : "")}, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, {Temp - 273.15:0} C, {AirText}, {Sea * 100:0} % sea, mountains to {Mountains * High:N0} m";
+        Kind == PlanetKind.Star ? $"{Name}: {Star.Colour} star, {Star.Mass:0.00} Suns, {Star.Heat:0} K" : Kind == PlanetKind.Gas ? $"{Name}: gas giant, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, no ground to stand on" : $"{Name}: {Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} planet{(Life ? " with life" : "")}, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, {Temp - 273.15:0} C, {AirText}, {Sea * 100:0} % sea, mountains to {Mountains * High:N0} m";
 
     public JsonObject Save() => new()
     {

@@ -46,7 +46,7 @@ public static partial class DemoWorld
         for (int k = 0; k < 600 && !(ship.Asleep && jet.Asleep && lander.Asleep); k++) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); }
         LandingAutopilot.SetPad(ship.ToWorld(padL)); // (its home pad: on the carrier)
         Console.WriteLine($"DEMOCARRIER carrier {ship.Mass / 1e6:0.00} kt ({(ship.Asleep ? "afloat, settled" : "not settled")}), jet {jet.Mass / 1000:0.0} t on its catapult ({(jet.Asleep ? "settled" : "not settled")}), lander {lander.Mass / 1000:0.0} t on its pad ({(lander.Asleep ? "settled" : "not settled")}); home pad on {LandingAutopilot.HomeShip?.Name ?? "THE GROUND"}");
-        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -jet.Ez; C.u = jet.Ey; C.orbit = false; Camera.CamUpdate(0);
+        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -jet.Ez; C.u = jet.Ey; Camera.CamUpdate(0);
         Pilot.Sit(jet, 0, 1, 2);
         WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOCARRIER saved '{name}' in {folder}");

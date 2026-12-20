@@ -41,7 +41,7 @@ public static partial class DemoWorld
         // floating in front of it all
         V3 eye = v.ToWorld(9, 6, -16), look = M.Nrm(v.ToWorld(8, 4, 0) - eye), hu = v.DirToWorld(new V3(0, 1, 0));
         P.on = true; P.fly = false; P.space = false; P.p = eye - hu * PlayerPhysics.EYE;
-        C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(v, Vessels.PointVel(v, P.p));
+        C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(v, Vessels.PointVel(v, P.p));
         Camera.CamUpdate(0); WorldSave.SaveTo(folder, name);
         var rM = TankPortBehavior.Tank(v.At(2, 4, 0)); var rO = TankPortBehavior.Tank(v.At(2, 10, 0));
         Console.WriteLine($"DEMOTANKS methane {rM?.Free:0} m3 {Mass.Text(TankPortBehavior.Kg(rM))}, oxygen {rO?.Free:0} m3 {Mass.Text(TankPortBehavior.Kg(rO))}; {v.Count} blocks; saved '{name}' in {folder}");

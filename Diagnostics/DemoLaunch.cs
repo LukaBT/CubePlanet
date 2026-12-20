@@ -140,7 +140,7 @@ public static partial class DemoWorld
         // the player in the control building, looking out at the rocket
         V3 feet = At(0, 0, 18).Center, upv = M.Nrm(feet); feet -= upv * .5;
         P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = feet; var look = At(0, 5, 0).Center;
-        C.x = feet.X + upv.X * 1.6; C.y = feet.Y + upv.Y * 1.6; C.z = feet.Z + upv.Z * 1.6; C.f = M.Nrm(look - new V3(C.x, C.y, C.z)); C.u = upv; C.orbit = false;
+        C.x = feet.X + upv.X * 1.6; C.y = feet.Y + upv.Y * 1.6; C.z = feet.Z + upv.Z * 1.6; C.f = M.Nrm(look - new V3(C.x, C.y, C.z)); C.u = upv;
         Camera.CamUpdate(0);
         double tanks = VesselPhysics.Get(rocket).Tanks.Sum(t => rocket.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0);
         string report = $"DEMOLAUNCH radius {R:0} m; Station {st.Count} blocks, {Mass.Text(st.Mass)}, {(r2 - R) / 1000:0} km up; ground station {tries - 1} tries on " +

@@ -54,7 +54,7 @@ public static partial class DemoWorld
             v.Roll = 0; Console.WriteLine($"DEMOBOATS {v.Name} turning (A held 30 s): {turn:0.00} rpm, heeling {heel:0.0} degrees at most, {-M.Dot(v.Vel, v.Ez):0.0} m/s");
             v.Throttle = 0; v.Pos = pos; v.Ex = x0v; v.Ey = y0v; v.Ez = z0v; v.Vel = new V3(); v.AngVel = new V3(); Charge(v);
         }
-        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -mb.Ez; C.u = mb.Ey; C.orbit = false; Camera.CamUpdate(0);
+        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -mb.Ez; C.u = mb.Ey; Camera.CamUpdate(0);
         Pilot.Sit(mb, 1, 3, 10);
         WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOBOATS saved '{name}' in {folder}");

@@ -18,6 +18,7 @@ namespace CubePlanet;
 /// <item>at=lat,lon,height,heading,pitch: flying over that place</item>
 /// <item>see=Name,up,height,sun: where that planet or moon (or sun) stands so many degrees up and the sun so many, looking at it; day=n; sun=degrees round</item>
 /// <item>moon=Name: the ship's autopilot flies to that moon (empty: back to the planet); warp=level; fc=page, press=button: the flight computer; face=Name: the eyes on that body</item>
+/// <item>map=universe | near | system | a star's number | Body[,radii off] | off: the universe map</item>
 /// <item>log: that line alone; quit: the bench ends</item>
 /// </list>
 /// Each second a PLAY line: the player (aboard what, flying, height over it) and the vessel being flown.
@@ -61,6 +62,7 @@ public static class PlayScript
                 case "moon": { var m = Travel.Moons.FirstOrDefault(q => q.Def.Name == arg); string why = "no pilot"; bool ok = Pilot.Seated && MoonPilot.Start(Pilot.V, m, MoonPilot.Usual(m?.Def ?? World.Planet.Round.Planet), out why); MoonPilot.Loud = true; Say(el, $"to {(arg.Length > 0 ? arg : "the planet")}: {ok} {why}"); break; }
                 case "warp": while (TimeWarp.Level < int.Parse(arg)) TimeWarp.Faster(); while (TimeWarp.Level > int.Parse(arg)) TimeWarp.Slower(); break;
                 case "fc": if (arg == "off") UI.CloseFlightComputer(); else { if (!UI.fcOpen) UI.ToggleFlightComputer(); UI.FcGo(int.Parse(arg)); } break;
+                case "map": if (arg == "off") { if (UI.mapOpen) UI.ToggleMap(); } else UI.MapShow(arg); break;
                 case "press": UI.FcPress = arg; break;
                 case "face": { var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == arg); V3 d = arg == "down" ? M.Nrm(new V3(C.x, C.y, C.z)) * -1 : b?.Dir ?? Sky.SUN; C.f = d; C.u = M.Nrm(M.Cross(M.Cross(d, new V3(0, 1, 0)), d)); Say(el, $"facing {arg}{(b == null ? "" : $", {b.Km / World.Planet.Scale:0} km off")}"); break; }
                 case "day": Sky.Day = Nums(arg)[0]; Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"day {arg}"); break;

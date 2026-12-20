@@ -57,12 +57,13 @@ public static class ChunkLoader
     }
     public static void LoadStep()
     {
+        if (World.Void) return;
         LakeTiles.Ahead(new V3(C.x, C.y, C.z));
         double dm = Math.Sqrt((C.x - lastScan.X) * (C.x - lastScan.X) + (C.y - lastScan.Y) * (C.y - lastScan.Y) + (C.z - lastScan.Z) * (C.z - lastScan.Z));
         ApplyScan();
         if (dm > 12 || frameNo % 90 == 0)
         {
-            if (!C.orbit && Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z) < R * 1.5 + 500) { Scan(); CoreScan(); lastScan = new V3(C.x, C.y, C.z); }
+            if (Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z) < R * 1.5 + 500) { Scan(); CoreScan(); lastScan = new V3(C.x, C.y, C.z); }
         }
         for (int c = 0; c < 64 && pi < pending.Count; pi++)
         {

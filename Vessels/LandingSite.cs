@@ -33,6 +33,8 @@ public static class LandingSite
         }
         return (hi - lo, wet, hi);
     }
+    /// <summary>Is the ground right under a point level enough for a ship to stand on: no more than a step of one block within its legs' reach?</summary>
+    public static bool LevelUnder(V3 p) { var (rough, wet, _) = Flat(M.Nrm(p)); return rough <= 1 && !wet; }
     /// <summary>A tree or a building of the world's within a ship's width of d.</summary>
     static bool Grown(V3 d, double h)
     {
@@ -77,10 +79,12 @@ public static class LandingSite
         public bool Ok; public string Why = ""; public Spot Spot; public OrbitAutopilot.Verdict Orbit; public OrbitPlan.Goal Goal;
         /// <summary>What the way down costs, all of it, what there is (m/s); thrust to weight at the touchdown; how far the orbit turns (rad); kg of
         /// propellant left.</summary>
-        public double DownDv, Dv, Have, Twr, Turn, LeftKg; public double Left => Have - Dv;
+        public double DownDv, Dv, Have, Twr, Turn, LeftKg, Fall; public double Left => Have - Dv;
     }
     /// <summary>The orbits the way down is flown from: the lowest and highest point between these heights (m), else it goes to Best first.</summary>
-    public const double From = 72000, To = 115000, Best = 90000;
+    public static double From => 72000 * Size; public static double To => 115000 * Size; public static double Best => 90000 * Size;
+    /// <summary>(On another planet: as much higher as it is bigger, as its air reaches up.)</summary>
+    static double Size => Atmosphere.Own == null ? 1 : Math.Max(R / 300000, (LaunchAutopilot.AirTop + 4000) / 72000);
     /// <summary>The speed the way down costs from an orbit about Best high (m/s): out of orbit, its corrections, holding itself tail first through the
     /// air, the landing burn from how fast it falls then.</summary>
     public static double DownCost(Vessel v, double mass)
@@ -102,9 +106,11 @@ public static class LandingSite
         bool asIs = el.PeriAlt > From && el.ApoAlt < To; res.Goal = new OrbitPlan.Goal { Peri = asIs ? el.PeriAlt : Best, Apo = asIs ? el.ApoAlt : Best, Normal = to, Near = asIs ? 8000 : 3000, PlaneNear = .006 };
         double ve = main.Sum(e => e.D.ThrustVac) / main.Sum(e => e.D.MassFlow), turnDv = 2 * v.Vel.Len * Math.Sin(res.Turn / 2); res.DownDv = DownCost(v, v.Mass * Math.Exp(-turnDv / ve) * .93);
         res.Orbit = OrbitAutopilot.Look(v, res.Goal, have, res.DownDv); res.Dv = res.Orbit.Dv; double mEnd = v.Mass * Math.Exp(-res.Dv / ve); res.LeftKg = mEnd - v.Mass * Math.Exp(-have / ve);
-        res.Twr = main.Where(e => e.D.IspSea >= .5 * e.D.IspVac).Sum(e => e.D.Thrust(1.01325)) / (mEnd * 9.81);
+        res.Twr = main.Where(e => e.D.IspSea >= .5 * e.D.IspVac).Sum(e => e.D.Thrust(Atmosphere.Own == null ? 1.01325 : Atmosphere.Outside(s.Top.Len).Bar)) / (mEnd * PlanetBody.Surface); // (under Venus's 92 bar an engine has no thrust at all)
         if (!res.Orbit.Ok) return No(res.Orbit.Why + (res.Turn > .1 ? $" (TURNING ITS ORBIT {res.Turn * 180 / Math.PI:0} DEG TAKES {turnDv:0})" : ""));
         if (res.Twr < 1.3) return No($"TOO HEAVY TO LAND: THRUST TO WEIGHT {res.Twr:0.00} AT THE TOUCHDOWN");
+        res.Fall = LandingAutopilot.FallSpeed(s.Top, v.Mass * Math.Exp(-turnDv / ve), Math.Max(1, VesselPhysics.Get(v).CdA[3]) * 1.1, res.Goal.Peri);
+        if (res.Fall > 650) return No($"TOO HEAVY TO LAND: THE AIR WOULD ONLY SLOW IT TO {res.Fall:0} M/S. BURN FUEL FIRST"); // (a Starship with all its fuel aboard, 980 t, came down at 1,100 m/s 12 km up and hit the ground at 170)
         res.Ok = true; return res;
     }
 }

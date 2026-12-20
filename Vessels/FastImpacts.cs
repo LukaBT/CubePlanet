@@ -51,7 +51,7 @@ public static class FastImpacts
     /// <summary>Does the ground come into what v sweeps in dt?</summary>
     static bool LowPath(Vessel v, double dt)
     {
-        V3 c = v.BoundsCentre, e = c + v.Vel * dt; double rad = v.BoundsRadius + 1, len = (e - c).Len;
+        if (dt > 1 && VesselPhysics.Clear(v)) return false; V3 c = v.BoundsCentre, e = c + v.Vel * dt; double rad = v.BoundsRadius + 1, len = (e - c).Len;
         V3 mid = (c + e) * .5; double near = Math.Min(Math.Min(c.Len, e.Len), mid.Len); if (near - rad - len * len / Math.Max(1, 8 * near) > R + HMAX) return false;
         return Bearings.All.Count == 0 || Bearings.Of(v) == null;
     }

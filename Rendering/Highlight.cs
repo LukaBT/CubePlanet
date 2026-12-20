@@ -43,7 +43,7 @@ public static class Highlight
     }
     internal static void DrawMarks()
     {
-        if (marks.Count == 0 || C.orbit) return;
+        if (marks.Count == 0) return;
         long now = Environment.TickCount64; marks.RemoveAll(m => m.Until < now);
         V3 cam = new(C.x, C.y, C.z);
         foreach (var m in marks) if ((m.Corners[0] - cam).Len < 400) DrawBox(m.Corners, m.R, m.G, m.B, .22f, 1.02);
@@ -60,8 +60,8 @@ public static class Highlight
     internal static void DrawHighlight()
     {
         DrawMarks(); Refresh();
-        if (VT != null && !C.orbit) { DrawBox(VT, 1f, 1f, 1f, .16f, 1.012); return; }
-        if (TG == null || C.orbit) return;
+        if (VT != null) { DrawBox(VT, 1f, 1f, 1f, .16f, 1.012); return; }
+        if (TG == null) return;
         double cx = 0, cy = 0, cz = 0; var sb = BlockBox.Bounds(SelectionOf(TG.id, TG.state)); // outline the selection boxes (their bounding box)
         for (int i = 0; i < 8; i++)
         {

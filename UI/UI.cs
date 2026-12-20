@@ -11,7 +11,7 @@ public static partial class UI
     // ---------- input state fed by the window ----------
     public static double mx, my, scroll; public static bool down, clicked, rclicked;
     public static bool settingsOpen, startScreen = true; public static string toast = ""; public static double toastT;
-    public static string radiusStr = "1200", seedStr = "1337", planetStr = "earth"; public static int field;
+    public static string radiusStr = "1200", seedStr = "1337", planetStr = "earth", universeStr = "1"; public static int field;
     /// <summary>Radius the start screen offers for a new world (benches and tools use 1200 unless --radius is given).</summary>
     public const string NewWorldRadius = "300000";
 
@@ -45,13 +45,14 @@ public static partial class UI
     public static bool underwater;
     public static void Draw(double dt)
     {
-        if (startScreen) { DrawStart(); return; }
+        if (startScreen) { if (mapOpen) DrawMap(); else DrawStart(); return; }
+        if (mapOpen) { DrawMap(); if (toastT > 0) toastT -= dt; if (toastT > 0) { double tw1 = TextW(toast, S) + 20; Rect(W / 2.0 - tw1 / 2, H - 40 * S, tw1, 12 * S + 8, 0, 0, 0, .85f); Text(toast, W / 2.0, H - 40 * S + 4, S, 1, 1, 1, 1, true); } return; }
         if (underwater) Rect(0, 0, W, H, 31 / 255f, 79 / 255f, 168 / 255f, .33f);
         if (Explosions.Flash > .01) Rect(0, 0, W, H, 1, .93f, .78f, (float)Explosions.Flash);
         DrawNav();
         if (fcOpen) { DrawFlightComputer(); if (toastT > 0) toastT -= dt; if (toastT > 0) { double tw0 = TextW(toast, S) + 20; Rect(W / 2.0 - tw0 / 2, H - 30 * S, tw0, 12 * S + 8, 0, 0, 0, .85f); Text(toast, W / 2.0, H - 30 * S + 4, S, 1, 1, 1, 1, true); } if (settingsOpen) DrawSettings(); return; }
         // crosshair
-        if (!Camera.C.orbit) { double cx = W / 2.0, cy = H / 2.0, L = 8 * S; Rect(cx - L - 1, cy - 1.5, 2 * L + 2, 3, 0, 0, 0, .5f); Rect(cx - 1.5, cy - L - 1, 3, 2 * L + 2, 0, 0, 0, .5f); Rect(cx - L, cy - 1, 2 * L, 2, 1, 1, 1, 1); Rect(cx - 1, cy - L, 2, 2 * L, 1, 1, 1, 1); }
+        { double cx = W / 2.0, cy = H / 2.0, L = 8 * S; Rect(cx - L - 1, cy - 1.5, 2 * L + 2, 3, 0, 0, 0, .5f); Rect(cx - 1.5, cy - L - 1, 3, 2 * L + 2, 0, 0, 0, .5f); Rect(cx - L, cy - 1, 2 * L, 2, 1, 1, 1, 1); Rect(cx - 1, cy - L, 2, 2 * L, 1, 1, 1, 1); }
         // HUD text
         var lines = hud.Split('\n'); double hs = S * 1.0, lw = lines.Max(l => l.Length) * GW * hs + 12, lh = lines.Length * (GH + 1.5) * hs + 8;
         Rect(6, 6, lw, lh, 0, 0, 0, .45f);

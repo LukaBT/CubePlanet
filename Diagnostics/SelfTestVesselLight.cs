@@ -11,7 +11,7 @@ public static partial class SelfTest
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
         int stone = Id("stone"), lantern = Id("sea_lantern"), sky = Id("sky_panel");
-        double sunaWas = Sky.SUNA; double cx0 = C.x, cy0 = C.y, cz0 = C.z; bool orbitWas = C.orbit;
+        double sunaWas = Sky.SUNA; double cx0 = C.x, cy0 = C.y, cz0 = C.z;
         // one rule of what block light passes, the planet's and vessels' (BlockLight): air, glass, a fence; not stone, nor a floor plate
         // (airtight); before, the planet's passed plates and a vessel's stopped at glass
         {
@@ -89,7 +89,7 @@ public static partial class SelfTest
                   $"a ring's clock: {noon:0.0} h at sun angle 0, daylight {dayL} at noon, {nightL} at midnight, {dawn:0.00} at 6:00; in orbit the sun is seen on its side, not straight behind the planet, seen again off to the side of its shadow");
 
             // ---- shadows by a vessel in orbit: drawn (the vessels only), none in the planet's shadow, none in orbit with no vessel near
-            Vessels.Clear(); Vessels.Add(r); C.orbit = false;
+            Vessels.Clear(); Vessels.Add(r);
             void At(V3 p) { C.x = p.X; C.y = p.Y; C.z = p.Z; }
             V3 cam = r.BoundsCentre + Sky.SUN * 10;
             r.Pos += sunSide - r.BoundsCentre; cam = r.BoundsCentre + Sky.SUN * 10; At(cam); Shadows.ShadowPrep(); int lit = Shadows.shN; bool only = Shadows.shVesOnly;
@@ -101,7 +101,7 @@ public static partial class SelfTest
         finally
         {
             Vessels.Clear();
-            Sky.SUNA = sunaWas; Sky.SunVec(); C.x = cx0; C.y = cy0; C.z = cz0; C.orbit = orbitWas; Shadows.ShadowPrep();
+            Sky.SUNA = sunaWas; Sky.SunVec(); C.x = cx0; C.y = cy0; C.z = cz0; Shadows.ShadowPrep();
         }
     }
 }

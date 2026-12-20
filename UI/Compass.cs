@@ -71,7 +71,7 @@ public static partial class UI
     }
     static void DrawNav()
     {
-        var C = Camera.C; if (C.orbit || !World.Started) return;
+        var C = Camera.C; if (!World.Started) return;
         double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); if (r < .5) return; V3 g = new(C.x / r, C.y / r, C.z / r);
         if (Camera.CoreView())
         {

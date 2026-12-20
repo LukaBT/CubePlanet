@@ -9,7 +9,7 @@ namespace CubePlanet;
 /// </summary>
 public static class TimeWarp
 {
-    public static readonly double[] Levels = { 1, 2, 5, 10, 50, 100, 1000, 10000 };
+    public static readonly double[] Levels = { 1, 2, 5, 10, 50, 100, 1000, 10000, 100000, 1000000 };
     public static int Level;
     public static double Want => Levels[Level];
     /// <summary>The warp the simulation keeps up with (at most <see cref="Want"/>).</summary>

@@ -222,7 +222,7 @@ public static partial class DemoWorld
         LandingAutopilot.SetPad(At(0, 0, 0).Center + M.Nrm(At(0, 0, 0).Center) * .5); // (the landing autopilot's home pad)
         // the player in the ship's pod
         var (px, py, pz) = StarshipPod;
-        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = rocket.ToWorld(px + .5, py + .1, pz + 1.5); C.f = rocket.Ex; C.u = rocket.Ey; C.orbit = false;
+        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = rocket.ToWorld(px + .5, py + .1, pz + 1.5); C.f = rocket.Ex; C.u = rocket.Ey;
         Camera.CamUpdate(0); Pilot.Sit(rocket, px, py, pz);
         var inf = VesselPhysics.Get(rocket); double thrust = inf.Engines.Where(q => !q.D.Rcs && inf.Seg.GetValueOrDefault(q.Key) == inf.Seg.GetValueOrDefault(inf.Engines.OrderBy(o => o.Y).First().Key)).Sum(q => q.D.Thrust(1.01325)); // (the first stage)
         double prop = rocket.Mass - DryMass(rocket);

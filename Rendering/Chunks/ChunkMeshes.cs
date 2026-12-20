@@ -71,7 +71,7 @@ public static class ChunkMeshes
         if (frameNo - outsideFrame < 10 && frameNo >= outsideFrame) return; outsideFrame = frameNo;
         V3 c = new(C.x, C.y, C.z), up = M.Nrm(c); bool open = true;
         for (int k = 0; k < 64 && open; k++) { V3 q = c + up * (k + .5); if (OPQ[GetAt(q.X, q.Y, q.Z)] != 0) open = false; }
-        CamOutside = open && !C.orbit;
+        CamOutside = open;
     }
     internal static void Upload(Chunk ch, BuildResult m, List<long> wait, bool clearDirty = true)
     {

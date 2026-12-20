@@ -261,7 +261,7 @@ public static partial class DemoWorld
         var (v, room, tank, lockRoom, ferryRoom, placed, beds) = (sp.V, sp.Room, sp.Tank, sp.Lock, sp.Ferry, sp.Placed, sp.Beds); var panels = new List<int>(new int[sp.Panels]);
         V3 c = v.ToWorld(v.CoM); double r = c.Len;
         // the player floats in the habitat, looking along the station
-        P.on = true; P.fly = false; P.space = false; P.p = v.ToWorld(.5, -2, 10.5); C.f = v.Ez; C.u = v.Ey; C.orbit = false;
+        P.on = true; P.fly = false; P.space = false; P.p = v.ToWorld(.5, -2, 10.5); C.f = v.Ez; C.u = v.Ey;
         Riding.Board(v, Vessels.PointVel(v, P.p)); Camera.CamUpdate(0);
         int crops = v.Cells().Count(q => BEH[q.id] is CropBehavior);
         string report = $"DEMOSTATION radius {R:0} m, orbit {h / 1000:0} km up, {v.Vel.Len:0} m/s, {2 * Math.PI * r / v.Vel.Len / 60:0.0} min a lap; Station {v.Count} blocks, {Mass.Text(v.Mass)}, " +

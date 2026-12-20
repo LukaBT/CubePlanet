@@ -404,11 +404,23 @@ public static class VesselPhysics
     public static void Tick(double dt)
     {
         if (Vessels.All.Count == 0 || dt <= 0) { Sky.Coast(Math.Max(0, dt)); return; }
+        if (dt > LongestTick) { LongTick(dt); return; }
         double most = Math.Min(LongestTick, Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt), Math.Min(MoonPilot.MaxDt, AirlessPilot.MaxDt)))); // the autopilots steer in short steps (time warp would give them one long one a frame)
         if (dt > most * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / most), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         VesselContacts.Find(dt); // vessels near each other step together, a step at a time (each would take all its steps before the next moved)
         if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         TickOnce(dt);
+    }
+    /// <summary>A frame of high time warp: tick after tick, each as long as what happens next allows (an autopilot's burn, the edge of a sphere of influence), and
+    /// when all vessels only coast no shorter than that. What doesn't fit in so many ticks is left out: the clock goes by the ticks.</summary>
+    static void LongTick(double dt)
+    {
+        for (int i = 0; i < 400 && dt > 1e-9; i++)
+        {
+            double most = Math.Min(Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt)), Math.Min(Math.Min(MoonPilot.MaxDt, AirlessPilot.MaxDt), Travel.MaxDt));
+            if (most > LongestTick) { VesselContacts.Find(Math.Min(dt, most)); if (VesselContacts.Any || Vessels.All.Any(v => v.Count > 0 && !v.Asleep && !(CanCoast(v) && Clear(v)))) most = LongestTick; } // (one that may meet another, turns, or comes down into the air or onto the ground: stepped)
+            double t = dt / Math.Ceiling(dt / Math.Min(dt, most)); TickOnce(t); dt -= t; if (Travel.Due) return;
+        }
     }
     /// <summary>Its tanks' liquid in its mass (TankPortBehavior.Lumps: unchanged, nothing is done). It was weighed only as its engines
     /// burned: a loaded ring station, its halves stepping through their bearing, weighed 478 kt without its 133 kt of hydrogen (the pod
@@ -438,6 +450,8 @@ public static class VesselPhysics
         if (l != null && (l.Count > 1 || l[0].v.Count > 400)) { l.Sort((a, b) => b.v.Count.CompareTo(a.v.Count)); VesselMesh.SideBySide(l.Count, double.PositiveInfinity, i => Get(l[i].v).Ready(l[i].air, l[i].ground)); }
         VesselContacts.MakeReady();
     }
+    /// <summary>Does its orbit, as it flies now, stay over the ground and the air all the way round?</summary>
+    internal static bool Clear(Vessel v) { double mu = RailMu; V3 c = v.ToWorld(v.CoM); if (mu <= 0 || !OnRails(c, v.BoundsRadius * 2)) return false; return Kepler.Shape(c, v.Vel, mu).peri - v.BoundsRadius * 2 > R + Math.Max(HMAX + 64, World.Void ? 0 : LaunchAutopilot.AirTop); }
     static void TickOnce(double dt)
     {
         Sky.Coast(dt); // (over the air the moons go on with the ships)
@@ -453,7 +467,7 @@ public static class VesselPhysics
             if (groups != null && groups.TryGetValue(v, out var grp)) { if (grp[0] == v) { tp = T(); StepGroup(grp, dt); if (prof) Console.WriteLine($"  TICKPROF group of {v.Name} ({grp.Count}) {Ms(tp):0.0} ms"); } continue; }
             tp = T(); string what = "";
             if (!Finite(v)) { Console.WriteLine($"VESSEL {v.Name} ({v.Count} blocks) lost: its place or speed was no number (pos {v.Pos.X}, vel {v.Vel.X}, turning {v.AngVel.X}, mass {v.Mass})"); Vessels.Remove(v); continue; } // (never a crash of the game)
-            v.RefreshContents(MassSlice); if (Pilot.V == v) Pilot.UpdateMass();
+            v.RefreshContents(dt > 1 ? MassSlice * 16 : MassSlice); if (Pilot.V == v) Pilot.UpdateMass(); // (at a high time warp there are few ticks: what a burn used was weighed days later)
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)

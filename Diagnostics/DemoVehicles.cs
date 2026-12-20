@@ -127,7 +127,7 @@ public static partial class DemoWorld
         Console.WriteLine($"DEMOVEHICLES the lander's home pad: {LandingAutopilot.HomeShip?.Name ?? "THE GROUND"}; the train: {Joints.Group(loco).Count} vessels coupled");
         // ---- the player on the apron, looking at the car and its sign
         V3 feet = Top(11, -33), look = car.ToWorld(car.CoM) - feet, uu = M.Nrm(feet); P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = feet + uu * .05; P.vh = new V3(); P.vu = 0;
-        C.f = M.Nrm(look - uu * M.Dot(look, uu)); C.u = uu; C.orbit = false; V3 eye = P.p + uu * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Camera.CamUpdate(0);
+        C.f = M.Nrm(look - uu * M.Dot(look, uu)); C.u = uu; V3 eye = P.p + uu * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Camera.CamUpdate(0);
 
         // ---- saved beside the old one first, then put in its place
         string fresh = folder + " (being built)"; if (Directory.Exists(fresh)) Directory.Delete(fresh, true); // (a build cut short left it)

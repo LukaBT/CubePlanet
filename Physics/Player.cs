@@ -66,7 +66,7 @@ public static class PlayerPhysics
     /// in free flight: at the camera with the body's velocity; elsewhere at the camera, as always.</summary>
     public static void SetMode(bool on)
     {
-        P.on = on; if (!P.on || C.orbit || !P.ready) return;
+        P.on = on; if (!P.on || !P.ready) return;
         if (P.ride != null) Riding.FromCamera();
         else if (P.space) { P.p = new V3(C.x, C.y, C.z) - C.u * EYE; }
         else ToPlayer();

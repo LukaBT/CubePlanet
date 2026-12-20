@@ -190,6 +190,11 @@ public static class LandingAutopilot
     /// <summary>Where a point mass from (r, v) of mass m and drag area cda (tail first) reaches the pad's radius, and when; hit false when it
     /// doesn't within a few hours (still in orbit).</summary>
     public static (V3 at, double t, bool hit) Impact(V3 r, V3 v, double m, double cda) { var (a, t, h, _) = ImpactV(r, v, m, cda); return (a, t, h); }
+    /// <summary>How fast a vessel falls when it gets near the ground without burning, from an orbit this high (m): its tail first through the air.</summary>
+    internal static double FallSpeed(V3 top, double m, double cda, double height)
+    {
+        V3 keep = PadTop; PadTop = M.Nrm(top) * (top.Len + 2500); V3 r = M.Nrm(top) * (R + height), v = M.Nrm(M.Cross(new V3(.3, .8, .5), r)) * (Math.Sqrt(Mu / r.Len) - DeorbitDv); var (_, _, hit, w) = ImpactV(r, v, m, cda); PadTop = keep; return hit ? w.Len : 0;
+    }
     /// <summary><see cref="Impact"/> with the velocity there.</summary>
     public static (V3 at, double t, bool hit, V3 vel) ImpactV(V3 r, V3 v, double m, double cda)
     {

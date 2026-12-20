@@ -3,9 +3,9 @@ using System.Text.Json.Nodes;
 namespace CubePlanet;
 
 /// <summary>
-/// From one world to another (a planet and its moons). One world at a time is there in blocks; the others are places in the sky (<see cref="Orrery"/>). A ship with the
-/// player aboard (or the player alone in free flight) that comes into the reach of a moon's gravity goes over to that moon's world, and back to the
-/// planet's when it leaves it: the same place, speed and attitude among the stars, seen from the other world's middle (patched conics).
+/// From one world to another: a planet, its moons, and the space round their star that lies between the planets (<see cref="PlanetDef.OfStar"/>). One world at a time is there in blocks; the others are places in the sky (<see cref="Orrery"/>). A ship with the
+/// player aboard (or the player alone in free flight) that comes into a body's sphere of influence goes over to that body's world, and to that of
+/// what it goes round when it leaves it: a ship always orbits one body, the one whose sphere it is in: the same place, speed and attitude among the stars, seen from the other world's middle (patched conics).
 /// <para><b>What stays</b> is saved: every world has a folder of its own in the save (the one it began on the save's root, the others in worlds/NAME), with what was built
 /// there, its vessels, animals and machines. They stand still while one is away; vessels in an orbit are found where it has taken them meanwhile.</para>
 /// <para><b>Order</b>: the world left is saved whole; then the ship is written into the other world's folder; only then the first is saved without it. So whatever
@@ -17,8 +17,8 @@ public static class Travel
     public static bool Headless;
     /// <summary>Vessels this near (m) that move with the ship (within so many m/s) come along.</summary>
     public const double Near = 20000, Along = 100;
-    /// <summary>How near a body's world begins (m from its middle): where its pull counts more than its planet's, and for one too small for that, a little way
-    /// over it. One goes back a little farther out, so as not to flicker between the two.</summary>
+    /// <summary>How near a body's world begins (m from its middle): its sphere of influence, from its mass and its planet's or star's (<see cref="PlanetDef.GameReachKm"/>),
+    /// and for one too small for that (Phobos's sphere ends inside it), a little way over it. One goes back a little farther out, so as not to flicker between the two.</summary>
     public static double Reach(PlanetDef m) => Math.Max(m.GameReachKm * 1000, m.GameRadius * 3);
     const double In = .985, Back = 1.015;
 
@@ -26,16 +26,46 @@ public static class Travel
     {
         if (Pilot.Seated) return (Pilot.V.ToWorld(Pilot.V.CoM), Pilot.V.Vel); if (P.ride is { Count: > 0 } r && Vessels.All.Contains(r)) return r.Asleep ? null : (r.ToWorld(r.CoM), r.Vel); return P.on && P.space ? (P.p, P.vel) : null;
     }
-    /// <summary>The moons of this planet one could go to, nearest to it first; none on a moon.</summary>
-    public static IEnumerable<SkyBody> Moons => World.Planet.IsMoon ? Enumerable.Empty<SkyBody>() : Orrery.Bodies.Where(b => b.IsMoon && b.Def.Shape != MoonShape.Rock).OrderBy(b => b.Def.Round.Km);
+    /// <summary>The bodies whose spheres lie in this one: the moons of this planet, nearest to it first; round a star, its planets; none on a moon.</summary>
+    public static IEnumerable<SkyBody> Moons => World.Planet.IsMoon ? Enumerable.Empty<SkyBody>() : Orrery.AtStar ? Orrery.Bodies.Where(b => b.Def.GameRadius >= PlanetDef.GridFrom).OrderBy(b => b.Def.Distance) : Orrery.Bodies.Where(b => b.IsMoon && b.Def.Shape != MoonShape.Rock).OrderBy(b => b.Def.Round.Km);
+    /// <summary>The other planets one could go to, from a planet's world or from between them.</summary>
+    public static IEnumerable<SkyBody> Planets => World.Planet.IsMoon || Orrery.Sun == null ? Enumerable.Empty<SkyBody>() : Orrery.Bodies.Where(b => !b.IsMoon && !b.Host && b.Def.GameRadius >= PlanetDef.GridFrom).OrderBy(b => b.Def.Distance);
+    /// <summary>What this world's body goes round: a moon's planet, a planet's star; null: nothing (a star, or a planet that is nowhere).</summary>
+    public static PlanetDef Parent => World.Planet.IsMoon ? World.Planet.Round.Planet : Orrery.AtStar ? null : Orrery.Sun;
+    /// <summary>A planet as this save has it, if one was there already (Earth with the seed typed for it); else as it is given.</summary>
+    public static PlanetDef Known(PlanetDef d)
+    {
+        if (WorldSave.Home == null) return d; try { string f = FolderOf(d.Name); if (!File.Exists(Path.Combine(f, "world.json"))) return d; var j = WorldSave.ReadInfo(f); return (WorldSave.PlanetOf(j) ?? PlanetDef.Earth((double)j["radius"], (int)j["seed"])) with { At = d.At, Name = d.Name }; } catch { return d; }
+    }
+
+    /// <summary>How far it still is to the nearest edge of a sphere (m; less than 0: over it), and how fast one comes near it (m/s).</summary>
+    static (double left, double speed) Edge(V3 p, V3 v)
+    {
+        double left = double.PositiveInfinity, speed = 1, time = double.PositiveInfinity; void See(double l, double s) { double t = l / Math.Max(s, 1); if (t < time) { time = t; left = l; speed = s; } }
+        if (Parent != null) See(Reach(World.Planet) * Back - p.Len, v.Len); var here = Orrery.Here(); V3 q = here.Out(p), w = here.Out(v); foreach (var b in Moons) { var f = Orrery.Of(b); See((q - f.At).Len - Reach(b.Def) * In, (w - f.Vel).Len); } return (left, speed);
+    }
+    /// <summary>The longest tick (s) that can't carry the player's ship far over an edge: half the way there, and half the rest, till it is a second's.</summary>
+    public static double MaxDt { get { if (Traveller() is not { } t) return double.PositiveInfinity; var (l, s) = Edge(t.p, t.v); return l <= 0 ? 1 : Math.Max(1, l / Math.Max(1, s) * .5); } }
+    /// <summary>Is it over an edge now (the ticks of this frame stop here)?</summary>
+    public static bool Due => Traveller() is { } t && Edge(t.p, t.v).left <= 0;
 
     /// <summary>After the vessels and the player moved: into another world if it is time. True when that happened.</summary>
     public static bool Check()
     {
         if (Traveller() is not { } t) return false;
-        if (World.Planet.IsMoon) return t.p.Len > Reach(World.Planet) * Back && Go(null);
+        if (World.Void && t.p.Len < World.R) { Lost(); return true; }
+        if (Parent != null && t.p.Len > Reach(World.Planet) * Back) return Go(null); if (World.Planet.IsMoon) return false;
         foreach (var b in Moons) { var f = Orrery.Of(b); if ((Orrery.Here().Out(t.p) - f.At).Len < Reach(b.Def) * In) return Go(b); }
         return false;
+    }
+
+    /// <summary>Fallen into a giant or a star: what fell is gone, the player is back where the world began.</summary>
+    static void Lost()
+    {
+        string what = Orrery.AtStar ? "burnt up in the star" : $"crushed deep in {World.Planet.Name}"; if (Pilot.Seated) Pilot.Leave(); foreach (var v in Vessels.All.Where(v => v.Count > 0 && v.ToWorld(v.CoM).Len < World.R + 2000).ToList()) Vessels.Remove(v); P.ride = null;
+        if (WorldSave.Home == null) { P.p = M.Nrm(P.p) * (World.R * 1.5); P.space = true; P.vel = new V3(); return; }
+        double hours = Orrery.Hours; WorldSave.Save(); World.Leave(); string folder = WorldSave.Current = WorldSave.Home; var j = WorldSave.ReadInfo(folder); Open((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); V3 eye = new(C.x, C.y, C.z); WorldSave.LoadInto(folder, restorePlayer: false); if (Pilot.Seated) Pilot.Leave(); P.ride = null;
+        Sky.Epoch = hours; Sky.Day = 0; if (!World.Planet.IsMoon) Sky.SUNA = Orrery.SunFor((double?)j["sky_turn"] ?? 0, World.Planet, hours); Sky.SunVec(); P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; P.on = true; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; PlayerPhysics.ToPlayer(); TimeWarp.Reset(); WorldSave.Save(); UI.Note($"Your ship was {what}. You are back where you began", 10);
     }
 
     static JsonArray Arr(V3 v) => new(v.X, v.Y, v.Z);
@@ -44,12 +74,12 @@ public static class Travel
     /// <summary>The folder of a body's world in the save.</summary>
     static string FolderOf(string body) => body == WorldSave.HomeBody ? WorldSave.Home : Path.Combine(WorldSave.Home, "worlds", Safe(body));
 
-    /// <summary>Over to a moon's world, or (null) to the planet's. False: it could not (a note says why), everything is as it was.</summary>
+    /// <summary>Over to the world of a moon (round a star: of a planet), or (null) to that of what this one goes round. False: it could not (a note says why), everything is as it was.</summary>
     public static bool Go(SkyBody moon)
     {
-        var clock = System.Diagnostics.Stopwatch.StartNew(); PlanetDef from = World.Planet, to = moon?.Def ?? from.Round.Planet; if (to.Kind == PlanetKind.Gas) { UI.Note($"{to.Name} has no ground: its world is not made", 6); return false; }
-        if (WorldSave.Current == null) { WorldSave.Home = WorldSave.Current = Path.Combine(Path.GetTempPath(), "cubeplanet_trip"); WorldSave.CurrentName = "trip"; WorldSave.HomeBody = from.Name; if (Directory.Exists(WorldSave.Home)) Directory.Delete(WorldSave.Home, true); } // (a world that is not saved: for the trip)
-        double hours = Orrery.Hours; var a = Orrery.Here(); string left = WorldSave.Current, folder = FolderOf(to.Name); bool known = File.Exists(Path.Combine(folder, "world.json"));
+        var clock = System.Diagnostics.Stopwatch.StartNew(); PlanetDef from = World.Planet, to = moon?.Def ?? Parent; if (to == null) return false; bool up = moon == null && !from.IsMoon, down = moon != null && Orrery.AtStar; // (from a planet out to its star, or in from there)
+        if (WorldSave.Current == null) { WorldSave.Home = WorldSave.Current = Path.Combine(Path.GetTempPath(), "cubeplanet_trip_" + Environment.ProcessId); WorldSave.CurrentName = "trip"; WorldSave.HomeBody = from.Name; if (Directory.Exists(WorldSave.Home)) Directory.Delete(WorldSave.Home, true); } // (a world that is not saved: for the trip)
+        double hours = Orrery.Hours; var a = up ? Orrery.HereInStar() : Orrery.Here(); string left = WorldSave.Current, folder = FolderOf(to.Name); bool known = File.Exists(Path.Combine(folder, "world.json"));
         try { WorldSave.Save(); } catch (Exception e) { UI.Note("Staying here, the world could not be saved: " + e.Message, 8); return false; }
 
         // ---------- who goes
@@ -59,7 +89,7 @@ public static class Travel
         bool space = P.on && P.space, ride = P.on && P.ride != null && ids.Contains(P.ride.Id); int rideId = ride ? P.ride.Id : 0; V3 lp = P.lp, lv = P.lv, pp = P.p, pv = P.vel, cf = C.f, cu = C.u, cam = new V3(C.x, C.y, C.z) - t.p; int upA = Riding.UpAxis, upS = Riding.UpSign; bool chase = Pilot.Chase; double days = GameClock.Days;
 
         // ---------- the other world, as it is there
-        JsonNode j = known ? WorldSave.ReadInfo(folder) : null; var b = moon != null ? Orrery.Of(moon) : Orrery.PlanetFrame((double?)j?["sky_turn"] ?? 0); double seconds = known ? (hours - ((double?)j["sky_hours"] ?? hours)) / Orrery.HoursPerSecond : 0;
+        JsonNode j = known ? WorldSave.ReadInfo(folder) : null; double lies = (double?)j?["sky_turn"] ?? 0; var b = up ? new Orrery.Frame(new(), new(), new(1, 0, 0), new(0, 1, 0), new(0, 0, 1)) : down ? Orrery.PlanetInStar(moon, 0, lies) : moon != null ? Orrery.Of(moon) : Orrery.PlanetFrame(lies); double seconds = known ? (hours - ((double?)j["sky_hours"] ?? hours)) / Orrery.HoursPerSecond : 0;
         V3 Dir(V3 w) => b.In(a.Out(w)); V3 Place(V3 w) => b.In(a.Out(w) + a.At - b.At); V3 Speed(V3 w) => b.In(a.Out(w) + a.Vel - b.Vel);
         try
         {
@@ -75,13 +105,14 @@ public static class Travel
         }
 
         // ---------- the same moment there
-        Sky.Epoch = hours; Sky.Day = 0; if (moon == null) Sky.SUNA = Orrery.SunFor((double?)j?["sky_turn"] ?? 0, World.Planet, hours); Sky.SunVec(); if (!known) GameClock.Days = days;
+        Sky.Epoch = hours; Sky.Day = 0; if (!up && !World.Planet.IsMoon) Sky.SUNA = Orrery.SunFor(lies, World.Planet, hours); Sky.SunVec(); if (!known) GameClock.Days = days;
         if (seconds > 0) foreach (var v in Vessels.All) if (!ids.Contains(v.Id) && !v.Asleep && VesselPhysics.OnRails(v.ToWorld(v.CoM), v.BoundsRadius * 2)) { V3 c = v.ToWorld(v.CoM); var (r, w) = Kepler.Propagate(c, v.Vel, PlanetBody.Mu, seconds); v.Pos += r - c; v.Vel = w; } // (those left in an orbit went on in it)
-        C.f = M.Nrm(Dir(cf)); C.u = M.Nrm(Dir(cu)); V3 at = Place(t.p) + Dir(cam); C.x = at.X; C.y = at.Y; C.z = at.Z; C.orbit = false; Pilot.Chase = chase;
+        if (Environment.GetEnvironmentVariable("TRAVEL_SAY") != null) foreach (var q in Vessels.All.Where(q => ids.Contains(q.Id))) Console.WriteLine($"TRAVEL {q.Name}: before {t.p.Len / 1000:0} km out at {t.v.Len:0.0} m/s; now {q.ToWorld(q.CoM).Len / 1000:0} km from {World.Planet.Name} at {q.Vel.Len:0.0} m/s, {M.Dot(q.Vel, M.Nrm(q.ToWorld(q.CoM))):0.0} outward; its reach {Reach(World.Planet) / 1000:0} km; lowest {(Kepler.Shape(q.ToWorld(q.CoM), q.Vel, PlanetBody.Mu).peri - World.R) / 1000:0} km up");
+        C.f = M.Nrm(Dir(cf)); C.u = M.Nrm(Dir(cu)); V3 at = Place(t.p) + Dir(cam); C.x = at.X; C.y = at.Y; C.z = at.Z; Pilot.Chase = chase;
         if (ride && Vessels.ById(rideId) is { } rv) { P.p = rv.ToWorld(lp); Riding.Board(rv, rv.Vel); P.lp = lp; P.lv = lv; P.p = rv.ToWorld(lp); Riding.UpAxis = upA; Riding.UpSign = upS; } else if (space) { P.space = true; P.ride = null; P.p = Place(pp); P.vel = Speed(pv); P.rail = null; }
         Orrery.Step(new V3(C.x, C.y, C.z)); MoonPilot.Arrived(); TimeWarp.Reset();
         try { WorldSave.Dropped(left, ids); WorldSave.Save(); } catch (Exception e) { UI.Note("Saving failed: " + e.Message, 8); }
-        UI.Note(moon != null ? $"{to.Name}'s gravity takes over: this is its world now" : $"Leaving {from.Name}: {to.Name}'s gravity takes over", 6); Console.WriteLine($"TRAVEL from {from.Name} to {to.Name} in {clock.ElapsedMilliseconds} ms: {party.Count} vessel{(party.Count == 1 ? "" : "s")}{(known ? $", {seconds:0} s after the last time" : ", for the first time")}"); return true;
+        UI.Note(moon != null ? $"In {to.Name}'s sphere of influence: you orbit {to.Name} now" : $"Out of {from.Name}'s sphere of influence: you orbit {(to.Kind == PlanetKind.Star && to.Name == "Sun" ? "the Sun" : to.Name)} now", 6); Console.WriteLine($"TRAVEL from {from.Name} to {to.Name} in {clock.ElapsedMilliseconds} ms: {party.Count} vessel{(party.Count == 1 ? "" : "s")}{(known ? $", {seconds:0} s after the last time" : ", for the first time")}"); return true;
     }
     static void Open(double radius, int seed, int terrain, PlanetDef planet) { if (Headless) { World.InitWorldData(radius, seed, terrain, planet); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; } else World.InitWorld(radius, seed, terrain, planet); }
 }

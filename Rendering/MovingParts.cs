@@ -20,7 +20,7 @@ public static class MovingParts
     }
     static void DrawInner()
     {
-        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0 && Explosions.Fx.Count == 0) || C.orbit) return;
+        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0 && Explosions.Fx.Count == 0)) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
         float day = (float)RingDay.Now; Gpu.PushR(0, 0, 0, 0, 0, 0, day, 0); // a ring's daylight for what is drawn aboard (uVA.z; the vessels' sections push theirs)
@@ -370,7 +370,7 @@ public static class MovingParts
     /// spinning ring).</summary>
     public static void DrawVesselWater()
     {
-        if (Vessels.All.Count == 0 || C.orbit) return;
+        if (Vessels.All.Count == 0) return;
         var cam = new V3(C.x, C.y, C.z); var ix = QuadIx(); bool any = false;
         foreach (var v in Vessels.All)
         {

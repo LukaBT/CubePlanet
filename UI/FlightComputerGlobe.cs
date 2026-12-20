@@ -19,6 +19,7 @@ public static partial class UI
     };
     static uint MapColour(V3 d, double width)
     {
+        if (World.Void) { V3 p = Orrery.AtStar ? Orrery.SunColour * .95 : Orrery.Plain(World.Planet) * (.86 + .2 * Math.Sin(d.Y * 34 + Math.Sin(d.Y * 11) * 2)); return (uint)(Math.Clamp((int)(p.X * 255), 0, 255) | Math.Clamp((int)(p.Y * 255), 0, 255) << 8 | Math.Clamp((int)(p.Z * 255), 0, 255) << 16); } // (a giant's bands, a star's face)
         var (h, b) = LandingSite.Far(d, width); var c = b >= 0 && b < TerrainGen.BNM.Length && biomeCol.TryGetValue(TerrainGen.BNM[b], out var k) ? k : (110, 110, 110);
         double f = h < 0 ? 1 + Math.Max(-.35, h / 400) : .92 + Math.Min(.3, h / 900); return (uint)(Math.Clamp((int)(c.Item1 * f), 0, 255) | Math.Clamp((int)(c.Item2 * f), 0, 255) << 8 | Math.Clamp((int)(c.Item3 * f), 0, 255) << 16);
     }
@@ -32,7 +33,7 @@ public static partial class UI
     /// <summary>The whole planet's map, made once for a world on a few threads: every eighth cell first, then all.</summary>
     static void MapStart()
     {
-        if (mapSeed == SEEDV && mapCol != null) return; mapSeed = SEEDV; var m = mapCol = new uint[MapW * MapH]; mapDone = 0; int id = ++mapTask; int threads = Math.Clamp(Environment.ProcessorCount / 3, 1, 4);
+        int mark = HashCode.Combine(SEEDV, World.Planet.Name); if (mapSeed == mark && mapCol != null) return; mapSeed = mark; var m = mapCol = new uint[MapW * MapH]; mapDone = 0; int id = ++mapTask; int threads = Math.Clamp(Environment.ProcessorCount / 3, 1, 4);
         new Thread(() =>
         {
             foreach (int st in new[] { 8, 1 })

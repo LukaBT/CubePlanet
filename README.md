@@ -37,15 +37,15 @@ embedded and unpacked to a temp folder on first launch, no .pdb) plus the `Asset
 ## Controls
 WASD walk, Space jump (double-tap = fly), Ctrl / double-tap W sprint, Shift sneak / fly down,
 mouse wheel or 1-9,0 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
-Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level), O planet orbit view
-(wheel / W,S zoom, zoom in to land), E inventory + item palette, Esc or Tab settings (Esc closes an open window first),
+Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level; the wheel sets its
+speed), M the map of the universe, E inventory + item palette, Esc or Tab settings (Esc closes an open window first),
 F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
-M watches the launch autopilot's rocket (the camera behind it, the mouse turns the view; M again back to where you were).
+O watches the launch autopilot's rocket (the camera behind it, the mouse turns the view; O again back to where you were).
 Flying freely in space (not aboard a vessel) the view turns freely, as in the planet's core: nothing levels it. Floating aboard a
 vessel the view stays level to its floor, like walking; **B** makes the face you look at the floor (the vessel direction nearest the view,
 where your body fits; the view rolls to match); nothing else changes it while you float. Out of a pod you float with the pod's floor. Seated, the view and W/S A/D Q/E and the RCS keys follow the
 pod's own frame, also when the pod was docked sideways into another vessel's grid.
-Time warp: . faster, , slower, / back to 1x (1, 2, 5, 10, 50, 100, 1000x; Worlds/TimeWarp.cs): one world clock for the sun, clouds,
+Time warp: . faster, , slower, / back to 1x (1, 2, 5, 10, 50, 100, 1000 ... 1,000,000x; Worlds/TimeWarp.cs): one world clock for the sun, clouds,
 machines, animals, items and plant growth; you and the camera move at normal speed, water at its own rate. When the machines and animals
 can't keep up, the warp actually run backs off (the readout under the compass says "RUNNING 240X").
 In windows: LMB pick up / put down / swap a stack, RMB take half / put one, Shift + LMB move a stack between the block and
@@ -1225,7 +1225,26 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
   you are away; vessels in orbit are where it has taken them. A save opens on the body you were on.
 * **Landing without air** (`AirlessPilot`): LANDING page and P, launch from the ORBIT page. A Starship of 770 t stands 7 m from the place, leaning under a degree.
 * `--demomoon NAME`: a world with a fuelled Starship in orbit, ready to go.
-* Not yet: other planets, gas giants (their moons can't be left for them), autopilot landings on moons with air were not tried.
+* Not yet: autopilot landings on moons with air were not tried.
+
+## Between the planets, the universe map, a universe by its number (2026-12-20)
+
+* **A new world** takes one number, its universe. It begins on the planet of star 0 that is best to live on: of those that are alive, warm, with air to breathe and land and sea, the one
+  most like Earth (star 0's seed is drawn again until it has one). BEGIN ON says otherwise: a star (`17`: its best planet), `star:planet:moon`, or `earth`, `mars`, `moon` (with
+  radius and seed, as before). MAP looks round the universe typed and starts a world on what is picked there (START HERE).
+* **The map** (key M, `UI/UniverseMap.cs`) goes in one zoom from all the stars down to a moon's craters. Click a star, planet or moon: what is known of it stands on the right; twice: go
+  there. It shows orbits, spheres of influence, you, your ship's way and the other ships', at the same clock the ships fly by. There are 10^15 stars: close by all are shown, farther out
+  one cube of space in 8, 64 ..., always real ones. FLY THERE opens the flight computer on that body. The orbit view (O) is gone; O now watches the launch.
+* **Pictures** of planets are drawn from their own ground. The generator makes one planet at a time, so the map has another, windowless run of the game draw them (`--skymap`,
+  `Worlds/SkyMaps.cs`), kept in %APPDATA%/CubePlanet/skymaps; going over to another world uses the same ones.
+* **Spheres of influence** (`PlanetDef.GameReachKm`): distance x (mass / mass of what it goes round)^(2/5). Earth 43,540 km, the Moon 3,116, Mars 27,182, Jupiter 2.27 million. A ship
+  orbits the one body whose sphere it is in; the HUD, flight computer and map say which. Where a sphere would end inside a body or just over it (Phobos), three radii are taken.
+* **Other planets**: ORBIT page, OR TO ANOTHER PLANET (VESSELS.md section 64). A Starship needs some 1,600 m/s to Mars and 1,160 back; Mars and home takes 300 days with the waits: time
+  warp goes to 1,000,000x.
+* **The free camera** went at a speed that grew with the planet's size (250 times too fast on one of 300 km) and with the height over the sea (on a mountain 70 times too fast again). Now
+  12 m/s near the ground anywhere, faster only with the height over what is below, and it starts and stops softly. The HUD shows its speed.
+* `--demotrip NAME --to Mars!,Earth [--from 414]`: a Starship flown there with no window and what it took; "!" lands. CP_PLAY `map=universe|near|system|NUMBER|Body,radii|off`.
+* Not yet: travel between stars, loose rocks under 200 m, rings. The planets of a star go round in one plane. Moons show from a planet's sphere on, not from between the planets.
 
 ## The sky of every world (2026-12-19)
 

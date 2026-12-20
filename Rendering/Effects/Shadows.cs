@@ -49,7 +49,7 @@ public static class Shadows
     {
         shOn = false; shN = 0; shNeed[0] = shNeed[1] = shNeed[2] = false;
         int want = (int)Math.Round(SET.shadows);
-        if (want <= 0 || C.orbit) { foreach (var c in cas) c.valid = false; return; }
+        if (want <= 0) { foreach (var c in cas) c.valid = false; return; }
         double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); V3 g = new(C.x / r, C.y / r, C.z / r);
         VesselsNear(); bool high = r - R > HMAX * 1.6 + 80; shVesOnly = high && shVes;
         bool dark = shVes ? !Sunlit(new V3(C.x, C.y, C.z)) : M.Dot(SUN, g) < -.1; // by a vessel: the planet's shadow (in orbit it is not night under you)
@@ -124,7 +124,7 @@ public static class Shadows
     {
         for (int k = 1; k < 3; k++)
         {
-            lodShQ[k].Clear(); if (!shNeed[k] || !LODON || shVesOnly) continue;
+            lodShQ[k].Clear(); if (!shNeed[k] || !LODON || shVesOnly || World.Void) continue;
             double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), hor = r > R ? Math.Acos(R / r) : PI; V3 cd = new(C.x / r, C.y / r, C.z / r);
             lodSh.Clear(); double minD = Math.Max(0, (RD - 1) * CS);
             for (int f = 0; f < 6; f++) for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) LodShadowWalk(cas[k], f, 2, i, j, minD, hor, cd);

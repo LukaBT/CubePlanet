@@ -32,7 +32,7 @@ public static class WorldSave
     /// <summary>Is this chunk stored in the save (call inside EditLock)?</summary>
     public static bool IsSaved(long key) => saved.ContainsKey(key);
 
-    public sealed class Info { public string Name, Folder; public double Radius; public int Seed; public DateTime LastPlayed; }
+    public sealed class Info { public string Name, Folder; public double Radius; public int Seed; public DateTime LastPlayed; public Place At; /* (where in its universe; null: nowhere in one) */ }
 
     // ---------- world list ----------
     public static List<Info> List()
@@ -44,7 +44,7 @@ public static class WorldSave
             try
             {
                 var j = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "world.json")));
-                l.Add(new Info { Folder = dir, Name = (string)j["name"] ?? Path.GetFileName(dir), Radius = (double)j["radius"], Seed = (int)j["seed"], LastPlayed = File.GetLastWriteTime(Path.Combine(dir, "world.json")) });
+                l.Add(new Info { Folder = dir, Name = (string)j["name"] ?? Path.GetFileName(dir), Radius = (double)j["radius"], Seed = (int)j["seed"], At = Place.Parse((string)j["planet"]?["at"]), LastPlayed = File.GetLastWriteTime(Path.Combine(dir, "world.json")) });
             }
             catch { } // not a world folder / damaged: not listed
         }
@@ -57,7 +57,7 @@ public static class WorldSave
         return Path.Combine(Root, safe);
     }
     public static void Delete(Info w) { if (w.Folder.StartsWith(Root) && Directory.Exists(w.Folder)) Directory.Delete(w.Folder, true); }
-    public static void WriteAtomic(string path, byte[] data) { string tmp = path + ".tmp"; File.WriteAllBytes(tmp, data); File.Move(tmp, path, true); }
+    public static void WriteAtomic(string path, byte[] data) { string tmp = path + ".tmp"; File.WriteAllBytes(tmp, data); for (int i = 0; ; i++) try { File.Move(tmp, path, true); return; } catch (Exception e) when (i < 20 && e is IOException or UnauthorizedAccessException) { if (i >= 20) throw; Thread.Sleep(15); } } // (a virus scanner or an indexer may have the file open for a moment)
 
     // ---------- save ----------
     // A save is a snapshot taken on the main thread (copies of the touched chunks, entity bytes, core.bin, world.json: a few ms) and the slow
@@ -204,7 +204,7 @@ public static class WorldSave
         return new JsonObject
         {
             ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["saved"] = DateTime.Now.ToString("s"),
-            ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u), ["orbit"] = C.orbit },
+            ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u) },
             ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space || P.ride != null, ["vel"] = V(Riding.WorldVel()), ["selected"] = PlayerInventory.Selected,
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of
                                           // blocks, with the planet's up, could shove them out of a cramped room: through a ring station's bearing)

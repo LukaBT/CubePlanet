@@ -2746,3 +2746,25 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   hover 60 m up, steered no faster than the ship can lean (its wheels, gimbals and inertia), till it stands still within 8 m; then straight down on its legs. A ship that falls over is a failure.
 * **Measured**: 748 m/s said to the Moon, 757 spent; 753 back, 755 spent; a station left in orbit 73 hours was found to the metre. Starship: landing about 720, launch 480.
 * `MoonTripTest`, `MoonLandingTest`; CP_PLAY `moon=Name`, `warp=level`, `fc=page`, `press=BUTTON`, `face=Name`.
+
+## 64. To other planets (2026-12-20)
+
+* **Worlds without ground** (`World.Void`): the space round a star (`PlanetDef.OfStar`, its mass and radius) and a giant. No chunks, no distant land, no air; only gravity, the sky and
+  ships. The star's world lies still among the stars, y over the plane the planets go round in; 7 million km from the Sun a double still holds a thousandth of a millimetre. What falls
+  into one is lost, the player begins again where the world began.
+* **Going over** works as with moons, one step further out: moon, planet, star and back in. `Orrery.HereInStar` and `PlanetInStar` give a planet's world as seen from its star.
+* **Which way** (`MoonPilot.ToOther`): 400 days of leaving till the planets stand to each other as now again, 26 times of flight each, by Lambert's problem, and for each the cheapest place of
+  the orbit to leave from as the orbit lies. Then the burn is set so that at the edge of the sphere, not at the planet's middle, the ship is on its way. 40 ms.
+* **Nearly opposite** (most cheap flights) the plane through ship and goal is any, and the exact one stands steep: Saturn could not be reached at all. Till three fifths of the way round only
+  the way in the planets' plane is made right, the rest later for a few m/s (`Level`).
+* **On the way** the time of arrival is chosen anew once it is out, and the course set right three times; then the lowest point, then the braking. It turns to a burn in good time
+  (`Lead`): turned late it braked 16 km too high for a twelfth more fuel.
+* **Long orbits**: where a round orbit costs more than the ship has, or by choice, it brakes only into a long one. Round giants that is the usual one (180 m/s at Jupiter against 3,600).
+* **High warp** (`VesselPhysics.LongTick`): tick after tick, each as long as the next burn or edge of a sphere allows; ships that coast clear of air and ground go any time in one. At
+  100,000x a frame is 1,666 s and takes about 0.3 ms. `Kepler.Propagate` is now kept within bounds (falling in fast from far off it ran away).
+* **Thin air** (under a twentieth of Earth's: Mars) is landed in as if there were none (`AirlessPilot`). It also looks at the ground right under the ship before it goes down: 7 m beside the flat
+  place a leg hung over a hole and the ship fell over.
+* **What it can't land on it says**: no thrust under Venus's 92 bar; with nearly all its fuel aboard a Starship falls too fast for its engines.
+* **Measured** (Starship, 5,063 m/s at the start): Mars 1,594 said, 1,597 spent; home 1,158 and 1,146, landed 0.9 m from the place. Mercury 2,708, Venus 1,347, Jupiter 1,724 (long
+  orbit), then Ganymede 2,334, Saturn 3,890, Uranus 3,367, Neptune 3,783. Down on Mars about 1,690, up again 1,020. In universe 414 to planet 4 and home: landed on the spot.
+* `SphereTest`, `PlanetTripTest`.

@@ -45,7 +45,7 @@ public static partial class DemoWorld
         for (int k = 0; k < 80 && !Vessels.All.All(v => v.Asleep); k++) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); }
         var train = Joints.Group(loco);
         Console.WriteLine($"DEMOTRAINS track: {n} rail blocks; train: {train.Count} vessels ({Joints.All.Count(j => j.Kind == Joint.Kinds.Ball)} couplings, {Joints.All.Count(j => j.Kind == Joint.Kinds.Hinge)} pivots), {train.Sum(v => v.Mass) / 1000:0.0} t, {(Vessels.All.All(v => v.Asleep) ? "standing" : "not settled")}");
-        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -loco.Ez; C.u = loco.Ey; C.orbit = false; Camera.CamUpdate(0);
+        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -loco.Ez; C.u = loco.Ey; Camera.CamUpdate(0);
         Pilot.Sit(loco, 1, 2, 0);
         WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOTRAINS saved '{name}' in {folder}");

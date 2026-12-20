@@ -23,6 +23,7 @@ public static class TerrainGen
     /// <summary>The column in a direction (a unit vector), its lakes too; lw: how far apart the samples are (0: the blocks themselves).</summary>
     public static void Terrain(double ux, double uy, double uz, double lw)
     {
+        if (World.Void) { gH = 0; gT = Stone; gB = 0; Lakes.gLS = Lakes.gLN = double.NaN; return; }
         Land(ux, uy, uz, lw);
         if (TerrainV >= 3)
         {

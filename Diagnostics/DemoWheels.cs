@@ -45,7 +45,7 @@ public static partial class DemoWorld
         var jet = Place(SelfTest.BuildJetOnWheels("Jet"), 235, 0, new V3(.5, -2, .5)); jet.Sas = true;
         for (int k = 0; k < 60 && !(car.Asleep && jet.Asleep); k++) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); }
         Console.WriteLine($"DEMOWHEELS runway {Len} m ({n} blocks of asphalt); car {car.Mass / 1000:0.00} t ({(car.Asleep ? "parked" : "not settled")}), jet {jet.Mass / 1000:0.00} t on {VesselPhysics.Get(jet).Wheels.Count} wheels ({(jet.Asleep ? "parked" : "not settled")})");
-        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -car.Ez; C.u = car.Ey; C.orbit = false; Camera.CamUpdate(0);
+        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -car.Ez; C.u = car.Ey; Camera.CamUpdate(0);
         Pilot.Sit(car, 0, 2, 1);
         WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOWHEELS saved '{name}' in {folder}");

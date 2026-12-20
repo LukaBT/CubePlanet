@@ -127,7 +127,7 @@ public static class LodTerrain
     }
     internal static void CollectLod()
     {
-        lodDrawn = 0; lodQ.Clear(); if (!LODON) return;
+        lodDrawn = 0; lodQ.Clear(); if (!LODON || World.Void) return;
         double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), hor = r > R ? Math.Acos(R / r) : PI; V3 cd = new(C.x / r, C.y / r, C.z / r);
         for (int f = 0; f < 6; f++) for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) LodWalk(f, 2, i, j, hor, cd);
         // keep the coarse level-2 patches (48 of them) around so there is always something to fall back to

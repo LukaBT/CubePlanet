@@ -683,7 +683,7 @@ public static class LaunchAutopilot
         return false;
     }
 
-    public static string HudLine() => DockAutopilot.V != null && DockAutopilot.V == V ? $"\n{names[Phase]}  {State}  (M: {(Watching ? "BACK" : "WATCH")})" : V == null && Phase == Failed && DockAutopilot.Phase == DockAutopilot.Failed ? null : V == null && Phase == Failed && Log.Count > 0 ? "\nLAUNCH AUTOPILOT FAILED: " + FailReason() : V == null && Phase != Done ? null : $"\nLAUNCH AUTOPILOT ({V?.Name.ToUpperInvariant() ?? "DONE"}): {names[Phase]}  {State}  (M: {(Watching ? "BACK" : "WATCH")})";
+    public static string HudLine() => DockAutopilot.V != null && DockAutopilot.V == V ? $"\n{names[Phase]}  {State}  (O: {(Watching ? "BACK" : "WATCH")})" : V == null && Phase == Failed && DockAutopilot.Phase == DockAutopilot.Failed ? null : V == null && Phase == Failed && Log.Count > 0 ? "\nLAUNCH AUTOPILOT FAILED: " + FailReason() : V == null && Phase != Done ? null : $"\nLAUNCH AUTOPILOT ({V?.Name.ToUpperInvariant() ?? "DONE"}): {names[Phase]}  {State}  (O: {(Watching ? "BACK" : "WATCH")})";
 
     /// <summary>Why the mission stopped: the last notes after the FAILED one, upper case for the HUD.</summary>
     static string FailReason()
@@ -701,7 +701,7 @@ public static class LaunchAutopilot
     {
         if (!Watching && Watched == null) { UI.Note("No launch autopilot mission to watch", 2); return; }
         Watching = !Watching;
-        if (Watching) { camBack = new V3(C.x, C.y, C.z); hadCam = true; UI.Note("Watching the rocket (the mouse turns the view, M: back)", 3); }
+        if (Watching) { camBack = new V3(C.x, C.y, C.z); hadCam = true; UI.Note("Watching the rocket (the mouse turns the view, O: back)", 3); }
         else StopWatch();
     }
     static void StopWatch()

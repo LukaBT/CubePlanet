@@ -7,7 +7,7 @@ public sealed record Place(int Universe, long Star, int Planet, int Moon = 0)
     /// <summary>"414:0:2", "414:sun:3:1"; null when it is none.</summary>
     public static Place Parse(string s)
     {
-        var p = s?.Split(':'); if (p == null || p.Length is < 3 or > 4 || !int.TryParse(p[0], out int u) || !CubePlanet.Universe.StarNumber(p[1], out long st) || !int.TryParse(p[2], out int n) || n < 1) return null;
+        var p = s?.Split(':'); if (p == null || p.Length is < 3 or > 4 || !int.TryParse(p[0], out int u) || !CubePlanet.Universe.StarNumber(p[1], out long st) || !int.TryParse(p[2], out int n) || n < (p.Length == 3 ? 0 : 1)) return null; // (planet 0: the star itself)
         int m = 0; return p.Length == 4 && (!int.TryParse(p[3], out m) || m < 1) ? null : new(u, st, n, m);
     }
 }
@@ -131,7 +131,11 @@ public static class Universe
     /// <summary>The planet of these most like Earth that is fit to begin on (0: none is).</summary>
     static int Best(List<PlanetDef> l) { int b = 0; for (int i = 0; i < l.Count; i++) if (Fit(l[i]) && (b == 0 || l[i].Unlike < l[b - 1].Unlike)) b = i + 1; return b; }
     /// <summary>Where a universe begins: the planet of star 0 most like Earth.</summary>
-    public static PlanetDef Home(int universe) { var l = Planets(universe, 0); return l[Math.Max(1, Best(l)) - 1]; }
+    public static PlanetDef Home(int universe) => MostHabitable(universe, 0);
+    /// <summary>The planet of a star that is best to live on: the one most like Earth of those fit to begin on; where none is, the one most like Earth with ground (null: giants only).</summary>
+    public static PlanetDef MostHabitable(int universe, long star) { var l = Planets(universe, star); int b = Best(l); return b > 0 ? l[b - 1] : l.Where(p => !p.NoGround).MinBy(p => p.Unlike); }
+    /// <summary>Is it fit to begin on?</summary>
+    public static bool Habitable(PlanetDef p) => !p.IsMoon && Fit(p);
 
     // ---------- moons
     /// <summary>A planet's moons, the nearest first. They stay between where its tides would tear them apart and where its star's pull would take them
@@ -231,7 +235,7 @@ public static class Universe
         }
         if (!int.TryParse(p[0], out int u) || !StarNumber(p[1], out long st)) { why = $"give {How}"; return null; }
         var l = Planets(u, st); if (p.Length == 2 || p.Length == 3 && p[2] == "") { why = $"star {p[1]} of universe {u} has {l.Count} planets: add :1 to :{l.Count}"; return null; }
-        if (Place.Parse(what) is not { } at) { why = $"give {How}"; return null; } if (at.Planet > l.Count) { why = $"star {p[1]} of universe {u} has {l.Count} planets"; return null; }
+        if (Place.Parse(what) is not { Planet: > 0 } at) { why = $"give {How}"; return null; } if (at.Planet > l.Count) { why = $"star {p[1]} of universe {u} has {l.Count} planets"; return null; }
         var pl = l[at.Planet - 1]; if (at.Moon == 0) return pl; var moons = Moons(pl); if (at.Moon <= moons.Count && moons[at.Moon - 1].Shape != MoonShape.Rock) return moons[at.Moon - 1]; why = at.Moon > moons.Count ? $"that planet has {(moons.Count == 0 ? "no moons" : $"{moons.Count} moon{(moons.Count == 1 ? "" : "s")}")}" : "too small for a world yet. " + moons[at.Moon - 1].Text; return null;
     }
 }

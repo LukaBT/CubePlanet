@@ -61,7 +61,7 @@ public static partial class DemoWorld
         var eye = At(ex, 0, ez); V3 feet = eye.Center - M.Nrm(eye.Center) * .5;
         P.on = true; P.fly = false; P.p = feet; var target = At(tx, ty, tz).Center; V3 upv = M.Nrm(feet);
         C.x = feet.X + upv.X * 1.6; C.y = feet.Y + upv.Y * 1.6; C.z = feet.Z + upv.Z * 1.6;
-        C.f = M.Nrm(target - new V3(C.x, C.y, C.z)); C.u = upv; C.orbit = false;
+        C.f = M.Nrm(target - new V3(C.x, C.y, C.z)); C.u = upv;
         WorldSave.SaveTo(folder, name);
         Console.WriteLine(report);
         Console.WriteLine($"DEMOWORLD saved '{name}' in {folder}");

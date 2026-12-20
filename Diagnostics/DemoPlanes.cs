@@ -40,7 +40,7 @@ public static partial class DemoWorld
         jet.Pos = pos; jet.Vel = vel; jet.Ex = x0v; jet.Ey = y0v; jet.Ez = z0v; jet.AngVel = new V3(); jet.FinHold = null; jet.Throttle = .7;
         foreach (var f in VesselPhysics.Get(jet).Fins) { f.Trim = 0; jet.Entity(f.X, f.Y, f.Z)?.SetNum("angle", 0); }
         var tank = VesselPhysics.Get(jet).Tanks[0]; jet.Entity(tank.X, tank.Y, tank.Z)?.SetNum("fill", DEFS[jet.Get(tank.X, tank.Y, tank.Z)].Vessel.Tank.Capacity);
-        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -jet.Ez; C.u = jet.Ey; C.orbit = false; Camera.CamUpdate(0);
+        P.on = true; P.fly = false; P.space = false; P.ride = null; C.f = -jet.Ez; C.u = jet.Ey; Camera.CamUpdate(0);
         Pilot.Sit(jet, 0, 1, 2);
         WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOPLANES saved '{name}' in {folder}");

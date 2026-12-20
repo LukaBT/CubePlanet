@@ -124,7 +124,7 @@ public static partial class DemoWorld
         V3 feet = v.ToWorld(feetL), eye = feet + v.DirToWorld(upL) * PlayerPhysics.EYE;
         V3 look = M.Nrm(v.DirToWorld(ax + upL * .2)), headUp = M.Nrm(v.DirToWorld(upL - ax * .2));
         P.on = true; P.fly = false; P.space = false; P.p = feet;
-        C.f = look; C.u = headUp; C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+        C.f = look; C.u = headUp; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
         Riding.Board(v, Vessels.PointVel(v, P.p));
     }
 
@@ -210,7 +210,7 @@ public static partial class DemoWorld
                 for (int t = 0; t < 50; t++) VesselPhysics.Tick(.1);
                 var rv = bs.Ring; V3 hu = rv.DirToWorld(new V3(0, 1, 0)), feet = rv.ToWorld(1, -.95, 4.4), eye = feet + hu * PlayerPhysics.EYE, look = rv.DirToWorld(new V3(1, 0, 0)); // on the hub's floor, a metre from it, level with it
                 P.on = true; P.fly = false; P.space = false; P.p = feet;
-                C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(rv, Vessels.PointVel(rv, P.p));
+                C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(rv, Vessels.PointVel(rv, P.p));
                 Camera.CamUpdate(0); WorldSave.SaveTo(folder, name);
                 var spl = RingFrameBehavior.PlanOf(e); Console.WriteLine($"DEMOFRAME spin-up: {rv.Count} + {bs.Spine.Count} blocks, {Mass.Text(rv.Mass + bs.Spine.Mass)}, the ring still; {spl.Thrusters} spin engines, {spl.TanksH} hydrogen + {spl.TanksO} oxygen tanks ({Mass.Text(spl.PropHeld)}; 1 g takes {Mass.Text(spl.PropNeed / 1.2)}), 1 g in about {spl.SpinTime / 60:0.0} min at full thrust; saved '{name}' in {folder}"); return 0;
             }
@@ -224,7 +224,7 @@ public static partial class DemoWorld
                 {   // the free camera in the +x spoke, looking at its ladder on the wall toward the spine (a look at how it stands)
                     V3 feet = v.ToWorld(12, .75, 2.9), hu = M.Nrm(v.DirToWorld(new V3(-1, 0, 0))), eye = feet + hu * PlayerPhysics.EYE, look = M.Nrm(v.DirToWorld(new V3(-.45, .25, 1)));
                     P.on = true; P.fly = false; P.space = false; P.p = feet; Riding.Board(v, Vessels.PointVel(v, P.p)); // on its ladder, holding on
-                    C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+                    C.f = look; C.u = M.Nrm(hu - look * M.Dot(hu, look)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
                     Camera.CamUpdate(0); WorldSave.SaveTo(folder, name); Console.WriteLine($"DEMOFRAME in the spoke; saved '{name}' in {folder}"); return 0;
                 }
                 if (inHub)
@@ -234,7 +234,7 @@ public static partial class DemoWorld
                     { b.Hr = 0; b.Spine.AngVel = new V3(); b.Angle = deg * Math.PI / 180; VesselPhysics.Tick(.02); b.Hr = 0; }
                     V3 eye = v.ToWorld(.5, .5, 1.6), look = v.DirToWorld(new V3(0, 0, 1)), hu = v.DirToWorld(new V3(0, 1, 0));
                     P.on = true; P.fly = false; P.space = false; P.p = eye - hu * PlayerPhysics.EYE;
-                    C.f = look; C.u = hu; C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(v, Vessels.PointVel(v, P.p));
+                    C.f = look; C.u = hu; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; Riding.Board(v, Vessels.PointVel(v, P.p));
                     Camera.CamUpdate(0); WorldSave.SaveTo(folder, name); Console.WriteLine($"DEMOFRAME in the hub; saved '{name}' in {folder}"); return 0;
                 }
             }
@@ -244,7 +244,7 @@ public static partial class DemoWorld
         {   // floating 6 m in front of its face, looking at it
             V3 eye = v.ToWorld(.5, .5, 6.5), look = v.DirToWorld(new V3(0, 0, -1)), hu = v.DirToWorld(new V3(0, 1, 0));
             P.on = true; P.fly = false; P.space = false; P.p = eye - hu * PlayerPhysics.EYE;
-            C.f = look; C.u = hu; C.orbit = false; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
+            C.f = look; C.u = hu; C.x = eye.X; C.y = eye.Y; C.z = eye.Z;
             Riding.Board(v, Vessels.PointVel(v, P.p));
         }
         Camera.CamUpdate(0); WorldSave.SaveTo(folder, name);

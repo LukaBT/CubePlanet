@@ -42,11 +42,12 @@ public static class Kepler
             if (Math.Abs(t) >= per) t -= Math.Floor(t / per) * per;
         }
         double chi = alpha > 1e-15 ? sm * alpha * t : Far(alpha, t, r0l, M.Dot(r0, v0), mu) ?? sm * t / r0l, a1 = r0l * vr0 / sm, a2 = 1 - alpha * r0l;
-        for (int i = 0; i < 60; i++)
+        double lo = t > 0 ? 0 : double.NegativeInfinity, hi = t < 0 ? 0 : double.PositiveInfinity; if (alpha < -1e-15) { double far = 300 / Math.Sqrt(-alpha); if (t > 0) hi = far; else lo = -far; } // (the time goes up with chi all the way: a step out of what is left is halved. Falling in from far out on a fast hyperbola it jumped past any number)
+        for (int i = 0; i < 100; i++)
         {
             double z = alpha * chi * chi, c = StC(z), s = StS(z), x2 = chi * chi;
             double f = a1 * x2 * c + a2 * x2 * chi * s + r0l * chi - sm * t, df = a1 * chi * (1 - z * s) + a2 * x2 * c + r0l;
-            double d = f / df; chi -= d;
+            if (f > 0) hi = Math.Min(hi, chi); else lo = Math.Max(lo, chi); double d = f / df, was = chi; chi -= d; if (!(chi > lo && chi < hi) && d != 0 && !double.IsInfinity(hi) && !double.IsInfinity(lo)) { chi = (lo + hi) / 2; d = was - chi; }
             if (Math.Abs(d) <= 1e-15 * Math.Max(1, Math.Abs(chi))) break;
         }
         {

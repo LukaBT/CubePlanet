@@ -18,7 +18,7 @@ public static class NaturalSpawn
 
     public static void Tick(double dt)
     {
-        if (Settings.SET.animals < .5 || !World.Started || C.orbit) return;
+        if (Settings.SET.animals < .5 || !World.Started || World.Void) return;
         t += dt; if (t < Interval && !FirstThin) return; t = 0;
         V3 c = PlayerPhysics.P.on ? PlayerPhysics.P.p : new V3(C.x, C.y, C.z);
         Thin(c, FirstThin); FirstThin = false;

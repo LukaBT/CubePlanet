@@ -89,7 +89,7 @@ public static partial class DemoWorld
         foreach (var v in all) { V3 c = v.ToWorld(v.CoM); Console.WriteLine($"DEMOFLOAT {v.Name} at {OrbitPlan.Lat(c) * 180 / Math.PI:0.000000}, {OrbitPlan.Lon(c) * 180 / Math.PI:0.000000}"); }
         // the leak, and the player on the barge's deck
         leaky.Set(3, 0, 7, 0); leaky.Asleep = false;
-        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = barge.ToWorld(4.5, 4.05, 8.5); C.f = barge.DirToWorld(new V3(1, 0, 0)); C.u = barge.Ey; C.orbit = false;
+        P.on = true; P.fly = false; P.space = false; P.ride = null; P.p = barge.ToWorld(4.5, 4.05, 8.5); C.f = barge.DirToWorld(new V3(1, 0, 0)); C.u = barge.Ey;
         Camera.CamUpdate(0);
         WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOFLOAT saved '{name}' in {folder}");
