@@ -1296,7 +1296,7 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
 
 ## Living off a world without life (2026-12-20)
 
-No coal, no air, often no water to be seen: three machines make what is needed of the ground (built in the assembler; power from solar panels, fuel cells or batteries).
+No coal, no air, often no water to be seen: these machines make what is needed of the ground (built in the assembler; power from solar panels, fuel cells or batteries).
 
 * **Volatile Oven** (100 E/s) heats what holds water or gas: packed ice -> 7 units of water, snow 3, carbon stone -> 2 coal and 250 kg of water, tholin -> 18 coal and nitrogen, dry ice ->
   carbon dioxide, nitrogen ice -> nitrogen, methane ice -> liquid methane. The liquid goes into a tank by its valve or liquid pipes at any side, or out of a pipe at its front; with none it waits.
@@ -1312,6 +1312,10 @@ No coal, no air, often no water to be seen: three machines make what is needed o
   The oxygen comes all the while; tanks that are full stop it, without any it goes into the air.
 * **Hydrogen Furnace** (120 E/s): hydrogen takes the oxygen out of ore instead of coal, and comes back as water for the electrolyzer. Iron concentrate + 4,300 mol -> 1.28 iron ingots and 75 kg of
   water; ilmenite -> iron and titanium oxide. Crushed ore works too, with less out of it.
+* **Liquefier** (200 E/s, `Energy/Liquefier.cs`): oxygen, hydrogen or argon from the gas tanks on its gas pipes becomes liquid and goes over liquid pipes (or straight from its side) into rocket tanks:
+  tank blocks and the rooms of Tank Ports set to that propellant, on the ground or aboard; else into a tank by its valve. 1.5 kg of oxygen a second, 68 g of hydrogen, 1.7 kg of argon: what real plants
+  need (0.45, 10 and 0.4 kWh a kg), not shortened. One regolith cell gives 1.1 kg of oxygen a second, an air separation unit 1.2. Its screen picks the gas; AUTO takes whichever there is and has room.
+  Full tanks or no power stop it and no gas is lost. `LiquefierTest`.
 * **Other ways without coal**: the smelter takes copper and nickel concentrate with oxygen (their own sulphur burns); the refiner melts meteoric iron into nickel steel, and 16 iron ingots with
   one coal into 15.2 steel.
 * **To build with** (smelter): 4 regolith + 1 sulphur -> 4 sulphur concrete (no water in it), 5 dark regolith -> 4 regolith bricks, 4 iron regolith -> 3 red ones, anorthosite -> glass. All airtight.

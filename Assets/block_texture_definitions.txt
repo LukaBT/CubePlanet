@@ -1502,6 +1502,9 @@
     },
     {
       "name": "geyser_vent"
+    },
+    {
+      "name": "liquefier_front"
     }
   ]
 }

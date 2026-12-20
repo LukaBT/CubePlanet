@@ -26590,6 +26590,38 @@
                   ]
                 ],
                 "time": 0
+              },
+              {
+                "name": "LIQUEFIER",
+                "in": [
+                  [
+                    "copper_coil",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    6
+                  ],
+                  [
+                    "steel_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquefier",
+                    1
+                  ]
+                ],
+                "time": 0
               }
             ]
           }
@@ -46536,6 +46568,98 @@
           "crash_speed": 10
         },
         "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "liquefier",
+      "id": 486,
+      "name": "Liquefier",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "north": "liquefier_front",
+        "side": "air_separator_side",
+        "top": "steel",
+        "bottom": "steel_dark"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "liquefier",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            190,
+            215
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 3700,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "liquefier",
+              "count": 1
+            }
+          ],
+          "rotation": "horizontal"
+        },
+        "instance_state": {
+          "gas": {
+            "type": "number",
+            "default": 0
+          },
+          "job": {
+            "type": "number",
+            "default": -1
+          },
+          "status": {
+            "type": "number",
+            "default": 1
+          },
+          "full": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "made": {
+            "type": "number",
+            "default": 0
+          },
+          "carry0": {
+            "type": "number",
+            "default": 0
+          },
+          "carry1": {
+            "type": "number",
+            "default": 0
+          },
+          "carry2": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "liquefier"
       }
     }
   ]

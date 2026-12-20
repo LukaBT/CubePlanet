@@ -8518,6 +8518,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "liquefier",
+      "id": 489,
+      "name": "Liquefier",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "liquefier"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

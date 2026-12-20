@@ -3650,6 +3650,121 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "liquefier",
+      "id": 31,
+      "name": "Liquefier",
+      "window": {
+        "width": 410,
+        "height": 84,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "LIQUEFIER: gas in by gas pipes, liquid out by liquid pipes into tanks",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "gas_0",
+          "text": "{block.g0}",
+          "action": "set:gas=0",
+          "position": {
+            "x": 8,
+            "y": 16
+          },
+          "size": {
+            "width": 92,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "gas_1",
+          "text": "{block.g1}",
+          "action": "set:gas=1",
+          "position": {
+            "x": 104,
+            "y": 16
+          },
+          "size": {
+            "width": 92,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "gas_2",
+          "text": "{block.g2}",
+          "action": "set:gas=2",
+          "position": {
+            "x": 200,
+            "y": 16
+          },
+          "size": {
+            "width": 92,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "gas_3",
+          "text": "{block.g3}",
+          "action": "set:gas=3",
+          "position": {
+            "x": 296,
+            "y": 16
+          },
+          "size": {
+            "width": 92,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 34
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "power",
+          "text": "{block.power_text}",
+          "position": {
+            "x": 8,
+            "y": 46
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "gas",
+          "text": "{block.gas_text}",
+          "position": {
+            "x": 8,
+            "y": 58
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "room",
+          "text": "{block.room_text}",
+          "position": {
+            "x": 8,
+            "y": 70
+          }
+        }
+      ]
     }
   ]
 }
