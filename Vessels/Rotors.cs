@@ -337,7 +337,7 @@ public sealed class RotorBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e)
     {
         var d = DEFS[e.BlockId]?.Vessel?.Rotor; double P = (d?.Power ?? 0) * WaterMachines.JoulesPerE;
-        return $"ROTOR ({Way(e, e.BlockId).ToUpperInvariant()}): {(e.Num("load") > 0 ? $"TURNING, {e.Num("load") * 100:0} % OF ITS POWER" : "STOPPED")}  UP TO {d?.Power ?? 0:0} E/S ({P / 1000:0} KW) FROM ITS NETWORK, {d?.Diameter ?? 0:0.0} M ACROSS" +
+        return $"ROTOR ({Way(e, e.BlockId).ToUpperInvariant()}): {(e.Num("load") > 0 ? $"TURNING, {e.Num("load") * 100:0} % OF ITS POWER" : "STOPPED")}  UP TO {Units.P(d?.Power ?? 0)} FROM ITS NETWORK, {d?.Diameter ?? 0:0.0} M ACROSS" +
                (e.Pos.Vessel != null && e.Num("load") > 0 && e.Num("powered") < .99 ? $"  (POWERED {e.Num("powered") * 100:0} %)" : "");
     }
 }
@@ -382,6 +382,6 @@ public sealed class GasTurbineBehavior : BlockBehavior, IEnergyMachine
         if (e.Pos.V == 0) return "GAS TURBINE: IT TAKES ITS FUEL FROM A VESSEL'S TANKS (BUILD IT INTO ONE)";
         if (e.Num("fuel") <= 0) return $"GAS TURBINE: NO FUEL ({d.Fuel.Replace('_', ' ').ToUpperInvariant()} IN A TANK TOUCHING IT OR ON ITS FUEL LINES)";
         if (e.Num("air") <= .01) return "GAS TURBINE: NO AIR TO BURN IT IN";
-        return $"GAS TURBINE: {e.Num("power"):0.0} / {d.Power * Math.Min(1.2, e.Num("air")):0} E/S ON DEMAND  FUEL {Mass.Text(e.Num("fuel"))} ({EPerKg(d):0} E PER KG)";
+        return $"GAS TURBINE: {Units.P(e.Num("power"))} / {Units.P(d.Power * Math.Min(1.2, e.Num("air")))} ON DEMAND  FUEL {Mass.Text(e.Num("fuel"))} ({Units.E(EPerKg(d))} A KG)";
     }
 }

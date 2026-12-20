@@ -128,6 +128,8 @@ public sealed class MinerBehavior : BlockBehavior, IEnergyMachine
     int Depth(int id) => (int)Electric.Key(this, id, "miner", "depth", 48);
     double Power(int id) => Electric.Key(this, id, "miner", "power", 20);
     public static double Cost(int id) => 2 + 6 * (DEFS[id]?.Hardness ?? 1);
+    /// <summary>E for a block the miner digs: in real units by what it is (EnergyRules.DigKwh); hand tools keep the light cost.</summary>
+    public static double DigCost(int id) => EnergyRules.Real ? EnergyRules.Work(EnergyRules.DigKwh(id)) : Cost(id);
     static BlockEntity Chest(BlockEntity e)
     {
         foreach (var (dx, dy, dz) in ItemsUtil.N6) if (e.Pos.TryOffset(dx, dy, dz, out var n) && BlockStates.entities.TryGetValue(n.Key, out var c) && c.Inv("slots") != null) return c;
@@ -166,23 +168,23 @@ public sealed class MinerBehavior : BlockBehavior, IEnergyMachine
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         WaterMachines.Show(e, "power", got / dt); if (got <= 0) return;
-        double work = e.Num("work") + got; var chest = Chest(e); if (chest == null) return;
+        double work = e.Num("work") + got, most = 200; var chest = Chest(e); if (chest == null) return;
         for (int i = 0; i < 16; i++)
         {
-            var nx = Next(e); if (nx == null) break; var c = nx.Value; double cost = Cost(c.Id); if (work < cost) break;
+            var nx = Next(e); if (nx == null) break; var c = nx.Value; double cost = DigCost(c.Id); most = Math.Max(most, cost); if (work < cost) break;
             var drops = ItemsUtil.Drops(c); var inv = chest.Inv("slots");
             var copy = inv.Select(x => x == null ? null : new ItemStack(x.Item, x.Count, x.State)).ToArray();
             if (drops.Any(d => ItemsUtil.Insert(copy, d) < d.Count)) { e.SetNum("status", 3); break; } // the chest is full
             foreach (var d in drops) ItemsUtil.Insert(inv, d);
             ItemsUtil.Remove(c); work -= cost; e.SetNum("mined", e.Num("mined") + 1);
         }
-        e.SetNum("work", Math.Min(work, 200));
+        e.SetNum("work", Math.Min(work, most));
     }
     public override string Describe(BlockEntity e)
     {
         string st = e.Num("off") > 0 ? "OFF" : (int)e.Num("status") switch { 1 => "NO CHEST: PUT ONE NEXT TO IT", 2 => e.Pos.V != 0 ? "NOTHING TO DIG UNDER THE VESSEL (LAND IT ON THE GROUND)" : "DONE", 3 => "CHEST FULL", 4 => "NO GROUND UNDER THE VESSEL", _ => "DIGGING" };
         int r = Radius(e.BlockId);
-        return $"{st}  {2 * r + 1}X{2 * r + 1}, LAYER {-(int)e.Num("cy")} OF {Depth(e.BlockId)}  {e.Num("mined"):0} BLOCKS  {e.Num("power"):0.0} E/S";
+        return $"{st}  {2 * r + 1}X{2 * r + 1}, LAYER {-(int)e.Num("cy")} OF {Depth(e.BlockId)}  {e.Num("mined"):0} BLOCKS  {Units.P(e.Num("power"))}";
     }
 }
 
@@ -246,7 +248,7 @@ public sealed class ElectrolyzerBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e) => (int)e.Num("status") switch
     {
         1 => "NO HYDROGEN TANK: A GAS TANK (OR GAS PIPES TO ONE) AT ITS FRONT", 2 => "HYDROGEN TANKS FULL", 3 => "NO WATER: A LIQUID PIPE OR TANK VALVE WITH WATER AT ITS BACK",
-        _ => $"MAKING {e.Num("power") * WaterMachines.JoulesPerE * Efficiency / Hydrogen.Hhv * 3600:0.00} KG HYDROGEN AN HOUR  {e.Num("power"):0.0} E/S  WATER {e.Num("water") * 125:0.0} KG  OXYGEN {(e.Num("o2_vent") > 0 ? "INTO THE AIR (NO OXYGEN LINE AT ITS SIDES)" : $"{e.Num("o2_kg"):0.00} KG STORED")}"
+        _ => $"MAKING {e.Num("power") * WaterMachines.JoulesPerE * Efficiency / Hydrogen.Hhv * 3600:0.00} KG HYDROGEN AN HOUR  {Units.P(e.Num("power"))}  WATER {e.Num("water") * 125:0.0} KG  OXYGEN {(e.Num("o2_vent") > 0 ? "INTO THE AIR (NO OXYGEN LINE AT ITS SIDES)" : $"{e.Num("o2_kg"):0.00} KG STORED")}"
     };
 }
 
@@ -290,7 +292,7 @@ public sealed class FuelCellBehavior : BlockBehavior, IEnergyMachine
     }
     public override string Describe(BlockEntity e) => e.Num("h2") <= 1e-9 ? "NO HYDROGEN: A GAS TANK WITH HYDROGEN TOUCHING IT OR ON ITS GAS PIPES" :
         e.Num("air_o2") < .5 && e.Num("o2") <= 1e-9 ? $"NO OXYGEN: NONE IN THE AIR HERE ({Atmosphere.At(e.Pos).Text}); PUT AN OXYGEN TANK ON ITS GAS PIPES" :
-        $"{e.Num("power"):0.0} / {Power:0} E/S ON DEMAND  HYDROGEN {e.Num("h2") * Hydrogen.MolarMass:0.000} KG ({EPerMol:0.0} E PER MOL)";
+        $"{Units.P(e.Num("power"))} / {Units.P(Power)} ON DEMAND  HYDROGEN {e.Num("h2") * Hydrogen.MolarMass:0.000} KG ({Units.E(EPerMol / Hydrogen.MolarMass)} A KG)";
 }
 
 /// <summary>
@@ -337,7 +339,7 @@ public static class Tools
         foreach (var p in list.OrderBy(p => LEAFS[p.Id] ? 1 : 0)) { if (ch < 2) { UI.Note("Chainsaw: out of charge", 2); break; } ch -= 2; Give(p); cut++; }
         SetCharge(tool, ch); return cut;
     }
-    public static string Hud(ItemStack held) => held?.Def?.Behavior is "drill" or "chainsaw" ? $"\n{held.Def.Name.ToUpperInvariant()}: {Charge(held)} / {MaxCharge(held)} E" : "";
+    public static string Hud(ItemStack held) => held?.Def?.Behavior is "drill" or "chainsaw" ? $"\n{held.Def.Name.ToUpperInvariant()}: {Units.E(Charge(held))} / {Units.E(MaxCharge(held))}" : "";
 }
 
 /// <summary>Charger: fills the electric tool in its slot from the grid (40 E/s, 95 %).</summary>
@@ -357,7 +359,7 @@ public sealed class ChargerBehavior : BlockBehavior, IEnergyMachine
         WaterMachines.Show(e, "power", got / dt); var s = e.Inv("slot")?[0]; if (s == null || got <= 0) return;
         double acc = e.Num("part") + got * Efficiency; int add = (int)acc; e.SetNum("part", acc - add); Tools.SetCharge(s, Tools.Charge(s) + add);
     }
-    public override string Describe(BlockEntity e) => e.Num("charge_max") > 1 ? $"CHARGING {e.Num("charge"):0} / {e.Num("charge_max"):0} E  {e.Num("power"):0.0} E/S" : "PUT AN ELECTRIC TOOL IN IT";
+    public override string Describe(BlockEntity e) => e.Num("charge_max") > 1 ? $"CHARGING {Units.E(e.Num("charge"))} / {Units.E(e.Num("charge_max"))}  {Units.P(e.Num("power"))}" : "PUT AN ELECTRIC TOOL IN IT";
 }
 
 /// <summary>Grow lights (lamps with "lamp": {"grow": true}) that are lit make crops within 4 blocks grow twice as fast.</summary>
@@ -476,10 +478,10 @@ public sealed class ElevatorBehavior : BlockBehavior, IEnergyMachine
     {
         int rails = Elevator.Rails(e);
         if (rails < 2) return "NO GUIDE RAILS: BUILD A COLUMN OF GUIDE RAILS STRAIGHT DOWN FROM THE MOTOR";
-        if (e.Num("car") <= 0) return $"{rails} RAILS, NO CAR: PLACE AN ELEVATOR CAR AGAINST THE RAILS  {e.Num("energy"):0} / {Buffer:0} E";
+        if (e.Num("car") <= 0) return $"{rails} RAILS, NO CAR: PLACE AN ELEVATOR CAR AGAINST THE RAILS  {Units.E(e.Num("energy"))} / {Units.E(Buffer)}";
         int s = (int)e.Num("car"); var fl = Elevator.Floors(e); int bottom = fl[0];
         string moving = Math.Abs(e.Num("target") - e.Num("fy")) > 1e-6 ? $"GOING TO {e.Num("target") - bottom:0}" : "STOPPED";
-        return $"CAR {s}X{s} AT {e.Num("fy") - bottom:0.0} ({moving})  FLOORS {string.Join(" ", fl.Select(f => f - bottom))}  {e.Num("energy"):0} / {Buffer:0} E" + (e.Num("blocked") > 0 ? "  SHAFT BLOCKED" : "") + (e.Num("stalled") > 0 ? "  NO ENERGY" : "");
+        return $"CAR {s}X{s} AT {e.Num("fy") - bottom:0.0} ({moving})  FLOORS {string.Join(" ", fl.Select(f => f - bottom))}  {Units.E(e.Num("energy"))} / {Units.E(Buffer)}" + (e.Num("blocked") > 0 ? "  SHAFT BLOCKED" : "") + (e.Num("stalled") > 0 ? "  NO ENERGY" : "");
     }
 }
 
@@ -837,7 +839,7 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
 public sealed class StatusLampBehavior : BlockBehavior, IEnergyMachine
 {
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
-    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) => p.Demand = .1 * dt;
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) => p.Demand = (EnergyRules.Real ? EnergyRules.Kw(.005) : .1) * dt;
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         int level = 0;

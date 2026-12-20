@@ -221,7 +221,7 @@ public sealed class PropellantPumpBehavior : BlockBehavior, IEnergyMachine
                     if (e.Num("flow") > 0) return $"PUMPING {e.Num("flow") / 1000:0.0} T/S{(e.Num("amount_t") > 0 ? $", {Mass.Text(Left(e))} to go" : "")}";
                     if (from.Count == 0) return $"NOTHING TO TAKE: no {Names[m].ToLowerInvariant()} in the tanks at its intake";
                     if (to.Count == 0) return "NOWHERE TO PUT IT: the tanks at its outlet are full, or set to another propellant";
-                    return $"NO POWER (it needs {Power:0} E/s)";
+                    return $"NO POWER (it needs {Units.P(Power)})";
                 }
             case "moved_text": return $"This order {Mass.Text(e.Num("batch"))}, in all {Mass.Text(e.Num("moved"))}";
             case "hint": return "Docked, the two ships' fuel lines join through their docking hatches or ports. Gas: a Gas Compressor, the same way.";
@@ -251,7 +251,7 @@ public sealed class IonEngineBehavior : BlockBehavior, IEnergyMachine
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { double w = Want(e); if (w > 0) p.Demand = w * dt; }
     public void Settle(BlockEntity e, double dt, double made, double got) { double w = Want(e); e.SetNum("powered", w > 0 ? Math.Clamp(got / (w * dt), 0, 1) : 0); }
     public override void OnTick(BlockEntity e, double dt) { if (!EnergyNet.NetOf.ContainsKey(e.Pos.Key)) e.SetNum("powered", 0); }
-    public override string Describe(BlockEntity e) => $"ION ENGINE: {(Want(e) > 0 ? $"LIT, POWERED {e.Num("powered") * 100:0} %" : "IDLE")}  NEEDS {DEFS[e.BlockId]?.Vessel?.Engine?.Power ?? 0:0} E/S AT FULL THROTTLE";
+    public override string Describe(BlockEntity e) => $"ION ENGINE: {(Want(e) > 0 ? $"LIT, POWERED {e.Num("powered") * 100:0} %" : "IDLE")}  NEEDS {Units.P(DEFS[e.BlockId]?.Vessel?.Engine?.Power ?? 0)} AT FULL THROTTLE";
 }
 
 /// <summary>
@@ -264,5 +264,5 @@ public sealed class NuclearEngineBehavior : BlockBehavior, IEnergyMachine
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p) => p.Fixed = Power * dt;
     public void Settle(BlockEntity e, double dt, double made, double got) => e.SetNum("made", made / Math.Max(dt, 1e-9));
-    public override string Describe(BlockEntity e) => $"NUCLEAR ENGINE: REACTOR {e.Num("made"):0.0} E/S TO ITS NETWORK ({Power * WaterMachines.JoulesPerE / 1000:0} KW AT MOST)";
+    public override string Describe(BlockEntity e) => $"NUCLEAR ENGINE: REACTOR {Units.P(e.Num("made"))} TO ITS NETWORK ({Units.P(Power)} AT MOST)";
 }

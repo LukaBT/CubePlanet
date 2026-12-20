@@ -170,8 +170,10 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
         // the wind's power is 1/2 rho v^3: thin air turns the blades like a slower wind would (the same power at v x cbrt(rho / rho_earth))
         double veq = v * Math.Cbrt(rho);
         if (blocked || veq < CutIn) { e.SetNum("power", 0); return 0; }
-        double p = sp.Power * Math.Min(MaxFactor, Math.Pow(veq / RefWind, 3)); e.SetNum("power", p); return p;
+        double p = Rated(sp) * Math.Min(MaxFactor, Math.Pow(veq / RefWind, 3)); e.SetNum("power", p); return p;
     }
+    /// <summary>At 10 m/s straight in (E/s): in real units 42 % of the wind's power through its circle, times the world's multiplier.</summary>
+    static double Rated(Spec sp) => EnergyRules.Real ? EnergyRules.Nature(.42 * .5 * 1.225 * 1000 * Math.PI * sp.Diameter * sp.Diameter / 4 / 1000) : sp.Power;
     public double FreeSpeed(BlockEntity e) => e.Num("power") > 0 ? .8 * e.Num("wind") / (SpecOf(e.BlockId).Diameter / 2) : 0;
     public override string Describe(BlockEntity e)
     {
@@ -180,7 +182,7 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
         double into = Into(e);
         if (e.Num("rho") < .999 || e.Num("rho") > 1.001) wind += $" (AIR {e.Num("rho") * 100:0}% AS DENSE AS EARTH'S)";
         if (into == 0) return wind + ": FROM THE SIDE, NOT TURNING (TURN THE TURBINE TOWARD OR AWAY FROM IT)";
-        return $"{wind}, {Math.Abs(into) * 100:0}% {(into > 0 ? "INTO THE FRONT" : "FROM BEHIND (TURNS THE OTHER WAY)")}  POWER {e.Num("power"):0.0} E/S  {Kinetics.Rpm(e):0} RPM";
+        return $"{wind}, {Math.Abs(into) * 100:0}% {(into > 0 ? "INTO THE FRONT" : "FROM BEHIND (TURNS THE OTHER WAY)")}  POWER {Units.P(e.Num("power"))}  {Kinetics.Rpm(e):0} RPM";
     }
 }
 
@@ -196,7 +198,9 @@ public sealed class ShaftBehavior : BlockBehavior, IKinetic
 /// gives 90 % of it to its energy network. Several generators on one shaft line share the power.</summary>
 public sealed class GeneratorBehavior : BlockBehavior, IKinetic, IEnergyMachine, IRotationLoad
 {
-    public const double MaxIn = 30, Efficiency = .9;
+    public const double Efficiency = .9;
+    /// <summary>E/s of rotation it takes (368 kW); where the wind gives more than normal, as much more.</summary>
+    public static double MaxIn => 30 * Math.Max(1, EnergyRules.Mult / EnergyRules.Normal);
     public double Wants(BlockEntity e) => MaxIn;
     public void Work(BlockEntity e, double power, double dt) => e.SetNum("input", power);
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
@@ -204,7 +208,7 @@ public sealed class GeneratorBehavior : BlockBehavior, IKinetic, IEnergyMachine,
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p) => p.Fixed = e.Num("input") * Efficiency * dt;
     public void Settle(BlockEntity e, double dt, double made, double got) => WaterMachines.Show(e, "power", made / dt);
     public override string Describe(BlockEntity e) => e.Num("turbines") == 0 ? "NOT DRIVEN: NEEDS A TURBINE BACK OR A SHAFT FROM ONE AT AN END"
-        : $"ROTATION IN {e.Num("input"):0.0} E/S  OUTPUT {e.Num("power"):0.0} E/S  {Kinetics.Rpm(e):0} RPM";
+        : $"ROTATION IN {Units.P(e.Num("input"))}  OUTPUT {Units.P(e.Num("power"))}  {Kinetics.Rpm(e):0} RPM";
 }
 
 /// <summary>
@@ -243,5 +247,5 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
     }
     static readonly Dictionary<int, StateSchema.Field> lit = new();
     static StateSchema.Field Lit(int id) { lock (lit) { if (!lit.TryGetValue(id, out var f)) lit[id] = f = DEFS[id].State.Find("lit"); return f; } }
-    public override string Describe(BlockEntity e) => e.Num("no_air") > 0 ? $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})" : e.Num("burn") > 0 ? $"BURNING {e.Num("burn"):0} S LEFT  {e.Num("power"):0.0} E/S" : "NO FUEL BURNING";
+    public override string Describe(BlockEntity e) => e.Num("no_air") > 0 ? $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})" : e.Num("burn") > 0 ? $"BURNING {e.Num("burn"):0} S LEFT  {Units.P(e.Num("power"))}" : "NO FUEL BURNING";
 }

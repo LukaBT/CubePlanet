@@ -148,6 +148,6 @@ public sealed class CatapultBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e)
     {
         var d = DEFS[e.BlockId]?.Vessel?.Catapult; if (d == null) return "CATAPULT";
-        return $"CATAPULT: PUSHES {d.Force / 1000:0} KN ALONG ITS FACING (A WHEELED VESSEL ON IT AT FULL THROTTLE, BRAKES OFF)  CHARGE {e.Num("charge"):0} / {d.Capacity:0} E";
+        return $"CATAPULT: PUSHES {d.Force / 1000:0} KN ALONG ITS FACING (A WHEELED VESSEL ON IT AT FULL THROTTLE, BRAKES OFF)  CHARGE {Units.E(e.Num("charge"))} / {Units.E(d.Capacity)}";
     }
 }

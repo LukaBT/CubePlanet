@@ -83,6 +83,11 @@ public static class EnergyNet
     /// <summary>Definition key "cable": {"capacity", "loss", "max_voltage": "LV" / "MV" / "HV", "upkeep"}.</summary>
     public static CableInfo CableSpec(int id)
     {
+        // in real units: copper of 12 kg a metre carries 2.7 kA at 400 V, 1.9 MW, and loses 0.017 % a metre at that; aluminium of 4 kg 1.2 MW; keeping a superconductor cold takes 20 W a metre
+        var c = CableRaw(id); if (!EnergyRules.Real) return c; string n = DEFS[id]?.IdName; double cap = n == "copper_cable" ? EnergyRules.Kw(1900) : n == "aluminium_cable" ? EnergyRules.Kw(1200) : c.Cap; return c with { Cap = cap, Loss = c.Loss / 18, Upkeep = c.Upkeep > 0 ? EnergyRules.Kw(.02) : 0 };
+    }
+    static CableInfo CableRaw(int id)
+    {
         lock (cableOf)
         {
             if (cableOf.TryGetValue(id, out var c)) return c;
@@ -95,11 +100,11 @@ public static class EnergyNet
     public static double Capacity(int id) => CableSpec(id).Cap;
     public static string DescribeCable(BlockPos p)
     {
-        var c = CableSpec(p.Id); string rated = $"RATED UP TO {Voltage.Name(c.MaxV)}" + (c.Upkeep > 0 ? $", COOLING {c.Upkeep:0.00} E/S" : "");
+        var c = CableSpec(p.Id); string rated = $"RATED UP TO {Voltage.Name(c.MaxV)}" + (c.Upkeep > 0 ? $", COOLING {Units.P(c.Upkeep)}" : "");
         if (!CableLoad.TryGetValue(p.Key, out var l))
-            return $"CARRIES UP TO {c.Cap:0} E/S AT LV" + (c.MaxV >= 8 ? $", {c.Cap * 8:0} AT MV" : "") + (c.MaxV >= 64 ? $", {c.Cap * 64:0} AT HV" : "") + $"  {rated}  NOTHING FLOWING";
+            return $"CARRIES UP TO {Units.P(c.Cap)} AT LV" + (c.MaxV >= 8 ? $", {Units.P(c.Cap * 8)} AT MV" : "") + (c.MaxV >= 64 ? $", {Units.P(c.Cap * 64)} AT HV" : "") + $"  {rated}  NOTHING FLOWING";
         if (l.Over) return $"{Voltage.Name(l.Level)} LINE BUT THIS CABLE IS {rated}: ITS INSULATION FAILS, IT CARRIES NOTHING";
-        return $"{Voltage.Name(l.Level)}  {l.Flow:0.0} / {l.Cap:0} E/S  LOSS {l.Loss + l.Upkeep:0.00} E/S" + (l.Upkeep > 0 ? " (COOLING)" : "")
+        return $"{Voltage.Name(l.Level)}  {Units.P(l.Flow)} / {Units.P(l.Cap)}  LOSS {Units.P(l.Loss + l.Upkeep)}" + (l.Upkeep > 0 ? " (COOLING)" : "")
              + (l.Flow >= l.Cap * .995 ? "  AT ITS LIMIT (A BETTER CABLE, A SECOND LINE OR A HIGHER VOLTAGE)" : "");
     }
 
@@ -352,7 +357,7 @@ public static class EnergyNet
                 if (over[v]) net.CablesOver++;
                 else if (G.Cap[v] > 0 && th[v] >= G.Cap[v] * .995)
                 {
-                    if (b.K[v] == Kind.Cable) { net.CablesAtLimit++; if (limitKinds.Add((b.Id[v], b.CapLv[v] * level[v], level[v]))) net.LimitCables.Add($"{(DEFS[b.Id[v]]?.Name ?? "cable").ToUpperInvariant()} ({b.CapLv[v] * level[v]:0} E/S AT {Voltage.Name(level[v])})"); } // (each kind written once: a power main of 1,257 cables at its limit wrote 1,257 alike, 10 ms)
+                    if (b.K[v] == Kind.Cable) { net.CablesAtLimit++; if (limitKinds.Add((b.Id[v], b.CapLv[v] * level[v], level[v]))) net.LimitCables.Add($"{(DEFS[b.Id[v]]?.Name ?? "cable").ToUpperInvariant()} ({Units.P(b.CapLv[v] * level[v])} AT {Voltage.Name(level[v])})"); } // (each kind written once: a power main of 1,257 cables at its limit wrote 1,257 alike, 10 ms)
                     else net.WiresAtLimit++;
                 }
                 double cur = flow / level[v], cap = b.CapLv[v]; l = cap > 0 ? b.LossF[v] * cap * (cur / cap) * (cur / cap) * b.Len[v] : 0;

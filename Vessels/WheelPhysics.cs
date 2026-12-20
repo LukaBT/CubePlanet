@@ -389,7 +389,7 @@ public sealed class WheelBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e)
     {
         var d = DEFS[e.BlockId]?.Vessel?.Wheel; if (d == null) return "WHEEL";
-        string motor = d.Power > 0 ? $"  MOTOR {d.Torque:0} N M, {d.Power:0} E/S ({d.Power * WaterMachines.JoulesPerE / 1000:0} KW){(Want(e) > 0 ? $", POWERED {e.Num("powered") * 100:0} %" : "")}" : "";
+        string motor = d.Power > 0 ? $"  MOTOR {d.Torque:0} N M, {Units.P(d.Power)}{(Want(e) > 0 ? $", POWERED {e.Num("powered") * 100:0} %" : "")}" : "";
         return $"WHEEL: CARRIES {d.Load:0} KG A THIRD IN{(d.Steer > 0 ? $", STEERS {d.Steer:0} DEGREES" : "")}, BRAKE {d.Brake:0} N M{motor}";
     }
 }

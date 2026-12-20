@@ -73,7 +73,8 @@ public sealed class LampBehavior : BlockBehavior, IEnergyMachine
         var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
         int m = ((int)e.Num("mode") + 1) % 3; e.SetNum("mode", m); UI.Note("Lamp: " + modes[m], 1.5); return true;
     }
-    double Power(int id) => Electric.Key(this, id, "lamp", "power", .5);
+    /// <summary>In real units a street lamp's 100 W, a grow light's 800 W.</summary>
+    double Power(int id) => EnergyRules.Real ? EnergyRules.Kw(Electric.Key(this, id, "lamp", "grow", 0) > 0 ? .8 : .1) : Electric.Key(this, id, "lamp", "power", .5);
     int Level(int id) => (int)Electric.Key(this, id, "lamp", "level", 9);
     bool Wants(BlockEntity e) { int m = (int)e.Num("mode"); return m == 1 || (m == 0 && Electric.Night(e.Pos)); }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { if (Wants(e)) p.Demand = Power(e.BlockId) * dt; }
@@ -87,7 +88,7 @@ public sealed class LampBehavior : BlockBehavior, IEnergyMachine
     // off the grid (no network reached it this step): dark
     public override void OnTick(BlockEntity e, double dt) { if (!EnergyNet.NetOf.ContainsKey(e.Pos.Key) && e.Num("on") > 0) Light(e, false); }
     public override IEnumerable<ItemStack> Harvest(BlockPos p, int id, int state) { BlockLights.Remove(p); GrowLights.Lit.TryRemove(p.Key, out _); return base.Harvest(p, id, state); }
-    public override string Describe(BlockEntity e) => $"{modes[(int)e.Num("mode") % 3]}  {(e.Num("on") > 0 ? "LIT" : "DARK")}  {Power(e.BlockId):0.0} E/S WHEN LIT";
+    public override string Describe(BlockEntity e) => $"{modes[(int)e.Num("mode") % 3]}  {(e.Num("on") > 0 ? "LIT" : "DARK")}  {Units.P(Power(e.BlockId))} WHEN LIT";
 }
 
 /// <summary>
@@ -120,7 +121,7 @@ public sealed class HeaterBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e)
     {
         var r = Room(e); double t = e.Num("target"); var c = ThermostatBehavior.Of(e);
-        return $"{(c != null ? $"RUN BY THE THERMOSTAT ({c.E.Num("target_c"):0.0} C)" : t > 0 ? $"KEEPS {t - 273.15:0} C" : "OFF")}  {(e.Num("on") > 0 ? "HEATING" : "IDLE")}  {Power(e.BlockId):0.0} E/S ({Power(e.BlockId) * WaterMachines.JoulesPerE / 1000:0.0} KW)  " +
+        return $"{(c != null ? $"RUN BY THE THERMOSTAT ({c.E.Num("target_c"):0.0} C)" : t > 0 ? $"KEEPS {t - 273.15:0} C" : "OFF")}  {(e.Num("on") > 0 ? "HEATING" : "IDLE")}  {Units.P(Power(e.BlockId))}  " +
                (r != null ? $"ROOM {r.Temp - 273.15:0.0} C" : "NOT IN A ROOM");
     }
 }
@@ -134,6 +135,11 @@ public sealed class ElectricFurnaceBehavior : BlockBehavior, IEnergyMachine
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     double Power(int id) => Electric.Key(this, id, "electric_furnace", "power", 12);
     double Speed(int id) => Electric.Key(this, id, "electric_furnace", "speed", 2);
+    /// <summary>In real units: 0.5 kWh to heat and melt a kg, at up to 2 MW. Seconds for one item, E/s meanwhile.</summary>
+    (double time, double draw) Pace(BlockEntity e, RecipeRegistry.Smelting r)
+    {
+        double quick = r.Time / Speed(e.BlockId); if (!EnergyRules.Real) return (quick, Power(e.BlockId)); double work = EnergyRules.Work(.5 * Mass.OfItem(e.Inv("input")[0].Item)), T = Math.Max(quick, work / EnergyRules.Kw(2000)); return (T, work / T);
+    }
     static RecipeRegistry.Smelting Job(BlockEntity e)
     {
         var input = e.Inv("input"); var output = e.Inv("output"); if (input == null || output == null) return null;
@@ -141,14 +147,14 @@ public sealed class ElectricFurnaceBehavior : BlockBehavior, IEnergyMachine
         bool canOut = r != null && Processing.Fits(e, output, r.Outs);
         return canOut ? r : null;
     }
-    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { if (Job(e) != null) p.Demand = Power(e.BlockId) * dt; }
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { if (Job(e) is { } r) p.Demand = Pace(e, r).draw * dt; }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
-        var r = Job(e); double share = got / Math.Max(1e-9, Power(e.BlockId) * dt);
+        var r = Job(e); var (full, draw) = r == null ? (1, 1) : Pace(e, r); double share = got / Math.Max(1e-9, draw * dt);
         WaterMachines.Show(e, "power", got / dt);
         if (r == null || got <= 0) { Electric.SetBool(e, "lit", false); e.SetNum("progress", Math.Max(0, e.Num("progress") - dt * 2)); return; }
         Electric.SetBool(e, "lit", true); e.SetNum("cook_time", r.Time);
-        double prog = e.Num("progress") + dt * Speed(e.BlockId) * Math.Min(1, share);
+        double prog = e.Num("progress") + dt * r.Time / full * Math.Min(1, share);
         if (prog >= r.Time)
         {
             prog = 0; var input = e.Inv("input"); var output = e.Inv("output");
@@ -157,7 +163,7 @@ public sealed class ElectricFurnaceBehavior : BlockBehavior, IEnergyMachine
         }
         e.SetNum("progress", prog);
     }
-    public override string Describe(BlockEntity e) => Job(e) == null ? "IDLE (NOTHING TO SMELT OR OUTPUT FULL)" : $"SMELTING {e.Num("progress"):0.0} / {e.Num("cook_time"):0.0} S  {e.Num("power"):0.0} E/S";
+    public override string Describe(BlockEntity e) => Job(e) == null ? "IDLE (NOTHING TO SMELT OR OUTPUT FULL)" : $"SMELTING {e.Num("progress"):0.0} / {e.Num("cook_time"):0.0} S  {Units.P(e.Num("power"))}";
 }
 
 /// <summary>
@@ -183,7 +189,7 @@ public sealed class MotorBehavior : BlockBehavior, IEnergyMachine, IKinetic
     public override string Describe(BlockEntity e)
     {
         int m = (int)e.Num("mode") % 4;
-        return m == 3 ? "OFF" : $"{throttle[m] * 100:0}%  IN {e.Num("power"):0.0} E/S  ROTATION OUT {e.Num("drive"):0.0} E/S  {Kinetics.Rpm(e):0} RPM";
+        return m == 3 ? "OFF" : $"{throttle[m] * 100:0}%  IN {Units.P(e.Num("power"))}  ROTATION OUT {Units.P(e.Num("drive"))}  {Kinetics.Rpm(e):0} RPM";
     }
 }
 
@@ -213,7 +219,8 @@ public sealed class SolarPanelBehavior : BlockBehavior, IEnergyMachine
         var m = Electric.MainPart(p); if (!BlockStates.entities.TryGetValue(m.Key, out var e)) return false;
         int m2 = ((int)e.Num("mode") + 1) % 3; e.SetNum("mode", m2); UI.Note("Solar panel: " + modeNames[m2], 1.5); return true;
     }
-    double Rated(int id) => Electric.Key(this, id, "solar", "power", 3);
+    /// <summary>In real units 220 W a square metre ("area") in full sun on the ground, times the world's multiplier.</summary>
+    double Rated(int id) => EnergyRules.Real ? EnergyRules.Nature(.22 * Electric.Key(this, id, "solar", "area", 1)) : Electric.Key(this, id, "solar", "power", 3);
     double TiltMax(int id) => Electric.Key(this, id, "solar", "tilt_max", 60) * Math.PI / 180;
     /// <summary>The sun in the panel's block frame (x east, y up, z south) and its height above the horizon (sin).</summary>
     static (V3 sun, double sinElev) SunLocal(BlockPos p)
@@ -314,6 +321,6 @@ public sealed class SolarPanelBehavior : BlockBehavior, IEnergyMachine
     {
         var (_, el) = SunLocal(e.Pos); double lit = e.Numbers.ContainsKey("sunlit") ? e.Num("sunlit") : 1;
         string shade = el <= 0 ? "" : lit <= 0 ? "  IN SHADE" : lit < 1 ? $"  PARTLY SHADED ({(1 - lit) * 100:0}%)" : "";
-        return $"{modeNames[(int)e.Num("mode") % 3]}  SUN {Math.Asin(Math.Clamp(el, -1, 1)) * 180 / Math.PI:0} DEG UP{shade}  {e.Num("light") * 100:0}% ON THE PANEL  {e.Num("power"):0.0} / {Rated(e.BlockId):0} E/S";
+        return $"{modeNames[(int)e.Num("mode") % 3]}  SUN {Math.Asin(Math.Clamp(el, -1, 1)) * 180 / Math.PI:0} DEG UP{shade}  {e.Num("light") * 100:0}% ON THE PANEL  {Units.P(e.Num("power"))} / {Units.P(Rated(e.BlockId))}";
     }
 }

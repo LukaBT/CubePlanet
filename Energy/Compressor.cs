@@ -235,7 +235,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
             "ambient" => Atmosphere.At(e.Pos).Text,
             "mode" => e.Num("vent") > .5 ? "OUTLET OPEN: PUMPS ITS INTAKE DOWN TO THE TARGET (VACUUM PUMP)" : "PUMPS UNTIL THE OUTLET REACHES THE TARGET",
             "status" => Status(e),
-            "max_bar" => $"{s.MaxBar:0}",
+            "max_bar" => $"{s.MaxBar:0}", "power_text" => $"{Units.P(e.Num("power"))} / {Units.P(s.MaxPower)}",
             "ends" => !s.Directional ? "" : $"IN: {EndName(Intake(e, s))}   OUT: {EndName(Outlet(e, s))}",
             _ => null,
         };
@@ -272,6 +272,6 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e)
     {
         double t = Target(e);
-        return $"{(On(e) ? $"TARGET {t:0.###} BAR" : "OFF")}  IN {e.Num("p_in"):0.000} BAR  OUT {e.Num("p_out"):0.000} BAR  {UiText(e, "gas")}  {e.Num("power"):0.0} E/S  {Status(e)}  (RIGHT CLICK: SETTINGS)";
+        return $"{(On(e) ? $"TARGET {t:0.###} BAR" : "OFF")}  IN {e.Num("p_in"):0.000} BAR  OUT {e.Num("p_out"):0.000} BAR  {UiText(e, "gas")}  {Units.P(e.Num("power"))}  {Status(e)}  (RIGHT CLICK: SETTINGS)";
     }
 }

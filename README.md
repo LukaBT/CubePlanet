@@ -312,10 +312,10 @@ Performance: the simulation runs on the main thread (it changes the same block d
 ## Hydro power and energy
 **Blocks** (all in the creative palette, search "water" / "cable"):
 * **Cables** join machines into an energy network (they connect to blocks with the group tag `energy`, in all 6 directions, and to
-  each other); machines touching each other are connected too. Each cable block carries a limited amount: **Copper** 64 E/s, **Gold**
+  each other); machines touching each other are connected too. Each cable block carries a limited amount: **Copper** 785 kW, **Gold**
   256, **Diamond** 1024, **Superconductor** 8192. Energy is routed through the network as a maximum flow, so a thin cable limits only
   its own branch and parallel lines add up; a machine makes / takes only what gets through. Looking at a cable shows its flow, e.g.
-  "64.0 / 64 E/S AT ITS LIMIT". (Energy/CableFlow.cs)
+  "64.0 / 785 kW AT ITS LIMIT". (Energy/CableFlow.cs)
 * **Liquids**: water, **lava**, **oil** and **liquid oxygen** all flow with the same finite-liquid rules (8 units a block, never created
   or lost). They do not mix: a heavier liquid sinks under a lighter one (water under oil). Lava is thick (moves every 6th tick) and glows;
   lava touching water freezes (a full cell to obsidian, else cobblestone) and boils a unit of the water off into the water cycle. Liquid
@@ -329,7 +329,7 @@ Performance: the simulation runs on the main thread (it changes the same block d
   down). Energy = units x head x 0.1 x 0.8 E, head = the intake's water surface over the outlet's (a pipe from a lake's bottom down to the
   turbine is a penstock). At most 16 units (2 blocks) of water a second.
 * **Liquid Pump**: lifts water from its back to its front (or to the top end of a pipe column) for units x lift x 0.1 / 0.75 E.
-* **Battery**: 2000 E, 50 E/s in or out, 95 % each way.
+* **Battery**: 2000 E, 613 kW in or out, 95 % each way.
 * **Spring**: water comes out of its front (right click: 1, 2, 4, 8, 16 units/s) for streams, waterfalls and fountains you build.
 * **Drain**: takes up to 32 units/s from the cell in front of it back into the water cycle (where a turbine's water goes without a river
   or sea nearby).
@@ -361,24 +361,39 @@ falling strength on side faces) and the water shader draws it: ripples and foam 
 stronger it is, and white streaks running down waterfalls. A steady stream does not re-mesh: chunks are re-meshed (in the background) only
 when the drawn flow of a cell changes. Liquid turbines and pumps idle while their chunk is unloaded (water only moves in loaded land).
 
+## Energy in real units, and a world's multiplier (2026-12-20, Energy/EnergyRules.cs)
+
+Everything shows watts and watt-hours. (Inside, energy is still counted in E, 12,262 J: a unit of water falling 10 blocks.) Worlds made since then also use as much as in reality; **worlds made before keep the numbers the
+other sections give**, so nothing in them stops.
+
+* **The multiplier** is chosen with a new world (REAL x1, NORMAL x25, EASY x100; `"energy"` in world.json, `--energy N` for benches). It only touches what goes one way: sun and wind give that many times more; crushing,
+  melting, smelting, pulling metals and oxygen out of rock, and digging take that many times less. What can go both ways stays real (pumps and turbines, electrolyzer and fuel cell, liquefier and Sabatier reactor, batteries,
+  motors, vehicles, engines): multiplied, an electrolyzer and a fuel cell would run each other for ever.
+* **Recipes** (block definitions, "industry"): `"kwh"` is what a batch really takes, `"kw"` what the machine can draw. A batch takes its energy / the multiplier / the power, but never less than `"time"`, the quickest the
+  machine can handle it. At x25 nearly all take as long as before; longer are aluminium (2.3 minutes for 6 ingots), titanium (5.6 for 4), 4 regolith bricks (2 minutes) and glass from anorthosite (1.8).
+* **Power setting**: the button on a machine's screen gives it x1, x2 or x4 its power, and it is done in as much less time; the energy of a batch is the same. It works in old worlds too.
+* At x25: solar panels 5.5, 22 and 50 kW (220 W a square metre in reality), wind turbines 126, 248 and 611 kW at 10 m/s (42 % of the wind's power), a miner 4.4 s for a block of rock (7.5 kWh in reality). Always: a battery
+  400 kWh and 1 MW, a lamp 100 W, a grow light 800 W, copper cable 1.9 MW at LV with 0.017 % lost a block, the smelter and the refiner 4 MW. Hand tools keep their light cost.
+* `EnergyTest`.
+
 ## The grid: voltage, transformers, power lines
 The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machines), **MV** (x8), **HV** (x64).
 * Every part of a network between transformers has one level, set by the transformer sides touching it (LV if none).
-* A cable carries a *current*: its capacity times the level, so copper carries 64 E/s at LV, diamond 1024 at LV / 8192 at MV.
+* A cable carries a *current*: its capacity times the level, so copper carries 785 kW at LV, diamond 1024 at LV / 8192 at MV.
 * **Voltage ratings** (insulation): copper and gold cable take LV only, diamond and superconductor up to MV, wires and wire connectors
   up to HV (in real grids high voltage goes overhead, where air is the insulation). A cable on a higher level than its rating carries
   nothing (HUD: ITS INSULATION FAILS). So HV is only possible on power lines.
 * Losses are I^2 R: a block at its full current loses a share of what it carries (copper 0.3 %, gold 0.2 %, diamond 0.1 %, wire 0.01 %
-  per block of span; wire current 512). The same energy at a higher level is a smaller current, so it loses (level)^2 less: 80 E/s over
-  60 blocks arrives as 52.5 E/s on copper at LV (capped at 64, then losses), 76.8 E/s on diamond at MV (after two transformers).
-* **Superconductor** has no loss but needs cooling: 0.05 E/s per block while its network has a source (100 blocks: 5 E/s), so it pays
-  off for big power over short distances; over 2000 blocks the cooling alone is 100 E/s.
-* **Transformer LV-MV** (up to 1024 E/s) and **Transformer MV-HV** (8192 E/s): the back is the low side (green / yellow face), the front
+  per block of span; wire current 512). The same energy at a higher level is a smaller current, so it loses (level)^2 less: 981 kW over
+  60 blocks arrives as 644 kW on copper at LV (capped at 64, then losses), 942 kW on diamond at MV (after two transformers).
+* **Superconductor** has no loss but needs cooling: 613 W per block while its network has a source (100 blocks: 61.3 kW), so it pays
+  off for big power over short distances; over 2000 blocks the cooling alone is 1.23 MW.
+* **Transformer LV-MV** (up to 12.6 MW) and **Transformer MV-HV** (100 MW): the back is the low side (green / yellow face), the front
   the high side (yellow / red). LV-MV loses 2 %, the big MV-HV 0.5 % (like real large transformers). A side touching a part at another level (two transformers fighting) passes nothing.
 * **Machines run on LV only**: on an MV / HV part they do nothing (HUD: WRONG VOLTAGE). Step down with a transformer first.
 * **Power lines**: a **Pylon** (5 blocks tall) holds a wire at its top; a **Wire Connector** (an insulator, joins cables like a cable)
   holds one anywhere. Right click two of them with the **Wire Spool** to string a wire (at most 48 blocks, counted in blocks); again on
-  the same pair removes it. A wire is like a cable as long as its span: 512 E/s of current x the level (32768 E/s at HV), 0.01 % loss
+  the same pair removes it. A wire is like a cable as long as its span: 6.28 MW of current x the level (402 MW at HV), 0.01 % loss
   per block at full current: the best way to go far. Wires are drawn sagging, saved with the world, and fall when an end is broken.
 * Looking at a cable shows its level, flow, capacity and loss; at a pylon / connector its wires; at a transformer its sides and flow.
 * **The grid works in unloaded land.** Cables, machines, transformers, pylon tops and rotation parts are remembered when their chunk
@@ -439,7 +454,7 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
   brim) / **SEALED** for one gas only, and round again.
 * **Gas Compressor** with its front on a valve and its back in the open: pumps 0.5 m^3 of the air around it a second into the sealed
   room, up to its target (a vented room: it says to seal it first), using energy for the isothermal compression work at 70 % (about
-  13 E/s at 10 bar). The air gives that energy back as head: water leaving the room lets the air expand, the pressure falls.
+  159 kW at 10 bar). The air gives that energy back as head: water leaving the room lets the air expand, the pressure falls.
 * Breaking a wall bursts the room: its water spills out through the hole into the world.
 * Old saves: a liquid tank becomes a room with its water and air; the Liquid Tank Valve and the Gas Tank Valve are the Valve.
 * `--demotank NAME [--demosecs S]` (no window) builds a pumped-storage plant: a sealed 5 x 5 x 5 tank at 8 bar with windows, a pump
@@ -477,7 +492,7 @@ which takes a compressor.
   * **A pool**: a room may hold a liquid at the bottom (Water tanks above); the gas has the space the liquid leaves.
 * **Gas Compressor** (faces a way): takes in at its back (gas pipes, a tank, a valve, or the open air), pushes out of its
   front. It takes in 0.5 m^3 a second at the intake's pressure (so it moves little in thin air and a lot from a full tank), costs the
-  isothermal work R T ln(p_out / p_in) a mol at 70 % (up to 80 E/s), up to 250 bar. With its front in the open it is a **vacuum pump**:
+  isothermal work R T ln(p_out / p_in) a mol at 70 % (up to 981 kW), up to 250 bar. With its front in the open it is a **vacuum pump**:
   it vents what it takes in and the target is how far it pumps its intake down (a room pumped empty is a vacuum chamber).
 * **Compressor screen** (right click it): type the exact target pressure (absolute bar; Enter sets, Esc cancels; or the
   - / + ends or the mouse wheel), preset buttons (0.01 / 1 / 5 / 10 / 20 / 30 / 200 bar), ON/OFF, which gas it moves (any / one), and
@@ -518,21 +533,21 @@ pressure where you are (or the sealed room's gas) is shown under the compass. **
 Not yet: water boiling in thin air or heat, breathing for the player.
 
 ## Machines that use energy (Energy/Utilities.cs)
-* **Automatic Miner** (20 E/s): digs the 9 x 9 area under it layer by layer (48 deep) into a chest touching it; 2 E + 6 E x hardness
+* **Automatic Miner** (245 kW): digs the 9 x 9 area under it layer by layer (48 deep) into a chest touching it; 2 E + 6 E x hardness
   a block; leaves machines, water and air alone; stops when the chest is full. Right click: ON / OFF.
-* **Electrolyzer** (100 E/s) + **Tank** + **Fuel Cell**: water from a liquid pipe or a valve at the electrolyzer's back (not loose
+* **Electrolyzer** (1.23 MW) + **Tank** + **Fuel Cell**: water from a liquid pipe or a valve at the electrolyzer's back (not loose
   water) is split with real numbers (141.8 MJ per kg of hydrogen, 70 %, 9 kg of water per kg): **hydrogen** leaves through its front,
   **oxygen** (half as many mol) through its sides, each along **Gas Pipes** into gas tanks (or a tank touching that side); with no oxygen line
   the oxygen goes into the air. A gas tank is 1 m^3 up to 30 bar (~1230 mol), one gas at a time; right click sets which gas it takes. The fuel
-  cell (40 E/s on demand, 55 %, oxygen from the air) burns hydrogen from tanks touching it or on its gas pipes. Round trip ~33 %, but it keeps
+  cell (490 kW on demand, 55 %, oxygen from the air) burns hydrogen from tanks touching it or on its gas pipes. Round trip ~33 %, but it keeps
   for ever: one full tank of hydrogen = ~133,000 E through the fuel cell.
 * **Pipes carry one thing at a time**: a single liquid or gas pipe line holds one liquid / gas (the first to flow claims it; free again after
   60 s of nothing). A **Dual Liquid Pipe** / **Dual Gas Pipe** has two channels, so two liquids (water and oil) or two gases (hydrogen and
   oxygen) can share one line and split into single pipes at the ends without mixing.
-* **Charger** + **Electric Drill** / **Chainsaw** (items with a charge, up to 4000 E): the charger fills the tool in its slot (40 E/s,
+* **Charger** + **Electric Drill** / **Chainsaw** (items with a charge, up to 4000 E): the charger fills the tool in its slot (490 kW,
   95 %). The drill digs 3 x 3 across the face you look at (2 E + 6 E x hardness a block), the chainsaw fells a whole tree (2 E a block);
   what they dig goes into your inventory. The HUD shows the charge of the tool in your hand.
-* **Grow Light** (1 E/s): a lamp; while lit, crops within 4 blocks grow twice as fast.
+* **Grow Light** (12.3 kW): a lamp; while lit, crops within 4 blocks grow twice as fast.
 * **Sprinkler**: takes water only from a liquid pipe (with water) at its back (the pipe's far end in water or at a valve). The water needs pressure:
   the source's surface (plus a tank's air pressure) must stand above the nozzle, so feed it from a higher basin or a pressurised tank.
   Every 4 s it checks the farmland within a radius of 4 blocks (its row and two below); when any of it is at moisture 6 of 8 or less it
@@ -545,7 +560,7 @@ Not yet: water boiling in thin air or heat, breathing for the player.
   (a stop mounted on a wall at chest height: one block below it). In the car (walking or flying): jump = next floor up, sneak = next floor down; right
   click a stop to call the car, the motor to send it to the bottom. It will not move into blocks in the shaft. Energy: the counterweight
   balances the car, so the motor lifts you: 80 kg x gravity x height / 80 % (10 blocks: 0.76 E), going down gives half back, plus 0.01 E per
-  block per car cell; it keeps 50 E from the grid (5 E/s). Breaking the motor gives the car back.
+  block per car cell; it keeps 50 E from the grid (61.3 kW). Breaking the motor gives the car back.
 * **Conveyor Belt** + **Extractor**: items really ride on belts (4 per belt, 1.5 blocks a second, the belt surface moves). Belts shape
   themselves from their neighbours: a belt fed from its side becomes a curve; a belt with a belt one up in front climbs to it; a belt below and
   in front of a belt's end takes the items down. At the end items go onto the next belt or into the chest / machine in front (a furnace input
@@ -556,13 +571,13 @@ Not yet: water boiling in thin air or heat, breathing for the player.
 * `--demosprinkler NAME [--demosecs S]` (no window) shows the sprinkler: A works (a water tower higher than the nozzle feeds it through a
   liquid pipe), B has a pipe but its basin is lower than the nozzle (no pressure), C stands on a water block (no pipe).
 * `--demoutility NAME [--demosecs S]` (no window) builds a world with all of them on a coal grid; the hotbar has the charged tools.
-* Units: 1 E = 12,262 J (a unit of water falling 10 blocks on the surface), so 1 E/s is about 12 kW.
+* Units: 1 E = 12,262 J (a unit of water falling 10 blocks on the surface), so 12.3 kW is about 12 kW.
 
 ## Rotation machines and the multimeter (Energy/Mechanical.cs, Energy/Multimeter.cs)
 * Rotation lines now have **loads** besides generators; a line shares its sources' power between them in proportion to what each wants.
 * **Gearbox**: joins shafts on all six sides (a turbine's horizontal shaft can turn down a tower, or split to several machines).
-* **Millstone** (15 E/s of rotation): does the jaw crusher's work with rotation (an ore block -> crushed ore of the same mass, coral ->
-  crushed limestone, a coal seam block -> coal + tailings), 120 E a block. **Sawmill** (15 E/s): a log -> 0.6 of a block of planks and
+* **Millstone** (184 kW of rotation): does the jaw crusher's work with rotation (an ore block -> crushed ore of the same mass, coral ->
+  crushed limestone, a coal seam block -> coal + tailings), 120 E a block. **Sawmill** (184 kW): a log -> 0.6 of a block of planks and
   wood chips (squaring a trunk and the saw cuts lose ~40 %, as in a real sawmill), 60 E a log. Both take a shaft on any side but the top;
   windows with input, progress and two output slots. Driven by a wind turbine, a motor or a gearbox line.
 * **Mechanical Pump**: lifts water like the electric pump (same cost per unit and lift, up to 16 units/s), driven by a shaft on a side
@@ -570,7 +585,7 @@ Not yet: water boiling in thin air or heat, breathing for the player.
 * **Multimeter** (item): hold it and look at any block of an energy network: the HUD shows the whole network (machines, cable blocks,
   wires, transformers, voltage levels), what it makes and could make, what is used and wanted, losses, storage, and what limits it in
   plain words: machines short of power, cables / wires / transformers at their limit, cables above their voltage rating, generators at
-  their 30 E/s with rotation left over, batteries at their 50 E/s charge rate, full or running empty, production nobody takes, machines on
+  their 368 kW with rotation left over, batteries at their 613 kW charge rate, full or running empty, production nobody takes, machines on
   the wrong voltage, high losses. On a shaft or rotation machine: its line (sources, what the loads want and get).
 * `--demomill NAME [--demosecs S]` (no window) builds a world with a large windmill on a tower, a gearbox and a vertical shaft down to a
   gearbox on the ground driving a millstone (iron ore), a sawmill (oak logs) and a wind pump (a pipe down into a pool, a pipe up into a
@@ -813,22 +828,22 @@ machines with three input and three output slots (industry key: power + recipes)
 oxygen only when the oxygen is there; a batch keeps its recipe once started). Gas comes from gas tanks on gas pipes at any side, water from a
 liquid pipe at the back. The concentrator's waste rock comes out as tailings; the smelter's slag and gases simply leave. Ores are rich veins: iron ore 50 % Fe (real high-grade
 hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
-* **Jaw Crusher** (40 E/s, optional but more metal): an ore block -> crushed ore of the same mass (iron 16, copper 12, gold 11.6 of 250 kg),
+* **Jaw Crusher** (490 kW, optional but more metal): an ore block -> crushed ore of the same mass (iron 16, copper 12, gold 11.6 of 250 kg),
   coal seam -> 48 coal + 1.6 tailings, coral (calcium carbonate) -> 6 crushed limestone. The millstone does the same with rotation.
-* **Ore Concentrator** (50 E/s, 1 unit of water a batch, optional, the most metal): magnetic separation (crushed iron ore -> 0.7 iron
+* **Ore Concentrator** (613 kW, 1 unit of water a batch, optional, the most metal): magnetic separation (crushed iron ore -> 0.7 iron
   concentrate + 0.3 tailings), froth flotation (copper -> 0.13 concentrate + 0.87 tailings), gravity separation (gold -> 0.225 gold
   concentrate of 20 kg + 0.98 tailings). **Tailings** (250 kg, the finely ground waste rock): the concentrator washes 7 into a block of
   sand (as real mines sell washed tailings as building sand), and sand melts into glass.
-* **Smelter** (60 E/s): coal is the fuel and the carbon that takes the oxygen out of the ore; crushed limestone (optional) gives more iron.
+* **Smelter** (736 kW): coal is the fuel and the carbon that takes the oxygen out of the ore; crushed limestone (optional) gives more iron.
   Iron: 3 concentrate + 6 coal + limestone -> 4.5 pig iron (4 without limestone); 4 crushed ore + 8 coal + limestone -> 3.8 (3.2 without);
   a raw ore block + 40 coal -> 10. Copper: 4 concentrate + 2 coal -> 1.95 blister copper; 12 crushed ore + 4 coal -> 0.6; an ore block +
   4 coal -> 0.5. Gold: concentrate -> 0.95 kg bar; 4 crushed ore + coal -> 0.7; an ore block + 2 coal -> 2; anode slime -> 40 g.
-* **Refiner** (80 E/s): 8 pig iron (+ limestone) -> 6.8 steel ingots (6.4 without limestone) in 30 s as an electric arc furnace, or in 10 s
+* **Refiner** (981 kW): 8 pig iron (+ limestone) -> 6.8 steel ingots (6.4 without limestone) in 30 s as an electric arc furnace, or in 10 s
   with 2,200 mol of oxygen from its gas tanks (the basic oxygen process; it only takes that recipe when the oxygen is there). Blister copper
   -> 0.985 pure copper ingot + anode slime (electrorefining; the slime holds the gold).
-* **Air Separation Unit** (100 E/s, optional): liquefies and distils air, ~38 mol (1.2 kg) of oxygen a second into gas tanks (real ~0.4 kWh
+* **Air Separation Unit** (1.23 MW, optional): liquefies and distils air, ~38 mol (1.2 kg) of oxygen a second into gas tanks (real ~0.4 kWh
   per m^3); a 30 bar tank holds ~1,230 mol, so the refiner needs two.
-* **Plate Rolling Mill** (80 E/s): 4 ingots -> a plate (steel or copper). **Rod Rolling Mill** (60 E/s): an ingot -> 4 rods. Plates and
+* **Plate Rolling Mill** (981 kW): 4 ingots -> a plate (steel or copper). **Rod Rolling Mill** (736 kW): an ingot -> 4 rods. Plates and
   rods are blocks you can place: a plate lies against the surface you look at (floor, wall, ceiling), a rod points the way you look.
 * From one iron ore block: smelted raw 10 pig iron, crushed first 15.2, crushed and concentrated 16.8 -> 14.3 steel ingots -> ~3.6
   plates (a stack of 64 ore: ~136 / 206 / 228 plates).
@@ -841,7 +856,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   | Zinc | zinc ore, sphalerite (8 %) | froth flotation | refiner (electrowinning): 2 -> 2.2 ingots (smelter: 1.9) | brass, galvanising steel |
   | Nickel | nickel ore, pentlandite (2 %) | froth flotation | smelter: 4 + 2 coal -> nickel matte; refiner -> nickel ingot | nickel steel, stainless steel, batteries |
   | Titanium | ilmenite (9 % Ti) | magnetic separation | refiner (Kroll process, 90 s): 4 + 2 coal -> 3.8 ingots; coal alone cannot reduce it | aircraft and rocket parts |
-  | Aluminium | bauxite (26 % Al) | Bayer process -> alumina + red mud (tailings) | **electrolysis cell** (300 E/s): 2 alumina + 1 coal (the anodes) -> 6 ingots | light structures, rockets, power lines |
+  | Aluminium | bauxite (26 % Al) | Bayer process -> alumina + red mud (tailings) | **electrolysis cell** (3.68 MW): 2 alumina + 1 coal (the anodes) -> 6 ingots | light structures, rockets, power lines |
   Raw and crushed ore smelt too (less metal), except titanium and aluminium. The aluminium cell's energy is shortened (real Hall-Heroult
   needs ~13 kWh a kg, about 50 times more).
 * **Alloys** (smelter): bronze (7 copper + 1 tin -> 7.9), brass (2 copper + 1 zinc -> 2.9), 9 % nickel steel (10 steel + 1 nickel -> 10.9;
@@ -893,7 +908,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   titanium refiners) a branch: an extractor (coal, limestone or both, filling up to 256 at the row), a belt up out of the floor in the gap
   west of the line, a lift into the top chests, extractors between them (each filled up to 64). When everything is full it backs up and
   the crushers wait; a chest of coal ore runs it ~9 hours. The add-on also tops every coal generator up to 64 coal.
-* **Coal generators** get a power station's energy out of coal: 25 kg x 24 MJ/kg x 35 % = 17,100 E a coal (856 s at 20 E/s; it was the
+* **Coal generators** get a power station's energy out of coal: 25 kg x 24 MJ/kg x 35 % = 17,100 E a coal (856 s at 245 kW; it was the
   furnace's 40 s = 800 E), so the generator floors under the metal works last about a day of running on 64 coal each.
 * `--demoaddhall NAME [--demosecs S]` (no window, default 1800 s) adds an **assembly hall** to a metal works world, south of the factory's
   east end: conveyor belts (270) bring it the steel plates and rods, copper (+ the anode slime's gold), gold and silver from the lines'
@@ -904,13 +919,13 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   concentrators, 12 smelters, 34 gas tanks, 51 tank walls.
 
 ## Electric machines, lamps, solar (Energy/Electric.cs)
-* **Electric Lamp** (0.5 E/s): lights up when powered and gives **block light** around it (level 9 at the lamp, one less per block,
+* **Electric Lamp** (6.13 kW): lights up when powered and gives **block light** around it (level 9 at the lamp, one less per block,
   separate from sky light so it shows at night; Rendering/Chunks/Mesher.cs block light, packed into the top 4 bits of the vertex sky
   word, `lamp` term in common.glsl). Right click: AUTO (lit at night only, like a street light) / ON / OFF. No power: dark.
-* **Electric Furnace** (12 E/s while working): smelts the furnace recipes without fuel, twice as fast; slower if the grid is short.
-* **Electric Motor**: the reverse of a generator: up to 30 E/s in, 90 % out as rotation at its front (a shaft line, generators or other
+* **Electric Furnace** (147 kW while working): smelts the furnace recipes without fuel, twice as fast; slower if the grid is short.
+* **Electric Motor**: the reverse of a generator: up to 368 kW in, 90 % out as rotation at its front (a shaft line, generators or other
   rotation machines). Right click: 100 % / 50 % / 25 % / OFF.
-* **Solar Panels**: small (1 block, 3 E/s), medium (2 x 2, 14 E/s), large (3 x 3, 36 E/s) in full sun straight on. Output = that x the
+* **Solar Panels**: small (1 block, 36.8 kW), medium (2 x 2, 172 kW), large (3 x 3, 441 kW) in full sun straight on. Output = that x the
   share of sunlight falling straight on the panel (cos of the angle) with a fade near the horizon; nothing at night. Right click: FIXED (flat) /
   1-AXIS (turns about its north-south axis to follow the sun east to west, 2 % for its motor) / 2-AXIS (also tilts north-south, so it
   faces the sun straight on, 4 %). Tilting stops where the panel's corners would touch the ground (a big panel on its short post tilts
@@ -937,15 +952,15 @@ Rotation is its own network (Energy/Kinetics.cs), turned into energy by a genera
     nothing (it does not turn at all). Wind from the front turns it one way, from behind the other way (same power). Two turbines
     back to back on one shaft line both push the same way; every part of a line is drawn turning the same way;
   * height: the wind is x0.8 at sea level up to x1.26 at 60 blocks above it;
-  * size: at 10 m/s straight in, small 10, medium 20, large 48 E/s (the swept area); power grows with v^3 (half the wind = an eighth
+  * size: at 10 m/s straight in, small 10, medium 20, large 589 kW (the swept area); power grows with v^3 (half the wind = an eighth
     of the power), at most 1.5 x that, nothing below 2.5 m/s. Bigger blades turn slower.
   Rotation comes out of its back only (shafts on its sides or top do nothing). Place it on the end of a shaft (blades toward you).
 * **Shaft**: a rod carrying rotation along its axis (placed along your look), drawn turning. Ends join the next shaft, a turbine's back
   or a generator. Looking at one that no turbine drives says NOT DRIVEN.
-* **Generator**: the shaft runs through it (either end); it takes up to 30 E/s of rotation and gives 90 % of it to the cable network.
+* **Generator**: the shaft runs through it (either end); it takes up to 368 kW of rotation and gives 90 % of it to the cable network.
   Several turbines on one shaft line add up; several generators on it share (a large turbine needs two). Load slows the rotor (it turns
   fastest with nothing to drive).
-* **Coal Generator**: right click opens a window with a fuel slot (coal 856 s, planks 321 s...: 21.4 x their furnace time, a power station's 35 % of the fuel's energy). 20 E/s while burning, and it burns only
+* **Coal Generator**: right click opens a window with a fuel slot (coal 856 s, planks 321 s...: 21.4 x their furnace time, a power station's 35 % of the fuel's energy). 245 kW while burning, and it burns only
   when its network needs energy or a battery has room, so no fuel is wasted: one coal = 800 E. Its front glows while it burns.
 * All parts of a rotation network share one angle and speed (block entity numbers `angle`, `speed`, updated 10 times a second); the
   renderer turns the moving parts every frame from them (Rendering/MovingParts.cs: blocks with `moving_parts` within 96 blocks, built on
@@ -1298,9 +1313,9 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
 
 No coal, no air, often no water to be seen: these machines make what is needed of the ground (built in the assembler; power from solar panels, fuel cells or batteries).
 
-* **Volatile Oven** (100 E/s) heats what holds water or gas: packed ice -> 7 units of water, snow 3, carbon stone -> 2 coal and 250 kg of water, tholin -> 18 coal and nitrogen, dry ice ->
+* **Volatile Oven** (1.23 MW) heats what holds water or gas: packed ice -> 7 units of water, snow 3, carbon stone -> 2 coal and 250 kg of water, tholin -> 18 coal and nitrogen, dry ice ->
   carbon dioxide, nitrogen ice -> nitrogen, methane ice -> liquid methane. The liquid goes into a tank by its valve or liquid pipes at any side, or out of a pipe at its front; with none it waits.
-* **Regolith Cell** (300 E/s) melts ground and runs a current through it (no water, no coal):
+* **Regolith Cell** (3.68 MW) melts ground and runs a current through it (no water, no coal):
   | Block | Time | Oxygen | Metal |
   |---|---|---|---|
   | regolith | 400 s | 448 kg | 3 aluminium, 5 silicon, 0.75 iron |
@@ -1310,13 +1325,13 @@ No coal, no air, often no water to be seen: these machines make what is needed o
   | titanium oxide | 60 s | 43 kg | 0.9 titanium, without the Kroll process's carbon |
 
   The oxygen comes all the while; tanks that are full stop it, without any it goes into the air.
-* **Hydrogen Furnace** (120 E/s): hydrogen takes the oxygen out of ore instead of coal, and comes back as water for the electrolyzer. Iron concentrate + 4,300 mol -> 1.28 iron ingots and 75 kg of
+* **Hydrogen Furnace** (1.47 MW): hydrogen takes the oxygen out of ore instead of coal, and comes back as water for the electrolyzer. Iron concentrate + 4,300 mol -> 1.28 iron ingots and 75 kg of
   water; ilmenite -> iron and titanium oxide. Crushed ore works too, with less out of it.
-* **Liquefier** (200 E/s, `Energy/Liquefier.cs`): oxygen, hydrogen or argon from the gas tanks on its gas pipes becomes liquid and goes over liquid pipes (or straight from its side) into rocket tanks:
+* **Liquefier** (2.45 MW, `Energy/Liquefier.cs`): oxygen, hydrogen or argon from the gas tanks on its gas pipes becomes liquid and goes over liquid pipes (or straight from its side) into rocket tanks:
   tank blocks and the rooms of Tank Ports set to that propellant, on the ground or aboard; else into a tank by its valve. 1.5 kg of oxygen a second, 68 g of hydrogen, 1.7 kg of argon: what real plants
   need (0.45, 10 and 0.4 kWh a kg), not shortened. One regolith cell gives 1.1 kg of oxygen a second, an air separation unit 1.2. Its screen picks the gas; AUTO takes whichever there is and has room.
   Full tanks or no power stop it and no gas is lost. `LiquefierTest`.
-* **Sabatier Reactor** (100 E/s, `Energy/Sabatier.cs`): carbon dioxide + 4 hydrogen -> liquid methane + water, at most 0.68 kg of methane a second. Hydrogen comes from gas tanks on its gas pipes; carbon
+* **Sabatier Reactor** (1.23 MW, `Energy/Sabatier.cs`): carbon dioxide + 4 hydrogen -> liquid methane + water, at most 0.68 kg of methane a second. Hydrogen comes from gas tanks on its gas pipes; carbon
   dioxide too (a block of dry ice in the volatile oven is 35,000 mol), or out of air that is mostly carbon dioxide: on Mars 0.2 kg of methane a second a reactor. The methane goes where the
   liquefier's liquids go; the water into another tank by its valve, back to the electrolyzer (without one it leaves as steam). Works aboard a landed ship. The reaction needs no power, only making the
   methane liquid and pressing thin air together does; the hydrogen costs most: one electrolyzer's is enough for 12 g of methane a second (44 kg an hour), and its oxygen, made liquid, is 4 kg for each of

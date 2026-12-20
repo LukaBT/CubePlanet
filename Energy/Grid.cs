@@ -44,7 +44,7 @@ public sealed class TransformerBehavior : BlockBehavior
     {
         var s = SpecOf(e.BlockId); string sides = $"BACK {Voltage.Name(s.Low)} -> FRONT {Voltage.Name(s.High)}";
         if (e.Num("ok") < 0) return sides + ": A SIDE TOUCHES ANOTHER VOLTAGE, NOT PASSING ANYTHING";
-        return $"{sides}  {e.Num("flow"):0.0} / {s.Rating:0} E/S  LOSS {s.Loss * 100:0.#}%";
+        return $"{sides}  {Units.P(e.Num("flow"))} / {Units.P(s.Rating)}  LOSS {s.Loss * 100:0.#}%";
     }
 }
 
@@ -172,7 +172,7 @@ public static class Wires
     {
         var ls = At(p).ToList(); if (ls.Count == 0) return "NO WIRES (USE A WIRE SPOOL ON TWO ANCHORS)";
         double flow = ls.Sum(l => l.Flow), loss = ls.Sum(l => l.LossNow);
-        return $"{ls.Count} WIRE{(ls.Count > 1 ? "S" : "")} {Voltage.Name(ls[0].Level)}  {flow:0.0} E/S (EACH UP TO {ls[0].Cap:0})  LOSS {loss:0.00} E/S";
+        return $"{ls.Count} WIRE{(ls.Count > 1 ? "S" : "")} {Voltage.Name(ls[0].Level)}  {Units.P(flow)} (EACH UP TO {Units.P(ls[0].Cap)})  LOSS {Units.P(loss)}";
     }
 
     static JsonArray P(BlockPos p) => p.V != 0 ? new() { p.Core, p.B, p.F, p.X, p.Y, p.Z, p.V } : new() { p.Core, p.B, p.F, p.X, p.Y, p.Z }; // (an anchor on a vessel: its id last)

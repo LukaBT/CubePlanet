@@ -192,6 +192,8 @@ public static class WorldSave
         j["name"] = copy; j["terrain"] = World.TerrainLatest; j["planet"] = null; File.WriteAllText(Path.Combine(to, "world.json"), j.ToJsonString()); Console.WriteLine($"NEWTERRAIN made '{copy}' in {to}; '{name}' is as it was"); return 0;
     }
     /// <summary>The terrain version a saved world was made with (none written: 1, before there were any).</summary>
+    /// <summary>The energy multiplier a world was made with (EnergyRules; 0: one of before). All worlds of a save have that of the one it began on.</summary>
+    public static double EnergyOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (double?)j?["energy"] ?? 0; }
     public static int TerrainOf(JsonNode j) => j["terrain"] is { } t ? (int)t : 1;
     /// <summary>The planet a saved world is on (terrain version 3; none written: Earth at its radius).</summary>
     public static PlanetDef PlanetOf(JsonNode j) => TerrainOf(j) >= 3 ? PlanetDef.Load(j["planet"]) : null;
@@ -203,7 +205,7 @@ public static class WorldSave
         var items = new JsonObject(); foreach (var i in GameAssets.ItemReg.All) items[i.FullName] = i.Id;
         return new JsonObject
         {
-            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["saved"] = DateTime.Now.ToString("s"),
+            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["energy"] = EnergyRules.Real ? EnergyRules.Mult : null, ["saved"] = DateTime.Now.ToString("s"),
             ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u) },
             ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space || P.ride != null, ["vel"] = V(Riding.WorldVel()), ["selected"] = PlayerInventory.Selected,
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of
@@ -283,7 +285,7 @@ public static class WorldSave
     public static void LoadInto(string folder, bool restorePlayer = true)
     {
         WaitPending();
-        var j = ReadInfo(folder);
+        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j);
         blockMap = BuildMap(j["block_ids"] as JsonObject, n => GameAssets.BlockReg.Has(n) ? GameAssets.BlockReg.Id(n) : 0);
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
         try

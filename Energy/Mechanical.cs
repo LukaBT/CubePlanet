@@ -17,7 +17,7 @@ public sealed class GearboxBehavior : BlockBehavior, IKinetic
     static readonly (int, int, int)[] all = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public (int x, int y, int z)[] Ports(BlockEntity e) => all;
-    public override string Describe(BlockEntity e) => e.Num("turbines") > 0 ? $"{Kinetics.Rpm(e):0} RPM  LINE {e.Num("line"):0.0} E/S" : "NOT DRIVEN";
+    public override string Describe(BlockEntity e) => e.Num("turbines") > 0 ? $"{Kinetics.Rpm(e):0} RPM  LINE {Units.P(e.Num("line"))}" : "NOT DRIVEN";
 }
 
 /// <summary>
@@ -62,7 +62,7 @@ public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad
     {
         var r = Job(e); if (r == null) return "IDLE (NOTHING IT CAN PROCESS, OR OUTPUT FULL)";
         if (e.Num("turbines") == 0) return "NOT DRIVEN: NEEDS A SHAFT FROM A TURBINE, MOTOR OR GEARBOX (ANY SIDE BUT THE TOP)";
-        return $"WORKING {e.Num("progress"):0} / {r.Time:0} E  ROTATION IN {e.Num("input_power"):0.0} / {SpecOf(e.BlockId).Power:0} E/S  {Kinetics.Rpm(e):0} RPM";
+        return $"WORKING {Units.E(e.Num("progress"))} / {Units.E(r.Time)}  ROTATION IN {Units.P(e.Num("input_power"))} / {Units.P(SpecOf(e.BlockId).Power)}  {Kinetics.Rpm(e):0} RPM";
     }
 }
 
@@ -103,7 +103,7 @@ public sealed class MechanicalPumpBehavior : BlockBehavior, IKinetic, IRotationL
         WaterMachines.Show(e, "flow", moved / dt); WaterMachines.Show(e, "power", power);
     }
     public override string Describe(BlockEntity e) => e.Num("off") > 0 ? "OFF" : e.Num("turbines") == 0 ? "NOT DRIVEN: NEEDS A SHAFT ON A SIDE ACROSS ITS AXIS"
-        : $"LIFT {e.Num("lift"):0.0} OF {e.Num("max_lift"):0}  FLOW {e.Num("flow"):0.0} U/S  ROTATION IN {e.Num("power"):0.0} E/S  {Kinetics.Rpm(e):0} RPM" + PumpBehavior.Why(e);
+        : $"LIFT {e.Num("lift"):0.0} OF {e.Num("max_lift"):0}  FLOW {e.Num("flow"):0.0} U/S  ROTATION IN {Units.P(e.Num("power"))}  {Kinetics.Rpm(e):0} RPM" + PumpBehavior.Why(e);
 }
 
 /// <summary>

@@ -31,7 +31,7 @@ public static partial class UI
     static string FcT(double kg) => kg < 1000 ? kg.ToString(kg < 10 ? "0.0" : "0", IC) + " KG" : kg < 1e8 ? (kg / 1000).ToString(kg < 1e5 ? "N1" : "N0", IC) + " T" : (kg / 1e6).ToString("N1", IC) + " KT";
     static string FcN(double n) => n >= 1e6 ? (n / 1e6).ToString("N1", IC) + " MN" : (n / 1000).ToString("N1", IC) + " KN";
     static string FcP(double f) => (f * 100).ToString(f is > 0 and < .0995 ? "0.0" : "0", IC) + "%";
-    static string FcE(double e) => $"{e.ToString("N1", IC)} E/S ({(e * WaterMachines.JoulesPerE / 1000).ToString("N1", IC)} KW)";
+    static string FcE(double e) => Units.P(e);
     static string N0(double v) => v.ToString("N0", IC);
 
     // ---------- boxes ----------
@@ -129,7 +129,7 @@ public static partial class UI
         {
             (fd.Name.ToUpperInvariant(), how, cGood), ("ALT", alt < 10000 ? N0(alt) + " M" : (alt / 1000).ToString("N1", IC) + " KM", cWhite), ("SPEED", N0(v.Asleep ? 0 : v.Vel.Len) + " M/S", cWhite), ("UP", (v.Asleep ? 0 : vs).ToString("+0;-0;0", IC) + " M/S", cWhite),
             ("T/W", $"{fd.TwrNow.ToString("0.00", IC)} OF {fd.TwrFull.ToString("0.00", IC)}", cWhite), ("DELTA-V", N0(fd.Dv) + " M/S", cWhite), ("PROPELLANT", fd.PropCap > 0 ? FcP(fd.PropKg / fd.PropCap) : "-", cWhite),
-            ("CABIN", cabin == null ? "NO AIR ROOM" : $"{cabin.Bar.ToString("0.00", IC)} BAR {cabin.TempC.ToString("0", IC)} C", cabin is { Breathable: true } ? cGood : cWarn), ("POWER", fcGrids.Count == 0 ? "NONE" : $"+{made.ToString("N1", IC)} -{used.ToString("N1", IC)} E/S", cWhite),
+            ("CABIN", cabin == null ? "NO AIR ROOM" : $"{cabin.Bar.ToString("0.00", IC)} BAR {cabin.TempC.ToString("0", IC)} C", cabin is { Breathable: true } ? cGood : cWarn), ("POWER", fcGrids.Count == 0 ? "NONE" : $"+{Units.P(made)} -{Units.P(used)}", cWhite),
         };
         double tx = x;
         foreach (var (l, val, k) in items)
@@ -252,7 +252,7 @@ public static partial class UI
         if (fcGrids.Count > 1)
         {
             var t = new FcBox($"ALL {fcGrids.Sum(g => Math.Max(1, g.Idle))} NETWORKS"); res.Add(t); double st = fcGrids.Sum(g => g.Stored), cp = fcGrids.Sum(g => g.Capacity);
-            t.Row("PRODUCED", FcE(fcGrids.Sum(g => g.Made))).Row("USED", FcE(fcGrids.Sum(g => g.Used))).Row("STORED", cp > 0 ? $"{N0(st)} OF {N0(cp)} E  {FcP(st / cp)}" : "NO BATTERIES");
+            t.Row("PRODUCED", FcE(fcGrids.Sum(g => g.Made))).Row("USED", FcE(fcGrids.Sum(g => g.Used))).Row("STORED", cp > 0 ? $"{Units.E(st)} OF {Units.E(cp)}  {FcP(st / cp)}" : "NO BATTERIES");
         }
         int no = 0;
         foreach (var g in fcGrids.Take(30))
@@ -265,7 +265,7 @@ public static partial class UI
             var b = new FcBox($"NETWORK {++no}"); res.Add(b); double bal = g.ToBatteries - g.FromBatteries, met = g.Net.DemandMet;
             b.Row("PRODUCED", FcE(g.Made), g.Made > 0 ? cGood : null).Row("USED", FcE(g.Used)).Row("WANTED", $"{FcE(g.Wanted)}").Row("GETS", FcP(met) + " OF WHAT IT WANTS", met > .99 ? cGood : cBad).Row("LOST IN CABLES", FcE(g.Net.Loss));
             if (g.Batteries > 0)
-                b.Gap().Row($"{g.Batteries} BATTER{(g.Batteries == 1 ? "Y" : "IES")}", $"{N0(g.Stored)} OF {N0(g.Capacity)} E  {FcP(g.Capacity > 0 ? g.Stored / g.Capacity : 0)}").Bar(g.Capacity > 0 ? g.Stored / g.Capacity : 0, cGood)
+                b.Gap().Row($"{g.Batteries} BATTER{(g.Batteries == 1 ? "Y" : "IES")}", $"{Units.E(g.Stored)} OF {Units.E(g.Capacity)}  {FcP(g.Capacity > 0 ? g.Stored / g.Capacity : 0)}").Bar(g.Capacity > 0 ? g.Stored / g.Capacity : 0, cGood)
                  .Row(bal < -1e-6 ? "EMPTYING" : bal > 1e-6 ? "CHARGING" : "BATTERIES", bal < -1e-6 ? $"{FcE(-bal)}, EMPTY IN {FlightData.Time(g.EmptyIn)}" : bal > 1e-6 ? $"{FcE(bal)}, FULL IN {FlightData.Time(g.FullIn)}" : "RESTING", bal < -1e-6 ? cWarn : bal > 1e-6 ? cGood : cDim);
             if (g.Net.CablesAtLimit + g.Net.WiresAtLimit > 0) b.Row("CABLES AT THEIR LIMIT", (g.Net.CablesAtLimit + g.Net.WiresAtLimit).ToString(), cWarn);
             b.Gap().Note("MACHINES (CLICK: SWITCH ALL OF A KIND)");
@@ -277,7 +277,7 @@ public static partial class UI
     }
     static void FcMachine(FlightData.Machines k, double x, double y, double w)
     {
-        bool off = k.Off == k.Count; var c = off ? cBad : k.Made > k.Used + 1e-9 ? cGood : k.Used > 1e-9 ? cWhite : cDim; string flow = off ? "SWITCHED OFF" : k.Made > 1e-9 && k.Used > 1e-9 ? $"+{k.Made.ToString("N1", IC)} -{k.Used.ToString("N1", IC)} E/S" : k.Made > 1e-9 ? $"+{k.Made.ToString("N1", IC)} E/S" : k.Used > 1e-9 ? $"-{k.Used.ToString("N1", IC)} E/S" : "IDLE";
+        bool off = k.Off == k.Count; var c = off ? cBad : k.Made > k.Used + 1e-9 ? cGood : k.Used > 1e-9 ? cWhite : cDim; string flow = off ? "SWITCHED OFF" : k.Made > 1e-9 && k.Used > 1e-9 ? $"+{Units.P(k.Made)} -{Units.P(k.Used)}" : k.Made > 1e-9 ? $"+{Units.P(k.Made)}" : k.Used > 1e-9 ? $"-{Units.P(k.Used)}" : "IDLE";
         double bw = TextW("OFF", fs) + 6 * fs; if (In(x, y - 1.5 * fs, w, 11 * fs)) Rect(x - 2 * fs, y - 1.5 * fs, w + 4 * fs, 11 * fs, 1, 1, 1, .07f);
         Rect(x, y - 1.5 * fs, bw, 11 * fs, c.R, c.G, c.B, .2f); Text(off ? "OFF" : "ON", x + bw / 2, y, fs, c.R, c.G, c.B, 1, true);
         Text($"{k.Count} X {k.Name.ToUpperInvariant()}", x + bw + 5 * fs, y, fs, cDim.R, cDim.G, cDim.B); Text(flow, x + w - TextW(flow, fs) + fs, y, fs, c.R, c.G, c.B);

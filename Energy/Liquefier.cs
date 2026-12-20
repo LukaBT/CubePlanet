@@ -46,7 +46,7 @@ public sealed class LiquefierBehavior : BlockBehavior, IEnergyMachine
         {
             case 0 when k >= 0: { double kgs = e.Num("power") / EPerMol(k) * KgMol(k); return $"MAKING {(kgs < .1 ? $"{kgs * 1000:0} G" : $"{kgs:0.00} KG")} OF LIQUID {Name(k)} A SECOND"; }
             case 2: { int f = Math.Clamp((int)e.Num("full"), 0, kinds.Length - 1); return $"NO ROOM FOR LIQUID {Name(f)}: PIPE IT TO {(f == 1 ? "A" : "AN")} {Name(f)} ROCKET TANK OR A TANK'S VALVE"; }
-            case 3: return $"NO POWER: NEEDS {Power:0} E/S";
+            case 3: return $"NO POWER: NEEDS {Units.P(Power)}";
             default: return $"NO {(want > 0 ? Name(want - 1) : "OXYGEN, HYDROGEN OR ARGON")} IN THE GAS TANKS ON ITS GAS PIPES";
         }
     }
@@ -56,10 +56,10 @@ public sealed class LiquefierBehavior : BlockBehavior, IEnergyMachine
         int want = (int)e.Num("gas"), k = (int)e.Num("job") is >= 0 and < 3 and var j ? j : want > 0 ? want - 1 : -1;
         return key switch
         {
-            "status" => State(e), "power_text" => $"{e.Num("power"):0} / {Power:0} E/S, {Mass.Text(e.Num("made"))} made",
+            "status" => State(e), "power_text" => $"{Units.P(e.Num("power"))} / {Units.P(Power)}, {Mass.Text(e.Num("made"))} made",
             "gas_text" => string.Join("   ", Enumerable.Range(0, kinds.Length).Select(i => $"{Name(i)} {Mass.Text(Processing.GasStored(e, kinds[i].gas) * KgMol(i))}")),
             "room_text" => k < 0 ? "" : $"Room for {Mass.Text(LiquidLines.RoomKg(e, kinds[k].liquid, "carry" + k))} of liquid {Name(k).ToLowerInvariant()}", _ => null,
         };
     }
-    public override string Describe(BlockEntity e) => $"LIQUEFIER{((int)e.Num("gas") > 0 ? $" ({names[(int)e.Num("gas")]})" : "")}: {State(e)}  {e.Num("power"):0} / {Power:0} E/S{(e.Num("made") > 0 ? $"  {Mass.Text(e.Num("made")).ToUpperInvariant()} MADE" : "")}";
+    public override string Describe(BlockEntity e) => $"LIQUEFIER{((int)e.Num("gas") > 0 ? $" ({names[(int)e.Num("gas")]})" : "")}: {State(e)}  {Units.P(e.Num("power"))} / {Units.P(Power)}{(e.Num("made") > 0 ? $"  {Mass.Text(e.Num("made")).ToUpperInvariant()} MADE" : "")}";
 }

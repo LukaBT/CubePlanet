@@ -271,7 +271,7 @@ public sealed class PropellerBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e)
     {
         var d = DEFS[e.BlockId]?.Vessel?.Prop; double w = Want(e);
-        return $"PROPELLER: {(w > 0 ? $"TURNING, POWERED {e.Num("powered") * 100:0} %" : "STOPPED")}  NEEDS {d?.Power ?? 0:0} E/S ({(d?.Power ?? 0) * WaterMachines.JoulesPerE / 1000:0} KW) AT FULL THROTTLE, {d?.Diameter ?? 0:0.0} M ACROSS";
+        return $"PROPELLER: {(w > 0 ? $"TURNING, POWERED {e.Num("powered") * 100:0} %" : "STOPPED")}  NEEDS {Units.P(d?.Power ?? 0)} AT FULL THROTTLE, {d?.Diameter ?? 0:0.0} M ACROSS";
     }
 }
 

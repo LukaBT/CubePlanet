@@ -45,14 +45,14 @@ public sealed class SabatierBehavior : BlockBehavior, IEnergyMachine
     static string State(BlockEntity e) => (int)e.Num("status") switch
     {
         0 => $"MAKING {Rate(e):0.0} G OF LIQUID METHANE A SECOND, CARBON DIOXIDE FROM {(e.Num("air") > .5 ? "THE AIR" : "TANKS")}", 1 => "NO HYDROGEN IN THE GAS TANKS ON ITS GAS PIPES",
-        2 => "NO CARBON DIOXIDE: IN GAS TANKS ON ITS GAS PIPES, OR AIR THAT IS MOSTLY THAT", 3 => "NO ROOM FOR LIQUID METHANE: PIPE IT TO A METHANE ROCKET TANK OR A TANK'S VALVE", _ => $"NO POWER: NEEDS UP TO {Power:0} E/S",
+        2 => "NO CARBON DIOXIDE: IN GAS TANKS ON ITS GAS PIPES, OR AIR THAT IS MOSTLY THAT", 3 => "NO ROOM FOR LIQUID METHANE: PIPE IT TO A METHANE ROCKET TANK OR A TANK'S VALVE", _ => $"NO POWER: NEEDS UP TO {Units.P(Power)}",
     };
     static double Rate(BlockEntity e) => e.Num("power") / (ECool + (e.Num("air") > .5 ? Air(e.Pos).e : 0)) * Ch4 * 1000;
     public override string UiText(BlockEntity e, string key) => key switch
     {
         "status" => State(e), "gas_text" => $"HYDROGEN {Mass.Text(Processing.GasStored(e, Gas.Hydrogen) * H2)}   CARBON DIOXIDE {Mass.Text(Processing.GasStored(e, Gas.CarbonDioxide) * Co2)}{(Air(e.Pos).mol is > 0 and var m ? $"   AIR: {m * Co2 * 1000:0} G A SECOND" : "")}",
-        "power_text" => $"{e.Num("power"):0} / {Power:0} E/S, {Mass.Text(e.Num("made"))} of methane made", "room_text" => $"Room for {Mass.Text(LiquidLines.RoomKg(e, Methane, "carry"))} of liquid methane",
+        "power_text" => $"{Units.P(e.Num("power"))} / {Units.P(Power)}, {Mass.Text(e.Num("made"))} of methane made", "room_text" => $"Room for {Mass.Text(LiquidLines.RoomKg(e, Methane, "carry"))} of liquid methane",
         "water_text" => e.Num("steam") > .5 ? "ITS WATER IS LOST AS STEAM: GIVE IT A TANK OF ITS OWN, BY ITS VALVE" : $"{Mass.Text(e.Num("water_made"))} of water made", _ => null,
     };
-    public override string Describe(BlockEntity e) => $"SABATIER REACTOR: {State(e)}  {e.Num("power"):0} / {Power:0} E/S{(e.Num("steam") > .5 && (int)e.Num("status") == 0 ? "  ITS WATER IS LOST (NO TANK)" : "")}";
+    public override string Describe(BlockEntity e) => $"SABATIER REACTOR: {State(e)}  {Units.P(e.Num("power"))} / {Units.P(Power)}{(e.Num("steam") > .5 && (int)e.Num("status") == 0 ? "  ITS WATER IS LOST (NO TANK)" : "")}";
 }

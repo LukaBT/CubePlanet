@@ -276,7 +276,7 @@ can live: panels, water, air, rooms, farms. The user chose to make every system 
 
 * Modules 7 x 7 x 20 m (5 x 5 inside): habitat (6 beds, galley, chests), two farms (~360 m^2 of crops under grow lights: ~6 people),
   life support (a water tank room ~20 m^3, oxygen and nitrogen tanks, electrolyzer), lab / workshop. 1 bar of air.
-* Power: 4 wings of 6 large solar panels (~1,200 E/s in sun: x1.36 without air), batteries for the half of each orbit in shadow.
+* Power: 4 wings of 6 large solar panels (~14.7 MW in sun: x1.36 without air), batteries for the half of each orbit in shadow.
 
 **Order of work** (each ends with self-tests):
 
@@ -400,7 +400,7 @@ cycle, docking hatches come in 2 x 2 and 3 x 3 (the 1 x 1 Docking Port stays as 
   - Built (2026-12-05): the panel faces into the chamber (placed from inside it); the chamber is the closed space in front of it, at
     most 125 cells, its hatches counted as walls open or shut. Clicking the panel cycles toward the side that is shut (both shut: away
     from where the chamber's pressure is). Numbers (self-test): a 27 m^3 chamber against a 44 m^3 room: 22 s of pumping (3 m^3/s,
-    up to 30 E/s; first built at 1 m^3/s: 67 s, the user found it slow), 90 % of its air back, 1.2 kWh, 27 s in all; in: 9 s (its
+    up to 368 kW; first built at 1 m^3/s: 67 s, the user found it slow), 90 % of its air back, 1.2 kWh, 27 s in all; in: 9 s (its
     own repressurisation valve, time constant 1.5 s). In the station demo: out 30 s, in 10 s. Hatch frames and docking collars are
     1/16 m thick so an open 2 x 2 leaves 1.875 m for the 1.8 m player (at 1/8 m it was 1.75 m: the player did not fit). The panel is also a wall of the room
     behind it when a cable is at its back: rooms now form for a valve that is another room's wall too.
@@ -414,7 +414,7 @@ cycle, docking hatches come in 2 x 2 and 3 x 3 (the 1 x 1 Docking Port stays as 
     giving only what it holds above the chamber's pressure; without tanks, from the room behind the inner hatch as before. Self-test:
     one compressor and one bottle at 150 bar: 134 s pumping, 90 % of the chamber's air into the bottle (176 bar), 1,900 E; in: 0.9 s
     filling from the bottle, 3.8 s in all. Station demo ("Space Station 5"): 6 compressors and 6 air bottles at 150 bar in the lab
-    behind the panel, 4 batteries; out 25-30 s, in 4 s. Its ceiling main is now gold (256 E/s): through copper (64 E/s) the network's
+    behind the panel, 4 batteries; out 25-30 s, in 4 s. Its ceiling main is now gold (3.14 MW): through copper (785 kW) the network's
     balance kept the airlock's own batteries idle while the cable starved the compressors.
 - There is no space suit or health yet: outside the player only gets the HUD's NO AIR warning, as now.
 - Order of work: 1) Pressure Hatch blocks (definitions, textures, swing, sealing, safety, equalising) with rooms joining and parting;
@@ -877,7 +877,7 @@ Before: 0 of the 22 pairs had both arms. Hanging wires between anchors still cro
 
 **Power across the bearing, ladders, the frame's fittings (2026-12-07).**
 - *Slip ring.* The Ring Bearing blocks and the new Slip Ring block (a whole copper-ringed block) carry power: tags energy_cable and
-  energy, rated 1,024 E/s (65,536 at HV). Every contact (bearing or slip ring) on one half by the seal plane is joined to every
+  energy, rated 12.6 MW (65,536 at HV). Every contact (bearing or slip ring) on one half by the seal plane is joined to every
   contact on the other half (`Bearings.Contacts`, used by EnergyNet's network search). The network doesn't change as the ring turns.
   Engage marks the networks changed.
 - *Ladder* (new block). Real rails and rungs (boxes, no collision), with four facings round its own up and any way up. Its top
@@ -1228,7 +1228,7 @@ content needs, (2) new blocks, (3) the ring's four districts built by a command,
   air's temperature or space's 150 K (an average of sunlight and shadow). Open to space its air is gone and it takes the outside's
   temperature over minutes. A room on the planet is the outside air's temperature. Not yet: sunlight through windows, and the gas law
   still counts a room's gas at 293 K (the temperature decides what water does and what a heater's thermostat sees).
-- **Heater** (new block; 2 E/s = 24.5 kW): warms the room it stands in; right click sets its thermostat (10, 15, 20, 25 C, off).
+- **Heater** (new block; 24.5 kW): warms the room it stands in; right click sets its thermostat (10, 15, 20, 25 C, off).
 - **Loose water on vessels** (VesselWater; the planet's water simulation never reached vessel cells): whole cells of water (1 m^3, 8
   units, 1 t: the vessel's mass like any block) that fall the way the gravity felt there pulls (a ring's band: outward, its cells' -y;
   straight cells: the vessel's felt gravity at its centre of mass, the nearest axis), run off edges, and go to the nearest place within
@@ -1249,7 +1249,7 @@ content needs, (2) new blocks, (3) the ring's four districts built by a command,
   ring cell were not bent onto the ring; felt gravity for a ring cell's machines (WaterMachines.G) was along the vessel's y, not the
   cell's. Not yet: an elevator up a spoke (its rails can't cross the seam between the band and the spoke's straight cells, and a spoke is
   over the 96 rails a motor takes).
-- **Propellant Pump** (new block; 2 t/s for 12 E/s, first 500 kg/s for 4): moves one propellant (right click: hydrogen, oxygen, methane, off) from the tanks
+- **Propellant Pump** (new block; 2 t/s for 147 kW, first 500 kg/s for 4): moves one propellant (right click: hydrogen, oxygen, methane, off) from the tanks
   whose fuel lines reach its back into those whose lines reach its front and whose ports are set to it, to their brim. Docking ports and
   hatches now pass fuel lines on (VesselPhysics.ConductsFuel): docked ships are one grid, so a depot's line runs through the two hatches
   into the ship's tanks.
@@ -1276,8 +1276,8 @@ content needs, (2) new blocks, (3) the ring's four districts built by a command,
   Backspace, Esc done). The text is drawn on the board's front, as large as fits, in the HUD's 5x7 letters made block textures
   (glyph_N); number "size" lets a builder's lettering run several blocks wide. The text is kept as the name of one of the block
   entity's numbers ("#txt:" + text: BlockEntity.Text), so every save format keeps it as it is.
-- **Nuclear Engine** (333 kN, Isp 900 s in vacuum, 380 at sea level; liquid hydrogen alone; 10 t): its reactor makes 8 E/s for its
-  network between burns. **Ion Engine** (20 N, Isp 3,000 s, liquid argon; an electric engine: engine key "power", 34 E/s at full
+- **Nuclear Engine** (333 kN, Isp 900 s in vacuum, 380 at sea level; liquid hydrogen alone; 10 t): its reactor makes 98.1 kW for its
+  network between burns. **Ion Engine** (20 N, Isp 3,000 s, liquid argon; an electric engine: engine key "power", 417 kW at full
   throttle, about 420 kW, what 20 N at 29 km/s takes at 70 %): it pushes only as far as its network powers it (IonEngineBehavior,
   number "powered"). **Liquid Argon** a propellant (1,395 kg/m^3; a Tank Port can hold it). **Shadow Shield** (4 t; it shields
   nothing yet).
@@ -1358,7 +1358,7 @@ the empty ring 236 FPS, the ring with its town 115, with the drive too 93 and 80
 - **The power network's flow** (Dinic over every block, 20 ms a step with the solar deck): a run of cables with two neighbours each is
   one node (the same flow goes through all of it, up to its weakest; CableFlow.Solver); the halls' machines stand in rows touching each
   other (one node a row) with a cable at the row's end, not a cable under every machine; the warehouse and school have none; the solar
-  deck has 50 panels (1,800 E/s in full sun; the ring takes a few hundred). 0.9 -> 0.07 ms a frame, 3.7 at worst.
+  deck has 50 panels (22.1 MW in full sun; the ring takes a few hundred). 0.9 -> 0.07 ms a frame, 3.7 at worst.
 - **Walking aboard** tested every lift car for every collision point: a car far from the point is skipped first (its motor's place in
   the vessel kept). 0.36 -> 0.17.
 - **Signs on a vessel** are in its mesh (made again when their text changes: SignBehavior.Changed), not built every frame.
@@ -1462,7 +1462,7 @@ stairs and slabs aboard.
 - MachinesAboardTest: all 26 kinds placed aboard; coal generators, a motor, a shaft and a gearbox into a millstone (32 crushed iron ore)
   and a sawmill; a coal furnace (6 iron ingots) and a jaw crusher (16) in a sealed hall's air; an extractor and three belts (10 of 10
   ore arrived); a drain into the store and a spring out of it (no water made or lost); a miner in flight digs nothing; on the planet a
-  miner on a landed deck digs 75 blocks under it into its chest, the deck untouched; a wind turbine on the landed deck makes 15 E/s
+  miner on a landed deck digs 75 blocks under it into its chest, the deck untouched; a wind turbine on the landed deck makes 184 kW
   in a 12 m/s wind; the player walks up onto a slab (feet at 1.5) and up a stair (2.0) aboard a 1 g ring.
 
 **The frozen lake (2026-12-09).** In the user's save the station's hall was at -1.3 C and its lake froze. Its air was 0.09 % less than
@@ -1629,7 +1629,7 @@ blocks on the ring, far more than on the planet; grass, flowers and crops aboard
   power to the heaters, or of their capacity to the radiators. Too warm with no radiators it turns the heaters off and says how fast the
   hull alone cools it (the Big Ring Station's hall: about 0.7 C a day). Two on one network: an "on" one runs it, the lowest placed. A
   heater it does not run (no thermostat, one without power) keeps its own simple thermostat.
-- **Radiator** (new block, airtight: can be part of a hull): a pumped coolant loop (0.005 E/s; its pump's heat goes out with the rest)
+- **Radiator** (new block, airtight: can be part of a hull): a pumped coolant loop (61.3 W; its pump's heat goes out with the rest)
   taking the thermostat's room's heat out through its faces open to space (an empty cell outside any sealed room): 0.9 x sigma x area x
   (T_loop^4 - T_sink^4), the loop 5 K under the room, the sink space's 150 K (in air the air's, plus convection). About 360 W a face at
   27 C: a hall's megawatts need thousands of faces, like a real station's radiator wings (the ISS rejects about 70 kW).
@@ -1652,7 +1652,7 @@ and go back to Earth. First the coupling and the pumps, then landing a rocket fr
   line can leave a sealed room or cross a bulkhead without opening it (a pipe there is a hole).
 - **Propellant Pump screen**: the propellant (hydrogen, oxygen, methane, argon, OFF), REVERSED (its outlet is its back, so one pump
   unloads and loads), the tonnes to move (0: all it can; it stops at that and says DONE), what its intake's tanks hold and its outlet's
-  have room for. 500 kg/s for 4 E/s as before. Gas goes with a Gas Compressor, the same way (intake at the ship's tanks, outlet a gas
+  have room for. 500 kg/s for 49 kW as before. Gas goes with a Gas Compressor, the same way (intake at the ship's tanks, outlet a gas
   pipe to its hatch).
 - Test CouplingTest: two ships with a 2 x 2 Docking Hatch, a liquid oxygen tank each and a fuel line to the hatch; the tanker a pump, a
   gas tank of oxygen and a compressor piped to its hatch, the other a gas tank; a feedthrough on each line. Undocked nothing goes;
@@ -1671,7 +1671,7 @@ and go back to Earth. First the coupling and the pumps, then landing a rocket fr
   before). Headless mission: staged at 27.5 km, 838 m/s; orbit 66.8 x 90 km with 4,142 m/s left; docked at 2,240 s with 708 t aboard;
   the pump moved 237 t of oxygen into the depot before its one battery (2,000 E) ran out (now four: 8,000 E), the compressor all the
   ship's oxygen gas into the station's bottles (69 bar). The mission harness then lands it (keeping 160 t): not flown to the end yet.
-- Pumping 500 kg/s takes 4 E/s: a tonne 8 E. Squeezing a tonne of oxygen from 190 bar bottles into 200 bar ones about 9,000 E.
+- Pumping 500 kg/s takes 49 kW: a tonne 8 E. Squeezing a tonne of oxygen from 190 bar bottles into 200 bar ones about 9,000 E.
 
 ### Back to the pad: the landing autopilot (2026-12-11)
 
@@ -1927,7 +1927,7 @@ up, and the ship burnt 470 t to make up for it.
   tumbled at 80 degrees a second), on 8 % thrust so its engines can steer, more when it is off; then engines off, coasting up; one burn
   along the orbit at the top. A second stage with far to go (the cargo Starship's) is steered all the way as before.
 - **Delivered: 954 t** (759 oxygen, 195 methane) with 130 t kept to land, from 3,390 t at liftoff; it was 542 t from 3,700. The depot's
-  tanks are 9 m wide inside, not 5 (791 t and 293 t). The Propellant Pump moves 2 t/s for 12 E/s (was 0.5 for 4).
+  tanks are 9 m wide inside, not 5 (791 t and 293 t). The Propellant Pump moves 2 t/s for 147 kW (was 0.5 for 4).
 - **HUD in the pod**: thrust to weight now and at full throttle, what the burning stage's tanks hold and how full they are, the m/s left.
   The launch autopilot's "DOCKED" goes when the ship undocks.
 - 6 flights of 6 docked without a block lost, at steps of 1/12 to 1 s, knocked up to 11 m/s off on the transfer.
@@ -2248,7 +2248,7 @@ autopilot landing a rocket on one. This is step 1 (Vessels/Buoyancy.cs).
 
 Step 2 of the plan in section 47: parts that push on whatever they are in, so boats can be driven (Vessels/Propulsion.cs).
 
-- **Propeller** (new block, 150 kg): electric, 15 E/s (184 kW) at full throttle from its network (touching a battery or on a cable), a
+- **Propeller** (new block, 150 kg): electric, 184 kW at full throttle from its network (touching a battery or on a cable), a
   0.9 m disk. It pushes away from its north face like an engine's nozzle, and its thrust is what that power gives its disk in what it is in
   (momentum theory: P = T (V/2 + sqrt(V^2/4 + T / 2 rho A)), 75 % of the power ahead, 50 % astern): 28.9 kN standing still in water,
   3.1 kN in air (the ratio (1000 / 1.2)^(1/3) = 9.4), nothing in a vacuum. The throttle runs -1..1 on a vessel with propellers (astern);
@@ -2332,7 +2332,7 @@ Step 4 of the plan in section 47. A wheel is a part like any other: nothing know
 
 - **Wheel** (new block, 60 kg) and **Drive Wheel** (new block, 90 kg): a tyre 0.45 m in radius in a block, rolling along its north (placed
   facing away from you: its front is where you look). Key "wheel": radius, travel, load, grip, steer, brake, torque, power. The Wheel
-  steers 35 degrees and brakes; the Drive Wheel brakes and has an electric motor (900 N m, 5 E/s = 61 kW at full throttle, from its
+  steers 35 degrees and brakes; the Drive Wheel brakes and has an electric motor (900 N m, 61.3 kW at full throttle, from its
   network like a propeller: a battery or cable touching it) and doesn't steer. Without power a Drive Wheel just rolls (a plane's main gear).
 - **Its spring**: the tyre reaches from the hub (the block's middle) along the block's down; what it finds there (the planet's blocks or
   another vessel's) presses its spring in, which pushes back by load x g / (travel / 3) per metre (its load rating, 1,000 kg, presses it a
@@ -2371,9 +2371,9 @@ Step 4 of the plan in section 47. A wheel is a part like any other: nothing know
 Step 5 of the plan in section 47. A rotor is a part like any other: one rotor and a small one at a tail, two in tandem or four in a
 square fly by the same code, and nothing knows it is a helicopter (Vessels/Rotors.cs).
 
-- **Main Rotor** (new block, 300 kg): a disk of blades 10 m across (tips at 200 m/s), up to 60 E/s (736 kW) from its network, pushing away
+- **Main Rotor** (new block, 300 kg): a disk of blades 10 m across (tips at 200 m/s), up to 736 kW from its network, pushing away
   from its north face (placed on top of a craft, its face down on what holds it: it pushes up). Its cyclic tilts its push up to 8
-  degrees. **Tail Rotor** (new block, 60 kg): 2.4 m, 10 E/s, no cyclic, and it pushes both ways (half as hard backwards). Key "rotor":
+  degrees. **Tail Rotor** (new block, 60 kg): 2.4 m, 123 kW, no cyclic, and it pushes both ways (half as hard backwards). Key "rotor":
   diameter, power, tip, cyclic, reverse, hand. Right click a rotor: it turns the other way.
 - **Its push**: momentum theory for a disk the air also crosses (Glauert): standing still a main rotor gives 38.8 kN at full power;
   going edgewise through the air the same power gives more (translational lift: half power, 24.5 kN standing, 40.4 at 30 m/s); climbing
@@ -2388,9 +2388,9 @@ square fly by the same code, and nothing knows it is a helicopter (Vessels/Rotor
   over). The tilt of each push turns the vessel by where it is (r x F) and by its hub's moment (as if 1 m further out for a 10 m rotor).
 - **Power**: a rotor asks its network for the power it used last step and 8 % of its rating more: it spools up in about a second. The
   share it gets limits what it can push next step.
-- **Gas Turbine (Methane, Air)** (new block, 220 kg): up to 60 E/s for its network when it is used, burning methane from the tanks
+- **Gas Turbine (Methane, Air)** (new block, 220 kg): up to 736 kW for its network when it is used, burning methane from the tanks
   touching it or on its fuel lines (as an engine's) with the oxygen of the air: 30 % of the fuel's heat, 1,223 E a kg (a hovering
-  helicopter burns about 90 kg an hour). As much as the air's oxygen allows (none in a vacuum or under water). A battery (2 t, 50 E/s)
+  helicopter burns about 90 kg an hour). As much as the air's oxygen allows (none in a vacuum or under water). A battery (2 t, 613 kW)
   can't lift itself on rotors; this is the "burning engine to turn a propeller" section 48 had not yet: boats and cars can use it too.
 - **The SAS on rotors**: holding a tilt as with fins (tipped forward, it flies on); held level, it hovers: it leans to stop the vessel
   going along the ground and, built up over seconds, against a steady push (a tail rotor's push sideways: a helicopter hovers leaning 3
@@ -2445,7 +2445,7 @@ wheel with a flange follows a rail. A train is a locomotive, wagons and carriage
   each way along its rail from the one under it, the near ones counting most (within 0.17 m of the true curve).
 - **Rail Wheel and Rail Drive Wheel** (new blocks, 150 and 220 kg): steel wheels (radius 0.45 m, a stiff spring: 0.1 m of travel, 3 t
   a third in), grip 0.3, rolling resistance 0.002 of their load (a tyre's 0.015: key "roll"), brake 3 kN m; the drive wheel a motor of
-  3 kN m and 20 E/s. Their flange (key "flange": 1) pulls each onto its rail's line by a spring, as a coned tread does, up to its
+  3 kN m and 245 kW. Their flange (key "flange": 1) pulls each onto its rail's line by a spring, as a coned tread does, up to its
   flange times its load: past that it climbs off (too fast round a bend; a wagon at 35 m/s into a 117 m bend tips off). Two side by
   side on two rails are a wheelset: the pair centres between the rails, each wheel keeping its place on its axle. On a rail its tyre's
   own grip across is not used (a vehicle's fixed axles would have to slide sideways round a bend); where its own point is over the gap
@@ -2479,7 +2479,7 @@ Step 7, the last of the plan in section 47. Two new rules for every vessel in wa
 water it displaces, and the water's pressure crushes walls that can't take it. Nothing knows it is a submarine (Vessels/Ballast.cs,
 Buoyancy.Crush).
 
-- **Ballast Tank** (new block, 300 kg, key "ballast": volume 0.9 m^3, rate 0.1 m^3/s, power 4 E/s): a sealed block (it displaces its 1 m^3
+- **Ballast Tank** (new block, 300 kg, key "ballast": volume 0.9 m^3, rate 0.1 m^3/s, power 49 kW): a sealed block (it displaces its 1 m^3
   whatever it holds) that holds sea water, weighed with the vessel (its block entity "water", kg: the vessel's mass and centre of mass move
   with it). It floods through its own sea valve when it is under the surface (0.6 sqrt(2 g d) through 0.02 m^2, at most its rate; out of
   the water nothing comes in). Its pump empties it from its network against the water's pressure at its depth: 90 % of its power over that
@@ -2565,7 +2565,7 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   (within 2 m of the block's top, the first block under it: a launch bar on its nose wheel) is held on the line's middle (the shuttle) and
   pulled. The bar also pulls the nose down onto the deck, as hard as stops the push (low, under its centre of mass) from lifting the
   nose: without it the jet sat back on its tail and dragged its tail hook. Whatever the catapult is built on takes the push back. Each block
-  keeps up to 40 E of charge, refilled at 20 E/s from its network, and spends the push's energy across it (force times speed): an
+  keeps up to 40 E of charge, refilled at 245 kW from its network, and spends the push's energy across it (force times speed): an
   unpowered catapult pushes nothing.
 - **Arresting wire** (block 363) and **tail hook** (block 364): a vessel's lowered hook (R at the helm, shown on the HUD) passing over a
   wire within 1.2 m catches it if it is going faster than 5 m/s against it. Caught, it is braked against what holds the wire, at the hook,

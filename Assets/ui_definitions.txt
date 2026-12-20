@@ -754,6 +754,20 @@
           "mode": "output_only"
         },
         {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
@@ -888,6 +902,20 @@
             "key": "output[2]"
           },
           "mode": "output_only"
+        },
+        {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
         },
         {
           "type": "ui_panel",
@@ -1026,6 +1054,20 @@
           "mode": "output_only"
         },
         {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
@@ -1160,6 +1202,20 @@
             "key": "output[2]"
           },
           "mode": "output_only"
+        },
+        {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
         },
         {
           "type": "ui_panel",
@@ -1298,6 +1354,20 @@
           "mode": "output_only"
         },
         {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
@@ -1434,6 +1504,20 @@
           "mode": "output_only"
         },
         {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
@@ -1568,6 +1652,20 @@
             "key": "output[2]"
           },
           "mode": "output_only"
+        },
+        {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
         },
         {
           "type": "ui_panel",
@@ -1811,7 +1909,7 @@
         {
           "type": "label",
           "id_name": "flow",
-          "text": "Flow {block.flow:0.00} mol/s    Power {block.power:0.0} / {block.max_power:0} E/s",
+          "text": "Flow {block.flow:0.00} mol/s    Power {block.power_text}",
           "position": {
             "x": 8,
             "y": 114
@@ -3338,6 +3436,20 @@
           "mode": "output_only"
         },
         {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
@@ -3488,6 +3600,20 @@
           "mode": "output_only"
         },
         {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
@@ -3636,6 +3762,20 @@
             "key": "output[3]"
           },
           "mode": "output_only"
+        },
+        {
+          "type": "button",
+          "id_name": "boost",
+          "text": "{block.boost_text}",
+          "action": "cycle:boost:3",
+          "position": {
+            "x": 20,
+            "y": 52
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
         },
         {
           "type": "ui_panel",

@@ -378,7 +378,7 @@ public sealed class TurbineBehavior : BlockBehavior, IEnergyMachine
         }
         WaterMachines.Show(e, "flow", moved / dt); WaterMachines.Show(e, "power", made / dt);
     }
-    public override string Describe(BlockEntity e) => $"{WaterMachines.ModeName(e).ToUpperInvariant()}  HEAD {e.Num("head"):0.0} ({e.Num("spec"):0} J/KG, G {e.Num("g"):0.00}, PIPES TAKE {e.Num("loss") * 100:0}%)  FLOW {e.Num("flow"):0.0} U/S  POWER {e.Num("power"):0.0} E/S";
+    public override string Describe(BlockEntity e) => $"{WaterMachines.ModeName(e).ToUpperInvariant()}  HEAD {e.Num("head"):0.0} ({e.Num("spec"):0} J/KG, G {e.Num("g"):0.00}, PIPES TAKE {e.Num("loss") * 100:0}%)  FLOW {e.Num("flow"):0.0} U/S  POWER {Units.P(e.Num("power"))}";
 }
 
 /// <summary>
@@ -468,13 +468,16 @@ public sealed class PumpBehavior : BlockBehavior, IEnergyMachine
         }
         WaterMachines.Show(e, "flow", moved / dt); WaterMachines.Show(e, "power", got / dt);
     }
-    public override string Describe(BlockEntity e) => $"{WaterMachines.ModeName(e).ToUpperInvariant()}  LIFT {e.Num("lift"):0.0} OF {e.Num("max_lift"):0} (G {e.Num("g"):0.00})  FLOW {e.Num("flow"):0.0} U/S  USES {e.Num("power"):0.0} E/S" + Why(e);
+    public override string Describe(BlockEntity e) => $"{WaterMachines.ModeName(e).ToUpperInvariant()}  LIFT {e.Num("lift"):0.0} OF {e.Num("max_lift"):0} (G {e.Num("g"):0.00})  FLOW {e.Num("flow"):0.0} U/S  USES {Units.P(e.Num("power"))}" + Why(e);
 }
 
-/// <summary>Battery: stores up to 2000 E, charges / discharges at up to 50 E/s, 95 % efficient each way.</summary>
+/// <summary>Battery: 95 % efficient each way.</summary>
 public sealed class BatteryBehavior : BlockBehavior, IEnergyMachine
 {
-    public const double Capacity = 2000, Rate = 50, Efficiency = .95;
+    public const double Efficiency = .95;
+    /// <summary>E it holds, E/s in or out: a cubic metre of lithium cells, 2 t, 400 kWh and 1 MW (a world of before: 2000 E, 6.8 kWh, and 613 kW).</summary>
+    public static double Capacity => EnergyRules.Real ? EnergyRules.Kwh(400) : 2000;
+    public static double Rate => EnergyRules.Real ? EnergyRules.Kw(1000) : 50;
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
@@ -487,7 +490,7 @@ public sealed class BatteryBehavior : BlockBehavior, IEnergyMachine
         e.SetNum("energy", Math.Clamp(e.Num("energy") + got * Efficiency - made / Efficiency, 0, Capacity));
         WaterMachines.Show(e, "power", (got - made) / dt);
     }
-    public override string Describe(BlockEntity e) => $"{e.Num("energy"):0} / {Capacity:0} E  {(e.Num("power") >= 0 ? "+" : "")}{e.Num("power"):0.0} E/S";
+    public override string Describe(BlockEntity e) => $"{Units.E(e.Num("energy"))} / {Units.E(Capacity)}  {(e.Num("power") >= 0 ? "+" : "")}{Units.P(e.Num("power"))}";
 }
 
 /// <summary>
