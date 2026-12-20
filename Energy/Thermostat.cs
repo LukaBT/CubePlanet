@@ -51,7 +51,7 @@ public sealed class ThermostatBehavior : BlockBehavior, IEnergyMachine
         e.SetNum("survey_t", st);
         // the heat the room needs (W): what it loses through its hull, less what other machines put in, plus what brings it to the target
         double heat = 0, cool = 0, need = 0;
-        if (on && room != null && room.Valve.V != 0 && room.Cells != null)
+        if (on && room != null && room.Cells != null)
         {
             double err = Target(e) - room.Temp; // (no dead band: the heat follows the error smoothly, nothing switches back and forth)
             need = room.HeatOutW - (room.HeatInW - room.HeaterInW) + room.HeatCap * err / Tau(e.BlockId);
@@ -82,9 +82,8 @@ public sealed class ThermostatBehavior : BlockBehavior, IEnergyMachine
         string W(double w) => UI.Watts(w);
         switch (key)
         {
-            case "room": return r == null ? "NOT IN A SEALED ROOM: PUT IT INSIDE ONE, OR IN ITS WALL" : r.Valve.V == 0 ? $"A ROOM ON THE PLANET ({r.Free:#,0} M3): IT IS THE OUTSIDE AIR'S TEMPERATURE"
-                                : $"ROOM {r.Free:#,0} M3 AT {r.Temp - 273.15:0.00} C{(r.Leaking ? "  (LEAKING)" : "")}";
-            case "now": return r == null || r.Valve.V == 0 ? "" : $"HEAT IN {W(r.HeatInW)} (HEATERS {W(r.HeaterInW)})  LOST THROUGH THE HULL {W(r.HeatOutW)}  RADIATORS TAKE {W(r.CoolW)}";
+            case "room": return r == null ? "NOT IN A SEALED ROOM: PUT IT INSIDE ONE, OR IN ITS WALL" : $"{(r.Valve.V == 0 ? "ROOM ON THE GROUND" : "ROOM")} {r.Free:#,0} M3 AT {r.Temp - 273.15:0.00} C{(r.Leaking ? "  (LEAKING)" : "")}";
+            case "now": return r == null ? "" : $"HEAT IN {W(r.HeatInW)} (HEATERS {W(r.HeaterInW)})  LOST THROUGH THE {(r.Valve.V == 0 ? "WALLS" : "HULL")} {W(r.HeatOutW)}  RADIATORS TAKE {W(r.CoolW)}";
             case "on": return e.Num("on") > 0 ? "ON (CLICK: OFF)" : "OFF (CLICK: ON)";
             case "heaters": return $"HEATERS ON ITS NETWORK: {e.Num("n_heat"):0}, UP TO {W(e.Num("heat_max"))}   NOW {e.Num("heat_f"):P0}";
             case "radiators": return $"RADIATORS ON ITS NETWORK: {e.Num("n_rad"):0} ({e.Num("rad_faces"):0} M2 OPEN TO SPACE), UP TO {W(e.Num("cool_max"))} NOW   NOW {e.Num("cool_f"):P0}";
@@ -100,15 +99,15 @@ public sealed class ThermostatBehavior : BlockBehavior, IEnergyMachine
         if (!EnergyNet.NetOf.TryGetValue(e.Pos.Key, out var net)) return "NOT ON A CABLE NETWORK: CONNECT IT TO THE HEATERS' AND RADIATORS' CABLES";
         if (e.Num("powered") <= 0) return "NO POWER: THE HEATERS KEEP THEIR OWN THERMOSTATS";
         if (byNet.TryGetValue(net, out var c) && c.E != e && Valid(c, net)) return $"ANOTHER THERMOSTAT ON THIS NETWORK RUNS IT ({c.E.Pos.X}, {c.E.Pos.Y}, {c.E.Pos.Z})";
-        if (r == null || r.Valve.V == 0 || r.Cells == null) return "NOTHING TO DO: NOT IN A SEALED ROOM ON A VESSEL";
+        if (r == null || r.Cells == null) return "NOTHING TO DO: NOT IN A SEALED ROOM";
         double need = e.Num("need_w"), hmax = e.Num("heat_max"), cmax = e.Num("cool_max"), err = tt + 273.15 - r.Temp;
-        if (Math.Abs(err) < .05 && need >= 0 && need <= hmax) return $"HOLDING {tt:0.0} C: THE HEATERS GIVE WHAT THE HULL LOSES ({UI.Watts(need)})";
+        if (Math.Abs(err) < .05 && need >= 0 && need <= hmax) return $"HOLDING {tt:0.0} C: THE HEATERS GIVE WHAT THE WALLS LOSE ({UI.Watts(need)})";
         if (Math.Abs(err) < .05 && need < 0 && -need <= cmax) return $"HOLDING {tt:0.0} C: THE RADIATORS TAKE WHAT THE MACHINES IN IT PUT IN ({UI.Watts(-need)})";
         if (need > 0) return hmax <= 0 ? "TOO COLD, AND NO HEATERS ON ITS NETWORK" : need > hmax ? $"HEATING AT FULL POWER ({UI.Watts(hmax)}): NOT ENOUGH HEATERS TO GET TO {tt:0.0} C QUICKLY" : $"HEATING: {UI.Watts(need)}";
         if (need < 0 && cmax <= 0)
         {
             double perDay = (r.HeatOutW - r.HeatInW) / r.HeatCap * 86400;
-            return perDay > 0 ? $"TOO WARM: HEATERS OFF. NO RADIATORS: IT COOLS ONLY THROUGH ITS HULL, {perDay:0.00} C A DAY" : "TOO WARM AND GETTING WARMER: THE MACHINES IN IT PUT IN MORE THAN THE HULL LOSES. ADD RADIATORS";
+            return perDay > 0 ? $"TOO WARM: HEATERS OFF. NO RADIATORS: IT COOLS ONLY THROUGH ITS WALLS, {perDay:0.00} C A DAY" : "TOO WARM AND GETTING WARMER: THE MACHINES IN IT PUT IN MORE THAN THE WALLS LOSE. ADD RADIATORS";
         }
         return -need > cmax ? $"COOLING AT FULL ({UI.Watts(cmax)}): NOT ENOUGH RADIATORS TO GET TO {tt:0.0} C QUICKLY" : $"COOLING: {UI.Watts(-need)}";
     }

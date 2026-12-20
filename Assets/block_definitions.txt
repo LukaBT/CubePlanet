@@ -27189,6 +27189,26 @@
                   ]
                 ],
                 "time": 0
+              },
+              {
+                "name": "INSULATION (GLASS WOOL IN FOIL)",
+                "in": [
+                  [
+                    "glass",
+                    1
+                  ],
+                  [
+                    "aluminium_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "insulation",
+                    8
+                  ]
+                ],
+                "time": 0
               }
             ]
           }
@@ -48776,6 +48796,65 @@
             "default": -1
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "insulation",
+      "id": 506,
+      "name": "Insulation",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "insulation"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            214,
+            196,
+            120
+          ],
+          "default_state": "normal",
+          "hardness": 0.5,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "insulation",
+              "count": 1
+            }
+          ],
+          "mass": 60,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
+          "blast": 4000
+        },
+        "instance_state": {}
       }
     }
   ]

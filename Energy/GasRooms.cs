@@ -66,6 +66,10 @@ public sealed class GasRoom : GasStore
     /// <summary>The last heat step (W): heat put in (machines, water freezing; melting takes it), lost through its outer walls (radiated
     /// away to space or to the outside air), and taken out by air leaving it (a hole, a vent, a pump).</summary>
     public double HeatInW, HeatOutW, AirOutW;
+    /// <summary>A room on a planet: W/K through its walls to the outside air and to the ground, the ground's temperature (K), when that was looked at (<see cref="WallHeat"/>; NaN: not yet).</summary>
+    public double UAir, UGround, TGround, Surveyed = double.NaN; internal object SurveyedFill;
+    /// <summary>Its temperature is its own (saved, or set when it closed); a room on the planet that never had one takes the outside's.</summary>
+    internal bool TempKnown;
     /// <summary>Of the heat put in, what heaters put in (J since the last heat step, and W at it: a thermostat counts the rest as the other
     /// machines'); heat radiators took out (J, W).</summary>
     public double HeaterIn, Cooled, HeaterInW, CoolW;
@@ -612,6 +616,7 @@ public static class GasRooms
     static void Apply(GasRoom r, Fill fl)
     {
         r.Cells = fl; r.Free = fl.Free; r.Box = fl.Box; r.Leaking = false; r.Holes = 0; r.HoleCells = null;
+        if (r.Valve.V == 0 && !r.TempKnown) r.Temp = OutsideT(r.Valve); r.TempKnown = true; // (closed on a planet: as warm as the air it closed round)
         var lay = new SortedDictionary<int, double>(fl.Layers); // counted as it filled: a station's hall of millions of cells is not gone through again
         r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
         bool took = false;
@@ -1057,20 +1062,33 @@ public static class GasRooms
     /// <summary>The temperature round a room's walls: the outside air's, or space's.</summary>
     public static double OutsideT(BlockPos p) { var a = Atmosphere.Outside(p); return a.IsVacuum ? SpaceT : p.InCore ? a.T : Climate.At(p.Center).T; }
     static double heatClock;
-    /// <summary>Every second, each vessel room's heat: what was put in (electricity used inside it, water freezing) less what goes out through
-    /// the walls that hold its air against the outside (<see cref="HullU"/> a block a kelvin); open to space, its air goes and it takes the
-    /// heat its air takes as it goes (n R T). A room on the planet is the outside air's temperature.</summary>
-    static void Heat(double dt)
+    /// <summary>Every second, each room's heat: what was put in (electricity used inside it, water freezing) less what goes out through its walls.
+    /// On a vessel through the walls that hold its air against the outside (<see cref="HullU"/> a block a kelvin in a vacuum; in air its blankets
+    /// let more through, and the air outside takes it as it can). On a planet or a moon through every face of its walls, block by block, to the
+    /// outside air or into the ground (<see cref="WallHeat"/>, looked at again every 20 s). Open to space, its air goes and it takes the heat its
+    /// air takes as it goes (n R T). (A room on the planet was the outside air's temperature, whatever was in it.)</summary>
+    static void Heat(double dt) { heatClock += dt; if (heatClock < 1) return; double step = heatClock; heatClock = 0; HeatStep(step); }
+    /// <summary>One heat step of so many seconds for every room (tests: hours at once; it settles toward where it is going, never past it).</summary>
+    public static void HeatStep(double step)
     {
-        heatClock += dt; if (heatClock < 1) return; double step = heatClock; heatClock = 0;
         foreach (var r in All.Values)
         {
             if (r.Cells is not { } c) continue;
-            double tOut = OutsideT(r.Valve);
-            if (r.Valve.V == 0) { r.Temp = tOut; r.HeatIn = r.HeaterIn = r.Cooled = 0; r.HeatInW = r.HeatOutW = r.AirOutW = r.HeaterInW = r.CoolW = 0; continue; }
-            double cap = r.HeatCap, loss = HullU * Math.Max(1, c.Barriers.Count) * (r.Temp - tOut) * step;
-            r.HeatInW = r.HeatIn / step; r.HeatOutW = loss / step; r.HeaterInW = r.HeaterIn / step; r.CoolW = r.Cooled / step;
-            r.Temp += (r.HeatIn - loss - r.Cooled) / cap; r.HeatIn = r.HeaterIn = r.Cooled = 0;
+            double tOut = OutsideT(r.Valve), cap = r.HeatCap, ua, warmth; // (W/K, and W/K x K: where it is going is warmth / ua)
+            if (r.Valve.V == 0)
+            {
+                if (r.SurveyedFill != c || !(Kinetics.Clock - r.Surveyed is >= 0 and < 20)) { if (WallHeat.Survey(r)) r.SurveyedFill = c; }
+                if (double.IsNaN(r.Surveyed)) { r.Temp = tOut; r.HeatIn = r.HeaterIn = r.Cooled = 0; continue; } // (its walls not in loaded land yet: as before)
+                ua = r.UAir + r.UGround; warmth = r.UAir * tOut + r.UGround * r.TGround;
+            }
+            else
+            {
+                var air = Atmosphere.Outside(r.Valve); double u = air.IsVacuum ? HullU : 1 / (1 / (HullU + 1.5 * Math.Min(1, air.Bar / .01)) + 1 / WallHeat.Out(air, tOut)); // (blankets keep heat only in a vacuum)
+                ua = u * Math.Max(1, c.Barriers.Count); warmth = ua * tOut;
+            }
+            double put = (r.HeatIn - r.Cooled) / step, was = r.Temp, toward = ua > 1e-9 ? (warmth + put) / ua : 0, k = ua * step / cap;
+            r.Temp = ua > 1e-9 ? toward + (was - toward) * Math.Exp(-k) : was + put * step / cap;
+            r.HeatInW = r.HeatIn / step; r.HeaterInW = r.HeaterIn / step; r.CoolW = r.Cooled / step; r.HeatOutW = r.HeatInW - r.CoolW - (r.Temp - was) * cap / step; r.HeatIn = r.HeaterIn = r.Cooled = 0;
             // air going out (a hole, a vent, a pump) takes the work that pushed it out (n R T) from the room's heat, the walls' with the air's:
             // a hall of millions of cells with a hole for a minute cools a few thousandths of a degree, a small room emptied to space a lot. (It
             // was cooled to the outside's within minutes whatever its size: a station's hall open for a minute lost 21 C and its lake froze.)
@@ -1079,14 +1097,16 @@ public static class GasRooms
             r.Temp = Math.Clamp(r.Temp, 3, 2000);
         }
     }
-    /// <summary>Electricity used inside a vessel's room turns to heat there (J).</summary>
+    /// <summary>Electricity used inside a room turns to heat there (J).</summary>
     public static void AddHeat(BlockPos p, double joules, bool heater = false)
     {
-        if (joules <= 0 || p.V == 0) return;
+        if (joules <= 0) return;
         var r = Around(p) ?? Of(p); if (r != null) { r.HeatIn += joules; if (heater) r.HeaterIn += joules; HeatAdded += joules; }
     }
     /// <summary>Heat put into rooms by machines in all (J; tests).</summary>
     public static double HeatAdded;
+    /// <summary>Is there any room (machines' heat looks for one only then).</summary>
+    public static bool Any => All.Count > 0;
 
     public static JsonArray Save()
     {
@@ -1137,7 +1157,7 @@ public static class GasRooms
                 else r.Set((int?)x["gas"] ?? 0, (double?)x["mol"] ?? 0); // saved before the contents: that much of that gas
                 r.SetFilter((int?)x["filter"] ?? 0);
                 r.Water = (double?)x["water"] ?? 0; r.Vent = (bool?)x["vent"] ?? false;
-                r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2; r.Vapour = (double?)x["vapour"] ?? 0; r.Temp = (double?)x["temp"] ?? 293.15;
+                r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2; r.Vapour = (double?)x["vapour"] ?? 0; r.Temp = (double?)x["temp"] ?? 293.15; r.TempKnown = x["temp"] != null;
                 if (x["joined"] is JsonArray ja)
                     foreach (var jj in ja) { var jv = P(jj["valve"]); joined[jv.Key] = new Joined { Into = r.Key, Valve = jv, Filter = (int?)jj["filter"] ?? 0, Vent = (bool?)jj["vent"] ?? false, Regulate = (bool?)jj["reg"] ?? false, RegBar = (double?)jj["reg_bar"] ?? Regulator.Bar, RegO2 = (double?)jj["reg_o2"] ?? Regulator.O2 }; }
                 if ((bool?)x["waits"] == true) { r.Leaking = false; string wl = (string)x["liquid"] ?? ""; if (wl.Length > 0 && GameAssets.BlockReg.Has(wl)) r.Liquid = GameAssets.BlockReg.Id(wl); carried[r.Key] = (r.Valve, r, null); continue; } // (for its valve's next room)

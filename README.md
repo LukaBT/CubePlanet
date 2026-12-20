@@ -1369,6 +1369,19 @@ New since `PlanetDef.Rules` 5 and terrain version 6; worlds made before keep the
 * Small cubes drawn far from the camera (explosions, geysers) lie at most 128 m from where their draw begins; farther ones get places of their own (they were squeezed to 128 m before).
 * For pictures (`CP_PLAY`): `geyser=off,up`, `comet=Name` (the day its tail is longest). `NewWorldsTest`.
 
+## Rooms on planets and moons keep their own heat (2026-12-20)
+
+A sealed room on the ground (dug in, built on it, on any planet or moon) was always the outside air's temperature: heaters, machines and thermostats did nothing there. Now every room has
+its own temperature (`GasRooms.HeatStep`, `Energy/WallHeat.cs`); a room closing on the ground starts as warm as the air it closed round, a saved one keeps its own.
+* **Through its walls**, every face of them, block by block outward: into the wall from the room's air (8 W/m^2 K), through each block by what it is made of (a metre of steel 40 W/m^2 K,
+  stone and concrete 1.6, wood 0.15, ice 2.2, soil 0.7, regolith 0.1, the new **Insulation** block 0.035: eight from a glass and an aluminium rod in the assembler), out into the air by its
+  density (Earth 10, Mars 1, Titan 21) and what radiates at the temperature there, into a lake 300; where solid goes on for six blocks, into the ground at the ground's own temperature.
+  The temperature outside is the place's: day, night, season, latitude. Sunlight on the roof is not counted.
+* A room of concrete, 3 x 3 x 3 inside, at 20 C: 1.1 kW on Earth, 3.9 kW on Mars, 13 kW on Titan, 3.5 kW in the Moon's night; of insulation a twenty-third of that.
+* Electricity used by machines inside a room heats it, as on vessels; heaters and thermostats work on the ground; water stays liquid in a warm room on Titan and freezes outside it.
+* **A ship's room** in air: its blankets keep heat only in a vacuum, so landed (or flying low) it loses what the air outside takes: a small cabin at 20 C 155 W in space, 15 kW on Titan.
+  `RoomHeatTest`.
+
 ## Nuclear power, radiation, water in the cold (2026-12-20)
 
 **Water where it can't stay liquid** (`WaterSim.Cold`, `Frost.WaterAt`): water put down under -20 C freezes, the colder the quicker (some ten seconds on Titan), and where the air is under 0.006 bar
