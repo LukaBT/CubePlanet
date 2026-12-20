@@ -1469,6 +1469,24 @@
     },
     {
       "name": "meteoric_iron"
+    },
+    {
+      "name": "regolith_bricks"
+    },
+    {
+      "name": "red_regolith_bricks"
+    },
+    {
+      "name": "sulphur_concrete"
+    },
+    {
+      "name": "regolith_cell_front"
+    },
+    {
+      "name": "hydrogen_furnace_front"
+    },
+    {
+      "name": "volatile_oven_front"
     }
   ]
 }

@@ -1279,20 +1279,45 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
   * Mars: 1.6 x Earth's iron ore, a third of its copper, no coal. The Moon: ilmenite, hardly any copper. Io: sulphur. Ice moons: only what fell on them, carbon stone and some metal.
   * **Meteoric iron** (7.8 t a block) lies near the surface where no air rusts it, and all through loose moons and others that never melted. The refiner melts a block into 58 nickel steel ingots,
     without coal: the first metal one can make on a world without life.
-  * Sulphur lies in the ground of worlds with volcanoes or plates, Earth too; it has no use yet. The map lists every body's ores against Earth's.
+  * Sulphur lies in the ground of worlds with volcanoes or plates, Earth too. The map lists every body's ores against Earth's.
 * **Bright ice** throws sunlight back, so icy moons are as cold as really: Triton 38 K (it was 49), Ganymede 110, Titan 92.
 * **Methane seas**: where the air is thick and it is 88 to about 115 K (Titan; 1 body in 260 in universe 414) there are seas, lakes and rivers of liquid methane, most near the poles, dark and
   brown. It flows, carries ships (less than half as dense as water: they lie deeper), can be pumped, and does not boil there. Everywhere else liquid methane, oxygen, argon and hydrogen
   boil away in the open, as before; now by the place's temperature and pressure.
 * **Ices that go** (`Energy/Frost.cs`): dry ice, nitrogen ice, methane ice and sulphur dioxide frost last where it is cold enough. Put down in the warm they are gone in some minutes: dry ice
   and nitrogen ice as gas, methane ice as liquid or gas. In a sealed room the gas stays: one block of dry ice is 35,000 mol, 7 bar in a room of 125 m^3, and nothing to breathe.
-* Not yet: gas from methane is not kept in rooms; water poured out on a cold world does not freeze; regolith has no use yet (the machines for it are a later step).
+* Not yet: gas from methane is not kept in rooms; water poured out on a cold world does not freeze.
 * **Temperature** (`Energy/Climate.cs`) is the place's now: the one its ground was made with (latitude, height), the season (tilt and an oval orbit; the HUD names it after the hour), the hour
   (warmest two hours after noon), the sea near by. Under the ground it is the year's mean, then warmer the deeper; the sea is 4 C deep down. Without air it is the ground's: on the Moon 108 C at
   noon, -176 at night or in a shadow. Over the air: what a thing floating there in the sun or in the shadow gets to.
 * **Heat close by** (`HeatNear`): lava, magma, a burning furnace or generator within 10 m, by its temperature and how much of it one sees, with walls in between stopping it: FEELS LIKE 139 C
   (LAVA) 5 m from a pool of 3 x 3 m. Nothing hurts yet.
 * Rooms on a planet are as warm as it is outside them. Pressures and what machines make still go by the planet's mean temperature.
+
+## Living off a world without life (2026-12-20)
+
+No coal, no air, often no water to be seen: three machines make what is needed of the ground (built in the assembler; power from solar panels, fuel cells or batteries).
+
+* **Volatile Oven** (100 E/s) heats what holds water or gas: packed ice -> 7 units of water, snow 3, carbon stone -> 2 coal and 250 kg of water, tholin -> 18 coal and nitrogen, dry ice ->
+  carbon dioxide, nitrogen ice -> nitrogen, methane ice -> liquid methane. The liquid goes into a tank by its valve or liquid pipes at any side, or out of a pipe at its front; with none it waits.
+* **Regolith Cell** (300 E/s) melts ground and runs a current through it (no water, no coal):
+  | Block | Time | Oxygen | Metal |
+  |---|---|---|---|
+  | regolith | 400 s | 448 kg | 3 aluminium, 5 silicon, 0.75 iron |
+  | dark regolith | 400 s | 464 kg | 1.8 iron, 1.8 aluminium, 5 silicon |
+  | iron regolith (Mars) | 360 s | 400 kg | 1.4 iron, 1.6 aluminium, 4 silicon |
+  | anorthosite | 640 s | 736 kg | 8 aluminium, 8 silicon |
+  | titanium oxide | 60 s | 43 kg | 0.9 titanium, without the Kroll process's carbon |
+
+  The oxygen comes all the while; tanks that are full stop it, without any it goes into the air.
+* **Hydrogen Furnace** (120 E/s): hydrogen takes the oxygen out of ore instead of coal, and comes back as water for the electrolyzer. Iron concentrate + 4,300 mol -> 1.28 iron ingots and 75 kg of
+  water; ilmenite -> iron and titanium oxide. Crushed ore works too, with less out of it.
+* **Other ways without coal**: the smelter takes copper and nickel concentrate with oxygen (their own sulphur burns); the refiner melts meteoric iron into nickel steel, and 16 iron ingots with
+  one coal into 15.2 steel.
+* **To build with** (smelter): 4 regolith + 1 sulphur -> 4 sulphur concrete (no water in it), 5 dark regolith -> 4 regolith bricks, 4 iron regolith -> 3 red ones, anorthosite -> glass. All airtight.
+* **Solar panels of silicon** (assembler) need no circuit board, so no copper, gold or silver from elsewhere.
+* Energies are shortened, as the aluminium cell's is: a real cell needs some 20 kWh for a kg of oxygen. No recipe makes mass.
+* For recipes (block definitions, "industry"): `"liquid_out": ["water", 7]`, and `"steady": true` for gas taken and given all the while. `RegolithTest`.
 
 ## The sky of every world (2026-12-19)
 

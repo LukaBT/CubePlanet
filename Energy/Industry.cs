@@ -8,19 +8,21 @@ namespace CubePlanet;
 /// optional water in (units of 125 kg, from a liquid pipe at its back), and the work: seconds at full power (electric machines) or E of
 /// rotation (millstone, sawmill). JSON: {"name", "in": [["iron_ore", 1]], "out": [["iron_concentrate", 0.7]],
 /// "gas_in": ["oxygen", 1100], "gas_out": ["hydrogen", 400], "water": 1, "time": 20}; the old form {"input", "output", "count", "work"} too.
+/// "liquid_out": ["water", 7]: a liquid it makes (units of an eighth of a block, fractions kept), into a tank by its valve or liquid pipes at any side, or out of a pipe at its front.
+/// "steady": true: its gas is taken and given all the while instead of at the end (more than tanks hold at once), and what goes in is used up at the start.
 /// </summary>
 public sealed class ProcRecipe
 {
     public string Name = "";
     public (int item, int count)[] In = Array.Empty<(int, int)>();
     public (int item, double count)[] Out = Array.Empty<(int, double)>();
-    public int GasIn, GasOut, Water; public double GasInMol, GasOutMol, Time = 10;
+    public int GasIn, GasOut, Water, LiquidOut; public double GasInMol, GasOutMol, LiquidUnits, Time = 10; public bool Steady;
     /// <summary>The first input (machines that take one kind of item).</summary>
     public int Input => In.Length > 0 ? In[0].item : 0;
     public bool Uses(int item) => In.Any(i => i.item == item);
     /// <summary>kg going in: items, gas and water (the self-test checks that <see cref="MassOut"/> is never more).</summary>
     public double MassIn => In.Sum(i => Mass.OfItem(i.item) * i.count) + (GasIn > 0 ? GasInMol * Gas.MolarMass[GasIn] : 0) + Water * WaterMachines.UnitKg;
-    public double MassOut => Out.Sum(o => Mass.OfItem(o.item) * o.count) + (GasOut > 0 ? GasOutMol * Gas.MolarMass[GasOut] : 0);
+    public double MassOut => Out.Sum(o => Mass.OfItem(o.item) * o.count) + (GasOut > 0 ? GasOutMol * Gas.MolarMass[GasOut] : 0) + (LiquidOut > 0 ? LiquidUnits * Blocks.LiquidDensity[LiquidOut] / 8 : 0);
     public override string ToString() => Name.Length > 0 ? Name : string.Join(" + ", In.Select(i => $"{i.count} {GameAssets.ItemReg.Get(i.item)?.IdName}"));
 }
 
@@ -49,8 +51,9 @@ public static class Processing
             }
             if (DefinitionFile.Get(r, "gas_in") is { ValueKind: JsonValueKind.Array } gi) { p.GasIn = GasId(gi[0].GetString(), owner); p.GasInMol = gi[1].GetDouble(); }
             if (DefinitionFile.Get(r, "gas_out") is { ValueKind: JsonValueKind.Array } go) { p.GasOut = GasId(go[0].GetString(), owner); p.GasOutMol = go[1].GetDouble(); }
-            p.Water = (int)DefinitionFile.Num(r, "water");
-            if (p.In.Length == 0 || p.Out.Length == 0) throw new InvalidDataException($"{owner}: a recipe needs something in and something out");
+            p.Water = (int)DefinitionFile.Num(r, "water"); p.Steady = DefinitionFile.Bool(r, "steady", false);
+            if (DefinitionFile.Get(r, "liquid_out") is { ValueKind: JsonValueKind.Array } lo) { string ln = lo[0].GetString(); if (!GameAssets.BlockReg.Has(ln) || !Blocks.LIQ[GameAssets.BlockReg.Id(ln)]) throw new InvalidDataException($"{owner}: '{ln}' is not a liquid"); p.LiquidOut = GameAssets.BlockReg.Id(ln); p.LiquidUnits = lo[1].GetDouble(); }
+            if (p.In.Length == 0 || p.Out.Length == 0 && p.GasOut == 0 && p.LiquidOut == 0) throw new InvalidDataException($"{owner}: a recipe needs something in and something out");
             res.Add(p);
         }
         return res;
@@ -136,12 +139,26 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     /// <summary>The recipe chosen on a choosing machine's screen (number "recipe").</summary>
     public static ProcRecipe Chosen(BlockEntity e) { var r = SpecOf(e.BlockId).Recipes; return r.Count == 0 ? null : r[Math.Clamp((int)e.Num("recipe"), 0, r.Count - 1)]; }
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
-    // status: 0 working, 1 idle, 2 waiting for gas, 3 waiting for water, 4 no power
+    // status: 0 working, 1 idle, 2 waiting for gas, 3 waiting for water, 4 no power, 5 no fire, 6 nowhere for its liquid, 7 its gas tanks are full
+    /// <summary>The liquid it made (kept till whole units): into a tank, or out of a pipe at its front. False: nothing takes it.</summary>
+    static bool Pour(BlockEntity e, ProcRecipe r)
+    {
+        double w = e.Num("liquid_out") + r.LiquidUnits; int n = (int)Math.Floor(w + 1e-9), put = 0; if (n > 0 && WaterMachines.PoolAround(e, r.LiquidOut) is { } pool && pool.LiquidRoom() > 0) put = pool.PutLiquid(Math.Min(n, pool.LiquidRoom()), r.LiquidOut);
+        if (put < n && e.Pos.V == 0 && WaterMachines.Dir(e) is var fd && e.Pos.TryOffset(fd.Item1, fd.Item2, fd.Item3, out var front) && front.Loaded && WaterMachines.IsPipe(front.Id)) { var o = WaterMachines.OutletEnd(e, r.LiquidOut); if (o.Ok && o.Pool == null && WaterMachines.Room(o.Cell, r.LiquidOut) > 0) put += AddLiquid(o.Cell, n - put, r.LiquidOut); }
+        if (put < n && r.Out.Length == 0 && put == 0) return false; // (it is all it makes: it waits rather than lose it)
+        e.SetNum("liquid_out", Math.Max(0, w - n)); e.SetNum("liquid_kept", e.Num("liquid_kept") + put); e.SetNum("liquid_lost", put < n ? 1 : 0); return true;
+    }
     bool TryFinish(BlockEntity e, ProcRecipe r)
     {
         WaterEnd src = default;
+        if (r.Steady)
+        {   // (what went in is used up, its gas is given)
+            if (!Processing.Fits(e, e.Inv("output"), r)) { e.SetNum("status", 1); return false; } if (r.LiquidOut > 0 && !Pour(e, r)) { e.SetNum("status", 6); return false; }
+            Processing.GiveAll(e, e.Inv("output"), r); e.SetNum("loaded", 0); e.SetNum("batches", e.Num("batches") + 1); e.SetNum("status", 0); return true;
+        }
         if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < r.GasInMol - 1e-6) { e.SetNum("status", 2); return false; }
         if (r.Water > 0) { src = ElectrolyzerBehavior.WaterIn(e); if (!src.Ok || src.Available < r.Water) { e.SetNum("status", 3); return false; } }
+        if (r.LiquidOut > 0 && !Pour(e, r)) { e.SetNum("status", 6); return false; }
         if (r.GasIn > 0) Processing.GasPull(e, r.GasIn, r.GasInMol);
         if (r.Water > 0) { if (src.Pool != null) src.Pool.TakeLiquid(r.Water); else TakeWater(src.Cell, r.Water); }
         Processing.Consume(e.Inv("input"), r); Processing.GiveAll(e, e.Inv("output"), r);
@@ -156,14 +173,14 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     {
         var input = e.Inv("input"); var output = e.Inv("output"); if (input == null || output == null) return null;
         if (SpecOf(e.BlockId).Choose) { var c = Chosen(e); return c != null && Processing.Has(input, c) && Processing.Fits(e, output, c) ? c : null; }
-        int ji = (int)e.Num("job");
+        int ji = (int)e.Num("job"); if (ji >= 0 && ji < recipes.Count && e.Num("loaded") > 0) return recipes[ji];
         if (ji >= 0 && ji < recipes.Count && e.Num("progress") > 0 && Processing.Has(input, recipes[ji]) && Processing.Fits(e, output, recipes[ji])) return recipes[ji];
         ProcRecipe any = null;
         foreach (var r in recipes)
         {
             if (!Processing.Has(input, r) || !Processing.Fits(e, output, r)) continue;
             any ??= r;
-            if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < r.GasInMol - 1e-6) continue;
+            if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < (r.Steady ? 1e-3 : r.GasInMol) - 1e-6) continue;
             if (r.Water > 0) { var w = ElectrolyzerBehavior.WaterIn(e); if (!w.Ok || w.Available < r.Water) continue; }
             return r;
         }
@@ -179,15 +196,25 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         e.SetNum("cook_time", r.Time);
         if (e.Num("progress") >= r.Time && TryFinish(e, r)) { e.SetNum("progress", 0); r = Pick(e, s.Recipes); if (r == null) return; e.SetNum("job", s.Recipes.IndexOf(r)); e.SetNum("cook_time", r.Time); }
         if (e.Num("progress") >= r.Time) return; // waiting for gas / water
+        if (r.Steady) { if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) <= 1e-6) { e.SetNum("status", 2); return; } if (r.GasOut > 0 && Full(e, r)) { e.SetNum("status", 7); return; } if (e.Num("status") is 2 or 7) e.SetNum("status", 4); }
         if (s.Power > 0) p.Demand = s.Power * dt;
     }
+    /// <summary>Has it tanks for this gas, and no room in them? (With none at all it goes into the air.)</summary>
+    static bool Full(BlockEntity e, ProcRecipe r) => GasNet.RoomAround(e, r.GasOut) <= r.GasOutMol / Math.Max(1e-9, r.Time) * .02 && GasNet.StoredAround(e, r.GasOut) > 1e-6;
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         var s = SpecOf(e.BlockId); WaterMachines.Show(e, "power", got / dt);
         int ji = (int)e.Num("job"); if (ji < 0 || ji >= s.Recipes.Count) return; var r = s.Recipes[ji];
         if (e.Num("progress") >= r.Time) return;
         double share = s.Power > 0 ? Math.Min(1, got / (s.Power * dt)) : 1;
-        if (share <= 0) { e.SetNum("status", 4); return; }
+        if (share <= 0) { if (!r.Steady || e.Num("status") is not (2 or 7)) e.SetNum("status", 4); return; }
+        if (r.Steady)
+        {
+            if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) <= 1e-6 || r.GasOut > 0 && Full(e, r)) return; if (e.Num("loaded") <= 0) { if (!Processing.Has(e.Inv("input"), r)) return; Processing.Consume(e.Inv("input"), r); e.SetNum("loaded", 1); }
+            double part = Math.Min(dt * share, r.Time - e.Num("progress")) / Math.Max(1e-9, r.Time); if (r.GasIn > 0) { double want = r.GasInMol * part, took = Processing.GasPull(e, r.GasIn, want); if (took < want) share *= want > 0 ? took / want : 0; part = Math.Min(part, took / r.GasInMol); }
+            if (r.GasOut > 0 && GasNet.RoomAround(e, r.GasOut) is var left && left < r.GasOutMol * part && (left > 1e-6 || GasNet.StoredAround(e, r.GasOut) > 1e-6)) { share *= left / (r.GasOutMol * part); part = left / r.GasOutMol; } // (no more than its tanks still take)
+            if (r.GasOut > 0) { double mol = r.GasOutMol * part, vent = Processing.GasPush(e, r.GasOut, mol); e.SetNum("vented", vent > mol * .5 ? 1 : 0); e.SetNum("gas_out_kg", e.Num("gas_out_kg") + (mol - vent) * Gas.MolarMass[r.GasOut]); }
+        }
         e.SetNum("status", 0);
         double prog = Math.Min(r.Time, e.Num("progress") + dt * share); e.SetNum("progress", prog);
         if (prog >= r.Time && TryFinish(e, r)) e.SetNum("progress", 0);
@@ -228,9 +255,11 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             3 => $"{what}WAITING FOR {r?.Water} UNITS OF WATER (A LIQUID PIPE OR TANK VALVE AT ITS BACK)",
             4 => $"{what}NO POWER: NEEDS {s.Power:0} E/S",
             5 => $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})",
+            6 => $"{what}NOWHERE FOR ITS {DEFS[r?.LiquidOut ?? 0]?.Name.ToUpperInvariant()}: A TANK BY ITS VALVE OR LIQUID PIPES AT A SIDE, OR A PIPE AT ITS FRONT",
+            7 => $"{what}ITS {Gas.Name(r?.GasOut ?? 0).ToUpperInvariant()} TANKS ARE FULL",
             _ when s.Power <= 0 && (r?.Time ?? 0) <= 0 => s.Choose ? "MAKES IT AS SOON AS ITS PARTS ARE IN" : $"{what}READY",
             _ => $"{what}{e.Num("progress"):0.0} / {e.Num("cook_time"):0} S  {(s.Power > 0 ? $"{e.Num("power"):0.0} / {s.Power:0} E/S" : "SELF-HEATED")}" +
-                 (r?.GasOut > 0 ? (e.Num("vented") > 0 ? $"  {Gas.Name(r.GasOut).ToUpperInvariant()} INTO THE AIR (NO TANK ON ITS GAS PIPES)" : $"  {e.Num("gas_out_kg"):0.0} KG {Gas.Name(r.GasOut).ToUpperInvariant()} STORED") : "")
+                 (r?.GasOut > 0 ? (e.Num("vented") > 0 ? $"  {Gas.Name(r.GasOut).ToUpperInvariant()} INTO THE AIR (NO TANK ON ITS GAS PIPES)" : $"  {e.Num("gas_out_kg"):0.0} KG {Gas.Name(r.GasOut).ToUpperInvariant()} STORED") : "") + (r?.LiquidOut > 0 ? e.Num("liquid_lost") > 0 ? $"  ITS {DEFS[r.LiquidOut].Name.ToUpperInvariant()} IS LOST (NO TANK)" : $"  {e.Num("liquid_kept"):0} UNITS OF {DEFS[r.LiquidOut].Name.ToUpperInvariant()} MADE" : "")
         };
     }
 }

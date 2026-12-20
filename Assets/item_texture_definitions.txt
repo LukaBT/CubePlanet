@@ -284,6 +284,12 @@
     },
     {
       "name": "detonator"
+    },
+    {
+      "name": "silicon"
+    },
+    {
+      "name": "titanium_oxide"
     }
   ]
 }

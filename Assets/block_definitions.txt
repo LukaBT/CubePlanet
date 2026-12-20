@@ -21410,7 +21410,8 @@
       "name": "Smelter",
       "stateless": false,
       "group_tags": [
-        "energy"
+        "energy",
+        "gas_pipe"
       ],
       "textures": {
         "north": "blast_furnace_front",
@@ -22053,6 +22054,116 @@
                   ]
                 ],
                 "time": 15
+              },
+              {
+                "name": "COPPER CONCENTRATE WITH OXYGEN (ITS SULPHUR BURNS)",
+                "in": [
+                  [
+                    "copper_concentrate",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "blister_copper",
+                    1.95
+                  ]
+                ],
+                "gas_in": [
+                  "oxygen",
+                  8000
+                ],
+                "steady": true,
+                "time": 30
+              },
+              {
+                "name": "NICKEL CONCENTRATE WITH OXYGEN (ITS SULPHUR BURNS)",
+                "in": [
+                  [
+                    "nickel_concentrate",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_matte",
+                    1
+                  ]
+                ],
+                "gas_in": [
+                  "oxygen",
+                  6000
+                ],
+                "steady": true,
+                "time": 30
+              },
+              {
+                "name": "SULPHUR CONCRETE (NO WATER)",
+                "in": [
+                  [
+                    "regolith",
+                    4
+                  ],
+                  [
+                    "sulphur",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "sulphur_concrete",
+                    4
+                  ]
+                ],
+                "time": 20
+              },
+              {
+                "name": "SINTERED REGOLITH BRICKS",
+                "in": [
+                  [
+                    "dark_regolith",
+                    5
+                  ]
+                ],
+                "out": [
+                  [
+                    "regolith_bricks",
+                    4
+                  ]
+                ],
+                "time": 20
+              },
+              {
+                "name": "SINTERED RED BRICKS",
+                "in": [
+                  [
+                    "iron_regolith",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "red_regolith_bricks",
+                    3
+                  ]
+                ],
+                "time": 20
+              },
+              {
+                "name": "GLASS FROM ANORTHOSITE",
+                "in": [
+                  [
+                    "anorthosite",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "glass",
+                    1
+                  ]
+                ],
+                "time": 20
               }
             ],
             "burns": true
@@ -22330,6 +22441,26 @@
                   ]
                 ],
                 "time": 90
+              },
+              {
+                "name": "STEEL FROM SPONGE IRON",
+                "in": [
+                  [
+                    "iron_ingot",
+                    16
+                  ],
+                  [
+                    "coal",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "steel_ingot",
+                    15.2
+                  ]
+                ],
+                "time": 40
               }
             ]
           }
@@ -26283,6 +26414,146 @@
                 "out": [
                   [
                     "rcs_thruster",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SOLAR PANEL OF SILICON",
+                "in": [
+                  [
+                    "silicon",
+                    1
+                  ],
+                  [
+                    "aluminium_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "solar_panel_small",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "MEDIUM SOLAR PANEL OF SILICON",
+                "in": [
+                  [
+                    "silicon",
+                    2
+                  ],
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "solar_panel_medium",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LARGE SOLAR PANEL OF SILICON",
+                "in": [
+                  [
+                    "silicon",
+                    5
+                  ],
+                  [
+                    "aluminium_plate",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "solar_panel_large",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "REGOLITH CELL",
+                "in": [
+                  [
+                    "copper_plate",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "steel_rod",
+                    14
+                  ]
+                ],
+                "out": [
+                  [
+                    "regolith_cell",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "HYDROGEN FURNACE",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    7
+                  ],
+                  [
+                    "steel_rod",
+                    11
+                  ]
+                ],
+                "out": [
+                  [
+                    "hydrogen_furnace",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "VOLATILE OVEN",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    12
+                  ],
+                  [
+                    "steel_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "volatile_oven",
                     1
                   ]
                 ],
@@ -44968,6 +45239,938 @@
           "crash_speed": 40
         },
         "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "regolith_bricks",
+      "id": 473,
+      "name": "Regolith Bricks",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "regolith_bricks"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            106,
+            102,
+            102
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "regolith_bricks",
+              "count": 1
+            }
+          ],
+          "mass": 2000,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "blast": 4000
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "red_regolith_bricks",
+      "id": 474,
+      "name": "Red Regolith Bricks",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "red_regolith_bricks"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            158,
+            84,
+            54
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "red_regolith_bricks",
+              "count": 1
+            }
+          ],
+          "mass": 1950,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "blast": 4000
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sulphur_concrete",
+      "id": 475,
+      "name": "Sulphur Concrete",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "sulphur_concrete"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            174,
+            168,
+            132
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sulphur_concrete",
+              "count": 1
+            }
+          ],
+          "mass": 2100,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 18,
+          "blast": 4000
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "regolith_cell",
+      "id": 476,
+      "name": "Regolith Cell",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe"
+      ],
+      "textures": {
+        "north": "regolith_cell_front",
+        "side": "steel_dark",
+        "top": "steel",
+        "bottom": "steel"
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "regolith_cell"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "behavior": "industry",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            96,
+            104
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 5000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "regolith_cell",
+              "count": 1
+            }
+          ],
+          "industry": {
+            "power": 300,
+            "recipes": [
+              {
+                "name": "MOLTEN REGOLITH (OXYGEN AND METALS)",
+                "in": [
+                  [
+                    "regolith",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "aluminium_ingot",
+                    3
+                  ],
+                  [
+                    "silicon",
+                    5
+                  ],
+                  [
+                    "iron_ingot",
+                    0.75
+                  ],
+                  [
+                    "tailings",
+                    2
+                  ]
+                ],
+                "gas_out": [
+                  "oxygen",
+                  14000
+                ],
+                "steady": true,
+                "time": 400
+              },
+              {
+                "name": "MOLTEN DARK REGOLITH (MORE IRON)",
+                "in": [
+                  [
+                    "dark_regolith",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "iron_ingot",
+                    1.8
+                  ],
+                  [
+                    "silicon",
+                    5
+                  ],
+                  [
+                    "aluminium_ingot",
+                    1.8
+                  ],
+                  [
+                    "tailings",
+                    2
+                  ]
+                ],
+                "gas_out": [
+                  "oxygen",
+                  14500
+                ],
+                "steady": true,
+                "time": 400
+              },
+              {
+                "name": "MOLTEN IRON REGOLITH (MARS)",
+                "in": [
+                  [
+                    "iron_regolith",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "iron_ingot",
+                    1.4
+                  ],
+                  [
+                    "silicon",
+                    4
+                  ],
+                  [
+                    "aluminium_ingot",
+                    1.6
+                  ],
+                  [
+                    "tailings",
+                    2
+                  ]
+                ],
+                "gas_out": [
+                  "oxygen",
+                  12500
+                ],
+                "steady": true,
+                "time": 360
+              },
+              {
+                "name": "MOLTEN ANORTHOSITE (ALUMINIUM)",
+                "in": [
+                  [
+                    "anorthosite",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "aluminium_ingot",
+                    8
+                  ],
+                  [
+                    "silicon",
+                    8
+                  ],
+                  [
+                    "tailings",
+                    4
+                  ]
+                ],
+                "gas_out": [
+                  "oxygen",
+                  23000
+                ],
+                "steady": true,
+                "time": 640
+              },
+              {
+                "name": "TITANIUM OXIDE IN MOLTEN SALT (NO CARBON)",
+                "in": [
+                  [
+                    "titanium_oxide",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "titanium_ingot",
+                    0.9
+                  ]
+                ],
+                "gas_out": [
+                  "oxygen",
+                  1350
+                ],
+                "steady": true,
+                "time": 60
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "input": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "output": {
+            "type": "inventory",
+            "slots": 4
+          },
+          "progress": {
+            "type": "number",
+            "default": 0
+          },
+          "cook_time": {
+            "type": "number",
+            "default": 10
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 1
+          },
+          "job": {
+            "type": "number",
+            "default": -1
+          },
+          "loaded": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_out": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_kept": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_lost": {
+            "type": "number",
+            "default": 0
+          },
+          "vented": {
+            "type": "number",
+            "default": 0
+          },
+          "gas_out_kg": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "hydrogen_furnace",
+      "id": 477,
+      "name": "Hydrogen Furnace",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "north": "hydrogen_furnace_front",
+        "side": "refractory_brick",
+        "top": "steel_dark",
+        "bottom": "steel_dark"
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "hydrogen_furnace"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "behavior": "industry",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            94,
+            100
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 4000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "hydrogen_furnace",
+              "count": 1
+            }
+          ],
+          "industry": {
+            "power": 120,
+            "recipes": [
+              {
+                "name": "IRON CONCENTRATE WITH HYDROGEN",
+                "in": [
+                  [
+                    "iron_concentrate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "iron_ingot",
+                    1.28
+                  ]
+                ],
+                "gas_in": [
+                  "hydrogen",
+                  4300
+                ],
+                "liquid_out": [
+                  "water",
+                  0.6
+                ],
+                "steady": true,
+                "time": 30
+              },
+              {
+                "name": "CRUSHED IRON ORE WITH HYDROGEN",
+                "in": [
+                  [
+                    "crushed_iron_ore",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "iron_ingot",
+                    0.9
+                  ],
+                  [
+                    "tailings",
+                    0.3
+                  ]
+                ],
+                "gas_in": [
+                  "hydrogen",
+                  3000
+                ],
+                "liquid_out": [
+                  "water",
+                  0.42
+                ],
+                "steady": true,
+                "time": 30
+              },
+              {
+                "name": "ILMENITE CONCENTRATE WITH HYDROGEN",
+                "in": [
+                  [
+                    "titanium_concentrate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "iron_ingot",
+                    0.6
+                  ],
+                  [
+                    "titanium_oxide",
+                    1
+                  ]
+                ],
+                "gas_in": [
+                  "hydrogen",
+                  1400
+                ],
+                "liquid_out": [
+                  "water",
+                  0.2
+                ],
+                "steady": true,
+                "time": 30
+              },
+              {
+                "name": "CRUSHED ILMENITE WITH HYDROGEN",
+                "in": [
+                  [
+                    "crushed_ilmenite",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "iron_ingot",
+                    0.18
+                  ],
+                  [
+                    "titanium_oxide",
+                    0.3
+                  ],
+                  [
+                    "tailings",
+                    0.65
+                  ]
+                ],
+                "gas_in": [
+                  "hydrogen",
+                  470
+                ],
+                "liquid_out": [
+                  "water",
+                  0.066
+                ],
+                "steady": true,
+                "time": 30
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "input": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "output": {
+            "type": "inventory",
+            "slots": 4
+          },
+          "progress": {
+            "type": "number",
+            "default": 0
+          },
+          "cook_time": {
+            "type": "number",
+            "default": 10
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 1
+          },
+          "job": {
+            "type": "number",
+            "default": -1
+          },
+          "loaded": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_out": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_kept": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_lost": {
+            "type": "number",
+            "default": 0
+          },
+          "vented": {
+            "type": "number",
+            "default": 0
+          },
+          "gas_out_kg": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "volatile_oven",
+      "id": 478,
+      "name": "Volatile Oven",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "north": "volatile_oven_front",
+        "side": "refractory_brick",
+        "top": "steel",
+        "bottom": "steel_dark"
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "volatile_oven"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "behavior": "industry",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            170,
+            90,
+            60
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 6000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "volatile_oven",
+              "count": 1
+            }
+          ],
+          "industry": {
+            "power": 100,
+            "recipes": [
+              {
+                "name": "PACKED ICE",
+                "in": [
+                  [
+                    "packed_ice",
+                    1
+                  ]
+                ],
+                "out": [],
+                "liquid_out": [
+                  "water",
+                  7
+                ],
+                "time": 30
+              },
+              {
+                "name": "ICE",
+                "in": [
+                  [
+                    "ice",
+                    1
+                  ]
+                ],
+                "out": [],
+                "liquid_out": [
+                  "water",
+                  8
+                ],
+                "time": 30
+              },
+              {
+                "name": "BLUE ICE",
+                "in": [
+                  [
+                    "blue_ice",
+                    1
+                  ]
+                ],
+                "out": [],
+                "liquid_out": [
+                  "water",
+                  7
+                ],
+                "time": 30
+              },
+              {
+                "name": "SNOW",
+                "in": [
+                  [
+                    "snow",
+                    1
+                  ]
+                ],
+                "out": [],
+                "liquid_out": [
+                  "water",
+                  3
+                ],
+                "time": 15
+              },
+              {
+                "name": "CARBON STONE (WATER AND CARBON)",
+                "in": [
+                  [
+                    "carbon_stone",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "coal",
+                    2
+                  ],
+                  [
+                    "tailings",
+                    6
+                  ]
+                ],
+                "liquid_out": [
+                  "water",
+                  2
+                ],
+                "time": 90
+              },
+              {
+                "name": "THOLIN (CARBON AND NITROGEN)",
+                "in": [
+                  [
+                    "tholin",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "coal",
+                    18
+                  ]
+                ],
+                "gas_out": [
+                  "nitrogen",
+                  6000
+                ],
+                "steady": true,
+                "time": 60
+              },
+              {
+                "name": "DRY ICE",
+                "in": [
+                  [
+                    "dry_ice",
+                    1
+                  ]
+                ],
+                "out": [],
+                "gas_out": [
+                  "carbon dioxide",
+                  35000
+                ],
+                "steady": true,
+                "time": 60
+              },
+              {
+                "name": "NITROGEN ICE",
+                "in": [
+                  [
+                    "nitrogen_ice",
+                    1
+                  ]
+                ],
+                "out": [],
+                "gas_out": [
+                  "nitrogen",
+                  36000
+                ],
+                "steady": true,
+                "time": 60
+              },
+              {
+                "name": "METHANE ICE",
+                "in": [
+                  [
+                    "methane_ice",
+                    1
+                  ]
+                ],
+                "out": [],
+                "liquid_out": [
+                  "liquid_methane",
+                  9
+                ],
+                "time": 30
+              }
+            ]
+          }
+        },
+        "instance_state": {
+          "input": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "output": {
+            "type": "inventory",
+            "slots": 4
+          },
+          "progress": {
+            "type": "number",
+            "default": 0
+          },
+          "cook_time": {
+            "type": "number",
+            "default": 10
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 1
+          },
+          "job": {
+            "type": "number",
+            "default": -1
+          },
+          "loaded": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_out": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_kept": {
+            "type": "number",
+            "default": 0
+          },
+          "liquid_lost": {
+            "type": "number",
+            "default": 0
+          },
+          "vented": {
+            "type": "number",
+            "default": 0
+          },
+          "gas_out_kg": {
+            "type": "number",
+            "default": 0
+          }
+        }
       }
     }
   ]
