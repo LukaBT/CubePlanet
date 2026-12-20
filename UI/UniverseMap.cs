@@ -250,6 +250,7 @@ public static partial class UI
         var s = new FcBox("SIZE AND PULL (LIFE-SIZE IN BRACKETS)"); l.Add(s);
         s.Row("RADIUS", MBoth(d.GameRadius / 1000, d.Scale)).Row("MASS", $"{(d.Mass < .001 ? d.Mass.ToString("0.0E0", IC) : MNum(d.Mass, "0.000"))} EARTHS").Row("GRAVITY", $"{MNum(d.Gravity, thin)} M/S2 ({MNum(d.Gravity / 9.81, thin)} G)").Row("TO ESCAPE IT", $"{N0(esc)} M/S ({MNum(esc * K / 1000)} KM/S)").Row("LOWEST ORBIT", $"{N0(esc / Math.Sqrt(2))} M/S")
             ; if (!d.NoGround) s.Row("IRON IN IT", $"{MNum(d.Iron * 100, "0")}%");
+        MapMade(l, d);
         var so = new FcBox("SPHERE OF INFLUENCE (SOI)"); l.Add(so); so.Row("RADIUS", MBoth(d.GameReachKm, d.Scale), cWarn).Row("", d.GameReachKm * 1000 < d.GameRadius * 3 ? d.IsMoon && d.Shape == MoonShape.Rock ? "VERY SMALL: 2 KM ARE TAKEN" : "VERY SMALL: 3 RADII ARE TAKEN" : $"{N0(d.GameReachKm * 1000 / d.GameRadius)} TIMES ITS RADIUS").Note($"OUTSIDE IT YOU ORBIT {(b.Planet != null ? b.Planet.Label : StarName(mStar))}");
         var w = new FcBox("ITS WAY ROUND"); l.Add(w);
         if (d.IsMoon) w.Row("ROUND", b.Planet.Label).Row("DISTANCE", MBoth(d.Round.GameKm, d.Scale)).Row("ONCE ROUND IN", $"{FlightData.Time(d.Round.GameMonth)} ({MNum(d.Round.GameMonth * K / 86400)} DAYS)").Row("OVAL / TILT", $"{MNum(d.Round.Oval, "0.000")} / {MNum(d.Round.Tilt, "0.0")} DEG").Note("ALWAYS THE SAME SIDE TO ITS PLANET");
@@ -257,12 +258,20 @@ public static partial class UI
         w.Row("SUNLIGHT", $"{N0(d.Sunlight)} W/M2 ({MNum(d.Sunlight / PlanetDef.EarthSun)} X EARTH'S)");
         if (d.Kind != PlanetKind.Gas)
         {
-            bool air = d.Bar >= 1e-4; var c = new FcBox("ITS SURFACE"); l.Add(c); c.Row("WARMTH, ON AVERAGE", $"{MNum(d.Temp - 273.15, "0")} C").Row("AIR", d.AirText.ToUpperInvariant(), air ? null : cBad); if (air) c.Row("MADE OF", d.Life ? "NITROGEN AND OXYGEN" : d.Temp < 150 && d.IsMoon ? "NITROGEN" : "CARBON DIOXIDE", d.Life ? cGood : cBad);
+            bool air = d.Bar >= 1e-4; var c = new FcBox("ITS SURFACE"); l.Add(c); c.Row("WARMTH, ON AVERAGE", $"{MNum(d.Temp - 273.15, "0")} C").Row("AIR", d.AirText.ToUpperInvariant(), air ? null : cBad);
             c.Row("SEA", d.Sea > 0 ? $"{MNum(d.Sea * 100, "0")}%{(d.Look == PlanetLook.Frozen ? ", FROZEN" : "")}" : "NONE").Row("LIFE", d.Life ? "PLANTS AND ANIMALS" : "NONE", d.Life ? cGood : null).Row("MOUNTAINS TO", $"{N0(d.Mountains * d.High)} M ({N0(d.Mountains)})").Row("VOLCANOES TO", d.Volcanoes > 0 ? $"{N0(d.Volcanoes * d.High)} M" : "NONE")
                 .Row("CRUST", d.Plates ? "MOVING PLATES" : "ONE PIECE").Row("CRATERS", d.Craters > .6 ? "EVERYWHERE" : d.Craters > .2 ? "MANY" : d.Craters > 0 ? "FEW" : "NONE").Row("SEED OF ITS GROUND", d.Seed.ToString());
         }
         if (b.Moons.Count > 0) { var m = new FcBox($"ITS MOONS ({b.Moons.Count})"); l.Add(m); foreach (var q in b.Moons) m.Row(q.Label, $"R {PlanetDef.Length(q.Def.GameRadius).ToUpperInvariant()}, {N0(q.Def.Round.GameKm)} KM OFF"); MapPicks(m, b.Moons); } else if (b.Planet == null) l.Add(new FcBox("IT HAS NO MOONS"));
         return l;
+    }
+    /// <summary>What it is made of: all of it, its crust by elements, what lies frozen on it, its air.</summary>
+    static void MapMade(List<FcBox> l, PlanetDef d)
+    {
+        var c = Composition.Of(d); var b = new FcBox("WHAT IT IS MADE OF (BY WEIGHT)"); l.Add(b); foreach (var (what, pct) in c.All) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); void Named(string q, Col? k = null) => FcWrap(b, q, k);
+        if (c.Crust.Count > 0) { b = new FcBox("ITS CRUST"); l.Add(b); Named(c.About, cWhite); foreach (var (what, pct) in c.Crust) if (pct >= .05) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); }
+        if (c.Ices.Count > 0) { b = new FcBox("FROZEN WHERE IT IS COLDEST"); l.Add(b); b.Row("THERE, ON AVERAGE", $"{MNum(Composition.Coldest(d) - 273.15, "0")} C"); foreach (var (what, _) in c.Ices) b.Note(what.ToUpperInvariant(), cBlue); }
+        if (c.Air.Count > 0) { b = new FcBox(d.NoGround ? "ITS CLOUD TOPS (BY VOLUME)" : "ITS AIR (BY VOLUME)"); l.Add(b); foreach (var (what, pct) in c.Air) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); }
     }
     static void MapPicks(FcBox box, List<MapBody> bs) { for (int i = 0; i < bs.Count; i += 3) box.Buttons(bs.Skip(i).Take(3).Select(q => (q.Label, false, (Action)(() => { mPick = q; mPickStar = long.MinValue; fcScroll = 0; GoBody(q, true); }))).ToArray()); }
     static List<FcBox> MapAboutStar()
@@ -270,6 +279,7 @@ public static partial class UI
         long n = mStar; var l = new List<FcBox>(); var s = mStarIs; var a = new FcBox(StarName(n)); l.Add(a); a.Note($"A {s.Colour.ToUpperInvariant()} STAR", cWhite); if (n == mHome && !startScreen) a.Note("YOU ARE AT THIS STAR", cGood); V3 w = Universe.Where(mUni, n); a.Buttons(("ITS PLANETS", false, GoSystem), ("GO CLOSE", false, () => GoBody(null, true))); MapTeleport(a, PlanetDef.OfStar(new PlanetDef { Star = s }, new(mUni, n, 0)));
         a.Row("MASS", $"{MNum(s.Mass)} SUNS").Row("RADIUS", $"{MNum(s.Radius)} SUNS").Row("", MBoth(s.Radius * 695700 / PlanetDef.Game, PlanetDef.Game)).Row("SURFACE", $"{N0(s.Heat)} K").Row("LIGHT", $"{MNum(s.Light, s.Light < .01 ? "0.0000" : "0.000")} SUNS").Row("AGE", $"{MNum(s.Age, "0.0")} BILLION YEARS").Row("IT SHINES FOR", $"{N0(s.Life)} BILLION YEARS").Row("LIGHT LIKE EARTH'S AT", $"{MNum(Math.Sqrt(s.Light))} AU").Row("SOI", "ALL SPACE BETWEEN ITS PLANETS", cWarn);
         if (n > 0) a.Row("FROM STAR 0", $"{MNum(w.Len, "N1")} LIGHT YEARS"); if (n != mHome && mHome > 0) a.Row("FROM YOU", $"{MNum((w - Universe.Where(mUni, mHome)).Len, "N1")} LIGHT YEARS");
+        MapMade(l, PlanetDef.OfStar(new PlanetDef { Star = s }, new(mUni, n, 0)));
         var p = new FcBox($"ITS PLANETS ({mSystem.Count})"); l.Add(p); foreach (var b in mSystem) p.Row($"{b.Def.At.Planet}. {(b.Def.Kind == PlanetKind.Gas ? "GIANT" : b.Def.Look.ToString().ToUpperInvariant())}{(Universe.Habitable(b.Def) ? " *" : "")}", $"{MNum(b.Def.Distance, b.Def.Distance < 10 ? "0.00" : "0.0")} AU, R {N0(b.Def.GameRadius / 1000)} KM{(b.Moons.Count > 0 ? $", {b.Moons.Count} MOON{(b.Moons.Count > 1 ? "S" : "")}" : "")}", Universe.Habitable(b.Def) ? cGood : null);
         MapPicks(p, mSystem); return l;
     }

@@ -35,6 +35,11 @@ public static class TerrainGen
         }
         if (TerrainV >= 2) LakeTiles.Apply(ux, uy, uz, lw); else if (lw <= 0) Lakes.Apply(ux * R, uy * R, uz * R); // (version 1: lakes in the full-detail terrain only, not the distant LOD)
     }
+    /// <summary>The year's mean temperature (C) at u, H over the sea. Versions 1 and 2 of the terrain only know how warm (0: snow everywhere, .1: the sea freezes, .56: reefs grow, 1: the tropics).</summary>
+    public static double YearMean(V3 u, double H)
+    {
+        if (TerrainV >= 3) return PlanetTerrain.YearMean(u, H); double x = u.X * R, y = u.Y * R, z = u.Z * R, bs = BSC, wide = Math.Min(1, (bs - 1) / 3) / bs, t = 1 - u.Y * u.Y * 1.15 + Fb(x, y, z, 700 * bs, 2, 5, 40) * .45 + (TerrainV >= 2 ? Fb(x, y, z, 900, 3, 41, 40) * .9 * wide : 0) - H * .005 / HS; return t < .56 ? -2 + (t - .1) * 52 : 22 + (t - .56) * 18;
+    }
     /// <summary>The ground without its lakes. Version 2 of the terrain (<see cref="World.TerrainV"/>) is the same ground with what used to set in
     /// all at once at some line (a canyon, a swamp, badlands, icebergs, mountains at a coast: cliffs along smooth curves) fading in.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] public static void Land(double ux, double uy, double uz, double lw)

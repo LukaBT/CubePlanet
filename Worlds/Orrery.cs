@@ -55,6 +55,8 @@ public static class Orrery
     /// <summary>The sun's light as an eye used to it sees it (Earth's: 1, 1, 1): its colour, and a weak sun less weak than it is.</summary>
     public static V3 SunColour = new(1, 1, 1); public static double SunBright = 1;
     static double season, turn;
+    /// <summary>How far round its year the planet is (radians): 0 at the northern spring's equinox, pi / 2 at midsummer there.</summary>
+    public static double Angle => season;
     /// <summary>The world's axes in Q.</summary>
     static V3 AX = new(1, 0, 0), AY = new(0, 1, 0), AZ = new(0, 0, 1);
     static V3 ToWorld(V3 q) => new(M.Dot(q, AX), M.Dot(q, AY), M.Dot(q, AZ));

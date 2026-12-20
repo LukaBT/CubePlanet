@@ -1055,7 +1055,7 @@ public static class GasRooms
     /// <summary>What space round a vessel is to its hull, on average over sunlight and shadow (K).</summary>
     public const double SpaceT = 150;
     /// <summary>The temperature round a room's walls: the outside air's, or space's.</summary>
-    public static double OutsideT(BlockPos p) { var a = Atmosphere.Outside(p); return a.IsVacuum ? SpaceT : a.T; }
+    public static double OutsideT(BlockPos p) { var a = Atmosphere.Outside(p); return a.IsVacuum ? SpaceT : p.InCore ? a.T : Climate.At(p.Center).T; }
     static double heatClock;
     /// <summary>Every second, each vessel room's heat: what was put in (electricity used inside it, water freezing) less what goes out through
     /// the walls that hold its air against the outside (<see cref="HullU"/> a block a kelvin); open to space, its air goes and it takes the

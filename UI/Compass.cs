@@ -27,20 +27,23 @@ public static partial class UI
         Text(label, sx, ly, S * 1.1, r, g, b, a, true); Text(sub, sx, ly + (sy > h / 2 && !on ? -14 * S : 14 * S), S * .8, r, g, b, a * .8f, true);
     }
     static readonly string[] BN8 = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
-    static string airText, roomText; static int airFrame = -100;
+    static string airText, roomText; static int airFrame = -100; static bool shaded;
+    /// <summary>Is the sun hidden here by what stands near (a wall, a roof, a hill)?</summary>
+    internal static bool Shade(V3 p) { for (double s = 1.2; s < 60; s += s < 12 ? .8 : 3) { V3 q = p + Sky.SUN * s; int b = World.Rock ? 0 : BlockAccess.GetAt(q.X, q.Y, q.Z); if (b > 0 && AIRT[b]) return true; if (World.Rock && LooseMoon.Here is { } m) { m.CellAtLocal(m.ToLocal(q), out int x, out int y, out int z); if (m.Get(x, y, z) != 0) return true; } } return false; }
     /// <summary>The air where the camera is (a sealed room's gas, else the planet's air at that height) and its temperature, looked up every
     /// 10 frames; in a room a second line: sealed or leaking, and its heat (put in, radiated away through its outer walls, taken by air going out).</summary>
     internal static string AirLine(bool now = false)
     {
         if (!now && airText != null && (uint)(ChunkLoader.frameNo - airFrame) < 10) return airText;
-        airFrame = ChunkLoader.frameNo; var C = Camera.C; GasRoom room = null;
+        airFrame = ChunkLoader.frameNo; var C = Camera.C; GasRoom room = null; shaded = Atmosphere.Airless && Shade(new V3(C.x, C.y, C.z));
         Atmosphere.Air a;
         // aboard a vessel the cell around the head is the vessel's (the planet's cell there is its sky: the HUD said VACUUM in the ring's hall)
         if (Riding.HeadCell(out var bp) || BlockPos.TryAt(C.x, C.y, C.z, out bp)) { room = Atmosphere.RoomAt(bp); a = Atmosphere.At(bp); }
         else a = Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
         roomText = room == null ? null : RoomLine(room, new V3(C.x, C.y, C.z));
-        string temp = $"{a.T - 273.15:0.0} C";
-        string tag = RoomTag(room, a.Indoor);
+        // (outside: the place's own, by the sun, the season, the height; in a room the room's; what is hot close by is felt besides)
+        string tag = RoomTag(room, a.Indoor), heat = ""; double t = a.T; if (room == null) { var place = Climate.At(new V3(C.x, C.y, C.z), shaded); t = place.T; if (a.Bar <= 0) { double f0 = HeatNear.Feels(t, 0); return airText = $"VACUUM  {place.Of} {t - 273.15:0} C" + Heat(t, f0); } if (place.Of == "WATER") tag = " (WATER)"; }
+        string Heat(double from, double to) => to - from < 1 || HeatNear.What == null ? "" : $"  FEELS LIKE {to - 273.15:0} C ({HeatNear.What})"; heat = Heat(t, HeatNear.Feels(t, a.Bar)); string temp = $"{t - 273.15:0.0} C"; tag += heat;
         return airText = a.Bar <= 0 ? (room != null ? $"VACUUM {temp}{tag}" : "VACUUM") : $"{(a.Gas > 0 ? CubePlanet.Gas.Name(a.Gas).ToUpperInvariant() + " " : "")}{BarText(a.Bar)} BAR {temp}{tag}";
     }
     /// <summary>The tag after the air's temperature: " (SEALED ROOM)" only for a room known to have no hole, " (LEAKING ROOM)" while it

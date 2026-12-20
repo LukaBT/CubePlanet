@@ -1262,6 +1262,21 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
 * **Building a ship there**: what is built on it is part of it. Put a decoupler under the ship, its arrow to the ship, sit down in it and press Space: it is let go.
 * Not yet: a ship cannot dock at a port built on one (it lands).
 
+## What worlds are made of, and how warm a place is (2026-12-20)
+
+* **Composition** (`Worlds/Composition.cs`): every planet, moon and star has one, worked out from its values, on the map (M) on the right: all of it by weight (metal, rock, water, carbon, gas),
+  its crust by elements, which ices lie where it is coldest, its air by volume. The crust follows from what happened to it: granite with plates and water, basalt, the Moon's highlands and dark
+  plains, Io's sulphur, raw stone, dark stone with carbon and water, ice. Mars's has 12 % iron (Earth's 6), because less of it sank to its core.
+* **Ices** by the cold: water under 150 K without air, sulphur dioxide 125, carbon dioxide 80 (under Mars's air 148), ammonia 75, methane 45, nitrogen 42. So Mars has dry ice at its poles,
+  Jupiter's moons only water ice, Saturn's dry ice too, and nitrogen ice begins at Neptune. A planet under 150 K has nitrogen for air, not carbon dioxide.
+* The ground and the ores do not follow it yet (the next steps).
+* **Temperature** (`Energy/Climate.cs`) is the place's now: the one its ground was made with (latitude, height), the season (tilt and an oval orbit; the HUD names it after the hour), the hour
+  (warmest two hours after noon), the sea near by. Under the ground it is the year's mean, then warmer the deeper; the sea is 4 C deep down. Without air it is the ground's: on the Moon 108 C at
+  noon, -176 at night or in a shadow. Over the air: what a thing floating there in the sun or in the shadow gets to.
+* **Heat close by** (`HeatNear`): lava, magma, a burning furnace or generator within 10 m, by its temperature and how much of it one sees, with walls in between stopping it: FEELS LIKE 139 C
+  (LAVA) 5 m from a pool of 3 x 3 m. Nothing hurts yet.
+* Rooms on a planet are as warm as it is outside them. Pressures and what machines make still go by the planet's mean temperature.
+
 ## The sky of every world (2026-12-19)
 
 `Worlds/Orrery.cs` works out where the sun, planets and moons stand from their orbits and the days since the world began (`Sky.Day`, saved as "sky_day"); `sky.frag`

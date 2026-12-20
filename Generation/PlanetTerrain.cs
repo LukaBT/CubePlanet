@@ -176,6 +176,8 @@ public static class PlanetTerrain
     {
         double s = Math.Abs(u.Y), x = u.X * R, y = u.Y * R, z = u.Z * R; return mean + spread * (.25 - s * s * s) - Math.Max(0, H - lift) * lapse + (Fb(x, y, z, R * .2, 2, 18, lw) * 7 + Fb(x, y, z, 1100 * small + 120, 3, 19, lw) * 2.4 + Fb(x, y, z, 110, 3, 30, lw) * 1.1) * Math.Min(1, spread / 30);
     }
+    /// <summary>The year's mean (C) and how moist (0..1) it is there, for who asks from outside (Climate).</summary>
+    internal static double YearMean(V3 u, double H) => Warmth(u, H, 40); internal static double Moist(V3 u, double H) => sea ? Rain(u, H, .1, 40) : 0;
     /// <summary>How wet (0..1): the belts air rises in (the equator, 60 degrees) and comes down dry in (30, the poles), drier far inland.</summary>
     static double Rain(V3 u, double H, double l, double lw)
     {
