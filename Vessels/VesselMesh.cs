@@ -123,13 +123,13 @@ public static class VesselMesh
     static Section Make(Vessel v, long key, bool lightOnly)
     {
         var keep = lightOnly && v.MeshByChunk.TryGetValue(key, out var was) ? was : null;
-        if (!v.Chunks.TryGetValue(key, out var ch) || ch.Count == 0) return null;
+        if (!v.Chunks.TryGetValue(key, out var ch) || ch.Count == 0 || v.Rock != null && Deep(v, ch)) return null;
         var l = quads ??= new(); l.Clear(); // (each thread's own, used again: a station's sections made garbage by the hundred MB)
         VesselLight.BeginSection(v, ch.CX, ch.CZ);
         try
         {
             for (int i = 0; i < ch.Ids.Length; i++)
-                if (ch.Ids[i] != 0) CellQuads(l, v, ch.CX * 16 + (i & 15), ch.CY * 16 + (i >> 8), ch.CZ * 16 + ((i >> 4) & 15), ch.Ids[i], ch.St?[i] ?? 0);
+                if (ch.Ids[i] != 0 && !(v.Rock != null && Inside(ch.Ids, i))) CellQuads(l, v, ch.CX * 16 + (i & 15), ch.CY * 16 + (i >> 8), ch.CZ * 16 + ((i >> 4) & 15), ch.Ids[i], ch.St?[i] ?? 0);
         }
         finally { VesselLight.EndSection(); }
         if (l.Count == 0) return null;
@@ -150,6 +150,10 @@ public static class VesselMesh
         return ns;
     }
 
+    /// <summary>A loose moon's chunk with solid ones on all sides: nothing of it to see (and no need to work out what is in it).</summary>
+    static bool Deep(Vessel v, VesselChunk c) { if (!c.Solid) return false; for (int k = 0; k < 6; k++) if (!(v.Chunks.TryGetValue(Vessel.CellKey(c.CX + DX[k], c.CY + DY[k], c.CZ + DZ[k]), out var n) && n.Solid)) return false; return true; }
+    /// <summary>A cell with solid cubes all round it in its own chunk: most of a loose moon's (asked cell by cell in the vessel's table they took ten times as long).</summary>
+    static bool Inside(ushort[] d, int i) { int x = i & 15, z = i >> 4 & 15, y = i >> 8; return x is > 0 and < 15 && y is > 0 and < 15 && z is > 0 and < 15 && OPQ[d[i]] != 0 && OPQ[d[i - 1]] != 0 && OPQ[d[i + 1]] != 0 && OPQ[d[i - 16]] != 0 && OPQ[d[i + 16]] != 0 && OPQ[d[i - 256]] != 0 && OPQ[d[i + 256]] != 0; }
     static readonly BlockBox Full = new(0, 0, 0, 1, 1, 1);
     public static List<LQ> Build(Vessel v)
     {

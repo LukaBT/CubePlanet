@@ -113,7 +113,7 @@ public sealed class FlightData
                 if (inf.SegMinY.Count > 1)
                 {
                     var planes = VesselPhysics.HullCuts(v, inf.Decouplers); var nb = new List<(int x, int y, int z)>();
-                    foreach (var (x, y, z, _, _) in v.Cells())
+                    foreach (var (x, y, z, _, _) in v.Made())
                     {
                         int s = sh.One(Seg(x, y, z)); v.AroundHold(x, y, z, nb);
                         foreach (var (nx, ny, nz) in nb)
@@ -123,7 +123,7 @@ public sealed class FlightData
                         }
                     }
                 }
-                foreach (var (x, y, z, id, st) in v.Cells())
+                foreach (var (x, y, z, id, st) in v.Made())
                 {
                     if (!Mine(x, y, z)) continue; int s = sh.One(Seg(x, y, z)); var ent = v.Entity(x, y, z); double m = Vessel.CellMass(id, ent, st);
                     if (DEFS[id]?.Vessel?.Tank != null) m -= ent?.Num("fill") ?? DEFS[id].State.Find("fill")?.DefNumber ?? 0;
@@ -191,7 +191,7 @@ public sealed class FlightData
     static Picture Draw(Vessel v, Func<int, int, int, bool> mine, Func<int, int, int, int> seg, VesselPhysics.Info inf)
     {
         double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; var pts = new List<(double x, double y, double z, int s)>();
-        foreach (var (x, y, z, _, _) in v.Cells())
+        foreach (var (x, y, z, _, _) in v.Made())
         {
             if (!mine(x, y, z)) continue; V3 p = v.InRing(x) ? v.Point(x + .5, y + .5, z + .5) : new V3(x + .5, y + .5, z + .5); pts.Add((p.X, p.Y, p.Z, seg(x, y, z)));
             x0 = Math.Min(x0, p.X); x1 = Math.Max(x1, p.X); y0 = Math.Min(y0, p.Y); y1 = Math.Max(y1, p.Y); z0 = Math.Min(z0, p.Z); z1 = Math.Max(z1, p.Z);

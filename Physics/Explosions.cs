@@ -185,7 +185,7 @@ public static class Explosions
                 V3 dv = J / part.Mass; if (dv.Len > 250) dv = dv * (250 / dv.Len); V3 dw = VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(part)), T); if (dw.Len > 12) dw = dw * (12 / dw.Len);
                 if (!double.IsFinite(dv.X + dv.Y + dv.Z + dw.X + dw.Y + dw.Z)) continue;
                 if (part.Asleep && broke.Count == 0 && dv.Len < .03 && dw.Len < .003) continue; // (a ship hardly nudged sleeps on)
-                part.Vel += dv; part.AngVel += dw; part.Home = false; part.Asleep = false;
+                if (part.Rock == null) { part.Vel += dv; part.AngVel += dw; } /* (a loose moon stays where it is) */ part.Home = false; part.Asleep = false;
             }
         }
         Tidy(); rep.BreakMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency - rep.RayMs;

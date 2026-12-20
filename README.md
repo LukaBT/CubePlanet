@@ -1193,7 +1193,7 @@ body and its ground, and is asked for each thing apart (`Topic`), so a later rul
 * Of 10.9 million planets 6.8 % have life; the one most like Earth among them is 54991:4:4 (306 km, 14 C, 65 % sea).
 * A world saves its planet's values, its place and the number of the rules (`PlanetDef.Rules`: 2; worlds without it 1), so it stays as it is if rules change.
   Addresses `universe:star:planet` from before this are other planets now (worlds made from them keep theirs).
-* Not yet: flying to other planets (moons: below), loose rocks, travel between stars.
+* Not yet: travel between stars.
 
 ## Worlds on moons (2026-12-19)
 
@@ -1210,7 +1210,7 @@ moon has a planet's values and `Orbit` (its planet, how far, how oval, how tilte
   suit's jets hold you down while you walk, and a jump lets go into free flight: off Phobos (3.2 m/s to leave, a jump is 5) for good, unless you push back
   (W A S D, Space, Shift). Double Space flies as always. Without air nothing slows a fall.
 * Without air the sunlight is white to the horizon and ends at once behind it. The middle of the side facing the planet is latitude 0, longitude 0.
-* Loose rocks under 200 m are in the lists only.
+* **Loose** ones (under 200 m) are bodies of plain cubes: see "Loose moons".
 
 ## To the Moon and back (2026-12-19)
 
@@ -1244,7 +1244,20 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
 * **The free camera** went at a speed that grew with the planet's size (250 times too fast on one of 300 km) and with the height over the sea (on a mountain 70 times too fast again). Now
   12 m/s near the ground anywhere, faster only with the height over what is below, and it starts and stops softly. The HUD shows its speed.
 * `--demotrip NAME --to Mars!,Earth [--from 414]`: a Starship flown there with no window and what it took; "!" lands. CP_PLAY `map=universe|near|system|NUMBER|Body,radii|off`.
-* Not yet: travel between stars, loose rocks under 200 m, rings. The planets of a star go round in one plane. Moons show from a planet's sphere on, not from between the planets.
+* Not yet: travel between stars, rings. The planets of a star go round in one plane. Moons show from a planet's sphere on, not from between the planets.
+
+## Loose moons (2026-12-20)
+
+Moons under 200 m in radius (70 to 200; `414:0:3:1`, 90 m, is the only moon of universe 414's home) are rocks of plain cubes, not the planets' round chunks. One can start on them, fly to
+them, land on them, dig through them and live in them (VESSELS.md section 65).
+
+* **A body of blocks**, as a vessel is, lying still in its own world: 3 million blocks at 90 m, 30 million at 191. It is ready in under a second, and only what is changed is saved.
+* **Everything works on it and in it** that works aboard a vessel: machines, cables, power, chests, farms. A cave closed with blocks holds air. TNT digs the same craters as in a planet's stone.
+* **Ores** lie in it from just under the dust, several times as thick as in a planet: iron, nickel and copper most.
+* **It hardly pulls** (0.001 to 0.004 m/s^2): you float. Close by and slow you are held along with it; W A S D, Space and Shift push, Ctrl harder, as outside a ship.
+* **Ships**: ORBIT page, FLY TO A MOON as to any other; then TOUCH DOWN ON IT, STOP BESIDE IT, FLY AWAY (P touches down). Phobos, Deimos and other moons too small to orbit go the same way.
+* **Building a ship there**: what is built on it is part of it. Put a decoupler under the ship, its arrow to the ship, sit down in it and press Space: it is let go.
+* Not yet: a ship cannot dock at a port built on one (it lands).
 
 ## The sky of every world (2026-12-19)
 

@@ -30,15 +30,15 @@ public static class VesselSave
                 ["ring"] = v.Ring is { } rg ? new JsonObject { ["n"] = rg.N, ["r"] = rg.Rout, ["layers"] = rg.T, ["width"] = rg.W, ["cx"] = rg.Cx, ["cy"] = rg.Cy, ["z0"] = rg.Z0, ["hull"] = rg.Hull, ["nose"] = rg.Nose, ["tip"] = rg.Tip } : null,
                 ["seams"] = v.Seams.Count == 0 ? null : new JsonArray(v.Seams.Select(sm => (JsonNode)new JsonObject { ["name"] = sm.Name, ["other"] = sm.Other, ["bearing"] = sm.HadBearing, ["touch"] = sm.Touch == null ? null : new JsonArray(sm.Touch.SelectMany(t => new[] { Signed((int)(t.cell >> 42)), Signed((int)((t.cell >> 21) & 0x1FFFFF)), Signed((int)(t.cell & 0x1FFFFF)), t.k }).Select(q => (JsonNode)q).ToArray()), ["cells"] = new JsonArray(sm.Cells.SelectMany(k => new[] { Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)) }).Select(q => (JsonNode)q).ToArray()) }).ToArray()),
                 ["engines"] = new JsonArray(v.Engines.Select(k => (JsonNode)new JsonArray(Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)))).ToArray()),
-                ["engine_groups"] = EngineGroups.Save(v),
+                ["engine_groups"] = EngineGroups.Save(v), ["rock"] = v.Rock != null ? true : null,
                 ["home"] = v.Home ? new JsonObject { ["band"] = v.HomeB, ["face"] = v.HomeF, ["x"] = v.HomeX, ["y"] = v.HomeY, ["z"] = v.HomeZ } : null,
             });
             using var ms = new MemoryStream();
             using (var gz = new GZipStream(ms, CompressionLevel.Fastest, true))
             using (var w = new BinaryWriter(new BufferedStream(gz, 1 << 16))) // buffered, the chunk arrays written whole (as the reader reads them)
             {
-                w.Write(Magic); w.Write(v.Chunks.Count);
-                foreach (var c in v.Chunks.Values)
+                var kept = v.Rock == null ? v.Chunks.Values.ToList() : v.Chunks.Values.Where(c => !c.Natural).ToList(); w.Write(Magic); w.Write(kept.Count); // (a loose moon: what was changed)
+                foreach (var c in kept)
                 {
                     w.Write(c.CX); w.Write(c.CY); w.Write(c.CZ);
                     w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.Ids.AsSpan()));
@@ -86,16 +86,24 @@ public static class VesselSave
         for (int got = 0; got < bytes.Length;) { int n = r.BaseStream.Read(bytes[got..]); if (n <= 0) throw new EndOfStreamException(); got += n; }
         if (!BitConverter.IsLittleEndian) for (int i = 0; i < a.Length; i++) a[i] = System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(a[i]);
     }
+    /// <summary>The changed chunks of a loose moon.</summary>
+    static void LoadMoon(Vessel v, string bf, Func<int, int> mapBlock, Func<BinaryReader, BlockEntity> readEntity)
+    {
+        using var r = new BinaryReader(new BufferedStream(new GZipStream(File.OpenRead(bf), CompressionMode.Decompress), 1 << 16)); if (r.ReadInt32() != Magic) return; int nc = r.ReadInt32(); var l = new List<(int x, int y, int z, ushort[] ids, ushort[] st)>(); var ents = new Dictionary<long, BlockEntity>();
+        for (int c = 0; c < nc; c++) { int cx = r.ReadInt32(), cy = r.ReadInt32(), cz = r.ReadInt32(); var ids = new ushort[4096]; ReadU16(r, ids); for (int i = 0; i < 4096; i++) ids[i] = (ushort)mapBlock(ids[i]); ushort[] st = null; if (r.ReadBoolean()) ReadU16(r, st = new ushort[4096]); l.Add((cx, cy, cz, ids, st)); }
+        int ne = r.ReadInt32(); for (int i = 0; i < ne; i++) { int x = r.ReadInt32(), y = r.ReadInt32(), z = r.ReadInt32(); var e = readEntity(r); if (e != null) ents[Vessel.CellKey(x, y, z)] = e; }
+        foreach (var c in l) v.Replace(c.x, c.y, c.z, c.ids, c.st, (x, y, z, id) => ents.TryGetValue(Vessel.CellKey(x, y, z), out var e) && e.BlockId == id ? e : null);
+    }
     public static void Load(string folder, Func<int, int> mapBlock, Func<BinaryReader, BlockEntity> readEntity)
     {
-        Vessels.Clear();
+        var moon = LooseMoon.Here; Vessels.Clear(); if (moon != null) moon = World.Moon.Make(); // (as it was before anybody came; then what was changed)
         string dir = Path.Combine(folder, "vessels"), jf = Path.Combine(dir, "vessels.json");
-        if (!File.Exists(jf)) return;
+        if (!File.Exists(jf)) { if (moon != null) Vessels.Add(moon); return; }
         var j = JsonNode.Parse(File.ReadAllText(jf));
         V3 Vec(JsonNode a) => a is JsonArray v ? new V3((double)v[0], (double)v[1], (double)v[2]) : new V3();
         foreach (var n in j["vessels"]?.AsArray() ?? new JsonArray())
         {
-            int id = (int)n["id"]; string bf = Path.Combine(dir, $"v.{id}.bin"); if (!File.Exists(bf)) continue;
+            int id = (int)n["id"]; string bf = Path.Combine(dir, $"v.{id}.bin"); if (n["rock"] is JsonNode) { if (moon != null && File.Exists(bf)) LoadMoon(moon, bf, mapBlock, readEntity); continue; } if (!File.Exists(bf)) continue;
             var v = new Vessel { Id = id, Name = (string)n["name"] ?? "Vessel " + id, Pos = Vec(n["pos"]), Ex = Vec(n["ex"]), Ey = Vec(n["ey"]), Ez = Vec(n["ez"]),
                                  Vel = Vec(n["vel"]), AngVel = Vec(n["ang_vel"]) };
             v.Asleep = n["asleep"] is JsonNode sl ? (bool)sl : true; v.Throttle = n["throttle"] is JsonNode th ? (double)th : 0; v.Sas = n["sas"] is not JsonNode sa || (bool)sa; v.HookDown = n["hook_down"] is JsonNode hd && (bool)hd; if (n["rotor_hold"] is JsonNode rh) { v.RotorHold = true; v.RotorAlt = (double)rh; }
@@ -129,6 +137,7 @@ public static class VesselSave
             foreach (var c in cells) v.Set(c.x, c.y, c.z, c.id, c.st, ents.TryGetValue(Vessel.CellKey(c.x, c.y, c.z), out var e) && e.BlockId == c.id ? e : null);
             Vessels.Add(v);
         }
+        if (moon != null) Vessels.Add(moon);
         if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
         LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject); if (j["moon_pilot"] is JsonObject mp) MoonPilot.Load(mp);
         LandingAutopilot.Abort(); LandingAutopilot.LoadPad(j["home_pad"]); LandingAutopilot.LoadPads(j["landing_pads"]); OrbitAutopilot.Load(j["orbit_autopilot"] as JsonObject);

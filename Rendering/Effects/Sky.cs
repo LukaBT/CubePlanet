@@ -20,7 +20,7 @@ public static class Sky
     public static double Space;
     public static void Coast(double seconds) { if (Space > 0) Orrery.Coast(seconds * Space); }
     /// <summary>Is the sun seen from world point p, the planet not in the way (its shadow is the cylinder behind it)?</summary>
-    public static bool Sunlit(V3 p) { if (Orrery.AtStar) return true; double b = M.Dot(p, SUN); return b > 0 || (p - SUN * b).Len > World.R; }
+    public static bool Sunlit(V3 p) { if (Orrery.AtStar || World.Rock) return true; /* (a loose moon's own blocks throw its shadow) */ double b = M.Dot(p, SUN); return b > 0 || (p - SUN * b).Len > World.R; }
     public static void SunVec() => Orrery.Season();
     /// <summary>The sun turned to an angle (on a moon: by the clock going on, or back, to when it stands there).</summary>
     public static void SetSun(double a) { if (Orrery.AtStar) return; if (!World.Planet.IsMoon) { SUNA = a; SunVec(); return; } SunVec(); for (int i = 0; i < 12; i++) { double off = Math.IEEERemainder(a - SUNA, 2 * Math.PI); Day += off / (2 * Math.PI); SunVec(); if (Math.Abs(off) < 1e-9) break; } }

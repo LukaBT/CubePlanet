@@ -150,7 +150,7 @@ public static class FastImpacts
             if (!held && j != 0)
             {
                 V3 J = d * (sign * Math.Min(Math.Abs(j), m * speed)), r = where - v.ToWorld(v.CoM); if (r.Len > v.BoundsRadius) r = r * (v.BoundsRadius / r.Len);
-                V3 dw = VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(v)), M.Cross(r, J)); if (dw.Len > 12) dw = dw * (12 / dw.Len); if (double.IsFinite(dw.X + dw.Y + dw.Z)) v.AngVel += dw; v.Vel += J / m;
+                V3 dw = VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(v)), M.Cross(r, J)); if (dw.Len > 12) dw = dw * (12 / dw.Len); if (double.IsFinite(dw.X + dw.Y + dw.Z)) v.AngVel += dw; v.Vel += J / m; if (v.Rock != null) v.Vel = v.AngVel = new V3(); /* (a loose moon stays where it is) */
             }
             v.Asleep = false; v.SleepT = v.SteadyT = 0; v.Home = false; v.Rail = null; if (gone.Count > 0) Explosions.Wreck(v, gone, false);
         }

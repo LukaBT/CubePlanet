@@ -2768,3 +2768,21 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 * **Measured** (Starship, 5,063 m/s at the start): Mars 1,594 said, 1,597 spent; home 1,158 and 1,146, landed 0.9 m from the place. Mercury 2,708, Venus 1,347, Jupiter 1,724 (long
   orbit), then Ganymede 2,334, Saturn 3,890, Uranus 3,367, Neptune 3,783. Down on Mars about 1,690, up again 1,020. In universe 414 to planet 4 and home: landed on the spot.
 * `SphereTest`, `PlanetTripTest`.
+
+## 65. Loose moons, and moons too small to orbit (2026-12-20)
+
+* **A vessel that never moves** (`Vessel.Rock`, `Worlds/LooseMoon.cs`), in the middle of a world without ground (`World.Rock`, also `World.Void`), so blocks, machines, rooms, power, light,
+  riding and ships' contacts are the vessels'. Its shape is the ground its picture in the sky is drawn from, taken once as a map of how far out it goes in every direction.
+* **Size**: a chunk nobody changed is `Natural`: its blocks are worked out from the map when something first looks into them, never saved, and passed over by what looks for machines, lamps or
+  water (`Vessel.Made`). 191 m, 29.7 million blocks: 0.7 s and 36 MB. Chunks dug empty are kept, or their ground would be there again after loading.
+* **Coming to a stop** (`MoonPilot.Come`): as fast as it can still brake from, and slower the longer the ship takes to turn; a miss is worked out along both ways round the planet and put
+  right by the engines while there is time to turn back for the braking. The nose stays within a few degrees of the braking, turns no faster than its wheels alone can stop, and the engines stay
+  lit while it comes back: steered hard by them and then shut off, a ship turned on by itself into the rock at 120 m/s.
+* **The last few hundred metres** (`Drift`) are the thrusters', except what holds the ship up: 900 t have thrusters that push 0.008 m/s^2 and Phobos pulls with 0.006, so the engines do that,
+  throttled far down. Where it would fall on the moon faster than 1.5 m/s it is held beside it till told otherwise.
+* **Touching down**: the flattest of the places near, on a rock on one of the six sides its cubes lie level to, on a lumpy moon anywhere on it. Over it first, higher than its highest
+  ground; then down at 0.2 to 2 m/s, and pressed on for 5 s, or the least bounce would carry the ship off.
+* **Measured** (Starship, 5,063 m/s at the start): to 414-0-3-1 754 m/s said, 752 spent; Phobos 259 and 260; Deimos 162 and 156; 414-0-2-1 3,787 and 3,823. Down leaning half a degree,
+  nothing broken, and out again into the planet's orbit.
+* **Found on the way**: a world without ground still had the planets' core of 96 m in its middle, unseen; nothing could be built on a rock's ground where it was inside it (`CoreCell`).
+* `LooseMoonTest`.

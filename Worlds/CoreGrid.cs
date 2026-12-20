@@ -13,6 +13,7 @@ public static class CoreGrid
     public static long cKey(int a, int b, int c) => -(1 + (((a + 4) * 8 + (b + 4)) * 8 + (c + 4)));
     public static int CoreCell(int i, int j, int k)
     {
+        if (World.Void) return 0; // (no planet: a loose moon had a core inside it that nobody saw, and nothing could be built on its ground)
         if (i < -128 || i > 127 || j < -128 || j > 127 || k < -128 || k > 127) return 0;
         if (coreEd.TryGetValue(cEk(i, j, k), out ushort e)) return e;
         double x = i + .5, y = j + .5, z = k + .5;

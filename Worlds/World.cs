@@ -26,6 +26,8 @@ public static class World
     public static PlanetDef Planet = new();
     /// <summary>No ground here: round a giant or a star (PlanetDef.NoGround). Nothing but ships, the sky and gravity.</summary>
     public static bool Void;
+    /// <summary>The world of a loose moon: empty but for it, a body of blocks in the middle (<see cref="LooseMoon"/>).</summary>
+    public static bool Rock; public static LooseMoon Moon;
     public static int bandOf(double r) => 31 - BitOperations.LeadingZeroCount((uint)Math.Floor(r / CORE));
 
     public static bool Started;
@@ -55,20 +57,23 @@ public static class World
         var sw = System.Diagnostics.Stopwatch.StartNew(); Orrery.Make(planet ?? PlanetDef.Earth(radius, seed)); var maps = Orrery.Bake(out int layers); if (Program.Bench > 0) Console.WriteLine($"SKY {Orrery.Bodies.Count} bodies, {Orrery.Bodies.Count(b => b.Map >= 0)} maps drawn in {sw.ElapsedMilliseconds} ms"); var drawn = Orrery.Bodies.Where(b => b.Map >= 0).Select(b => (b.Def, b.Map, b.Colour)).ToList(); Gpu.SetSky(maps, layers); // (before the world's own ground: the generator makes one at a time)
         InitWorldData(radius, seed, terrain, planet); foreach (var (d, map, c) in drawn) if (Orrery.Bodies.Find(b => b.Def.Name == d.Name) is { } b) { b.Map = map; b.Colour = c; }
         MakeAtmosphereResources(); SetHour(9);
-        Started = true; P.ready = true; if (P.on) ToPlayer();
+        Started = true; P.ready = true; if (P.on) ToPlayer(); if (P.on && Void) { P.space = true; P.vel = new V3(); P.rail = null; } // (nothing to stand on: floating)
     }
     /// <summary>World parameters, bands and spawn point only (no GPU): shared by InitWorld and the headless world fingerprint.</summary>
     /// <param name="planet">terrain version 3: the planet; none: Earth, at this radius.</param>
     public static void InitWorldData(double radius, int seed, int terrain = TerrainTests, PlanetDef planet = null, bool sky = false)
     {
-        Void = planet is { NoGround: true } && !sky; if (Void) terrain = 3; if (terrain < 3) planet = null; Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
+        Rock = planet is { IsMoon: true, Shape: MoonShape.Rock } && !sky; Void = Rock || planet is { NoGround: true } && !sky; Moon = null; if (Void) terrain = 3; if (terrain < 3) planet = null; Planet = planet ?? PlanetDef.Earth(radius, seed); bool home = planet == null || planet.IsEarth; if (planet != null) { radius = planet.Base; seed = planet.Seed; }
         PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity * (planet.IsMoon ? Math.Pow(planet.GameRadius / Math.Round(planet.Base), 2) : 1); Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
         TerrainV = terrain; R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
         double rr0 = R / 1200; BSC = Math.Max(1, Math.Sqrt(rr0)); LSC = Math.Max(1, Math.Pow(rr0, .3)); LCN = R <= 1000 ? R * .9 : 900 * Math.Pow(R / 1000, .85);
         HS = R <= 1200 ? Math.Max(.4, R / 1000) : Math.Min(2.5, 1.2 * Math.Pow(rr0, .2)); OD = 24 * Math.Max(1, HS); HMAX = Math.Ceiling(96 * HS + 12); MH = 70 * HS; HA = Math.Acos(R / (R + HMAX)) + .02; DEP = Math.Max(48, R - CORE);
         if (Void)
         {   // (no bands, so no chunk anywhere; "ground" at its radius: a giant's clouds, a star's face)
-            HMAX = 100; DEP = 48; BC = OUTER = 0; bands.Clear(); lodDelta = 1e-3; spd = 1; Hydrology.Clear(); Orrery.Make(Planet); V3 out0 = M.Nrm(new V3(.3, .2, 1)); C.x = out0.X * R * 1.5; C.y = out0.Y * R * 1.5; C.z = out0.Z * R * 1.5; C.u = out0; C.f = M.Nrm(M.Cross(out0, new V3(0, 1, 0))); return;
+            if (Rock) { PlanetTerrain.Make(Planet, true); Void = false; Moon = new LooseMoon(Planet); Void = true; R = Math.Round(Planet.GameRadius); PlanetBody.Surface = Planet.Gravity; } // (its ground from the generator, as its picture is)
+            HMAX = 100; DEP = 48; BC = OUTER = 0; bands.Clear(); lodDelta = 1e-3; spd = 1; Hydrology.Clear(); Orrery.Make(Planet); V3 out0 = M.Nrm(new V3(.3, .2, 1)); C.x = out0.X * R * 1.5; C.y = out0.Y * R * 1.5; C.z = out0.Z * R * 1.5; C.u = out0; C.f = M.Nrm(M.Cross(out0, new V3(0, 1, 0)));
+            if (Rock) { foreach (var old in Vessels.All.Where(v => v.Rock != null).ToList()) Vessels.Remove(old); Vessels.Add(Moon.Make()); var (at, up) = Moon.Begin(); V3 eye = at + up * PlayerPhysics.EYE, e = M.Nrm(M.Cross(new V3(0, 1, 0), up)); C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.u = up; C.f = M.Nrm(M.Cross(up, e) - up * .35); }
+            return;
         }
         if (terrain >= 3) { PlanetTerrain.Make(Planet, sky); HMAX = PlanetTerrain.Top; HA = Math.Acos(R / (R + HMAX)) + .02; if (sky) return; } // (sky: only to draw it as it looks from another world, Orrery.Bake)
         Orrery.Make(Planet);

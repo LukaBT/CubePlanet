@@ -12,13 +12,17 @@ namespace CubePlanet;
 /// <para><b>To another planet</b>: every day of leaving till the two planets stand to each other as now again, and every reasonable time of flight, are tried, each from
 /// every place of the orbit (the cheapest way out also depends on how its orbit lies to the way it has to leave in). The burn gives it the speed that is left when it
 /// is out of its planet's sphere; what goes wrong in it is put right on the way round the star.</para>
+/// <para><b>To a moon nothing can orbit</b> (<see cref="Tiny"/>: Phobos, the loose moons): it meets it instead, as it would a station: aimed at the moon itself, braked against it to a
+/// stop a little way off. There it can touch down (tail first on a flat place, by its thrusters) or fly away again (VESSELS.md section 65).</para>
 /// <para><b>Arriving</b> (its world changes on the way: <see cref="Travel"/>): the lowest point is set right far out, where it costs next to nothing, and there it
 /// brakes into a round orbit. Between burns it coasts on rails, at any time warp.</para>
 /// </summary>
 public static class MoonPilot
 {
-    public const int Leaving = 0, Wait = 1, Burning = 2, Coast = 3, Arriving = 4, Braking = 5, Done = 6, Failed = 7;
-    static readonly string[] names = { "LEAVING", "WAITING FOR THE BURN", "BURNING", "ON ITS WAY", "ARRIVING", "BRAKING INTO ORBIT", "ARRIVED", "FAILED" };
+    public const int Leaving = 0, Wait = 1, Burning = 2, Coast = 3, Arriving = 4, Braking = 5, Done = 6, Failed = 7, Meeting = 8, Away = 9, Moving = 10, Settling = 11, Hold = 12;
+    /// <summary>Is it standing still beside a moon whose pull it has to be held against?</summary>
+    public static bool Holding => V != null && Phase == Hold;
+    static readonly string[] names = { "LEAVING", "WAITING FOR THE BURN", "BURNING", "ON ITS WAY", "ARRIVING", "BRAKING INTO ORBIT", "ARRIVED", "FAILED", "COMING UP TO IT", "FLYING AWAY", "GOING OVER THE PLACE", "TOUCHING DOWN", "HOLDING BESIDE IT" };
     public static Vessel V; static int id; public static int Phase = Done; public static double Clock; public static string State = ""; public static readonly List<string> Log = new();
     /// <summary>The body it flies to (its name) and the height of the orbit wanted there (m).</summary>
     public static string To = ""; public static double Height; public static Way Plan; static double planAt, least, fixAt, began, brake0; static int fixes; static Separation leave;
@@ -35,7 +39,10 @@ public static class MoonPilot
     static double Lead(Vessel v) => OrbitAutopilot.Lead(v) * 1.6 + 40;
     static double MuOf(PlanetDef m) => m.Gravity * m.GameRadius * m.GameRadius;
     /// <summary>The height of the orbit it makes round a body unless told otherwise: well over its mountains or its air.</summary>
-    public static double Usual(PlanetDef d) => d.Bar >= Atmosphere.Vacuum ? Math.Max(d.GameRadius * .3, Math.Max(3000, d.Mountains * d.High * 1.5)) : Math.Max(d.GameRadius * .2, d.Mountains * d.High * 1.5 + 2500);
+    public static double Usual(PlanetDef d) => Tiny(d) ? d.GameRadius * .45 + 120 : d.Bar >= Atmosphere.Vacuum ? Math.Max(d.GameRadius * .3, Math.Max(3000, d.Mountains * d.High * 1.5)) : Math.Max(d.GameRadius * .2, d.Mountains * d.High * 1.5 + 2500);
+
+    /// <summary>Is a moon too small to orbit: its sphere of influence hardly reaches over its ground?</summary>
+    public static bool Tiny(PlanetDef d) => d.IsMoon && d.GameReachKm * 1000 < d.GameRadius * 3;
 
     // ---------- mathematics
     /// <summary>The velocities at two places between which a body falls in a given time (Lambert's problem, less than once round), going round the way n turns;
@@ -99,7 +106,9 @@ public static class MoonPilot
         const int Places = 40; double[] share = Orrery.AtStar ? Wide : new[] { .5, .62, .75, .88, 1, 1.15 }; int N = (int)Math.Clamp(ahead / (per / Places), Orrery.AtStar ? 300 : 1, 40000); var best = new (double c, double t, double f)[N]; double stepT = ahead / N;
         Parallel.For(0, N, i => { double t = lead + i * stepT; best[i] = (1e9, t, 0); foreach (double s in share) { double c = Cost(t, hoh * s); if (c < best[i].c) best[i] = (c, t, hoh * s); } }); var (c0, t0, f0) = best.MinBy(q => q.c); if (c0 > 1e8) return null;
         for (double dt = stepT / 2, df = hoh * .06; dt > .2; dt *= .6, df *= .6) foreach (var (a, b) in new[] { (dt, 0.0), (-dt, 0), (0, df), (0, -df), (dt, df), (-dt, -df), (dt, -df), (-dt, df) }) if (t0 + a >= lead && Cost(t0 + a, f0 + b) is var c && c < c0) { c0 = c; t0 += a; f0 += b; }
-        var (p0, w0) = Kepler.Propagate(r, v, Mu, t0); return Aimed(moon, p0, w0, t0, t0 + f0, low, n);
+        var (p0, w0) = Kepler.Propagate(r, v, Mu, t0);
+        if (Tiny(moon.Def)) { V3 at = MoonAt(t0 + f0, out V3 mv); if (Lambert(p0, at, f0, Mu, n) is not { } l) return null; double meet = (l.v2 - mv).Len; return new Way { T = t0, Arrive = t0 + f0, R1 = p0, V1 = l.v1, Aim = at, Dv = (l.v1 - w0).Len, Brake = meet, Far = meet }; }
+        return Aimed(moon, p0, w0, t0, t0 + f0, low, n);
     }
     /// <summary>The way from r (there at from s from now, moving with v) that passes a moon at radius low about arrive s from now: aimed so far beside it that its pull
     /// takes it there.</summary>
@@ -175,25 +184,25 @@ public static class MoonPilot
     public static Verdict Look(Vessel v, SkyBody moon, double height, double have, bool wide = false)
     {
         var res = new Verdict { Have = have }; Verdict No(string why) { res.Why = why; return res; } var body = moon?.Def ?? World.Planet.Round?.Planet; if (body == null) return No("NOWHERE TO GO FROM HERE"); if (World.Planet.IsMoon && moon != null) return No($"FLY BACK TO {World.Planet.Round.Planet.Name.ToUpperInvariant()} FIRST");
-        if (OrbitAutopilot.OnGround(v)) return No("FLY INTO AN ORBIT FIRST"); if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return No("THIS VESSEL HAS NO ENGINES"); if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
+        if (moon == null && Tiny(World.Planet)) return No("IT HARDLY PULLS: JUST FLY AWAY FROM IT"); if (OrbitAutopilot.OnGround(v)) return No("FLY INTO AN ORBIT FIRST"); if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return No("THIS VESSEL HAS NO ENGINES"); if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
         V3 r = v.ToWorld(v.CoM); var s = Kepler.Shape(r, v.Vel, Mu); if (s.e >= 1) return No("IT IS NOT IN AN ORBIT"); if (s.peri < World.R + LaunchAutopilot.AirTop) return No("ITS ORBIT COMES DOWN: MAKE IT HIGHER FIRST"); if (s.apo > Travel.Reach(World.Planet) * .9) return No("ITS ORBIT IS TOO WIDE: MAKE IT SMALLER FIRST");
         double low = body.GameRadius + height, lead = Lead(v) + 30; res.Way = Find(moon, r, v.Vel, low, lead); if (res.Way == null) return No("NO WAY THERE FOUND");
         // a long weak burn costs more than a short strong one: it goes on while the ship is already past the best place (measured: 14 % more over a seventh of the way round)
         double Weak(double dv, double r0, double mu) { double turn = OrbitAutopilot.BurnTime(v, dv) / Math.Sqrt(r0 * r0 * r0 / mu); return dv * (1 + .18 * turn * turn); } double Need() => Weak(res.Way.Dv, r.Len, Mu) + Weak(res.Way.Brake, low, MuOf(body)) + res.Way.All * .03 + 15; double need = Need();
-        if (need > have || wide) { double apo = LongApo(body, low), far = moon == null ? 0 : res.Way.Far, cheap = moon == null ? Math.Sqrt(2 * MuOf(body) * (1 / low - 1 / (World.Planet.Round.GameKm * 1000 + low))) - Math.Sqrt(2 * MuOf(body) * (1 / low - 1 / (low + apo))) : BrakeFrom(far, low, MuOf(body), apo); if (cheap < res.Way.Brake) { res.Way.Brake = Math.Max(0, cheap); res.Way.Apo = apo; need = Need(); } } // (no round orbit then: a long one)
+        if ((need > have || wide) && !Tiny(body)) { double apo = LongApo(body, low), far = moon == null ? 0 : res.Way.Far, cheap = moon == null ? Math.Sqrt(2 * MuOf(body) * (1 / low - 1 / (World.Planet.Round.GameKm * 1000 + low))) - Math.Sqrt(2 * MuOf(body) * (1 / low - 1 / (low + apo))) : BrakeFrom(far, low, MuOf(body), apo); if (cheap < res.Way.Brake) { res.Way.Brake = Math.Max(0, cheap); res.Way.Apo = apo; need = Need(); } } // (no round orbit then: a long one)
         if (need > have) return No($"{need - have:0} M/S SHORT"); // (a burn that takes a while costs a little more than one made at once; the course put right on the way)
          double burn = OrbitAutopilot.BurnTime(v, Math.Max(res.Way.Dv, res.Way.Brake)); if (!Orrery.AtStar && burn > s.period * .2) return No($"ITS ENGINES ARE TOO WEAK: A BURN WOULD TAKE {FlightData.Time(burn)}"); res.Ok = true; return res;
     }
 
     // ---------- flying
     /// <summary>The longest tick (s): long while it only coasts.</summary>
-    public static double MaxDt => V == null ? double.PositiveInfinity : Phase switch { Wait => Math.Clamp((planAt + Plan.T - Clock - OrbitAutopilot.BurnTime(V, Plan.Dv) / 2 - Lead(V)) / 2, .1, Longest), Coast or Arriving => Math.Clamp((fixAt - Clock - Lead(V)) / 2, .1, Longest), _ => .1 };
+    public static double MaxDt => V == null ? double.PositiveInfinity : Phase switch { Wait => Math.Clamp((planAt + Plan.T - Clock - OrbitAutopilot.BurnTime(V, Plan.Dv) / 2 - Lead(V)) / 2, .1, Longest), Coast or Arriving => Math.Clamp((Math.Min(fixAt - Lead(V), Phase == Coast ? meetAt : 1e18) - Clock) / 2, .1, Longest), _ => .1 };
     /// <summary>(Round a planet the moons move on meanwhile; between planets nothing does that matters.)</summary>
-    static double Longest => Orrery.AtStar || Phase == Wait && Plan?.T > 86400 * 5 ? 50000 : 600; static double longApo;
+    static double Longest => Orrery.AtStar || Phase == Wait && Plan?.T > 86400 * 5 ? 50000 : 600; static double longApo, meetAt = 1e18;
     public static bool Start(Vessel v, SkyBody moon, double height, out string why, bool wide = false)
     {
         var look = Look(v, moon, height, LaunchAutopilot.DvLeft(v, true), wide); if (!look.Ok) { why = look.Why; return false; } DockAutopilot.Yield(v); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (VesselDocking.Assist == v) VesselDocking.StopAssist();
-        V = v; id = v.Id; To = (moon?.Def ?? World.Planet.Round.Planet).Name; Height = height; longApo = look.Way.Apo; Plan = look.Way; planAt = Clock = began = 0; fixes = 0; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; if (v.Engines.Count == 0) VesselSplit.Light(v); leave = Separation.For(v);
+        V = v; id = v.Id; To = (moon?.Def ?? World.Planet.Round.Planet).Name; Height = height; longApo = look.Way.Apo; meetAt = 1e18; Plan = look.Way; planAt = Clock = began = 0; fixes = 0; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; if (v.Engines.Count == 0) VesselSplit.Light(v); leave = Separation.For(v);
         Note($"to {To}: {Plan.Dv:0} m/s in {FlightData.Time(Plan.T)}, there in {FlightData.Time(Plan.Arrive)}, {Plan.Brake:0} m/s to stay"); Go(leave != null ? Leaving : Wait); why = $"Flying to {To}: arrives in {FlightData.Time(Plan.Arrive)} (time warp: . and ,)"; return true;
     }
     public static void Abort() { if (V != null) Quiet(V); V = null; id = 0; Plan = null; Phase = Done; State = ""; }
@@ -207,6 +216,8 @@ public static class MoonPilot
     static bool passing;
     /// <summary>The world has changed round it (Travel): it is there, or somewhere it did not mean to go.</summary>
     internal static void Arrived() { if (id == 0) return; V = Vessels.ById(id); if (V == null) { id = 0; return; } passing = false;
+        if (Phase == Away) { string from = To; Quiet(V); V = null; id = 0; Plan = null; Go(Done); State = "OUT IN THE ORBIT ROUND " + World.Planet.Name.ToUpperInvariant(); return; }
+        if (World.Planet.Name == To && Tiny(World.Planet)) { Plan = null; if (Phase != Meeting) Go(Meeting); return; }
         if (World.Planet.Name != To)
         {
             if (Plan == null || Goal == null && !World.Planet.IsMoon) { Fail("came to " + World.Planet.Name); return; } // (through the sphere of a moon on the way: out of it again by itself; round the star: on to the planet)
@@ -221,6 +232,73 @@ public static class MoonPilot
     {
         V3 n = M.Nrm(M.Cross(r, v)); double mg = MuOf(g.Def), best = left, c0 = 1e9; for (int i = -60; i <= 60; i++) { double t = left * (1 + i * .0035); var f = Orrery.Of(g, t); if (Level(r, v, f.At, t, Mu, n) is not { } l) continue; double c = (l.v1 - v).Len + BrakeFrom((l.v2 - f.Vel).Len, low, mg, longApo); if (c < c0) { c0 = c; best = t; } } return best;
     }
+    // ---------- a moon nothing can orbit
+    static V3 spot, spotUp; static double calm; static bool pushing;
+    static V3 Local(Vessel v, V3 w) => new(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez));
+    /// <summary>How far its tail (legs out) is under its middle.</summary>
+    static double Below(Vessel v) => v.CoM.Y - v.SMinY + 3;
+    /// <summary>What its thrusters that still have propellant push along +x, -x, +y, -y, +z, -z (N).</summary>
+    static double[] Pushes(Vessel v) { var f = new double[6]; foreach (var e in VesselPhysics.Get(v).Engines) if (e.D.Rcs && !e.Out) { f[0] += e.D.ThrustVac * Math.Max(0, e.Dir.X); f[1] += e.D.ThrustVac * Math.Max(0, -e.Dir.X); f[2] += e.D.ThrustVac * Math.Max(0, e.Dir.Y); f[3] += e.D.ThrustVac * Math.Max(0, -e.Dir.Y); f[4] += e.D.ThrustVac * Math.Max(0, e.Dir.Z); f[5] += e.D.ThrustVac * Math.Max(0, -e.Dir.Z); } return f; }
+    /// <summary>Has it thrusters that push every way?</summary>
+    static bool Thrusters(Vessel v) => Pushes(v).Min() / v.Mass > .002;
+    /// <summary>Moved by its thrusters by a change of speed, its nose held to up, and held up against the pull of the moon it is at. What pushes up more than half as hard as they can, its
+    /// engines do, throttled down as far as it takes: the thrusters of 900 t push hardly harder than Phobos pulls, and emptied their tanks on its ground without getting off it.</summary>
+    static void Drift(Vessel v, V3 dv, V3 up)
+    {
+        double off = LaunchAutopilot.Aim(v, up), full = LaunchAutopilot.MaxThrust(v); v.Throttle = 0; var f = Pushes(v); V3 l = Local(v, dv), g = Tiny(World.Planet) ? Local(v, VesselPhysics.GravityAt(v.ToWorld(v.CoM)) * -1) : new V3();
+        double P(double d, double g, int k) { double a = (Math.Abs(d) < .03 ? 0 : d * 2) + (Math.Abs(d) < .03 && Math.Abs(g) < .003 ? 0 : g); return Math.Clamp(a * v.Mass / Math.Max(1, f[a > 0 ? k : k + 1]), -1, 1); }
+        double y = P(l.Y, g.Y, 2), push = (l.Y * 2 + g.Y) * v.Mass; if (y > .5 && full > 0 && off < (VesselPhysics.Last.Contacts > 0 ? .7 : .35)) { v.Throttle = Math.Min(1, push / full); y = 0; } v.Trans = new V3(P(l.X, g.X, 0), y, P(l.Z, g.Z, 4));
+    }
+    /// <summary>A change of speed by its engines: the nose to it, then as much push as takes it off in a moment. It turns no faster than its wheels alone can stop again, and its engines stay
+    /// lit while the nose comes back: steered hard by them and then shut off, a ship turned on by itself, and into the rock at 120 m/s.</summary>
+    static void Shove(Vessel v, V3 dv)
+    {
+        v.Trans = new V3(); double ang = Math.Acos(Math.Clamp(M.Dot(v.Ey, M.Nrm(dv)), -1, 1)), flip = LaunchAutopilot.FlipTime(v), off = LaunchAutopilot.Aim(v, dv, Math.Min(.5, Math.Sqrt(16 * Math.PI / (flip * flip) * .5 * Math.Max(ang, .1)))), f = LaunchAutopilot.MaxThrust(v);
+        if (f <= 0 && v.Engines.Count == 0) VesselSplit.Light(v); v.Throttle = f > 0 && off < (v.Throttle > 0 ? .45 : .12) ? Math.Min(1, dv.Len * v.Mass / (f * .5)) : 0;
+    }
+    /// <summary>Comes to a stop at a place that moves with velocity with (a step of it): as fast as it can still brake from, coasting as long as it comes on fast enough; its nose away
+    /// from what it comes up to (away), ready to brake. True: there, at rest.
+    /// <para>What is sideways its engines take off while there is time to turn for it and back, and after that along with the braking; the thrusters only do the last of it, as fast as they
+    /// can stop. (By thrusters all the way 900 t emptied their tanks and went past; the nose on every little thing sideways was never where the braking needed it.)</para></summary>
+    static bool Come(Vessel v, V3 to, V3 with, V3 away, out double off, out double speed, V3? miss = null)
+    {
+        V3 r = v.ToWorld(v.CoM), d = to - r, rel = v.Vel - with; off = d.Len; speed = rel.Len; if (off < 12 && speed < .2) { Quiet(v); pushing = false; return true; }
+        double a = 10 / Math.Max(1e-3, OrbitAutopilot.BurnTime(v, 10)), turn = OrbitAutopilot.Lead(v); V3 n = off > .01 ? d / off : away; double far = Math.Max(0, off - 6), on = M.Dot(rel, n), most = Math.Sqrt(2 * a * .45 * far), rcsA = Pushes(v).Min() / v.Mass; bool rcs = rcsA > .002;
+        most = Math.Min(most, far / (turn * .15) + .4); if (rcs && M.Dot(n, away) < -.9) rcsA = Math.Max(rcsA, Math.Min(.25, a * .2)); /* (straight down on it the engines brake) */ if (rcs) most = Math.Min(most, .3 + Math.Sqrt(rcsA * far) + Math.Max(0, far - 150) * .04); double near = Math.Min(most, Math.Clamp(off / 150, .4, 12)); V3 aside = rel - n * on; bool brake = on > most;
+        if (Loud && (int)(Clock / 10) != (int)((Clock - .1) / 10)) Console.WriteLine($"MOONPILOT   {Clock:0} s, {off:0.0} m to go, {on:0.00} m/s towards (at most {most:0.00}), {aside.Len:0.00} sideways, {(pushing ? "pushing" : "coasting")}, throttle {v.Throttle:0.00}, thrusters {v.Trans.Len:0.00} of {rcsA * 1000:0} mm/s2, nose {Math.Acos(Math.Clamp(M.Dot(v.Ey, away), -1, 1)) * 57.3:0} deg from away, contacts {VesselPhysics.Last.Contacts}, mass {v.Mass / 1000:0} t, turning {v.AngVel.Len * 57.3:0.00} deg/s, stick {v.Pitch:0.00} {v.Yaw:0.00} {v.Roll:0.00}, engines {v.Engines.Count} lit {VesselPhysics.Get(v).Engines.Count(e => !e.D.Rcs && e.Out)} dry, {LaunchAutopilot.DvLeft(v, true):0} m/s left");
+        if (speed > 12 || off > 800)
+        {   // far off: the engines. Braking, till it is a little slower than it need be, the push never far from straight against its way
+            if (brake) pushing = true; else if (on < most * .8) pushing = false;
+            if (pushing && on > 0) { double take = Math.Max(.5, on - most * .78); V3 side = aside.Len > take * .08 ? aside * (take * .08 / aside.Len) : aside; /* (a few degrees at most: the nose has to stay where the braking is) */ Shove(v, n * -take - side); return false; }
+            double till = on > 1 ? (off - on * on / (.9 * a)) / on : 1e9; V3 wide = miss ?? aside; if (wide.Len > Math.Max(.3, speed * .003) && till > turn * 2.2) { Shove(v, wide * -1); return false; } if (on < near * .8) { Shove(v, n * (near - on) - aside); return false; }
+            v.Throttle = 0; v.Trans = new V3(); LaunchAutopilot.Aim(v, speed > 4 ? rel * -1 : away); return false;
+        }
+        V3 want = n * Math.Clamp(on, near, most), dv = want - rel; double slack = Math.Max(.1, want.Len * .04); if (dv.Len > slack) pushing = true; if (dv.Len < slack * .35) pushing = false;
+        if (!pushing) { v.Throttle = 0; v.Trans = new V3(); LaunchAutopilot.Aim(v, away); return false; } if (!rcs) Shove(v, dv); else Drift(v, dv, away); return false;
+    }
+    static bool Take(Vessel v, int phase, out string why)
+    {
+        why = null; if (!Tiny(World.Planet)) { why = "only at a moon too small to orbit"; return false; } if (VesselPhysics.Get(v).Engines.All(e => e.D.Rcs)) { why = "this vessel has no engines"; return false; } if (v.Rock != null) { why = "this is the moon itself: let go of it first (Space)"; return false; }
+        DockAutopilot.Yield(v); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (AirlessPilot.V == v) AirlessPilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (VesselDocking.Assist == v) VesselDocking.StopAssist();
+        V = v; id = v.Id; To = World.Planet.Name; Height = Usual(World.Planet); Plan = null; Clock = began = 0; fixes = 0; meetAt = 1e18; pushing = false; least = double.MaxValue; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; leave = null; if (v.Engines.Count == 0) VesselSplit.Light(v); v.Throttle = 0; Go(phase); return true;
+    }
+    /// <summary>Away from a moon nothing can orbit, out into the orbit round its planet.</summary>
+    public static bool FlyAway(Vessel v, out string why) { if (!Take(v, Away, out why)) return false; To = World.Planet.Round.Planet.Name; v.Asleep = false; LandingLegBehavior.SetAll(v, false); why = $"Away from {World.Planet.Name}: {Travel.Reach(World.Planet) / 1000:0} km out you orbit {To}"; return true; }
+    /// <summary>To a stop a little way off it.</summary>
+    public static bool StandOff(Vessel v, out string why) { if (!Take(v, Meeting, out why)) return false; v.Asleep = false; why = $"To a stop {Height:0} m off {To}"; return true; }
+    /// <summary>Down onto it: the flattest place near where the ship is.</summary>
+    public static bool TouchDown(Vessel v, out string why)
+    {
+        if (!Thrusters(v)) { why = "it takes thrusters (RCS) that push every way"; return false; } V3 u = M.Nrm(v.ToWorld(v.CoM)); (V3, V3)? s = null;
+        if (World.Moon is { } m) s = m.Flat(LooseMoon.Here, u, v); else
+        {   // the nearest there is, all round it: a lumpy one is steep nearly everywhere
+            string none = null; foreach (var w in Enumerable.Range(0, 60).Select(i => { double y = 1 - (2 * i + 1) / 60.0, a = i * 2.39996, c = Math.Sqrt(1 - y * y); return new V3(c * Math.Cos(a), y, c * Math.Sin(a)); }).OrderByDescending(w => M.Dot(w, u)).Prepend(u)) { var l = LandingSite.Find(OrbitPlan.Lat(w), OrbitPlan.Lon(w)); none ??= l.Why; if (l.Ok) { s = (l.Top, M.Nrm(l.Top)); break; } }
+            if (s == null) { why = "no flat place found on it: " + none?.ToLowerInvariant(); return false; }
+        }
+        if (s is not { } q) { why = "no flat place found near here"; return false; }
+        if (!Take(v, Moving, out why)) return false; (spot, spotUp) = q; v.Asleep = false; why = $"Down onto {To}: {(spot - v.ToWorld(v.CoM)).Len:0} m to the place"; return true;
+    }
+
     /// <summary>One step of a burn to a velocity wanted. False: done.</summary>
     static bool Burn(Vessel v, V3 want, double most, double done = .12)
     {
@@ -248,10 +326,42 @@ public static class MoonPilot
                 }
             case Coast:
                 {
-                    double left = (Plan != null ? planAt + Plan.Arrive : Clock) - Clock; State = $"ON ITS WAY TO {To.ToUpperInvariant()}: THERE IN {FlightData.Time(Math.Max(0, left))}"; if (left < -40000) { Fail($"went past {To}"); return; } if (Clock < fixAt - Lead(v)) { Quiet(v); return; }
-                    if (passing || Goal is not { } g || !Travel.Moons.Contains(g)) { Quiet(v); return; } if (least == double.MinValue) { if (Orrery.AtStar && fixes == 0) { left = Retimed(g, r, vel, left, g.Def.GameRadius + Height); planAt = Clock; Plan.Arrive = left; } if (Aimed(g, r, vel, 0, left, g.Def.GameRadius + Height, M.Nrm(M.Cross(r, vel))) is { } w) Plan.Aim = w.Aim; least = double.MaxValue; began = Clock; }
-                    V3 want = (Orrery.AtStar ? Level(r, vel, Plan.Aim, left, Mu, M.Nrm(M.Cross(r, vel))) : Lambert(r, Plan.Aim, left, Mu, M.Nrm(M.Cross(r, vel))))?.v1 ?? vel; if ((want - vel).Len > .15 && (want - vel).Len < (Orrery.AtStar ? 500 : 60)) { if (Clock < fixAt) { LaunchAutopilot.Aim(v, want - vel); least = double.MaxValue; began = Clock; return; } if (Burn(v, want, 900, .04)) return; }
+                    double left = (Plan != null ? planAt + Plan.Arrive : Clock) - Clock; State = $"ON ITS WAY TO {To.ToUpperInvariant()}: THERE IN {FlightData.Time(Math.Max(0, left))}"; if (left < -40000) { Fail($"went past {To}"); return; } if (!passing && Goal is { } tg && Tiny(tg.Def) && Travel.Moons.Contains(tg))
+                    {   // (it takes its whole speed off before it is there: from so long before)
+                        double rel = (vel - Orrery.Here().In(Orrery.Of(tg).Vel)).Len; meetAt = Clock + left - OrbitAutopilot.BurnTime(v, rel) * .8 - OrbitAutopilot.Lead(v) * 3.5 - 30; /* (time to put right what is sideways, turn, and brake) */ if (Clock >= meetAt) { Quiet(v); Go(Meeting); return; }
+                    }
+                    if (Clock < fixAt - Lead(v)) { Quiet(v); return; }
+                    if (passing || Goal is not { } g || !Travel.Moons.Contains(g)) { Quiet(v); return; }
+
+                    if (least == double.MinValue) { if (Orrery.AtStar && fixes == 0) { left = Retimed(g, r, vel, left, g.Def.GameRadius + Height); planAt = Clock; Plan.Arrive = left; } if (!Tiny(g.Def) && Aimed(g, r, vel, 0, left, g.Def.GameRadius + Height, M.Nrm(M.Cross(r, vel))) is { } w) Plan.Aim = w.Aim; least = double.MaxValue; began = Clock; }
+                    V3 want = (Orrery.AtStar ? Level(r, vel, Plan.Aim, left, Mu, M.Nrm(M.Cross(r, vel))) : Lambert(r, Plan.Aim, left, Mu, M.Nrm(M.Cross(r, vel))))?.v1 ?? vel; if ((want - vel).Len > .15 && (want - vel).Len < (Orrery.AtStar ? 500 : 150)) { if (Clock < fixAt) { LaunchAutopilot.Aim(v, want - vel); least = double.MaxValue; began = Clock; return; } if (Burn(v, want, 900, .04)) return; }
                     Quiet(v); Note($"course right to {(want - v.Vel).Len:0.00} m/s; {LaunchAutopilot.DvLeft(v):0} m/s left"); fixAt = ++fixes < 3 ? Clock + left * .4 : 1e12; least = double.MinValue; return;
+                }
+            case Meeting:
+                {
+                    var g = Goal; bool there = World.Planet.Name == To; if (!there && g == null) { Fail($"lost {To}"); return; } var d = there ? World.Planet : g.Def; var f = there ? default : Orrery.Of(g); var here = Orrery.Here(); V3 at = there ? new V3() : here.In(f.At), gv = there ? new V3() : here.In(f.Vel), to = M.Nrm(r - at) * (d.GameRadius + Height) + at;
+                    V3? miss = null; { V3 d0 = to - r; double on = M.Dot(vel - gv, M.Nrm(d0)); if (!there && on > 5) { double t = d0.Len / on; V3 m = default; for (int i = 0; i < 8; i++) { var (me, mv) = Kepler.Propagate(r, vel, Mu, t); var f1 = Orrery.Of(g, t); V3 w = mv - here.In(f1.Vel); m = me - here.In(f1.At); double more = -M.Dot(m, w) / Math.Max(1, w.Len2); t = Math.Max(1, t + more); if (Math.Abs(more) < .05) break; } miss = m / t; } } // (how far beside its middle it goes by itself at its nearest, its planet's pull on both counted: over a long way that bends more than any mistake)
+                    bool still = Come(v, to, gv, M.Nrm(r - at), out double off, out double speed, miss); State = $"{To.ToUpperInvariant()}: {(r - at).Len - d.GameRadius:0} M OFF, {speed:0.0} M/S AGAINST IT"; if (!still && Clock - began < 6000) return; Quiet(v);
+                    if (!still) { Fail("could not stop beside it"); return; } Note($"beside {To}, {(r - at).Len - d.GameRadius:0} m off, {speed:0.00} m/s against it; {LaunchAutopilot.DvLeft(v):0} m/s left"); if (Math.Sqrt(2 * VesselPhysics.GravityAt(r).Len * Math.Max(0, (r - at).Len - d.GameRadius)) > 1.5) { spot = r; Go(Hold); return; } /* (it would fall on it faster than that) */ string name = To; V = null; id = 0; Plan = null; Go(Done); State = "STANDING BESIDE " + name.ToUpperInvariant(); return;
+                }
+            case Hold:
+                {   // held where it stopped, till it is told something else
+                    if (!Tiny(World.Planet)) { Abort(); return; } Come(v, spot, new V3(), M.Nrm(r), out _, out _); State = $"HOLDING {r.Len - World.Planet.GameRadius:0} M OFF {World.Planet.Name.ToUpperInvariant()}"; return;
+                }
+            case Away:
+                {   // straight up from it, till its world ends
+                    V3 up = M.Nrm(r); double off = r.Len - World.R; bool close = off < World.R * .5 + 60; State = $"{off:0} M OFF, {vel.Len:0.0} M/S"; v.Asleep = false; if (close && Thrusters(v)) { Drift(v, up * 3 - vel, v.Ey); return; } if (vel.Len > 11) { Quiet(v); return; } if (!Burn(v, up * 12, 600, .4)) { Quiet(v); least = double.MaxValue; began = Clock; } return;
+                }
+            case Moving:
+                {   // round it to over the place, never nearer than its highest ground
+                    V3 over = spot + spotUp * (60 + Below(v)), u = M.Nrm(r), w = M.Nrm(over); double a = Math.Acos(Math.Clamp(M.Dot(u, w), -1, 1)), high = Math.Max(over.Len, (World.Moon?.Most ?? World.R + World.HMAX) + 60 + Below(v)); V3 to = a < .35 ? over : M.Rot(u, M.Nrm(M.Cross(u, w)), Math.Min(a, .6)) * high;
+                    bool still = Come(v, to, new V3(), a < .5 ? spotUp : u, out double off, out _); State = $"TO OVER THE PLACE: {(r - over).Len:0} M"; if (a < .35 && still) { int legs = LandingLegBehavior.SetAll(v, true); if (legs > 0) Note($"{legs} landing legs out"); calm = 0; Go(Settling); } else if (Clock - began > 3000) Fail("could not come over the place"); return;
+                }
+            case Settling:
+                {   // down by its thrusters, tail first; on the ground pressed on for a moment, or the least bounce would carry it off
+                    V3 foot = v.ToWorld(new V3(v.CoM.X, v.SMinY, v.CoM.Z)); double h = M.Dot(foot - spot, spotUp), down = -M.Dot(vel, spotUp); bool on = VesselPhysics.Last.Contacts > 0 && h < 6; calm = on || v.Asleep ? calm + dt : 0; State = $"TOUCHING DOWN: {Math.Max(0, h):0.0} M, {down:0.00} M/S"; V3 beside = spot - foot; beside -= spotUp * M.Dot(beside, spotUp); if (beside.Len > 2) beside = beside * (2 / beside.Len);
+                    if (v.Asleep || calm > 12) { Quiet(v); Note($"standing on {World.Planet.Name}, leaning {Math.Acos(Math.Clamp(M.Dot(v.Ey, spotUp), -1, 1)) * 180 / Math.PI:0.0} degrees; {LaunchAutopilot.DvLeft(v):0} m/s left"); V = null; id = 0; Go(Done); State = "STANDING ON " + World.Planet.Name.ToUpperInvariant(); return; }
+                    if (on) { LaunchAutopilot.Aim(v, spotUp); v.Throttle = 0; v.Trans = calm < 5 ? Local(v, spotUp * -1) * .5 : new V3(); } else Drift(v, spotUp * -Math.Clamp(h * .05, .2, 2) + beside * .1 - vel, spotUp); if (Clock - began > 1500) Fail("could not settle"); return;
                 }
             case Arriving:
                 {
@@ -279,7 +389,7 @@ public static class MoonPilot
     public static JsonObject Save() => V == null ? null : new JsonObject { ["vessel"] = V.Id, ["to"] = To, ["height"] = Height, ["phase"] = Phase, ["long"] = longApo, ["passing"] = passing, ["fixes"] = fixes, ["fix_in"] = Math.Min(1e9, fixAt - Clock), ["plan"] = Plan == null ? null : new JsonObject { ["t"] = planAt + Plan.T - Clock, ["arrive"] = planAt + Plan.Arrive - Clock, ["dv"] = Plan.Dv, ["brake"] = Plan.Brake, ["r1"] = Arr(Plan.R1), ["v1"] = Arr(Plan.V1), ["aim"] = Arr(Plan.Aim), ["out"] = Arr(Plan.Out), ["back"] = Plan.Back } };
     public static void Load(JsonObject j)
     {
-        Abort(); Log.Clear(); if (j == null || Vessels.ById((int)j["vessel"]) is not { } v) return; V = v; id = v.Id; To = (string)j["to"]; Height = (double)j["height"]; Clock = planAt = began = 0; fixes = (int)j["fixes"]; longApo = (double?)j["long"] ?? 0; passing = (bool?)j["passing"] ?? false; fixAt = (double)j["fix_in"]; least = double.MaxValue; leave = null; Phase = (int)j["phase"] == Leaving ? Wait : (int)j["phase"];
+        Abort(); Log.Clear(); if (j == null || Vessels.ById((int)j["vessel"]) is not { } v) return; V = v; id = v.Id; To = (string)j["to"]; Height = (double)j["height"]; Clock = planAt = began = 0; fixes = (int)j["fixes"]; longApo = (double?)j["long"] ?? 0; passing = (bool?)j["passing"] ?? false; fixAt = (double)j["fix_in"]; least = double.MaxValue; leave = null; meetAt = 1e18; Phase = (int)j["phase"] == Leaving ? Wait : (int)j["phase"]; if (Phase == Hold) Phase = Meeting; if (Phase >= Moving) { Abort(); return; } // (over the place: told again)
         if (j["plan"] is JsonObject p) Plan = new Way { T = (double)p["t"], Arrive = (double)p["arrive"], Dv = (double)p["dv"], Brake = (double)p["brake"], R1 = Vec(p["r1"]), V1 = Vec(p["v1"]), Aim = Vec(p["aim"]), Out = Vec(p["out"]), Back = (bool)p["back"] }; else if (Phase <= Coast) Abort();
     }
     public static string HudLine() => V == null ? Phase == Failed && Log.Count > 0 ? "\nFLIGHT TO " + To.ToUpperInvariant() + " " + State : null : "\n" + State;

@@ -5,10 +5,17 @@ public sealed class VesselChunk
 {
     public const int S = 16;
     public readonly int CX, CY, CZ;
-    public readonly ushort[] Ids = new ushort[S * S * S];
+    /// <summary>Its blocks. A loose moon's chunk works them out when first asked (<see cref="LooseMoon.Fill"/>): most of its inside never is.</summary>
+    public ushort[] Ids => ids ?? Dig(); ushort[] ids;
+    /// <summary>A loose moon's chunk that nobody has changed: plain ground, nothing in it that works, shines or holds anything. Full: solid all through.</summary>
+    public bool Natural; public readonly bool Full; readonly LooseMoon from;
+    ushort[] Dig() { var a = new ushort[S * S * S]; from.Fill(CX, CY, CZ, a); return Interlocked.CompareExchange(ref ids, a, null) ?? a; } // (asked by many threads at once: each gets the same)
+    internal VesselChunk(LooseMoon rock, int cx, int cy, int cz, bool full) { (CX, CY, CZ) = (cx, cy, cz); from = rock; Natural = true; Full = full; Count = full ? S * S * S : 0; }
+    /// <summary>Solid, and nobody has been in it.</summary>
+    public bool Solid => Full && Natural;
     public ushort[] St;
     public int Count;
-    public VesselChunk(int cx, int cy, int cz) { CX = cx; CY = cy; CZ = cz; }
+    public VesselChunk(int cx, int cy, int cz) { CX = cx; CY = cy; CZ = cz; ids = new ushort[S * S * S]; }
     public static int Index(int x, int y, int z) => (x & 15) + S * ((z & 15) + S * (y & 15));
 }
 
@@ -44,7 +51,33 @@ public sealed class Vessel
     public Kepler.Rail Rail;
     /// <summary>Not simulated: resting on the ground with no engine burning (every vessel starts so when assembled). Woken by thrust,
     /// staging, splitting.</summary>
-    public bool Asleep = true;
+    public bool Asleep { get => asleep || Rock != null; set => asleep = value; } bool asleep = true;
+    /// <summary>A loose moon: it lies still in the middle of its world whatever lands on it, and what it is made of comes from its map (null: a vessel).</summary>
+    public LooseMoon Rock;
+    /// <summary>The box of what was built on it over its ground (Beyond: a room reaching out of it is open).</summary>
+    int bx0 = int.MaxValue, by0 = int.MaxValue, bz0 = int.MaxValue, bx1 = int.MinValue, by1 = int.MinValue, bz1 = int.MinValue;
+    void Built(int x, int y, int z) { if (!Rock.Over(x, y - 3, z) && !Rock.Over(x, y, z) && !Rock.Over(x, y + 3, z)) return; bx0 = Math.Min(bx0, x); by0 = Math.Min(by0, y); bz0 = Math.Min(bz0, z); bx1 = Math.Max(bx1, x); by1 = Math.Max(by1, y); bz1 = Math.Max(bz1, z); }
+    /// <summary>A loose moon gets its chunks, all at once.</summary>
+    internal void Grown(IEnumerable<VesselChunk> made, int most)
+    {
+        double stone = CellMass(Blocks.Stone, null); foreach (var c in made)
+        {
+            Chunks[CellKey(c.CX, c.CY, c.CZ)] = c; Count += c.Count; double m = c.Count * stone, x = c.CX * 16 + 8, y = c.CY * 16 + 8, z = c.CZ * 16 + 8, s = 256 / 12.0; Mass += m; sx += m * x; sy += m * y; sz += m * z; // (as heavy as that much stone: no ship feels what its ores add)
+            qxx += m * (x * x + s); qyy += m * (y * y + s); qzz += m * (z * z + s); qxy += m * x * y; qxz += m * x * z; qyz += m * y * z;
+        }
+        MinX = MinY = MinZ = SMinX = SMinY = SMinZ = -most - 1; MaxX = MaxY = MaxZ = SMaxX = SMaxY = SMaxZ = most; Ver++;
+    }
+    /// <summary>A chunk of a loose moon as it was saved, in place of the one its map gives.</summary>
+    internal void Replace(int cx, int cy, int cz, ushort[] ids, ushort[] st, Func<int, int, int, int, BlockEntity> entity)
+    {
+        long k = CellKey(cx, cy, cz); if (!Chunks.TryGetValue(k, out var c)) Chunks[k] = c = new VesselChunk(cx, cy, cz) { Natural = false }; var d = c.Ids; c.Natural = false; int n = 0; for (int i = 0; i < d.Length; i++) { d[i] = ids[i]; if (ids[i] != 0) n++; } Count += n - c.Count; c.Count = n; c.St = st;
+        for (int i = 0; i < d.Length; i++)
+        {
+            if (d[i] == 0) continue; int x = cx * 16 + (i & 15), y = cy * 16 + (i >> 8), z = cz * 16 + ((i >> 4) & 15); Built(x, y, z); if (entity(x, y, z, d[i]) is not { } e) continue;
+            long q = CellKey(x, y, z); double m = CellMass(d[i], e, st?[i] ?? 0); Ents[q] = e; entMass[q] = m; if (HoldsMass(e)) massEnts.Add(q); if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e;
+        }
+        Ver++; PartVer++;
+    }
     /// <summary>Flight controls: throttle 0..1, SAS (hold attitude), steering -1..1 about the local x (pitch), z (yaw) and y (roll) axes.</summary>
     public double Throttle; public bool Sas = true; public double Pitch, Yaw, Roll, Brake; // (Brake: the wheels' brakes, 0..1: the pilot holding B)
     /// <summary>SAS mode with <see cref="Sas"/> on: false holds the attitude (brakes any turning), true holds the spin <see cref="SpinL"/>
@@ -138,7 +171,7 @@ public sealed class Vessel
     {
         x = Wrap(x);
         var c = ChunkOf(x, y, z, id != 0); if (c == null) return;
-        int i = VesselChunk.Index(x, y, z); long key = CellKey(x, y, z);
+        int i = VesselChunk.Index(x, y, z); long key = CellKey(x, y, z); if (Rock != null) { _ = c.Ids; c.Natural = false; if (id != 0) Built(x, y, z); }
         int old = c.Ids[i], oldSt = c.St != null ? c.St[i] : 0;
         if (old != 0) { AddMass(x, y, z, -(entMass.TryGetValue(key, out double em) ? em : CellMass(old, null, oldSt))); c.Count--; Count--; if (InRing(x)) RingCount--; }
         massEnts.Remove(key);
@@ -153,7 +186,7 @@ public sealed class Vessel
             AddMass(x, y, z, m); c.Count++; Count++; if (InRing(x)) RingCount++;
             Grow(x, y, z);
         }
-        else if (c.Count == 0) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ));
+        else if (c.Count == 0 && Rock == null) Chunks.Remove(CellKey(c.CX, c.CY, c.CZ)); // (a loose moon's, dug out whole: kept, or its ground would be there again)
         // water trading places with air (VesselWater, Quiet): what the vessel is made of for physics stays (its mass is kept as it goes)
         if (VesselWater.Quiet && (old == 0 || old == Blocks.Water) && (id == 0 || id == Blocks.Water)) { Ver2++; Ver3++; } else Ver++;
         if (VesselPhysics.IsPart(old) || VesselPhysics.IsPart(id)) PartVer++;
@@ -185,7 +218,7 @@ public sealed class Vessel
     public void SetState(int x, int y, int z, int state)
     {
         x = Wrap(x); var c = ChunkOf(x, y, z, false); if (c == null) return; int i = VesselChunk.Index(x, y, z);
-        int was = c.St?[i] ?? 0, id = c.Ids[i];
+        int was = c.St?[i] ?? 0, id = c.Ids[i]; c.Natural = false;
         if (state != 0) (c.St ??= new ushort[VesselChunk.S * VesselChunk.S * VesselChunk.S])[i] = (ushort)state; else if (c.St != null) c.St[i] = 0;
         MarkMesh(x, y, z);
         if (ShapeChanges(id, was, state)) Ver++; else Ver3++; // (a crop growing or farmland drying: its look changes, not what physics reads)
@@ -203,9 +236,13 @@ public sealed class Vessel
         if (Id != 0) e.Pos = At(x, y, z); if (Listed) BlockStates.entities[e.Pos.Key] = e;
         return true;
     }
-    public IEnumerable<(int x, int y, int z, int id, int state)> Cells()
+    public IEnumerable<(int x, int y, int z, int id, int state)> Cells() => Of(Chunks.Values);
+    /// <summary>The cells where something may be that somebody put there: all of a vessel's; of a loose moon only those of the chunks that were changed (its millions
+    /// of others are plain ground). For everything that looks for machines, lamps, water, legs.</summary>
+    public IEnumerable<(int x, int y, int z, int id, int state)> Made() => Rock == null ? Cells() : Of(Chunks.Values.Where(c => !c.Natural));
+    static IEnumerable<(int x, int y, int z, int id, int state)> Of(IEnumerable<VesselChunk> chunks)
     {
-        foreach (var c in Chunks.Values)
+        foreach (var c in chunks)
             for (int i = 0; i < c.Ids.Length; i++)
                 if (c.Ids[i] != 0) yield return (c.CX * 16 + (i & 15), c.CY * 16 + (i >> 8), c.CZ * 16 + ((i >> 4) & 15), c.Ids[i], c.St?[i] ?? 0);
     }
@@ -263,7 +300,7 @@ public sealed class Vessel
         SMinX = Math.Min(SMinX, x); SMinY = Math.Min(SMinY, y); SMinZ = Math.Min(SMinZ, z); SMaxX = Math.Max(SMaxX, x); SMaxY = Math.Max(SMaxY, y); SMaxZ = Math.Max(SMaxZ, z);
     }
     /// <summary>Is cell (x, y, z) beyond the vessel (open space: a room reaching it is open)? Ring cells: outside the band's layers or width.</summary>
-    public bool Beyond(int x, int y, int z) => InRing(x) ? y < 0 || y >= Ring.T || z < 0 || z >= Ring.W
+    public bool Beyond(int x, int y, int z) => Rock != null ? Rock.Over(x, y, z) && (x < bx0 - 1 || x > bx1 + 1 || y < by0 - 1 || y > by1 + 1 || z < bz0 - 1 || z > bz1 + 1) : InRing(x) ? y < 0 || y >= Ring.T || z < 0 || z >= Ring.W
                                                          : (x < SMinX || x > SMaxX || y < SMinY || y > SMaxY || z < SMinZ || z > SMaxZ) && !InHull(x, y, z); // straight: its straight cells' box (a ring's takes in the whole ring), or inside a hull's skin
     /// <summary>Is straight cell (x, y, z) inside a hull's skin (its middle within its circle, along its length): the vessel's inside however
     /// few blocks are there (a nose's empty top).</summary>
@@ -276,6 +313,7 @@ public sealed class Vessel
     /// <summary>Shrinks the bounds to the cells there are (after cells left: splitting, breaking).</summary>
     public void RecomputeBounds()
     {
+        if (Rock != null) return; // (a loose moon's stay)
         MinX = MinY = MinZ = int.MaxValue; MaxX = MaxY = MaxZ = int.MinValue; SMinX = SMinY = SMinZ = int.MaxValue; SMaxX = SMaxY = SMaxZ = int.MinValue;
         foreach (var (x, y, z, _, _) in Cells()) Grow(x, y, z);
         if (Count == 0) MinX = MinY = MinZ = MaxX = MaxY = MaxZ = 0;

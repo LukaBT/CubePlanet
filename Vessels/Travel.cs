@@ -19,7 +19,7 @@ public static class Travel
     public const double Near = 20000, Along = 100;
     /// <summary>How near a body's world begins (m from its middle): its sphere of influence, from its mass and its planet's or star's (<see cref="PlanetDef.GameReachKm"/>),
     /// and for one too small for that (Phobos's sphere ends inside it), a little way over it. One goes back a little farther out, so as not to flicker between the two.</summary>
-    public static double Reach(PlanetDef m) => Math.Max(m.GameReachKm * 1000, m.GameRadius * 3);
+    public static double Reach(PlanetDef m) => Math.Max(m.GameReachKm * 1000, m.IsMoon && m.Shape == MoonShape.Rock ? 2000 : m.GameRadius * 3); // (a loose moon: from far enough off that its blocks don't spring up before the window)
     const double In = .985, Back = 1.015;
 
     static (V3 p, V3 v)? Traveller()
@@ -27,7 +27,7 @@ public static class Travel
         if (Pilot.Seated) return (Pilot.V.ToWorld(Pilot.V.CoM), Pilot.V.Vel); if (P.ride is { Count: > 0 } r && Vessels.All.Contains(r)) return r.Asleep ? null : (r.ToWorld(r.CoM), r.Vel); return P.on && P.space ? (P.p, P.vel) : null;
     }
     /// <summary>The bodies whose spheres lie in this one: the moons of this planet, nearest to it first; round a star, its planets; none on a moon.</summary>
-    public static IEnumerable<SkyBody> Moons => World.Planet.IsMoon ? Enumerable.Empty<SkyBody>() : Orrery.AtStar ? Orrery.Bodies.Where(b => b.Def.GameRadius >= PlanetDef.GridFrom).OrderBy(b => b.Def.Distance) : Orrery.Bodies.Where(b => b.IsMoon && b.Def.Shape != MoonShape.Rock).OrderBy(b => b.Def.Round.Km);
+    public static IEnumerable<SkyBody> Moons => World.Planet.IsMoon ? Enumerable.Empty<SkyBody>() : Orrery.AtStar ? Orrery.Bodies.Where(b => b.Def.GameRadius >= PlanetDef.GridFrom).OrderBy(b => b.Def.Distance) : Orrery.Bodies.Where(b => b.IsMoon).OrderBy(b => b.Def.Round.Km);
     /// <summary>The other planets one could go to, from a planet's world or from between them.</summary>
     public static IEnumerable<SkyBody> Planets => World.Planet.IsMoon || Orrery.Sun == null ? Enumerable.Empty<SkyBody>() : Orrery.Bodies.Where(b => !b.IsMoon && !b.Host && b.Def.GameRadius >= PlanetDef.GridFrom).OrderBy(b => b.Def.Distance);
     /// <summary>What this world's body goes round: a moon's planet, a planet's star; null: nothing (a star, or a planet that is nowhere).</summary>
@@ -53,7 +53,7 @@ public static class Travel
     public static bool Check()
     {
         if (Traveller() is not { } t) return false;
-        if (World.Void && t.p.Len < World.R) { Lost(); return true; }
+        if (World.Void && !World.Rock && t.p.Len < World.R) { Lost(); return true; }
         if (Parent != null && t.p.Len > Reach(World.Planet) * Back) return Go(null); if (World.Planet.IsMoon) return false;
         foreach (var b in Moons) { var f = Orrery.Of(b); if ((Orrery.Here().Out(t.p) - f.At).Len < Reach(b.Def) * In) return Go(b); }
         return false;
@@ -107,7 +107,6 @@ public static class Travel
         // ---------- the same moment there
         Sky.Epoch = hours; Sky.Day = 0; if (!up && !World.Planet.IsMoon) Sky.SUNA = Orrery.SunFor(lies, World.Planet, hours); Sky.SunVec(); if (!known) GameClock.Days = days;
         if (seconds > 0) foreach (var v in Vessels.All) if (!ids.Contains(v.Id) && !v.Asleep && VesselPhysics.OnRails(v.ToWorld(v.CoM), v.BoundsRadius * 2)) { V3 c = v.ToWorld(v.CoM); var (r, w) = Kepler.Propagate(c, v.Vel, PlanetBody.Mu, seconds); v.Pos += r - c; v.Vel = w; } // (those left in an orbit went on in it)
-        if (Environment.GetEnvironmentVariable("TRAVEL_SAY") != null) foreach (var q in Vessels.All.Where(q => ids.Contains(q.Id))) Console.WriteLine($"TRAVEL {q.Name}: before {t.p.Len / 1000:0} km out at {t.v.Len:0.0} m/s; now {q.ToWorld(q.CoM).Len / 1000:0} km from {World.Planet.Name} at {q.Vel.Len:0.0} m/s, {M.Dot(q.Vel, M.Nrm(q.ToWorld(q.CoM))):0.0} outward; its reach {Reach(World.Planet) / 1000:0} km; lowest {(Kepler.Shape(q.ToWorld(q.CoM), q.Vel, PlanetBody.Mu).peri - World.R) / 1000:0} km up");
         C.f = M.Nrm(Dir(cf)); C.u = M.Nrm(Dir(cu)); V3 at = Place(t.p) + Dir(cam); C.x = at.X; C.y = at.Y; C.z = at.Z; Pilot.Chase = chase;
         if (ride && Vessels.ById(rideId) is { } rv) { P.p = rv.ToWorld(lp); Riding.Board(rv, rv.Vel); P.lp = lp; P.lv = lv; P.p = rv.ToWorld(lp); Riding.UpAxis = upA; Riding.UpSign = upS; } else if (space) { P.space = true; P.ride = null; P.p = Place(pp); P.vel = Speed(pv); P.rail = null; }
         Orrery.Step(new V3(C.x, C.y, C.z)); MoonPilot.Arrived(); TimeWarp.Reset();

@@ -154,7 +154,8 @@ public static class Riding
     public static bool Attached(Vessel v, V3 feet, V3 upW)
     {
         // free fall without a spin: being in its frame or not changes nothing felt; near it is aboard, as before (floating up to a wall)
-        if (!v.Asleep && !Bearings.IsRing(v) && v.AngVel.Len < .02 && v.BoundsCentre.Len - R > v.BoundsRadius + HMAX + 8) return true;
+        if (v.Rock != null) { v.CellAtLocal(v.ToLocal(feet + upW), out int rx, out int ry, out int rz); if (!v.Beyond(rx, ry, rz)) return true; } // (a loose moon: in it, and close over its ground or what is built on it)
+        else if (!v.Asleep && !Bearings.IsRing(v) && v.AngVel.Len < .02 && v.BoundsCentre.Len - R > v.BoundsRadius + HMAX + 8) return true;
         foreach (double hgt in new[] { .3, 1.5 })
         {
             v.CellAtLocal(v.ToLocal(feet + upW * hgt), out int x, out int y, out int z);
@@ -558,7 +559,7 @@ public static class Riding
         bool aloft = !Floating && !Ground && Over(v, P.p, uw); // (jumped: in the air over its blocks, it stays the frame the player falls back in)
         if (P.fly && !Floating) aloft = Near(v, P.p, FlyReach); // (flying aboard: its frame within FlyReach of it)
         if (!Near(v, P.p, P.fly ? FlyReach : Reach) || !Attached(v, P.p, uw) && !aloft) Unboard(); // (only inside it, touching it or over it: see Attached)
-        else if (v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && (!Near(v, P.p, .5) && !aloft || Ground && !StandsOn(v, P.p, uw))) Unboard(); // (landed, settled or still rocking) // stepped off a landed vessel (onto the ground, though still in its bounds: a toppled part's frame is tilted against the ground, and walking on the ground in it went up a slope it could not step up)
+        else if (v.Rock == null && v.BoundsCentre.Len - R < v.BoundsRadius + HMAX + 8 && (!Near(v, P.p, .5) && !aloft || Ground && !StandsOn(v, P.p, uw))) Unboard(); // (landed, settled or still rocking) // stepped off a landed vessel (onto the ground, though still in its bounds: a toppled part's frame is tilted against the ground, and walking on the ground in it went up a slope it could not step up)
     }
 
     /// <summary>Across a ring station's bearing onto its other half: the body turns about its middle to the other half's way up nearest the

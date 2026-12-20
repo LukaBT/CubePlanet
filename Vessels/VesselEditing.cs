@@ -81,6 +81,7 @@ public static class VesselEditing
         if (!VesselAssembly.CanBeOnVessel(d)) { why = $"{d.Name} can't be on a vessel yet"; return false; }
         if (d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(id) && v.InRing(x))
         { why = "A docking port can't be on the ring's curved band (a docked ship would have to bend with it): put it on a straight section"; return false; }
+        if (v.Rock != null && d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(id)) { why = "Not on a moon: a ship docked there would be part of it. It can land, or be built there on a decoupler"; return false; }
         if (!ORIENT[id]) orient = 0;
         var ff = d.State.Find("facing"); int facing = FacingFor(d, BlockOrient.Back(orient, v.DirToCell(x, y, z, look))); // in the block's own frame (a ring cell's: bent with it)
         uint word = (uint)BlockOrient.With(ff != null ? (int)ff.With(0, facing) : 0, orient);
@@ -214,7 +215,7 @@ public static class VesselEditing
     /// was saved or assembled with may point at blocks that are not there).</summary>
     public static void Reconnect(Vessel v)
     {
-        foreach (var (x, y, z, id, _) in v.Cells().ToList()) if (BEH[id] is ConnectingBehavior cb) cb.OnPlace(v.At(x, y, z), id);
+        foreach (var (x, y, z, id, _) in v.Made().ToList()) if (BEH[id] is ConnectingBehavior cb) cb.OnPlace(v.At(x, y, z), id);
     }
 
     /// <summary>Right click on a vessel block that has a use: a door opens / closes, a chest (any block with a window) opens with its contents.</summary>

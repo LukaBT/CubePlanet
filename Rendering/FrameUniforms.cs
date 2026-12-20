@@ -47,7 +47,8 @@ public static class FrameUniforms
     {
         Array.Copy(C.vp, 0, UB, 0, 16); Array.Copy(cas[0].LV, 0, UB, 16, 16);
         // (round a star its middle is the sun, which would be under everything, and night everywhere: there the shaders get a place over a small ball on its day side)
-        bool atStar = Orrery.AtStar; V3 eye = atStar ? SUN * 3e6 : new V3(C.x, C.y, C.z), shift = eye - new V3(C.x, C.y, C.z); double ball = atStar ? 1e6 : R;
+        bool atStar = Orrery.AtStar || World.Rock; // (over a loose moon too: a ball as big as it would put all of one side of it into the night)
+        V3 eye = atStar ? SUN * 3e6 : new V3(C.x, C.y, C.z), shift = eye - new V3(C.x, C.y, C.z); double ball = atStar ? 1e6 : R;
         V3U(32, SUN.X, SUN.Y, SUN.Z); UB[35] = (float)ball;
         V3U(36, eye.X, eye.Y, eye.Z); UB[39] = Atmosphere.Airless ? 0 : (float)Atmosphere.Top; // height of the air (glow and aurora shell); 0: none
         V3U(40, cloudDrift[0], cloudDrift[1], cloudDrift[2]); UB[43] = (float)(tn % 1000);

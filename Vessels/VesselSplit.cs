@@ -73,10 +73,11 @@ public static class VesselSplit
             if (ci == 0 && want.Count == 0 && !big) return new List<Vessel> { v };
             comps.Add((cells, big));
         }
+        if (v.Rock != null && comps.All(c => c.big)) return new List<Vessel> { v }; // (a loose moon is one body: what is that big belongs to it)
         var loose = comps.Where(c => !c.big).Select(c => c.cells).ToList();
         int bigs = comps.Count(c => c.big);
-        if (bigs == 0) return loose.Count <= 1 ? new List<Vessel> { v } : Split(v, null); // a small vessel: all of it was filled, the usual whole split
-        if (bigs > 1)
+        if (bigs == 0 && v.Rock == null) return loose.Count <= 1 ? new List<Vessel> { v } : Split(v, null); // a small vessel: all of it was filled, the usual whole split
+        if (bigs > 1 && v.Rock == null)
         {   // more than one fill grew big: they may meet far off (round a ring) or not; the first's whole body says (rare: one fill of the vessel)
             var body = new HashSet<long>(); var q = new Queue<(int x, int y, int z)>();
             var b0 = comps.First(c => c.big).cells[0]; body.Add(Vessel.CellKey(b0.x, b0.y, b0.z)); q.Enqueue(b0);
@@ -95,6 +96,18 @@ public static class VesselSplit
     public const int Big = 50000;
 
     /// <summary>The pieces (lists of v's cells) leave v, each its own vessel with v's frame, moving as v moved there (as <see cref="Split"/>).</summary>
+    /// <summary>On a loose moon: what stands on decouplers is let go of, each a vessel of its own, with the pilot if their seat is on it (that is how a ship built there leaves).
+    /// Space in its seat, or the flight computer's stage button.</summary>
+    static string LetGo(Vessel v)
+    {
+        var inf = VesselPhysics.Get(v); if (inf.Decouplers.Count == 0) return "Built on the moon itself: put a decoupler under the ship, its arrow to the ship, then press Space"; var seen = new HashSet<long>(); var pieces = new List<List<(int x, int y, int z)>>(); var nb = new List<(int x, int y, int z)>();
+        foreach (var d in inf.Decouplers)
+        {
+            var s = v.Next(d.X, d.Y, d.Z, Vessel.FaceOf(d.North)); if (v.Get(s.x, s.y, s.z) == 0 || !seen.Add(Vessel.CellKey(s.x, s.y, s.z))) continue; var cells = new List<(int x, int y, int z)> { s }; var q = new Queue<(int x, int y, int z)>(); q.Enqueue(s); bool ground = false;
+            while (q.Count > 0 && !ground) { var (x, y, z) = q.Dequeue(); v.Around(x, y, z, nb); foreach (var (a, b, c) in nb) { if (v.Get(a, b, c) == 0 || VesselPhysics.Cut(v, x, y, z, a, b, c) || !seen.Add(Vessel.CellKey(a, b, c))) continue; cells.Add((a, b, c)); q.Enqueue((a, b, c)); if (cells.Count > Big) { ground = true; break; } } } if (!ground) pieces.Add(cells);
+        }
+        if (pieces.Count == 0) return "It stands fast on the moon: only a decoupler may join them"; var parts = SplitOff(v, pieces); foreach (var p in parts.Where(p => p != v)) { p.Name = VesselPhysics.Get(p).Pod != null ? "Ship from " + v.Name : v.Name + " part"; p.Sas = true; p.Throttle = 0; } return $"Let go of the moon: {pieces.Count} part(s)";
+    }
     static List<Vessel> SplitOff(Vessel v, List<List<(int x, int y, int z)>> pieces)
     {
         V3 com0 = v.ToWorld(v.CoM), vel0 = v.Vel, w0 = v.AngVel;
@@ -225,6 +238,7 @@ public static class VesselSplit
     /// </summary>
     public static string Stage(Vessel v)
     {
+        if (v.Rock != null) return LetGo(v);
         var inf = VesselPhysics.Get(v);
         // some of the bottom stage's engines burning already (a group of them): in flight that is the stage used, and it goes; standing still
         // the rest are lit
@@ -240,6 +254,7 @@ public static class VesselSplit
     /// then X, on the pad) Stage dropped the full booster there and lit the ship on top of it, too weak to lift itself.</summary>
     public static string Light(Vessel v)
     {
+        if (v.Rock != null) return "This is the moon itself";
         var inf = VesselPhysics.Get(v); string s = Ignite(v, inf) ?? "engines lit already"; v.Asleep = false;
         foreach (var e in inf.Engines) if (v.Engines.Contains(e.Key)) e.Out = false; // (found dry or not as they burn)
         return s;
@@ -247,6 +262,7 @@ public static class VesselSplit
     /// <summary>Fires the lowest decouplers and nothing else: the bottom stage goes, the next one is not lit (the flight computer's button).</summary>
     public static string Drop(Vessel v)
     {
+        if (v.Rock != null) return LetGo(v);
         var inf = VesselPhysics.Get(v); if (inf.Decouplers.Count == 0) return "No decouplers";
         int low = inf.Decouplers.Min(d => d.Y); return $"{Split(v, inf.Decouplers.Where(d => d.Y == low).ToList()).Count - 1} part(s) let go";
     }

@@ -76,7 +76,7 @@ public static class VesselLight
     public static void Build(Vessel v)
     {
         var d = D(v); d.Field.Clear(); d.Emit.Clear(); d.EmitByChunk.Clear(); d.SkyCols.Clear();
-        foreach (var (x, y, z, id, _) in v.Cells()) if (LIGHTL[id] > 0) AddEmit(d, (x, y, z), LIGHTL[id]);
+        foreach (var (x, y, z, id, _) in v.Made()) if (LIGHTL[id] > 0) AddEmit(d, (x, y, z), LIGHTL[id]);
         foreach (var (c, l) in d.Lamps) AddEmit(d, c, Math.Max(l, d.Emit.TryGetValue(c, out int e) ? e : 0));
         // each emitter's level at itself, then spread (BlockLight: the same flood as the planet's): max of (L - steps) through cells light passes
         var q = new Queue<(int x, int y, int z)>();

@@ -236,6 +236,6 @@ public static class Universe
         if (!int.TryParse(p[0], out int u) || !StarNumber(p[1], out long st)) { why = $"give {How}"; return null; }
         var l = Planets(u, st); if (p.Length == 2 || p.Length == 3 && p[2] == "") { why = $"star {p[1]} of universe {u} has {l.Count} planets: add :1 to :{l.Count}"; return null; }
         if (Place.Parse(what) is not { Planet: > 0 } at) { why = $"give {How}"; return null; } if (at.Planet > l.Count) { why = $"star {p[1]} of universe {u} has {l.Count} planets"; return null; }
-        var pl = l[at.Planet - 1]; if (at.Moon == 0) return pl; var moons = Moons(pl); if (at.Moon <= moons.Count && moons[at.Moon - 1].Shape != MoonShape.Rock) return moons[at.Moon - 1]; why = at.Moon > moons.Count ? $"that planet has {(moons.Count == 0 ? "no moons" : $"{moons.Count} moon{(moons.Count == 1 ? "" : "s")}")}" : "too small for a world yet. " + moons[at.Moon - 1].Text; return null;
+        var pl = l[at.Planet - 1]; if (at.Moon == 0) return pl; var moons = Moons(pl); if (at.Moon <= moons.Count) return moons[at.Moon - 1]; why = $"that planet has {(moons.Count == 0 ? "no moons" : $"{moons.Count} moon{(moons.Count == 1 ? "" : "s")}")}"; return null;
     }
 }

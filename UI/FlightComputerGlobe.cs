@@ -19,6 +19,7 @@ public static partial class UI
     };
     static uint MapColour(V3 d, double width)
     {
+        if (World.Rock) { double out0 = World.Moon.Far(d), q = .45 + .5 * Math.Clamp((out0 - World.Moon.Least) / Math.Max(1, World.Moon.Most - World.Moon.Least), 0, 1); int grey = (int)(q * 190); return (uint)(grey | grey << 8 | (grey - 6) << 16); }
         if (World.Void) { V3 p = Orrery.AtStar ? Orrery.SunColour * .95 : Orrery.Plain(World.Planet) * (.86 + .2 * Math.Sin(d.Y * 34 + Math.Sin(d.Y * 11) * 2)); return (uint)(Math.Clamp((int)(p.X * 255), 0, 255) | Math.Clamp((int)(p.Y * 255), 0, 255) << 8 | Math.Clamp((int)(p.Z * 255), 0, 255) << 16); } // (a giant's bands, a star's face)
         var (h, b) = LandingSite.Far(d, width); var c = b >= 0 && b < TerrainGen.BNM.Length && biomeCol.TryGetValue(TerrainGen.BNM[b], out var k) ? k : (110, 110, 110);
         double f = h < 0 ? 1 + Math.Max(-.35, h / 400) : .92 + Math.Min(.3, h / 900); return (uint)(Math.Clamp((int)(c.Item1 * f), 0, 255) | Math.Clamp((int)(c.Item2 * f), 0, 255) << 8 | Math.Clamp((int)(c.Item3 * f), 0, 255) << 16);

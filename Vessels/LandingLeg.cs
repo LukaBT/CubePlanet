@@ -48,7 +48,7 @@ public sealed class LandingLegBehavior : BlockBehavior
     public static int SetAll(Vessel v, bool deploy)
     {
         int n = 0;
-        foreach (var (x, y, z, id, _) in v.Cells().ToList())
+        foreach (var (x, y, z, id, _) in v.Made().ToList())
             if (BEH[id] is LandingLegBehavior && Deployed(v, x, y, z) != deploy && Set(v, x, y, z, deploy).StartsWith("Landing leg")) n++;
         return n;
     }

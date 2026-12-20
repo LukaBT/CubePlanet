@@ -118,7 +118,7 @@ public static class LandingAutopilot
     /// <summary>P in a pod: starts it (why: what it does, or why it can't).</summary>
     public static bool Start(Vessel v, out string why)
     {
-        if (!HasPad) { why = "no home pad: it lands on the pad the last launch left from"; return false; }
+        if (World.Rock) return MoonPilot.TouchDown(v, out why); if (!HasPad) { why = "no home pad: it lands on the pad the last launch left from"; return false; }
         if (HomeShip != null)
         {
             if (!Vessels.All.Contains(HomeShip)) { why = $"its home pad was on {HomeShip.Name}, which is gone"; return false; }
@@ -130,7 +130,7 @@ public static class LandingAutopilot
     public static bool StartAt(Vessel v, V3 top, out string why) { At(top); picked = true; return Begin(v, out why); }
     static bool Begin(Vessel v, out string why)
     {
-        why = null; if (AirlessPilot.Here) return AirlessPilot.Land(v, PadTop, out why); // (no air to slow it down)
+        why = null; if (World.Rock) return MoonPilot.TouchDown(v, out why); if (World.Void) { why = "there is no ground here"; return false; } if (AirlessPilot.Here) return AirlessPilot.Land(v, PadTop, out why); // (no air to slow it down)
         var inf = VesselPhysics.Get(v);
         if (!inf.Engines.Any(e => !e.D.Rcs)) { why = "this vessel has no engines"; return false; }
         if (v.Asleep) { why = "it stands on the ground already"; return false; } // (on the pad it lit the booster's engines)

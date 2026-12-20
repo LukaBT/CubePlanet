@@ -52,7 +52,7 @@ public static class VesselWater
     {
         if (v.Wet != null) return v.Wet;
         var w = new Wet();
-        foreach (var (x, y, z, id, _) in v.Cells())
+        foreach (var (x, y, z, id, _) in v.Made())
         {
             if (id == W) { long k = Vessel.CellKey(x, y, z); w.Water.Add(k); w.Active.Add(k); }
             else if (id == I) w.Ice.Add(Vessel.CellKey(x, y, z));

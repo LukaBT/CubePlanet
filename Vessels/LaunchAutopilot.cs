@@ -275,7 +275,7 @@ public static class LaunchAutopilot
     /// <summary>A ship with little in its thrusters' tanks: its engines make the corrections on its way in, its thrusters only the last of them.</summary>
     internal static bool Lean;
     static readonly bool AimDbg = Environment.GetEnvironmentVariable("CP_AIMDBG") != null; static int aimN;
-    internal static double Aim(Vessel v, V3 dir)
+    internal static double Aim(Vessel v, V3 dir, double fastest = .5)
     {
         if (dir.Len2 < 1e-18) { v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3(); return 0; }
         dir = M.Nrm(dir); V3 f = v.Ey; double ang = Math.Acos(Math.Clamp(M.Dot(f, dir), -1, 1));
@@ -285,7 +285,7 @@ public static class LaunchAutopilot
         if (ang < .01 && v.AngVel.Len < .003) { v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3(); return ang; } // there: SAS holds it (and it may coast on rails)
         double alpha = tq / Math.Max(M.Dot(ax, VesselPhysics.Mul(Iw, ax)), 1);
         if (AimDbg && staged > 0 && (aimN++ % 20) == 0) Console.WriteLine($"AIM {Clock:0.0} ang {ang * 57.3:0.0} w {v.AngVel.Len * 57.3:0.00} deg/s along {M.Dot(v.AngVel, ax) * 57.3:0.00} nose-roll {M.Dot(v.AngVel, f) * 57.3:0.00} alpha {alpha * 57.3:0.0000} tq {tq:0} wheel {inf.WheelTorque:0} thr {v.Throttle:0.00} com {v.CoM.X:0.00},{v.CoM.Z:0.00} rcs {v.RcsTurn.Len:0.00}");
-        V3 want = ax * Math.Min(Math.Sqrt(2 * alpha * ang) * .5, .5);
+        V3 want = ax * Math.Min(Math.Sqrt(2 * alpha * ang) * .5, fastest);
         V3 need = VesselPhysics.Mul(Iw, (want - v.AngVel) * (1 / .3)) * (1 / tq);
         v.Pitch = Math.Clamp(M.Dot(need, v.Ex), -1, 1); v.Roll = Math.Clamp(M.Dot(need, v.Ey), -1, 1); v.Yaw = Math.Clamp(M.Dot(need, v.Ez), -1, 1);
         // a big rocket's reaction wheels turn it slowly: its RCS thrusters help (those whose push is mostly the turn wanted fire), only for a

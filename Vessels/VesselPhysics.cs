@@ -241,7 +241,7 @@ public static class VesselPhysics
     static Info Analyse(Vessel v)
     {
         var inf = new Info { Ver = v.Ver, PartVer = v.PartVer, V = v };
-        foreach (var (x, y, z, id, st) in v.Cells())
+        foreach (var (x, y, z, id, st) in v.Made())
         {
             if (BEH[id] is TankPortBehavior) inf.FuelPorts.Add((x, y, z, -1)); // (a tank port has no vessel part: before the parts)
             var d = DEFS[id]; var p = d?.Vessel; if (p == null) continue;
@@ -273,7 +273,7 @@ public static class VesselPhysics
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
         var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)
-        if (inf.Decouplers.Count == 0) inf.SegMinY.Add(v.MinY);
+        if (inf.Decouplers.Count == 0 || v.Rock != null) inf.SegMinY.Add(v.MinY); // (on a loose moon: VesselSplit.LetGo)
         else foreach (var (x, y, z, _, _) in v.Cells())
         {
             if (inf.Seg.ContainsKey(Vessel.CellKey(x, y, z))) continue;
@@ -471,7 +471,7 @@ public static class VesselPhysics
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
-            if (v.Asleep && !Wakes(v)) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
+            if (v.Rock != null) { v.Vel = v.AngVel = v.Accel = v.AngAcc = new V3(); continue; } /* (a loose moon stays where it is) */ if (v.Asleep && !Wakes(v)) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) coast {Ms(tp):0.0} ms"); continue; }
             int n = Math.Clamp((int)Math.Ceiling(dt / Step), 1, 250); double h = Math.Min(dt / n, .1);
