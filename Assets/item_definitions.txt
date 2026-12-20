@@ -8536,6 +8536,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "sabatier_reactor",
+      "id": 490,
+      "name": "Sabatier Reactor",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "sabatier_reactor"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

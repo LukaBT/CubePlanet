@@ -1316,6 +1316,12 @@ No coal, no air, often no water to be seen: these machines make what is needed o
   tank blocks and the rooms of Tank Ports set to that propellant, on the ground or aboard; else into a tank by its valve. 1.5 kg of oxygen a second, 68 g of hydrogen, 1.7 kg of argon: what real plants
   need (0.45, 10 and 0.4 kWh a kg), not shortened. One regolith cell gives 1.1 kg of oxygen a second, an air separation unit 1.2. Its screen picks the gas; AUTO takes whichever there is and has room.
   Full tanks or no power stop it and no gas is lost. `LiquefierTest`.
+* **Sabatier Reactor** (100 E/s, `Energy/Sabatier.cs`): carbon dioxide + 4 hydrogen -> liquid methane + water, at most 0.68 kg of methane a second. Hydrogen comes from gas tanks on its gas pipes; carbon
+  dioxide too (a block of dry ice in the volatile oven is 35,000 mol), or out of air that is mostly carbon dioxide: on Mars 0.2 kg of methane a second a reactor. The methane goes where the
+  liquefier's liquids go; the water into another tank by its valve, back to the electrolyzer (without one it leaves as steam). Works aboard a landed ship. The reaction needs no power, only making the
+  methane liquid and pressing thin air together does; the hydrogen costs most: one electrolyzer's is enough for 12 g of methane a second (44 kg an hour), and its oxygen, made liquid, is 4 kg for each of
+  methane, of which an engine burns 3.6. `SabatierTest` runs all of it on Mars.
+* Where both put their liquid: `Energy/LiquidLines.cs`.
 * **Other ways without coal**: the smelter takes copper and nickel concentrate with oxygen (their own sulphur burns); the refiner melts meteoric iron into nickel steel, and 16 iron ingots with
   one coal into 15.2 steel.
 * **To build with** (smelter): 4 regolith + 1 sulphur -> 4 sulphur concrete (no water in it), 5 dark regolith -> 4 regolith bricks, 4 iron regolith -> 3 red ones, anorthosite -> glass. All airtight.

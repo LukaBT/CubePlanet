@@ -79,6 +79,7 @@ public abstract class BlockBehavior
         ["industry"] = () => new IndustryBehavior(),
         ["air_separator"] = () => new AirSeparatorBehavior(),
         ["liquefier"] = () => new LiquefierBehavior(),
+        ["sabatier"] = () => new SabatierBehavior(),
         ["mechanical_pump"] = () => new MechanicalPumpBehavior(),
         ["compressor"] = () => new CompressorBehavior(),
         ["gas_room_valve"] = () => new GasRoomValveBehavior(),

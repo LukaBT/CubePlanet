@@ -201,16 +201,16 @@ public static class WaterMachines
         return best;
     }
     /// <summary>A room that takes this liquid (water if not given) through a valve at a side of the machine or at the end of liquid pipes there.</summary>
-    public static GasRoom PoolAround(BlockEntity e, int liquid = 0)
+    public static GasRoom PoolAround(BlockEntity e, int liquid = 0, Func<GasRoom, bool> fit = null)
     {
         if (liquid <= 0) liquid = Water;
         foreach (var o in N6)
         {
             if (!e.Pos.TryOffset(o[0], o[1], o[2], out var s) || !s.Loaded) continue;
-            if (ValveAt(s, out var t)) { if (t.AcceptsLiquid(liquid)) return t; continue; }
+            if (ValveAt(s, out var t)) { if (t.AcceptsLiquid(liquid) && (fit == null || fit(t))) return t; continue; }
             if (!IsPipe(s.Id) || BlockStates.entities.ContainsKey(s.Key)) continue;
             parentOf.Clear();
-            foreach (var (pipe, n, _) in PipeEnds(s, e.Pos, liquid)) if (ValveAt(n, out var t2) && t2.AcceptsLiquid(liquid)) { ClaimPath(pipe, s, liquid); return t2; }
+            foreach (var (pipe, n, _) in PipeEnds(s, e.Pos, liquid)) if (ValveAt(n, out var t2) && t2.AcceptsLiquid(liquid) && (fit == null || fit(t2))) { ClaimPath(pipe, s, liquid); return t2; }
         }
         return null;
     }

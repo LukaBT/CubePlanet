@@ -26622,6 +26622,42 @@
                   ]
                 ],
                 "time": 0
+              },
+              {
+                "name": "SABATIER REACTOR",
+                "in": [
+                  [
+                    "nickel_ingot",
+                    4
+                  ],
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    5
+                  ],
+                  [
+                    "steel_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "sabatier_reactor",
+                    1
+                  ]
+                ],
+                "time": 0
               }
             ]
           }
@@ -46660,6 +46696,94 @@
       "ui_id": {
         "namespace": "base",
         "id_name": "liquefier"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "sabatier_reactor",
+      "id": 487,
+      "name": "Sabatier Reactor",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "north": "sabatier_front",
+        "side": "steel_dark",
+        "top": "steel",
+        "bottom": "steel_dark"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "sabatier",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            120,
+            112,
+            104
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 3500,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "sabatier_reactor",
+              "count": 1
+            }
+          ],
+          "rotation": "horizontal"
+        },
+        "instance_state": {
+          "status": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "made": {
+            "type": "number",
+            "default": 0
+          },
+          "water_made": {
+            "type": "number",
+            "default": 0
+          },
+          "steam": {
+            "type": "number",
+            "default": 0
+          },
+          "air": {
+            "type": "number",
+            "default": 0
+          },
+          "carry": {
+            "type": "number",
+            "default": 0
+          },
+          "water_kg": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "sabatier_reactor"
       }
     }
   ]

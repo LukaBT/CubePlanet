@@ -3765,6 +3765,74 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "sabatier_reactor",
+      "id": 32,
+      "name": "Sabatier Reactor",
+      "window": {
+        "width": 410,
+        "height": 82,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "SABATIER REACTOR: carbon dioxide + hydrogen -> liquid methane + water",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 18
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "gas",
+          "text": "{block.gas_text}",
+          "position": {
+            "x": 8,
+            "y": 32
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "power",
+          "text": "{block.power_text}",
+          "position": {
+            "x": 8,
+            "y": 44
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "room",
+          "text": "{block.room_text}",
+          "position": {
+            "x": 8,
+            "y": 56
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "water",
+          "text": "{block.water_text}",
+          "position": {
+            "x": 8,
+            "y": 68
+          }
+        }
+      ]
     }
   ]
 }

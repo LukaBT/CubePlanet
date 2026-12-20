@@ -15,7 +15,7 @@ public static class VesselAssembly
     /// of planet cells) are let on one kind at a time as they are made to work (VESSELS.md section 14).</summary>
     static readonly HashSet<string> Allowed = new() { "", "door", "bed", "container", "stairs", "connecting", "command_pod",
         "battery", "solar_panel", "lamp", "status_lamp", "electric_furnace", "charger", "gas_room_valve", "ring_frame", "ring_bearing", "tank_port", "hull_frame",
-        "gas_tank", "hydrogen_tank", "compressor", "electrolyzer", "fuel_cell", "air_separator", "liquefier", // gas machines on gas pipes (section 14 step 4a)
+        "gas_tank", "hydrogen_tank", "compressor", "electrolyzer", "fuel_cell", "air_separator", "liquefier", "sabatier", // gas machines on gas pipes (section 14 step 4a)
         "pump", "pipe_valve", // liquid pumps and the pipe valve (4b)
         "farmland", "crop", "sprinkler", // farms (4d)
         "hatch", "airlock", // pressure hatches and the airlock panel (section 16)

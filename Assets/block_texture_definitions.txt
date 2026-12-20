@@ -1505,6 +1505,9 @@
     },
     {
       "name": "liquefier_front"
+    },
+    {
+      "name": "sabatier_front"
     }
   ]
 }
