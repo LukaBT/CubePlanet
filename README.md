@@ -1235,6 +1235,9 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
 * **The map** (key M, `UI/UniverseMap.cs`) goes in one zoom from all the stars down to a moon's craters. Click a star, planet or moon: what is known of it stands on the right; twice: go
   there. It shows orbits, spheres of influence, you, your ship's way and the other ships', at the same clock the ships fly by. There are 10^15 stars: close by all are shown, farther out
   one cube of space in 8, 64 ..., always real ones. FLY THERE opens the flight computer on that body. The orbit view (O) is gone; O now watches the launch.
+* **Teleport**: pick any planet, moon or star on the map. TELEPORT ME sets you on its ground where a new world would begin (a giant, a star, a loose moon: floating beside it);
+  TELEPORT WITH MY SHIP, in a seat, takes the ship, what is joined to it and what is parked in it into a round orbit there, or beside a moon too small to orbit. It is also the only way to
+  other stars yet. What you leave is saved and waits; WHERE YOU BEGAN on the map finds the way back from another star.
 * **Pictures** of planets are drawn from their own ground. The generator makes one planet at a time, so the map has another, windowless run of the game draw them (`--skymap`,
   `Worlds/SkyMaps.cs`), kept in %APPDATA%/CubePlanet/skymaps; going over to another world uses the same ones.
 * **Spheres of influence** (`PlanetDef.GameReachKm`): distance x (mass / mass of what it goes round)^(2/5). Earth 43,540 km, the Moon 3,116, Mars 27,182, Jupiter 2.27 million. A ship
@@ -1244,7 +1247,7 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
 * **The free camera** went at a speed that grew with the planet's size (250 times too fast on one of 300 km) and with the height over the sea (on a mountain 70 times too fast again). Now
   12 m/s near the ground anywhere, faster only with the height over what is below, and it starts and stops softly. The HUD shows its speed.
 * `--demotrip NAME --to Mars!,Earth [--from 414]`: a Starship flown there with no window and what it took; "!" lands. CP_PLAY `map=universe|near|system|NUMBER|Body,radii|off`.
-* Not yet: travel between stars, rings. The planets of a star go round in one plane. Moons show from a planet's sphere on, not from between the planets.
+* Not yet: flying between stars (teleport goes there), rings. The planets of a star go round in one plane. Moons show from a planet's sphere on, not from between the planets.
 
 ## Loose moons (2026-12-20)
 

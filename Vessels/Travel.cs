@@ -11,7 +11,7 @@ namespace CubePlanet;
 /// <para><b>Order</b>: the world left is saved whole; then the ship is written into the other world's folder; only then the first is saved without it. So whatever
 /// goes wrong in between, the ship is in one of them.</para>
 /// </summary>
-public static class Travel
+public static partial class Travel
 {
     /// <summary>No window (tests): worlds made without anything for the graphics card.</summary>
     public static bool Headless;
@@ -52,6 +52,7 @@ public static class Travel
     /// <summary>After the vessels and the player moved: into another world if it is time. True when that happened.</summary>
     public static bool Check()
     {
+        if (wanted is { } w) { wanted = null; return Teleport(w.to, w.ship); }
         if (Traveller() is not { } t) return false;
         if (World.Void && !World.Rock && t.p.Len < World.R) { Lost(); return true; }
         if (Parent != null && t.p.Len > Reach(World.Planet) * Back) return Go(null); if (World.Planet.IsMoon) return false;
@@ -78,7 +79,7 @@ public static class Travel
     public static bool Go(SkyBody moon)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew(); PlanetDef from = World.Planet, to = moon?.Def ?? Parent; if (to == null) return false; bool up = moon == null && !from.IsMoon, down = moon != null && Orrery.AtStar; // (from a planet out to its star, or in from there)
-        if (WorldSave.Current == null) { WorldSave.Home = WorldSave.Current = Path.Combine(Path.GetTempPath(), "cubeplanet_trip_" + Environment.ProcessId); WorldSave.CurrentName = "trip"; WorldSave.HomeBody = from.Name; if (Directory.Exists(WorldSave.Home)) Directory.Delete(WorldSave.Home, true); } // (a world that is not saved: for the trip)
+        TempSave(from);
         double hours = Orrery.Hours; var a = up ? Orrery.HereInStar() : Orrery.Here(); string left = WorldSave.Current, folder = FolderOf(to.Name); bool known = File.Exists(Path.Combine(folder, "world.json"));
         try { WorldSave.Save(); } catch (Exception e) { UI.Note("Staying here, the world could not be saved: " + e.Message, 8); return false; }
 
@@ -93,25 +94,43 @@ public static class Travel
         V3 Dir(V3 w) => b.In(a.Out(w)); V3 Place(V3 w) => b.In(a.Out(w) + a.At - b.At); V3 Speed(V3 w) => b.In(a.Out(w) + a.Vel - b.Vel);
         try
         {
-            World.Leave(); WorldSave.Current = folder; if (known) Open((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); else Open(0, 0, World.TerrainLatest, to);
-            if (!known) { Vessels.NextId = 1_000_000 * (1 + (Directory.Exists(Path.Combine(WorldSave.Home, "worlds")) ? Directory.GetDirectories(Path.Combine(WorldSave.Home, "worlds")).Length : 0)); WorldSave.SaveTo(folder, WorldSave.CurrentName); } // (numbers of their own: a vessel keeps its number wherever it goes)
-            else if (!WorldSave.SameIds(j)) { WorldSave.LoadInto(folder, restorePlayer: false); WorldSave.SaveTo(folder, WorldSave.CurrentName); WorldSave.ResetWorldState(); } // (saved by another version of the game: its blocks' numbers brought up to date first)
+            Into(folder, known, j, to);
             foreach (var n in ships["vessels"].AsArray()) { n["pos"] = Arr(Place(Vec(n["pos"]))); n["vel"] = Arr(Speed(Vec(n["vel"]))); foreach (string k in new[] { "ex", "ey", "ez", "ang_vel" }) n[k] = Arr(Dir(Vec(n[k]))); n["home"] = null; }
             WorldSave.AddParty(folder, ships, things, rooms, wires); WorldSave.LoadInto(folder, restorePlayer: false);
         }
         catch (Exception e)
-        {   // back to where it was saved whole
-            Console.WriteLine("TRAVEL failed: " + e); World.Leave(); WorldSave.Current = left; var k = WorldSave.ReadInfo(left); Open((double)k["radius"], (int)k["seed"], WorldSave.TerrainOf(k), WorldSave.PlanetOf(k)); WorldSave.LoadInto(left); UI.Note("Could not go over to " + to.Name + ": " + e.Message, 10); return false;
-        }
+        { Undo(left, to, e); return false; }
 
         // ---------- the same moment there
         Sky.Epoch = hours; Sky.Day = 0; if (!up && !World.Planet.IsMoon) Sky.SUNA = Orrery.SunFor(lies, World.Planet, hours); Sky.SunVec(); if (!known) GameClock.Days = days;
-        if (seconds > 0) foreach (var v in Vessels.All) if (!ids.Contains(v.Id) && !v.Asleep && VesselPhysics.OnRails(v.ToWorld(v.CoM), v.BoundsRadius * 2)) { V3 c = v.ToWorld(v.CoM); var (r, w) = Kepler.Propagate(c, v.Vel, PlanetBody.Mu, seconds); v.Pos += r - c; v.Vel = w; } // (those left in an orbit went on in it)
+        InOrbit(seconds, ids);
         C.f = M.Nrm(Dir(cf)); C.u = M.Nrm(Dir(cu)); V3 at = Place(t.p) + Dir(cam); C.x = at.X; C.y = at.Y; C.z = at.Z; Pilot.Chase = chase;
         if (ride && Vessels.ById(rideId) is { } rv) { P.p = rv.ToWorld(lp); Riding.Board(rv, rv.Vel); P.lp = lp; P.lv = lv; P.p = rv.ToWorld(lp); Riding.UpAxis = upA; Riding.UpSign = upS; } else if (space) { P.space = true; P.ride = null; P.p = Place(pp); P.vel = Speed(pv); P.rail = null; }
         Orrery.Step(new V3(C.x, C.y, C.z)); MoonPilot.Arrived(); TimeWarp.Reset();
         try { WorldSave.Dropped(left, ids); WorldSave.Save(); } catch (Exception e) { UI.Note("Saving failed: " + e.Message, 8); }
         UI.Note(moon != null ? $"In {to.Name}'s sphere of influence: you orbit {to.Name} now" : $"Out of {from.Name}'s sphere of influence: you orbit {(to.Kind == PlanetKind.Star && to.Name == "Sun" ? "the Sun" : to.Name)} now", 6); Console.WriteLine($"TRAVEL from {from.Name} to {to.Name} in {clock.ElapsedMilliseconds} ms: {party.Count} vessel{(party.Count == 1 ? "" : "s")}{(known ? $", {seconds:0} s after the last time" : ", for the first time")}"); return true;
+    }
+    /// <summary>A world that is not saved gets a save for the trip.</summary>
+    static void TempSave(PlanetDef from)
+    {
+        if (WorldSave.Current == null) { WorldSave.Home = WorldSave.Current = Path.Combine(Path.GetTempPath(), "cubeplanet_trip_" + Environment.ProcessId); WorldSave.CurrentName = "trip"; WorldSave.HomeBody = from.Name; if (Directory.Exists(WorldSave.Home)) Directory.Delete(WorldSave.Home, true); } // (a world that is not saved: for the trip)
+    }
+    /// <summary>The world of a body opened, not filled yet: as it was saved, or new.</summary>
+    static void Into(string folder, bool known, JsonNode j, PlanetDef to)
+    {
+        World.Leave(); WorldSave.Current = folder; if (known) Open((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); else Open(0, 0, World.TerrainLatest, to);
+        if (!known) { Vessels.NextId = 1_000_000 * (1 + (Directory.Exists(Path.Combine(WorldSave.Home, "worlds")) ? Directory.GetDirectories(Path.Combine(WorldSave.Home, "worlds")).Length : 0)); WorldSave.SaveTo(folder, WorldSave.CurrentName); } // (numbers of their own: a vessel keeps its number wherever it goes)
+        else if (!WorldSave.SameIds(j)) { WorldSave.LoadInto(folder, restorePlayer: false); WorldSave.SaveTo(folder, WorldSave.CurrentName); WorldSave.ResetWorldState(); } // (saved by another version of the game: its blocks' numbers brought up to date first)
+    }
+    /// <summary>It went wrong: back to the world left, as it was saved whole.</summary>
+    static void Undo(string left, PlanetDef to, Exception e)
+    {
+        Console.WriteLine("TRAVEL failed: " + e); World.Leave(); WorldSave.Current = left; var k = WorldSave.ReadInfo(left); Open((double)k["radius"], (int)k["seed"], WorldSave.TerrainOf(k), WorldSave.PlanetOf(k)); WorldSave.LoadInto(left); UI.Note("Could not go over to " + to.Name + ": " + e.Message, 10);
+    }
+    /// <summary>Ships left in an orbit of this world were on their way meanwhile.</summary>
+    static void InOrbit(double seconds, HashSet<int> ids)
+    {
+        if (seconds > 0) foreach (var v in Vessels.All) if (!ids.Contains(v.Id) && !v.Asleep && VesselPhysics.OnRails(v.ToWorld(v.CoM), v.BoundsRadius * 2)) { V3 c = v.ToWorld(v.CoM); var (r, w) = Kepler.Propagate(c, v.Vel, PlanetBody.Mu, seconds); v.Pos += r - c; v.Vel = w; } // (those left in an orbit went on in it)
     }
     static void Open(double radius, int seed, int terrain, PlanetDef planet) { if (Headless) { World.InitWorldData(radius, seed, terrain, planet); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; } else World.InitWorld(radius, seed, terrain, planet); }
 }

@@ -19,7 +19,7 @@ public static partial class UI
         public double RadiusKm => Def.RadiusE * PlanetDef.EarthKm;
     }
     readonly record struct MapStar(long N, V3 Ly, float R, float G, float B, float Size);
-    static int mUni; static long mStar, mHome; static Star mStarIs; static List<MapBody> mSystem = new();
+    static int mUni; static long mStar, mHome; static Place mBegan; static bool mSun; static Star mStarIs; static List<MapBody> mSystem = new();
     /// <summary>The body in the middle of the view (null: the star), the one picked (or the star: mPickStar).</summary>
     static MapBody mBody, mPick; static long mPickStar = long.MinValue;
     static double mYaw = .6, mPitch = .5, mDist, mWantDist; static V3 mOff, mMid, mToCam, mRight, mUp; static double mCx; static double? mWantYaw; static bool mDown, mMoved; static double mPx, mPy, mScale; static long mLastClick; static object mLastHit; static string mType = "", mWant; static bool mTyping; static double mLast;
@@ -31,14 +31,24 @@ public static partial class UI
     public static void ToggleMap()
     {
         if (mapOpen) { mapOpen = false; mTyping = false; return; }
-        CloseScreen(); CloseFlightComputer(); settingsOpen = false; mapOpen = true; mLast = 0; var (u, s) = MapHere(); mUni = u; mHome = s; mStarsFor = default; mStars = Array.Empty<MapStar>(); mMid = new V3(); mStar = s; mDist = 0; GoStar(s); mOff = new V3();
+        CloseScreen(); CloseFlightComputer(); settingsOpen = false; mapOpen = true; mLast = 0; var (u, s) = MapHere(); mUni = u; mHome = s; mBegan = startScreen ? null : Began(); mSun = s == Universe.Sun || mBegan?.Star == Universe.Sun; mStarsFor = default; mStars = Array.Empty<MapStar>(); mMid = new V3(); mStar = s; mDist = 0; GoStar(s); mOff = new V3();
         var at = startScreen ? PickedPlace() : null; var here = startScreen ? mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.At == at) : HereBody(); mPick = here; mPickStar = here == null ? s : long.MinValue; mDist = mWantDist = SystemKm() * 3.2; fcScroll = 0;
+    }
+    /// <summary>Where this save began, when one is in another world of it now.</summary>
+    static Place Began()
+    {
+        if (WorldSave.Home == null || WorldSave.Current == WorldSave.Home) return null; try { var d = WorldSave.PlanetOf(WorldSave.ReadInfo(WorldSave.Home)); return d == null ? Universe.RealPlace("Earth") : d.At ?? Universe.RealPlace(d.Name); } catch { return null; }
+    }
+    /// <summary>Straight there: alone, or with the ship one sits in.</summary>
+    static void MapTeleport(FcBox a, PlanetDef d)
+    {
+        if (startScreen) return; void Act(bool ship) { ToggleMap(); Travel.Want(d, ship); } if (Travel.HasShip) a.Buttons(("TELEPORT ME", false, () => Act(false)), ("TELEPORT WITH MY SHIP", false, () => Act(true))); else a.Buttons(("TELEPORT ME", false, () => Act(false)));
     }
     static double SystemKm() => mSystem.Count == 0 ? AUkm : mSystem.Max(b => b.Def.Distance) * AUkm;
     /// <summary>A star goes into the middle: its planets and moons with it.</summary>
     static void GoStar(long n)
     {
-        if (n == 0 && mHome == Universe.Sun) n = Universe.Sun; V3 was = mMid + Universe.Where(mUni, mStar) * LightYear; mStar = n; mStarIs = Universe.StarOf(mUni, n); mSystem = new(); mBody = null; bool own = !startScreen && n == mHome;
+        if (n == 0 && mSun) n = Universe.Sun; V3 was = mMid + Universe.Where(mUni, mStar) * LightYear; mStar = n; mStarIs = Universe.StarOf(mUni, n); mSystem = new(); mBody = null; bool own = !startScreen;
         foreach (var p in Universe.Planets(mUni, n))
         {
             var d = own ? Travel.Known(p) : p; var b = new MapBody { Def = d, Sky = new SkyBody(d, false), Plain = Orrery.Plain(d), Label = d.Name.ToUpperInvariant() }; mSystem.Add(b);
@@ -89,7 +99,7 @@ public static partial class UI
         V3 at = Universe.Where(mUni, mStar) + mMid / LightYear; double r = Math.Clamp(mDist / LightYear * 2.2, 30, 330000); int k = 1; while (r / (10.0 * k) > 8) k *= 2;
         if (mStarTask is { IsCompleted: true }) { if (mStarTask.IsCompletedSuccessfully) { mStars = mStarTask.Result; mStarsFor = mAsked; } mStarTask = null; }
         double rr = k == 1 ? Math.Min(80, r * 1.25) : 80.0 * k; if (mStarTask != null || mStarsFor.uni == mUni && mStarsFor.k == k && (mStarsFor.at - at).Len < mStarsFor.r * .12 && (k > 1 || r <= mStarsFor.r * 1.01 && rr > mStarsFor.r * .6)) return;
-        mAsked = (at, rr, k, mUni); int u = mUni; bool sun = mHome == Universe.Sun; mStarTask = Task.Run(() => FindStars(u, at, rr, k, sun));
+        mAsked = (at, rr, k, mUni); int u = mUni; bool sun = mSun; mStarTask = Task.Run(() => FindStars(u, at, rr, k, sun));
     }
     static MapStar[] FindStars(int u, V3 at, double r, int k, bool sun)
     {
@@ -216,6 +226,7 @@ public static partial class UI
         Rect(0, 0, W, top, .03f, .05f, .08f, .9f); double bx = 6 * fs, by = 5 * fs; Text($"UNIVERSE {mUni}", bx, by + 3 * fs, fs, cWhite.R, cWhite.G, cWhite.B); bx += TextW($"UNIVERSE {mUni}", fs) + 12 * fs;
         void B(string t, Action act) { double w = TextW(t, fs) + 10 * fs; if (FcButton(bx, by, w, t, cWhite)) act(); bx += w + 4 * fs; }
         if (!startScreen) B("WHERE YOU ARE", () => { if (mStar != mHome) GoStar(mHome); var h = HereBody(); mPick = h; mPickStar = h == null ? mHome : long.MinValue; GoBody(h, h != null); if (h == null) mWantDist = SystemKm() * 3.2; });
+        if (mBegan != null && mBegan.Star != mHome) B("WHERE YOU BEGAN", () => { if (mStar != mBegan.Star) GoStar(mBegan.Star); mPick = mSystem.SelectMany(q => q.Moons.Prepend(q)).FirstOrDefault(q => q.Def.At is { } p && p.Planet == mBegan.Planet && p.Moon == mBegan.Moon); mPickStar = mPick == null ? mStar : long.MinValue; fcScroll = 0; GoBody(mPick, mPick != null); if (mPick == null) mWantDist = SystemKm() * 3.2; });
         B("THE PLANETS", GoSystem); B("STARS NEAR IT", () => { GoBody(null, false); mWantDist = 45 * LightYear; }); B("THE WHOLE UNIVERSE", () => { GoBody(null, false); mWantDist = 5.6e5 * LightYear; });
         { string t = mTyping ? "STAR " + mType + (Environment.TickCount64 / 400 % 2 == 0 ? "_" : " ") + " (ENTER)" : "GO TO STAR NUMBER..."; double w = Math.Max(TextW(t, fs), 21 * GW * fs) + 10 * fs; if (FcButton(bx, by, w, t, mTyping ? cWarn : cWhite, mTyping)) { mTyping = true; mType = ""; } }
         { double w = TextW("CLOSE (M)", fs) + 10 * fs; if (FcButton(W - w - 6 * fs, by, w, "CLOSE (M)", cDim)) { ToggleMap(); return; } }
@@ -235,7 +246,7 @@ public static partial class UI
         if (HereBody() == b) a.Note("YOU ARE HERE", cGood); if (Universe.Habitable(d)) a.Note("FIT TO LIVE ON", cGood); else if (d.Life) a.Note("IT HAS LIFE", cGood);
         var acts = new List<(string, bool, Action)> { ("GO CLOSE", false, () => GoBody(b, true)) }; if (b.Planet != null) acts.Add(("ITS PLANET", false, () => { mPick = b.Planet; fcScroll = 0; GoBody(b.Planet, true); })); else acts.Add(("ITS STAR", false, () => { mPick = null; mPickStar = mStar; fcScroll = 0; GoSystem(); }));
         if (startScreen && !d.NoGround && (d.IsMoon || d.GameRadius >= PlanetDef.GridFrom)) acts.Add(("START HERE", false, () => { universeStr = mUni.ToString(); planetStr = d.At.Star == Universe.Sun ? d.Name.ToLowerInvariant() : $"{d.At.Star}:{d.At.Planet}{(d.At.Moon > 0 ? ":" + d.At.Moon : "")}"; ToggleMap(); }));
-        if (!startScreen && Pilot.Seated && (Travel.Moons.Concat(Travel.Planets).Any(q => q.Def.Name == d.Name) || World.Planet.IsMoon && Travel.Parent?.Name == d.Name)) acts.Add(("FLY THERE", false, () => { ToggleMap(); ToggleFlightComputer(); FcGo(FcOrbitPage); mWant = d.Name; })); a.Buttons(acts.ToArray());
+        if (!startScreen && Pilot.Seated && (Travel.Moons.Concat(Travel.Planets).Any(q => q.Def.Name == d.Name) || World.Planet.IsMoon && Travel.Parent?.Name == d.Name)) acts.Add(("FLY THERE", false, () => { ToggleMap(); ToggleFlightComputer(); FcGo(FcOrbitPage); mWant = d.Name; })); a.Buttons(acts.ToArray()); if (d.NoGround || d.IsMoon || d.GameRadius >= PlanetDef.GridFrom) MapTeleport(a, d);
         var s = new FcBox("SIZE AND PULL (LIFE-SIZE IN BRACKETS)"); l.Add(s);
         s.Row("RADIUS", MBoth(d.GameRadius / 1000, d.Scale)).Row("MASS", $"{(d.Mass < .001 ? d.Mass.ToString("0.0E0", IC) : MNum(d.Mass, "0.000"))} EARTHS").Row("GRAVITY", $"{MNum(d.Gravity, thin)} M/S2 ({MNum(d.Gravity / 9.81, thin)} G)").Row("TO ESCAPE IT", $"{N0(esc)} M/S ({MNum(esc * K / 1000)} KM/S)").Row("LOWEST ORBIT", $"{N0(esc / Math.Sqrt(2))} M/S")
             ; if (!d.NoGround) s.Row("IRON IN IT", $"{MNum(d.Iron * 100, "0")}%");
@@ -256,7 +267,7 @@ public static partial class UI
     static void MapPicks(FcBox box, List<MapBody> bs) { for (int i = 0; i < bs.Count; i += 3) box.Buttons(bs.Skip(i).Take(3).Select(q => (q.Label, false, (Action)(() => { mPick = q; mPickStar = long.MinValue; fcScroll = 0; GoBody(q, true); }))).ToArray()); }
     static List<FcBox> MapAboutStar()
     {
-        long n = mStar; var l = new List<FcBox>(); var s = mStarIs; var a = new FcBox(StarName(n)); l.Add(a); a.Note($"A {s.Colour.ToUpperInvariant()} STAR", cWhite); if (n == mHome && !startScreen) a.Note("YOU ARE AT THIS STAR", cGood); V3 w = Universe.Where(mUni, n); a.Buttons(("ITS PLANETS", false, GoSystem), ("GO CLOSE", false, () => GoBody(null, true)));
+        long n = mStar; var l = new List<FcBox>(); var s = mStarIs; var a = new FcBox(StarName(n)); l.Add(a); a.Note($"A {s.Colour.ToUpperInvariant()} STAR", cWhite); if (n == mHome && !startScreen) a.Note("YOU ARE AT THIS STAR", cGood); V3 w = Universe.Where(mUni, n); a.Buttons(("ITS PLANETS", false, GoSystem), ("GO CLOSE", false, () => GoBody(null, true))); MapTeleport(a, PlanetDef.OfStar(new PlanetDef { Star = s }, new(mUni, n, 0)));
         a.Row("MASS", $"{MNum(s.Mass)} SUNS").Row("RADIUS", $"{MNum(s.Radius)} SUNS").Row("", MBoth(s.Radius * 695700 / PlanetDef.Game, PlanetDef.Game)).Row("SURFACE", $"{N0(s.Heat)} K").Row("LIGHT", $"{MNum(s.Light, s.Light < .01 ? "0.0000" : "0.000")} SUNS").Row("AGE", $"{MNum(s.Age, "0.0")} BILLION YEARS").Row("IT SHINES FOR", $"{N0(s.Life)} BILLION YEARS").Row("LIGHT LIKE EARTH'S AT", $"{MNum(Math.Sqrt(s.Light))} AU").Row("SOI", "ALL SPACE BETWEEN ITS PLANETS", cWarn);
         if (n > 0) a.Row("FROM STAR 0", $"{MNum(w.Len, "N1")} LIGHT YEARS"); if (n != mHome && mHome > 0) a.Row("FROM YOU", $"{MNum((w - Universe.Where(mUni, mHome)).Len, "N1")} LIGHT YEARS");
         var p = new FcBox($"ITS PLANETS ({mSystem.Count})"); l.Add(p); foreach (var b in mSystem) p.Row($"{b.Def.At.Planet}. {(b.Def.Kind == PlanetKind.Gas ? "GIANT" : b.Def.Look.ToString().ToUpperInvariant())}{(Universe.Habitable(b.Def) ? " *" : "")}", $"{MNum(b.Def.Distance, b.Def.Distance < 10 ? "0.00" : "0.0")} AU, R {N0(b.Def.GameRadius / 1000)} KM{(b.Moons.Count > 0 ? $", {b.Moons.Count} MOON{(b.Moons.Count > 1 ? "S" : "")}" : "")}", Universe.Habitable(b.Def) ? cGood : null);

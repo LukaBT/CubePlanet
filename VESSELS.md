@@ -2786,3 +2786,11 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   nothing broken, and out again into the planet's orbit.
 * **Found on the way**: a world without ground still had the planets' core of 96 m in its middle, unseen; nothing could be built on a rock's ground where it was inside it (`CoreCell`).
 * `LooseMoonTest`.
+
+## 66. Teleport (2026-12-20)
+
+* `Travel.Teleport` (`Vessels/Teleport.cs`), asked for by the map's buttons and done after the frame's movement (`Travel.Want`), like going over an edge of a sphere: save the world left, open
+  the other one, write the ship into it, and only then take it out of the first. So a ship is never lost, whatever goes wrong in between.
+* **The same moment** there (`Orrery.Hours`); ships left in orbits have gone on in them. Only where one never was, on foot, it is nine in the morning: how that world lies is still open.
+* **With the ship** comes all that is joined to it, the other half of its bearing, and vessels whose middle is inside its box. One standing on the ground is let go from it. Autopilots are stopped.
+* Half a second to 1.5 s with the sky's pictures. `TeleportTest`; CP_PLAY `map=414-0-4`, `press=TELEPORT ME`.
