@@ -1171,7 +1171,7 @@ knows whether something nearer hides it: a forest was shaded many times over. No
 
 | settings | before | now | ground | clouds |
 |---|---|---|---|---|
-| highest, full quality clouds, MSAA 4, 110 degrees | 90 FPS | 104 FPS | 6.1 -> 4.8 ms | 2.1 ms (as before) |
+| highest, full quality clouds, MSAA 8, 110 degrees | 90 FPS | 104 FPS | 6.1 -> 4.8 ms | 2.1 ms (as before) |
 | the same, full quality clouds off | 109 FPS | 127 FPS | 5.6 -> 4.8 ms | 1.0 -> 0.6 ms |
 | near-identical look (one-sided faces, MSAA 2, plants to 96 m) | 204 FPS | 257 FPS | 2.1 -> 1.6 ms | 1.0 -> 0.6 ms |
 
