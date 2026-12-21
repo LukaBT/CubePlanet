@@ -15,7 +15,7 @@ public static class Renderer
     internal const int LodKeep = 6000;
     /// <summary>Air above the camera this frame (Atmosphere.SkyAir, 0..1): sky brightness, haze, sunset colour, the glow from space.</summary>
     public static double Air = 1;
-    public static bool LODON = true; public static double LODK = 1;
+    public static bool LODON = true, LODNEAR = true; public static double LODK = 1;
     internal static bool shOn; internal static Pipe pLodShadow; internal static double lastAO = -1, lastSh = -1;
     internal static readonly float[] UB = new float[Gpu.UBO_FLOATS];
     internal static readonly Stopwatch clock = Stopwatch.StartNew();

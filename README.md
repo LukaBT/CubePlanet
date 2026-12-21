@@ -1068,7 +1068,7 @@ through a small proportional depth offset in the vertex shader (the slope-scaled
 patches to the far plane, where the sky was drawn over them: the white seam lines on big planets). The LOD sea keeps real skirts too.
 
 Since 2026-12-21: the finest level of the quadtree follows the planet's size (`World.MAXL`, 8 to 12: cells of some 14 m near the ground; it was 8 everywhere, 115 m cells on a 300 km
-Earth, 33 m on the Moon); each level finer costs some 3.5 % of the frame near the ground (Earth over a forest 99 -> 88 FPS at the most detail). Patches wholly within the near land the
+Earth, 33 m on the Moon); each level finer costs some 3.5 % of the frame near the ground (Earth over a forest 99 -> 88 FPS at the most detail). GRAPHICS: "Fine distant terrain near the ground" (`lodnear`, on; off on weak graphics at the first start) turns it back to level 8 at most; rivers and forests stay. Patches wholly within the near land the
 shader leaves to the chunks are not made. Rivers narrower than a cell colour it as far as they are water (`Rivers.Half`), and forests raise it by their trees' height and colour it with
 their leaves as far as they cover it (`LodTerrain.Canopy`, the chances and kinds of `Features.PlantAt`): the forest no longer ends in a cliff where the chunks end.
 Under pressure and temperature a line gives the air gas by gas, the most first: its share by volume and, in a room, its mass there, outside its mass in a cubic metre. The map's air box

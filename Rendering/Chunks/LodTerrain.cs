@@ -108,6 +108,8 @@ public static class LodTerrain
         if (k < 0 || !(grass || k == 11 && (top == Sand || top == CoralSand))) return (0, 0, 0);
         return (Math.Min(1, p * 1.25), t * .8, leaf);
     }
+    /// <summary>The finest level drawn: the planet's (<see cref="World.MAXL"/>) with "Fine distant terrain near the ground" on, else 8 at most, as it was.</summary>
+    internal static int Finest => LODNEAR ? MAXL : Math.Min(MAXL, 8);
     public static int lodDrawn;
     internal static readonly List<(LodMesh m, float x, float y, float z)> lodQ = new();
     // walk the quadtree and collect the visible patches; missing ones are requested from the workers and covered by their parent
@@ -119,7 +121,7 @@ public static class LodTerrain
         if (ang - cr / R > hor + HA || !Vis(c.X, c.Y, c.Z, cr + HMAX)) return true;
         double centre = Math.Sqrt((c.X - C.x) * (c.X - C.x) + (c.Y - C.y) * (c.Y - C.y) + (c.Z - C.z) * (c.Z - C.z)), dist = Math.Max(centre - cr, 1), edge = R * a * 1.2;
         if (centre + cr < (RD - 1) * CS) return true; // (all of it within the near land the shader leaves to the chunks: it would only be thrown away)
-        if (lv < MAXL && (lv < MINL || edge / dist * LODK > .6))
+        if (lv < Finest && (lv < MINL || edge / dist * LODK > .6))
         {
             // this patch stays at hand (and is made if it isn't) while its children are drawn: when one of them is missing (a new one, turned
             // into view) it covers for them, one level coarser, instead of a whole region dropping back to the coarsest patches for a few frames

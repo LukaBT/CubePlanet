@@ -37,7 +37,7 @@ public class Game : GameWindow
             Func<bool, int> pick = integrated =>
             {
                 // first start on integrated graphics (school / office PCs, laptops): start from the LOW preset at 75 % resolution and a shorter view
-                if (firstStart && integrated && Program.Overrides.Count == 0) { Settings.SET.ApplyPreset(0); Settings.SET.rscale = .75; Settings.SET.rd = Math.Min(Settings.SET.rd, 6); autoLow = true; }
+                if (firstStart && integrated && Program.Overrides.Count == 0) { Settings.SET.ApplyPreset(0); Settings.SET.lodnear = 0; Settings.SET.rscale = .75; Settings.SET.rd = Math.Min(Settings.SET.rd, 6); autoLow = true; }
                 return Program.Msaa >= 0 ? Program.Msaa : (int)Settings.SET.msaa;
             };
             // renderer: Vulkan unless the settings or --dx11 ask for DirectX 11; a PC without Vulkan (Intel HD 4000 / 4400 / 5500 ...) gets DirectX 11
@@ -745,7 +745,7 @@ public class Game : GameWindow
         var SET = Settings.SET; var kb = KeyboardState;
         // apply settings
         int rd = (int)SET.rd; if (rd != World.RD) { World.RD = rd; ChunkLoader.lastScan = new V3(1e9, 0, 0); }
-        Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
+        Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Renderer.LODNEAR = SET.lodnear > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
 
         TimeWarp.AutoStep(dt); double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
         ChunkLoader.frameNo++; { var pp = PlayerPhysics.P; V3 here = Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : pp.on ? pp.p : new V3(Camera.C.x, Camera.C.y, Camera.C.z); Sky.Pass(SET.pause < .5 ? dt / SET.day : 0, Sky.Out(here.Len)); } Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
