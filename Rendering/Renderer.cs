@@ -7,7 +7,7 @@ namespace CubePlanet;
 public static class Renderer
 {
     public static int VW = 1280, VH = 720;
-    internal static Pipe pOpaque, pWater, pGlass, pShadow, pLod, pSea, pSky, pGlow, pHlTri, pHlLine;
+    internal static Pipe pOpaque, pSolid, pCutDepth, pCut, pWater, pGlass, pShadow, pLod, pSea, pSky, pGlow, pHlTri, pHlLine;
     internal static GAlloc hlIdx, lodIdx; internal static uint lodN;
     internal const int SMS = Gpu.SMS; internal const double SHE = 112;
     public static double RC0, RC1, HA, lodDelta;
@@ -27,6 +27,10 @@ public static class Renderer
         string WV = Glsl.WAVE, CB = Glsl.WAVE + Glsl.COMMON_BODY;
         var back = CullModeFlags.BackBit;
         pOpaque = Gpu.MakePipe("terrain", WV + Glsl.PV_VS, CB + Glsl.PV_FS, new PipeCfg { layout = VL.Chunk, cull = back, writeDist = true });
+        pSolid = Gpu.MakePipe("terrain_solid", WV + Glsl.PV_VS, CB + Glsl.PV_FS_SOLID, new PipeCfg { layout = VL.Chunk, cull = back, writeDist = true });
+        // the see-through faces in two steps: their depth alone (what is see-through thrown away), then worked out only where they are what is seen (equal depth)
+        pCutDepth = Gpu.MakePipe("terrain_cutdepth", WV + Glsl.PV_VS, CB + Glsl.PV_FS_DEPTH, new PipeCfg { layout = VL.Chunk, cull = back, colorWrite = false });
+        pCut = Gpu.MakePipe("terrain_cut", WV + Glsl.PV_VS, CB + Glsl.PV_FS_SOLID, new PipeCfg { layout = VL.Chunk, cull = back, writeDist = true, depthWrite = false, cmp = CompareOp.Equal });
         pWater = Gpu.MakePipe("water", WV + Glsl.PV_VS, CB + Glsl.PV_FS, new PipeCfg { layout = VL.Chunk, blend = BlendMode.Alpha });
         pGlass = Gpu.MakePipe("glass", WV + Glsl.PV_VS, CB + Glsl.PV_FS, new PipeCfg { layout = VL.Chunk, cull = back, blend = BlendMode.Alpha, depthWrite = false });
         pShadow = Gpu.MakePipe("shadow", Glsl.PS_VS, Glsl.PS_FS, new PipeCfg { layout = VL.ChunkShadow, cull = CullModeFlags.FrontBit, pass = RP.Shadow, cmp = CompareOp.Less });
@@ -98,6 +102,10 @@ public static class Renderer
     public static void Prof(int i, ref long t) { long n = System.Diagnostics.Stopwatch.GetTimestamp(); Phase[i] = (n - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; t = n; }
 
     /// <summary>Records the 3D part of the frame: uploads + shadow pass, then the main render pass (the UI is drawn into it afterwards).</summary>
+    /// <summary>How the opaque chunks are drawn (CP_CUTMODE): 2 (the default) the see-through faces' depth, the solid faces by the shader that keeps the early depth test, then the see-through
+    /// faces worked out only where they are seen; 1 the see-through faces whole first, then the solid ones; 0 everything by the discarding shader in one pass, as before. On Earth's ground the
+    /// terrain pass is bound by its pixels, and the discarding shader worked out every hidden one.</summary>
+    public static readonly int CutMode = int.TryParse(Environment.GetEnvironmentVariable("CP_CUTMODE"), out int cmo) ? cmo : 2;
     public static void Render()
     {
         double t0 = NowMs, tn = t0 / 1000, r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), alt = Math.Max(r - R, 0);
@@ -128,20 +136,23 @@ public static class Renderer
             if (!Vis(ch.mx, ch.my, ch.mz, ch.cr)) continue;
             visList.Add(ch);
         }
+        // (CutMode 2) three steps: the depth of groups 12, 13 (box models, see-through faces, plants), what is see-through thrown away; the solid faces (0..11) by
+        // the shader without discards, the early depth test kept; groups 12, 13 shaded where their depth is what is seen. (One pass, CutMode 0: every hidden pixel worked out.)
+        for (int step = 0; step < 3; step++) { int pass = CutMode == 2 ? (step == 0 ? 2 : step == 1 ? 0 : 3) : CutMode == 1 ? (step == 0 ? 1 : 0) : step == 0 ? 1 : -1; if (pass < 0 || CutMode < 2 && step == 2) break; Gpu.Bind(pass == 1 ? pOpaque : pass == 0 ? pSolid : pass == 2 ? pCutDepth : pCut); // pass 0 solid, 1 see-through in one go, 2 their depth, 3 their colour
         foreach (var ch in visList)
         {
             if (ch.mesh == null) continue;
             double cd2 = (ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z);
-            var cm = ChunkMeshes.Pick(ch, cd2); if (cm != ch.mesh) CoarseDrawn++;
+            var cm = ChunkMeshes.Pick(ch, cd2); if (cm != ch.mesh && (pass == 0 || CutMode == 0)) CoarseDrawn++;
             Gpu.Push((float)(cm.org.X - C.x), (float)(cm.org.Y - C.y), (float)(cm.org.Z - C.z), 0);
             bool dark = !ChunkMeshes.DarkCull || !ChunkMeshes.CamOutside;
             if (!dark) { double ddx = ch.mx - C.x, ddy = ch.my - C.y, ddz = ch.mz - C.z; dark = ddx * ddx + ddy * ddy + ddz * ddz < (ChunkMeshes.DarkNear + ch.cr) * (ChunkMeshes.DarkNear + ch.cr); }
             bool plants = true;
             if (ChunkMeshes.PlantDist > 0) { double pdx = ch.mx - C.x, pdy = ch.my - C.y, pdz = ch.mz - C.z, pr = ChunkMeshes.PlantDist + ch.cr; plants = pdx * pdx + pdy * pdy + pdz * pdz < pr * pr; }
-            int drawn = ChunkMeshes.DrawFacing(cm, C.x, C.y, C.z, dark, plants, ChunkMeshes.Far(ch, cm, cd2));
-            DrawnChunks++; DrawnIdx += drawn; AllIdx += cm.n;
+            int drawn = CutMode == 0 ? ChunkMeshes.DrawFacing(cm, C.x, C.y, C.z, dark, plants, ChunkMeshes.Far(ch, cm, cd2)) : ChunkMeshes.DrawFacing(cm, C.x, C.y, C.z, dark, plants, ChunkMeshes.Far(ch, cm, cd2), pass == 0 ? 0 : 12, pass == 0 ? 12 : Mesher.Groups);
+            if (pass == 0 || CutMode == 0) { DrawnChunks++; AllIdx += cm.n; } if (pass != 2) DrawnIdx += drawn;
             { double dd = Math.Sqrt((ch.mx - C.x) * (ch.mx - C.x) + (ch.my - C.y) * (ch.my - C.y) + (ch.mz - C.z) * (ch.mz - C.z)); DistIdx[Math.Min(DistIdx.Length - 1, (int)(dd / 64))] += drawn; }
-        }
+        } }
         Gpu.Mark(2);
         // 2) distant terrain
         DrawLod(pLod);

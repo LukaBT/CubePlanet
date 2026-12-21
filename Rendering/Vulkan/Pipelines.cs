@@ -53,7 +53,7 @@ public static unsafe partial class Gpu
         bool hasDepth = scene || shadowPass;
         var ds = new PipelineDepthStencilStateCreateInfo { SType = StructureType.PipelineDepthStencilStateCreateInfo, DepthTestEnable = hasDepth && c.depthTest, DepthWriteEnable = hasDepth && c.depthWrite, DepthCompareOp = c.cmp };
         var cba = stackalloc PipelineColorBlendAttachmentState[2];
-        cba[0] = new PipelineColorBlendAttachmentState { ColorWriteMask = ColorComponentFlags.RBit | ColorComponentFlags.GBit | ColorComponentFlags.BBit | ColorComponentFlags.ABit, BlendEnable = c.blend != BlendMode.None };
+        cba[0] = new PipelineColorBlendAttachmentState { ColorWriteMask = c.colorWrite ? ColorComponentFlags.RBit | ColorComponentFlags.GBit | ColorComponentFlags.BBit | ColorComponentFlags.ABit : 0, BlendEnable = c.blend != BlendMode.None };
         // alpha channel of the scene target = how much of the sky is covered (the god-ray pass only marches through open sky)
         if (c.blend == BlendMode.Alpha) { cba[0].SrcColorBlendFactor = BlendFactor.SrcAlpha; cba[0].DstColorBlendFactor = BlendFactor.OneMinusSrcAlpha; cba[0].SrcAlphaBlendFactor = BlendFactor.One; cba[0].DstAlphaBlendFactor = BlendFactor.OneMinusSrcAlpha; cba[0].ColorBlendOp = cba[0].AlphaBlendOp = BlendOp.Add; }
         if (c.blend == BlendMode.Add) { cba[0].SrcColorBlendFactor = BlendFactor.One; cba[0].DstColorBlendFactor = BlendFactor.One; cba[0].SrcAlphaBlendFactor = BlendFactor.Zero; cba[0].DstAlphaBlendFactor = BlendFactor.One; cba[0].ColorBlendOp = cba[0].AlphaBlendOp = BlendOp.Add; }

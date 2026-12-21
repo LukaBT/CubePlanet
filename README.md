@@ -1155,6 +1155,29 @@ Tried and left out: skipping chunks hidden behind others by occlusion queries. U
 underground, where their dark faces were not drawn anyway: 2 % fewer triangles and no more frames. A larger garbage collector budget paused less
 and ran slower.
 
+## Leaves no longer cost what they hide, cheaper clouds (2026-12-21)
+
+On Earth's ground the graphics card's time sets the frame rate, and most of it is the ground's pixels. The shader for the ground throws away
+the see-through pixels of leaves (and the dry cells of a boat's hold), and a shader that can do that is worked out for every pixel before the card
+knows whether something nearer hides it: a forest was shaded many times over. Now (Vulkan and Direct3D 11, `Renderer.CutMode`):
+* Faces with see-through pixels (leaves, `BlockTables.CUTC`) are kept apart from the solid faces in their chunk's mesh (with the box models).
+* First the leaves' depth alone (a small shader that only throws away their see-through pixels), then the solid faces by a shader that throws
+  nothing away, so the card skips every hidden pixel before shading it, then the leaves' colour only where they are what is seen (equal depth).
+* Far away, leaves are still merged into larger faces, among themselves (`--meshhash`: the same triangles near, every far face covered once).
+* **Clouds** (when "Full quality clouds" is off): the quarter of their pixels marched each frame takes half the steps, offset anew each time, and is
+  averaged with what it was the time before, so the same as before at 0.6 ms in place of 1.0.
+* **Measured** (RX 5700 XT, 1920 x 1080, a new 300 km Earth world, the build before back to back): see the table below. Pictures of forest near and
+  far, both renderers, differ only by the leaves swaying.
+
+| settings | before | now | ground | clouds |
+|---|---|---|---|---|
+| highest, full quality clouds, MSAA 4, 110 degrees | 90 FPS | 104 FPS | 6.1 -> 4.8 ms | 2.1 ms (as before) |
+| the same, full quality clouds off | 109 FPS | 127 FPS | 5.6 -> 4.8 ms | 1.0 -> 0.6 ms |
+| near-identical look (one-sided faces, MSAA 2, plants to 96 m) | 204 FPS | 257 FPS | 2.1 -> 1.6 ms | 1.0 -> 0.6 ms |
+
+Tried and left out: merging equal faces near the camera too (5 % more frames at most, with the risk of seams), and drawing the nearest chunks first
+(no change once the hidden pixels are skipped).
+
 ## Planets from their values (terrain version 3, 2026-12-19)
 
 New worlds are made by a generator that knows nothing of Earth: it is given what a planet is, works out what follows, and makes the ground of it

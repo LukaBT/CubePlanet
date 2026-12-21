@@ -136,7 +136,7 @@ public static class Mesher
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static BuildResult BuildImpl(Chunk ch)
     {
         if (ch.core) return BuildCore(ch);
-        pVs ??= new(1 << 16); pWv ??= new(1 << 12); pGv ??= new(1 << 12); pIx ??= new(1 << 16); pWi ??= new(1 << 12); pGi ??= new(1 << 12); if (pGx == null) { pGx = new List<uint>[12]; for (int g = 0; g < 12; g++) pGx[g] = new(1 << 14); } pPl ??= new(1 << 14);
+        pVs ??= new(1 << 16); pWv ??= new(1 << 12); pGv ??= new(1 << 12); pIx ??= new(1 << 16); pWi ??= new(1 << 12); pGi ??= new(1 << 12); if (pGx == null) { pGx = new List<uint>[18]; for (int g = 0; g < 18; g++) pGx[g] = new(1 << 14); } /* (12..17: see-through faces by direction) */ pPl ??= new(1 << 14);
         bool aoOn = SET.ao > .5;
         Band B = bands[ch.band]; double R0 = B.inner + ch.cy * CS; int f = ch.face; V3 n = N[f], u = U[f], v = V[f];
         bool ed; lock (EditLock) ed = ecount.ContainsKey(ch.key);
@@ -402,7 +402,7 @@ public static class Mesher
         V3 org = Pt(0, 0, 0);
         var vs = pVs; var ix = pIx; var wv = pWv; var wi = pWi; var gv = pGv; var gi2 = pGi; vs.Clear(); ix.Clear(); wv.Clear(); wi.Clear(); gv.Clear(); gi2.Clear();
         var gx = pGx; foreach (var g in gx) g.Clear();
-        if (pKey == null) { pKey = new List<ulong>[6]; pCell = new List<int>[6]; for (int g = 0; g < 6; g++) { pKey[g] = new(1 << 12); pCell[g] = new(1 << 12); } } var fKey = pKey; var fCell = pCell; for (int g = 0; g < 6; g++) { fKey[g].Clear(); fCell[g].Clear(); }
+        if (pKey == null) { pKey = new List<ulong>[12]; pCell = new List<int>[12]; for (int g = 0; g < 12; g++) { pKey[g] = new(1 << 12); pCell[g] = new(1 << 12); } } var fKey = pKey; var fCell = pCell; for (int g = 0; g < 12; g++) { fKey[g].Clear(); fCell[g].Clear(); }
         var plantIx = pPl; plantIx.Clear(); List<uint> pqTarget = ix; // plants (cross / vine / special models) get their own group
         V3 Pw(double a, double b, double c) { V3 t = Pt(a, b, c); return new V3(t.X - org.X, t.Y - org.Y, t.Z - org.Z); }
         void PQ(ReadOnlySpan<V3> p, bool rev, float lay, double sky, V3 nn)
@@ -571,15 +571,16 @@ public static class Mesher
                 }
             return m.Value;
         }
-        int[] groups = new int[Groups + 1]; int nearIx = 0, nearV = 0;
+        int[] groups = new int[Groups + 1]; int nearIx = 0, nearV = 0, nBox = 0;
         // the lit faces again with equal ones merged into rectangles, after the mesh in the same buffers (a face that stays alone by its own vertices):
         // where each group starts and ends (the dark, box and plant groups: the mesh's own). Null: nothing to merge
         int[] Merge()
         {
             var at = sAt ??= new int[CS * CS * CS]; int most = Math.Clamp((int)Math.Sqrt(.16 * R), 1, 31), made = 0; var far = new int[Groups * 2]; // (as long as the planet's curve under it stays within 2 cm)
-            for (int k = 0; k < 6; k++)
+            int cutAt = 0;
+            for (int k = 0; k < 12; k++) // (6 to 11: the see-through faces, merged among themselves into group 12: drawn by the shader that throws away see-through pixels)
             {
-                int fc = GroupOrder[k]; var key = fKey[fc]; var cell = fCell[fc]; var src = gx[fc]; var c = CN[fc]; far[k * 2] = ix.Count;
+                int fc = GroupOrder[k % 6], fk = k < 6 ? fc : 6 + fc; var key = fKey[fk]; var cell = fCell[fk]; var src = gx[k < 6 ? fc : 12 + fc]; var c = CN[fc]; if (k < 6) far[k * 2] = ix.Count; else if (k == 6) cutAt = ix.Count;
                 int ua = c[0] != c[3] ? 0 : c[1] != c[4] ? 1 : 2, va = c[3] != c[6] ? 0 : c[4] != c[7] ? 1 : 2, su = ua == 0 ? 1 : ua == 1 ? CS * CS : CS, sv = va == 0 ? 1 : va == 1 ? CS * CS : CS; // (its texture's u and v: along which axes)
                 static int Along(int cell, int axis) => axis == 0 ? cell & 31 : axis == 1 ? cell >> 10 : cell >> 5 & 31;
                 for (int j = 0; j < key.Count; j++) if (key[j] != 0) at[cell[j]] = j + 1;
@@ -610,9 +611,10 @@ public static class Mesher
                     }
                     ix.Add(first); ix.Add(first + 1); ix.Add(first + 2); ix.Add(first); ix.Add(first + 2); ix.Add(first + 3);
                 }
-                far[k * 2 + 1] = ix.Count;
+                if (k < 6) far[k * 2 + 1] = ix.Count;
             }
             for (int k = 6; k < Groups; k++) { far[k * 2] = groups[k]; far[k * 2 + 1] = groups[k + 1]; }
+            for (int i = groups[12]; i < groups[12] + nBox; i++) ix.Add(ix[i]); far[24] = cutAt; far[25] = ix.Count; // (group 12 far away: the merged see-through faces and the box models as they are)
             if (made > 0) return far; ix.RemoveRange(nearIx, ix.Count - nearIx); return null;
         }
         var qd = new double[12]; var aoq = new int[4];
@@ -739,6 +741,7 @@ public static class Mesher
                         bool dark = A == vs && sky <= 0 && !EMI[id];
                         if (!wt) { int bl = BlAt(nx, ny, nz); sky += 100 * bl; if (bl > 0) dark = false; } // block light (lamps), see Pack
                         if (dark) { I = gx[fc + 6]; nDark++; } // no light at all: deep in a cave
+                        bool cut = A == vs && CUTC[id]; if (cut) I = gx[12 + fc]; // (see-through pixels: in group 12 with the box models, never in the solid groups)
                         if (A == vs) nFaces++;
                         int fst = StAt(x, y, z); float lay = Varies(id, fst) ? LayTex(id, Variant(id, fst).Faces[fc]) : Lay(id, fc);
                         int flow = wt && WaterFlow.Any ? FlowBits(x, y, z, fc) : 0;
@@ -774,9 +777,9 @@ public static class Mesher
                             sa[o + 6] = (float)(sky + (wt && ab && c[i * 3 + 1] == 1 ? 2 + 2 * Opn(x + c[i * 3], y + 1, z + c[i * 3 + 2]) : 0));
                             sa[o + 7] = (float)fx; sa[o + 8] = (float)fy; sa[o + 9] = (float)fz;
                         }
-                        if (A == vs && !dark)
+                        if (A == vs && (!dark || cut))
                         {   // (a liquid's surface and corners shaded unlike each other are never merged)
-                            fKey[fc].Add(lq || aoq[0] != aoq[1] || aoq[0] != aoq[2] || aoq[0] != aoq[3] ? 0 : 1UL << 63 | (ulong)aoq[0] << 56 | (ulong)(uint)Math.Round(sky * 120) << 32 | (uint)lay); fCell[fc].Add(x + CS * rk);
+                            fKey[cut ? 6 + fc : fc].Add(lq || aoq[0] != aoq[1] || aoq[0] != aoq[2] || aoq[0] != aoq[3] ? 0 : 1UL << 63 | (ulong)aoq[0] << 56 | (ulong)(uint)Math.Round(sky * 120) << 32 | (uint)lay); fCell[cut ? 6 + fc : fc].Add(x + CS * rk);
                         }
                         // split the quad along the diagonal that keeps the occlusion gradient smooth
                         int i0 = I.Count; System.Runtime.InteropServices.CollectionsMarshal.SetCount(I, i0 + 6); var si = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(I).Slice(i0, 6);
@@ -791,7 +794,7 @@ public static class Mesher
         {
             var all = sAll ??= new(); all.Clear(); all.EnsureCapacity(nOpq);
             for (int k = 0; k < 12; k++) { groups[k] = all.Count; all.AddRange(gx[GroupOrder[k % 6] + (k >= 6 ? 6 : 0)]); }
-            groups[12] = all.Count; all.AddRange(ix); groups[13] = all.Count; all.AddRange(plantIx); groups[14] = all.Count;
+            groups[12] = all.Count; all.AddRange(ix); nBox = ix.Count; for (int k = 0; k < 6; k++) all.AddRange(gx[12 + GroupOrder[k]]); groups[13] = all.Count; all.AddRange(plantIx); groups[14] = all.Count;
             ix.Clear(); ix.AddRange(all);
         }
         nearIx = ix.Count; nearV = vs.Count / 10; int[] farR = MergeFar ? Merge() : null;
@@ -813,7 +816,7 @@ public static class Mesher
         // stretched over the 2 blocks; light from the real light grid, ambient occlusion from coarse neighbours; same index groups as above.
         if (CoarseMeshes && res.o != null)
         {
-            vs.Clear(); ix.Clear(); foreach (var g in gx) g.Clear(); plantIx.Clear();
+            vs.Clear(); ix.Clear(); foreach (var g in gx) g.Clear(); plantIx.Clear(); var cutIx = new List<uint>(); // (see-through faces: their own group, 12)
             static bool FS(int id) => id != 0 && !LIQ[id] && TGR[id] < 2 && (OPQ[id] != 0 || LEAFS[id] || (MODEL[id] == ModelBoxes && SPC[id] == 0));
             const int CW = 18; var cc = new ushort[CW * CW * CW]; // coarse cells -1..16 (the ring around the chunk is the neighbours, coarse too)
             for (int Y = -1; Y <= 16; Y++) for (int Z = -1; Z <= 16; Z++) for (int X = -1; X <= 16; X++)
@@ -880,7 +883,7 @@ public static class Mesher
                                 sa[o] = (float)cq[i * 3]; sa[o + 1] = (float)cq[i * 3 + 1]; sa[o + 2] = (float)cq[i * 3 + 2]; sa[o + 3] = CU[i] * 16 + 32 * (3 - aoq[i]); sa[o + 4] = CV[i] * 16; sa[o + 5] = lay;
                                 sa[o + 6] = (float)(sky + 100 * bl); sa[o + 7] = (float)nfx; sa[o + 8] = (float)nfy; sa[o + 9] = (float)nfz;
                             }
-                            var I = gx[fc + (dark ? 6 : 0)]; int i0 = I.Count; System.Runtime.InteropServices.CollectionsMarshal.SetCount(I, i0 + 6); var si = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(I).Slice(i0, 6);
+                            var I = CUTC[id] ? cutIx : gx[fc + (dark ? 6 : 0)]; int i0 = I.Count; System.Runtime.InteropServices.CollectionsMarshal.SetCount(I, i0 + 6); var si = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(I).Slice(i0, 6);
                             if (aoq[0] + aoq[2] < aoq[1] + aoq[3]) { si[0] = first + 1; si[1] = first + 2; si[2] = first + 3; si[3] = first + 1; si[4] = first + 3; si[5] = first; }
                             else { si[0] = first; si[1] = first + 1; si[2] = first + 2; si[3] = first; si[4] = first + 2; si[5] = first + 3; }
                         }
@@ -888,7 +891,7 @@ public static class Mesher
             }
             var cgroups = new int[Groups + 1]; var callIx = new List<uint>();
             for (int k = 0; k < 12; k++) { cgroups[k] = callIx.Count; callIx.AddRange(gx[GroupOrder[k % 6] + (k >= 6 ? 6 : 0)]); }
-            cgroups[12] = cgroups[13] = cgroups[14] = callIx.Count;
+            cgroups[12] = callIx.Count; callIx.AddRange(cutIx); cgroups[13] = cgroups[14] = callIx.Count;
             if (callIx.Count > 0) { res.c = Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(callIx)); res.cgroups = cgroups; Interlocked.Add(ref StatCoarseIdx, callIx.Count); }
         }
 

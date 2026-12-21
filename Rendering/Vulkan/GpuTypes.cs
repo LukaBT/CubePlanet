@@ -17,6 +17,6 @@ public enum RP { Scene, Shadow, Post, PostAdd, Final, Cloud }
 public sealed class PipeCfg
 {
     public VL layout = VL.Chunk; public PrimitiveTopology topo = PrimitiveTopology.TriangleList; public CullModeFlags cull = CullModeFlags.None;
-    public bool depthTest = true, depthWrite = true, depthBias, writeDist; public CompareOp cmp = CompareOp.Greater; public BlendMode blend = BlendMode.None;
+    public bool depthTest = true, depthWrite = true, depthBias, writeDist, colorWrite = true; public CompareOp cmp = CompareOp.Greater; public BlendMode blend = BlendMode.None;
     public RP pass = RP.Scene;
 }

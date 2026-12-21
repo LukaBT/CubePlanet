@@ -375,7 +375,7 @@ public static unsafe class Dx
         var dsd = new DepthStencilDesc { DepthEnable = hasDepth && c.depthTest, DepthWriteMask = hasDepth && c.depthWrite ? DepthWriteMask.All : DepthWriteMask.Zero, DepthFunc = Cmp(c.cmp) };
         ID3D11DepthStencilState* ds; Chk(dev->CreateDepthStencilState(&dsd, &ds), "depth state " + name); p.ds = ds;
         var bd = new BlendDesc { IndependentBlendEnable = true };
-        var r0 = new RenderTargetBlendDesc { RenderTargetWriteMask = (byte)ColorWriteEnable.All, BlendEnable = c.blend != BlendMode.None, SrcBlend = Blend.One, DestBlend = Blend.Zero, BlendOp = BlendOp.Add, SrcBlendAlpha = Blend.One, DestBlendAlpha = Blend.Zero, BlendOpAlpha = BlendOp.Add };
+        var r0 = new RenderTargetBlendDesc { RenderTargetWriteMask = (byte)(c.colorWrite ? ColorWriteEnable.All : 0), BlendEnable = c.blend != BlendMode.None, SrcBlend = Blend.One, DestBlend = Blend.Zero, BlendOp = BlendOp.Add, SrcBlendAlpha = Blend.One, DestBlendAlpha = Blend.Zero, BlendOpAlpha = BlendOp.Add };
         if (c.blend == BlendMode.Alpha) { r0.SrcBlend = Blend.SrcAlpha; r0.DestBlend = Blend.InvSrcAlpha; r0.SrcBlendAlpha = Blend.One; r0.DestBlendAlpha = Blend.InvSrcAlpha; }
         if (c.blend == BlendMode.Add) { r0.SrcBlend = Blend.One; r0.DestBlend = Blend.One; r0.SrcBlendAlpha = Blend.Zero; r0.DestBlendAlpha = Blend.One; }
         var r1 = new RenderTargetBlendDesc { RenderTargetWriteMask = (byte)(c.writeDist || c.pass == RP.Cloud ? ColorWriteEnable.Red : 0), SrcBlend = Blend.One, DestBlend = Blend.Zero, BlendOp = BlendOp.Add, SrcBlendAlpha = Blend.One, DestBlendAlpha = Blend.Zero, BlendOpAlpha = BlendOp.Add };
@@ -479,7 +479,7 @@ public static unsafe class Dx
             if (turn >= 0)
             {
                 rt[0] = cloudLow.rtv; rt[1] = cloudLowD.rtv; Targets(2, rt, null); Viewport(cloudLow.w, cloudLow.h); BindGlobals(false); BindPost(12);
-                Bind(Gpu.pCloud); SetPush(1f / cw, 1f / chh, turn, 1); DrawFull();
+                Bind(Gpu.pCloud); SetPush(1f / cw, 1f / chh, turn, 1 + (ChunkLoader.frameNo >> 2 & 15)); DrawFull();
             }
             rt[0] = cloudCol[fi].rtv; rt[1] = cloudDist[fi].rtv; Targets(2, rt, null); Viewport(cw, chh); BindGlobals(false); BindPost(turn >= 0 ? 13 : 12);
             Bind(turn >= 0 ? Gpu.pCloudResolve : Gpu.pCloud); if (turn >= 0) SetPush(1f / cw, 1f / chh, turn, 1); else SetPush(1f / W, 1f / H, 0, 0); DrawFull();

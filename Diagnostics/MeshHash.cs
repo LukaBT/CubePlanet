@@ -57,7 +57,7 @@ public static class MeshHash
     public static (long faces, long covered, long quads) FarCovers(BuildResult r)
     {
         if (r?.o == null || r.far == null) return (0, 0, 0); var m = r.o; long faces = 0, covered = 0, quads = 0;
-        for (int k = 0; k < 6; k++)
+        foreach (int k in new[] { 0, 1, 2, 3, 4, 5, 12 }) // (12: the see-through faces and the box models)
         {
             long near = (r.groups[k + 1] - r.groups[k]) / 6, cov = 0;
             for (int t = r.far[k * 2]; t < r.far[k * 2 + 1]; t += 6)

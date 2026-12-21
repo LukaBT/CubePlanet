@@ -9,6 +9,8 @@ public static partial class Blocks
     const int N = 65536;
     // SPC = special-shaped (plants/vines/cocoa, non-solid); OPQ = hides neighbouring faces; TGR = transparent group (1 leaves, 2 glass, 3 ice, 4+ other groups)
     public static readonly byte[] SPC = new byte[N], OPQ = new byte[N], TGR = new byte[N];
+    /// <summary>Cube blocks with see-through pixels (leaves): their faces go with the box models and plants, drawn by the shader that may discard (the others' shader keeps the early depth test).</summary>
+    public static readonly bool[] CUTC = new bool[N];
     /// <summary>Underwater plants: special-shaped, non-solid, and they sit inside the water body (water faces next to them are hidden, swimming still works).</summary>
     public static readonly bool[] UWP = new bool[N];
     public static readonly bool[] LOGID = new bool[N], LEAFS = new bool[N];
@@ -153,7 +155,7 @@ public static partial class Blocks
                 if (!groups.TryGetValue(b.ConnectGroup, out byte g)) groups[b.ConnectGroup] = g = (byte)Math.Min(255, groups.Count + 1);
                 TGR[i] = g;
             }
-            UWP[i] = b.Waterlogged; LOGID[i] = b.HasTag("log"); LEAFS[i] = b.HasTag("leaves");
+            CUTC[i] = b.Model == "cube" && b.RenderLayer == "cutout"; UWP[i] = b.Waterlogged; LOGID[i] = b.HasTag("log"); LEAFS[i] = b.HasTag("leaves");
             JIT[i] = b.RandomOffset; ATT[i] = (byte)(b.Attach == "vine" ? 1 : b.Attach == "pod" ? 2 : 0); EMI[i] = b.Emissive > 0; LIGHTL[i] = (byte)b.LightLevel; RINGSKY[i] = b.RingSky;
             TEX[i] = b.Texture("side");
             for (int fc = 0; fc < 6; fc++) TEXF[i * 6 + fc] = b.Faces[fc];

@@ -28,7 +28,8 @@ void main(){
  float th=uRc1-uRc0;t1=min(t1,t0+th*(r>uRc1?3.:12.));t1=min(t1,sd); // grazing rays: the first ~12 layer-thicknesses decide what you see
  float far=th*70.;if(t1<=t0||t0>far)return;
  gCL=cLarge(ro+d*t0,0.); // (the large weather where the ray enters: it hardly changes over the few km it marches)
- float len=t1-t0,N=uCloudQ,jt=fract(sin(dot(px,vec2(12.9898,78.233)))*43758.5453),T=1.,tHit=-1.;vec3 L=vec3(0.);
+ // a quarter of the pixels a frame (uWt > .5): half the steps, their offset moved on each visit; cloud_resolve.frag averages two visits (as fine as all the steps)
+ float len=t1-t0,N=uWt>.5&&uCloudQ>30.?floor(uCloudQ*.5):uCloudQ,jt=fract(sin(dot(px,vec2(12.9898,78.233)))*43758.5453+(uWt>.5?(uWt-1.)*.618034:0.)),T=1.,tHit=-1.;vec3 L=vec3(0.);
  float cosT=dot(d,uS),ph=mix(hg(cosT,.6),hg(cosT,-.25),.35)*12.566; // two-lobe phase: bright silver lining toward the sun
  int NL=uCloudQ>50.?6:uCloudQ>30.?5:3;
  for(int i=0;i<64;i++){if(float(i)>=N||T<.02)break;

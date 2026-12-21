@@ -19,13 +19,14 @@ public static class ChunkMeshes
     /// group is skipped only when the camera is behind the plane of the chunk's farthest face in that direction, with room for the planet's
     /// curvature). Visible groups next to each other are drawn as one range. Returns the indices drawn.
     /// </summary>
-    internal static int DrawFacing(Mesh m, double cx, double cy, double cz, bool dark = true, bool plants = true, bool far = false)
+    internal static int DrawFacing(Mesh m, double cx, double cy, double cz, bool dark = true, bool plants = true, bool far = false, int from = 0, int to = Mesher.Groups)
     {
-        var g = m.groups;
-        if (g == null || !FaceCull) { DrawM(m, (uint)m.n); return m.n; }
+        var g = m.groups; bool all = from == 0 && to == Mesher.Groups;
+        if (g == null) { if (to < Mesher.Groups) return 0; DrawM(m, (uint)m.n); return m.n; } // (a mesh without groups: all of it with the discarding shader)
+        if (!FaceCull) { if (all) { DrawM(m, (uint)m.n); return m.n; } int a0 = g[from], b0 = g[to]; if (b0 > a0) DrawM(m, (uint)(b0 - a0), (uint)a0); return b0 - a0; }
         V3 d = new(cx - m.cen.X, cy - m.cen.Y, cz - m.cen.Z); double slack = (d.Len + 28) * m.ang + .5;
         int runA = -1, runB = -1, drawn = 0;
-        for (int k = 0; k < Mesher.Groups; k++)
+        for (int k = from; k < to; k++)
         {
             int a = far ? m.far[k * 2] : g[k], b = far ? m.far[k * 2 + 1] : g[k + 1]; if (b == a) continue;
             bool vis = k < 12 && k >= 6 ? dark : k == 13 ? plants : true;

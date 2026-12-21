@@ -16,6 +16,12 @@ public static class Glsl
     public static readonly string FSV = Load("fullscreen.vert"); // fullscreen triangle vertex shader
     public static readonly string PV_VS = Load("terrain.vert"); // voxel terrain (opaque / water / glass)
     public static readonly string PV_FS = Load("terrain.frag");
+    /// <summary>The voxel shader for solid faces: without the two discards (see-through pixels, dry cells under water), so the GPU keeps its early depth test and
+    /// does not work out pixels that something nearer hides (a third of the terrain pass's pixels on Earth's ground).</summary>
+    public static readonly string PV_FS_SOLID = "layout(early_fragment_tests) in;\n" + Without(Without(PV_FS, "if(uWt<.5&&c.a<.5)discard;"), "if(uWt>.5&&uWt<1.5&&!(uWt>1.15&&uWt<1.35)&&uDryN.x>.5&&dryAt(vP))discard;");
+    /// <summary>Depth only, for the see-through faces before they are worked out: their texture's see-through pixels thrown away, nothing else (the full shader's inputs, so they are matched as in it).</summary>
+    public static readonly string PV_FS_DEPTH = PV_FS[..PV_FS.IndexOf('\n')] + "\nout vec4 o;layout(location=1) out float oD;\nvoid main(){vec4 c=(vF&64u)!=0u?texture(uE,vec3(vUv,vL)):texture(uT,vec3(vUv,vL));if(c.a<.5)discard;o=vec4(0);oD=0.;}\n";
+    static string Without(string s, string part) => s.Contains(part) ? s.Replace(part, "") : throw new InvalidOperationException("terrain.frag changed: '" + part + "' is not in it");
     public static readonly string PS_VS = Load("terrain_shadow.vert"); // voxel terrain shadow pass
     public static readonly string PS_FS = Load("terrain_shadow.frag");
     public static readonly string PL_VS = Load("lod.vert"); // LOD terrain

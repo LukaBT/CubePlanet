@@ -82,7 +82,7 @@ public static unsafe partial class Gpu
         {
             if (turn >= 0)
             {
-                BeginPass(cloudRP, cloudLowFB, cloudLowExt, null, 0); Bind(pCloud); BindPostSet(12); Push(1f / cloudExt.Width, 1f / cloudExt.Height, turn, 1); DrawFull();
+                BeginPass(cloudRP, cloudLowFB, cloudLowExt, null, 0); Bind(pCloud); BindPostSet(12); Push(1f / cloudExt.Width, 1f / cloudExt.Height, turn, 1 + (ChunkLoader.frameNo >> 2 & 15)); DrawFull(); // (w: the visit, for the steps' offset)
                 BeginPass(cloudRP, cloudFB[fi], cloudExt, null, 0); Bind(pCloudResolve); BindPostSet(13); Push(1f / cloudExt.Width, 1f / cloudExt.Height, turn, 1); DrawFull();
             }
             else { BeginPass(cloudRP, cloudFB[fi], cloudExt, null, 0); Bind(pCloud); BindPostSet(12); Push(1f / ext.Width, 1f / ext.Height, 0, 0); DrawFull(); }
