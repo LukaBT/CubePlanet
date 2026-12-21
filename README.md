@@ -1369,6 +1369,19 @@ New since `PlanetDef.Rules` 5 and terrain version 6; worlds made before keep the
 * Small cubes drawn far from the camera (explosions, geysers) lie at most 128 m from where their draw begins; farther ones get places of their own (they were squeezed to 128 m before).
 * For pictures (`CP_PLAY`): `geyser=off,up`, `comet=Name` (the day its tail is longest). `NewWorldsTest`.
 
+## A base on the Moon, a Starship from Earth to it (2026-12-21, Diagnostics/DemoMoonBase.cs)
+
+`--demomoonbase NAME` (no window) makes two saved worlds of one Earth and its Moon (energy multiplier 25, the newest ground):
+* **On the Moon**, on flat ground where a new world there begins: a landing pad (17 x 17), lamp posts round it; a nuclear power station 44 m east (one block of fuel behind two metres of
+  concrete with a door to the east, one turbine, 49 radiator panels south of it, a tank of water) run at 1.4 % of its power: 1.4 MW of heat, some 230 kW of electricity, no pumps needed
+  (hot water rising by itself carries that much); a cable under the ground to the habitat 40 m west.
+* **The habitat**: one sealed room 27 x 17 x 4 m inside, walls of insulation, two metres of regolith on its roof; a farm under grow lights (wheat, carrots, potatoes), a common room with the
+  thermostat (21 C), heaters, radiators in the south wall, batteries and the air's tanks (regulated to sea-level air), living quarters with four beds and windows of reinforced glass (a Window
+  holds 0.3 bar: one blew out), and at each end an airlock: a chamber between two pressure hatches, its panel over the inner hatch, a compressor and a bottle for the chamber's air.
+* **On Earth** a Starship (tanks full, no cargo) on its pad, the power station of `--demonuclear` beside it.
+* "NAME (start on Earth)": the player in the Starship's seat on the pad. "NAME": the same flown by the autopilots (up into an orbit, to the Moon, down on the pad), the player in its seat there.
+* Reactors run below 1.5 % of their power without their pumps (`ReactorBehavior.Natural`); started before they are full of water they wait.
+
 ## Rooms on planets and moons keep their own heat (2026-12-20)
 
 A sealed room on the ground (dug in, built on it, on any planet or moon) was always the outside air's temperature: heaters, machines and thermostats did nothing there. Now every room has

@@ -20,6 +20,8 @@ namespace CubePlanet;
 /// </summary>
 public sealed class ReactorBehavior : BlockBehavior, IEnergyMachine, IRadiant, ICoolingLoop
 {
+    /// <summary>The share of full power hot water carries by rising, without pumps.</summary>
+    public const double Natural = .02;
     public const double FuelW = 100e6, PumpW = 200e6, SteamW = 200e6, Hot = 585, Trip = 612, Relief = 620, Melts = 1500, FuelJ = FuelW * 4 * 365.25 * 86400, PumpKw = 400, RodsFor = 8; const int Most = 4000;
     static readonly (double share, double tau)[] Left = { (.03, 60), (.02, 1800), (.012, 50000) };
     /// <summary>Neutrons one fission can spare, put into neptunium: kg of plutonium-238 a joule.</summary>
@@ -83,7 +85,7 @@ public sealed class ReactorBehavior : BlockBehavior, IEnergyMachine, IRadiant, I
         if (on)
         {
             // (started before it is full of water, it waits: without water there is no chain reaction to stop)
-            bool going = level > .01; int trip = !c.Closed ? 1 : going && wet < .4 ? 2 : c.Fuel.All(f => f.Num("burnt") >= 1) ? 3 : 0; if (trip == 0 && e.Num("protect") > 0) trip = T > Trip ? 4 : going && wet < .8 ? 2 : since > 8 && going && run < .5 ? 5 : 0;
+            bool going = level > .01; int trip = !c.Closed ? 1 : going && wet < .4 ? 2 : c.Fuel.All(f => f.Num("burnt") >= 1) ? 3 : 0; if (trip == 0 && e.Num("protect") > 0) trip = T > Trip ? 4 : going && wet < .8 ? 2 : since > 8 && going && run < .5 && e.Num("heat") + e.Num("decay") > Natural * full ? 5 : 0;
             if (trip > 0) { e.SetNum("trip", trip); e.SetNum("on", 0); on = false; }
         }
         // ---------- the rods; hotter, or short of water, it slows down by itself
@@ -102,8 +104,8 @@ public sealed class ReactorBehavior : BlockBehavior, IEnergyMachine, IRadiant, I
         else e.SetNum("dry", 0);
         // ---------- heat in, heat out
         T += (P + D - used - 500 * c.Fuel.Count * Math.Max(0, T - 290)) * dt / C; if (T > Relief && kg > 0) { double boil = Math.Min(kg, (T - Relief) * C / 1.6e6); kg -= boil; T -= boil * 1.6e6 / C; e.SetNum("boiled", e.Num("boiled") + boil); }
-        e.SetNum("temp", T); e.SetNum("water", kg); e.SetNum("heat", P); e.SetNum("decay", D); c.NeedsPumps = on || T > 400 || D > .002 * full; double warm = on ? Math.Clamp((T - 555) / 25, 0, 1) : Math.Clamp((T - 470) / 100, 0, 1); // (running, it gives no more than it makes: its water stays hot)
-        c.Offer = wet < .3 ? 0 : Math.Min(c.Pumps.Sum(q => q.Num("run")) * PumpW + .02 * full, c.Steam.Count * SteamW) * warm * dt; c.Dump = (on ? T > 592 ? C * (T - 590) / 10 : 0 : T > 480 ? D + C * (T - 480) / 60 : 0) * dt;
+        e.SetNum("temp", T); e.SetNum("water", kg); e.SetNum("heat", P); e.SetNum("decay", D); c.NeedsPumps = on ? P + D > Natural * full * .75 || T > Hot + 15 : T > 400 || D > .002 * full; /* (below that, hot water rising by itself carries the heat: the pumps stand still) */ double warm = on ? Math.Clamp((T - 555) / 25, 0, 1) : Math.Clamp((T - 470) / 100, 0, 1); // (running, it gives no more than it makes: its water stays hot)
+        c.Offer = wet < .3 ? 0 : Math.Min(c.Pumps.Sum(q => q.Num("run")) * PumpW + Natural * full, c.Steam.Count * SteamW) * warm * dt; c.Dump = (on ? T > 592 ? C * (T - 590) / 10 : 0 : T > 480 ? D + C * (T - 480) / 60 : 0) * dt;
         // ---------- what it uses up, what it makes
         double burnt = e.Num("burning") + P * dt; if (burnt > full * 20 || !on && burnt > 0) { Burn(c, burnt); burnt = 0; } e.SetNum("burning", burnt); if (T > Melts) Melt(c);
     }
@@ -131,7 +133,7 @@ public sealed class ReactorBehavior : BlockBehavior, IEnergyMachine, IRadiant, I
     static readonly string[] Trips = { "", "THE CORE IS NOT AS IT SHOULD BE", "TOO LITTLE WATER IN IT", "ITS FUEL IS USED UP", "TOO HOT, ITS HEAT WAS NOT TAKEN AWAY", "ITS PUMPS HAVE NO POWER" };
     static string State(BlockEntity e)
     {
-        var c = Of(e); double T = e.Num("temp"); if (e.Num("melted") > 0 && c.Fuel.Count == 0) return "MELTED: THE CORE IS RUINED. KEEP AWAY"; if (!c.Closed) return c.Why; if (e.Num("on") > 0) return e.Num("water") < c.WaterFull * .8 ? e.Num("dry") > 0 ? "NO WATER: A LIQUID PIPE FROM A TANK OR A COOLING INTAKE TO IT OR A PUMP" : "FILLING WITH WATER, THEN IT STARTS" : T < 555 ? $"HEATING UP: {T - 273:0} OF {Hot - 273:0} C" : e.Num("heat") < .02 * c.Full ? "READY, NOTHING TAKES ITS STEAM" : "RUNNING";
+        var c = Of(e); double T = e.Num("temp"); if (e.Num("melted") > 0 && c.Fuel.Count == 0) return "MELTED: THE CORE IS RUINED. KEEP AWAY"; if (!c.Closed) return c.Why; if (e.Num("on") > 0) return e.Num("water") < c.WaterFull * .8 ? e.Num("dry") > 0 ? "NO WATER: A LIQUID PIPE FROM A TANK OR A COOLING INTAKE TO IT OR A PUMP" : "FILLING WITH WATER, THEN IT STARTS" : T < 555 ? $"HEATING UP: {T - 273:0} OF {Hot - 273:0} C" : e.Num("load") < .05 * Math.Clamp(e.Num("set") / 100, 0, 1) * c.Full ? "READY, NOTHING TAKES ITS STEAM" : "RUNNING";
         string cool = e.Num("decay") > .002 * c.Full ? $"  STILL MAKES {UI.Watts(e.Num("decay"))}: PUMPS ON" : ""; return (e.Num("trip") > 0 ? $"SHUT ITSELF DOWN: {Trips[(int)e.Num("trip")]}" : e.Num("water") < c.WaterFull * .8 ? e.Num("dry") > 0 ? "NO WATER: A LIQUID PIPE FROM A TANK OR A COOLING INTAKE TO IT OR A PUMP" : "FILLING WITH WATER" : "SHUT DOWN") + cool;
     }
     public override string UiText(BlockEntity e, string key)
