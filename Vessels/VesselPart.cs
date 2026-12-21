@@ -43,7 +43,7 @@ namespace CubePlanet;
 /// </summary>
 public sealed class VesselPart
 {
-    public const double G0 = 9.80665, SeaBar = 1.01325;
+    public const double G0 = 9.80665, SeaBar = Atmosphere.Atm;
     public sealed class EngineDef
     {
         public string Fuel = "liquid_hydrogen", Oxidizer = "liquid_oxygen";

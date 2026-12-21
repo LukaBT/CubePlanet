@@ -17,7 +17,7 @@ public static class Frost
     /// <summary>Boiling point at 1 atm (K), heat to boil it (J/mol) and the pressure under which there is no liquid (bar).</summary>
     static (double t, double h, double least) Boiling(string name) => name switch { "liquid_methane" => (111.7, 8180, .117), "liquid_oxygen" => (90.2, 6820, .0015), "liquid_argon" => (87.3, 6430, .69), "liquid_hydrogen" => (20.3, 900, .07), _ => (1e9, 1, 0) };
     /// <summary>When a liquid of that name boils under so much pressure (K); 0: at any temperature.</summary>
-    public static double BoilsAt(string name, double bar) { var (t, h, least) = Boiling(name); return bar < least ? 0 : 1 / (1 / t - 8.314 / h * Math.Log(bar / 1.01325)); }
+    public static double BoilsAt(string name, double bar) { var (t, h, least) = Boiling(name); return bar < least ? 0 : 1 / (1 / t - 8.314 / h * Math.Log(bar / Atmosphere.Atm)); }
     /// <summary>When carbon dioxide freezes out, or its ice goes, under this much of it (K).</summary>
     public static double DryIceAt(double bar) => 3180 / (16.32 - Math.Log(Math.Max(bar, 1e-6)));
 

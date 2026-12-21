@@ -49,8 +49,9 @@ public static class Rotors
     public static bool Lifts(Vessel v)
     {
         var inf = VesselPhysics.Get(v); if (inf.Rotors.Count == 0 || inf.Props.Count > 0 || inf.Engines.Count > 0 || v.Mass <= 0) return false;
-        V3 up = M.Nrm(v.ToWorld(v.CoM)); double s = 0; foreach (var c in inf.Rotors) s += Cap(c.D, 1.225, 0) * Math.Max(0, M.Dot(v.DirToWorld(c.Dir), up));
-        return s > v.Mass * 9.81;
+        // (could they lift it off this world's ground: its air and gravity there, so that a craft near its ceiling keeps the rotor controls)
+        V3 at = v.ToWorld(v.CoM), up = M.Nrm(at); double rho = VesselPhysics.SurfaceDensity, s = 0; foreach (var c in inf.Rotors) s += Cap(c.D, rho, 0) * Math.Max(0, M.Dot(v.DirToWorld(c.Dir), up));
+        return s > v.Mass * VesselPhysics.SurfaceG(at);
     }
     /// <summary>Its help on, from where it is (or that much higher, m).</summary>
     public static void Engage(Vessel v, double higher = 0) { v.RotorHold = true; v.RotorDown = 0; v.RotorAlt = higher > 0 ? v.ToWorld(v.CoM).Len + higher : double.NaN; v.Throttle = Math.Max(v.Throttle, .05); v.FinHold = null; }

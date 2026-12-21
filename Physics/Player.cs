@@ -10,7 +10,7 @@ public static class PlayerPhysics
     public const double EYE = 1.62, GRAV = 30, JUMP = 9, HW = .24;
     /// <summary>Realistic gravity (setting): 9.81 m/s^2 at the surface; the jump is set to still reach 1.25 blocks (4.95 m/s take-off), so it
     /// lasts ~1 s instead of the game's 0.6 s. Both scale with the planet's gravity factor like the game's values.</summary>
-    public const double RealG = 9.81, RealJump = 4.95;
+    public const double RealG = PlanetBody.G0, RealJump = 4.95;
     public static double Gravity => Settings.SET.realgrav > .5 ? RealG : GRAV;
     public static double JumpSpeed => Settings.SET.realgrav > .5 ? RealJump : JUMP;
     /// <summary>Highest ledge the player walks up without jumping (stairs, slabs), like Minecraft's step height.</summary>
@@ -25,7 +25,7 @@ public static class PlayerPhysics
     public const double WeakG = 1, SuitHold = 3;
     public static bool Weak(V3 p) => PlanetBody.Surface < WeakG && VesselPhysics.DensityAt(p) < SpaceAir;
     /// <summary>The fastest a body falls (m/s): 55 in air as at the sea, more in thin air, with none as fast as it gets.</summary>
-    static double Fastest(V3 p) { double d = VesselPhysics.DensityAt(p); return d > .6 ? 55 : d < 1e-4 ? 5000 : 55 * Math.Sqrt(1.225 / d); }
+    static double Fastest(V3 p) { double d = VesselPhysics.DensityAt(p); return d > .6 ? 55 : d < 1e-4 ? 5000 : 55 * Math.Sqrt(Atmosphere.StdDensity / d); }
     internal static void UpdMode(V3 p)
     {
         double r = p.Len;
@@ -99,7 +99,7 @@ public static class PlayerPhysics
         if (!P.fly && !P.gnd && !P.wet && vh.Len > sp + .5)
         {   // in the air faster than walking (off a moving vessel, a fall's sideways speed): it keeps its speed, slowed by the air's drag (a body
             // falls at most 55 m/s: g / 55^2 times v^2, as thin as the air), the keys steering it a little
-            double kd = RealG / (55 * 55) * VesselPhysics.DensityAt(P.p) / 1.225, hs = vh.Len;
+            double kd = RealG / (55 * 55) * VesselPhysics.DensityAt(P.p) / Atmosphere.StdDensity, hs = vh.Len;
             vh -= vh * Math.Min(1, kd * hs * dt); vh += w * (AirSteer * dt);
         }
         else vh = vh + (w * sp - vh) * a;

@@ -90,7 +90,7 @@ public static class LandingSite
     public static double DownCost(Vessel v, double mass)
     {
         var inf = VesselPhysics.Get(v); var sea = inf.Engines.Where(e => !e.D.Rcs && e.D.IspSea >= .8 * e.D.IspVac).ToList(); if (sea.Count == 0) sea = inf.Engines.Where(e => !e.D.Rcs).ToList();
-        double cda = Math.Max(1, inf.CdA[3]), fall = Math.Min(700, Math.Sqrt(2 * mass * 9.81 / (Math.Max(.1, Atmosphere.Outside(R + 1500).Density) * cda * 1.1))), hold = LandingAutopilot.HoldThrottle * sea.Sum(e => e.D.Thrust(.3)) * 85 / mass;
+        double cda = Math.Max(1, inf.CdA[3]), fall = Math.Min(700, Math.Sqrt(2 * mass * VesselPhysics.SurfaceG(v.ToWorld(v.CoM)) / (Math.Max(.1, Atmosphere.Outside(R + 1500).Density) * cda * 1.1))), hold = LandingAutopilot.HoldThrottle * sea.Sum(e => e.D.Thrust(.3)) * 85 / mass;
         return LandingAutopilot.DeorbitDv + 110 + Math.Min(hold, 400) + fall * 1.15 + 410; // (measured: the Starship's ship takes 1,060 from 90 km at 260 to 290 t; this says about 90 more)
     }
     public static Verdict Look(Vessel v, Spot s, double have)
@@ -106,7 +106,7 @@ public static class LandingSite
         bool asIs = el.PeriAlt > From && el.ApoAlt < To; res.Goal = new OrbitPlan.Goal { Peri = asIs ? el.PeriAlt : Best, Apo = asIs ? el.ApoAlt : Best, Normal = to, Near = asIs ? 8000 : 3000, PlaneNear = .006 };
         double ve = main.Sum(e => e.D.ThrustVac) / main.Sum(e => e.D.MassFlow), turnDv = 2 * v.Vel.Len * Math.Sin(res.Turn / 2); res.DownDv = DownCost(v, v.Mass * Math.Exp(-turnDv / ve) * .93);
         res.Orbit = OrbitAutopilot.Look(v, res.Goal, have, res.DownDv); res.Dv = res.Orbit.Dv; double mEnd = v.Mass * Math.Exp(-res.Dv / ve); res.LeftKg = mEnd - v.Mass * Math.Exp(-have / ve);
-        res.Twr = main.Where(e => e.D.IspSea >= .5 * e.D.IspVac).Sum(e => e.D.Thrust(Atmosphere.Own == null ? 1.01325 : Atmosphere.Outside(s.Top.Len).Bar)) / (mEnd * PlanetBody.Surface); // (under Venus's 92 bar an engine has no thrust at all)
+        res.Twr = main.Where(e => e.D.IspSea >= .5 * e.D.IspVac).Sum(e => e.D.Thrust(VesselPhysics.BarAt(s.Top))) / (mEnd * VesselPhysics.SurfaceG(s.Top)); // (under Venus's 92 bar an engine has no thrust at all)
         if (!res.Orbit.Ok) return No(res.Orbit.Why + (res.Turn > .1 ? $" (TURNING ITS ORBIT {res.Turn * 180 / Math.PI:0} DEG TAKES {turnDv:0})" : ""));
         if (res.Twr < 1.3) return No($"TOO HEAVY TO LAND: THRUST TO WEIGHT {res.Twr:0.00} AT THE TOUCHDOWN");
         res.Fall = LandingAutopilot.FallSpeed(s.Top, v.Mass * Math.Exp(-turnDv / ve), Math.Max(1, VesselPhysics.Get(v).CdA[3]) * 1.1, res.Goal.Peri);

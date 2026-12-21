@@ -138,7 +138,7 @@ public static class LandingAutopilot
         { why = $"it stands on {deck.Name} already"; return false; } // (carried on a ship's deck it is awake: it tried to fly away from it, unlit, for ever)
         if (inf.FuelPorts.Count > 0) TankPortBehavior.Lumps(v, inf.FuelPorts.Select(p => (p.x, p.y, p.z))); // (its tanks' liquid weighed now: just loaded, it isn't till its first burn)
         DockAutopilot.Yield(v); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort();
-        V = v; Ship = null; padVel = new V3(); Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; siteAt = 0; burnIn = -1; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * 9.81 * 2); still = 0; fallVel = v.Vel;
+        V = v; Ship = null; padVel = new V3(); Clock = 0; Log.Clear(); corrections = 0; nextSolve = 0; siteAt = 0; burnIn = -1; plan = (DeorbitDv, 0); away = null; kPrior = dragK = PriorK(v); dragW = 0; kLo = wLo = kHi = wHi = 0; holding = false; SetHold(v, SeaThrust(v) >= v.Mass * VesselPhysics.SurfaceG(v.ToWorld(v.CoM)) * 2); still = 0; fallVel = v.Vel;
         bottomY = v.SMinY;
         double h = Height(); bool orbit = OrbitLow() > LaunchAutopilot.AirTop; away = Separation.For(v);
         Go(away != null ? Separate : orbit ? Deorbit : h > 3000 ? Coast : Descent);
@@ -186,7 +186,7 @@ public static class LandingAutopilot
     /// its tail and its drag jumped by a third, where it would come down with it). The predictions count that push (holdN, N).</summary>
     public const double QHold = 12000, HoldThrottle = .08; static double holdN, holdVac; static bool holding;
     /// <summary>The hold's push at radius r (its engines push harder in thinner air: Isp from sea level to vacuum).</summary>
-    static double HoldN(double r) => holdN + (holdVac - holdN) * Math.Clamp(1 - (VesselPhysics.BarOverride ?? Atmosphere.Outside(r).Bar) / 1.01325, 0, 1);
+    static double HoldN(double r) => holdN + (holdVac - holdN) * Math.Clamp(1 - (VesselPhysics.BarOverride ?? Atmosphere.Outside(r).Bar) / Math.Max(VesselPhysics.SurfaceBar, 1e-6), 0, 1);
     /// <summary>Where a point mass from (r, v) of mass m and drag area cda (tail first) reaches the pad's radius, and when; hit false when it
     /// doesn't within a few hours (still in orbit).</summary>
     public static (V3 at, double t, bool hit) Impact(V3 r, V3 v, double m, double cda) { var (a, t, h, _) = ImpactV(r, v, m, cda); return (a, t, h); }
@@ -319,7 +319,8 @@ public static class LandingAutopilot
                         Note("still in orbit: waiting for the deorbit point again"); burnIn = -1; Go(Deorbit); return;
                     }
                     // corrections: above the air and high in it, each a burn to what puts the touchdown on the pad
-                    double[] at = { LaunchAutopilot.AirTop + 1000, 40000, 25000, 15000 }, aim = { Overshoot, 600, 400, 250 }; // (each aims a little long: the next brakes)
+                    double ks = LaunchAutopilot.AirScale; // (the heights tuned on Earth, as that share of this world's air: in Titan's deep, slow air the last one comes lower)
+                    double[] at = { LaunchAutopilot.AirTop + 1000, 40000 * ks, 25000 * ks, 15000 * ks }, aim = { Overshoot, 600, 400, 250 }; // (each aims a little long: the next brakes)
                     if (corrections < at.Length && h < at[corrections] && Clock >= nextSolve)
                     {
                         nextSolve = Clock + 1;
@@ -340,7 +341,7 @@ public static class LandingAutopilot
                     if (Debug && Clock >= dbgAt) { dbgAt = Clock + 5; var (pa, pt, _) = Impact(com, vel, m, cda); var (al, cr) = Miss(pa, M.Nrm(M.Cross(com, vel)));
                         double qd = .5 * Rho(com.Len) * vel.Len2;
                         Note($"debug {h / 1000:0.0} km {vel.Len:0} m/s q {qd:0} Pa k(q) {K(qd):0.00} kNow {lastK:0.00}: touchdown {al:0} m short in {pt:0} s, off its tail {Math.Acos(Math.Clamp(M.Dot(v.Ey, -M.Nrm(vel)), -1, 1)) * 180 / Math.PI:0.0} deg, spin {v.AngVel.Len:0.000}"); }
-                    if (h < 12000 && corrections >= at.Length) { Go(Descent); SetHold(v, SeaLevelOnly(v)); return; } // (the engines it lands on, from here)
+                    if (h < 12000 * ks && corrections >= at.Length) { Go(Descent); SetHold(v, SeaLevelOnly(v)); return; } // (the engines it lands on, from here)
                     Hold(v, vel, com); v.Trans = new V3(); return;
                 }
             case Descent:
@@ -357,7 +358,7 @@ public static class LandingAutopilot
                         siteAt = Clock + 1; V3 t = LandingSite.Loaded(PadTop); if (Math.Abs(t.Len - PadTop.Len) > .2) { Note($"the ground is {t.Len - PadTop.Len:+0.0;-0.0} m from where it was expected"); At(t); }
                     }
                     still = vr.Len < .3 ? still + dt : 0;
-                    if (hh < .35 || still > 3 && Clock - PhaseClock > 5)
+                    if (hh < .35 || still > 3 && hh < 3 && Clock - PhaseClock > 5) // (standing still near the ground; still in the air is a hover, not a landing)
                     {
                         Quiet(v); Note($"touched down {off.Len:0.0} m from the pad's middle at {vr.Len:0.0} m/s{(Ship != null ? $" against {Ship.Name}'s deck (it going {padVel.Len:0.0} m/s)" : "")}; {LaunchAutopilot.DvLeft(v):0} m/s left, {Mass.Text(m)}");
                         double tilt = Math.Acos(Math.Clamp(M.Dot(v.Ey, PadUp), -1, 1)) * 180 / Math.PI;
@@ -383,7 +384,7 @@ public static class LandingAutopilot
                         if (Clock >= nextSolve) { nextSolve = Clock + .5; var (pa, pt, phit) = Impact(com, vel, m, cda); V3 po = pa - PadTop - padVel * pt; missAt = phit ? (po - PadUp * M.Dot(po, PadUp)).Len : 0; } // (where the pad will be then)
                         // the sideways flight to the pad takes 2 sqrt(miss / a) at a sideways push a (tipped 27 degrees); the burn lasts about its
                         // speed over its braking: lit that much earlier, with propellant to spare (DvLeft counts vacuum Isp: a margin)
-                        double tNeed = 2 * Math.Sqrt(missAt / Math.Max(.5, .45 * A)), tBurn = vr.Len / Math.Max(1, A * IgniteShare - g);
+                        double upB = A * IgniteShare, tNeed = 2 * Math.Sqrt(missAt / Math.Max(.5, Math.Min(.45 * A, upB * Math.Tan(27 * Math.PI / 180)))), tBurn = vr.Len / Math.Max(1, A * IgniteShare - g);
                         double early = LaunchAutopilot.DvLeft(v) > 900 ? Math.Max(0, tNeed - tBurn) * -vz : 0;
                         if (stopAt < 40 + vel.Len * .3 + early || hh < 300) { Note($"landing burn at {hh:0} m, {vr.Len:0} m/s ({-vz:0} down, {vh.Len:0} across{(Ship != null ? " the pad" : "")}), {off.Len:0} m off, {tgo:0} s to go; thrust {A / g:0.00} g"); Go(LandingBurn); int legs = LandingLegBehavior.SetAll(v, true); if (legs > 0) { bottomY = v.SMinY; Note($"{legs} landing legs out"); } }
                         return;
@@ -391,8 +392,11 @@ public static class LandingAutopilot
                     // never braking its fall less than stops it at the touchdown speed over the height left (closing a drift late, the guidance
                     // traded the one for the other: a lander 10 m/s across the pad at 35 m reached the deck at 5 m/s), by a metre over it (its push lags)
                     { double fall = -vz, need = (fall * fall - TouchSpeed * TouchSpeed) / (2 * Math.Max(.4, hh - 1)) + g, up0 = M.Dot(aCmd, PadUp); if (fall > TouchSpeed && hh > 0 && up0 < need) aCmd += PadUp * (need - up0); }
+                    // nor coming to a stop over the ground: at least this fast down, less the lower it is (where its push is many times its weight,
+                    // as under weak gravity, the plan above came to rest in the air: its time left grows as its fall slows)
+                    { double least = TouchSpeed + .05 * Math.Max(0, hh - 12), up1 = M.Dot(aCmd, PadUp); if (hh > 12 && -vz < least) { double cap = g - (least + vz) / 2; if (up1 > cap) aCmd += PadUp * (cap - up1); } }
                     // never pushing down (it falls instead), tipped at most 40 degrees from the pad's up high up, 15 near the ground
-                    double tipMax = hh > 600 ? 40 : hh > 60 ? 25 : 10;
+                    double tipMax = hh > 600 ? 40 : hh > 60 || vh.Len > 3 ? 25 : 10; // (near the ground upright, once its drift is stopped: a drift kept is worse)
                     double tan = Math.Tan(tipMax * Math.PI / 180), av = Math.Max(.05, M.Dot(aCmd, PadUp)); V3 ah = aCmd - PadUp * M.Dot(aCmd, PadUp);
                     if (ah.Len > av * tan) ah = ah * (av * tan / ah.Len); aCmd = PadUp * av + ah;
                     if (aCmd.Len > A) aCmd = aCmd * (A / aCmd.Len);
@@ -429,27 +433,27 @@ public static class LandingAutopilot
         if (q > QHold && holdN > 0) { if (!holding) { holding = true; SetHold(v, SeaLevelOnly(v)); Note($"holding itself tail first on its engines at {HoldThrottle * 100:0} % ({q / 1000:0.0} kPa)"); } v.Throttle = HoldThrottle; }
         else v.Throttle = 0;
     }
-    /// <summary>The hold's push (holdN at sea level, holdVac in a vacuum): its sea-level engines' alone, or all its lit engines'.</summary>
+    /// <summary>The hold's push (holdN at the ground's air pressure, holdVac in a vacuum): its sea-level engines' alone, or all its lit engines'.</summary>
     static void SetHold(Vessel v, bool seaOnly)
     {
         var inf = VesselPhysics.Get(v); var lit = inf.Engines.Where(e => !e.D.Rcs && (v.Engines.Contains(e.Key) || v.Engines.Count == 0) && (!seaOnly || e.D.IspSea >= .8 * e.D.IspVac)).ToList();
-        holdN = HoldThrottle * lit.Sum(e => e.D.Thrust(1.01325)); holdVac = HoldThrottle * lit.Sum(e => e.D.Thrust(0));
+        holdN = HoldThrottle * lit.Sum(e => e.D.Thrust(VesselPhysics.SurfaceBar)); holdVac = HoldThrottle * lit.Sum(e => e.D.Thrust(0));
     }
-    /// <summary>The push of its sea-level engines (those made for the air) at sea level, N.</summary>
-    static double SeaThrust(Vessel v, double bar = 1.01325)
+    /// <summary>The push of its sea-level engines (those made for the air) at bar (below 0: the ground's air pressure), N.</summary>
+    static double SeaThrust(Vessel v, double bar = -1)
     {
-        var inf = VesselPhysics.Get(v); return inf.Engines.Where(e => !e.D.Rcs && e.D.IspSea >= .8 * e.D.IspVac).Sum(e => e.D.Thrust(bar));
+        if (bar < 0) bar = VesselPhysics.SurfaceBar; var inf = VesselPhysics.Get(v); return inf.Engines.Where(e => !e.D.Rcs && e.D.IspSea >= .8 * e.D.IspVac).Sum(e => e.D.Thrust(bar));
     }
     /// <summary>For the landing burn: only its engines made for the air stay lit (a vacuum engine's Isp at sea level is far below theirs:
     /// the Raptor Vacuum-like one's 220 s against 327), if they can hold it up.</summary>
     static bool SeaLevelOnly(Vessel v)
     {
         var inf = VesselPhysics.Get(v); var vac = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && e.D.IspSea < .8 * e.D.IspVac).Select(e => e.Key).ToList();
-        double seaThrust = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !vac.Contains(e.Key)).Sum(e => e.D.Thrust(1.01325));
+        double seaThrust = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !vac.Contains(e.Key)).Sum(e => e.D.Thrust(VesselPhysics.SurfaceBar)), weight = v.Mass * VesselPhysics.SurfaceG(v.ToWorld(v.CoM));
         if (vac.Count == 0) return true;
-        if (seaThrust < v.Mass * 9.81 * 2) return false;
+        if (seaThrust < weight * 2) return false;
         foreach (long k in vac) v.Engines.Remove(k);
-        Note($"on its {inf.Engines.Count(e => v.Engines.Contains(e.Key) && !e.D.Rcs)} sea-level engines from here ({seaThrust / (v.Mass * 9.81):0.00} g; {vac.Count} vacuum engines off)");
+        Note($"on its {inf.Engines.Count(e => v.Engines.Contains(e.Key) && !e.D.Rcs)} sea-level engines from here (thrust {seaThrust / weight:0.00} x its weight on the ground; {vac.Count} vacuum engines off)");
         return true;
     }
     /// <summary>HUD line while it flies.</summary>

@@ -249,7 +249,7 @@ public sealed class RingFrameBehavior : BlockBehavior
             ia += Vessel.CellMass(bs.id, null) * rho * rho;
         }
         pl.Ia = ia;
-        double w = Math.Sqrt(9.81 / (pl.Band.Rout - 1)), L = ia * w, F0 = ed.Thrust(0);
+        double w = Math.Sqrt(PlanetBody.G0 / (pl.Band.Rout - 1)), L = ia * w, F0 = ed.Thrust(0);
         // rows (engines: three along the axis each side of each spoke; RCS: one, in the middle), out from sT toward the hub
         // engines: each spoke, each way round, as many as the target time takes (at least one), in rows of up to three along the axis (the
         // middle first) from the spoke's end in; RCS: one each way by each spoke
@@ -539,7 +539,7 @@ public sealed class RingFrameBehavior : BlockBehavior
             case "build_text": return e.Num("build") > .5 ? "STOP" : done >= pl.Cells.Count && done > 0 ? "BUILT" : done > 0 ? "GO ON" : "BUILD";
             case "plan":
                 if (pl.Band == null) return "";
-                double w = Math.Sqrt(9.81 / (pl.Band.Rout - 1));
+                double w = Math.Sqrt(PlanetBody.G0 / (pl.Band.Rout - 1));
                 return $"Radius {pl.R} m: {pl.Band.N} cells round, {pl.T} layers ({pl.T - 2} m inside), {pl.W} wide, 1 g at {Pilot.Rpm(w):0.00} rpm";
             case "plan2":
                 if (pl.Band == null) return "";

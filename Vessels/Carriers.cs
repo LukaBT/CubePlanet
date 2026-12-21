@@ -128,14 +128,14 @@ public static class Carriers
         var by = st.By; if (by != null && !Vessels.All.Contains(by)) { st.On = false; return; }
         V3 vg = by is { Asleep: false } ? Vessels.PointVel(by, at) : new V3(), vr = Vessels.PointVel(v, at) - vg; double s = vr.Len;
         if (s < .3) { st.On = false; st.Spent = true; st.SpentAt = at; st.Text = $"STOPPED BY THE WIRE IN {st.Run:0} M"; return; }
-        st.Run += s * h; double left = Math.Max(1, hk.D.RunOut - st.Run), a = Math.Min(hk.D.MaxG * 9.81, s * s / (2 * left));
+        st.Run += s * h; double left = Math.Max(1, hk.D.RunOut - st.Run), a = Math.Min(hk.D.MaxG * PlanetBody.G0, s * s / (2 * left));
         V3 J = vr * (-v.Mass * Math.Min(a * h, s) / s), r = at - com;
         v.Vel += J * (1 / v.Mass); v.AngVel += VesselPhysics.Mul(Ii, M.Cross(r, J));
         if (by is { Asleep: false } && by.Mass > 0 && (Bearings.All.Count == 0 || Bearings.Of(by) == null))
         {
             by.Vel -= J * (1 / by.Mass); by.AngVel -= VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(by)), M.Cross(at - by.ToWorld(by.CoM), J));
         }
-        st.Text = $"CAUGHT: {s:0.0} M/S, {st.Run:0} OF {hk.D.RunOut:0} M, {a / 9.81:0.0} G";
+        st.Text = $"CAUGHT: {s:0.0} M/S, {st.Run:0} OF {hk.D.RunOut:0} M, {a / PlanetBody.G0:0.0} G";
     }
 }
 

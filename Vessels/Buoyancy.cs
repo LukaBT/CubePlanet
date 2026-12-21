@@ -210,7 +210,7 @@ public static class Buoyancy
     static readonly List<int> Comp = new();
     static void Tick(Vessel v, Space s, V3 upL, double L, double dt)
     {
-        s.TickAge = 0; s.TickUp = upL; s.TickL = L;
+        s.TickAge = 0; s.TickUp = upL; s.TickL = L; double g = VesselPhysics.GravityAt(v.ToWorld(v.CoM)).Len; // (the pull here: water runs in as fast as it falls)
         int n = s.N; var P = s.P; var Nb = s.Nb;
         // where water reaches from outside: cells whose bottom is under the surface, joined to the outside by such cells
         for (int q = 0; q < s.ReachedN; q++) s.Reach[s.Reached[q]] = false;
@@ -253,7 +253,7 @@ public static class Buoyancy
             int cnt = 0; double frac = 0; foreach (int i in comp) { if (s.Wet[i]) cnt++; frac += s.Fill[i]; }
             if (cnt == comp.Count) continue;
             comp.Sort((x, y) => H[x].CompareTo(H[y]));
-            double level = cnt > 0 ? H[comp[cnt - 1]] + .5 : H[comp[0]] - .5, inflow = faces * Cd * Math.Sqrt(2 * 9.81 * Math.Max(.05, L - level));
+            double level = cnt > 0 ? H[comp[cnt - 1]] + .5 : H[comp[0]] - .5, inflow = faces * Cd * Math.Sqrt(2 * g * Math.Max(.05, L - level));
             double total = Math.Min(comp.Count, cnt + frac + inflow * dt); int nw = (int)total;
             for (int t = 0; t < comp.Count; t++) { s.Wet[comp[t]] = t < nw; s.Fill[comp[t]] = 0; }
             if (nw < comp.Count) { s.Fill[comp[nw]] = (float)(total - nw); if (faces > 0) flooding++; }

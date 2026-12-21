@@ -56,7 +56,7 @@ public sealed record PlanetDef
     /// <summary>The share of carbon (0: no more than any): a carbon planet, born where there was more carbon than oxygen to bind it.</summary>
     public double Carbon { get; init; }
     public double Water { get; init; } = 1;
-    public double Air { get; init; } = 1.01325;
+    public double Air { get; init; } = Atmosphere.Atm;
     public double Day { get; init; } = 23.934;
     public double Tilt { get; init; } = 23.44;
     public int Seed { get; init; } = 1337;
@@ -191,7 +191,7 @@ public sealed record PlanetDef
     public static PlanetDef Earth(double radius, int seed) => new() { Seed = seed, Scale = EarthKm * 1000 / radius };
 
     /// <summary>How unlike Earth it is: 0 the same; its star, orbit, size, sea, air, warmth, day and tilt, each by how far off it is.</summary>
-    public double Unlike { get { static double L(double a, double b) => Math.Pow(Math.Log(Math.Max(a, 1e-6) / b), 2); return L(Star.Mass, 1) + L(Distance, 1) + L(RadiusE, 1) * 4 + L(Gravity, 9.81) + Math.Pow((Sea - .71) * 3, 2) + L(Bar, 1.013) * .5 + Math.Pow((Temp - 288) / 12, 2) + L(Day, 23.934) * .5 + Math.Pow((Tilt - 23.44) / 25, 2) + L(Star.Age, 4.6) * .1; } }
+    public double Unlike { get { static double L(double a, double b) => Math.Pow(Math.Log(Math.Max(a, 1e-6) / b), 2); return L(Star.Mass, 1) + L(Distance, 1) + L(RadiusE, 1) * 4 + L(Gravity, PlanetBody.G0) + Math.Pow((Sea - .71) * 3, 2) + L(Bar, Atmosphere.Atm) * .5 + Math.Pow((Temp - 288) / 12, 2) + L(Day, 23.934) * .5 + Math.Pow((Tilt - 23.44) / 25, 2) + L(Star.Age, 4.6) * .1; } }
 
     public static string Length(double m) => m >= 10000 ? $"{m / 1000:N0} km" : m >= 1000 ? $"{m / 1000:0.0} km" : $"{m:0} m";
     public string AirText => Bar < 1e-4 ? "no air" : Bar < .1 ? $"{Bar:0.000} bar" : $"{Bar:0.0} bar";

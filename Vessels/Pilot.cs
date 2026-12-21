@@ -145,7 +145,7 @@ public static class Pilot
     public static string SpinText(Vessel v)
     {
         var (w, g, r) = VesselPhysics.SpinInfo(v); if (Rpm(w) < .1) return "";
-        return $"  SPIN {Rpm(w):0.00} RPM, {g:0.00} M/S^2 ({g / 9.81:0.00} G) AT {r:0} M FROM THE AXIS";
+        return $"  SPIN {Rpm(w):0.00} RPM, {g:0.00} M/S^2 ({g / PlanetBody.G0:0.00} G) AT {r:0} M FROM THE AXIS";
     }
 
     /// <summary>The seat's pod axes in its vessel's grid (right, up, back: the grid's own axes for an upright pod; turned with it when it was

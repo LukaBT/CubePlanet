@@ -38,7 +38,7 @@ public sealed class Bearing
     public double RingSpin => Hr / Ia;
     public double FloorR => Ring.Ring is { } rb ? rb.Rout - 1 : 1;
     /// <summary>The spin the target gravity takes (rad/s).</summary>
-    public double TargetSpin => Math.Sqrt(Math.Max(0, TargetG) * 9.81 / FloorR);
+    public double TargetSpin => Math.Sqrt(Math.Max(0, TargetG) * PlanetBody.G0 / FloorR);
     /// <summary>The ring's balance: its centre of mass's offset from the axis (m, in the ring's frame, across the axis) and its mass times that
     /// (kg m: what a counterweight on the other side must make up), and how far the axis is from a principal axis of its inertia (rad: off,
     /// a spinning ring wobbles).</summary>
@@ -181,7 +181,7 @@ public static class Bearings
     static void AutoStep(Bearing b)
     {
         double want = b.TargetSpin, now = b.RingSpin, err = want - now;
-        if (Math.Abs(err) < Math.Max(1e-5, 2e-4 * want)) { b.Auto = false; b.Ring.SpinTurn = new V3(); UI.Note($"Spun up: {b.Ring.Name} at {Pilot.Rpm(now):0.00} rpm, {now * now * b.FloorR / 9.81:0.00} g at its floor", 5); return; }
+        if (Math.Abs(err) < Math.Max(1e-5, 2e-4 * want)) { b.Auto = false; b.Ring.SpinTurn = new V3(); UI.Note($"Spun up: {b.Ring.Name} at {Pilot.Rpm(now):0.00} rpm, {now * now * b.FloorR / PlanetBody.G0:0.00} g at its floor", 5); return; }
         int sign = Math.Sign(err); double tmax = SpinTorque(b, sign);
         double thr = tmax > 0 ? Math.Clamp(b.Ia * Math.Abs(err) / (EaseTime * tmax), 1e-4, 1) : 1;
         b.Ring.SpinTurn = b.AxisR * (sign * thr); // its RCS and any spin engines (in the ring's frame)
@@ -389,7 +389,7 @@ public sealed class RingBearingBehavior : BlockBehavior
     public override string UiText(BlockEntity e, string key)
     {
         if (Mine(e.Pos) is not { } b) return key is "state" ? "Not engaged" : "";
-        double w = b.RingSpin, g = w * w * b.FloorR / 9.81;
+        double w = b.RingSpin, g = w * w * b.FloorR / PlanetBody.G0;
         switch (key)
         {
             case "state": return $"{(b.Braked ? "BRAKED" : "FREE")}: ring {Pilot.Rpm(w):0.00} rpm, {g:0.00} g at its floor; spine {Pilot.Rpm(b.Spine.AngVel.Len):0.000} rpm";
@@ -410,6 +410,6 @@ public sealed class RingBearingBehavior : BlockBehavior
     public override string Describe(BlockEntity e)
     {
         var p = e.Pos; if (Mine(p) is not { } b) return "RING BEARING: NOT ENGAGED (RIGHT CLICK)";
-        return $"RING BEARING: {(b.Braked ? "BRAKED" : "FREE")}{(b.Auto ? " SPINNING UP" : "")}  RING {Pilot.Rpm(b.RingSpin):0.00} RPM ({b.RingSpin * b.RingSpin * b.FloorR / 9.81:0.00} G)  SPINE {Pilot.Rpm(b.Spine.AngVel.Len):0.00} RPM";
+        return $"RING BEARING: {(b.Braked ? "BRAKED" : "FREE")}{(b.Auto ? " SPINNING UP" : "")}  RING {Pilot.Rpm(b.RingSpin):0.00} RPM ({b.RingSpin * b.RingSpin * b.FloorR / PlanetBody.G0:0.00} G)  SPINE {Pilot.Rpm(b.Spine.AngVel.Len):0.00} RPM";
     }
 }

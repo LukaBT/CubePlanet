@@ -173,7 +173,7 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
         double p = Rated(sp) * Math.Min(MaxFactor, Math.Pow(veq / RefWind, 3)); e.SetNum("power", p); return p;
     }
     /// <summary>At 10 m/s straight in (E/s): in real units 42 % of the wind's power through its circle, times the world's multiplier.</summary>
-    static double Rated(Spec sp) => EnergyRules.Real ? EnergyRules.Nature(.42 * .5 * 1.225 * 1000 * Math.PI * sp.Diameter * sp.Diameter / 4 / 1000) : sp.Power;
+    static double Rated(Spec sp) => EnergyRules.Real ? EnergyRules.Nature(.42 * .5 * Atmosphere.StdDensity * 1000 * Math.PI * sp.Diameter * sp.Diameter / 4 / 1000) : sp.Power;
     public double FreeSpeed(BlockEntity e) => e.Num("power") > 0 ? .8 * e.Num("wind") / (SpecOf(e.BlockId).Diameter / 2) : 0;
     public override string Describe(BlockEntity e)
     {

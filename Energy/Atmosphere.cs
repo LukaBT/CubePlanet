@@ -26,6 +26,10 @@ namespace CubePlanet;
 /// </summary>
 public static class Atmosphere
 {
+    /// <summary>One standard atmosphere (bar) and the standard sea-level air density (kg/m^3): units to measure by (where water boils at 1 atm,
+    /// how thick air is against Earth's), never the air of the world being played: that is <see cref="Outside(double)"/>. With
+    /// <see cref="PlanetBody.G0"/> the only places these numbers are written (EarthNumbersTest).</summary>
+    public const double Atm = 1.01325, StdDensity = 1.225;
     /// <summary>A planet's atmosphere at sea level: pressure (bar), temperature (K), the gas, how strong its natural wind is.</summary>
     /// <summary>Comp: what it is made of (fractions by mol of hydrogen, oxygen, nitrogen, argon, carbon dioxide; null: the label's own).</summary>
     public sealed record Preset(string Key, string Name, double Bar, double T, int Gas, double Wind, double[] Comp = null)
@@ -34,7 +38,7 @@ public static class Atmosphere
     }
     public static readonly Preset[] Presets =
     {
-        new("earth", "Earth-like air (1 bar)", 1.01325, 293, CubePlanet.Gas.Air, 1),
+        new("earth", "Earth-like air (1 bar)", Atm, 293, CubePlanet.Gas.Air, 1),
         new("mars", "Mars-like (0.006 bar CO2)", .006, 210, CubePlanet.Gas.CarbonDioxide, 1, new[] { 0, .0013, .027, .02, .9517 }),
         new("venus", "Venus-like (92 bar CO2, 464 C)", 92, 737, CubePlanet.Gas.CarbonDioxide, .1, new[] { 0, 0, .035, .0001, .9649 }),
         new("none", "None (vacuum)", 0, 293, 0, 0),
@@ -71,7 +75,7 @@ public static class Atmosphere
     }
 
     /// <summary>Air density at sea level on Earth (20 C), kg/m^3: what wind turbines are rated for.</summary>
-    public static double EarthDensity => 1.01325e5 * CubePlanet.Gas.MolarMass[CubePlanet.Gas.Air] / (8.314 * 293);
+    public static double EarthDensity => Atm * 1e5 * CubePlanet.Gas.MolarMass[CubePlanet.Gas.Air] / (8.314 * 293);
 
     /// <summary>The surroundings of a block: a sealed gas room around it, else the planet's atmosphere there.</summary>
     public static Air At(BlockPos p)
@@ -125,22 +129,22 @@ public static class Atmosphere
     /// <summary>p(r) / p(R) on a planet of radius rad whose air ends at top (m above the surface), for a gas of molar mass m (kg/mol) at
     /// temperature t (K): the real formula, brought down above 40% of the top to CutRatio at the top where it does not get there by itself,
     /// and 0 from the top up (see the class comment).</summary>
-    public static double Ratio(double r, double rad, double top, double m, double t)
+    public static double Ratio(double r, double rad, double top, double m, double t, double g = -1)
     {
         if (r >= rad + top) return 0; // (not r - rad >= top: that rounds below top at r = rad + top)
         double h = r - rad;
-        double real = RealRatio(r, rad, m, t), x = h / Math.Max(top, 1);
+        double real = RealRatio(r, rad, m, t, g), x = h / Math.Max(top, 1);
         if (x <= FadeFrom) return real;
-        double atTop = RealRatio(rad + top, rad, m, t);
+        double atTop = RealRatio(rad + top, rad, m, t, g);
         if (atTop <= CutRatio) return real;
         double sq = (x - FadeFrom) / (1 - FadeFrom); sq *= sq;
         return real * Math.Pow(CutRatio / atTop, sq);
     }
-    /// <summary>The real isothermal barometric formula with GM = 9.81 rad^2 (1 / r^2 above the ground, linear below).</summary>
-    public static double RealRatio(double r, double rad, double m, double t)
+    /// <summary>The real isothermal barometric formula with GM = g rad^2 (g: the surface gravity, this planet's when below 0; 1 / r^2 above the ground, linear below).</summary>
+    public static double RealRatio(double r, double rad, double m, double t, double g = -1)
     {
-        double k = m / (8.314 * t); rad = Math.Max(rad, 1);
-        double e = r >= rad ? -k * PlanetBody.Surface * rad * rad * (1 / rad - 1 / r) : k * PlanetBody.Surface * (rad * rad - r * r) / (2 * rad);
+        double k = m / (8.314 * t); rad = Math.Max(rad, 1); if (g < 0) g = PlanetBody.Surface;
+        double e = r >= rad ? -k * g * rad * rad * (1 / rad - 1 / r) : k * g * (rad * rad - r * r) / (2 * rad);
         return Math.Exp(Math.Min(e, 700));
     }
 
@@ -162,7 +166,7 @@ public static class Atmosphere
     /// the full 1361 W/m^2 instead of ~1000), almost none under 92 bar of carbon dioxide. Beer-Lambert on the air column (p / g).</summary>
     public static double SunThrough(BlockPos p)
     {
-        var a = Outside(p); double g = Math.Max(WaterMachines.G(p), .01), col = a.Bar * WaterMachines.G0 / g, col0 = 1.01325;
+        var a = Outside(p); double g = Math.Max(WaterMachines.G(p), .01), col = a.Bar * WaterMachines.G0 / g, col0 = Atm;
         return Math.Exp(-.3083 * (col - col0));
     }
 

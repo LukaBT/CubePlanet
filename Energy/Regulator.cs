@@ -10,7 +10,7 @@ namespace CubePlanet;
 public static class Regulator
 {
     /// <summary>Default targets (bar) and the most it adds a second (mol; about 0.5 m^3 of air a second).</summary>
-    public const double Bar = 1.013, O2 = .21, Flow = 20;
+    public const double Bar = Atmosphere.Atm, O2 = .21, Flow = 20;
     /// <summary>It starts when a pressure is this far (bar) under its target, then fills it right up to the target (a latch per gas).</summary>
     public const double Dead = .001;
 

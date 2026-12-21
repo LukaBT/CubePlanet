@@ -15,7 +15,7 @@ public static class Substance
     /// <summary>Critical temperature (K) and pressure (bar).</summary>
     public static readonly double[] Tc = { 33.19, 154.58, 126.19, 150.69, 304.13 }, Pc = { 12.96, 50.43, 33.96, 48.63, 73.77 };
     /// <summary>A point on the vapour pressure curve: the normal boiling point (K at 1.01325 bar); carbon dioxide's triple point.</summary>
-    public static readonly double[] T1 = { 20.28, 90.19, 77.36, 87.30, 216.59 }, P1 = { 1.01325, 1.01325, 1.01325, 1.01325, 5.185 };
+    public static readonly double[] T1 = { 20.28, 90.19, 77.36, 87.30, 216.59 }, P1 = { Atmosphere.Atm, Atmosphere.Atm, Atmosphere.Atm, Atmosphere.Atm, 5.185 };
     /// <summary>Density of the liquid (kg/m^3): at the normal boiling point; carbon dioxide's at 20 C (saturated, 57 bar).</summary>
     public static readonly double[] LiquidDensity = { 70.85, 1141, 806.1, 1395, 773 };
 

@@ -1,0 +1,141 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace CubePlanet;
+
+public static partial class SelfTest
+{
+    /// <summary>Earth's numbers written in the code: its gravity (9.81, 9.8, 9.80665), its air's pressure (1.01325, 1.013, 101325) and density (1.225).
+    /// Each is written once, as a named unit to measure by (<see cref="PlanetBody.G0"/>, <see cref="VesselPart.G0"/> for engines' Isp,
+    /// <see cref="Atmosphere.Atm"/>, <see cref="Atmosphere.StdDensity"/>); what a world is like comes from its planet (VesselPhysics.SurfaceG,
+    /// SurfaceBar, SurfaceDensity, GravityAt, BarAt, DensityAt). Comments and text are left out; the tests (Diagnostics) may use real values.
+    /// Reads the sources beside the game (the folder with CubePlanet.csproj above the exe, or CP_SOURCE); without them it has nothing to read.</summary>
+    static void EarthNumbersTest()
+    {
+        string dir = Environment.GetEnvironmentVariable("CP_SOURCE");
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); dir == null && d != null; d = d.Parent) if (File.Exists(Path.Combine(d.FullName, "CubePlanet.csproj"))) dir = d.FullName;
+        if (dir == null || !File.Exists(Path.Combine(dir, "CubePlanet.csproj"))) { Check(true, "Earth's numbers in the code: no sources beside this build to read (set CP_SOURCE)"); return; }
+        var earth = new Regex(@"(?<![\w.])(9\.81|9\.8|9\.80665|1\.01325(e5)?|1\.013|101325|1\.225)(?![\w\d])");
+        // (file, what the line says): the four definitions
+        (string file, string def)[] allowed = { ("Worlds/PlanetBody.cs", "G0 = 9.81"), ("Vessels/VesselPart.cs", "G0 = 9.80665"), ("Energy/Atmosphere.cs", "Atm = 1.01325"), ("Energy/Atmosphere.cs", "StdDensity = 1.225") };
+        var found = new List<string>(); int files = 0, defs = 0;
+        foreach (var path in Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
+        {
+            string rel = Path.GetRelativePath(dir, path).Replace('\\', '/');
+            if (rel.StartsWith("Diagnostics/") || rel.StartsWith("bin/") || rel.StartsWith("obj/") || rel.Contains("/obj/") || rel.Contains("/bin/")) continue;
+            files++; int ln = 0; bool inBlock = false;
+            foreach (string line in File.ReadLines(path))
+            {
+                ln++; string code = CodeOnly(line, ref inBlock);
+                foreach (Match m in earth.Matches(code))
+                {
+                    if (allowed.Any(a => a.file == rel && line.Contains(a.def) && line.IndexOf(a.def, StringComparison.Ordinal) + a.def.Length - m.Value.Length == m.Index)) { defs++; continue; }
+                    found.Add($"{rel}:{ln} {m.Value}");
+                }
+            }
+        }
+        Check(files > 100 && defs == allowed.Length && found.Count == 0, $"Earth's numbers in the code ({files} files): {defs} of {allowed.Length} named definitions, {found.Count} written out elsewhere{(found.Count > 0 ? ": " + string.Join(", ", found.Take(12)) : "")}");
+    }
+
+    /// <summary>A line's code alone: its comments gone, the text of its strings blanked (an interpolated string's {holes} are code and stay).</summary>
+    static string CodeOnly(string line, ref bool inBlock)
+    {
+        var sb = new StringBuilder(line.Length); int i = 0, n = line.Length, depth = 0; char mode = ' ';
+        while (i < n)
+        {
+            char ch = line[i];
+            if (inBlock) { int j = line.IndexOf("*/", i, StringComparison.Ordinal); if (j < 0) return sb.ToString(); inBlock = false; i = j + 2; continue; }
+            if (mode == ' ')
+            {
+                if (ch == '/' && i + 1 < n && line[i + 1] == '/') break;
+                if (ch == '/' && i + 1 < n && line[i + 1] == '*') { inBlock = true; i += 2; continue; }
+                if (ch == '"') { bool interp = i > 0 && line[i - 1] == '$' || i > 1 && line[i - 1] == '@' && line[i - 2] == '$'; mode = interp ? 'i' : 's'; sb.Append(' '); i++; continue; }
+                if (ch == '\'') { int j = line.IndexOf('\'', i + (i + 1 < n && line[i + 1] == '\\' ? 3 : 2)); sb.Append(' '); i = j > 0 ? j + 1 : i + 1; continue; }
+                sb.Append(ch); i++; continue;
+            }
+            if (ch == '\\' && depth == 0) { sb.Append("  "); i += 2; continue; }
+            if (ch == '"' && depth == 0) { mode = ' '; sb.Append(' '); i++; continue; }
+            if (mode == 'i' && ch == '{') { if (depth == 0 && i + 1 < n && line[i + 1] == '{') { i += 2; continue; } depth++; sb.Append(' '); i++; continue; }
+            if (mode == 'i' && ch == '}' && depth > 0) { depth--; sb.Append(' '); i++; continue; }
+            sb.Append(depth > 0 ? ch : ' '); i++;
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Landing and lifting off where the ground is not Earth's: Titan, air thicker than Earth's (1.45 bar) and an eighth of its gravity, by the
+    /// autopilots made for air. The Starship's ship falls 2.5 km tail first onto a place on the ground, drifting 0.5 m/s: the landing
+    /// autopilot sets it down there; then the launch autopilot (by way of the orbit autopilot) climbs into an orbit over the air. Before 2026-12-21
+    /// they took Earth's numbers for any world's: its 9.81 m/s^2, 1.013 bar, the heights and pressures their climb and descent were tuned for, and
+    /// they hovered in the air (a push ten times the weight), came down sliding sideways, and burnt all the propellant in Titan's air.
+    /// (Not yet: under weak gravity its landing burn moves it little sideways (from 300 m up some 60 to 90 m on Titan, against kilometres on Earth: it
+    /// tips only so far, and its push up is small), and the fall from an orbit through Titan's deep air ends some 300 m short of the place.)
+    /// </summary>
+    static void AirLandingTest()
+    {
+        bool wasOn = P.on;
+        try
+        {
+            World.InitWorldData(300000, 1337, 3); double earthTop = LaunchAutopilot.AirTop, earthPark = LaunchAutopilot.ParkAlt; double[] tuned = { 600, 1400, 12600, 30000, 40000 }; bool same = tuned.All(h => LaunchAutopilot.SameAir(h) == h && LaunchAutopilot.EarthAltOf(h) == h);
+            Check(earthTop == LaunchAutopilot.TunedAirTop && earthPark == 72000 && LaunchAutopilot.AirScale == 1 && LaunchAutopilot.GScale == 1 && same, $"on the Earth they were tuned on the autopilots' heights are as they were: air top {earthTop:0} m, parking orbit {earthPark:0} m, climb heights {string.Join(", ", tuned.Select(h => LaunchAutopilot.SameAir(h).ToString("0.###")))}");
+            World.InitWorldData(0, 0, 3, Universe.Find("titan", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
+            double g = VesselPhysics.SurfaceG(new V3(0, R, 0)), bar = VesselPhysics.SurfaceBar;
+            Check(World.Planet.Name == "Titan" && Math.Abs(g / World.Planet.Gravity - 1) < .05 && bar > 1.2 && bar < 1.8 && !AirlessPilot.Here, $"Titan's ground: gravity {g:0.00} m/s^2 (its planet says {World.Planet.Gravity:0.00}), air {bar:0.00} bar; the autopilots for air fly here; the air ends {LaunchAutopilot.AirTop / 1000:0.0} km up, parking orbit {LaunchAutopilot.ParkAlt / 1000:0.0} km");
+            double h0 = LaunchAutopilot.ParkAlt + 8000; var spot = LandingSite.Find(.02, 2.2); V3 top = spot.Top, up = M.Nrm(top), ex = M.Nrm(M.Cross(up, new V3(0, 0, 1))), ez = M.Cross(ex, up);
+            var ss = DemoWorld.BuildStarship(top + up * 2500 - up * (DemoWorld.SsY0 + DemoWorld.SsShipBottom), ex, up, ez, 1000, 150000, 0, out string rep); if (ss == null) { Check(false, "the demo Starship builds: " + rep); return; }
+            ss.Asleep = false; VesselSplit.Stage(ss); VesselSplit.Stage(ss); ss.Throttle = 0; var ship = Vessels.All.First(o => VesselPhysics.Get(o).Pod != null); foreach (var o in Vessels.All.Where(o => o != ship).ToList()) Vessels.Remove(o);
+            ship.Vel = up * -55 + ex * .5; ship.AngVel = new V3(); ship.RefreshContents(); VesselPhysics.WeighTanks(ship);
+            double Fly(double limit)
+            {
+                double t = 0;
+                while (t < limit && (OrbitAutopilot.V != null || LandingAutopilot.V != null || LaunchAutopilot.V != null))
+                {
+                    double dt = Math.Min(60, Math.Max(.05, Math.Min(OrbitAutopilot.MaxDt, Math.Min(LandingAutopilot.MaxDt, LaunchAutopilot.MaxDt)))); VesselPhysics.Tick(dt); t += dt;
+                    if (verbose && LaunchAutopilot.V is { } lv && Math.Floor(t / 5) != Math.Floor((t - dt) / 5))
+                    { V3 lc = lv.ToWorld(lv.CoM); double lq = .5 * VesselPhysics.DensityAt(lc) * lv.Vel.Len2; Console.WriteLine($"    climb {t:0} s: {(lc.Len - R) / 1000:0.0} km, {lv.Vel.Len:0} m/s (up {M.Dot(lv.Vel, M.Nrm(lc)):0}), q {lq / 1000:0.0} kPa, throttle {lv.Throttle:0.00}, lit {lv.Engines.Count}, {LaunchAutopilot.DvLeft(lv):0} m/s left, tilt {Math.Acos(Math.Clamp(M.Dot(lv.Ey, M.Nrm(lc)), -1, 1)) * 57.3:0} deg"); }
+                }
+                return t;
+            }
+            // ---- down onto the place, from 2.5 km over it, falling as fast as Titan's thick air lets it
+            string why0 = "", why = ""; bool started = LandingAutopilot.StartAt(ship, top, out why0); double took = Fly(1200);
+            double settle = 0; while (LandingAutopilot.Phase == LandingAutopilot.Landed && settle < 60 && !ship.Asleep) { VesselPhysics.Tick(.1); settle += .1; } // (on its legs it settles: slower under weak gravity)
+            V3 c5 = ship.ToWorld(ship.CoM); for (int i = 0; i < 50; i++) VesselPhysics.Tick(.1); V3 c = ship.ToWorld(ship.CoM); double moved = (c - c5).Len / 5;
+            V3 bot = ship.ToWorld(new V3(ship.CoM.X, ship.SMinY, ship.CoM.Z)); double hgt = M.Dot(bot - top, up), miss = (bot - top - up * hgt).Len, lean = Math.Acos(Math.Clamp(M.Dot(ship.Ey, up), -1, 1)) * 180 / Math.PI, left = LaunchAutopilot.DvLeft(ship, true);
+            if (verbose || LandingAutopilot.Phase != LandingAutopilot.Landed) Console.WriteLine("  landing: " + string.Join(" | ", LandingAutopilot.Log.TakeLast(12)));
+            Check(started && LandingAutopilot.Phase == LandingAutopilot.Landed && miss < 15 && Math.Abs(hgt) < 3 && lean < 8 && moved < .05,
+                $"onto Titan: the Starship's ship ({ship.Mass / 1000:0} t), falling 2.5 km onto it, stands {miss:0.0} m from the place's middle, {hgt:0.0} m over it, leaning {lean:0.0} degrees, moving {moved:0.000} m/s ({(ship.Asleep ? $"settled {settle:0.0} s after" : "STILL ROCKING")}), after {took:0} s{(started ? "" : ": " + why0)}; landing autopilot: {LandingAutopilot.State}");
+            if (LandingAutopilot.Phase != LandingAutopilot.Landed) return;
+            // ---- and up again into an orbit over the air
+            var goal = new OrbitPlan.Goal { Peri = h0, Apo = h0 }; var can = OrbitAutopilot.Look(ship, goal, left); bool go = can.Ok && OrbitAutopilot.Start(ship, goal, out why); took = Fly(20000);
+            var e = OrbitPlan.Of(ship.ToWorld(ship.CoM), ship.Vel); bool inOrbit = go && e.PeriAlt > LaunchAutopilot.AirTop && Math.Abs(e.ApoAlt - h0) < 15000 && e.Ecc < .05; if (verbose || !inOrbit) Console.WriteLine("  launch: " + string.Join(" | ", LaunchAutopilot.Log.TakeLast(14)));
+            Check(inOrbit,
+                $"and up again into an orbit of {e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km (the air ends at {LaunchAutopilot.AirTop / 1000:0.0}) in {took / 60:0} minutes{(go ? "" : ": " + (can.Ok ? why : can.Why))}; launch autopilot: {LaunchAutopilot.State}");
+        }
+        finally { LandingAutopilot.Abort(); LaunchAutopilot.Abort(); OrbitAutopilot.Abort(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+    }
+
+    /// <summary>
+    /// Mars: 0.006 bar, too thin for the autopilots made for air (AirlessPilot flies), and 3.7 m/s^2 (the game's): down from an orbit onto a place
+    /// and up again, as MoonLandingTest on the Moon (1.6 m/s^2) and AirLandingTest on Titan (1.2 m/s^2, thick air).
+    /// </summary>
+    static void MarsLandingTest()
+    {
+        bool wasOn = P.on;
+        try
+        {
+            World.InitWorldData(0, 0, 3, Universe.Find("mars", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
+            double g = VesselPhysics.SurfaceG(new V3(0, R, 0)), h0 = Math.Max(17000, LaunchAutopilot.AirTop + 8000); V3 n = OrbitPlan.NormalOf(.05, .4), at = OrbitPlan.Dir(0, .4), fwd = M.Nrm(M.Cross(n, at));
+            Check(World.Planet.Name == "Mars" && Math.Abs(g / World.Planet.Gravity - 1) < .05 && AirlessPilot.Here, $"Mars's ground: gravity {g:0.00} m/s^2 (its planet says {World.Planet.Gravity:0.00}), air {VesselPhysics.SurfaceBar * 1000:0.0} mbar: the autopilot for airless bodies flies here");
+            var ss = DemoWorld.BuildStarship(at * (World.R + h0), at, fwd, M.Cross(at, fwd), 1000, 300000, 0, out string rep); if (ss == null) { Check(false, "the demo Starship builds: " + rep); return; }
+            ss.Asleep = false; ss.Vel = fwd * 300; VesselSplit.Stage(ss); VesselSplit.Stage(ss); ss.Throttle = 0; var ship = Vessels.All.First(o => VesselPhysics.Get(o).Pod != null); foreach (var o in Vessels.All.Where(o => o != ship).ToList()) Vessels.Remove(o);
+            V3 c = ship.ToWorld(ship.CoM); ship.Vel = M.Nrm(M.Cross(n, c)) * Math.Sqrt(PlanetBody.Mu / c.Len); ship.AngVel = new V3(); ship.RefreshContents(); VesselPhysics.WeighTanks(ship); int blocks = ship.Count;
+            double Fly(double limit) { double t = 0; while (t < limit && (OrbitAutopilot.V != null || AirlessPilot.V != null)) { double dt = Math.Min(60, Math.Max(.1, Math.Min(OrbitAutopilot.MaxDt, AirlessPilot.MaxDt))); VesselPhysics.Tick(dt); t += dt; } return t; }
+            var spot = LandingSite.Find(.02, 2.2); double have = LaunchAutopilot.DvLeft(ship, true); var say = LandingSite.Look(ship, spot, have); bool off = say.Ok && OrbitAutopilot.Start(ship, say.Goal, out _, spot.Top); double took = Fly(20000); for (int i = 0; i < 100; i++) VesselPhysics.Tick(.1);
+            c = ship.ToWorld(ship.CoM); V3 up = M.Nrm(c); double miss = (M.Nrm(spot.Top) - up).Len * World.R, lean = Math.Acos(Math.Clamp(M.Dot(ship.Ey, up), -1, 1)) * 180 / Math.PI, left = LaunchAutopilot.DvLeft(ship, true);
+            Check(off && AirlessPilot.Phase == AirlessPilot.Landed && miss < 30 && lean < 12 && /* (Mars's ground is rougher than the Moon's: its legs stand on a step of a block, 9 degrees, as before 2026-12-21) */ ship.Vel.Len < .5 && Vessels.All.Count == 1, $"onto Mars: a Starship of {ship.Mass / 1000:0} t stands {miss:0.0} m from the place, leaning {lean:0.0} degrees, after {took / 60:0} minutes; about {say.Dv:0} m/s said, {have - left:0} spent{(say.Ok ? "" : ": " + say.Why)}{(AirlessPilot.Phase == AirlessPilot.Failed ? "; " + AirlessPilot.State : "")}");
+            var goal = new OrbitPlan.Goal { Peri = h0, Apo = h0 }; var can = OrbitAutopilot.Look(ship, goal, left); bool go = OrbitAutopilot.Start(ship, goal, out string why); took = Fly(9000); var e = OrbitPlan.Of(ship.ToWorld(ship.CoM), ship.Vel); double used = left - LaunchAutopilot.DvLeft(ship, true);
+            Check(go && can.Ok && AirlessPilot.Phase == AirlessPilot.Done && Math.Abs(e.PeriAlt - h0) < 2500 && Math.Abs(e.ApoAlt - h0) < 2500 && used < can.Dv && ship.Count <= blocks + 12, $"and up again into an orbit of {e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km in {took / 60:0} minutes: {used:0} m/s ({can.Dv:0} said){(go ? "" : ": " + why)}{(AirlessPilot.Phase == AirlessPilot.Failed ? "; " + AirlessPilot.State : "")}");
+        }
+        finally { AirlessPilot.Abort(); OrbitAutopilot.Abort(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+    }
+}

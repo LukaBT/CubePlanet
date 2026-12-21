@@ -587,6 +587,13 @@ public static class VesselPhysics
     public static bool OnRails(V3 com, double size) => RailMu > 0 && com.Len - size > R + HMAX + 64;
     /// <summary>Air density (kg/m^3) at a world point.</summary>
     public static double DensityAt(V3 p) => DensityOverride ?? Atmosphere.Outside(p.Len).Density;
+    /// <summary>Air pressure (bar) at a world point.</summary>
+    public static double BarAt(V3 p) => BarOverride ?? Atmosphere.Outside(p.Len).Bar;
+    /// <summary>This world's ground, for what lands and lifts off on it: gravity (m/s^2) at the surface under p, and the air's pressure (bar) and
+    /// density (kg/m^3) at the surface. Never a planet's numbers by name: Earth's 9.81 and 1.013 bar are only what these give on Earth.</summary>
+    public static double SurfaceG(V3 p) => GravityAt(p.Len > 0 ? p / p.Len * R : new V3(0, R, 0)).Len;
+    public static double SurfaceBar => BarOverride ?? Atmosphere.Outside(R).Bar;
+    public static double SurfaceDensity => DensityOverride ?? Atmosphere.Outside(R).Density;
 
     /// <summary>The engines and RCS thrusters of v this step (their propellant drained): the force (world, N), its torque about the world
     /// point `about` (v's centre of mass, or a bearing pair's), the burning engines' thrust (N: RCS left out) and the turn their gimbals

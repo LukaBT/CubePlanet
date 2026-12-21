@@ -1155,6 +1155,33 @@ Tried and left out: skipping chunks hidden behind others by occlusion queries. U
 underground, where their dark faces were not drawn anyway: 2 % fewer triangles and no more frames. A larger garbage collector budget paused less
 and ran slower.
 
+## No Earth numbers in the code: gravity and air from the planet (2026-12-21)
+
+Some vessel code took Earth's gravity (9.81 m/s^2) or Earth's sea-level air (1.013 bar, 1.225 kg/m^3) for any world's, written out where it was
+needed. Now every such place asks the world it is on (`VesselPhysics.SurfaceG`, `SurfaceBar`, `SurfaceDensity`, `GravityAt`, `BarAt`,
+`DensityAt`):
+* the landing autopilot: whether its engines made for the air can land it (twice its weight on that ground), their push, the fall it expects;
+* the landing site's estimate of the way down, the launch autopilot's thrust to weight, whether rotors can lift a craft, water running into a hull.
+
+One g and one atmosphere are still units to measure by (a ring spun to 1 g, the G readouts, engines' Isp, where water boils at 1 atm): each is
+written once, `PlanetBody.G0`, `VesselPart.G0` (9.80665, Isp's own), `Atmosphere.Atm`, `Atmosphere.StdDensity`. **EarthNumbersTest** reads the
+sources (beside the game, or `CP_SOURCE`) and fails on any of these numbers written anywhere else (comments and text left out).
+
+The autopilots' tuning came from Earth too. Taken generally now, with Earth's numbers unchanged on Earth:
+* the parking orbit is 6 km over the top of the air (Earth: 72 km as before; Titan 35);
+* the climb's heights (`LaunchAutopilot.SameAir`) are where the air has thinned to the same share of the ground's as at the tuned heights on Earth,
+  the descent's correction heights that share of the air's depth (`AirScale`), the dynamic pressures it climbs under that share of Earth's gravity;
+* in thick air its vacuum engines stay off while the ones made for the air lift it twice over, and come on where they push more for what they burn;
+* the landing burn keeps falling (it had come to rest in the air when its push was many times its weight, and taken standing still for landed),
+  keeps leaning to stop a drift near the ground before it stands up straight; a ship with no lower stage left climbs on instead of giving up.
+
+**AirLandingTest** (Titan: 1.45 bar, 1.17 m/s^2) lands the Starship's ship falling from 2.5 km and flies it back into an orbit over the air;
+**MarsLandingTest** (thin air, 3.4 m/s^2) down from an orbit and up again, as MoonLandingTest on the Moon. The whole way down from an orbit on
+Earth (`--landtest`) now ends 2.2 m from the pad's middle (4.8 before).
+
+Not yet: under weak gravity the landing burn moves the ship little sideways (from 300 m up some 60 to 90 m on Titan, against kilometres on Earth),
+and a fall from an orbit through Titan's deep air ends some 300 m short of the place; both need the descent to steer while it falls.
+
 ## Leaves no longer cost what they hide, cheaper clouds (2026-12-21)
 
 On Earth's ground the graphics card's time sets the frame rate, and most of it is the ground's pixels. The shader for the ground throws away

@@ -98,7 +98,7 @@ public static class Explosions
     public static Report Detonate(V3 c, double kg, string what = "", double fire = 0)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var rep = new Report { Kg = kg, What = what, At = c, Fire = fire }; Last = rep; Count++; lastAt = clock;
-        double air = Math.Clamp(VesselPhysics.DensityAt(c) / 1.225, 0, 1.2); bool wet = LIQ[GetAt(c.X, c.Y, c.Z)] && !Buoyancy.DryAt(c); rep.Air = air;
+        double air = Math.Clamp(VesselPhysics.DensityAt(c) / Atmosphere.StdDensity, 0, 1.2); bool wet = LIQ[GetAt(c.X, c.Y, c.Z)] && !Buoyancy.DryAt(c); rep.Air = air;
         double W = Math.Min(kg, MostBreaking), cbrt = Math.Cbrt(Math.Max(W, 1e-6)), soak = (wet ? 2 : 1) * AirReach * cbrt, E = W * Tnt * (wet ? 1 : air > .01 ? .5 + .5 * Math.Min(1, air) : .5);
         double Fluence(double r) => E / (4 * Math.PI * r * r) * (air > .01 || wet ? Math.Exp(-r / soak) : 1);
         double reach = 1; while (reach < 220 && Fluence(reach) > 2500) reach *= 1.05; double hard = 1; while (hard < 60 && Fluence(hard) > 300e3) hard *= 1.05; rep.Reach = reach;
@@ -249,7 +249,7 @@ public static class Explosions
         // (with what was let out round here these last seconds, not burnt: a tank of oxygen opened before the fuel's)
         for (int i = spills.Count - 1; i >= 0; i--) { var s = spills[i]; if (clock - s.t > 12) spills.RemoveAt(i); else if ((s.at - at).Len < 80) { methane += s.ch4; hydrogen += s.h2; oxygen += s.o2; spills.RemoveAt(i); } }
         if (methane + hydrogen <= 0) { if (oxygen > 0) spills.Add((at, clock, 0, 0, oxygen)); return (0, 0, ""); }
-        double air = Math.Clamp(VesselPhysics.DensityAt(at) / 1.225, 0, 1), mixM = Math.Min(methane, oxygen / 4), mixH = Math.Min(hydrogen, Math.Max(0, oxygen - mixM * 4) / 8);
+        double air = Math.Clamp(VesselPhysics.DensityAt(at) / Atmosphere.StdDensity, 0, 1), mixM = Math.Min(methane, oxygen / 4), mixH = Math.Min(hydrogen, Math.Max(0, oxygen - mixM * 4) / 8);
         double Yield(double kg) => kg <= 0 ? 0 : .1 * Math.Min(1, Math.Pow(1000 / kg, .25));
         double J = (mixM * 50e6 + mixH * 120e6) * Yield(mixM + mixH) + ((methane - mixM) * 50e6 + (hydrogen - mixH) * 120e6) * .02 * air * Math.Min(1, Math.Pow(1000 / Math.Max(1, methane + hydrogen), .25));
         if (air < .05 && oxygen <= 0) spills.Add((at, clock, methane, hydrogen, 0)); // (space: it waits for oxygen)
@@ -294,7 +294,7 @@ public static class Explosions
         for (int i = Fx.Count - 1; i >= 0; i--)
         {
             var b = Fx[i]; b.T += h; if (b.T > b.Life) { Fx[i] = Fx[^1]; Fx.RemoveAt(Fx.Count - 1); continue; } if (b.T < 0) continue;
-            double drag = VesselPhysics.DensityAt(b.P) / 1.225; b.V *= Math.Exp(-h * drag * (b.Kind == 0 ? 3.2 : b.Kind == 1 ? 1.2 : .15));
+            double drag = VesselPhysics.DensityAt(b.P) / Atmosphere.StdDensity; b.V *= Math.Exp(-h * drag * (b.Kind == 0 ? 3.2 : b.Kind == 1 ? 1.2 : .15));
             if (b.Kind >= 2) { b.V += VesselPhysics.GravityAt(b.P) * h; V3 q = b.P + b.V * h; if (b.V.Len2 > .01 && Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { V3 u = M.Nrm(b.P); double vu = M.Dot(b.V, u); b.V = (b.V - u * vu) * .5 + u * Math.Abs(vu) * .25; b.Spin *= .5; if (b.V.Len < 1) { b.V = new V3(); b.Spin = 0; } } }
             b.P += b.V * h;
         }

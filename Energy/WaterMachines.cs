@@ -41,10 +41,10 @@ public static class WaterMachines
 {
     public const double K = .1;
     /// <summary>Joules in 1 E (one unit of water falling 10 blocks at the surface: 125 kg x 9.81 x 10) and 1 bar in Pa.</summary>
-    public const double JoulesPerE = 125 * 9.81 / K, P0 = 1e5;
+    public const double JoulesPerE = 125 * PlanetBody.G0 / K, P0 = 1e5;
     // ---- hydraulics with real numbers: water 1000 kg/m^3, 1 unit = 125 kg, gravity g = 9.81 m/s^2 x the planet's gravity factor where the
     // machine is (full at the surface, less inside the planet and out in space); 1 E = 12,262 J (one unit falling 10 blocks on the surface; one block gives K = 0.1 E)
-    public const double Rho = 1000, G0 = 9.81, UnitKg = 125, Patm = 101325, Pvap = 2340, Npshr = 25000;
+    public const double Rho = 1000, G0 = PlanetBody.G0, UnitKg = 125, Patm = Atmosphere.Atm * 1e5, Pvap = 2340, Npshr = 25000;
     /// <summary>On a vessel: the gravity felt aboard along its down (-y) axis, the way its pools settle (none in orbit: only pressure
     /// moves liquid there).</summary>
     public static double G(BlockPos p) => p.V == 0 ? G0 * GravK(p.Center.Len) : p.Vessel is { } v ? Math.Max(0, -v.DirToCell(p.X, p.Y, p.Z, VesselPhysics.FeltAt(v, p.Center)).Y) : 0; // (a ring's cells: along their own -y, outward)

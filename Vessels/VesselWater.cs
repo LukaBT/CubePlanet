@@ -295,7 +295,7 @@ public static class VesselWater
 
     // ---------- freezing, melting, boiling ----------
     /// <summary>Water's boiling point (K) at a pressure (bar): Clausius-Clapeyron through 100 C at 1 atm (40.7 kJ/mol).</summary>
-    public static double BoilingK(double bar) => bar <= 0 ? 0 : 1 / (1 / 373.15 - Math.Log(bar / 1.01325) * 8.314 / 40700);
+    public static double BoilingK(double bar) => bar <= 0 ? 0 : 1 / (1 / 373.15 - Math.Log(bar / Atmosphere.Atm) * 8.314 / 40700);
 
     /// <summary>The room water at cell c is in: its own cell's, a wall's (ice over it), or the first found going up through water and ice.</summary>
     static GasRoom RoomFor(Vessel v, (int x, int y, int z) c, int up)
