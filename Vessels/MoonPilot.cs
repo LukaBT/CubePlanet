@@ -37,7 +37,7 @@ public static class MoonPilot
     /// <summary>How long before a burn it turns to it (s). Plenty: on time, the burn lies round its best place; turned late (its tanks not weighed yet after a world was
     /// opened, it took itself for quicker than it is) it braked 16 km too high, for a twelfth more fuel.</summary>
     static double Lead(Vessel v) => OrbitAutopilot.Lead(v) * 1.6 + 40;
-    static double MuOf(PlanetDef m) => m.Gravity * m.GameRadius * m.GameRadius;
+    internal static double MuOf(PlanetDef m) => m.Gravity * m.GameRadius * m.GameRadius;
     /// <summary>The height of the orbit it makes round a body unless told otherwise: well over its mountains or its air.</summary>
     public static double Usual(PlanetDef d) => Tiny(d) ? d.GameRadius * .45 + 120 : d.Bar >= Atmosphere.Vacuum ? Math.Max(d.GameRadius * .3, Math.Max(3000, d.Mountains * d.High * 1.5)) : Math.Max(d.GameRadius * .2, d.Mountains * d.High * 1.5 + 2500);
 
@@ -97,9 +97,9 @@ public static class MoonPilot
 
     // ---------- the way there
     /// <summary>What braking from a speed far out into a round orbit at radius r costs.</summary>
-    static double BrakeFrom(double far, double r, double mu, double apo = 0) => Math.Sqrt(far * far + 2 * mu / r) - Math.Sqrt(apo > r ? 2 * mu * (1 / r - 1 / (r + apo)) : mu / r);
+    internal static double BrakeFrom(double far, double r, double mu, double apo = 0) => Math.Sqrt(far * far + 2 * mu / r) - Math.Sqrt(apo > r ? 2 * mu * (1 / r - 1 / (r + apo)) : mu / r);
     /// <summary>The highest point of the long orbit round a body taken when a round one costs too much: well inside its sphere of influence.</summary>
-    static double LongApo(PlanetDef d, double low) => Math.Max(low * 1.5, Math.Min(Travel.Reach(d) * .35, d.GameRadius * 60));
+    internal static double LongApo(PlanetDef d, double low) => Math.Max(low * 1.5, Math.Min(Travel.Reach(d) * .35, d.GameRadius * 60));
     /// <summary>The cheapest way from an orbit (r, v) to a moon and into an orbit at radius low round it, the burn no sooner than lead s from now.</summary>
     public static Way ToMoon(SkyBody moon, V3 r, V3 v, double low, double lead)
     {

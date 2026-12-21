@@ -93,7 +93,7 @@ public static class WorldSave
         string dir = Path.Combine(folder, "vessels"), f = Path.Combine(dir, "vessels.json"); Directory.CreateDirectory(dir); foreach (var (id, b) in ships["bins"].AsObject()) WriteAtomic(Path.Combine(dir, $"v.{id}.bin"), Convert.FromBase64String((string)b));
         var there = File.Exists(f) ? JsonNode.Parse(File.ReadAllText(f)).AsObject() : new JsonObject(); var ids = ships["vessels"].AsArray().Select(v => (int)v["id"]).ToHashSet();
         foreach (string k in new[] { "vessels", "bearings", "joints", "undocked_pairs" }) { var l = there[k] as JsonArray ?? new JsonArray(); if (k == "vessels") foreach (var old in l.Where(v => ids.Contains((int)v["id"])).ToList()) l.Remove(old); if (ships[k] is JsonArray more) foreach (var n in more) l.Add(n.DeepClone()); if (there[k] == null && l.Count > 0) there[k] = l; }
-        there.Remove("pilot"); there.Remove("moon_pilot"); if (ships["pilot"] is { } p) there["pilot"] = p.DeepClone(); WriteAtomic(f, System.Text.Encoding.UTF8.GetBytes(there.ToJsonString()));
+        there.Remove("pilot"); there.Remove("moon_pilot"); there.Remove("trip_pilot"); if (ships["pilot"] is { } p) there["pilot"] = p.DeepClone(); WriteAtomic(f, System.Text.Encoding.UTF8.GetBytes(there.ToJsonString()));
         EntitySave.Write(folder, things, "e.aboard.");
         var j = ReadInfo(folder).AsObject(); foreach (var (k, more) in new[] { ("gas_rooms", rooms), ("wires", wires) }) { var l = j[k] as JsonArray; if (l == null) j[k] = l = new JsonArray(); foreach (var n in more) l.Add(n.DeepClone()); } j["entity_next_uid"] = Math.Max((long?)j["entity_next_uid"] ?? 0, Entities.NextUid); WriteAtomic(Path.Combine(folder, "world.json"), System.Text.Encoding.UTF8.GetBytes(j.ToJsonString()));
     }

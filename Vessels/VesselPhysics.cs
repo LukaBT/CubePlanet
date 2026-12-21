@@ -458,7 +458,7 @@ public static class VesselPhysics
     {
         Sky.Coast(dt); // (over the air the moons go on with the ships)
         bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-        long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); MoonPilot.Step(dt); AirlessPilot.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
+        long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); MoonPilot.Step(dt); TripPilot.Step(dt); AirlessPilot.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
         Joints.Tick(); var groups = Joints.Any ? Joints.Groups() : null; // (pivots cut, couplers meeting couple; vessels joined step together)

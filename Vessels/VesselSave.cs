@@ -59,6 +59,7 @@ public static class VesselSave
         if (OrbitAutopilot.Save() is { } oa) root["orbit_autopilot"] = oa; // (planned again from where it is on loading)
         if (DockAutopilot.Save() is { } da) root["dock_autopilot"] = da;
         if (MoonPilot.Save() is { } mo) root["moon_pilot"] = mo; // (a flight to a moon or back)
+        if (TripPilot.Save() is { } tr) root["trip_pilot"] = tr; // (a trip of several such flights)
         if (LandingAutopilot.SavePads() is { } lps) root["landing_pads"] = lps; // the named landing pads round the world
         if (LandingAutopilot.SavePad() is { } hp) root["home_pad"] = hp; // where the landing autopilot lands (the pad the last launch left from)
         if (Bearings.All.Count > 0) root["bearings"] = Bearings.Save();
@@ -139,7 +140,7 @@ public static class VesselSave
         }
         if (moon != null) Vessels.Add(moon);
         if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
-        LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject); if (j["moon_pilot"] is JsonObject mp) MoonPilot.Load(mp);
+        LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject); if (j["moon_pilot"] is JsonObject mp) MoonPilot.Load(mp); TripPilot.Load(j["trip_pilot"] as JsonObject);
         LandingAutopilot.Abort(); LandingAutopilot.LoadPad(j["home_pad"]); LandingAutopilot.LoadPads(j["landing_pads"]); OrbitAutopilot.Load(j["orbit_autopilot"] as JsonObject);
         Bearings.Load(j["bearings"]); Joints.Load(j["joints"]);
         VesselDocking.LoadApart(j["undocked_pairs"]); DockAutopilot.Load(j["dock_autopilot"] as JsonObject); // (after the bearings: a ring station's ports)

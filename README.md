@@ -1155,6 +1155,25 @@ Tried and left out: skipping chunks hidden behind others by occlusion queries. U
 underground, where their dark faces were not drawn anyway: 2 % fewer triangles and no more frames. A larger garbage collector budget paused less
 and ran slower.
 
+## Trips to any body of the star system (2026-12-21)
+
+The flight computer's orbit page (and the map's FLY THERE) now offers every body of the star system: under the moons and planets it flies to
+directly, "FARTHER: A TRIP OF SEVERAL FLIGHTS" lists the rest, each planet with its moons. A trip (`Vessels/TripPilot.cs`) is the flights it
+takes, one after another, each flown by the autopilot for moons and planets:
+* from a moon back round its planet first (from one nothing can orbit, such as Phobos: away from it);
+* to the planet the body is, or goes round, if that is another one;
+* to the moon, if it is one. So from the Moon to Ganymede: back round Earth, to Jupiter, to Ganymede.
+
+What it costs: the first flight exactly as the autopilot works it out, the later ones estimated from where the bodies' orbits are on average (the
+cheapest way between round orbits, a share more for what that leaves out). It only sets off with 15 % more than that in its tanks. Flown in the
+self-test from an orbit round Earth: to Phobos 2,048 m/s for 1,911 said, to Ganymede 3,598 for 3,509. Between flights it waits 8 s in the orbit it
+came to, then works out the next; a flight that fails stops the trip. It is saved with the world and goes on across the worlds it passes
+through. **TripTest**: the Sun's system (20 planets and small bodies, 25 moons), the trip to Phobos flown, from there to the Moon worked out (3
+flights), and what it says when the ship has too little.
+
+`CP_PLAY` has two more commands: `bodies` (every body of the sky from where the camera is: how high, which way, how far from the sun, how bright),
+`want=NAME` (the flight computer works out the way there).
+
 ## Landing legs reach the ground (2026-12-21)
 
 The legs came out 3 m each, the same, and the ground is made of blocks: a foot on a step of one block leaned the Starship 6 degrees, on Mars it

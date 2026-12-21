@@ -41,7 +41,7 @@ public static class TimeWarp
     static bool mine;
     static void Mine() { if (Driving) { Driving = false; mine = true; } }
     /// <summary>The longest step the autopilots flying it take now (s).</summary>
-    public static double Longest => Math.Min(Math.Min(Math.Min(MoonPilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(AirlessPilot.MaxDt, LaunchAutopilot.MaxDt)), Math.Min(LandingAutopilot.MaxDt, Travel.MaxDt));
+    public static double Longest => Math.Min(Math.Min(Math.Min(MoonPilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(AirlessPilot.MaxDt, LaunchAutopilot.MaxDt)), Math.Min(Math.Min(LandingAutopilot.MaxDt, Travel.MaxDt), TripPilot.MaxDt));
     /// <summary>Each frame (dt real seconds), before the vessels' step.</summary>
     public static void AutoStep(double dt)
     {

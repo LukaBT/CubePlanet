@@ -39,7 +39,7 @@ public static partial class Travel
     {
         var clock = System.Diagnostics.Stopwatch.StartNew(); var from = World.Planet; var lead = withShip && HasShip ? Pilot.V : null; bool on = P.on || Pilot.Seated;
         TempSave(from); double hours = Orrery.Hours, days = GameClock.Days; string left = WorldSave.Current, folder = FolderOf(to.Name); bool known = File.Exists(Path.Combine(folder, "world.json")), here = to.Name == from.Name;
-        MoonPilot.Abort(); if (OrbitAutopilot.V != null) OrbitAutopilot.Abort(); if (LandingAutopilot.V != null) LandingAutopilot.Abort(); if (LaunchAutopilot.V != null) LaunchAutopilot.Abort(); if (AirlessPilot.V != null) AirlessPilot.Abort(); if (DockAutopilot.V != null) DockAutopilot.Abort();
+        MoonPilot.Abort(); TripPilot.Abort(); if (OrbitAutopilot.V != null) OrbitAutopilot.Abort(); if (LandingAutopilot.V != null) LandingAutopilot.Abort(); if (LaunchAutopilot.V != null) LaunchAutopilot.Abort(); if (AirlessPilot.V != null) AirlessPilot.Abort(); if (DockAutopilot.V != null) DockAutopilot.Abort();
         var party = lead == null ? new List<Vessel>() : Whole(lead); var ids = party.Select(v => v.Id).ToHashSet(); V3 com = lead?.ToWorld(lead.CoM) ?? new(), vel0 = lead?.Vel ?? new(), cam = new V3(C.x, C.y, C.z) - com; double room = lead?.BoundsRadius ?? 0; bool chase = Pilot.Chase;
         void There(V3 at, V3 vel) { C.x = at.X + cam.X; C.y = at.Y + cam.Y; C.z = at.Z + cam.Z; Pilot.Chase = chase; Orrery.Step(new V3(C.x, C.y, C.z)); TimeWarp.Reset(); if (MoonPilot.Tiny(World.Planet) && Pilot.Seated) MoonPilot.StandOff(Pilot.V, out _); UI.Note($"Your ship is {(vel.Len > 0 ? "in an orbit round" : "beside")} {World.Planet.Name}", 6); }
 

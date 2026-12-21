@@ -77,6 +77,15 @@ public static class PlayScript
                         var n = Nums(arg); if (PlanetTerrain.Vents.Length == 0) { Say(el, "no geysers here"); break; } var (i, _) = PlanetTerrain.Vents.Select((u, i) => (i, sun: M.Dot(u, Sky.SUN))).OrderBy(q => Math.Abs(q.sun - .5)).First(); double when = Geysers.Clock; for (int k = 0; k < 4000 && !(Geysers.Blow(i, when) > .5 && Geysers.Blow(i, when - 14) > .5 && Geysers.Blow(i, when + 12) > .5); k++) when += .5; Geysers.Clock = when;
                         V3 v = Geysers.At(i), up0 = M.Nrm(v), side = M.Nrm(M.Cross(up0, Sky.SUN)), u0 = M.Nrm(v + side * n[0]); TerrainGen.Terrain(u0.X, u0.Y, u0.Z, 1); V3 at = u0 * (World.R + Math.Max(0, TerrainGen.gH) + n[1]); PlayerPhysics.P.on = false; C.x = at.X; C.y = at.Y; C.z = at.Z; C.u = M.Nrm(at); C.f = M.Nrm(v + up0 * (n.Length > 2 ? n[2] : 30) - at); Camera.CamUpdate(0); Orrery.Step(at); Say(el, $"at geyser {i} of {PlanetTerrain.Vents.Length}, blowing {Geysers.Blow(i, when):0.00}"); break;
                     }
+                case "want": UI.FcWant(arg); Say(el, $"the way to {arg} worked out"); break; // (the flight computer, as the map's FLY THERE)
+                case "bodies":
+                    {   // every body of the sky from here: how high and which way (degrees), how far from the sun, how bright (magnitude), how wide drawn
+                        V3 up = M.Nrm(new V3(C.x, C.y, C.z)), east = M.Nrm(M.Cross(new V3(0, 1, 0), up)), north = M.Cross(up, east);
+                        string Where(V3 d) { double alt = Math.Asin(Math.Clamp(M.Dot(d, up), -1, 1)) * 180 / Math.PI, az = (Math.Atan2(M.Dot(d, east), M.Dot(d, north)) * 180 / Math.PI + 360) % 360; return $"{alt,6:0.0} up, bearing {az,5:0}"; }
+                        Say(el, $"sun: {Where(Sky.SUN)}");
+                        foreach (var b in Orrery.Bodies.OrderBy(q => q.Magnitude)) Say(el, $"  {b.Def.Name,-12} {Where(b.Dir)}, {Math.Acos(Math.Clamp(M.Dot(b.Dir, Sky.SUN), -1, 1)) * 180 / Math.PI,5:0.0} deg from the sun, magnitude {b.Magnitude,5:0.0}, drawn {b.Shown * 360 / Math.PI * 60:0.0} arcmin, {b.Km / 1e6:0.0} million km");
+                        break;
+                    }
                 case "see":
                     {   // see=Name,degrees up,m over the ground,the sun's height (degrees): where that body stands so high and the sun so high, on land, looking at it
                         var kv = arg.Split(','); double N(int i) => double.Parse(kv[i], System.Globalization.CultureInfo.InvariantCulture); var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == kv[0]); V3 d = kv[0] == "sun" ? Sky.SUN : b?.Dir ?? Sky.SUN; double e = N(1) * Math.PI / 180, best = 1e9; V3 p = M.Nrm(M.Cross(d, Math.Abs(d.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0))), at = d;
