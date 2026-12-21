@@ -187,7 +187,7 @@ public static partial class UI
         }
         if (MoonPilot.V == v)
         {
-            var b = new FcBox("FLYING TO " + MoonPilot.To.ToUpperInvariant()); res.Add(b); FcWrap(b, MoonPilot.State, cWhite); FcWarpStop(b, v); b.Gap().Note("ITS LAST NOTES"); foreach (string l in MoonPilot.Log.TakeLast(4)) FcWrap(b, l.Trim()); if (MoonPilot.Holding) { var t = new FcBox(World.Planet.Name.ToUpperInvariant()); res.Add(t); FcTiny(t, v); } return;
+            var b = new FcBox("FLYING TO " + MoonPilot.To.ToUpperInvariant()); res.Add(b); FcWrap(b, MoonPilot.State, cWhite); var burns = MoonPilot.Burns(); if (burns.Count > 0) { b.Gap().Note("ITS BURNS"); int bi = 0; foreach (var (what, inS, dv, done) in burns) { b.Note($"{++bi}. {what}", done ? null : cWhite); b.Row(done ? "DONE" : inS > 0 ? "IN " + FlightData.Time(inS) : "NOW", $"{dv:0} M/S"); } b.Note(TimeWarp.Driving ? "TIME GOES FASTER BY ITSELF UNTIL EACH BURN" : TimeWarp.Auto ? "YOU SET THE TIME WARP (. AND ,) FOR THIS FLIGHT" : "TIME WARP: . FASTER, , SLOWER"); } FcWarpStop(b, v); b.Gap().Note("ITS LAST NOTES"); foreach (string l in MoonPilot.Log.TakeLast(4)) FcWrap(b, l.Trim()); if (MoonPilot.Holding) { var t = new FcBox(World.Planet.Name.ToUpperInvariant()); res.Add(t); FcTiny(t, v); } return;
         }
         if (AirlessPilot.V == v)
         {

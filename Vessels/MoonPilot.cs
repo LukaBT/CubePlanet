@@ -208,6 +208,12 @@ public static class MoonPilot
         V = v; id = v.Id; To = (moon?.Def ?? World.Planet.Round.Planet).Name; Height = height; longApo = look.Way.Apo; meetAt = 1e18; Plan = look.Way; planAt = Clock = began = 0; fixes = 0; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; if (v.Engines.Count == 0) VesselSplit.Light(v); leave = Separation.For(v);
         Note($"to {To}: {Plan.Dv:0} m/s in {FlightData.Time(Plan.T)}, there in {FlightData.Time(Plan.Arrive)}, {Plan.Brake:0} m/s to stay"); Go(leave != null ? Leaving : Wait); why = $"Flying to {To}: arrives in {FlightData.Time(Plan.Arrive)} (time warp: . and ,)"; return true;
     }
+    /// <summary>Its burns for the flight computer: what, in how many seconds (done: already made), how much.</summary>
+    public static List<(string what, double inS, double dv, bool done)> Burns()
+    {
+        var l = new List<(string, double, double, bool)>(); if (V == null || Plan == null || Phase is Away or Moving or Settling or Hold or Meeting) return l; string from = Phase >= Coast ? "" : World.Planet.Name.ToUpperInvariant();
+        l.Add(($"LEAVE {(from.Length > 0 ? from : "THE ORBIT")} FOR {To.ToUpperInvariant()}", planAt + Plan.T - OrbitAutopilot.BurnTime(V, Plan.Dv) / 2 - Clock, Plan.Dv, Phase >= Coast)); if (Plan.Brake > 0) l.Add(($"BRAKE INTO AN ORBIT ROUND {To.ToUpperInvariant()}", planAt + Plan.Arrive - Clock, Plan.Brake, Phase >= Done)); return l;
+    }
     public static void Abort() { if (V != null) Quiet(V); V = null; id = 0; Plan = null; Phase = Done; State = ""; }
     static void Go(int p) { Phase = p; began = Clock; Note(names[p].ToLowerInvariant()); }
     static void Note(string s) { Log.Add($"{Clock,7:0} s  {s}"); if (Loud) Console.WriteLine("MOONPILOT " + Log[^1]); }

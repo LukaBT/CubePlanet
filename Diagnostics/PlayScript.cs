@@ -146,7 +146,7 @@ public static class PlayScript
         string fl = Pilot.V is { } pv ? $" | {pv.Name}: {pv.Vel.Len:0.0} m/s, {pv.ToWorld(pv.CoM).Len - World.R:0} m up, throttle {pv.Throttle:0.00}{(pv.HookDown ? ", hook down" : "")}{(Carriers.HookText(pv) is { Length: > 0 } ht ? ", " + ht : "")}" : "";
         string land = LandingAutopilot.V != null || LandingAutopilot.Phase is LandingAutopilot.Landed or LandingAutopilot.Failed ? " | landing: " + (LandingAutopilot.V != null ? LandingAutopilot.State : LandingAutopilot.Log.LastOrDefault()?.Trim()) : "";
         string others = string.Join(", ", Vessels.All.Where(o => o.Count > 0 && o != Pilot.V).Take(8).Select(o => $"{o.Name} {o.Vel.Len:0.0} m/s{(o.Asleep ? " asleep" : "")}"));
-        Console.WriteLine($"PLAY {el,5:0.0}s {(what != null ? "[" + what + "] " : "")}{where}, speed {(P.ride != null || P.space ? Riding.WorldVel() : P.vh + PlayerPhysics.UpVec(P.p) * P.vu).Len:0.0} m/s{fl}{land} | {others}{(UI.toast is { Length: > 0 } t ? " | note: " + t : "")}");
+        Console.WriteLine($"PLAY {el,5:0.0}s {(what != null ? "[" + what + "] " : "")}{where}, speed {(P.ride != null || P.space ? Riding.WorldVel() : P.vh + PlayerPhysics.UpVec(P.p) * P.vu).Len:0.0} m/s{fl}{land} | {others}{(UI.toast is { Length: > 0 } t ? " | note: " + t : "")}{(MoonPilot.V != null || MoonPilot.Phase == MoonPilot.Failed ? " | moon: " + MoonPilot.State : "")}{(OrbitAutopilot.V != null ? " | orbit: " + OrbitAutopilot.State : "")}{(TimeWarp.Level > 0 || TimeWarp.Driving ? $" | {TimeWarp.Text} (steps up to {TimeWarp.Longest:0.#} s: moon {MoonPilot.MaxDt:0.#}, travel {Travel.MaxDt:0.#})" : "")}");
     }
     /// <summary>Does the script hold k? (The seat's keys: Pilot.Controls.)</summary>
     public static bool Down(Keys k) => held.Contains(k);

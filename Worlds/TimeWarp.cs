@@ -23,11 +23,32 @@ public static class TimeWarp
         if (Level == 0) { Actual = 1; return; }
         Actual = simMs > BudgetMs ? Math.Max(1, Actual * .85) : Math.Min(Want, Actual * 1.15 + .05);
     }
-    public static void Faster() { if (Level < Levels.Length - 1) Level++; Note(); }
-    public static void Slower() { if (Level > 0) Level--; Actual = Math.Min(Actual, Want); Note(); }
-    public static void Stop() { Level = 0; Actual = 1; Note(); }
+    public static void Faster() { Mine(); if (Level < Levels.Length - 1) Level++; Note(); }
+    public static void Slower() { Mine(); if (Level > 0) Level--; Actual = Math.Min(Actual, Want); Note(); }
+    public static void Stop() { Mine(); Level = 0; Actual = 1; Note(); }
     public static void Reset() { Level = 0; Actual = 1; }
     static void Note() => UI.Note(Level == 0 ? "TIME WARP OFF" : $"TIME WARP {Want:0}X", 1.5);
-    /// <summary>"WARP 100X", "WARP 1000X (RUNNING 240X)"; null at 1x.</summary>
-    public static string Text => Level == 0 ? null : Actual < Want * .95 ? $"WARP {Want:0}X (RUNNING {Actual:0}X)" : $"WARP {Want:0}X";
+    /// <summary>"WARP 100X", "WARP 1000X (RUNNING 240X)"; null at 1x. "AUTO WARP" while an autopilot sets it.</summary>
+    public static string Text => Level == 0 ? null : (Driving ? "AUTO " : "") + (Actual < Want * .95 ? $"WARP {Want:0}X (RUNNING {Actual:0}X)" : $"WARP {Want:0}X");
+
+    // ---------- auto warp: an autopilot flying the ship one sits in speeds time up while it only waits or coasts
+    /// <summary>On (the default): while the player sits in a ship an autopilot flies, time goes as fast as its next step allows (a burn days away: up to 100,000x),
+    /// slower as that comes near, 1x for the burn and when the flight is over. A key (. , /) takes it back for the rest of that flight. (Without it a flight to the
+    /// Moon waited 30 hours for its burn at 1x, and on arriving the warp went back to 1x: it looked as if nothing happened.)</summary>
+    public static bool Auto = true;
+    /// <summary>The warp is the autopilot's now; the player took it back for this flight.</summary>
+    public static bool Driving { get; private set; }
+    static bool mine;
+    static void Mine() { if (Driving) { Driving = false; mine = true; } }
+    /// <summary>The longest step the autopilots flying it take now (s).</summary>
+    public static double Longest => Math.Min(Math.Min(Math.Min(MoonPilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(AirlessPilot.MaxDt, LaunchAutopilot.MaxDt)), Math.Min(LandingAutopilot.MaxDt, Travel.MaxDt));
+    /// <summary>Each frame (dt real seconds), before the vessels' step.</summary>
+    public static void AutoStep(double dt)
+    {
+        var v = Pilot.Seated ? Pilot.V : null; bool flown = v != null && (MoonPilot.V == v || OrbitAutopilot.V == v || AirlessPilot.V == v || LaunchAutopilot.V == v || LandingAutopilot.V == v);
+        if (!flown) { if (Driving) { Level = 0; Actual = 1; Driving = false; } mine = false; return; }
+        if (!Auto || mine) return;
+        double frame = Math.Clamp(dt, 1 / 240.0, .1), most = Longest; int want = 0; for (int i = Levels.Length - 2; i > 0; i--) if (Levels[i] * frame <= most * 100) { want = i; break; } // (VesselPhysics cuts a frame into the autopilots' short steps, up to 400: 100 of them at most; never the last, 1,000,000x. Too slow, and Actual backs off)
+        if (want != Level) { Level = want; Actual = Math.Min(Actual, Want); } Driving = want > 0;
+    }
 }

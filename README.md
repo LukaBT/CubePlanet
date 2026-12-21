@@ -1380,6 +1380,9 @@ New since `PlanetDef.Rules` 5 and terrain version 6; worlds made before keep the
   holds 0.3 bar: one blew out), and at each end an airlock: a chamber between two pressure hatches, its panel over the inner hatch, a compressor and a bottle for the chamber's air.
 * **On Earth** a Starship (tanks full, no cargo) on its pad, the power station of `--demonuclear` beside it.
 * "NAME (start on Earth)": the player in the Starship's seat on the pad. "NAME": the same flown by the autopilots (up into an orbit, to the Moon, down on the pad), the player in its seat there.
+* **Auto warp** (`TimeWarp.AutoStep`): while the player sits in a ship an autopilot flies, time goes as fast as the autopilot's next short step allows (VesselPhysics cuts a frame into up to 100
+  of them): days of waiting for a burn pass in seconds, it slows for each burn, and goes back to 1x when the flight is over; a warp key takes it back for that flight. Before, a flight to the Moon
+  waited 30 hours at 1x for its burn and dropped to 1x on arriving: it looked as if nothing happened. The flight computer lists a Moon flight's burns (leave, brake) and when each comes.
 * Reactors run below 1.5 % of their power without their pumps (`ReactorBehavior.Natural`); started before they are full of water they wait.
 
 ## Rooms on planets and moons keep their own heat (2026-12-20)
