@@ -27,7 +27,7 @@ public static partial class UI
         Text(label, sx, ly, S * 1.1, r, g, b, a, true); Text(sub, sx, ly + (sy > h / 2 && !on ? -14 * S : 14 * S), S * .8, r, g, b, a * .8f, true);
     }
     static readonly string[] BN8 = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
-    static string airText, roomText, raysText; static int raysFrame = -100; static int airFrame = -100; static bool shaded;
+    static string airText, roomText, raysText, mixText; static int raysFrame = -100; static int airFrame = -100; static bool shaded;
     /// <summary>Is the sun hidden here by what stands near (a wall, a roof, a hill)?</summary>
     internal static bool Shade(V3 p) { for (double s = 1.2; s < 60; s += s < 12 ? .8 : 3) { V3 q = p + Sky.SUN * s; int b = World.Rock ? 0 : BlockAccess.GetAt(q.X, q.Y, q.Z); if (b > 0 && AIRT[b]) return true; if (World.Rock && LooseMoon.Here is { } m) { m.CellAtLocal(m.ToLocal(q), out int x, out int y, out int z); if (m.Get(x, y, z) != 0) return true; } } return false; }
     /// <summary>The air where the camera is (a sealed room's gas, else the planet's air at that height) and its temperature, looked up every
@@ -40,7 +40,7 @@ public static partial class UI
         // aboard a vessel the cell around the head is the vessel's (the planet's cell there is its sky: the HUD said VACUUM in the ring's hall)
         if (Riding.HeadCell(out var bp) || BlockPos.TryAt(C.x, C.y, C.z, out bp)) { room = Atmosphere.RoomAt(bp); a = Atmosphere.At(bp); }
         else a = Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
-        roomText = room == null ? null : RoomLine(room, new V3(C.x, C.y, C.z));
+        roomText = room == null ? null : RoomLine(room, new V3(C.x, C.y, C.z)); mixText = room != null ? room.Mol > 1e-9 ? MixLine(room.C.G, null) : null : a.Bar > 0 ? MixLine(a.Comp ?? CubePlanet.Gas.CompOf(a.Gas), a.Density) : null;
         // (outside: the place's own, by the sun, the season, the height; in a room the room's; what is hot close by is felt besides)
         string tag = RoomTag(room, a.Indoor), heat = ""; double t = a.T; if (room == null) { var place = Climate.At(new V3(C.x, C.y, C.z), shaded); t = place.T; if (a.Bar <= 0) { double f0 = HeatNear.Feels(t, 0); return airText = $"VACUUM  {place.Of} {t - 273.15:0} C" + Heat(t, f0); } if (place.Of is "WATER" or "METHANE") tag = $" ({place.Of})"; }
         string Heat(double from, double to) => to - from < 1 || HeatNear.What == null ? "" : $"  FEELS LIKE {to - 273.15:0} C ({HeatNear.What})"; heat = Heat(t, HeatNear.Feels(t, a.Bar)); string temp = $"{t - 273.15:0.0} C"; tag += heat;
@@ -61,6 +61,18 @@ public static partial class UI
         string heat = r.Valve.V == 0 || r.Cells == null ? "" : $"  HEAT IN {Watts(r.HeatInW)}  RADIATES {Watts(r.HeatOutW)}{(r.CoolW > 1 ? $"  RADIATORS TAKE {Watts(r.CoolW)}" : "")}{(r.AirOutW > 1 ? $"  AIR GOING OUT TAKES {Watts(r.AirOutW)}" : "")}";
         return $"ROOM {r.Free:#,0} M3 {state}{heat}";
     }
+    /// <summary>A gas's make-up gas by gas, the most first: its share by volume and its mass: in a room (mol of each) the kg there, outside (fractions) the kg in a cubic metre of air of that density.</summary>
+    public static string MixLine(double[] g, double? density)
+    {
+        if (g == null) return null; double mol = g.Sum(), kg = 0; for (int i = 0; i < Substance.Count; i++) kg += g[i] * Substance.M[i]; if (mol <= 0 || kg <= 0) return null; var parts = new List<string>();
+        foreach (int i in Enumerable.Range(0, Substance.Count).Where(i => g[i] / mol >= 1e-5).OrderByDescending(i => g[i]))
+        {
+            double share = g[i] / mol, m = g[i] * Substance.M[i]; string mass = density is { } d ? $"{Grams(d * m / kg)}/M3" : Mass.Text(m).ToUpperInvariant();
+            parts.Add($"{Substance.Names[i].ToUpperInvariant()} {Composition.Percent(share * 100)} {mass}");
+        }
+        return string.Join("   ", parts);
+    }
+    static string Grams(double kg) => kg >= 1 ? $"{kg:0.00} KG" : kg >= 1e-3 ? $"{kg * 1000:0.#} G" : kg >= 1e-6 ? $"{kg * 1e6:0.#} MG" : $"{kg * 1e9:0.##} UG";
     /// <summary>Power with a unit: "-120 W", "5.00 MW".</summary>
     public static string Watts(double w) { double a = Math.Abs(w); return a >= 1e9 ? $"{w / 1e9:0.00} GW" : a >= 1e6 ? $"{w / 1e6:0.00} MW" : a >= 1e3 ? $"{w / 1e3:0.0} KW" : $"{w:0} W"; }
     /// <summary>A pressure with about 4 significant digits: "1.013", "92.000", "0.0003", "2.10E-5".</summary>
@@ -71,6 +83,7 @@ public static partial class UI
         string line = AirLine(); if (raysText == null || (uint)(ChunkLoader.frameNo - raysFrame) >= 12) { raysFrame = ChunkLoader.frameNo; raysText = Radiation.Line(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); }
         // (beside pressure and temperature: green as on Earth, yellow where an astronaut counts his days, red where one counts hours)
         double tw = TextW(line + "  ", S * .8), all = tw + TextW(raysText, S * .8), x0 = (W - all) / 2; float hot = Radiation.Now < 100 ? 0 : Radiation.Now < 5e6 / 24 ? 1 : 2; Text(line, x0, y, S * .8, .78f, .9f, 1, .95f); Text(raysText, x0 + tw, y, S * .8, hot == 0 ? .7f : 1, hot == 0 ? 1 : hot == 1 ? .88f : .42f, hot == 0 ? .72f : .35f, .95f);
+        if (mixText != null) { y += 11 * S; Text(mixText, W / 2.0, y, S * .7, .72f, .82f, .9f, .9f, true); }
         if (roomText != null) { y += 11 * S; bool leak = roomText.Contains("LEAKING"); Text(roomText, W / 2.0, y, S * .75, 1, leak ? .45f : .9f, leak ? .4f : .75f, .95f, true); }
         if (TimeWarp.Text is { } wt) Text(wt, W / 2.0, y + 13 * S, S * .9, 1, .85f, .3f, 1, true);
     }

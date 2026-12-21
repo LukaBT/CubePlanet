@@ -11,6 +11,10 @@ namespace CubePlanet;
 /// </summary>
 public static partial class UI
 {
+    /// <summary>The mass of a body's air (kg, the real body's): its pressure over all its surface, over its gravity.</summary>
+    internal static double AirKg(PlanetDef d) { double r = d.RadiusE * PlanetDef.EarthKm * 1000; return d.Bar * 1e5 * 4 * Math.PI * r * r / Math.Max(d.Gravity, 1e-6); }
+    static double MolOf(string name) { int i = Array.IndexOf(Substance.Names, name.ToLowerInvariant()); return i >= 0 ? Substance.M[i] : name == "Methane" ? .016 : name == "Helium" ? .004 : .029; }
+    static string Big(double kg) => kg <= 0 ? "0 KG" : kg < 1e6 ? Mass.Text(kg).ToUpperInvariant() : $"{kg / Math.Pow(10, Math.Floor(Math.Log10(kg))):0.00}E{Math.Floor(Math.Log10(kg)):0} KG";
     public static bool mapOpen;
     const double LightYear = 9.4607e12, AUkm = 149.598e6, MapTan = .4142; // (45 degrees high)
     sealed class MapBody
@@ -315,7 +319,7 @@ public static partial class UI
         var ores = OreRules.Of(d); if (ores.Count > 0) { b = new FcBox(d.Terrain < 5 ? "ORES IN ITS GROUND (A WORLD OF BEFORE)" : "ORES IN ITS GROUND, AGAINST EARTH"); l.Add(b); foreach (var (id, much) in ores.OrderByDescending(q => q.much)) b.Row(Blocks.DEFS[id].Name.ToUpperInvariant(), OreRules.Say(id, much), much >= 1.3 ? cGood : much < .1 ? cDim : null); }
         if (c.Crust.Count > 0) { b = new FcBox("ITS CRUST"); l.Add(b); Named(c.About, cWhite); foreach (var (what, pct) in c.Crust) if (pct >= .05) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); }
         if (c.Ices.Count > 0) { b = new FcBox("FROZEN WHERE IT IS COLDEST"); l.Add(b); b.Row("THERE, ON AVERAGE", $"{MNum(Composition.Coldest(d) - 273.15, "0")} C"); foreach (var (what, _) in c.Ices) b.Note(what.ToUpperInvariant(), cBlue); }
-        if (c.Air.Count > 0) { b = new FcBox(d.NoGround ? "ITS CLOUD TOPS (BY VOLUME)" : "ITS AIR (BY VOLUME)"); l.Add(b); foreach (var (what, pct) in c.Air) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); }
+        if (c.Air.Count > 0) { b = new FcBox(d.NoGround ? "ITS CLOUD TOPS (BY VOLUME, THEIR MASS IN ALL)" : "ITS AIR (BY VOLUME, ITS MASS IN ALL)"); l.Add(b); double all = AirKg(d), mm = c.Air.Sum(q => q.pct * MolOf(q.what)); foreach (var (what, pct) in c.Air) b.Row(what.ToUpperInvariant(), d.NoGround || mm <= 0 ? Composition.Percent(pct) : $"{Composition.Percent(pct)}   {Big(all * pct * MolOf(what) / mm)}"); if (!d.NoGround && all > 0) b.Row("ALL OF IT", Big(all)); }
     }
     static void MapPicks(FcBox box, List<MapBody> bs) { for (int i = 0; i < bs.Count; i += 3) box.Buttons(bs.Skip(i).Take(3).Select(q => (q.Label, false, (Action)(() => { mPick = q; mPickStar = long.MinValue; fcScroll = 0; GoBody(q, true); }))).ToArray()); }
     static List<FcBox> MapAboutStar()

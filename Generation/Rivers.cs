@@ -55,10 +55,12 @@ public static class Rivers
     public static V3 Widest(double over) { V3 p = new(); double w = 0; if (reach != null) foreach (var r in reach) if (r.Sb > over && r.W > w) { w = r.W; p = M.Nrm(r.A + r.B); } return p; }
     /// <summary>The river's water level here (a whole block), NaN: none; how far the nearest river's edge is (m).</summary>
     [ThreadStatic] public static double Level, Edge;
+    /// <summary>Half the width (m) of the nearest river (distant land paints it).</summary>
+    [ThreadStatic] public static double Half;
     /// <summary>The ground H at u (unit), with the rivers' beds, banks and valleys cut into it; lw: how far apart the samples are.</summary>
     public static double Cut(V3 u, double H, double lw)
     {
-        Level = double.NaN; Edge = 1e9; var map = at; if (map == null || H < -3) return H; int c = CellOf(u, out int f, out int i, out int j); bool any = false; Span<int> near = stackalloc int[9]; int nn = 0;
+        Level = double.NaN; Edge = 1e9; Half = 0; var map = at; if (map == null || H < -3) return H; int c = CellOf(u, out int f, out int i, out int j); bool any = false; Span<int> near = stackalloc int[9]; int nn = 0;
         for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { int m = i + a >= 0 && i + a < N && j + b >= 0 && j + b < N ? map[Id(f, i + a, j + b)] : map[CellAt(f, i + a, j + b)]; if (m >= 0) { near[nn++] = m; any = true; } }
         if (!any) return H; V3 p = u * R;
         // it winds: the place is looked up a little to the side of where it is
@@ -76,7 +78,7 @@ public static class Rivers
         }
         // (the valley's rim rounded off, not an edge)
         { double k = 3, m = Math.Max(0, k - Math.Abs(H - low)); H = Math.Min(H, low) - m * m / (4 * k); }
-        if (H < bank) H = bank; if (lw > 60) H = was + (H - was) * M.Sm(420, 60, lw); Edge = best; if (lw > 0 && bw * 2 < lw * .8) return H; if (best >= 0) return H;
+        if (H < bank) H = bank; if (lw > 60) H = was + (H - was) * M.Sm(420, 60, lw); Edge = best; Half = bw; if (lw > 0 && bw * 2 < lw * .8) return H; if (best >= 0) return H;
         double level = Math.Floor(bs), part = bs - level, sill = fall > 0 && level >= 1 ? part / fall : 1e9; double depth = Math.Min(7, .9 + bw * .13), x = 1 + best / bw; // (x: 0 in the middle, 1 at its edge)
         if (level < 1) return Math.Min(H, -.2 - depth * (1 - x * x)); // (at the sea's level: the sea comes up it)
         if (sill < 2.5) return level + .25; // a sill: the reach above stands behind it

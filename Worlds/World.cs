@@ -67,7 +67,7 @@ public static class World
         PlanetBody.Surface = home ? PlanetBody.G0 : planet.Gravity * (planet.Small ? Math.Pow(planet.GameRadius / Math.Round(planet.Base), 2) : 1); Atmosphere.Own = home ? null : Atmosphere.Of(planet); // (Earth's air stays the setting's)
         TerrainV = terrain; R = Math.Round(radius); SeedNoise(seed); SEEDV = seed; ClearFeatCaches();
         double rr0 = R / 1200; BSC = Math.Max(1, Math.Sqrt(rr0)); LSC = Math.Max(1, Math.Pow(rr0, .3)); LCN = R <= 1000 ? R * .9 : 900 * Math.Pow(R / 1000, .85);
-        HS = R <= 1200 ? Math.Max(.4, R / 1000) : Math.Min(2.5, 1.2 * Math.Pow(rr0, .2)); OD = 24 * Math.Max(1, HS); HMAX = Math.Ceiling(96 * HS + 12); MH = 70 * HS; HA = Math.Acos(R / (R + HMAX)) + .02; DEP = Math.Max(48, R - CORE);
+        HS = R <= 1200 ? Math.Max(.4, R / 1000) : Math.Min(2.5, 1.2 * Math.Pow(rr0, .2)); OD = 24 * Math.Max(1, HS); HMAX = Math.Ceiling(96 * HS + 12); MH = 70 * HS; HA = Math.Acos(R / (R + HMAX)) + .02; MAXL = Math.Clamp((int)Math.Round(Math.Log2(R * PI / 2 / (LodTerrain.Grid * 14))), 8, 12); /* (distant land in cells of some 14 m near the ground: it was level 8 everywhere, 115 m cells on a 300 km Earth; each level finer costs some 3.5 % of the frame near the ground) */ DEP = Math.Max(48, R - CORE);
         if (Void)
         {   // (no bands, so no chunk anywhere; "ground" at its radius: a giant's clouds, a star's face)
             Ground4(); if (Rock) { PlanetTerrain.Make(Planet, true); Void = false; Moon = new LooseMoon(Planet); Void = true; R = Math.Round(Planet.GameRadius); PlanetBody.Surface = Planet.Gravity; } // (its ground from the generator, as its picture is)

@@ -110,7 +110,7 @@ public static class Shadows
         double cr = R * a * 1.1 + 3, ang = Math.Acos(M.Clamp((c.X * cd.X + c.Y * cd.Y + c.Z * cd.Z) / R, -1, 1));
         if (ang - cr / R > hor + HA || !InCasc(cs, c.X, c.Y, c.Z, cr + HMAX)) return;
         double dist = Math.Max(Math.Sqrt((c.X - C.x) * (c.X - C.x) + (c.Y - C.y) * (c.Y - C.y) + (c.Z - C.z) * (c.Z - C.z)) - cr, 1), edge = R * a * 1.2;
-        if (lv < MAXL && (lv < MINL || edge / dist * LODK > .6))
+        if (lv < Math.Min(MAXL, 8) && (lv < MINL || edge / dist * LODK > .6)) // (shadows keep the old finest level)
         {
             for (int di = 0; di < 2; di++) for (int dj = 0; dj < 2; dj++) LodShadowWalk(cs, f, lv + 1, i * 2 + di, j * 2 + dj, minDist, hor, cd);
             return;

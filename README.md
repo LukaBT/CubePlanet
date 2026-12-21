@@ -1067,6 +1067,13 @@ LOD patches are built on thread-pool threads; until a patch is ready its parent 
 through a small proportional depth offset in the vertex shader (the slope-scaled depth bias used before pushed steep patch skirts and horizon
 patches to the far plane, where the sky was drawn over them: the white seam lines on big planets). The LOD sea keeps real skirts too.
 
+Since 2026-12-21: the finest level of the quadtree follows the planet's size (`World.MAXL`, 8 to 12: cells of some 14 m near the ground; it was 8 everywhere, 115 m cells on a 300 km
+Earth, 33 m on the Moon); each level finer costs some 3.5 % of the frame near the ground (Earth over a forest 99 -> 88 FPS at the most detail). Patches wholly within the near land the
+shader leaves to the chunks are not made. Rivers narrower than a cell colour it as far as they are water (`Rivers.Half`), and forests raise it by their trees' height and colour it with
+their leaves as far as they cover it (`LodTerrain.Canopy`, the chances and kinds of `Features.PlantAt`): the forest no longer ends in a cliff where the chunks end.
+Under pressure and temperature a line gives the air gas by gas, the most first: its share by volume and, in a room, its mass there, outside its mass in a cubic metre. The map's air box
+gives each gas's mass in the whole atmosphere (Earth's 5.3e18 kg).
+
 ## Command line
 `--radius N --seed N`, `--msaa 0|2|4|8`, `--novsync`, and for testing: `--bench SECONDS` (starts immediately with a fixed free camera,
 ignores input, prints FPS + chunk pipeline timings, does not save settings), `--shot file.png`, `--set name=value` (any settings field,
@@ -1426,7 +1433,7 @@ water: before, water put into Titan's lake was drawn as methane and joined its s
   the heat becomes electricity follows from the cold end: 34 % into a river, 32 % with cooling towers, 17 % with radiator panels (they must run hot to stay small).
 * **Cooling** (`Energy/CoolingLoop.cs`), shared by everything on one loop of liquid pipes, the coldest first: a cooling water intake in a river, a lake or the sea (70 MW for 150 kW; in a pool
   somebody filled it boils it away), cooling towers (20 MW for 100 kW and 9 kg of water a second, needing air), radiator panels of 3 x 3 m (31 kW from a turbine, 57 kW from a small reactor, the
-  only way in a vacuum: 5,000 of them for a block of fuel at full power, so in space run it low or use small reactors).
+  only way in a vacuum: some 2,700 of them for a block of fuel at full power, so in space run it low or use small reactors).
 * **Small reactor**: one block, 1 MW for ten years, runs at 630 C; cools itself in air (by its density: a fiftieth on Mars) or water, otherwise by liquid pipes (60 panels in a vacuum). Too small to melt.
 * **Radioisotope generator**: 8 kg of plutonium-238, 300 W day and night for decades (half after 88 years), 4.5 kW of heat into a ship's room. Plutonium-238 from isotope targets put among the
   fuel: spare neutrons, 4 kg in a target, at best a kilogram for 22 GWh of heat (sped up by the world's multiplier: no energy can be won that way round).

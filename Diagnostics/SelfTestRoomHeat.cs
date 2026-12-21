@@ -40,6 +40,11 @@ public static partial class SelfTest
             Check(ins < bare / 15 && Math.Abs(room.Temp - (tOut2 + 100 / ua)) < 1, $"on Mars insulation in place of concrete: {UI.Watts(ins)} instead of {UI.Watts(bare)}; a 100 W heater in it brings it in the end to {room.Temp - 273.15:0} C from {tOut2 - 273.15:0}");
             // ---- dug into the Moon: its heat goes into the ground
             Enter("moon", 14); room = Box("concrete_grey", 6); GasRooms.HeatStep(1); Check(room.UAir == 0 && room.UGround > .3 && room.TGround is > 180 and < 290, $"a room dug six metres into the Moon's regolith: {room.UGround:0.0} W/K into the ground at {room.TGround - 273.15:0} C, none into space");
+            // ---- what is in the air, gas by gas: a room's in kg, outside in kg a cubic metre; a planet's whole atmosphere
+            { Enter("mars"); room = Box("insulation"); var mars = Universe.Find("mars", out _); var tit = Universe.Find("titan", out _); var ear = Universe.Find("earth", out _); string line = UI.MixLine(room.C.G, null), outside = UI.MixLine(Atmosphere.Outside(World.R + 2).Comp ?? Gas.CompOf(Atmosphere.Outside(World.R + 2).Gas), Atmosphere.Outside(World.R + 2).Density);
+              double e = UI.AirKg(ear), m = UI.AirKg(mars), t = UI.AirKg(tit);
+              Check(line.StartsWith("NITROGEN 78 %") && line.Contains("OXYGEN 21 %") && line.Contains(" KG") && outside.StartsWith("CARBON DIOXIDE 9") && outside.Contains("/M3") && Math.Abs(e / 5.15e18 - 1) < .05 && m / 2.5e16 is > .6 and < 1.6 && t / 9e18 is > .6 and < 1.6,
+                    $"what is in the air: the room's {line}; Mars's {outside}; all of Earth's air {e:0.00e0} kg (5.15e18), Mars's {m:0.0e0} (2.5e16), Titan's {t:0.0e0} (9e18)"); }
             // ---- the machines in it warm it; a thermostat runs it
             Enter("mars"); room = Box("insulation"); Put(0, -1, 0, "battery"); E(0, -1, 0).SetNum("energy", EnergyRules.Kwh(400)); Put(1, -1, 0, "heater"); E(1, -1, 0).SetNum("target", 293.15); Put(-1, -1, 0, "thermostat"); var th = E(-1, -1, 0); th.SetNum("on", 1); th.SetNum("target_c", 20);
             for (int i = 0; i < 30; i++) BlockActions.Tick(.1); /* (the game's own heat step each second) */ double heater = HeaterBehavior.Power(Id("heater")) * WaterMachines.JoulesPerE; string tt = BEH[th.BlockId].UiText(th, "room"), st = BEH[th.BlockId].UiText(th, "status");
