@@ -1155,6 +1155,20 @@ Tried and left out: skipping chunks hidden behind others by occlusion queries. U
 underground, where their dark faces were not drawn anyway: 2 % fewer triangles and no more frames. A larger garbage collector budget paused less
 and ran slower.
 
+## Landing legs reach the ground (2026-12-21)
+
+The legs came out 3 m each, the same, and the ground is made of blocks: a foot on a step of one block leaned the Starship 6 degrees, on Mars it
+stood 9.4 degrees over, 0.4 from falling (its centre of mass 21.6 m over feet that stand 3.5 m from its middle: it tips over at about 10).
+Now each leg reaches down to the ground under it, by up to 4 m more (`LandingLegBehavior.Level`), so it stands upright:
+* measured where each foot will be when the vessel stands upright over where it comes down (measured tilted, a root 21 m under the centre of
+  mass was 4.6 m beside that, over a pad's edge);
+* when the legs come out, by the landing autopilot every second from 60 m down to 8 m (never once a foot could touch: a leg changed under it as it
+  stood rocked it over), and by the autopilot for airless bodies once it holds still over the place;
+* the vessel's lowest point is worked out again after (a leg drawn in left it where the long one had been).
+
+Landed now: Mars 0.0 degrees (was 9.4), Titan 0.1 (6.0), the Moon 0.4, Earth's pad 0.0. The landing tests check how much farther it could lean
+before it tipped over (more than 5 degrees: about 9 on all of them), not only its lean.
+
 ## No Earth numbers in the code: gravity and air from the planet (2026-12-21)
 
 Some vessel code took Earth's gravity (9.81 m/s^2) or Earth's sea-level air (1.013 bar, 1.225 kg/m^3) for any world's, written out where it was

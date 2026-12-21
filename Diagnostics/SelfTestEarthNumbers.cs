@@ -101,9 +101,11 @@ public static partial class SelfTest
             double settle = 0; while (LandingAutopilot.Phase == LandingAutopilot.Landed && settle < 60 && !ship.Asleep) { VesselPhysics.Tick(.1); settle += .1; } // (on its legs it settles: slower under weak gravity)
             V3 c5 = ship.ToWorld(ship.CoM); for (int i = 0; i < 50; i++) VesselPhysics.Tick(.1); V3 c = ship.ToWorld(ship.CoM); double moved = (c - c5).Len / 5;
             V3 bot = ship.ToWorld(new V3(ship.CoM.X, ship.SMinY, ship.CoM.Z)); double hgt = M.Dot(bot - top, up), miss = (bot - top - up * hgt).Len, lean = Math.Acos(Math.Clamp(M.Dot(ship.Ey, up), -1, 1)) * 180 / Math.PI, left = LaunchAutopilot.DvLeft(ship, true);
+            if (verbose) { var (sp, ed, hc) = TipSpare(ship); Console.WriteLine($"  Titan, landed: leaning {lean:0.0} degrees; its centre of mass {hc:0.0} m over its feet, {ed:0.0} m from the nearest edge of their square: it tips over past {sp:0.0} degrees more"); }
             if (verbose || LandingAutopilot.Phase != LandingAutopilot.Landed) Console.WriteLine("  landing: " + string.Join(" | ", LandingAutopilot.Log.TakeLast(12)));
-            Check(started && LandingAutopilot.Phase == LandingAutopilot.Landed && miss < 15 && Math.Abs(hgt) < 3 && lean < 8 && moved < .05,
-                $"onto Titan: the Starship's ship ({ship.Mass / 1000:0} t), falling 2.5 km onto it, stands {miss:0.0} m from the place's middle, {hgt:0.0} m over it, leaning {lean:0.0} degrees, moving {moved:0.000} m/s ({(ship.Asleep ? $"settled {settle:0.0} s after" : "STILL ROCKING")}), after {took:0} s{(started ? "" : ": " + why0)}; landing autopilot: {LandingAutopilot.State}");
+            var (spareT, _, _) = LandingAutopilot.Phase == LandingAutopilot.Landed ? TipSpare(ship) : (0, 0, 0);
+            Check(started && LandingAutopilot.Phase == LandingAutopilot.Landed && miss < 15 && Math.Abs(hgt) < 3 && lean < 8 && spareT > 5 && moved < .05,
+                $"onto Titan: the Starship's ship ({ship.Mass / 1000:0} t), falling 2.5 km onto it, stands {miss:0.0} m from the place's middle, {hgt:0.0} m over it, leaning {lean:0.0} degrees (it would tip over {spareT:0.0} more), moving {moved:0.000} m/s ({(ship.Asleep ? $"settled {settle:0.0} s after" : "STILL ROCKING")}), after {took:0} s{(started ? "" : ": " + why0)}; landing autopilot: {LandingAutopilot.State}");
             if (LandingAutopilot.Phase != LandingAutopilot.Landed) return;
             // ---- and up again into an orbit over the air
             var goal = new OrbitPlan.Goal { Peri = h0, Apo = h0 }; var can = OrbitAutopilot.Look(ship, goal, left); bool go = can.Ok && OrbitAutopilot.Start(ship, goal, out why); took = Fly(20000);
@@ -132,10 +134,25 @@ public static partial class SelfTest
             double Fly(double limit) { double t = 0; while (t < limit && (OrbitAutopilot.V != null || AirlessPilot.V != null)) { double dt = Math.Min(60, Math.Max(.1, Math.Min(OrbitAutopilot.MaxDt, AirlessPilot.MaxDt))); VesselPhysics.Tick(dt); t += dt; } return t; }
             var spot = LandingSite.Find(.02, 2.2); double have = LaunchAutopilot.DvLeft(ship, true); var say = LandingSite.Look(ship, spot, have); bool off = say.Ok && OrbitAutopilot.Start(ship, say.Goal, out _, spot.Top); double took = Fly(20000); for (int i = 0; i < 100; i++) VesselPhysics.Tick(.1);
             c = ship.ToWorld(ship.CoM); V3 up = M.Nrm(c); double miss = (M.Nrm(spot.Top) - up).Len * World.R, lean = Math.Acos(Math.Clamp(M.Dot(ship.Ey, up), -1, 1)) * 180 / Math.PI, left = LaunchAutopilot.DvLeft(ship, true);
-            Check(off && AirlessPilot.Phase == AirlessPilot.Landed && miss < 30 && lean < 12 && /* (Mars's ground is rougher than the Moon's: its legs stand on a step of a block, 9 degrees, as before 2026-12-21) */ ship.Vel.Len < .5 && Vessels.All.Count == 1, $"onto Mars: a Starship of {ship.Mass / 1000:0} t stands {miss:0.0} m from the place, leaning {lean:0.0} degrees, after {took / 60:0} minutes; about {say.Dv:0} m/s said, {have - left:0} spent{(say.Ok ? "" : ": " + say.Why)}{(AirlessPilot.Phase == AirlessPilot.Failed ? "; " + AirlessPilot.State : "")}");
+            var (spareM, _, _) = TipSpare(ship); Check(off && AirlessPilot.Phase == AirlessPilot.Landed && miss < 30 && lean < 8 && spareM > 5 && ship.Vel.Len < .5 && Vessels.All.Count == 1, $"onto Mars: a Starship of {ship.Mass / 1000:0} t stands {miss:0.0} m from the place, leaning {lean:0.0} degrees (it would tip over {spareM:0.0} more), after {took / 60:0} minutes; about {say.Dv:0} m/s said, {have - left:0} spent{(say.Ok ? "" : ": " + say.Why)}{(AirlessPilot.Phase == AirlessPilot.Failed ? "; " + AirlessPilot.State : "")}");
+            if (verbose) { var (sp, ed, hc) = TipSpare(ship); Console.WriteLine($"  Mars, landed: leaning {lean:0.0} degrees; its centre of mass {hc:0.0} m over its feet, {ed:0.0} m from the nearest edge of their square: it tips over past {sp:0.0} degrees more"); }
             var goal = new OrbitPlan.Goal { Peri = h0, Apo = h0 }; var can = OrbitAutopilot.Look(ship, goal, left); bool go = OrbitAutopilot.Start(ship, goal, out string why); took = Fly(9000); var e = OrbitPlan.Of(ship.ToWorld(ship.CoM), ship.Vel); double used = left - LaunchAutopilot.DvLeft(ship, true);
             Check(go && can.Ok && AirlessPilot.Phase == AirlessPilot.Done && Math.Abs(e.PeriAlt - h0) < 2500 && Math.Abs(e.ApoAlt - h0) < 2500 && used < can.Dv && ship.Count <= blocks + 12, $"and up again into an orbit of {e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km in {took / 60:0} minutes: {used:0} m/s ({can.Dv:0} said){(go ? "" : ": " + why)}{(AirlessPilot.Phase == AirlessPilot.Failed ? "; " + AirlessPilot.State : "")}");
         }
         finally { AirlessPilot.Abort(); OrbitAutopilot.Abort(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+    }
+
+    /// <summary>How far a landed vessel may yet lean before it tips over (degrees): its centre of mass over the nearest edge of its feet's square
+    /// (landing leg feet, else its lowest cells), and its centre of mass's height over them (m).</summary>
+    static (double spare, double edge, double height) TipSpare(Vessel v)
+    {
+        int foot = GameAssets.BlockReg.Id("landing_leg_foot"); var feet = v.Cells().Where(q => q.id == foot).Select(q => v.ToWorld(new V3(q.x + .5, q.y, q.z + .5))).ToList();
+        if (feet.Count < 3) { int lo = v.Cells().Min(q => q.y); feet = v.Cells().Where(q => q.y == lo).Select(q => v.ToWorld(new V3(q.x + .5, q.y, q.z + .5))).ToList(); }
+        V3 com = v.ToWorld(v.CoM), up = M.Nrm(com), ax = M.Nrm(M.Cross(up, new V3(0, 0, 1))), az = M.Cross(ax, up);
+        var pts = feet.Select(f => (x: M.Dot(f - com, ax), z: M.Dot(f - com, az), y: M.Dot(f - com, up))).ToList(); double h = -pts.Average(q => q.y);
+        // the edges of the hull of the feet seen from above (four feet: a square), the centre's distance to the nearest
+        var hull = pts.OrderBy(q => Math.Atan2(q.z, q.x)).ToList(); double edge = double.MaxValue;
+        for (int i = 0; i < hull.Count; i++) { var a = hull[i]; var b = hull[(i + 1) % hull.Count]; double ex = b.x - a.x, ez = b.z - a.z, len = Math.Sqrt(ex * ex + ez * ez); if (len < 1e-6) continue; edge = Math.Min(edge, Math.Abs(ex * a.z - ez * a.x) / len); }
+        return (Math.Atan2(edge, h) * 180 / Math.PI, edge, h);
     }
 }

@@ -155,6 +155,7 @@ public static class LandingAutopilot
     /// <summary>The lowest point of the vessel's straight cells along its axis (its engines' ends), world.</summary>
     static V3 Bottom(Vessel v) => v.ToWorld(new V3(v.CoM.X, bottomY, v.CoM.Z));
     /// <summary>Height of its bottom over the pad's top (along the pad's up near the pad, the radius past the pad's elsewhere).</summary>
+    static double levelAt;
     static readonly bool BurnDbg = Environment.GetEnvironmentVariable("CP_LAND_DBG") != null; static int dbgN;
     static double Height() { if (V == null) return 0; V3 b = Bottom(V); return b.Len - PadTop.Len; }
     /// <summary>Distance round the planet from a point to the pad (m, along the pad's sphere).</summary>
@@ -371,6 +372,8 @@ public static class LandingAutopilot
                     V3 gv = VesselPhysics.GravityAt(com); double tgo = Math.Clamp(2 * Math.Max(0, hh) / Math.Max(1, -vz + TouchSpeed), .5, 120);
                     double reach = .25 * A * Math.Sin((hh > 600 ? 40 : 25) * Math.PI / 180) * tgo * tgo; // (how far it can still move sideways and stop)
                     V3 goal = off.Len < reach || hh > 2000 ? PadTop : PadTop + off; // (out of reach this low: it stops its drift and comes down where it is)
+                    if (hh < 60 && hh > LandingLegBehavior.Length + LandingLegBehavior.Reach + 1 && Clock >= levelAt) { // (never once a foot could touch: a leg changed under it as it stood rocked it over)
+                     levelAt = Clock + 1; int lv = LandingLegBehavior.Level(v, goal); if (lv > 0) { bottomY = v.SMinY; Note($"{lv} landing legs reach farther down to the ground under them, {hh:0} m up"); } } // (close by: the ground under each leg)
                     V3 zem = goal - (b + vr * tgo + gv * (tgo * tgo / 2)), zev = PadUp * -TouchSpeed - (vr + gv * tgo); // (in the pad's frame: it goes on as it goes)
                     V3 aCmd = zem * (6 / (tgo * tgo)) - zev * (2 / tgo);
                     if (hh < 12 && vh.Len < 3) { V3 vhh = vh; aCmd = PadUp * ((-(TouchSpeed + Math.Max(0, hh) * .15) - vz) / .8 + g) - vhh * .5 - off * (off.Len < 30 ? .05 : 0); } // (the last metres: straight down, slowly)
@@ -386,7 +389,7 @@ public static class LandingAutopilot
                         // speed over its braking: lit that much earlier, with propellant to spare (DvLeft counts vacuum Isp: a margin)
                         double upB = A * IgniteShare, tNeed = 2 * Math.Sqrt(missAt / Math.Max(.5, Math.Min(.45 * A, upB * Math.Tan(27 * Math.PI / 180)))), tBurn = vr.Len / Math.Max(1, A * IgniteShare - g);
                         double early = LaunchAutopilot.DvLeft(v) > 900 ? Math.Max(0, tNeed - tBurn) * -vz : 0;
-                        if (stopAt < 40 + vel.Len * .3 + early || hh < 300) { Note($"landing burn at {hh:0} m, {vr.Len:0} m/s ({-vz:0} down, {vh.Len:0} across{(Ship != null ? " the pad" : "")}), {off.Len:0} m off, {tgo:0} s to go; thrust {A / g:0.00} g"); Go(LandingBurn); int legs = LandingLegBehavior.SetAll(v, true); if (legs > 0) { bottomY = v.SMinY; Note($"{legs} landing legs out"); } }
+                        if (stopAt < 40 + vel.Len * .3 + early || hh < 300) { Note($"landing burn at {hh:0} m, {vr.Len:0} m/s ({-vz:0} down, {vh.Len:0} across{(Ship != null ? " the pad" : "")}), {off.Len:0} m off, {tgo:0} s to go; thrust {A / g:0.00} g"); Go(LandingBurn); levelAt = 0; int legs = LandingLegBehavior.SetAll(v, true); if (legs > 0) { bottomY = v.SMinY; Note($"{legs} landing legs out"); } }
                         return;
                     }
                     // never braking its fall less than stops it at the touchdown speed over the height left (closing a drift late, the guidance
