@@ -15,7 +15,7 @@ namespace CubePlanet;
 /// freezes to ice as high as the water was (the ice cell keeps the levels: 3 levels of water, 3 of ice), giving its heat to the room
 /// (334 MJ a full cell), so a lake freezes only as fast as its room loses heat, and the room stays at 0 C while it does. Ice over 0 C melts
 /// into as many levels of water, taking that heat back. Below water's triple point (0.006 bar: a vacuum, a room open to space) it boils,
-/// and the boiling cools the rest until it freezes: a level goes off as vapour (into the room's air), the rest is ice; ice in a vacuum
+/// and the boiling cools it until it freezes: whole, as high as the water was (really an eighth goes off as vapour; the user wants none lost); ice in a vacuum
 /// stays ice. Over its boiling point at the room's pressure it boils off into the room's air.</item>
 /// </list>
 /// Water moving into an empty cell does not change any room (both let air through): those edits are kept from the rooms' updates.
@@ -294,8 +294,9 @@ public static class VesselWater
     }
 
     // ---------- freezing, melting, boiling ----------
-    /// <summary>Water's boiling point (K) at a pressure (bar): Clausius-Clapeyron through 100 C at 1 atm (40.7 kJ/mol).</summary>
-    public static double BoilingK(double bar) => bar <= 0 ? 0 : 1 / (1 / 373.15 - Math.Log(bar / Atmosphere.Atm) * 8.314 / 40700);
+    /// <summary>Water's boiling point (K) at a pressure (bar): Clausius-Clapeyron through 100 C at 1 atm (40.7 kJ/mol) and over it; under it Antoine's formula (0 C at 0.0061 bar, where the
+    /// first is 5 K off).</summary>
+    public static double BoilingK(double bar) => bar <= 0 ? 0 : bar < Atmosphere.Atm ? 1730.63 / Math.Max(1, 8.07131 - Math.Log10(bar * 750.062)) - 233.426 + 273.15 : 1 / (1 / 373.15 - Math.Log(bar / Atmosphere.Atm) * 8.314 / 40700);
 
     /// <summary>The room water at cell c is in: its own cell's, a wall's (ice over it), or the first found going up through water and ice.</summary>
     static GasRoom RoomFor(Vessel v, (int x, int y, int z) c, int up)
@@ -333,10 +334,9 @@ public static class VesselWater
             {
                 int lv = Level(v, c); double share = lv / 8.0; // (a part full cell: its share of a cell's heat)
                 if (bar < TripleBar)
-                {   // boils in a vacuum: a level of it goes off as vapour, its boiling cools the rest until it freezes (ice as high)
-                    if (lv <= 1) v.Set(c.x, c.y, c.z, 0); else v.Set(c.x, c.y, c.z, I, lv - 1 >= 8 ? 0 : lv - 1);
-                    if (sealedRoom) room.Vapour += 1;
-                    Boiled++; budget--;
+                {   // no liquid water in a vacuum: it freezes, all of it (its heat goes with what little boils off, which is not taken away from it)
+                    v.Set(c.x, c.y, c.z, I, lv >= 8 ? 0 : lv);
+                    Froze++; budget--;
                 }
                 else if (t >= BoilingK(bar))
                 {

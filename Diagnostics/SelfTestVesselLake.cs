@@ -5,7 +5,7 @@ public static partial class SelfTest
     // VESSELS.md section 22: loose water on vessels and rooms' heat. A small spinning ring (radius 40, 1 g at its floor), its band a sealed
     // tube of air with a stone floor and a pit in it: water poured above the pit falls, runs off the shelf into the pit and lies level in
     // its bottom layer. Cooled under 0 C the room's lake freezes only until its heat (334 MJ a cell) has warmed the room back to 0 C; warmed,
-    // the ice melts back. In a vacuum it boils: an eighth goes off as vapour, the rest freezes. Weightless (the ring stopped), water stays
+    // the ice melts back. In a vacuum it freezes, all of it. Weightless (the ring stopped), water stays
     // where it is. A heater on a battery warms its room by what it uses.
     static void VesselLakeTest()
     {
@@ -88,13 +88,14 @@ public static partial class SelfTest
             Check(he.Num("on") == 0 && Math.Abs(bat.Num("energy") - e1) < 1e-9, $"set to 10 C with the room at {room.Temp - 273.15:0.0} C it stays off");
             v.Set(RX + 80, 3, 4, 0); v.Set(RX + 81, 3, 4, 0);
 
-            // ---- the room's air pumped out (a vacuum): the lake boils, an eighth goes off as vapour, the rest freezes
-            Ticks(20); room = GasRooms.Of(v.At(RX + 100, T - 1, 4)); room.Set(0, 0); room.Vapour = 0; room.Temp = 288.15;
+            // ---- the room's air pumped out (a vacuum): the lake freezes, none of it lost
+            Ticks(20); int wetL = 0, wetV = 0; foreach (var (x, y, z, id, _) in v.Cells()) if (id == water) { wetV++; wetL += VesselWater.Level(v, x, y, z); }
+            room = GasRooms.Of(v.At(RX + 100, T - 1, 4)); room.Set(0, 0); room.Vapour = 0; room.Temp = 288.15;
             Ticks(30);
             int IceLevels() { int n = 0; foreach (var (x, y, z, id, _) in v.Cells()) if (id == ice) n += VesselWater.IceLevel(v, x, y, z); return n; }
             int iceV = Count(ice), waterV = Count(water), iceL = IceLevels();
-            Check(waterV == 0 && iceV == 60 && iceL == 60 * 7 && room.Vapour >= 60 - 1e-9,
-                  $"in a vacuum ({room.Bar:0.000} bar) the lake boils: no water left, a level of each of its 60 cells boiled off into the room's air ({room.Vapour:0} units of vapour), the rest ice as high: {iceV} cells of ice, {iceL / 8.0:0.0} cells' worth");
+            Check(waterV == 0 && wetV >= 60 && iceV == wetV && iceL == wetL && room.Vapour < 1e-9,
+                  $"in a vacuum ({room.Bar:0.000} bar) the lake freezes: no water left, nothing boiled off ({room.Vapour:0} units of vapour): {iceV} cells of ice, {iceL / 8.0:0.0} cells' worth, of {wetV} and {wetL / 8.0:0.0} of water");
             room.SetAir(1.013); room.Temp = 288.15; Ticks(30);
             int Levels() { int n = 0; foreach (var (x, y, z, id, _) in v.Cells()) if (id == water) n += VesselWater.Level(v, x, y, z); return n; }
             Check(Count(ice) == 0 && Levels() == iceL, $"air let back in at 15 C, the ice melts into as many levels of water: {Levels() / 8.0:0.0} cells' worth ({iceL / 8.0:0.0} of ice), in {Count(water)} cells");

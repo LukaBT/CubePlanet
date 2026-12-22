@@ -1238,8 +1238,8 @@ content needs, (2) new blocks, (3) the ring's four districts built by a command,
 - **Ice, water, vapour** (VesselWater.Phase, once a second, a few thousand cells): by its room's temperature and pressure (outside any
   room, the outside's): under 0 C it freezes, giving its heat to the room (334 MJ a cell), so a lake freezes only as fast as its room
   loses heat and the room stays at 0 C meanwhile; ice over 0 C melts, taking that heat back. Below water's triple point (0.006 bar: a
-  vacuum, a hall open to space) it boils, the boiling cools the rest until it freezes: an eighth goes off as vapour (into the room's air,
-  where a regulator can condense it), the rest is ice; ice in a vacuum stays ice (the user prefers it). Over its boiling point at the
+  vacuum, a hall open to space) it freezes, all of it (really an eighth would boil off;
+  since 2026-12-23 none does: the user's wish); ice in a vacuum stays ice (the user prefers it). Over its boiling point at the
   room's pressure it boils off into the room's air. A lake under ice finds its room through the ice above it.
 - **Elevators aboard**: Guide Rails, Elevator Motor, Car and Stops work on vessels (a ring's band: up its layers toward the axis). The
   car's place and floor are in the motor cell's grid (Elevator.OverLocal); its floor is solid aboard (Vessel.SolidLocal while any vessel
@@ -1257,7 +1257,7 @@ content needs, (2) new blocks, (3) the ring's four districts built by a command,
   steps of 0.067 s; the warp backs off on its own when the steps take too long.
 - Tests VesselLakeTest (a ring of radius 40 at 1 g with a sealed tube and a pit: 60 cells poured settle in its bottom layer; cooled to
   -5 C 27 cells freeze, as the heat says, and the room ends at 0 C; warmed they melt; weightless water stays and falls when spun again;
-  a heater's 245 kJ warm the room by exactly that; in a vacuum the lake boils to 54 cells of ice and 6 of vapour), VesselElevatorTest (a
+  a heater's 245 kJ warm the room by exactly that; in a vacuum the lake freezes whole), VesselElevatorTest (a
   car on a ring carries the player up 5 layers, aboard), FuelPumpTest (5 t of oxygen in 10 s through a docked pair; undocked it stops;
   it empties the depot's tank, nothing lost), and a burn in one 10 s frame in RailsTest (289.38 m/s, the rocket equation 289.48).
 
@@ -1429,7 +1429,7 @@ on the floor.
 - **Blocks placed into water** aboard push it out, as on the planet (the water isn't aimed at: the cell in front of the bed is the
   water's); "needs free cells" only for other blocks. In the player's way, the water is put back.
 - **Ice as high as the water**: water freezes into ice of its levels (3 levels of water: ice 3/8 m high, solid that high only, drawn so),
-  melts into as many levels, and boils in a vacuum a level at a time (the rest ice). Ice aboard weighs what its water did (125 kg a
+  melts into as many levels, and freezes in a vacuum just so. Ice aboard weighs what its water did (125 kg a
   level; the block's own 917 kg made a freezing lake lighter).
 - VesselWaterLevelsTest: the bucket, the collapsing column, the mass going with the water, scooping; held at -20 C the channel's water
   (2 and 3 levels) freezes into ice of the same levels, solid to their tops; warmed it melts back; a block placed into it.

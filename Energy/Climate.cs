@@ -11,6 +11,7 @@ namespace CubePlanet;
 /// the same sunlight, evenly spread, would make it: half a degree in a desert on Earth, 14 on Mars (<see cref="Uneven"/>).</item>
 /// <item><b>The hour</b>: warmest two hours after noon. A few degrees in moist air, ten in a desert, forty on Mars, next to nothing under Venus's clouds or far from the star.</item>
 /// <item><b>Underground</b> neither day nor season reaches; it gets warmer with depth, the more the hotter the planet is inside. <b>Water</b> follows the season slowly, to 4 C in the deep.</item>
+/// <item><b>The air itself</b> freezes out on the ground before it gets any colder: Mars's winter pole stays at some -126 C (<see cref="Least"/>).</item>
 /// <item><b>Without air</b> there is only the ground: as hot as the sun on it makes it, and at night as cold as a night that long lets it get (the Moon: 110 C and -178 C).</item>
 /// </list>
 /// What is hot close by (lava, a fire) is <see cref="HeatNear"/>'s: what one feels, not the air.
@@ -53,8 +54,15 @@ public static class Climate
         {
             double top = Math.Max(Zero - 1.8, year + season * .4 + day * .1), deep = Math.Max(0, sea ? -h : 0); if (SeaId != Water) return new(year, BlockAccess.GetAt(p.X, p.Y, p.Z) == Water ? "WATER" : "METHANE", year, 0, 0, deep); return new(d.Temp > 260 ? Zero + 4 + (top - Zero - 4) * Math.Exp(-deep / 45) : top, "WATER", year, season, day, deep);
         }
-        double under = Math.Max(0, ground - h - 1); if (under <= 0) return new(year + season + day, "AIR", year, season, day, 0);
-        year = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, ground)) - uneven; return new(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3) + Inside(under), "AIR", year, season, day, under);
+        double under = Math.Max(0, ground - h - 1); if (under <= 0) { double t = year + season + day, least = Least(r, pl); return new(Math.Max(t, least), "AIR", year, season, day, 0); }
+        year = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, ground)) - uneven; return new(Math.Max(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3), Least(r, pl)) + Inside(under), "AIR", year, season, day, under);
+    }
+    /// <summary>The temperature (K) at which this air begins to freeze out: the heat that sets free keeps the ground from getting any colder (never over the planet's own mean, which its air was
+    /// made for).</summary>
+    static double Least(double r, Atmosphere.Preset pl)
+    {
+        var a = Atmosphere.Outside(r); var c = pl.Make; double all = c.Sum(); if (all <= 0) return 0;
+        double Of(int gas, int ice) { double bar = a.Bar * c[gas] / all; return bar < 1e-6 ? 0 : ice == 0 ? Frost.DryIceAt(bar) : Frost.GoesAt(ice, bar); } return Math.Min(pl.T, Math.Max(Of(Substance.CO2, 0), Of(Substance.N2, Blocks.NitrogenIce)));
     }
     /// <summary>How much colder (K) than evenly lit it is on average where the air goes up and down by so much in a day, at about year K. The ground under it goes half as far again; the
     /// mean of its T^4 is what the sun gives, so the mean of T is lower by 3/2 of its variance over T (a day's, the sun up half of it: .386 of the way from night to noon, squared).</summary>

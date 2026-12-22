@@ -1425,6 +1425,7 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
   noon, -176 at night or in a shadow. Over the air: what a thing floating there in the sun or in the shadow gets to.
 * **Days far apart from nights make a place colder** (`Climate.Uneven`): hot ground sends out far more heat than cold ground saves, so thin air costs warmth: 14 C on Mars, half a degree in a desert on
   Earth. Mars round 4.6 S goes from 9 C on its warmest afternoons to -82 C in its coldest nights; the Curiosity rover there measures about 2 and -88.
+* **Air freezes out** (`Climate.Least`): it gets no colder than where the air itself begins to lie down as ice: Mars's winter poles stay at some -126 C.
 * **Heat close by** (`HeatNear`): lava, magma, a burning furnace or generator within 10 m, by its temperature and how much of it one sees, with walls in between stopping it: FEELS LIKE 139 C
   (LAVA) 5 m from a pool of 3 x 3 m. Nothing hurts yet.
 * Rooms on a planet are as warm as it is outside them. Pressures and what machines make still go by the planet's mean temperature.
@@ -1521,7 +1522,7 @@ its own temperature (`GasRooms.HeatStep`, `Energy/WallHeat.cs`); a room closing 
 ## Nuclear power, radiation, water in the cold (2026-12-20)
 
 **Water where it can't stay liquid** (`WaterSim.Cold`, `Frost.WaterAt`): water put down under -20 C freezes, the colder the quicker (some ten seconds on Titan), and where the air is under 0.006 bar
-(Mars, the Moon) at any temperature: boiling, it freezes. A block of ice takes a block of water; what ran apart near it is drawn in, a last thin film goes as frost. In a milder frost ice grows too
+(Mars, the Moon) at any temperature: it freezes too, whole, none of it lost. A block of ice takes a block of water; what ran apart near it is drawn in, a last thin film goes as frost. In a milder frost ice grows too
 slowly to see. The ground's own seas and rivers stay as they were made, worlds of before (no world of their own) are left alone. On a methane world the water shader draws the methane, water is drawn as
 water: before, water put into Titan's lake was drawn as methane and joined its surface (it was still water, sinking to the bottom). Under it the screen turns the colour of what one is in.
 
