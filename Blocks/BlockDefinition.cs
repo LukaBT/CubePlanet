@@ -90,6 +90,8 @@ public sealed class BlockDefinition
     /// of impact that breaks it. Every block says both (DragSet / CrashSet: the key is there).</summary>
     /// <summary>What it takes a blast to break it (kJ; 0: from its mass and crash speed, Explosions.Toughness).</summary>
     public double Blast;
+    /// <summary>properties.definition.heat: what it stands of the hot air of going fast (Reentry).</summary>
+    public Reentry.Def Heat = new();
     public double DragCd = 1.05, CrashSpeed = 10; public bool DragSet, CrashSet;
     /// <summary>properties.definition.crush: the pressure (bar) a wall of it takes before it gives in (the water's outside a dry room deep
     /// under: Buoyancy.Crush); without the key, half its crash_speed (glass 3 bar, about 30 m of water; wood 6, stone 7.5, metal 10).</summary>
@@ -182,7 +184,7 @@ public sealed class BlockDefinition
         b.DragSet = Get(e, D + "drag_cd") is { ValueKind: JsonValueKind.Number }; b.DragCd = Num(e, D + "drag_cd", 1.05);
         b.CrashSet = Get(e, D + "crash_speed") is { ValueKind: JsonValueKind.Number }; b.CrashSpeed = Num(e, D + "crash_speed", 10); b.Blast = Num(e, D + "blast", 0);
         b.Crush = Num(e, D + "crush", b.CrashSpeed / 2); if (b.Crush <= 0) throw new InvalidDataException($"{who}: crush must be > 0 bar");
-        b.Vessel = VesselPart.Parse(e, who, b.Tags);
+        b.Vessel = VesselPart.Parse(e, who, b.Tags); b.Heat = Reentry.Def.Parse(e, who, b.Mass);
         if (Get(e, D + "lod_color") is { ValueKind: JsonValueKind.Array } lc && lc.GetArrayLength() >= 3) b.LodColor = lc.EnumerateArray().Take(3).Select(v => v.GetInt32()).ToArray();
         string[] models = { "cube", "cross", "liquid", "attached", "boxes" }, layers = { "opaque", "cutout", "translucent", "liquid" }, sways = { "none", "leaves", "plant", "underwater" };
         if (Array.IndexOf(models, b.Model) < 0) throw new InvalidDataException($"{who}: unknown model '{b.Model}' (use {string.Join(", ", models)})");

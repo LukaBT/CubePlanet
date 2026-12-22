@@ -53,6 +53,9 @@ public static class VesselPhysics
         /// <summary>Per face direction: each face of the silhouette (its middle, local) and its drag_cd: how much of it is in a liquid (Buoyancy.Under).</summary>
         public List<(V3 p, double cd)>[] Faces { get { EnsureDrag(); return faces; } }
         readonly List<(V3 p, double cd)>[] faces = { new(), new(), new(), new(), new(), new() };
+        /// <summary>Per face direction: the same faces' cells as the vessel keeps them (a hull's skin in its band), and how squarely each faces that way (cos): what the air heats (Reentry).</summary>
+        public List<(int x, int y, int z, double slope)>[] Skins { get { EnsureDrag(); return skins; } }
+        readonly List<(int x, int y, int z, double slope)>[] skins = { new(), new(), new(), new(), new(), new() };
         /// <summary>Outer corners (local) and the cell each belongs to: what touches the ground.</summary>
         public List<(V3 p, int x, int y, int z)> Shell { get { if (!shellDone) { shellDone = true; shellSeen ??= new(); if (shellLeft == null) foreach (var c in V.Chunks.Values) MakeShell(V, c, shell, shellSeen); else foreach (var (c, _) in shellLeft) MakeShell(V, c, shell, shellSeen); shellSeen = null; shellLeft = null; } return shell; } }
         /// <summary>The corners <see cref="ShellNear"/>'s indices are of: all of them, or of a big vessel those round the places asked about so far.</summary>
@@ -123,7 +126,7 @@ public static class VesselPhysics
             }
         }
         List<(V3 lo, V3 hi, List<int> idx)> shellBoxes; object shellBoxesOf;
-        void EnsureDrag() { if (!dragDone) { dragDone = true; MakeDrag(V, cda, cp, spread, faces); } }
+        void EnsureDrag() { if (!dragDone) { dragDone = true; MakeDrag(V, cda, cp, spread, faces, skins); } }
         public double WheelTorque;
         /// <summary>Propellers and fins (Propulsion): where each is and which way it pushes or faces (the vessel's frame).</summary>
         public readonly List<Propulsion.PropCell> Props = new(); public readonly List<Propulsion.FinCell> Fins = new();
@@ -156,7 +159,7 @@ public static class VesselPhysics
     /// joining them)? Any other block placed or broken changes only the vessel's shape (drag, the shell), not its analysis.</summary>
     public static bool IsPart(int id) => id > 0 && DEFS[id] is { } d && (d.Vessel != null || BEH[id] is TankPortBehavior or HullFrameBehavior || IsFuelLine(id) || IsFeedthrough(id));
 
-    static readonly V3[] Dirs = { new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1) };
+    internal static readonly V3[] Dirs = { new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1) };
     /// <summary>Local direction of a block's north face in its state (the engine nozzle, the decoupler's letting-go side).</summary>
     public static V3 NorthDir(BlockDefinition d, int state)
     {
@@ -324,17 +327,23 @@ public static class VesselPhysics
         return inf;
     }
 
+    /// <summary>The drag area (m^2) of blocks put together that are no vessel of the world, seen from the direction k.</summary>
+    internal static double DragArea(Vessel v, int k)
+    {
+        var a = new double[6]; var f = new List<(V3, double)>[6]; var s = new List<(int, int, int, double)>[6]; for (int i = 0; i < 6; i++) { f[i] = new(); s[i] = new(); }
+        MakeDrag(v, a, new V3[6], new double[6][,], f, s); return a[k];
+    }
     /// <summary>Drag: for each face direction the outermost cell of every line of cells along it (the silhouette from that side). A face
     /// in a staircase (the lines on both sides of it one or two blocks further out on one side and in on the other: a stepped bow, a
     /// stepped nose) is a slope: the air or water meets it at a slant and it takes cos^2 of it (Newton's: 1 / (1 + g^2), g the steps per
     /// block; at least 0.1).</summary>
-    static void MakeDrag(Vessel v, double[] CdA, V3[] Cp, double[][,] Spread, List<(V3 p, double cd)>[] Faces)
+    static void MakeDrag(Vessel v, double[] CdA, V3[] Cp, double[][,] Spread, List<(V3 p, double cd)>[] Faces, List<(int x, int y, int z, double slope)>[] Skins)
     {
         // (a direction a core, for more than a few hundred blocks: each has its own)
         if (v.Count > 400) Parallel.For(0, 6, Side); else for (int k = 0; k < 6; k++) Side(k);
         void Side(int k)
         {
-            int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z, double cd)>(); var bent = new HashSet<(int, int)>();
+            int ax = k / 2; bool pos = k % 2 == 0; var ends = new Dictionary<(int, int), (int x, int y, int z, double cd, (int x, int y, int z) raw, double sq)>(); var bent = new HashSet<(int, int)>();
             foreach (var (x0, y0, z0, cid, _) in v.Cells())
             {
                 int x = x0, y = y0, z = z0; double noseK = 1;
@@ -347,12 +356,12 @@ public static class VesselPhysics
                 int along = ax == 0 ? x : ax == 1 ? y : z; var line = ax == 0 ? (y, z) : ax == 1 ? (x, z) : (x, y);
                 double ccd = (DEFS[cid]?.DragCd ?? 1.05) * noseK;
                 if (noseK != 1) bent.Add(line);
-                if (!ends.TryGetValue(line, out var e)) { ends[line] = (x, y, z, ccd); continue; }
+                if (!ends.TryGetValue(line, out var e)) { ends[line] = (x, y, z, ccd, (x0, y0, z0), noseK); continue; }
                 int ea = ax == 0 ? e.x : ax == 1 ? e.y : e.z;
-                if (pos ? along > ea : along < ea) ends[line] = (x, y, z, ccd);
+                if (pos ? along > ea : along < ea) ends[line] = (x, y, z, ccd, (x0, y0, z0), noseK);
             }
             // staircases: how far out each line's end is, against its neighbours' on both sides
-            int Out((int x, int y, int z, double cd) e) { int a = ax == 0 ? e.x : ax == 1 ? e.y : e.z; return pos ? a : -a; }
+            int Out((int x, int y, int z, double cd, (int x, int y, int z) raw, double sq) e) { int a = ax == 0 ? e.x : ax == 1 ? e.y : e.z; return pos ? a : -a; }
             var slanted = new List<((int, int) line, double k)>();
             foreach (var (line, e) in ends)
             {
@@ -368,14 +377,18 @@ public static class VesselPhysics
                 }
                 if (g2 > 0) slanted.Add((line, Math.Max(.1, 1 / (1 + g2))));
             }
-            foreach (var (line, sk) in slanted) { var e = ends[line]; ends[line] = (e.x, e.y, e.z, e.cd * sk); }
-            double sum = 0; V3 c = new(); Faces[k].Clear();
-            foreach (var (x, y, z, cd) in ends.Values) { sum += cd; V3 fp = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5; c += fp * cd; Faces[k].Add((fp, cd)); }
-            CdA[k] = sum; Cp[k] = sum > 0 ? c / sum : new V3();
+            foreach (var (line, sk) in slanted) { var e = ends[line]; ends[line] = (e.x, e.y, e.z, e.cd * sk, e.raw, e.sq * sk); }
+            double sum = 0; V3 c = new(); Faces[k].Clear(); Skins[k].Clear();
+            foreach (var (x, y, z, cd, raw, sq) in ends.Values) { Skins[k].Add((raw.x, raw.y, raw.z, Math.Sqrt(sq))); sum += cd; V3 fp = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5; c += fp * cd; Faces[k].Add((fp, cd)); }
+            CdA[k] = sum; V3 mid = Cp[k] = sum > 0 ? c / sum : new V3();
+            // a dished heat shield (a pod's underside): the air presses square onto it everywhere, so all of its push goes through the middle of the ball it is a piece of, far behind it: that keeps a pod
+            // shield first (with the push at the shield itself, ahead of the ship's weight, it turned over and came down on its parachutes)
+            double dished = 0, bend = 0; int nd = 0; foreach (var e in ends.Values) if (DEFS[v.Get(e.raw.x, e.raw.y, e.raw.z)]?.Heat is { Round: > 0 } hd && Reentry.Faces(v, e.raw.x, e.raw.y, e.raw.z, k)) { nd++; dished += e.cd; bend = Math.Max(bend, hd.Round); }
+            if (nd > 0) Cp[k] -= Dirs[k] * (bend * 2 * Math.Sqrt(nd / Math.PI) * dished / sum);
             var J = new double[3, 3];
-            foreach (var (x, y, z, cd) in ends.Values)
+            foreach (var (x, y, z, cd, _, _) in ends.Values)
             {
-                V3 d = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5 - Cp[k];
+                V3 d = new V3(x + .5, y + .5, z + .5) + Dirs[k] * .5 - mid;
                 double[] a = { d.X, d.Y, d.Z }; double d2 = d.Len2;
                 for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) J[i, j] += cd * ((i == j ? d2 : 0) - a[i] * a[j]);
             }
@@ -491,7 +504,7 @@ public static class VesselPhysics
         tp = T(); VesselContacts.Find(dt); if (FastImpacts.Tick(VesselContacts.Pairs, dt)) VesselContacts.Find(dt); MakeReady(); if (prof) Console.WriteLine($"  TICKPROF contacts.find {Ms(tp):0.0} ms, near {VesselContacts.Any}");
         foreach (var v in Vessels.All.ToList())
         {
-            if (!Vessels.All.Contains(v)) continue;
+            if (!Vessels.All.Contains(v)) continue; if (v.Hot != null && (v.Asleep || CanCoast(v))) Reentry.Rest(v, dt);
             if (groups != null && groups.TryGetValue(v, out var grp)) { if (grp[0] == v) { tp = T(); StepGroup(grp, dt); if (prof) Console.WriteLine($"  TICKPROF group of {v.Name} ({grp.Count}) {Ms(tp):0.0} ms"); } continue; }
             tp = T(); string what = "";
             if (!Finite(v)) { Console.WriteLine($"VESSEL {v.Name} ({v.Count} blocks) lost: its place or speed was no number (pos {v.Pos.X}, vel {v.Vel.X}, turning {v.AngVel.X}, mass {v.Mass})"); Vessels.Remove(v); continue; } // (never a crash of the game)
@@ -697,6 +710,7 @@ public static class VesselPhysics
         if (DensityOverride.HasValue && BarOverride.HasValue) { rho = DensityOverride.Value; bar = BarOverride.Value; }
         else { var air = Atmosphere.Outside(r); rho = DensityOverride ?? air.Density; bar = BarOverride ?? air.Bar; }
         // F: every force but gravity (gravity is the orbit's, or added when integrating below)
+        if (Reentry.Step(v, inf, comW, rho, h)) yield break; // (blocks burnt off it: the step again from the next with what is left)
         V3 w = v.AngVel; double dragSum = 0;
         var (F, T, thrustSum, gimbalTorque) = Burn(v, inf, comW, bar, h); Sect("burn");
         // ---- a liquid it is in (Buoyancy, VESSELS.md section 47): held up by its dry cells under the surface, its bobbing soaked up; and

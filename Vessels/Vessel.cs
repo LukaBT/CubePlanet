@@ -108,6 +108,8 @@ public sealed class Vessel
     public V3 SpinTurn;
     /// <summary>Ignited engines (cell keys); they burn at the throttle until their propellant runs out.</summary>
     public readonly HashSet<long> Engines = new();
+    /// <summary>Its hot blocks after or while going fast through air (Reentry; null: none).</summary>
+    public Reentry.State Hot;
     internal VesselPhysics.Info InfoCache; internal double SleepT;
     /// <summary>Its cells against a liquid it is in (Buoyancy: made when first in one).</summary>
     internal Buoyancy.Space Hydro;
@@ -646,6 +648,7 @@ public sealed class Vessel
         return Pos + Ex * x + Ey * y + Ez * z;
     }
     public V3 ToWorld(V3 l) => ToWorld(l.X, l.Y, l.Z);
+    public V3 DirToLocal(V3 d) => new(M.Dot(d, Ex), M.Dot(d, Ey), M.Dot(d, Ez));
     public V3 ToLocal(V3 w) { V3 d = w - Pos; return new V3(M.Dot(d, Ex), M.Dot(d, Ey), M.Dot(d, Ez)); }
     public V3 DirToWorld(V3 l) => Ex * l.X + Ey * l.Y + Ez * l.Z;
     public V3 BoundsCentre => ToWorld((MinX + MaxX + 1) * .5, (MinY + MaxY + 1) * .5, (MinZ + MaxZ + 1) * .5);

@@ -628,6 +628,7 @@ AssetEditor block form next to `mass`. Part keys, all in real units:
 | block | mass | what it does |
 |---|---|---|
 | Vessel Control | 900 kg | 1 seat, SAS; airtight (called Command Pod before 2026-12-22) |
+| Heat Shield, Heat Shield Tiles, Tiled Hull Skin | 37.5, 25, 65 kg | against the heat of coming back into the air: the first chars away and wears, tiles do not (VESSELS.md section 72) |
 | Command Pod | 5.8 t | 5 m wide, one goes inside: 3 seats, SAS, hatches, its own battery (80 kWh), oxygen and air (VESSELS.md section 70) |
 | Lander Cabin | 1.9 t | the same for a lander: 2 seats, 40 kWh |
 | Liquid Hydrogen Tank | 35 kg empty | 67.3 kg of hydrogen (0.95 m^3) |
@@ -1351,7 +1352,7 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
 * **What stays.** Each body has its own folder in the save: the world it began on in the save's root, the others in `worlds/NAME`. What you built, animals and machines stand still while
   you are away; vessels in orbit are where it has taken them. A save opens on the body you were on.
 * **Landing without air** (`AirlessPilot`): LANDING page and P, launch from the ORBIT page. A Starship of 770 t stands 7 m from the place, leaning under a degree.
-* `--demorockets NAME`: a field with four rockets: the Starship, a Moon Rocket that flies as Apollo did (a lander, and a ship that stays in orbit), a Crew Rocket and a small capsule rocket. `--demopod NAME`: the Command Pod and the
+* `--demorockets NAME`: a field with four rockets: the Starship, a Moon Rocket that flies as Apollo did (a lander, and a ship that stays in orbit), a Crew Rocket and a small capsule rocket. `--demoreentry NAME`: falling into the air in a Command Pod as from the Moon, things without a shield beside it. `--demopod NAME`: the Command Pod and the
   Lander Cabin to walk into. `--moonmission`, `--crewmission`: both flown there and back by the autopilots with no window (VESSELS.md sections 70, 71).
 * `--demomoon NAME`: a world with a fuelled Starship in orbit, ready to go.
 * Not yet: autopilot landings on moons with air were not tried.

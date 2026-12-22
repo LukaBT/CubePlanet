@@ -9079,6 +9079,60 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "heat_shield",
+      "id": 521,
+      "name": "Heat Shield",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "heat_shield"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "heat_tiles",
+      "id": 522,
+      "name": "Heat Shield Tiles",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "heat_tiles"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "hull_skin_tiled",
+      "id": 523,
+      "name": "Tiled Hull Skin",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "hull_skin_tiled"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

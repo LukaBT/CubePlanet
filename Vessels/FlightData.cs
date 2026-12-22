@@ -41,7 +41,7 @@ public sealed class FlightData
         /// skin, held by it); what holds together when the decouplers fire is one.</summary>
         public readonly Dictionary<int, int> Goes = new();
         public int One(int s) { while (Goes.TryGetValue(s, out int t) && t != s) s = t; return s; }
-        public readonly List<(int x, int y, int z)> Legs = new();
+        public readonly List<(int x, int y, int z)> Legs = new(), Shields = new();
         public int Ver, Count; public bool Ship; public long At; public readonly Dictionary<int, double> SegKg = new(); public readonly Dictionary<int, (int lo, int hi)> SegY = new();
         public Picture Pic;
     }
@@ -127,14 +127,14 @@ public sealed class FlightData
                 {
                     if (!Mine(x, y, z)) continue; int s = sh.One(Seg(x, y, z)); var ent = v.Entity(x, y, z); double m = Vessel.CellMass(id, ent, st);
                     if (DEFS[id]?.Vessel?.Tank != null) m -= ent?.Num("fill") ?? DEFS[id].State.Find("fill")?.DefNumber ?? 0;
-                    sh.SegKg[s] = sh.SegKg.GetValueOrDefault(s) + m; sh.Count++; if (BEH[id] is LandingLegBehavior) sh.Legs.Add((x, y, z));
+                    sh.SegKg[s] = sh.SegKg.GetValueOrDefault(s) + m; sh.Count++; if (BEH[id] is LandingLegBehavior) sh.Legs.Add((x, y, z)); if (DEFS[id].Heat.Ablates && DEFS[id].PartOf((uint)v.StateAt(x, y, z)) <= 0) sh.Shields.Add((x, y, z));
                     int py = v.InRing(x) ? (int)Math.Floor(v.Point(x + .5, y + .5, z + .5).Y) : y;
                     sh.SegY[s] = sh.SegY.TryGetValue(s, out var r) ? (Math.Min(r.lo, py), Math.Max(r.hi, py)) : (py, py);
                 }
             }
             sh.Pic = v.Count <= 250000 ? Draw(v, Mine, (x, y, z) => sh.One(Seg(x, y, z)), inf) : null; shapes[v.Id] = sh; if (shapes.Count > 40) shapes.Clear();
         }
-        fd.Pic = sh.Pic; fd.Blocks = sh.Count; fd.one = sh.One; fd.Legs = sh.Legs;
+        fd.Pic = sh.Pic; fd.Blocks = sh.Count; fd.one = sh.One; fd.Legs = sh.Legs; fd.Shields = (sh.Shields.Count, sh.Shields.Count == 0 ? 1 : sh.Shields.Min(c => 1 - Reentry.Worn(v, DEFS[v.Get(c.x, c.y, c.z)], c.x, c.y, c.z)));
 
         // ---- stages: the segments by where they start, from the bottom (side boosters start together: one stage)
         foreach (var (s, y) in sh.SegY.OrderBy(q => q.Value.lo))
@@ -217,6 +217,8 @@ public sealed class FlightData
     // ---------- what comes apart and joins ----------
     /// <summary>Its landing legs' cells.</summary>
     public List<(int x, int y, int z)> Legs = new();
+    /// <summary>Its heat shields that char away: how many, what the most worn has left (0..1).</summary>
+    public (int n, double left) Shields;
     /// <summary>Is a cell (by its key) on the pod's side of the docking (all of a vessel that is not docked)?</summary>
     public static Func<long, bool> MineOf(Vessel v, (int x, int y, int z) pod) { var ship = ShipCells(v, pod, out bool others); return ship == null ? _ => true : k => ship.Contains(k) != others; }
     /// <summary>Decouplers that let go the same way and hold the same two parts together, or stand side by side: fired together (one alone would part nothing). Up: m over the vessel's lowest block; A, B: what is on its two
@@ -338,6 +340,7 @@ public sealed class FlightData
     {
         var a = new List<(string, bool)>(); V3 c = v.ToWorld(v.CoM); double r = c.Len, vs = M.Dot(v.Vel, c / r), alt = r - R;
         if (!v.Asleep && vs < -5 && LandingAutopilot.V != v && Kepler.Shape(c, Turning.Seen(c, v.Vel), PlanetBody.Mu).peri < R && alt / -vs < 120) a.Add(($"GROUND IN {alt / -vs:0} S", true));
+        if (v.Hot is { Near: > .85 } hot && hot.Id > 0) a.Add(($"{DEFS[hot.Id].Name.ToUpperInvariant()} TOO HOT ({hot.Hot - 273.15:0} C)", true));
         foreach (var i in rooms) if (i.Room.Leaking) a.Add(($"{i.Name} LEAKS ({i.Room.Holes} M2)", true));
         if (rooms.FirstOrDefault(i => i.Mine) is { } me && !me.Breathable && !me.Room.Leaking) a.Add((me.Bar < .5 ? "LOW CABIN PRESSURE" : me.O2Bar < .16 ? "LOW OXYGEN" : "BAD CABIN AIR", true));
         foreach (var g in grids)

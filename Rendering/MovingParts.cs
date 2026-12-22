@@ -525,6 +525,7 @@ public static class MovingParts
             if (any) { Gpu.Push(0, 0, 0, 0); Gpu.PushR(0, 0, 0, 0, 0, 0, (float)RingDay.Now, 0); } // the turn off again (Push clears uK)
             V3 vorg = new(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), b = v.Pos - vorg;
             V3 W(V3 l) => b + v.Ex * l.X + v.Ey * l.Y + v.Ez * l.Z;
+            if (v.Hot != null) ReentryLook.Quads(v, Environment.TickCount64 * .001, (p0, p1, p2, p3, n, tex) => { if (QN + 2 > MaxQuads) Flush(vorg); Quad(W(p0), W(p1), W(p2), W(p3), v.DirToWorld(n), LayTex(Lava, GameAssets.BlockTex(tex))); }); // (hot from the air)
             // flames of the burning engines: a glowing box out of the nozzle, longer with the throttle (flickering)
             if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0)
             {

@@ -1628,6 +1628,27 @@
     },
     {
       "name": "cabin_foil"
+    },
+    {
+      "name": "heat_shield"
+    },
+    {
+      "name": "heat_tiles"
+    },
+    {
+      "name": "hull_skin_tiled"
+    },
+    {
+      "name": "heat_glow_1"
+    },
+    {
+      "name": "heat_glow_2"
+    },
+    {
+      "name": "heat_glow_3"
+    },
+    {
+      "name": "heat_wake"
     }
   ]
 }

@@ -1713,7 +1713,7 @@ LandingAutopilot.cs. It works against the ground, so the pad is a fixed point an
   0.9 m from the pad's middle at 1.1 m/s, 1,082 m/s left. Found on the way: just loaded, a hull's tanks' liquid isn't weighed until its
   first burn (223 t instead of 424 t): the autopilot planned its hold on three engines, held on six, and came down 3 km short. It weighs
   them on P now.
-- Not modelled: reentry heating (at this planet's 1.5 km/s orbital speed it would be mild, like a booster's), legs (it stands on its engines).
+- Not modelled then: reentry heating (section 72 since), legs (it stands on its engines).
 
 ## 29. When a vessel carries the player; landing legs (2026-12-11)
 
@@ -2915,8 +2915,36 @@ The old one-block pod is now called **Vessel Control** (block 233, still `comman
 * **Lifts run on batteries**: an elevator's motor took only surplus power, so on batteries alone it never moved.
 * **Docking from the ground of a turning moon** works: the docking autopilot took the lander for being in orbit already while it was still lifting off, and shut its engines.
 
-**What such a mission still lacks**: ships do not heat up coming back into the air, so there is no heat shield to need one; rockets with side boosters are not staged right by Space (their decouplers have to be fired from the ENGINES page);
+**What such a mission still lacks**: rockets with side boosters are not staged right by Space (their decouplers have to be fired from the ENGINES page);
 the landing autopilot for Mars does not use parachutes. The lander's margin is small: 70 to 200 m/s are left when both are docked again.
 
 * `--demorockets NAME`: a field with four rockets on their pads: Starship, Moon Rocket, Crew Rocket, Capsule Rocket; the two with a Command Pod have a tower with a lift up to the hatch.
 * `--moonmission`, `--crewmission`: both flights with no window, nothing saved, half a minute each (`MISSION_LOG=1`: what each autopilot says). `--demorocketcheck`: what each stage weighs and can do. `RocketsTest`.
+
+## 72. The heat of re-entry, and heat shields (2026-12-22)
+
+`Vessels/Reentry.cs`. Air that a ship stops is as hot as its speed makes it: T + v^2 / 2cp (1,500 m/s in the Earth's air: about 1,100 C; from the Moon, 2,150 m/s: 2,400 C). What it gives the outermost block of every line of
+cells facing it follows Sutton and Graves' law, for any mix of gases: K sqrt(p / rn) (h0 - hw), p the stopped air's pressure, rn the radius of the side. No planet is named anywhere: its own air and gravity decide.
+
+* **Every block has a skin with a temperature** and a limit (`"heat": {"limit", "skin"}` in its definition: wood 570 K, aluminium 750, steel 1,100, hull skin 1,150, stone 1,500, graphite 1,900; none written: steel). It radiates;
+  over its limit it burns through and is gone, and the block behind it faces the air then. Worked out ten times a second, only for ships fast enough in air to be heated.
+* **The multiplier** (`"heat"` in world.json, like the energy's, section "energy" in README). The game's universe is 21.2 times smaller than life-size, so ships have 21.2 times less energy a kilogram to lose, and with the heat as it
+  really is at that size (**REAL**) even an aluminium tank comes back from the Moon at 240 C and nobody needs a shield. **LIFE-SIZE** (new worlds) lets the heat come 21.2 times faster. The air's temperature is never multiplied, so
+  planes and rockets on their way up meet nothing unreal. **OFF**: worlds from before. Chosen with a new world; changed at any time on the flight computer's ENGINES page, HEAT OF RE-ENTRY.
+
+| | mass | stands | |
+|---|---|---|---|
+| Heat Shield | 37.5 kg | chars from 1,227 C on | the charring takes the heat (25 MJ/kg) and wears it; look at it: how much is left. Dished: keeps a capsule shield first |
+| Heat Shield Tiles | 25 kg | 1,427 C | do not wear; for the way down from an orbit. Flat: hold the ship tiles first yourself |
+| Tiled Hull Skin | 65 kg | 1,427 C | the same on a hull's curved skin (not its nose) |
+| Command Pod | | its underside is a heat shield | |
+
+What `HeatTest` finds, falling in on Earth: from orbit bare hull skin just stands it (97% of its limit), aluminium burns; from the Moon hull skin burns too, a Heat Shield or the pod's own does not. Venus is harder, Mars mild (aluminium
+stands it), Titan nothing at all. The Starship and the pods flown by the autopilots lose no block.
+
+* **A dished shield steadies**: the air presses square onto a round shield, so all of its push goes through the middle of the ball it is a piece of, far behind it (`"round"`: that radius in widths of the shield). With the push at the
+  shield itself, as before, the Command Pod turned over and came down on its parachutes. It leans a degree or two now, and `CapsuleReturn` counts on its real drag instead of a tumbling pod's.
+* **To see**: hot faces glow dull red, orange, then yellow-white, and hot air streams off the edges. The HUD says how hot the air and the block nearest its limit are; the alarm on the flight computer comes at 85%.
+* **Not in it**: heat along the sides (only faces the air hits), heat going from block to block or into the cabin, tanks bursting from heat. Temperatures are not saved (how worn a shield is, is).
+
+`--demoreentry NAME`: in a Command Pod at the top of the air at the speed of a return from the Moon, a nearly empty aluminium tank (it burns up) and a steel plate (it glows) beside it. `--heat N`: the multiplier for a new world or a bench.

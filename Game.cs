@@ -198,7 +198,7 @@ public class Game : GameWindow
             var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && !UI.OnEarth || planet is { NoGround: true }) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad));
-            UI.startScreen = false; EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : Program.Bench > 0 ? 0 : UI.EnergyPicks[UI.energyPick].mult; Turning.On = Program.Turns ?? Program.Bench <= 0; Sky.Ahead = 0; World.InitWorld(rad, seed, Program.Terrain, planet);
+            UI.startScreen = false; EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : Program.Bench > 0 ? 0 : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Turning.On = Program.Turns ?? Program.Bench <= 0; Sky.Ahead = 0; World.InitWorld(rad, seed, Program.Terrain, planet);
             if (Program.Bench <= 0)
             {
                 string name = UI.nameStr.Trim(); var existing = WorldSave.List().Select(i => i.Folder).ToHashSet();

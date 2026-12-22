@@ -235,7 +235,7 @@ public static class VesselSplit
                     v.Set(x, y, z, 0);
                 }
                 EngineGroups.Part(v, nv, k => { var (x, y, z) = Vessel.Unkey(k); return nv.Get(x, y, z) != 0; });
-                Vessels.Add(nv); result.Add(nv);
+                Vessels.Add(nv); result.Add(nv); Reentry.Part(v, nv);
                 if (i == seatPart) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); } // (the pilot goes with their seat)
             }
             if (v.RingCount == 0) v.Ring = null; // the ring went with another part

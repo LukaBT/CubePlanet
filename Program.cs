@@ -6,7 +6,7 @@ public static class Program
     /// <summary>The terrain version of a new world (--terrain N: to compare; worlds of before keep theirs: World.TerrainV).</summary>
     public static int Terrain = World.TerrainLatest;
     /// <summary>--energy N: a new world's energy multiplier (0: the numbers of before); -1: what the start screen says, in benches 0.</summary>
-    public static double Energy = -1;
+    public static double Energy = -1, Heat = -1;
     /// <summary>--turns 0/1: do the bodies of a new world turn (none: they do, in benches they don't).</summary>
     public static bool? Turns;
     /// <summary>--planet earth | mars | ... | universe | universe:star:planet: the planet of a new world (Universe.Find).</summary>
@@ -57,7 +57,7 @@ public static class Program
             if (args[i] == "--dockview") DockView = true; // with --playlaunch: after docking, a look at the docked rocket from its pod and aboard
             if (args[i] == "--demoroot") WorldSave.Root = args[i + 1]; // a bench's --world from another worlds folder
             if (args[i] == "--flyrocket") { FlyRocket = args[i + 1]; ShowRocket = true; }
-            if (args[i] == "--showui") ShowUi = args[i + 1]; if (args[i] == "--turns") { Turns = args[i + 1] != "0"; Turning.On = Turns.Value; } if (args[i] == "--energy") Energy = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            if (args[i] == "--showui") ShowUi = args[i + 1]; if (args[i] == "--turns") { Turns = args[i + 1] != "0"; Turning.On = Turns.Value; } if (args[i] == "--heat") Heat = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture); if (args[i] == "--energy") Energy = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             if (args[i] == "--world") WorldArg = args[i + 1];
             if (args[i] == "--startshot") StartShot = args[i + 1];
             if (args[i] == "--hour") double.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture, out Hour);
@@ -95,6 +95,7 @@ public static class Program
         if (args.Contains("--crewmission")) { Environment.ExitCode = DemoWorld.RunMoonMission(false); return; }
         { int ia = Array.IndexOf(args, "--demorockets"); if (ia >= 0 && ia + 1 < args.Length) { int jr = Array.IndexOf(args, "--demoroot"); if (jr >= 0 && jr + 1 < args.Length) WorldSave.Root = args[jr + 1]; Environment.ExitCode = DemoWorld.RunRocketsWorld(args[ia + 1]); return; } }
         if (args.Contains("--demorocketcheck")) { Environment.ExitCode = DemoWorld.RunRocketCheck(); return; }
+        { int ia = Array.IndexOf(args, "--demoreentry"); if (ia >= 0 && ia + 1 < args.Length) { int jr = Array.IndexOf(args, "--demoroot"); if (jr >= 0 && jr + 1 < args.Length) WorldSave.Root = args[jr + 1]; Environment.ExitCode = DemoWorld.RunReentryWorld(args[ia + 1]); return; } }
         { int ia = Array.IndexOf(args, "--demopod"); if (ia >= 0 && ia + 1 < args.Length) { int jr = Array.IndexOf(args, "--demoroot"); if (jr >= 0 && jr + 1 < args.Length) WorldSave.Root = args[jr + 1]; Environment.ExitCode = DemoWorld.RunPodWorld(args[ia + 1]); return; } }
         { int ia = Array.IndexOf(args, "--demochutes"); if (ia >= 0 && ia + 1 < args.Length) { int jr = Array.IndexOf(args, "--demoroot"); if (jr >= 0 && jr + 1 < args.Length) WorldSave.Root = args[jr + 1]; Environment.ExitCode = DemoWorld.RunChutesWorld(args[ia + 1], ia + 2 < args.Length && !args[ia + 2].StartsWith('-') && args[ia + 2] != "drop" ? args[ia + 2] : "earth", args.Contains("drop")); return; } } // a capsule that comes back under parachutes (no window)
         { int ia = Array.IndexOf(args, "--demoboats"); if (ia >= 0 && ia + 1 < args.Length) { int jr = Array.IndexOf(args, "--demoroot"); if (jr >= 0 && jr + 1 < args.Length) WorldSave.Root = args[jr + 1]; Environment.ExitCode = DemoWorld.RunBoatsWorld(args[ia + 1]); return; } } // a motorboat (the player at its helm) and an airboat on the sea (no window)

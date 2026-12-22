@@ -156,6 +156,13 @@ public static partial class UI
             b.Buttons(("OPEN", false, () => Note(Parachutes.Press(v), 4)), (byH ? "BY HEIGHT: ON" : "BY HEIGHT: OFF", false, () => { foreach (var c in ch) Parachutes.Ent(v, c)?.SetNum("auto", byH ? 0 : 1); Note(byH ? "The parachutes open only by hand" : "The parachutes open by themselves at the height set in their panels", 4); }),
                 ("PACK", false, () => Note(Parachutes.Pack(v), 4)), ("CUT LOOSE", true, () => Note(Parachutes.Cut(v), 4)));
         }
+        if (fd.Shields.n > 0 || v.Hot != null || Atmosphere.Planet.Bar > 0 && VesselPhysics.Get(v).Engines.Count > 0)
+        {
+            var b = new FcBox("HEAT OF RE-ENTRY"); res.Add(b); if (fd.Shields.n > 0) b.Row($"{fd.Shields.n} HEAT SHIELD{(fd.Shields.n == 1 ? "" : "S")}", $"{(fd.Shields.left * 100).ToString("0", IC)}% LEFT", fd.Shields.left < .2 ? cBad : fd.Shields.left < .5 ? cWarn : cGood); else b.Row("HEAT SHIELD THAT CHARS", "NONE", cDim);
+            if (v.Hot is { Near: > 0 } hot && hot.Id > 0) b.Row("THE AIR IT STOPS", $"{(hot.Air - 273.15).ToString("0", IC)} C").Row("CLOSEST TO ITS LIMIT", $"{DEFS[hot.Id].Name.ToUpperInvariant()} {(hot.Hot - 273.15).ToString("0", IC)} C", hot.Near > .85 ? cBad : hot.Near > .6 ? cWarn : null).Bar(hot.Near, hot.Near > .85 ? cBad : hot.Near > .6 ? cWarn : cGood);
+            else { double sp = PlanetBody.OrbitSpeed(v.ToWorld(v.CoM).Len); b.Row($"AIR STOPPED FROM {sp.ToString("0", IC)} M/S", $"{(Reentry.Stopped(Atmosphere.Outside(World.R), sp) - 273.15).ToString("0", IC)} C"); }
+            b.Row("IN THIS WORLD", Reentry.Name(Reentry.Mult)); b.Buttons(new[] { 0, 1, Reentry.LifeSize }.Where(m => Math.Abs(m - Reentry.Mult) > .01).Select(m => (Reentry.Name(m), false, (Action)(() => { Reentry.Mult = m; Note($"Heat of re-entry in this world: {Reentry.Name(m).ToLowerInvariant()}", 4); }))).ToArray());
+        }
         if (fd.Legs.Count > 0)
         {
             int outs = fd.Legs.Count(l => LandingLegBehavior.Deployed(v, l.x, l.y, l.z)); bool allOut = outs == fd.Legs.Count; var b = new FcBox("LANDING LEGS"); res.Add(b); b.Row($"{fd.Legs.Count} LEGS", allOut ? "OUT" : outs == 0 ? "IN" : $"{outs} OUT", allOut ? cGood : outs == 0 ? cDim : cWarn);

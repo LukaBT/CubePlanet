@@ -41,6 +41,11 @@ public static class CapsuleReturn
         }
         return No(over ?? "THE NEXT FOUR ORBITS PASS OVER NO DRY LAND TO COME DOWN ON");
     }
+    /// <summary>Where a pod falling now comes down, when that is dry land (the way there from the planet's middle; null: water, too steep, or it leaves the air again), and how high its parachutes should open.</summary>
+    internal static V3? Lands(Vessel v, out double main, out double first)
+    {
+        double a = 0, b = 0; V3? at = Turning.Stars<V3?>(() => { var (mass, chutes, cells) = PodPart(v); double cda = Floor(v, cells); (a, b) = Heights(mass, cda, chutes, v.ToWorld(v.CoM)); if (Fall(v.ToWorld(v.CoM), v.Vel, mass, cda, chutes, out double t) is not { } g) return null; V3 d = M.Nrm(Turning.ToGround(Turning.Later(g, -t))); return Dry(d) ? d : null; }); main = a; first = b; return at;
+    }
     /// <summary>Dry, fairly level land, and nothing else for a kilometre and a half round it.</summary>
     static bool Dry(V3 d)
     {
@@ -122,10 +127,13 @@ public static class CapsuleReturn
         double? Past(double more) { if (Fall(r, vel + dir * (more + kick), mass, cda, chutes, out double t) is not { } g) return null; return LaunchAutopilot.Ahead(Turning.Later(Turning.FromGround(Place), t), g, n) * World.R; } // (how far past the place, along the orbit)
         if (Past(0) is not { } a || Past(Step) is not { } b) return Step * 3; return a - b < 100 ? Step : Math.Clamp(a / (a - b) * Step, -Fine, Fine);
     }
-    /// <summary>The pod's drag area as it falls.</summary>
+    /// <summary>The pod's drag area as it falls: its own blocks alone, underside first (its dished shield keeps it so).</summary>
     static double Floor(Vessel v, HashSet<long> cells)
     {
-        var low = new Dictionary<(int, int), (int y, int id)>(); foreach (long k in cells) { var (x, y, z) = Vessel.Unkey(k); if (!v.InRing(x) && (!low.TryGetValue((x, z), out var o) || y < o.y)) low[(x, z)] = (y, v.Get(x, y, z)); } return low.Values.Sum(q => DEFS[q.id]?.DragCd ?? 1.05) * .93; /* (it tumbles, then falls nose first, till a parachute turns it) */
+        if (floorOf.v == v && floorOf.ver == v.Ver && floorOf.n == cells.Count) return floorOf.cda;
+        var pod = new Vessel { Ring = v.Ring }; foreach (long k in cells) { var (x, y, z) = Vessel.Unkey(k); pod.Set(x, y, z, v.Get(x, y, z), v.StateAt(x, y, z)); }
+        double a = VesselPhysics.DragArea(pod, 3); floorOf = (v, v.Ver, cells.Count, a); return a;
     }
+    static (Vessel v, int ver, int n, double cda) floorOf;
     public static string HudLine() => V == null ? Phase == Failed && Log.Count > 0 ? "\nAUTOPILOT " + State : null : "\n" + State;
 }

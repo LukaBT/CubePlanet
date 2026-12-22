@@ -36,6 +36,7 @@ public static partial class UI
     static readonly Random pick = new();
     /// <summary>How much easier than in reality energy is in a new world (EnergyRules).</summary>
     public static readonly (string name, double mult)[] EnergyPicks = { ("REAL x1", 1), ("NORMAL x25", 25), ("EASY x100", 100) }; public static int energyPick = 1;
+    public static (string name, double mult)[] HeatPicks => new[] { ("OFF", 0.0), ("REAL", 1), ("LIFE-SIZE", Reentry.LifeSize) }; public static int heatPick = 2;
     static void RandomPlanet(bool life) { for (int i = 0; i < 4000; i++) { int u = 1 + pick.Next(999999), s = 1 + pick.Next(99); var l = Universe.Planets(u, s); int n = pick.Next(l.Count); if (l[n].NoGround || life && !l[n].Life) continue; universeStr = u.ToString(); planetStr = $"{s}:{n + 1}"; return; } }
 
     static void DrawStart()
@@ -84,10 +85,12 @@ public static partial class UI
         }
         if (Button("CREATE", lx + 90 * s, y + 2 * s, 80 * s, rh, .3f, .5f, .8f)) { OnStart?.Invoke(null); return; }
         Text("ENERGY", lx + 180 * s, y + 6 * s, s * 1.2, .8f, .8f, .9f); for (int i = 0; i < EnergyPicks.Length; i++) { bool on = i == energyPick; if (Button(EnergyPicks[i].name, lx + (225 + 78 * i) * s, y + 2 * s, 74 * s, rh, on ? .3f : .25f, on ? .55f : .28f, on ? .35f : .33f)) energyPick = i; }
+        y += rh; Text("RE-ENTRY HEAT", lx + 180 * s - TextW("RE-ENTRY HEAT", s * 1.2) + TextW("ENERGY", s * 1.2), y + 6 * s, s * 1.2, .8f, .8f, .9f); for (int i = 0; i < HeatPicks.Length; i++) { bool on = i == heatPick; if (Button(HeatPicks[i].name, lx + (225 + 78 * i) * s, y + 2 * s, 74 * s, rh, on ? .3f : .25f, on ? .55f : .28f, on ? .35f : .33f)) heatPick = i; }
         y += rh + 14 * s;
         Text("ONE NUMBER MAKES A WHOLE UNIVERSE: THE SAME NUMBER, THE SAME STARS, PLANETS AND MOONS. TAB SWITCHES FIELD, ENTER CREATES.", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
         Text("BEGIN ON: NOTHING (STAR 0), A STAR (17), STAR:PLANET:MOON (0:2:1), OR EARTH, MARS, MOON... MAP: LOOK ROUND AND PICK", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
         Text("ENERGY IS IN REAL WATTS: SUN AND WIND GIVE THAT MANY TIMES MORE, FACTORIES NEED THAT MANY TIMES LESS; ALL ELSE IS AS IN REALITY", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
+        Text("RE-ENTRY HEAT: LIFE-SIZE GIVES SHIPS THE HEAT THEY WOULD STAND IF THE PLANETS WERE NOT 21 TIMES SMALLER; HEAT SHIELDS MATTER THEN", cx, y, s, .6f, .8f, .6f, 1, true); y += 13 * s;
         Text("SAVED IN " + WorldSave.Root.ToUpperInvariant(), cx, y, s * .9, .5f, .6f, .7f, 1, true); y += 20 * s;
         string[] help = { "WASD WALK  SPACE JUMP (DOUBLE TAP = FLY)  CTRL OR DOUBLE TAP W SPRINT  SHIFT SNEAK/DOWN",
             "WHEEL OR 1-9,0 HOTBAR   LMB BREAK   RMB PLACE / USE   MMB PICK BLOCK   E INVENTORY", "V PLAYER/FREE CAMERA   F FLY   M MAP OF THE UNIVERSE",

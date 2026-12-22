@@ -51,6 +51,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -139,6 +140,7 @@
             }
           ],
           "mass": 2700,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -255,6 +257,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -328,6 +331,7 @@
             }
           ],
           "mass": 750,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -395,6 +399,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -454,6 +459,7 @@
             }
           ],
           "mass": 1000,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -512,6 +518,7 @@
             }
           ],
           "mass": 1600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -581,6 +588,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -622,6 +630,7 @@
             "density": 1000
           },
           "mass": 1000,
+          "heat": {"limit": 500, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 100
@@ -671,6 +680,7 @@
             "viscosity": 2
           },
           "mass": 870,
+          "heat": {"limit": 500, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 100
@@ -720,6 +730,7 @@
             "boil": 0.2
           },
           "mass": 1141,
+          "heat": {"limit": 500, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 100
@@ -769,6 +780,7 @@
             "boil": 0.5
           },
           "mass": 70.85,
+          "heat": {"limit": 500, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 100
@@ -834,6 +846,7 @@
             }
           ],
           "mass": 1700,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -903,6 +916,7 @@
             }
           ],
           "mass": 2300,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -961,6 +975,7 @@
             }
           ],
           "mass": 1600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -1019,6 +1034,7 @@
             }
           ],
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -1077,6 +1093,7 @@
             }
           ],
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -1135,6 +1152,7 @@
             }
           ],
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -1193,6 +1211,7 @@
             }
           ],
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -1251,6 +1270,7 @@
             }
           ],
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -1309,6 +1329,7 @@
             }
           ],
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -1367,6 +1388,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -1443,6 +1465,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -1515,6 +1538,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -1595,6 +1619,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -1675,6 +1700,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -1737,6 +1763,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -1799,6 +1826,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -1861,6 +1889,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -1923,6 +1952,7 @@
             }
           ],
           "mass": 670,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -1990,6 +2020,7 @@
             }
           ],
           "mass": 450,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -2057,6 +2088,7 @@
             }
           ],
           "mass": 650,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -2124,6 +2156,7 @@
             }
           ],
           "mass": 830,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -2187,6 +2220,7 @@
             }
           ],
           "mass": 750,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -2246,6 +2280,7 @@
             }
           ],
           "mass": 450,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -2305,6 +2340,7 @@
             }
           ],
           "mass": 830,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -2364,6 +2400,7 @@
             }
           ],
           "mass": 650,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -2423,6 +2460,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -2482,6 +2520,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -2541,6 +2580,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -2602,6 +2642,7 @@
           ],
           "blast": 4,
           "mass": 2500,
+          "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -2662,6 +2703,7 @@
           ],
           "blast": 900,
           "mass": 3000,
+          "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "pressure_rating": 3,
           "drag_cd": 1.05,
@@ -2721,6 +2763,7 @@
             }
           ],
           "mass": 2300,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -2779,6 +2822,7 @@
             }
           ],
           "mass": 700,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -2837,6 +2881,7 @@
             }
           ],
           "mass": 160,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -2895,6 +2940,7 @@
             }
           ],
           "mass": 2300,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -2948,6 +2994,7 @@
             }
           ],
           "mass": 0.5,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3001,6 +3048,7 @@
             }
           ],
           "mass": 0.3,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3054,6 +3102,7 @@
             }
           ],
           "mass": 0.5,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3107,6 +3156,7 @@
             }
           ],
           "mass": 0.05,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3160,6 +3210,7 @@
             }
           ],
           "mass": 0.05,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3213,6 +3264,7 @@
             }
           ],
           "mass": 0.05,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3266,6 +3318,7 @@
             }
           ],
           "mass": 0.05,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3319,6 +3372,7 @@
             }
           ],
           "mass": 0.5,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3373,6 +3427,7 @@
             }
           ],
           "mass": 1,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3426,6 +3481,7 @@
             }
           ],
           "mass": 1.5,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3478,6 +3534,7 @@
             }
           ],
           "mass": 0.1,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3530,6 +3587,7 @@
             }
           ],
           "mass": 0.1,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3584,6 +3642,7 @@
             }
           ],
           "mass": 6,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3642,6 +3701,7 @@
             }
           ],
           "mass": 600,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3700,6 +3760,7 @@
             }
           ],
           "mass": 950,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -3758,6 +3819,7 @@
             }
           ],
           "mass": 1600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -3816,6 +3878,7 @@
             }
           ],
           "mass": 4000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -3874,6 +3937,7 @@
             }
           ],
           "mass": 2900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -3932,6 +3996,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -3990,6 +4055,7 @@
             }
           ],
           "mass": 2900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4048,6 +4114,7 @@
             }
           ],
           "mass": 2800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4106,6 +4173,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4164,6 +4232,7 @@
             }
           ],
           "mass": 2800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4222,6 +4291,7 @@
             }
           ],
           "mass": 2900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4280,6 +4350,7 @@
             }
           ],
           "mass": 1700,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4338,6 +4409,7 @@
             }
           ],
           "mass": 4000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4396,6 +4468,7 @@
             }
           ],
           "mass": 2900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4454,6 +4527,7 @@
             }
           ],
           "mass": 3200,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4512,6 +4586,7 @@
             }
           ],
           "mass": 3100,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4570,6 +4645,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4628,6 +4704,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4686,6 +4763,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -4795,6 +4873,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -4883,6 +4962,7 @@
             }
           ],
           "mass": 1300,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -4941,6 +5021,7 @@
             }
           ],
           "mass": 1400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -4999,6 +5080,7 @@
             }
           ],
           "mass": 920,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -5057,6 +5139,7 @@
             }
           ],
           "mass": 925,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -5115,6 +5198,7 @@
             }
           ],
           "mass": 2000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -5184,6 +5268,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -5242,6 +5327,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -5300,6 +5386,7 @@
             }
           ],
           "mass": 1000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -5418,6 +5505,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -5476,6 +5564,7 @@
             }
           ],
           "mass": 2600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -5594,6 +5683,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -5656,6 +5746,7 @@
             }
           ],
           "mass": 630,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -5719,6 +5810,7 @@
             }
           ],
           "mass": 630,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -5782,6 +5874,7 @@
             }
           ],
           "mass": 550,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -5845,6 +5938,7 @@
             }
           ],
           "mass": 550,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -5908,6 +6002,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -5970,6 +6065,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6032,6 +6128,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6094,6 +6191,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6156,6 +6254,7 @@
             }
           ],
           "mass": 60,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6214,6 +6313,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -6272,6 +6372,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -6330,6 +6431,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -6388,6 +6490,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -6446,6 +6549,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -6499,6 +6603,7 @@
             }
           ],
           "mass": 0.05,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6552,6 +6657,7 @@
             }
           ],
           "mass": 0.05,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6605,6 +6711,7 @@
             }
           ],
           "mass": 0.05,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6658,6 +6765,7 @@
             }
           ],
           "mass": 0.1,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6712,6 +6820,7 @@
             }
           ],
           "mass": 8,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6765,6 +6874,7 @@
             }
           ],
           "mass": 2,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6820,6 +6930,7 @@
             }
           ],
           "mass": 0.5,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6875,6 +6986,7 @@
             }
           ],
           "mass": 1,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6929,6 +7041,7 @@
             }
           ],
           "mass": 0.2,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -6983,6 +7096,7 @@
             }
           ],
           "mass": 0.3,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -7037,6 +7151,7 @@
             }
           ],
           "mass": 0.3,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -7091,6 +7206,7 @@
             }
           ],
           "mass": 0.3,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -7145,6 +7261,7 @@
             }
           ],
           "mass": 0.3,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -7199,6 +7316,7 @@
             }
           ],
           "mass": 0.3,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -7308,6 +7426,7 @@
             }
           ],
           "mass": 375,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -7427,6 +7546,7 @@
             }
           ],
           "mass": 1350,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -7545,6 +7665,7 @@
             }
           ],
           "mass": 1200,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -8291,6 +8412,7 @@
           "placement_facing": "away",
           "behavior": "stairs",
           "mass": 562.5,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -9048,6 +9170,7 @@
           "placement_facing": "away",
           "behavior": "stairs",
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -10999,6 +11122,7 @@
             "fence"
           ],
           "mass": 60,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 12
@@ -11163,6 +11287,7 @@
             }
           ],
           "mass": 281,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -11341,6 +11466,7 @@
             }
           ],
           "mass": 80,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 12
@@ -11435,6 +11561,7 @@
             }
           ],
           "mass": 60,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 12
@@ -11524,6 +11651,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -11631,6 +11759,7 @@
             }
           ],
           "mass": 375,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -11706,6 +11835,7 @@
             }
           ],
           "mass": 1350,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -11780,6 +11910,7 @@
             }
           ],
           "mass": 1200,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -11943,6 +12074,7 @@
             "max_voltage": "LV"
           },
           "mass": 12,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -13004,6 +13136,7 @@
             }
           ],
           "mass": 2000,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -13386,6 +13519,7 @@
             50
           ],
           "mass": 2,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -13517,6 +13651,7 @@
             50
           ],
           "mass": 2,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -13648,6 +13783,7 @@
             50
           ],
           "mass": 2,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -13752,6 +13888,7 @@
             50
           ],
           "mass": 2,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5
@@ -13888,6 +14025,7 @@
             "power": 10
           },
           "mass": 1500,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -14311,6 +14449,7 @@
             "power": 20
           },
           "mass": 6000,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -14449,6 +14588,7 @@
             "power": 48
           },
           "mass": 15000,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -14628,6 +14768,7 @@
             "max_voltage": "LV"
           },
           "mass": 15,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -14815,6 +14956,7 @@
             "max_voltage": "MV"
           },
           "mass": 12,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -15004,6 +15146,7 @@
             "upkeep": 0.05
           },
           "mass": 25,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -15283,6 +15426,7 @@
             }
           ],
           "mass": 30,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -16361,6 +16505,7 @@
             }
           ],
           "mass": 20,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -16443,6 +16588,7 @@
             }
           ],
           "mass": 2500,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -16692,6 +16838,7 @@
             }
           ],
           "mass": 40,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -16989,6 +17136,7 @@
             }
           ],
           "mass": 150,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -17496,6 +17644,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -18033,6 +18182,7 @@
             }
           ],
           "mass": 1960,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -18285,6 +18435,7 @@
             }
           ],
           "mass": 1000,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -18487,6 +18638,7 @@
             }
           ],
           "mass": 300,
+          "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -19188,6 +19340,7 @@
             }
           ],
           "mass": 80,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -19271,6 +19424,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -20279,6 +20433,7 @@
           ],
           "behavior": "conveyor",
           "mass": 120,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -20367,6 +20522,7 @@
             }
           ],
           "mass": 8,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -23180,6 +23336,7 @@
             }
           ],
           "mass": 2900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -23238,6 +23395,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -23296,6 +23454,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -23354,6 +23513,7 @@
             }
           ],
           "mass": 3000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -23412,6 +23572,7 @@
             }
           ],
           "mass": 3500,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -23470,6 +23631,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -23517,6 +23679,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 168.75,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -23596,6 +23759,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 281.625,
+          "heat": {"limit": 900},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -23675,6 +23839,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 493.75,
+          "heat": {"limit": 1250},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -23991,6 +24156,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 10.546875,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -24070,6 +24236,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 17.6015625,
+          "heat": {"limit": 900},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -24422,6 +24589,7 @@
             "max_voltage": "LV"
           },
           "mass": 4,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -26355,6 +26523,62 @@
                 "time": 0
               },
               {
+                "name": "HEAT SHIELD (CHARS AWAY)",
+                "in": [
+                  [
+                    "silicon",
+                    1
+                  ],
+                  [
+                    "coal",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "heat_shield",
+                    2
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "HEAT SHIELD TILES",
+                "in": [
+                  [
+                    "silicon",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "heat_tiles",
+                    2
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TILED HULL SKIN",
+                "in": [
+                  [
+                    "hull_skin",
+                    2
+                  ],
+                  [
+                    "silicon",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "hull_skin_tiled",
+                    2
+                  ]
+                ],
+                "time": 0
+              },
+              {
                 "name": "COMMAND POD (THREE SEATS, ITS OWN AIR AND POWER)",
                 "in": [
                   [
@@ -27407,6 +27631,7 @@
             }
           ],
           "mass": 35,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -27462,6 +27687,7 @@
             }
           ],
           "mass": 60,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -27569,6 +27795,7 @@
             }
           ],
           "mass": 450,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -27676,6 +27903,7 @@
             }
           ],
           "mass": 300,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -27731,6 +27959,7 @@
             }
           ],
           "mass": 50,
+          "heat": {"limit": 1250},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -27881,6 +28110,7 @@
             }
           ],
           "mass": 60,
+          "heat": {"limit": 1500},
           "airtight": true,
           "drag_cd": 0.3,
           "crash_speed": 12
@@ -27958,6 +28188,7 @@
             }
           ],
           "mass": 80,
+          "heat": {"limit": 1250},
           "airtight": false,
           "drag_cd": 0.05,
           "crash_speed": 15,
@@ -28112,6 +28343,7 @@
             }
           ],
           "mass": 600,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -28288,6 +28520,7 @@
             }
           ],
           "mass": 250,
+          "heat": {"limit": 1250},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -28434,6 +28667,7 @@
             }
           ],
           "mass": 40,
+          "heat": {"limit": 1250},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -30629,6 +30863,7 @@
             }
           ],
           "mass": 320,
+          "heat": {"limit": 1250},
           "airtight": true,
           "pressure_rating": 20,
           "drag_cd": 1.05,
@@ -32119,6 +32354,7 @@
             }
           ],
           "mass": 720,
+          "heat": {"limit": 1250},
           "airtight": true,
           "pressure_rating": 20,
           "drag_cd": 1.05,
@@ -32217,6 +32453,7 @@
             }
           ],
           "mass": 300,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -32691,6 +32928,7 @@
             "boil": 0.3
           },
           "mass": 422.6,
+          "heat": {"limit": 500, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 100
@@ -32744,6 +32982,7 @@
             }
           ],
           "mass": 35,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -32851,6 +33090,7 @@
             }
           ],
           "mass": 1600,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -32920,6 +33160,7 @@
             }
           ],
           "mass": 40,
+          "heat": {"limit": 1150},
           "airtight": true,
           "drag_cd": 0.8,
           "crash_speed": 25,
@@ -32982,6 +33223,7 @@
             }
           ],
           "mass": 45,
+          "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "drag_cd": 0.8,
           "crash_speed": 15
@@ -33130,6 +33372,7 @@
             }
           ],
           "mass": 40,
+          "heat": {"limit": 1150},
           "airtight": true,
           "drag_cd": 0.8,
           "crash_speed": 25
@@ -33310,6 +33553,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33352,6 +33596,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33394,6 +33639,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33436,6 +33682,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33478,6 +33725,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33520,6 +33768,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33562,6 +33811,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33604,6 +33854,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33646,6 +33897,7 @@
             }
           ],
           "mass": 900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -33689,6 +33941,7 @@
             }
           ],
           "mass": 900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -33732,6 +33985,7 @@
             }
           ],
           "mass": 1600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -33775,6 +34029,7 @@
             }
           ],
           "mass": 1600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -33818,6 +34073,7 @@
             }
           ],
           "mass": 1600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -33861,6 +34117,7 @@
             }
           ],
           "mass": 700,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33903,6 +34160,7 @@
             }
           ],
           "mass": 1200,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33945,6 +34203,7 @@
             }
           ],
           "mass": 1200,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -33987,6 +34246,7 @@
             }
           ],
           "mass": 600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -34029,6 +34289,7 @@
             }
           ],
           "mass": 600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -34071,6 +34332,7 @@
             }
           ],
           "mass": 600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -34113,6 +34375,7 @@
             }
           ],
           "mass": 600,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -34155,6 +34418,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -34197,6 +34461,7 @@
             }
           ],
           "mass": 10,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -34274,6 +34539,7 @@
             }
           ],
           "mass": 10,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -34351,6 +34617,7 @@
             }
           ],
           "mass": 10,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -34428,6 +34695,7 @@
             }
           ],
           "mass": 10,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -34505,6 +34773,7 @@
             }
           ],
           "mass": 1200,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -34626,6 +34895,7 @@
             }
           ],
           "mass": 1100,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -34747,6 +35017,7 @@
             }
           ],
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -35506,6 +35777,7 @@
             }
           ],
           "mass": 900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -36266,6 +36538,7 @@
             }
           ],
           "mass": 900,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -37028,6 +37301,7 @@
             }
           ],
           "mass": 750,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -37150,6 +37424,7 @@
             }
           ],
           "mass": 500,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -40295,6 +40570,7 @@
             }
           ],
           "mass": 15,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -40378,6 +40654,7 @@
             }
           ],
           "mass": 15,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -40474,6 +40751,7 @@
           },
           "drops": [],
           "mass": 1395,
+          "heat": {"limit": 500, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 100,
@@ -40534,6 +40812,7 @@
             }
           ],
           "mass": 10000,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -40823,6 +41102,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -40867,6 +41147,7 @@
           ],
           "blast": 4,
           "mass": 250,
+          "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6,
@@ -40984,6 +41265,7 @@
             }
           ],
           "mass": 2000,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -41043,6 +41325,7 @@
             }
           ],
           "mass": 40,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -41206,6 +41489,7 @@
             }
           ],
           "mass": 2400,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 25,
@@ -41277,6 +41561,7 @@
           },
           "drops": [],
           "mass": 1,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 30,
@@ -41347,6 +41632,7 @@
           },
           "drops": [],
           "mass": 1,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 30,
@@ -41448,6 +41734,7 @@
           "default_state": "normal",
           "hardness": 0.3,
           "mass": 0.5,
+          "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -41521,6 +41808,7 @@
             }
           ],
           "mass": 150,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
@@ -42050,6 +42338,7 @@
             }
           ],
           "mass": 250,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 0.2,
           "crash_speed": 10,
@@ -42135,6 +42424,7 @@
             }
           ],
           "mass": 30,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 0.05,
           "crash_speed": 12,
@@ -42181,6 +42471,7 @@
             }
           ],
           "mass": 25,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 0.05,
           "crash_speed": 12,
@@ -42298,6 +42589,7 @@
             }
           ],
           "mass": 60,
+          "heat": {"limit": 520, "skin": 15},
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
@@ -42437,6 +42729,7 @@
             }
           ],
           "mass": 90,
+          "heat": {"limit": 520, "skin": 15},
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
@@ -42576,6 +42869,7 @@
             }
           ],
           "mass": 300,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
@@ -42742,6 +43036,7 @@
             }
           ],
           "mass": 60,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
@@ -43300,6 +43595,7 @@
             }
           ],
           "mass": 220,
+          "heat": {"limit": 520, "skin": 15},
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
@@ -43698,6 +43994,7 @@
             }
           ],
           "mass": 1000,
+          "heat": {"limit": 1150},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 25,
@@ -43857,6 +44154,7 @@
             }
           ],
           "mass": 120,
+          "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 25,
@@ -44045,6 +44343,7 @@
             }
           ],
           "mass": 6,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -44152,6 +44451,7 @@
             }
           ],
           "mass": 115,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -44259,6 +44559,7 @@
             }
           ],
           "mass": 1650,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -44355,6 +44656,7 @@
             }
           ],
           "mass": 27,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -44451,6 +44753,7 @@
             }
           ],
           "mass": 260,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -44547,6 +44850,7 @@
             }
           ],
           "mass": 830,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -44643,6 +44947,7 @@
             }
           ],
           "mass": 13400,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -44837,6 +45142,7 @@
             }
           ],
           "mass": 45300,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -45257,6 +45563,7 @@
             }
           ],
           "mass": 1660,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -45315,6 +45622,7 @@
             }
           ],
           "mass": 1800,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -45373,6 +45681,7 @@
             }
           ],
           "mass": 1500,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -45431,6 +45740,7 @@
             }
           ],
           "mass": 2750,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -45489,6 +45799,7 @@
             }
           ],
           "mass": 3400,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -45547,6 +45858,7 @@
             }
           ],
           "mass": 2200,
+          "heat": {"limit": 1900, "skin": 60},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12
@@ -45605,6 +45917,7 @@
             }
           ],
           "mass": 2000,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10
@@ -45663,6 +45976,7 @@
             }
           ],
           "mass": 1400,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -45721,6 +46035,7 @@
             }
           ],
           "mass": 1560,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -45779,6 +46094,7 @@
             }
           ],
           "mass": 1026,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -45837,6 +46153,7 @@
             }
           ],
           "mass": 490,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -45895,6 +46212,7 @@
             }
           ],
           "mass": 1000,
+          "heat": {"limit": 273, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8
@@ -46011,6 +46329,7 @@
             }
           ],
           "mass": 2000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -46070,6 +46389,7 @@
             }
           ],
           "mass": 1950,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
@@ -46129,6 +46449,7 @@
             }
           ],
           "mass": 2100,
+          "heat": {"limit": 480, "skin": 12},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 18,
@@ -46174,6 +46495,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 5000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -46464,6 +46786,7 @@
           "default_state": "normal",
           "hardness": 1.0,
           "mass": 4000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -47007,6 +47330,7 @@
             }
           ],
           "mass": 2200,
+          "heat": {"limit": 1900, "skin": 60},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12
@@ -47065,6 +47389,7 @@
             }
           ],
           "mass": 3200,
+          "heat": {"limit": 1900, "skin": 60},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 30
@@ -47479,6 +47804,7 @@
             }
           ],
           "mass": 4000,
+          "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15
@@ -48531,6 +48857,7 @@
             }
           ],
           "mass": 890,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -48917,6 +49244,7 @@
             }
           ],
           "mass": 60,
+          "heat": {"limit": 520, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
@@ -48967,6 +49295,7 @@
             }
           ],
           "mass": 120,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 15,
@@ -49123,6 +49452,7 @@
             }
           ],
           "mass": 400,
+          "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 15,
@@ -49283,6 +49613,7 @@
             }
           ],
           "mass": 5800,
+          "heat": {"limit": 1250, "skin": 18, "starts": 1500, "absorbs": 25, "kg": 28, "under": true, "round": 1.2},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 16,
@@ -49866,6 +50197,7 @@
             }
           ],
           "mass": 260,
+          "heat": {"limit": 1250},
           "airtight": true,
           "pressure_rating": 20,
           "drag_cd": 1.05,
@@ -49951,6 +50283,7 @@
             }
           ],
           "mass": 1900,
+          "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
@@ -50202,6 +50535,7 @@
             "wide": 2
           },
           "mass": 120,
+          "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 12,
@@ -50238,6 +50572,210 @@
             ]
           },
           "behavior": "landing_leg"
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "heat_shield",
+      "id": 513,
+      "name": "Heat Shield",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "heat_shield"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            60,
+            50,
+            44
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "heat_shield",
+              "count": 1
+            }
+          ],
+          "mass": 37.5,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "behavior": "heat_shield",
+          "heat": {
+            "limit": 3000,
+            "starts": 1500,
+            "absorbs": 25,
+            "kg": 28,
+            "round": 1.2
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {
+          "worn": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "heat_tiles",
+      "id": 514,
+      "name": "Heat Shield Tiles",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "heat_tiles"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            34,
+            35,
+            38
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "heat_tiles",
+              "count": 1
+            }
+          ],
+          "mass": 25,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 8,
+          "heat": {
+            "limit": 1700,
+            "skin": 14
+          },
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "hull_skin_tiled",
+      "id": 515,
+      "name": "Tiled Hull Skin",
+      "stateless": true,
+      "group_tags": [
+        "hull_skin"
+      ],
+      "textures": {
+        "all": "hull_skin_tiled"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            38,
+            39,
+            42
+          ],
+          "default_state": "normal",
+          "hardness": 2,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "hull_skin_tiled",
+              "count": 1
+            }
+          ],
+          "mass": 65,
+          "airtight": true,
+          "drag_cd": 0.8,
+          "crash_speed": 25,
+          "crush": 4,
+          "heat": {
+            "limit": 1700,
+            "skin": 20
+          }
         },
         "instance_state": {}
       }

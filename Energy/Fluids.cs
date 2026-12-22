@@ -28,6 +28,10 @@ public static class Substance
     }
     /// <summary>Can it be liquid at temperature t at all?</summary>
     public static bool Condensable(int i, double t) => t < Tc[i];
+    /// <summary>How well each heats what it streams against (Sutton and Graves, kg / (s m^1.5 atm^.5)).</summary>
+    static readonly double[] heats = { .0395, .1201, .1112, .1495, .1210 };
+    /// <summary>The same of a mixture (by mass; no gas: 0).</summary>
+    public static double HeatOf(double[] comp) { double s = 0, k = 0; if (comp != null) for (int i = 0; i < Count; i++) { s += comp[i] * M[i]; k += comp[i] * M[i] * heats[i]; } return s > 0 ? k / s : 0; }
     /// <summary>kg per mol of a mixture (fractions by mol, any total).</summary>
     public static double MolarMass(double[] comp)
     {
