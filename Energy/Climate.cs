@@ -7,6 +7,8 @@ namespace CubePlanet;
 /// where snow lies. Higher up it gets colder until the air no longer mixes (a quarter off).</item>
 /// <item><b>The season</b>: by how much the sun that falls on this latitude in a day now differs from the year's mean, from the planet's tilt and how far round it is; half a season's month
 /// late. Less by the sea, more in thin air; and nearer to its star on an oval orbit, warmer all over.</item>
+/// <item><b>What a cold night costs</b>: hot ground sends out far more heat than cold ground saves (by its temperature^4), so where day and night are far apart it is colder on average than
+/// the same sunlight, evenly spread, would make it: half a degree in a desert on Earth, 14 on Mars (<see cref="Uneven"/>).</item>
 /// <item><b>The hour</b>: warmest two hours after noon. A few degrees in moist air, ten in a desert, forty on Mars, next to nothing under Venus's clouds or far from the star.</item>
 /// <item><b>Underground</b> neither day nor season reaches; it gets warmer with depth, the more the hotter the planet is inside. <b>Water</b> follows the season slowly, to 4 C in the deep.</item>
 /// <item><b>Without air</b> there is only the ground: as hot as the sun on it makes it, and at night as cold as a night that long lets it get (the Moon: 110 C and -178 C).</item>
@@ -43,7 +45,8 @@ public static class Climate
         double light = d.Sunlight / PlanetDef.EarthSun, moist = sea ? 1 : World.TerrainV >= 3 && d.Sea > 0 ? PlanetTerrain.Moist(u, ground) : d.Sea > 0 ? .5 : 0, sl = u.Y, tilt = Math.Sin(Orrery.Tilt), sun = d.IsMoon ? Sky.SUN.Y : tilt * Math.Sin(Orrery.Angle - .5);
         double year1 = Math.Clamp(Math.Pow(d.YearHours / 8766, .3), .3, 2), k = 150 * (1 - .68 * moist) * light * Math.Clamp(Math.Pow(bar, -.2), .4, 3) * year1, near = d.Distance * AU / Math.Max(Orrery.SunKm, 1);
         double season = Math.Clamp(k * (Daily(sl, sun) - Yearly(sl, tilt)), -.3 * year, .3 * year) + year * .125 * (near * near - 1) * (1 - .5 * moist);
-        double span = Math.Min(.25 * year, (sea ? 1.2 : 3 + 8 * (1 - moist)) * light * Math.Clamp(Math.Pow(bar, -.5), .02, 14) * Math.Clamp(Math.Sqrt(d.Day / 24), .4, 2.5)) * Math.Exp(-Math.Max(0, h - Math.Max(ground, 0)) / 900), cz = Math.Max(0, sl * Sky.SUN.Y + Math.Sqrt(Math.Max(0, (1 - sl * sl) * (1 - Sky.SUN.Y * Sky.SUN.Y))) * Math.Cos(Hour(u) - Math.PI / 6));
+        double swing = Math.Min(.22 * year, (sea ? 1.2 : 3 + 8 * (1 - moist)) * light * Math.Clamp(Math.Pow(bar, -.5), .02, 14) * Math.Clamp(Math.Sqrt(d.Day / 24), .4, 2.5)), uneven = Uneven(swing * Math.Sqrt(Math.Max(0, 1 - sl * sl)), year); year -= uneven;
+        double span = swing * Math.Exp(-Math.Max(0, h - Math.Max(ground, 0)) / 900), cz = Math.Max(0, sl * Sky.SUN.Y + Math.Sqrt(Math.Max(0, (1 - sl * sl) * (1 - Sky.SUN.Y * Sky.SUN.Y))) * Math.Cos(Hour(u) - Math.PI / 6));
         double day = span * (cz * (1 - .5 * Orrery.Eclipse) - Daily(sl, Sky.SUN.Y)) / .68;
         // ---------- under water, under ground
         if (h < 0 && sea && h > ground || Underwater(p))
@@ -51,8 +54,11 @@ public static class Climate
             double top = Math.Max(Zero - 1.8, year + season * .4 + day * .1), deep = Math.Max(0, sea ? -h : 0); if (SeaId != Water) return new(year, BlockAccess.GetAt(p.X, p.Y, p.Z) == Water ? "WATER" : "METHANE", year, 0, 0, deep); return new(d.Temp > 260 ? Zero + 4 + (top - Zero - 4) * Math.Exp(-deep / 45) : top, "WATER", year, season, day, deep);
         }
         double under = Math.Max(0, ground - h - 1); if (under <= 0) return new(year + season + day, "AIR", year, season, day, 0);
-        year = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, ground)); return new(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3) + Inside(under), "AIR", year, season, day, under);
+        year = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, ground)) - uneven; return new(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3) + Inside(under), "AIR", year, season, day, under);
     }
+    /// <summary>How much colder (K) than evenly lit it is on average where the air goes up and down by so much in a day, at about year K. The ground under it goes half as far again; the
+    /// mean of its T^4 is what the sun gives, so the mean of T is lower by 3/2 of its variance over T (a day's, the sun up half of it: .386 of the way from night to noon, squared).</summary>
+    internal static double Uneven(double swing, double year) { double off = .386 * 1.5 * swing / .68; return 1.5 * off * off / year; }
     static bool Underwater(V3 p) { int b = BlockAccess.GetAt(p.X, p.Y, p.Z); return b > 0 && LIQ[b] && b != Lava; }
     /// <summary>How much warmer it is so far under the ground (K): 25 a kilometre on Earth, life-size, as heights are scaled; less in a small planet that has cooled.</summary>
     static double Inside(double m) { var d = World.Planet; return Math.Min(1500, m * .025 / d.High * Math.Clamp(Math.Pow(d.Mass, .35), .02, 1.6) * (d.Kneaded > .02 || d.Cracked ? 4 : d.Volcanic ? 1 : .6)); }

@@ -1423,6 +1423,8 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
 * **Temperature** (`Energy/Climate.cs`) is the place's now: the one its ground was made with (latitude, height), the season (tilt and an oval orbit; the HUD names it after the hour), the hour
   (warmest two hours after noon), the sea near by. Under the ground it is the year's mean, then warmer the deeper; the sea is 4 C deep down. Without air it is the ground's: on the Moon 108 C at
   noon, -176 at night or in a shadow. Over the air: what a thing floating there in the sun or in the shadow gets to.
+* **Days far apart from nights make a place colder** (`Climate.Uneven`): hot ground sends out far more heat than cold ground saves, so thin air costs warmth: 14 C on Mars, half a degree in a desert on
+  Earth. Mars round 4.6 S goes from 9 C on its warmest afternoons to -82 C in its coldest nights; the Curiosity rover there measures about 2 and -88.
 * **Heat close by** (`HeatNear`): lava, magma, a burning furnace or generator within 10 m, by its temperature and how much of it one sees, with walls in between stopping it: FEELS LIKE 139 C
   (LAVA) 5 m from a pool of 3 x 3 m. Nothing hurts yet.
 * Rooms on a planet are as warm as it is outside them. Pressures and what machines make still go by the planet's mean temperature.
