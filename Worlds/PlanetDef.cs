@@ -31,7 +31,7 @@ public sealed record Star(double Mass, double Age)
 /// have, its day, its tilt, and a seed for where things are on it. Everything else is worked out: radius, gravity, sunlight, temperature,
 /// pressure, sea, whether its crust moves in plates, how high its mountains get, its craters, its look.
 /// <para><b>Scale.</b> The game's universe is <see cref="Scale"/> times smaller (21.2367: Earth's 6,371 km are 300 km), with gravity, temperature and
-/// sunlight as they are. For that a length is 1 / s, a mass 1 / s^2, a time 1 / sqrt(s) and a star's power 1 / s^2 of the real one: orbits, years
+/// sunlight as they are. For that a length is 1 / s, a mass 1 / s^3 (as dense as it really is), the gravitational constant s times, a time 1 / sqrt(s) and a star's power 1 / s^2 of the real one: orbits, years
 /// and flights stay in step with each other.</para>
 /// <para><b>Heights</b> are 1 / sqrt(s), not 1 / s. Mountains are crust pushed together: their cross-section (height x width, as steep as rock
 /// stands whatever the size) is how far the plates moved x how thick the crust is. The way moved goes with the planet's radius; the crust's
@@ -101,6 +101,8 @@ public sealed record PlanetDef
     /// <summary>The mass (Earths) of a small body (under a tenth of Earth's) of this radius (km, life-size).</summary>
     public static double MassOf(double km, PlanetKind k, double iron) => .1 * Math.Pow(km / EarthKm / Loose(k, iron) / Math.Pow(.1, .27), 3);
     public double Gravity => Kind == PlanetKind.Star ? SunPull * Star.Mass / Math.Pow(RadiusE * EarthKm * 1000, 2) : PlanetBody.G0 * Mass / (RadiusE * RadiusE);
+    /// <summary>How dense it is (kg/m^3), in the game as life-size (<see cref="PlanetBody.G"/>).</summary>
+    public double Density => Gravity / (4.0 / 3 * Math.PI * PlanetBody.RealG * RadiusE * EarthKm * 1000);
     /// <summary>The Sun's pull, GM (m^3/s^2): what makes Earth's year 365.256 days. Its mass in Earths.</summary>
     const double SunPull = 4 * Math.PI * Math.PI * 149.598e9 * 149.598e9 * 149.598e9 / (365.256 * 86400 * 365.256 * 86400); public const double SunMass = 332946;
     /// <summary>No ground and no blocks: a giant, or the space round a star.</summary>

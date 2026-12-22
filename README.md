@@ -504,8 +504,8 @@ which takes a compressor.
 
 ## The atmosphere (Energy/Atmosphere.cs)
 Machines no longer assume 1 bar of air outside; they ask what is around them: inside a sealed room it is that room's gas, outside it is
-the planet's atmosphere, worked out from the planet (Worlds/PlanetBody.cs): it has Earth's density (5,514 kg/m^3) times the factor that
-gives 9.81 m/s^2 at the surface (radius 1200: ~5,300 times), so its mass is 9.81 R^2 / G and gravity above the ground falls as 1 / r^2.
+the planet's atmosphere, worked out from the planet (Worlds/PlanetBody.cs): it has Earth's density (5,500 kg/m^3), and the gravitational constant is
+as many times the real one as the planet is smaller (radius 1200: 5,309 times), which gives 9.81 m/s^2 at the surface; above the ground it falls as 1 / r^2.
 The preset's pressure is at the surface; above it the real isothermal barometric formula with that gravity,
 p = p0 exp(-(GM M / R T) (1 / R - 1 / r)) (near the ground p0 exp(-h / 8.6 km) for air at 20 C; underground the pressure rises).
 **The air has a top**, and above it there is nothing: the height where the real formula falls to 0.00001 of the surface pressure. On an
@@ -1261,8 +1261,8 @@ New worlds are made by a generator that knows nothing of Earth: it is given what
 Venus 463, Mars -59; really 15, 464, -63) and look (temperate, frozen, desert, hothouse, lava, barren); how much is sea; plates or not; life;
 how high mountains and volcanoes get; craters.
 
-**This Earth** is 1 : 21.2367. For gravity, warmth and sunlight to stay as they are, lengths are 1/s, masses 1/s^2, times 1/sqrt(s), a star's power
-1/s^2: radius 300 km, 1.32e22 kg, its sun 4.41e27 kg, 32,759 km in radius, 7,044,326 km away and giving 8.5e23 W, a year of 79.26 days and a real day
+**This Earth** is 1 : 21.2367. For gravity, warmth and sunlight to stay as they are, lengths are 1/s, masses 1/s^3 (all is as dense as it really is), the
+gravitational constant s (21.2367 x 6.674e-11 = 1.417e-9: GM is then 1/s^2), times 1/sqrt(s), a star's power 1/s^2: radius 300 km, 6.24e20 kg, its sun 2.08e26 kg, 32,759 km in radius, 7,044,326 km away and giving 8.5e23 W, a year of 79.26 days and a real day
 of 5.19 hours (the game's own day length stays a setting). The world of seed 1337 is planet **2027294810:sun:3** (`--findseed N` looks for others).
 
 **Mountains** are 1/sqrt(s), not 1/s: crust pushed together has a cross-section of the way its plates moved (which goes with the radius) times its

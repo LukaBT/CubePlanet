@@ -43,14 +43,14 @@ public static partial class SelfTest
     static void GasTest()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n); int Item(string n) => GameAssets.ItemReg.Id(n);
-        // ----- the planet's air, from the planet: Earth's density x the factor for 9.81 m/s^2 at the surface, 1 atm at sea level, the
+        // ----- the planet's air, from the planet: as dense as Earth, a G that gives 9.81 m/s^2 at the surface of one so small, 1 atm at sea level, the
         // barometric formula with gravity GM / r^2 (8.6 km scale height near the ground), never a vacuum (radius 1200: 0.87 bar far out)
         int oldAtmo = Atmosphere.Index; Atmosphere.Index = 0;
         double H = 8.314 * 293 / (Gas.MolarMass[Gas.Air] * WaterMachines.G0), kA = Gas.MolarMass[Gas.Air] / (8.314 * 293);
         double gSurf = PlanetBody.G * PlanetBody.Mass / (R * R);
-        Check(Math.Abs(gSurf - 9.81) < 1e-9 && Math.Abs(PlanetBody.Mu - 9.81 * R * R) < 1e-3 * R * R && Math.Abs(PlanetBody.Gravity(2 * R) - 9.81 / 4) < 1e-9
+        Check(Math.Abs(gSurf - 9.81) < 1e-9 && Math.Abs(PlanetBody.Density - 5514) < 40 && Math.Abs(PlanetBody.G / PlanetBody.RealG - PlanetDef.EarthKm * 1000 / R) < 1e-6 && Math.Abs(PlanetBody.Mu - 9.81 * R * R) < 1e-3 * R * R && Math.Abs(PlanetBody.Gravity(2 * R) - 9.81 / 4) < 1e-9
               && Math.Abs(PlanetBody.Gravity(R) - 9.81 * PlayerPhysics.GravK(R)) < 1e-9 && Math.Abs(PlanetBody.Gravity(3 * R) - 9.81 * PlayerPhysics.GravK(3 * R)) < 1e-9,
-              $"planet body: {PlanetBody.Mass:0.###e0} kg ({PlanetBody.DensityFactor:0} x Earth's density) gives {gSurf:0.000} m/s2 at the surface, the same falloff as the player's gravity; orbit {PlanetBody.OrbitSpeed(R):0} m/s, escape {PlanetBody.EscapeSpeed(R):0} m/s");
+              $"planet body: {PlanetBody.Mass:0.###e0} kg ({PlanetBody.Density:N0} kg/m3; G {PlanetBody.G / PlanetBody.RealG:0} x the real one) gives {gSurf:0.000} m/s2 at the surface, the same falloff as the player's gravity; orbit {PlanetBody.OrbitSpeed(R):0} m/s, escape {PlanetBody.EscapeSpeed(R):0} m/s");
         // the air: the real formula up to 40% of its top, then brought down to 0.00001 of the surface at the top, nothing above
         double top = Atmosphere.Top, mA = Gas.MolarMass[Gas.Air];
         double Real(double h) => 1.01325 * Math.Exp(-kA * PlanetBody.Mu * (1 / R - 1 / (R + h)));
