@@ -2805,7 +2805,9 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   exactly by Kepler's law, the ground turned under it after. A speed in the world is against the ground; `Turning.Seen` is the speed among the stars. Orbits are planned in the stars' view
   (`Turning.Stars`: the axes stand still, speeds are among the stars), landings in the ground's (`Turning.Ground`); a vessel nothing touched comes out of a view with the very same numbers.
 * **Speed shown**: against the ground in the air, among the stars over it.
-* **The sun** goes with the vessels' clock, time warp included, on the ground too: warp makes the day pass. Needs, ring stations and crops keep the day of the settings.
+* **The sun** goes with the vessels' clock, time warp included, on the ground too: warp makes the day pass. Animals' hunger and thirst and the light in ring stations keep the day of the settings ("Animal, station day").
+* **The time of year** can be set in the settings: `Sky.SetYearDay` moves the clock by whole days of the world one is on, so the hour stays; the moons and planets go to where they are then. Not while an autopilot flies a ship to another
+  body. Where a year has under four days (Venus) by its part, in percent, and the hour comes out as it may.
 * **Launches** wait till the ground has turned the pad under the orbit wanted and are aimed that much ahead; launching east takes the ground's speed along (100 m/s at Earth's equator).
 * **Landings.** Each time round, the ground has gone on by 30 degrees. Turning an orbit 36 degrees after it costs 940 m/s, but the ground turns every place the orbit's tilt reaches under it twice a day for
   nothing: `LandingSite.Aim` compares every pass within two days, an hour of waiting counted as 5 m/s, and the ship waits in its orbit (`OrbitAutopilot.Holding`) for the cheapest. The page says how long.

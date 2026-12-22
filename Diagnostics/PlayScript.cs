@@ -65,6 +65,8 @@ public static class PlayScript
                 case "map": if (arg == "off") { if (UI.mapOpen) UI.ToggleMap(); } else UI.MapShow(arg); break;
                 case "press": UI.FcPress = arg; break;
                 case "face": { var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == arg); V3 d = arg == "down" ? M.Nrm(new V3(C.x, C.y, C.z)) * -1 : b?.Dir ?? Sky.SUN; C.f = d; C.u = M.Nrm(M.Cross(M.Cross(d, new V3(0, 1, 0)), d)); Say(el, $"facing {arg}{(b == null ? "" : $", {b.Km / World.Planet.Scale:0} km off")}"); break; }
+                case "year": Sky.SetYearDay((int)Nums(arg)[0]); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"day {Sky.YearDay()} of the year, {Climate.SeasonName(new V3(C.x, C.y, C.z) / Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z))}, {Sky.LocalHour():0.00} h"); break;
+                case "settings": UI.settingsOpen = arg != "off"; break;
                 case "day": Sky.Day = Nums(arg)[0]; Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"day {arg}"); break;
                 case "sun": Sky.SetSun(Nums(arg)[0] * Math.PI / 180); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"sun at {arg}"); break; // (90: over longitude 0)
                 case "comet":

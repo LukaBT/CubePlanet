@@ -285,7 +285,7 @@ band system, Cartesian core, features (trees, plants, 7 structure types), ground
 propagation and band-seam handling, procedural 16x16 texture atlas (now exported to Assets/), all original GLSL (sky, clouds, aurora,
 water waves/foam, glass & ice, LOD terrain + sea, shadow map, atmosphere), LOD quadtree, camera, orbit mode,
 player & free-cam physics, editing, HUD, compass / UP-DOWN markers, hotbar, palette, settings panel
-(render distance, LOD, FOV, sensitivity, fly speed, shadows, clouds, fog, time of day, day length, axial tilt,
+(render distance, LOD, FOV, sensitivity, fly speed, shadows, clouds, fog, time of day, time of year, day length, axial tilt,
 and all wave settings).
 
 ## Player collision
@@ -1168,6 +1168,9 @@ Every planet and moon turns about its axis as fast as the real one would at this
 | Mars | 5.4 hours (322 min) | 3,579 hours = 668 of its days |
 | Venus | 608 hours | 1,169 hours = 1.9 of its days |
 | Moon | 155 hours | goes round Earth in 6 days |
+
+The settings have a slider for the time of day and one for the **time of year** (day 1 is the northern spring's first; the hour stays). "Animal, station day (s)" there is how many seconds a day of the animals' hunger and thirst
+and of the lights in ring stations takes: it has nothing to do with the sun.
 
 Time warp makes the day pass faster, on the ground too. The ground turns under an orbit, so a ship that is to land may first wait in its orbit until the place comes round under it; the landing page says how
 long. Only new worlds turn: older ones keep their day length setting. How it works: VESSELS.md section 67.

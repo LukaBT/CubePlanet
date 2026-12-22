@@ -36,6 +36,16 @@ public static class Sky
         SunVec(); double day = Turning.SunDay(World.Planet) / World.Planet.GameDay * World.Planet.TurnHours / World.Planet.Day; if (double.IsInfinity(day)) { Ahead += a - SUNA; SunVec(); return; } double back = Math.Cos((World.Planet.Round?.Planet ?? World.Planet).Tilt * PI / 180) > 0 && World.Planet.TurnHours > (World.Planet.Round?.Planet ?? World.Planet).YearHours ? -1 : 1;
         for (int i = 0; i < 40; i++) { double off = Math.IEEERemainder(a - SUNA, 2 * Math.PI) * back; if (on && i == 0 && off < 0) off += 2 * Math.PI; Day += off / (2 * Math.PI) * day; SunVec(); if (Math.Abs(off) < 1e-9) break; }
     }
+    /// <summary>Which day of the planet's year it is (from 1), and how many there are to go to; 0, 0 where a year has too few days to count in them (the clock
+    /// goes to a part of the year there: <see cref="SetYear"/>).</summary>
+    public static (int day, int of) YearDay() { double n = Orrery.YearDays; int of = (int)Math.Floor(n + 1e-6); return n < 4 ? (0, 0) : ((int)Math.Floor(Orrery.YearPart * n + .05) % of + 1, of); }
+    /// <summary>The clock to another day of this year, forward or back: by whole days, so that the hour stays what it is.</summary>
+    public static void SetYearDay(int day)
+    {
+        var (now, of) = YearDay(); if (of == 0 || day == now) return; double sun = SUNA; Day += (Math.Clamp(day, 1, of) - now) * Orrery.NoonHours / World.Planet.Day; SunVec(); SetSun(sun);
+    }
+    /// <summary>The clock to another part (0 to 1) of this year; the hour comes out as it may.</summary>
+    public static void SetYear(double part) { if (Orrery.AtStar) return; Day += (part - Orrery.YearPart) * Orrery.Planet.YearHours / World.Planet.Day; SunVec(); }
     internal static double NoonAng() { double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); if (r == 0) r = 1; V3 g = new(C.x / r, C.y / r, C.z / r); return Math.Atan2(g.Z, g.X); }
     public static double LocalHour() { double h = 12 + ((SUNA - NoonAng()) / (2 * PI)) * 24; return ((h % 24) + 24) % 24; }
     public static void SetHour(double h, bool on = false) { SetSun(NoonAng() + (h - 12) / 24 * 2 * PI, on); }

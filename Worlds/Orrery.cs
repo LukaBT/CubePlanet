@@ -45,6 +45,12 @@ public static class Orrery
     public static PlanetDef Sun { get; private set; }
     /// <summary>The universe's clock now (life-size hours).</summary>
     public static double Hours => Sky.Epoch + Sky.Day * own.Day;
+    /// <summary>How far through its year the planet is by the clock (0: the northern spring's equinox, when its world began, to 1).</summary>
+    public static double YearPart { get { double y = (Hours - spring) / planet.YearHours; return y - Math.Floor(y); } }
+    static double spring;
+    /// <summary>A day here from noon to noon as the sky goes now (life-size hours); how many of them the planet's year has (0: the sun never sets here).</summary>
+    public static double NoonHours => Turning.On ? Turning.SunDay(own) * HoursPerSecond : own.Locked ? double.PositiveInfinity : own.Day;
+    public static double YearDays => planet.YearHours / NoonHours;
     /// <summary>Life-size hours in a second of the game's physics (times are 1 / sqrt(scale)).</summary>
     public static double HoursPerSecond => Math.Sqrt(own.Scale) / 3600;
     public static PlanetDef Own => own; public static PlanetDef Planet => planet;
@@ -72,7 +78,7 @@ public static class Orrery
     // ---------- which bodies there are
     public static void Make(PlanetDef p)
     {
-        own = p; planet = p.Round?.Planet ?? p; star = p.Kind == PlanetKind.Star; eye = new V3(); Bodies.Clear(); Sky.Day = Sky.Lost = 0; Tilt = planet.Tilt * Deg; me = p.IsMoon ? new SkyBody(p, true) : null; Sky.Epoch = star ? 0 : Equinox(planet); Eclipse = 0; Before = Lamp = null; if (star) planetStart = 0;
+        own = p; planet = p.Round?.Planet ?? p; star = p.Kind == PlanetKind.Star; eye = new V3(); Bodies.Clear(); Sky.Day = Sky.Lost = 0; Tilt = planet.Tilt * Deg; me = p.IsMoon ? new SkyBody(p, true) : null; Sky.Epoch = spring = star ? 0 : Equinox(planet); Eclipse = 0; Before = Lamp = null; if (star) planetStart = 0;
         var at = planet.At ?? Universe.RealPlace(planet.Name); Sun = at == null ? null : star ? p : PlanetDef.OfStar(planet, at); if (star) foreach (var q in Universe.Planets(at.Universe, at.Star)) Add(Travel.Known(q) with { Scale = p.Scale }, false);
         else if (at != null)
         {

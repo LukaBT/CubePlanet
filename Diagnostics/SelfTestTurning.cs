@@ -43,6 +43,21 @@ public static partial class SelfTest
                     Check(P.ride == s && Riding.Floating && felt < .001, $"{def.Name}: aboard a ship in orbit the player floats ({felt:0.0e0} m/s^2 felt at most in 20 s, {Turning.Pull(s.ToWorld(s.CoM), s.Vel).Len:0.00} of it from the ground's turning if it were counted)"); P.ride = null; P.on = wasOn;
                 }
             }
+            // ---- the time of year set by hand: the day asked for, the hour kept, the seasons with it (worlds from before too)
+            foreach (bool turns in new[] { true, false }) foreach (string name in new[] { "earth", "mars", "moon", "venus" })
+            {
+                Turning.On = turns; World.InitWorldData(0, 0, 3, Universe.Find(name, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); Sky.SunVec(); V3 g = M.Nrm(new V3(.4, .5, .6)); (Camera.C.x, Camera.C.y, Camera.C.z) = (g.X * World.R, g.Y * World.R, g.Z * World.R); Sky.SetHour(10);
+                var (_, of) = Sky.YearDay(); double worst = 0, most = 0, high = -2, low = 2; int off = 0; string seasons = "";
+                if (of == 0) { foreach (double p in new[] { .1, .8, .35, .05 }) { Sky.SetYear(p); worst = Math.Max(worst, Math.Abs(Orrery.YearPart - p)); } Check(worst < 1e-6, $"{World.Planet.Name}{(turns ? "" : " (not turning)")}: {Orrery.YearDays:0.0} days a year, its time of year set by its part ({worst:0.0e0} off)"); continue; }
+                foreach (double p in new[] { .125, .375, .625, .875, .5, 0, 1, .25 })
+                {
+                    int want = 1 + (int)Math.Round(p * (of - 1)); Sky.SetYearDay(want); int got = Sky.YearDay().day; off = Math.Max(off, Math.Min(Math.Abs(got - want), of - Math.Abs(got - want))); worst = Math.Max(worst, Math.Abs(Math.IEEERemainder(Sky.LocalHour() - 10, 24))); most = Math.Max(most, Math.Abs(Orrery.YearPart - (want - .5) / Orrery.YearDays) * Orrery.YearDays);
+                    if (p is .125 or .375 or .625 or .875) seasons += (Climate.SeasonName(g) ?? "none") + " "; high = Math.Max(high, Sky.SUN.Y); low = Math.Min(low, Sky.SUN.Y);
+                }
+                double tilt = Math.Sin(Orrery.Tilt); bool four = World.Planet.IsMoon || seasons == "SPRING SUMMER AUTUMN WINTER " && high > tilt * .95 && low < -tilt * .7;
+                Check(off <= 1 && worst < 1e-3 && most < 1.2 && four, $"{World.Planet.Name}{(turns ? "" : " (not turning)")}: any of its {of} days set by hand, the hour kept ({worst * 3600:0.0} s off, {off} days); {seasons}the sun {Math.Asin(low) * 180 / Math.PI:0.0} to {Math.Asin(high) * 180 / Math.PI:0.0} degrees over the equator");
+            }
+            Turning.On = true;
             // ---- saved with the world; one saved before does not turn, and its sky is as it was
             {
                 World.InitWorldData(300000, 1337, 3); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_turn_" + Environment.ProcessId); if (Directory.Exists(dir)) Directory.Delete(dir, true); WorldSave.Current = dir;
