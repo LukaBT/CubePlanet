@@ -376,7 +376,7 @@ public static class VesselLight
 /// same for every ring: 12:00 at sun angle 0, day from 6 to 19 with an hour's dawn and dusk.</summary>
 public static class RingDay
 {
-    public static double Hour => (((Sky.SUNA + Sky.Lost) / (2 * Math.PI) * 24 + 12) % 24 + 24) % 24;
+    public static double Hour => ((((Turning.On ? 0 : Sky.SUNA) + Sky.Lost) / (2 * Math.PI) * 24 + 12) % 24 + 24) % 24;
     public static double Daylight(double h)
     {
         static double S(double a, double b, double t) { double k = Math.Clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }

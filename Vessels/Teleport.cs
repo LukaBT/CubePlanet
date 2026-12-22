@@ -41,21 +41,21 @@ public static partial class Travel
         TempSave(from); double hours = Orrery.Hours, days = GameClock.Days; string left = WorldSave.Current, folder = FolderOf(to.Name); bool known = File.Exists(Path.Combine(folder, "world.json")), here = to.Name == from.Name;
         MoonPilot.Abort(); TripPilot.Abort(); if (OrbitAutopilot.V != null) OrbitAutopilot.Abort(); if (LandingAutopilot.V != null) LandingAutopilot.Abort(); if (LaunchAutopilot.V != null) LaunchAutopilot.Abort(); if (AirlessPilot.V != null) AirlessPilot.Abort(); if (DockAutopilot.V != null) DockAutopilot.Abort();
         var party = lead == null ? new List<Vessel>() : Whole(lead); var ids = party.Select(v => v.Id).ToHashSet(); V3 com = lead?.ToWorld(lead.CoM) ?? new(), vel0 = lead?.Vel ?? new(), cam = new V3(C.x, C.y, C.z) - com; double room = lead?.BoundsRadius ?? 0; bool chase = Pilot.Chase;
-        void There(V3 at, V3 vel) { C.x = at.X + cam.X; C.y = at.Y + cam.Y; C.z = at.Z + cam.Z; Pilot.Chase = chase; Orrery.Step(new V3(C.x, C.y, C.z)); TimeWarp.Reset(); if (MoonPilot.Tiny(World.Planet) && Pilot.Seated) MoonPilot.StandOff(Pilot.V, out _); UI.Note($"Your ship is {(vel.Len > 0 ? "in an orbit round" : "beside")} {World.Planet.Name}", 6); }
+        void There(V3 at, V3 vel) { C.x = at.X + cam.X; C.y = at.Y + cam.Y; C.z = at.Z + cam.Z; Pilot.Chase = chase; Orrery.Step(new V3(C.x, C.y, C.z)); TimeWarp.Reset(); if (MoonPilot.Tiny(World.Planet) && Pilot.Seated) MoonPilot.StandOff(Pilot.V, out _); UI.Note($"Your ship is {(MoonPilot.Tiny(World.Planet) ? "beside" : "in an orbit round")} {World.Planet.Name}", 6); }
 
         if (here && lead != null)
         {   // up into an orbit of the same body
-            var (at, vel) = Beside(room); foreach (var v in party) { v.Pos += at - com; v.Vel = v.Vel - vel0 + vel; v.Asleep = false; v.Home = false; v.Rail = null; v.Throttle = 0; v.SleepT = 0; } There(at, vel); return true;
+            var (at, vel) = Beside(room); vel = Turning.Against(at, vel); foreach (var v in party) { v.Pos += at - com; v.Vel = v.Vel - vel0 + vel; v.Asleep = false; v.Home = false; v.Rail = null; v.Throttle = 0; v.SleepT = 0; } There(at, vel); return true;
         }
         if (lead == null && Pilot.Seated) Pilot.Leave();
         try { WorldSave.Save(); } catch (Exception e) { UI.Note("Staying here, the world could not be saved: " + e.Message, 8); return false; }
         JsonObject ships = null; Dictionary<string, (int count, byte[] data)> things = null; JsonArray rooms = null, wires = null; if (lead != null) ships = WorldSave.TakeParty(party, out things, out rooms, out wires);
-        JsonNode j = known ? WorldSave.ReadInfo(folder) : null; double lies = (double?)j?["sky_turn"] ?? 0, seconds = known && !here ? (hours - ((double?)j["sky_hours"] ?? hours)) / Orrery.HoursPerSecond : 0; V3 eye = new(), f = new(), up = new(), place = new(), speed = new();
+        JsonNode j = known ? WorldSave.ReadInfo(folder) : null; double lies = Orrery.LiesAt(to, hours, j), seconds = known && !here ? (hours - ((double?)j["sky_hours"] ?? hours)) / Orrery.HoursPerSecond : 0; V3 eye = new(), f = new(), up = new(), place = new(), speed = new();
         // (the same moment there; on foot, where one never was, it is nine in the morning: how its world lies is still open)
-        void Moment() { Sky.Epoch = hours; Sky.Day = 0; if (!World.Planet.IsMoon && World.Planet.Kind != PlanetKind.Star) { if (known || lead != null) Sky.SUNA = Orrery.SunFor(lies, World.Planet, hours); else Sky.SetHour(9); } Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); }
+        void Moment() { Sky.Epoch = hours; Sky.Day = 0; Sky.Ahead = (double?)j?["sky_ahead"] ?? 0; if (!World.Planet.IsMoon && World.Planet.Kind != PlanetKind.Star) { if (known || lead != null) Sky.SUNA = Orrery.SunFor(lies, World.Planet, hours); else Sky.SetHour(9, true); } Orrery.Season(false); Orrery.Step(new V3(C.x, C.y, C.z)); }
         try
         {
-            Into(folder, known, j, to); (eye, f, up) = (new V3(C.x, C.y, C.z), C.f, C.u); Moment(); (place, speed) = Beside(room);
+            Into(folder, known, j, to); (eye, f, up) = (new V3(C.x, C.y, C.z), C.f, C.u); Moment(); (place, speed) = Beside(room); speed = Turning.Against(place, speed);
             if (lead != null)
             {
                 foreach (var n in ships["vessels"].AsArray()) { n["pos"] = Arr(Vec(n["pos"]) + place - com); n["vel"] = Arr(Vec(n["vel"]) - vel0 + speed); n["home"] = null; n["asleep"] = false; n["throttle"] = 0; } WorldSave.AddParty(folder, ships, things, rooms, wires);

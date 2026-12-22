@@ -3,7 +3,7 @@ namespace CubePlanet;
 /// <summary>
 /// Time warp (keys . faster, , slower, / back to 1x): vessels only, their orbits, flights and autopilots (VESSELS.md section 42, the user's
 /// choice: it used to be one clock for everything, and machines, rooms, animals and crops doing 1,000 times the work took the frame rate from
-/// 340 to 74). The day on the ground (over the air the sun and the moons go with the vessels: Sky.Pass), machines and energy, rooms, water, animals, items and crops, the player and the camera keep normal time.
+/// 340 to 74). The day on the ground of an older world (where planets turn the sun goes with the vessels everywhere: Sky.Pass), machines and energy, rooms, water, animals, items and crops, the player and the camera keep normal time.
 /// <para>When a frame's vessel steps take longer than <see cref="BudgetMs"/> the warp actually run (<see cref="Actual"/>) backs off until it
 /// keeps up, and the readout says so.</para>
 /// </summary>

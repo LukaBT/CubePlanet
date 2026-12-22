@@ -54,7 +54,7 @@ public static class Shadows
         VesselsNear(); bool high = r - R > HMAX * 1.6 + 80; shVesOnly = high && shVes;
         bool dark = shVes ? !Sunlit(new V3(C.x, C.y, C.z)) : M.Dot(SUN, g) < -.1; // by a vessel: the planet's shadow (in orbit it is not night under you)
         if (high && !shVes || dark) { foreach (var c in cas) c.valid = false; return; }
-        double stp = SET.shInt > 0 ? SET.shInt * 2 * PI / SET.day : 0, qa = stp != 0 ? M.JsRound(SUNA / stp) * stp : SUNA;
+        double stp = SET.shInt > 0 ? SET.shInt * 2 * PI / Turning.DaySeconds : 0, qa = stp != 0 ? M.JsRound(SUNA / stp) * stp : SUNA;
         V3 fl = -Orrery.SunAt(qa);
         V3 refv = Math.Abs(fl.Y) < .95 ? new V3(0, 1, 0) : new V3(1, 0, 0), sx = M.Nrm(M.Cross(fl, refv)), sy = M.Cross(sx, fl);
         double[] ext = { SHE, Math.Max(SHE * 2, RD * CS + 48), 1800 };

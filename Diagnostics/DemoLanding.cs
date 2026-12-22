@@ -113,7 +113,7 @@ if (Environment.GetEnvironmentVariable("LAUNCH_KEYS") is { } lks) // keys presse
         var probe = BuildStarship(at * r2, ex, ey, ez, 1000, prop, 0, out string rep); if (probe == null) { Console.WriteLine("LANDTEST " + rep); return 1; }
         double m0 = probe.Mass; Vessels.Clear(); GasRooms.Reset();
         var ss = BuildStarship(at * r2, ex, ey, ez, 1000, prop, cargo > 0 ? m0 + 80 + cargo : 0, out rep); if (ss == null) { Console.WriteLine("LANDTEST " + rep); return 1; }
-        ss.Asleep = false; ss.Vel = fwd * Math.Sqrt(PlanetBody.Mu / ss.ToWorld(ss.CoM).Len);
+        ss.Asleep = false; ss.Vel = Turning.Against(ss.ToWorld(ss.CoM), fwd * Math.Sqrt(PlanetBody.Mu / ss.ToWorld(ss.CoM).Len)); ss.AngVel = Turning.W * -1;
         Console.WriteLine("LANDTEST built: " + rep);
         Console.WriteLine("LANDTEST " + VesselSplit.Stage(ss)); Console.WriteLine("LANDTEST " + VesselSplit.Stage(ss)); ss.Throttle = 0;
         var ship = Vessels.All.FirstOrDefault(o => VesselPhysics.Get(o).Pod != null);
@@ -125,11 +125,11 @@ if (Environment.GetEnvironmentVariable("LAUNCH_KEYS") is { } lks) // keys presse
                           $"{(ship.ToWorld(ship.CoM).Len - R) / 1000:0.0} km up, {behind * 180 / Math.PI:0} deg before the pad; thrust {LaunchAutopilot.MaxThrust(ship) / 1e3:0} kN here");
         if (folder != null) { WorldSave.SaveTo(folder, save); Console.WriteLine($"DEMOLANDING saved '{save}' in {folder}"); if (secs <= 0) return 0; }
         LandingAutopilot.DeorbitDv = EnvNum("CP_LAND_DV", LandingAutopilot.DeorbitDv); LandingAutopilot.Overshoot = EnvNum("CP_LAND_OVER", LandingAutopilot.Overshoot);
-        if (!LandingAutopilot.Start(ship, out string why)) { Console.WriteLine("LANDTEST P: " + why); return 1; }
+        if (!LandingAutopilot.Start(ship, out string why)) { Console.WriteLine("LANDTEST P: " + why); return 1; } Console.WriteLine("LANDTEST P: " + why);
         int logged = 0; double tt = 0, log = 0; if (secs <= 0) secs = 8000;
-        while (tt < secs && LandingAutopilot.V != null)
+        if (Turning.On) secs += 2e5; int orb = 0; while (tt < secs && (LandingAutopilot.V != null || OrbitAutopilot.V != null))
         {
-            double dt = Math.Min(60, LandingAutopilot.MaxDt); VesselPhysics.Tick(dt); tt += dt;
+            double dt = Math.Min(60, Math.Min(OrbitAutopilot.MaxDt, LandingAutopilot.MaxDt)); VesselPhysics.Tick(dt); tt += dt; for (; orb < OrbitAutopilot.Log.Count; orb++) Console.WriteLine($"LANDTEST orbit {OrbitAutopilot.Log[orb]}"); if (OrbitAutopilot.V != null) { logged = 0; continue; }
             for (; logged < LandingAutopilot.Log.Count; logged++) Console.WriteLine($"LANDTEST {LandingAutopilot.Log[logged]}");
             if (tt >= log && LandingAutopilot.V != null)
             {

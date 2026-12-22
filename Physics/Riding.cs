@@ -413,7 +413,7 @@ public static class Riding
         V3 com = v.ToWorld(v.CoM);
         // the vessel's own acceleration apart from gravity: its velocity change less the gravity it fell in (trapezoid); landed it holds
         // the player up against gravity
-        V3 aNg = v.Asleep ? -VesselPhysics.GravityAt(com) : have0 ? (v.Vel - vel0) / dt - (VesselPhysics.GravityAt(com0) + VesselPhysics.GravityAt(com)) * .5 : new V3();
+        V3 aNg = v.Asleep ? -VesselPhysics.GravityAt(com) : have0 ? (v.Vel - vel0) / dt - (VesselPhysics.FallAt(com0, vel0) + VesselPhysics.FallAt(com, v.Vel)) * .5 : new V3();
         if (!v.Asleep && aNg.Len < .05) aNg = new V3();
         if (have0)
         {   // the view turns with the vessel
@@ -449,7 +449,7 @@ public static class Riding
         if (Bearings.All.Count > 0 && Bearings.Of(v) is { } bp) PushOut(v, bp);
         V3 u = Up, lf = Loc(v, C.f), lr = Loc(v, C.rt), lu = Loc(v, C.up); V3 lv = P.lv;
         int n = Math.Max(1, (int)Math.Ceiling(dt / .017)); double h = dt / n;
-        bool spin = !v.Asleep && (v.AngVel.Len2 > 1e-18 || v.AngAcc.Len2 > 1e-18);
+        bool spin = !v.Asleep && ((v.AngVel + Turning.W).Len2 > 1e-18 || v.AngAcc.Len2 > 1e-18);
         for (int s = 0; s < n; s++)
         {
             V3 fs = spin ? felt0 + SpinAt(P.lp, lv) : Felt; FeltMove = fs;

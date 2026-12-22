@@ -13,7 +13,7 @@ public static partial class SelfTest
     /// <summary>--selftestone NAME: only the self-test method NAME (after the same world set-up), e.g. HullDockTest.</summary>
     public static int RunOne(string name)
     {
-        World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        Turning.On = Program.Turns ?? false; World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (!name.StartsWith("Basics")) Basics(); // (the player and the camera where the others expect them)
         foreach (var one in name.Split(',')) // (several, in order: NAME1,NAME2 finds what one test leaves behind for the next)
         {
@@ -26,10 +26,10 @@ public static partial class SelfTest
     /// NAME1,NAME2,...: parts of the list at the same time, each in a process of its own, check all that one run of it does.</summary>
     // (the small world is terrain version 1's: the places these tests stand on were looked out there; version 2 has TerrainTest, and the planets of the
     // game's own size)
-    static readonly string[] Order = { "Basics", "EditDirtying", "ShaftSkyLight", "FastCollision", "Icons", "CaveWater", "Hydro", "LakeTest", "Farm", "Kinetic", "Grid", "Electric", "CableFlowTest", "Mechanical", "TankTest", "GasTest", "PumpTest", "Utilities", "Industry", "VesselParts", "VesselGrid", "VesselFlight", "VesselEditingTest", "VesselDockingTest", "DockTurnTest", "SpaceWalkTest", "RailsTest", "VesselMachinesTest", "RidingTest", "SpinTest", "RingTest", "SeamTest", "RingFrameTest", "BearingTest", "TankRoomTest", "HullTest", "HullFrameTest", "HullNoseTest", "LandedFeltTest", "LandedWalkTest", "VesselContactTest", "BreakOffTest", "VesselLightTest", "HullDockTest", "SeatLeaveTest", "HullTrimTest", "StarshipStageTest", "VesselRoomsTest", "VesselGasTest", "VesselWaterTest", "VesselLakeTest", "ThermostatTest", "VesselElevatorTest", "FuelPumpTest", "CouplingTest", "LandingTest", "OrbitPlanTest", "MeetPlanTest", "SignTest", "AnimalsAboardTest", "ItemsAboardTest", "VesselWaterLevelsTest", "MachinesAboardTest", "EnginesTest", "FloatTest", "BoatTest", "StationTest", "VesselLifeTest", "HatchTest", "DockingHatchTest", "AirlockTest", "VesselFarmTest", "VesselAboardTest", "OrientVesselTest", "LiquidTest", "Phase4", "EntityTest", "BowAnimalTest", "FaunaTest", "SaveReload", "PlaneTest", "WheelTest", "RotorTest", "TrainTest", "SubTest", "CarrierTest", "WallTest", "BlastTest", "ImpactTest", "TerrainTest", "PlanetTest", "MoonTest", "OrreryTest", "MoonTripTest", "MoonLandingTest", "AirLandingTest", "MarsLandingTest", "EarthNumbersTest", "SphereTest", "PlanetTripTest", "TripTest", "LooseMoonTest", "TeleportTest", "ClimateTest", "CompositionTest", "GroundTest", "OreTest", "RegolithTest", "NewWorldsTest", "LiquefierTest", "SabatierTest", "EnergyTest", "ColdWaterTest", "NuclearTest", "RoomHeatTest" };
+    static readonly string[] Order = { "Basics", "EditDirtying", "ShaftSkyLight", "FastCollision", "Icons", "CaveWater", "Hydro", "LakeTest", "Farm", "Kinetic", "Grid", "Electric", "CableFlowTest", "Mechanical", "TankTest", "GasTest", "PumpTest", "Utilities", "Industry", "VesselParts", "VesselGrid", "VesselFlight", "VesselEditingTest", "VesselDockingTest", "DockTurnTest", "SpaceWalkTest", "RailsTest", "VesselMachinesTest", "RidingTest", "SpinTest", "RingTest", "SeamTest", "RingFrameTest", "BearingTest", "TankRoomTest", "HullTest", "HullFrameTest", "HullNoseTest", "LandedFeltTest", "LandedWalkTest", "VesselContactTest", "BreakOffTest", "VesselLightTest", "HullDockTest", "SeatLeaveTest", "HullTrimTest", "StarshipStageTest", "VesselRoomsTest", "VesselGasTest", "VesselWaterTest", "VesselLakeTest", "ThermostatTest", "VesselElevatorTest", "FuelPumpTest", "CouplingTest", "LandingTest", "OrbitPlanTest", "MeetPlanTest", "SignTest", "AnimalsAboardTest", "ItemsAboardTest", "VesselWaterLevelsTest", "MachinesAboardTest", "EnginesTest", "FloatTest", "BoatTest", "StationTest", "VesselLifeTest", "HatchTest", "DockingHatchTest", "AirlockTest", "VesselFarmTest", "VesselAboardTest", "OrientVesselTest", "LiquidTest", "Phase4", "EntityTest", "BowAnimalTest", "FaunaTest", "SaveReload", "PlaneTest", "WheelTest", "RotorTest", "TrainTest", "SubTest", "CarrierTest", "WallTest", "BlastTest", "ImpactTest", "TerrainTest", "PlanetTest", "MoonTest", "OrreryTest", "TurningTest", "MoonTripTest", "MoonLandingTest", "AirLandingTest", "MarsLandingTest", "EarthNumbersTest", "SphereTest", "PlanetTripTest", "TripTest", "LooseMoonTest", "TeleportTest", "ClimateTest", "CompositionTest", "GroundTest", "OreTest", "RegolithTest", "NewWorldsTest", "LiquefierTest", "SabatierTest", "EnergyTest", "ColdWaterTest", "NuclearTest", "RoomHeatTest" };
     public static int Run()
     {
-        World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        Turning.On = Program.Turns ?? false; World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         foreach (string one in Order) Do(one);
         Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
         return fails == 0 ? 0 : 1;
@@ -420,7 +420,7 @@ public static partial class SelfTest
     // saving (PLAN phase 5): save -> forget everything -> load gives identical chunks, states and block entities
     static void SaveReload()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_world");
+        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_world_" + Environment.ProcessId);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
         List<long> keys; lock (EditLock) keys = ecount.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
         (ushort[] d, ushort[] st) Gen(long k)

@@ -77,8 +77,8 @@ To the game the rocket and the ground are both just blocks, and blocks that touc
 
 ## 4. Flight physics (rigid body)
 
-Fixed step 50 Hz (substeps under high thrust or near contact), double precision, planet-centred non-rotating frame (the planet does not spin;
-the sun moves). Forces each step:
+Fixed step 50 Hz (substeps under high thrust or near contact), double precision, planet-centred frame that lies still in the ground (it turns with the planet: section 67; in older worlds
+the planet does not spin and the sun moves). Forces each step:
 
 * **Gravity**: m g(r) toward the centre at the CoM (no torque).
 * **Thrust**: each active engine pushes along its facing at its block position -> force + torque (off-centre engines make it turn; that is the
@@ -431,7 +431,7 @@ uncrewed rocket flown by a launch autopilot (Vessels/LaunchAutopilot.cs) that on
 - Phases: Pad (launch window), Ascent, coast to apoapsis, Circularise, Phasing, Transfer, Rendezvous, Stop, Docking, Done / Failed.
   The HUD line shows the phase and its numbers; the mission (both vessels' ids, phase, clocks, the pod's cell) is saved in
   vessels.json as `launch_autopilot` and flies on after loading.
-- Window: the planet does not turn and the pad lies in the station's orbit plane, so it is only a phase angle. Liftoff when the
+- Window (where the planet turns: section 67): the pad lies in the station's orbit plane, so it is only a phase angle. Liftoff when the
   station leads by HohmannLead(parking, station) - AscentDrift + Margin: AscentDrift (0.637 rad) is how much the lead grows from
   liftoff to the parking orbit, measured with the demo rocket; Margin (0.075 rad) leaves about 4 minutes of phasing empty and
   still covers a rocket slowed by cargo up to the payload limit (it reaches the orbit with the target about 0.05 rad less far ahead).
@@ -1676,7 +1676,7 @@ and go back to Earth. First the coupling and the pumps, then landing a rocket fr
 ### Back to the pad: the landing autopilot (2026-12-11)
 
 **P** seated in a pod flies the vessel down onto its home pad (the pad the last launch left from, saved with the world): Vessels/
-LandingAutopilot.cs. The planet doesn't turn and its air stands still, so the pad is a fixed point. Only a pilot's controls.
+LandingAutopilot.cs. It works against the ground, so the pad is a fixed point and the air stands still (a turning planet: section 67). Only a pilot's controls.
 
 - **Separate**: just undocked, RCS straight out the way it came for 250 m (no engines by the station).
 - **Deorbit**: tail first (engines along its velocity), it waits until a 180 m/s retrograde burn would bring it down on the pad, then
@@ -2732,7 +2732,7 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 
 `Vessels/Travel.cs` (from one world to another), `Vessels/MoonPilot.cs` (the flight), `Vessels/AirlessPilot.cs` (landing and launching without air), `Worlds/Orrery.cs` (where everything is).
 
-* **Frames.** `Orrery.Frame`: a world's middle, speed and axes among the stars. Over the air a planet's world doesn't turn; a moon's turns once a month with the moon. Going over is an exact
+* **Frames.** `Orrery.Frame`: a world's middle, speed and axes among the stars. A planet's world turns with it (section 67; in older worlds it doesn't); a moon's turns once a month with the moon. Going over is an exact
   change of frame (patched conics: a moon's pull counts within its reach, the planet's outside it), both ways by the same orbit, so nothing jumps.
 * **The clock** goes on with every step of the vessels (`VesselPhysics.TickOnce`), not once a frame: at 10,000x a frame is 160 s, in which the Moon goes 35 km.
 * **Order of a change**: the world left is saved whole; the ship is written into the other world's folder; that opens as any save does; only then the first is saved without the ship. If
@@ -2794,3 +2794,30 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 * **The same moment** there (`Orrery.Hours`); ships left in orbits have gone on in them. Only where one never was, on foot, it is nine in the morning: how that world lies is still open.
 * **With the ship** comes all that is joined to it, the other half of its bearing, and vessels whose middle is inside its box. One standing on the ground is let go from it. Autopilots are stopped.
 * Half a second to 1.5 s with the sky's pictures. (Into a world the save does not have yet with the newest ground: PlanetDef.Terrain.) `TeleportTest`; CP_PLAY `map=414-0-4`, `press=TELEPORT ME`.
+
+## 67. Planets and moons that turn (2026-12-22)
+
+`Worlds/Turning.cs`. New worlds only: in a world saved before, the planet stands still and the sun goes round it in the time the settings say, as it always did (the save says which, `turns`).
+
+* **How long a day is.** A body turns once in its real time over sqrt(s), like everything else in this small universe (`PlanetDef.TurnHours`, `GameDay`): Earth 5.19 hours, 5.21 from noon to noon, Mars
+  5.4, Venus 608, the Moon 155. A moon turns once a month and always shows its planet the same side. The map says the day, the year and how many of its days that is.
+* **One frame, two views.** The world's axes stay in the ground, so blocks, chunks and what stands on it never move. What flies feels the turning (`Turning.Pull`: -2 W x v - W x (W x p)) and on rails goes
+  exactly by Kepler's law, the ground turned under it after. A speed in the world is against the ground; `Turning.Seen` is the speed among the stars. Orbits are planned in the stars' view
+  (`Turning.Stars`: the axes stand still, speeds are among the stars), landings in the ground's (`Turning.Ground`); a vessel nothing touched comes out of a view with the very same numbers.
+* **Speed shown**: against the ground in the air, among the stars over it.
+* **The sun** goes with the vessels' clock, time warp included, on the ground too: warp makes the day pass. Needs, ring stations and crops keep the day of the settings.
+* **Launches** wait till the ground has turned the pad under the orbit wanted and are aimed that much ahead; launching east takes the ground's speed along (100 m/s at Earth's equator).
+* **Landings.** Each time round, the ground has gone on by 30 degrees. Turning an orbit 36 degrees after it costs 940 m/s, but the ground turns every place the orbit's tilt reaches under it twice a day for
+  nothing: `LandingSite.Aim` compares every pass within two days, an hour of waiting counted as 5 m/s, and the ship waits in its orbit (`OrbitAutopilot.Holding`) for the cheapest. The page says how long.
+* **The landing burn** is lit while the pad is still in reach: what it can still fly sideways shrinks with the square of the time left. Lit 200 m lower than usual (a lighter ship), one gave up a pad 990 m
+  away and came down beside it. This holds in older worlds too.
+* **Ring stations with a bearing**: the ring is a gyroscope, and a spine that turns at all swings back and forth against it. Stepped from where each step began, every swing came out a little wider, and a
+  station left turning once in five hours was thrown apart after half an hour. Half of that turn is now taken from the step's end.
+* **Without air** the last metres take the turning off too and the ship comes nearer the flat spot's middle before it goes down: it had drifted 2 m off it and stood leaning.
+* **Measured** (Starship, all with the ground turning): orbits kept to a centimetre over 20,000 s; up from the pad to 100 x 100 km 2,961 m/s (2,947 said); into a 120 km orbit tilted 50 degrees 377 (377); landed on
+  four places of Earth within 2 m; from the pad to a station and docked. The way to Mars, Moon and Phobos as before.
+* **Aboard** one feels a ship's push, its velocity's change less what it falls with, and that has to count the turning (`FallAt`, not `GravityAt`): without it a ship in orbit pulled the player
+  1 m/s^2 sideways instead of letting them float.
+* **On the ground and afloat** the outward pull (0.03 m/s^2 at Earth's equator) is left out: the sea and the ground lie level to it and gravity together. Counted, ships drifted and never came to rest.
+* `TurningTest`; `--turns 0/1` for tests and demos. With `--turns 1` some 20 checks of the other tests fail that measure an orbit, a burn or a spin against the ground (their small planet turns once in
+  20 minutes); that is the measuring, not the game: read among the stars (each such test run inside `Turning.Stars`) they pass.

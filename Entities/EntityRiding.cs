@@ -106,7 +106,7 @@ public static class EntityRiding
         var d = e.Def; double hw = e.HalfW * .9, h = d.Height;
         V3 wl = v.ToWorld(e.LPos), felt = Loc(v, VesselPhysics.FeltAt(v, wl)); // resting there: what decides its floor and floating
         bool floating = felt.Len < Weightless;
-        V3 feltMove = v.AngVel.Len2 > 1e-18 ? Loc(v, VesselPhysics.FeltAt(v, wl, v.DirToWorld(e.LVel))) : felt; // moving as it does (Coriolis)
+        V3 feltMove = (v.AngVel + Turning.W).Len2 > 1e-18 ? Loc(v, VesselPhysics.FeltAt(v, wl, v.DirToWorld(e.LVel))) : felt; // moving as it does (Coriolis)
         if (!floating && !InRing(e)) { int a0 = e.RideAxis, s0 = e.RideSign; Orient(e, felt); if ((a0, s0) != (e.RideAxis, e.RideSign) && Col(v, e, e.LPos, hw, h)) (e.RideAxis, e.RideSign) = (a0, s0); }
         // the air around it slows it (none in a vacuum: it drifts on)
         v.CellAtLocal(e.LPos, out int cx, out int cy, out int cz); var cell = v.At(cx, cy, cz);
@@ -170,7 +170,7 @@ public static class EntityRiding
     public static void SpaceStep(Entity e, double dt)
     {
         if (VesselPhysics.OnRails(e.Pos, 2)) Kepler.Advance(ref e.Rail, ref e.Pos, ref e.Vel, new V3(), dt, VesselPhysics.RailMu);
-        else { e.Rail = null; e.Vel += VesselPhysics.GravityAt(e.Pos) * dt; e.Pos += e.Vel * dt; }
+        else { e.Rail = null; e.Vel += VesselPhysics.FallAt(e.Pos, e.Vel) * dt; e.Pos += e.Vel * dt; }
         foreach (var v in Vessels.All)
         {
             if ((v.BoundsCentre - e.Pos).Len > v.BoundsRadius + 2 || !Riding.Near(v, e.Pos, .5)) continue;

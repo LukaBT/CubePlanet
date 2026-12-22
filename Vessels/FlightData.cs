@@ -329,7 +329,7 @@ public sealed class FlightData
     public static List<(string text, bool red)> Alarms(Vessel v, FlightData d, List<RoomInfo> rooms, List<Grid> grids)
     {
         var a = new List<(string, bool)>(); V3 c = v.ToWorld(v.CoM); double r = c.Len, vs = M.Dot(v.Vel, c / r), alt = r - R;
-        if (!v.Asleep && vs < -5 && LandingAutopilot.V != v && Kepler.Shape(c, v.Vel, PlanetBody.Mu).peri < R && alt / -vs < 120) a.Add(($"GROUND IN {alt / -vs:0} S", true));
+        if (!v.Asleep && vs < -5 && LandingAutopilot.V != v && Kepler.Shape(c, Turning.Seen(c, v.Vel), PlanetBody.Mu).peri < R && alt / -vs < 120) a.Add(($"GROUND IN {alt / -vs:0} S", true));
         foreach (var i in rooms) if (i.Room.Leaking) a.Add(($"{i.Name} LEAKS ({i.Room.Holes} M2)", true));
         if (rooms.FirstOrDefault(i => i.Mine) is { } me && !me.Breathable && !me.Room.Leaking) a.Add((me.Bar < .5 ? "LOW CABIN PRESSURE" : me.O2Bar < .16 ? "LOW OXYGEN" : "BAD CABIN AIR", true));
         foreach (var g in grids)

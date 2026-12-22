@@ -39,6 +39,8 @@ public static class OrbitPlan
         public double Peri, Apo; public double? Inc, Node; public V3? Normal;
         /// <summary>How near its heights are near enough (m), and its plane (rad): an orbit only passed through on the way down need not be exact.</summary>
         public double Near = HeightOk, PlaneNear = PlaneOk;
+        /// <summary>How long it stays in the orbit it is in before it sets off (s): till the ground has turned the place it is to land at under it.</summary>
+        public double Hold;
         /// <summary>The plane's normal for a body now in an orbit with normal n: the one wanted nearest to what was asked.</summary>
         public V3 NormalFrom(V3 n)
         {

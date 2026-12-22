@@ -71,6 +71,8 @@ public static partial class SelfTest
     /// (Not yet: under weak gravity its landing burn moves it little sideways (from 300 m up some 60 to 90 m on Titan, against kilometres on Earth: it
     /// tips only so far, and its push up is small), and the fall from an orbit through Titan's deep air ends some 300 m short of the place.)
     /// </summary>
+    /// <summary>CP_NUDGE: the landings begun a little differently, to see how much hangs on chance.</summary>
+    static double Nudge => double.TryParse(Environment.GetEnvironmentVariable("CP_NUDGE"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double n) ? n : 0;
     static void AirLandingTest()
     {
         bool wasOn = P.on;
@@ -84,7 +86,7 @@ public static partial class SelfTest
             double h0 = LaunchAutopilot.ParkAlt + 8000; var spot = LandingSite.Find(.02, 2.2); V3 top = spot.Top, up = M.Nrm(top), ex = M.Nrm(M.Cross(up, new V3(0, 0, 1))), ez = M.Cross(ex, up);
             var ss = DemoWorld.BuildStarship(top + up * 2500 - up * (DemoWorld.SsY0 + DemoWorld.SsShipBottom), ex, up, ez, 1000, 150000, 0, out string rep); if (ss == null) { Check(false, "the demo Starship builds: " + rep); return; }
             ss.Asleep = false; VesselSplit.Stage(ss); VesselSplit.Stage(ss); ss.Throttle = 0; var ship = Vessels.All.First(o => VesselPhysics.Get(o).Pod != null); foreach (var o in Vessels.All.Where(o => o != ship).ToList()) Vessels.Remove(o);
-            ship.Vel = up * -55 + ex * .5; ship.AngVel = new V3(); ship.RefreshContents(); VesselPhysics.WeighTanks(ship);
+            ship.Vel = up * -55 + ex * (.5 + Nudge); ship.AngVel = new V3(); ship.RefreshContents(); VesselPhysics.WeighTanks(ship);
             double Fly(double limit)
             {
                 double t = 0;
@@ -109,7 +111,7 @@ public static partial class SelfTest
             if (LandingAutopilot.Phase != LandingAutopilot.Landed) return;
             // ---- and up again into an orbit over the air
             var goal = new OrbitPlan.Goal { Peri = h0, Apo = h0 }; var can = OrbitAutopilot.Look(ship, goal, left); bool go = can.Ok && OrbitAutopilot.Start(ship, goal, out why); took = Fly(20000);
-            var e = OrbitPlan.Of(ship.ToWorld(ship.CoM), ship.Vel); bool inOrbit = go && e.PeriAlt > LaunchAutopilot.AirTop && Math.Abs(e.ApoAlt - h0) < 15000 && e.Ecc < .05; if (verbose || !inOrbit) Console.WriteLine("  launch: " + string.Join(" | ", LaunchAutopilot.Log.TakeLast(14)));
+            var e = OrbitPlan.Of(ship.ToWorld(ship.CoM), Turning.Seen(ship)); bool inOrbit = go && e.PeriAlt > LaunchAutopilot.AirTop && Math.Abs(e.ApoAlt - h0) < 15000 && e.Ecc < .05; if (verbose || !inOrbit) Console.WriteLine("  launch: " + string.Join(" | ", LaunchAutopilot.Log.TakeLast(14)));
             Check(inOrbit,
                 $"and up again into an orbit of {e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km (the air ends at {LaunchAutopilot.AirTop / 1000:0.0}) in {took / 60:0} minutes{(go ? "" : ": " + (can.Ok ? why : can.Why))}; launch autopilot: {LaunchAutopilot.State}");
         }
@@ -126,17 +128,18 @@ public static partial class SelfTest
         try
         {
             World.InitWorldData(0, 0, 3, Universe.Find("mars", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
-            double g = VesselPhysics.SurfaceG(new V3(0, R, 0)), h0 = Math.Max(17000, LaunchAutopilot.AirTop + 8000); V3 n = OrbitPlan.NormalOf(.05, .4), at = OrbitPlan.Dir(0, .4), fwd = M.Nrm(M.Cross(n, at));
+            double g = VesselPhysics.SurfaceG(new V3(0, R, 0)), h0 = Math.Max(17000, LaunchAutopilot.AirTop + 8000); V3 n = OrbitPlan.NormalOf(.05, .4), at = OrbitPlan.Dir(0, .4 + Nudge * .01), fwd = M.Nrm(M.Cross(n, at));
             Check(World.Planet.Name == "Mars" && Math.Abs(g / World.Planet.Gravity - 1) < .05 && AirlessPilot.Here, $"Mars's ground: gravity {g:0.00} m/s^2 (its planet says {World.Planet.Gravity:0.00}), air {VesselPhysics.SurfaceBar * 1000:0.0} mbar: the autopilot for airless bodies flies here");
             var ss = DemoWorld.BuildStarship(at * (World.R + h0), at, fwd, M.Cross(at, fwd), 1000, 300000, 0, out string rep); if (ss == null) { Check(false, "the demo Starship builds: " + rep); return; }
             ss.Asleep = false; ss.Vel = fwd * 300; VesselSplit.Stage(ss); VesselSplit.Stage(ss); ss.Throttle = 0; var ship = Vessels.All.First(o => VesselPhysics.Get(o).Pod != null); foreach (var o in Vessels.All.Where(o => o != ship).ToList()) Vessels.Remove(o);
-            V3 c = ship.ToWorld(ship.CoM); ship.Vel = M.Nrm(M.Cross(n, c)) * Math.Sqrt(PlanetBody.Mu / c.Len); ship.AngVel = new V3(); ship.RefreshContents(); VesselPhysics.WeighTanks(ship); int blocks = ship.Count;
+            V3 c = ship.ToWorld(ship.CoM); ship.Vel = Turning.Against(c, M.Nrm(M.Cross(n, c)) * Math.Sqrt(PlanetBody.Mu / c.Len)); ship.AngVel = new V3(); ship.RefreshContents(); VesselPhysics.WeighTanks(ship); int blocks = ship.Count;
             double Fly(double limit) { double t = 0; while (t < limit && (OrbitAutopilot.V != null || AirlessPilot.V != null)) { double dt = Math.Min(60, Math.Max(.1, Math.Min(OrbitAutopilot.MaxDt, AirlessPilot.MaxDt))); VesselPhysics.Tick(dt); t += dt; } return t; }
             var spot = LandingSite.Find(.02, 2.2); double have = LaunchAutopilot.DvLeft(ship, true); var say = LandingSite.Look(ship, spot, have); bool off = say.Ok && OrbitAutopilot.Start(ship, say.Goal, out _, spot.Top); double took = Fly(20000); for (int i = 0; i < 100; i++) VesselPhysics.Tick(.1);
             c = ship.ToWorld(ship.CoM); V3 up = M.Nrm(c); double miss = (M.Nrm(spot.Top) - up).Len * World.R, lean = Math.Acos(Math.Clamp(M.Dot(ship.Ey, up), -1, 1)) * 180 / Math.PI, left = LaunchAutopilot.DvLeft(ship, true);
             var (spareM, _, _) = TipSpare(ship); Check(off && AirlessPilot.Phase == AirlessPilot.Landed && miss < 30 && lean < 8 && spareM > 5 && ship.Vel.Len < .5 && Vessels.All.Count == 1, $"onto Mars: a Starship of {ship.Mass / 1000:0} t stands {miss:0.0} m from the place, leaning {lean:0.0} degrees (it would tip over {spareM:0.0} more), after {took / 60:0} minutes; about {say.Dv:0} m/s said, {have - left:0} spent{(say.Ok ? "" : ": " + say.Why)}{(AirlessPilot.Phase == AirlessPilot.Failed ? "; " + AirlessPilot.State : "")}");
+            if (verbose) Console.WriteLine("  " + string.Join("\n  ", OrbitAutopilot.Log) + "\n  --\n  " + string.Join("\n  ", AirlessPilot.Log));
             if (verbose) { var (sp, ed, hc) = TipSpare(ship); Console.WriteLine($"  Mars, landed: leaning {lean:0.0} degrees; its centre of mass {hc:0.0} m over its feet, {ed:0.0} m from the nearest edge of their square: it tips over past {sp:0.0} degrees more"); }
-            var goal = new OrbitPlan.Goal { Peri = h0, Apo = h0 }; var can = OrbitAutopilot.Look(ship, goal, left); bool go = OrbitAutopilot.Start(ship, goal, out string why); took = Fly(9000); var e = OrbitPlan.Of(ship.ToWorld(ship.CoM), ship.Vel); double used = left - LaunchAutopilot.DvLeft(ship, true);
+            var goal = new OrbitPlan.Goal { Peri = h0, Apo = h0 }; var can = OrbitAutopilot.Look(ship, goal, left); bool go = OrbitAutopilot.Start(ship, goal, out string why); took = Fly(9000); var e = OrbitPlan.Of(ship.ToWorld(ship.CoM), Turning.Seen(ship)); double used = left - LaunchAutopilot.DvLeft(ship, true);
             Check(go && can.Ok && AirlessPilot.Phase == AirlessPilot.Done && Math.Abs(e.PeriAlt - h0) < 2500 && Math.Abs(e.ApoAlt - h0) < 2500 && used < can.Dv && ship.Count <= blocks + 12, $"and up again into an orbit of {e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km in {took / 60:0} minutes: {used:0} m/s ({can.Dv:0} said){(go ? "" : ": " + why)}{(AirlessPilot.Phase == AirlessPilot.Failed ? "; " + AirlessPilot.State : "")}");
         }
         finally { AirlessPilot.Abort(); OrbitAutopilot.Abort(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }

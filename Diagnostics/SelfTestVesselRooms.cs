@@ -7,7 +7,7 @@ public static partial class SelfTest
     static void VesselRoomsTest()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
-        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_vessel_rooms");
+        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_vessel_rooms_" + Environment.ProcessId);
         void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
         try
         {

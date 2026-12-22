@@ -232,7 +232,7 @@ public static class PlayerPhysics
         {
             double k = .5 * VesselPhysics.DensityAt(P.p) * P.vel.Len * SpaceCdA / m; V3 dv = push * h - P.vel * Math.Min(k * h, .5); if (Geysers.Any) dv += Geysers.Push(P.p, P.vel, .7, .3, out _) * (h / Geysers.Body);
             if (VesselPhysics.OnRails(P.p, 2)) Kepler.Advance(ref P.rail, ref P.p, ref P.vel, dv, h, VesselPhysics.RailMu);
-            else { P.rail = null; P.vel += VesselPhysics.GravityAt(P.p) * h + dv; P.p += P.vel * h; }
+            else { P.rail = null; P.vel += VesselPhysics.FallAt(P.p, P.vel) * h + dv; P.p += P.vel * h; }
         }
         // the planet: sweep the path in steps of 0.3 m when anywhere near the ground (vessels are tested where they are now, below)
         V3 d = P.p - p0; double far = Math.Min(p0.Len, P.p.Len) - R;
@@ -289,7 +289,7 @@ public static class PlayerPhysics
     {
         if (!P.space) return null;
         double r = P.p.Len; V3 up = P.p / r;
-        string s = $"\nFREE FLIGHT  ALT {r - R:0} M  SPEED {P.vel.Len:0.0} M/S  VERT {M.Dot(P.vel, up):+0.0;-0.0} M/S{OrbitText(P.p, P.vel)}  (W A S D / SPACE / SHIFT: SUIT PUSH)";
+        string s = $"\nFREE FLIGHT  ALT {r - R:0} M  SPEED {Turning.Shown(P.p, P.vel).Len:0.0} M/S  VERT {M.Dot(P.vel, up):+0.0;-0.0} M/S{OrbitText(P.p, Turning.Seen(P.p, P.vel))}  (W A S D / SPACE / SHIFT: SUIT PUSH)";
         var v = Vessels.All.Where(q => q.Count > 0).OrderBy(q => (q.BoundsCentre - P.p).Len).FirstOrDefault();
         if (v != null) s += $"\n{v.Name.ToUpperInvariant()} {Math.Max(0, (v.BoundsCentre - P.p).Len - v.BoundsRadius):0.0} M AWAY  RELATIVE SPEED {(P.vel - Vessels.PointVel(v, P.p)).Len:0.00} M/S";
         return s;

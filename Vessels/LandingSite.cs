@@ -93,7 +93,45 @@ public static class LandingSite
         double cda = Math.Max(1, inf.CdA[3]), fall = Math.Min(700, Math.Sqrt(2 * mass * VesselPhysics.SurfaceG(v.ToWorld(v.CoM)) / (Math.Max(.1, Atmosphere.Outside(R + 1500).Density) * cda * 1.1))), hold = LandingAutopilot.HoldThrottle * sea.Sum(e => e.D.Thrust(.3)) * 85 / mass;
         return LandingAutopilot.DeorbitDv + 110 + Math.Min(hold, 400) + fall * 1.15 + 410; // (measured: the Starship's ship takes 1,060 from 90 km at 260 to 290 t; this says about 90 more)
     }
-    public static Verdict Look(Vessel v, Spot s, double have)
+    /// <summary>The plane (its normal) of the orbit wanted that is over a place of the ground at the time the ship comes down there. The ground turns: how long it takes to get
+    /// into that orbit, round to where the way down begins, and down, decides where the place is then, and that again the orbit; a few rounds of it settle. angle: how far
+    /// before the place (rad) the way down has begun at the latest (0: worked out here), and what of a turn the first burn waits for.</summary>
+    public static V3 PlaneOver(Vessel v, V3 top, OrbitPlan.Goal g, double before) => PlaneAt(v, top, g, before, 0).to;
+    /// <summary>The burns take a while themselves: so long (s) the way down begins after them at the earliest, or it comes to the place too late and has to go round again, the place 30 degrees on.</summary>
+    const double Spare = 240;
+    static (V3 to, double when) PlaneAt(Vessel v, V3 top, OrbitPlan.Goal g, double before, double spare) => Turning.Stars(() =>
+    {
+        V3 r = v.ToWorld(v.CoM), vel = v.Vel, n = M.Nrm(M.Cross(r, vel)), at = Turning.FromGround(top); if (!Turning.InStars) return (OrbitPlan.Over(n, at), 0.0);
+        double lead = OrbitAutopilot.Lead(v), fall = 0, mean = Math.Pow(World.R + (g.Peri + g.Apo) / 2, 1.5) / Math.Sqrt(PlanetBody.Mu); if (AirlessPilot.Here) before = Math.PI + AirlessPilot.BrakeAngle(v); else (fall, before) = LandingAutopilot.FallFrom(top, v.Mass, Math.Max(1, VesselPhysics.Get(v).CdA[3]) * 1.1, g.Peri);
+        (V3 to, double when, double turn) best = (n, 0, 9); foreach (V3 guess in new[] { n, OrbitPlan.Over(n, at) }) // (there may be two answers, one turn quickly made and one long: the cheaper one)
+        {
+        double when = 0; V3 to = guess; for (int i = 0; i < 12; i++)
+        {
+            var p = OrbitPlan.Make(r, vel, new OrbitPlan.Goal { Peri = g.Peri, Apo = g.Apo, Normal = to, Near = g.Near, PlaneNear = g.PlaneNear }, lead + 5); V3 r1 = r, v1 = vel; double t1 = 0; if (p is { Burns.Count: > 0 }) { r1 = p.REnd; v1 = p.VEnd; t1 = p.Time; }
+            V3 n1 = M.Nrm(M.Cross(r1, v1)); double t = t1; for (int k = 0; k < 6; k++) { double a = LaunchAutopilot.Ahead(r1, Turning.Later(at, t), n1) - before; while (a < (lead + 10 + spare) / mean) a += 2 * Math.PI; t = t1 + a * mean + (fall > 0 ? fall : before * mean); }
+            to = OrbitPlan.Over(n, Turning.Later(at, t)); if (Math.Abs(t - when) < 1) break; when = t;
+        }
+        double turn = Math.Acos(Math.Clamp(M.Dot(n, to), -1, 1)); if (turn < best.turn) best = (to, when, turn);
+        }
+        return (best.to, best.when);
+    });
+    /// <summary>What an hour of waiting in orbit is worth (m/s): so much dearer a turn of the orbit is flown at once. And the longest it waits (s).</summary>
+    const double HourWorth = 5, LongestHold = 48 * 3600;
+    /// <summary>Sets the goal's plane over a place, and how long to wait before setting off (Hold). Turning an orbit is dear (36 degrees round Earth: 940 m/s), and the ground
+    /// turns every place whose latitude the orbit reaches under it twice a day for nothing: of all the times the ship comes round while it does, the one is taken that costs the
+    /// least, the wait counted too.</summary>
+    public static void Aim(Vessel v, V3 top, OrbitPlan.Goal g) => Turning.Stars(() =>
+    {
+        g.Hold = 0; var (to, first) = PlaneAt(v, top, g, 0, Spare); g.Normal = to; if (!Turning.InStars) return; V3 r = v.ToWorld(v.CoM), n = M.Nrm(M.Cross(r, v.Vel)), at = Turning.FromGround(top); double per = Kepler.Shape(r, v.Vel, PlanetBody.Mu).period; if (double.IsInfinity(per)) return;
+        double Price(V3 plane, double wait) => 2 * v.Vel.Len * Math.Sin(Math.Acos(Math.Clamp(M.Dot(n, plane), -1, 1)) / 2) + wait / 3600 * HourWorth; double best = Price(to, 0), most = Math.Min(LongestHold, 4 * Math.PI / Turning.Rate.Len);
+        double phase = LaunchAutopilot.Ahead(r, Turning.Later(at, first), n), t = first; for (int k = 1; k < 2000; k++)
+        {   // (it comes over the place again after once round, more or less what the place has gone on meanwhile)
+            t += per; for (int i = 0; i < 4; i++) t += Math.IEEERemainder(LaunchAutopilot.Ahead(r, Turning.Later(at, t), n) - phase - (t - first) / per * 2 * Math.PI, 2 * Math.PI) / (2 * Math.PI) * per;
+            if (t - first > most) break; V3 plane = OrbitPlan.Over(n, Turning.Later(at, t)); double c = Price(plane, t - first); if (c < best - 5) { best = c; g.Normal = plane; g.Hold = t - first; }
+        }
+    });
+    public static Verdict Look(Vessel v, Spot s, double have) => Turning.Stars(() => LookNow(v, s, have));
+    static Verdict LookNow(Vessel v, Spot s, double have)
     {
         if (AirlessPilot.Here) return AirlessPilot.Look(v, s, have);
         var res = new Verdict { Spot = s, Have = have }; Verdict No(string why) { res.Ok = false; res.Why = why; return res; }
@@ -101,9 +139,10 @@ public static class LandingSite
         var main = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs).ToList(); if (main.Count == 0) return No("THIS VESSEL HAS NO ENGINES");
         if (OrbitAutopilot.OnGround(v)) return No("IT STANDS ON THE GROUND: FLY INTO AN ORBIT FIRST");
         if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
-        V3 r = v.ToWorld(v.CoM), n = M.Nrm(M.Cross(r, v.Vel)), to = OrbitPlan.Over(n, s.Top); res.Turn = Math.Acos(Math.Clamp(M.Dot(n, to), -1, 1)); var el = OrbitPlan.Of(r, v.Vel);
+        V3 r = v.ToWorld(v.CoM), n = M.Nrm(M.Cross(r, v.Vel)); var el = OrbitPlan.Of(r, v.Vel);
         if (el.Ecc >= 1 || el.PeriAlt < LaunchAutopilot.AirTop) return No("IT IS NOT IN AN ORBIT");
-        bool asIs = el.PeriAlt > From && el.ApoAlt < To; res.Goal = new OrbitPlan.Goal { Peri = asIs ? el.PeriAlt : Best, Apo = asIs ? el.ApoAlt : Best, Normal = to, Near = asIs ? 8000 : 3000, PlaneNear = .006 };
+        bool asIs = el.PeriAlt > From && el.ApoAlt < To; res.Goal = new OrbitPlan.Goal { Peri = asIs ? el.PeriAlt : Best, Apo = asIs ? el.ApoAlt : Best, Near = asIs ? 8000 : 3000, PlaneNear = .006 };
+        Aim(v, s.Top, res.Goal); V3 to = res.Goal.Normal.Value; res.Turn = Math.Acos(Math.Clamp(M.Dot(n, to), -1, 1));
         double ve = main.Sum(e => e.D.ThrustVac) / main.Sum(e => e.D.MassFlow), turnDv = 2 * v.Vel.Len * Math.Sin(res.Turn / 2); res.DownDv = DownCost(v, v.Mass * Math.Exp(-turnDv / ve) * .93);
         res.Orbit = OrbitAutopilot.Look(v, res.Goal, have, res.DownDv); res.Dv = res.Orbit.Dv; double mEnd = v.Mass * Math.Exp(-res.Dv / ve); res.LeftKg = mEnd - v.Mass * Math.Exp(-have / ve);
         res.Twr = main.Where(e => e.D.IspSea >= .5 * e.D.IspVac).Sum(e => e.D.Thrust(VesselPhysics.BarAt(s.Top))) / (mEnd * VesselPhysics.SurfaceG(s.Top)); // (under Venus's 92 bar an engine has no thrust at all)

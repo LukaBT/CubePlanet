@@ -7,6 +7,8 @@ public static class Program
     public static int Terrain = World.TerrainLatest;
     /// <summary>--energy N: a new world's energy multiplier (0: the numbers of before); -1: what the start screen says, in benches 0.</summary>
     public static double Energy = -1;
+    /// <summary>--turns 0/1: do the bodies of a new world turn (none: they do, in benches they don't).</summary>
+    public static bool? Turns;
     /// <summary>--planet earth | mars | ... | universe | universe:star:planet: the planet of a new world (Universe.Find).</summary>
     public static PlanetDef PlanetArg;
     public static readonly List<string> Overrides = new(); public static bool SyncMesh, BenchEdits, EditSync, ForceDx, ForceVk, BenchLeave; public static double Hour = -1, Yaw, Pitch, Up, TurnAt = -1; // bench camera: --hour 18 --yaw 90 --pitch -20 // --syncmesh: mesh on the main thread (debug)
@@ -55,7 +57,7 @@ public static class Program
             if (args[i] == "--dockview") DockView = true; // with --playlaunch: after docking, a look at the docked rocket from its pod and aboard
             if (args[i] == "--demoroot") WorldSave.Root = args[i + 1]; // a bench's --world from another worlds folder
             if (args[i] == "--flyrocket") { FlyRocket = args[i + 1]; ShowRocket = true; }
-            if (args[i] == "--showui") ShowUi = args[i + 1]; if (args[i] == "--energy") Energy = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            if (args[i] == "--showui") ShowUi = args[i + 1]; if (args[i] == "--turns") { Turns = args[i + 1] != "0"; Turning.On = Turns.Value; } if (args[i] == "--energy") Energy = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             if (args[i] == "--world") WorldArg = args[i + 1];
             if (args[i] == "--startshot") StartShot = args[i + 1];
             if (args[i] == "--hour") double.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture, out Hour);

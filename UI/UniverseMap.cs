@@ -197,7 +197,7 @@ public static partial class UI
         }
         foreach (var v in Vessels.All)
         {
-            if (v.Count < 20 || v.Asleep) continue; V3 c = v.ToWorld(v.CoM); if (c.Len - World.R < World.HMAX + 64 || c.Len * unit * wide < 3 * S) continue; bool mine = Pilot.V == v || P.ride == v; MapPath(Way(c, v.Vel), mine ? 1.5 * S : S, cGood, mine ? .9 : .4);
+            if (v.Count < 20 || v.Asleep) continue; V3 c = v.ToWorld(v.CoM); if (c.Len - World.R < World.HMAX + 64 || c.Len * unit * wide < 3 * S) continue; bool mine = Pilot.V == v || P.ride == v; MapPath(Way(c, Turning.Seen(v)), mine ? 1.5 * S : S, cGood, mine ? .9 : .4);
             if (!mine && MapAt(Orrery.ToStar(c), out double x, out double y, out _)) { MapDisc(x, y, 2 * S, cGood.R, cGood.G, cGood.B, 1); GText(v.Name.ToUpperInvariant(), x, y, cGood, .8); }
         }
     }
@@ -297,12 +297,13 @@ public static partial class UI
         var s = new FcBox("SIZE AND PULL (LIFE-SIZE IN BRACKETS)"); l.Add(s);
         s.Row("RADIUS", MBoth(d.GameRadius / 1000, d.Scale)).Row("MASS", $"{(d.Mass < .001 ? d.Mass.ToString("0.0E0", IC) : MNum(d.Mass, "0.000"))} EARTHS").Row("DENSITY", $"{MNum(d.Density / 1000)} T/M3").Row("GRAVITY", $"{MNum(d.Gravity, thin)} M/S2 ({MNum(d.Gravity / PlanetBody.G0, thin)} G)").Row("TO ESCAPE IT", $"{N0(esc)} M/S ({MNum(esc * K / 1000)} KM/S)").Row("LOWEST ORBIT", $"{N0(esc / Math.Sqrt(2))} M/S")
             ; if (!d.NoGround) s.Row("IRON IN IT", $"{MNum(d.Iron * 100, "0")}%");
+        var w = new FcBox("DAY, YEAR AND WAY ROUND"); l.Add(w);
+        if (d.IsMoon) w.Row("DAY, NOON TO NOON", Turning.DayText(d)).Row("ROUND", b.Planet.Label).Row("DISTANCE", MBoth(d.Round.GameKm, d.Scale)).Row("ONCE ROUND IN", $"{FlightData.Time(d.Round.GameMonth)} ({MNum(d.Round.GameMonth * K / 86400)} DAYS)").Row("OVAL / TILT", $"{MNum(d.Round.Oval, "0.000")} / {MNum(d.Round.Tilt, "0.0")} DEG").Note("ALWAYS THE SAME SIDE TO ITS PLANET");
+        else w.Row("DAY, NOON TO NOON", Turning.DayText(d)).Row("YEAR", Turning.YearText(d)).Row("FROM ITS STAR", $"{MNum(d.Distance, "0.000")} AU").Row("IN THE GAME", $"{d.GameDistanceKm.ToString("N0", IC)} KM").Row("LIFE-SIZE: TURNS IN / YEAR", $"{MNum(d.TurnHours, "0.0")} HOURS / {N0(d.YearHours / 24)} DAYS").Row("OVAL / AXIS LEANS", $"{MNum(d.Oval, "0.000")} / {MNum(d.Tilt, "0.0")} DEG");
+        if (!startScreen && !Turning.On && d.Name == World.Planet.Name) w.Note($"IN THIS OLDER WORLD THE SUN GOES ROUND IN {Settings.SET.day / 60:0.#} MIN (SETTINGS)");
+        w.Row("SUNLIGHT", $"{N0(d.Sunlight)} W/M2 ({MNum(d.Sunlight / PlanetDef.EarthSun)} X EARTH'S)");
         MapMade(l, d);
         var so = new FcBox("SPHERE OF INFLUENCE (SOI)"); l.Add(so); so.Row("RADIUS", MBoth(d.GameReachKm, d.Scale), cWarn).Row("", d.GameReachKm * 1000 < d.GameRadius * 3 ? d.IsMoon && d.Shape == MoonShape.Rock ? "VERY SMALL: 2 KM ARE TAKEN" : "VERY SMALL: 3 RADII ARE TAKEN" : $"{N0(d.GameReachKm * 1000 / d.GameRadius)} TIMES ITS RADIUS").Note($"OUTSIDE IT YOU ORBIT {(b.Planet != null ? b.Planet.Label : StarName(mStar))}");
-        var w = new FcBox("ITS WAY ROUND"); l.Add(w);
-        if (d.IsMoon) w.Row("ROUND", b.Planet.Label).Row("DISTANCE", MBoth(d.Round.GameKm, d.Scale)).Row("ONCE ROUND IN", $"{FlightData.Time(d.Round.GameMonth)} ({MNum(d.Round.GameMonth * K / 86400)} DAYS)").Row("OVAL / TILT", $"{MNum(d.Round.Oval, "0.000")} / {MNum(d.Round.Tilt, "0.0")} DEG").Note("ALWAYS THE SAME SIDE TO ITS PLANET");
-        else w.Row("FROM ITS STAR", $"{MNum(d.Distance, "0.000")} AU").Row("IN THE GAME", $"{d.GameDistanceKm.ToString("N0", IC)} KM").Row("YEAR", $"{FlightData.Time(d.GameYear)} ({N0(d.YearHours / 24)} DAYS)").Row("DAY", d.Locked ? "ONE SIDE ALWAYS TO ITS STAR" : $"{MNum(d.Day, "0.0")} HOURS LIFE-SIZE").Row("OVAL / AXIS LEANS", $"{MNum(d.Oval, "0.000")} / {MNum(d.Tilt, "0.0")} DEG");
-        w.Row("SUNLIGHT", $"{N0(d.Sunlight)} W/M2 ({MNum(d.Sunlight / PlanetDef.EarthSun)} X EARTH'S)");
         if (d.Kind != PlanetKind.Gas)
         {
             bool air = d.Bar >= 1e-4; var c = new FcBox("ITS SURFACE"); l.Add(c); c.Row("WARMTH, ON AVERAGE", $"{MNum(d.Temp - 273.15, "0")} C").Row("AIR", d.AirText.ToUpperInvariant(), air ? null : cBad);

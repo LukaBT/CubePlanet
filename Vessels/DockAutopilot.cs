@@ -48,7 +48,8 @@ public static class DockAutopilot
         double Kg(string id) => own.Where(p => p.Id == id).Sum(p => p.Kg); double f = Kg(e.D.Fuel), kg = e.D.Mix > 0 ? Math.Min(f * (1 + e.D.Mix), Kg(e.D.Oxidizer) * (1 + e.D.Mix) / e.D.Mix) : f; return e.D.IspVac * VesselPart.G0 * Math.Log(mass / Math.Max(1, mass - kg));
     }
     /// <summary>The first thing in the way that no flying changes (null: nothing).</summary>
-    public static string Cant(Vessel v, Vessel t, FlightData fd)
+    public static string Cant(Vessel v, Vessel t, FlightData fd) => Turning.Stars(() => CantNow(v, t, fd));
+    static string CantNow(Vessel v, Vessel t, FlightData fd)
     {
         if (t == null || t == v || !Vessels.All.Contains(t)) return "PICK A VESSEL FIRST"; if (fd.CanSplit || Bearings.Of(v) != null) return "UNDOCK FIRST (ENGINES PAGE, OR KEY U)";
         var mine = VesselDocking.Ports(v).Where(q => !VesselDocking.Docked(v, q.X, q.Y, q.Z, q.N)).ToList(); if (VesselDocking.Ports(v).FirstOrDefault() is not { } first) return "THIS SHIP HAS NO DOCKING PORT"; if (mine.Count == 0) return "THIS SHIP'S DOCKING PORT IS TAKEN";
@@ -61,20 +62,23 @@ public static class DockAutopilot
     }
     static bool Close(Vessel v, Vessel t) { V3 d = t.ToWorld(t.CoM) - v.ToWorld(v.CoM); return d.Len < NearBy && (t.Vel - v.Vel).Len < NearSpeed; }
     /// <summary>Is the pad under the target's orbit, and that a round low one: then the launch autopilot's own mission, timed from the pad, is the cheapest.</summary>
-    static bool StraightUp(Vessel v, Vessel t)
+    internal static bool StraightUp(Vessel v, Vessel t)
     {
-        V3 r = v.ToWorld(v.CoM); var el = OrbitPlan.Of(t.ToWorld(t.CoM), t.Vel); return Math.Abs(M.Dot(M.Nrm(r), el.Normal)) < .009 && el.Ecc < .005 && el.PeriAlt > LaunchAutopilot.ParkAlt + 1000 && el.ApoAlt < 160000;
+        V3 r = v.ToWorld(v.CoM); var el = OrbitPlan.Of(t.ToWorld(t.CoM), t.Vel); if (Turning.InStars) { double turn = 2 * Math.PI / Turning.Rate.Len; for (int i = 1; i < 8; i++) if (Math.Abs(M.Dot(M.Nrm(Turning.Later(r, turn * i / 8)), el.Normal)) > .009) return false; } // (the ground turns the pad out from under it while it waits)
+        return Math.Abs(M.Dot(M.Nrm(r), el.Normal)) < .009 && el.Ecc < .005 && el.PeriAlt > LaunchAutopilot.ParkAlt + 1000 && el.ApoAlt < 160000;
     }
     /// <summary>The state the search for a way needs, so that it can run beside the game.</summary>
     public readonly record struct Ask(V3 R, V3 V, V3 Rt, V3 Vt, double Lead);
-    public static Ask AskOf(Vessel v, Vessel t)
+    public static Ask AskOf(Vessel v, Vessel t) => Turning.Stars(() => AskNow(v, t));
+    static Ask AskNow(Vessel v, Vessel t)
     {
         V3 rt = t.ToWorld(t.CoM), r = v.ToWorld(v.CoM), w = v.Vel; double lead = OrbitAutopilot.Lead(v) + 20; if (!OrbitAutopilot.OnGround(v)) return new(r, w, rt, t.Vel, lead);
-        var (a, b) = LaunchAutopilot.AfterClimb(r, new OrbitPlan.Goal { Peri = LaunchAutopilot.GhostAlt, Apo = LaunchAutopilot.GhostAlt, Normal = M.Nrm(M.Cross(rt, t.Vel)) }); var (c, d) = Kepler.Propagate(rt, t.Vel, Mu, 700); return new(a, b, c, d, lead);
+        var up = new OrbitPlan.Goal { Peri = LaunchAutopilot.GhostAlt, Apo = LaunchAutopilot.GhostAlt, Normal = M.Nrm(M.Cross(rt, t.Vel)) }; double hold = LaunchAutopilot.PlaneWait(r, up); var (a, b) = LaunchAutopilot.AfterClimb(Turning.Later(r, hold), up); var (c, d) = Kepler.Propagate(rt, t.Vel, Mu, 700 + hold); return new(a, b, c, d, lead);
     }
     public static MeetPlan.Way Find(Ask a, bool direct = false) => MeetPlan.Solve(a.R, a.V, a.Rt, a.Vt, a.Lead, direct);
     /// <summary>Whether v can get to t and dock. way: what <see cref="Find"/> found (null: searched now; searched: there is none).</summary>
-    public static Verdict Look(Vessel v, Vessel t, FlightData fd, MeetPlan.Way way = null, bool searched = false)
+    public static Verdict Look(Vessel v, Vessel t, FlightData fd, MeetPlan.Way way = null, bool searched = false) => Turning.Stars(() => LookNow(v, t, fd, way, searched));
+    static Verdict LookNow(Vessel v, Vessel t, FlightData fd, MeetPlan.Way way, bool searched)
     {
         double have = fd.Dv; var res = new Verdict { Have = have }; Verdict No(string why) { res.Ok = false; res.Why = why; return res; }
         if (Cant(v, t, fd) is { } no) return No(no); V3 r = v.ToWorld(v.CoM), rt = t.ToWorld(t.CoM); res.FromPad = OrbitAutopilot.OnGround(v); res.Thrusters = ThrusterSpeed(v, fd, res.FromPad && fd.Stages.Count > 1 ? fd.Stages.Last().Mass : 0); res.Distance = (rt - r).Len; res.Speed = (t.Vel - v.Vel).Len;
@@ -97,7 +101,8 @@ public static class DockAutopilot
 
     // ---------- flying ----------
     /// <summary>Flies v to t and docks it there (port: at that port of t's). way: the one found before, flown if it still starts late enough.</summary>
-    public static bool Start(Vessel v, Vessel t, (int x, int y, int z)? port, out string why)
+    public static bool Start(Vessel v, Vessel t, (int x, int y, int z)? port, out string why) { string w = null; bool ok = Turning.Stars(() => StartNow(v, t, port, out w)); why = w; return ok; }
+    static bool StartNow(Vessel v, Vessel t, (int x, int y, int z)? port, out string why)
     {
         Stop(v); V = v; Target = t; Port = port; Clock = PhaseClock = 0; Log.Clear(); State = ""; Way = null; Meet = null; orbits = 0; v.HoldSpin = false;
         if (OrbitAutopilot.OnGround(v))
@@ -156,7 +161,8 @@ public static class DockAutopilot
     /// <summary>The velocity that takes it from here to where it meets the target (null: no path any more).</summary>
     static V3? Toward(V3 r, V3 vel) { var (at, _) = MeetPlan.AimAt(Target.ToWorld(Target.CoM), Target.Vel, arriveAt - Clock); V3 n = M.Nrm(M.Cross(r, vel)); return MeetPlan.Between(r, MeetPlan.Into(at, n), arriveAt - Clock, n)?.v1; }
 
-    public static void Step(double dt)
+    public static void Step(double dt) { if (V != null) Turning.Stars(() => StepNow(dt)); }
+    static void StepNow(double dt)
     {
         if (V == null) return; Clock += dt; var v = V;
         if (Phase == Near)

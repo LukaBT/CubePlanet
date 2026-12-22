@@ -150,7 +150,7 @@ public static partial class SelfTest
             // an hour on one orbit: the station and the player 8 m ahead of it on the same circle
             Vessels.Clear(); (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(), 0); Vessels.Remove(sh);
             V3 cs = st.ToWorld(st.CoM), axis = M.Nrm(M.Cross(cs, st.Vel)); double ang = 8 / cs.Len;
-            P.on = true; P.fly = false; P.core = false; P.space = true; P.rail = null; P.p = M.Rot(cs, axis, ang); P.vel = M.Rot(st.Vel, axis, ang);
+            P.on = true; P.fly = false; P.core = false; P.space = true; P.rail = null; P.p = M.Rot(cs, axis, ang); P.vel = Turning.Against(P.p, M.Rot(Turning.Seen(st), axis, ang));
             V3 pp0 = P.p, pv0 = P.vel, sp0 = cs, sv0 = st.Vel; double d0 = (P.p - cs).Len, dDev = 0;
             for (double t = 0; t < 3600 - 1e-9; t += .05)
             {
@@ -515,7 +515,7 @@ public static partial class SelfTest
         var mesh = VesselMesh.Build(v);
         Check(mesh.Count > 20 && mesh.Count < 9 * 6 + 20, $"vessel mesh: {mesh.Count} quads (hidden faces between touching cubes left out)");
         // ---- save, clear, load: the same vessel
-        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_vessels"); if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_vessels_" + Environment.ProcessId); if (Directory.Exists(dir)) Directory.Delete(dir, true);
         string Dump(Vessel q) => string.Join(";", q.Cells().OrderBy(c => (c.x, c.y, c.z)).Select(c => $"{c.x},{c.y},{c.z}:{c.id}/{c.state}")) + $"|{q.Mass:0.###}|{q.Pos}|{q.Ex}{q.Ey}{q.Ez}|{q.Name}";
         string before = Dump(v); int vid = v.Id;
         WorldSave.SaveTo(dir, "vessels");

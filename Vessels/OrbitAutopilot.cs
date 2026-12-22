@@ -10,10 +10,10 @@ namespace CubePlanet;
 /// </summary>
 public static class OrbitAutopilot
 {
-    public const int Leaving = 0, Wait = 1, Burning = 2, Done = 3, Failed = 4;
-    static readonly string[] names = { "LEAVING", "COASTING TO THE BURN", "BURNING", "IN THE ORBIT ASKED FOR", "FAILED" };
+    public const int Leaving = 0, Wait = 1, Burning = 2, Done = 3, Failed = 4, Holding = 5;
+    static readonly string[] names = { "LEAVING", "COASTING TO THE BURN", "BURNING", "IN THE ORBIT ASKED FOR", "FAILED", "WAITING FOR THE GROUND TO TURN" };
     public static Vessel V; public static int Phase = Done; public static double Clock, PhaseClock; public static string State = ""; public static readonly List<string> Log = new();
-    public static OrbitPlan.Goal Goal; public static OrbitPlan.Plan Plan; static double planAt; static int burnsDone, rescues; static double least; static Separation leave;
+    public static OrbitPlan.Goal Goal; public static OrbitPlan.Plan Plan; static double planAt; static int burnsDone, rescues, overs; static double holdTill; static int holds; static double least; static Separation leave;
     /// <summary>Where it lands after (null: it stays in the orbit).</summary>
     public static V3? ThenLand;
     /// <summary>The vessel whose pad it lands on after (ThenLand: where that pad was when it was picked), or null.</summary>
@@ -21,7 +21,7 @@ public static class OrbitAutopilot
     static double Mu => VesselPhysics.RailMu;
 
     /// <summary>The longest tick (s): long while it only coasts, short while it turns and burns.</summary>
-    public static double MaxDt => V == null ? double.PositiveInfinity : Phase == Wait && Next is { } b ? Math.Clamp((b - Clock - Lead(V)) / 2, .1, 60) : .1;
+    public static double MaxDt => V == null ? double.PositiveInfinity : Phase == Holding ? Math.Clamp((holdTill - Clock) / 2, .1, 60) : Phase == Wait && Next is { } b ? Math.Clamp((b - Clock - Lead(V)) / 2, .1, 60) : .1;
     /// <summary>The clock when the next burn starts (null: none).</summary>
     public static double? Next => Plan is { Burns.Count: > 0 } && Phase == Wait ? planAt + Plan.Burns[0].T - BurnTime(V, Plan.Burns[0].Dv.Len) / 2 : null;
     /// <summary>How long before a burn it starts turning to it (s).</summary>
@@ -38,9 +38,10 @@ public static class OrbitAutopilot
     // ---------- can it? ----------
     public sealed class Verdict { public bool Ok; public string Why = ""; public OrbitPlan.Plan Plan; public double Dv, Have, Time, LongestBurn; public bool FromPad; public double Left => Have - Dv; }
     /// <summary>Is it standing on the ground (or barely off it)?</summary>
-    public static bool OnGround(Vessel v) => v.Asleep || v.ToWorld(v.CoM).Len - R < 5000 && v.Vel.Len < Math.Min(50, .4 * Math.Sqrt(PlanetBody.Mu / R)); // (round a small moon an orbit itself goes slower than 50 m/s: Enceladus 37, Psyche 29)
+    public static bool OnGround(Vessel v) => v.Asleep || v.ToWorld(v.CoM).Len - R < 5000 && Turning.OverGround(v).Len < Math.Min(50, .4 * Math.Sqrt(PlanetBody.Mu / R)); // (round a small moon an orbit itself goes slower than 50 m/s: Enceladus 37, Psyche 29)
     /// <summary>Whether v can reach an orbit, with the reason when not. have: the speed its tanks give (m/s); extra: more it needs after (a landing).</summary>
-    public static Verdict Look(Vessel v, OrbitPlan.Goal g, double have, double extra = 0)
+    public static Verdict Look(Vessel v, OrbitPlan.Goal g, double have, double extra = 0) => Turning.Stars(() => LookNow(v, g, have, extra));
+    static Verdict LookNow(Vessel v, OrbitPlan.Goal g, double have, double extra)
     {
         var res = new Verdict { Have = have }; Verdict No(string why) { res.Ok = false; res.Why = why; return res; }
         if (g.Apo < g.Peri - 1) return No("THE HIGHEST POINT IS UNDER THE LOWEST");
@@ -51,7 +52,7 @@ public static class OrbitAutopilot
         if (OnGround(v))
         {   // from the ground: the climb costs about 1.7 times the speed round the planet at its surface (measured: the tanker's 2,800 and the cargo
             // Starship's 2,900 m/s)
-            res.FromPad = true; double climb = (AirlessPilot.Here ? 1.35 : 1.7) * Math.Sqrt(Mu / R); /* (no air to climb out of) */ var (gr, gv) = LaunchAutopilot.AfterClimb(r, g); var pl = OrbitPlan.Make(gr, gv, g, 60);
+            res.FromPad = true; double climb = (AirlessPilot.Here ? 1.35 : 1.7) * Math.Sqrt(Mu / R); /* (no air to climb out of) */ var (gr, gv) = LaunchAutopilot.AfterClimb(Turning.Later(r, LaunchAutopilot.PlaneWait(r, g)), g); var pl = OrbitPlan.Make(gr, gv, g, 60);
             if (pl == null) return No("NO WAY THERE THAT KEEPS OUT OF THE AIR");
             res.Plan = pl; res.Dv = climb + pl.Dv + extra; res.Time = 700 + pl.Time; double tw = LaunchAutopilot.ThrustToWeight(v).full;
             if (tw < 1.05) return No($"TOO HEAVY TO LIFT OFF: THRUST TO WEIGHT {tw:0.00}");
@@ -78,14 +79,16 @@ public static class OrbitAutopilot
     // ---------- flying ----------
     /// <summary>Flies v to the orbit (from the ground: the launch autopilot first). land: where it comes down after.</summary>
     /// <param name="left">It has left the vessel it undocked from already (loaded again: leaving twice took 4 m/s of its thrusters' propellant).</param>
-    public static bool Start(Vessel v, OrbitPlan.Goal g, out string why, V3? land = null, bool left = false, Vessel ship = null)
+    public static bool Start(Vessel v, OrbitPlan.Goal g, out string why, V3? land = null, bool left = false, Vessel ship = null) { string w = null; bool ok = Turning.Stars(() => StartNow(v, g, out w, land, left, ship)); why = w; return ok; }
+    static bool StartNow(Vessel v, OrbitPlan.Goal g, out string why, V3? land, bool left, Vessel ship)
     {
         DockAutopilot.Yield(v); if (OnGround(v)) return LaunchAutopilot.StartToOrbit(v, g, out why);
         if (LaunchAutopilot.V == v) LaunchAutopilot.Abort();
         if (LandingAutopilot.V == v) LandingAutopilot.Abort();
         if (VesselDocking.Assist == v) VesselDocking.StopAssist();
-        V = v; Goal = g; ThenLand = land; ThenShip = land != null ? ship : null; Clock = 0; burnsDone = rescues = 0; Log.Clear(); Plan = null; v.Sas = true; v.HoldSpin = false; if (Flow(v) <= 0) VesselSplit.Light(v); v.Throttle = 0;
+        V = v; Goal = g; ThenLand = land; ThenShip = land != null ? ship : null; Clock = 0; burnsDone = rescues = overs = holds = 0; holdTill = land != null ? g.Hold : 0; g.Hold = 0; Log.Clear(); Plan = null; v.Sas = true; v.HoldSpin = false; if (Flow(v) <= 0) VesselSplit.Light(v); v.Throttle = 0;
         leave = left ? null : Separation.For(v); if (leave != null) { Go(Leaving); why = "Orbit autopilot: first away from " + leave.Away.Name; return true; }
+        if (holdTill > 0) { Go(Holding); why = $"Orbit autopilot: down in {FlightData.Time(holdTill).ToLowerInvariant()}, when the ground has turned the place under its orbit (time warp: . and ,)"; return true; }
         if (!Replan()) { why = State; return false; }
         why = V == null ? land != null ? LandingAutopilot.V == v || AirlessPilot.V == v ? "Landing autopilot on (time warp: . and ,)" : State : "It is in that orbit already" : "Orbit autopilot on (time warp: . and ,)"; return true;
     }
@@ -113,17 +116,29 @@ public static class OrbitAutopilot
         if (p.Burns.Count == 0 || p.Dv < .9 || burnsDone >= 30) { Finish(); return true; }
         Note($"{p.Burns.Count} burn{(p.Burns.Count == 1 ? "" : "s")} to go, {p.Dv:0.0} m/s: {p.Burns[0].What.ToLowerInvariant()} in {p.Burns[0].T:0} s, {p.Burns[0].Dv.Len:0.0} m/s; now {Shape(v)}"); Go(Wait); return true;
     }
+    /// <summary>On to the orbit over the place, now or when the ground has turned it nearer.</summary>
+    static void Over(V3 place) { LandingSite.Aim(V, place, Goal); double hold = Goal.Hold; Goal.Hold = 0; if (hold > 0 && holds++ < 3) { holdTill = Clock + hold; Go(Holding); } else Replan(); }
     static void Finish()
     {
         var v = V; Quiet(v); Note($"there: {Shape(v)}; {LaunchAutopilot.DvLeft(v):0} m/s left"); Go(Done); State = names[Done] + ": " + Shape(v); V = null; Plan = null;
-        if (ThenLand is not { } at) return; ThenLand = null; var ship = ThenShip; ThenShip = null;
+        if (ThenLand is not { } at) return;
+        // (the place goes on round with the ground: is it still under this orbit when the ship comes down?)
+        if (Turning.InStars && overs++ < 3 && LandingSite.PlaneOver(v, at, Goal, 0) is var under && Math.Acos(Math.Clamp(M.Dot(M.Nrm(M.Cross(v.ToWorld(v.CoM), v.Vel)), under), -1, 1)) > Goal.PlaneNear * 1.5)
+        { V = v; Note($"the ground has turned on: the orbit over the place again ({Math.Acos(Math.Clamp(M.Dot(M.Nrm(M.Cross(v.ToWorld(v.CoM), v.Vel)), under), -1, 1)) * 180 / Math.PI:0.0} degrees off)"); Over(at); return; }
+        ThenLand = null; var ship = ThenShip; ThenShip = null;
         if (ship != null && Vessels.All.Contains(ship) ? LandingAutopilot.StartOnShip(v, ship, out string why) : LandingAutopilot.StartAt(v, at, out why)) Note("the landing autopilot takes over"); else { Note("no landing: " + why); State = "NO LANDING: " + why; Phase = Failed; }
     }
-    public static void Step(double dt)
+    public static void Step(double dt) { if (V != null) Turning.Stars(() => StepNow(dt)); }
+    static void StepNow(double dt)
     {
         if (V == null) return; if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; } LaunchAutopilot.Thrifty = true;
         var v = V; Clock += dt; V3 r = v.ToWorld(v.CoM), vel = v.Vel;
-        if (Phase == Leaving) { if (leave.Step(dt, Note)) { leave = null; Replan(); } else State = "LEAVING: " + leave.State; return; }
+        if (Phase == Leaving) { if (leave.Step(dt, Note)) { leave = null; if (Clock < holdTill) Go(Holding); else Replan(); } else State = "LEAVING: " + leave.State; return; }
+        if (Phase == Holding)
+        {
+            Quiet(v); State = $"THE GROUND TURNS THE PLACE UNDER ITS ORBIT: {FlightData.Time(Math.Max(0, holdTill - Clock))}"; if (Clock < holdTill) return; holdTill = 0;
+            if (ThenLand is { } spot) Over(spot); else Replan(); return;
+        }
         // its stage empty: the next one
         var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
         if (lit.Count == 0 || lit.All(e => e.Out))
@@ -156,12 +171,12 @@ public static class OrbitAutopilot
     static V3 Vec(JsonNode n) => n is JsonArray a ? new V3((double)a[0], (double)a[1], (double)a[2]) : new V3();
     public static JsonObject GoalJson(OrbitPlan.Goal g) => new() { ["peri"] = g.Peri, ["apo"] = g.Apo, ["inc"] = g.Inc, ["node"] = g.Node, ["near"] = g.Near, ["plane_near"] = g.PlaneNear, ["normal"] = g.Normal is { } n ? Vec(n) : null };
     public static OrbitPlan.Goal GoalFrom(JsonNode j) => j is not JsonObject o ? null : new OrbitPlan.Goal { Peri = (double)o["peri"], Apo = (double)o["apo"], Inc = (double?)o["inc"], Node = (double?)o["node"], Near = (double?)o["near"] ?? OrbitPlan.HeightOk, PlaneNear = (double?)o["plane_near"] ?? OrbitPlan.PlaneOk, Normal = o["normal"] is JsonArray ? Vec(o["normal"]) : null };
-    public static JsonObject Save() => V == null ? null : new JsonObject { ["vessel"] = V.Id, ["goal"] = GoalJson(Goal), ["land"] = ThenLand is { } l ? Vec(l) : null, ["ship"] = ThenShip?.Id, ["left"] = leave == null };
+    public static JsonObject Save() => V == null ? null : new JsonObject { ["vessel"] = V.Id, ["goal"] = GoalJson(Goal), ["land"] = ThenLand is { } l ? Vec(l) : null, ["ship"] = ThenShip?.Id, ["left"] = leave == null, ["hold"] = holdTill > Clock ? holdTill - Clock : null };
     /// <summary>Planned again from where the vessel is.</summary>
     public static void Load(JsonObject j)
     {
         Abort(); Log.Clear(); if (j == null || Vessels.All.FirstOrDefault(o => o.Id == (int)j["vessel"]) is not { } v || GoalFrom(j["goal"]) is not { } g) return;
-        Start(v, g, out _, j["land"] is JsonArray ? Vec(j["land"]) : null, (bool?)j["left"] ?? false, j["ship"] is JsonNode sh ? Vessels.ById((int)sh) : null);
+        g.Hold = (double?)j["hold"] ?? 0; Start(v, g, out _, j["land"] is JsonArray ? Vec(j["land"]) : null, (bool?)j["left"] ?? false, j["ship"] is JsonNode sh ? Vessels.ById((int)sh) : null);
     }
     public static string HudLine() => V == null ? Phase == Failed && Log.Count > 0 ? "\nORBIT AUTOPILOT " + State : null : $"\nORBIT AUTOPILOT ({V.Name.ToUpperInvariant()}): {(Phase == Leaving ? "" : names[Phase] + "  ")}{State}";
 }

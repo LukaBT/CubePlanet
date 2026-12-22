@@ -7,7 +7,7 @@ public sealed class BedBehavior : BlockBehavior
     public override bool OnUse(BlockPos p, int id, int state)
     {
         double h = LocalHour();
-        if (h >= 19 || h < 6) { SetHour(7); UI.Note("You slept until the morning", 3); }
+        if (h >= 19 || h < 6) { SetHour(7, true); UI.Note("You slept until the morning", 3); }
         else UI.Note("You can only sleep at night", 2);
         return true;
     }

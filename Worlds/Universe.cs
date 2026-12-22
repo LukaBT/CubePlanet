@@ -209,8 +209,8 @@ public static class Universe
     // ---------- the Sun's, as they are
     static readonly PlanetDef[] SunPlanets =
     {
-        new() { Name = "Mercury", Distance = .387, Oval = .2056, Mass = .0553, Iron = .7, Water = 0, Air = 0, Day = 4222.6, Tilt = .03 },
-        new() { Name = "Venus", Distance = .723, Oval = .0068, Mass = .815, Iron = .31, Water = 0, Air = 92, Day = 2802, Tilt = 177.4 },
+        new() { Name = "Mercury", Distance = .387, Oval = .2056, Mass = .0553, Iron = .7, Water = 0, Air = 0, Day = 4222.6, Spin = 1407.6, Tilt = .03 },
+        new() { Name = "Venus", Distance = .723, Oval = .0068, Mass = .815, Iron = .31, Water = 0, Air = 92, Day = 2802, Spin = 5832.5, Tilt = 177.4 },
         new(),
         new() { Name = "Mars", Distance = 1.524, Oval = .0934, Mass = .1074, Iron = .24, Water = .001, Air = .006, Day = 24.66, Tilt = 25.19 },
         new() { Name = "Jupiter", Distance = 5.203, Oval = .0489, Kind = PlanetKind.Gas, Mass = 317.8, Water = 0, Air = 0, Day = 9.93, Tilt = 3.13 },

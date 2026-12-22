@@ -10,23 +10,35 @@ public static class Sky
     public static V3 SUN = new(1, 0, 0); public static double SUNA, Day;
     /// <summary>The universe's clock when Day was 0 (life-size hours); how far the sun would have gone round while the sky stood still over the air (the rings' days go on).</summary>
     public static double Epoch, Lost;
+    /// <summary>A world that turns and keeps one side to its sun: which side (radians its ground lies ahead of its clock). 0 for all others.</summary>
+    public static double Ahead;
     public static void SetTilt(double v) => Orrery.Tilt = v * PI / 180;
     /// <summary>How far out into space a place is (0: on the ground and in its air, 1: over it): there the sky stands still and the clock is the ships'.</summary>
     public static double Out(double r) { if (World.Void) return 1; double top = LaunchAutopilot.AirTop; return M.Sm(top * .5, top, r - World.R); }
     /// <summary>Time goes on: by so much of a day down here, by the ships' seconds (time warp included; Coast) out there. (A planet that keeps one side to its
     /// sun: the sun stands still, the stars and the year go on.)</summary>
-    public static void Pass(double days, double space = 0) { Space = space; double d = days * (1 - space); Day += d; if (!World.Planet.Locked) SUNA += d * 2 * Math.PI; Lost += days * space * 2 * Math.PI; }
+    public static void Pass(double days, double space = 0) { Space = space; if (Turning.On) { Lost += days * 2 * Math.PI; return; } /* (one that turns goes by the ships' clock: Coast. Only the rings' own day goes on by the settings') */ double d = days * (1 - space); Day += d; if (!World.Planet.Locked) SUNA += d * 2 * Math.PI; Lost += days * space * 2 * Math.PI; }
     /// <summary>How far out the player is (Out), for the ships' steps: each takes the clock on with it.</summary>
     public static double Space;
-    public static void Coast(double seconds) { if (Space > 0) Orrery.Coast(seconds * Space); }
+    public static void Coast(double seconds) { if (Turning.On) { if (seconds > 0) Orrery.Coast(seconds); return; } if (Space > 0) Orrery.Coast(seconds * Space); }
     /// <summary>Is the sun seen from world point p, the planet not in the way (its shadow is the cylinder behind it)?</summary>
     public static bool Sunlit(V3 p) { if (Orrery.AtStar || World.Rock) return true; /* (a loose moon's own blocks throw its shadow) */ double b = M.Dot(p, SUN); return b > 0 || (p - SUN * b).Len > World.R; }
     public static void SunVec() => Orrery.Season();
     /// <summary>The sun turned to an angle (on a moon: by the clock going on, or back, to when it stands there).</summary>
-    public static void SetSun(double a) { if (Orrery.AtStar) return; if (!World.Planet.IsMoon) { SUNA = a; SunVec(); return; } SunVec(); for (int i = 0; i < 12; i++) { double off = Math.IEEERemainder(a - SUNA, 2 * Math.PI); Day += off / (2 * Math.PI); SunVec(); if (Math.Abs(off) < 1e-9) break; } }
+    /// <param name="on">Only by the clock going on (one slept), never back.</param>
+    public static void SetSun(double a, bool on = false)
+    {
+        if (Orrery.AtStar) return; if (Turning.On) { TurnTo(a, on); return; } if (!World.Planet.IsMoon) { SUNA = a; SunVec(); return; } SunVec(); for (int i = 0; i < 12; i++) { double off = Math.IEEERemainder(a - SUNA, 2 * Math.PI); Day += off / (2 * Math.PI); SunVec(); if (Math.Abs(off) < 1e-9) break; }
+    }
+    /// <summary>A world that turns: the clock to when the sun stands there (where it keeps one side to its sun, that side turned to it instead).</summary>
+    static void TurnTo(double a, bool on)
+    {
+        SunVec(); double day = Turning.SunDay(World.Planet) / World.Planet.GameDay * World.Planet.TurnHours / World.Planet.Day; if (double.IsInfinity(day)) { Ahead += a - SUNA; SunVec(); return; } double back = Math.Cos((World.Planet.Round?.Planet ?? World.Planet).Tilt * PI / 180) > 0 && World.Planet.TurnHours > (World.Planet.Round?.Planet ?? World.Planet).YearHours ? -1 : 1;
+        for (int i = 0; i < 40; i++) { double off = Math.IEEERemainder(a - SUNA, 2 * Math.PI) * back; if (on && i == 0 && off < 0) off += 2 * Math.PI; Day += off / (2 * Math.PI) * day; SunVec(); if (Math.Abs(off) < 1e-9) break; }
+    }
     internal static double NoonAng() { double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); if (r == 0) r = 1; V3 g = new(C.x / r, C.y / r, C.z / r); return Math.Atan2(g.Z, g.X); }
     public static double LocalHour() { double h = 12 + ((SUNA - NoonAng()) / (2 * PI)) * 24; return ((h % 24) + 24) % 24; }
-    public static void SetHour(double h) { SetSun(NoonAng() + (h - 12) / 24 * 2 * PI); }
+    public static void SetHour(double h, bool on = false) { SetSun(NoonAng() + (h - 12) / 24 * 2 * PI, on); }
 
     // ambient (non-interactive) atmosphere constants: a fixed clear day with a few clouds and a light breeze (weather system is not part of this port)
     internal const double CLOUD_COV = .28, OVERCAST = .1, WIND = .15, SEA = .12, WIND_DIR_DEG = 60;

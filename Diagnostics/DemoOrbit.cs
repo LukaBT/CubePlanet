@@ -60,7 +60,7 @@ public static partial class DemoWorld
         foreach (var v in new[] { st, sh })
         {   // circular orbit at its centre of mass
             V3 c = v.ToWorld(v.CoM); double r = c.Len; V3 rh = c / r, t = M.Nrm(along - rh * M.Dot(along, rh));
-            v.Vel = t * Math.Sqrt(gm / r);
+            v.Vel = Turning.Against(c, t * Math.Sqrt(gm / r)); v.AngVel = Turning.W * -1; // (still among the stars)
         }
         return (st, sh);
     }

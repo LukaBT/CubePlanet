@@ -36,7 +36,7 @@ public sealed class Vessel
     /// <summary>The seated player (body + everything carried), counted at the seat's cell.</summary>
     public double RiderMass; int rx, ry, rz;
     public V3 Pos, Ex = new(1, 0, 0), Ey = new(0, 1, 0), Ez = new(0, 0, 1);
-    /// <summary>Velocity of the centre of mass and angular velocity (rad/s about a world axis), both in the planet-centred world frame.</summary>
+    /// <summary>Velocity of the centre of mass and angular velocity (rad/s about a world axis), both in the planet-centred world frame, whose axes are fixed to the ground: where the planet turns (<see cref="Turning"/>) its speed among the stars is another.</summary>
     public V3 Vel, AngVel;
     /// <summary>Its acceleration from every force but gravity (thrust, drag; world frame, m/s^2), set by each physics step: what makes
     /// the gravity felt aboard (VesselPhysics.FeltAt).</summary>

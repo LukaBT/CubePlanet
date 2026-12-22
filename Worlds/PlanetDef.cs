@@ -183,7 +183,9 @@ public sealed record PlanetDef
     public double GameStarKm => Star.Radius * 695700 / Scale;
     /// <summary>Year and day (s of the game's clock running at life speed).</summary>
     public double GameYear => 365.256 * 86400 * Math.Sqrt(Math.Pow(Distance, 3) / Star.Mass) / Math.Sqrt(Scale);
-    public double GameDay => Day * 3600 / Math.Sqrt(Scale);
+    public double GameDay => TurnHours * 3600 / Math.Sqrt(Scale);
+    /// <summary>Once round its axis among the stars (life-size hours): its day, but for the few whose Day is counted from noon to noon.</summary>
+    public double TurnHours => Spin > 0 ? Spin : Day; public double Spin { get; init; }
 
     /// <summary>Its year, life-size (hours). One so near its star that it turns once a year keeps one side to it: its sun never moves.</summary>
     public double YearHours => 365.256 * 24 * Math.Sqrt(Math.Pow(Distance, 3) / Star.Mass);
@@ -204,12 +206,12 @@ public sealed record PlanetDef
     JsonObject Saved() => new()
     {
         ["name"] = Name, ["star_mass"] = Star.Mass, ["star_age"] = Star.Age, ["distance"] = Distance, ["oval"] = Oval, ["kind"] = Kind.ToString(), ["mass"] = Mass, ["iron"] = Iron, ["water"] = Water, ["air"] = Air,
-        ["day"] = Day, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale, ["rules"] = Rules, ["at"] = At?.Text, ["round"] = Round?.Save(),
+        ["day"] = Day, ["spin"] = Spin > 0 ? Spin : null, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale, ["rules"] = Rules, ["at"] = At?.Text, ["round"] = Round?.Save(),
     };
     public static PlanetDef Load(JsonNode j)
     {
         if (j is not JsonObject) return null; double D(string k) => (double)j[k];
         return new() { Name = (string)j["name"], Star = new(D("star_mass"), D("star_age")), Distance = D("distance"), Oval = D("oval"), Kind = Enum.Parse<PlanetKind>((string)j["kind"]), Mass = D("mass"), Iron = D("iron"), Carbon = j["carbon"] is { } c ? (double)c : 0, Minor = (bool?)j["minor"] ?? false, Water = D("water"), Air = D("air"),
-                       Day = D("day"), Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale"), Rules = j["rules"] is { } r ? (int)r : 1, At = Place.Parse((string)j["at"]), Round = Orbit.Load(j["round"]) };
+                       Day = D("day"), Spin = (double?)j["spin"] ?? 0, Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale"), Rules = j["rules"] is { } r ? (int)r : 1, At = Place.Parse((string)j["at"]), Round = Orbit.Load(j["round"]) };
     }
 }

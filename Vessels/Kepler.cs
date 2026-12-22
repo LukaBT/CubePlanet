@@ -14,6 +14,8 @@ public static class Kepler
     public sealed class Rail
     {
         public V3 R0, V0, LastR, LastV; public double Age, Mu;
+        /// <summary>The whole orbit turned at w for t s (the ground turning on under it: seen from there the orbit goes back).</summary>
+        internal void Turn(V3 w, double t) { V3 a = w / w.Len; double an = w.Len * t; R0 = M.Rot(R0, a, an); V0 = M.Rot(V0, a, an); LastR = M.Rot(LastR, a, an); LastV = M.Rot(LastV, a, an); }
         public Rail(V3 r, V3 v, double mu) { R0 = LastR = r; V0 = LastV = v; Mu = mu; }
     }
 
@@ -64,14 +66,17 @@ public static class Kepler
 
     /// <summary>
     /// One step of h seconds on the rail: a body at r moving at v gets the velocity change dv (all forces but gravity, over this step) and
-    /// then coasts. A state other than the last one handed out (or a new mu) starts a new epoch there; so does any dv.
+    /// then coasts (v is against the ground: over a world that turns the orbit is followed with its speed among the stars, then turned back by as much
+    /// as the ground has gone on). A state other than the last one handed out (or a new mu) starts a new epoch there; so does any dv.
     /// </summary>
     public static void Advance(ref Rail o, ref V3 r, ref V3 v, V3 dv, double h, double mu)
     {
+        V3 w = Turning.W; if (w.Len2 > 0) v += M.Cross(w, r);
         if (o == null || o.Mu != mu || (r - o.LastR).Len2 > 1e-12 || (v - o.LastV).Len2 > 1e-12) o = new Rail(r, v, mu);
         else { r = o.LastR; v = o.LastV; } // the exact state, not one rounded through the vessel's frame
         if (dv.Len2 > 0) { o.R0 = r; o.V0 = v + dv; o.Age = 0; }
         o.Age += h; (r, v) = Propagate(o.R0, o.V0, mu, o.Age); o.LastR = r; o.LastV = v;
+        if (w.Len2 > 0) { o.Turn(w, -h); r = o.LastR; v = o.LastV - M.Cross(w, r); }
     }
 
     /// <summary>Orbit shape from a state: semi-major axis (negative: hyperbola), eccentricity, periapsis and apoapsis radius (infinite

@@ -55,7 +55,7 @@ public static partial class UI
             if (q.Ok && !busy) a.Buttons((q.FromPad ? "LAUNCH AND DOCK" : "FLY THERE AND DOCK", q.FromPad, () => Note(DockAutopilot.Start(v, t, dPort, out string why) ? why : "Docking autopilot: " + why, 5))); else if (busy) a.Note("AN AUTOPILOT IS FLYING: STOP IT FIRST", cWarn);
         }
         var b = new FcBox(t.Name.ToUpperInvariant()); res.Add(b); V3 rt = t.ToWorld(t.CoM); var br = Bearings.Of(t); double kg = t.Mass + (br != null ? br.Ring.Mass : 0); b.Row("DISTANCE", FcFar((rt - r).Len)).Row("MASS", FcT(kg)); if (br != null) b.Row("A RING STATION, TURNING", $"{Math.Abs(br.Rate) * 60 / (2 * Math.PI):0.00} RPM");
-        if (OrbitAutopilot.OnGround(t)) b.Row("OVER", FcLatLon(rt)).Note("ON THE GROUND");
+        if (OrbitAutopilot.OnGround(t)) b.Row("OVER", FcLatLon(Turning.ToGround(rt))).Note("ON THE GROUND");
         else
         {
             var e = OrbitPlan.Of(rt, t.Vel); b.Row("LOWEST / HIGHEST POINT", $"{(e.PeriAlt / 1000).ToString("0.0", IC)} / {(e.Ecc < 1 ? (e.ApoAlt / 1000).ToString("N1", IC) : "-")} KM", e.PeriAlt < LaunchAutopilot.AirTop ? cBad : null).Row("TILT", FcDeg(e.Inc)); if (e.Ecc < 1) b.Row("ONCE ROUND", FlightData.Time(e.Period));

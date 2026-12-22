@@ -157,9 +157,9 @@ public static class Bearings
     {
         var s = b.Spine; var r = b.Ring;
         if (b.Auto) AutoStep(b);
-        if (CanCoast(b)) { Coast(b, dt); return; }
+        if (CanCoast(b)) { Turning.Still(b, dt, () => Coast(b, dt)); return; }
         int n = Math.Clamp((int)Math.Ceiling(dt / VesselPhysics.Step), 1, 250); double h = Math.Min(dt / n, .1);
-        for (int i = 0; i < n; i++) { if (b.Auto && i > 0) AutoStep(b); StepOnce(b, h); } // (every step: a long one, time warp, must not overshoot)
+        for (int i = 0; i < n; i++) { if (b.Auto && i > 0) AutoStep(b); if (VesselPhysics.OnRails(Body(b).com, r.BoundsRadius * 2)) Turning.Still(b, h, () => StepOnce(b, h)); else StepOnce(b, h); } // (every step: a long one, time warp, must not overshoot)
     }
     /// <summary>How long the spin-up autopilot takes to ease into the target spin (s): its push in proportion to what is left of it.</summary>
     public const double EaseTime = 10;
@@ -195,7 +195,7 @@ public static class Bearings
     {
         foreach (var v in new[] { b.Spine, b.Ring })
             if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.SpinTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
-        if (b.Spine.AngVel.Len2 > 1e-18 || b.Braked && Math.Abs(b.Rate) > 1e-9) return false;
+        if ((b.Spine.AngVel + Turning.W).Len2 > (Turning.On ? 1e-16 : 1e-18) || b.Braked && Math.Abs(b.Rate) > 1e-9) return false;
         var (_, com, _) = Body(b); return VesselPhysics.OnRails(com, b.Ring.BoundsRadius * 2) && VesselPhysics.DensityAt(com) == 0;
     }
     static void Coast(Bearing b, double dt)
@@ -206,7 +206,7 @@ public static class Bearings
         Settle(b, com); b.Place(vcom, com, rate, 0, new V3());
     }
     /// <summary>The spine put so the pair's centre of mass is at com (its axes already turned; the ring's turned with them).</summary>
-    static void Settle(Bearing b, V3 com)
+    internal static void Settle(Bearing b, V3 com)
     {
         var s = b.Spine; var r = b.Ring; V3 a = b.AxisS;
         r.Ex = s.DirToWorld(M.Rot(b.Rx0, a, b.Angle)); r.Ey = s.DirToWorld(M.Rot(b.Ry0, a, b.Angle)); r.Ez = s.DirToWorld(M.Rot(b.Rz0, a, b.Angle));
@@ -239,10 +239,13 @@ public static class Bearings
         if (b.Braked) { double isx = M.Dot(a, VesselPhysics.Mul(I, a)), mu = isx * ia / (isx + ia); tauB = Math.Clamp(-mu * b.Rate * (1 - Math.Exp(-h / BrakeTime)) / h, -MaxBrake, MaxBrake); }
         double hrDot = tauAx + tauB; b.LastTau = tauAx;
         // d/dt (I' w + a Hr) = T: I' w' = T - a Hr' - w x (I' w + a Hr)
+        // (the ring as a gyroscope swings a spine that turns at all back and forth: taken from where the step begins, each swing came out a little wider than the last, and in half an
+        // hour a station left turning once in five hours was thrown apart. Half of it from the step's end, a swing stays as wide as it is)
+        if (w.Len2 > 0) { double k = h / 2 * b.Hr; I[0, 1] += k * a.Z; I[0, 2] -= k * a.Y; I[1, 0] -= k * a.Z; I[1, 2] += k * a.X; I[2, 0] += k * a.Y; I[2, 1] -= k * a.X; Ii = VesselPhysics.Inv(I); I = Reduced(b, com); }
         V3 wDot = VesselPhysics.Mul(Ii, T - a * hrDot - M.Cross(w, VesselPhysics.Mul(I, w) + a * b.Hr));
         s.Accel = F / m;
         if (VesselPhysics.OnRails(com, r.BoundsRadius * 2)) Kepler.Advance(ref s.Rail, ref com, ref vcom, F * (h / m), h, VesselPhysics.RailMu);
-        else { s.Rail = null; vcom += (VesselPhysics.GravityAt(com) * m + F) * (h / m); com += vcom * h; }
+        else { s.Rail = null; vcom += (VesselPhysics.FallAt(com, vcom) * m + F) * (h / m); com += vcom * h; }
         b.Vcom = vcom;
         double rate0 = b.Rate;
         w += wDot * h; s.AngVel = w; s.AngAcc = wDot; b.Hr += hrDot * h;

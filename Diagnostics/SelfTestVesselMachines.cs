@@ -8,7 +8,7 @@ public static partial class SelfTest
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
         double keepA = Sky.SUNA; Sky.SunVec(); V3 sun = Sky.SUN;
-        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_vessel_machines");
+        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_vessel_machines_" + Environment.ProcessId);
         void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
         try
         {

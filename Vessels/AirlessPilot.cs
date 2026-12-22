@@ -37,11 +37,12 @@ public static class AirlessPilot
     static double BrakeWay(double speed, double push, double g) => speed * speed / (2 * Math.Max(.2, .55 * push - g * .3));
 
     // ---------- can it?
-    public static LandingSite.Verdict Look(Vessel v, LandingSite.Spot s, double have)
+    public static LandingSite.Verdict Look(Vessel v, LandingSite.Spot s, double have) => Turning.Stars(() => LookNow(v, s, have));
+    static LandingSite.Verdict LookNow(Vessel v, LandingSite.Spot s, double have)
     {
         var res = new LandingSite.Verdict { Spot = s, Have = have }; LandingSite.Verdict No(string why) { res.Why = why; return res; } if (!s.Ok) return No(s.Why); if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return No("THIS VESSEL HAS NO ENGINES"); if (OrbitAutopilot.OnGround(v)) return No("IT STANDS ON THE GROUND: FLY INTO AN ORBIT FIRST"); if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
-        V3 r = v.ToWorld(v.CoM), n = M.Nrm(M.Cross(r, v.Vel)), to = OrbitPlan.Over(n, s.Top); res.Turn = Math.Acos(Math.Clamp(M.Dot(n, to), -1, 1)); var el = OrbitPlan.Of(r, v.Vel); if (el.Ecc >= 1 || el.PeriAlt < LaunchAutopilot.AirTop) return No("IT IS NOT IN AN ORBIT");
-        double usual = Math.Max(OrbitPlan.Floor + 1000, MoonPilot.Usual(World.Planet)); bool asIs = el.PeriAlt > OrbitPlan.Floor && el.ApoAlt < usual * 2 && el.Ecc < .03; res.Goal = new OrbitPlan.Goal { Peri = asIs ? el.PeriAlt : usual, Apo = asIs ? el.ApoAlt : usual, Normal = to, Near = asIs ? 3000 : 1000, PlaneNear = .004 };
+        V3 r = v.ToWorld(v.CoM), n = M.Nrm(M.Cross(r, v.Vel)); var el = OrbitPlan.Of(r, v.Vel); if (el.Ecc >= 1 || el.PeriAlt < LaunchAutopilot.AirTop) return No("IT IS NOT IN AN ORBIT");
+        double usual = Math.Max(OrbitPlan.Floor + 1000, MoonPilot.Usual(World.Planet)); bool asIs = el.PeriAlt > OrbitPlan.Floor && el.ApoAlt < usual * 2 && el.Ecc < .03; res.Goal = new OrbitPlan.Goal { Peri = asIs ? el.PeriAlt : usual, Apo = asIs ? el.ApoAlt : usual, Near = asIs ? 3000 : 1000, PlaneNear = .004 }; LandingSite.Aim(v, s.Top, res.Goal); V3 to = res.Goal.Normal.Value; res.Turn = Math.Acos(Math.Clamp(M.Dot(n, to), -1, 1));
         double low = LowPass, speed = Math.Sqrt(Mu / low), a = Full(v), g = PlanetBody.Gravity(World.R); res.DownDv = speed * (1.12 + .6 * g / Math.Max(g, a)) + Math.Sqrt(2 * g * 600) + 60 + g * 170; // (and the hover till it stands still over the place)
         res.Orbit = OrbitAutopilot.Look(v, res.Goal, have, res.DownDv); res.Dv = res.Orbit.Dv; res.Twr = a / g; var main = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs).ToList(); double ve = main.Sum(e => e.D.ThrustVac) / main.Sum(e => e.D.MassFlow); res.LeftKg = v.Mass * (Math.Exp(-res.Dv / ve) - Math.Exp(-have / ve));
         if (!res.Orbit.Ok) return No(res.Orbit.Why); if (res.Twr < 1.6) return No($"TOO HEAVY TO LAND: THRUST TO WEIGHT {res.Twr:0.00}"); res.Ok = true; return res;
@@ -49,12 +50,14 @@ public static class AirlessPilot
 
     // ---------- starting
     static void Take(Vessel v, int phase) { if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (MoonPilot.V == v) MoonPilot.Abort(); DockAutopilot.Yield(v); if (VesselDocking.Assist == v) VesselDocking.StopAssist(); V = v; Clock = still = 0; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; if (v.Engines.Count == 0) VesselSplit.Light(v); Go(phase); }
-    public static bool Land(Vessel v, V3 top, out string why)
+    public static bool Land(Vessel v, V3 top, out string why) { string w = null; bool ok = Turning.Stars(() => LandNow(v, top, out w)); why = w; return ok; }
+    static bool LandNow(Vessel v, V3 top, out string why)
     {
-        if (OrbitAutopilot.OnGround(v)) { why = "it stands on the ground already"; return false; } V3 r = v.ToWorld(v.CoM); var el = OrbitPlan.Of(r, v.Vel); double off = Math.Asin(Math.Clamp(M.Dot(el.Normal, M.Nrm(top)), -1, 1)) * World.R; if (el.Ecc >= .2 || el.PeriAlt < LaunchAutopilot.AirTop || Math.Abs(off) > 3000) { why = $"it has to be in an orbit that passes over the place (it passes {Math.Abs(off) / 1000:0.0} km beside it): land from the flight computer"; return false; }
-        Top = LandingSite.Loaded(top); Take(v, Around); gate = 0; why = "Landing autopilot: down without air (time warp: . and ,)"; Note($"to the place {Ahead(r, v.Vel) * World.R / 1000:0} km on, {(r.Len - World.R) / 1000:0.0} km up; {LaunchAutopilot.DvLeft(v, true):0} m/s in its tanks, {Full(v) / PlanetBody.Gravity(World.R):0.0} times its weight in thrust"); return true;
+        if (OrbitAutopilot.OnGround(v)) { why = "it stands on the ground already"; return false; } V3 r = v.ToWorld(v.CoM); var el = OrbitPlan.Of(r, v.Vel); Top = top; double off = Math.Asin(Math.Clamp(M.Dot(el.Normal, M.Nrm(Then(r, v.Vel, BrakeAngle(v) + Math.PI))), -1, 1)) * World.R; if (el.Ecc >= .2 || el.PeriAlt < LaunchAutopilot.AirTop || Math.Abs(off) > 3000) { why = $"it has to be in an orbit that passes over the place (it passes {Math.Abs(off) / 1000:0.0} km beside it): land from the flight computer"; return false; }
+        Top = Turning.Ground(() => LandingSite.Loaded(top)); Take(v, Around); gate = 0; why = "Landing autopilot: down without air (time warp: . and ,)"; Note($"to the place {Ahead(r, v.Vel) * World.R / 1000:0} km on, {(r.Len - World.R) / 1000:0.0} km up; {LaunchAutopilot.DvLeft(v, true):0} m/s in its tanks, {Full(v) / PlanetBody.Gravity(World.R):0.0} times its weight in thrust"); return true;
     }
-    public static bool Launch(Vessel v, OrbitPlan.Goal g, out string why)
+    public static bool Launch(Vessel v, OrbitPlan.Goal g, out string why) { string w = null; bool ok = Turning.Stars(() => LaunchNow(v, g, out w)); why = w; return ok; }
+    static bool LaunchNow(Vessel v, OrbitPlan.Goal g, out string why)
     {
         double tw = LaunchAutopilot.ThrustToWeight(v).full; if (VesselPhysics.Get(v).Pod == null) { why = "this vessel has no command pod"; return false; } if (tw < 1.2) { why = $"too heavy to lift off: thrust to weight {tw:0.00}"; return false; }
         V3 r = v.ToWorld(v.CoM), u = M.Nrm(r), n = g.Normal ?? (g.Inc is { } inc && inc >= Math.Abs(Math.Asin(u.Y)) ? Plane(u, inc) : M.Nrm(new V3(0, 1, 0) - u * u.Y)); n = OrbitPlan.Over(n, r); way = M.Nrm(M.Cross(n, u)); goal = g; Take(v, Rise); why = "Launch autopilot: up into orbit without air (time warp: . and ,)"; return true;
@@ -68,10 +71,16 @@ public static class AirlessPilot
     static void Fail(string why) { Note("FAILED: " + why); if (V != null) Quiet(V); V = null; Phase = Failed; State = "FAILED: " + why; }
 
     /// <summary>The angle along the orbit to the place.</summary>
-    static double Ahead(V3 r, V3 vel) { double a = LaunchAutopilot.Ahead(r, Top, M.Nrm(M.Cross(r, vel))); return a < 0 ? a + 2 * Math.PI : a; }
+    static double Ahead(V3 r, V3 vel, double least = 0) { double a = LaunchAutopilot.Ahead(r, Then(r, vel, least), M.Nrm(M.Cross(r, vel))); return a < 0 ? a + 2 * Math.PI : a; }
+    /// <summary>The place as it will be when the ship comes over it (the ground turns on under the orbit), at least so far along the orbit from here (rad).</summary>
+    static V3 Then(V3 r, V3 vel, double least)
+    {
+        V3 at = Turning.FromGround(Top); if (!Turning.InStars) return at; double per = Kepler.Shape(r, vel, Mu).period, t = 0; V3 n = M.Nrm(M.Cross(r, vel)); if (double.IsInfinity(per)) return at;
+        for (int i = 0; i < 8; i++) { double a = LaunchAutopilot.Ahead(r, Turning.Later(at, t), n); while (a < least) a += 2 * Math.PI; t = a / (2 * Math.PI) * per; } return Turning.Later(at, t);
+    }
     /// <summary>The angle before the place at which the braking begins; before which the orbit is lowered: half round before that.</summary>
-    static double BrakeAngle(Vessel v) { double low = LowPass, g = PlanetBody.Gravity(low); return (BrakeWay(Math.Sqrt(Mu / low), Full(v), g) + 300) / low; }
-    static double Till(V3 r, V3 vel, double angle) { var s = Kepler.Shape(r, vel, Mu); double d = Ahead(r, vel) - angle; if (d < 0) d += 2 * Math.PI; return d / (2 * Math.PI) * s.period; }
+    internal static double BrakeAngle(Vessel v) { double low = LowPass, g = PlanetBody.Gravity(low); return (BrakeWay(Math.Sqrt(Mu / low), Full(v), g) + 300) / low; }
+    static double Till(V3 r, V3 vel, double angle) { var s = Kepler.Shape(r, vel, Mu); double d = Ahead(r, vel, angle) - angle; if (d < 0) d += 2 * Math.PI; return d / (2 * Math.PI) * s.period; }
     /// <summary>The longest tick (s).</summary>
     public static double MaxDt => V == null ? double.PositiveInfinity : Phase is Around or In or CoastUp ? Math.Clamp((left - OrbitAutopilot.Lead(V)) / 2, .1, 60) : .1;
 
@@ -81,9 +90,11 @@ public static class AirlessPilot
         double a = Push(v); V3 up = M.Nrm(v.ToWorld(v.CoM)); if (tip < 3) { double s = Math.Max(.05, M.Dot(acc, up)); V3 h = acc - up * M.Dot(acc, up); double most = s * Math.Tan(tip); if (h.Len > most) h = h * (most / h.Len); acc = up * s + h; }
         double off = LaunchAutopilot.Aim(v, acc); v.Trans = new V3(); v.Throttle = a <= 0 ? 0 : off < .35 ? Math.Clamp(acc.Len / a, 0, 1) : off < .9 ? Math.Clamp(acc.Len / a, 0, 1) * .4 : 0; if (v.Throttle > 0 && v.Engines.Count == 0) VesselSplit.Light(v);
     }
-    public static void Step(double dt)
+    /// <summary>Round the planet it flies by the stars; near the ground, by the ground.</summary>
+    public static void Step(double dt) { if (V == null) return; if (Phase is In or Brake or Down or Landed or Rise) Turning.Ground(() => StepNow(dt)); else Turning.Stars(() => StepNow(dt)); }
+    static void StepNow(double dt)
     {
-        if (V == null) return; if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; } LaunchAutopilot.Thrifty = Phase is Around or In or CoastUp; var v = V; Clock += dt; V3 r = v.ToWorld(v.CoM), vel = v.Vel, up = M.Nrm(r); double g = PlanetBody.Gravity(r.Len) - (vel.Len2 - Math.Pow(M.Dot(vel, up), 2)) / r.Len;
+        if (V == null) return; if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; } LaunchAutopilot.Thrifty = Phase is Around or In or CoastUp; var v = V; Clock += dt; V3 r = v.ToWorld(v.CoM), vel = v.Vel, up = M.Nrm(r); V3 seen = Turning.Seen(r, vel), pull = Turning.Pull(r, vel); double g = PlanetBody.Gravity(r.Len) - (seen.Len2 - Math.Pow(M.Dot(seen, up), 2)) / r.Len;
         if (Phase is not (Around or Landed) && LaunchAutopilot.DvLeft(v, true) < 1) { string s = VesselPhysics.Get(v).Decouplers.Count == 0 ? "No more" : VesselSplit.Stage(v); if (s.StartsWith("No more")) { Fail($"out of propellant {Feet(v, World.R) / 1000:0.0} km up"); return; } Note(s); }
         switch (Phase)
         {
@@ -105,7 +116,7 @@ public static class AirlessPilot
                 }
             case Brake:
                 {   // place and speed at the point over it in the time left, and nothing but its own weight to carry then: the push fades as it comes there, and it is upright (Apollo's way)
-                    left -= dt; V3 over = M.Nrm(Top) * (Top.Len + gate + (r.Len - Feet(v, 0))), end = M.Nrm(Top) * -4, d = over - r; double T = Math.Max(left, slow * 1.2); V3 acc = d * (12 / (T * T)) - (vel + end) * (6 / T) + up * PlanetBody.Gravity(r.Len); double most = Push(v); if (acc.Len > most && most > 0) { left += dt * .6; acc = acc * (most / acc.Len); }
+                    left -= dt; V3 over = M.Nrm(Top) * (Top.Len + gate + (r.Len - Feet(v, 0))), end = M.Nrm(Top) * -4, d = over - r; double T = Math.Max(left, slow * 1.2); V3 acc = d * (12 / (T * T)) - (vel + end) * (6 / T) + up * PlanetBody.Gravity(r.Len) - pull; double most = Push(v); if (acc.Len > most && most > 0) { left += dt * .6; acc = acc * (most / acc.Len); }
                     // (never below the line down to it: the ground rises towards it)
                     double feet = Feet(v, Top.Len); if (feet < 60 && d.Len > 60) acc += up * Math.Min(g * 2, (60 - feet) * .2); Steer(v, acc); State = $"LANDING: BRAKING, {vel.Len:0} M/S, {d.Len:0} M FROM THE POINT OVER THE PLACE";
                     V3 flat = vel - up * M.Dot(vel, up), aside = d - up * M.Dot(d, up); if (left < slow * 1.2 && vel.Len < 25 || feet < gate + 25 && flat.Len < 3 && aside.Len < 60) { Note($"over the place: {feet:0} m up, {aside.Len:0.0} m beside it, {vel.Len:0.0} m/s"); int legs = LandingLegBehavior.SetAll(v, true); if (legs > 0) Note($"{legs} landing legs out"); steady = false; Go(Down); } if (Clock - began > 900) Fail("could not brake to the place"); return;
@@ -115,10 +126,10 @@ public static class AirlessPilot
                     double h = Feet(v, Top.Len), a = Math.Max(.1, Push(v)), gr = PlanetBody.Gravity(r.Len), down = -M.Dot(vel, up); V3 pl = M.Nrm(Top), aside = Top - r; aside -= pl * M.Dot(aside, pl); V3 flat = vel - up * M.Dot(vel, up);
                     // first it stops over the place, Hover up: sideways only as fast as it can stop again leaning no more than Lean0 (under little gravity that is little: asked for
                     // more it swung across the place and back till it fell over); then down, upright, only holding still
-                    double wide = aside.Len, fast = flat.Len; if (!steady && h < Hover + 30 && wide < LandingSite.Foot && fast < .35 && (wide < 2.5 || LandingSite.LevelUnder(r) || Clock - began > 300)) { steady = true; /* (beside the flat place the ground may step: there a leg hung over a hole and it fell over) */ Note($"still over the place, {h:0} m up, {wide:0.0} m from its middle"); int lv = LandingLegBehavior.Level(v); if (lv > 0) Note($"{lv} landing legs reach farther down to the ground under them"); } if (steady && h > 12 && (wide > LandingSite.Foot * 1.6 || fast > 1.2)) steady = false;
+                    double wide = aside.Len, fast = flat.Len; if (!steady && h < Hover + 30 && wide < LandingSite.Foot && fast < .35 && (wide < 2.5 || Clock - began > 150 && LandingSite.LevelUnder(r + flat * (slow / .42)) || Clock - began > 300)) { steady = true; /* (beside the flat place the ground may step: there a leg hung over a hole and it fell over) */ Note($"still over the place, {h:0} m up, {wide:0.0} m from its middle"); int lv = LandingLegBehavior.Level(v); if (lv > 0) Note($"{lv} landing legs reach farther down to the ground under them"); } if (steady && h > 12 && (wide > LandingSite.Foot * 1.6 || fast > 1.2)) steady = false;
                     double tip = steady ? .1 : .3, want = steady ? Math.Max(1, Math.Min(12, Math.Sqrt(2 * .3 * Math.Max(.1, a - gr) * Math.Max(0, h - 4)) * .6)) : Math.Clamp((h - Hover) * .2, -2, 18); if (steady && h < 15) want = Math.Min(want, 1.2);
                     // (over the place it only holds still; else towards it, never so slowly that the lean it takes is too small for its steering)
-                    double pace = steady || wide < LandingSite.Foot * .5 ? 0 : Math.Max(.6, Math.Min(6, wide * .13 / slow)); V3 go = wide < .1 ? new V3() : aside * (pace / wide), acc = up * (gr + (down - want) * .9) + (go - flat) * (.42 / slow); Steer(v, acc, tip); if (Loud && (int)(Clock / 4) != (int)((Clock - dt) / 4)) Console.WriteLine($"AIRLESS   {h:0.0} m up, {down:0.0} down (wants {want:0.0}), {wide:0.0} beside, {flat.Len:0.00} sideways, leans {Math.Acos(Math.Clamp(M.Dot(v.Ey, up), -1, 1)) * 57.3:0.0}, throttle {v.Throttle:0.00}, contacts {VesselPhysics.Last.Contacts}"); State = $"LANDING: {Math.Max(0, h):0.0} M UP, {down:0.0} M/S DOWN, {wide:0.0} M BESIDE THE PLACE";
+                    double pace = steady || wide < 1.5 ? 0 : Math.Max(.6, Math.Min(6, wide * .13 / slow)); V3 go = wide < .1 ? new V3() : aside * (pace / wide), acc = up * (gr + (down - want) * .9) + (go - flat) * (.42 / slow) - pull; /* (what the turning ground would carry it aside with) */ Steer(v, acc, tip); if (Loud && (int)(Clock / 4) != (int)((Clock - dt) / 4)) Console.WriteLine($"AIRLESS   {h:0.0} m up, {down:0.0} down (wants {want:0.0}), {wide:0.0} beside, {flat.Len:0.00} sideways, leans {Math.Acos(Math.Clamp(M.Dot(v.Ey, up), -1, 1)) * 57.3:0.0}, throttle {v.Throttle:0.00}, contacts {VesselPhysics.Last.Contacts}"); State = $"LANDING: {Math.Max(0, h):0.0} M UP, {down:0.0} M/S DOWN, {wide:0.0} M BESIDE THE PLACE";
                     still = VesselPhysics.Last.Contacts > 0 && vel.Len < 1 || v.Asleep || h < 1 && vel.Len < .3 ? still + dt : 0; if (VesselPhysics.Last.Contacts > 0 && h < 4) { Quiet(v); } if (still > 1.5 || v.Asleep) { Quiet(v); Note($"landed {wide:0.0} m from the place, leaning {Math.Acos(Math.Clamp(M.Dot(v.Ey, up), -1, 1)) * 180 / Math.PI:0.0} degrees; {LaunchAutopilot.DvLeft(v, true):0} m/s left"); if (M.Dot(v.Ey, up) < .9) { Fail("it fell over"); return; } Go(Landed); State = "LANDED"; V = null; return; } if (Clock - began > 600) Fail("could not settle"); return;
                 }
             case Rise:

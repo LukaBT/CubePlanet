@@ -453,12 +453,13 @@ public static class VesselPhysics
         VesselContacts.MakeReady();
     }
     /// <summary>Does its orbit, as it flies now, stay over the ground and the air all the way round?</summary>
-    internal static bool Clear(Vessel v) { double mu = RailMu; V3 c = v.ToWorld(v.CoM); if (mu <= 0 || !OnRails(c, v.BoundsRadius * 2)) return false; return Kepler.Shape(c, v.Vel, mu).peri - v.BoundsRadius * 2 > R + Math.Max(HMAX + 64, World.Void ? 0 : LaunchAutopilot.AirTop); }
+    internal static bool Clear(Vessel v) { double mu = RailMu; V3 c = v.ToWorld(v.CoM); if (mu <= 0 || !OnRails(c, v.BoundsRadius * 2)) return false; return Kepler.Shape(c, Turning.Seen(c, v.Vel), mu).peri - v.BoundsRadius * 2 > R + Math.Max(HMAX + 64, World.Void ? 0 : LaunchAutopilot.AirTop); }
     static void TickOnce(double dt)
     {
-        Sky.Coast(dt); // (over the air the moons go on with the ships)
+        if (!Turning.On) Sky.Coast(dt); // (over the air the moons go on with the ships)
         bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); MoonPilot.Step(dt); TripPilot.Step(dt); AirlessPilot.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
+        if (Turning.On) Sky.Coast(dt); // (the ground turns on under the ships while they take this tick: the autopilots have seen it as it was before)
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
         Joints.Tick(); var groups = Joints.Any ? Joints.Groups() : null; // (pivots cut, couplers meeting couple; vessels joined step together)
@@ -524,7 +525,7 @@ public static class VesselPhysics
         if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.SpinTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
         if (VesselContacts.Near(v) || Joints.Any && Joints.In(v)) return false; // another vessel within reach: stepped, to touch it (or joined to one)
         if (v.Count == 0 || v.Mass <= 0) return false;
-        V3 w = v.AngVel;
+        V3 w = v.AngVel + Turning.W; // (its turning among the stars)
         if (w.Len2 > 1e-12)
         {
             if (v.Sas && Get(v).WheelTorque > 0 && !(v.HoldSpin && (v.DirToWorld(v.SpinL) - w).Len <= 1e-6 + 1e-6 * w.Len)) return false; // the SAS would brake or change it
@@ -537,8 +538,9 @@ public static class VesselPhysics
     {
         V3 comL = v.CoM, comW = v.ToWorld(comL); v.Accel = new V3(); v.AngAcc = new V3();
         Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, new V3(), dt, RailMu);
-        V3 w = v.AngVel; double ang = w.Len * dt;
+        V3 w = v.AngVel + Turning.W; double ang = w.Len * dt;
         if (ang > 1e-14) { V3 ax = w / w.Len; v.Ex = M.Rot(v.Ex, ax, ang); v.Ey = M.Rot(v.Ey, ax, ang); v.Ez = M.Rot(v.Ez, ax, ang); }
+        if (Turning.W.Len2 > 0) { Turning.Back(ref v.Ex, ref v.Ey, ref v.Ez, dt); v.AngVel = Turning.Back(w, dt) - Turning.W; }
         Orthonormalise(v); v.Pos = comW - v.DirToWorld(comL); v.Home = false;
         foreach (var e in Get(v).Engines) e.Fire = 0;
     }
@@ -566,25 +568,30 @@ public static class VesselPhysics
     /// </summary>
     public static V3 Spin(Vessel v, V3 r, V3 rel)
     {
-        V3 w = v.AngVel; if (w.Len2 < 1e-18 && v.AngAcc.Len2 < 1e-18) return new V3();
+        V3 w = v.AngVel + Turning.W; if (w.Len2 < 1e-18 && v.AngAcc.Len2 < 1e-18) return new V3();
         return -M.Cross(w, M.Cross(w, r)) - M.Cross(w, rel) * 2 - M.Cross(v.AngAcc, r);
     }
     /// <summary>Spin rate (rad/s), the gravity it makes at the vessel's outermost corner (m/s^2) and that corner's distance from the spin axis
     /// through the centre of mass (m): the HUD's spin line.</summary>
     public static (double w, double g, double r) SpinInfo(Vessel v)
     {
-        double w = v.AngVel.Len; if (w < 1e-9) return (0, 0, 0);
-        V3 ax = v.AngVel / w, com = v.CoM; double far = 0;
-        V3 comW = v.ToWorld(com);
+        V3 com = v.CoM, comW = v.ToWorld(com), spin = v.AngVel + (Outside(comW) ? Turning.W : new V3()); double w = spin.Len; if (w < 1e-9) return (0, 0, 0);
+        V3 ax = spin / w; double far = 0;
         foreach (var (p, _, _, _) in Get(v).Shell) { V3 d = v.ToWorld(p) - comW; far = Math.Max(far, (d - ax * M.Dot(d, ax)).Len); }
         return (w, w * w * far, far);
     }
+    /// <summary>What a body moving with vel against the ground falls with there: gravity, and what the ground's turning makes of its path.</summary>
+    public static V3 FallAt(V3 p, V3 vel) => GravityAt(p) + Turning.Pull(p, vel);
     public static V3 GravityAt(V3 p) => GravityOverride?.Invoke(p) ?? p / -p.Len * PlanetBody.Gravity(p.Len);
     /// <summary>mu (m^3/s^2) of the gravity orbits follow; 0 when gravity is not mu / r^2 (a test's uniform pull).</summary>
     public static double RailMu => GravityOverride == null ? PlanetBody.Mu : MuOverride ?? 0;
     /// <summary>Above the highest ground (plus the body's size and a margin), gravity is exactly mu / r^2 and nothing can touch the
     /// ground: the centre of mass follows its orbit (Kepler.Advance) instead of steps. Lower, the steps of before (ground contacts).</summary>
     public static bool OnRails(V3 com, double size) => RailMu > 0 && com.Len - size > R + HMAX + 64;
+    /// <summary>The spin the SAS would hold (its own axes): over the air the one among the stars.</summary>
+    internal static V3 SpinNow(Vessel v) { V3 w = v.AngVel + (Outside(v.ToWorld(v.CoM)) ? Turning.W : new V3()); return new(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)); }
+    /// <summary>Out of the thick air: what holds its attitude there does so among the stars.</summary>
+    static bool Outside(V3 p) => p.Len - R > (World.Void ? 0 : LaunchAutopilot.AirTop * .75);
     /// <summary>Air density (kg/m^3) at a world point.</summary>
     public static double DensityAt(V3 p) => DensityOverride ?? Atmosphere.Outside(p.Len).Density;
     /// <summary>Air pressure (bar) at a world point.</summary>
@@ -726,16 +733,17 @@ public static class VesselPhysics
             if (u.Len2 > 1e-9) T += v.DirToWorld(u) * tmax;
             else if (v.Sas && !steering)
             {
-                V3 want = v.HoldSpin ? v.DirToWorld(v.SpinL) : new V3();
+                V3 want = (v.HoldSpin ? v.DirToWorld(v.SpinL) : new V3()) - (Outside(comW) ? Turning.W : new V3()); // (over the air it holds still among the stars, low down over the ground)
                 V3 damp = Mul(Iw, want - w) * (1 / .3); double dl = damp.Len; T += dl > tmax ? damp * (tmax / dl) : damp;
             }
         }
         V3 w0 = w, velWas = v.Vel;
         v.Accel = F / m;
         // ---- integrate: on rails the centre of mass follows its orbit exactly (the other forces change the orbit); lower, semi-implicit Euler
+        V3 turns = Turning.W, fall = g + (wet || v.ContactAcc.Len2 > 0 ? M.Cross(turns, v.Vel) * -2 : Turning.Pull(comW, v.Vel)); // (on the ground or afloat: the sea and the ground lie level to gravity and the turning's outward pull together, or ships would drift to the equator)
         bool rails = OnRails(comW, v.BoundsRadius * 2); V3 velPre = v.Vel; int contacts = 0, resting = 0;
         if (rails) Kepler.Advance(ref v.Rail, ref comW, ref v.Vel, F * (h / m), h, RailMu);
-        else { v.Rail = null; v.Vel += (g * m + F) * (h / m); }
+        else { v.Rail = null; v.Vel += (fall * m + F) * (h / m); }
         w += Mul(Ii, T) * h; v.AngVel = w; V3 dwT = w - w0; // (its turning over, free of torque: below, as it turns)
         if (!rails)
         {   // ---- the ground, before it moves: the contacts take out the speed into the ground first, so it doesn't sink a little every step
@@ -760,7 +768,8 @@ public static class VesselPhysics
         if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
         if (!rails) { w = v.AngVel; comW = v.ToWorld(comL) + v.Vel * h; } else w = v.AngVel;
         if (w.Len2 > MostSpin * MostSpin) { w = w * (MostSpin / w.Len); v.AngVel = w; } // (a splinter a few blocks long, hit over and over, spun up without end)
-        if (steering && v.HoldSpin) v.SpinL = new V3(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)); // let go: the SAS holds the spin there is then
+        if (steering && v.HoldSpin) v.SpinL = SpinNow(v); // let go: the SAS holds the spin there is then
+        if (!rails) turns = new V3(); w += turns; // (in flight: its turning among the stars, and the ground's taken off again after)
         V3 Lw = Mul(Iw, w), wb = w; // (its angular momentum: kept while it turns)
         if (w.Len2 > .0025) // over half a turn a minute: turned at the spin it has halfway (a midpoint step: a tumbling body keeps its turning energy too)
         {
@@ -776,6 +785,7 @@ public static class VesselPhysics
             // torque -w x I w added by plain Euler steps fed a tumbling wreck energy: 31 rpm grew to 221 and on until its place was no number)
             w = Mul(Inv(WorldInertia(v)), Lw); v.AngVel = w; dwT += w - wb;
         }
+        if (turns.Len2 > 0) { Turning.Back(ref v.Ex, ref v.Ey, ref v.Ez, h); w = Turning.Back(w, h) - turns; v.AngVel = w; }
         v.AngAcc = dwT * (1 / h); // (the contacts' knocks are not in it)
         v.Pos = comW - v.DirToWorld(comL);
         if (v.Vel.Len2 > 1e-8 || w.Len2 > 1e-8) v.Home = false;

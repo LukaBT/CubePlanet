@@ -188,7 +188,7 @@ public class Game : GameWindow
         if (w != null)
         {
             string folder = WorldSave.Enter(w.Folder); var j = WorldSave.ReadInfo(folder); // (on the body the player was last)
-            UI.startScreen = false; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j));
+            UI.startScreen = false; Turning.On = WorldSave.TurnsOf(j); Sky.Ahead = 0; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j));
             long lt0 = System.Diagnostics.Stopwatch.GetTimestamp();
             ReadyCode.Start(); try { WorldSave.LoadInto(folder); GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
             catch (Exception ex) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); }
@@ -198,7 +198,7 @@ public class Game : GameWindow
             var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && !UI.OnEarth || planet is { NoGround: true }) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad));
-            UI.startScreen = false; EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : Program.Bench > 0 ? 0 : UI.EnergyPicks[UI.energyPick].mult; World.InitWorld(rad, seed, Program.Terrain, planet);
+            UI.startScreen = false; EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : Program.Bench > 0 ? 0 : UI.EnergyPicks[UI.energyPick].mult; Turning.On = Program.Turns ?? Program.Bench <= 0; Sky.Ahead = 0; World.InitWorld(rad, seed, Program.Terrain, planet);
             if (Program.Bench <= 0)
             {
                 string name = UI.nameStr.Trim(); var existing = WorldSave.List().Select(i => i.Folder).ToHashSet();

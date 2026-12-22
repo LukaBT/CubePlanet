@@ -129,7 +129,7 @@ public static partial class SelfTest
         string Dump() => string.Join("|", Entities.All.Where(e => e.Def.Saved).OrderBy(e => e.Uid).Select(e =>
             $"{e.Uid}:{e.Def.IdName}:{e.Pos.X:0.000},{e.Pos.Y:0.000},{e.Pos.Z:0.000}:{e.Look.X:0.00}:{e.Item}:{string.Join(",", e.Numbers.OrderBy(n => n.Key).Select(n => $"{n.Key}={n.Value:0.###}"))}"));
         string before = Dump(); long nextUid = Entities.NextUid;
-        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_entities");
+        string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_entities_" + Environment.ProcessId);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
         WorldSave.SaveTo(dir, "entities");
         var files = Directory.Exists(Path.Combine(dir, EntitySave.Folder)) ? Directory.GetFiles(Path.Combine(dir, EntitySave.Folder)) : Array.Empty<string>();

@@ -295,7 +295,7 @@ public static class Explosions
         {
             var b = Fx[i]; b.T += h; if (b.T > b.Life) { Fx[i] = Fx[^1]; Fx.RemoveAt(Fx.Count - 1); continue; } if (b.T < 0) continue;
             double drag = VesselPhysics.DensityAt(b.P) / Atmosphere.StdDensity; b.V *= Math.Exp(-h * drag * (b.Kind == 0 ? 3.2 : b.Kind == 1 ? 1.2 : .15));
-            if (b.Kind >= 2) { b.V += VesselPhysics.GravityAt(b.P) * h; V3 q = b.P + b.V * h; if (b.V.Len2 > .01 && Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { V3 u = M.Nrm(b.P); double vu = M.Dot(b.V, u); b.V = (b.V - u * vu) * .5 + u * Math.Abs(vu) * .25; b.Spin *= .5; if (b.V.Len < 1) { b.V = new V3(); b.Spin = 0; } } }
+            if (b.Kind >= 2) { b.V += VesselPhysics.FallAt(b.P, b.V) * h; V3 q = b.P + b.V * h; if (b.V.Len2 > .01 && Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { V3 u = M.Nrm(b.P); double vu = M.Dot(b.V, u); b.V = (b.V - u * vu) * .5 + u * Math.Abs(vu) * .25; b.Spin *= .5; if (b.V.Len < 1) { b.V = new V3(); b.Spin = 0; } } }
             b.P += b.V * h;
         }
     }

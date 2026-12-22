@@ -122,12 +122,12 @@ public static partial class UI
     /// <summary>The strip: how it flies, its cabin and power, and what is wrong (always seen, whatever the page).</summary>
     static void FcStrip(Vessel v, double x, ref double y, double w)
     {
-        V3 c = v.ToWorld(v.CoM); double r = c.Len, alt = r - R, vs = M.Dot(v.Vel, c / r); var (_, _, peri, apo, _) = Kepler.Shape(c, v.Vel, PlanetBody.Mu); double top = LaunchAutopilot.AirTop;
+        V3 c = v.ToWorld(v.CoM); double r = c.Len, alt = r - R, vs = M.Dot(v.Vel, c / r); var (_, _, peri, apo, _) = Kepler.Shape(c, Turning.Seen(v), PlanetBody.Mu); double top = LaunchAutopilot.AirTop;
         string how = v.Asleep ? "LANDED" : fd.CanSplit ? "DOCKED" : peri > R + top ? "IN ORBIT" : alt < top ? "IN THE AIR" : "SUBORBITAL";
         var cabin = fcRooms.FirstOrDefault(i => i.Mine); double made = fcGrids.Sum(g => g.Made), used = fcGrids.Sum(g => g.Used);
         var items = new (string l, string v, Col c)[]
         {
-            (fd.Name.ToUpperInvariant(), how, cGood), ("ALT", alt < 10000 ? N0(alt) + " M" : (alt / 1000).ToString("N1", IC) + " KM", cWhite), ("SPEED", N0(v.Asleep ? 0 : v.Vel.Len) + " M/S", cWhite), ("UP", (v.Asleep ? 0 : vs).ToString("+0;-0;0", IC) + " M/S", cWhite),
+            (fd.Name.ToUpperInvariant(), how, cGood), ("ALT", alt < 10000 ? N0(alt) + " M" : (alt / 1000).ToString("N1", IC) + " KM", cWhite), ("SPEED", N0(v.Asleep ? 0 : Turning.Shown(c, v.Vel).Len) + " M/S", cWhite), ("UP", (v.Asleep ? 0 : vs).ToString("+0;-0;0", IC) + " M/S", cWhite),
             ("T/W", $"{fd.TwrNow.ToString("0.00", IC)} OF {fd.TwrFull.ToString("0.00", IC)}", cWhite), ("DELTA-V", N0(fd.Dv) + " M/S", cWhite), ("PROPELLANT", fd.PropCap > 0 ? FcP(fd.PropKg / fd.PropCap) : "-", cWhite),
             ("CABIN", cabin == null ? "NO AIR ROOM" : $"{cabin.Bar.ToString("0.00", IC)} BAR {cabin.TempC.ToString("0", IC)} C", cabin is { Breathable: true } ? cGood : cWarn), ("POWER", fcGrids.Count == 0 ? "NONE" : $"+{Units.P(made)} -{Units.P(used)}", cWhite),
         };

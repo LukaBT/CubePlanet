@@ -1155,6 +1155,20 @@ Tried and left out: skipping chunks hidden behind others by occlusion queries. U
 underground, where their dark faces were not drawn anyway: 2 % fewer triangles and no more frames. A larger garbage collector budget paused less
 and ran slower.
 
+## Planets that turn (2026-12-22)
+
+Every planet and moon turns about its axis as fast as the real one would at this size (times are 1/sqrt(21.2367) of the real ones), and its day follows from that. The map (M) shows it for each:
+
+| | Day, noon to noon | Year |
+|---|---|---|
+| Earth | 5.2 hours (312 min) | 1,902 hours = 365 of its days |
+| Mars | 5.4 hours (322 min) | 3,579 hours = 668 of its days |
+| Venus | 608 hours | 1,169 hours = 1.9 of its days |
+| Moon | 155 hours | goes round Earth in 6 days |
+
+Time warp makes the day pass faster, on the ground too. The ground turns under an orbit, so a ship that is to land may first wait in its orbit until the place comes round under it; the landing page says how
+long. Only new worlds turn: older ones keep their day length setting. How it works: VESSELS.md section 67.
+
 ## Trips to any body of the star system (2026-12-21)
 
 The flight computer's orbit page (and the map's FLY THERE) now offers every body of the star system: under the moons and planets it flies to
@@ -1263,7 +1277,7 @@ how high mountains and volcanoes get; craters.
 
 **This Earth** is 1 : 21.2367. For gravity, warmth and sunlight to stay as they are, lengths are 1/s, masses 1/s^3 (all is as dense as it really is), the
 gravitational constant s (21.2367 x 6.674e-11 = 1.417e-9: GM is then 1/s^2), times 1/sqrt(s), a star's power 1/s^2: radius 300 km, 6.24e20 kg, its sun 2.08e26 kg, 32,759 km in radius, 7,044,326 km away and giving 8.5e23 W, a year of 79.26 days and a real day
-of 5.19 hours (the game's own day length stays a setting). The world of seed 1337 is planet **2027294810:sun:3** (`--findseed N` looks for others).
+of 5.19 hours, which is how long it turns in the game too (worlds made before 2026-12-22 keep the day of the settings). The world of seed 1337 is planet **2027294810:sun:3** (`--findseed N` looks for others).
 
 **Mountains** are 1/sqrt(s), not 1/s: crust pushed together has a cross-section of the way its plates moved (which goes with the radius) times its
 thickness (which doesn't), so height goes with sqrt(radius / gravity): 1,920 m for Everest's 8,849, 800 m of mean sea depth for 3,688. Unscaled the
@@ -1322,8 +1336,8 @@ moon has a planet's values and `Orbit` (its planet, how far, how oval, how tilte
 A ship can fly from a planet to its moons and back (VESSELS.md section 63). In the seat: Tab, ORBIT, FLY TO A MOON: a click works out the way and what it costs, FLY THERE flies it.
 From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156 to stay, a day or two of flight: time warp now goes to 10,000x (keys , and .).
 
-* **Two clocks.** On the ground a day takes as long as the settings say, some thirty times too fast for orbits. Over the air the sky stands still, and moons and planets move with the
-  ships' own time, warp included, as fast as gravity says (`Sky.Out`, `Orrery.Coast`). The day on the ground waits meanwhile; rings keep their own days.
+* **One clock.** Planets turn in their own day; sun, moons and planets move with the ships' own time, warp included, as fast as gravity says (`Orrery.Coast`). In worlds made before
+  2026-12-22 a day on the ground takes as long as the settings say, and over the air the sky stands still while the moons go on (`Sky.Out`). Rings keep their own days.
 * **One world at a time** is there in blocks (`Vessels/Travel.cs`). Within the reach of a moon's gravity (3,116 km from the Moon) the ship goes over to its world: same place, speed and
   attitude, a fifth of a second to a second. Vessels within 20 km that fly along come too.
 * **What stays.** Each body has its own folder in the save: the world it began on in the save's root, the others in `worlds/NAME`. What you built, animals and machines stand still while

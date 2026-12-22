@@ -34,7 +34,7 @@ public static partial class DemoWorld
         int plate = Plate(), frame = Id("ring_frame");
         for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) v.Set(x, y, -1, plate, PlateFacing(plate, "south")); // the core's deck behind the frame
         v.Set(0, 0, 0, frame, Fc(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State));
-        Vessels.Add(v); v.Vel = fwd * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
+        Vessels.Add(v); v.Vel = Turning.Against(v.ToWorld(v.CoM), fwd * Math.Sqrt(gm / v.ToWorld(v.CoM).Len));
         var e = v.Entity(0, 0, 0);
         e.SetNum("radius", 200); e.SetNum("width", 200); e.SetNum("layers", 42); e.SetNum("spokes", 2); e.SetNum("windows", 1); e.SetNum("bearing", 1); e.SetNum("rcs", 1); e.SetNum("power", 3); // a diamond cable trunk down every spoke
         int f = (int)Math.Round(VesselPhysics.NorthDir(DEFS[frame], v.StateAt(0, 0, 0)).Z); int Zo(int o) => f * o;

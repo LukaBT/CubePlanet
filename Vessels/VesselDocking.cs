@@ -227,7 +227,7 @@ public static class VesselDocking
         double m = a.Mass; V3 com = a.ToWorld(a.CoM); a.Vel = p * (1 / m);
         a.AngVel = VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(a)), l - M.Cross(com, p));
         if (pair != null) { a.AngVel = aSpin; pair.Vcom = pairP / (pair.Ring.Mass + pair.Spine.Mass); } // part of a bearing's pair: its turning is the pair's (a ship's share of it is small); the pair's speed with the ship's momentum
-        if (a.HoldSpin) a.SpinL = new V3(M.Dot(a.AngVel, a.Ex), M.Dot(a.AngVel, a.Ey), M.Dot(a.AngVel, a.Ez)); // a station holding its spin: the joined spin
+        if (a.HoldSpin) a.SpinL = VesselPhysics.SpinNow(a); // a station holding its spin: the joined spin
         a.Asleep = false; a.Home = false; a.SleepT = 0;
         a.Trans = new V3(); a.RcsTurn = new V3(); // (docked: the RCS the approach left on goes off: it pushed the whole station on)
         if (Assist == b || Assist == a) Assist = null;

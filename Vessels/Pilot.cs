@@ -133,7 +133,7 @@ public static class Pilot
     {
         if (v.Sas && !v.HoldSpin)
         {
-            v.HoldSpin = true; v.SpinL = new V3(M.Dot(v.AngVel, v.Ex), M.Dot(v.AngVel, v.Ey), M.Dot(v.AngVel, v.Ez));
+            v.HoldSpin = true; v.SpinL = VesselPhysics.SpinNow(v);
             return $"SAS holds the spin ({Rpm(v.AngVel.Len):0.00} rpm): steering changes it, then it holds the new one";
         }
         if (v.Sas) { v.Sas = false; v.HoldSpin = false; return "SAS off"; }
@@ -252,9 +252,9 @@ public static class Pilot
         string pct(double a, double b) => b > 0 ? $"{a / b * 100:0}%" : "-";
         // thrust to weight, and the stage's propellant with the speed it gives, on a vessel with engines of its own (not a station's)
         string stage = ""; if (all > 0 && Bearings.Of(v) == null) { var (tw, twMax) = LaunchAutopilot.ThrustToWeight(v); var (kg, full) = LaunchAutopilot.StagePropellant(v); stage = $"\nTHRUST TO WEIGHT {tw:0.00} (FULL {twMax:0.00})" + (full > 0 ? $"  STAGE PROPELLANT {CubePlanet.Mass.Text(kg)} ({full * 100:0}%)" : "") + $"  {LaunchAutopilot.DvLeft(v, true):0} M/S LEFT"; }
-        return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {v.Vel.Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
+        return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {Turning.Shown(com, v.Vel).Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
                $"\nTHROTTLE {(v.Throttle < 0 ? $"ASTERN {-v.Throttle * 100:0}%" : $"{v.Throttle * 100:0}%")}{PropText(v, inf)}  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}{tanks}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
                stage + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + BallastText(v, inf, com) + HookHud(v, inf) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
-               $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, v.Vel)}";
+               $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, Turning.Seen(v))}";
     }
 }

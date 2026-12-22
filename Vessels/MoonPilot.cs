@@ -184,7 +184,8 @@ public static class MoonPilot
     /// <summary>The way to a body, whichever way one goes there from this world.</summary>
     static Way Find(SkyBody to, V3 r, V3 v, double low, double lead) => to == null ? World.Planet.IsMoon ? ToPlanet(r, v, low, lead) : null : to.IsMoon || Orrery.AtStar ? ToMoon(to, r, v, low, lead) : ToOther(to, r, v, low, lead);
     /// <summary>Whether a ship can fly to a moon or another planet (null: from a moon back to its planet) and orbit at a height there; have: the speed its tanks give; wide: into a long orbit there (where a round one is more than it has, it is a long one anyway).</summary>
-    public static Verdict Look(Vessel v, SkyBody moon, double height, double have, bool wide = false)
+    public static Verdict Look(Vessel v, SkyBody moon, double height, double have, bool wide = false) => Turning.Stars(() => LookNow(v, moon, height, have, wide));
+    static Verdict LookNow(Vessel v, SkyBody moon, double height, double have, bool wide)
     {
         var res = new Verdict { Have = have }; Verdict No(string why) { res.Why = why; return res; } var body = moon?.Def ?? World.Planet.Round?.Planet; if (body == null) return No("NOWHERE TO GO FROM HERE"); if (World.Planet.IsMoon && moon != null) return No($"FLY BACK TO {World.Planet.Round.Planet.Name.ToUpperInvariant()} FIRST");
         if (moon == null && Tiny(World.Planet)) return No("IT HARDLY PULLS: JUST FLY AWAY FROM IT"); if (OrbitAutopilot.OnGround(v)) return No("FLY INTO AN ORBIT FIRST"); if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return No("THIS VESSEL HAS NO ENGINES"); if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
@@ -202,7 +203,8 @@ public static class MoonPilot
     public static double MaxDt => V == null ? double.PositiveInfinity : Phase switch { Wait => Math.Clamp((planAt + Plan.T - Clock - OrbitAutopilot.BurnTime(V, Plan.Dv) / 2 - Lead(V)) / 2, .1, Longest), Coast or Arriving => Math.Clamp((Math.Min(fixAt - Lead(V), Phase == Coast ? meetAt : 1e18) - Clock) / 2, .1, Longest), Away when V.Throttle == 0 && V.ToWorld(V.CoM).Len > World.R * 2 && V.Vel.Len > AwayFast(V.ToWorld(V.CoM).Len) - 1 => 20, _ => .1 };
     /// <summary>(Round a planet the moons move on meanwhile; between planets nothing does that matters.)</summary>
     static double Longest => Orrery.AtStar || Phase == Wait && Plan?.T > 86400 * 5 ? 50000 : 600; static double longApo, meetAt = 1e18;
-    public static bool Start(Vessel v, SkyBody moon, double height, out string why, bool wide = false)
+    public static bool Start(Vessel v, SkyBody moon, double height, out string why, bool wide = false) { string w = null; bool ok = Turning.Stars(() => StartNow(v, moon, height, out w, wide)); why = w; return ok; }
+    static bool StartNow(Vessel v, SkyBody moon, double height, out string why, bool wide)
     {
         var look = Look(v, moon, height, LaunchAutopilot.DvLeft(v, true), wide); if (!look.Ok) { why = look.Why; return false; } DockAutopilot.Yield(v); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (VesselDocking.Assist == v) VesselDocking.StopAssist();
         V = v; id = v.Id; To = (moon?.Def ?? World.Planet.Round.Planet).Name; Height = height; longApo = look.Way.Apo; meetAt = 1e18; Plan = look.Way; planAt = Clock = began = 0; fixes = 0; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; if (v.Engines.Count == 0) VesselSplit.Light(v); leave = Separation.For(v);
@@ -316,7 +318,9 @@ public static class MoonPilot
         // (round a small moon the way to push turns as fast as a ship follows, a few degrees behind: its engines went on and off all the while)
         if (v.Throttle == 0 && dv.Len > 2 && v.Trans.Len2 == 0) { double off = Math.Acos(Math.Clamp(M.Dot(v.Ey, dv / dv.Len), -1, 1)), f = LaunchAutopilot.MaxThrust(v); if (off < .15 && f > 0) v.Throttle = Math.Min(1, dv.Len * v.Mass / (f * .6)); } return true;
     }
-    public static void Step(double dt)
+    /// <summary>It flies by the stars; over a small moon's ground, by the ground.</summary>
+    public static void Step(double dt) { if (V == null) return; if (Phase is Moving or Settling or Hold || Phase == Meeting && World.Planet.Name == To || Phase == Away && V.ToWorld(V.CoM).Len < World.R * 1.5 + 60) Turning.Ground(() => StepNow(dt)); else Turning.Stars(() => StepNow(dt)); }
+    static void StepNow(double dt)
     {
         if (V == null) return; if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; } LaunchAutopilot.Thrifty = true; var v = V; Clock += dt; V3 r = v.ToWorld(v.CoM), vel = v.Vel; double low = World.R + Height;
         if (Phase == Leaving) { if (leave.Step(dt, Note)) { leave = null; var g0 = Goal; var way = Find(g0, r, vel, (g0?.Def ?? World.Planet.Round?.Planet ?? World.Planet).GameRadius + Height, Lead(v) + 30); if (way == null) { Fail("no way there from here"); return; } Plan = way; planAt = Clock; Go(Wait); } else State = "LEAVING: " + leave.State; return; }

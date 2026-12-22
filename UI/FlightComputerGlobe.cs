@@ -63,8 +63,10 @@ public static partial class UI
     /// <summary>--fccheck: the mouse put on this place of the globe (lat, lon, deg) and clicked.</summary>
     public static (double lat, double lon)? FcPressMap;
 
-    static (double x, double y, double z) GAt(V3 p) => (gCx + M.Dot(p, gRight) / R * gRad, gCy - M.Dot(p, gUp) / R * gRad, M.Dot(p, gCam));
-    static bool GHidden(V3 p) { double z = M.Dot(p, gCam); return z < 0 && p.Len2 - z * z < (double)R * R; }
+    /// <summary>What is drawn over the globe now is in the stars' view (<see cref="Turning"/>): its places turned to where they are over the ground.</summary>
+    static bool gStars;
+    static (double x, double y, double z) GAt(V3 p) { if (gStars) p = Turning.ToGround(p); return (gCx + M.Dot(p, gRight) / R * gRad, gCy - M.Dot(p, gUp) / R * gRad, M.Dot(p, gCam)); }
+    static bool GHidden(V3 p) { if (gStars) p = Turning.ToGround(p); double z = M.Dot(p, gCam); return z < 0 && p.Len2 - z * z < (double)R * R; }
     static bool GIn(double x, double y, double m = 0) => x >= gX + m && x <= gX + gW - m && y >= gY + m && y <= gY + gH2 - m;
     /// <summary>The place of the planet under a point of the screen (null: past its edge).</summary>
     static V3? GPick(double sx, double sy) { double a = (sx - gCx) / gRad, b = (gCy - sy) / gRad, q = 1 - a * a - b * b; return q < 0 ? null : gRight * a + gUp * b + gCam * Math.Sqrt(q); }

@@ -26,18 +26,19 @@ public static partial class SelfTest
         void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
         int coal = GameAssets.ItemReg.Id("coal");
         void Coal(int x, int y, int z) { Put(x, y, z, "coal_generator", "north"); E(x, y, z).Inv("fuel")[0] = new ItemStack(coal, 16); }
+        void Turn(double a) { if (Turning.On) Sky.SetSun(a); else { Sky.SUNA = a; Sky.SunVec(); } } // (where the planet turns: by its clock)
         // sun positions for this spot: noon, midnight, and a low sun (10..20 degrees up) as far east / west as possible
         double keepA = Sky.SUNA; V3 up = M.Nrm(At(0, 8, 0).Center); var (ax, _, _) = At(0, 8, 0).Axes();
         double noon = 0, night = 0, low = 0, ns = 0, bestN = -2, bestM = 2, bestL = -1, bestS = -1; var (_, _, azv) = At(0, 8, 0).Axes();
         // (the season in which a low sun comes nearest along the blocks' own east and west: the panel that turns about one axis follows it there)
-        double keepDay = Sky.Day, season = 0; for (int d = 0; d < 366; d += 15) for (int i = 0; i < 720; i += 3) { Sky.Day = d; Sky.SUNA = i * Math.PI / 360; Sky.SunVec(); double el = M.Dot(Sky.SUN, up), ew = Math.Abs(M.Dot(Sky.SUN, ax)); if (el > Math.Sin(10 * Math.PI / 180) && el < Math.Sin(20 * Math.PI / 180) && ew > bestL) { bestL = ew; low = Sky.SUNA; season = d; } } Sky.Day = 0;
+        double keepDay = Sky.Day, season = 0; for (int d = 0; d < 366; d += 15) for (int i = 0; i < 720; i += 3) { Sky.Day = d; Turn(i * Math.PI / 360); double el = M.Dot(Sky.SUN, up), ew = Math.Abs(M.Dot(Sky.SUN, ax)); if (el > Math.Sin(10 * Math.PI / 180) && el < Math.Sin(20 * Math.PI / 180) && ew > bestL) { bestL = ew; low = Sky.SUNA; season = d; } } Sky.Day = 0;
         for (int i = 0; i < 720; i++)
         {
-            Sky.SUNA = i * Math.PI / 360; Sky.SunVec(); double el = M.Dot(Sky.SUN, up);
+            Turn(i * Math.PI / 360); double el = M.Dot(Sky.SUN, up);
             if (el > bestN) { bestN = el; noon = Sky.SUNA; } if (el < bestM) { bestM = el; night = Sky.SUNA; }
             double nsc = Math.Abs(M.Dot(Sky.SUN, azv)); if (el > .25 && nsc > bestS) { bestS = nsc; ns = Sky.SUNA; } // sun well up and as far north / south as it gets
         }
-        void Sun(double a, double day = 0) { Sky.Day = day; Sky.SUNA = a; Sky.SunVec(); }
+        void Sun(double a, double day = 0) { Sky.Day = day; Turn(a); }
         Clear();
 
         // ----- lamp: coal generator -> cable -> lamp

@@ -22,18 +22,22 @@ public static partial class SelfTest
             int frame = Id("ring_frame"), bearing = Id("ring_bearing"), stone = Id("stone"), wheel = Id("reaction_wheel");
             if (bearing <= 0) { Check(false, "the Ring Bearing block exists"); return; }
             int F(int block, string fs) { var ff = DEFS[block].State.Find("facing"); return ff == null ? 0 : (int)ff.With(0, Array.IndexOf(ff.Values, fs)); }
+            // (where planets turn: the stations left still among the stars, and measured against them)
+            V3 Then(V3 d, double secs) { V3 tw = Turning.W; return tw.Len2 == 0 ? d : M.Rot(d, tw / tw.Len, tw.Len * secs); } // (a way of now as it lay on the ground so long ago)
+            V3 Whirl(Bearing q) { V3 sw = q.Spine.AngVel; double sh = q.Hr; q.Hr += q.Ia * M.Dot(q.Axis, Turning.W); q.Spine.AngVel += Turning.W; V3 l = Bearings.Momentum(q); q.Spine.AngVel = sw; q.Hr = sh; return l; }
+            V3 orbiting = Turning.Against(face, along * Math.Sqrt(gm / face.Len)), still = Turning.W * -1;
             Vessel Station(bool spine)
             {
                 Vessels.Clear(); GasRooms.Reset();
                 var v = new Vessel { Name = "Station", Asleep = false, Sas = false }; v.Ey = M.Nrm(face); v.Ex = along; v.Ez = M.Cross(v.Ex, v.Ey); v.Pos = face;
-                v.Set(0, 0, -1, stone); v.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(v); v.Vel = along * Math.Sqrt(gm / face.Len);
+                v.Set(0, 0, -1, stone); v.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(v); v.Vel = orbiting; v.AngVel = still;
                 var e = v.Entity(0, 0, 0); e.SetNum("radius", 40); e.SetNum("width", 9); e.SetNum("spokes", 2); e.SetNum("build", 1);
                 for (int t = 0; t < 1000 && e.Num("build") > .5; t++) BEH[frame].OnTick(e, .1);
                 v.Set(0, 0, 4, bearing, F(bearing, "south")); // in the hub's front wall, on the axis, facing along it
                 if (spine) { for (int z = 5; z <= 10; z++) v.Set(0, 0, z, stone); v.Set(0, 0, 11, wheel); }
                 return v;
             }
-            var st = Station(true); double w = Math.Sqrt(9.81 / 39.5); st.AngVel = st.DirToWorld(new V3(0, 0, w)); // 1 g at the floor (39.5 m out)
+            var st = Station(true); double w = Math.Sqrt(9.81 / 39.5); st.AngVel = st.DirToWorld(new V3(0, 0, w)) + still; // 1 g at the floor (39.5 m out)
             V3 L0 = VesselPhysics.SpinMomentum(st);
             var b = Bearings.Engage(st, 0, 0, 4, out string why);
             if (b == null) { Check(false, "engaged: " + why); return; }
@@ -42,32 +46,32 @@ public static partial class SelfTest
                   $"engaged, the bearing cuts the spinning station in two: the ring ({ring.Count} blocks) and the spine ({spine.Count}), turning together, the angular momentum the same ({(L1 - L0).Len / L0.Len:0e0} off)");
 
             // FREE: the spine's SAS stops the spine; the ring spins on
-            spine.Sas = true; double hr0 = b.Hr;
+            spine.Sas = true; double hr0 = b.Hr - b.Ia * M.Dot(b.Axis, still);
             for (int t = 0; t < 300; t++) VesselPhysics.Tick(.1);
-            V3 axis = b.Axis; double ringW = M.Dot(ring.AngVel, axis);
+            V3 axis = b.Axis; double ringW = M.Dot(ring.AngVel - still, axis), hr1 = b.Hr - b.Ia * M.Dot(axis, still);
             V3 floor = ring.ToWorld(Vessel.RX + 50.5, 1, 4.5); double felt = VesselPhysics.FeltAt(ring, floor).Len;
-            Check(spine.AngVel.Len < 1e-4 && Math.Abs(b.Hr - hr0) < 1e-9 * hr0 && Math.Abs(ringW - w) < 1e-3 * w && Math.Abs(felt - 9.81) < .1,
-                  $"FREE, the spine's SAS stops the spine ({Pilot.Rpm(spine.AngVel.Len):0.0000} rpm) and the ring spins on ({Pilot.Rpm(b.Rate):0.00} rpm against it, its spin kept): {felt:0.00} m/s^2 at its floor");
+            Check((spine.AngVel - still).Len < 1e-4 && Math.Abs(hr1 - hr0) < 1e-9 * hr0 && Math.Abs(ringW - w) < 1e-3 * w && Math.Abs(felt - 9.81) < .1,
+                  $"FREE, the spine's SAS stops the spine ({Pilot.Rpm((spine.AngVel - still).Len):0.0000} rpm) and the ring spins on ({Pilot.Rpm(b.Rate):0.00} rpm against it, its spin kept): {felt:0.00} m/s^2 at its floor");
 
             // an hour of time warp: on rails, the ring turning on at its rate
-            spine.Sas = false; spine.AngVel = new V3(); double rate = b.Rate, a0 = b.Angle;
-            double En() { var (_, c, vc) = Bearings.Body(b); return vc.Len2 / 2 - gm / c.Len; } // the orbit's energy (J/kg): kept on rails
+            spine.Sas = false; spine.AngVel = still; double rate = b.Rate, a0 = b.Angle;
+            double En() { var (_, c, vc) = Bearings.Body(b); return Turning.Seen(c, vc).Len2 / 2 - gm / c.Len; } // the orbit's energy (J/kg): kept on rails
             double e0 = En(); VesselPhysics.Tick(3600); double turned = Math.IEEERemainder(b.Angle - a0 - rate * 3600, 2 * Math.PI);
-            Check(spine.Rail != null && Math.Abs(En() / e0 - 1) < 1e-9 && Math.Abs(turned) < 1e-6 && spine.AngVel.Len < 1e-12 && Math.Abs(b.Rate - rate) < 1e-12,
+            Check(spine.Rail != null && Math.Abs(En() / e0 - 1) < 1e-9 && Math.Abs(turned) < 1e-6 && (spine.AngVel - still).Len < 1e-12 && Math.Abs(b.Rate - rate) < 1e-12,
                   $"an hour of time warp coasts on rails (the orbit's energy kept to {Math.Abs(En() / e0 - 1):0e0}), the ring turned on at its rate ({turned:0e0} rad off), the spine still");
 
             // a lopsided ring (20 t on one side of its hall: its centre of mass off its axis), stepped as a fast game does (600 steps a second):
             // its orbit stays the same (the pair's velocity kept as it is, not made again from the ring's, which turns round with it)
             int kz = ring.Ring.W / 2; for (int i = 0; i < 20; i++) ring.Set(Vessel.RX + 30 + i, 1, kz, stone);
             double eL0 = En(); for (int t = 0; t < 6000; t++) VesselPhysics.Tick(1 / 600.0);
-            Check(Math.Abs(En() / eL0 - 1) < 1e-9 && spine.AngVel.Len < 1e-12,
+            Check(Math.Abs(En() / eL0 - 1) < 1e-9 && (spine.AngVel - still).Len < 1e-12,
                   $"a lopsided ring (20 t on one side) stepped 600 times a second for 10 s keeps its orbit ({Math.Abs(En() / eL0 - 1):0e0} of its energy off; it was shaken out of orbit before)");
             for (int i = 0; i < 20; i++) ring.Set(Vessel.RX + 30 + i, 1, kz, 0);
 
             // BRAKED: they end up turning together, the angular momentum kept
-            V3 Lb = Bearings.Momentum(b); b.Braked = true;
+            V3 Lb = Whirl(b); b.Braked = true;
             for (int t = 0; t < 1200; t++) VesselPhysics.Tick(.1);
-            V3 La = Bearings.Momentum(b); double together = (ring.AngVel - spine.AngVel).Len;
+            V3 La = Then(Whirl(b), 120); double together = (ring.AngVel - spine.AngVel).Len;
             Check(together < 1e-2 * w && (La - Lb).Len < 1e-6 * Lb.Len,
                   $"BRAKED, in 2 minutes ring and spine turn together ({Pilot.Rpm(spine.AngVel.Len):0.000} rpm, {together / w * 100:0.00} % apart: the brake eases in over {Bearings.BrakeTime:0} s), the angular momentum kept ({(La - Lb).Len / Lb.Len:0e0} off)");
 
@@ -98,7 +102,7 @@ public static partial class SelfTest
             // ---- built by a Ring Frame with its bearing: the hub open into the spine's vestibule through the bearing's passage
             Vessels.Clear(); GasRooms.Reset();
             var fv = new Vessel { Name = "Station", Asleep = false, Sas = false }; fv.Ey = M.Nrm(face); fv.Ex = along; fv.Ez = M.Cross(fv.Ex, fv.Ey); fv.Pos = face;
-            fv.Set(0, 0, -1, stone); fv.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(fv); fv.Vel = along * Math.Sqrt(gm / face.Len);
+            fv.Set(0, 0, -1, stone); fv.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(fv); fv.Vel = orbiting; fv.AngVel = still;
             var fe = fv.Entity(0, 0, 0); fe.SetNum("radius", 40); fe.SetNum("width", 9); fe.SetNum("spokes", 1); fe.SetNum("bearing", 1); fe.SetNum("build", 1);
             for (int t = 0; t < 1000 && fe.Num("build") > .5; t++) BEH[frame].OnTick(fe, .1);
             var fb = Bearings.All.FirstOrDefault(); var fr = fb?.Ring; var fs = fb?.Spine; int port2 = Id("docking_port");
@@ -271,7 +275,7 @@ public static partial class SelfTest
             // still by its SAS) and stops there; the balance readout shows a ring made lopsided, and where a counterweight goes
             Vessels.Clear(); GasRooms.Reset();
             var av = new Vessel { Name = "Station", Asleep = false, Sas = false }; av.Ey = M.Nrm(face); av.Ex = along; av.Ez = M.Cross(av.Ex, av.Ey); av.Pos = face;
-            av.Set(0, 0, -1, stone); av.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(av); av.Vel = along * Math.Sqrt(gm / face.Len);
+            av.Set(0, 0, -1, stone); av.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(av); av.Vel = orbiting; av.AngVel = still;
             var ae = av.Entity(0, 0, 0); ae.SetNum("radius", 40); ae.SetNum("width", 9); ae.SetNum("spokes", 2); ae.SetNum("bearing", 1); ae.SetNum("rcs", 1);
             var apl = RingFrameBehavior.PlanOf(ae); ae.SetNum("build", 1); for (int t = 0; t < 1000 && ae.Num("build") > .5; t++) BEH[frame].OnTick(ae, .1);
             var ab = Bearings.All.FirstOrDefault();
@@ -279,7 +283,7 @@ public static partial class SelfTest
                   $"with RCS and fuel the frame puts 8 thrusters by the spokes' ends and {apl.Tanks} tanks along them ({Mass.Text(apl.PropHeld)} of propellant; 1 g takes {Mass.Text(apl.PropNeed)} with a fifth more), the ring balanced");
             if (ab == null) return;
             double fuel0 = ab.Ring.Mass; ab.TargetG = .1; ab.Auto = true; int ticks = 0; double stillMax = 0;
-            while (ab.Auto && ticks < 200000) { VesselPhysics.Tick(.1); ticks++; stillMax = Math.Max(stillMax, ab.Spine.AngVel.Len); }
+            while (ab.Auto && ticks < 200000) { VesselPhysics.Tick(.1); ticks++; stillMax = Math.Max(stillMax, (ab.Spine.AngVel - still).Len); }
             double gotG = ab.RingSpin * ab.RingSpin * ab.FloorR / 9.81, burnt = fuel0 - ab.Ring.Mass;
             Check(!ab.Auto && Math.Abs(gotG - .1) < .001 && stillMax < 1e-3 && burnt > 0 && ab.Ring.SpinTurn.Len2 == 0,
                   $"the spin-up autopilot spins the ring to {gotG:0.000} g at its floor ({Pilot.Rpm(ab.RingSpin):0.00} rpm) in {ticks / 36000.0:0.0} h of game time with its RCS ({Mass.Text(burnt)} of propellant), the spine held still ({Pilot.Rpm(stillMax):0.0000} rpm at most), and stops");
@@ -290,7 +294,7 @@ public static partial class SelfTest
             UI.OpenBlockUi("ring_bearing", ab.Ring.At(ab.BX, ab.BY, ab.BZ), bearing); string bal = UI.TestLabel("balance") ?? "", stt = UI.TestLabel("state") ?? ""; UI.CloseScreen();
             // spinning with it a minute: the hub (the bearing's point) keeps its place against the pair's centre of mass, the spine doesn't wobble
             var (_, c0, _) = Bearings.Body(ab); V3 hub0 = ab.Point - c0; double shake = 0, spineSpin = 0;
-            for (int t = 0; t < 600; t++) { VesselPhysics.Tick(.1); var (_, ct, _) = Bearings.Body(ab); shake = Math.Max(shake, (ab.Point - ct - hub0).Len); spineSpin = Math.Max(spineSpin, ab.Spine.AngVel.Len); }
+            for (int t = 0; t < 600; t++) { VesselPhysics.Tick(.1); var (_, ct, _) = Bearings.Body(ab); shake = Math.Max(shake, (Then(ab.Point - ct, (t + 1) * .1) - hub0).Len); spineSpin = Math.Max(spineSpin, (ab.Spine.AngVel - still).Len); }
             for (int i = 0; i < n10; i++) ab.Ring.Set(Vessel.RX + 10 + i, 1, kzb, 0);
             Check(kmB < 1 && tiltB < 1e-9 && shake < .01 && spineSpin < 1e-3 && bal.StartsWith("Balanced") && stt.Contains("g at its floor"),
                   $"10 t on one side of the hall: the ring's centre of mass stays on its axis ({kmB:0} kg m off, axis {tiltB:0e0} rad off its principal one); spinning with it a minute the hub keeps its place ({shake * 100:0.00} cm) and the spine still ({Pilot.Rpm(spineSpin):0.0000} rpm); its screen: \"{bal}\"; \"{stt}\"");
@@ -299,7 +303,7 @@ public static partial class SelfTest
             // fires them (its own spin command: not the pilot's turn keys); to 1 g in the time the frame said, on the fuel it carries
             Vessels.Clear(); GasRooms.Reset();
             var gv = new Vessel { Name = "Station", Asleep = false, Sas = false }; gv.Ey = M.Nrm(face); gv.Ex = along; gv.Ez = M.Cross(gv.Ex, gv.Ey); gv.Pos = face;
-            gv.Set(0, 0, -1, stone); gv.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(gv); gv.Vel = along * Math.Sqrt(gm / face.Len);
+            gv.Set(0, 0, -1, stone); gv.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(gv); gv.Vel = orbiting; gv.AngVel = still;
             var ge = gv.Entity(0, 0, 0); ge.SetNum("radius", 40); ge.SetNum("width", 9); ge.SetNum("spokes", 2); ge.SetNum("bearing", 1); ge.SetNum("rcs", 2);
             var gpl = RingFrameBehavior.PlanOf(ge);
             UI.OpenBlockUi("ring_frame", ge.Pos, frame); string spinL = UI.TestLabel("spin") ?? "", spin2L = UI.TestLabel("spin2") ?? ""; UI.CloseScreen();
@@ -308,7 +312,7 @@ public static partial class SelfTest
             if (gb != null)
             {
                 double gFuel0 = gb.Ring.Mass, gT = 0, gStill = 0; gb.TargetG = 1; gb.Auto = true;
-                while (gb.Auto && gT < 4 * 3600) { VesselPhysics.Tick(.1); gT += .1; gStill = Math.Max(gStill, gb.Spine.AngVel.Len); }
+                while (gb.Auto && gT < 4 * 3600) { VesselPhysics.Tick(.1); gT += .1; gStill = Math.Max(gStill, (gb.Spine.AngVel - still).Len); }
                 double g1 = gb.RingSpin * gb.RingSpin * gb.FloorR / 9.81, gBurnt = gFuel0 - gb.Ring.Mass;
                 // the size of the ring in the world the question came from (200 m, 200 wide, 40 layers): its plan
                 var (bigV, bigE) = (new Vessel { Name = "Big", Asleep = false, Sas = false }, (BlockEntity)null);

@@ -157,12 +157,13 @@ public static class LaunchAutopilot
 
     /// <summary>G seated in a pod: the mission to the nearest vessel in orbit with a free docking port like the rocket's, from the pad (on
     /// the ground, at rest). why: what it does now, or why it can't.</summary>
-    public static bool StartFromPod(Vessel rocket, out string why)
+    public static bool StartFromPod(Vessel rocket, out string why) { string w = null; bool ok = Turning.Stars(() => FromPod(rocket, out w)); why = w; return ok; }
+    static bool FromPod(Vessel rocket, out string why)
     {
         why = null;
         var mine = VesselDocking.Ports(rocket).FirstOrDefault(); if (mine == null) { why = "this vessel has no docking port or docking hatch"; return false; }
         V3 r = rocket.ToWorld(rocket.CoM); double alt = r.Len - R;
-        if (!rocket.Asleep && rocket.Vel.Len > 1 || alt > 5000) { why = "it starts on the launch pad, standing still"; return false; }
+        if (!rocket.Asleep && Turning.OverGround(rocket).Len > 1 || alt > 5000) { why = "it starts on the launch pad, standing still"; return false; }
         Vessel best = null; double bd = double.MaxValue;
         foreach (var o in Vessels.All)
         {
@@ -172,6 +173,7 @@ public static class LaunchAutopilot
             double d = (o.ToWorld(o.CoM) - r).Len; if (d < bd) { bd = d; best = o; }
         }
         if (best == null) { why = $"no vessel in orbit with a free {mine.Size} x {mine.Size} docking port"; return false; }
+        if (Turning.InStars && !DockAutopilot.StraightUp(rocket, best)) return DockAutopilot.Start(rocket, best, null, out why); // (its pad turns out from under that orbit: up when it is under it, and then to the vessel)
         if (!Start(rocket, best)) { why = "this vessel has no command pod"; return false; }
         why = $"Launch autopilot to {best.Name}: it waits on the pad for the launch window, flies up and docks (time warp: . and , ; G: off)"; return true;
     }
@@ -192,14 +194,35 @@ public static class LaunchAutopilot
     }
     /// <summary>Where a launch from r ends (about): in its first orbit, a tenth of the way round.</summary>
     public static (V3 r, V3 v) AfterClimb(V3 r, OrbitPlan.Goal g) { V3 n = LaunchPlane(r, g), q = M.Rot(M.Nrm(r), n, .6) * (R + 78000); return (q, M.Nrm(M.Cross(n, q)) * Math.Sqrt(Mu * (2 / q.Len - 2 / (q.Len + R + GhostAlt)))); }
-    public static bool StartToOrbit(Vessel rocket, OrbitPlan.Goal g, out string why)
+    /// <summary>How long till the ground has turned the pad under the plane of the orbit wanted (s; 0: any time, or never: it goes up as near to it as it can).</summary>
+    public static double PlaneWait(V3 r, OrbitPlan.Goal g)
+    {
+        if (!Turning.InStars) return 0; V3? want = g.Normal ?? (g.Node is { } nd ? OrbitPlan.NormalOf(g.Inc ?? Math.Abs(OrbitPlan.Lat(r)), nd) : null); if (want is not { } n) return 0;
+        double turn = 2 * Math.PI / Turning.Rate.Len, was = M.Dot(M.Nrm(r), n), step = turn / 720; if (Math.Abs(was) < PlaneNow) return 0;
+        for (double t = step; t <= turn; t += step) { double now = M.Dot(M.Nrm(Turning.Later(r, t)), n); if (now * was <= 0) return t - step * Math.Abs(now) / Math.Max(1e-12, Math.Abs(now - was)); was = now; }
+        double best = 0, least = 9; for (double t = 0; t < turn; t += step) { double off = Math.Abs(M.Dot(M.Nrm(Turning.Later(r, t)), n)); if (off < least - 1e-6) { least = off; best = t; } } return best; // (never under it: when it is nearest)
+    }
+    /// <summary>So near under the orbit's plane it goes up at once (rad).</summary>
+    const double PlaneNow = .004;
+    static double planeAt = -1;
+    public static bool StartToOrbit(Vessel rocket, OrbitPlan.Goal g, out string why) { string w = null; bool ok = Turning.Stars(() => ToOrbitNow(rocket, g, out w)); why = w; return ok; }
+    static bool ToOrbitNow(Vessel rocket, OrbitPlan.Goal g, out string why)
     {
         if (AirlessPilot.Here) return AirlessPilot.Launch(rocket, g, out why);
         if (VesselPhysics.Get(rocket).Pod == null) { why = "this vessel has no command pod"; return false; }
-        V3 r = rocket.ToWorld(rocket.CoM), n = LaunchPlane(r, g); ClimbFor(rocket); double r2 = R + GhostAlt, lead = (Guided ? GuidedLead(r2) : LaunchLead(r2)) - Math.Sqrt(Mu / (r2 * r2 * r2)) * 10;
-        MakeGhost(M.Rot(M.Nrm(r), n, lead) * r2, n); if (!Start(rocket, ghost)) { why = "it can't start"; return false; }
-        goal = g; why = "Launch autopilot: up into orbit, then to the one asked for (time warp: . and , ; G: off)"; return true;
+        V3 r = rocket.ToWorld(rocket.CoM); ClimbFor(rocket); double hold = PlaneWait(r, g); GhostFor(r, g); if (!Start(rocket, ghost)) { why = "it can't start"; return false; }
+        goal = g; planeAt = hold > 0 ? hold : -1; if (hold > 0) Note($"waits {hold:0} s for the ground to turn the pad under that orbit");
+        why = hold > 0 ? $"Launch autopilot: it goes up in {FlightData.Time(hold).ToLowerInvariant()}, when the ground has turned under that orbit (time warp: . and , ; G: off)" : "Launch autopilot: up into orbit, then to the one asked for (time warp: . and , ; G: off)"; return true;
     }
+    /// <summary>The point that stands for the target, ten seconds before the pad has to go up after it.</summary>
+    static void GhostFor(V3 r, OrbitPlan.Goal g) { V3 n = LaunchPlane(r, g); double r2 = R + GhostAlt; MakeGhost(M.Rot(M.Nrm(r), n, Lead(r2, n) - Nearing(r2, n) * 10) * r2, n); }
+    /// <summary>How much faster the target goes round (about h) than the pad under it (rad/s).</summary>
+    static double Nearing(double r2, V3 h) => Math.Sqrt(Mu / (r2 * r2 * r2)) - PadRate(h);
+    static double PadRate(V3 h) => Turning.InStars ? M.Dot(Orrery.ToStars(Turning.Rate), h) : 0;
+    /// <summary>How far the target must lead the pad at liftoff: as on a planet that stands still, less what the rocket gains by the speed the ground gives it.</summary>
+    static double Lead(double r2, V3 h) => (Guided ? GuidedLead(r2) : LaunchLead(r2)) + PadRate(h) * ClimbTime;
+    /// <summary>About how long a climb keeps gaining on one from ground that stands still (s, on Earth; elsewhere as long as a fall from the air's top is longer).</summary>
+    const double ClimbTime = 380;
     static void MakeGhost(V3 at, V3 n)
     {
         ghost = new Vessel { Name = "The orbit", Asleep = false, Ey = M.Nrm(at), Ex = M.Nrm(M.Cross(n, at)) }; ghost.Ez = M.Cross(ghost.Ex, ghost.Ey); ghost.Set(0, 0, 0, Blocks.Stone); ghost.Pos = at - ghost.DirToWorld(ghost.CoM);
@@ -216,7 +239,8 @@ public static class LaunchAutopilot
     /// <summary>The port of the target's it docks at (its cell; null: the nearest free one).</summary>
     public static (int x, int y, int z)? WantPort;
     /// <summary>Only the last stretch, for a vessel already near the target and about as fast (the docking autopilot's): the approach and the docking.</summary>
-    public static bool StartNear(Vessel v, Vessel target, out string why)
+    public static bool StartNear(Vessel v, Vessel target, out string why) { string w = null; bool ok = Turning.Stars(() => NearNow(v, target, out w)); why = w; return ok; }
+    static bool NearNow(Vessel v, Vessel target, out string why)
     {
         why = null; var pod = VesselPhysics.Get(v).Pod; if (pod == null) { why = "this vessel has no command pod"; return false; }
         (podX, podY, podZ) = pod.Value; podId = v.Get(podX, podY, podZ); V = v; Target = target; ghost = null; goal = null; Clock = 0; Log.Clear(); State = ""; staged = 0; topBurn = false; liftLead = double.NaN; dockCount = Vessels.All.Count; v.Sas = true; v.HoldSpin = false; v.RcsTurn = new V3();
@@ -225,11 +249,12 @@ public static class LaunchAutopilot
         arriveAt = double.NaN; Go(Rendezvous); return true;
     }
     public static string Why => FailReason();
-    public static bool Start(Vessel rocket, Vessel target)
+    public static bool Start(Vessel rocket, Vessel target) => Turning.Stars(() => StartNow(rocket, target));
+    static bool StartNow(Vessel rocket, Vessel target)
     {
-        DockAutopilot.Yield(rocket); WantPort = null; Lean = false; var pod = VesselPhysics.Get(rocket).Pod; if (pod == null || target == null) return false;
+        DockAutopilot.Yield(rocket); planeAt = -1; WantPort = null; Lean = false; var pod = VesselPhysics.Get(rocket).Pod; if (pod == null || target == null) return false;
         (podX, podY, podZ) = pod.Value; podId = rocket.Get(podX, podY, podZ);
-        if (rocket.Asleep || rocket.Vel.Len < 1 || Carriers.ShipUnder(rocket.ToWorld(new V3(rocket.CoM.X, rocket.SMinY, rocket.CoM.Z)), out _) is { } on && (rocket.Vel - on.Vel).Len < 1) LandingAutopilot.SetPad(rocket.ToWorld(new V3(rocket.CoM.X, rocket.SMinY, rocket.CoM.Z))); // (its home pad: where it stands)
+        if (rocket.Asleep || Turning.OverGround(rocket).Len < 1 || Carriers.ShipUnder(rocket.ToWorld(new V3(rocket.CoM.X, rocket.SMinY, rocket.CoM.Z)), out _) is { } on && (rocket.Vel - on.Vel).Len < 1) { V3 foot = Turning.ToGround(rocket.ToWorld(new V3(rocket.CoM.X, rocket.SMinY, rocket.CoM.Z))); Turning.Ground(() => LandingAutopilot.SetPad(foot)); } // (its home pad: where it stands)
         V = rocket; Target = target; Clock = 0; Log.Clear(); Go(Pad); arriveAt = double.NaN; ClimbFor(rocket); staged = 0; topBurn = false; wayUp = 0; liftLead = double.NaN;
         Note(Guided ? $"climb: guided (up to {KickAlt:0} m, tipped {KickTilt:0.##} deg, a gravity turn under {GuidedMaxQ / 1000:0} kPa; after staging guided into a {InsertAlt / 1000:0} km x target orbit; mass over drag area {Beta:0} kg/m2)"
                     : $"climb: tilt {TurnTilt:0} deg by {TurnTo / 1000:0} km, at most {MaxQ / 1000:0} kPa (mass over drag area {Beta:0} kg/m2)");
@@ -241,14 +266,14 @@ public static class LaunchAutopilot
     public static JsonObject Save() => V == null || Target == null ? null : new JsonObject
     {
         ["vessel"] = V.Id, ["target"] = Target.Id, ["phase"] = Phase, ["clock"] = Clock, ["phase_clock"] = PhaseClock, ["leg"] = leg, ["corner_side"] = cornerSide,
-        ["orbit"] = ToOrbit ? new JsonObject { ["goal"] = OrbitAutopilot.GoalJson(goal), ["at"] = Vec(ghost.ToWorld(ghost.CoM)), ["normal"] = Vec(M.Nrm(M.Cross(ghost.ToWorld(ghost.CoM), ghost.Vel))) } : null,
+        ["plane_at"] = planeAt > 0 ? planeAt : null, ["orbit"] = ToOrbit ? new JsonObject { ["goal"] = OrbitAutopilot.GoalJson(goal), ["at"] = Vec(ghost.ToWorld(ghost.CoM)), ["normal"] = Vec(M.Nrm(M.Cross(ghost.ToWorld(ghost.CoM), ghost.Vel))) } : null,
         ["arrive_at"] = double.IsNaN(arriveAt) ? null : arriveAt, ["pod"] = new JsonArray(podX, podY, podZ), ["climb"] = new JsonArray(TurnTo, TurnTilt, MaxQ, AscentDrift, Direct ? 1 : 0, Guided ? 1 : 0, staged),
     };
     /// <summary>After the vessels are loaded: the saved mission flies on (a docking phase starts its docking autopilot again).</summary>
     public static void Load(JsonObject j)
     {
-        V = null; Target = null; State = ""; Log.Clear(); Phase = Pad;
-        if (j == null) return;
+        V = null; Target = null; State = ""; Log.Clear(); Phase = Pad; planeAt = -1;
+        if (j == null) return; planeAt = (double?)j["plane_at"] ?? -1;
         var v = Vessels.All.FirstOrDefault(o => o.Id == (int)j["vessel"]); var t = Vessels.All.FirstOrDefault(o => o.Id == (int)j["target"]); ghost = null;
         if (j["orbit"] is JsonObject jo) { MakeGhost(Vec(jo["at"]), Vec(jo["normal"])); goal = OrbitAutopilot.GoalFrom(jo["goal"]); t = ghost; }
         if (v == null || t == null || j["pod"] is not JsonArray pa) return;
@@ -420,7 +445,8 @@ public static class LaunchAutopilot
         if (on.Count > 0 && off.Average(e => e.D.Thrust(bar) / e.D.MassFlow) < on.Average(e => e.D.Thrust(bar) / e.D.MassFlow)) return;
         foreach (var e in off) { v.Engines.Add(e.Key); e.Out = false; } offVac.Clear(); Note($"its {off.Count} vacuum engines lit at {(v.ToWorld(v.CoM).Len - R) / 1000:0.0} km ({bar * 1000:0} mbar)");
     }
-    public static void Step(double dt)
+    public static void Step(double dt) { if (V == null) Thrifty = false; else Turning.Stars(() => StepNow(dt)); }
+    static void StepNow(double dt)
     {
         Thrifty = false; if (V == null) return; if (offVac.Count > 0 && Phase == Ascent) VacuumBack(V);
         Clock += dt; calm = 0;
@@ -446,8 +472,12 @@ public static class LaunchAutopilot
             case Pad:
             {
                 ClimbFor(v); // (again each step: a hull's tanks are rooms, which form again a few seconds after loading: till then it weighs as if dry)
-                double lead = Guided ? GuidedLead(r2) : LaunchLead(r2), wait = (lead - phi) / Math.Sqrt(Mu / (r2 * r2 * r2)); // the target's lead grows as it flies on
-                if (wait < 0) wait += 2 * Math.PI / Math.Sqrt(Mu / (r2 * r2 * r2));
+                if (planeAt > 0)
+                {   // the ground turns the pad under the orbit's plane first
+                    double left = planeAt - Clock; State = $"T-{left:0} S  (THE GROUND TURNS THE PAD UNDER THE ORBIT)"; calm = left; v.Throttle = 0; if (left > 0) return; planeAt = -1; GhostFor(r, goal); Target = ghost; return;
+                }
+                double lead = Lead(r2, h), wait = (lead - phi) / Nearing(r2, h); // the target's lead grows as it flies on
+                if (wait < 0) wait += 2 * Math.PI / Nearing(r2, h);
                 calm = wait; v.Throttle = 0; // (it stands there till then, engines lit or not)
                 State = $"T-{wait:0} S  (LIFTOFF WHEN THE TARGET LEADS BY {lead * 180 / Math.PI:0.00} DEG, NOW {phi * 180 / Math.PI:0.00})";
                 if (phi >= lead && phi < lead + .05)
@@ -484,7 +514,7 @@ public static class LaunchAutopilot
                 // into the orbit's direction; engines off once the apoapsis is at the parking height
                 double vs = M.Dot(vel, up), vh = (vel - up * vs).Len, g = PlanetBody.Gravity(r.Len), F = MaxThrust(v), aT = F > 0 ? F / v.Mass : 0;
                 // (the limits tuned on Earth, in this world's gravity: where it is weak a climb goes slower through the air, which then costs less than its drag)
-                double gs = GScale, qMax = MaxQ * gs, q = .5 * Atmosphere.Outside(r.Len).Density * vel.Len2, maxA = q > qMax ? Math.Max(1.3 * g, MaxAccel * gs * qMax / q) : MaxAccel;
+                double gs = GScale, qMax = MaxQ * gs, q = .5 * Atmosphere.Outside(r.Len).Density * (vel - Turning.GroundVel(r)).Len2, maxA = q > qMax ? Math.Max(1.3 * g, MaxAccel * gs * qMax / q) : MaxAccel;
                 double tilt;
                 double tFrom = SameAir(TurnFrom), tTo = SameAir(TurnTo);
                 if (alt < tTo) tilt = alt < tFrom ? 0 : Math.Pow((alt - tFrom) / (tTo - tFrom), .7) * TurnTilt * Math.PI / 180;
@@ -617,12 +647,12 @@ public static class LaunchAutopilot
     static void GuidedAscent(Vessel v, V3 r, V3 vel, V3 up, V3 east, double alt, double apo, double peri, double r2, string orbit)
     {
         double vs = M.Dot(vel, up), vh = M.Dot(vel, east), g = PlanetBody.Gravity(r.Len), F = MaxThrust(v), m = v.Mass;
-        double q = .5 * Atmosphere.Outside(r.Len).Density * vel.Len2;
+        V3 wind = vel - Turning.GroundVel(r); double q = .5 * Atmosphere.Outside(r.Len).Density * wind.Len2; // (against the air, which goes round with the ground)
         if (staged == 0)
         {   // up, the kick, then along the velocity; full throttle under 2.5 g, eased off past 90 % of the dynamic pressure allowed (never
             // under the weight)
-            double velTilt = vel.Len > 1 ? Math.Acos(Math.Clamp(vs / vel.Len, -1, 1)) : 0, kick = KickTilt * Math.PI / 180;
-            V3 dir = alt < SameAir(KickAlt) ? up : velTilt < kick ? up * Math.Cos(kick) + east * Math.Sin(kick) : vel / vel.Len;
+            double velTilt = wind.Len > 1 ? Math.Acos(Math.Clamp(vs / wind.Len, -1, 1)) : 0, kick = KickTilt * Math.PI / 180;
+            V3 dir = alt < SameAir(KickAlt) ? up : velTilt < kick ? up * Math.Cos(kick) + east * Math.Sin(kick) : wind / wind.Len;
             if (alt >= 1500 && velTilt >= kick)
             {   // back onto the reference climb, never more than AoaMax off the velocity (the thrust lost to it: 0.1 %)
                 double want = velTilt + Math.Clamp(RefTiltAt(EarthAltOf(alt) / 1000) * Math.PI / 180 - velTilt, -AoaMax * Math.PI / 180, AoaMax * Math.PI / 180);
@@ -655,7 +685,7 @@ public static class LaunchAutopilot
         if (wayUp == 0) { wayUp = tTop > 2.5 * tDv && apo > R + .7 * Ins ? 1 : 2; if (wayUp == 1) Note($"nearly in orbit ({need:0} m/s short): up along its path, then a burn at the top"); }
         if (wayUp == 1 && !topBurn)
         {
-            V3 along = vel / vel.Len; bool low = apo < R + Ins + 300; double angV = Aim(v, along);
+            V3 along = q > 60 ? wind / wind.Len : vel / vel.Len; bool low = apo < R + Ins + 300; double angV = Aim(v, along);
             v.Throttle = q > 500 && angV > .05 ? .6 : low ? .4 : q > 60 && need > 15 ? (apo > R + 78000 ? .03 : .08) : 0; // (off it: more thrust, its engines steer it)
             State = $"ASCENT ({(low ? "RAISING ITS PATH" : q > 60 ? "OUT OF THE AIR" : "COASTING UP")}): TOP IN {tTop:0} S, {need:0} M/S TO BURN THERE  {orbit}";
             if (!low && tTop < tDv * .5 + 15) { topBurn = true; Note($"insertion burn at {alt / 1000:0.0} km: {need:0} m/s"); } return;
