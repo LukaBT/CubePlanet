@@ -2821,3 +2821,5 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 * **On the ground and afloat** the outward pull (0.03 m/s^2 at Earth's equator) is left out: the sea and the ground lie level to it and gravity together. Counted, ships drifted and never came to rest.
 * `TurningTest`; `--turns 0/1` for tests and demos. With `--turns 1` some 20 checks of the other tests fail that measure an orbit, a burn or a spin against the ground (their small planet turns once in
   20 minutes); that is the measuring, not the game: read among the stars (each such test run inside `Turning.Stars`) they pass.
+* **The last metres of a landing:** the ship stops its sideways drift before the touchdown rather than reach the exact middle, and its legs are made for the ground where it will stand (`Settles`), not
+  for the middle: on stepped ground it leaned 8 degrees. Of 12 landings from orbit (45, 31 and 35 N) 10 stand level within 2.3 m; two with hardly any propellant to spare still fail.

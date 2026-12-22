@@ -27,6 +27,14 @@ public static class LandingAutopilot
     /// <summary>The retrograde burn it plans to drop out of orbit with (m/s); the share of the thrust the landing burn plans on (the rest
     /// steers); the speed it touches down at (m/s).</summary>
     public static double DeorbitDv = 180; public const double GiveUp = 2000, IgniteShare = .85, BurnShare = .7, TouchSpeed = 1.5;
+    // the last metres (below Straight, m): straight down, a drift braked (Still0, 1/s) and drawn to the middle only gently (Pull0, 1/s^2), its fall brought to what it should be in Lag0 (s)
+    const double Straight = 12, Still0 = .5, Pull0 = .05, Lag0 = .8, Touch = .35;
+    /// <summary>How far beside the middle it will stand, coming down so from this height: its legs are made for the ground there, not in the middle
+    /// (made for the middle, on ground with steps, a foot 2 m beside it stood on the next step and the ship 8 degrees over).</summary>
+    static V3 Settles(V3 off, V3 drift, double height, double fall, double tall, double g)
+    {   // (off: of its centre of mass. Its feet, tall under it, run ahead of that as it leans back against its drift, and the pull to the middle goes by them)
+        const double dt = .05; for (int i = 0; i < 1200 && height > Touch; i++) { V3 feet = off + drift * (tall * Still0 / g); drift += (drift * -Still0 - feet * (feet.Len < 30 ? Pull0 : 0)) * dt; off += drift * dt; fall += (TouchSpeed + height * .15 - fall) / Lag0 * dt; height -= Math.Max(.2, fall) * dt; } return off;
+    }
     /// <summary>Where it lands: the middle of the top there (world) and its up; the home pad, where P takes it.</summary>
     public static V3 PadTop, PadUp, Home; public static bool HasPad; static bool picked;
     public static void SetPad(V3 top) { Home = top; HasPad = true; At(top); HomeShip = Carriers.ShipUnder(top, out HomeOnShip); }
@@ -372,7 +380,7 @@ public static class LandingAutopilot
                         siteAt = Clock + 1; V3 t = LandingSite.Loaded(PadTop); if (Math.Abs(t.Len - PadTop.Len) > .2) { Note($"the ground is {t.Len - PadTop.Len:+0.0;-0.0} m from where it was expected"); At(t); }
                     }
                     still = vr.Len < .3 ? still + dt : 0;
-                    if (hh < .35 || still > 3 && hh < 3 && Clock - PhaseClock > 5) // (standing still near the ground; still in the air is a hover, not a landing)
+                    if (hh < Touch || still > 3 && hh < 3 && Clock - PhaseClock > 5) // (standing still near the ground; still in the air is a hover, not a landing)
                     {
                         Quiet(v); Note($"touched down {off.Len:0.0} m from the pad's middle at {vr.Len:0.0} m/s{(Ship != null ? $" against {Ship.Name}'s deck (it going {padVel.Len:0.0} m/s)" : "")}; {LaunchAutopilot.DvLeft(v):0} m/s left, {Mass.Text(m)}");
                         double tilt = Math.Acos(Math.Clamp(M.Dot(v.Ey, PadUp), -1, 1)) * 180 / Math.PI;
@@ -385,11 +393,14 @@ public static class LandingAutopilot
                     V3 gv = VesselPhysics.FallAt(com, vel); double tgo = Math.Clamp(2 * Math.Max(0, hh) / Math.Max(1, -vz + TouchSpeed), .5, 120);
                     double reach = .25 * A * Math.Sin((hh > 600 ? 40 : 25) * Math.PI / 180) * tgo * tgo; // (how far it can still move sideways and stop)
                     V3 goal = off.Len < reach || hh > GiveUp ? PadTop : PadTop + off; // (out of reach this low: it stops its drift and comes down where it is)
+                    // (low down it stops its drift before anything: what of the way to the middle it cannot do and stand still at the touchdown, it leaves. Flying on to the middle one came
+                    // down 5 m/s sideways and fell over)
+                    if (hh < 30 && vh.Len > .5) { V3 way = vh / vh.Len; double more = M.Dot(goal - PadTop - off, way) - vh.Len * tgo / 2; if (more > 0) goal -= way * more; }
                     if (hh < 60 && hh > LandingLegBehavior.Length + LandingLegBehavior.Reach + 1 && Clock >= levelAt) { // (never once a foot could touch: a leg changed under it as it stood rocked it over)
-                     levelAt = Clock + 1; int lv = LandingLegBehavior.Level(v, goal); if (lv > 0) { bottomY = v.SMinY; Note($"{lv} landing legs reach farther down to the ground under them, {hh:0} m up"); } } // (close by: the ground under each leg)
+                     levelAt = Clock + (hh < 15 ? .3 : 1); int lv = LandingLegBehavior.Level(v, hh < Straight ? PadTop + Settles(com - PadTop - PadUp * M.Dot(com - PadTop, PadUp), vh, hh, -vz, (com - b).Len, g) : goal); if (lv > 0) { bottomY = v.SMinY; Note($"{lv} landing legs reach farther down to the ground under them, {hh:0} m up"); } } // (close by: the ground under each leg)
                     V3 zem = goal - (b + vr * tgo + gv * (tgo * tgo / 2)), zev = PadUp * -TouchSpeed - (vr + gv * tgo); // (in the pad's frame: it goes on as it goes)
                     V3 aCmd = zem * (6 / (tgo * tgo)) - zev * (2 / tgo);
-                    if (hh < 12 && vh.Len < 3) { V3 vhh = vh; aCmd = PadUp * ((-(TouchSpeed + Math.Max(0, hh) * .15) - vz) / .8 + g) - vhh * .5 - off * (off.Len < 30 ? .05 : 0); } // (the last metres: straight down, slowly)
+                    if (hh < Straight && vh.Len < 3) { V3 vhh = vh; aCmd = PadUp * ((-(TouchSpeed + Math.Max(0, hh) * .15) - vz) / Lag0 + g) - vhh * Still0 - off * (off.Len < 30 ? Pull0 : 0); } // (the last metres: straight down, slowly)
                     if (Phase == Descent)
                     {
                         Hold(v, vel, com);
@@ -408,9 +419,10 @@ public static class LandingAutopilot
                         if (stopAt < 40 + vel.Len * .3 + early || last || hh < 300) { Note($"landing burn at {hh:0} m, {vr.Len:0} m/s ({-vz:0} down, {vh.Len:0} across{(Ship != null ? " the pad" : "")}), {off.Len:0} m off, {tgo:0} s to go; thrust {A / g:0.00} g"); Go(LandingBurn); levelAt = 0; int legs = LandingLegBehavior.SetAll(v, true); if (legs > 0) { bottomY = v.SMinY; Note($"{legs} landing legs out"); } }
                         return;
                     }
+                    double brake = 0;
                     // never braking its fall less than stops it at the touchdown speed over the height left (closing a drift late, the guidance
                     // traded the one for the other: a lander 10 m/s across the pad at 35 m reached the deck at 5 m/s), by a metre over it (its push lags)
-                    { double fall = -vz, need = (fall * fall - TouchSpeed * TouchSpeed) / (2 * Math.Max(.4, hh - 1)) + g, up0 = M.Dot(aCmd, PadUp); if (fall > TouchSpeed && hh > 0 && up0 < need) aCmd += PadUp * (need - up0); }
+                    { double fall = -vz, need = (fall * fall - TouchSpeed * TouchSpeed) / (2 * Math.Max(.4, hh - 1)) + g, up0 = M.Dot(aCmd, PadUp); if (fall > TouchSpeed && hh > 0) { if (up0 < need) aCmd += PadUp * (need - up0); brake = need; } }
                     // nor coming to a stop over the ground: at least this fast down, less the lower it is (where its push is many times its weight,
                     // as under weak gravity, the plan above came to rest in the air: its time left grows as its fall slows)
                     { double least = TouchSpeed + .05 * Math.Max(0, hh - 12), up1 = M.Dot(aCmd, PadUp); if (hh > 12 && -vz < least) { double cap = g - (least + vz) / 2; if (up1 > cap) aCmd += PadUp * (cap - up1); } }
@@ -422,7 +434,10 @@ public static class LandingAutopilot
                     double ang = LaunchAutopilot.Aim(v, aCmd);
                     // (never quite off while it falls: only lit engines' gimbals can turn a big ship; its reaction wheels are far too weak)
                     double thr = aCmd.Len / Math.Max(A, 1e-6), floor = hh > 20 && vz < -3 ? .12 : 0;
-                    v.Throttle = Math.Clamp(Math.Max(floor, ang < .35 ? thr : ang < .8 ? thr * .5 : 0), 0, 1);
+                    double push = ang < .35 ? thr : ang < .8 ? thr * .5 : 0, upright = M.Dot(v.Ey, PadUp);
+                    // (close to the ground its fall is braked whatever way it still has to lean: with half the push while it leaned against its drift one hit the ground at 6 m/s)
+                    if (hh < 60 && upright > .8) push = Math.Max(push, Math.Min(1, brake / Math.Max(1e-6, A * upright)));
+                    v.Throttle = Math.Clamp(Math.Max(floor, push), 0, 1);
                     if (v.Throttle > 0 && v.Engines.Count == 0) VesselSplit.Stage(v);
                     if (BurnDbg && (dbgN++ % 5) == 0) Console.WriteLine($"LANDBURN {Clock:0.0} h {hh:0} down {-vz:0.0} across {vh.Len:0.0} off {off.Len:0} tgo {tgo:0.0} want {aCmd.Len:0.0} A {A:0.0} tip {Math.Acos(Math.Clamp(M.Dot(M.Nrm(aCmd), PadUp), -1, 1)) * 57.3:0} ang {ang * 57.3:0.0} spin {v.AngVel.Len * 57.3:0.0} thr {v.Throttle:0.00} goal {(goal - PadTop).Len:0}");
                     State += $"  {hh:0} M OVER THE PAD, {-vz:0.0} M/S DOWN, {off.Len:0.0} M OFF, {tgo:0} S TO GO";
