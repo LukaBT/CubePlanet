@@ -135,6 +135,8 @@ public static class VesselPhysics
         public readonly List<CubePlanet.Ballast.Cell> Ballast = new();
         /// <summary>Tail hooks (Carriers).</summary>
         public readonly List<Carriers.HookCell> Hooks = new();
+        /// <summary>Parachutes (Parachutes).</summary>
+        public readonly List<Parachutes.Cell> Chutes = new();
         public (int x, int y, int z)? Pod;
         /// <summary>Docking ports: cell (a Docking Hatch: its main part), the local direction of the docking face, the middle of the cells
         /// of its face (cell coordinates; a 1 m port: its own cell) and its size (m).</summary>
@@ -271,6 +273,7 @@ public static class VesselPhysics
             if (p.Coupler && !v.InRing(x)) inf.Couplers.Add((x, y, z, NorthDir(d, st), p.CouplerStrength));
             if (p.Pivot && !v.InRing(x)) inf.Pivots.Add((x, y, z, NorthDir(d, st)));
             if (p.Ballast != null) inf.Ballast.Add(CubePlanet.Ballast.Make(v, x, y, z, p.Ballast));
+            if (p.Parachute != null) inf.Chutes.Add(Parachutes.Make(v, x, y, z, id, st, p.Parachute));
             if (p.Hook != null) inf.Hooks.Add(Carriers.MakeHook(v, x, y, z, p.Hook));
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
@@ -724,6 +727,7 @@ public static class VesselPhysics
         Sect("drag"); var Iw = WorldInertia(v); var Ii = Inv(Iw);
         // ---- propellers and fins in the air or water they are in (Propulsion)
         if (inf.Props.Count > 0 || inf.Fins.Count > 0) { Propulsion.Apply(v, inf, comW, rho, h, Iw, ref F, ref T); foreach (var pc in inf.Props) thrustSum += Math.Abs(pc.Thrust); }
+        if (inf.Chutes.Count > 0) { Parachutes.Apply(v, inf, comW, rho, h, Ii, ref F, ref T); foreach (var pc in inf.Chutes) dragSum += pc.Pull; }
         if (inf.Rotors.Count > 0) thrustSum += CubePlanet.Rotors.Apply(v, inf, comW, rho, h, Iw, ref F, ref T); // (its rotors: lifting and turning it)
         Sect("propellers, fins, rotors"); if (Td.Len2 > 0) { double dw = (Mul(Ii, Td) * h).Len, lim = .5 * w.Len; T += dw > lim ? Td * (lim / dw) : Td; }
         double tmax = inf.WheelTorque + gimbalTorque; V3 u = new(v.Pitch, v.Roll, v.Yaw);
@@ -756,6 +760,7 @@ public static class VesselPhysics
             if (wet && !NoContacts && velWas.Len2 > SlamFrom * SlamFrom) { Slam(v, inf, velWas, h); if (!Vessels.All.Contains(v) || v.Count == 0) yield break; }
             contacts += VesselContacts.Step(v, h, out int rv); resting += rv; Sect("vessel contacts"); // other vessels likewise
             if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
+            if (inf.Chutes.Count > 0) Parachutes.After(v, inf, contacts > 0 || wet, h);
             if (inf.Hooks.Count > 0) Carriers.Hooks(v, inf, comL, Ii, h); // (its tail hook: an arresting wire under it)
         }
         else if (VesselContacts.Near(v))

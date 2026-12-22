@@ -19,7 +19,7 @@ public static class VesselAssembly
         "pump", "pipe_valve", // liquid pumps and the pipe valve (4b)
         "farmland", "crop", "sprinkler", // farms (4d)
         "hatch", "airlock", // pressure hatches and the airlock panel (section 16)
-        "heater", "thermostat", "radiator", "propellant_pump", "landing_leg", "elevator", "elevator_car", "elevator_stop", "sign", "ion_engine", "nuclear_engine",
+        "heater", "thermostat", "radiator", "propellant_pump", "landing_leg", "parachute", "elevator", "elevator_car", "elevator_stop", "sign", "ion_engine", "nuclear_engine",
         "propeller", "control_fin", // boats and the like (section 48)
         "wheel", "rotor", "gas_turbine", "coupler", "pivot", "ballast_tank", "catapult", "charge", // cars, helicopters, trains, submarines, carriers (sections 50 to 56)
         // machines aboard (section 25): rotation (shafts, gearboxes, motors, generators, mills, the mechanical pump, wind turbines), the

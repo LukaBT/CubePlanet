@@ -40,6 +40,7 @@ public abstract class BlockBehavior
         ["tank_port"] = () => new TankPortBehavior(),
         ["propellant_pump"] = () => new PropellantPumpBehavior(),
         ["landing_leg"] = () => new LandingLegBehavior(),
+        ["parachute"] = () => new ParachuteBehavior(),
         ["ion_engine"] = () => new IonEngineBehavior(),
         ["propeller"] = () => new PropellerBehavior(),
         ["wheel"] = () => new WheelBehavior(),

@@ -1188,6 +1188,12 @@ flights), and what it says when the ship has too little.
 `CP_PLAY` has two more commands: `bodies` (every body of the sky from where the camera is: how high, which way, how far from the sun, how bright),
 `want=NAME` (the flight computer works out the way there).
 
+## Parachutes (2026-12-22, VESSELS.md section 68)
+
+Two blocks: a Drogue Parachute (12 m, brakes at high speed) and a Parachute (31 m, to land on). Put them on top of a ship; flying, O opens the drogues, O again the big ones, and the HUD says how fast it will
+land. They open slowly, never pull harder than the g set, tear off when opened too fast, and do nothing without air. Right click one to let it open by itself at a height, or to pack it again after landing. The
+landing autopilot uses them: a Starship then burns from 65 m/s instead of 300.
+
 ## Landing legs reach the ground (2026-12-21)
 
 The legs came out 3 m each, the same, and the ground is made of blocks: a foot on a step of one block leaned the Starship 6 degrees, on Mars it

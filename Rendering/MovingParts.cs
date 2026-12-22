@@ -33,7 +33,7 @@ public static class MovingParts
         quads = AddSigns(org, quads);
         quads = AddBelts(org, quads);
         long tv0 = System.Diagnostics.Stopwatch.GetTimestamp(); AddVessels(org); VesTicks += System.Diagnostics.Stopwatch.GetTimestamp() - tv0;
-        AddBlasts(org); AddGeysers(org);
+        AddBlasts(org); AddGeysers(org); AddParachutes(org);
         long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
         Flush(org);
     }
@@ -970,6 +970,49 @@ public static class MovingParts
     }
 
     /// <summary>Power line wires (<see cref="Wires"/>): a sagging line between the two attach points, as two crossed thin ribbons in 16 pieces.</summary>
+    /// <summary>How far off an open parachute is drawn (m), and how long a collapsed one takes to sink (s).</summary>
+    const double ChuteRange = 6000, ChuteSink = 6;
+    /// <summary>Open parachutes: the canopy (gores of its two cloths in turn, a hole at the top) behind the block it hangs from, as wide as it is filled, and
+    /// its lines; each drawn from a place of its own (a corner lies at most 128 m from where its draw begins). Several together lean apart.</summary>
+    static void AddParachutes(V3 org)
+    {
+        bool begun = false; V3 cam = new(C.x, C.y, C.z); const int Gores = 20, Rings = 5; long now = Environment.TickCount64;
+        foreach (var v in Vessels.All)
+        {
+            if (v.Count == 0 || (v.BoundsCentre - cam).Len > ChuteRange + v.BoundsRadius) continue; var chutes = VesselPhysics.Get(v).Chutes; if (chutes.Count == 0) continue;
+            int n = 0, k = 0; foreach (var c in chutes) if (Parachutes.State(v, c) == Parachutes.Open) n++;
+            foreach (var c in chutes)
+            {
+                var e = Parachutes.Ent(v, c); if (e == null) continue; int st = (int)e.Num("state"); var look = Parachutes.LookOf(e); double sink = st == Parachutes.Used && look.Down > 0 ? (now - look.Down) / 1000.0 / ChuteSink : 0;
+                if (st != Parachutes.Open && !(st == Parachutes.Used && look.Down > 0 && sink < 1)) continue;
+                V3 at = v.ToWorld(c.At), up = M.Nrm(at), dir = look.Dir.Len2 > .5 ? look.Dir : up;
+                V3 s1 = M.Nrm(M.Cross(dir, Math.Abs(M.Dot(dir, v.Ex)) < .9 ? v.Ex : v.Ez)), s2 = M.Cross(dir, s1); double D = c.D.Diameter;
+                // laid flat D across: filled it is two thirds of that, its lines as long as it is wide; limp it is a rope of cloth
+                double fill = st == Parachutes.Open ? e.Num("open") : 1, wide = .335 * D * Math.Sqrt(Math.Max(.004, fill)), deep = .5 * D - .5 * Math.Min(wide, .335 * D), lines = D * .9;
+                if (st == Parachutes.Open) lines *= Math.Min(1, .1 + (now - look.At) / 1200.0); // (just out: its lines run out first)
+                if (n > 1 && st == Parachutes.Open) { double an = 2 * Math.PI * k++ / n; dir = M.Nrm(dir * lines + (s1 * Math.Cos(an) + s2 * Math.Sin(an)) * (wide / Math.Sin(Math.PI / n) * 1.02)); s1 = M.Nrm(M.Cross(dir, s2)); s2 = M.Cross(dir, s1); }
+                if (sink > 0) { V3 side = M.Nrm(s1 + s2 * .4); double t = sink * sink * (3 - 2 * sink); dir = M.Nrm(dir * (1 - t) + side * t + up * .05); s1 = M.Nrm(M.Cross(dir, s2)); s2 = M.Cross(dir, s1); wide *= 1 - .5 * t; deep *= 1 - .8 * t; }
+                if (!begun) { Flush(org); begun = true; LightWorld(); }
+                if (QN > 0) Flush(org); V3 mid = at + dir * (lines * .5); org = new(Math.Floor(mid.X), Math.Floor(mid.Y), Math.Floor(mid.Z)); at -= org;
+                if (!Camera.Vis(mid.X, mid.Y, mid.Z, lines)) continue;
+                var cloth = c.D.Canopy; var lay = new float[cloth.Length]; for (int i = 0; i < lay.Length; i++) lay[i] = LayTex(0, GameAssets.BlockTex(cloth[i])); float line = LayTex(0, GameAssets.BlockTex("parachute_white"));
+                double sway = st == Parachutes.Open && fill < .9 ? .12 : .03, time = now / 1000.0;
+                V3 Pt(int g, int r) // ring 0: the hole at the top, the last: the skirt (drawn in a little)
+                {
+                    double a = 2 * Math.PI * g / Gores, q = (r + .35) / (Rings + .35), w = Math.Sin(q * Math.PI * .56) * (1 + (g % 2 == 0 ? .03 : 0) + sway * q * Math.Sin(time * 7 + g * 1.9 + r)), hgt = Math.Cos(q * Math.PI * .56);
+                    return at + dir * (lines + deep * hgt) + (s1 * Math.Cos(a) + s2 * Math.Sin(a)) * (wide * w);
+                }
+                for (int g = 0; g < Gores; g++)
+                {
+                    for (int r = 0; r < Rings; r++) { V3 a = Pt(g, r), b = Pt(g + 1 == Gores ? 0 : g + 1, r), cc = Pt(g + 1 == Gores ? 0 : g + 1, r + 1), d = Pt(g, r + 1); V3 nn = M.Cross(cc - a, d - b); if (nn.Len2 < 1e-12) continue; nn = M.Nrm(nn); if (M.Dot(nn, (a + cc) * .5 - at - dir * lines) < 0) nn = nn * -1; Quad(a, b, cc, d, nn, lay[g % lay.Length]); }
+                    if (g % 2 != 0) continue;
+                    V3 end = Pt(g, Rings), ld = end - at, w1 = M.Cross(ld, dir); if (w1.Len2 < 1e-9) w1 = s1; w1 = M.Nrm(w1) * .04; V3 w2 = M.Nrm(M.Cross(ld, w1)) * .04;
+                    Quad(at - w1, at + w1, end + w1, end - w1, M.Nrm(w2), line); Quad(at - w2, at + w2, end + w2, end - w2, M.Nrm(w1), line);
+                }
+                Flush(org);
+            }
+        }
+    }
     static int AddWires(V3 org, int quads)
     {
         if (Wires.Links.Count == 0) return quads;

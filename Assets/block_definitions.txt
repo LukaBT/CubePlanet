@@ -48856,6 +48856,318 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "drogue_parachute",
+      "id": 507,
+      "name": "Drogue Parachute",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "north": "parachute_top",
+        "side": "drogue_side",
+        "south": "steel_brushed",
+        "top": "drogue_side",
+        "bottom": "drogue_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "rotation": "all",
+          "placement_facing": "away",
+          "behavior": "parachute",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            150,
+            60,
+            50
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "drogue_parachute",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": false,
+          "drag_cd": 0.6,
+          "crash_speed": 15,
+          "boxes": [
+            {
+              "x": 0.2,
+              "y": 0.2,
+              "z": 0.3,
+              "w": 0.6,
+              "h": 0.6,
+              "d": 0.7,
+              "textures": {
+                "north": "parachute_top",
+                "side": "drogue_side",
+                "south": "steel_brushed",
+                "top": "drogue_side",
+                "bottom": "drogue_side"
+              }
+            },
+            {
+              "x": 0.28,
+              "y": 0.28,
+              "z": 0.1,
+              "w": 0.44,
+              "h": 0.44,
+              "d": 0.2,
+              "textures": {
+                "north": "parachute_top",
+                "side": "drogue_side",
+                "south": "steel_brushed",
+                "top": "drogue_side",
+                "bottom": "drogue_side"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.2,
+                "y": 0.2,
+                "z": 0.3,
+                "w": 0.6,
+                "h": 0.6,
+                "d": 0.7
+              },
+              {
+                "x": 0.28,
+                "y": 0.28,
+                "z": 0.1,
+                "w": 0.44,
+                "h": 0.44,
+                "d": 0.2
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.2,
+                "y": 0.2,
+                "z": 0.3,
+                "w": 0.6,
+                "h": 0.6,
+                "d": 0.7
+              },
+              {
+                "x": 0.28,
+                "y": 0.28,
+                "z": 0.1,
+                "w": 0.44,
+                "h": 0.44,
+                "d": 0.2
+              }
+            ]
+          },
+          "parachute": {
+            "diameter": 12,
+            "cd": 0.8,
+            "bears": 110,
+            "strength": 3000,
+            "fill": 8,
+            "melts": 750,
+            "canopy": [
+              "parachute_red",
+              "parachute_white"
+            ]
+          }
+        },
+        "instance_state": {
+          "state": {
+            "type": "number",
+            "default": 0
+          },
+          "open": {
+            "type": "number",
+            "default": 0
+          },
+          "auto": {
+            "type": "number",
+            "default": 0
+          },
+          "auto_h": {
+            "type": "number",
+            "default": 6000
+          },
+          "max_g": {
+            "type": "number",
+            "default": 4
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "parachute"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "parachute",
+      "id": 508,
+      "name": "Parachute",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "north": "parachute_top",
+        "side": "parachute_side",
+        "south": "steel_brushed",
+        "top": "parachute_side",
+        "bottom": "parachute_side"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "rotation": "all",
+          "placement_facing": "away",
+          "behavior": "parachute",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            200,
+            120,
+            50
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "parachute",
+              "count": 1
+            }
+          ],
+          "mass": 400,
+          "airtight": false,
+          "drag_cd": 0.6,
+          "crash_speed": 15,
+          "boxes": [
+            {
+              "x": 0.05,
+              "y": 0.05,
+              "z": 0.25,
+              "w": 0.9,
+              "h": 0.9,
+              "d": 0.75,
+              "textures": {
+                "north": "parachute_top",
+                "side": "parachute_side",
+                "south": "steel_brushed",
+                "top": "parachute_side",
+                "bottom": "parachute_side"
+              }
+            },
+            {
+              "x": 0.15,
+              "y": 0.15,
+              "z": 0.05,
+              "w": 0.7,
+              "h": 0.7,
+              "d": 0.2,
+              "textures": {
+                "north": "parachute_top",
+                "side": "parachute_side",
+                "south": "steel_brushed",
+                "top": "parachute_side",
+                "bottom": "parachute_side"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.25,
+                "w": 0.9,
+                "h": 0.9,
+                "d": 0.75
+              },
+              {
+                "x": 0.15,
+                "y": 0.15,
+                "z": 0.05,
+                "w": 0.7,
+                "h": 0.7,
+                "d": 0.2
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.05,
+                "y": 0.05,
+                "z": 0.25,
+                "w": 0.9,
+                "h": 0.9,
+                "d": 0.75
+              },
+              {
+                "x": 0.15,
+                "y": 0.15,
+                "z": 0.05,
+                "w": 0.7,
+                "h": 0.7,
+                "d": 0.2
+              }
+            ]
+          },
+          "parachute": {
+            "diameter": 31,
+            "cd": 1.5,
+            "bears": 24,
+            "strength": 4000,
+            "fill": 8,
+            "melts": 530,
+            "canopy": [
+              "parachute_orange",
+              "parachute_white"
+            ]
+          }
+        },
+        "instance_state": {
+          "state": {
+            "type": "number",
+            "default": 0
+          },
+          "open": {
+            "type": "number",
+            "default": 0
+          },
+          "auto": {
+            "type": "number",
+            "default": 0
+          },
+          "auto_h": {
+            "type": "number",
+            "default": 1500
+          },
+          "max_g": {
+            "type": "number",
+            "default": 4
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "parachute"
+      }
     }
   ]
 }

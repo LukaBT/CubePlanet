@@ -8971,6 +8971,42 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "drogue_parachute",
+      "id": 515,
+      "name": "Drogue Parachute",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "drogue_parachute"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "parachute",
+      "id": 516,
+      "name": "Parachute",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "parachute"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

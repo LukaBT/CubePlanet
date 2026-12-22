@@ -2823,3 +2823,25 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   20 minutes); that is the measuring, not the game: read among the stars (each such test run inside `Turning.Stars`) they pass.
 * **The last metres of a landing:** the ship stops its sideways drift before the touchdown rather than reach the exact middle, and its legs are made for the ground where it will stand (`Settles`), not
   for the middle: on stepped ground it leaned 8 degrees. Of 12 landings from orbit (45, 31 and 35 N) 10 stand level within 2.3 m; two with hardly any propellant to spare still fail.
+
+## 68. Parachutes (2026-12-22)
+
+`Vessels/Parachute.cs`. Two blocks, placed with their front the way the lines should run (on top of a ship: up), their numbers in the block's definition ("parachute"):
+
+| | across | drag coefficient | bears | pull that tears it | cloth melts | mass |
+|---|---|---|---|---|---|---|
+| Drogue Parachute | 12 m | 0.8 | 110 kPa (427 m/s at Earth's sea level) | 3,000 kN | 750 K | 120 kg |
+| Parachute | 31 m | 1.5 | 24 kPa (200 m/s) | 4,000 kN | 530 K | 400 kg |
+
+* **The pull** is 1/2 rho v^2 Cd A at the block, against the way that block goes through the air (its ship's turning too). So a ship hangs upright under parachutes on top of it, and one on its side hangs crooked.
+  How fast it comes down is sqrt(2 m g / (rho Cd A)) from its mass and the planet's gravity and air: a capsule of 8.6 t under three big ones 6.4 m/s on Earth, 35 on Mars, 1.1 on Titan; nothing on the Moon.
+* **Opening** takes a fall of 8 widths, and goes only as far as its pull stays under the hardest pull set (4 g for the whole ship, shared by those still filling) and nine tenths of what tears it.
+* **Torn**: the air pressing harder than it bears, a pull over its strength, or air so hot from the speed that its cloth melts (the heat the stopped air gives it against what it radiates). A new block then.
+* **Without air** it trails limp and fills once there is some. Standing on something or afloat it collapses; with the ship at rest it can be packed again.
+* **Flying**: O opens the packed ones that bear the most speed (the drogues), O again the next kind. Too fast, it says so and opens only when pressed again. The HUD says how far they are open, their pull and the speed
+  the ship lands at. The flight computer's ENGINES page has a PARACHUTES box; right click a block for its panel: open by itself at a height over the ground (once slow enough), hardest pull, open, pack, cut loose.
+* **The landing autopilot** opens them itself, where they save more than 60 m/s of the fall (not on Titan: a Starship falls at 47 there without). When it opens them is what steers: a ship under parachutes hardly flies
+  on, so it aims 2.5 km long and opens them when doing so puts the touchdown on the place. Measured, the Starship's ship from 80 km with one of each on its nose: the big one opens at 200 m/s, the landing burn begins at
+  65 m/s and takes 195 m/s (without them from 300 m/s, 526), and it stands within 1.3 m of the place (4 landings). The autopilot for bodies with hardly any air (Mars, the Moon) does not use them.
+* **Demo**: `--demochutes NAME [BODY] [drop]`: a small rocket with a capsule on open ground (drop: the capsule alone, falling from 3 km).
+* `ParachuteTest`, `ParachuteLandingTest`.

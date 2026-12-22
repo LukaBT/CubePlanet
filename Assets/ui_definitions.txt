@@ -4320,6 +4320,141 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "parachute",
+      "id": 36,
+      "name": "Parachute",
+      "window": {
+        "width": 300,
+        "height": 112,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "now",
+          "text": "{block.now}",
+          "position": {
+            "x": 8,
+            "y": 4
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "bears",
+          "text": "{block.bears}",
+          "position": {
+            "x": 8,
+            "y": 14
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "lands",
+          "text": "{block.lands}",
+          "position": {
+            "x": 8,
+            "y": 24
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "auto_h",
+          "name": "Open this high over the ground",
+          "key": "block.auto_h",
+          "min": 50,
+          "max": 50000,
+          "step": 50,
+          "decimals": 0,
+          "unit": "m",
+          "position": {
+            "x": 8,
+            "y": 44
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "auto",
+          "text": "{block.auto}",
+          "action": "toggle:auto",
+          "position": {
+            "x": 126,
+            "y": 44
+          },
+          "size": {
+            "width": 130,
+            "height": 12
+          }
+        },
+        {
+          "type": "number_input",
+          "id_name": "max_g",
+          "name": "Hardest pull on the ship",
+          "key": "block.max_g",
+          "min": 0.5,
+          "max": 20,
+          "step": 0.5,
+          "decimals": 1,
+          "unit": "g",
+          "position": {
+            "x": 8,
+            "y": 70
+          },
+          "size": {
+            "width": 110,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_open",
+          "text": "OPEN",
+          "action": "set:do_open=1",
+          "position": {
+            "x": 8,
+            "y": 90
+          },
+          "size": {
+            "width": 70,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_pack",
+          "text": "PACK AGAIN",
+          "action": "set:do_pack=1",
+          "position": {
+            "x": 84,
+            "y": 90
+          },
+          "size": {
+            "width": 80,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_cut",
+          "text": "CUT LOOSE",
+          "action": "set:do_cut=1",
+          "position": {
+            "x": 170,
+            "y": 90
+          },
+          "size": {
+            "width": 80,
+            "height": 12
+          }
+        }
+      ]
     }
   ]
 }

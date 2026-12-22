@@ -105,6 +105,10 @@ public sealed class VesselPart
     public sealed class ChargeDef { public double Kg = 1, Fuse = 5, Impact = 12, Sensitive = 30e3; }
     public ChargeDef Charge;
     public CatapultDef Catapult; public HookDef Hook;
+    /// <summary>A parachute (Parachutes): its width laid flat (m), drag coefficient, the press of the air (Pa) and the pull (N) that tear
+    /// it, how many widths it falls while it fills, and its cloth's melting point (K).</summary>
+    public sealed class ParachuteDef { public double Diameter = 31, Cd = 1.5, Bears = 24e3, Strength = 4e6, Fill = 8, Melts = 530; public string[] Canopy = { "parachute_orange", "parachute_white" }; public double CdA => Cd * Math.PI / 4 * Diameter * Diameter; }
+    public ParachuteDef Parachute;
     public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin; public WheelDef Wheel; public RotorDef Rotor; public TurbineDef Turbine;
     /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
     public bool NoseForward;
@@ -206,6 +210,12 @@ public sealed class VesselPart
         {
             any = true; p.Hook = new HookDef { Reach = Num(hk, "reach", 1.2), RunOut = Num(hk, "run_out", 60), MaxG = Num(hk, "max_g", 4) };
             if (p.Hook.Reach <= 0 || p.Hook.RunOut <= 0 || p.Hook.MaxG <= 0) throw new InvalidDataException($"{who}: hook needs reach, run_out and max_g over 0");
+        }
+        if (Get(e, D + "parachute") is { ValueKind: JsonValueKind.Object } pc)
+        {
+            any = true; p.Parachute = new ParachuteDef { Diameter = Num(pc, "diameter", 31), Cd = Num(pc, "cd", 1.5), Bears = Num(pc, "bears", 24) * 1000, Strength = Num(pc, "strength", 4000) * 1000, Fill = Num(pc, "fill", 8), Melts = Num(pc, "melts", 530) };
+            if (p.Parachute.Diameter <= 0 || p.Parachute.Cd <= 0 || p.Parachute.Bears <= 0 || p.Parachute.Strength <= 0 || p.Parachute.Fill <= 0) throw new InvalidDataException($"{who}: parachute needs diameter (m), cd, bears (kPa), strength (kN) and fill (widths) over 0");
+            if (Get(pc, "canopy") is { ValueKind: JsonValueKind.Array } cn) p.Parachute.Canopy = cn.EnumerateArray().Select(q => q.GetString()).ToArray();
         }
         if (Get(e, D + "ballast") is { ValueKind: JsonValueKind.Object } bl)
         {

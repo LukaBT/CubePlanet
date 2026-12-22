@@ -102,7 +102,7 @@ public static class LandingSite
     static (V3 to, double when) PlaneAt(Vessel v, V3 top, OrbitPlan.Goal g, double before, double spare) => Turning.Stars(() =>
     {
         V3 r = v.ToWorld(v.CoM), vel = v.Vel, n = M.Nrm(M.Cross(r, vel)), at = Turning.FromGround(top); if (!Turning.InStars) return (OrbitPlan.Over(n, at), 0.0);
-        double lead = OrbitAutopilot.Lead(v), fall = 0, mean = Math.Pow(World.R + (g.Peri + g.Apo) / 2, 1.5) / Math.Sqrt(PlanetBody.Mu); if (AirlessPilot.Here) before = Math.PI + AirlessPilot.BrakeAngle(v); else (fall, before) = LandingAutopilot.FallFrom(top, v.Mass, Math.Max(1, VesselPhysics.Get(v).CdA[3]) * 1.1, g.Peri);
+        double lead = OrbitAutopilot.Lead(v), fall = 0, mean = Math.Pow(World.R + (g.Peri + g.Apo) / 2, 1.5) / Math.Sqrt(PlanetBody.Mu); if (AirlessPilot.Here) before = Math.PI + AirlessPilot.BrakeAngle(v); else (fall, before) = LandingAutopilot.FallFrom(v, top, v.Mass, Math.Max(1, VesselPhysics.Get(v).CdA[3]) * 1.1, g.Peri);
         (V3 to, double when, double turn) best = (n, 0, 9); foreach (V3 guess in new[] { n, OrbitPlan.Over(n, at) }) // (there may be two answers, one turn quickly made and one long: the cheaper one)
         {
         double when = 0; V3 to = guess; for (int i = 0; i < 12; i++)
@@ -148,7 +148,7 @@ public static class LandingSite
         res.Twr = main.Where(e => e.D.IspSea >= .5 * e.D.IspVac).Sum(e => e.D.Thrust(VesselPhysics.BarAt(s.Top))) / (mEnd * VesselPhysics.SurfaceG(s.Top)); // (under Venus's 92 bar an engine has no thrust at all)
         if (!res.Orbit.Ok) return No(res.Orbit.Why + (res.Turn > .1 ? $" (TURNING ITS ORBIT {res.Turn * 180 / Math.PI:0} DEG TAKES {turnDv:0})" : ""));
         if (res.Twr < 1.3) return No($"TOO HEAVY TO LAND: THRUST TO WEIGHT {res.Twr:0.00} AT THE TOUCHDOWN");
-        res.Fall = LandingAutopilot.FallSpeed(s.Top, v.Mass * Math.Exp(-turnDv / ve), Math.Max(1, VesselPhysics.Get(v).CdA[3]) * 1.1, res.Goal.Peri);
+        res.Fall = LandingAutopilot.FallSpeed(v, s.Top, v.Mass * Math.Exp(-turnDv / ve), Math.Max(1, VesselPhysics.Get(v).CdA[3]) * 1.1, res.Goal.Peri);
         if (res.Fall > 650) return No($"TOO HEAVY TO LAND: THE AIR WOULD ONLY SLOW IT TO {res.Fall:0} M/S. BURN FUEL FIRST"); // (a Starship with all its fuel aboard, 980 t, came down at 1,100 m/s 12 km up and hit the ground at 170)
         res.Ok = true; return res;
     }

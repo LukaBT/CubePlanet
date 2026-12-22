@@ -1580,6 +1580,24 @@
     },
     {
       "name": "insulation"
+    },
+    {
+      "name": "parachute_side"
+    },
+    {
+      "name": "drogue_side"
+    },
+    {
+      "name": "parachute_top"
+    },
+    {
+      "name": "parachute_orange"
+    },
+    {
+      "name": "parachute_white"
+    },
+    {
+      "name": "parachute_red"
     }
   ]
 }

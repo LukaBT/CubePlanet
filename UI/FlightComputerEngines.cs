@@ -143,6 +143,19 @@ public static partial class UI
             if (d.Docked) bs.Add(("UNDOCK", true, () => { if (auto) { Note("An autopilot is flying: switch it off first", 3); return; } int n = VesselDocking.Undock(v, (d.P.X, d.P.Y, d.P.Z)); Note(n > 0 ? $"Undocked ({n})" : VesselDocking.UndockRefused ?? "Not docked", 3); }));
             if (d.Hatch) bs.Add((d.Open ? "CLOSE HATCH" : "OPEN HATCH", false, () => BEH[at.Id].OnUse(at, at.Id, at.State))); bs.Add(("SHOW", false, () => FcMark(v, new[] { (d.P.X, d.P.Y, d.P.Z) }))); b.Buttons(bs.ToArray());
         }
+        var ch = VesselPhysics.Get(v).Chutes;
+        if (ch.Count > 0)
+        {
+            var b = new FcBox("PARACHUTES"); res.Add(b); int N(int s) => ch.Count(c => Parachutes.State(v, c) == s); int pk = N(Parachutes.Packed), op = N(Parachutes.Open), us = N(Parachutes.Used), gn = N(Parachutes.Gone);
+            foreach (var g in ch.GroupBy(c => v.Get(c.X, c.Y, c.Z))) b.Row($"{g.Count()} X {DEFS[g.Key].Name.ToUpperInvariant()}", $"{g.First().D.Diameter.ToString("0", IC)} M");
+            b.Row("STATE", string.Join(", ", new[] { (op, "OPEN"), (pk, "PACKED"), (us, "TO PACK"), (gn, "GONE") }.Where(q => q.Item1 > 0).Select(q => $"{q.Item1} {q.Item2}")), gn > 0 ? cBad : us > 0 ? cWarn : cGood);
+            V3 com = v.ToWorld(v.CoM); double rho = VesselPhysics.DensityAt(com), all = Parachutes.Areas(v).all, sp = Parachutes.LandingSpeed(v.Mass, all, com);
+            if (all > 0) b.Row("LANDING ON ALL OF THEM", double.IsInfinity(sp) ? "NO AIR HERE" : $"{sp.ToString("0.0", IC)} M/S");
+            if (pk > 0 && rho > 0) foreach (var g in ch.Where(c => Parachutes.State(v, c) == Parachutes.Packed).GroupBy(c => v.Get(c.X, c.Y, c.Z))) { double safe = Parachutes.SafeSpeed(g.First().D, rho); b.Row($"{DEFS[g.Key].Name.ToUpperInvariant()}: OPEN UNDER", safe > 9999 ? "ANY SPEED" : $"{safe.ToString("0", IC)} M/S", v.Vel.Len > safe ? cBad : null); }
+            bool byH = ch.All(c => Parachutes.Ent(v, c)?.Num("auto") > .5);
+            b.Buttons(("OPEN", false, () => Note(Parachutes.Press(v), 4)), (byH ? "BY HEIGHT: ON" : "BY HEIGHT: OFF", false, () => { foreach (var c in ch) Parachutes.Ent(v, c)?.SetNum("auto", byH ? 0 : 1); Note(byH ? "The parachutes open only by hand" : "The parachutes open by themselves at the height set in their panels", 4); }),
+                ("PACK", false, () => Note(Parachutes.Pack(v), 4)), ("CUT LOOSE", true, () => Note(Parachutes.Cut(v), 4)));
+        }
         if (fd.Legs.Count > 0)
         {
             int outs = fd.Legs.Count(l => LandingLegBehavior.Deployed(v, l.x, l.y, l.z)); bool allOut = outs == fd.Legs.Count; var b = new FcBox("LANDING LEGS"); res.Add(b); b.Row($"{fd.Legs.Count} LEGS", allOut ? "OUT" : outs == 0 ? "IN" : $"{outs} OUT", allOut ? cGood : outs == 0 ? cDim : cWarn);
