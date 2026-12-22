@@ -69,9 +69,10 @@ public sealed class LandingLegBehavior : BlockBehavior
     /// facing straight down): the leg over the highest ground <see cref="Length"/>, one over ground a block lower a metre more, at most
     /// <see cref="Reach"/> more. The ground is the planet's blocks straight under each leg (looked for down to <see cref="Look"/> m under its foot);
     /// a leg facing another way than most, or one with no ground under it, is left as it is. over: where it will come down (its centre of mass over
-    /// it), when it is not there yet; else where it is. How many legs changed.
+    /// it), when it is not there yet; else where it is. standing: a foot is on the ground already: those still in the air only come out farther, down to it, none is drawn in.
+    /// How many legs changed.
     /// </summary>
-    public static int Level(Vessel v, V3? over = null)
+    public static int Level(Vessel v, V3? over = null, bool standing = false)
     {
         var legs = v.Made().Where(c => BEH[c.id] is LandingLegBehavior && Deployed(v, c.x, c.y, c.z)).Select(c => (c.x, c.y, c.z, d: Dir(v, c.x, c.y, c.z))).ToList();
         if (legs.Count < 2) return 0;
@@ -89,11 +90,11 @@ public sealed class LandingLegBehavior : BlockBehavior
             if (double.IsNaN(ground)) return 0; // (no ground under it near enough: as they are)
             need[i] = -M.Dot(new V3(x, y, z), dl) - ground; // (its root's height upright, over the ground under it: any common shift is the vessel's)
         }
-        double least = need.Min(); int changed = 0;
+        double least = need.Min(); int changed = 0; double held = standing ? Enumerable.Range(0, legs.Count).Min(i => need[i] - Out(v, legs[i].x, legs[i].y, legs[i].z)) : 0;
         for (int i = 0; i < legs.Count; i++)
         {
-            var (x, y, z, _) = legs[i]; int want = Length + (int)Math.Clamp(Math.Round(need[i] - least), 0, Reach);
-            if (Out(v, x, y, z) == want) continue;
+            var (x, y, z, _) = legs[i]; int has = Out(v, x, y, z), want = standing ? Math.Min(Length + Reach, has + (int)Math.Floor(need[i] - has - held + .1)) : Length + (int)Math.Clamp(Math.Round(need[i] - least), 0, Reach);
+            if (has == want || standing && want < has) continue;
             Set(v, x, y, z, false); Set(v, x, y, z, true, want); changed++;
         }
         if (changed > 0) v.RecomputeBounds(); // (a leg drawn in: its lowest point is no longer the vessel's)

@@ -83,7 +83,12 @@ public static partial class SelfTest
     /// its landing burn only for the speed they leave.</summary>
     static void ParachuteLandingTest()
     {
-        bool wasOn = P.on, none = Environment.GetEnvironmentVariable("CP_NOCHUTE") != null;
+        bool only = Environment.GetEnvironmentVariable("CP_NOCHUTE") != null; if (!only) LandOnAPlace(false);
+        LandOnAPlace(true); // (and without them: from here it once came down 837 m off and burnt its tanks empty standing there)
+    }
+    static void LandOnAPlace(bool none)
+    {
+        bool wasOn = P.on; double over = LandingAutopilot.Overshoot; if (double.TryParse(Environment.GetEnvironmentVariable("CP_LAND_OVER"), out double ov)) LandingAutopilot.Overshoot = ov; // (aimed short on purpose: can it still fly there?)
         try
         {
             World.InitWorldData(0, 0, 3, Universe.Find(Environment.GetEnvironmentVariable("CP_CHBODY") ?? "earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; double h0 = LaunchAutopilot.ParkAlt + 8000;
@@ -101,6 +106,6 @@ public static partial class SelfTest
             if (!none) Check(burnV is > 0 and < 100 && burnDv - left < 300 && VesselPhysics.Get(ship).Chutes.All(c => Parachutes.State(ship, c) == Parachutes.Used), $"its landing burn began at {burnV:0} m/s and took {burnDv - left:0} m/s (without parachutes, measured: from 300 m/s, 526); its parachutes held and collapsed at the end");
             else Console.WriteLine($"  without parachutes: the burn began at {burnV:0} m/s and took {burnDv - left:0} m/s");
         }
-        finally { LandingAutopilot.Abort(); OrbitAutopilot.Abort(); Pilot.Leave(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { LandingAutopilot.Overshoot = over; LandingAutopilot.Abort(); OrbitAutopilot.Abort(); Pilot.Leave(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
     }
 }

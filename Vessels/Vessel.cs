@@ -51,6 +51,8 @@ public sealed class Vessel
     public Kepler.Rail Rail;
     /// <summary>Not simulated: resting on the ground with no engine burning (every vessel starts so when assembled). Woken by thrust,
     /// staging, splitting.</summary>
+    /// <summary>Held up by the ground or another vessel in the last physics step (not saved).</summary>
+    public bool Standing;
     public bool Asleep { get => asleep || Rock != null; set => asleep = value; } bool asleep = true;
     /// <summary>A loose moon: it lies still in the middle of its world whatever lands on it, and what it is made of comes from its map (null: a vessel).</summary>
     public LooseMoon Rock;

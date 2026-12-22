@@ -2845,3 +2845,16 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   65 m/s and takes 195 m/s (without them from 300 m/s, 526), and it stands within 1.3 m of the place (4 landings). The autopilot for bodies with hardly any air (Mars, the Moon) does not use them.
 * **Demo**: `--demochutes NAME [BODY] [drop]`: a small rocket with a capsule on open ground (drop: the capsule alone, falling from 3 km).
 * `ParachuteTest`, `ParachuteLandingTest`.
+
+## 69. Landings that hit the place (2026-12-22)
+
+One of the six test starts landed 837 m from its place without parachutes, and three of twelve places round the planet were missed or landed on badly. What was wrong, and what it does now (`Vessels/LandingAutopilot.cs`):
+
+- **Two drags, not one.** Falling free and falling held up on its engines the ship meets the air differently. One number was learnt for both, so the fall ahead was worked out wrongly whenever it changed from one to the other. Now there is one for each, and the propellant the holding burns (about 25 t) is counted too.
+- **It does not give up low down.** Under 2 km it dropped a place it still had the fuel for. Now it holds itself up longer and flies there.
+- **It notices that it stands.** On ground a few metres higher than the place it kept its engines on until the tanks were empty. `Vessel.Standing` says that something holds it up; then the engines go off.
+- **A foot down is down.** One foot on the ground, nearly upright and slow: engines off, and the legs still in the air come out to the ground. Left on, the engines pushed it over.
+- **Burns in thick air go nearly straight back** (3 degrees to the side at most) and only the engines' push counts as theirs, not the air's braking.
+- **It comes down no slower than it needs to**: it used to creep the last hundred metres until it was dry.
+
+Flown after it: six starts from 80 km land 0.8 to 11.6 m from the place with parachutes and 0.4 to 2.7 m without; twelve places from orbit 0.7 to 12 m; Titan 3 to 5 m, leaning 0.2 degrees (it was 7 to 12). Aimed 1.3 km wrong on purpose it still lands within 3 m. `ParachuteLandingTest` flies one start with and one without.

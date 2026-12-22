@@ -760,7 +760,7 @@ public static class VesselPhysics
             if (wet && !NoContacts && velWas.Len2 > SlamFrom * SlamFrom) { Slam(v, inf, velWas, h); if (!Vessels.All.Contains(v) || v.Count == 0) yield break; }
             contacts += VesselContacts.Step(v, h, out int rv); resting += rv; Sect("vessel contacts"); // other vessels likewise
             if (!Vessels.All.Contains(v) || v.Count == 0) yield break;
-            if (inf.Chutes.Count > 0) Parachutes.After(v, inf, contacts > 0 || wet, h);
+            v.Standing = resting > 0; if (inf.Chutes.Count > 0) Parachutes.After(v, inf, contacts > 0 || wet, h);
             if (inf.Hooks.Count > 0) Carriers.Hooks(v, inf, comL, Ii, h); // (its tail hook: an arresting wire under it)
         }
         else if (VesselContacts.Near(v))
