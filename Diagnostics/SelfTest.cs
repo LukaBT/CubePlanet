@@ -422,6 +422,11 @@ public static partial class SelfTest
     {
         string dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_world_" + Environment.ProcessId);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        if (!BlockStates.entities.Values.Any(e => e.BlockId == Chest))
+        {   // (a chest with something in it, where no test before this one left any)
+            var (_, _, g) = SpotInFront(20); int bi = BlockAccess.P2b(g.X, g.Y, g.Z); BlockPos at = new(false, bi, PF, PX, PY + 30, PZ); long ck0 = ck(bi, PF, PX >> 5, (PY + 30) >> 5, PZ >> 5); if (!chunks.ContainsKey(ck0)) { var c = new Chunk { key = ck0, band = bi, face = PF, cx = PX >> 5, cy = (PY + 30) >> 5, cz = PZ >> 5 }; ChunkGenerator.Ensure(c); c.built = true; AddChunk(c); }
+            BlockActions.Place(at, Chest, new V3(1, 0, 0), out _); BlockStates.entities[at.Key].Inv("slots")[3] = new ItemStack(GameAssets.ItemReg.Id("coal"), 20);
+        }
         List<long> keys; lock (EditLock) keys = ecount.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
         (ushort[] d, ushort[] st) Gen(long k)
         {

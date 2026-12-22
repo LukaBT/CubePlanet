@@ -281,7 +281,7 @@ public static class MoonPilot
         if (speed > 12 || off > 800)
         {   // far off: the engines. Braking, till it is a little slower than it need be, the push never far from straight against its way
             if (brake) pushing = true; else if (on < most * .8) pushing = false;
-            if (pushing && on > 0) { double take = Math.Max(.5, on - most * .78); V3 side = aside.Len > take * .08 ? aside * (take * .08 / aside.Len) : aside; /* (a few degrees at most: the nose has to stay where the braking is) */ Shove(v, n * -take - side); return false; }
+            if (pushing && on > 0) { double take = Math.Max(.5, on - most * .78); double tip = Math.Clamp(aside.Len / on * 1.8, .08, .22); V3 side = aside.Len > take * tip ? aside * (take * tip / aside.Len) : aside; /* (a few degrees: the nose has to stay where the braking is; more only where it slides by a lot: with 9 m/s of 120 left sideways 590 t came to Phobos sliding, had no time to turn, and went past) */ Shove(v, n * -take - side); return false; }
             double till = on > 1 ? (off - on * on / (.9 * a)) / on : 1e9; V3 wide = miss ?? aside; if (wide.Len > Math.Max(.3, speed * .003) && till > turn * 2.2) { Shove(v, wide * -1); return false; } if (on < near * .8) { Shove(v, n * (near - on) - aside); return false; }
             v.Throttle = 0; v.Trans = new V3(); LaunchAutopilot.Aim(v, speed > 4 ? rel * -1 : away); return false;
         }
