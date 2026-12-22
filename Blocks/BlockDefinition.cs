@@ -68,6 +68,8 @@ public sealed class BlockDefinition
     public sealed class MovingPart { public ModelBox[] Boxes; public V3 Axis = new(0, 0, 1), Pivot = new(.5, .5, .5); public V3? Axis2; public double Speed = 1; public bool HideAtRest; }
     public MovingPart[] MovingParts = Array.Empty<MovingPart>();
     public Part[] Parts = Array.Empty<Part>();
+    /// <summary>properties.definition.cabin: a cabin one sits in, many blocks big (<see cref="CubePlanet.Cabin"/>): its parts, collision, air and look come from it.</summary>
+    public Cabin Cabin;
     public StateSchema State = new();
     public Dictionary<string, string> Sounds = new();
     public static readonly string[] FaceNames = { "east", "west", "top", "bottom", "south", "north" };
@@ -187,7 +189,8 @@ public sealed class BlockDefinition
         if (Array.IndexOf(layers, b.RenderLayer) < 0) throw new InvalidDataException($"{who}: unknown render.layer '{b.RenderLayer}' (use {string.Join(", ", layers)})");
         if (Array.IndexOf(sways, b.Sway) < 0) throw new InvalidDataException($"{who}: unknown render.sway '{b.Sway}' (use {string.Join(", ", sways)})");
         if (b.Model == "attached" && b.Attach != "vine" && b.Attach != "pod") throw new InvalidDataException($"{who}: model 'attached' needs attach = vine or pod");
-        if (b.Model == "boxes" && b.Boxes.Length == 0 && b.MovingParts.Length == 0) throw new InvalidDataException($"{who}: model 'boxes' needs a non-empty boxes list (or moving_parts)");
+        b.Cabin = Cabin.Parse(e, who);
+        if (b.Model == "boxes" && b.Boxes.Length == 0 && b.MovingParts.Length == 0 && b.Cabin == null) throw new InvalidDataException($"{who}: model 'boxes' needs a non-empty boxes list (or moving_parts)");
         if (b.Rotation != "none" && b.Rotation != "horizontal" && b.Rotation != "all") throw new InvalidDataException($"{who}: unknown rotation '{b.Rotation}' (use none, horizontal, all)");
 
         // instance state (packed fields: 16 bits); rotating blocks get a "facing" field if they don't declare one
@@ -199,7 +202,8 @@ public sealed class BlockDefinition
             b.State.Packed.Add(f); b.State.Bits += f.Bits;
             if (b.State.Bits > 16) throw new InvalidDataException($"{who}: packed state fields need {b.State.Bits} bits with facing, at most 16 fit");
         }
-        if (b.Parts.Length > 0)
+        if (b.Cabin != null) { b.Parts = b.Cabin.Parts(b.State); if (b.State.Bits > BlockOrient.Shift) throw new InvalidDataException($"{who}: a cabin of {b.Parts.Length} cells is too big"); }
+        else if (b.Parts.Length > 0)
         {   // every part must be told apart by its state, so breaking any part finds the others
             var words = b.Parts.Select(p => b.State.Apply(0, p.State)).ToArray();
             if (words.Distinct().Count() != words.Length) throw new InvalidDataException($"{who}: multiblock parts need different \"state\" values (e.g. half: lower / upper)");
@@ -210,6 +214,7 @@ public sealed class BlockDefinition
     /// <summary>Which multiblock part a state word belongs to (-1 if none).</summary>
     public int PartOf(uint word)
     {
+        if (Cabin != null) { int c = State.Packed.First(f => f.Name == Cabin.CellField).Index(word); return c < Parts.Length ? c : -1; }
         for (int i = 0; i < Parts.Length; i++) if (Parts[i].State.ValueKind == JsonValueKind.Object && State.Matches(word, Parts[i].State)) return i;
         return -1;
     }

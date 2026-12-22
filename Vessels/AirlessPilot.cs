@@ -22,7 +22,7 @@ public static class AirlessPilot
     static double Mu => PlanetBody.Mu;
     static double Push(Vessel v) => LaunchAutopilot.MaxThrust(v) / v.Mass;
     /// <summary>The push its engines give it once lit (m/s^2).</summary>
-    static double Full(Vessel v) { var es = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && (v.Engines.Count == 0 || v.Engines.Contains(e.Key))); return es.Sum(e => e.D.ThrustVac) / v.Mass; }
+    static double Full(Vessel v) { var es = VesselPhysics.Get(v).Main.Where(e => (v.Engines.Count == 0 || v.Engines.Contains(e.Key))); return es.Sum(e => e.D.ThrustVac) / v.Mass; }
     /// <summary>How high its lowest part is over a height (m from the middle).</summary>
     static double Feet(Vessel v, double over) { V3 c = v.ToWorld(v.CoM), b = v.ToWorld(new V3(v.CoM.X, v.SMinY, v.CoM.Z)); return Math.Min(c.Len, b.Len) - over; }
     /// <summary>About how long it takes to lean over a little (s), hovering: by its wheels, its engines' gimbals at that throttle and how heavy it is to turn. Everything it steers by
@@ -40,11 +40,11 @@ public static class AirlessPilot
     public static LandingSite.Verdict Look(Vessel v, LandingSite.Spot s, double have) => Turning.Stars(() => LookNow(v, s, have));
     static LandingSite.Verdict LookNow(Vessel v, LandingSite.Spot s, double have)
     {
-        var res = new LandingSite.Verdict { Spot = s, Have = have }; LandingSite.Verdict No(string why) { res.Why = why; return res; } if (!s.Ok) return No(s.Why); if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return No("THIS VESSEL HAS NO ENGINES"); if (OrbitAutopilot.OnGround(v)) return No("IT STANDS ON THE GROUND: FLY INTO AN ORBIT FIRST"); if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
+        var res = new LandingSite.Verdict { Spot = s, Have = have }; LandingSite.Verdict No(string why) { res.Why = why; return res; } if (!s.Ok) return No(s.Why); if (VesselPhysics.Get(v).Main.Count == 0) return No("THIS VESSEL HAS NO ENGINES"); if (OrbitAutopilot.OnGround(v)) return No("IT STANDS ON THE GROUND: FLY INTO AN ORBIT FIRST"); if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
         V3 r = v.ToWorld(v.CoM), n = M.Nrm(M.Cross(r, v.Vel)); var el = OrbitPlan.Of(r, v.Vel); if (el.Ecc >= 1 || el.PeriAlt < LaunchAutopilot.AirTop) return No("IT IS NOT IN AN ORBIT");
         double usual = Math.Max(OrbitPlan.Floor + 1000, MoonPilot.Usual(World.Planet)); bool asIs = el.PeriAlt > OrbitPlan.Floor && el.ApoAlt < usual * 2 && el.Ecc < .03; res.Goal = new OrbitPlan.Goal { Peri = asIs ? el.PeriAlt : usual, Apo = asIs ? el.ApoAlt : usual, Near = asIs ? 3000 : 1000, PlaneNear = .004 }; LandingSite.Aim(v, s.Top, res.Goal); V3 to = res.Goal.Normal.Value; res.Turn = Math.Acos(Math.Clamp(M.Dot(n, to), -1, 1));
         double low = LowPass, speed = Math.Sqrt(Mu / low), a = Full(v), g = PlanetBody.Gravity(World.R); res.DownDv = speed * (1.12 + .6 * g / Math.Max(g, a)) + Math.Sqrt(2 * g * 600) + 60 + g * 170; // (and the hover till it stands still over the place)
-        res.Orbit = OrbitAutopilot.Look(v, res.Goal, have, res.DownDv); res.Dv = res.Orbit.Dv; res.Twr = a / g; var main = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs).ToList(); double ve = main.Sum(e => e.D.ThrustVac) / main.Sum(e => e.D.MassFlow); res.LeftKg = v.Mass * (Math.Exp(-res.Dv / ve) - Math.Exp(-have / ve));
+        res.Orbit = OrbitAutopilot.Look(v, res.Goal, have, res.DownDv); res.Dv = res.Orbit.Dv; res.Twr = a / g; var main = VesselPhysics.Get(v).Main; double ve = main.Sum(e => e.D.ThrustVac) / main.Sum(e => e.D.MassFlow); res.LeftKg = v.Mass * (Math.Exp(-res.Dv / ve) - Math.Exp(-have / ve));
         if (!res.Orbit.Ok) return No(res.Orbit.Why); if (res.Twr < 1.6) return No($"TOO HEAVY TO LAND: THRUST TO WEIGHT {res.Twr:0.00}"); res.Ok = true; return res;
     }
 
@@ -59,7 +59,7 @@ public static class AirlessPilot
     public static bool Launch(Vessel v, OrbitPlan.Goal g, out string why) { string w = null; bool ok = Turning.Stars(() => LaunchNow(v, g, out w)); why = w; return ok; }
     static bool LaunchNow(Vessel v, OrbitPlan.Goal g, out string why)
     {
-        double tw = LaunchAutopilot.ThrustToWeight(v).full; if (VesselPhysics.Get(v).Pod == null) { why = "this vessel has no command pod"; return false; } if (tw < 1.2) { why = $"too heavy to lift off: thrust to weight {tw:0.00}"; return false; }
+        double tw = LaunchAutopilot.ThrustToWeight(v).full; if (VesselPhysics.Get(v).Pod == null) { why = "this vessel has no vessel control or command pod"; return false; } if (tw < 1.2) { why = $"too heavy to lift off: thrust to weight {tw:0.00}"; return false; }
         V3 r = v.ToWorld(v.CoM), u = M.Nrm(r), n = g.Normal ?? (g.Inc is { } inc && inc >= Math.Abs(Math.Asin(u.Y)) ? Plane(u, inc) : M.Nrm(new V3(0, 1, 0) - u * u.Y)); n = OrbitPlan.Over(n, r); way = M.Nrm(M.Cross(n, u)); goal = g; Take(v, Rise); why = "Launch autopilot: up into orbit without air (time warp: . and ,)"; return true;
     }
     /// <summary>The plane of an orbit tilted so much to the equator that passes over a place, going up to the north there.</summary>
@@ -148,7 +148,7 @@ public static class AirlessPilot
             case Round:
                 {
                     V3 want = OrbitPlan.Level(r, vel, r.Len), dv = want - vel; least = Math.Min(least, dv.Len); State = $"LAUNCH: INTO ORBIT, {dv.Len:0.0} M/S TO GO"; if (!(dv.Len < 2 && dv.Len > least + .15) && LaunchAutopilot.Burn(v, dv, .12) && Clock - began < 900) return;
-                    Quiet(v); var e = OrbitPlan.Of(r, v.Vel); Note($"in orbit: {e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km; {LaunchAutopilot.DvLeft(v, true):0} m/s left"); var gl = goal; V = null; Go(Done); State = "IN ORBIT"; if (OrbitAutopilot.Look(v, gl, LaunchAutopilot.DvLeft(v, true)) is { Ok: true, Plan: { Dv: > 2 } }) OrbitAutopilot.Start(v, gl, out _); return;
+                    Quiet(v); var e = OrbitPlan.Of(r, v.Vel); Note($"in orbit: {e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km; {LaunchAutopilot.DvLeft(v, true):0} m/s left"); var gl = goal; V = null; Go(Done); State = "IN ORBIT"; if (OrbitAutopilot.Look(v, gl, LaunchAutopilot.DvLeft(v, true)) is { Ok: true, Plan: { Dv: > 2 } }) { DockAutopilot.Calling = DockAutopilot.V == v; OrbitAutopilot.Start(v, gl, out _); DockAutopilot.Calling = false; } return;
                 }
         }
     }

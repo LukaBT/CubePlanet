@@ -155,7 +155,7 @@ public static class LandingAutopilot
     {
         why = null; if (World.Rock) return MoonPilot.TouchDown(v, out why); if (World.Void) { why = "there is no ground here"; return false; } if (AirlessPilot.Here) return AirlessPilot.Land(v, PadTop, out why); // (no air to slow it down)
         var inf = VesselPhysics.Get(v);
-        if (!inf.Engines.Any(e => !e.D.Rcs)) { why = "this vessel has no engines"; return false; }
+        if (inf.Main.Count == 0) { why = "this vessel has no engines"; return false; }
         if (v.Asleep) { why = "it stands on the ground already"; return false; } // (on the pad it lit the booster's engines)
         if (Carriers.ShipUnder(v.ToWorld(new V3(v.CoM.X, v.SMinY, v.CoM.Z)), out _) is { } deck && deck != v && (v.Vel - Vessels.PointVel(deck, v.ToWorld(v.CoM))).Len < 1)
         { why = $"it stands on {deck.Name} already"; return false; } // (carried on a ship's deck it is awake: it tried to fly away from it, unlit, for ever)
@@ -525,20 +525,20 @@ public static class LandingAutopilot
     /// <summary>The hold's push (holdN at the ground's air pressure, holdVac in a vacuum): its sea-level engines' alone, or all its lit engines'.</summary>
     static void SetHold(Vessel v, bool seaOnly)
     {
-        var inf = VesselPhysics.Get(v); var lit = inf.Engines.Where(e => !e.D.Rcs && (v.Engines.Contains(e.Key) || v.Engines.Count == 0) && (!seaOnly || e.D.IspSea >= .8 * e.D.IspVac)).ToList();
+        var inf = VesselPhysics.Get(v); var lit = inf.Main.Where(e => (v.Engines.Contains(e.Key) || v.Engines.Count == 0) && (!seaOnly || e.D.IspSea >= .8 * e.D.IspVac)).ToList();
         holdN = HoldThrottle * lit.Sum(e => e.D.Thrust(VesselPhysics.SurfaceBar)); holdVac = HoldThrottle * lit.Sum(e => e.D.Thrust(0)); holdFlow = HoldThrottle * lit.Sum(e => e.D.Thrust(0) / (e.D.IspVac * VesselPart.G0));
     }
     /// <summary>The push of its sea-level engines (those made for the air) at bar (below 0: the ground's air pressure), N.</summary>
     static double SeaThrust(Vessel v, double bar = -1)
     {
-        if (bar < 0) bar = VesselPhysics.SurfaceBar; var inf = VesselPhysics.Get(v); return inf.Engines.Where(e => !e.D.Rcs && e.D.IspSea >= .8 * e.D.IspVac).Sum(e => e.D.Thrust(bar));
+        if (bar < 0) bar = VesselPhysics.SurfaceBar; var inf = VesselPhysics.Get(v); return inf.Main.Where(e => e.D.IspSea >= .8 * e.D.IspVac).Sum(e => e.D.Thrust(bar));
     }
     /// <summary>For the landing burn: only its engines made for the air stay lit (a vacuum engine's Isp at sea level is far below theirs:
     /// the Raptor Vacuum-like one's 220 s against 327), if they can hold it up.</summary>
     static bool SeaLevelOnly(Vessel v)
     {
-        var inf = VesselPhysics.Get(v); var vac = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && e.D.IspSea < .8 * e.D.IspVac).Select(e => e.Key).ToList();
-        double seaThrust = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !vac.Contains(e.Key)).Sum(e => e.D.Thrust(VesselPhysics.SurfaceBar)), weight = v.Mass * VesselPhysics.SurfaceG(v.ToWorld(v.CoM));
+        var inf = VesselPhysics.Get(v); var vac = inf.Main.Where(e => v.Engines.Contains(e.Key) && e.D.IspSea < .8 * e.D.IspVac).Select(e => e.Key).ToList();
+        double seaThrust = inf.Main.Where(e => v.Engines.Contains(e.Key) && !vac.Contains(e.Key)).Sum(e => e.D.Thrust(VesselPhysics.SurfaceBar)), weight = v.Mass * VesselPhysics.SurfaceG(v.ToWorld(v.CoM));
         if (vac.Count == 0) return true;
         if (seaThrust < weight * 2) return false;
         foreach (long k in vac) v.Engines.Remove(k);

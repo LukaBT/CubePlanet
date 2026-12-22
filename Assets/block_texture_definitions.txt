@@ -1598,6 +1598,36 @@
     },
     {
       "name": "parachute_red"
+    },
+    {
+      "name": "cabin_hull"
+    },
+    {
+      "name": "cabin_shield"
+    },
+    {
+      "name": "cabin_inner"
+    },
+    {
+      "name": "cabin_deck"
+    },
+    {
+      "name": "cabin_window"
+    },
+    {
+      "name": "cabin_door"
+    },
+    {
+      "name": "cabin_frame"
+    },
+    {
+      "name": "cabin_console"
+    },
+    {
+      "name": "cabin_seat"
+    },
+    {
+      "name": "cabin_foil"
     }
   ]
 }

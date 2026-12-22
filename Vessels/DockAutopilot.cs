@@ -19,7 +19,7 @@ public static class DockAutopilot
     public static (int x, int y, int z)? Port;
     public static MeetPlan.Way Way; public static MeetPlan.Meet Meet; static double leaveAt, arriveAt, least, fixAt; static int orbits, fixes; static double lookAt; static Separation leave;
     /// <summary>It starts or hands over to another autopilot itself (which would else switch it off: one at the controls).</summary>
-    internal static bool Calling;
+    internal static bool Calling; static bool climbing;
     static double Mu => VesselPhysics.RailMu;
     /// <summary>What the last stretch costs from three kilometres behind (m/s; measured 8 to 25); the least its thrusters must have (m/s).</summary>
     public const double ApproachDv = 30;
@@ -53,7 +53,7 @@ public static class DockAutopilot
     {
         if (t == null || t == v || !Vessels.All.Contains(t)) return "PICK A VESSEL FIRST"; if (fd.CanSplit || Bearings.Of(v) != null) return "UNDOCK FIRST (ENGINES PAGE, OR KEY U)";
         var mine = VesselDocking.Ports(v).Where(q => !VesselDocking.Docked(v, q.X, q.Y, q.Z, q.N)).ToList(); if (VesselDocking.Ports(v).FirstOrDefault() is not { } first) return "THIS SHIP HAS NO DOCKING PORT"; if (mine.Count == 0) return "THIS SHIP'S DOCKING PORT IS TAKEN";
-        if (VesselPhysics.Get(v).Pod == null) return "NO COMMAND POD"; if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return "THIS SHIP HAS NO ENGINES"; if (VesselPhysics.Get(v).RcsForce.Min() <= 0) return "THIS SHIP NEEDS THRUSTERS (RCS) PUSHING ALL SIX WAYS";
+        if (VesselPhysics.Get(v).Pod == null) return "NO VESSEL CONTROL OR COMMAND POD"; if (VesselPhysics.Get(v).Main.Count == 0) return "THIS SHIP HAS NO ENGINES"; if (VesselPhysics.Get(v).RcsForce.Min() <= 0) return "THIS SHIP NEEDS THRUSTERS (RCS) PUSHING ALL SIX WAYS";
         if (!Free(t).Any()) return VesselDocking.Ports(t).Any() ? "IT HAS NO FREE DOCKING PORT" : "IT HAS NO DOCKING PORT";
         if (!Free(t, first.Size).Any()) return $"THE PORTS DIFFER: YOURS IS {first.Size} X {first.Size} M, ITS FREE ONES {string.Join(", ", Free(t).Select(q => $"{q.Size} X {q.Size}").Distinct())}";
         if (OrbitAutopilot.OnGround(t)) return "IT STANDS ON THE GROUND"; var el = OrbitPlan.Of(t.ToWorld(t.CoM), t.Vel); if (el.Ecc >= 1) return "IT IS LEAVING THE PLANET"; if (el.PeriAlt < LaunchAutopilot.AirTop) return "IT IS FALLING: ITS ORBIT GOES THROUGH THE AIR";
@@ -104,10 +104,10 @@ public static class DockAutopilot
     public static bool Start(Vessel v, Vessel t, (int x, int y, int z)? port, out string why) { string w = null; bool ok = Turning.Stars(() => StartNow(v, t, port, out w)); why = w; return ok; }
     static bool StartNow(Vessel v, Vessel t, (int x, int y, int z)? port, out string why)
     {
-        Stop(v); V = v; Target = t; Port = port; Clock = PhaseClock = 0; Log.Clear(); State = ""; Way = null; Meet = null; orbits = 0; v.HoldSpin = false;
+        Stop(v); V = v; Target = t; Port = port; Clock = PhaseClock = 0; Log.Clear(); State = ""; Way = null; Meet = null; orbits = 0; climbing = false; v.HoldSpin = false;
         if (OrbitAutopilot.OnGround(v))
         {
-            if (StraightUp(v, t)) { Calling = true; bool ok = LaunchAutopilot.Start(v, t); Calling = false; LaunchAutopilot.WantPort = port; if (!ok) { V = null; why = "this vessel has no command pod"; return false; } Go(Near); why = $"Docking autopilot: the launch to {t.Name}, when it comes round"; return true; }
+            if (StraightUp(v, t)) { Calling = true; bool ok = LaunchAutopilot.Start(v, t); Calling = false; LaunchAutopilot.WantPort = port; if (!ok) { V = null; why = "this vessel has no vessel control or command pod"; return false; } Go(Near); why = $"Docking autopilot: the launch to {t.Name}, when it comes round"; return true; }
             V3 rt = t.ToWorld(t.CoM); var g = new OrbitPlan.Goal { Peri = LaunchAutopilot.GhostAlt, Apo = LaunchAutopilot.GhostAlt, Normal = M.Nrm(M.Cross(rt, t.Vel)), Near = 4000, PlaneNear = .02 };
             Calling = true; bool up = LaunchAutopilot.StartToOrbit(v, g, out why); Calling = false; if (!up) { V = null; return false; } Go(Orbiting); why = $"Docking autopilot: up into an orbit in {t.Name}'s plane first"; return true;
         }
@@ -116,11 +116,11 @@ public static class DockAutopilot
     /// <summary>Switches off whatever flies v.</summary>
     static void Stop(Vessel v)
     {
-        if (V != null) Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (VesselDocking.Assist == v) VesselDocking.StopAssist();
+        if (V != null) Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (AirlessPilot.V == v) AirlessPilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (CapsuleReturn.V == v) CapsuleReturn.Abort(); if (VesselDocking.Assist == v) VesselDocking.StopAssist();
     }
     public static void Abort()
     {
-        var v = V; V = null; if (v == null) return; if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); Quiet(v); State = ""; Phase = Done; Way = null; Meet = null; LaunchAutopilot.WantPort = null;
+        var v = V; V = null; if (v == null) return; if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (Phase == Orbiting && AirlessPilot.V == v) AirlessPilot.Abort(); Quiet(v); State = ""; Phase = Done; Way = null; Meet = null; LaunchAutopilot.WantPort = null;
     }
     /// <summary>Another autopilot takes v's controls: this one lets go (unless it called it itself).</summary>
     internal static void Yield(Vessel v) { if (!Calling && V == v && v != null) { V = null; State = ""; Phase = Done; Way = null; Meet = null; LaunchAutopilot.WantPort = null; } }
@@ -183,12 +183,14 @@ public static class DockAutopilot
             case Leaving: if (leave.Step(dt, Note)) { leave = null; Plan(); } else State = "LEAVING: " + leave.State; return;
             case Orbiting:
                 if (LaunchAutopilot.V == v) { State = LaunchAutopilot.State; return; }
-                if (OrbitAutopilot.V == v) { State = OrbitAutopilot.State; return; }
+                if (AirlessPilot.V == v) { State = AirlessPilot.State; climbing = true; return; } // (up from the ground of a world without air: that one flies it, and the orbit autopilot after it if there is still something to burn)
+                if (OrbitAutopilot.V == v) { State = OrbitAutopilot.State; climbing = false; return; }
+                if (climbing) { climbing = false; if (AirlessPilot.Phase == AirlessPilot.Failed) Fail(AirlessPilot.State.Replace("FAILED: ", "")); else Plan(); return; }
                 if (OrbitAutopilot.Phase == OrbitAutopilot.Done && OrbitAutopilot.State.Length > 0) { Plan(); return; }
                 if (LaunchAutopilot.Phase == LaunchAutopilot.Failed) Fail(LaunchAutopilot.Why); else if (OrbitAutopilot.Phase == OrbitAutopilot.Failed) Fail(OrbitAutopilot.State.Replace("FAILED: ", "")); else Yield(v); return;
         }
         // its stage empty: the next one
-        var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+        var lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList();
         if (lit.Count == 0 || lit.All(e => e.Out))
         {
             string s = lit.Count > 0 && VesselPhysics.Get(v).Decouplers.Count == 0 ? "No more stages" : lit.Count == 0 ? VesselSplit.Light(v) : VesselSplit.Stage(v); v.Throttle = 0; if (s.StartsWith("No more")) { Fail($"out of propellant, {Off.ToLowerInvariant()}"); return; } Note(s); if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs && v.Engines.Contains(e.Key))) { Fail("its engines won't light: " + s); return; }

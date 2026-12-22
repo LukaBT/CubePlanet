@@ -556,6 +556,9 @@ public sealed class Vessel
         {
             if (!NearSeam(x, y, z)) return;
             foreach (var w in Welds(x, y, z)) o.Add(w);
+            // on the end of a hull without a nose: the panels it stands on (they hold it, below: so the same seen from its side)
+            bool top = y == (int)Math.Round(r.Z0 + r.W); if (r.Nose == 0 && (top || y == (int)Math.Round((double)r.Z0) - 1) && HullFrameBehavior.Reach(r, x, z) is var (near, far) && near < r.Rout && far > r.Rin)
+            { int hz = top ? r.W - 1 : 0; for (int i = 0; i < r.N; i++) if (Get(RX + i, 0, hz) != 0 && Next(RX + i, 0, hz, top ? 4 : 5) == (x, y, z)) o.Add((RX + i, 0, hz)); }
             return;
         }
         // a nose's panels hold nothing past its top across their end faces (a ship docked on a blunt nose's hatch sits on the panels' ends;

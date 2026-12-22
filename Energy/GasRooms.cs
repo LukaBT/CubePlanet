@@ -171,7 +171,7 @@ public static class GasRooms
     public static readonly Dictionary<long, GasRoom> All = new();
     /// <summary>Goes up when a room forms, changes shape, opens or closes, or is loaded.</summary>
     public static int Ver;
-    public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior or AirlockBehavior or TankPortBehavior;
+    public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior or AirlockBehavior or TankPortBehavior or CabinBehavior;
 
     // ---------- pressure ratings ----------
     static double[] rating;
@@ -296,6 +296,9 @@ public static class GasRooms
         }
         Look(p); for (int d = 0; d < 6; d++) if (p.TryStep(d, out var n, out _)) Look(n);
     }
+    /// <summary>What the cabins in a room hold more than their blocks count for: a command pod's round hollow reaches into its wall blocks, so it says itself how much room is in it.</summary>
+    static double Cabins(Fill c) => Cabins(c.Half);
+    static double Cabins(CellSet half, CellSet only = null) { double more = 0; foreach (var q in half) if ((only == null || only.Contains(q)) && Cabin.Of(q.Id) is { } cab && Cabin.IsPilots(q)) more += cab.Uncounted; return more; }
     static double Share(int id) => id == 0 || LIQ[id] ? 1 : .5;
     /// <summary>Rooms whose load-carrying walls changed in this frame's local updates (the weakest is looked for again only then: a
     /// station's hall has hundreds of thousands).</summary>
@@ -336,7 +339,7 @@ public static class GasRooms
         else if (c.Walls.Contains(p)) Classify(c, p); // a wall changed, still a wall: what it holds, or inside now
         // the room's walls next to it: whether something open is behind them may have changed
         for (int d = 0; d < 6; d++) if (has[d] && c.Walls.Contains(nb[d]) && !c.List.Contains(nb[d])) Classify(c, nb[d]);
-        r.Free = c.Free; var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
+        r.Free = c.Free + Cabins(c); var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
         r.PoolChanged(); return true;
     }
     /// <summary>A hole at p: the room leaks now (its pool spills), through every hole it has.</summary>
@@ -361,7 +364,7 @@ public static class GasRooms
         }
         foreach (var w in g.Walls) if (!c.List.Contains(w)) { c.Walls.Add(w); Classify(c, w); }
         foreach (var (k, b) in g.Barriers) if (!c.List.Contains(b.p)) { c.Barrier(b.p, b.r); WeakChanged(r, k); }
-        r.Free = c.Free; var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
+        r.Free = c.Free + Cabins(c); var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
     }
     /// <summary>A leaking room after edits on its vessel: each hole that air no longer gets out of goes (plugged where it is: a wall again;
     /// shut off further out: what is behind it joins the room); none left, it is closed again, the gas still in it kept. False: the whole fill
@@ -615,7 +618,7 @@ public static class GasRooms
     /// weakest wall.</summary>
     static void Apply(GasRoom r, Fill fl)
     {
-        r.Cells = fl; r.Free = fl.Free; r.Box = fl.Box; r.Leaking = false; r.Holes = 0; r.HoleCells = null;
+        r.Cells = fl; r.Free = fl.Free + Cabins(fl); r.Box = fl.Box; r.Leaking = false; r.Holes = 0; r.HoleCells = null;
         if (r.Valve.V == 0 && !r.TempKnown) r.Temp = OutsideT(r.Valve); r.TempKnown = true; // (closed on a planet: as warm as the air it closed round)
         var lay = new SortedDictionary<int, double>(fl.Layers); // counted as it filled: a station's hall of millions of cells is not gone through again
         r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
@@ -708,6 +711,7 @@ public static class GasRooms
     static bool Usable(Fill fl) => fl.State == 0; // closed
     static IEnumerable<BlockPos> Sides(BlockPos valve)
     {
+        if (BEH[valve.Id] is CabinBehavior) { var seat = Cabin.Seat(valve); if (seat.Loaded && Passable(seat) && Around(seat) == null) yield return seat; yield break; } // (a command pod: its own room, not a tank under it)
         for (int d = 0; d < 6; d++) if (valve.TryStep(d, out var s, out _) && Passable(s) && Around(s) == null) yield return s;
     }
     static GasRoom Create(BlockPos valve, BlockPos start, Fill fl, long s0)
@@ -804,7 +808,7 @@ public static class GasRooms
                 int holes = r.Holes; Part(r, fl); Join(r, fl); Apply(r, fl); localRoom = r;
                 var holeList = new List<BlockPos>(saved); var c = r.Cells;
                 if (outs != null) foreach (var q in outs) { if (!c.List.Contains(q)) { c.Walls.Add(q); holeList.Add(q); continue; } double share = c.Half.Contains(q) ? .5 : 1; c.List.Remove(q); c.Half.Remove(q); Add(c, q, -share); c.Walls.Add(q); holeList.Add(q); }
-                r.Free = c.Free; var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
+                r.Free = c.Free + Cabins(c); var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
                 r.Leaking = true; r.HoleCells = holeList; r.Holes = Math.Max(1, holeList.Count > 0 ? holeList.Count : holes);
                 bool ok = Recheck(r); r.PoolChanged(); Reindex(); weakDirty.Clear(); weakKeys.Clear();
                 if (!ok) StartRefill(r); // a hole into another room or a big space: the whole fill decides, the room has its cells now
@@ -917,9 +921,9 @@ public static class GasRooms
     /// (by volume), so the pressure stays the same on both sides; the room that forms there again takes it (<see cref="Claim"/>).</summary>
     static void Part(GasRoom r, Fill fl)
     {
-        if (r.Cells == null || r.Free <= 0 || fl.Free >= r.Free || !joined.Values.Any(j => j.Into == r.Key)) return;
+        double now = fl.Free + Cabins(fl); if (r.Cells == null || r.Free <= 0 || now >= r.Free || !joined.Values.Any(j => j.Into == r.Key)) return;
         var lost = r.Cells.List.Clone(); lost.ExceptWith(fl.List); if (lost.Count == 0) return;
-        double frac = Math.Clamp((r.Free - fl.Free) / r.Free, 0, 1); var cc = r.C; var g = new Contents { T = cc.T };
+        double frac = Math.Clamp((r.Free - now) / r.Free, 0, 1); var cc = r.C; var g = new Contents { T = cc.T };
         for (int i = 0; i < cc.G.Length; i++) { g.G[i] = cc.G[i] * frac; cc.G[i] -= g.G[i]; }
         r.Write(cc); double vap = r.Vapour * frac; r.Vapour -= vap;
         var halves = new CellSet(); foreach (var h in r.Cells.Half) if (lost.Contains(h)) halves.Add(h); // (a hatch's cells hold half)
@@ -933,7 +937,7 @@ public static class GasRooms
         {
             int n = pt.Cells.CountIn(fl.List); if (n == 0) continue;
             // (by volume, not by cells: an open hatch's cells count half, and a cabin shut off behind one got an eighth too little)
-            double share = (n - .5 * pt.Half.CountIn(fl.List)) / (pt.Cells.Count - .5 * pt.Half.Count); var cc = r.C;
+            double share = Math.Clamp((n - .5 * pt.Half.CountIn(fl.List) + Cabins(pt.Half, fl.List)) / (pt.Cells.Count - .5 * pt.Half.Count + Cabins(pt.Half)), 0, 1); var cc = r.C;
             for (int i = 0; i < cc.G.Length; i++) { double m = pt.Gas.G[i] * share; cc.G[i] += m; pt.Gas.G[i] -= m; }
             cc.Equilibrate(r.Volume); r.Write(cc); r.Vapour += pt.Vapour * share; pt.Vapour -= pt.Vapour * share;
             pt.Cells.ExceptWith(fl.List); pt.Half.ExceptWith(fl.List); if (pt.Cells.Count == 0) parted.Remove(pt);

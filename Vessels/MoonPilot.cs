@@ -188,7 +188,7 @@ public static class MoonPilot
     static Verdict LookNow(Vessel v, SkyBody moon, double height, double have, bool wide)
     {
         var res = new Verdict { Have = have }; Verdict No(string why) { res.Why = why; return res; } var body = moon?.Def ?? World.Planet.Round?.Planet; if (body == null) return No("NOWHERE TO GO FROM HERE"); if (World.Planet.IsMoon && moon != null) return No($"FLY BACK TO {World.Planet.Round.Planet.Name.ToUpperInvariant()} FIRST");
-        if (moon == null && Tiny(World.Planet)) return No("IT HARDLY PULLS: JUST FLY AWAY FROM IT"); if (OrbitAutopilot.OnGround(v)) return No("FLY INTO AN ORBIT FIRST"); if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return No("THIS VESSEL HAS NO ENGINES"); if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
+        if (moon == null && Tiny(World.Planet)) return No("IT HARDLY PULLS: JUST FLY AWAY FROM IT"); if (OrbitAutopilot.OnGround(v)) return No("FLY INTO AN ORBIT FIRST"); if (VesselPhysics.Get(v).Main.Count == 0) return No("THIS VESSEL HAS NO ENGINES"); if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
         V3 r = v.ToWorld(v.CoM); var s = Kepler.Shape(r, v.Vel, Mu); if (s.e >= 1) return No("IT IS NOT IN AN ORBIT"); if (s.peri < World.R + LaunchAutopilot.AirTop) return No("ITS ORBIT COMES DOWN: MAKE IT HIGHER FIRST"); if (s.apo > Travel.Reach(World.Planet) * .9) return No("ITS ORBIT IS TOO WIDE: MAKE IT SMALLER FIRST");
         double low = body.GameRadius + height, lead = Lead(v) + 30; res.Way = Find(moon, r, v.Vel, low, lead); if (res.Way == null) return No("NO WAY THERE FOUND");
         // a long weak burn costs more than a short strong one: it goes on while the ship is already past the best place (measured: 14 % more over a seventh of the way round)
@@ -290,8 +290,8 @@ public static class MoonPilot
     }
     static bool Take(Vessel v, int phase, out string why)
     {
-        why = null; if (!Tiny(World.Planet)) { why = "only at a moon too small to orbit"; return false; } if (VesselPhysics.Get(v).Engines.All(e => e.D.Rcs)) { why = "this vessel has no engines"; return false; } if (v.Rock != null) { why = "this is the moon itself: let go of it first (Space)"; return false; }
-        DockAutopilot.Yield(v); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (AirlessPilot.V == v) AirlessPilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (VesselDocking.Assist == v) VesselDocking.StopAssist();
+        why = null; if (!Tiny(World.Planet)) { why = "only at a moon too small to orbit"; return false; } if (VesselPhysics.Get(v).Main.Count == 0) { why = "this vessel has no engines"; return false; } if (v.Rock != null) { why = "this is the moon itself: let go of it first (Space)"; return false; }
+        DockAutopilot.Yield(v); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (AirlessPilot.V == v) AirlessPilot.Abort(); if (CapsuleReturn.V == v) CapsuleReturn.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (VesselDocking.Assist == v) VesselDocking.StopAssist();
         V = v; id = v.Id; To = World.Planet.Name; Height = Usual(World.Planet); Plan = null; Clock = began = 0; fixes = 0; meetAt = 1e18; pushing = false; least = double.MaxValue; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; leave = null; if (v.Engines.Count == 0) VesselSplit.Light(v); v.Throttle = 0; Go(phase); return true;
     }
     /// <summary>Away from a moon nothing can orbit, out into the orbit round its planet.</summary>
@@ -324,7 +324,7 @@ public static class MoonPilot
     {
         if (V == null) return; if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; } LaunchAutopilot.Thrifty = true; var v = V; Clock += dt; V3 r = v.ToWorld(v.CoM), vel = v.Vel; double low = World.R + Height;
         if (Phase == Leaving) { if (leave.Step(dt, Note)) { leave = null; var g0 = Goal; var way = Find(g0, r, vel, (g0?.Def ?? World.Planet.Round?.Planet ?? World.Planet).GameRadius + Height, Lead(v) + 30); if (way == null) { Fail("no way there from here"); return; } Plan = way; planAt = Clock; Go(Wait); } else State = "LEAVING: " + leave.State; return; }
-        var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0 || lit.All(e => e.Out)) { string s = lit.Count > 0 && VesselPhysics.Get(v).Decouplers.Count == 0 ? "No more stages" : VesselSplit.Stage(v); v.Throttle = 0; if (s.StartsWith("No more")) { Fail("out of propellant"); return; } Note(s); return; }
+        var lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0 || lit.All(e => e.Out)) { string s = lit.Count > 0 && VesselPhysics.Get(v).Decouplers.Count == 0 ? "No more stages" : VesselSplit.Stage(v); v.Throttle = 0; if (s.StartsWith("No more")) { Fail("out of propellant"); return; } Note(s); return; }
         if (passing && Phase == Arriving) { State = $"PASSING {World.Planet.Name.ToUpperInvariant()} ON ITS WAY TO {To.ToUpperInvariant()}"; Quiet(v); return; }
         switch (Phase)
         {

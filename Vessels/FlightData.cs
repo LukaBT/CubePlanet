@@ -219,22 +219,30 @@ public sealed class FlightData
     public List<(int x, int y, int z)> Legs = new();
     /// <summary>Is a cell (by its key) on the pod's side of the docking (all of a vessel that is not docked)?</summary>
     public static Func<long, bool> MineOf(Vessel v, (int x, int y, int z) pod) { var ship = ShipCells(v, pod, out bool others); return ship == null ? _ => true : k => ship.Contains(k) != others; }
-    /// <summary>Decouplers side by side that let go the same way: fired together. Up: m over the vessel's lowest block; A, B: what is on its two sides.</summary>
-    public sealed class Joint { public List<VesselPhysics.DecouplerCell> Cells = new(); public bool Hull; public double Up; public string A, B; }
+    /// <summary>Decouplers that let go the same way and hold the same two parts together, or stand side by side: fired together (one alone would part nothing). Up: m over the vessel's lowest block; A, B: what is on its two
+    /// sides. Far: on the ship docked to it (a lander still in the stage it came up in: let go from the pod that has come for it).</summary>
+    public sealed class Joint { public List<VesselPhysics.DecouplerCell> Cells = new(); public bool Hull, Far; public double Up; public string A, B; }
     public List<Joint> Joints()
     {
-        var inf = VesselPhysics.Get(V); var res = new List<Joint>(); var left = inf.Decouplers.Where(d => mine(d.X, d.Y, d.Z)).OrderBy(d => d.Y).ToList(); int foot = Stages.Count > 0 ? Stages[0].MinY : V.MinY;
+        var inf = VesselPhysics.Get(V); var res = new List<Joint>(); var left = inf.Decouplers.OrderBy(d => mine(d.X, d.Y, d.Z) ? 0 : 1).ThenBy(d => d.Y).ToList(); int foot = Stages.Count > 0 ? Stages[0].MinY : V.MinY;
         string Side(int x, int y, int z) => inf.Seg.TryGetValue(Vessel.CellKey(x, y, z), out int s) && StageOfSeg(s) is { } st ? st.Name : null;
+        // the segments on a decoupler's two sides, and what a part of the docked ship is called: after its cabin, else its engines
+        (int, int) Two(VesselPhysics.DecouplerCell d) { var (x, y, z) = V.Next(d.X, d.Y, d.Z, Vessel.FaceOf(d.North)); int a = inf.Seg.GetValueOrDefault(Vessel.CellKey(d.X, d.Y, d.Z), -1), b = inf.Seg.GetValueOrDefault(Vessel.CellKey(x, y, z), -1); return a < b ? (a, b) : (b, a); }
+        string Other(int x, int y, int z)
+        {
+            if (!inf.Seg.TryGetValue(Vessel.CellKey(x, y, z), out int s)) return null; foreach (var (k, seg) in inf.Seg) if (seg == s) { var (cx, cy, cz) = Vessel.Unkey(k); if (!mine(cx, cy, cz) && Cabin.Of(V.Get(cx, cy, cz)) != null) return DEFS[V.Get(cx, cy, cz)].Name.ToUpperInvariant(); }
+            var es = inf.Engines.Where(e => e.Seg == s && !e.D.Rcs && !mine(e.X, e.Y, e.Z)).ToList(); return es.Count == 0 ? "THE REST OF IT" : $"THE PART WITH {es.Count} {DEFS[V.Get(es[0].X, es[0].Y, es[0].Z)].Name.ToUpperInvariant()}{(es.Count > 1 ? "S" : "")}";
+        }
         while (left.Count > 0)
         {
-            var j = new Joint(); j.Cells.Add(left[0]); left.RemoveAt(0);
+            var j = new Joint { Far = !mine(left[0].X, left[0].Y, left[0].Z) }; var two = Two(left[0]); j.Cells.Add(left[0]); left.RemoveAt(0);
             for (int i = 0; i < j.Cells.Count; i++)
                 for (int k = left.Count - 1; k >= 0; k--)
-                { var (a, b) = (j.Cells[i], left[k]); if (Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z) == 1 && M.Dot(a.North, b.North) > .9) { j.Cells.Add(b); left.RemoveAt(k); } }
+                { var (a, b) = (j.Cells[i], left[k]); if ((Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z) == 1 || two.Item1 >= 0 && two.Item1 != two.Item2 && Two(b) == two) && M.Dot(a.North, b.North) > .9) { j.Cells.Add(b); left.RemoveAt(k); } }
             var c = j.Cells[0]; double cut = VesselPhysics.HullCut(V, c.X, c.Y, c.Z, c.North); j.Hull = !double.IsNaN(cut); j.Up = j.Cells.Average(q => q.Y) - foot; var (nx, ny, nz) = V.Next(c.X, c.Y, c.Z, Vessel.FaceOf(c.North));
-            j.A = Side(c.X, c.Y, c.Z); j.B = Side(nx, ny, nz);
-            if (j.Hull) { string lo = Stages.LastOrDefault(s => s.MinY < cut - .5)?.Name, hi = Stages.FirstOrDefault(s => s.MinY >= cut - 1.5 && s.Name != lo)?.Name; (j.A, j.B) = (lo ?? j.A, hi ?? j.B); }
-            j.A ??= "NOTHING"; j.B ??= "NOTHING"; res.Add(j);
+            (j.A, j.B) = j.Far ? (Other(c.X, c.Y, c.Z), Other(nx, ny, nz)) : (Side(c.X, c.Y, c.Z), Side(nx, ny, nz));
+            if (j.Hull && !j.Far) { string lo = Stages.LastOrDefault(s => s.MinY < cut - .5)?.Name, hi = Stages.FirstOrDefault(s => s.MinY >= cut - 1.5 && s.Name != lo)?.Name; (j.A, j.B) = (lo ?? j.A, hi ?? j.B); }
+            if (!j.Hull && j.Cells.All(q => { var (x, y, z) = V.Next(q.X, q.Y, q.Z, Vessel.FaceOf(q.North)); return V.Get(x, y, z) == 0; })) continue; /* (it has let go already) */ j.A ??= "NOTHING"; j.B ??= "NOTHING"; res.Add(j);
         }
         return res;
     }

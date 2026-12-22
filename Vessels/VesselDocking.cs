@@ -140,6 +140,65 @@ public static class VesselDocking
         return (int)w;
     }
 
+    /// <summary>Every cell of b comes into a's grid: turned by r, then moved by tx, ty, tz; with what is in it (tanks, rooms, engine groups, the seams of what is docked to it).</summary>
+    static void Bring(Vessel a, Vessel b, List<(int x, int y, int z, int id, int state)> cells, int[,] r, int tx, int ty, int tz, bool docking)
+    {
+        V3 h = new(.5, .5, .5);
+        // B's multiblocks (a Docking Hatch), where their cells land: their part names are put right after the move (Relabel)
+        var groups = new List<List<(int x, int y, int z)>>(); var grouped = new HashSet<long>();
+        foreach (var c in cells)
+        {
+            if (DEFS[c.id] is not { Parts.Length: > 0 } || grouped.Contains(Vessel.CellKey(c.x, c.y, c.z))) continue;
+            var g = VesselEditing.Parts(b, c.x, c.y, c.z); foreach (var q in g) grouped.Add(Vessel.CellKey(q.x, q.y, q.z));
+            groups.Add(g.Select(q => { var (x, y, z) = Mul(r, q.x, q.y, q.z); return (x + tx, y + ty, z + tz); }).ToList());
+        }
+        // B's lumps (its tanks' liquid: not blocks) come along at once, turned and moved like its cells: they were weighed again only when
+        // its tank rooms formed again in A's grid, and meanwhile a ring station's pair, its momentum shared over a mass without its 133 kt
+        // of hydrogen, sped up by 28 % (418 m/s: a docked Starship then flew home on an orbit up to 1,400 km)
+        foreach (var (lk, lm, lc, lq) in b.LumpList())
+        {
+            var (kx, ky, kz) = Vessel.Unkey(lk); var (mx, my, mz) = Mul(r, kx, ky, kz);
+            V3 d = new V3(tx, ty, tz) + h - Mul(r, h); // (point p goes to r p + d: cell centres to cell centres)
+            double[,] R3 = { { r[0, 0], r[0, 1], r[0, 2] }, { r[1, 0], r[1, 1], r[1, 2] }, { r[2, 0], r[2, 1], r[2, 2] } };
+            double[,] Q = { { lq.xx, lq.xy, lq.xz }, { lq.xy, lq.yy, lq.yz }, { lq.xz, lq.yz, lq.zz } }, Qn = new double[3, 3];
+            double[] cc = { lc.X, lc.Y, lc.Z }, dd = { d.X, d.Y, d.Z }, rc = new double[3];
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) rc[i] += R3[i, k] * cc[k];
+            for (int i = 0; i < 3; i++) for (int j2 = 0; j2 < 3; j2++)
+                {   // E[p' p'^T] = R E[p p^T] R^T + (R c) d^T + d (R c)^T + d d^T
+                    double s = 0; for (int k = 0; k < 3; k++) for (int l2 = 0; l2 < 3; l2++) s += R3[i, k] * Q[k, l2] * R3[j2, l2];
+                    Qn[i, j2] = s + rc[i] * dd[j2] + dd[i] * rc[j2] + dd[i] * dd[j2];
+                }
+            a.SetLump(Vessel.CellKey(mx + tx, my + ty, mz + tz), lm, new V3(rc[0] + dd[0], rc[1] + dd[1], rc[2] + dd[2]), (Qn[0, 0], Qn[1, 1], Qn[2, 2], Qn[0, 1], Qn[0, 2], Qn[1, 2]));
+        }
+        foreach (var c in cells)
+        {
+            var (x, y, z) = Mul(r, c.x, c.y, c.z);
+            a.Set(x + tx, y + ty, z + tz, c.id, TurnState(c.id, c.state, r), b.Entity(c.x, c.y, c.z));
+            if (b.Engines.Contains(Vessel.CellKey(c.x, c.y, c.z)) && (!docking || Mul(r, VesselPhysics.PushDir(c.id, c.state)).Y > -.5)) a.Engines.Add(Vessel.CellKey(x + tx, y + ty, z + tz)); // (docked nose to nose: its engines would push against the ship's)
+        }
+        foreach (var g in groups) Relabel(a, g);
+        EngineGroups.Join(a, b, k => { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); });
+        long Moved(long k) { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); }
+        foreach (var bs in b.Seams) a.Seams.Add(new Vessel.DockSeam { Name = bs.Name, Other = bs.Other, HadBearing = bs.HadBearing, Cells = bs.Cells.Select(Moved).ToHashSet(),
+            Touch = bs.Touch?.Select(t => (Moved(t.cell), Vessel.FaceOf(Mul(r, new V3(DX[t.k], DY[t.k], DZ[t.k]))))).ToHashSet() });
+    }
+
+    /// <summary>A ship that comes off another keeps the grid the two had, which is the other's when they were docked nose to nose: its own up is then down there, and everything that flies it (the
+    /// autopilots, staging, the flight computer) takes the grid's up for its nose. Turned back to what its pod says is up; it stays where it is. Returns the vessel (another one when it was turned).</summary>
+    public static Vessel Upright(Vessel v)
+    {
+        if (v.Ring != null || v.Rock != null || Bearings.Of(v) != null || VesselPhysics.Get(v).Pod is not { } pod) return v; bool mine = Pilot.V == v; if (mine && Pilot.Seated) pod = (Pilot.PX, Pilot.PY, Pilot.PZ); int id = v.Get(pod.x, pod.y, pod.z); if (!ORIENT[id]) return v;
+        V3 up = BlockOrient.Turn(BlockOrient.Of(v.StateAt(pod.x, pod.y, pod.z)), new V3(0, 1, 0)); if (up.Y > .5) return v;
+        // the turn that takes its up to +y: half round its x, or a quarter
+        var r = new int[3, 3]; int ux = (int)Math.Round(up.X), uz = (int)Math.Round(up.Z);
+        if (ux != 0) { r[1, 0] = ux; r[0, 1] = -ux; r[2, 2] = 1; } else if (uz != 0) { r[1, 2] = uz; r[2, 1] = -uz; r[0, 0] = 1; } else { r[0, 0] = 1; r[1, 1] = r[2, 2] = -1; }
+        V3 h = new(.5, .5, .5), d = h - Mul(r, h); V3 Row(int i) => v.Ex * r[i, 0] + v.Ey * r[i, 1] + v.Ez * r[i, 2]; // (a point p of its grid goes to r p + d)
+        var n = new Vessel { Name = v.Name, Ex = Row(0), Ey = Row(1), Ez = Row(2), Vel = v.Vel, AngVel = v.AngVel, Throttle = v.Throttle, Sas = v.Sas, Asleep = false, Home = false }; n.Pos = v.Pos - n.DirToWorld(d);
+        double rider = v.RiderMass; v.SetRider(0, 0, 0, 0); Vessels.Add(n); Bring(n, v, v.Cells().ToList(), r, 0, 0, 0, false); VesselEditing.Reconnect(n);
+        if (mine) { Pilot.V = n; (Pilot.PX, Pilot.PY, Pilot.PZ) = Mul(r, Pilot.PX, Pilot.PY, Pilot.PZ); if (Pilot.Seated) n.SetRider(rider, Pilot.PX, Pilot.PY, Pilot.PZ); }
+        Riding.Turned(v, n, p => Mul(r, p) + d, q => Mul(r, q)); Vessels.Remove(v); return n;
+    }
+
     /// <summary>Joins the vessels of ports pa and pb: the one with the pilot (else the heavier) keeps its grid and takes the other's blocks.
     /// Returns the joined vessel, or null with why (the blocks would overlap, the grids mirror each other).</summary>
     public static Vessel Dock(Port pa, Port pb, out string why)
@@ -174,47 +233,11 @@ public static class VesselDocking
         V3 l = M.Cross(a.ToWorld(a.CoM), a.Vel * a.Mass) + VesselPhysics.SpinMomentum(a) + M.Cross(cb, b.Vel * b.Mass) + VesselPhysics.SpinMomentum(b);
         double rider = 0; (int x, int y, int z) seat = default; bool moveSeat = Pilot.V == b;
         if (moveSeat) { rider = b.RiderMass; b.SetRider(0, 0, 0, 0); var (sx, sy, sz) = Mul(r, Pilot.PX, Pilot.PY, Pilot.PZ); seat = (sx + tx, sy + ty, sz + tz); }
-        // B's multiblocks (a Docking Hatch), where their cells land: their part names are put right after the move (Relabel)
-        var groups = new List<List<(int x, int y, int z)>>(); var grouped = new HashSet<long>();
-        foreach (var c in cells)
-        {
-            if (DEFS[c.id] is not { Parts.Length: > 0 } || grouped.Contains(Vessel.CellKey(c.x, c.y, c.z))) continue;
-            var g = VesselEditing.Parts(b, c.x, c.y, c.z); foreach (var q in g) grouped.Add(Vessel.CellKey(q.x, q.y, q.z));
-            groups.Add(g.Select(q => { var (x, y, z) = Mul(r, q.x, q.y, q.z); return (x + tx, y + ty, z + tz); }).ToList());
-        }
-        // B's lumps (its tanks' liquid: not blocks) come along at once, turned and moved like its cells: they were weighed again only when
-        // its tank rooms formed again in A's grid, and meanwhile a ring station's pair, its momentum shared over a mass without its 133 kt
-        // of hydrogen, sped up by 28 % (418 m/s: a docked Starship then flew home on an orbit up to 1,400 km)
-        foreach (var (lk, lm, lc, lq) in b.LumpList())
-        {
-            var (kx, ky, kz) = Vessel.Unkey(lk); var (mx, my, mz) = Mul(r, kx, ky, kz);
-            V3 d = new V3(tx, ty, tz) + h - Mul(r, h); // (point p goes to r p + d: cell centres to cell centres)
-            double[,] R3 = { { r[0, 0], r[0, 1], r[0, 2] }, { r[1, 0], r[1, 1], r[1, 2] }, { r[2, 0], r[2, 1], r[2, 2] } };
-            double[,] Q = { { lq.xx, lq.xy, lq.xz }, { lq.xy, lq.yy, lq.yz }, { lq.xz, lq.yz, lq.zz } }, Qn = new double[3, 3];
-            double[] cc = { lc.X, lc.Y, lc.Z }, dd = { d.X, d.Y, d.Z }, rc = new double[3];
-            for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) rc[i] += R3[i, k] * cc[k];
-            for (int i = 0; i < 3; i++) for (int j2 = 0; j2 < 3; j2++)
-                {   // E[p' p'^T] = R E[p p^T] R^T + (R c) d^T + d (R c)^T + d d^T
-                    double s = 0; for (int k = 0; k < 3; k++) for (int l2 = 0; l2 < 3; l2++) s += R3[i, k] * Q[k, l2] * R3[j2, l2];
-                    Qn[i, j2] = s + rc[i] * dd[j2] + dd[i] * rc[j2] + dd[i] * dd[j2];
-                }
-            a.SetLump(Vessel.CellKey(mx + tx, my + ty, mz + tz), lm, new V3(rc[0] + dd[0], rc[1] + dd[1], rc[2] + dd[2]), (Qn[0, 0], Qn[1, 1], Qn[2, 2], Qn[0, 1], Qn[0, 2], Qn[1, 2]));
-        }
-        foreach (var c in cells)
-        {
-            var (x, y, z) = Mul(r, c.x, c.y, c.z);
-            a.Set(x + tx, y + ty, z + tz, c.id, TurnState(c.id, c.state, r), b.Entity(c.x, c.y, c.z));
-            if (b.Engines.Contains(Vessel.CellKey(c.x, c.y, c.z))) a.Engines.Add(Vessel.CellKey(x + tx, y + ty, z + tz));
-        }
-        foreach (var g in groups) Relabel(a, g);
-        EngineGroups.Join(a, b, k => { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); });
+        Bring(a, b, cells, r, tx, ty, tz, true);
         // the seam: the smaller side's cells, so undocking parts these two along it and not a vessel joined earlier (a station's own hull
         // across the docking plane round a hatch deep in it was cut through: its drive came off with the ship); B's own seams come along
         {
             HashSet<long> side = aSmaller ? aCells : cells.Select(c => { var (x, y, z) = Mul(r, c.x, c.y, c.z); return Vessel.CellKey(x + tx, y + ty, z + tz); }).ToHashSet();
-            long Moved(long k) { var (x, y, z) = Vessel.Unkey(k); var (mx, my, mz) = Mul(r, x, y, z); return Vessel.CellKey(mx + tx, my + ty, mz + tz); }
-            foreach (var bs in b.Seams) a.Seams.Add(new Vessel.DockSeam { Name = bs.Name, Other = bs.Other, HadBearing = bs.HadBearing, Cells = bs.Cells.Select(Moved).ToHashSet(),
-                Touch = bs.Touch?.Select(t => (Moved(t.cell), Vessel.FaceOf(Mul(r, new V3(DX[t.k], DY[t.k], DZ[t.k]))))).ToHashSet() });
             // and what touched across the join as it was made: only these come apart again on undocking (blocks built across later hold)
             var touch = new HashSet<(long cell, int k)>();
             foreach (long k in side) { var (x, y, z) = Vessel.Unkey(k); if (a.Get(x, y, z) == 0) continue; for (int f = 0; f < 6; f++) { var (nx, ny, nz) = a.Next(x, y, z, f); if (a.Get(nx, ny, nz) != 0 && !side.Contains(Vessel.CellKey(nx, ny, nz))) touch.Add((k, f)); } }
@@ -346,7 +369,7 @@ public static class VesselDocking
         if (parts.Count == 1) UndockRefused = "Can't undock: blocks built across the docking hold the two together (only docking ports let go): take them off first";
         else foreach (var s in usedSeams) v.Seams.Remove(s); // (parted along it; the pieces that came off start with none)
         foreach (var pc in parts) { pc.Trans = pc.RcsTurn = new V3(); pc.Pitch = pc.Yaw = pc.Roll = 0; } // (nobody's hand on either: a trace of steering left kept the station from coasting)
-        for (int i = 1; i < parts.Count; i++) { parts[i].Name = "Vessel " + parts[i].Id; apart.Add(Key(v, parts[i])); }
+        for (int i = 1; i < parts.Count; i++) parts[i].Name = "Vessel " + parts[i].Id;
         // each piece its own name back: the one mostly of the seam's side cells its side's, the other the other's
         foreach (var s in usedSeams)
             foreach (var pc in parts)
@@ -354,6 +377,8 @@ public static class VesselDocking
                 int inSide = 0, n = 0; foreach (var c in pc.Cells()) { n++; if (s.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) inSide++; if (n >= 4096) break; }
                 string nm = inSide * 2 > n ? s.Name : s.Other; if (!string.IsNullOrEmpty(nm)) pc.Name = nm;
             }
+        if (parts.Count > 1) for (int i = 0; i < parts.Count; i++) parts[i] = Upright(parts[i]);
+        for (int i = 1; i < parts.Count; i++) apart.Add(Key(parts[0], parts[i]));
         return parts.Count - 1;
     }
 

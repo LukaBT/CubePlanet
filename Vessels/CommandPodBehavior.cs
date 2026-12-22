@@ -6,7 +6,9 @@ public sealed class CommandPodBehavior : BlockBehavior
 {
     public override bool Usable => true;
     static long askT; static BlockPos askPos;
-    public override bool OnUse(BlockPos p, int id, int state)
+    public override bool OnUse(BlockPos p, int id, int state) => Assemble(p);
+    /// <summary>What it would become, shown; asked again within a few seconds: made a vessel.</summary>
+    public static bool Assemble(BlockPos p)
     {
         var plan = VesselAssembly.Make(p); long now = Environment.TickCount64;
         if (!plan.Ok)

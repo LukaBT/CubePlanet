@@ -50,7 +50,7 @@ public static class BlockEditing
         if (Vessels.All.Count > 0 && Vessels.Raycast(new V3(C.x, C.y, C.z), C.f, P.on ? 6 : 10) is { } vh && (T == null || vh.Dist < (new V3(T.x, T.y, T.z) - new V3(C.x, C.y, C.z)).Len))
         {
             var v = vh.V;
-            bool pod = DEFS[vh.Id]?.Vessel?.Command == true;
+            bool pod = Vessels.IsSeat(vh.Id, v.StateAt(vh.X, vh.Y, vh.Z));
             // the pod: right click sits, sneak + right click puts an unmoved vessel back; doors and chests: right click uses them;
             // sneak + right click places against them
             if (plc && (pod ? !sneaking || v.Home : !sneaking && VesselEditing.CanUse(v, vh.X, vh.Y, vh.Z)))

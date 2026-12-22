@@ -220,6 +220,10 @@ public static partial class UI
         {
             var b = new FcBox("FLYING WITHOUT AIR"); res.Add(b); FcWrap(b, AirlessPilot.State, cWhite); FcWarpStop(b, v); b.Gap().Note("ITS LAST NOTES"); foreach (string l in AirlessPilot.Log.TakeLast(4)) FcWrap(b, l.Trim()); return;
         }
+        if (CapsuleReturn.V == v)
+        {
+            var b = new FcBox("HOME UNDER PARACHUTES"); res.Add(b); FcWrap(b, CapsuleReturn.State, cWhite); FcWarpStop(b, v); b.Gap().Note("ITS LAST NOTES"); foreach (string l in CapsuleReturn.Log.TakeLast(4)) FcWrap(b, l.Trim()); return;
+        }
         bool orb = OrbitAutopilot.V == v, lan = LandingAutopilot.V == v, up = LaunchAutopilot.V == v;
         if (orb || lan || up)
         {
@@ -234,7 +238,7 @@ public static partial class UI
     static void FcWarpStop(FcBox b, Vessel v)
     {
         b.Row("TIME WARP (KEYS , AND .)", TimeWarp.Text ?? "OFF", TimeWarp.Level > 0 ? cWarn : null).Buttons(("SLOWER", false, TimeWarp.Slower), ("FASTER", false, TimeWarp.Faster), ("NORMAL SPEED", false, TimeWarp.Stop));
-        b.Buttons(("STOP THE AUTOPILOT", true, () => { if (TripPilot.V == v) TripPilot.Abort(); if (MoonPilot.V == v) MoonPilot.Abort(); if (AirlessPilot.V == v) AirlessPilot.Abort(); if (DockAutopilot.V == v) DockAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); Note("Autopilot off: the controls are yours", 4); }));
+        b.Buttons(("STOP THE AUTOPILOT", true, () => { if (TripPilot.V == v) TripPilot.Abort(); if (MoonPilot.V == v) MoonPilot.Abort(); if (AirlessPilot.V == v) AirlessPilot.Abort(); if (CapsuleReturn.V == v) CapsuleReturn.Abort(); if (DockAutopilot.V == v) DockAutopilot.Abort(); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); Note("Autopilot off: the controls are yours", 4); }));
     }
 
     // ---------- the landing page ----------
@@ -243,6 +247,7 @@ public static partial class UI
     /// <summary>A named landing pad as the place (built on, as the home pad).</summary>
     static void FcPad(string name, V3 top, Vessel ship = null) { lSpot = LandingSite.AtPad(top, name.ToUpperInvariant() + " PAD"); lHome = true; lShip = ship; lAt = 0; lSay = null; }
     static void FcHome() { V3 h = LandingAutopilot.Home; lSpot = new LandingSite.Spot { Lat = OrbitPlan.Lat(h), Lon = OrbitPlan.Lon(h), Alt = h.Len - R, Top = h, Biome = "Home pad" }; lHome = true; lAt = 0; lSay = null; }
+    static (int id, long at, CapsuleReturn.Verdict say)? lPod;
     static List<FcBox> FcLandBoxes(Vessel v, V3 r, bool ground)
     {
         if (World.Void) { var vr = new List<FcBox>(); FcFlying(v, vr); var nb = new FcBox(World.Rock ? World.Planet.Name.ToUpperInvariant() : "NOWHERE TO LAND"); vr.Add(nb); if (World.Rock) { if (MoonPilot.V == null) FcTiny(nb, v); } else nb.Note("THERE IS NO GROUND HERE"); return vr; }
@@ -251,6 +256,11 @@ public static partial class UI
         FcField(p, "LATITUDE (NORTH +)", "lat", la is { } a0 ? a0.ToString("0.000", IC) : "-", s => { if (FcNumber(s, out double k)) FcPickPlace(OrbitPlan.Dir(Math.Clamp(k, -90, 90) * Deg, (lo ?? 0) * Deg)); else FcBadNumber(s); });
         FcField(p, "LONGITUDE (EAST +)", "lon", lo is { } o0 ? o0.ToString("0.000", IC) : "-", s => { if (FcNumber(s, out double k)) FcPickPlace(OrbitPlan.Dir((la ?? 0) * Deg, k * Deg)); else FcBadNumber(s); });
         var bs = new List<(string, bool, Action)>(); if (LandingAutopilot.HasPad) bs.Add(("HOME PAD", false, FcHome)); bs.Add(("UNDER THE SHIP", false, () => FcPickPlace(M.Nrm(r)))); p.Buttons(bs.ToArray());
+        if (VesselPhysics.Get(v).Chutes.Count > 0 && !ground)
+        {   // a pod with parachutes comes down without its engines
+            var c = new FcBox("HOME IN THE POD, UNDER PARACHUTES"); res.Add(c); if (lPod is not { } o || o.id != v.Id || Environment.TickCount64 - o.at > 5000) lPod = o = (v.Id, Environment.TickCount64, CapsuleReturn.Look(v)); var h = o.say;
+            if (!h.Ok) FcWrap(c, h.Why, cDim); else { c.Row("BRAKES IN", FlightData.Time(h.In)).Row("THE BURN", $"{N0(h.Dv)} M/S").Row("COMES DOWN ON", h.Ground.ToUpperInvariant()).Row("AT THE GROUND", $"{h.Speed.ToString("0.0", IC)} M/S").Note("LETS GO EVERYTHING BUT THE POD AFTER THE BURN"); if (!EngineGroups.Auto(v)) c.Buttons(("BRING US HOME", true, () => Note(CapsuleReturn.Start(v, out string why) ? why : "Home: " + why, 5))); }
+        }
         if (LandingAutopilot.Pads.Count > 0)
         {   // the world's landing pads: each a button that picks it
             var lp = new FcBox("LANDING PADS (CLICK ONE)"); res.Add(lp); var pads = LandingAutopilot.Pads;

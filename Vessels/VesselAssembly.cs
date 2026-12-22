@@ -13,7 +13,7 @@ public static class VesselAssembly
     /// <summary>Behaviours whose blocks may go on a vessel now. A vessel's cells are block positions (BlockPos.InVessel), so machines tick
     /// there and energy networks join through cables in it; machines that need planet water, wind, rooms, pipes or power lines (registries
     /// of planet cells) are let on one kind at a time as they are made to work (VESSELS.md section 14).</summary>
-    static readonly HashSet<string> Allowed = new() { "", "door", "bed", "container", "stairs", "connecting", "command_pod",
+    static readonly HashSet<string> Allowed = new() { "", "door", "bed", "container", "stairs", "connecting", "command_pod", "cabin",
         "battery", "solar_panel", "lamp", "status_lamp", "electric_furnace", "charger", "gas_room_valve", "ring_frame", "ring_bearing", "tank_port", "hull_frame",
         "gas_tank", "hydrogen_tank", "compressor", "electrolyzer", "fuel_cell", "air_separator", "liquefier", "sabatier", // gas machines on gas pipes (section 14 step 4a)
         "pump", "pipe_valve", // liquid pumps and the pipe valve (4b)

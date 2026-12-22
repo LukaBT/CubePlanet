@@ -191,6 +191,12 @@ public static class VesselMesh
                 Add(o, a2, b2, c2, d2, n2, lay, 0, 0, 16, 16); Add(o, a2, b2, c2, d2, -n2, lay, 0, 0, 16, 16);
                 return;
             }
+            if (d.Cabin != null)
+            {   // a cabin: drawn whole with its main cell, a smooth shell, outside in the daylight, inside in its own light
+                if (d.PartOf((uint)state) != 0) return; var turn = Cabin.Turner(d, state); V3 zero = turn(new V3()); var seat = Cabin.Seat(v.At(x, y, z)); ushort shIn = VesselLight.Shade(v, seat.X, seat.Y, seat.Z), shOut = VesselLight.Exterior; V3 at = new(x, y, z);
+                foreach (var q in d.Cabin.Look(Cabin.Open(id, state, Cabin.DoorField), Cabin.Open(id, state, Cabin.TopField))) { curSh = q.In ? shIn : shOut; Add(o, at + turn(q.A), at + turn(q.B), at + turn(q.C), at + turn(q.D), turn(q.N) - zero, LayTex(id, d.Texture(q.Tex)), q.U0, q.V0, q.U1, q.V1); }
+                return;
+            }
             if (d.Model == "boxes")
             {
                 foreach (var mb in va?.Boxes ?? d.Boxes) Box(o, v, x, y, z, mb.Box, mb.Faces, id, state);

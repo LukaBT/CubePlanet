@@ -107,6 +107,8 @@ public sealed class VesselPart
     public CatapultDef Catapult; public HookDef Hook;
     /// <summary>A parachute (Parachutes): its width laid flat (m), drag coefficient, the press of the air (Pa) and the pull (N) that tear
     /// it, how many widths it falls while it fills, and its cloth's melting point (K).</summary>
+    /// <summary>A landing leg of its own kind (LandingLegBehavior.Kind).</summary>
+    public LandingLegBehavior.Kind? Leg;
     public sealed class ParachuteDef { public double Diameter = 31, Cd = 1.5, Bears = 24e3, Strength = 4e6, Fill = 8, Melts = 530; public string[] Canopy = { "parachute_orange", "parachute_white" }; public double CdA => Cd * Math.PI / 4 * Diameter * Diameter; }
     public ParachuteDef Parachute;
     public EngineDef Engine; public TankDef Tank; public PropDef Prop; public FinDef Fin; public WheelDef Wheel; public RotorDef Rotor; public TurbineDef Turbine;
@@ -210,6 +212,10 @@ public sealed class VesselPart
         {
             any = true; p.Hook = new HookDef { Reach = Num(hk, "reach", 1.2), RunOut = Num(hk, "run_out", 60), MaxG = Num(hk, "max_g", 4) };
             if (p.Hook.Reach <= 0 || p.Hook.RunOut <= 0 || p.Hook.MaxG <= 0) throw new InvalidDataException($"{who}: hook needs reach, run_out and max_g over 0");
+        }
+        if (Get(e, D + "landing_leg") is { ValueKind: JsonValueKind.Object } lg)
+        {
+            any = true; p.Leg = new LandingLegBehavior.Kind((int)Num(lg, "length", LandingLegBehavior.Length), (int)Num(lg, "reach", LandingLegBehavior.Reach), (int)Num(lg, "wide")); if (p.Leg.Value.Length < 1 || p.Leg.Value.Reach < 0 || p.Leg.Value.Wide < 0) throw new InvalidDataException($"{who}: landing_leg needs length 1 or more, reach and wide 0 or more (m)");
         }
         if (Get(e, D + "parachute") is { ValueKind: JsonValueKind.Object } pc)
         {

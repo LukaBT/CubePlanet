@@ -235,7 +235,7 @@ public static class VesselEditing
             foreach (var (cx, cy, cz) in Parts(v, x, y, z)) v.Set(cx, cy, cz, id, (int)f.With((uint)v.StateAt(cx, cy, cz), open), v.Entity(cx, cy, cz));
             return;
         }
-        if (d.UiId.Length == 0) { BEH[id]?.OnUse(v.At(x, y, z), id, v.StateAt(x, y, z)); return; } // a machine's own use (a solar panel's mode)
+        if (d.UiId.Length == 0 || d.Cabin != null) { BEH[id]?.OnUse(v.At(x, y, z), id, v.StateAt(x, y, z)); return; } // a machine's own use (a solar panel's mode)
         if (d.UiId.Length > 0)
         {
             var e = v.Entity(x, y, z);

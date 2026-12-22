@@ -20,10 +20,10 @@ public static class Breathing
         if (Pilot.Seated) { p = Pilot.V.At(Pilot.PX, Pilot.PY, Pilot.PZ); return true; } // seated: the pod's air (its cabin round it), wherever the chase camera is
         if (P.ride is { } v)
         {
-            v.CellAtLocal(P.lp + Riding.UpLocal * (Riding.H - .3), out int x, out int y, out int z); // a ring cell in a ring's band
-            p = v.At(x, y, z); return true;
+            V3 hl = P.lp + Riding.UpLocal * (Riding.H - .3); v.CellAtLocal(hl, out int x, out int y, out int z); // a ring cell in a ring's band
+            p = Cabin.AirOf(v.At(x, y, z), v.ToWorld(hl)); return true;
         }
-        V3 e = HeadAt(); return BlockPos.TryAt(e.X, e.Y, e.Z, out p);
+        V3 e = HeadAt(); if (!BlockPos.TryAt(e.X, e.Y, e.Z, out p)) return false; p = Cabin.AirOf(p, e); return true;
     }
     /// <summary>Where the player's head is: the camera, unless the camera is away watching the launch while the player waits.</summary>
     static V3 HeadAt() => LaunchAutopilot.Watching && P.on && !P.space && P.ride == null ? P.p + M.Nrm(P.p) * PlayerPhysics.EYE : new V3(C.x, C.y, C.z);

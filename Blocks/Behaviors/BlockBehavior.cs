@@ -99,7 +99,7 @@ public abstract class BlockBehavior
         ["conveyor"] = () => new ConveyorBehavior(),
         ["status_lamp"] = () => new StatusLampBehavior(),
         ["crop"] = () => new CropBehavior(),
-        ["command_pod"] = () => new CommandPodBehavior(),
+        ["command_pod"] = () => new CommandPodBehavior(), ["cabin"] = () => new CabinBehavior(),
         ["reactor"] = () => new ReactorBehavior(),
         ["reactor_fuel"] = () => new ReactorFuelBehavior(),
         ["reactor_pump"] = () => new ReactorPumpBehavior(),

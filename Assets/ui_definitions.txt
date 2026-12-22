@@ -4455,6 +4455,148 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "cabin",
+      "id": 37,
+      "name": "Vessel Control",
+      "window": {
+        "width": 312,
+        "height": 146,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "power",
+          "text": "{block.power}",
+          "position": {
+            "x": 8,
+            "y": 4
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "lasts",
+          "text": "{block.lasts}",
+          "position": {
+            "x": 8,
+            "y": 16
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "ship_power",
+          "text": "{block.ship_power}",
+          "position": {
+            "x": 8,
+            "y": 28
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "air",
+          "text": "{block.air}",
+          "position": {
+            "x": 8,
+            "y": 40
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "climate",
+          "text": "{block.climate}",
+          "position": {
+            "x": 8,
+            "y": 52
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "bottles",
+          "text": "{block.bottles}",
+          "position": {
+            "x": 8,
+            "y": 64
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "crew",
+          "text": "{block.crew}",
+          "position": {
+            "x": 8,
+            "y": 76
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "ship",
+          "text": "{block.ship}",
+          "position": {
+            "x": 8,
+            "y": 88
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_door",
+          "text": "{block.door}",
+          "action": "set:do_door=1",
+          "position": {
+            "x": 8,
+            "y": 104
+          },
+          "size": {
+            "width": 142,
+            "height": 13
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_top",
+          "text": "{block.top}",
+          "action": "set:do_top=1",
+          "position": {
+            "x": 158,
+            "y": 104
+          },
+          "size": {
+            "width": 142,
+            "height": 13
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_air",
+          "text": "{block.air_on}",
+          "action": "set:do_air=1",
+          "position": {
+            "x": 8,
+            "y": 122
+          },
+          "size": {
+            "width": 142,
+            "height": 13
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_sit",
+          "text": "{block.sit}",
+          "action": "set:do_sit=1",
+          "position": {
+            "x": 158,
+            "y": 122
+          },
+          "size": {
+            "width": 142,
+            "height": 13
+          }
+        }
+      ]
     }
   ]
 }

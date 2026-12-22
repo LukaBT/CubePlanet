@@ -135,10 +135,8 @@ public static class VesselSplit
         return result;
     }
 
-    /// <summary>Splits v into its connected parts, the decouplers in fired cut on their north side. Returns the vessels (v first).
-    /// <paramref name="hullCuts"/>: a decoupler on a hull's axis cuts the whole hull across (staging); undocking passes false (it cuts only
-    /// what docked: with a ship docked into a station on its hull's axis, the plane cut the station's own body in two).</summary>
-    public static List<Vessel> Split(Vessel v, List<VesselPhysics.DecouplerCell> fired, bool hullCuts = true, Func<List<(int x, int y, int z, int id, int st)>, bool> bearingPart = null)
+    /// <summary>What a vessel falls apart into when these decouplers let go (none: what does not hold together any more), and which part each cell is in.</summary>
+    static (List<List<(int x, int y, int z, int id, int st)>> parts, Dictionary<long, int> part) Apart(Vessel v, List<VesselPhysics.DecouplerCell> fired, bool hullCuts = true)
     {
         var cutSet = new HashSet<(long, long)>();
         if (fired != null)
@@ -168,6 +166,52 @@ public static class VesselSplit
                 }
             }
         }
+        return (parts, part);
+    }
+    /// <summary>What a cell's part is once every decoupler has let go: its cells.</summary>
+    internal static HashSet<long> PartOf(Vessel v, (int x, int y, int z) at)
+    {
+        var (_, part) = Apart(v, VesselPhysics.Get(v).Decouplers); return part.TryGetValue(Vessel.CellKey(at.x, at.y, at.z), out int mine) ? part.Where(q => q.Value == mine).Select(q => q.Key).ToHashSet() : new();
+    }
+    /// <summary>The decouplers between these cells and the rest.</summary>
+    internal static List<VesselPhysics.DecouplerCell> Round(Vessel v, HashSet<long> cells)
+    {
+        bool In(int x, int y, int z) => cells.Contains(Vessel.CellKey(x, y, z)); return VesselPhysics.Get(v).Decouplers.Where(d => { var (x, y, z) = v.Next(d.X, d.Y, d.Z, Vessel.FaceOf(d.North)); return In(d.X, d.Y, d.Z) != In(x, y, z); }).ToList();
+    }
+    /// <summary>Lets everything go but these cells (<see cref="PartOf"/>); how many vessels there are then; kept: the one they are.</summary>
+    internal static int LetAllGo(Vessel v, HashSet<long> cells, out Vessel kept)
+    {
+        var parts = Split(v, Round(v, cells)); long k = cells.First(); kept = parts.First(p => { var (x, y, z) = Vessel.Unkey(k); return p.Get(x, y, z) != 0; }); return parts.Count;
+    }
+    /// <summary>The decouplers that let the next stage go: those between the lowest stage and the part the ship is flown from. Not simply the lowest ones: a lander packed in the stage below has
+    /// some of its own, lower down, and firing those left it loose in there. Where nothing hangs under the pod's own part (or there is no pod) the lowest decouplers, as ever.</summary>
+    static List<VesselPhysics.DecouplerCell> NextStage(Vessel v, VesselPhysics.Info inf)
+    {
+        int low = inf.Decouplers.Min(d => d.Y); var lowest = inf.Decouplers.Where(d => d.Y == low).ToList(); var at = Pilot.Seated && Pilot.V == v ? (Pilot.PX, Pilot.PY, Pilot.PZ) : inf.Pod;
+        if (lowest.Count == inf.Decouplers.Count || at is not { } p) return lowest;
+        var (parts, part) = Apart(v, inf.Decouplers); if (!part.TryGetValue(Vessel.CellKey(p.Item1, p.Item2, p.Item3), out int mine)) return lowest;
+        // which decouplers are between which two parts: those whose two sides they are, or whose cut through the hull runs between them
+        var between = new Dictionary<(int, int), HashSet<VesselPhysics.DecouplerCell>>(); void Link(int a, int b, VesselPhysics.DecouplerCell d) { if (a == b) return; var k = (Math.Min(a, b), Math.Max(a, b)); if (!between.TryGetValue(k, out var s)) between[k] = s = new(); s.Add(d); }
+        var nb = new List<(int x, int y, int z)>(); var hull = v.Ring is { Hull: true } ? v.Cells().Where(c => v.InRing(c.x)).ToList() : new();
+        foreach (var d in inf.Decouplers)
+        {
+            var (x, y, z) = v.Next(d.X, d.Y, d.Z, Vessel.FaceOf(d.North)); int a = part[Vessel.CellKey(d.X, d.Y, d.Z)]; if (part.TryGetValue(Vessel.CellKey(x, y, z), out int b)) Link(a, b, d);
+            double cut = VesselPhysics.HullCut(v, d.X, d.Y, d.Z, d.North); if (double.IsNaN(cut)) continue; var one = new List<double> { cut };
+            foreach (var c in hull) { if (Math.Abs(v.Ring.Z0 + c.z + .5 - cut) > 1) continue; v.AroundHold(c.x, c.y, c.z, nb); foreach (var (nx, ny, nz) in nb) if (part.TryGetValue(Vessel.CellKey(nx, ny, nz), out int o) && VesselPhysics.Crosses(v, one, c.x, c.y, c.z, nx, ny, nz)) Link(part[Vessel.CellKey(c.x, c.y, c.z)], o, d); }
+        }
+        var next = new Dictionary<int, int> { [mine] = mine }; var q = new Queue<int>(); q.Enqueue(mine); // (each part: the next one on the way to the pod's)
+        while (q.Count > 0) { int s = q.Dequeue(); foreach (var (a, b) in between.Keys) { int o = a == s ? b : b == s ? a : -1; if (o >= 0 && next.TryAdd(o, s)) q.Enqueue(o); } }
+        double Foot(int i) => parts[i].Min(c => v.InRing(c.x) ? v.Ring.Z0 + c.z : c.y);
+        int foot = -1; double at0 = Foot(mine); foreach (int s in next.Keys) if (s != mine && Foot(s) is double y && y < at0) { at0 = y; foot = s; } if (foot < 0) return lowest;
+        return between[(Math.Min(foot, next[foot]), Math.Max(foot, next[foot]))].ToList();
+    }
+
+    /// <summary>Splits v into its connected parts, the decouplers in fired cut on their north side. Returns the vessels (v first).
+    /// <paramref name="hullCuts"/>: a decoupler on a hull's axis cuts the whole hull across (staging); undocking passes false (it cuts only
+    /// what docked: with a ship docked into a station on its hull's axis, the plane cut the station's own body in two).</summary>
+    public static List<Vessel> Split(Vessel v, List<VesselPhysics.DecouplerCell> fired, bool hullCuts = true, Func<List<(int x, int y, int z, int id, int st)>, bool> bearingPart = null)
+    {
+        var (parts, part) = Apart(v, fired, hullCuts);
         var result = new List<Vessel> { v };
         V3 com0 = v.ToWorld(v.CoM), vel0 = v.Vel, w0 = v.AngVel;
         if (parts.Count > 1)
@@ -182,7 +226,7 @@ public static class VesselSplit
             for (int i = 0; i < parts.Count; i++)
             {
                 if (i == keep) continue;
-                var nv = new Vessel { Pos = v.Pos, Ex = v.Ex, Ey = v.Ey, Ez = v.Ez, Throttle = v.Throttle, Sas = false, Asleep = false, Home = false, Name = v.Name + " part", Ring = parts[i].Any(c => v.InRing(c.x)) ? v.Ring : null }; // a part with no ring cells is no ring
+                var nv = new Vessel { Pos = v.Pos, Ex = v.Ex, Ey = v.Ey, Ez = v.Ez, Throttle = v.Throttle, Sas = false, Asleep = false, Home = false, Name = parts[i].Select(c => DEFS[c.id]).FirstOrDefault(d => d.Cabin != null)?.Name ?? v.Name + " part", Ring = parts[i].Any(c => v.InRing(c.x)) ? v.Ring : null }; // a part with no ring cells is no ring
                 foreach (var (x, y, z, id, st) in parts[i])
                 {
                     long k = Vessel.CellKey(x, y, z);
@@ -245,10 +289,16 @@ public static class VesselSplit
         bool flying = !v.Asleep && v.Throttle > 0 && inf.Decouplers.Count > 0 && BottomLit(v, inf);
         string ignite = flying ? null : Ignite(v, inf); if (ignite != null) return ignite;
         if (inf.Decouplers.Count == 0) return "No more stages";
-        int low = inf.Decouplers.Min(d => d.Y); var fire = inf.Decouplers.Where(d => d.Y == low).ToList();
-        var parts = Split(v, fire);
+        var parts = Fire(v, NextStage(v, inf)); v = parts[0];
         string next = Ignite(v, VesselPhysics.Get(v));
         return $"Stage: {parts.Count - 1} part(s) let go" + (next != null ? "; " + next : "");
+    }
+    /// <summary>Fires these decouplers; with nothing but a hand at the controls what comes off is flown by its own pod from then on (<see cref="VesselDocking.Upright"/>): a command ship that docked with the lander in its rocket's
+    /// last stage had that stage's grid, its own engines the wrong way round in it. The vessels, the one it was first.</summary>
+    public static List<Vessel> Fire(Vessel v, List<VesselPhysics.DecouplerCell> cells)
+    {
+        bool auto = new[] { LaunchAutopilot.V, OrbitAutopilot.V, MoonPilot.V, DockAutopilot.V, AirlessPilot.V, CapsuleReturn.V, LandingAutopilot.V }.Contains(v); var parts = Split(v, cells);
+        if (parts.Count > 1 && !auto) for (int i = 0; i < parts.Count; i++) parts[i] = VesselDocking.Upright(parts[i]); return parts;
     }
     /// <summary>Lights the bottom stage's engines and never lets a stage go (liftoff). With them lit already and the throttle shut (P or Space,
     /// then X, on the pad) Stage dropped the full booster there and lit the ship on top of it, too weak to lift itself.</summary>
@@ -264,18 +314,18 @@ public static class VesselSplit
     {
         if (v.Rock != null) return LetGo(v);
         var inf = VesselPhysics.Get(v); if (inf.Decouplers.Count == 0) return "No decouplers";
-        int low = inf.Decouplers.Min(d => d.Y); return $"{Split(v, inf.Decouplers.Where(d => d.Y == low).ToList()).Count - 1} part(s) let go";
+        return $"{Fire(v, NextStage(v, inf)).Count - 1} part(s) let go";
     }
     static bool BottomLit(Vessel v, VesselPhysics.Info inf)
     {
-        var main = inf.Engines.Where(e => !e.D.Rcs).ToList(); if (main.Count == 0) return false;
+        var main = inf.Main; if (main.Count == 0) return false;
         int seg = main.Select(e => e.Seg).Distinct().OrderBy(s => inf.SegMinY[s]).First(); return main.Any(e => e.Seg == seg && v.Engines.Contains(e.Key));
     }
     static string Ignite(Vessel v, VesselPhysics.Info inf)
     {
-        var withEngines = inf.Engines.Where(e => !e.D.Rcs).Select(e => e.Seg).Distinct().ToList(); if (withEngines.Count == 0) return null;
+        var withEngines = inf.Main.Select(e => e.Seg).Distinct().ToList(); if (withEngines.Count == 0) return null;
         int seg = withEngines.OrderBy(s => inf.SegMinY[s]).First();
-        var lit = inf.Engines.Where(e => e.Seg == seg && !e.D.Rcs && !v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0) return null;
+        var lit = inf.Main.Where(e => e.Seg == seg && !v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0) return null;
         foreach (var e in lit) v.Engines.Add(e.Key);
         if (v.Throttle <= 0) v.Throttle = 1;
         v.Asleep = false;

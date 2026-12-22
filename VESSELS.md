@@ -2858,3 +2858,65 @@ One of the six test starts landed 837 m from its place without parachutes, and t
 - **It comes down no slower than it needs to**: it used to creep the last hundred metres until it was dry.
 
 Flown after it: six starts from 80 km land 0.8 to 11.6 m from the place with parachutes and 0.4 to 2.7 m without; twelve places from orbit 0.7 to 12 m; Titan 3 to 5 m, leaning 0.2 degrees (it was 7 to 12). Aimed 1.3 km wrong on purpose it still lands within 3 m. `ParachuteLandingTest` flies one start with and one without.
+
+## 70. The Command Pod one sits in (2026-12-22)
+
+The old one-block pod is now called **Vessel Control** (block 233, still `command_pod` inside: old ships and worlds open as they were). It goes on steering whatever needs no cabin: probes, cars, stages. The **Command Pod**
+(`crew_capsule`) is a real one, a cone 5 m wide and 4 m high, for three; the **Lander Cabin** (`lander_cabin`) a drum 4.2 m wide for two.
+
+* **One goes in**: by the hatch in its side, or by the round one in its top. Inside are seats, a console, windows one looks out of. Right click a seat to sit down and fly (F gets up again), a hatch to open or shut it
+  (with a vacuum outside it asks a second time), the console or a wall for its panel.
+* **The panel** says what is in it: the power in its battery and what it uses, the air (pressure, oxygen, carbon dioxide, warmth), the oxygen and nitrogen left in its bottles and how long they last, who is in it, and the ship's
+  mass and speed left.
+
+| | Command Pod | Lander Cabin |
+|---|---|---|
+| mass | 5.8 t | 1.9 t |
+| crew | 3 | 2 |
+| battery | 80 kWh | 40 kWh |
+| oxygen, nitrogen | 80 kg, 60 kg | 50 kg, 70 kg |
+
+* **Air and warmth**: it is a sealed room of its own (section 11's gas). While it has power it keeps 0.21 bar of oxygen and nitrogen up to one atmosphere, takes the carbon dioxide out and holds 21 C. Without power nothing of
+  that works and the crew uses up what is in the room. The bottles fill again from the ship's liquid oxygen, the battery from the ship's network.
+* **Docking**: the 1 x 1 Docking Hatch goes on the nose. Docked, with both cabins' top hatches and both docking hatches open, the two are one room, and one floats through from one to the other.
+* **Its shape comes from its definition** (key `"cabin"`: outline, wall, floor, hatches, windows, seats, what it carries): `Blocks/Cabin.cs` works out its cells, what is solid, what holds air and how it looks. Another cabin
+  is another entry, no code.
+* `--demopod NAME`: both on open ground, to walk into. `CabinTest`.
+
+## 71. Rockets for crews, and to the Moon as Apollo went (2026-12-22)
+
+`Diagnostics/DemoMoonRocket.cs` builds two rockets of hull frames and ordinary blocks.
+
+* **Moon Rocket**: 34 m, 316 t. First stage four methane engines (2,811 m/s), second four hydrogen engines (1,310), above it a tube with the **lander** in it (9.1 t: 1,077 m/s in its lower half, 1,639 in the upper), on the rim the
+  **command ship** (21.6 t, 2,345 m/s) with the Command Pod, its hatch and four parachutes.
+* **Crew Rocket**: 25 m, 207 t, the same without a lander: into orbit and home.
+
+**The flight, as `--moonmission` flies it**, every step with the autopilots a player has:
+
+1. Launch into a 100 km orbit (flight computer, ORBIT page). The first stage goes by itself.
+2. Space: the command ship lets go. Dock it with the lander's hatch (DOCKING page, FLY THERE AND DOCK): it backs off, turns round and comes back nose first.
+3. Let the lander go: ENGINES page, the decoupler "ON THE DOCKED SHIP" between THE REST OF IT and THE PART WITH 1 VACUUM ENGINE, FIRE IT. **Not Space**: that would let go the command ship's own service module. The second stage stays behind.
+4. To the Moon (ORBIT page, or the map on M: FLY THERE). About 40 to 58 hours, so with time warp.
+5. Through the hatches into the lander, its seat, U to undock; LANDING page. It stands 3 to 4 m from the place chosen.
+6. Space: the lower half stays. DOCKING page, LAUNCH AND DOCK: up and back to the command ship.
+7. Back into the pod, U; home to Earth (ORBIT page or map again).
+8. LANDING page, **BRING US HOME**: only the pod comes down.
+
+**What the game got for it**
+
+* **Staging by what is above** (`VesselSplit.NextStage`): Space lets go the lowest stage between the engines and the pilot, not just the lowest decouplers. So a lander packed in a stage stays put. A part with a cabin in it is
+  named after it, and turns its own way up when it comes free (`VesselDocking.Upright`), so the autopilots find its engines at the bottom.
+* **The docked ship's decouplers** are on the ENGINES page too, and decouplers that hold the same two parts together are one entry: fired one by one they parted nothing.
+* **A hull cut only where it is held**: a decoupler on the end of a hull, or with only one side on its skin, no longer cuts the hull.
+* **Home under parachutes** (`Vessels/CapsuleReturn.cs`): for a pod that has parachutes and no engines of its own. It looks over the next four orbits for the first way down that ends on dry, fairly level land, burns until the pod
+  would fall there, points straight back, lets everything else go, and has the parachutes open by height. The pod is not steered on the way and comes down 0.3 to 3 km from the place, at about 6 m/s. It says no without packed
+  parachutes, without air, when they are too small (over 14 m/s), or while docked.
+* **Light Landing Leg** (120 kg): folds out 2 m to the side, then down 2 to 6 m. With legs straight under it the lander, tall for its width, came down well and then fell over. How far a leg goes is in its definition (`"landing_leg"`).
+* **Lifts run on batteries**: an elevator's motor took only surplus power, so on batteries alone it never moved.
+* **Docking from the ground of a turning moon** works: the docking autopilot took the lander for being in orbit already while it was still lifting off, and shut its engines.
+
+**What such a mission still lacks**: ships do not heat up coming back into the air, so there is no heat shield to need one; rockets with side boosters are not staged right by Space (their decouplers have to be fired from the ENGINES page);
+the landing autopilot for Mars does not use parachutes. The lander's margin is small: 70 to 200 m/s are left when both are docked again.
+
+* `--demorockets NAME`: a field with four rockets on their pads: Starship, Moon Rocket, Crew Rocket, Capsule Rocket; the two with a Command Pod have a tower with a lift up to the hatch.
+* `--moonmission`, `--crewmission`: both flights with no window, nothing saved, half a minute each (`MISSION_LOG=1`: what each autopilot says). `--demorocketcheck`: what each stage weighs and can do. `RocketsTest`.

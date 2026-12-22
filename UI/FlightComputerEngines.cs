@@ -127,8 +127,8 @@ public static partial class UI
         int no = 0;
         foreach (var j in fd.Joints())
         {
-            var b = new FcBox($"DECOUPLER {++no}{(j.Hull ? " (WHOLE HULL)" : "")}"); res.Add(b); b.Row("WHERE", $"{j.Up.ToString("0", IC)} M UP{(j.Cells.Count > 1 ? $", {j.Cells.Count} BLOCKS" : "")}").Row("BETWEEN", $"{j.A} AND {j.B}").Row("PUSHES APART WITH", $"{(j.Cells.Sum(c => c.Impulse) / 1000).ToString("N1", IC)} KN S");
-            b.Buttons(("FIRE IT", true, () => FcDo(v, q => $"{VesselSplit.Split(q, j.Cells).Count - 1} part(s) let go")), ("SHOW", false, () => FcMark(v, j.Cells.Select(c => (c.X, c.Y, c.Z)))));
+            var b = new FcBox($"DECOUPLER {++no}{(j.Far ? " (ON THE DOCKED SHIP)" : j.Hull ? " (WHOLE HULL)" : "")}"); res.Add(b); b.Row("WHERE", j.Far ? j.Cells.Count > 1 ? $"{j.Cells.Count} BLOCKS" : "1 BLOCK" : $"{j.Up.ToString("0", IC)} M UP{(j.Cells.Count > 1 ? $", {j.Cells.Count} BLOCKS" : "")}").Row("BETWEEN", $"{j.A} AND {j.B}").Row("PUSHES APART WITH", $"{(j.Cells.Sum(c => c.Impulse) / 1000).ToString("N1", IC)} KN S");
+            b.Buttons(("FIRE IT", true, () => FcDo(v, q => $"{VesselSplit.Fire(q, j.Cells).Count - 1} part(s) let go")), ("SHOW", false, () => FcMark(v, j.Cells.Select(c => (c.X, c.Y, c.Z)))));
         }
         no = 0;
         if (VesselDocking.Broken(v))

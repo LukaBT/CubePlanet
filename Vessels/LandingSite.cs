@@ -89,7 +89,7 @@ public static class LandingSite
     /// air, the landing burn from how fast it falls then.</summary>
     public static double DownCost(Vessel v, double mass)
     {
-        var inf = VesselPhysics.Get(v); var sea = inf.Engines.Where(e => !e.D.Rcs && e.D.IspSea >= .8 * e.D.IspVac).ToList(); if (sea.Count == 0) sea = inf.Engines.Where(e => !e.D.Rcs).ToList();
+        var inf = VesselPhysics.Get(v); var sea = inf.Main.Where(e => e.D.IspSea >= .8 * e.D.IspVac).ToList(); if (sea.Count == 0) sea = inf.Main;
         double cda = Math.Max(1, inf.CdA[3]), fall = Math.Min(700, Math.Sqrt(2 * mass * VesselPhysics.SurfaceG(v.ToWorld(v.CoM)) / (Math.Max(.1, Atmosphere.Outside(R + 1500).Density) * cda * 1.1))), hold = LandingAutopilot.HoldThrottle * sea.Sum(e => e.D.Thrust(.3)) * 85 / mass;
         return LandingAutopilot.DeorbitDv + 110 + Math.Min(hold, 400) + fall * 1.15 + 410; // (measured: the Starship's ship takes 1,060 from 90 km at 260 to 290 t; this says about 90 more)
     }
@@ -136,7 +136,7 @@ public static class LandingSite
         if (AirlessPilot.Here) return AirlessPilot.Look(v, s, have);
         var res = new Verdict { Spot = s, Have = have }; Verdict No(string why) { res.Ok = false; res.Why = why; return res; }
         if (!s.Ok) return No(s.Why);
-        var main = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs).ToList(); if (main.Count == 0) return No("THIS VESSEL HAS NO ENGINES");
+        var main = VesselPhysics.Get(v).Main; if (main.Count == 0) return No("THIS VESSEL HAS NO ENGINES");
         if (OrbitAutopilot.OnGround(v)) return No("IT STANDS ON THE GROUND: FLY INTO AN ORBIT FIRST");
         if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
         V3 r = v.ToWorld(v.CoM), n = M.Nrm(M.Cross(r, v.Vel)); var el = OrbitPlan.Of(r, v.Vel);

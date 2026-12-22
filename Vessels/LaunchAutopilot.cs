@@ -81,7 +81,7 @@ public static class LaunchAutopilot
         Guided = beta >= GuidedBeta && VesselPhysics.Get(v).Decouplers.Count > 0; 
         if (Guided)
         {   // how light it is for its booster: 0 the 5,000 t Starship (thrust to weight 1.26), 1 the tanker (1.7 and up)
-            Direct = false; MaxQ = GuidedMaxQ; var low = inf0.Engines.Where(e => !e.D.Rcs).ToList(); int seg = low.OrderBy(e => inf0.SegMinY[e.Seg]).First().Seg;
+            Direct = false; MaxQ = GuidedMaxQ; var low = inf0.Main; int seg = low.OrderBy(e => inf0.SegMinY[e.Seg]).First().Seg;
             V3 at = v.ToWorld(v.CoM); double tw = low.Where(e => e.Seg == seg).Sum(e => e.D.Thrust(VesselPhysics.BarAt(at))) / (v.Mass * VesselPhysics.SurfaceG(at)); Light = Math.Clamp((tw - 1.3) / .4, 0, 1);
             GuidedDrift = .34 - .15 * Light; KickTilt = 3 + 5 * Light; KickAlt = 600 - 250 * Light; AoaMax = 3 + 2 * Light;
         }
@@ -174,7 +174,7 @@ public static class LaunchAutopilot
         }
         if (best == null) { why = $"no vessel in orbit with a free {mine.Size} x {mine.Size} docking port"; return false; }
         if (Turning.InStars && !DockAutopilot.StraightUp(rocket, best)) return DockAutopilot.Start(rocket, best, null, out why); // (its pad turns out from under that orbit: up when it is under it, and then to the vessel)
-        if (!Start(rocket, best)) { why = "this vessel has no command pod"; return false; }
+        if (!Start(rocket, best)) { why = "this vessel has no vessel control or command pod"; return false; }
         why = $"Launch autopilot to {best.Name}: it waits on the pad for the launch window, flies up and docks (time warp: . and , ; G: off)"; return true;
     }
 
@@ -209,7 +209,7 @@ public static class LaunchAutopilot
     static bool ToOrbitNow(Vessel rocket, OrbitPlan.Goal g, out string why)
     {
         if (AirlessPilot.Here) return AirlessPilot.Launch(rocket, g, out why);
-        if (VesselPhysics.Get(rocket).Pod == null) { why = "this vessel has no command pod"; return false; }
+        if (VesselPhysics.Get(rocket).Pod == null) { why = "this vessel has no vessel control or command pod"; return false; }
         V3 r = rocket.ToWorld(rocket.CoM); ClimbFor(rocket); double hold = PlaneWait(r, g); GhostFor(r, g); if (!Start(rocket, ghost)) { why = "it can't start"; return false; }
         goal = g; planeAt = hold > 0 ? hold : -1; if (hold > 0) Note($"waits {hold:0} s for the ground to turn the pad under that orbit");
         why = hold > 0 ? $"Launch autopilot: it goes up in {FlightData.Time(hold).ToLowerInvariant()}, when the ground has turned under that orbit (time warp: . and , ; G: off)" : "Launch autopilot: up into orbit, then to the one asked for (time warp: . and , ; G: off)"; return true;
@@ -242,7 +242,7 @@ public static class LaunchAutopilot
     public static bool StartNear(Vessel v, Vessel target, out string why) { string w = null; bool ok = Turning.Stars(() => NearNow(v, target, out w)); why = w; return ok; }
     static bool NearNow(Vessel v, Vessel target, out string why)
     {
-        why = null; var pod = VesselPhysics.Get(v).Pod; if (pod == null) { why = "this vessel has no command pod"; return false; }
+        why = null; var pod = VesselPhysics.Get(v).Pod; if (pod == null) { why = "this vessel has no vessel control or command pod"; return false; }
         (podX, podY, podZ) = pod.Value; podId = v.Get(podX, podY, podZ); V = v; Target = target; ghost = null; goal = null; Clock = 0; Log.Clear(); State = ""; staged = 0; topBurn = false; liftLead = double.NaN; dockCount = Vessels.All.Count; v.Sas = true; v.HoldSpin = false; v.RcsTurn = new V3();
         if (PortOf(target) is not { } port) { V = null; why = "no free docking port like its own there"; return false; }
         V3 r = v.ToWorld(v.CoM), rt = target.ToWorld(target.CoM), h = M.Nrm(M.Cross(rt, target.Vel)), ahead = M.Cross(h, M.Nrm(rt)); double na = M.Dot(port.n, ahead); leg = Bearings.Of(target) != null ? 2 : 0; cornerSide = Math.Abs(na) > .5 ? Math.Sign(na) : M.Dot(r - rt, ahead) >= 0 ? 1 : -1;
@@ -361,13 +361,13 @@ public static class LaunchAutopilot
     {
         var inf = VesselPhysics.Get(v); double rr = v.ToWorld(v.CoM).Len, bar = Atmosphere.Outside(rr).Bar, w = v.Mass * PlanetBody.Gravity(rr); if (w <= 0) return (0, 0);
         double lit = MaxThrust(v); if (lit > 0) return (lit * Math.Clamp(v.Throttle, 0, 1) / w, lit / w);
-        var main = inf.Engines.Where(e => !e.D.Rcs && !v.Engines.Contains(e.Key)).ToList(); if (main.Count == 0) return (0, 0);
+        var main = inf.Main.Where(e => !v.Engines.Contains(e.Key)).ToList(); if (main.Count == 0) return (0, 0);
         int seg = main.OrderBy(e => inf.SegMinY[e.Seg]).First().Seg; return (0, main.Where(e => e.Seg == seg).Sum(e => e.D.Thrust(bar)) / w);
     }
     /// <summary>What the stage burning (or lit next) has in the tanks its fuel lines reach: kg of propellant, and how full they are (0..1).</summary>
     public static (double kg, double full) StagePropellant(Vessel v)
     {
-        var inf = VesselPhysics.Get(v); var main = inf.Engines.Where(e => !e.D.Rcs).ToList(); if (main.Count == 0) return (0, 0);
+        var inf = VesselPhysics.Get(v); var main = inf.Main; if (main.Count == 0) return (0, 0);
         var e0 = main.FirstOrDefault(e => v.Engines.Contains(e.Key)) ?? main.OrderBy(e => inf.SegMinY[e.Seg]).First(); double kg = 0, cap = 0;
         foreach (var (px, py, pz, g) in inf.FuelPorts)
             if (Array.IndexOf(e0.Fuel, g) >= 0 && TankPortBehavior.Tank(v.At(px, py, pz)) is { Holds: > 0 } room) { kg += TankPortBehavior.Kg(room); cap += room.Free * LiquidDensity[room.Holds]; }
@@ -377,7 +377,7 @@ public static class LaunchAutopilot
     /// <param name="all">Every engine lit (or of the stage lit next) counted by its flow, for what is shown; the autopilots plan with the first's alone.</param>
     public static double DvLeft(Vessel v, bool all = false)
     {
-        var inf = VesselPhysics.Get(v); var e = inf.Engines.FirstOrDefault(q => !q.D.Rcs && v.Engines.Contains(q.Key)) ?? inf.Engines.FirstOrDefault(q => !q.D.Rcs);
+        var inf = VesselPhysics.Get(v); var e = inf.Main.FirstOrDefault(q => v.Engines.Contains(q.Key)) ?? inf.Main.OrderBy(q => inf.SegMinY[q.Seg]).FirstOrDefault(); // (none lit: the stage lit next)
         if (e == null) return 0;
         double f = inf.Tanks.Where(t => t.Seg == e.Seg && t.Prop == e.D.Fuel).Sum(t => v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0), o = inf.Tanks.Where(t => t.Seg == e.Seg && t.Prop == e.D.Oxidizer).Sum(t => v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0);
         foreach (var (px, py, pz, g) in inf.FuelPorts) // (a hull's tanks: sealed spaces filled at their ports; only those its fuel lines reach)
@@ -388,13 +388,13 @@ public static class LaunchAutopilot
         }
         double burnable = Math.Min(f * (1 + e.D.Mix), e.D.Mix > 0 ? o * (1 + e.D.Mix) / e.D.Mix : f);
         double ve = e.D.IspVac * VesselPart.G0;
-        if (all) { var es = inf.Engines.Where(q => !q.D.Rcs && q.Seg == e.Seg && (v.Engines.Count == 0 || !v.Engines.Contains(e.Key) || v.Engines.Contains(q.Key))).ToList(); double fl = es.Sum(q => q.D.MassFlow); if (fl > 0) ve = es.Sum(q => q.D.ThrustVac) / fl; }
+        if (all) { var es = inf.Main.Where(q => q.Seg == e.Seg && (v.Engines.Count == 0 || !v.Engines.Contains(e.Key) || v.Engines.Contains(q.Key))).ToList(); double fl = es.Sum(q => q.D.MassFlow); if (fl > 0) ve = es.Sum(q => q.D.ThrustVac) / fl; }
         return ve * Math.Log(v.Mass / (v.Mass - burnable));
     }
     internal static double MaxThrust(Vessel v)
     {
         var inf = VesselPhysics.Get(v); double bar = VesselPhysics.BarOverride ?? Atmosphere.Outside(v.ToWorld(v.CoM).Len).Bar; // (as the physics sees it)
-        return inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out).Sum(e => e.D.Thrust(bar) * EngineGroups.LimitNow(v, e.Key));
+        return inf.Main.Where(e => v.Engines.Contains(e.Key) && !e.Out).Sum(e => e.D.Thrust(bar) * EngineGroups.LimitNow(v, e.Key));
     }
     /// <summary>One tick of a burn of the velocity change dv (world): the nose onto it, then the throttle for about 0.4 s of it (never
     /// more than MaxAccel); RCS for what is too small for the engine. Returns true while there is still something to burn.</summary>
@@ -431,7 +431,7 @@ public static class LaunchAutopilot
     static string AirEnginesOnly(Vessel v, V3 r)
     {
         offVac.Clear(); var inf = VesselPhysics.Get(v); double bar = VesselPhysics.BarAt(r); if (bar <= 0) return "";
-        var lit = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList(); var vac = lit.Where(e => e.D.IspSea < .8 * e.D.IspVac).ToList();
+        var lit = inf.Main.Where(e => v.Engines.Contains(e.Key)).ToList(); var vac = lit.Where(e => e.D.IspSea < .8 * e.D.IspVac).ToList();
         if (vac.Count == 0 || vac.Count == lit.Count || lit.Except(vac).Sum(e => e.D.Thrust(bar)) < 2 * v.Mass * VesselPhysics.SurfaceG(r)) return "";
         foreach (var e in vac) { v.Engines.Remove(e.Key); offVac.Add(e.Key); }
         return $"; its {vac.Count} vacuum engines off in the air";
@@ -440,7 +440,7 @@ public static class LaunchAutopilot
     static void VacuumBack(Vessel v)
     {
         var inf = VesselPhysics.Get(v); double bar = VesselPhysics.BarAt(v.ToWorld(v.CoM));
-        var off = inf.Engines.Where(e => offVac.Contains(e.Key)).ToList(); var on = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+        var off = inf.Engines.Where(e => offVac.Contains(e.Key)).ToList(); var on = inf.Main.Where(e => v.Engines.Contains(e.Key)).ToList();
         if (off.Count == 0) { offVac.Clear(); return; }
         if (on.Count > 0 && off.Average(e => e.D.Thrust(bar) / e.D.MassFlow) < on.Average(e => e.D.Thrust(bar) / e.D.MassFlow)) return;
         foreach (var e in off) { v.Engines.Add(e.Key); e.Out = false; } offVac.Clear(); Note($"its {off.Count} vacuum engines lit at {(v.ToWorld(v.CoM).Len - R) / 1000:0.0} km ({bar * 1000:0} mbar)");
@@ -453,7 +453,7 @@ public static class LaunchAutopilot
         if (!Vessels.All.Contains(V))
         {
             if (Phase == Docking) { Go(Done); Note(VesselDocking.LastMessage ?? "docked"); V = null; State = "DOCKED"; return; }
-            var found = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId); if (found == null) { Go(Failed); Note("the rocket's command pod is gone (broken off or crashed)"); V = null; return; }
+            var found = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId); if (found == null) { Go(Failed); Note("what the rocket is flown from is gone (broken off or crashed)"); V = null; return; }
             V = found;
         }
         if (ToOrbit) { GhostStep(dt); if (Phase is Phasing or Transfer) { HandOver(); return; } }
@@ -491,7 +491,7 @@ public static class LaunchAutopilot
             case Ascent:
             {
                 var inf = VesselPhysics.Get(v);
-                var lit = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+                var lit = inf.Main.Where(e => v.Engines.Contains(e.Key)).ToList();
                 // (the guided climb also drops its first stage past where the 5,000 t Starship's burns out, propellant left or not: a lighter
                 // one, a tanker without cargo, would climb on near vertically and its ship leave orbit; real boosters keep some back too)
                 bool early = Guided && staged == 0 && M.Dot(vel, east) * r.Len / (R + Ins) > Math.Sqrt(Mu * (2 / (R + Ins) - 2 / (R + Ins + r2))) - ShipShare;
@@ -553,7 +553,7 @@ public static class LaunchAutopilot
             case Circularise:
             {
                 V3 dv = east * Math.Sqrt(Mu / r.Len) - vel; State = $"CIRCULARISE: {dv.Len:0.0} M/S TO GO  {orbit}";
-                var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+                var lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList();
                 if (dv.Len > 1.5 && lit.Count > 0 && lit.All(e => e.Out)) // the tanks ran dry short of the orbit (too much cargo): it falls back
                 { Quiet(v); Note($"out of propellant {dv.Len:0} m/s short of the parking orbit ({(peri - R) / 1000:0.0} x {(apo - R) / 1000:0.0} km): too heavy for this rocket"); Go(Failed); Abort(); return; }
                 if (!Burn(v, dv)) { Quiet(v); Note($"parking orbit {(peri - R) / 1000:0.0} x {(apo - R) / 1000:0.0} km, target {phi * 180 / Math.PI:0.00} deg ahead, {DvLeft(v):0} m/s left"); Go(Phasing); }
@@ -590,7 +590,7 @@ public static class LaunchAutopilot
             {
                 var port = PortOf(Target); if (port == null) { Go(Failed); Note("no free docking port on the target"); Abort(); return; }
                 V3 P = port.Value.at + port.Value.n * (leg > 0 ? GateOut : Standoff) + (leg == 2 ? M.Cross(h, rt / r2) * (cornerSide * CornerOut) : new V3()), rho = r - P, vrel = vel - vt;
-                var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+                var lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList();
                 if (vrel.Len > 3 && lit.Count > 0 && lit.All(e => e.Out)) // dry with more to cancel than the RCS thrusters can: it would drift on for ever
                 { Quiet(v); Note($"out of propellant {rho.Len / 1000:0.0} km from the target, still {vrel.Len:0} m/s off its speed: too heavy for this rocket"); Go(Failed); Abort(); return; }
                 bool slow = FlipTime(v) > 30; Thrifty = Lean;

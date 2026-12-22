@@ -99,7 +99,7 @@ public static class Pilot
         switch (k)
         {
             case Keys.Space:
-                if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V || DockAutopilot.V == V || MoonPilot.V == V || AirlessPilot.V == V) UI.Note($"The {(DockAutopilot.V == V ? "docking autopilot has the controls (off: Tab, Docking)" : LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
+                if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V || DockAutopilot.V == V || MoonPilot.V == V || AirlessPilot.V == V || CapsuleReturn.V == V) UI.Note($"The {(DockAutopilot.V == V ? "docking autopilot has the controls (off: Tab, Docking)" : LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
                 else UI.Note(VesselSplit.Stage(V), 3);
                 return true;
             case Keys.Z: if (V.Sas && !V.HoldSpin && Rotors.Lifts(V)) { Rotors.Engage(V, 20); UI.Note("Up 20 m, then it holds that height (Shift / Ctrl: up, down)", 3); return true; } V.Throttle = 1; return true;
@@ -166,7 +166,7 @@ public static class Pilot
     {
         if (V != null && !Seated) { Leave(); return; }
         if (!Seated) return;
-        V3 seat = V.ToWorld(PX + .5, PY + .5, PZ + .5), cam = seat;
+        V3 seat = V.ToWorld(PX + .5, PY + .5, PZ + .5), cam = seat; if (!Chase && Cabin.Of(V.Get(PX, PY, PZ)) != null) cam += V.DirToWorld(PodFrame().y) * Cabin.Eyes;
         if (Chase) { double d = V.BoundsRadius * 2.2 + 4; var (off, far) = Parachutes.View(V); cam = V.BoundsCentre + off - C.f * Math.Max(d, far); }
         if (Chase && V.Hydro is { InLiquid: true } hy && cam.Len < hy.LevelR + 2) cam = cam * ((hy.LevelR + 2) / cam.Len); // (afloat: the camera stays over the water)
         C.x = cam.X; C.y = cam.Y; C.z = cam.Z;

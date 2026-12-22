@@ -472,7 +472,7 @@ public sealed class ElevatorBehavior : BlockBehavior, IEnergyMachine
         if (e.Num("car") <= 0) { UI.Note(Elevator.Rails(e) < 2 ? "Elevator Motor: build a column of Guide Rails under it" : "Elevator Motor: place an Elevator Car against its rails", 2.5); return true; }
         Elevator.Call(e, Elevator.Floors(e)[0]); return true;
     }
-    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { Elevator.Add(e); p.StoreIn = Math.Max(0, Math.Min(ChargeRate * dt, Buffer - e.Num("energy"))); }
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { Elevator.Add(e); /* (wanted, not surplus: batteries run a lift too) */ p.Demand = Math.Max(0, Math.Min(ChargeRate * dt, Buffer - e.Num("energy"))); }
     public void Settle(BlockEntity e, double dt, double made, double got) => e.SetNum("energy", Math.Min(Buffer, e.Num("energy") + got));
     public override string Describe(BlockEntity e)
     {

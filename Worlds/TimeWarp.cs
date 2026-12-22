@@ -41,11 +41,11 @@ public static class TimeWarp
     static bool mine;
     static void Mine() { if (Driving) { Driving = false; mine = true; } }
     /// <summary>The longest step the autopilots flying it take now (s).</summary>
-    public static double Longest => Math.Min(Math.Min(Math.Min(MoonPilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(AirlessPilot.MaxDt, LaunchAutopilot.MaxDt)), Math.Min(Math.Min(LandingAutopilot.MaxDt, Travel.MaxDt), TripPilot.MaxDt));
+    public static double Longest => Math.Min(Math.Min(Math.Min(MoonPilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(AirlessPilot.MaxDt, Math.Min(CapsuleReturn.MaxDt, LaunchAutopilot.MaxDt))), Math.Min(Math.Min(LandingAutopilot.MaxDt, Travel.MaxDt), TripPilot.MaxDt));
     /// <summary>Each frame (dt real seconds), before the vessels' step.</summary>
     public static void AutoStep(double dt)
     {
-        var v = Pilot.Seated ? Pilot.V : null; bool flown = v != null && (MoonPilot.V == v || OrbitAutopilot.V == v || AirlessPilot.V == v || LaunchAutopilot.V == v || LandingAutopilot.V == v);
+        var v = Pilot.Seated ? Pilot.V : null; bool flown = v != null && (MoonPilot.V == v || OrbitAutopilot.V == v || AirlessPilot.V == v || CapsuleReturn.V == v || LaunchAutopilot.V == v || LandingAutopilot.V == v);
         if (!flown) { if (Driving) { Level = 0; Actual = 1; Driving = false; } mine = false; return; }
         if (!Auto || mine) return;
         double frame = Math.Clamp(dt, 1 / 240.0, .1), most = Longest; int want = 0; for (int i = Levels.Length - 2; i > 0; i--) if (Levels[i] * frame <= most * 100) { want = i; break; } // (VesselPhysics cuts a frame into the autopilots' short steps, up to 400: 100 of them at most; never the last, 1,000,000x. Too slow, and Actual backs off)

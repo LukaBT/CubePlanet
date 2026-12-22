@@ -79,6 +79,11 @@ public static class Riding
         PlayerPhysics.StartSpace(vel); // a vessel docked into another: free flight boards that one next frame
     }
 
+    /// <summary>The vessel v the player is aboard is n from now on, its grid turned (<see cref="VesselDocking.Upright"/>): at and dir take a point and a direction of the one to the other.</summary>
+    public static void Turned(Vessel v, Vessel n, Func<V3, V3> at, Func<V3, V3> dir)
+    {
+        if (P.ride != v) return; P.ride = n; P.lp = at(P.lp); P.lv = dir(P.lv); V3 u = dir(Ax(UpAxis) * UpSign); UpAxis = Math.Abs(u.X) > .5 ? 0 : Math.Abs(u.Y) > .5 ? 1 : 2; UpSign = u[UpAxis] > 0 ? 1 : -1; have0 = false;
+    }
     /// <summary>How much of a sideways pull a floor holds against, per m/s^2 pressing onto it (static friction: slopes up to ~31 degrees).</summary>
     public const double GripMu = .6;
     /// <summary>The part of a sideways pull (side) left once a floor pressed on with gm (m/s^2) holds against up to GripMu gm of it: a gentle

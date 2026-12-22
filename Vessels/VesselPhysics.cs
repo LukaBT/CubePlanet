@@ -34,6 +34,8 @@ public static class VesselPhysics
         /// <summary>Only plain blocks changed since (Vessel.PartVer the same): the drag and the shell are made again when next asked for.</summary>
         internal void Reshaped(int ver) { Ver = ver; dragDone = false; shellDone = false; shell.Clear(); shellSeen = null; shellLeft = null; shellGrid = null; gridAt = 0; shellBoxes = null; if (Fins.Count > 0) Propulsion.Panels(V, Fins); } // (a wing's root put on or taken off)
         public readonly List<EngineCell> Engines = new(); public readonly List<TankCell> Tanks = new(); public readonly List<DecouplerCell> Decouplers = new();
+        /// <summary>The engines it is flown with: all but its thrusters, and but those that push the other way (of a ship docked to it nose to nose), unless it has no others.</summary>
+        public List<EngineCell> Main { get { if (main == null) { main = Engines.Where(e => !e.D.Rcs && e.Dir.Y > -.5).ToList(); if (main.Count == 0) main = Engines.Where(e => !e.D.Rcs).ToList(); } return main; } } List<EngineCell> main;
         /// <summary>Tank ports (their tanks are rooms: TankPortBehavior) and the fuel group each is in.</summary>
         public readonly List<(int x, int y, int z, int g)> FuelPorts = new();
         /// <summary>Ices that don't last in the warm (Frost).</summary>
@@ -161,6 +163,8 @@ public static class VesselPhysics
         var f = d.State.Find("facing"); string s = f == null ? "north" : f.Values[f.Index((uint)state)];
         return s switch { "east" => Dirs[0], "west" => Dirs[1], "up" => Dirs[2], "down" => Dirs[3], "south" => Dirs[4], _ => Dirs[5] };
     }
+    /// <summary>Which way an engine pushes (local; 0: it is none).</summary>
+    public static V3 PushDir(int id, int state) => DEFS[id]?.Vessel?.Engine != null ? NorthDir(DEFS[id], state) * -1 : new V3();
     static (int, int, int) I3(V3 d) => ((int)Math.Round(d.X), (int)Math.Round(d.Y), (int)Math.Round(d.Z));
     /// <summary>Is the face between cells a and b (neighbours) cut by a decoupler (a decoupler lets go of the cell on its north side)?</summary>
     public static bool Cut(Vessel v, int ax, int ay, int az, int bx, int by, int bz)
@@ -180,8 +184,26 @@ public static class VesselPhysics
     /// </summary>
     public static double HullCut(Vessel v, int x, int y, int z, V3 north)
     {
-        if (v.Ring is not { Hull: true } r || v.InRing(x) || Math.Abs(north.Y) < .9 || !r.Inside(new V3(x + .5, y + .5, z + .5))) return double.NaN;
+        if (v.Ring is not { Hull: true } r || v.InRing(x) || Math.Abs(north.Y) < .9) return double.NaN;
+        int up = north.Y > 0 ? 1 : -1; if (!r.Inside(new V3(x + .5, y + .5, z + .5)) && !r.Inside(new V3(x + .5, y + up + .5, z + .5))) return double.NaN; // (in it, or on its end)
+        if (v.Get(x, y + up, z) != 0 && !(OnSkin(v, r, x, y, z) && OnSkin(v, r, x, y + up, z))) return double.NaN; // (what only stands or hangs in the hull, a lander in its tube: the hull stays whole)
         return north.Y > 0 ? y + 1 : y;
+    }
+    /// <summary>Is this block, or what it holds together with (not past a decoupler), fixed to the hull's skin?</summary>
+    static bool OnSkin(Vessel v, RingBand r, int x0, int y0, int z0)
+    {
+        var seen = new HashSet<long> { Vessel.CellKey(x0, y0, z0) }; var q = new Queue<(int x, int y, int z)>(); q.Enqueue((x0, y0, z0));
+        while (q.Count > 0)
+        {
+            var (x, y, z) = q.Dequeue();
+            if ((y == (int)Math.Round(r.Z0 + r.W) || y == (int)Math.Round((double)r.Z0) - 1) && HullFrameBehavior.Reach(r, x, z) is var (near, far) && near < r.Rout && far > r.Rin) return true; // (on the skin's end)
+            for (int k = 0; k < 6; k++)
+            {
+                var (nx, ny, nz) = v.Next(x, y, z, k); if (v.Get(nx, ny, nz) == 0 || Cut(v, x, y, z, nx, ny, nz)) continue; if (v.InRing(nx)) return true;
+                if (seen.Add(Vessel.CellKey(nx, ny, nz))) q.Enqueue((nx, ny, nz));
+            }
+        }
+        return false;
     }
     /// <summary>Is a cell below a hull cut's plane (a skin panel by where its layer starts along the axis)?</summary>
     public static bool BelowCut(Vessel v, int x, int y, int z, double plane) => (v.InRing(x) && v.Ring != null ? v.Ring.Z0 + z : y) < plane - .5;
@@ -253,7 +275,7 @@ public static class VesselPhysics
             if (p.Engine != null) inf.Engines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), D = p.Engine, Dir = -v.CellDir(x, y, z, NorthDir(d, st)), At = v.Point(x + .5, y + .5, z + .5) });
             if (p.Tank != null) inf.Tanks.Add(new TankCell { X = x, Y = y, Z = z, Prop = p.Tank.Propellant });
             if (p.Decoupler) inf.Decouplers.Add(new DecouplerCell { X = x, Y = y, Z = z, North = NorthDir(d, st), Impulse = p.DecouplerImpulse });
-            if (p.Command && inf.Pod == null) inf.Pod = (x, y, z);
+            if (p.Command && inf.Pod == null) { inf.Pod = (x, y, z); if (d.Cabin != null) { var q = Cabin.Seat(v.At(x, y, z)); inf.Pod = (q.X, q.Y, q.Z); } } // (a cabin: its pilot's seat)
             if (p.DockingPort && !v.InRing(x) && (d.Parts.Length == 0 || d.PartOf((uint)st) == 0)) // none on a ring's curved band (VesselEditing.Place)
             {
                 V3 c = new(x, y, z);
@@ -410,7 +432,7 @@ public static class VesselPhysics
     {
         if (Vessels.All.Count == 0 || dt <= 0) { Sky.Coast(Math.Max(0, dt)); return; }
         if (dt > LongestTick) { LongTick(dt); return; }
-        double most = Math.Min(LongestTick, Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt), Math.Min(MoonPilot.MaxDt, AirlessPilot.MaxDt)))); // the autopilots steer in short steps (time warp would give them one long one a frame)
+        double most = Math.Min(LongestTick, Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt), Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, CapsuleReturn.MaxDt))))); // the autopilots steer in short steps (time warp would give them one long one a frame)
         if (dt > most * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / most), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         VesselContacts.Find(dt); // vessels near each other step together, a step at a time (each would take all its steps before the next moved)
         if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
@@ -422,7 +444,7 @@ public static class VesselPhysics
     {
         for (int i = 0; i < 400 && dt > 1e-9; i++)
         {
-            double most = Math.Min(Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt)), Math.Min(Math.Min(MoonPilot.MaxDt, AirlessPilot.MaxDt), Travel.MaxDt));
+            double most = Math.Min(Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt)), Math.Min(Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, CapsuleReturn.MaxDt)), Travel.MaxDt));
             if (most > LongestTick) { VesselContacts.Find(Math.Min(dt, most)); if (VesselContacts.Any || Vessels.All.Any(v => v.Count > 0 && !v.Asleep && !(CanCoast(v) && Clear(v)))) most = LongestTick; } // (one that may meet another, turns, or comes down into the air or onto the ground: stepped)
             double t = dt / Math.Ceiling(dt / Math.Min(dt, most)); TickOnce(t); dt -= t; if (Travel.Due) return;
         }
@@ -461,7 +483,7 @@ public static class VesselPhysics
     {
         if (!Turning.On) Sky.Coast(dt); // (over the air the moons go on with the ships)
         bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-        long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); MoonPilot.Step(dt); TripPilot.Step(dt); AirlessPilot.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
+        long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); MoonPilot.Step(dt); TripPilot.Step(dt); AirlessPilot.Step(dt); CapsuleReturn.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
         if (Turning.On) Sky.Coast(dt); // (the ground turns on under the ships while they take this tick: the autopilots have seen it as it was before)
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();

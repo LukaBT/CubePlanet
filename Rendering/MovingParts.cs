@@ -40,15 +40,15 @@ public static class MovingParts
     static int flushed; static bool noDraw;
     /// <summary>The block entities with moving parts, the signs and the sprinklers, picked out of all of them (a ring station has tens of
     /// thousands, mostly crops: going through them all three times a frame took 5 ms) when their number changes and every 2 s.</summary>
-    static readonly List<BlockEntity> movers = new(), signs = new(), sprinklers = new(), belts = new(); static int listCount = -1; static long listAt;
+    static readonly List<BlockEntity> movers = new(), signs = new(), sprinklers = new(), belts = new(), cabins = new(); static int listCount = -1; static long listAt;
     static void Lists()
     {
         long now = Environment.TickCount64; if (BlockStates.entities.Count == listCount && now - listAt < 2000) return;
-        listCount = BlockStates.entities.Count; listAt = now; movers.Clear(); signs.Clear(); sprinklers.Clear(); belts.Clear();
+        listCount = BlockStates.entities.Count; listAt = now; movers.Clear(); signs.Clear(); sprinklers.Clear(); belts.Clear(); cabins.Clear();
         foreach (var e in BlockStates.entities.Values)
         {
             var d = DEFS[e.BlockId]; if (d == null) continue;
-            if (d.MovingParts.Length > 0) movers.Add(e);
+            if (d.MovingParts.Length > 0) movers.Add(e); if (d.Cabin != null && e.Pos.V == 0) cabins.Add(e); // (aboard they are in the vessel's mesh)
             if (BEH[e.BlockId] is SignBehavior) signs.Add(e); else if (BEH[e.BlockId] is SprinklerBehavior) sprinklers.Add(e); else if (Conveyor.IsBelt(e.BlockId)) belts.Add(e);
         }
     }
@@ -625,7 +625,20 @@ public static class MovingParts
                 foreach (var mb in m.Boxes) { if (quads + 12 > MaxQuads) break; AddBox(p, mb, m, ang * m.Speed, org, ang2); quads += 12; }
             }
         }
+        foreach (var e in cabins)
+        {   // command pods not on a vessel yet: drawn as aboard, bent as the ground's blocks are
+            var d = DEFS[e.BlockId]; var p = e.Pos; if (d?.Cabin == null || p.V != 0 || !p.Loaded || p.Id != e.BlockId || (p.Center - new V3(C.x, C.y, C.z)).Len > Range) continue; int st = p.State; var turn = Cabin.Turner(d, st); bool lit = e.Num("energy") > 0;
+            var look = d.Cabin.Look(Cabin.Open(e.BlockId, st, Cabin.DoorField), Cabin.Open(e.BlockId, st, Cabin.TopField)); if (quads + look.Length * 2 > MaxQuads) break; float skyF = lightSkyF;
+            V3 W(V3 q) { q = turn(q); return World(p, q.X, q.Y, q.Z, org); }
+            foreach (var q in look) { lightSkyF = q.In ? (lit ? CabinBehavior.Light : 0) * 100 + .3f : skyF; V3 a = W(q.A), b = W(q.B), c = W(q.C), dd = W(q.D), n = M.Nrm(W(q.A + q.N) - a); QuadUV1(a, b, c, dd, n, LayTex(e.BlockId, d.Texture(q.Tex)), q.U0, q.V0, q.U1, q.V1); } lightSkyF = skyF; quads += look.Length * 2;
+        }
         LightWorld(); return quads;
+    }
+    /// <summary>One side of a quad, seen from where n points.</summary>
+    static void QuadUV1(V3 a, V3 bb, V3 c, V3 dd, V3 n, float lay, float u0, float v0, float u1, float v1)
+    {
+        bool flip = M.Dot(M.Cross(bb - a, c - a), n) < 0; Span<V3> q = stackalloc V3[] { a, bb, c, dd }; Span<float> us = stackalloc float[] { u0, u0, u1, u1 }, uv = stackalloc float[] { v0, v1, v1, v0 };
+        for (int kk = 0; kk < 4; kk++) { int k = flip ? 3 - kk : kk; vs.Add((float)q[k].X); vs.Add((float)q[k].Y); vs.Add((float)q[k].Z); vs.Add(us[k]); vs.Add(uv[k]); vs.Add(lay + lightFlagF); vs.Add(lightSkyF); vs.Add((float)n.X); vs.Add((float)n.Y); vs.Add((float)n.Z); }
     }
     /// <summary>For checks: the quads the moving parts in range of the camera make (nothing drawn).</summary>
     internal static int BuildMoversOnly() { vs.Clear(); noDraw = true; listCount = -1; Lists(); int n = AddMovers(new V3(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)), 0, 0); vs.Clear(); pkN = 0; noDraw = false; return n; }

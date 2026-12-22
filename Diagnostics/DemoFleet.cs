@@ -22,18 +22,19 @@ public static partial class DemoWorld
     const int FleetHx = 112, FleetHz = 72;
 
     /// <summary>A dry place under dir flat enough for the field (sets bi, f, x0, y0, z0 and loads it).</summary>
-    static bool FleetSite(V3 dir)
+    static bool FleetSite(V3 dir) => FieldSite(dir, FleetHx, FleetHz, 10);
+    static bool FieldSite(V3 dir, int hx, int hz, double rough)
     {
         V3 g = dir * (R + HMAX + 20);
-        bi = BlockAccess.P2b(g.X, g.Y, g.Z); f = PF; x0 = PX; z0 = PZ; var B = bands[bi]; int m = Math.Max(FleetHx, FleetHz) + 64;
+        bi = BlockAccess.P2b(g.X, g.Y, g.Z); f = PF; x0 = PX; z0 = PZ; var B = bands[bi]; int m = Math.Max(hx, hz) + 64;
         if (x0 < m || z0 < m || x0 > B.fc * 32 - m || z0 > B.fc * 32 - m) return false;
         double H(int x, int z) { var col = ColsOf(B, f, x >> 5, z >> 5); return col.h[(x & 31) + 32 * (z & 31)]; }
         double lo = 1e9, hi = -1e9;
-        for (int x = -FleetHx; x <= FleetHx; x += 8) for (int z = -FleetHz; z <= FleetHz; z += 8) { double h = H(x0 + x, z0 + z); lo = Math.Min(lo, h); hi = Math.Max(hi, h); }
-        if (hi - lo > 10) return false;
+        for (int x = -hx; x <= hx; x += 8) for (int z = -hz; z <= hz; z += 8) { double h = H(x0 + x, z0 + z); lo = Math.Min(lo, h); hi = Math.Max(hi, h); }
+        if (hi - lo > rough) return false;
         y0 = (int)Math.Floor(R + H(x0, z0) - B.inner + .5);
-        LoadSite(-FleetHx - 4, FleetHx + 4, -14, 44, -FleetHz - 4, FleetHz + 4);
-        for (int y = -6; y <= 4; y += 2) for (int z = -FleetHz; z <= FleetHz; z += 2) for (int x = -FleetHx; x <= FleetHx; x += 2) if (Blk(bi, f, x0 + x, y0 + y, z0 + z) == Water) return false;
+        LoadSite(-hx - 4, hx + 4, -14, 44, -hz - 4, hz + 4);
+        for (int y = -6; y <= 4; y += 2) for (int z = -hz; z <= hz; z += 2) for (int x = -hx; x <= hx; x += 2) if (Blk(bi, f, x0 + x, y0 + y, z0 + z) == Water) return false;
         return true;
     }
 

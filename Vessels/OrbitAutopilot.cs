@@ -26,12 +26,12 @@ public static class OrbitAutopilot
     public static double? Next => Plan is { Burns.Count: > 0 } && Phase == Wait ? planAt + Plan.Burns[0].T - BurnTime(V, Plan.Burns[0].Dv.Len) / 2 : null;
     /// <summary>How long before a burn it starts turning to it (s).</summary>
     internal static double Lead(Vessel v) => Math.Clamp(LaunchAutopilot.FlipTime(v), 30, 900);
-    static double Flow(Vessel v) { var inf = VesselPhysics.Get(v); return inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out).Sum(e => e.D.MassFlow); }
+    static double Flow(Vessel v) { var inf = VesselPhysics.Get(v); return inf.Main.Where(e => v.Engines.Contains(e.Key) && !e.Out).Sum(e => e.D.MassFlow); }
     /// <summary>How long its lit engines (the stage lit next when none is) burn for a change of speed.</summary>
     public static double BurnTime(Vessel v, double dv)
     {
-        var inf = VesselPhysics.Get(v); var es = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
-        if (es.Count == 0) { var main = inf.Engines.Where(e => !e.D.Rcs).ToList(); if (main.Count == 0) return double.PositiveInfinity; int seg = main.OrderBy(e => inf.SegMinY[e.Seg]).First().Seg; es = main.Where(e => e.Seg == seg).ToList(); }
+        var inf = VesselPhysics.Get(v); var es = inf.Main.Where(e => v.Engines.Contains(e.Key)).ToList();
+        if (es.Count == 0) { var main = inf.Main; if (main.Count == 0) return double.PositiveInfinity; int seg = main.OrderBy(e => inf.SegMinY[e.Seg]).First().Seg; es = main.Where(e => e.Seg == seg).ToList(); }
         double f = es.Sum(e => e.D.ThrustVac), fl = es.Sum(e => e.D.MassFlow); return fl <= 0 ? double.PositiveInfinity : v.Mass / fl * (1 - Math.Exp(-dv * fl / f));
     }
 
@@ -46,7 +46,7 @@ public static class OrbitAutopilot
         var res = new Verdict { Have = have }; Verdict No(string why) { res.Ok = false; res.Why = why; return res; }
         if (g.Apo < g.Peri - 1) return No("THE HIGHEST POINT IS UNDER THE LOWEST");
         if (g.Peri < OrbitPlan.Floor) return No($"THE LOWEST POINT IS IN THE AIR: {Math.Ceiling(OrbitPlan.Floor / 1000):0} KM OR MORE");
-        if (!VesselPhysics.Get(v).Engines.Any(e => !e.D.Rcs)) return No("THIS VESSEL HAS NO ENGINES");
+        if (VesselPhysics.Get(v).Main.Count == 0) return No("THIS VESSEL HAS NO ENGINES");
         if (Bearings.Of(v) != null) return No("UNDOCK FIRST");
         V3 r = v.ToWorld(v.CoM), vel = v.Vel;
         if (OnGround(v))
@@ -56,7 +56,7 @@ public static class OrbitAutopilot
             if (pl == null) return No("NO WAY THERE THAT KEEPS OUT OF THE AIR");
             res.Plan = pl; res.Dv = climb + pl.Dv + extra; res.Time = 700 + pl.Time; double tw = LaunchAutopilot.ThrustToWeight(v).full;
             if (tw < 1.05) return No($"TOO HEAVY TO LIFT OFF: THRUST TO WEIGHT {tw:0.00}");
-            if (VesselPhysics.Get(v).Pod == null) return No("NO COMMAND POD");
+            if (VesselPhysics.Get(v).Pod == null) return No("NO VESSEL CONTROL OR COMMAND POD");
             if (res.Dv > have) return No($"ABOUT {res.Dv - have:0} M/S SHORT");
             res.Ok = true; return res;
         }
@@ -84,7 +84,7 @@ public static class OrbitAutopilot
     {
         DockAutopilot.Yield(v); if (OnGround(v)) return LaunchAutopilot.StartToOrbit(v, g, out why);
         if (LaunchAutopilot.V == v) LaunchAutopilot.Abort();
-        if (LandingAutopilot.V == v) LandingAutopilot.Abort();
+        if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (CapsuleReturn.V == v) CapsuleReturn.Abort();
         if (VesselDocking.Assist == v) VesselDocking.StopAssist();
         V = v; Goal = g; ThenLand = land; ThenShip = land != null ? ship : null; Clock = 0; burnsDone = rescues = overs = holds = 0; holdTill = land != null ? g.Hold : 0; g.Hold = 0; Log.Clear(); Plan = null; v.Sas = true; v.HoldSpin = false; if (Flow(v) <= 0) VesselSplit.Light(v); v.Throttle = 0;
         leave = left ? null : Separation.For(v); if (leave != null) { Go(Leaving); why = "Orbit autopilot: first away from " + leave.Away.Name; return true; }
@@ -140,7 +140,7 @@ public static class OrbitAutopilot
             if (ThenLand is { } spot) Over(spot); else Replan(); return;
         }
         // its stage empty: the next one
-        var lit = VesselPhysics.Get(v).Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key)).ToList();
+        var lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList();
         if (lit.Count == 0 || lit.All(e => e.Out))
         {
             string s = lit.Count > 0 && VesselPhysics.Get(v).Decouplers.Count == 0 ? "No more stages" : VesselSplit.Stage(v); v.Throttle = 0;

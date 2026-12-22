@@ -28,7 +28,11 @@ public sealed class BlockVariant
         }
         if (d.CollideBoxes) coll = boxes.Select(m => m.Box).ToArray();
         if (d.SelectBoxes) sel = boxes.Select(m => m.Box).ToArray();
-        var v = new BlockVariant { Collision = coll, Selection = sel, Faces = BlockDefinition.FacesOf(tex) };
+        int sealedP = 0; if (d.Cabin is { } cabin && d.PartOf(word) is >= 0 and var ci)
+        {   // a cell of a cabin: what is solid in it, and whether it holds the air, from the cabin's shape
+            bool door = d.State.Find(Cabin.DoorField).Index(word) == 1, top = d.State.Find(Cabin.TopField).Index(word) == 1; coll = cabin.Boxes(ci, door, top); sel = cabin.Boxes(ci, door, top, true); sealedP = cabin.Sealed(ci, door, top) ? 64 : 1;
+        }
+        var v = new BlockVariant { SealedPlus1 = sealedP, Collision = coll, Selection = sel, Faces = BlockDefinition.FacesOf(tex) };
         v.Boxes = boxes.Select(mb => new BlockDefinition.ModelBox { Box = mb.Box, Tex = mb.Tex, Faces = BlockDefinition.FacesOf(mb.Tex == null ? tex : BlockDefinition.Merge(tex, mb.Tex)) }).ToArray();
         v.Moving = d.MovingParts.Select(m => new BlockDefinition.MovingPart { Axis = m.Axis, Axis2 = m.Axis2, Pivot = m.Pivot, Speed = m.Speed, HideAtRest = m.HideAtRest,
             Boxes = m.Boxes.Select(mb => new BlockDefinition.ModelBox { Box = mb.Box, Tex = mb.Tex, Faces = (int[])mb.Faces.Clone() }).ToArray() }).ToArray();

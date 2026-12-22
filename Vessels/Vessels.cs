@@ -5,7 +5,7 @@ public static class Vessels
 {
     public static readonly List<Vessel> All = new();
     public static int NextId = 1;
-    public static void Clear() { Explosions.Clear(); foreach (var v in All.ToArray()) Remove(v); Bearings.Clear(); Joints.Clear(); NextId = 1; Highlight.VT = null; Pilot.V = null; P.ride = null; DockAutopilot.Load(null); LaunchAutopilot.V = null; OrbitAutopilot.Abort(); MoonPilot.V = null; AirlessPilot.V = null; }
+    public static void Clear() { Explosions.Clear(); foreach (var v in All.ToArray()) Remove(v); Bearings.Clear(); Joints.Clear(); NextId = 1; Highlight.VT = null; Pilot.V = null; P.ride = null; DockAutopilot.Load(null); LaunchAutopilot.V = null; OrbitAutopilot.Abort(); MoonPilot.V = null; AirlessPilot.V = null; CapsuleReturn.V = null; }
     public static Vessel Add(Vessel v)
     {
         if (v.Id == 0) v.Id = NextId++; else NextId = Math.Max(NextId, v.Id + 1);
@@ -96,13 +96,15 @@ public static class Vessels
     }
 
     // ---------- using a vessel's blocks ----------
+    /// <summary>Is the block a seat to fly from (of a cabin: only its seats)?</summary>
+    public static bool IsSeat(int id, int state) => DEFS[id]?.Vessel is { Command: true } && (Cabin.Of(id) == null || Cabin.RoleOf(id, state) == Cabin.Role.Seat);
     static long putBackAsk; static int putBackId;
     /// <summary>Right click on a vessel block: the command pod seats the player (<see cref="Pilot"/>); sneak + right click (twice) on the pod
     /// of a vessel still where it was built puts it back into the planet grid.</summary>
     public static void Use(Hit h, bool sneaking = false)
     {
         var d = DEFS[h.Id];
-        if (d?.Vessel is not { Command: true }) { VesselEditing.Use(h.V, h.X, h.Y, h.Z); return; }
+        if (d?.Vessel is not { Command: true } || !IsSeat(h.Id, h.V.StateAt(h.X, h.Y, h.Z))) { VesselEditing.Use(h.V, h.X, h.Y, h.Z); return; }
         if (!sneaking) { Pilot.Sit(h.V, h.X, h.Y, h.Z); return; }
         if (!h.V.Home) { UI.Note("This vessel has moved: it can't go back into the ground", 2.5); return; }
         long now = Environment.TickCount64;

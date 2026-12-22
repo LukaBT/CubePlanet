@@ -26355,7 +26355,75 @@
                 "time": 0
               },
               {
-                "name": "COMMAND POD",
+                "name": "COMMAND POD (THREE SEATS, ITS OWN AIR AND POWER)",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    20
+                  ],
+                  [
+                    "titanium_plate",
+                    6
+                  ],
+                  [
+                    "circuit_board",
+                    30
+                  ]
+                ],
+                "out": [
+                  [
+                    "crew_capsule",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LANDER CABIN (TWO SEATS)",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    7
+                  ],
+                  [
+                    "titanium_plate",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    10
+                  ]
+                ],
+                "out": [
+                  [
+                    "lander_cabin",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DOCKING HATCH (1X1)",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "docking_hatch_1",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "VESSEL CONTROL",
                 "in": [
                   [
                     "aluminium_plate",
@@ -27254,7 +27322,7 @@
       "namespace": "base",
       "id_name": "command_pod",
       "id": 233,
-      "name": "Command Pod",
+      "name": "Vessel Control",
       "stateless": false,
       "group_tags": [],
       "textures": {
@@ -49167,6 +49235,1011 @@
       "ui_id": {
         "namespace": "base",
         "id_name": "parachute"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "crew_capsule",
+      "id": 509,
+      "name": "Command Pod",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "cabin_hull",
+        "outer": "cabin_hull",
+        "shield": "cabin_shield",
+        "inner": "cabin_inner",
+        "floor": "cabin_deck",
+        "window": "cabin_window",
+        "door": "cabin_door",
+        "frame": "cabin_frame",
+        "console": "cabin_console",
+        "seat": "cabin_seat"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [],
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            226,
+            228,
+            232
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "crew_capsule",
+              "count": 1
+            }
+          ],
+          "mass": 5800,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 16,
+          "rotation": "horizontal",
+          "placement_facing": "toward_player",
+          "behavior": "cabin",
+          "command": {
+            "crew": 3,
+            "sas": true
+          },
+          "cabin": {
+            "profile": [
+              [
+                0,
+                1.75
+              ],
+              [
+                0.25,
+                2.3
+              ],
+              [
+                0.6,
+                2.48
+              ],
+              [
+                4,
+                0.85
+              ]
+            ],
+            "wall": 0.2,
+            "floor": 1,
+            "roof": 3.8,
+            "top": 0.44,
+            "door": {
+              "width": 1,
+              "from": 1,
+              "to": 3
+            },
+            "windows": [
+              {
+                "at": 145,
+                "width": 26,
+                "from": 2.05,
+                "to": 2.55
+              },
+              {
+                "at": 215,
+                "width": 26,
+                "from": 2.05,
+                "to": 2.55
+              },
+              {
+                "at": 75,
+                "width": 26,
+                "from": 1.95,
+                "to": 2.5
+              },
+              {
+                "at": 285,
+                "width": 26,
+                "from": 1.95,
+                "to": 2.5
+              }
+            ],
+            "seats": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                -1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ],
+            "fittings": [
+              {
+                "box": [
+                  -0.36,
+                  1.0,
+                  -0.15,
+                  0.36,
+                  1.4,
+                  0.5
+                ],
+                "texture": "seat"
+              },
+              {
+                "box": [
+                  -0.34,
+                  1.4,
+                  -0.25,
+                  0.34,
+                  2.05,
+                  -0.13
+                ],
+                "texture": "seat",
+                "solid": false
+              },
+              {
+                "box": [
+                  -0.4,
+                  1.4,
+                  -0.15,
+                  -0.34,
+                  1.62,
+                  0.30000000000000004
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  0.34,
+                  1.4,
+                  -0.15,
+                  0.4,
+                  1.62,
+                  0.30000000000000004
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  -1.3599999999999999,
+                  1.0,
+                  -0.15,
+                  -0.64,
+                  1.4,
+                  0.5
+                ],
+                "texture": "seat"
+              },
+              {
+                "box": [
+                  -1.34,
+                  1.4,
+                  -0.25,
+                  -0.6599999999999999,
+                  2.05,
+                  -0.13
+                ],
+                "texture": "seat",
+                "solid": false
+              },
+              {
+                "box": [
+                  -1.4,
+                  1.4,
+                  -0.15,
+                  -1.34,
+                  1.62,
+                  0.30000000000000004
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  -0.6599999999999999,
+                  1.4,
+                  -0.15,
+                  -0.6,
+                  1.62,
+                  0.30000000000000004
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  0.64,
+                  1.0,
+                  -0.15,
+                  1.3599999999999999,
+                  1.4,
+                  0.5
+                ],
+                "texture": "seat"
+              },
+              {
+                "box": [
+                  0.6599999999999999,
+                  1.4,
+                  -0.25,
+                  1.34,
+                  2.05,
+                  -0.13
+                ],
+                "texture": "seat",
+                "solid": false
+              },
+              {
+                "box": [
+                  0.6,
+                  1.4,
+                  -0.15,
+                  0.6599999999999999,
+                  1.62,
+                  0.30000000000000004
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  1.34,
+                  1.4,
+                  -0.15,
+                  1.4,
+                  1.62,
+                  0.30000000000000004
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  -0.65,
+                  1,
+                  1.1,
+                  0.65,
+                  1.8,
+                  1.4
+                ],
+                "texture": "console"
+              }
+            ],
+            "supplies": {
+              "battery_kwh": 80,
+              "battery_kw": 20,
+              "oxygen_kg": 80,
+              "nitrogen_kg": 60,
+              "life_kw": 0.4,
+              "heat_kw": 2.5,
+              "cool_kw": 4
+            }
+          }
+        },
+        "instance_state": {}
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "cabin"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "docking_hatch_1",
+      "id": 510,
+      "name": "Docking Hatch (1x1)",
+      "stateless": false,
+      "group_tags": [
+        "fuel",
+        "gas_pipe"
+      ],
+      "textures": {
+        "all": "docking_hatch"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.8125,
+              "w": 1,
+              "h": 1,
+              "d": 0.1875
+            }
+          ],
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            150,
+            154,
+            160
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "behavior": "hatch",
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.8125,
+                "w": 1,
+                "h": 1,
+                "d": 0.1875
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 0.0625,
+                "h": 1,
+                "d": 1
+              },
+              {
+                "x": 0.9375,
+                "y": 0,
+                "z": 0,
+                "w": 0.0625,
+                "h": 1,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.9375,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0.8125,
+                "w": 1,
+                "h": 1,
+                "d": 0.1875
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 0.0625,
+                "h": 1,
+                "d": 1
+              },
+              {
+                "x": 0.9375,
+                "y": 0,
+                "z": 0,
+                "w": 0.0625,
+                "h": 1,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              },
+              {
+                "x": 0,
+                "y": 0.9375,
+                "z": 0,
+                "w": 1,
+                "h": 0.0625,
+                "d": 1
+              }
+            ],
+            "state_overrides": [
+              {
+                "when": {
+                  "open": true
+                },
+                "boxes": [],
+                "collision": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.0625,
+                    "h": 1,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.9375,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.0625,
+                    "h": 1,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.0625,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.9375,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.0625,
+                    "d": 1
+                  }
+                ],
+                "selection": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.0625,
+                    "h": 1,
+                    "d": 1
+                  },
+                  {
+                    "x": 0.9375,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.0625,
+                    "h": 1,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.0625,
+                    "d": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.9375,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.0625,
+                    "d": 1
+                  }
+                ]
+              },
+              {
+                "when": {},
+                "add_boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.75,
+                    "w": 0.0625,
+                    "h": 1,
+                    "d": 0.25,
+                    "textures": {
+                      "all": "hatch_frame"
+                    }
+                  },
+                  {
+                    "x": 0.9375,
+                    "y": 0,
+                    "z": 0.75,
+                    "w": 0.0625,
+                    "h": 1,
+                    "d": 0.25,
+                    "textures": {
+                      "all": "hatch_frame"
+                    }
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0.75,
+                    "w": 1,
+                    "h": 0.0625,
+                    "d": 0.25,
+                    "textures": {
+                      "all": "hatch_frame"
+                    }
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.9375,
+                    "z": 0.75,
+                    "w": 1,
+                    "h": 0.0625,
+                    "d": 0.25,
+                    "textures": {
+                      "all": "hatch_frame"
+                    }
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.0625,
+                    "h": 1,
+                    "d": 1,
+                    "textures": {
+                      "all": "docking_port"
+                    }
+                  },
+                  {
+                    "x": 0.9375,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.0625,
+                    "h": 1,
+                    "d": 1,
+                    "textures": {
+                      "all": "docking_port"
+                    }
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.0625,
+                    "d": 1,
+                    "textures": {
+                      "all": "docking_port"
+                    }
+                  },
+                  {
+                    "x": 0,
+                    "y": 0.9375,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.0625,
+                    "d": 1,
+                    "textures": {
+                      "all": "docking_port"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "moving_parts": [
+            {
+              "boxes": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0.8125,
+                  "w": 1,
+                  "h": 1,
+                  "d": 0.1875
+                }
+              ],
+              "axis": "y",
+              "pivot": [
+                0,
+                0,
+                1
+              ],
+              "speed": -1,
+              "hide_at_rest": true
+            }
+          ],
+          "sounds": {
+            "use": "door_open",
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "docking_hatch_1",
+              "count": 1
+            }
+          ],
+          "mass": 260,
+          "airtight": true,
+          "pressure_rating": 20,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "hatch": {
+            "size": 2
+          },
+          "docking_port": {
+            "size": 1
+          }
+        },
+        "instance_state": {
+          "open": {
+            "type": "boolean",
+            "default": false
+          },
+          "angle": {
+            "type": "number",
+            "default": 0
+          },
+          "target": {
+            "type": "number",
+            "default": 0
+          },
+          "speed": {
+            "type": "number",
+            "default": 0
+          },
+          "eq": {
+            "type": "number",
+            "default": 0
+          },
+          "asked": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "lander_cabin",
+      "id": 511,
+      "name": "Lander Cabin",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "cabin_hull",
+        "outer": "cabin_foil",
+        "shield": "cabin_foil",
+        "inner": "cabin_inner",
+        "floor": "cabin_deck",
+        "window": "cabin_window",
+        "door": "cabin_door",
+        "frame": "cabin_frame",
+        "console": "cabin_console",
+        "seat": "cabin_seat"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [],
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            196,
+            160,
+            84
+          ],
+          "default_state": "normal",
+          "hardness": 2.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "lander_cabin",
+              "count": 1
+            }
+          ],
+          "mass": 1900,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 12,
+          "rotation": "horizontal",
+          "placement_facing": "toward_player",
+          "behavior": "cabin",
+          "command": {
+            "crew": 2,
+            "sas": true
+          },
+          "cabin": {
+            "profile": [
+              [
+                0,
+                1.6
+              ],
+              [
+                0.35,
+                2.1
+              ],
+              [
+                2.9,
+                2.1
+              ],
+              [
+                3.35,
+                1.3
+              ],
+              [
+                3.5,
+                0.65
+              ],
+              [
+                4,
+                0.6
+              ]
+            ],
+            "wall": 0.2,
+            "floor": 1,
+            "roof": 3.1,
+            "top": 0.44,
+            "door": {
+              "width": 1,
+              "from": 1,
+              "to": 3
+            },
+            "windows": [
+              {
+                "at": 148,
+                "width": 30,
+                "from": 1.85,
+                "to": 2.5
+              },
+              {
+                "at": 212,
+                "width": 30,
+                "from": 1.85,
+                "to": 2.5
+              },
+              {
+                "at": 45,
+                "width": 24,
+                "from": 1.85,
+                "to": 2.5
+              },
+              {
+                "at": 315,
+                "width": 24,
+                "from": 1.85,
+                "to": 2.5
+              }
+            ],
+            "seats": [
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                0
+              ]
+            ],
+            "fittings": [
+              {
+                "box": [
+                  -0.36,
+                  1.0,
+                  -0.1,
+                  0.36,
+                  1.4,
+                  0.55
+                ],
+                "texture": "seat"
+              },
+              {
+                "box": [
+                  -0.34,
+                  1.4,
+                  -0.2,
+                  0.34,
+                  2.05,
+                  -0.08000000000000002
+                ],
+                "texture": "seat",
+                "solid": false
+              },
+              {
+                "box": [
+                  -0.4,
+                  1.4,
+                  -0.1,
+                  -0.34,
+                  1.62,
+                  0.35000000000000003
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  0.34,
+                  1.4,
+                  -0.1,
+                  0.4,
+                  1.62,
+                  0.35000000000000003
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  0.64,
+                  1.0,
+                  -0.1,
+                  1.3599999999999999,
+                  1.4,
+                  0.55
+                ],
+                "texture": "seat"
+              },
+              {
+                "box": [
+                  0.6599999999999999,
+                  1.4,
+                  -0.2,
+                  1.34,
+                  2.05,
+                  -0.08000000000000002
+                ],
+                "texture": "seat",
+                "solid": false
+              },
+              {
+                "box": [
+                  0.6,
+                  1.4,
+                  -0.1,
+                  0.6599999999999999,
+                  1.62,
+                  0.35000000000000003
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  1.34,
+                  1.4,
+                  -0.1,
+                  1.4,
+                  1.62,
+                  0.35000000000000003
+                ],
+                "texture": "frame",
+                "solid": false
+              },
+              {
+                "box": [
+                  -0.75,
+                  1,
+                  1.1,
+                  0.75,
+                  1.7,
+                  1.4
+                ],
+                "texture": "console"
+              }
+            ],
+            "supplies": {
+              "battery_kwh": 40,
+              "battery_kw": 10,
+              "oxygen_kg": 50,
+              "nitrogen_kg": 70,
+              "life_kw": 0.3,
+              "heat_kw": 2,
+              "cool_kw": 3
+            }
+          }
+        },
+        "instance_state": {}
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "cabin"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "landing_leg_light",
+      "id": 512,
+      "name": "Light Landing Leg",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "landing_leg"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            170,
+            160,
+            120
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "landing_leg_light",
+              "count": 1
+            }
+          ],
+          "landing_leg": {
+            "length": 2,
+            "reach": 4,
+            "wide": 2
+          },
+          "mass": 120,
+          "airtight": false,
+          "drag_cd": 0.6,
+          "crash_speed": 12,
+          "boxes": [
+            {
+              "x": 0.3,
+              "y": 0.3,
+              "z": 0,
+              "w": 0.4,
+              "h": 0.4,
+              "d": 1
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.3,
+                "y": 0.3,
+                "z": 0,
+                "w": 0.4,
+                "h": 0.4,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.3,
+                "y": 0.3,
+                "z": 0,
+                "w": 0.4,
+                "h": 0.4,
+                "d": 1
+              }
+            ]
+          },
+          "behavior": "landing_leg"
+        },
+        "instance_state": {}
       }
     }
   ]

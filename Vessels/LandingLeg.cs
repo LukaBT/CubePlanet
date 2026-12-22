@@ -14,6 +14,24 @@ public sealed class LandingLegBehavior : BlockBehavior
 {
     /// <summary>How far a leg comes out (m), and how much farther it may to reach the ground under it.</summary>
     public const int Length = 3, Reach = 4;
+    /// <summary>A kind of leg (its definition's "landing_leg"): how far it comes out, how much farther it can, and how far to the side first, away from the hull: a small lander, tall for its width, stands on feet well outside it.</summary>
+    public readonly record struct Kind(int Length, int Reach, int Wide);
+    static Kind Of(Vessel v, int x, int y, int z) => DEFS[v.Get(x, y, z)]?.Vessel?.Leg ?? new Kind(Length, Reach, 0);
+    static bool Part(Vessel v, int x, int y, int z) { int id = v.Get(x, y, z); return id != 0 && (id == Strut || id == Foot); }
+    /// <summary>The way a leg that goes to the side first goes: where it is out, else away from what it is fixed to, and of those ways the one that leads farthest from the vessel's middle.</summary>
+    static (int x, int y, int z) Side(Vessel v, int x, int y, int z)
+    {
+        var (dx, dy, dz) = Dir(v, x, y, z); var best = (0, 0, 0); double far = double.MinValue; V3 mid = new V3(x + .5, y + .5, z + .5) - v.CoM;
+        for (int k = 0; k < 6; k++)
+        {
+            int a = DX[k], b = DY[k], c = DZ[k]; if (a * dx + b * dy + c * dz != 0) continue; if (Part(v, x + a, y + b, z + c) && Dir(v, x + a, y + b, z + c) == (a, b, c)) return (a, b, c);
+            if (v.Get(x - a, y - b, z - c) == 0 || Part(v, x - a, y - b, z - c)) continue; double q = mid.X * a + mid.Y * b + mid.Z * c; if (q > far) { far = q; best = (a, b, c); }
+        }
+        return best;
+    }
+    /// <summary>The cell its downward part starts from: its own, or the one to the side.</summary>
+    static (int x, int y, int z) Knee(Vessel v, int x, int y, int z) { int w = Of(v, x, y, z).Wide; if (w == 0) return (x, y, z); var (a, b, c) = Side(v, x, y, z); return (x + a * w, y + b * w, z + c * w); }
+    static int Facing(int id, (int x, int y, int z) d) { var f = DEFS[id].State.Find("facing"); string n = d switch { (1, 0, 0) => "east", (-1, 0, 0) => "west", (0, 1, 0) => "up", (0, -1, 0) => "down", (0, 0, 1) => "south", _ => "north" }; return f == null ? 0 : (int)f.With(0, Math.Max(0, Array.IndexOf(f.Values, n))); }
     static int Strut => GameAssets.BlockReg.Id("landing_leg_strut");
     static int Foot => GameAssets.BlockReg.Id("landing_leg_foot");
     public override bool Usable => true;
@@ -30,22 +48,25 @@ public sealed class LandingLegBehavior : BlockBehavior
     /// <summary>Is the leg at (x, y, z) out?</summary>
     public static bool Deployed(Vessel v, int x, int y, int z)
     {
-        var (dx, dy, dz) = Dir(v, x, y, z); int id = v.Get(x + dx, y + dy, z + dz); return id != 0 && (id == Strut || id == Foot);
+        if (Of(v, x, y, z).Wide > 0) { var (a, b, c) = Side(v, x, y, z); return Part(v, x + a, y + b, z + c); } var (dx, dy, dz) = Dir(v, x, y, z); return Part(v, x + dx, y + dy, z + dz);
     }
     /// <summary>Puts the leg at (x, y, z) out (struts and a foot into the empty cells along its facing, up to `length` m) or in; what it did.</summary>
-    public static string Set(Vessel v, int x, int y, int z, bool deploy, int length = Length)
+    public static string Set(Vessel v, int x, int y, int z, bool deploy, int length = 0)
     {
-        var (dx, dy, dz) = Dir(v, x, y, z); int st = v.StateAt(x, y, z), strut = Strut, foot = Foot;
+        var (dx, dy, dz) = Dir(v, x, y, z); int st = v.StateAt(x, y, z), strut = Strut, foot = Foot; var kind = Of(v, x, y, z); if (length <= 0) length = kind.Length; var side = kind.Wide > 0 ? Side(v, x, y, z) : (x: 0, y: 0, z: 0); int kx = x + side.x * kind.Wide, ky = y + side.y * kind.Wide, kz = z + side.z * kind.Wide;
         if (deploy)
         {
             if (Deployed(v, x, y, z)) return "The landing leg is out";
-            int n = 0; while (n < length && v.Get(x + dx * (n + 1), y + dy * (n + 1), z + dz * (n + 1)) == 0) n++;
+            for (int i = 1; i <= kind.Wide; i++) if (side == (0, 0, 0) || v.Get(x + side.x * i, y + side.y * i, z + side.z * i) != 0) return "No room for the landing leg to come out";
+            int n = 0; while (n < length && v.Get(kx + dx * (n + 1), ky + dy * (n + 1), kz + dz * (n + 1)) == 0) n++;
             if (n == 0) return "No room for the landing leg to come out";
-            for (int i = 1; i <= n; i++) v.Set(x + dx * i, y + dy * i, z + dz * i, i == n ? foot : strut, st);
+            for (int i = 1; i <= kind.Wide; i++) v.Set(x + side.x * i, y + side.y * i, z + side.z * i, strut, Facing(strut, side));
+            for (int i = 1; i <= n; i++) v.Set(kx + dx * i, ky + dy * i, kz + dz * i, i == n ? foot : strut, st);
             return $"Landing leg out ({n} m)";
         }
         int k = 0;
-        for (int i = 1; i <= Length + Reach; i++) { int id = v.Get(x + dx * i, y + dy * i, z + dz * i); if (id == 0 || id != strut && id != foot) break; v.Set(x + dx * i, y + dy * i, z + dz * i, 0); k++; }
+        for (int i = 1; i <= kind.Length + kind.Reach; i++) { if (!Part(v, kx + dx * i, ky + dy * i, kz + dz * i)) break; v.Set(kx + dx * i, ky + dy * i, kz + dz * i, 0); k++; }
+        for (int i = 1; i <= kind.Wide; i++) if (Part(v, x + side.x * i, y + side.y * i, z + side.z * i)) { v.Set(x + side.x * i, y + side.y * i, z + side.z * i, 0); k++; }
         return k > 0 ? "Landing leg in" : "The landing leg is in";
     }
     /// <summary>All of a vessel's landing legs out (or in); how many moved. Out, they reach down to the ground if it is under them (<see cref="Level"/>).</summary>
@@ -60,8 +81,8 @@ public sealed class LandingLegBehavior : BlockBehavior
     /// <summary>How far the leg at (x, y, z) is out (m: its struts and foot).</summary>
     public static int Out(Vessel v, int x, int y, int z)
     {
-        var (dx, dy, dz) = Dir(v, x, y, z); int k = 0;
-        while (k < Length + Reach) { int id = v.Get(x + dx * (k + 1), y + dy * (k + 1), z + dz * (k + 1)); if (id != Strut && id != Foot) break; k++; }
+        var (dx, dy, dz) = Dir(v, x, y, z); int k = 0; var kind = Of(v, x, y, z); var (kx, ky, kz) = Knee(v, x, y, z);
+        while (k < kind.Length + kind.Reach && Part(v, kx + dx * (k + 1), ky + dy * (k + 1), kz + dz * (k + 1))) k++;
         return k;
     }
     /// <summary>
@@ -85,7 +106,7 @@ public sealed class LandingLegBehavior : BlockBehavior
         V3 Upright(V3 o) => sn <= 1e-9 ? o : o * cs + M.Cross(k, o) * sn + k * (M.Dot(k, o) * (1 - cs));
         for (int i = 0; i < legs.Count; i++)
         {   // (along the vessel's own down: how far its leg's root is from the ground under it, upright)
-            var (x, y, z, _) = legs[i]; V3 root = com + shift + Upright(v.ToWorld(new V3(x + .5, y + .5, z + .5) + dl * .5) - com); double here = M.Dot(root, up), ground = double.NaN;
+            var (x, y, z) = Knee(v, legs[i].x, legs[i].y, legs[i].z); V3 root = com + shift + Upright(v.ToWorld(new V3(x + .5, y + .5, z + .5) + dl * .5) - com); double here = M.Dot(root, up), ground = double.NaN;
             for (double t = 0; t < Length + Reach + Look; t += .1) { V3 q = root - up * t; if (Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { ground = here - t; break; } }
             if (double.IsNaN(ground)) return 0; // (no ground under it near enough: as they are)
             need[i] = -M.Dot(new V3(x, y, z), dl) - ground; // (its root's height upright, over the ground under it: any common shift is the vessel's)
@@ -93,7 +114,7 @@ public sealed class LandingLegBehavior : BlockBehavior
         double least = need.Min(); int changed = 0; double held = standing ? Enumerable.Range(0, legs.Count).Min(i => need[i] - Out(v, legs[i].x, legs[i].y, legs[i].z)) : 0;
         for (int i = 0; i < legs.Count; i++)
         {
-            var (x, y, z, _) = legs[i]; int has = Out(v, x, y, z), want = standing ? Math.Min(Length + Reach, has + (int)Math.Floor(need[i] - has - held + .1)) : Length + (int)Math.Clamp(Math.Round(need[i] - least), 0, Reach);
+            var (x, y, z, _) = legs[i]; var kind = Of(v, x, y, z); int has = Out(v, x, y, z), want = standing ? Math.Min(kind.Length + kind.Reach, has + (int)Math.Floor(need[i] - has - held + .1)) : kind.Length + (int)Math.Clamp(Math.Round(need[i] - least), 0, kind.Reach);
             if (has == want || standing && want < has) continue;
             Set(v, x, y, z, false); Set(v, x, y, z, true, want); changed++;
         }

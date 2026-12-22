@@ -5616,7 +5616,7 @@
       "namespace": "base",
       "id_name": "command_pod",
       "id": 325,
-      "name": "Command Pod",
+      "name": "Vessel Control",
       "group_tags": [],
       "properties": {
         "definition": {
@@ -9003,6 +9003,78 @@
           "places_block": {
             "namespace": "base",
             "id_name": "parachute"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "crew_capsule",
+      "id": 517,
+      "name": "Command Pod",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "crew_capsule"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "docking_hatch_1",
+      "id": 518,
+      "name": "Docking Hatch (1x1)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "docking_hatch_1"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lander_cabin",
+      "id": 519,
+      "name": "Lander Cabin",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "lander_cabin"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "landing_leg_light",
+      "id": 520,
+      "name": "Light Landing Leg",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "landing_leg_light"
           }
         },
         "instance_state": {}

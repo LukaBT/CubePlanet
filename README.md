@@ -627,7 +627,9 @@ AssetEditor block form next to `mass`. Part keys, all in real units:
 
 | block | mass | what it does |
 |---|---|---|
-| Command Pod | 900 kg | 1 seat, SAS; airtight |
+| Vessel Control | 900 kg | 1 seat, SAS; airtight (called Command Pod before 2026-12-22) |
+| Command Pod | 5.8 t | 5 m wide, one goes inside: 3 seats, SAS, hatches, its own battery (80 kWh), oxygen and air (VESSELS.md section 70) |
+| Lander Cabin | 1.9 t | the same for a lander: 2 seats, 40 kWh |
 | Liquid Hydrogen Tank | 35 kg empty | 67.3 kg of hydrogen (0.95 m^3) |
 | Liquid Oxygen Tank | 60 kg empty | 1,084 kg of oxygen (0.95 m^3) |
 | Rocket Engine (H2/O2) | 450 kg | 200 kN in vacuum / 162 kN at sea level, Isp 452 / 366 s, 45 kg/s, O/F 6, gimbal 6 degrees |
@@ -649,7 +651,7 @@ The self-test checks every block has both keys, the part numbers (thrust, flow, 
 
 ## Vessels: assembling a rocket (Vessels/)
 Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was built (flying it: next section).
-* Build a floor of **Launch Pad** blocks, build the rocket on it with a **Command Pod** in it, and right-click the pod. Everything that
+* Build a floor of **Launch Pad** blocks, build the rocket on it with a **Vessel Control** or a **Command Pod** in it, and right-click it (a seat in the pod). Everything that
   would become the rocket is outlined for 6 seconds with its block count, mass and the height of its centre of mass above the pad; right-click
   the pod again within those seconds to assemble it.
 * What it takes: from the pod, every block touching it (and touching those, and so on), any kind of block, but never a launch pad or clamp and
@@ -673,7 +675,7 @@ Phase 1 of VESSELS.md: a rocket becomes its own object, standing where it was bu
 
 ## Vessels: flying (Vessels/VesselPhysics.cs, VesselSplit.cs, Pilot.cs)
 Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
-* Right-click its command pod to sit in it (sneak + right-click still puts an unmoved vessel back). While seated: **W / S** pitch,
+* Right-click its Vessel Control (or a seat in its Command Pod) to sit in it (sneak + right-click still puts an unmoved vessel back). While seated: **W / S** pitch,
   **A / D** yaw, **Q / E** roll, **Shift / Ctrl** throttle up / down, **Z** full throttle, **X** cut, **Space** next stage, **T** SAS
   on / off (holds the attitude when no steering key is held), **C** chase camera / inside the pod, **F** leave the seat, **Tab** the flight computer (masses, stages, engine groups, decouplers, rooms, power, and a globe to fly into any orbit, land anywhere or dock with any vessel; VESSELS.md sections 35 to 38), **1 to 9** its engine groups. The HUD shows
   altitude, speed, vertical speed, mass, throttle, burning engines, hydrogen and oxygen left, air pressure, gravity and orbit speed there.
@@ -1349,6 +1351,8 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
 * **What stays.** Each body has its own folder in the save: the world it began on in the save's root, the others in `worlds/NAME`. What you built, animals and machines stand still while
   you are away; vessels in orbit are where it has taken them. A save opens on the body you were on.
 * **Landing without air** (`AirlessPilot`): LANDING page and P, launch from the ORBIT page. A Starship of 770 t stands 7 m from the place, leaning under a degree.
+* `--demorockets NAME`: a field with four rockets: the Starship, a Moon Rocket that flies as Apollo did (a lander, and a ship that stays in orbit), a Crew Rocket and a small capsule rocket. `--demopod NAME`: the Command Pod and the
+  Lander Cabin to walk into. `--moonmission`, `--crewmission`: both flown there and back by the autopilots with no window (VESSELS.md sections 70, 71).
 * `--demomoon NAME`: a world with a fuelled Starship in orbit, ready to go.
 * Not yet: autopilot landings on moons with air were not tried.
 
