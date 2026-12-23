@@ -234,6 +234,7 @@ types as blocks; numbers and inventories are saved with each entity).
   (loaded land) is tried: its biome from the terrain generator and its surface (ground, water surface, under water) pick an animal by
   `spawn.weight` among those listing that biome, in a group of `spawn.group`. Nothing spawns with 24 animals within 96 blocks or when that
   kind already has `max_near` within 64. Animals are saved, so a place keeps its animals; the caps keep it from filling up.
+* **Only where they can breathe**: with under 0.10 bar of oxygen outside no animals appear, whatever the biome, and wild ones that are there go. Those put down by hand stay.
 
   | animal | kg | food kg/day | water/day | eats | drinks | spawns in | traits |
   |---|---|---|---|---|---|---|---|
@@ -1426,6 +1427,10 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
 * **Days far apart from nights make a place colder** (`Climate.Uneven`): hot ground sends out far more heat than cold ground saves, so thin air costs warmth: 14 C on Mars, half a degree in a desert on
   Earth. Mars round 4.6 S goes from 9 C on its warmest afternoons to -82 C in its coldest nights; the Curiosity rover there measures about 2 and -88.
 * **Air freezes out** (`Climate.Least`): it gets no colder than where the air itself begins to lie down as ice: Mars's winter poles stay at some -126 C.
+* **Heat from within** (`PlanetDef.Tides`, new worlds: `PlanetDef.Rules` 7): a moon its planet's tides knead is warmed by them, measured by Io's 2.24 W/m2. It shows where the sun is weak: a moon of a dim
+  star at -178 C, by the light alone -236. Io gains 6 C, Europa 1.
+* **Sea ice as thick as the cold makes it** (terrain version 8, `PlanetTerrain.iceDeep`): on a sea frozen all over the ice grows until what comes up from within just gets through it (567 W/m x ln(273 K / the
+  temperature on top) / heat flow, heights scaled as everywhere): 59 blocks over 660 m of water on that moon; without tides such a sea is frozen to the bottom. Where any sea is open, as on Earth, a block, as before.
 * **Heat close by** (`HeatNear`): lava, magma, a burning furnace or generator within 10 m, by its temperature and how much of it one sees, with walls in between stopping it: FEELS LIKE 139 C
   (LAVA) 5 m from a pool of 3 x 3 m. Nothing hurts yet.
 * Rooms on a planet are as warm as it is outside them. Pressures and what machines make still go by the planet's mean temperature.

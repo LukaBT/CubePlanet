@@ -67,14 +67,14 @@ public static class ChunkGenerator
         for (int z = 0; z < CS; z++)
             for (int x = 0; x < CS; x++)
             {
-                int i = x + CS * z; double hi = c.h[i], rsi = c.rs[i], rni = c.rn[i]; int top = c.t[i], fill = c.f[i], fd = c.fd[i]; bool ice = c.ice[i] != 0;
+                int i = x + CS * z; double hi = c.h[i], rsi = c.rs[i], rni = c.rn[i]; int top = c.t[i], fill = c.f[i], fd = c.fd[i]; int ice = c.ice[i];
                 double minS = hi < 3 ? 3 : 1.2; bool lowCoast = hi < 16;
                 for (int y = 0; y < CS; y++)
                 {
                     double r = r0 + y + .5, s = R + hi - r, rel = r - R; int id;
                     if (s <= 0)
                     {   // sea, river, air: never caves; above the sea and the river surface only air remains in this column
-                        id = rel < 0 ? (ice && rel > -1 ? Ice : SeaId) : rel < rsi ? SeaId : 0; if (id != 0) { d[x + CS * (z + CS * y)] = (ushort)id; continue; }
+                        id = rel < 0 ? (rel > -ice ? rel > -1 ? Ice : PackedIce : SeaId) : rel < rsi ? SeaId : 0; if (id != 0) { d[x + CS * (z + CS * y)] = (ushort)id; continue; }
                         if (rel >= 0) break;
                         continue;
                     }

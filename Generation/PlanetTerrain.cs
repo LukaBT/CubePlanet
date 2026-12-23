@@ -14,6 +14,9 @@ public static class PlanetTerrain
     // moons: how lumpy, the mean radius, its axes and great hollows; kneaded into volcanoes; a skin of ice, how dirty, cracked
     static bool moon, hot, icy; static double lump, mid, axA, axB, axC, dirt, cracks; static (V3 at, double r, double deep)[] pits = Array.Empty<(V3, double, double)>();
     // terrain version 4: the ground follows what the body is made of (Composition); seas of methane; the cold at which carbon dioxide and nitrogen lie frozen (K)
+    /// <summary>How thick a frozen sea's ice is, in blocks for each e-fold it is colder on top than where it melts: ice lets 567 W/m ln(T under / T over) through, and that is what comes up from
+    /// within (<see cref="PlanetDef.Within"/>). Only where the sea is frozen all over: open water anywhere carries its warmth under the ice (a block thick then, as before version 8).</summary>
+    static double iceDeep;
     static bool follow, haze; static Composition.CrustKind crust; static double dryIce; const double Nitrogen = 42;
     /// <summary>Is there water (or methane) to make rivers and lakes of?</summary>
     public static bool Wet => sea && (look == PlanetLook.Temperate || haze) && !plain; static bool plain;
@@ -29,6 +32,7 @@ public static class PlanetTerrain
         follow = World.TerrainV >= 4; haze = follow && p.Lakes > 0; crust = Composition.Of(p).Kind; { var air = Atmosphere.Of(p); dryIce = air.Bar > 1e-4 ? Frost.DryIceAt(Math.Max(1e-9, air.Bar * air.Make[Substance.CO2])) : 80; if (air.Bar > 1e-4 && air.Make[Substance.CO2] <= 0) dryIce = 0; }
         P = p; look = p.Look; sea = p.Sea > 0 || haze; life = p.Life; plates = p.Plates; double v = p.High; hm = Math.Max(24, p.Mountains * v); hv = p.Volcanoes * v; abyss = Math.Max(20, 4300 * v * Math.Clamp(Math.Sqrt(Math.Max(p.Water, .2)), .5, 2.5)); shelf = Math.Max(5, 140 * v); landH = hm * .085; rel = hm / 1920; small = Math.Min(1, R / 60000);
         mean = p.Temp - 273.15; spread = p.Spread; lapse = 6.5 / 1000 * Math.Min(1.4, p.Gravity / PlanetBody.G0) / v; craters = p.Craters; ridgeL = Math.Max(260, hm * 2.8); Plates.Make(p.Seed, plates); Rivers.Clear(); cones = Array.Empty<Cone>(); coneAt = null;
+        iceDeep = World.TerrainV >= 8 && p.Sea > 0 ? 567 / p.Within * v * M.Sm(-11, -25, p.Temp - 273.15 + p.Spread * .25) : 0;
         moon = p.Small; lump = p.Lump; hot = moon && p.Volcanic && look != PlanetLook.Lava; icy = moon && (p.Kind == PlanetKind.Ice || p.Temp < 180 && p.Kneaded is > .02 and <= .3); cracks = icy && (p.Kneaded > .02 || p.Cracked) ? 1 : 0; pits = Array.Empty<(V3, double, double)>(); Vents = Array.Empty<V3>(); ventAt = null; blows = World.TerrainV >= 6 ? p.Vents : GeyserKind.None; if (blows != GeyserKind.None) Mouths(p);
         if (moon) { hm = Math.Max(6, p.Mountains * v); abyss = Math.Min(abyss, hm * .5); rel = Math.Max(hm, 24) / 1920; dirt = new Random(p.Seed ^ 0xD127).NextDouble() * .6 - (cracks > 0 ? .5 : .3); }
         if (lump > 0) { Lumps(p); return; }
@@ -233,7 +237,7 @@ public static class PlanetTerrain
     /// <summary>Planets with seas.</summary>
     static void Living(V3 u, double x, double y, double z, double lw, ref double H, double T, ref Lay g)
     {
-        double wet = Rain(u, H, g.l, lw), spot = Fb(x, y, z, 26, 2, 32, lw); gI = T < -11 ? 1 : 0; bool river = !double.IsNaN(Rivers.Level);
+        double wet = Rain(u, H, g.l, lw), spot = Fb(x, y, z, 26, 2, 32, lw); gI = T < -11 ? 1 + (iceDeep > 0 ? (int)Math.Clamp(iceDeep * Math.Log(273.15 / Math.Max(20, T + 273.15)), 0, 30000) : 0) : 0; bool river = !double.IsNaN(Rivers.Level);
         if (g.cone > .3 && H > 0 && (g.crater > 0 || g.calm < 2 && g.cone > .55))
         {
             gB = 30; gFD = 8; gF = Basalt; if (g.crater > 1) gT = Lava; else if (g.crater > 0) gT = Obsidian; else if (T < -6 && g.steep < 1.1) { gT = Snow; gFD = 2; } else gT = g.cone > .8 || Fb(x, y, z, 30, 2, 33, lw) > .05 ? Basalt : VolcanicAsh; return;
@@ -242,7 +246,7 @@ public static class PlanetTerrain
         {   // the sea's floor, a river's bed
             double dep = river ? Rivers.Level - H : -H; gFD = 2; gF = Sand;
             if (river) { gB = 0; gT = dep < 2 && spot > 0 || g.uplift > .2 ? Gravel : Sand; gF = gT; return; }
-            if (gI == 1) { gB = 23; gT = dep < 12 ? Gravel : Dirt; gF = gT; return; }
+            if (gI > 0) { gB = 23; gT = dep < 12 ? Gravel : Dirt; gF = gT; return; }
             if (dep > 60) { gB = 24; gT = spot > .38 ? Clay : dep > abyss * .75 ? Gravel : Dirt; gF = Dirt; return; }
             if (g.l > .0) { gB = 0; gT = dep < 5 ? Sand : Gravel; return; }
             if (T > 22) { bool reef = dep > 2.2 && dep < 20 && Fb(x, y, z, 110, 2, 42, lw) > .06; gB = life && reef ? 21 : 31; gT = dep < 12 ? spot > .5 ? Clay : CoralSand : dep < 22 ? Sand : Gravel; return; }

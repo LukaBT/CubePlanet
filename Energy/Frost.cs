@@ -27,7 +27,7 @@ public static class Frost
         Array.Clear(Is); foreach (int i in new[] { DryIce, NitrogenIce, MethaneIce, SulphurFrost }) if (i > 0) Is[i] = true; methane = LiquidMethane;
     }
     /// <summary>At what temperature a block of such an ice goes under so much pressure (K).</summary>
-    public static double GoesAt(int id, double bar) => id == DryIce ? DryIceAt(bar) : id == NitrogenIce ? bar > .125 ? 63.2 : 3180 / 4.4 / (16.32 - Math.Log(Math.Max(bar, 1e-6))) : id == MethaneIce ? bar > .117 ? 90.7 : 70 : id == SulphurFrost ? 200 : 1e9;
+    public static double GoesAt(int id, double bar) => id == DryIce ? DryIceAt(bar) : id == NitrogenIce ? bar > .125 ? 63.2 : 830 / (11.06 - Math.Log(Math.Max(bar, 1e-6))) /* (Pluto: 37 K at a hundred-thousandth of a bar) */ : id == MethaneIce ? bar > .117 ? 90.7 : 70 : id == SulphurFrost ? 200 : 1e9;
 
     /// <summary>Does this liquid boil away at p, open to the sky (Climate, looked up once in a while for a place)?</summary>
     public static bool Boils(int liquid, V3 p)

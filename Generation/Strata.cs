@@ -18,7 +18,7 @@ public static class Strata
     public static int BaseBlk(Col c, int i, double r, int salt = 0)
     {
         double s = R + c.h[i] - r; gS = 0;
-        if (s <= 0) { double rel = r - R; return rel < 0 ? (c.ice[i] != 0 && rel > -1 ? Ice : SeaId) : rel < c.rs[i] ? SeaId : 0; } // sea, river, air
+        if (s <= 0) { double rel = r - R; return rel < 0 ? (rel > -c.ice[i] ? rel > -1 ? Ice : PackedIce : SeaId) : rel < c.rs[i] ? SeaId : 0; } // sea, river, air
         gS = s;
         if (s <= 1) return c.t[i];
         if (s <= 1 + c.fd[i]) { int q = c.f[i]; return q == FillBands ? BANDS[(((int)Math.Floor(r - R) % 24) + 24) % 24] : q; }

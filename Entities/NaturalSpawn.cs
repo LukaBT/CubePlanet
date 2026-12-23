@@ -7,6 +7,7 @@ namespace CubePlanet;
 /// within 128 blocks, or when that type already has max_near animals within 64 blocks; a group of min..max then appears around the spot.
 /// Wild animals (spawned here, number "natural") are not kept for ever, like Minecraft's mobs: farther than 128 blocks from the player they
 /// go away, and more than 24 within 128 blocks are thinned where the player does not see them. Animals placed with a spawner always stay.
+/// Where there is too little oxygen to breathe none appear, whatever the biome, and wild ones that are there go (penguins and polar bears lived on a frozen moon in nitrogen).
 /// So the animals around you stay about 24 however long you play (every animal costs physics and drawing each frame).
 /// </summary>
 public static class NaturalSpawn
@@ -21,10 +22,17 @@ public static class NaturalSpawn
         if (Settings.SET.animals < .5 || !World.Started || World.Void) return;
         t += dt; if (t < Interval && !FirstThin) return; t = 0;
         V3 c = PlayerPhysics.P.on ? PlayerPhysics.P.p : new V3(C.x, C.y, C.z);
-        Thin(c, FirstThin); FirstThin = false;
+        Thin(c, FirstThin); FirstThin = false; if (!Breathes(Atmosphere.Outside(c.Len))) { Choke(); return; }
         TrySpawnNear(c, Entities.Rng);
     }
 
+    static bool Breathes(Atmosphere.Air a) => a.O2Bar >= Breathing.NoO2;
+    /// <summary>Wild animals that stand in air they can't breathe go (one taken along into a room with air stays). Returns how many.</summary>
+    public static int Choke()
+    {
+        int gone = 0; foreach (var e in Entities.All) if (!e.Removed && e.Def.Behavior == "animal" && e.Num("natural") > 0 && BlockPos.TryAt(e.Pos.X, e.Pos.Y, e.Pos.Z, out var p) && !Breathes(Atmosphere.At(p))) { e.Removed = true; gone++; }
+        return gone;
+    }
     /// <summary>Wild animals farther than <see cref="NearRadius"/> go away; over <see cref="MaxNear"/> within it, the farthest ones out of
     /// sight go (never one within 32 blocks in front of the camera). Returns how many went.</summary>
     public static int Thin(V3 centre, bool evenSeen = false)
@@ -64,7 +72,7 @@ public static class NaturalSpawn
     /// <summary>Spawns at the column along unit direction dir (searched from 40 blocks above radius r downward), if the spot suits an animal.</summary>
     public static List<Entity> SpawnAt(V3 dir, double r, Random rng, string onlyBiome = null)
     {
-        var made = new List<Entity>();
+        var made = new List<Entity>(); if (!Breathes(Atmosphere.Outside(r))) return made;
         if (!Surface(dir, r, out var cell, out string on)) return made;
         TerrainGen.Terrain(dir.X, dir.Y, dir.Z, 0); string biome = TerrainGen.BNM[TerrainGen.gB];
         if (onlyBiome != null && biome != onlyBiome) return made;

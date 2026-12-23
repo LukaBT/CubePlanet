@@ -70,7 +70,7 @@ public sealed record PlanetDef
     /// <see cref="RadiusE"/>), 3 since ground follows what a body is made of (terrain version 4): bright ice throws sunlight back, cold worlds are as warm at their poles as their
     /// equators, methane lies in lakes; 4 since its ores follow too (terrain version 5, OreRules); 5 since there are carbon and iron planets, dwarf planets, asteroids and comets, and geysers
     /// (terrain version 6); 6 since there is uranium ore (terrain version 7).</summary>
-    public const int RulesNow = 6;
+    public const int RulesNow = 7;
     public int Rules { get; init; } = RulesNow;
 
     // ---------- what follows
@@ -117,7 +117,13 @@ public sealed record PlanetDef
     /// shoreline": Mercury 13 and the Moon 19 lost theirs, Mars 0.4, Venus 0.1 and Titan 0.1 did not).</summary>
     public bool Holds => !NoGround && Sunlight / EarthSun / Math.Pow(Escape / 5, 4) < 3;
     static double Bare(double sun, double albedo) => Math.Pow(sun * (1 - albedo) / (4 * 5.670374e-8), .25);
-    double Warm(double albedo, double bar, double k) => Bare(Sunlight, albedo) + 34 * k * Math.Sqrt(bar);
+    /// <summary>Heat that comes up out of its ground (W/m^2): what its planet's tides knead into a moon (Io's 2.24 is measured), and, of rock as old as Earth's (.087), by how much of it lies under
+    /// each square metre. The first warms its surface where the sun is weak (since rules 7: a moon of a dim star at -236 C had a sea kept liquid by it).</summary>
+    public double Tides => Rules >= 7 ? 2.24 * Kneaded : 0;
+    public double Within => Tides + .087 * Mass / (RadiusE * RadiusE) * (Kind == PlanetKind.Ice ? .5 : 1);
+    /// <summary>How warm sunlight and that heat keep bare ground which throws back so much of the light (K).</summary>
+    double Lit(double albedo) => Tides > 0 ? Math.Pow(Math.Pow(Bare(Sunlight, albedo), 4) + Tides / 5.670374e-8, .25) : Bare(Sunlight, albedo);
+    double Warm(double albedo, double bar, double k) => Lit(albedo) + 34 * k * Math.Sqrt(bar);
     bool Wet => Holds && Water > .02 && Air > .02;
     /// <summary>Water and sunlight enough that the seas boil off, and with them in the air ever more: what became of Venus.</summary>
     bool Runaway => Wet && Warm(.306, Air, 1) > 273 + 55;
@@ -127,19 +133,19 @@ public sealed record PlanetDef
     {
         get
         {
-            if (NoGround) return PlanetLook.Gas; if (Bare(Sunlight, .12) > 1000) return PlanetLook.Lava; if (Bar < 1e-4) return PlanetLook.Barren;
+            if (NoGround) return PlanetLook.Gas; if (Lit(.12) > 1000) return PlanetLook.Lava; if (Bar < 1e-4) return PlanetLook.Barren;
             if (Runaway || Bar > 20) return PlanetLook.Hothouse; if (!Wet) return Kind == PlanetKind.Ice ? PlanetLook.Frozen : PlanetLook.Desert; return Warm(.306, Air, 1) < 273 - 8 ? PlanetLook.Frozen : PlanetLook.Temperate;
         }
     }
     /// <summary>The version of the ground a new world on it gets: 3 (Generation/PlanetTerrain) before the ground followed what a body is made of, 4 then, 5 since its ores do (OreRules), 6 since there are geysers and small bodies that are no moons.</summary>
-    public int Terrain => Rules >= 6 ? 7 : Rules == 5 ? 6 : Rules == 4 ? 5 : Rules == 3 ? 4 : 3;
+    public int Terrain => Rules >= 7 ? 8 : Rules == 6 ? 7 : Rules == 5 ? 6 : Rules == 4 ? 5 : Rules == 3 ? 4 : 3;
     double Cold => Distance / Math.Sqrt(Math.Max(Star.Light, 1e-9));
     /// <summary>A skin of ice: how much sunlight it throws back (0: no such skin). Ever new ice is bright (Europa), fresh frost brighter (Triton), old ice dark with dust (Callisto).</summary>
     double Bright => Rules < 3 || !(Kind == PlanetKind.Ice || IsMoon && Kneaded is > .02 and <= .3 && Bare(Sunlight, .12) < 180) || Comet ? 0 : Kneaded > .02 || Cracked ? .6 : Cold > 20 ? .7 : .35;
     /// <summary>How much of it lies under liquid methane (0: none): where the air is thick and cold enough for it, as on Titan.</summary>
     public double Lakes { get { if (Rules < 3 || NoGround || Bar is < .12 or > 8 || Sea > 0 || !IsMoon && Kind != PlanetKind.Ice) return 0; double t = Temp; if (t < 88 || t > Frost.BoilsAt("liquid_methane", Bar) - 2) return 0; uint h = (uint)Seed * 2654435761u; h ^= h >> 15; return .06 + .3 * Math.Pow(1 - (h % 1000) / 1000.0, 2); } }
     /// <summary>The mean temperature at its sea's level (K): sunlight less what it throws back, and what its air holds in (Earth 288, Venus 737, Mars 210).</summary>
-    public double Temp => Kind == PlanetKind.Star ? Star.Heat : Look switch { PlanetLook.Temperate => Warm(.306, Bar, 1), PlanetLook.Frozen => Rules >= 3 && !Wet && Bare(Sunlight, .12) < 150 ? Warm(.45, Bar, .35) : Warm(.45, Bar, .8), PlanetLook.Desert => Warm(.25, Bar, 1.6), PlanetLook.Hothouse => Warm(.76, Bar, 1.555), PlanetLook.Gas => Bare(Sunlight, .34), _ => Bare(Sunlight, Math.Max(.12, Bright)) };
+    public double Temp => Kind == PlanetKind.Star ? Star.Heat : Look switch { PlanetLook.Temperate => Warm(.306, Bar, 1), PlanetLook.Frozen => Rules >= 3 && !Wet && Bare(Sunlight, .12) < 150 ? Warm(.45, Bar, .35) : Warm(.45, Bar, .8), PlanetLook.Desert => Warm(.25, Bar, 1.6), PlanetLook.Hothouse => Warm(.76, Bar, 1.555), PlanetLook.Gas => Bare(Sunlight, .34), _ => Lit(Math.Max(.12, Bright)) };
     /// <summary>How much of it is sea (frozen over or not): its water over its area.</summary>
     public double Sea => Look is PlanetLook.Temperate or PlanetLook.Frozen && Wet ? Math.Min(.985, 1 - Math.Exp(-1.2379 * Water / (RadiusE * RadiusE))) : 0;
     /// <summary>Plants and animals, and the oxygen they make: a mild planet with seas that had two billion years.</summary>

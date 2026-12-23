@@ -80,8 +80,8 @@ public static class Climate
             double seen = .5 * (1 - Math.Sqrt(Math.Max(0, 1 - Math.Pow(Math.Min(1, World.R / r), 2)))), t = d.Kind == PlanetKind.Star ? 0 : d.Temp; return new(Math.Max(2.7, Math.Pow(light * sunny * .7 / (4 * Sigma) + seen * Math.Pow(t, 4), .25)), sunny > 0 ? "IN SUNLIGHT" : "IN SHADOW", 0, 0, 0, 0);
         }
         double full = Math.Pow(d.Sunlight * .88 / Sigma, .25), cold = full * Math.Clamp(.25 * Math.Pow(708 / Math.Max(1, d.Day), .25), .15, .6) * Math.Pow(Math.Max(.01, 1 - u.Y * u.Y), .125), up = World.Rock ? Math.Max(.25, M.Dot(u, Sky.SUN)) : Math.Max(0, M.Dot(u, Sky.SUN));
-        double warm = Math.Pow(Math.Pow(cold, 4) + light * .88 * up * sunny / Sigma, .25); if (over > -1) return new(Math.Max(2.7, warm), "GROUND", 0, 0, 0, 0);
-        double mean = full * .62 * Math.Pow(Math.Max(.01, 1 - u.Y * u.Y), .125), k = Math.Exp(over + 1); return new(mean + (warm - mean) * k + Inside(-over - 1), "ROCK", mean, 0, 0, -over);
+        if (d.Tides > 0) cold = Math.Pow(Math.Pow(cold, 4) + d.Tides / Sigma, .25); double warm = Math.Pow(Math.Pow(cold, 4) + light * .88 * up * sunny / Sigma, .25); if (over > -1) return new(Math.Max(2.7, warm), "GROUND", 0, 0, 0, 0);
+        double mean = Math.Pow(Math.Pow(full * .62 * Math.Pow(Math.Max(.01, 1 - u.Y * u.Y), .125), 4) + d.Tides / Sigma, .25), k = Math.Exp(over + 1); return new(mean + (warm - mean) * k + Inside(-over - 1), "ROCK", mean, 0, 0, -over);
     }
 
     /// <summary>The time of year at a latitude (u's), by name; null: there is none to speak of.</summary>
