@@ -147,6 +147,7 @@ public static class Program
         if (Array.IndexOf(args, "--dxshaders") >= 0) { Environment.ExitCode = DxProbe.Run(); return; } // headless: every shader through the Direct3D 11 path
         { int ip = Array.IndexOf(args, "--planet"); if (ip >= 0 && ip + 1 < args.Length) { PlanetArg = Universe.Find(args[ip + 1], out string why); if (PlanetArg == null) { Console.WriteLine("--planet: " + why); Environment.ExitCode = 1; return; } UI.planetStr = args[ip + 1]; } }
         { int ip = Array.IndexOf(args, "--planets"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.List(args[ip + 1]); return; } }
+        { int ip = Array.IndexOf(args, "--hunt"); if (ip >= 0 && ip + 2 < args.Length) { Environment.ExitCode = PlanetMap.Hunt(int.Parse(args[ip + 1]), long.Parse(args[ip + 2])); return; } }
         { int ip = Array.IndexOf(args, "--starcount"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Kinds(int.Parse(args[ip + 1]), ip + 2 < args.Length ? long.Parse(args[ip + 2]) : 2000000); return; } }
         { int ip = Array.IndexOf(args, "--starsnear"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Stars(args[ip + 1]); return; } }
         { int ip = Array.IndexOf(args, "--findearth"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Twin(int.Parse(args[ip + 1])); return; } }

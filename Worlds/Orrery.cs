@@ -116,6 +116,11 @@ public static class Orrery
     {
         double e = d.Oval; var (a, r) = Round(2 * Math.PI * hours / d.YearHours + start, e); a += Math.PI - Round(Math.PI / 2 - e, e).angle; r *= d.Distance * AU; return Path(r * Math.Cos(a), r * Math.Sin(a), r * Math.Sin(a - start) * Math.Sin(lean), tilt);
     }
+    /// <summary>How near the ways of two planets of a star come to each other (AU; the nearer one's first): they lie in one plane, their long axes nearly the same way.</summary>
+    internal static double Nearest(PlanetDef q, PlanetDef p)
+    {
+        static double Lies(PlanetDef d) => Math.PI - Round(Math.PI / 2 - d.Oval, d.Oval).angle; static double At(PlanetDef d, double w, double a) => d.Distance * (1 - d.Oval * d.Oval) / (1 + d.Oval * Math.Cos(a - w)); double wq = Lies(q), wp = Lies(p), least = 1e9; for (int i = 0; i < 72; i++) { double a = i * Math.PI / 36; least = Math.Min(least, At(p, wp, a) - At(q, wq, a)); } return least;
+    }
     static double StartOf(PlanetDef d) => new SkyBody(d, false).Start; static double planetStart;
     /// <summary>The first hour after 0 at which it is spring there: when its world begins.</summary>
     static double Equinox(PlanetDef d)

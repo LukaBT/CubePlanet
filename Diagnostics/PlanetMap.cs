@@ -48,6 +48,31 @@ public static class PlanetMap
         foreach (var ch in chunks.Values.ToList()) { var r = Mesher.Build(ch, out var wait); if (ch.cx == x >> 5) Console.WriteLine($"PLANETAT   mesh of {ch.cy - cy:+0;-0;0}: {(r?.o == null ? "none" : $"{r.o.near / 6} faces, {r.o.nearV} corners, groups {string.Join(" ", r.groups.Select((g, i) => i == 0 ? 0 : (g - r.groups[i - 1]) / 6).Skip(1))}")}; waits for {wait?.Count ?? 0}"); }
         return 0;
     }
+    /// <summary>--hunt U N: among the first N stars of a universe those with the most worlds to live on, giants with the most living moons, and the bodies that come nearest to each other.</summary>
+    public static int Hunt(int u, long n)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew(); static bool Good(PlanetDef p) => p.Life && p.Bar * .21 > Breathing.LowO2 && p.Bar < 3 && p.Temp is > 273 and < 308 && p.Gravity < 15; // (alive, air to breathe, neither freezing nor scalding)
+        static double Look(PlanetDef b, double km) => 2 * Math.Asin(Math.Min(1, b.RadiusE * PlanetDef.EarthKm / Math.Max(km, b.RadiusE * PlanetDef.EarthKm))) * 180 / Math.PI; const double AU = 149.598e6;
+        var all = Enumerable.Range(0, 7).Select(_ => new List<(double score, string say)>()).ToArray(); object key = new(); void Add(int k, double score, string say) { lock (key) { all[k].Add((score, say)); if (all[k].Count > 4000) { all[k] = all[k].OrderByDescending(q => q.score).Take(12).ToList(); } } } var worst = new double[6];
+        Parallel.For(1L, n + 1, s =>
+        {
+            var st = Universe.StarOf(u, s); if (st.Kind is StarKind.Neutron or StarKind.Hole or StarKind.Brown) return; var l = Universe.Planets(u, s).Where(p => !p.Little).ToList(); if (l.Count == 0) return; int good = 0, live = 0; string where = ""; string Star() => $"star {s} ({st.What}, {Universe.Where(u, s).Len:0} light years from star 0)";
+            for (int i = 0; i < l.Count; i++)
+            {
+                var p = l[i]; if (p.Life) live++; if (Good(p)) { good++; where += $" {p.At.Text}"; } int lm = 0, gm = 0; string mw = "";
+                if (st.Kind == StarKind.Main) { var ms = Universe.Moons(p); for (int j = 0; j < ms.Count; j++) { var m = ms[j]; if (m.Life) { live++; lm++; } if (Good(m)) { good++; gm++; mw += $" {m.At.Text} ({m.Gravity:0.0} m/s2, {m.Temp - 273.15:0} C, {m.Bar:0.0} bar, {m.Sea * 100:0} % sea)"; where += $" {m.At.Text}"; } if (m.Shape != MoonShape.Rock) { double near = Look(p, m.Round.Km * (1 - m.Round.Oval)); if (near > 45) Add(6, near, $"moon {m.At.Text} ({m.What}, {(m.Shape == MoonShape.Round ? "round" : "lumpy")}, radius {PlanetDef.Length(m.GameRadius)}): its {(p.NoGround ? "gas giant" : "planet")} {near:0} degrees wide in the sky, round in {m.Round.GameMonth / 60:0} minutes here"); }
+                        if (m.Shape == MoonShape.Round && !m.NoGround) { double ang = Look(p, m.Round.Km * (1 - m.Round.Oval)); if (m.Bar > .1 || ang > 25) Add(4, ang + (Good(m) ? 100 : 0), $"moon {m.At.Text}: its {(p.NoGround ? "gas giant" : "planet")} {ang:0} degrees wide in the sky, round in {m.Round.GameMonth / 60:0} minutes here; {m.Look}, {m.Temp - 273.15:0} C, {(m.Life ? "alive" : "dead")}"); }
+                        if (j > 0 && ms[j - 1].Shape == MoonShape.Round && m.Shape == MoonShape.Round) { double gap = m.Round.Km * (1 - m.Round.Oval) - ms[j - 1].Round.Km * (1 + ms[j - 1].Round.Oval), a1 = Look(m, gap); if (gap > 0) Add(3, a1 * ((m.Life ? 2 : 1) * (ms[j - 1].Life ? 2 : 1)), $"moons {ms[j - 1].At.Text} and {m.At.Moon}: {gap:N0} km apart at the nearest ({gap / PlanetDef.Game:N0} here); {m.At.Moon} is then {a1:0.0} degrees wide in the other's sky, {(ms[j - 1].Life ? "alive" : "dead")} and {(m.Life ? "alive" : "dead")}, {(p.NoGround ? "round a gas giant" : "")}"); } } }
+                if (!p.NoGround) { double wide = 2 * Math.Asin(Math.Min(1, st.Radius * 695700 / (p.Distance * (1 - p.Oval) * AU))) * 180 / Math.PI; if (wide > 8) Add(5, wide, $"{p.At.Text}, {Star()}: its star {wide:0} degrees wide in the sky, a year {p.GameYear / 3600:0.0} hours here; {p.Look}, {p.Temp - 273.15:0} C, {(p.Life ? "alive" : "dead")}"); }
+                if (p.Kind == PlanetKind.Gas && lm > 0) Add(1, gm * 10 + lm, $"{p.At.Text}, a gas giant of {p.Mass:0} Earths, {Star()}: {lm} living moons, {gm} with air to breathe:{mw}");
+                if (i > 0 && !l[i - 1].NoGround && !p.NoGround) { var q = l[i - 1]; double gap = p.Distance / q.Distance > 1.75 ? 0 : Orrery.Nearest(q, p) * AU, ang = gap > 0 ? Look(p, gap) : 0; if (ang > .05) Add(2, ang * (Good(p) ? 2 : 1) * (Good(q) ? 2 : 1), $"planets {q.At.Text} and {p.At.Planet}, {Star()}: {gap / 1e6:0.00} million km apart at the nearest ({gap / PlanetDef.Game / 1000:0} thousand here), years of {q.YearHours / 24:0.0} and {p.YearHours / 24:0.0} days; the outer is then {ang:0.00} degrees wide in the sky (the Moon: 0.5); {(Good(q) ? "GOOD" : q.Look)} and {(Good(p) ? "GOOD" : p.Look)}"); }
+            }
+            if (good >= 2) Add(0, good * 10 + live, $"{Star()}: {good} worlds with air to breathe, {live} alive in all:{where}");
+        });
+        string[] heads = { "THE MOST WORLDS TO LIVE ON", "GAS GIANTS WITH LIVING MOONS", "PLANETS THAT PASS NEAREST", "MOONS THAT PASS NEAREST", "THE BIGGEST PLANET IN A MOON'S SKY", "PLANETS CLOSEST TO THEIR STAR", "MOONS CLOSEST TO THEIR PLANET" };
+        for (int k = 0; k < heads.Length; k++) { Console.WriteLine($"HUNT {heads[k]} ({all[k].Count})"); foreach (var (score, say) in all[k].OrderByDescending(q => q.score).Take(6)) Console.WriteLine($"HUNT   {say}"); }
+        Console.WriteLine($"HUNT {n:N0} stars in {clock.Elapsed.TotalSeconds:0} s"); return 0;
+    }
     /// <summary>--starcount U N: of the first N stars of a universe, how many are of each kind, the biggest and the smallest, and how many planets they have.</summary>
     public static int Kinds(int u, long n)
     {
