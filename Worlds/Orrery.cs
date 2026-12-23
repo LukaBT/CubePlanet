@@ -58,6 +58,8 @@ public static class Orrery
     public static double Tilt = 23.44 * Deg;
     /// <summary>The sun as seen here: how strong (Earth: 1), how far (life-size km), its radius as an angle (as it is, as drawn), the share of it that is covered.</summary>
     public static double Strength = 1, SunKm = AU, SunAngle = .266 * Deg, SunShown = .8 * Deg, Eclipse;
+    /// <summary>A black hole's disc: from where gas can still go round it to so far out (its own radii); which way it lies in the star's axes.</summary>
+    public const double DiscFrom = 3, DiscTo = 16; static readonly V3 DiscAxis = M.Nrm(new V3(.24, .95, .12));
     /// <summary>What covers it; the body that throws the most light on the night here.</summary>
     public static SkyBody Before, Lamp;
     /// <summary>The sun's light as an eye used to it sees it (Earth's: 1, 1, 1): its colour, and a weak sun less weak than it is.</summary>
@@ -176,7 +178,7 @@ public static class Orrery
     public static void Step(V3 cam)
     {
         eye = cam; Season(); double hours = Hours; V3 hp = star ? new V3() : Helio(planet, hours, planetStart, 0), see = cam * (own.Scale / 1000), sun = star ? new V3() : Sky.SUN * SunKm;
-        Strength = planet.Star.Light * Math.Pow(AU / SunKm, 2); SunBright = Math.Clamp(Math.Pow(Strength, .3), .2, 1.4); SunAngle = Math.Asin(Math.Min(1, planet.Star.Radius * 695700 / SunKm)); SunShown = Shown(SunAngle);
+        Strength = planet.Star.Light * Math.Pow(AU / SunKm, 2); SunBright = Math.Clamp(Math.Pow(Strength, .3), .2, 1.4); if (planet.Star.Kind >= StarKind.White && Strength < 1e-4) SunBright = .2 * Math.Pow(Strength / 1e-4, .3); /* (a dead star's day is a night) */ SunAngle = Math.Asin(Math.Min(1, planet.Star.Radius * (planet.Star.Fed > 0 ? DiscTo : 1) * 695700 / SunKm)); /* (of a black hole one sees its disc) */ SunShown = Shown(SunAngle);
         V3 from0 = me != null ? MoonQ(me, hours) : new V3(); double planetR = planet.RadiusE * PlanetDef.EarthKm; V3 sunQ = star ? new V3() : M.Nrm(hp * -1);
         foreach (var b in Bodies)
         {
@@ -269,7 +271,11 @@ public static class Orrery
             else if (World.Planet.IsMoon && air.T < 150) { blue = new(.42, .24, .07); pale = new(.8, .52, .2); dusk = new(.9, .4, .12); amb = new(.65, .45, .22); limb = new(.9, .55, .25); }
         }
         if (Atmosphere.Airless) amb = new(.085, .085, .09); // (shadows are lit by the ground alone)
-        V(0, SunColour * (SunBright * open), 2 * Math.Sin(SunShown / 2)); V(4, blue, Math.Min(Bodies.Count, Most)); V(16, amb, 0); V(20, SunColour, open); V(24, limb, 0);
+        // round a black hole the light goes in curves (sky.frag, hole): the way to it and how far it is, its disc; or a pulsar's beams
+        var core = planet.Star; double rs = core.Radius * 695700, away = SunKm / rs; bool lens = core.Kind == StarKind.Hole && away < 20000; V(360, new V3(), 0); V(364, new V3(0, 1, 0), 0); V(368, new V3(0, 0, core.Kind switch { StarKind.Giant or StarKind.Super => .5, StarKind.White or StarKind.Neutron => 0, _ => 5 }), 0); // (z: how small the cells are that boil on it)
+        if (lens) { V(360, Sky.SUN, away); V(364, star ? DiscAxis : FromStars(DiscAxis), DiscFrom); V(368, new V3(DiscTo, core.Fed > 0 ? 1 : 0, 0), 0); }
+        else if (core.Pulse > 0 && SunAngle > 2e-6) { double turns = Environment.TickCount64 / 1000.0 / Math.Max(core.Pulse, 1.5) * 2 * Math.PI, lean = .5; V3 ax = new(Math.Sin(lean) * Math.Cos(turns), Math.Cos(lean), Math.Sin(lean) * Math.Sin(turns)); V(360, ax, -Math.Clamp(3e7 / SunKm, .02, 2.5)); } // (slower than it is: no eye should be flashed at)
+        V(0, SunColour * (SunBright * open), lens ? 1e-7 : 2 * Math.Sin(SunShown / 2)); V(4, blue, Math.Min(Bodies.Count, Most)); V(16, amb, 0); V(20, SunColour, open); V(24, limb, 0);
         double lamp = Lamp == null ? 0 : Math.Min(2.5, Math.Pow(Lamp.Shine, .35)); V(28, Lamp?.Dir ?? new V3(0, 1, 0), Lamp == null || Lamp.Shine < 1e-3 ? 0 : Lamp.Shown); V(32, new V3(.12, .16, .3) * (Lamp == null || Lamp.Shine < 1e-3 ? 0 : lamp), 0);
         V(36, AX, 0); V(40, AY, 0); V(44, AZ, 0); // (the stars stand still in Q)
         // the sixteen that are most to see: discs, then the brightest points, the farther first as they are

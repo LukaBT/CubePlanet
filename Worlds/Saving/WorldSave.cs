@@ -196,6 +196,7 @@ public static class WorldSave
     /// <summary>Do the bodies of a save turn (<see cref="Turning"/>)? Every world of it does as the one it began on.</summary>
     public static bool TurnsOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (bool?)j?["turns"] ?? false; }
     /// <summary>How fast going through air heats ships in this world (Reentry.Mult; none written: a world from before, no heat).</summary>
+    public static int StarsOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (int?)j?["stars"] ?? 1; } // (the rules its universe's stars are made by: Universe.Rules)
     public static double HeatOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (double?)j?["heat"] ?? 0; }
     public static double EnergyOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (double?)j?["energy"] ?? 0; }
     public static int TerrainOf(JsonNode j) => j["terrain"] is { } t ? (int)t : 1;
@@ -209,7 +210,7 @@ public static class WorldSave
         var items = new JsonObject(); foreach (var i in GameAssets.ItemReg.All) items[i.FullName] = i.Id;
         return new JsonObject
         {
-            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["energy"] = EnergyRules.Real ? EnergyRules.Mult : null, ["heat"] = Reentry.Mult > 0 ? Reentry.Mult : null, ["turns"] = Turning.On ? true : null, ["sky_ahead"] = Turning.On ? Sky.Ahead : null, ["saved"] = DateTime.Now.ToString("s"),
+            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["energy"] = EnergyRules.Real ? EnergyRules.Mult : null, ["heat"] = Reentry.Mult > 0 ? Reentry.Mult : null, ["turns"] = Turning.On ? true : null, ["stars"] = Universe.Rules > 1 ? Universe.Rules : null, ["sky_ahead"] = Turning.On ? Sky.Ahead : null, ["saved"] = DateTime.Now.ToString("s"),
             ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u) },
             ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space || P.ride != null, ["vel"] = V(Riding.WorldVel()), ["selected"] = PlayerInventory.Selected,
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of
@@ -289,7 +290,7 @@ public static class WorldSave
     public static void LoadInto(string folder, bool restorePlayer = true)
     {
         WaitPending();
-        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j); Reentry.Mult = HeatOf(j); Turning.On = TurnsOf(j); Sky.Ahead = (double?)j["sky_ahead"] ?? 0; if (Turning.On && restorePlayer) { Sky.Epoch = (double?)j["sky_epoch"] ?? Sky.Epoch; Sky.Day = (double?)j["sky_day"] ?? Sky.Day; } if (Turning.On) Orrery.Season(false); else Turning.Set(new V3(), false); // (the clock first: how the world turns)
+        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j); Reentry.Mult = HeatOf(j); Turning.On = TurnsOf(j); Universe.Rules = StarsOf(j); Sky.Ahead = (double?)j["sky_ahead"] ?? 0; if (Turning.On && restorePlayer) { Sky.Epoch = (double?)j["sky_epoch"] ?? Sky.Epoch; Sky.Day = (double?)j["sky_day"] ?? Sky.Day; } if (Turning.On) Orrery.Season(false); else Turning.Set(new V3(), false); // (the clock first: how the world turns)
         blockMap = BuildMap(j["block_ids"] as JsonObject, n => GameAssets.BlockReg.Has(n) ? GameAssets.BlockReg.Id(n) : 0);
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
         try

@@ -3,7 +3,7 @@ namespace CubePlanet;
 /// <summary>Where a body is: universe, star (<see cref="Universe.Sun"/>: the real Sun), planet (1 the innermost), moon (0: the planet itself).</summary>
 public sealed record Place(int Universe, long Star, int Planet, int Moon = 0)
 {
-    public string Text => $"{Universe}:{(Star == CubePlanet.Universe.Sun ? "sun" : Star.ToString())}:{Planet}{(Moon > 0 ? $":{Moon}" : "")}";
+    public string Text => $"{Universe}:{(Star == CubePlanet.Universe.Sun ? "sun" : Star == CubePlanet.Universe.Middle ? "middle" : Star.ToString())}:{Planet}{(Moon > 0 ? $":{Moon}" : "")}";
     /// <summary>"414:0:2", "414:sun:3:1"; null when it is none.</summary>
     public static Place Parse(string s)
     {
@@ -41,6 +41,11 @@ public sealed record Orbit(PlanetDef Planet, double Km, double Oval, double Tilt
 /// </summary>
 public static class Universe
 {
+    /// <summary>Which rules make the stars of the save one is in ("stars" in world.json; none written: 1). 1: only stars in the middle of their life, 0.12 to 4 Suns. 2 (2026-12-23): as many of every
+    /// kind as there really are (<see cref="Star"/>). A star's number means another star with each, so a world keeps the ones it was made with.</summary>
+    public static int Rules = Latest; public const int Latest = 2;
+    /// <summary>The black hole in the middle of a universe: no star of the count, asked for as "middle".</summary>
+    public const long Middle = -2;
     public const long Sun = -1, MaxStar = 1_000_000_000_000_000; public const double Cube = 10; public const int PerCube = 4;
 
     /// <summary>What a seed is asked for. Never renumber; a new use gets a new number.</summary>
@@ -67,16 +72,20 @@ public static class Universe
     }
 
     // ---------- stars: what they are, where they are
-    public static Star StarOf(int universe, long star) => star == Sun ? new(1, 4.6) : MakeStar(StarSeed(universe, star));
+    /// <summary>That in the middle: some millions of Suns, gas going round it.</summary>
+    static Star Great(int universe) { var r = new Rng(Child((uint)universe, Topic.Star, Middle), Topic.What); return new(r.Log(2.5e6, 4e7), 10, StarKind.Hole, 0, 2e6); }
+    public static Star StarOf(int universe, long star) => star == Sun ? new(1, 4.6) : star == Middle ? Great(universe) : MakeStar(StarSeed(universe, star));
     static Star MakeStar(ulong seed)
     {
+        if (Rules >= 2) { var q = new Rng(seed, Topic.What); double born = Star.BornMass(q.U()), age = Math.Max(.0005, q.U() * 10), fed = q.U(), much = q.U(); return Star.After(born, age, fed < .12 ? .01 * Math.Pow(3000, much) : 0); } // (one black hole in eight has something to eat: a star close by)
         var r = new Rng(seed, Topic.What); double m = Math.Clamp(Math.Exp(-.55 + .62 * r.N()), .12, 4); var one = new Star(m, 1); return one with { Age = r.In(.1, .92) * Math.Min(one.Life, 12) };
     }
     /// <summary>"0", "17", "sun".</summary>
-    public static bool StarNumber(string s, out long star) { if (s.Equals("sun", StringComparison.OrdinalIgnoreCase)) { star = Sun; return true; } return long.TryParse(s, out star) && star is >= 0 and <= MaxStar; }
+    public static bool StarNumber(string s, out long star) { if (s.Equals("sun", StringComparison.OrdinalIgnoreCase)) { star = Sun; return true; } if (Rules >= 2 && s.Equals("middle", StringComparison.OrdinalIgnoreCase)) { star = Middle; return true; } return long.TryParse(s, out star) && star is >= 0 and <= MaxStar; }
     /// <summary>Where a star is, in light years from star 0 (life-size). By its number, not by what it is.</summary>
     public static V3 Where(int universe, long star)
     {
+        if (star == Middle) { var q = new Rng(Child((uint)universe, Topic.Star, Middle), Topic.Where); double a = q.In(0, 2 * Math.PI); return new(Math.Cos(a) * 26000, q.In(-60, 60), Math.Sin(a) * 26000); } // (as far off as from the Sun)
         if (star <= 0) return new(); var (x, y, z) = CubeOf(star / PerCube); var r = new Rng(Number(universe, star), Topic.Where); return new((x - .5 + r.U()) * Cube, (y - .5 + r.U()) * Cube, (z - .5 + r.U()) * Cube);
     }
     /// <summary>The stars within so many light years of a place, the nearest first.</summary>
@@ -86,6 +95,23 @@ public static class Universe
         for (int x = C(at.X - ly); x <= C(at.X + ly); x++) for (int y = C(at.Y - ly); y <= C(at.Y + ly); y++) for (int z = C(at.Z - ly); z <= C(at.Z + ly); z++)
                     for (int k = 0; k < PerCube; k++) { long n = CubeNumber(x, y, z) * PerCube + k; double d = (Where(universe, n) - at).Len; if (d <= ly) l.Add((n, d)); }
         l.Sort((a, b) => a.ly.CompareTo(b.ly)); return l;
+    }
+    /// <summary>The star of a kind nearest to a place: cube after cube outward, on all cores (a supergiant is one in a million and a half). -1: none within some 1,500 light years.</summary>
+    public static (long star, double ly) Nearest(int universe, V3 at, long but, Func<Star, bool> of, CancellationToken stop = default)
+    {
+        static int C(double v) => (int)Math.Floor(v / Cube + .5); int cx = C(at.X), cy = C(at.Y), cz = C(at.Z); (long star, double ly) best = (-1, 1e9); object key = new();
+        for (int h = 0; h <= 150 && (h - 1) * Cube < best.ly; h++)
+        {
+            int H = h; Parallel.For(-h, h + 1, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, x =>
+            {
+                for (int y = -H; y <= H && !stop.IsCancellationRequested; y++) for (int z = -H; z <= H; z += Math.Abs(x) == H || Math.Abs(y) == H || H == 0 ? 1 : 2 * H)
+                        for (int k = 0; k < PerCube; k++)
+                        {
+                            long n = CubeNumber(cx + x, cy + y, cz + z) * PerCube + k; if (n <= 0 || n > MaxStar || n == but || !of(MakeStar(Number(universe, n)))) continue; double d = (Where(universe, n) - at).Len; lock (key) if (d < best.ly) best = (n, d);
+                        }
+            }); if (stop.IsCancellationRequested) return (-1, 0);
+        }
+        return best;
     }
     /// <summary>The cubes of space in order: the one in the middle, then shell after shell round it. In the shell h cubes out (n = 2h + 1 wide): its two
     /// sides across x, then for each x between them the ring round it.</summary>
@@ -106,9 +132,27 @@ public static class Universe
 
     // ---------- planets
     /// <summary>The planets of a star (1 is the innermost); after them its dwarf planets, asteroids and comets (<see cref="PlanetDef.Little"/>).</summary>
-    public static List<PlanetDef> Planets(int universe, long star) => star == Sun ? SunPlanets.Select((p, i) => p with { At = new(universe, Sun, i + 1), Seed = SunSeed(universe, i + 1) }).ToList() : Family(StarSeed(universe, star), universe, star);
+    public static List<PlanetDef> Planets(int universe, long star) => star == Sun ? SunPlanets.Select((p, i) => p with { At = new(universe, Sun, i + 1), Seed = SunSeed(universe, i + 1) }).ToList() : star == Middle ? new() : Family(StarSeed(universe, star), universe, star);
+    /// <summary>The planets of any star (rules 2): made as they were when it was young, then what its life did to them. Heavy stars blow the dust away before there are many, brown dwarfs have little of
+    /// it. A giant swallows those near it and roasts the rest. A white dwarf's, those left, went outward as it lost its mass, and freeze. Nothing stays round a star that exploded: a few neutron stars and
+    /// black holes made new ones of what fell back.</summary>
+    static List<PlanetDef> FamilyOf(ulong seed, int universe, long star, bool all)
+    {
+        var l = new List<PlanetDef>(); var st = MakeStar(seed); double born = st.Born > 0 ? st.Born : st.Mass, lit = st.Hearth; var young = new Star(Math.Max(born, .013), Math.Min(st.Age, 1)); var r = new Rng(seed, Topic.Orbits); double u = r.U() * r.U(), v = r.U(), near = r.In(.18, .55);
+        bool blown = st.Kind is StarKind.Neutron or StarKind.Hole; int n = blown ? (v < (st.Kind == StarKind.Hole ? .3 : .05) ? 1 + (int)(u * 4) : 0) : born < .08 ? (int)(u * 7) : born > 8 ? (v < .2 ? 1 : 0) : born > 3 ? (int)(u * 5) : 2 + (int)(u * 10) + (v < .5 ? 1 : 0);
+        double a = near * Math.Sqrt(born); if (blown) { a = st.Kind == StarKind.Hole ? r.Log(3, 30) : r.In(.15, .5); lit = a * 3; } // (dry stones, of what fell back)
+        for (int i = 1; i <= n; i++)
+        {
+            var p = MakePlanet(Child(seed, Topic.Planet, i), new(universe, star, i), young, a, lit); if (p.Kind == PlanetKind.Gas) p = p with { Mass = Math.Max(12, Math.Min(p.Mass, .03 * born * 332946)) }; a *= r.In(1.4, 2.1); // (a giant is a small part of what its star is)
+            if (blown) { p = p with { Kind = PlanetKind.Rock, Mass = Math.Min(p.Kind == PlanetKind.Gas ? 3 : p.Mass, 4), Water = 0, Air = 0 }; lit = a * 3; } l.Add(p with { Star = st });
+        }
+        if (all && !blown) { Rare(l, seed, lit); Little(l, seed, universe, star, st, lit); }
+        if (st.Swallowed > 0) { l.RemoveAll(p => p.Distance * (1 - p.Oval) < st.Swallowed); if (st.Kind == StarKind.White) for (int i = 0; i < l.Count; i++) l[i] = l[i] with { Distance = l[i].Distance * born / st.Mass, Air = l[i].Distance < 4 ? 0 : l[i].Air }; }
+        for (int i = 0; i < l.Count; i++) { var at = new Place(universe, star, i + 1); l[i] = l[i] with { At = at, Name = at.Text.Replace(':', '-') }; } return l;
+    }
     static List<PlanetDef> Family(ulong seed, int universe, long star, bool all = true)
     {
+        if (Rules >= 2) return FamilyOf(seed, universe, star, all);
         var l = new List<PlanetDef>(); var st = MakeStar(seed); var r = new Rng(seed, Topic.Orbits); int n = 2 + (int)(r.U() * r.U() * 10) + (r.U() < .5 ? 1 : 0); double lit = Math.Sqrt(st.Light), a = r.In(.18, .55) * Math.Pow(st.Mass, .5);
         for (int i = 1; i <= n; i++) { l.Add(MakePlanet(Child(seed, Topic.Planet, i), new(universe, star, i), st, a, lit)); a *= r.In(1.4, 2.1); }
         if (all) { Rare(l, seed, lit); Little(l, seed, universe, star, st, lit); } return l;
@@ -126,7 +170,7 @@ public static class Universe
     /// <summary>A belt of stones or ices that never became a planet (AU).</summary>
     public readonly record struct Belt(double In, double Out, bool Icy);
     /// <summary>A star's belts: one by the snow line where a giant's pull kept the stones stirred up, if no planet is in the way; one of ice beyond the last planet.</summary>
-    public static List<Belt> Belts(int universe, long star) { if (star == Sun) return new() { new(2.1, 3.3, false), new(39, 48, true) }; ulong seed = StarSeed(universe, star); var st = MakeStar(seed); return Belts(Family(seed, universe, star, false), seed, Math.Sqrt(st.Light)); }
+    public static List<Belt> Belts(int universe, long star) { if (star == Middle) return new(); if (star == Sun) return new() { new(2.1, 3.3, false), new(39, 48, true) }; ulong seed = StarSeed(universe, star); var st = MakeStar(seed); if (Rules >= 2 && st.Kind is StarKind.Neutron or StarKind.Hole or StarKind.Super) return new(); var l = Belts(Family(seed, universe, star, false), seed, st.Hearth); l.RemoveAll(b => b.In < st.Swallowed); return l; }
     static List<Belt> Belts(List<PlanetDef> l, ulong seed, double lit)
     {
         var res = new List<Belt>(); var r = new Rng(seed, Topic.Belt); bool inner = r.U() < .65, outer = r.U() < .75; for (int i = 0; i < 6; i++) { double a = r.In(2, 3.7) * lit; if (inner && !l.Any(p => p.Distance < 8 * lit && p.Distance * (1 + p.Oval) > a / 1.28 && p.Distance * (1 - p.Oval) < a * 1.28)) { inner = false; res.Add(new(a / 1.13, a * 1.13, false)); } }
@@ -177,7 +221,7 @@ public static class Universe
     public static List<PlanetDef> Moons(PlanetDef p)
     {
         var l = new List<PlanetDef>(); if (p.At == null || p.IsMoon) return l; if (p.At.Star == Sun) return SunMoons(p); if (p.Little) return l;
-        double lit = Math.Sqrt(p.Star.Light), rp = p.RadiusE * PlanetDef.EarthKm, hill = p.Distance * 149.598e6 * (1 - p.Oval) * Math.Cbrt(p.Mass / (3 * p.Star.Mass * 332946)), far = .33 * hill;
+        double lit = p.Star.Hearth, rp = p.RadiusE * PlanetDef.EarthKm, hill = p.Distance * 149.598e6 * (1 - p.Oval) * Math.Cbrt(p.Mass / (3 * p.Star.Mass * 332946)), far = .33 * hill;
         bool gas = p.Kind == PlanetKind.Gas, icy = p.Distance > Snow * lit; double near = (gas ? 2.3 : 2.9) * rp;
         if (p.Distance < Locked * lit || far < near * 1.3) return l; // (one that keeps a side to its star has lost its moons to the tides)
         ulong seed = Child(StarSeed(p.At.Universe, p.At.Star), Topic.Planet, p.At.Planet); var r = new Rng(seed, Topic.Family); var f = new List<(double km, double mass, PlanetKind kind, double oval, double tilt)>();

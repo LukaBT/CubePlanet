@@ -27,6 +27,12 @@ public static partial class SelfTest
             // ---- moons too small to orbit: a loose one, alone and with a ship
             var rock = Universe.Find("414:0:3:1", out _); ok = Go(rock, false); Check(ok && World.Rock && P.space && P.p.Len > World.Moon.Far(P.p) - 2 && P.p.Len < World.Moon.Most + 20, $"alone to a loose moon: floating {P.p.Len - World.Moon.Far(P.p):0.0} m over its ground");
             ok = Go(star, false); ship = Vessels.ById(id); if (ship != null) { (x, y, z) = VesselPhysics.Get(ship).Pod.Value; P.ride = null; P.space = false; Pilot.Sit(ship, x, y, z); ok &= Go(rock, true); ship = Vessels.ById(id); } double off = ship == null ? 0 : ship.ToWorld(ship.CoM).Len; Check(ok && ship != null && Pilot.V == ship && ship.Count == blocks && ship.Vel.Len < 2 && off > World.Moon.Most + ship.BoundsRadius && off < 600, $"and with the ship, fetched from the star it was left at: {off:0} m from its middle, {ship?.Vel.Len:0.00} m/s");
+            // ---- to the black hole in a universe's middle: round it, near enough to see it, no faster than one can look
+            {
+                Universe.Rules = 2; var mid = PlanetDef.OfStar(new PlanetDef { Star = Universe.StarOf(1, Universe.Middle) }, new(1, Universe.Middle, 0)); ok = Go(mid, true); ship = Vessels.ById(id); V3 c0 = ship?.ToWorld(ship.CoM) ?? new(); e = ship == null ? default : OrbitPlan.Of(c0, Turning.Seen(ship)); double radii = c0.Len / World.R, period = 2 * Math.PI * Math.Sqrt(Math.Pow(c0.Len, 3) / PlanetBody.Mu); for (int i = 0; i < 200; i++) VesselPhysics.Tick(.1); double held = ship == null ? 9 : Math.Abs(ship.ToWorld(ship.CoM).Len / c0.Len - 1);
+                Check(ok && Orrery.AtStar && ship != null && Pilot.V == ship && ship.Count == blocks && e.Ecc < .01 && radii is > 10 and < 100 && period > 290 && held < .001 && Math.Abs(World.R - 2.9532 * mid.Star.Mass * 1000 / mid.Scale) < 2, $"with the ship to {mid.Name}: a black hole of {mid.Star.Mass / 1e6:0.0} million Suns, {World.R / 1000:N0} km of radius here; round it {radii:0} radii out, once in {period / 60:0} minutes, held to {held:0.0e0}");
+                Universe.Rules = 1;
+            }
             ok = Go(D("Earth"), false); Check(ok && World.SEEDV == 1337 && WorldSave.Current == dir && !Pilot.Seated && Over() is > -2 and < 8, "and home, to the Earth one began on");
         }
         finally

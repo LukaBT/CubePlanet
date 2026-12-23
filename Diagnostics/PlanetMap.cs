@@ -48,6 +48,18 @@ public static class PlanetMap
         foreach (var ch in chunks.Values.ToList()) { var r = Mesher.Build(ch, out var wait); if (ch.cx == x >> 5) Console.WriteLine($"PLANETAT   mesh of {ch.cy - cy:+0;-0;0}: {(r?.o == null ? "none" : $"{r.o.near / 6} faces, {r.o.nearV} corners, groups {string.Join(" ", r.groups.Select((g, i) => i == 0 ? 0 : (g - r.groups[i - 1]) / 6).Skip(1))}")}; waits for {wait?.Count ?? 0}"); }
         return 0;
     }
+    /// <summary>--starcount U N: of the first N stars of a universe, how many are of each kind, the biggest and the smallest, and how many planets they have.</summary>
+    public static int Kinds(int u, long n)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew(); var all = new System.Collections.Concurrent.ConcurrentDictionary<string, (long n, double lo, double hi, long at)>(); long planets = 0, live = 0, looked = 0;
+        Parallel.For(1L, n + 1, s =>
+        {
+            var st = Universe.StarOf(u, s); all.AddOrUpdate(st.What, (1, st.Radius, st.Radius, s), (_, o) => (o.n + 1, Math.Min(o.lo, st.Radius), Math.Max(o.hi, st.Radius), st.Radius > o.hi ? s : o.at));
+            if (s % 40 == 0) { var l = Universe.Planets(u, s); Interlocked.Add(ref planets, l.Count(p => !p.Little)); Interlocked.Add(ref live, l.Count(p => p.Life)); Interlocked.Increment(ref looked); }
+        });
+        foreach (var (k, v) in all.OrderByDescending(q => q.Value.n)) Console.WriteLine($"KINDS {k,-20} {v.n,9:N0}  1 in {(double)n / v.n:N0}  ({v.n * 100.0 / n:0.0000} %)  radius {v.lo:0.000000} to {v.hi:0.000000} Suns, the biggest star {v.at}");
+        Console.WriteLine($"KINDS {n:N0} stars in {clock.Elapsed.TotalSeconds:0.0} s; {(double)planets / looked:0.0} planets a star, one with life for {(double)looked / Math.Max(1, live):0} stars"); return 0;
+    }
     /// <summary>--planets U: the universe's home star and the six nearest to it; U:S: that star (a number, or "sun"). With their planets and moons.</summary>
     public static int List(string what)
     {
@@ -55,7 +67,7 @@ public static class PlanetMap
         var stars = p.Length > 1 ? new List<long> { one } : Universe.Near(u, new V3(), 20).Take(7).Select(q => q.star).ToList(); var home = Universe.Home(u).At;
         foreach (long s in stars)
         {
-            var st = Universe.StarOf(u, s); Console.WriteLine($"STAR {u}:{(s == Universe.Sun ? "sun" : s.ToString())}  {st.Colour}, {st.Mass:0.00} Suns, {st.Age:0.0} of {st.Life:0.0} billion years old, light {st.Light:0.000}, {st.Heat:0} K{(s > 0 ? $", {Universe.Where(u, s).Len:0.0} light years from home" : "")}"); int i = 0;
+            var st = Universe.StarOf(u, s); Console.WriteLine($"STAR {u}:{(s == Universe.Sun ? "sun" : s.ToString())}  {st.What}, {st.Mass:0.00} Suns, {st.Age:0.0} of {st.Life:0.0} billion years old, light {st.Light:0.000}, {st.Heat:0} K{(s > 0 ? $", {Universe.Where(u, s).Len:0.0} light years from home" : "")}"); int i = 0;
             foreach (var q in Universe.Planets(u, s)) { Console.WriteLine($"  {++i}  {q.Distance:0.000} AU, {(q.Mass < .001 ? q.Mass.ToString("0.0E0") : $"{q.Mass:0.000}")} Earths{(q.Plates ? ", plates" : "")}{(q.At == home ? ", HOME" : q.Life ? ", LIFE" : "")}, {q.Text}"); int k = 0; foreach (var m in Universe.Moons(q)) Console.WriteLine($"       moon {++k}  {m.Text}"); }
         }
         return 0;
@@ -65,7 +77,7 @@ public static class PlanetMap
     {
         var p = what.Split(':'); long one = 0; if (!int.TryParse(p[0], out int u) || p.Length > 1 && (!Universe.StarNumber(p[1], out one) || one < 0)) { Console.WriteLine("--stars UNIVERSE or UNIVERSE:STAR"); return 1; }
         var at = Universe.Where(u, one); Console.WriteLine($"STARS nearest to {u}:{one}, which is at {at.X:0.0}, {at.Y:0.0}, {at.Z:0.0} light years from home");
-        foreach (var (s, ly) in Universe.Near(u, at, 14).Take(20)) { var st = Universe.StarOf(u, s); var l = Universe.Planets(u, s); var live = l.Where(q => q.Life).Select(q => q.At.Text).ToList(); Console.WriteLine($"STARS   {u}:{s,-6} {ly,5:0.0} light years, {st.Colour}, {st.Mass:0.00} Suns, {l.Count} planets, {l.Sum(q => Universe.Moons(q).Count)} moons{(live.Count > 0 ? ", LIFE on " + string.Join(" and ", live) : "")}"); }
+        foreach (var (s, ly) in Universe.Near(u, at, 14).Take(20)) { var st = Universe.StarOf(u, s); var l = Universe.Planets(u, s); var live = l.Where(q => q.Life).Select(q => q.At.Text).ToList(); Console.WriteLine($"STARS   {u}:{s,-6} {ly,5:0.0} light years, {st.What}, {st.Mass:0.00} Suns, {l.Count} planets, {l.Sum(q => Universe.Moons(q).Count)} moons{(live.Count > 0 ? ", LIFE on " + string.Join(" and ", live) : "")}"); }
         return 0;
     }
     /// <summary>--findseed N: the universe whose planet sun:3 is this game's Earth of seed N, and the planet's values.</summary>

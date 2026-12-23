@@ -10,21 +10,6 @@ public enum PlanetLook { Temperate, Frozen, Desert, Hothouse, Lava, Barren, Gas 
 /// (Io), or a comet's ices while the sun is near.</summary>
 public enum GeyserKind { None, Water, Nitrogen, Sulphur, Comet }
 
-/// <summary>A star on the main sequence, from its mass (Suns) and age (billions of years).</summary>
-public sealed record Star(double Mass, double Age)
-{
-    /// <summary>Light given off by a star of mass m in the middle of its life (Suns): about m^4.</summary>
-    static double Main(double m) => m < .43 ? .23 * Math.Pow(m, 2.3) : m < 2 ? Math.Pow(m, 4) : 1.4 * Math.Pow(m, 3.5);
-    /// <summary>How long it lives (billions of years): its fuel over how fast it burns it.</summary>
-    public double Life => 10 * Mass / Main(Mass);
-    /// <summary>Light (Suns): it grows by some 60 % over its life (the Sun, 4.6 of 10 billion years old: 1).</summary>
-    public double Light => Main(Mass) * (.72 + .28 / .46 * Math.Min(1, Age / Life));
-    public double Radius => Math.Pow(Mass, Mass < 1 ? .8 : .57);
-    /// <summary>Its surface's temperature (K): what its colour follows.</summary>
-    public double Heat => 5772 * Math.Pow(Light / (Radius * Radius), .25);
-    public string Colour => Heat < 3900 ? "red" : Heat < 5200 ? "orange" : Heat < 6000 ? "yellow" : Heat < 7500 ? "white" : "blue-white";
-}
-
 /// <summary>
 /// A planet: the values that decide everything about it, in life-size units (Earths, AU, bar, hours), and what follows from them. The inputs:
 /// its star (mass, age), its orbit (distance, how oval), what it is made of (kind, iron share), its mass, how much water and air it came to
@@ -108,7 +93,7 @@ public sealed record PlanetDef
     /// <summary>No ground and no blocks: a giant, or the space round a star.</summary>
     public bool NoGround => Kind is PlanetKind.Gas or PlanetKind.Star;
     /// <summary>The star of a planet as a body of its own: the world one is in between the planets.</summary>
-    public static PlanetDef OfStar(PlanetDef p, Place at) => new() { Name = at.Star == Universe.Sun ? "Sun" : $"Star {at.Universe}-{at.Star}", Star = p.Star, Kind = PlanetKind.Star, Mass = p.Star.Mass * SunMass, Iron = 0, Water = 0, Air = 0, Day = 609, Tilt = 0, Oval = 0, Scale = p.Scale, At = new(at.Universe, at.Star, 0) };
+    public static PlanetDef OfStar(PlanetDef p, Place at) => new() { Name = at.Star == Universe.Sun ? "Sun" : at.Star == Universe.Middle ? $"The middle of {at.Universe}" : $"Star {at.Universe}-{at.Star}", Star = p.Star, Kind = PlanetKind.Star, Mass = p.Star.Mass * SunMass, Iron = 0, Water = 0, Air = 0, Day = 609, Tilt = 0, Oval = 0, Scale = p.Scale, At = new(at.Universe, at.Star, 0) };
     /// <summary>The escape speed, life-size (km/s).</summary>
     public double Escape => 11.186 * Math.Sqrt(Mass / RadiusE);
     /// <summary>Sunlight over its orbit (W/m^2 straight on).</summary>
@@ -116,7 +101,7 @@ public sealed record PlanetDef
     /// <summary>Does it keep its air? Sunlight and the star's wind strip it unless its gravity holds it: light over escape speed^4 (the "cosmic
     /// shoreline": Mercury 13 and the Moon 19 lost theirs, Mars 0.4, Venus 0.1 and Titan 0.1 did not).</summary>
     public bool Holds => !NoGround && Sunlight / EarthSun / Math.Pow(Escape / 5, 4) < 3;
-    static double Bare(double sun, double albedo) => Math.Pow(sun * (1 - albedo) / (4 * 5.670374e-8), .25);
+    static double Bare(double sun, double albedo) => Math.Max(2.7, Math.Pow(sun * (1 - albedo) / (4 * 5.670374e-8), .25)); // (never under what the whole sky gives)
     /// <summary>Heat that comes up out of its ground (W/m^2): what its planet's tides knead into a moon (Io's 2.24 is measured), and, of rock as old as Earth's (.087), by how much of it lies under
     /// each square metre. The first warms its surface where the sun is weak (since rules 7: a moon of a dim star at -236 C had a sea kept liquid by it).</summary>
     public double Tides => Rules >= 7 ? 2.24 * Kneaded : 0;
@@ -161,7 +146,7 @@ public sealed record PlanetDef
     /// <summary>How much of it is sea (frozen over or not): its water over its area.</summary>
     public double Sea => Look is PlanetLook.Temperate or PlanetLook.Frozen && Wet ? Math.Min(.985, 1 - Math.Exp(-1.2379 * Water / (RadiusE * RadiusE))) : 0;
     /// <summary>Plants and animals, and the oxygen they make: a mild planet with seas that had two billion years.</summary>
-    public bool Life => Look == PlanetLook.Temperate && Star.Age > 2 && Bar is > .15 and < 8;
+    public bool Life => Look == PlanetLook.Temperate && Star.Kind == StarKind.Main && Star.Age > 2 && Bar is > .15 and < 8;
     /// <summary>Does its crust move in plates? It takes water to weaken it and inner heat to drive it: big enough, and not too old for its size.</summary>
     public bool Plates => !NoGround && Water > .05 && Mass is > .25 and < 7 && Star.Age < 11 * Math.Pow(Mass, .6);
     /// <summary>Still hot enough inside for volcanoes (one that lost its heat has none).</summary>
@@ -218,18 +203,18 @@ public sealed record PlanetDef
     public static string Length(double m) => m >= 10000 ? $"{m / 1000:N0} km" : m >= 1000 ? $"{m / 1000:0.0} km" : $"{m:0} m";
     public string AirText => Bar < 1e-4 ? "no air" : Bar < .1 ? $"{Bar:0.000} bar" : $"{Bar:0.0} bar";
     public string Text => IsMoon ? $"{Name}: {(Shape == MoonShape.Round ? "" : Shape == MoonShape.Lumpy ? "lumpy " : "loose ")}{Look.ToString().ToLowerInvariant()} {Kind.ToString().ToLowerInvariant()} moon{(Life ? " with life" : "")}, radius {Length(GameRadius)}, {(Gravity < .1 ? $"{Gravity:0.0000}" : $"{Gravity:0.00}")} m/s2, {Temp - 273.15:0} C, {AirText}, {Round.GameKm:N0} km from {Round.Planet.Name}, round in {(Round.GameMonth < 86400 ? $"{Round.GameMonth / 3600:0.0} hours" : $"{Round.GameMonth / 86400:0.0} days")}" :
-        Kind == PlanetKind.Star ? $"{Name}: {Star.Colour} star, {Star.Mass:0.00} Suns, {Star.Heat:0} K" : Kind == PlanetKind.Gas ? $"{Name}: gas giant, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, no ground to stand on" : $"{Name}: {(Shape != MoonShape.Round ? "lumpy " : "")}{Look.ToString().ToLowerInvariant()} {(What == "planet" ? Kind.ToString().ToLowerInvariant() + " planet" : What)}{(Life ? " with life" : "")}, radius {(Little ? Length(GameRadius) : $"{GameRadius / 1000:N0} km")}, {(Gravity < .1 ? $"{Gravity:0.0000}" : $"{Gravity:0.00}")} m/s2, {Temp - 273.15:0} C, {AirText}, {Sea * 100:0} % sea, mountains to {Mountains * High:N0} m";
+        Kind == PlanetKind.Star ? $"{Name}: {Star.What}, {Star.Mass:0.00} Suns, {Star.Heat:0} K" : Kind == PlanetKind.Gas ? $"{Name}: gas giant, radius {GameRadius / 1000:N0} km, {Gravity:0.00} m/s2, no ground to stand on" : $"{Name}: {(Shape != MoonShape.Round ? "lumpy " : "")}{Look.ToString().ToLowerInvariant()} {(What == "planet" ? Kind.ToString().ToLowerInvariant() + " planet" : What)}{(Life ? " with life" : "")}, radius {(Little ? Length(GameRadius) : $"{GameRadius / 1000:N0} km")}, {(Gravity < .1 ? $"{Gravity:0.0000}" : $"{Gravity:0.00}")} m/s2, {Temp - 273.15:0} C, {AirText}, {Sea * 100:0} % sea, mountains to {Mountains * High:N0} m";
 
     public JsonObject Save() { var j = Saved(); if (Carbon > 0) j["carbon"] = Carbon; if (Minor) j["minor"] = true; return j; }
     JsonObject Saved() => new()
     {
-        ["name"] = Name, ["star_mass"] = Star.Mass, ["star_age"] = Star.Age, ["distance"] = Distance, ["oval"] = Oval, ["kind"] = Kind.ToString(), ["mass"] = Mass, ["iron"] = Iron, ["water"] = Water, ["air"] = Air,
+        ["name"] = Name, ["star_mass"] = Star.Mass, ["star_age"] = Star.Age, ["star_kind"] = Star.Kind == StarKind.Main ? null : Star.Kind.ToString(), ["star_born"] = Star.Born > 0 ? Star.Born : null, ["star_fed"] = Star.Fed > 0 ? Star.Fed : null, ["distance"] = Distance, ["oval"] = Oval, ["kind"] = Kind.ToString(), ["mass"] = Mass, ["iron"] = Iron, ["water"] = Water, ["air"] = Air,
         ["day"] = Day, ["spin"] = Spin > 0 ? Spin : null, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale, ["rules"] = Rules, ["at"] = At?.Text, ["round"] = Round?.Save(),
     };
     public static PlanetDef Load(JsonNode j)
     {
         if (j is not JsonObject) return null; double D(string k) => (double)j[k];
-        return new() { Name = (string)j["name"], Star = new(D("star_mass"), D("star_age")), Distance = D("distance"), Oval = D("oval"), Kind = Enum.Parse<PlanetKind>((string)j["kind"]), Mass = D("mass"), Iron = D("iron"), Carbon = j["carbon"] is { } c ? (double)c : 0, Minor = (bool?)j["minor"] ?? false, Water = D("water"), Air = D("air"),
+        return new() { Name = (string)j["name"], Star = new(D("star_mass"), D("star_age"), j["star_kind"] is { } sk ? Enum.Parse<StarKind>((string)sk) : StarKind.Main, (double?)j["star_born"] ?? 0, (double?)j["star_fed"] ?? 0), Distance = D("distance"), Oval = D("oval"), Kind = Enum.Parse<PlanetKind>((string)j["kind"]), Mass = D("mass"), Iron = D("iron"), Carbon = j["carbon"] is { } c ? (double)c : 0, Minor = (bool?)j["minor"] ?? false, Water = D("water"), Air = D("air"),
                        Day = D("day"), Spin = (double?)j["spin"] ?? 0, Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale"), Rules = j["rules"] is { } r ? (int)r : 1, At = Place.Parse((string)j["at"]), Round = Orbit.Load(j["round"]) };
     }
 }

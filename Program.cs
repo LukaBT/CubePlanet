@@ -4,7 +4,7 @@ public static class Program
 {
     public static int Msaa = -1; // -1 = use the settings value
     /// <summary>The terrain version of a new world (--terrain N: to compare; worlds of before keep theirs: World.TerrainV).</summary>
-    public static int Terrain = World.TerrainLatest;
+    public static int Terrain = World.TerrainLatest, Stars = Universe.Latest; // --stars 1: the stars of worlds made before 2026-12-23 (Universe.Rules)
     /// <summary>--energy N: a new world's energy multiplier (0: the numbers of before); -1: what the start screen says, in benches 0.</summary>
     public static double Energy = -1, Heat = -1;
     /// <summary>--turns 0/1: do the bodies of a new world turn (none: they do, in benches they don't).</summary>
@@ -57,7 +57,7 @@ public static class Program
             if (args[i] == "--dockview") DockView = true; // with --playlaunch: after docking, a look at the docked rocket from its pod and aboard
             if (args[i] == "--demoroot") WorldSave.Root = args[i + 1]; // a bench's --world from another worlds folder
             if (args[i] == "--flyrocket") { FlyRocket = args[i + 1]; ShowRocket = true; }
-            if (args[i] == "--showui") ShowUi = args[i + 1]; if (args[i] == "--turns") { Turns = args[i + 1] != "0"; Turning.On = Turns.Value; } if (args[i] == "--heat") Heat = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture); if (args[i] == "--energy") Energy = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            if (args[i] == "--showui") ShowUi = args[i + 1]; if (args[i] == "--turns") { Turns = args[i + 1] != "0"; Turning.On = Turns.Value; } if (args[i] == "--stars") Universe.Rules = Stars = int.Parse(args[i + 1]); if (args[i] == "--heat") Heat = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture); if (args[i] == "--energy") Energy = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             if (args[i] == "--world") WorldArg = args[i + 1];
             if (args[i] == "--startshot") StartShot = args[i + 1];
             if (args[i] == "--hour") double.TryParse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture, out Hour);
@@ -147,7 +147,8 @@ public static class Program
         if (Array.IndexOf(args, "--dxshaders") >= 0) { Environment.ExitCode = DxProbe.Run(); return; } // headless: every shader through the Direct3D 11 path
         { int ip = Array.IndexOf(args, "--planet"); if (ip >= 0 && ip + 1 < args.Length) { PlanetArg = Universe.Find(args[ip + 1], out string why); if (PlanetArg == null) { Console.WriteLine("--planet: " + why); Environment.ExitCode = 1; return; } UI.planetStr = args[ip + 1]; } }
         { int ip = Array.IndexOf(args, "--planets"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.List(args[ip + 1]); return; } }
-        { int ip = Array.IndexOf(args, "--stars"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Stars(args[ip + 1]); return; } }
+        { int ip = Array.IndexOf(args, "--starcount"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Kinds(int.Parse(args[ip + 1]), ip + 2 < args.Length ? long.Parse(args[ip + 2]) : 2000000); return; } }
+        { int ip = Array.IndexOf(args, "--starsnear"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Stars(args[ip + 1]); return; } }
         { int ip = Array.IndexOf(args, "--findearth"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Twin(int.Parse(args[ip + 1])); return; } }
         { int ip = Array.IndexOf(args, "--planetat"); if (ip >= 0 && ip + 1 < args.Length) { var ll = args[ip + 1].Split(',').Select(q => double.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); Environment.ExitCode = PlanetMap.At(double.TryParse(UI.radiusStr, out var tr) ? tr : 300000, int.TryParse(UI.seedStr, out var ts) && ts != 0 ? ts : 1337, ll[0], ll[1], PlanetArg); return; } }
         { int ip = Array.IndexOf(args, "--findseed"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.Exact(int.Parse(args[ip + 1])); return; } }

@@ -1265,6 +1265,31 @@ knows whether something nearer hides it: a forest was shaded many times over. No
 Tried and left out: merging equal faces near the camera too (5 % more frames at most, with the risk of seams), and drawing the nearest chunks first
 (no change once the hidden pixels are skipped).
 
+## The kinds of stars (2026-12-23)
+`Worlds/Star.cs`, `Universe.Rules` 2 (new worlds; "stars" in world.json, none written: the stars of before, 0.12 to 4 Suns, all burning). A star is drawn as two numbers: the mass it was born with (Kroupa's
+count of how many are how heavy, 0.013 to 150 Suns) and its age (0 to 10 billion years). What it is now follows from how long such a star burns, so there are as many of each as there really are:
+
+| Kind | Of all stars | Radius (Suns) | |
+|---|---|---|---|
+| Red dwarfs | 66 % | 0.13 to 0.66 | |
+| Brown dwarfs | 18 % | 0.1 | too light to burn, they only cool |
+| Orange, yellow, white, blue ones | 10 % | 0.6 to 17 | blue ones over 25,000 K: 1 in 290,000 |
+| White dwarfs | 4.8 % | 0.005 to 0.014 | born with 1 to 8 Suns, dead |
+| Giants | 0.23 % | up to some 320 | the last tenth of a life |
+| Neutron stars, pulsars | 0.4 %; 1 in 78,000 | 12 km | a young one sweeps two beams round (drawn slower than it is) |
+| Black holes | 0.13 % | 2.95 km a Sun | one in eight has a disc of gas |
+| Supergiants | 1 in 1.6 million | up to 1,700 | |
+
+* **Their planets** (`Universe.FamilyOf`) are made as they were when the star was young, then a giant swallows those near it and roasts the rest, a white dwarf's go outward and freeze, and nothing stays round one
+  that exploded but what a few made anew. Life only by stars that burn.
+* **The middle** ("middle" as a star's number): a black hole of 2.5 to 40 million Suns, 26,000 light years from star 0. Big enough that a ship goes round it in hours; a small one would take it round a
+  hundred times a second (a ship is set down farther off there, the free camera near).
+* **A black hole is drawn** (sky.frag, `hole`) by following each pixel's light back through bent space (Schwarzschild): 2 / b far out, step by step within 24 of its radii. Its disc, 3 to 16 radii, is brighter
+  and bluer where it comes towards one. Ships and near planets are not bent.
+* **On the map**: THE NEAREST ... finds the nearest of a kind (`Universe.Nearest`, all cores, up to 1,500 light years).
+* BEGIN ON `old:0:2` makes a world in a universe as they were before. `--stars 1|2`; `--starcount U N` counts the kinds; `--starsnear U:S` (was `--stars`). Tests: StarKindsTest, TeleportTest.
+* Not yet: double stars, nebulae and clusters, planets without a star, black holes that bend what is near them, X-rays from a disc.
+
 ## Planets from their values (terrain version 3, 2026-12-19)
 
 New worlds are made by a generator that knows nothing of Earth: it is given what a planet is, works out what follows, and makes the ground of it
@@ -1304,7 +1329,7 @@ rule gives Venus 9.1 km (really 11) and the Moon 11.4 (10.8). Nothing is higher 
 * **Other planets**: craters and dark plains without air, red dunes and ice caps in thin air, baked rock under thick, lava close to the star. Gravity, air
   and sky are the planet's. Gas giants have no ground.
 * On the start screen: PLANET (earth, venus, mars, mercury, a universe's number or `universe:star:planet`), RANDOM, WITH LIFE, UNIVERSE (one at random, at
-  its home). Commands: `--planet WHAT`, `--planets U[:S]` (stars with their planets and moons), `--stars U[:S]` (the nearest stars),
+  its home). Commands: `--planet WHAT`, `--planets U[:S]` (stars with their planets and moons), `--starsnear U[:S]` (the nearest stars),
   `--planetmap FILE.png` (a map, with figures beside the real Earth's), `--planetat LAT,LON`, `--findearth N`, `--findseed N`.
 * Not yet: seas are water only.
 

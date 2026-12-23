@@ -64,7 +64,7 @@ public static partial class Travel
     /// <summary>Fallen into a giant or a star: what fell is gone, the player is back where the world began.</summary>
     static void Lost()
     {
-        string what = Orrery.AtStar ? "burnt up in the star" : $"crushed deep in {World.Planet.Name}"; if (Pilot.Seated) Pilot.Leave(); foreach (var v in Vessels.All.Where(v => v.Count > 0 && v.ToWorld(v.CoM).Len < World.R + 2000).ToList()) Vessels.Remove(v); P.ride = null;
+        string what = Orrery.AtStar ? World.Planet.Star.Kind == StarKind.Hole ? "lost in the black hole" : "burnt up in the star" : $"crushed deep in {World.Planet.Name}"; if (Pilot.Seated) Pilot.Leave(); foreach (var v in Vessels.All.Where(v => v.Count > 0 && v.ToWorld(v.CoM).Len < World.R + 2000).ToList()) Vessels.Remove(v); P.ride = null;
         if (WorldSave.Home == null) { P.p = M.Nrm(P.p) * (World.R * 1.5); P.space = true; P.vel = new V3(); return; }
         double hours = Orrery.Hours; WorldSave.Save(); World.Leave(); string folder = WorldSave.Current = WorldSave.Home; var j = WorldSave.ReadInfo(folder); Open((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); V3 eye = new(C.x, C.y, C.z); WorldSave.LoadInto(folder, restorePlayer: false); if (Pilot.Seated) Pilot.Leave(); P.ride = null;
         Sky.Epoch = hours; Sky.Day = 0; if (!World.Planet.IsMoon) Sky.SUNA = Orrery.SunFor((double?)j["sky_turn"] ?? 0, World.Planet, hours); Orrery.Season(false); P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; P.on = true; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; PlayerPhysics.ToPlayer(); TimeWarp.Reset(); WorldSave.Save(); UI.Note($"Your ship was {what}. You are back where you began", 10);

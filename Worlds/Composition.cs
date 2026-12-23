@@ -46,7 +46,8 @@ public sealed class Composition
     {
         // (bodies differ a little from each other, always in the same way)
         var rnd = new Random(d.Seed ^ 0x5EED); bool known = d.IsEarth; double Vary(double v, double by) => known ? v : v * (1 + by * (rnd.NextDouble() * 2 - 1)); /* (Earth's is known) */ void Put(List<(string what, double pct)> l, string what, double pct) { if (pct > 0) l.Add((what, pct)); }
-        double light = Math.Max(d.Star.Light, 1e-9), cold = d.Distance / Math.Sqrt(light); // (how far out, in distances where sunlight is as on Earth)
+        double cold = d.Distance / Math.Max(d.Star.Hearth, 3e-5); // (how far out, in distances where sunlight is as on Earth)
+        if (d.Kind == PlanetKind.Star && d.Star.Kind >= StarKind.White) { if (d.Star.Kind == StarKind.Neutron) { Put(All, "Neutrons", 95); Put(All, "Protons and electrons", 5); } else if (d.Star.Kind == StarKind.White) { bool heavy = d.Star.Mass > 1.1; Put(All, heavy ? "Oxygen" : "Carbon", heavy ? 60 : 45); Put(All, heavy ? "Neon" : "Oxygen", heavy ? 39 : 54); Put(All, "Helium and hydrogen", 1); } Done(All); return; } // (what is in a black hole nobody can know)
         if (d.Kind == PlanetKind.Star) { Put(All, "Hydrogen", 73.5 - 35 * Math.Clamp(d.Star.Age / d.Star.Life, 0, 1) * .5); Put(All, "Oxygen", .77); Put(All, "Carbon", .29); Put(All, "Iron", .16); Put(All, "Neon", .12); Put(All, "Nitrogen", .09); Put(All, "Helium", 100 - All.Sum(a => a.pct)); Done(All); return; }
         if (d.Kind == PlanetKind.Gas)
         {

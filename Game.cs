@@ -173,7 +173,7 @@ public class Game : GameWindow
         WorldSave.WaitPending();
         World.Leave();
         WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null;
-        UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.startScreen = true; UI.RefreshWorlds();
+        UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.startScreen = true; Universe.Rules = Universe.Latest; UI.RefreshWorlds();
         PlayerInventory.Init(); UI.Pick(2);
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
         if (name != null) UI.Note($"Saved {name}", 3);
@@ -188,7 +188,7 @@ public class Game : GameWindow
         if (w != null)
         {
             string folder = WorldSave.Enter(w.Folder); var j = WorldSave.ReadInfo(folder); // (on the body the player was last)
-            UI.startScreen = false; Turning.On = WorldSave.TurnsOf(j); Sky.Ahead = 0; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j));
+            UI.startScreen = false; Turning.On = WorldSave.TurnsOf(j); Universe.Rules = WorldSave.StarsOf(j); Sky.Ahead = 0; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j));
             long lt0 = System.Diagnostics.Stopwatch.GetTimestamp();
             ReadyCode.Start(); try { WorldSave.LoadInto(folder); GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
             catch (Exception ex) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); }
