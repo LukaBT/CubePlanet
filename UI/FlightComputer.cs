@@ -190,7 +190,7 @@ public static partial class UI
         var res = new List<FcBox>(); bool first = true;
         foreach (var st in fd.Stages)
         {
-            var b = new FcBox(fd.Stages.Count > 1 ? $"{st.Name}{(st.HasEngines ? "" : " (NO ENGINES)")}: {st.MinY - fd.Stages[0].MinY} TO {st.MaxY + 1 - fd.Stages[0].MinY} M UP" : st.Name); res.Add(b);
+            var b = new FcBox(fd.Stages.Count > 1 ? $"{st.Name}{(st.HasEngines ? "" : " (NO ENGINES)")}: {st.MinY - fd.Foot} TO {st.MaxY + 1 - fd.Foot} M UP" : st.Name); res.Add(b);
             b.Row("MASS", $"{FcT(st.Mass)} ({FcP(fd.Mass > 0 ? st.Mass / fd.Mass : 0)} OF ALL)").Row("EMPTY MASS", FcT(st.Dry));
             if (st.PropCap > 0) b.Row("PROPELLANT", $"{FcT(st.PropKg)} OF {FcT(st.PropCap)}  {FcP(st.Full)}").Bar(st.Full, cBlue);
             foreach (var q in st.Props) b.Row("  " + q.Name + (q.Thrusters ? " (THRUSTERS)" : ""), $"{FcT(q.Kg)}  {FcP(q.Full)}").Bar(q.Full, PropCol(q.Id));
@@ -203,7 +203,7 @@ public static partial class UI
                 b.Row("BURNS FOR (FULL THROTTLE)", FlightData.Time(st.BurnTime)).Row("DELTA-V", N0(st.Dv) + " M/S"); if (st.PropKg - st.Burnable > st.PropKg * .02 && st.PropKg > 1) b.Row("SPARE (TOO MUCH OF ONE KIND)", FcT(st.PropKg - st.Burnable), cWarn);
             }
             if (first && st.HasEngines && !fd.CanSplit)
-                if (fd.Stages.Count > 1) b.Buttons(("LIGHT ENGINES", st.Lit == 0, () => FcDo(v, FcLight)), ("DROP THIS STAGE", true, () => FcDo(v, VesselSplit.Drop)));
+                if (fd.Stages.Count > 1) b.Buttons(("LIGHT ENGINES", st.Lit == 0, () => FcDo(v, FcLight)), (st.Side ? "LET THEM GO" : "DROP THIS STAGE", true, () => FcDo(v, VesselSplit.Drop)));
                 else b.Buttons(("LIGHT ENGINES", st.Lit == 0, () => FcDo(v, FcLight)));
             first = false;
         }

@@ -81,8 +81,8 @@ public static class LaunchAutopilot
         Guided = beta >= GuidedBeta && VesselPhysics.Get(v).Decouplers.Count > 0; 
         if (Guided)
         {   // how light it is for its booster: 0 the 5,000 t Starship (thrust to weight 1.26), 1 the tanker (1.7 and up)
-            Direct = false; MaxQ = GuidedMaxQ; var low = inf0.Main; int seg = low.OrderBy(e => inf0.SegMinY[e.Seg]).First().Seg;
-            V3 at = v.ToWorld(v.CoM); double tw = low.Where(e => e.Seg == seg).Sum(e => e.D.Thrust(VesselPhysics.BarAt(at))) / (v.Mass * VesselPhysics.SurfaceG(at)); Light = Math.Clamp((tw - 1.3) / .4, 0, 1);
+            Direct = false; MaxQ = GuidedMaxQ; var low = SideBoosters.First(v);
+            V3 at = v.ToWorld(v.CoM); double tw = low.Sum(e => e.D.Thrust(VesselPhysics.BarAt(at))) / (v.Mass * VesselPhysics.SurfaceG(at)); Light = Math.Clamp((tw - 1.3) / .4, 0, 1);
             GuidedDrift = .34 - .15 * Light; KickTilt = 3 + 5 * Light; KickAlt = 600 - 250 * Light; AoaMax = 3 + 2 * Light;
         }
         if (Environment.GetEnvironmentVariable("CP_KICK") is string kk && kk.Split(',') is { Length: >= 2 } k2) // (tuning: kick height, angle[, insertion height])
@@ -362,7 +362,7 @@ public static class LaunchAutopilot
         var inf = VesselPhysics.Get(v); double rr = v.ToWorld(v.CoM).Len, bar = Atmosphere.Outside(rr).Bar, w = v.Mass * PlanetBody.Gravity(rr); if (w <= 0) return (0, 0);
         double lit = MaxThrust(v); if (lit > 0) return (lit * Math.Clamp(v.Throttle, 0, 1) / w, lit / w);
         var main = inf.Main.Where(e => !v.Engines.Contains(e.Key)).ToList(); if (main.Count == 0) return (0, 0);
-        int seg = main.OrderBy(e => inf.SegMinY[e.Seg]).First().Seg; return (0, main.Where(e => e.Seg == seg).Sum(e => e.D.Thrust(bar)) / w);
+        return (0, SideBoosters.First(v, main).Sum(e => e.D.Thrust(bar)) / w);
     }
     /// <summary>What the stage burning (or lit next) has in the tanks its fuel lines reach: kg of propellant, and how full they are (0..1).</summary>
     public static (double kg, double full) StagePropellant(Vessel v)
@@ -379,6 +379,7 @@ public static class LaunchAutopilot
     {
         var inf = VesselPhysics.Get(v); var e = inf.Main.FirstOrDefault(q => v.Engines.Contains(q.Key)) ?? inf.Main.OrderBy(q => inf.SegMinY[q.Seg]).FirstOrDefault(); // (none lit: the stage lit next)
         if (e == null) return 0;
+        if (SideBoosters.Of(v) is { } sides) { var c = SideBoosters.Burn(v, sides, v.Mass); return c.With + c.After; } // (its boosters let go when dry, the stage between them burnt on)
         double f = inf.Tanks.Where(t => t.Seg == e.Seg && t.Prop == e.D.Fuel).Sum(t => v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0), o = inf.Tanks.Where(t => t.Seg == e.Seg && t.Prop == e.D.Oxidizer).Sum(t => v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0);
         foreach (var (px, py, pz, g) in inf.FuelPorts) // (a hull's tanks: sealed spaces filled at their ports; only those its fuel lines reach)
         {
@@ -424,6 +425,18 @@ public static class LaunchAutopilot
     }
 
     // ---------- each tick (before the vessels move) ----------
+    /// <summary>After a stage went: the vessel with the pod it is flown from (a part split off as a new vessel: its engines lit, its tanks formed again, their mass).</summary>
+    static Vessel Upper(Vessel v, ref string s)
+    {
+        var upper = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId); if (upper != null && upper != v) { V = v = upper; s += "; " + VesselSplit.Stage(v); }
+        TankPortBehavior.Lumps(v, VesselPhysics.Get(v).FuelPorts.Select(p => (p.x, p.y, p.z))); return v;
+    }
+    /// <summary>Lets boosters at its sides go once they have burnt out (<see cref="SideBoosters"/>); false: none have.</summary>
+    static bool BoostersOff(Vessel v, V3 r, V3 vel)
+    {
+        if (SideBoosters.DropSpent(v, out var rest) is not { } gone) return false; if (rest != v) V = v = rest; TankPortBehavior.Lumps(v, VesselPhysics.Get(v).FuelPorts.Select(p => (p.x, p.y, p.z)));
+        Note($"{gone} at {(r.Len - R) / 1000:0.0} km, {vel.Len:0} m/s: {Mass.Text(v.Mass)} flies on, thrust to weight {MaxThrust(v) / (v.Mass * PlanetBody.Gravity(r.Len)):0.00} here, {DvLeft(v):0} m/s in this stage"); return true;
+    }
     /// <summary>Vacuum engines kept off at liftoff (<see cref="AirEnginesOnly"/>), lit again once they push more for what they burn.</summary>
     static readonly List<long> offVac = new();
     /// <summary>In thick air an engine made for a vacuum gives a fraction of its push for the same propellant (under Titan's 1.45 bar a third less
@@ -490,7 +503,7 @@ public static class LaunchAutopilot
             }
             case Ascent:
             {
-                var inf = VesselPhysics.Get(v);
+                var inf = VesselPhysics.Get(v); if (BoostersOff(v, r, vel)) return;
                 var lit = inf.Main.Where(e => v.Engines.Contains(e.Key)).ToList();
                 // (the guided climb also drops its first stage past where the 5,000 t Starship's burns out, propellant left or not: a lighter
                 // one, a tanker without cargo, would climb on near vertically and its ship leave orbit; real boosters keep some back too)
@@ -502,9 +515,7 @@ public static class LaunchAutopilot
                     string s = VesselSplit.Stage(v);
                     if (s.StartsWith("No more") && early && !lit.All(e => e.Out)) { staged++; Note($"no lower stage to drop at {alt / 1000:0.0} km, {vel.Len:0} m/s: it climbs on as the last stage"); return; } // (a ship alone, its decouplers left over from its booster)
                     if (s.StartsWith("No more")) { Quiet(v); Note($"out of propellant at {alt / 1000:0.0} km, {vel.Len:0} m/s"); Go(Failed); Abort(); return; }
-                    var upper = Vessels.All.FirstOrDefault(o => o.Get(podX, podY, podZ) == podId);
-                    if (upper != null && upper != v) { V = v = upper; s += "; " + VesselSplit.Stage(v); }
-                    var ni = VesselPhysics.Get(v); TankPortBehavior.Lumps(v, ni.FuelPorts.Select(p => (p.x, p.y, p.z))); // (a part split off as a new vessel: its tanks formed again, their mass)
+                    v = Upper(v, ref s);
                     double twr = MaxThrust(v) / (v.Mass * PlanetBody.Gravity(r.Len)); staged++;
                     Note($"staging at {alt / 1000:0.0} km, {vel.Len:0} m/s (climbing {M.Dot(vel, up):0}): {s}; the next stage {Mass.Text(v.Mass)}, thrust to weight {twr:0.00} here, {DvLeft(v):0} m/s in it"); return;
                 }
@@ -554,6 +565,11 @@ public static class LaunchAutopilot
             {
                 V3 dv = east * Math.Sqrt(Mu / r.Len) - vel; State = $"CIRCULARISE: {dv.Len:0.0} M/S TO GO  {orbit}";
                 var lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList();
+                if (BoostersOff(v, r, vel)) return;
+                if (dv.Len > 1.5 && lit.Count > 0 && lit.All(e => e.Out) && VesselPhysics.Get(v).Decouplers.Count > 0 && VesselPhysics.Get(v).Main.Any(e => !v.Engines.Contains(e.Key)))
+                {   // this stage is empty and another has engines still: it goes on with that one
+                    string s = VesselSplit.Stage(v); v = Upper(v, ref s); staged++; Note($"staging {dv.Len:0} m/s short of the parking orbit: {s}; {DvLeft(v):0} m/s in the next stage"); return;
+                }
                 if (dv.Len > 1.5 && lit.Count > 0 && lit.All(e => e.Out)) // the tanks ran dry short of the orbit (too much cargo): it falls back
                 { Quiet(v); Note($"out of propellant {dv.Len:0} m/s short of the parking orbit ({(peri - R) / 1000:0.0} x {(apo - R) / 1000:0.0} km): too heavy for this rocket"); Go(Failed); Abort(); return; }
                 if (!Burn(v, dv)) { Quiet(v); Note($"parking orbit {(peri - R) / 1000:0.0} x {(apo - R) / 1000:0.0} km, target {phi * 180 / Math.PI:0.00} deg ahead, {DvLeft(v):0} m/s left"); Go(Phasing); }

@@ -23,9 +23,13 @@ public sealed class FlightData
         public double ThrusterKg;
         public double Dry => Mass - PropKg - ThrusterKg; public double Full => PropCap > 0 ? PropKg / PropCap : 0;
         internal readonly HashSet<int> Segs = new();
+        /// <summary>The boosters at the sides: they burn with the stage after them in the list and go first.</summary>
+        public bool Side;
     }
     public Vessel V; public bool ShipOnly, CanSplit; public string Name;
     public double Mass, PropKg, PropCap, ThrusterKg, Dv; public double Dry => Mass - PropKg - ThrusterKg;
+    /// <summary>Its lowest block.</summary>
+    public int Foot => Stages.Count > 0 ? Stages.Min(s => s.MinY) : V.MinY;
     /// <summary>A ring station's two halves together (0: not one).</summary>
     public double PairMass;
     public readonly List<Prop> Props = new(); public readonly List<Stage> Stages = new(); public int Blocks;
@@ -137,9 +141,11 @@ public sealed class FlightData
         fd.Pic = sh.Pic; fd.Blocks = sh.Count; fd.one = sh.One; fd.Legs = sh.Legs; fd.Shields = (sh.Shields.Count, sh.Shields.Count == 0 ? 1 : sh.Shields.Min(c => 1 - Reentry.Worn(v, DEFS[v.Get(c.x, c.y, c.z)], c.x, c.y, c.z)));
 
         // ---- stages: the segments by where they start, from the bottom (side boosters start together: one stage)
-        foreach (var (s, y) in sh.SegY.OrderBy(q => q.Value.lo))
+        var sides = shipOnly ? null : SideBoosters.Of(v); var sideSegs = sides == null ? new HashSet<int>() : inf.Seg.Where(q => sides.Of(q.Key) != null).Select(q => sh.One(q.Value)).ToHashSet();
+        foreach (var (s, y) in sh.SegY.OrderBy(q => sideSegs.Contains(q.Key) ? 0 : 1).ThenBy(q => q.Value.lo))
         {
-            var st = fd.Stages.LastOrDefault(); if (st == null || y.lo - st.MinY > 1) fd.Stages.Add(st = new Stage { MinY = y.lo, MaxY = y.hi });
+            var st = fd.Stages.LastOrDefault(); if (sideSegs.Contains(s)) { if (st == null) fd.Stages.Add(st = new Stage { Side = true, MinY = y.lo, MaxY = y.hi }); }
+            else if (st == null || st.Side || y.lo - st.MinY > 1) fd.Stages.Add(st = new Stage { MinY = y.lo, MaxY = y.hi });
             st.Segs.Add(s); st.MaxY = Math.Max(st.MaxY, y.hi); st.Mass += sh.SegKg[s];
         }
         double rider = pod is { } pc && Mine(pc.x, pc.y, pc.z) ? v.RiderMass : 0;
@@ -164,7 +170,7 @@ public sealed class FlightData
                 st.Thrust += d.Thrust(bar) * n; st.ThrustVac += d.Thrust(0) * n; st.Flow += d.MassFlow * n;
             }
             st.Engines.Sort((a, b) => a.Rcs != b.Rcs ? (a.Rcs ? 1 : -1) : b.ThrustVac.CompareTo(a.ThrustVac));
-            st.HasEngines = st.Flow > 0; st.Lit = st.Engines.Where(e => !e.Rcs).Sum(e => e.Lit); st.MassLit = fd.Stages.Where(q => q.MinY >= st.MinY).Sum(q => q.Mass) + alsoPushed;
+            st.HasEngines = st.Flow > 0; st.Lit = st.Engines.Where(e => !e.Rcs).Sum(e => e.Lit); st.MassLit = fd.Stages.Where(q => st.Side || !q.Side && q.MinY >= st.MinY).Sum(q => q.Mass) + alsoPushed;
             if (!st.HasEngines) continue;
             // what its engines can burn: the two propellants run out together only in the engines' own ratio. Engines of different propellants
             // (a station's nuclear ones and its docked ship's methane ones) one kind after the other
@@ -178,8 +184,13 @@ public sealed class FlightData
             }
             st.Twr = st.MassLit > 0 ? st.Thrust / (st.MassLit * grav) : 0; st.TwrVac = st.MassLit > 0 ? st.ThrustVac / (st.MassLit * grav) : 0;
         }
-        int no = 0; foreach (var st in fd.Stages) if (st.HasEngines || fd.Stages.Count > 1) st.No = ++no;
-        foreach (var st in fd.Stages) st.Name = fd.Stages.Count == 1 ? fd.Name.ToUpperInvariant() : st.HasEngines ? $"STAGE {st.No}" : $"PART {st.No}";
+        if (sides != null && fd.Stages.Count > 1 && fd.Stages[0].Side)
+        {   // boosters and the stage between them burn together: what that gives until they go, and what is left for it alone
+            var (bo, co) = (fd.Stages[0], fd.StageOfSeg(sides.Core.Count > 0 ? sides.Core[0].Seg : -1)); var c = SideBoosters.Burn(v, sides, fd.Mass0(alsoPushed)); bo.Dv = c.With; bo.BurnTime = c.WithTime;
+            if (co != null && !co.Side) { co.Dv = c.After; co.BurnTime = c.WithTime + c.AfterTime; bo.Twr = (bo.Thrust + co.Thrust) / (bo.MassLit * grav); bo.TwrVac = (bo.ThrustVac + co.ThrustVac) / (bo.MassLit * grav); }
+        }
+        int no = 0; foreach (var st in fd.Stages) if (!st.Side && (st.HasEngines || fd.Stages.Count > 1)) st.No = ++no;
+        foreach (var st in fd.Stages) st.Name = fd.Stages.Count == 1 ? fd.Name.ToUpperInvariant() : st.Side ? (sides.Boosters.Count == 1 ? "SIDE BOOSTER" : $"{sides.Boosters.Count} SIDE BOOSTERS") : st.HasEngines ? $"STAGE {st.No}" : $"PART {st.No}";
         fd.Mass = fd.Stages.Sum(s => s.Mass); foreach (var p in fd.Props) if (!p.Thrusters) { fd.PropKg += p.Kg; fd.PropCap += p.Cap; } else fd.ThrusterKg += p.Kg;
         fd.Props.Sort((a, b) => a.Thrusters != b.Thrusters ? (a.Thrusters ? 1 : -1) : b.Cap.CompareTo(a.Cap)); fd.Dv = fd.Stages.Sum(s => s.Dv);
         double lit = inf.Engines.Where(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out && Mine(e.X, e.Y, e.Z)).Sum(e => e.D.Thrust(bar) * EngineGroups.LimitNow(v, e.Key)), w = (fd.Mass + alsoPushed) * grav;
@@ -187,6 +198,7 @@ public sealed class FlightData
         return fd;
     }
 
+    double Mass0(double more) => Stages.Sum(s => s.Mass) + more;
     /// <summary>The side view: the vessel seen along its thinner way across, its longer way (or its height) up the picture, at most 96 cells.</summary>
     static Picture Draw(Vessel v, Func<int, int, int, bool> mine, Func<int, int, int, int> seg, VesselPhysics.Info inf)
     {
@@ -226,7 +238,7 @@ public sealed class FlightData
     public sealed class Joint { public List<VesselPhysics.DecouplerCell> Cells = new(); public bool Hull, Far; public double Up; public string A, B; }
     public List<Joint> Joints()
     {
-        var inf = VesselPhysics.Get(V); var res = new List<Joint>(); var left = inf.Decouplers.OrderBy(d => mine(d.X, d.Y, d.Z) ? 0 : 1).ThenBy(d => d.Y).ToList(); int foot = Stages.Count > 0 ? Stages[0].MinY : V.MinY;
+        var inf = VesselPhysics.Get(V); var res = new List<Joint>(); var left = inf.Decouplers.OrderBy(d => mine(d.X, d.Y, d.Z) ? 0 : 1).ThenBy(d => d.Y).ToList(); int foot = Foot;
         string Side(int x, int y, int z) => inf.Seg.TryGetValue(Vessel.CellKey(x, y, z), out int s) && StageOfSeg(s) is { } st ? st.Name : null;
         // the segments on a decoupler's two sides, and what a part of the docked ship is called: after its cabin, else its engines
         (int, int) Two(VesselPhysics.DecouplerCell d) { var (x, y, z) = V.Next(d.X, d.Y, d.Z, Vessel.FaceOf(d.North)); int a = inf.Seg.GetValueOrDefault(Vessel.CellKey(d.X, d.Y, d.Z), -1), b = inf.Seg.GetValueOrDefault(Vessel.CellKey(x, y, z), -1); return a < b ? (a, b) : (b, a); }
@@ -252,7 +264,7 @@ public sealed class FlightData
     /// <summary>Its docking ports and hatches: free, or docked to what.</summary>
     public List<Dock> Docks()
     {
-        var res = new List<Dock>(); int foot = Stages.Count > 0 ? Stages[0].MinY : V.MinY;
+        var res = new List<Dock>(); int foot = Foot;
         foreach (var p in VesselDocking.Ports(V))
         {
             if (!mine(p.X, p.Y, p.Z)) continue; var at = V.At(p.X, p.Y, p.Z); bool dk = VesselDocking.Docked(V, p.X, p.Y, p.Z, p.N); string with = null;

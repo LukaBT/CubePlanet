@@ -95,6 +95,7 @@ public static class AirlessPilot
     static void StepNow(double dt)
     {
         if (V == null) return; if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; } LaunchAutopilot.Thrifty = Phase is Around or In or CoastUp; var v = V; Clock += dt; V3 r = v.ToWorld(v.CoM), vel = v.Vel, up = M.Nrm(r); V3 seen = Turning.Seen(r, vel), pull = Turning.Pull(r, vel); double g = PlanetBody.Gravity(r.Len) - (seen.Len2 - Math.Pow(M.Dot(seen, up), 2)) / r.Len;
+        if (Phase is not (Around or Landed) && SideBoosters.DropSpent(v, out _) is { } off) { Note(off); return; } // (boosters at its sides, dry)
         if (Phase is not (Around or Landed) && LaunchAutopilot.DvLeft(v, true) < 1) { string s = VesselPhysics.Get(v).Decouplers.Count == 0 ? "No more" : VesselSplit.Stage(v); if (s.StartsWith("No more")) { Fail($"out of propellant {Feet(v, World.R) / 1000:0.0} km up"); return; } Note(s); }
         switch (Phase)
         {

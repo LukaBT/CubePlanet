@@ -9133,6 +9133,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "side_decoupler",
+      "id": 524,
+      "name": "Side Decoupler",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "side_decoupler"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

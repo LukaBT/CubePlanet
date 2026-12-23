@@ -31,7 +31,7 @@ public static class OrbitAutopilot
     public static double BurnTime(Vessel v, double dv)
     {
         var inf = VesselPhysics.Get(v); var es = inf.Main.Where(e => v.Engines.Contains(e.Key)).ToList();
-        if (es.Count == 0) { var main = inf.Main; if (main.Count == 0) return double.PositiveInfinity; int seg = main.OrderBy(e => inf.SegMinY[e.Seg]).First().Seg; es = main.Where(e => e.Seg == seg).ToList(); }
+        if (es.Count == 0) { es = SideBoosters.First(v); if (es.Count == 0) return double.PositiveInfinity; }
         double f = es.Sum(e => e.D.ThrustVac), fl = es.Sum(e => e.D.MassFlow); return fl <= 0 ? double.PositiveInfinity : v.Mass / fl * (1 - Math.Exp(-dv * fl / f));
     }
 
@@ -139,6 +139,7 @@ public static class OrbitAutopilot
             Quiet(v); State = $"THE GROUND TURNS THE PLACE UNDER ITS ORBIT: {FlightData.Time(Math.Max(0, holdTill - Clock))}"; if (Clock < holdTill) return; holdTill = 0;
             if (ThenLand is { } spot) Over(spot); else Replan(); return;
         }
+        if (SideBoosters.DropSpent(v, out _) is { } off) { Note(off); return; } // (boosters it still has at its sides, dry)
         // its stage empty: the next one
         var lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList();
         if (lit.Count == 0 || lit.All(e => e.Out))

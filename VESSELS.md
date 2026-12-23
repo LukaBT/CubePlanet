@@ -2951,3 +2951,19 @@ stands it), Titan nothing at all. The Starship and the pods flown by the autopil
 * **Not in it**: heat along the sides (only faces the air hits), heat going from block to block or into the cabin, tanks bursting from heat. Temperatures are not saved (how worn a shield is, is).
 
 `--demoreentry NAME`: in a Command Pod at the top of the air at the speed of a return from the Moon, a nearly empty aluminium tank (it burns up) and a steel plate (it glows) beside it. `--heat N`: the multiplier for a new world or a bench.
+
+## 73. Boosters at a rocket's sides (2026-12-23)
+
+`Vessels/SideBoosters.cs`. **A booster** is a part held only by decouplers that face sideways, with an engine that blows past the rest of the rocket. Nothing has to be set: build it, hold it with a decoupler or two, done. A lander packed
+in a stage is none (its engine blows on a floor), and a rocket without boosters stages as before.
+
+* **Side Decoupler** (80 kg): a block for it, with strong pistons (10,000 N s each, a plain Decoupler 2,500). They share the push so that what goes doesn't tumble: a booster's engines make its foot heavy, so the piston near the foot
+  pushes harder. Hold a booster near its foot and near its top; heavier ones by four. A plain Decoupler works too, more weakly and without the sharing. Which way its arrow points only decides which side keeps the block.
+* **Space**: first the boosters and the stage between them light together (a middle stage with something under its engines stays off). Then the boosters go, their engines shut, and the middle stage burns on; one not lit yet lights now.
+  Only the burnt out ones go when others still burn. After that the stages as ever.
+* **The numbers** (flight computer, STAGES): the boosters are a line of their own; its delta-v is what all burning together give until they go, the stage's own what is left for it alone. Thrust to weight there counts both.
+* **Autopilots** let them go the moment they are dry (one within a second of it goes with its pair). The launch autopilot also goes on with the next stage now when one runs dry while it rounds its orbit: it gave up there before.
+* **Not in it**: propellant pumped from the boosters into the middle stage, boosters that land.
+
+`--demoboosters NAME`: the same rocket with two and with four boosters, a Command Pod on top. Without boosters it has 4,850 m/s, with two 6,150, with four 6,850; those two flown into a 100 km orbit by the autopilot with 2,100 and
+2,900 m/s left. `BoosterTest`.

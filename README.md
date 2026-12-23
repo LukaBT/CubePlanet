@@ -639,6 +639,7 @@ AssetEditor block form next to `mass`. Part keys, all in real units:
 | Methane Engine | 1,600 kg | like Raptor: 2,000 kN in vacuum / 1,869 kN at sea level, Isp 350 / 327 s, methane and oxygen at O/F 3.6, gimbal 15 degrees |
 | Methane Vacuum Engine | 2,000 kg | like Raptor Vacuum: 2,530 kN in vacuum, Isp 380 s (220 at sea level: an upper stage's), O/F 3.6, no gimbal |
 | Decoupler | 50 kg | splits the rocket, 2,500 N s push; stays with its south side |
+| Side Decoupler | 80 kg | holds a booster at a rocket's side: strong pistons, 10,000 N s, that push it straight out (put one near its foot and one near its top) |
 | Nose Cone | 60 kg | drag_cd 0.3 |
 | Fin | 80 kg | a thin plate standing out from the side you place it on |
 | Launch Pad | 1,900 kg | the floor a rocket is built on |
@@ -716,7 +717,8 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   Space (flying) ends free flight. Out of a vessel slower than 2 m/s (landed) you just walk. Free flight and being aboard are saved with
   the world (aboard: as free flight, which boards again when loaded).
 * Staging (Space): first the engines of the lowest part with engines light (throttle to full if it was off); after that each press
-  fires the lowest decouplers, the part below flies off as its own vessel, and the next engines up light. A decoupler stays with the part
+  fires the lowest decouplers, the part below flies off as its own vessel, and the next engines up light. Boosters at its sides light with
+  the first stage and go first (VESSELS.md section 73). A decoupler stays with the part
   on its south side and pushes both apart.
 * Engines burn hydrogen and oxygen from the tanks of their own stage (not across a decoupler), at the real flow; thrust and Isp fall with
   air pressure from vacuum to sea level. Tanks are placed **full** for now (filling them is later work).
@@ -1383,7 +1385,7 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
 * **What stays.** Each body has its own folder in the save: the world it began on in the save's root, the others in `worlds/NAME`. What you built, animals and machines stand still while
   you are away; vessels in orbit are where it has taken them. A save opens on the body you were on.
 * **Landing without air** (`AirlessPilot`): LANDING page and P, launch from the ORBIT page. A Starship of 770 t stands 7 m from the place, leaning under a degree.
-* `--demorockets NAME`: a field with four rockets: the Starship, a Moon Rocket that flies as Apollo did (a lander, and a ship that stays in orbit), a Crew Rocket and a small capsule rocket. `--demoreentry NAME`: falling into the air in a Command Pod as from the Moon, things without a shield beside it. `--demopod NAME`: the Command Pod and the
+* `--demorockets NAME`: a field with four rockets: the Starship, a Moon Rocket that flies as Apollo did (a lander, and a ship that stays in orbit), a Crew Rocket and a small capsule rocket. `--demoboosters NAME`: two rockets with boosters at their sides (VESSELS.md section 73). `--demoreentry NAME`: falling into the air in a Command Pod as from the Moon, things without a shield beside it. `--demopod NAME`: the Command Pod and the
   Lander Cabin to walk into. `--moonmission`, `--crewmission`: both flown there and back by the autopilots with no window (VESSELS.md sections 70, 71).
 * `--demomoon NAME`: a world with a fuelled Starship in orbit, ready to go.
 * Not yet: autopilot landings on moons with air were not tried.

@@ -68,7 +68,7 @@ public static partial class UI
         foreach (var g in GroupsHere(v))
         {
             no++; var es = EngineGroups.Engines(v, g); bool on = EngineGroups.On(v, g); int n = no; var main = es.Where(e => !e.D.Rcs).ToList();
-            bool upper = !on && main.Any(e => fd.StageOfSeg(e.Seg) is { } s && s.MinY > lowest + 1); // (it would fire into the stage under it)
+            bool upper = !on && (SideBoosters.Of(v) is { } sides ? main.Any(e => !sides.First.Contains(e)) : main.Any(e => fd.StageOfSeg(e.Seg) is { } s && s.MinY > lowest + 1)); // (it would fire into the stage under it)
             var b = new FcBox($"{n}  {g.Name}") { Col = 1 + (n - 1) % 2 }; res.Add(b);
             if (fcTyping == g) b.Note("NAME: " + fcName + (Environment.TickCount64 / 400 % 2 == 0 ? "_" : ""), cWarn).Note("ENTER: KEEP IT   ESC: CANCEL");
             int part = main.Count(e => v.Engines.Contains(e.Key)), dry = main.Count(e => v.Engines.Contains(e.Key) && e.Out);

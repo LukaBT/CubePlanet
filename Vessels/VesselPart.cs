@@ -115,7 +115,7 @@ public sealed class VesselPart
     /// <summary>A seat whose front is where it goes (a helm: boats, planes, cars), not its top (a rocket's pod).</summary>
     public bool NoseForward;
     public double DecouplerImpulse, DockingSize, WheelTorque, WheelPower;
-    public bool Decoupler, DockingPort, Command, Sas, LaunchPad;
+    public bool Decoupler, DecouplerEven, DockingPort, Command, Sas, LaunchPad;
     /// <summary>A coupler (Joints: couples with another it meets face to face; breaks past its strength, N) and a pivot (what is built on its
     /// face turns about it).</summary>
     public bool Coupler, Pivot; public double CouplerStrength;
@@ -149,7 +149,7 @@ public sealed class VesselPart
             if (!Propellants.Known(p.Tank.Propellant) || p.Tank.Volume <= 0 || p.Tank.Volume > 1)
                 throw new InvalidDataException($"{who}: fuel_tank needs a known propellant and volume 0..1 m^3");
         }
-        if (Get(e, D + "decoupler") is { ValueKind: JsonValueKind.Object } dc) { any = p.Decoupler = true; p.DecouplerImpulse = Num(dc, "impulse", 1000); }
+        if (Get(e, D + "decoupler") is { ValueKind: JsonValueKind.Object } dc) { any = p.Decoupler = true; p.DecouplerImpulse = Num(dc, "impulse", 1000); p.DecouplerEven = Num(dc, "even", 0) > 0; }
         if (Get(e, D + "docking_port") is { ValueKind: JsonValueKind.Object } dp) { any = p.DockingPort = true; p.DockingSize = Num(dp, "size", 1); }
         if (Get(e, D + "command") is { ValueKind: JsonValueKind.Object } cm)
         {

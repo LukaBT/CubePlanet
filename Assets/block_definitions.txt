@@ -26759,6 +26759,22 @@
                 "time": 0
               },
               {
+                "name": "SIDE DECOUPLER",
+                "in": [
+                  [
+                    "steel_rod",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "side_decoupler",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
                 "name": "NOSE CONE",
                 "in": [
                   [
@@ -50775,6 +50791,57 @@
           "heat": {
             "limit": 1700,
             "skin": 20
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "side_decoupler",
+      "id": 516,
+      "name": "Side Decoupler",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "side": "side_decoupler_side",
+        "north": "side_decoupler_end",
+        "south": "side_decoupler_end"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "all",
+          "placement_facing": "away",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            205,
+            110,
+            60
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "side_decoupler",
+              "count": 1
+            }
+          ],
+          "mass": 80,
+          "heat": {"limit": 1250},
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "decoupler": {
+            "impulse": 10000,
+            "even": 1
           }
         },
         "instance_state": {}

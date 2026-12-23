@@ -1649,6 +1649,12 @@
     },
     {
       "name": "heat_wake"
+    },
+    {
+      "name": "side_decoupler_side"
+    },
+    {
+      "name": "side_decoupler_end"
     }
   ]
 }
