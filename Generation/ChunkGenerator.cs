@@ -49,7 +49,7 @@ public static class ChunkGenerator
                 fl = Feats(ch, B, f); Interlocked.Add(ref Prof[5], Ts() - q0); Interlocked.Increment(ref Prof[8]); q0 = Ts();
                 if (fl.Count == 0) { ch.emp = true; Volatile.Write(ref ch.d, d); return; }
             }
-            else if (v3 ? r0 + CS <= R + c.lo - CAVB : r0 + CS <= R - CAVB && r0 + CS <= R + c.lo)
+            else if (v3 ? r0 + CS <= R + c.lo - CAVB && !(r0 < R + c.om) : r0 + CS <= R - CAVB && r0 + CS <= R + c.lo)
             {
                 // buried below every cave: solid stone turning to deepslate, plus ore veins
                 double sMin = R + c.lo - (r0 + CS), sMax = R + c.hi - r0;
@@ -68,7 +68,7 @@ public static class ChunkGenerator
             for (int x = 0; x < CS; x++)
             {
                 int i = x + CS * z; double hi = c.h[i], rsi = c.rs[i], rni = c.rn[i]; int top = c.t[i], fill = c.f[i], fd = c.fd[i]; int ice = c.ice[i];
-                double minS = hi < 3 ? 3 : 1.2; bool lowCoast = hi < 16;
+                double minS = hi < 3 ? 3 : 1.2, sea0 = c.ot != null ? c.ot[i] : -1e9; bool lowCoast = hi < 16;
                 for (int y = 0; y < CS; y++)
                 {
                     double r = r0 + y + .5, s = R + hi - r, rel = r - R; int id;
@@ -78,8 +78,9 @@ public static class ChunkGenerator
                         if (rel >= 0) break;
                         continue;
                     }
+                    if (rel < sea0) { d[x + CS * (z + CS * y)] = (ushort)Strata.Deep(c, i, rel); continue; }
                     id = s <= 1 ? top : s <= 1 + fd ? (fill == FillBands ? BANDS[(((int)Math.Floor(r - R) % 24) + 24) % 24] : fill) : StoneAt(s, i, r, salt);
-                    if (id != 0 && (v3 ? s < CAVB : rel > -CAVB) && s >= minS && !(rel > rni - 40) && !(lowCoast && rel > -14))
+                    if (id != 0 && (v3 ? s < CAVB : rel > -CAVB) && s >= minS && !(rel > rni - 40) && !(lowCoast && rel > -14) && rel > sea0 + Strata.OverSea)
                     {
                         if (NG == null)
                         {

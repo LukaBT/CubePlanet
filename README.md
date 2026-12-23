@@ -1431,6 +1431,10 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
   star at -178 C, by the light alone -236. Io gains 6 C, Europa 1.
 * **Sea ice as thick as the cold makes it** (terrain version 8, `PlanetTerrain.iceDeep`): on a sea frozen all over the ice grows until what comes up from within just gets through it (567 W/m x ln(273 K / the
   temperature on top) / heat flow, heights scaled as everywhere): 59 blocks over 660 m of water on that moon; without tides such a sea is frozen to the bottom. Where any sea is open, as on Earth, a block, as before.
+* **Seas shut in under the ice** (terrain version 9, `PlanetDef.Rules` 8, `PlanetDef.Buried`): a body with a crust of ice and no sea on top has one under it, if the ice (as thick as lets the heat from within
+  through) does not reach down to its rock. Europa: about 585 m of ice, 900 where it is thick, thinner under its cracks, 150 m or so of it below the ground's level under a geyser: there one drills. Then 28 km of
+  water and a floor of gravel on basalt. Ganymede, Callisto and Enceladus have theirs kilometres down; Dione, Triton and Pluto are frozen through. The ice warms from -176 C on top to 0 at its foot; the ice's
+  weight adds to the water's pressure on a submarine. Without air, water that comes into a tunnel freezes there. The map says how deep (ITS SURFACE, SEA). Not yet: water that rises in a shaft, anything alive.
 * **Heat close by** (`HeatNear`): lava, magma, a burning furnace or generator within 10 m, by its temperature and how much of it one sees, with walls in between stopping it: FEELS LIKE 139 C
   (LAVA) 5 m from a pool of 3 x 3 m. Nothing hurts yet.
 * Rooms on a planet are as warm as it is outside them. Pressures and what machines make still go by the planet's mean temperature.

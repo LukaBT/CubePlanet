@@ -57,7 +57,7 @@ public static class Buoyancy
         /// <summary>Compartments filling at the last look.</summary>
         public bool InLiquid; public double Disp, Awp, Level, Held; public V3 UpL; public int WetN, Flooding;
         /// <summary>Gravity there (m/s^2, for the water's pressure), and the wall blocks the water crushed at the last look (Crush).</summary>
-        public double G; public readonly List<(int x, int y, int z)> Crushed = new();
+        public double G, Over; /* (the weight of the ice over a sea shut in under it, Pa) */ public readonly List<(int x, int y, int z)> Crushed = new();
     }
 
     /// <summary>Its water graph (null: none worked out yet; made again at most twice a second while it changes).</summary>
@@ -290,12 +290,12 @@ public static class Buoyancy
     {
         s.Crushed.Clear(); if (NoCrush || s.BIdx != null || s.Rho <= 0 || s.G <= 0) return;
         if (minCrush < 0) { minCrush = double.MaxValue; foreach (var d in DEFS) if (d != null) minCrush = Math.Min(minCrush, d.Crush); }
-        double dMin = minCrush * 1e5 / (s.Rho * s.G); var seen = new HashSet<long>(); var walls = new List<(int x, int y, int z)>();
+        double dMin = (minCrush * 1e5 - s.Over) / (s.Rho * s.G); var seen = new HashSet<long>(); var walls = new List<(int x, int y, int z)>();
         for (int i = 0; i < s.N; i++)
         {
             if (!s.Open[i] || s.Wet[i]) continue;
             double depth = L - s.H[i]; if (depth < dMin) continue;
-            double pa = s.Rho * s.G * depth; var (x, y, z) = CellOf(s, i, v);
+            double pa = s.Rho * s.G * depth + s.Over; var (x, y, z) = CellOf(s, i, v);
             foreach (var (dx, dy, dz) in Steps)
             {
                 walls.Clear(); double holds = 0; bool water = false;
@@ -328,7 +328,7 @@ public static class Buoyancy
         if (s.ProbeAge > .25 || (comW - s.ProbeAt).Len > 1)
         {
             s.ProbeAge = 0; s.ProbeAt = comW; V3 bc = v.BoundsCentre;
-            if (Probe(bc, bc.Len + v.BoundsRadius + 1, bc.Len - v.BoundsRadius - 1, out double surf, out int liq)) { s.LevelR = surf; s.Liquid = liq; s.Rho = LiquidDensity[liq]; }
+            if (Probe(bc, bc.Len + v.BoundsRadius + 1, bc.Len - v.BoundsRadius - 1, out double surf, out int liq)) { s.LevelR = surf; s.Liquid = liq; s.Rho = LiquidDensity[liq]; double ice = PlanetTerrain.IceOver(M.Nrm(bc), out _, out double under, out _); s.Over = ice > 2 && surf - World.R < under + 3 ? 917 * s.G * ice : 0; }
             else s.LevelR = double.NaN;
         }
         if (double.IsNaN(s.LevelR) || s.LevelR < v.BoundsCentre.Len - v.BoundsRadius) return false;

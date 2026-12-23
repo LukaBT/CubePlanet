@@ -55,7 +55,7 @@ public sealed class Composition
         }
 
         // ---------- all of it
-        double km = d.RadiusE * PlanetDef.EarthKm, share = d.Kind == PlanetKind.Ice ? Math.Clamp(Vary(.48, .2), .2, .8) : d.Kind == PlanetKind.Water ? Vary(.32, .15) : 0, seas = Math.Min(.3, d.Water * Ocean / d.Mass); bool small = km < 250, metalled = d.Iron > .8, dark = cold > 1.4 && d.Kind == PlanetKind.Rock && !metalled && (d.Little ? d.Water > 0 || small : small);
+        double km = d.RadiusE * PlanetDef.EarthKm, share = d.Kind == PlanetKind.Ice ? Math.Clamp(Vary(.48, .2), .2, .8) : d.Kind == PlanetKind.Water ? Vary(.32, .15) : d.Rules >= 8 && d.Kind == PlanetKind.Rock && d.Kneaded is > .02 and <= .3 && d.Temp < 180 ? Vary(.08, .25) /* (rock under a skin of ice and a sea: Europa) */ : 0, seas = Math.Min(.3, d.Water * Ocean / d.Mass); bool small = km < 250, metalled = d.Iron > .8, dark = cold > 1.4 && d.Kind == PlanetKind.Rock && !metalled && (d.Little ? d.Water > 0 || small : small);
         double ices = Math.Max(share, dark ? d.Little && d.Water > 0 ? seas : Vary(.08, .4) : seas), dry = 1 - ices, carbon = d.Carbon > 0 ? dry * d.Carbon : dry * (dark ? .025 : cold > 2.7 ? Vary(.02, .5) : .0007), metal = small && !metalled ? dry * Math.Max(.05, d.Iron * .4) : dry * d.Iron; double n2 = cold > 25 && d.Kind == PlanetKind.Ice ? ices * .03 : 0, other = cold > 9 ? ices * .06 : 0;
         Put(All, "Rock", (dry - metal - carbon) * 100); Put(All, "Iron and nickel", metal * 100); Put(All, "Water", (ices - n2 - other) * 100); Put(All, "Ammonia and methane", other * 100); Put(All, "Nitrogen", n2 * 100); Put(All, "Carbon", carbon * 100); Done(All);
 

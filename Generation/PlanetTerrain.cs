@@ -17,6 +17,33 @@ public static class PlanetTerrain
     /// <summary>How thick a frozen sea's ice is, in blocks for each e-fold it is colder on top than where it melts: ice lets 567 W/m ln(T under / T over) through, and that is what comes up from
     /// within (<see cref="PlanetDef.Within"/>). Only where the sea is frozen all over: open water anywhere carries its warmth under the ice (a block thick then, as before version 8).</summary>
     static double iceDeep;
+    /// <summary>Is there a sea shut in under its ice (terrain version 9, <see cref="PlanetDef.Buried"/>)?</summary>
+    public static bool Ocean => ocean && World.TerrainV >= 9; static bool ocean; static double shell, floor, onTop;
+    /// <summary>The ice over a sea at u (m; 0: none to speak of), from where to where (heights against the ground's level), and the sea's floor: one shut in, or one frozen all over.</summary>
+    public static double IceOver(V3 u, out double from, out double to, out double bottom)
+    {
+        from = to = bottom = 0; if (!Ocean && !(sea && iceDeep > 0 && World.TerrainV >= 8)) return 0; TerrainGen.Terrain(u.X, u.Y, u.Z, 0); double H = gH; int ice = gI;
+        if (Ocean) { Under(u, H, out to, out bottom); from = H; } else { if (H >= 0) return 0; to = Math.Max(H, -ice); bottom = H; } return from - to;
+    }
+    static V3 lookedAt; static double topThere;
+    /// <summary>Is p in a sea shut in under the ice, or under it? (Asked each frame: looked up anew every few metres.)</summary>
+    public static bool Inside(V3 p)
+    {
+        if (!Ocean || p.Len > R - 24) return false; if ((p - lookedAt).Len > 6) { IceOver(M.Nrm(p), out _, out topThere, out _); lookedAt = p; } return p.Len - R < topThere;
+    }
+    /// <summary>No higher than this does that sea stand near u: without looking at the ground there (Columns.Nothing asks for every chunk under one's feet).</summary>
+    public static double Highest(V3 u)
+    {
+        double warm = Math.Clamp(mean + 273.15 + spread * .25 + 12, 15, 265), thick = shell * Math.Log(273.15 / warm) / onTop * .88; if (cracks > 0) thick *= .65; if (blows == GeyserKind.Water && VentsBy(u) is { } l) foreach (int i in l) if ((Vents[i] - u).Len * R < 170) { thick *= .25; break; } return -Math.Max(thick, 24);
+    }
+    /// <summary>The top and the floor of that sea under u, whose ground is at H (heights against the ground's level): the ice is thicker where it is colder, thinner under the long cracks, and
+    /// under a geyser the water stands high in it: there one drills.</summary>
+    public static void Under(V3 u, double H, out double top, out double bottom)
+    {
+        double x = u.X * R, y = u.Y * R, z = u.Z * R, K = Math.Clamp(Warmth(u, Math.Max(0, H), 0) + 273.15, 15, 265), thick = shell * Math.Log(273.15 / K) / onTop * (1 + .1 * Fb(x, y, z, Math.Max(200, R * .02), 3, 46, 0));
+        if (cracks > 0) thick *= 1 - .35 * M.Sm(.1, .6, Crack(x, y, z, 0)); if (blows == GeyserKind.Water && VentNear(u, out double d) >= 0) thick *= 1 - .75 * Math.Exp(-d * d / 1600);
+        top = Math.Min(H, 0) - Math.Max(thick, 24); bottom = Math.Min(top - 12, -floor + Fb(x, y, z, Math.Max(300, R * .03), 4, 47, 0) * Math.Min(300, (floor - shell) * .25));
+    }
     static bool follow, haze; static Composition.CrustKind crust; static double dryIce; const double Nitrogen = 42;
     /// <summary>Is there water (or methane) to make rivers and lakes of?</summary>
     public static bool Wet => sea && (look == PlanetLook.Temperate || haze) && !plain; static bool plain;
@@ -35,6 +62,7 @@ public static class PlanetTerrain
         iceDeep = World.TerrainV >= 8 && p.Sea > 0 ? 567 / p.Within * v * M.Sm(-11, -25, p.Temp - 273.15 + p.Spread * .25) : 0;
         moon = p.Small; lump = p.Lump; hot = moon && p.Volcanic && look != PlanetLook.Lava; icy = moon && (p.Kind == PlanetKind.Ice || p.Temp < 180 && p.Kneaded is > .02 and <= .3); cracks = icy && (p.Kneaded > .02 || p.Cracked) ? 1 : 0; pits = Array.Empty<(V3, double, double)>(); Vents = Array.Empty<V3>(); ventAt = null; blows = World.TerrainV >= 6 ? p.Vents : GeyserKind.None; if (blows != GeyserKind.None) Mouths(p);
         if (moon) { hm = Math.Max(6, p.Mountains * v); abyss = Math.Min(abyss, hm * .5); rel = Math.Max(hm, 24) / 1920; dirt = new Random(p.Seed ^ 0xD127).NextDouble() * .6 - (cracks > 0 ? .5 : .3); }
+        { var (ice, water) = World.TerrainV >= 9 ? p.Buried : (0, 0); ocean = water > 0; lookedAt = default; shell = ice; floor = ice + water; onTop = Math.Log(273.15 / Math.Min(p.Temp, 270)); }
         if (lump > 0) { Lumps(p); return; }
         // how high the sea stands: so much of the planet under it as it has water for
         const int n = 6000; var l = new double[n]; double ga = PI * (3 - Math.Sqrt(5)); V3 Dir(int i) { double y = 1 - 2 * (i + .5) / n, q = Math.Sqrt(1 - y * y); return new V3(q * Math.Cos(ga * i), y, q * Math.Sin(ga * i)); }

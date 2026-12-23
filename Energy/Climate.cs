@@ -49,6 +49,7 @@ public static class Climate
         double swing = Math.Min(.22 * year, (sea ? 1.2 : 3 + 8 * (1 - moist)) * light * Math.Clamp(Math.Pow(bar, -.5), .02, 14) * Math.Clamp(Math.Sqrt(d.Day / 24), .4, 2.5)), uneven = Uneven(swing * Math.Sqrt(Math.Max(0, 1 - sl * sl)), year); year -= uneven;
         double span = swing * Math.Exp(-Math.Max(0, h - Math.Max(ground, 0)) / 900), cz = Math.Max(0, sl * Sky.SUN.Y + Math.Sqrt(Math.Max(0, (1 - sl * sl) * (1 - Sky.SUN.Y * Sky.SUN.Y))) * Math.Cos(Hour(u) - Math.PI / 6));
         double day = span * (cz * (1 - .5 * Orrery.Eclipse) - Daily(sl, Sky.SUN.Y)) / .68;
+        if (Under(u, h, year) is { } shut) return shut;
         // ---------- under water, under ground
         if (h < 0 && sea && h > ground || Underwater(p))
         {
@@ -67,6 +68,13 @@ public static class Climate
     /// <summary>How much colder (K) than evenly lit it is on average where the air goes up and down by so much in a day, at about year K. The ground under it goes half as far again; the
     /// mean of its T^4 is what the sun gives, so the mean of T is lower by 3/2 of its variance over T (a day's, the sun up half of it: .386 of the way from night to noon, squared).</summary>
     internal static double Uneven(double swing, double year) { double off = .386 * 1.5 * swing / .68; return 1.5 * off * off / year; }
+    /// <summary>In the ice over a sea (PlanetTerrain.IceOver), in that sea, and in the rock under one shut in: from the cold on top to where ice melts, evenly by its logarithm, as ice lets heat
+    /// through the better the colder it is. Null: not there.</summary>
+    static Now? Under(V3 u, double h, double year)
+    {
+        double ice = PlanetTerrain.IceOver(u, out double from, out double to, out double bottom); if (ice < 2 || h > from - 1) return null; year = Math.Min(year, Zero);
+        if (h > to) return new(year * Math.Pow(Zero / year, (from - h) / ice), "ICE", year, 0, 0, from - h); if (h > bottom) return new(Zero, "WATER", year, 0, 0, from - h); return PlanetTerrain.Ocean ? new(Zero + Inside(bottom - h), "ROCK", year, 0, 0, from - h) : null;
+    }
     static bool Underwater(V3 p) { int b = BlockAccess.GetAt(p.X, p.Y, p.Z); return b > 0 && LIQ[b] && b != Lava; }
     /// <summary>How much warmer it is so far under the ground (K): 25 a kilometre on Earth, life-size, as heights are scaled; less in a small planet that has cooled.</summary>
     static double Inside(double m) { var d = World.Planet; return Math.Min(1500, m * .025 / d.High * Math.Clamp(Math.Pow(d.Mass, .35), .02, 1.6) * (d.Kneaded > .02 || d.Cracked ? 4 : d.Volcanic ? 1 : .6)); }
@@ -81,7 +89,7 @@ public static class Climate
         }
         double full = Math.Pow(d.Sunlight * .88 / Sigma, .25), cold = full * Math.Clamp(.25 * Math.Pow(708 / Math.Max(1, d.Day), .25), .15, .6) * Math.Pow(Math.Max(.01, 1 - u.Y * u.Y), .125), up = World.Rock ? Math.Max(.25, M.Dot(u, Sky.SUN)) : Math.Max(0, M.Dot(u, Sky.SUN));
         if (d.Tides > 0) cold = Math.Pow(Math.Pow(cold, 4) + d.Tides / Sigma, .25); double warm = Math.Pow(Math.Pow(cold, 4) + light * .88 * up * sunny / Sigma, .25); if (over > -1) return new(Math.Max(2.7, warm), "GROUND", 0, 0, 0, 0);
-        double mean = Math.Pow(Math.Pow(full * .62 * Math.Pow(Math.Max(.01, 1 - u.Y * u.Y), .125), 4) + d.Tides / Sigma, .25), k = Math.Exp(over + 1); return new(mean + (warm - mean) * k + Inside(-over - 1), "ROCK", mean, 0, 0, -over);
+        double mean = Math.Pow(Math.Pow(full * .62 * Math.Pow(Math.Max(.01, 1 - u.Y * u.Y), .125), 4) + d.Tides / Sigma, .25), k = Math.Exp(over + 1); if (over < -6 && Under(u, r - World.R, mean) is { } shut) return shut; return new(mean + (warm - mean) * k + Inside(-over - 1), "ROCK", mean, 0, 0, -over);
     }
 
     /// <summary>The time of year at a latitude (u's), by name; null: there is none to speak of.</summary>

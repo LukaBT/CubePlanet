@@ -7,6 +7,8 @@ public class Col
     public ushort[] t = new ushort[1024], f = new ushort[1024]; // top / filler block IDs
     public byte[] fd = new byte[1024], b = new byte[1024]; // filler depth, biome
     public ushort[] ice = new ushort[1024]; // how many blocks of the sea are frozen, from its surface down
+    /// <summary>A sea shut in under the ice (PlanetDef.Buried; null: none on this world): the height of its top and of its floor, against the level of the ground's; the highest top here.</summary>
+    public float[] ot, ob; public double om = -1e9;
     public double hi = -1e9, lo = 1e9;
     /// <summary>Lakes: water surface (relative to sea level, NaN = none) and the surface of a lake nearby (no caves above it - 40).</summary>
     public float[] rs = new float[1024], rn = new float[1024];

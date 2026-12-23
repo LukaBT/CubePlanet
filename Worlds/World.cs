@@ -21,7 +21,7 @@ public static class World
     public static int SEEDV = 1;
     /// <summary>The terrain generator's version this world was made with (world.json "terrain"; none: 1). A world keeps its own: only its edited chunks
     /// are saved, so a changed generator would put other ground beside what was built.</summary>
-    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 8, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
+    public static int TerrainV = TerrainLatest; public const int TerrainLatest = 9, TerrainTests = 2; // (the tests and demos keep the ground they were built on)
     /// <summary>What the planet is (terrain version 3: its ground is made from it; before: an Earth of this radius).</summary>
     public static PlanetDef Planet = new();
     /// <summary>No ground here: round a giant or a star (PlanetDef.NoGround). Nothing but ships, the sky and gravity.</summary>

@@ -157,7 +157,7 @@ public static class Renderer
         // 2) distant terrain
         DrawLod(pLod);
         // 3) sky last, depth-tested at the far plane: pixels already covered by terrain skip the expensive sky shader entirely
-        Gpu.Bind(pSky); Gpu.DrawFull();
+        if (!PlanetTerrain.Inside(new V3(C.x, C.y, C.z))) { Gpu.Bind(pSky); Gpu.DrawFull(); } // (no stars in a sea shut in under the ice)
         // the atmosphere's limb glow from orbit (added over the sky and the planet), then what moves: blades, shafts, vessels, entities.
         // These come after the glow (it has no depth test) so a vessel's walls hide it from inside; they are opaque and depth-tested, so
         // drawing them after the planet and the sky changes nothing else

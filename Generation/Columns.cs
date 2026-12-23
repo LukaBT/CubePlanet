@@ -24,7 +24,7 @@ public static class Columns
         long key = (((long)(B.b * 6 + f) * 1048576) + cx) * 1048576 + cz;
         if (colCache.TryGetValue(key, out var c)) return c;
         if (colCache.Count > 6000) colCache.Clear();
-        c = new Col();
+        c = new Col(); if (PlanetTerrain.Ocean) { c.ot = new float[CS * CS]; c.ob = new float[CS * CS]; }
         for (int z = 0; z < CS; z++)
             for (int x = 0; x < CS; x++)
             {
@@ -33,6 +33,7 @@ public static class Columns
                 int i = x + CS * z;
                 c.h[i] = (float)gH; c.t[i] = (ushort)gT; c.f[i] = (ushort)gF; c.fd[i] = (byte)gFD; c.ice[i] = (ushort)gI; c.b[i] = (byte)gB;
                 c.rs[i] = (float)Lakes.gLS; c.rn[i] = (float)Lakes.gLN;
+                if (c.ot != null) { PlanetTerrain.Under(t, gH, out double ot, out double ob); c.ot[i] = (float)ot; c.ob[i] = (float)ob; if (ot > c.om) c.om = ot; }
                 if (gH > c.hi) c.hi = gH; if (gH < c.lo) c.lo = gH;
             }
         // (its highest block is its lakes' water too: a chunk over the ground but under a deep lake's surface was taken for sky, and left empty)
@@ -54,7 +55,8 @@ public static class Columns
     public static bool Nothing(Band B, int f, int cx, int cy, int cz)
     {
         double rMin = B.inner + cy * CS; if (rMin > R + HMAX || rMin + CS < R - DEP) return true; if (TerrainV < 3) return rMin + CS <= R - CAVB - 2;
-        if (cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return true; var (lo, hi) = Span(B, f, cx, cz); return rMin > R + hi + 36 || rMin + CS <= R + lo - CAVB - 2;
+        if (cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return true; var (lo, hi) = Span(B, f, cx, cz); if (rMin > R + hi + 36) return true; if (rMin + CS > R + lo - CAVB - 2) return false;
+        if (!PlanetTerrain.Ocean || rMin > R + PlanetTerrain.Highest(GpA(f, -PI / 4 + (cz * CS + 16) * B.d, -PI / 4 + (cx * CS + 16) * B.d, 1)) + 2) return true; var c = ColsOf(B, f, cx, cz); double floor = 1e9; foreach (float q in c.ob) floor = Math.Min(floor, q); return rMin > R + c.om + 2 || rMin + CS < R + floor - 4;
     }
 
     public static Col ColsPeek(Band B, int f, int cx, int cz) =>

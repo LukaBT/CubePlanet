@@ -68,7 +68,7 @@ public static class Camera
                     C.f = M.Nrm(M.Rot(C.f, ax, st)); C.u = M.Nrm(M.Rot(C.u, ax, st));
                 }
             }
-            C.near = P.on ? (P.fly ? .2 : .1) : Math.Max(.1, Math.Abs(Over(alt, r)) * .015); if (r < CORE + 40) C.near = .1; C.far = r + R + HMAX + 100;
+            C.near = P.on ? (P.fly ? .2 : .1) : Math.Max(.1, Over(alt, r) * .015) /* (deep down as near as on the ground: 28 km under Europa's ice the sea's floor was cut away) */; if (r < CORE + 40) C.near = .1; C.far = r + R + HMAX + 100;
             foreach (var v in Vessels.All) // a vessel near the camera high up (chase camera) must not be cut by a near plane grown with the height
             {
                 double gap = (v.BoundsCentre - new V3(C.x, C.y, C.z)).Len - v.BoundsRadius;
