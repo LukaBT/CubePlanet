@@ -84,7 +84,9 @@ void main(){vec3 d=viewRay(),bhA=vec3(0.);float bhT=1.;if(uBh[0].w>0.)bhT=hole(d
  far+=smoothstep(sr*1.06,sr*.96,s)*face*(1.-.97*uOvc);
  far+=pow(1.-open,6.)*exp(-max(s/sr-1.,0.)*1.6)*vec3(.75,.85,1.)*.9; // (covered whole: the sun's corona round what covers it)
  col+=bodies(d,far,(1.-.9*uOvc)*mix(1.,smoothstep(-.03,.14,mu),dens),cov);
- if(uSk[7].w>0.)col+=pow(max(dot(d,uSk[7].xyz),0.),600.)*uSk[8].rgb*.8*night*dens;
+ if(uSk[7].w>0.){vec3 b=uSk[7].xyz;float a=uSk[7].w,l=length(d-b),big=smoothstep(.02,.07,a),off=max(l-a*big,0.),full=.5-.5*dot(uS,b); // (the haze round the brightest body of the night: of one as wide as a giant seen from its moon it lies round the edge, by the lit side, not in its middle)
+  float side=smoothstep(-.35,1.,dot(normalize(d-b+vec3(1e-6)),normalize(uS-b*dot(uS,b)+vec3(1e-6))));
+  col+=exp(-300.*off*off)*mix(1.,mix(side,1.,full*full)*smoothstep(a*.97,a*1.03,l)*.5,big)*uSk[8].rgb*.8*night*dens;}
  if(uBh[0].w<0.)col+=vec3(.45,.65,1.)*1.5*(tailAt(d,uS,uBh[0].xyz*-uBh[0].w,.004,.05)+tailAt(d,uS,uBh[0].xyz*uBh[0].w,.004,.05)); // (a pulsar's two beams)
  col=col*bhT+bhA;
  o=vec4(tmap(col)+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,0.);oD=60000.;
