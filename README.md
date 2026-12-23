@@ -1286,7 +1286,9 @@ count of how many are how heavy, 0.013 to 150 Suns) and its age (0 to 10 billion
   hundred times a second (a ship is set down farther off there, the free camera near).
 * **A black hole is drawn** (sky.frag, `hole`) by following each pixel's light back through bent space (Schwarzschild): 2 / b far out, step by step within 24 of its radii. Its disc, 3 to 16 radii, is brighter
   and bluer where it comes towards one. Ships and near planets are not bent.
-* **On the map**: THE NEAREST ... finds the nearest of a kind (`Universe.Nearest`, all cores, up to 1,500 light years).
+* **FIND STARS** on the map (`UI/StarFinder.cs`): kinds to switch on (black holes among them), a slider for the width with two ends (7 km to 2,500 Suns, by the logarithm), the nearest, biggest or smallest
+  first; the list can be clicked, on the map those found shine and the others fade. Looked for on all cores but two (`Universe.Search`: the nearest up to 600 light years off, or 1,500 till there is one;
+  the biggest and smallest within 500).
 * BEGIN ON `old:0:2` makes a world in a universe as they were before. `--stars 1|2`; `--starcount U N` counts the kinds; `--starsnear U:S` (was `--stars`). Tests: StarKindsTest, TeleportTest.
 * Not yet: double stars, nebulae and clusters, planets without a star, black holes that bend what is near them, X-rays from a disc.
 

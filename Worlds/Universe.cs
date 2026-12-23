@@ -96,22 +96,28 @@ public static class Universe
                     for (int k = 0; k < PerCube; k++) { long n = CubeNumber(x, y, z) * PerCube + k; double d = (Where(universe, n) - at).Len; if (d <= ly) l.Add((n, d)); }
         l.Sort((a, b) => a.ly.CompareTo(b.ly)); return l;
     }
-    /// <summary>The star of a kind nearest to a place: cube after cube outward, on all cores (a supergiant is one in a million and a half). -1: none within some 1,500 light years.</summary>
-    public static (long star, double ly) Nearest(int universe, V3 at, long but, Func<Star, bool> of, CancellationToken stop = default)
+    /// <summary>A star found: its number, what it is, how far from where one looks.</summary>
+    public readonly record struct Found(long Star, Star What, double Ly);
+    /// <summary>The stars round a place that fit, cube after cube outward, on all cores but two. sort 0: the nearest, till there are enough of them (looked for up to 600 light years off, or 1,500 till
+    /// there is one at all: a supergiant is one in a million and a half); 1, 2: the widest, the narrowest of all within 500 light years. tell: those so far, and how far out that is.</summary>
+    public static void Search(int universe, V3 at, Func<Star, bool> of, int sort, int keep, Action<List<Found>, double> tell, CancellationToken stop = default)
     {
-        static int C(double v) => (int)Math.Floor(v / Cube + .5); int cx = C(at.X), cy = C(at.Y), cz = C(at.Z); (long star, double ly) best = (-1, 1e9); object key = new();
-        for (int h = 0; h <= 150 && (h - 1) * Cube < best.ly; h++)
+        static int C(double v) => (int)Math.Floor(v / Cube + .5); int cx = C(at.X), cy = C(at.Y), cz = C(at.Z); var l = new List<Found>(); object key = new(); long told = Environment.TickCount64;
+        List<Found> Best() => (sort switch { 1 => l.OrderByDescending(q => q.What.Radius).ThenBy(q => q.Ly), 2 => l.OrderBy(q => q.What.Radius).ThenBy(q => q.Ly), _ => l.OrderBy(q => q.Ly) }).Take(keep).ToList();
+        for (int h = 0; ; h++)
         {
+            double sure = (h - 1) * Cube; if (sort == 0 ? h > 150 || h > 60 && l.Count > 0 || l.Count >= keep && l.Count(q => q.Ly <= sure) >= keep : h > 50) { tell(Best(), Math.Max(0, sure)); return; }
             int H = h; Parallel.For(-h, h + 1, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, x =>
             {
-                for (int y = -H; y <= H && !stop.IsCancellationRequested; y++) for (int z = -H; z <= H; z += Math.Abs(x) == H || Math.Abs(y) == H || H == 0 ? 1 : 2 * H)
+                List<Found> mine = null; for (int y = -H; y <= H && !stop.IsCancellationRequested; y++) for (int z = -H; z <= H; z += Math.Abs(x) == H || Math.Abs(y) == H || H == 0 ? 1 : 2 * H)
                         for (int k = 0; k < PerCube; k++)
                         {
-                            long n = CubeNumber(cx + x, cy + y, cz + z) * PerCube + k; if (n <= 0 || n > MaxStar || n == but || !of(MakeStar(Number(universe, n)))) continue; double d = (Where(universe, n) - at).Len; lock (key) if (d < best.ly) best = (n, d);
+                            long n = CubeNumber(cx + x, cy + y, cz + z) * PerCube + k; if (n < 0 || n > MaxStar) continue; var st = StarOf(universe, n); if (!of(st)) continue; double d = (Where(universe, n) - at).Len; if (sort == 0 || d <= 500) (mine ??= new()).Add(new(n, st, d));
                         }
-            }); if (stop.IsCancellationRequested) return (-1, 0);
+                if (mine != null) lock (key) l.AddRange(mine);
+            });
+            if (stop.IsCancellationRequested) return; if (l.Count > keep * 40) l = Best(); if (Environment.TickCount64 - told > 200) { told = Environment.TickCount64; tell(Best(), Math.Max(0, sure)); }
         }
-        return best;
     }
     /// <summary>The cubes of space in order: the one in the middle, then shell after shell round it. In the shell h cubes out (n = 2h + 1 wide): its two
     /// sides across x, then for each x between them the ring round it.</summary>
