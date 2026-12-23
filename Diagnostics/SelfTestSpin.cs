@@ -34,8 +34,7 @@ public static partial class SelfTest
             v.Set(51, 3, 0, Id("rcs_thruster"), F("rcs_thruster", "south")); v.Set(-52, 3, 0, Id("rcs_thruster"), F("rcs_thruster", "north"));
             // their fuel against each (an engine burns only what reaches it): oxygen above, hydrogen below, the same both ends (mirror symmetric)
             foreach (int x in new[] { 51, -52 }) foreach (var (y, b) in new[] { (4, "liquid_oxygen_tank"), (2, "liquid_hydrogen_tank") }) { int id = Id(b); v.Set(x, y, 0, id, 0, new BlockEntity(default, id, DEFS[id].State)); }
-            Vessels.Add(v); V3 comW = v.ToWorld(v.CoM); v.Vel = along * Math.Sqrt(gm / comW.Len);
-            double w = Math.Sqrt(9.81 / 50); v.AngVel = v.Ey * w; // 1 g at the floors (4.2 rpm)
+            Vessels.Add(v); V3 comW = v.ToWorld(v.CoM); double w = Math.Sqrt(9.81 / 50); Go(v, along * Math.Sqrt(gm / comW.Len), v.Ey * w); // 1 g at the floors (4.2 rpm)
             V3 com = v.CoM;
             V3 Loc(V3 x) => new(M.Dot(x, v.Ex), M.Dot(x, v.Ey), M.Dot(x, v.Ez));
 
@@ -43,7 +42,7 @@ public static partial class SelfTest
             V3 at50 = Loc(VesselPhysics.FeltAt(v, v.ToWorld(com.X + 50, com.Y, com.Z))), at1 = Loc(VesselPhysics.FeltAt(v, v.ToWorld(com.X + 1, com.Y, com.Z)));
             V3 run = v.DirToWorld(new V3(0, 0, -4)); // 4 m/s along the spin at the +x floor (w x r there points -z)
             double heavy = M.Dot(Loc(VesselPhysics.FeltAt(v, v.ToWorld(com.X + 50, com.Y, com.Z), run)), new V3(1, 0, 0)), light = M.Dot(Loc(VesselPhysics.FeltAt(v, v.ToWorld(com.X + 50, com.Y, com.Z), -run)), new V3(1, 0, 0));
-            V3 wSave = v.AngVel, aSave = v.AngAcc; v.AngVel = new V3(); v.AngAcc = new V3();
+            V3 wSave = v.AngVel, aSave = v.AngAcc; v.AngVel = Turning.W * -1; v.AngAcc = new V3();
             V3 pt = v.ToWorld(com.X + 50, com.Y, com.Z); double still = (VesselPhysics.FeltAt(v, pt, run) - (VesselPhysics.GravityAt(pt) - VesselPhysics.GravityAt(v.ToWorld(com)) - v.Accel)).Len;
             v.AngVel = wSave; v.AngAcc = aSave;
             Check(Math.Abs(at50.X - 9.81) < .02 && Math.Abs(at50.Y) < .02 && Math.Abs(at50.Z) < .02 && at1.Len < Riding.Weightless && Math.Abs(heavy - light - 4 * 4 * w) < .02 && heavy > light && still < 1e-12,
@@ -76,7 +75,7 @@ public static partial class SelfTest
             drop = Entities.DropItem(new ItemStack(GameAssets.ItemReg.Id("stone"), 1), v.ToWorld(dropL), Vessels.PointVel(v, v.ToWorld(dropL)), 10);
             EntityRiding.Board(drop, v); drop.LPos = dropL; drop.PrevL = dropL; drop.LVel = new V3(); EntityRiding.Sync(drop);
             // where the straight line meets the turning floor (local x = 50), from the vessel's frame now
-            V3 c0 = v.ToWorld(v.CoM), r0 = v.ToWorld(dropL) - c0, v0 = M.Cross(v.AngVel, r0), ax = M.Nrm(v.AngVel); double zHit = double.NaN, tHit = 0;
+            V3 c0 = v.ToWorld(v.CoM), r0 = v.ToWorld(dropL) - c0, v0 = M.Cross(StarSpin(v), r0), ax = M.Nrm(StarSpin(v)); double zHit = double.NaN, tHit = 0;
             for (double t = 0; t < 6; t += 1e-4)
             {
                 V3 p = r0 + v0 * t, ex = M.Rot(v.Ex, ax, w * t), ez = M.Rot(v.Ez, ax, w * t);
@@ -91,34 +90,34 @@ public static partial class SelfTest
             // ---- SAS: holding the attitude brakes the spin; holding the spin keeps it; it coasts on rails then, and time warp keeps it exactly
             P.ride = null; Riding.Unboard(); P.space = false;
             v.Sas = true; v.HoldSpin = false; bool brakeNoCoast = !VesselPhysics.CanCoast(v);
-            double w0 = v.AngVel.Len; for (int i = 0; i < 100; i++) VesselPhysics.Tick(.02); double braked = w0 - v.AngVel.Len;
-            Pilot.CycleSas(v); bool modeSpin = v.Sas && v.HoldSpin && (v.DirToWorld(v.SpinL) - v.AngVel).Len < 1e-12;
-            bool coast = VesselPhysics.CanCoast(v); V3 ex0 = v.Ex, wv = v.AngVel;
+            double w0 = StarSpin(v).Len; for (int i = 0; i < 100; i++) VesselPhysics.Tick(.02); double braked = w0 - StarSpin(v).Len;
+            Pilot.CycleSas(v); bool modeSpin = v.Sas && v.HoldSpin && (v.DirToWorld(v.SpinL) - StarSpin(v)).Len < 1e-12;
+            bool coast = VesselPhysics.CanCoast(v); V3 ex0 = v.Ex, wv = StarSpin(v);
             VesselPhysics.Tick(3600);
-            V3 exWant = M.Rot(ex0, M.Nrm(wv), wv.Len * 3600); double off = (v.Ex - exWant).Len, dw = (v.AngVel - wv).Len;
+            V3 exWant = M.Rot(ex0, M.Nrm(wv), wv.Len * 3600); double off = (Still(v.Ex, 3600) - exWant).Len, dw = (StarSpin(v, 3600) - wv).Len;
             Check(brakeNoCoast && braked > 0 && modeSpin && coast && off < 1e-6 && dw < 1e-12,
                   $"SAS holding the attitude brakes the spin ({braked:0.0e0} rad/s in 2 s with its wheels) and keeps it off rails; holding the spin it coasts: an hour of time warp turns it {wv.Len * 3600 / (2 * Math.PI):0.0} times, ending {off:0.0e0} from exact, spin changed {dw:0e0}");
-            V3 wReal = v.AngVel; v.AngVel = M.Nrm(v.Ey + v.Ex * .3) * w; bool wobbleSteps = !VesselPhysics.CanCoast(v); v.AngVel = wReal;
+            V3 wReal = v.AngVel; v.AngVel = M.Nrm(v.Ey + v.Ex * .3) * w - Turning.W; bool wobbleSteps = !VesselPhysics.CanCoast(v); v.AngVel = wReal;
             Check(wobbleSteps, "a spin about other than a principal axis (it would wobble) is stepped, not coasted");
 
             // ---- RCS spinning it up: the turning command fires the two end thrusters (a pure turn); let go, the SAS holds the new spin
             var inf = VesselPhysics.Get(v); V3 T = new(); V3 comNow = v.ToWorld(v.CoM);
             foreach (var e in inf.Engines.Where(e => e.D.Rcs)) T += M.Cross(v.ToWorld(e.At) - comNow, v.DirToWorld(e.Dir) * e.D.Thrust(0));
             V3 dwWant = VesselPhysics.Mul(VesselPhysics.Inv(VesselPhysics.WorldInertia(v)), T) * 10;
-            V3 wBefore = v.AngVel; double Ox() => v.Entity(51, 4, 0).Num("fill") + v.Entity(-52, 4, 0).Num("fill"); double ox0 = Ox();
+            V3 wBefore = StarSpin(v); double Ox() => v.Entity(51, 4, 0).Num("fill") + v.Entity(-52, 4, 0).Num("fill"); double ox0 = Ox();
             v.RcsTurn = new V3(0, 1, 0); for (int i = 0; i < 500; i++) VesselPhysics.Tick(.02); v.RcsTurn = new V3();
-            V3 gained = v.AngVel - wBefore; double used = ox0 - Ox();
-            V3 wAfter = v.AngVel; for (int i = 0; i < 500; i++) VesselPhysics.Tick(.02); double held = (v.AngVel - wAfter).Len;
-            Check(M.Dot(dwWant, v.Ey) > 0 && (gained - dwWant).Len < .05 * dwWant.Len && used > 0 && held < .02 * gained.Len && (v.DirToWorld(v.SpinL) - wAfter).Len < 1e-6,
+            V3 gained = StarSpin(v, 10) - wBefore; double used = ox0 - Ox();
+            V3 wAfter = StarSpin(v); for (int i = 0; i < 500; i++) VesselPhysics.Tick(.02); double held = (StarSpin(v, 10) - wAfter).Len;
+            Check(M.Dot(dwWant, v.Ey) > 0 && (gained - dwWant).Len < .05 * dwWant.Len && used > 0 && held < .02 * gained.Len && (Still(v.DirToWorld(v.SpinL), 10) - wAfter).Len < 1e-6,
                   $"RCS at the ends spin it up: {gained.Len:0.000e0} rad/s in 10 s (torque / inertia: {dwWant.Len:0.000e0}), {used:0.00} kg of oxygen; let go, the SAS holds the new spin (changed {held:0e0} rad/s in 10 s)");
             // ---- a tumbling wreck (a 2 x 4 x 12 slab knocked to 40 rpm about its middle axis) keeps its angular momentum and gains no spin
             {
                 Vessels.Clear(); var tb = new Vessel { Name = "Wreck", Asleep = false, Sas = false, Ey = up, Ex = along }; tb.Ez = M.Cross(tb.Ex, tb.Ey); tb.Pos = face;
                 for (int x = 0; x < 2; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < 12; z++) tb.Set(x, y, z, stone);
-                Vessels.Add(tb); tb.Vel = along * Math.Sqrt(gm / tb.ToWorld(tb.CoM).Len); tb.AngVel = tb.Ey * 4.2 + tb.Ex * .3 + tb.Ez * .2;
-                V3 L0 = VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), tb.AngVel); double w0t = tb.AngVel.Len, top = 0, E0 = M.Dot(L0, tb.AngVel), Emax = 0;
-                for (int k = 0; k < 300 * 50; k++) { VesselPhysics.StepOnce(tb, .02); top = Math.Max(top, tb.AngVel.Len); Emax = Math.Max(Emax, M.Dot(VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), tb.AngVel), tb.AngVel)); }
-                V3 L1 = VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), tb.AngVel); double offL = (L1 - L0).Len / L0.Len;
+                Vessels.Add(tb); Go(tb, along * Math.Sqrt(gm / tb.ToWorld(tb.CoM).Len), tb.Ey * 4.2 + tb.Ex * .3 + tb.Ez * .2);
+                V3 L0 = VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), StarSpin(tb)); double w0t = StarSpin(tb).Len, top = 0, E0 = M.Dot(L0, StarSpin(tb)), Emax = 0;
+                for (int k = 0; k < 300 * 50; k++) { VesselPhysics.StepOnce(tb, .02); V3 wt = StarSpin(tb); top = Math.Max(top, wt.Len); Emax = Math.Max(Emax, M.Dot(VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), wt), wt)); }
+                V3 L1 = Still(VesselPhysics.Mul(VesselPhysics.WorldInertia(tb), StarSpin(tb)), 300); double offL = (L1 - L0).Len / L0.Len;
                 Check(offL < 1e-6 && Emax < E0 * 1.05, $"a slab tumbling at {Pilot.Rpm(w0t):0} rpm for 300 s: its angular momentum {offL * 100:0.0000} % off, {Pilot.Rpm(top):0} rpm at most, {Emax / E0:0.00} x its turning energy at most");
             }
         }

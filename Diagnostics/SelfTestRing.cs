@@ -126,7 +126,7 @@ public static partial class SelfTest
             }
 
             // ---- spun about its axis it spins cleanly (it coasts on rails) and its floor feels w^2 r
-            double w = Math.Sqrt(9.81 / 200); v.AngVel = v.Ez * w;
+            double w = Math.Sqrt(9.81 / 200); v.AngVel = v.Ez * w - Turning.W; // (its spin among the stars)
             V3 fl = VesselPhysics.FeltAt(v, W(1, 200, 1.5)); double want = w * w * (W(1, 200, 1.5) - v.ToWorld(v.CoM)).Len;
             Check(VesselPhysics.CanCoast(v) && Math.Abs(fl.Len - want) < .001 * want && Math.Abs(fl.Len - 9.81) < .02,
                   $"spun about its axis at {Pilot.Rpm(w):0.00} rpm it spins cleanly (coasts on rails) and its floor feels {fl.Len:0.00} m/s^2");

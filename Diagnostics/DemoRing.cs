@@ -36,7 +36,7 @@ public static partial class DemoWorld
         Console.WriteLine($"DEMORING timings: placing {v.Count} blocks {tSet:0} ms, adding the vessel {tAdd:0} ms; whole mesh {quads} faces {tMesh:0} ms, {secs} sections {tSec:0} ms, " +
                           $"physics analysis {tInfo:0} ms; one block placed{(placed ? "" : " (REFUSED: " + why + ")")}: {tPlace:0.0} ms + mesh {tPlaceMesh:0.0} ms + analysis {tPlaceInfo:0.0} ms; " +
                           $"broken: {tBreak:0.0} ms + mesh {tBreakMesh:0.0} ms; a floor plate broken: {tHole:0.0} ms + {tHoleRest:0.0} ms, still one vessel {oneVessel}; again (warmed up): placing {tPlace2:0.0} ms, breaking {tBreak2:0.0} ms, all included");
-        v.Vel = M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
+        v.Vel = Turning.Against(v.ToWorld(v.CoM), M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len)); v.AngVel = Turning.W * -1;
         SpawnInRing(v); Camera.CamUpdate(0);
         Ms(); WorldSave.SaveTo(folder, name); double tSave = Ms();
         Console.WriteLine($"DEMORING saving the world {tSave:0} ms");
@@ -198,7 +198,7 @@ public static partial class DemoWorld
         int plate = Plate(), frame = GameAssets.BlockReg.Id("ring_frame"); var ff = DEFS[frame].State.Find("facing");
         for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) v.Set(x, y, -1, plate, PlateFacing(plate, "south")); // the deck behind it
         v.Set(0, 0, 0, frame, (int)ff.With(0, Array.IndexOf(ff.Values, "south")), new BlockEntity(default, frame, DEFS[frame].State));
-        Vessels.Add(v); v.Vel = M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
+        Vessels.Add(v); v.Vel = Turning.Against(v.ToWorld(v.CoM), M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len)); v.AngVel = Turning.W * -1;
         var e = v.Entity(0, 0, 0);
         if (built)
         {
@@ -263,7 +263,7 @@ public static partial class DemoWorld
         var v = new Vessel { Name = "Station", Asleep = false, Sas = false }; v.Ez = up; v.Ex = along; v.Ey = M.Cross(v.Ez, v.Ex); v.Pos = up * (R + h);
         int frame = GameAssets.BlockReg.Id("ring_frame"); var ff = DEFS[frame].State.Find("facing");
         v.Set(0, 0, -1, Plate(), PlateFacing(Plate(), "south")); v.Set(0, 0, 0, frame, (int)ff.With(0, Array.IndexOf(ff.Values, "south")), new BlockEntity(default, frame, DEFS[frame].State));
-        Vessels.Add(v); v.Vel = M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
+        Vessels.Add(v); v.Vel = Turning.Against(v.ToWorld(v.CoM), M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len)); v.AngVel = Turning.W * -1;
         var e = v.Entity(0, 0, 0); e.SetNum("bearing", 1); e.SetNum("build", 1); for (int t = 0; t < 2000 && e.Num("build") > .5; t++) BEH[frame].OnTick(e, .1);
         var b = Bearings.Of(v); if (b == null) { Console.WriteLine("BENCHSPIN no bearing"); return; }
         var ring = b.Ring; int cx = Vessel.RX + 100, cz = ring.Ring.W / 2;
@@ -304,7 +304,7 @@ public static partial class DemoWorld
         int plate = Plate(), frame = Id("ring_frame");
         for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) v.Set(x, y, -1, plate, PlateFacing(plate, "south")); // the core's deck behind the frame
         v.Set(0, 0, 0, frame, Fc(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State));
-        Vessels.Add(v); v.Vel = M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
+        Vessels.Add(v); v.Vel = Turning.Against(v.ToWorld(v.CoM), M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len)); v.AngVel = Turning.W * -1;
         var e = v.Entity(0, 0, 0); e.SetNum("radius", 60); e.SetNum("width", 11); e.SetNum("spokes", 2); e.SetNum("windows", 1); e.SetNum("bearing", 1); e.SetNum("rcs", 1);
         e.SetNum("build", 1); for (int t = 0; t < 4000 && e.Num("build") > .5; t++) BEH[frame].OnTick(e, .1);
         var b = Bearings.Of(v); if (b == null) { Console.WriteLine("DEMORINGSTATION the bearing didn't engage"); return 1; }

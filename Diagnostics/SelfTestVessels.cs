@@ -85,8 +85,8 @@ public static partial class SelfTest
             double fuel0 = sh.Mass; n = st.Count + sh.Count; double took = 0;
             var dk = DemoWorld.FlyDocking(sh, 900, .1, t => took = t);
             V3 cc = dk?.ToWorld(dk.CoM) ?? new V3(); double vc = Math.Sqrt(gm / Math.Max(1, cc.Len));
-            Check(dk != null && dk.Count == n && Vessels.All.Count == 1 && Math.Abs(dk.Vel.Len - vc) < 1 && dk.AngVel.Len < .01,
-                  $"in orbit 150 km up, the docking autopilot flies the shuttle from 25 m onto the station's port in {took:0} s ({VesselDocking.LastMessage}); still in orbit ({dk?.Vel.Len:0.00} m/s, circular {vc:0.00}), {dk?.Count} of {n} blocks, {Vessels.All.Count} vessel, spin {dk?.AngVel.Len * 180 / Math.PI:0.000} deg/s");
+            Check(dk != null && dk.Count == n && Vessels.All.Count == 1 && Math.Abs(StarVel(dk).Len - vc) < 1 && StarSpin(dk).Len < .01,
+                  $"in orbit 150 km up, the docking autopilot flies the shuttle from 25 m onto the station's port in {took:0} s ({VesselDocking.LastMessage}); still in orbit ({(dk == null ? 0 : StarVel(dk).Len):0.00} m/s, circular {vc:0.00}), {dk?.Count} of {n} blocks, {Vessels.All.Count} vessel, spin {(dk == null ? 0 : StarSpin(dk).Len) * 180 / Math.PI:0.000} deg/s");
         }
         finally { Vessels.Clear(); VesselDocking.StopAssist(); VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null; VesselPhysics.MuOverride = null; }
     }
@@ -121,43 +121,43 @@ public static partial class SelfTest
         {
             // a whole orbit: the station coasting, the shuttle turning slowly (stepped every 0.02 s, still on rails)
             Vessels.Clear(); var (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(), 0);
-            sh.Sas = false; sh.AngVel = sh.DirToWorld(new V3(0, .02, 0));
-            V3 c0s = st.ToWorld(st.CoM), v0s = st.Vel, c0h = sh.ToWorld(sh.CoM), v0h = sh.Vel; double per = Kepler.Shape(c0s, v0s, gm).period, rDev = 0;
+            sh.Sas = false; Go(sh, StarVel(sh), sh.DirToWorld(new V3(0, .02, 0)));
+            V3 c0s = StarPos(st), v0s = StarVel(st), c0h = StarPos(sh), v0h = StarVel(sh); double per = Kepler.Shape(c0s, v0s, gm).period, rDev = 0;
             for (double t = 0; t < per - 1e-9;) { double dt = Math.Min(.05, per - t); VesselPhysics.Tick(dt); t += dt; rDev = Math.Max(rDev, Math.Abs(st.ToWorld(st.CoM).Len - c0s.Len)); }
-            double backS = (st.ToWorld(st.CoM) - c0s).Len, backH = (sh.ToWorld(sh.CoM) - Kepler.Propagate(c0h, v0h, gm, per).r).Len;
+            double backS = (StarPos(st, per) - c0s).Len, backH = (StarPos(sh, per) - Kepler.Propagate(c0h, v0h, gm, per).r).Len;
             V3 er = c0s, ev = v0s; for (double t = 0; t < per; t += .02) { ev += er * (-gm / Math.Pow(er.Len, 3) * .02); er += ev * .02; }
             Check(backS < .01 && backH < .01 && rDev < .01,
                 $"a whole orbit ({per / 60:0.0} min): the coasting station comes back {backS * 1000:0.000} mm from where it started (height kept to {rDev * 1000:0.000} mm), " +
                 $"the turning shuttle is {backH * 1000:0.000} mm from its orbit (steps of 0.02 s alone end {(er - c0s).Len:0.0} m off)");
             // a 10 s burn prograde (the shuttle points along its velocity again after a whole orbit)
-            V3 r1 = sh.ToWorld(sh.CoM), v1 = sh.Vel; double m0 = sh.Mass; var o0 = Kepler.Shape(r1, v1, gm);
-            sh.AngVel = new V3(); sh.Sas = true; VesselSplit.Stage(sh); sh.Throttle = 1;
+            V3 r1 = StarPos(sh), v1 = StarVel(sh); double m0 = sh.Mass; var o0 = Kepler.Shape(r1, v1, gm);
+            Go(sh, v1); sh.Sas = true; VesselSplit.Stage(sh); sh.Throttle = 1;
             VesselContacts.Off = true; // (the station is 25 m ahead along its orbit: burning prograde, the shuttle would really hit it)
             double tb = 0; for (; tb < 10 - 1e-9; tb += .05) VesselPhysics.Tick(.05);
             VesselContacts.Off = false;
             sh.Throttle = 0; double m1 = sh.Mass; var eng = VesselPhysics.Get(sh).Engines.First(e => !e.D.Rcs).D;
-            double dvT = eng.IspVac * VesselPart.G0 * Math.Log(m0 / m1), dvM = (sh.Vel - Kepler.Propagate(r1, v1, gm, tb).v).Len;
-            var o1 = Kepler.Shape(sh.ToWorld(sh.CoM), sh.Vel, gm);
+            double dvT = eng.IspVac * VesselPart.G0 * Math.Log(m0 / m1), dvM = (StarVel(sh, tb) - Kepler.Propagate(r1, v1, gm, tb).v).Len;
+            var o1 = Kepler.Shape(StarPos(sh), StarVel(sh), gm);
             Check(dvT > 1 && Math.Abs(dvM / dvT - 1) < .01 && o1.apo > o0.apo + 1000 && Math.Abs(o1.peri - r1.Len) < 1000,
                 $"a 10 s burn on rails: {dvM:0.00} m/s gained (rocket equation {dvT:0.00} m/s, burnt {m0 - m1:0.0} kg); apoapsis {(o0.apo - Rw) / 1000:0.0} -> {(o1.apo - Rw) / 1000:0.0} km, periapsis {(o1.peri - Rw) / 1000:0.0} km");
             // the same under time warp: one frame of 10 s of game time (600x at 60 frames a second) is split into short steps
             {
-                V3 r2 = sh.ToWorld(sh.CoM), v2 = sh.Vel; double m2 = sh.Mass; sh.Throttle = 1; VesselContacts.Off = true;
+                V3 r2 = StarPos(sh), v2 = StarVel(sh); double m2 = sh.Mass; sh.Throttle = 1; VesselContacts.Off = true;
                 VesselPhysics.Tick(10); VesselContacts.Off = false; sh.Throttle = 0; double m3 = sh.Mass;
-                double dvT2 = eng.IspVac * VesselPart.G0 * Math.Log(m2 / m3), dvM2 = (sh.Vel - Kepler.Propagate(r2, v2, gm, 10).v).Len;
+                double dvT2 = eng.IspVac * VesselPart.G0 * Math.Log(m2 / m3), dvM2 = (StarVel(sh, 10) - Kepler.Propagate(r2, v2, gm, 10).v).Len;
                 Check(dvT2 > 1 && Math.Abs(dvM2 / dvT2 - 1) < .01, $"a burn under time warp (10 s of game time in one frame): {dvM2:0.00} m/s gained, the rocket equation says {dvT2:0.00} m/s");
             }
             // an hour on one orbit: the station and the player 8 m ahead of it on the same circle
             Vessels.Clear(); (st, sh) = DemoWorld.OrbitShips(face, along, gm, 25, new V3(), 0); Vessels.Remove(sh);
-            V3 cs = st.ToWorld(st.CoM), axis = M.Nrm(M.Cross(cs, st.Vel)); double ang = 8 / cs.Len;
+            V3 cs = st.ToWorld(st.CoM), axis = M.Nrm(M.Cross(cs, StarVel(st))); double ang = 8 / cs.Len;
             P.on = true; P.fly = false; P.core = false; P.space = true; P.rail = null; P.p = M.Rot(cs, axis, ang); P.vel = Turning.Against(P.p, M.Rot(Turning.Seen(st), axis, ang));
-            V3 pp0 = P.p, pv0 = P.vel, sp0 = cs, sv0 = st.Vel; double d0 = (P.p - cs).Len, dDev = 0;
+            V3 pp0 = P.p, pv0 = Turning.Seen(P.p, P.vel), sp0 = cs, sv0 = StarVel(st); double d0 = (P.p - cs).Len, dDev = 0;
             for (double t = 0; t < 3600 - 1e-9; t += .05)
             {
                 VesselPhysics.Tick(.05); PlayerPhysics.SpaceTick(.05, 0, 0, false, false);
                 dDev = Math.Max(dDev, Math.Abs((P.p - st.ToWorld(st.CoM)).Len - d0));
             }
-            double offP = (P.p - Kepler.Propagate(pp0, pv0, gm, 3600).r).Len, offS = (st.ToWorld(st.CoM) - Kepler.Propagate(sp0, sv0, gm, 3600).r).Len;
+            double offP = (Still(P.p, 3600) - Kepler.Propagate(pp0, pv0, gm, 3600).r).Len, offS = (StarPos(st, 3600) - Kepler.Propagate(sp0, sv0, gm, 3600).r).Len;
             V3 er2 = sp0, ev2 = sv0, ep = pp0, epv = pv0;
             for (double t = 0; t < 3600; t += .02) { ev2 += er2 * (-gm / Math.Pow(er2.Len, 3) * .02); er2 += ev2 * .02; epv += ep * (-gm / Math.Pow(ep.Len, 3) * .02); ep += epv * .02; }
             Check(P.space && dDev < .001 && offP < .001 && offS < .001,
@@ -177,7 +177,7 @@ public static partial class SelfTest
                 VesselPhysics.Tick(.02); int k = 0;
                 foreach (var v in new[] { down, upv })
                 {
-                    V3 c = v.ToWorld(v.CoM), g = VesselPhysics.GravityAt(before[k].c);
+                    V3 c = v.ToWorld(v.CoM), g = VesselPhysics.GravityAt(before[k].c) + Turning.Pull(before[k].c, (before[k].vel + v.Vel) * .5); // (and what the turning ground makes of a straight path)
                     jump = Math.Max(jump, (c - before[k].c - (before[k].vel + v.Vel) * .01).Len); dvErr = Math.Max(dvErr, (v.Vel - before[k].vel - g * .02).Len);
                     if (v.Rail != null) { if (v == down) railsD |= i < 50 ? 1 : 2; else railsU |= i < 50 ? 1 : 2; }
                     k++;
@@ -210,12 +210,12 @@ public static partial class SelfTest
             Check(P.ride == sh && (Riding.WorldVel() - want).Len < 1e-9 && (Riding.WorldVel() - sh.Vel).Len > .01 && !Pilot.Seated && Math.Abs(sh.RiderMass) < 1e-9,
                 $"out of a spinning ship in orbit: aboard it at the seat spot's velocity ({Riding.WorldVel().Len:0.000} m/s, {(Riding.WorldVel() - sh.Vel).Len:0.000} m/s of it from the spin)");
             // still ship: the player floats beside it for a minute, falling around the planet with it
-            Pilot.Sit(sh, 0, 4, 0); sh.AngVel = new V3(); Pilot.Leave();
+            Pilot.Sit(sh, 0, 4, 0); Go(sh, StarVel(sh)); Pilot.Leave();
             V3 Off() => P.p - sh.ToWorld(sh.CoM); V3 off0 = Off(); double r0 = P.p.Len, fall = 0;
             for (double t = 0; t < 60; t += .05) { VesselPhysics.Tick(.05); Riding.Tick(.05, 0, 0, false, false, false); }
-            V3 sv = Vessels.PointVel(sh, P.p); fall = r0 - P.p.Len;
-            Check(P.ride == sh && Riding.Floating && (Off() - off0).Len < .3 && (Riding.WorldVel() - sv).Len < .02 && Math.Abs(fall) < 2 && (P.p - face).Len > 50000,
-                $"a minute later the player floats {off0.Len:0.00} m from the ship's centre (moved {(Off() - off0).Len:0.000} m relative to it, {(Riding.WorldVel() - sv).Len:0.0000} m/s), " +
+            V3 sv = Vessels.PointVel(sh, P.p); fall = r0 - P.p.Len; double strayed = (Still(Off(), 60) - off0).Len;
+            Check(P.ride == sh && Riding.Floating && strayed < .3 && (Riding.WorldVel() - sv).Len < .02 && Math.Abs(fall) < 2 && (P.p - face).Len > 50000,
+                $"a minute later the player floats {off0.Len:0.00} m from the ship's centre (moved {strayed:0.000} m relative to it, {(Riding.WorldVel() - sv).Len:0.0000} m/s), " +
                 $"{(P.p - face).Len / 1000:0} km along the orbit and {fall:0.00} m lower (falling straight it would be {.5 * 9.81 * 3600 * Rw * Rw / (r0 * r0) / 1000:0.0} km)");
             // free flight 8 m out, drifting toward the ship at 1 m/s: boards it close by, stops against its side and rides along
             P.ride = null; V3 com = sh.ToWorld(sh.CoM); P.p = com + sh.Ez * 8 - M.Nrm(com) * .9; P.vel = sh.Vel - sh.Ez * 1; P.space = true; bool touched = false, flew = false;
@@ -313,15 +313,15 @@ public static partial class SelfTest
             // the stone joins them (its arms turn to the tank and the engine), and it burns; the pipe broken, it stops again
             Free();
             var fl = Make(far, (0, 0, 0, "rocket_engine", "down"), (0, 1, 0, "stone", null), (0, 2, 0, "liquid_hydrogen_tank", null), (0, 3, 0, "liquid_oxygen_tank", null), (0, 4, 0, "command_pod", null));
-            fl.Engines.Add(Vessel.CellKey(0, 0, 0)); fl.Throttle = 1;
-            double Burn1() { double v0 = fl.Vel.Len; for (int i = 0; i < 20; i++) VesselPhysics.StepOnce(fl, h); return fl.Vel.Len - v0; }
+            fl.Engines.Add(Vessel.CellKey(0, 0, 0)); fl.Throttle = 1; Go(fl, new V3());
+            double Burn1() { V3 v0 = StarVel(fl); for (int i = 0; i < 20; i++) VesselPhysics.StepOnce(fl, h); return (StarVel(fl, 20 * h) - v0).Len; }
             double cut = Burn1(); bool fedNot = VesselPhysics.Get(fl).Engines[0].Fuel.Length == 0;
             int pipeId = Id("liquid_pipe");
             foreach (var (x, y) in new[] { (1, 0), (1, 1), (1, 2) }) fl.Set(x, y, 0, pipeId);
             VesselEditing.Reconnect(fl);
             var pf = DEFS[pipeId].State; bool armWest = pf.Find("west").Value((uint)fl.StateAt(1, 0, 0)) == 1 && pf.Find("west").Value((uint)fl.StateAt(1, 2, 0)) == 1;
             double piped = Burn1(); bool fed = VesselPhysics.Get(fl).Engines[0].Fuel.Length == 1;
-            fl.Set(1, 1, 0, 0); double broken = Burn1();
+            fl.Set(1, 1, 0, 0); Go(fl, new V3()); double broken = Burn1(); // (stopped first: moving over a turning ground, the steps' own rounding is a hundred times what is asked for here)
             Check(fedNot && cut < 1e-9 && fed && piped > .01 && armWest && broken < 1e-9,
                   $"fuel lines: an engine with its tanks two cells away (stone between) burns nothing (+{cut:0.000} m/s); a liquid pipe round the stone (its arms joined to the tank and the engine) feeds it (+{piped:0.00} m/s in {20 * h:0.00} s); the pipe broken, nothing again (+{broken:0.000} m/s)");
             Vessels.Remove(fl);
@@ -339,9 +339,9 @@ public static partial class SelfTest
             // ---- ballistic range in vacuum under even gravity: v0^2 sin(2a) / g
             Free(0, 0, new V3(0, -9.81, 0));
             var ball = Make(far, (0, 0, 0, "stone", null)); V3 s0 = ball.ToWorld(ball.CoM); double v0 = 50;
-            ball.Vel = new V3(v0 * Math.Cos(Math.PI / 4), v0 * Math.Sin(Math.PI / 4), 0); double tf = 2 * v0 * Math.Sin(Math.PI / 4) / 9.81;
+            V3 shot = new(v0 * Math.Cos(Math.PI / 4), v0 * Math.Sin(Math.PI / 4), 0); Go(ball, shot); double tf = 2 * v0 * Math.Sin(Math.PI / 4) / 9.81;
             int nst = (int)Math.Round(tf / h); for (int i = 0; i < nst; i++) VesselPhysics.StepOnce(ball, h);
-            V3 dsp = ball.ToWorld(ball.CoM) - s0; double range = v0 * v0 / 9.81;
+            V3 dsp = StarPos(ball, nst * h) - s0; double range = v0 * v0 / 9.81;
             Check(Math.Abs(dsp.X - range) < .05 * 1 + range * 1e-3 && Math.Abs(dsp.Y) < 1, $"ballistic shot at 45 degrees, 50 m/s: lands {dsp.X:0.00} m away for {range:0.00} m (height {dsp.Y:+0.00;-0.00} m at {tf:0.00} s)");
             Vessels.Remove(ball);
             // ---- a spinning, moving vessel split by a decoupler: momentum and angular momentum kept, the parts pushed apart by its impulse

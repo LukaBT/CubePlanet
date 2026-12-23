@@ -216,7 +216,7 @@ public static partial class DemoWorld
         V3 stUp = M.Rot(padUp, nrm, LaunchAutopilot.GuidedLead(r2) - n2 * 30), fwd = M.Nrm(M.Cross(nrm, stUp));
         var tg = new Vessel { Name = "Target", Asleep = false, Sas = true }; tg.Ex = fwd; tg.Ey = stUp; tg.Ez = M.Cross(fwd, stUp); tg.Pos = stUp * r2;
         tg.Set(0, 0, 0, Id("command_pod"), 0, new BlockEntity(default, Id("command_pod"), DEFS[Id("command_pod")].State)); Vessels.Add(tg);
-        tg.Vel = fwd * Math.Sqrt(PlanetBody.Mu / tg.ToWorld(tg.CoM).Len);
+        tg.Vel = Turning.Against(tg.ToWorld(tg.CoM), fwd * Math.Sqrt(PlanetBody.Mu / tg.ToWorld(tg.CoM).Len));
         if (Environment.GetEnvironmentVariable("CP_CLIMBMODEL") != null)
         {   // the numbers a model of the climb needs: each stage's thrust by outside pressure, mass flow, drag area, masses; the air by height
             void Stage(Vessel v, string name)

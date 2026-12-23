@@ -17,32 +17,32 @@ public static partial class SelfTest
         {
             var v = new Vessel { Name = name, Asleep = false, Sas = false, Ex = new V3(1, 0, 0), Ey = new V3(0, 1, 0), Ez = new V3(0, 0, 1), Pos = at };
             for (int x = 0; x < lx; x++) for (int y = 0; y < ly; y++) for (int z = 0; z < lz; z++) v.Set(x, y, z, stone);
-            Vessels.Add(v); return v;
+            Vessels.Add(v); Go(v, new V3()); return v;
         }
-        V3 Mom() => Vessels.All.Aggregate(new V3(), (s, v) => s + v.Vel * v.Mass);
-        V3 Com() => Vessels.All.Aggregate(new V3(), (s, v) => s + v.ToWorld(v.CoM) * v.Mass) * (1 / Vessels.All.Sum(v => v.Mass));
-        V3 AngMom(V3 about) => Vessels.All.Aggregate(new V3(), (s, v) => s + M.Cross(v.ToWorld(v.CoM) - about, v.Vel * v.Mass) + VesselPhysics.SpinMomentum(v));
+        V3 Mom(double t = 0) => Vessels.All.Aggregate(new V3(), (s, v) => s + StarVel(v, t) * v.Mass);
+        V3 Com(double t = 0) => Vessels.All.Aggregate(new V3(), (s, v) => s + StarPos(v, t) * v.Mass) * (1 / Vessels.All.Sum(v => v.Mass));
+        V3 AngMom(V3 about, double t = 0) => Vessels.All.Aggregate(new V3(), (s, v) => s + M.Cross(StarPos(v, t) - about, StarVel(v, t) * v.Mass) + Still(VesselPhysics.Mul(VesselPhysics.WorldInertia(v), v.AngVel + Turning.W), t));
         bool Inside(Vessel a, Vessel b) => VesselPhysics.Get(a).Shell.Any(s => b.SolidAt(a.ToWorld(VesselPhysics.Inward(a, s, .1))));
         try
         {
             // ---- head on: A (3 x 3 x 3) at 2 m/s into B (3 x 3 x 6, twice the mass), 2 m apart
             Vessels.Clear();
-            var a = Cube("A", far, 3, 3, 3); var b = Cube("B", far + new V3(5, 0, -1.5), 6, 3, 3); a.Vel = new V3(2, 0, 0);
+            var a = Cube("A", far, 3, 3, 3); var b = Cube("B", far + new V3(5, 0, -1.5), 6, 3, 3); Go(a, new V3(2, 0, 0));
             V3 p0 = Mom(); bool through = false; double hardest = 0; VesselContacts.LastImpact = 0;
             for (int i = 0; i < 150; i++) { VesselPhysics.Tick(1 / 60.0); through |= Inside(a, b) && (a.ToWorld(a.CoM).X > b.ToWorld(b.CoM).X - 2.5); }
             hardest = VesselContacts.LastImpact;
-            V3 p1 = Mom(); double gap = b.ToWorld(new V3(0, 0, 0)).X - a.ToWorld(new V3(3, 0, 0)).X, rel = b.Vel.X - a.Vel.X;
-            Check(!through && (p1 - p0).Len < .01 * p0.Len && b.Vel.X > .5 && rel >= -1e-6 && rel < .5 && gap > -.05 && Vessels.All.Count == 2 && a.Count == 27 && b.Count == 54,
-                  $"a 3 m cube at 2 m/s into one twice its mass: they meet (hit at {hardest:0.00} m/s), don't pass through, momentum kept ({(p1 - p0).Len / p0.Len * 100:0.000} %), B goes on at {b.Vel.X:0.00} m/s, A at {a.Vel.X:0.00} (parting at {rel:0.00}: bounce 0.1), gap {gap:0.00} m");
+            const double T = 150 / 60.0; V3 p1 = Mom(T); double gap = Still(b.ToWorld(new V3(0, 0, 0)), T).X - Still(a.ToWorld(new V3(3, 0, 0)), T).X, va = StarVel(a, T).X, vb = StarVel(b, T).X, rel = vb - va;
+            Check(!through && (p1 - p0).Len < .01 * p0.Len && vb > .5 && rel >= -1e-6 && rel < .5 && gap > -.05 && Vessels.All.Count == 2 && a.Count == 27 && b.Count == 54,
+                  $"a 3 m cube at 2 m/s into one twice its mass: they meet (hit at {hardest:0.00} m/s), don't pass through, momentum kept ({(p1 - p0).Len / p0.Len * 100:0.000} %), B goes on at {vb:0.00} m/s, A at {va:0.00} (parting at {rel:0.00}: bounce 0.1), gap {gap:0.00} m");
 
             // ---- off its middle: A's front edge into B's corner (1.5 m to the side): B turns; momentum and angular momentum kept
             Vessels.Clear();
-            a = Cube("A", far, 3, 3, 3); b = Cube("B", far + new V3(5, 0, 1.5), 3, 3, 3); a.Vel = new V3(2, 0, 0);
+            a = Cube("A", far, 3, 3, 3); b = Cube("B", far + new V3(5, 0, 1.5), 3, 3, 3); Go(a, new V3(2, 0, 0));
             p0 = Mom(); V3 c0 = Com(), l0 = AngMom(c0);
             for (int i = 0; i < 150; i++) VesselPhysics.Tick(1 / 60.0);
-            p1 = Mom(); V3 c1 = Com(), l1 = AngMom(c1);
-            Check((p1 - p0).Len < .01 * p0.Len && (l1 - l0).Len < .02 * Math.Max(1, l0.Len) + 1 && b.AngVel.Len > .02 && !Inside(a, b),
-                  $"hitting the other's corner off its middle turns it ({b.AngVel.Len:0.000} rad/s): momentum kept to {(p1 - p0).Len / p0.Len * 100:0.00} %, angular momentum to {(l1 - l0).Len / Math.Max(1, l0.Len) * 100:0.00} %");
+            p1 = Mom(T); V3 c1 = Com(T), l1 = AngMom(c1, T);
+            Check((p1 - p0).Len < .01 * p0.Len && (l1 - l0).Len < .02 * Math.Max(1, l0.Len) + 1 && StarSpin(b).Len > .02 && !Inside(a, b),
+                  $"hitting the other's corner off its middle turns it ({StarSpin(b).Len:0.000} rad/s): momentum kept to {(p1 - p0).Len / p0.Len * 100:0.00} %, angular momentum to {(l1 - l0).Len / Math.Max(1, l0.Len) * 100:0.00} %");
 
             // ---- a crash: at 25 m/s (stone takes 10)
             Vessels.Clear();

@@ -42,11 +42,11 @@ public static partial class SelfTest
             Check(Same(heat) && onDeck == motors.Count && motors.Count >= 12,
                   $"the still part's solar deck powers the ring through the slip rings and down the spokes: its heaters {(Same(heat) ? "on it" : "APART")}, {onDeck} of {motors.Count} lift motors on it");
             // a 20 s burn of the whole station
-            double k0 = TankPortBehavior.Kg(tank); V3 r0 = sp.ToWorld(sp.CoM), v0 = sp.Vel, rv0 = ring.Vel; double spin0 = b.RingSpin;
+            double k0 = TankPortBehavior.Kg(tank); V3 r0 = StarPos(sp), v0 = StarVel(sp), rr0 = StarPos(ring), rv0 = StarVel(ring); double spin0 = b.RingSpin;
             VesselSplit.Stage(sp); sp.Throttle = 1;
             for (int t = 0; t < 200; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
             sp.Throttle = 0; double used = k0 - TankPortBehavior.Kg(tank);
-            double mu = PlanetBody.Mu, dvS = (sp.Vel - Kepler.Propagate(r0, v0, mu, 20).v).Len, dvR = (ring.Vel - Kepler.Propagate(r0, rv0, mu, 20).v).Len;
+            double mu = PlanetBody.Mu, dvS = (StarVel(sp, 20) - Kepler.Propagate(r0, v0, mu, 20).v).Len, dvR = (StarVel(ring, 20) - Kepler.Propagate(rr0, rv0, mu, 20).v).Len;
             double dvT = nuke.IspVac * VesselPart.G0 * Math.Log(m0 / (m0 - used));
             Check(Math.Abs(used - 16 * nuke.MassFlow * 20) < .02 * used && Math.Abs(dvS - dvR) < 1e-3 * dvS && dvS > .95 * dvT && dvS < 1.02 * dvT && Math.Abs(b.RingSpin - spin0) < 1e-3 * spin0,
                   $"lit 20 s, the engines burn {used / 1000:0.00} t of hydrogen and push the ring and the still part as one: {dvS * 1000:0.0} and {dvR * 1000:0.0} mm/s (rocket equation {dvT * 1000:0.0}); the ring keeps its spin ({Pilot.Rpm(b.RingSpin):0.000} rpm)");

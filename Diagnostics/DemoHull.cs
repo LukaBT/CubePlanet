@@ -31,7 +31,7 @@ public static partial class DemoWorld
             var d = DEFS[Id("methane_engine")]; var ff = d.State.Find("facing"); int down = (int)ff.With(0, Array.IndexOf(ff.Values, "down"));
             foreach (var (x, z) in engines) v.Set(x, -2, z, Id("methane_engine"), down);
             v.Set(-1, -1, 0, port, 0, new BlockEntity(default, port, DEFS[port].State)); v.Entity(-1, -1, 0).SetNum("prop", 2);
-            Vessels.Add(v); v.Vel = M.Nrm(M.Cross(up, along)) * Math.Sqrt(gm / (R + h));
+            Vessels.Add(v); v.Vel = Turning.Against(v.ToWorld(v.CoM), M.Nrm(M.Cross(up, along)) * Math.Sqrt(gm / (R + h))); v.AngVel = Turning.W * -1;
             GasRooms.Form(v.At(-1, -1, 0)); BEH[port].UiSet(v.Entity(-1, -1, 0), "fill", 1);
             made.Add((v, r)); return v;
         }

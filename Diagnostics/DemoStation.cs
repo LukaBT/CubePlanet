@@ -245,7 +245,7 @@ public static partial class DemoWorld
             else if (BEH[e.BlockId] is CompressorBehavior) { e.SetNum("target", 200); e.SetNum("on", 1); } // the airlock's: up to 200 bar
             else if (BEH[e.BlockId] is BatteryBehavior && e.Pos.X < 0 && e.Pos.Y == 1 && e.Pos.Z < -8) e.SetNum("energy", 2000); // the airlock's: charged
         // circular orbit at the centre of mass
-        V3 c = v.ToWorld(v.CoM); double r = c.Len; v.Vel = M.Nrm(along - c / r * M.Dot(along, c / r)) * Math.Sqrt(gm / r);
+        V3 c = v.ToWorld(v.CoM); double r = c.Len; v.Vel = Turning.Against(c, M.Nrm(along - c / r * M.Dot(along, c / r)) * Math.Sqrt(gm / r)); v.AngVel = Turning.W * -1;
         return new StationParts { V = v, Room = room, Tank = tank, Lock = lockRoom, Ferry = ferryRoom, Placed = placed, Panels = panels.Count, Beds = beds };
     }
 

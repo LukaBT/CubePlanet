@@ -2821,8 +2821,9 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 * **Aboard** one feels a ship's push, its velocity's change less what it falls with, and that has to count the turning (`FallAt`, not `GravityAt`): without it a ship in orbit pulled the player
   1 m/s^2 sideways instead of letting them float.
 * **On the ground and afloat** the outward pull (0.03 m/s^2 at Earth's equator) is left out: the sea and the ground lie level to it and gravity together. Counted, ships drifted and never came to rest.
-* `TurningTest`; `--turns 0/1` for tests and demos. With `--turns 1` some 20 checks of the other tests fail that measure an orbit, a burn or a spin against the ground (their small planet turns once in
-  20 minutes); that is the measuring, not the game: read among the stars (each such test run inside `Turning.Stars`) they pass.
+* `TurningTest`; `--turns 0/1` for tests and demos: every test passes with both. A test that measures an orbit, a burn or a spin starts its ship with `Go` and reads it with `StarPos`, `StarVel`, `StarSpin`
+  (`Diagnostics/SelfTestStars.cs`): among the stars, not against the ground (22 did not until 2026-12-23; the small test planet turns once in 20 minutes). A demo that puts a ship in orbit gives it its speed by
+  `Turning.Against` and the spin `Turning.W * -1`: several demo stations stood still over the ground instead, so they tumbled once a day.
 * **The last metres of a landing:** the ship stops its sideways drift before the touchdown rather than reach the exact middle, and its legs are made for the ground where it will stand (`Settles`), not
   for the middle: on stepped ground it leaned 8 degrees. Of 12 landings from orbit (45, 31 and 35 N) 10 stand level within 2.3 m; two with hardly any propellant to spare still fail.
 

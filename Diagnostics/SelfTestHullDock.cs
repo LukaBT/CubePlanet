@@ -22,7 +22,7 @@ public static partial class SelfTest
             int frame = Id("ring_frame"), stone = Id("stone"), hatch = Id("docking_hatch_3"), valve = Id("valve");
             int F(int block, string fs) { var ff = DEFS[block].State.Find("facing"); return ff == null ? 0 : (int)ff.With(0, Array.IndexOf(ff.Values, fs)); }
             var st = new Vessel { Name = "Station", Asleep = false, Sas = false }; st.Ey = M.Nrm(face); st.Ex = along; st.Ez = M.Cross(st.Ex, st.Ey); st.Pos = face;
-            st.Set(0, 0, -1, stone); st.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(st); st.Vel = along * Math.Sqrt(gm / face.Len);
+            st.Set(0, 0, -1, stone); st.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(st); Go(st, along * Math.Sqrt(gm / face.Len));
             var e = st.Entity(0, 0, 0); e.SetNum("radius", 40); e.SetNum("width", 9); e.SetNum("spokes", 2); e.SetNum("bearing", 1); e.SetNum("build", 1);
             for (int t = 0; t < 1000 && e.Num("build") > .5; t++) BEH[frame].OnTick(e, .1);
             var b = Bearings.All.FirstOrDefault(); if (b == null) { Check(false, "the station's bearing engaged"); return; }
@@ -44,16 +44,16 @@ public static partial class SelfTest
                   $"a Hull Frame with TOP: DOCK HATCH: its nose cut flat {2 * HullFrameBehavior.HatchTip:0} m across, a cap and a 3 x 3 docking hatch on it facing up ({pl.Why ?? "built"}; {beh.UiText(fe, "top_text")})");
             if (pb == null) return;
             var cabin = GasRooms.Form(rk.At(1, 9, 1)); cabin?.SetAir(1);
-            rk.Pos += pa.Face - pb.Face; rk.Vel = spine.Vel; rk.AngVel = spine.AngVel;
+            rk.Pos += pa.Face - pb.Face; Go(rk, StarVel(spine), StarSpin(spine));
 
             // ---- docked: the spine comes into the rocket's grid, the joint with it
             V3 P0 = b.Point, A0 = b.Axis; double spin0 = b.RingSpin; int spineN = spine.Count, rkN = rk.Count;
             // a tank's liquid on the spine (a lump: mass not in its blocks), as much again as the spine: docked, it comes along at once
             { V3 lc = spine.CoM; spine.SetLump(Vessel.CellKey(0, 1, 0), spine.Mass, lc, (lc.X * lc.X, lc.Y * lc.Y, lc.Z * lc.Z, lc.X * lc.Y, lc.X * lc.Z, lc.Y * lc.Z)); }
-            V3 vel0 = spine.Vel; double m0 = spine.Mass + rk.Mass, ringM = ring.Mass;
-            var joined = VesselDocking.Dock(pa, pb, out string why);
-            Check(joined != null && Math.Abs(joined.Mass - m0) < 1e-6 * m0 && (joined.Vel - vel0).Len < 1e-3 && (b.Vcom - vel0).Len < 1e-3,
-                  $"docked, the spine's tank liquid (a lump: {m0 / 2000:0} t) comes along at once: the joined mass {joined?.Mass / 1000:0} t of {m0 / 1000:0} t, its speed {((joined?.Vel ?? vel0) - vel0).Len:0.000} m/s off, the pair's {(b.Vcom - vel0).Len:0.000} m/s (it was shared over the mass without it: +28 % for the big station)");
+            V3 vel0 = StarVel(spine); double m0 = spine.Mass + rk.Mass, ringM = ring.Mass;
+            var joined = VesselDocking.Dock(pa, pb, out string why); V3 pair = Turning.Seen(Bearings.Body(b).com, b.Vcom); // (all of it goes at one speed among the stars; over the ground each part at its own)
+            Check(joined != null && Math.Abs(joined.Mass - m0) < 1e-6 * m0 && (StarVel(joined) - vel0).Len < 1e-3 && (pair - vel0).Len < 1e-3,
+                  $"docked, the spine's tank liquid (a lump: {m0 / 2000:0} t) comes along at once: the joined mass {joined?.Mass / 1000:0} t of {m0 / 1000:0} t, its speed {((joined == null ? vel0 : StarVel(joined)) - vel0).Len:0.000} m/s off, the pair's {(pair - vel0).Len:0.000} m/s (it was shared over the mass without it: +28 % for the big station)");
             {   // the flight computer: the docked ship alone, and the two together
                 var seam = joined?.Seams.FirstOrDefault(); bool shipSmaller = seam != null && seam.Cells.Count == joined.Cells().Count(c => seam.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z)));
                 (int x, int y, int z)? at = null; if (seam != null) foreach (var c in joined.Cells()) if (seam.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) { at = (c.x, c.y, c.z); break; }

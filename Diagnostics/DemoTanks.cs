@@ -35,7 +35,7 @@ public static partial class DemoWorld
         for (int i = 0; i < row.Length; i++) Put(6 + 2 * i, 1, 0, row[i], row[i].Contains("engine") ? "down" : null);
         for (int y = 1; y <= 3; y++) Put(5, y, 2, "ladder", "south");
         Put(4, 1, -2, "ring_frame", "south");
-        Vessels.Add(v); v.Vel = M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len);
+        Vessels.Add(v); v.Vel = Turning.Against(v.ToWorld(v.CoM), M.Nrm(M.Cross(up, v.Ex)) * Math.Sqrt(gm / v.ToWorld(v.CoM).Len)); v.AngVel = Turning.W * -1;
         var fe = v.Entity(4, 1, -2); fe.SetNum("bearing", 1); fe.SetNum("rcs", 2);
         foreach (var (x, y) in new[] { (2, 4), (2, 10) }) { GasRooms.Form(v.At(x, y, 0)); BEH[Id("tank_port")].UiSet(v.Entity(x, y, 0), "fill", 1); }
         // floating in front of it all
