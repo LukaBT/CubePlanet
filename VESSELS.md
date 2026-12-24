@@ -3100,3 +3100,14 @@ to all five pads (`LayFuelLines`); `--addfuelpipes WORLD NAME` copies a saved on
 
 **Ready-made vessels**: pipes and cables built in after a hull went up were not joined to their neighbours (63 of the Starship's, thousands of the ring station's): `Hangar.Joined`. In their pictures the near side of a hull was missing
 (6 cm thick and bent, its outside was taken for its inside).
+
+## 81. Back into an orbit; vessels gone from one moment to the next (2026-12-25)
+
+**GET BACK INTO AN ORBIT** (`Vessels/OrbitRescue.cs`): the autopilots plan from an orbit. A ship that flies away, whose orbit goes out of the body's pull, or whose path comes down through the air got only "it is not in an orbit". The
+MISSION panel now says what is the matter (NOT IN AN ORBIT on its first page, and on the pages that need one) and has a button: one burn that makes the orbit round where that costs least on the way ahead, over the air, a second of
+waiting counted like 0.05 m/s, early enough to turn and burn. It is flown as a planned burn. What was asked for (the Moon, say) is answered by itself once the orbit is there. It says no when the speed left is too little (and how much
+it takes), or the air too near.
+
+**Rooms of a vessel that is gone** (broken up, tidied away as a crumb, lost) go before anything is reckoned for them (`GasRooms.DropGone`): the weather of no place at all brought the game down.
+
+Tests: OrbitRescueTest (flying away 783 m/s, dipping into the air, coming down 198 m/s, an orbit too wide; too little left; too late; the Moon asked for and answered after), GoneRoomsTest.

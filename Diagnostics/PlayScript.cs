@@ -72,6 +72,7 @@ public static class PlayScript
                 case "inv": if (arg == "off") UI.CloseScreen(); else UI.OpenInventory(); break;
                 case "type": foreach (char c in arg) UI.FcChar(c); UI.FcCommit(true); break;
                 case "plan": { var pm = Travel.Moons.FirstOrDefault(q => q.Def.Name == arg); var pv = Pilot.V; if (pv == null || pm == null) break; var pw = MoonPilot.Look(pv, pm, MoonPilot.Usual(pm.Def), 1e5).Way; if (pw == null) { Say(el, "no way to " + arg); break; } var pb = BurnPlan.Add(pv, pw.T); BurnPlan.Set(pb, BurnPlan.Legs(pv)[^1], Turning.OfStars(pw.V1)); BurnPlan.Changed(pv, pb); Say(el, $"a burn to {arg} planned: {pb.Dv:0.0} m/s in {pb.In:0} s"); break; }
+                case "push": { var n = Nums(arg); if (Pilot.V is { } pv2) { V3 c2 = pv2.ToWorld(pv2.CoM), s2 = Turning.Seen(pv2), u2 = M.Nrm(c2); pv2.Vel = Turning.Against(c2, s2 * n[0] + u2 * n[1]); pv2.Rail = null; pv2.Asleep = false; } break; } // (push=times its speed,m/s up)
                 case "target": Pointing.Aim(Vessels.All.FirstOrDefault(o => o.Name == arg), null); break;
                 case "mouse": { var n = Nums(arg); mouse = (n[0], n[1], n.Length > 2 && n[2] > 0); break; }
                 case "grip": { var n = Nums(arg); if (UI.MapGrip((int)n[0], n[1]) is { } g) mouse = (g.x, g.y, n.Length > 2 && n[2] > 0); Say(el, $"grip {arg}: {mouse}"); break; }
