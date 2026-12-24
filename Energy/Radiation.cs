@@ -91,6 +91,8 @@ public static class Radiation
     static string N(double v) => v.ToString(v >= 100 ? "0" : v >= 10 ? "0.0" : "0.00", CultureInfo.InvariantCulture);
     /// <summary>A dose rate with its unit.</summary>
     public static string Text(double usv) => usv < 999.5 ? $"{N(usv)} \u00B5Sv/h" : usv < 999.5e3 ? $"{N(usv / 1e3)} milliSv/h" : $"{N(usv / 1e6)} Sv/h";
+    /// <summary>A dose rate as a number and its unit apart (the dial).</summary>
+    public static (string num, string unit) Parts(double usv) => usv < 999.5 ? (N(usv), "\u00B5SV/H") : usv < 999.5e3 ? (N(usv / 1e3), "MILLISV/H") : (N(usv / 1e6), "SV/H");
     /// <summary>For the line under the compass: the number; from 100 uSv/h on what it comes from; and how long it would take to kill (5 Sv), if that is less than a day.</summary>
     public static string Line(V3 p)
     {

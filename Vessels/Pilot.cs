@@ -67,7 +67,7 @@ public static class Pilot
         if (menu && !PlayScript.Active) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
         bool Down(Keys k) => PlayScript.Active ? PlayScript.Down(k) : kb.IsKeyDown(k); double K(Keys a, Keys b) => (Down(a) ? 1 : 0) - (Down(b) ? 1 : 0); // (benches: the keys CP_PLAY holds)
         if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
-        if (LaunchAutopilot.V == V || OrbitAutopilot.V == V || LandingAutopilot.V == V || DockAutopilot.V == V) return; // so have the others (off: G; Tab, Orbit; P; Tab, Docking)
+        if (EngineGroups.Auto(V)) return; // so have the others (off: G; Tab, Orbit; P; Tab, Docking)
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
         // (at a helm: A / D turn about its up, Q / E roll about its front)
         var (px, py, pz) = PodFrame(); V3 u = Helm ? px * K(Keys.S, Keys.W) + py * K(Keys.A, Keys.D) + pz * K(Keys.Q, Keys.E) : px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
@@ -236,7 +236,13 @@ public static class Pilot
         double w = v.Mass * PlanetBody.Gravity(r);
         return $"\nROTORS {inf.Rotors.Count}: LIFT {lift / 1000:0.0} KN ({lift / Math.Max(w, 1) * 100:0}% OF ITS WEIGHT)  POWER {pw / 1000:0} KW{(got < on * .99 ? $" (POWERED {got / on * 100:0}%)" : "")}{(helped && v.RotorHold ? $"\n  SHIFT CTRL: UP DOWN{(v.RotorClimb == 0 && !double.IsNaN(v.RotorAlt) ? $" (HOLDING {v.RotorAlt - R:0} M)" : "")}  W S: AHEAD BACK  A D: TURN  Q E: SIDEWAYS  T: BY HAND" : Rotors.Hovering(v) ? "  HOVERING" : "")}";
     }
-    /// <summary>HUD lines while flying.</summary>
+    /// <summary>What a vessel has that the flight display has no gauge for: propellers, its spin, wings, rotors, wheels, couplings, ballast, hook, parachutes, the heat of a re-entry.</summary>
+    public static string Extras()
+    {
+        if (!Seated) return null; var v = V; var inf = VesselPhysics.Get(v); V3 com = v.ToWorld(v.CoM); double r = com.Len; string one = (PropText(v, inf) + SpinText(v)).Trim(); if (Mass() > 500) one += $"{(one == "" ? "" : "  ")}YOU CARRY {CubePlanet.Mass.Text(Mass())}";
+        return (one == "" ? "" : "\n" + one) + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + BallastText(v, inf, com) + HookHud(v, inf) + Parachutes.HudText(v, inf) + Reentry.HudText(v) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "");
+    }
+    /// <summary>All of it in lines of text (benches).</summary>
     public static string HudLine()
     {
         if (!Seated) return null;

@@ -31,7 +31,7 @@ public static partial class UI
     public static double TextW(string s, double sc) => s.Length * GW * sc;
     public static void Text(string s, double x, double y, double sc, float r = 1, float g = 1, float b = 1, float a = 1, bool center = false)
     {
-        if (center) x -= TextW(s, sc) / 2;
+        if (center) x -= TextW(s, sc) / 2; x = Math.Round(x); y = Math.Round(y); // (on whole pixels: between two of them a font of dots loses some)
         foreach (char ch0 in s)
         {
             char ch = ch0 == '\u00B5' ? '\u0001' : ch0 == '\u00B0' ? '\u0002' : char.ToUpperInvariant(ch0); /* (the two signs past ASCII) */ if (ch >= GN || !FONT.ContainsKey(ch)) ch = '?';

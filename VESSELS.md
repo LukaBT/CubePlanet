@@ -2899,10 +2899,10 @@ The old one-block pod is now called **Vessel Control** (block 233, still `comman
 1. Launch into a 100 km orbit (flight computer, ORBIT page). The first stage goes by itself.
 2. Space: the command ship lets go. Dock it with the lander's hatch (DOCKING page, FLY THERE AND DOCK): it backs off, turns round and comes back nose first.
 3. Let the lander go: ENGINES page, the decoupler "ON THE DOCKED SHIP" between THE REST OF IT and THE PART WITH 1 VACUUM ENGINE, FIRE IT. **Not Space**: that would let go the command ship's own service module. The second stage stays behind.
-4. To the Moon (ORBIT page, or the map on M: FLY THERE). About 40 to 58 hours, so with time warp.
+4. To the Moon (TRAVEL page, or the map on M: FLY THERE). About 40 to 58 hours, so with time warp.
 5. Through the hatches into the lander, its seat, U to undock; LANDING page. It stands 3 to 4 m from the place chosen.
 6. Space: the lower half stays. DOCKING page, LAUNCH AND DOCK: up and back to the command ship.
-7. Back into the pod, U; home to Earth (ORBIT page or map again).
+7. Back into the pod, U; home to Earth (TRAVEL page or map again).
 8. LANDING page, **BRING US HOME**: only the pod comes down.
 
 **What the game got for it**
@@ -2994,3 +2994,25 @@ in a stage is none (its engine blows on a floor), and a rocket without boosters 
 `--demoworks`, `--demomoonworks`: each half alone, nothing saved, with a report of every machine.
 
 **Not in it**: the fuel plant's tanks are not piped to the rockets on the pads (they stand there full).
+
+## 75. The flight display, the Travel page, the map (2026-12-24)
+
+**The ball** (`UI/FlightHud.cs`), in every seat and in free flight: the middle is where the nose points (at a helm the front, flying free the eyes), blue is over the horizon, brown under it. Marks: PRO and RETRO (the way
+one flies and back along it), NORMAL and ANTI (across the orbit), OUT and IN (from the planet and to it, square to the way), BURN (the way an autopilot's burn pushes, its size and when over the ball). What lies behind
+stands at the rim as an arrow: turn that way. A plane or a boat low down has only PRO and RETRO. The speed over the ball is against the ground in the air, among the stars over it (`Turning.Shown`). Round it: throttle left,
+the stage's propellant right. Vessels with neither engines, rotors nor wings have a speedometer instead.
+
+**Right of it** the orbit; nearer to the ground than a tenth of the planet's radius **the landing**: the height of the lowest part over the ground (what is built there counts), climbing or sinking with an arrow, and the slide
+over the ground on a disc seen from above: its two parts along the ship's axes (X right and left, Z ahead and back), both together, north, and which thruster keys push against it.
+
+**TRAVEL** (`UI/FlightComputerTravel.cs`, a page of its own; it was the lower end of the ORBIT page). Sometimes a click on a body seemed to do nothing. Why, and what is different:
+* the answer was put on top of the page while one had scrolled down to the list: the page now goes up to it;
+* while another autopilot flew, or on the ground, nothing happened at all: now it says so on top, with a button for what has to be done first, and works the way out as soon as it can;
+* a flight that could not set off, or failed on the way, vanished with a note of some seconds, or without one: now it stays there and says why;
+* near the body it flies to, its burns were gone from the list though the braking was still to come: they stand there till they are made. Both the globe and the map draw the way with its burns before one says yes.
+
+While an autopilot flies, the page shows only that. The overview no longer repeats the stages and engines, the orbit page not the numbers of the strip above it.
+
+**The map** opens as it was left: the body picked, what is in the middle, how near (`MapAsLeft`; per save). What it knows of a body is in pages: FACTS, ORBIT, GROUND, MADE OF, MOONS (`UI/MapInfo.cs`), each number once.
+
+Tests: MoonTripTest (clicks, burn list, the braking's direction), SphereTest (the map). `CP_PLAY` has `eva=m` (floating beside the ship).

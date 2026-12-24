@@ -46,20 +46,25 @@ public static partial class UI
     public static void Draw(double dt)
     {
         if (startScreen) { if (mapOpen) DrawMap(); else DrawStart(); return; }
-        if (mapOpen) { DrawMap(); if (toastT > 0) toastT -= dt; if (toastT > 0) { double tw1 = TextW(toast, S) + 20; Rect(W / 2.0 - tw1 / 2, H - 40 * S, tw1, 12 * S + 8, 0, 0, 0, .85f); Text(toast, W / 2.0, H - 40 * S + 4, S, 1, 1, 1, 1, true); } return; }
+        if (mapOpen) { DrawMap(); DrawToast(dt, H - 26 * S); return; }
         if (underwater) Rect(0, 0, W, H, !underMethane ? 31 / 255f : 70 / 255f, !underMethane ? 79 / 255f : 38 / 255f, !underMethane ? 168 / 255f : 14 / 255f, !underMethane ? .33f : .6f);
         if (Explosions.Flash > .01) Rect(0, 0, W, H, 1, .93f, .78f, (float)Explosions.Flash);
-        DrawNav();
-        if (fcOpen) { DrawFlightComputer(); if (toastT > 0) toastT -= dt; if (toastT > 0) { double tw0 = TextW(toast, S) + 20; Rect(W / 2.0 - tw0 / 2, H - 30 * S, tw0, 12 * S + 8, 0, 0, 0, .85f); Text(toast, W / 2.0, H - 30 * S + 4, S, 1, 1, 1, 1, true); } if (settingsOpen) DrawSettings(); return; }
+        if (fcOpen) { DrawFlightComputer(); DrawToast(dt, H - 16 * S); if (settingsOpen) DrawSettings(); return; } // (nothing shines through its pages)
+        DrawNav(); if (!settingsOpen) DrawAir();
         // crosshair
         { double cx = W / 2.0, cy = H / 2.0, L = 8 * S; Rect(cx - L - 1, cy - 1.5, 2 * L + 2, 3, 0, 0, 0, .5f); Rect(cx - 1.5, cy - L - 1, 3, 2 * L + 2, 0, 0, 0, .5f); Rect(cx - L, cy - 1, 2 * L, 2, 1, 1, 1, 1); Rect(cx - 1, cy - L, 2, 2 * L, 1, 1, 1, 1); }
-        // HUD text
-        var lines = hud.Split('\n'); double hs = S * 1.0, lw = lines.Max(l => l.Length) * GW * hs + 12, lh = lines.Length * (GH + 1.5) * hs + 8;
-        Rect(6, 6, lw, lh, 0, 0, 0, .45f);
-        for (int i = 0; i < lines.Length; i++) Text(lines[i], 12, 10 + i * (GH + 1.5) * hs, hs);
-        DrawHotbar();
-        if (toastT > 0) { toastT -= dt; double tw = TextW(toast, S) + 20; Rect(W / 2.0 - tw / 2, H - 64 * S - 10, tw, 12 * S + 8, 0, 0, 0, .7f); Text(toast, W / 2.0, H - 64 * S - 6, S, 1, 1, 1, 1, true); }
+        // the text at the top left: as wide as the compass leaves room for
+        double hs = S > 1 ? S * .875 : S; int fit = Math.Max(24, (int)((W / 2.0 - 58 * Math.Min(4, W * .42 / 80) * S * .6 - 34) / (GW * hs))); var lines = hud.Split('\n').SelectMany(l => l.Length > fit ? Wrap(l, fit).Select((q, i) => i > 0 ? "  " + q : q) : new[] { l }.AsEnumerable()).Where(l => l.Length > 0).ToList();
+        if (lines.Count > 0) { Rect(6, 6, lines.Max(l => l.Length) * GW * hs + 12, lines.Count * (GH + 1.5) * hs + 8, .02f, .035f, .055f, .45f); for (int i = 0; i < lines.Count; i++) Text(lines[i], 12, 10 + i * (GH + 1.5) * hs, hs); }
+        double flight = DrawFlight(); bool seat = Pilot.Seated && flight > 0 && screen == null; if (!seat) DrawHotbar(); // (in a seat its place is the flight display's)
+        DrawToast(dt, flight > 0 ? flight - 6 * S : H - 52 * S);
         DrawScreen();
         if (settingsOpen) DrawSettings();
+    }
+    /// <summary>The note, over what stands at the bottom: in as many lines as it takes.</summary>
+    static void DrawToast(double dt, double bottom)
+    {
+        if (toastT > 0) toastT -= dt; if (toastT <= 0 || string.IsNullOrEmpty(toast)) return; double sc = toast.Length > 70 ? Ts : S; var ls = toast.Split('\n').SelectMany(l => Wrap(l, (int)(W * .6 / (GW * sc)))).ToList(); double lh1 = 10 * sc, w = ls.Max(l => TextW(l, sc)) + 14 * S, h = ls.Count * lh1 + 6 * S, y = bottom - h;
+        Rect(W / 2.0 - w / 2, y, w, h, 0, 0, 0, .75f); for (int i = 0; i < ls.Count; i++) Say(ls[i], W / 2.0, y + 4 * S + i * lh1, cWhite, sc, 0);
     }
 }

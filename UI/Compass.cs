@@ -40,10 +40,11 @@ public static partial class UI
         // aboard a vessel the cell around the head is the vessel's (the planet's cell there is its sky: the HUD said VACUUM in the ring's hall)
         if (Riding.HeadCell(out var bp) || BlockPos.TryAt(C.x, C.y, C.z, out bp)) { room = Atmosphere.RoomAt(bp); a = Atmosphere.At(bp); }
         else a = Atmosphere.Outside(Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z));
+        envBar = a.Bar; envO2 = a.O2Bar; envMix = a.Bar <= 0 ? null : room != null ? room.C.G : a.Comp ?? CubePlanet.Gas.CompOf(a.Gas); envRoom = room == null ? null : RoomShort(room, new V3(C.x, C.y, C.z)); envLeak = room is { Leaking: true }; envFeelOf = null;
         roomText = room == null ? null : RoomLine(room, new V3(C.x, C.y, C.z)); mixText = room != null ? room.Mol > 1e-9 ? MixLine(room.C.G, null) : null : a.Bar > 0 ? MixLine(a.Comp ?? CubePlanet.Gas.CompOf(a.Gas), a.Density) : null;
         // (outside: the place's own, by the sun, the season, the height; in a room the room's; what is hot close by is felt besides)
-        string tag = RoomTag(room, a.Indoor), heat = ""; double t = a.T; if (room == null) { var place = Climate.At(new V3(C.x, C.y, C.z), shaded); t = place.T; if (a.Bar <= 0) { double f0 = HeatNear.Feels(t, 0); return airText = $"VACUUM  {place.Of} {t - 273.15:0} C" + Heat(t, f0); } if (place.Of is "WATER" or "METHANE") tag = $" ({place.Of})"; }
-        string Heat(double from, double to) => to - from < 1 || HeatNear.What == null ? "" : $"  FEELS LIKE {to - 273.15:0} C ({HeatNear.What})"; heat = Heat(t, HeatNear.Feels(t, a.Bar)); string temp = $"{t - 273.15:0.0} C"; tag += heat;
+        string tag = RoomTag(room, a.Indoor), heat = ""; double t = a.T; if (room == null) { var place = Climate.At(new V3(C.x, C.y, C.z), shaded); t = envT = place.T; if (a.Bar <= 0) { double f0 = HeatNear.Feels(t, 0); if (Math.Abs(f0 - t) >= 1 && HeatNear.What != null) (envFeel, envFeelOf) = (f0 - 273.15, HeatNear.What); return airText = $"VACUUM  {place.Of} {t - 273.15:0} C" + Heat(t, f0); } if (place.Of is "WATER" or "METHANE") tag = $" ({place.Of})"; }
+        string Heat(double from, double to) => to - from < 1 || HeatNear.What == null ? "" : $"  FEELS LIKE {to - 273.15:0} C ({HeatNear.What})"; envT = t; { double f1 = HeatNear.Feels(t, a.Bar); if (f1 - t >= 1 && HeatNear.What != null) (envFeel, envFeelOf) = (f1 - 273.15, HeatNear.What); } heat = Heat(t, HeatNear.Feels(t, a.Bar)); string temp = $"{t - 273.15:0.0} C"; tag += heat;
         return airText = a.Bar <= 0 ? (room != null ? $"VACUUM {temp}{tag}" : "VACUUM") : $"{(a.Gas > 0 ? CubePlanet.Gas.Name(a.Gas).ToUpperInvariant() + " " : "")}{BarText(a.Bar)} BAR {temp}{tag}";
     }
     /// <summary>The tag after the air's temperature: " (SEALED ROOM)" only for a room known to have no hole, " (LEAKING ROOM)" while it
@@ -52,6 +53,11 @@ public static partial class UI
     {
         if (room == null) return indoor ? " (ROOM)" : "";
         return room.Leaking ? " (LEAKING ROOM)" : room.Cells == null ? " (ROOM)" : " (SEALED ROOM)";
+    }
+    /// <summary>The same in a few words, for the air panel.</summary>
+    static string RoomShort(GasRoom r, V3 from)
+    {
+        double near = double.MaxValue; if (r.Leaking && r.HoleCells is { } hs) foreach (var h in hs) near = Math.Min(near, (h.Center - from).Len); return r.Cells == null ? "ROOM: BEING MEASURED" : r.Leaking ? $"ROOM {r.Free:#,0} M3: LEAKS, {r.Holes} M2 OF HOLES{(near < 1e9 ? $", NEAREST {near:0} M AWAY" : "")}" : $"ROOM {r.Free:#,0} M3: SEALED{(Math.Abs(r.HeatInW) + Math.Abs(r.HeatOutW) > 1 ? $", HEAT IN {Watts(r.HeatInW)}, OUT {Watts(r.HeatOutW)}" : "")}";
     }
     /// <summary>A room's state for the HUD: "ROOM 123,456 M3 SEALED  HEAT IN 5.00 MW  RADIATES 1.50 MW" (or LEAKING, its holes).</summary>
     public static string RoomLine(GasRoom r, V3 from)
@@ -77,15 +83,19 @@ public static partial class UI
     public static string Watts(double w) { double a = Math.Abs(w); return a >= 1e9 ? $"{w / 1e9:0.00} GW" : a >= 1e6 ? $"{w / 1e6:0.00} MW" : a >= 1e3 ? $"{w / 1e3:0.0} KW" : $"{w:0} W"; }
     /// <summary>A pressure with about 4 significant digits: "1.013", "92.000", "0.0003", "2.10E-5".</summary>
     public static string BarText(double bar) => bar >= 1000 ? bar.ToString("0") : bar >= 1 ? bar.ToString("0.000") : bar >= 1e-3 ? bar.ToString("0.0000") : bar.ToString("0.00E0");
-    /// <summary>Air pressure and the time warp under the compass.</summary>
-    static void DrawAirAndWarp(double y)
+    /// <summary>Under the compass: where that is (latitude and longitude, the time of day, the season, the ground), and the time warp. The air, the warmth and the radiation have
+    /// their dials (<see cref="DrawAir"/>).</summary>
+    static void DrawPlace(double y)
     {
-        string line = AirLine(); if (raysText == null || (uint)(ChunkLoader.frameNo - raysFrame) >= 12) { raysFrame = ChunkLoader.frameNo; raysText = Radiation.Line(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); }
-        // (beside pressure and temperature: green as on Earth, yellow where an astronaut counts his days, red where one counts hours)
-        double tw = TextW(line + "  ", S * .8), all = tw + TextW(raysText, S * .8), x0 = (W - all) / 2; float hot = Radiation.Now < 100 ? 0 : Radiation.Now < 5e6 / 24 ? 1 : 2; Text(line, x0, y, S * .8, .78f, .9f, 1, .95f); Text(raysText, x0 + tw, y, S * .8, hot == 0 ? .7f : 1, hot == 0 ? 1 : hot == 1 ? .88f : .42f, hot == 0 ? .72f : .35f, .95f);
-        if (mixText != null) { y += 11 * S; Text(mixText, W / 2.0, y, S * .7, .72f, .82f, .9f, .9f, true); }
-        if (roomText != null) { y += 11 * S; bool leak = roomText.Contains("LEAKING"); Text(roomText, W / 2.0, y, S * .75, 1, leak ? .45f : .9f, leak ? .4f : .75f, .95f, true); }
-        if (TimeWarp.Text is { } wt) Text(wt, W / 2.0, y + 13 * S, S * .9, 1, .85f, .3f, 1, true);
+        var C = Camera.C; double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); V3 u = new(C.x / r, C.y / r, C.z / r); double ts = Ts;
+        if (!World.Void && !Orrery.AtStar)
+        {
+            double la = Math.Asin(Math.Clamp(u.Y, -1, 1)) * 180 / Math.PI, lo = Math.Atan2(u.X, u.Z) * 180 / Math.PI, h = LocalHour(); string at = $"{Math.Abs(la).ToString("0.00", IC)}\u00B0{(la < 0 ? "S" : "N")}  {Math.Abs(lo).ToString("0.00", IC)}\u00B0{(lo < 0 ? "W" : "E")}", when = $"{(int)h:00}:{(int)(h % 1 * 60):00}"; bool high = r - World.R > LaunchAutopilot.AirTop;
+            string rest = $"{World.Planet.Name.ToUpperInvariant()}  {when}{(Climate.SeasonName(u) is { } sn ? "  " + sn : "")}{(high ? "" : "  " + BiomeName(new V3(C.x, C.y, C.z)).ToUpperInvariant())}"; double w = Math.Max(TextW(at, S), TextW(rest, ts)) + 10 * S; Rect(W / 2.0 - w / 2, y - 2 * S, w, 9.5 * S + 9.5 * ts + 2 * S, .02f, .035f, .055f, .4f);
+            Say(at, W / 2.0, y, cWhite, S, 0); y += 9.5 * S; Say(rest, W / 2.0, y, cDim, ts, 0); y += 10.5 * ts;
+        }
+        else { Say(World.Void && !Orrery.AtStar ? "IN SPACE BESIDE " + World.Planet.Name.ToUpperInvariant() : $"BETWEEN THE PLANETS, ROUND {World.Planet.Name.ToUpperInvariant()}", W / 2.0, y, cDim, ts, 0); y += 10.5 * ts; }
+        if (TimeWarp.Text is { } wt) Say(wt, W / 2.0, y + 2 * S, cWarn, S, 0);
     }
     static void DrawNav()
     {
@@ -97,21 +107,21 @@ public static partial class UI
             NavMark(g, "UP", "surface " + Math.Max(0, Math.Round(World.R - r)), new[] { .56f, .89f, .53f }, al);
             NavMark(-g, "DOWN", "centre " + Math.Round(r), new[] { 1f, .7f, .42f }, al);
             if (r < 4) Text("PLANET CENTRE - WEIGHTLESS", W / 2.0, 34, S * 1.2, 1, 1, 1, 1, true);
-            DrawAirAndWarp(52 * S * .7);
+            DrawPlace(52 * S * .7);
             return;
         }
         double d = g.Y; V3 n = new(-g.X * d, 1 - g.Y * d, -g.Z * d); double nl = n.Len, cy = 34 * S * .7;
-        if (nl < .02) { Text("POLE", W / 2.0, cy, S * 1.2, 1, 1, 1, 1, true); DrawAirAndWarp(cy + 18 * S); return; }
+        if (nl < .02) { Text("POLE", W / 2.0, cy, S * 1.2, 1, 1, 1, 1, true); DrawPlace(cy + 18 * S); return; }
         n = n / nl; V3 e = M.Cross(n, g); double hd = ((Math.Atan2(M.Dot(C.f, e), M.Dot(C.f, n)) * 180 / Math.PI) + 360) % 360, sc = Math.Min(4, W * .42 / 80) * S * .6;
-        Rect(W / 2.0 - 80 * sc, cy - 15 * S * .6, 160 * sc, 30 * S * .6, 0, 0, 0, .28f);
+        Rect(W / 2.0 - 58 * sc, cy - 15 * S * .6, 116 * sc, 30 * S * .6, 0, 0, 0, .28f);
         for (int b = 0; b < 360; b += 15)
         {
-            double dl = ((b - hd + 540) % 360) - 180; if (Math.Abs(dl) > 80) continue; double x = W / 2.0 + dl * sc, al = 1 - Math.Abs(dl) / 95;
+            double dl = ((b - hd + 540) % 360) - 180; if (Math.Abs(dl) > 54) continue; double x = W / 2.0 + dl * sc, al = 1 - Math.Abs(dl) / 66;
             float[] col = b == 0 ? new[] { 1f, .42f, .35f } : new[] { 1f, 1f, 1f };
             if (b % 45 == 0) Text(BN8[b / 45], x, cy - 4 * S, b % 90 == 0 ? S * 1.2 : S * .9, col[0], col[1], col[2], (float)al, true); else Rect(x - .5, cy - 4 * S * .6, 1, 8 * S * .6, 1, 1, 1, (float)al);
         }
         Tri(W / 2.0, cy + 17 * S * .6, W / 2.0 - 5 * S * .6, cy + 25 * S * .6, W / 2.0 + 5 * S * .6, cy + 25 * S * .6, 1, 1, 1, 1);
         Text(BN8[(int)Math.Round(hd / 45) % 8] + " " + Math.Round(hd) + "\u00B0", W / 2.0, cy + 30 * S * .6, S * .9, 1, 1, 1, 1, true);
-        DrawAirAndWarp(cy + 30 * S * .6 + 14 * S);
+        DrawPlace(cy + 30 * S * .6 + 11 * S);
     }
 }

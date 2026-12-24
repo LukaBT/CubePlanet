@@ -11,7 +11,7 @@ namespace CubePlanet;
 public static partial class UI
 {
     public static bool fcOpen; static int fcPage; static double fcScroll, fcHeight; static bool fcWhole;
-    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ENGINES", "ORBIT", "LANDING", "DOCKING", "ROOMS", "POWER" };
+    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ENGINES", "ORBIT", "TRAVEL", "LANDING", "DOCKING", "ROOMS", "POWER" };
     static FlightData fd; static List<FlightData.RoomInfo> fcRooms = new(); static List<FlightData.Grid> fcGrids = new(); static List<(string text, bool red)> fcAlarms = new(); static long fcAt; static Vessel fcV;
     static string fcAsk; static long fcAskT; // a button that asks to be clicked again
     static object fcTyping; static Action<string> fcKeep; static string fcName = "";
@@ -22,7 +22,7 @@ public static partial class UI
     public static void FcBackspace() { if (fcName.Length > 0) fcName = fcName[..^1]; }
     public static void FcCommit(bool keep) { if (keep && fcTyping != null) fcKeep(fcName); fcTyping = null; fcAt = 0; }
 
-    public static void ToggleFlightComputer() { if (fcOpen) { CloseFlightComputer(); return; } if (!Pilot.Seated) return; CloseScreen(); settingsOpen = false; fcOpen = true; fcAt = 0; }
+    public static void ToggleFlightComputer() { if (fcOpen) { CloseFlightComputer(); return; } if (!Pilot.Seated) return; CloseScreen(); settingsOpen = false; toastT = 0; fcOpen = true; fcAt = 0; }
     public static void CloseFlightComputer() { fcOpen = false; fcTyping = null; fcAsk = null; fcPaint = false; }
     public static void FcGo(int page) { fcPage = Math.Clamp(page, 0, FcPages.Length - 1); fcScroll = 0; fcTyping = null; }
 
@@ -98,8 +98,8 @@ public static partial class UI
         { double tw = TextW("CLOSE (TAB)", fs) + 12 * fs; if (FcButton(x + w - pad - tw, y, tw, "CLOSE (TAB)", cDim)) { CloseFlightComputer(); return; } }
         y += 13 * fs + pad;
         fcTop = y; fcBottom = H - m - pad;
-        if (fcPage is FcOrbitPage or FcLandPage or FcDockPage) { FcSpace(v, x + pad, y, w - 2 * pad, fcBottom - fcTop); return; }
-        FcBoxes(fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcEngines(v), 6 => FcRoomsPage(), _ => FcPower() }, x + pad, y, w - 2 * pad);
+        if (fcPage is FcOrbitPage or FcTravelPage or FcLandPage or FcDockPage) { FcSpace(v, x + pad, y, w - 2 * pad, fcBottom - fcTop); return; }
+        FcBoxes(fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcEngines(v), 7 => FcRoomsPage(), _ => FcPower() }, x + pad, y, w - 2 * pad);
     }
     /// <summary>The boxes into as many columns as fit a width, from fcTop to fcBottom, each under the shortest one; scrolled by the wheel.</summary>
     static void FcBoxes(List<FcBox> boxes, double x, double y, double w)
@@ -155,14 +155,9 @@ public static partial class UI
         var b = new FcBox(fd.ShipOnly ? "THE SHIP" : "WHOLE VESSEL"); res.Add(b);
         b.Row("TOTAL MASS", FcT(fd.Mass)).Row("EMPTY MASS", FcT(fd.Dry)).Row("PROPELLANT", $"{FcT(fd.PropKg)} ({FcP(fd.Mass > 0 ? fd.PropKg / fd.Mass : 0)} OF ITS MASS)"); if (fd.ThrusterKg > 0) b.Row("THRUSTER PROPELLANT", FcT(fd.ThrusterKg));
         if (fd.PairMass > 0) b.Row("BOTH HALVES OF THE STATION", FcT(fd.PairMass));
-        b.Row("THRUST TO WEIGHT NOW", fd.TwrNow.ToString("0.00", IC)).Row("THRUST TO WEIGHT, FULL THROTTLE", fd.TwrFull.ToString("0.00", IC), fd.TwrFull >= 1 || fd.TwrFull == 0 ? null : cWarn).Row("DELTA-V, ALL STAGES", N0(fd.Dv) + " M/S");
-        b.Row("THROTTLE", FcP(v.Throttle)).Row("BLOCKS", N0(fd.Blocks));
+        b.Row("BLOCKS", N0(fd.Blocks)); if (fd.Stages.Count > 1) b.Row("STAGES", $"{fd.Stages.Count} (THEIR OWN PAGE)");
         var p = new FcBox("PROPELLANT BY KIND"); res.Add(p); if (fd.Props.Count == 0) p.Note("NO PROPELLANT TANKS");
         foreach (var q in fd.Props) p.Row(q.Thrusters ? q.Name + " (THRUSTERS)" : q.Name, $"{FcT(q.Kg)} OF {FcT(q.Cap)}  {FcP(q.Full)}").Bar(q.Full, PropCol(q.Id));
-        var s = new FcBox("STAGES"); res.Add(s);
-        foreach (var st in fd.Stages) s.Row(st.Name, $"{FcT(st.Mass)}{(st.PropCap > 0 ? $"  {FcP(st.Full)} FULL" : "")}{(st.HasEngines ? $"  {N0(st.Dv)} M/S" : "")}");
-        var e = new FcBox("ENGINES AND THRUSTERS"); res.Add(e); var all = fd.Stages.SelectMany(q => q.Engines).GroupBy(q => q.Name).ToList(); if (all.Count == 0) e.Note("NONE");
-        foreach (var g in all) { int lit = g.Sum(q => q.Lit), dry = g.Sum(q => q.Out); e.Row($"{g.Sum(q => q.Count)} X {g.Key.ToUpperInvariant()}", g.First().Rcs ? "THRUSTER" : dry > 0 ? $"{dry} OUT OF PROPELLANT" : lit > 0 ? $"{lit} LIT" : "OFF", g.First().Rcs ? cDim : dry > 0 ? cBad : lit > 0 ? cGood : cDim); }
         return res;
     }
     /// <summary>How many lines high the side view is: the page, less for a wide flat vessel.</summary>

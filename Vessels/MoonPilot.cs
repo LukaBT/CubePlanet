@@ -207,15 +207,36 @@ public static class MoonPilot
     static bool StartNow(Vessel v, SkyBody moon, double height, out string why, bool wide)
     {
         var look = Look(v, moon, height, LaunchAutopilot.DvLeft(v, true), wide); if (!look.Ok) { why = look.Why; return false; } DockAutopilot.Yield(v); if (OrbitAutopilot.V == v) OrbitAutopilot.Abort(); if (LandingAutopilot.V == v) LandingAutopilot.Abort(); if (LaunchAutopilot.V == v) LaunchAutopilot.Abort(); if (VesselDocking.Assist == v) VesselDocking.StopAssist();
-        V = v; id = v.Id; To = (moon?.Def ?? World.Planet.Round.Planet).Name; Height = height; longApo = look.Way.Apo; meetAt = 1e18; Plan = look.Way; planAt = Clock = began = 0; fixes = 0; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; if (v.Engines.Count == 0) VesselSplit.Light(v); leave = Separation.For(v);
+        V = v; id = v.Id; To = (moon?.Def ?? World.Planet.Round.Planet).Name; Height = height; leftWith = look.Way.Dv; longApo = look.Way.Apo; meetAt = 1e18; Plan = look.Way; planAt = Clock = began = 0; fixes = 0; Log.Clear(); v.Sas = true; v.HoldSpin = false; v.Throttle = 0; if (v.Engines.Count == 0) VesselSplit.Light(v); leave = Separation.For(v);
         Note($"to {To}: {Plan.Dv:0} m/s in {FlightData.Time(Plan.T)}, there in {FlightData.Time(Plan.Arrive)}, {Plan.Brake:0} m/s to stay"); Go(leave != null ? Leaving : Wait); why = $"Flying to {To}: arrives in {FlightData.Time(Plan.Arrive)} (time warp: . and ,)"; return true;
     }
-    /// <summary>Its burns for the flight computer: what, in how many seconds (done: already made), how much.</summary>
+    /// <summary>Its burns for the flight computer: what, in how many seconds (done: already made), how much. The one that brakes it is listed till it is over (near the body it flies to
+    /// the way there is flown and gone: its lowest point says when and how much).</summary>
     public static List<(string what, double inS, double dv, bool done)> Burns()
     {
-        var l = new List<(string, double, double, bool)>(); if (V == null || Plan == null || Phase is Away or Moving or Settling or Hold or Meeting) return l; string from = Phase >= Coast ? "" : World.Planet.Name.ToUpperInvariant();
-        l.Add(($"LEAVE {(from.Length > 0 ? from : "THE ORBIT")} FOR {To.ToUpperInvariant()}", planAt + Plan.T - OrbitAutopilot.BurnTime(V, Plan.Dv) / 2 - Clock, Plan.Dv, Phase >= Coast)); if (Plan.Brake > 0) l.Add(($"BRAKE INTO AN ORBIT ROUND {To.ToUpperInvariant()}", planAt + Plan.Arrive - Clock, Plan.Brake, Phase >= Done)); return l;
+        var l = new List<(string, double, double, bool)>(); if (V == null || Phase is Away or Moving or Settling or Hold) return l; bool gone = Phase is Coast or Arriving or Braking or Meeting; string to = To.ToUpperInvariant(), from = gone ? "THE ORBIT" : World.Planet.Name.ToUpperInvariant();
+        if (Plan != null) l.Add(($"LEAVE {from} FOR {to}", planAt + Plan.T - OrbitAutopilot.BurnTime(V, Plan.Dv) / 2 - Clock, Plan.Dv, gone)); else if (gone) l.Add(($"LEAVE {from} FOR {to}", 0, leftWith, true));
+        bool stop = Goal is { } g && Tiny(g.Def) || World.Planet.Name == To && Tiny(World.Planet); string brake = stop ? $"BRAKE TO A STOP BESIDE {to}" : $"BRAKE INTO AN ORBIT ROUND {to}";
+        if (Phase is Arriving or Braking && !passing) { var (inS, dv, _) = Turning.Stars(BrakeNow); l.Add((brake, Phase == Braking ? 0 : inS, dv, false)); } else if (Phase == Meeting) l.Add((brake, 0, World.Planet.Name == To ? V.Vel.Len : Plan?.Brake ?? 0, false)); else if (Plan is { Brake: > 0 }) l.Add((brake, planAt + Plan.Arrive - Clock, Plan.Brake, false));
+        return l;
     }
+    /// <summary>A flight that failed is no longer said.</summary>
+    public static void Forget() { if (V == null && Phase == Failed) { Phase = Done; State = ""; } }
+    static double leftWith;
+    /// <summary>The braking at the body it comes to: in how many seconds it starts, how much, which way it pushes (the stars' view).</summary>
+    static (double inS, double dv, V3 dir) BrakeNow()
+    {
+        V3 r = V.ToWorld(V.CoM), v = V.Vel; if (Phase == Braking) return (0, Math.Max(0, v.Len - SpeedAt(r.Len)), M.Nrm(v) * -1); double t = ToLow(r, v, Mu); var (p, w) = Kepler.Propagate(r, v, Mu, t); double dv = Math.Max(0, w.Len - SpeedAt(p.Len)); return (Math.Max(0, t - OrbitAutopilot.BurnTime(V, dv) / 2), dv, M.Nrm(w) * -1);
+    }
+    /// <summary>The burn it makes now or next, for the ball: which way it pushes (the stars' view), how much, in how many seconds it starts.</summary>
+    internal static (V3 dir, double dv, double inS)? Coming()
+    {
+        if (V == null) return null;
+        if (Phase == Wait && Plan != null) { double left = Math.Max(0, planAt + Plan.T - Clock); var (_, w) = Kepler.Propagate(V.ToWorld(V.CoM), V.Vel, Mu, left); return (Plan.V1 - w, Plan.Dv, Math.Max(0, left - OrbitAutopilot.BurnTime(V, Plan.Dv) / 2)); }
+        if (Phase == Burning || V.Throttle > 0 && Phase is Coast or Arriving) return wants.Len > .05 ? (wants, wants.Len, 0) : null;
+        if (Phase is Arriving or Braking && !passing) { var (inS, dv, dir) = BrakeNow(); return dv > .5 ? (dir, dv, inS) : null; } return null;
+    }
+    static V3 wants;
     public static void Abort() { if (V != null) Quiet(V); V = null; id = 0; Plan = null; Phase = Done; State = ""; }
     static void Go(int p) { Phase = p; began = Clock; Note(names[p].ToLowerInvariant()); }
     static void Note(string s) { Log.Add($"{Clock,7:0} s  {s}"); if (Loud) Console.WriteLine("MOONPILOT " + Log[^1]); }
@@ -314,7 +335,7 @@ public static class MoonPilot
     /// <summary>One step of a burn to a velocity wanted. False: done.</summary>
     static bool Burn(Vessel v, V3 want, double most, double done = .12)
     {
-        V3 dv = want - v.Vel; least = Math.Min(least, dv.Len); State = $"{names[Phase]}: {dv.Len:0.0} M/S TO GO"; if (dv.Len < 2 && dv.Len > least + .15 || Clock - began >= most || !LaunchAutopilot.Burn(v, dv, done)) return false;
+        V3 dv = wants = want - v.Vel; least = Math.Min(least, dv.Len); State = $"{names[Phase]}: {dv.Len:0.0} M/S TO GO"; if (dv.Len < 2 && dv.Len > least + .15 || Clock - began >= most || !LaunchAutopilot.Burn(v, dv, done)) return false;
         // (round a small moon the way to push turns as fast as a ship follows, a few degrees behind: its engines went on and off all the while)
         if (v.Throttle == 0 && dv.Len > 2 && v.Trans.Len2 == 0) { double off = Math.Acos(Math.Clamp(M.Dot(v.Ey, dv / dv.Len), -1, 1)), f = LaunchAutopilot.MaxThrust(v); if (off < .15 && f > 0) v.Throttle = Math.Min(1, dv.Len * v.Mass / (f * .6)); } return true;
     }
@@ -401,10 +422,10 @@ public static class MoonPilot
 
     // ---------- saving
     static JsonArray Arr(V3 a) => new(a.X, a.Y, a.Z); static V3 Vec(JsonNode n) => n is JsonArray a ? new V3((double)a[0], (double)a[1], (double)a[2]) : new V3();
-    public static JsonObject Save() => V == null ? null : new JsonObject { ["vessel"] = V.Id, ["to"] = To, ["height"] = Height, ["phase"] = Phase, ["long"] = longApo, ["passing"] = passing, ["fixes"] = fixes, ["fix_in"] = Math.Min(1e9, fixAt - Clock), ["plan"] = Plan == null ? null : new JsonObject { ["t"] = planAt + Plan.T - Clock, ["arrive"] = planAt + Plan.Arrive - Clock, ["dv"] = Plan.Dv, ["brake"] = Plan.Brake, ["r1"] = Arr(Plan.R1), ["v1"] = Arr(Plan.V1), ["aim"] = Arr(Plan.Aim), ["out"] = Arr(Plan.Out), ["back"] = Plan.Back } };
+    public static JsonObject Save() => V == null ? null : new JsonObject { ["vessel"] = V.Id, ["to"] = To, ["height"] = Height, ["phase"] = Phase, ["long"] = longApo, ["left_with"] = leftWith, ["passing"] = passing, ["fixes"] = fixes, ["fix_in"] = Math.Min(1e9, fixAt - Clock), ["plan"] = Plan == null ? null : new JsonObject { ["t"] = planAt + Plan.T - Clock, ["arrive"] = planAt + Plan.Arrive - Clock, ["dv"] = Plan.Dv, ["brake"] = Plan.Brake, ["r1"] = Arr(Plan.R1), ["v1"] = Arr(Plan.V1), ["aim"] = Arr(Plan.Aim), ["out"] = Arr(Plan.Out), ["back"] = Plan.Back } };
     public static void Load(JsonObject j)
     {
-        Abort(); Log.Clear(); if (j == null || Vessels.ById((int)j["vessel"]) is not { } v) return; V = v; id = v.Id; To = (string)j["to"]; Height = (double)j["height"]; Clock = planAt = began = 0; fixes = (int)j["fixes"]; longApo = (double?)j["long"] ?? 0; passing = (bool?)j["passing"] ?? false; fixAt = (double)j["fix_in"]; least = double.MaxValue; leave = null; meetAt = 1e18; Phase = (int)j["phase"] == Leaving ? Wait : (int)j["phase"]; if (Phase == Hold) Phase = Meeting; if (Phase >= Moving) { Abort(); return; } // (over the place: told again)
+        Abort(); Log.Clear(); if (j == null || Vessels.ById((int)j["vessel"]) is not { } v) return; V = v; id = v.Id; To = (string)j["to"]; Height = (double)j["height"]; Clock = planAt = began = 0; fixes = (int)j["fixes"]; longApo = (double?)j["long"] ?? 0; leftWith = (double?)j["left_with"] ?? 0; passing = (bool?)j["passing"] ?? false; fixAt = (double)j["fix_in"]; least = double.MaxValue; leave = null; meetAt = 1e18; Phase = (int)j["phase"] == Leaving ? Wait : (int)j["phase"]; if (Phase == Hold) Phase = Meeting; if (Phase >= Moving) { Abort(); return; } // (over the place: told again)
         if (j["plan"] is JsonObject p) Plan = new Way { T = (double)p["t"], Arrive = (double)p["arrive"], Dv = (double)p["dv"], Brake = (double)p["brake"], R1 = Vec(p["r1"]), V1 = Vec(p["v1"]), Aim = Vec(p["aim"]), Out = Vec(p["out"]), Back = (bool)p["back"] }; else if (Phase <= Coast) Abort();
     }
     public static string HudLine() => V == null ? Phase == Failed && Log.Count > 0 ? "\nFLIGHT TO " + To.ToUpperInvariant() + " " + State : null : "\n" + State;

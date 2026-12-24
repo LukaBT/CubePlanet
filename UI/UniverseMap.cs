@@ -34,9 +34,20 @@ public static partial class UI
     static (int uni, long star) MapHere() { var p = World.Planet.Round?.Planet ?? World.Planet; var at = startScreen ? PickedPlace() : p.At ?? Universe.RealPlace(p.Name); return at == null ? (1, Universe.Sun) : (at.Universe, at.Star); }
     public static void ToggleMap()
     {
-        if (mapOpen) { mapOpen = false; mTyping = false; return; }
-        sfOpen = false; if (sfFor.uni != 0 && sfFor.rules != Universe.Rules) { sfFound = new(); sfSet = new(); sfFor = default; } CloseScreen(); CloseFlightComputer(); settingsOpen = false; mapOpen = true; mLast = 0; var (u, s) = MapHere(); mUni = u; mHome = s; mBegan = startScreen ? null : Began(); mSun = s == Universe.Sun || mBegan?.Star == Universe.Sun; mStarsFor = default; mStars = Array.Empty<MapStar>(); mMid = new V3(); mStar = s; mDist = 0; GoStar(s); mOff = new V3();
+        if (mapOpen) { mapOpen = false; mTyping = false; MapKeep(); return; }
+        sfOpen = false; if (sfFor.uni != 0 && sfFor.rules != Universe.Rules) { sfFound = new(); sfSet = new(); sfFor = default; } CloseScreen(); CloseFlightComputer(); settingsOpen = false; toastT = 0; mapOpen = true; mLast = 0; var (u, s) = MapHere(); mUni = u; mHome = s; mBegan = startScreen ? null : Began(); mSun = s == Universe.Sun || mBegan?.Star == Universe.Sun; mStarsFor = default; mStars = Array.Empty<MapStar>(); mMid = new V3(); mStar = s; mDist = 0; GoStar(s); mOff = new V3(); if (MapAsLeft()) return;
         var at = startScreen ? PickedPlace() : null; var here = startScreen ? mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.At == at) : HereBody(); mPick = here; mPickStar = here == null ? s : long.MinValue; mDist = mWantDist = SystemKm() * 3.2; fcScroll = 0;
+    }
+    /// <summary>What was picked and looked at when the map was closed: it opens there again, as long as it is the same save (another one, or the start screen: on where one is).</summary>
+    static (string save, int uni, long star, string pick, long pickStar, string body, double dist, double yaw, double pitch)? mLeft;
+    static string MapSave => startScreen ? "" : WorldSave.Home ?? WorldSave.Current ?? "-";
+    static void MapKeep() { if (!startScreen) mLeft = (MapSave, mUni, mStar, mPick?.Def.Name, mPickStar, mBody?.Def.Name, mWantDist, mWantYaw ?? mYaw, mPitch); }
+    /// <summary>What is picked on the map, and what stands in its middle.</summary>
+    internal static (string pick, string body, double km) MapPicked => (mPick?.Def.Name, mBody?.Def.Name, mWantDist);
+    static bool MapAsLeft()
+    {
+        if (startScreen || mLeft is not { } k || k.save != MapSave || k.uni != mUni) return false; if (k.star != mStar) GoStar(k.star); MapBody Named(string n) => n == null ? null : mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.Name == n);
+        mPick = Named(k.pick); mPickStar = mPick == null ? k.pickStar == long.MinValue ? mStar : k.pickStar : long.MinValue; mBody = Named(k.body); mOff = new V3(); mDist = mWantDist = k.dist; mYaw = k.yaw; mWantYaw = null; mPitch = k.pitch; fcScroll = 0; return true;
     }
     /// <summary>Where this save began, when one is in another world of it now.</summary>
     static Place Began()
@@ -196,6 +207,11 @@ public static partial class UI
             var l = new List<V3>(); var s = Kepler.Shape(r, v, mu); if (s.e < 1 && s.apo < reach) { for (int i = -90; i <= 90; i++) { double q = i / 90.0; l.Add(Orrery.ToStar(Kepler.Propagate(r, v, mu, s.period / 2 * q * q * q).r)); } return l; }
             double t = 0; for (int i = 0; i < 500; i++) { var (p, w) = Kepler.Propagate(r, v, mu, t); l.Add(Orrery.ToStar(p)); if (p.Len > reach || p.Len < World.R) break; t += p.Len / Math.Max(1, w.Len) * .04; } return l; // (out of it, or down)
         }
+        // the flight planned (the travel page's answer) or flown: its way in yellow, where it burns
+        if (Pilot.Seated && (MoonPilot.V == null || MoonPilot.V == Pilot.V) && FcWayPath(out _) is { Count: > 1 } plan)
+        {
+            var ps = plan.Select(p => Orrery.ToStar(Turning.OfStars(p))).ToList(); MapPath(ps, 1.6 * S, cWarn, .95); if (MapAt(ps[0], out double bx, out double by, out _) && (ps[0] - ps[^1]).Len * wide > 20 * S) { MapRing(bx, by, 4 * fs, 1.4 * S, cBad, 1); GText("BURN 1", bx + 3 * fs, by - 9 * fs, cBad); if (MapAt(ps[^1], out bx, out by, out _)) { MapRing(bx, by, 4 * fs, 1.4 * S, cBad, 1); GText("BURN 2", bx + 3 * fs, by - 9 * fs, cBad); } }
+        }
         foreach (var v in Vessels.All)
         {
             if (v.Count < 20 || v.Asleep) continue; V3 c = v.ToWorld(v.CoM); if (c.Len - World.R < World.HMAX + 64 || c.Len * unit * wide < 3 * S) continue; bool mine = Pilot.V == v || P.ride == v; MapPath(Way(c, Turning.Seen(v)), mine ? 1.5 * S : S, cGood, mine ? .9 : .4);
@@ -288,57 +304,6 @@ public static partial class UI
         Rect(W - side, top, side, H - top, .03f, .05f, .08f, .88f); fcTop = top + 6 * fs; fcBottom = H - 6 * fs; FcBoxes(sfOpen ? SfBoxes() : mPick != null ? MapAbout(mPick) : MapAboutStar(), W - side + 5 * fs, fcTop, side - 13 * fs);
     }
     static string MapLen(double km) => km >= LightYear * .05 ? $"{(km / LightYear).ToString(km > LightYear * 100 ? "N0" : "0.0", IC)} LIGHT YEARS" : km >= AUkm * .1 ? $"{(km / AUkm).ToString(km > AUkm * 100 ? "N0" : "0.00", IC)} AU" : $"{km.ToString("N0", IC)} KM";
-
-    // ---------- what is known of it
-    static string MNum(double v, string f = "0.00") => v.ToString(f, IC);
-    static string MBoth(double gameKm, double scale) => $"{gameKm.ToString(gameKm < 10 ? "0.00" : "N0", IC)} KM ({(gameKm * scale).ToString("N0", IC)})";
-    static List<FcBox> MapAbout(MapBody b)
-    {
-        var d = b.Def; var l = new List<FcBox>(); double K = Math.Sqrt(d.Scale), esc = Math.Sqrt(2 * d.Gravity * d.GameRadius); string thin = d.Gravity < .1 ? "0.0000" : "0.00";
-        var a = new FcBox($"{d.What.ToUpperInvariant()} {b.Label}"); l.Add(a); a.Note(d.Kind == PlanetKind.Gas ? "A GAS GIANT, NO GROUND TO STAND ON" : $"A {(d.Small && d.Shape != MoonShape.Round ? d.Shape == MoonShape.Rock ? "LOOSE " : "LUMPY " : "")}{d.Look.ToString().ToUpperInvariant()} WORLD OF {(d.Carbon > 0 ? "CARBON" : d.Iron > .8 ? "IRON" : d.Kind.ToString().ToUpperInvariant())}", cWhite);
-        if (d.Ring is { Thick: > 0 } g) a.Row("ITS RINGS", $"{MNum(g.In)} TO {MNum(g.Out)} RADII, {(g.Thick > .6 ? "DENSE" : "THIN")}"); if (d.Comet) a.Row("ITS TAIL", Orrery.TailKm(d, b.At.Len / AUkm) is > 0 and var tail ? $"{MNum(tail / AUkm)} AU LONG" : "NONE: TOO FAR FROM ITS STAR").Row("NEAREST / FARTHEST", $"{MNum(d.Distance * (1 - d.Oval))} / {MNum(d.Distance * (1 + d.Oval))} AU"); if (HereBody() == b) a.Note("YOU ARE HERE", cGood); if (Universe.Habitable(d)) a.Note("FIT TO LIVE ON", cGood); else if (d.Life) a.Note("IT HAS LIFE", cGood);
-        var acts = new List<(string, bool, Action)> { ("GO CLOSE", false, () => GoBody(b, true)) }; if (b.Planet != null) acts.Add(("ITS PLANET", false, () => { mPick = b.Planet; fcScroll = 0; GoBody(b.Planet, true); })); else acts.Add(("ITS STAR", false, () => { mPick = null; mPickStar = mStar; fcScroll = 0; GoSystem(); }));
-        if (startScreen && !d.NoGround && (d.IsMoon || d.GameRadius >= PlanetDef.GridFrom)) acts.Add(("START HERE", false, () => { universeStr = mUni.ToString(); planetStr = d.At.Star == Universe.Sun ? d.Name.ToLowerInvariant() : $"{(Universe.Rules < Universe.Latest ? "old:" : "")}{d.At.Star}:{d.At.Planet}{(d.At.Moon > 0 ? ":" + d.At.Moon : "")}"; ToggleMap(); }));
-        if (!startScreen && Pilot.Seated && d.Name != World.Planet.Name && (Travel.Moons.Concat(Travel.Planets).Any(q => q.Def.Name == d.Name) || World.Planet.IsMoon && Travel.Parent?.Name == d.Name || TripPilot.Find(d.Name) != null)) acts.Add(("FLY THERE", false, () => { ToggleMap(); ToggleFlightComputer(); FcGo(FcOrbitPage); mWant = d.Name; })); a.Buttons(acts.ToArray()); if (d.NoGround || d.IsMoon || d.GameRadius >= PlanetDef.GridFrom) MapTeleport(a, d);
-        var s = new FcBox("SIZE AND PULL (LIFE-SIZE IN BRACKETS)"); l.Add(s);
-        s.Row("RADIUS", MBoth(d.GameRadius / 1000, d.Scale)).Row("MASS", $"{(d.Mass < .001 ? d.Mass.ToString("0.0E0", IC) : MNum(d.Mass, "0.000"))} EARTHS").Row("DENSITY", $"{MNum(d.Density / 1000)} T/M3").Row("GRAVITY", $"{MNum(d.Gravity, thin)} M/S2 ({MNum(d.Gravity / PlanetBody.G0, thin)} G)").Row("TO ESCAPE IT", $"{N0(esc)} M/S ({MNum(esc * K / 1000)} KM/S)").Row("LOWEST ORBIT", $"{N0(esc / Math.Sqrt(2))} M/S")
-            ; if (!d.NoGround) s.Row("IRON IN IT", $"{MNum(d.Iron * 100, "0")}%");
-        var w = new FcBox("DAY, YEAR AND WAY ROUND"); l.Add(w);
-        if (d.IsMoon) w.Row("DAY, NOON TO NOON", Turning.DayText(d)).Row("ROUND", b.Planet.Label).Row("DISTANCE", MBoth(d.Round.GameKm, d.Scale)).Row("ONCE ROUND IN", $"{FlightData.Time(d.Round.GameMonth)} ({MNum(d.Round.GameMonth * K / 86400)} DAYS)").Row("OVAL / TILT", $"{MNum(d.Round.Oval, "0.000")} / {MNum(d.Round.Tilt, "0.0")} DEG").Note("ALWAYS THE SAME SIDE TO ITS PLANET");
-        else w.Row("DAY, NOON TO NOON", Turning.DayText(d)).Row("YEAR", Turning.YearText(d)).Row("FROM ITS STAR", $"{MNum(d.Distance, "0.000")} AU").Row("IN THE GAME", $"{d.GameDistanceKm.ToString("N0", IC)} KM").Row("LIFE-SIZE: TURNS IN / YEAR", $"{MNum(d.TurnHours, "0.0")} HOURS / {N0(d.YearHours / 24)} DAYS").Row("OVAL / AXIS LEANS", $"{MNum(d.Oval, "0.000")} / {MNum(d.Tilt, "0.0")} DEG");
-        if (!startScreen && !Turning.On && d.Name == World.Planet.Name) w.Note($"IN THIS OLDER WORLD THE SUN GOES ROUND IN {Settings.SET.day / 60:0.#} MIN (SETTINGS)");
-        w.Row("SUNLIGHT", $"{N0(d.Sunlight)} W/M2 ({MNum(d.Sunlight / PlanetDef.EarthSun)} X EARTH'S)");
-        MapMade(l, d);
-        var so = new FcBox("SPHERE OF INFLUENCE (SOI)"); l.Add(so); so.Row("RADIUS", MBoth(d.GameReachKm, d.Scale), cWarn).Row("", d.GameReachKm * 1000 < d.GameRadius * 3 ? d.IsMoon && d.Shape == MoonShape.Rock ? "VERY SMALL: 2 KM ARE TAKEN" : "VERY SMALL: 3 RADII ARE TAKEN" : $"{N0(d.GameReachKm * 1000 / d.GameRadius)} TIMES ITS RADIUS").Note($"OUTSIDE IT YOU ORBIT {(b.Planet != null ? b.Planet.Label : StarName(mStar))}");
-        if (d.Kind != PlanetKind.Gas)
-        {
-            bool air = d.Bar >= 1e-4; var c = new FcBox("ITS SURFACE"); l.Add(c); c.Row("WARMTH, ON AVERAGE", $"{MNum(d.Temp - 273.15, "0")} C").Row("AIR", d.AirText.ToUpperInvariant(), air ? null : cBad);
-            c.Row("SEA", d.Sea > 0 ? $"{MNum(d.Sea * 100, "0")}%{(d.Look == PlanetLook.Frozen ? ", FROZEN" : "")}" : d.Lakes > 0 ? $"{MNum(d.Lakes * 100, "0")}% LIQUID METHANE" : d.Buried is { water: > 0 } sea ? $"{N0(sea.water)} M DEEP, UNDER {N0(sea.ice)} M OF ICE" : "NONE").Row("LIFE", d.Life ? "PLANTS AND ANIMALS" : "NONE", d.Life ? cGood : null).Row("MOUNTAINS TO", $"{N0(d.Mountains * d.High)} M ({N0(d.Mountains)})").Row("VOLCANOES TO", d.Volcanoes > 0 ? $"{N0(d.Volcanoes * d.High)} M" : "NONE")
-                .Row("RADIATION ON IT", Radiation.Text(Radiation.Ground(d)).ToUpperInvariant().Replace('\u039C', '\u00B5')).Row("CRUST", d.Plates ? "MOVING PLATES" : "ONE PIECE").Row("CRATERS", d.Craters > .6 ? "EVERYWHERE" : d.Craters > .2 ? "MANY" : d.Craters > 0 ? "FEW" : "NONE").Row("GEYSERS", d.Vents switch { GeyserKind.Water => "WATER, FROM A SEA UNDER THE ICE", GeyserKind.Nitrogen => "NITROGEN, BY DAY", GeyserKind.Sulphur => "SULPHUR DIOXIDE", GeyserKind.Comet => "WHILE THE STAR IS NEAR", _ => "NONE" }, d.Vents != GeyserKind.None ? cGood : null).Row("SEED OF ITS GROUND", d.Seed.ToString());
-        }
-        if (b.Moons.Count > 0) { var m = new FcBox($"ITS MOONS ({b.Moons.Count})"); l.Add(m); foreach (var q in b.Moons) m.Row(q.Label, $"R {PlanetDef.Length(q.Def.GameRadius).ToUpperInvariant()}, {N0(q.Def.Round.GameKm)} KM OFF"); MapPicks(m, b.Moons); } else if (b.Planet == null) l.Add(new FcBox("IT HAS NO MOONS"));
-        return l;
-    }
-    /// <summary>What it is made of: all of it, its crust by elements, what lies frozen on it, its air.</summary>
-    static void MapMade(List<FcBox> l, PlanetDef d)
-    {
-        var c = Composition.Of(d); var b = new FcBox("WHAT IT IS MADE OF (BY WEIGHT)"); l.Add(b); if (c.All.Count == 0) b.Note("NOBODY CAN KNOW", cDim); foreach (var (what, pct) in c.All) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); void Named(string q, Col? k = null) => FcWrap(b, q, k);
-        var ores = OreRules.Of(d); if (ores.Count > 0) { b = new FcBox(d.Terrain < 5 ? "ORES IN ITS GROUND (A WORLD OF BEFORE)" : "ORES IN ITS GROUND, AGAINST EARTH"); l.Add(b); foreach (var (id, much) in ores.OrderByDescending(q => q.much)) b.Row(Blocks.DEFS[id].Name.ToUpperInvariant(), OreRules.Say(id, much), much >= 1.3 ? cGood : much < .1 ? cDim : null); }
-        if (c.Crust.Count > 0) { b = new FcBox("ITS CRUST"); l.Add(b); Named(c.About, cWhite); foreach (var (what, pct) in c.Crust) if (pct >= .05) b.Row(what.ToUpperInvariant(), Composition.Percent(pct)); }
-        if (c.Ices.Count > 0) { b = new FcBox("FROZEN WHERE IT IS COLDEST"); l.Add(b); b.Row("THERE, ON AVERAGE", $"{MNum(Composition.Coldest(d) - 273.15, "0")} C"); foreach (var (what, _) in c.Ices) b.Note(what.ToUpperInvariant(), cBlue); }
-        if (c.Air.Count > 0) { b = new FcBox(d.NoGround ? "ITS CLOUD TOPS (BY VOLUME, THEIR MASS IN ALL)" : "ITS AIR (BY VOLUME, ITS MASS IN ALL)"); l.Add(b); double all = AirKg(d), mm = c.Air.Sum(q => q.pct * MolOf(q.what)); foreach (var (what, pct) in c.Air) b.Row(what.ToUpperInvariant(), d.NoGround || mm <= 0 ? Composition.Percent(pct) : $"{Composition.Percent(pct)}   {Big(all * pct * MolOf(what) / mm)}"); if (!d.NoGround && all > 0) b.Row("ALL OF IT", Big(all)); }
-    }
-    static void MapPicks(FcBox box, List<MapBody> bs) { for (int i = 0; i < bs.Count; i += 3) box.Buttons(bs.Skip(i).Take(3).Select(q => (q.Label, false, (Action)(() => { mPick = q; mPickStar = long.MinValue; fcScroll = 0; GoBody(q, true); }))).ToArray()); }
-    static List<FcBox> MapAboutStar()
-    {
-        long n = mStar; var l = new List<FcBox>(); var s = mStarIs; var a = new FcBox(StarName(n)); l.Add(a); a.Note($"{(s.What[0] is 'o' ? "AN" : "A")} {s.What.ToUpperInvariant()}", cWhite); if (n == mHome && !startScreen) a.Note("YOU ARE AT THIS STAR", cGood); V3 w = Universe.Where(mUni, n); a.Buttons(("ITS PLANETS", false, GoSystem), ("GO CLOSE", false, () => GoBody(null, true)), (sfFound.Count > 0 ? "BACK TO THE LIST" : "FIND STARS", false, () => SfOpen())); MapTeleport(a, PlanetDef.OfStar(new PlanetDef { Star = s }, new(mUni, n, 0)));
-        a.Row("MASS", $"{MNum(s.Mass, s.Mass > 1000 ? "N0" : "0.00")} SUNS").Row("RADIUS", s.Radius < .001 ? $"{MNum(s.Radius * 695700, s.Radius < 1e-4 ? "0.0" : "N0")} KM" : $"{MNum(s.Radius, s.Radius < .1 ? "0.0000" : s.Radius > 50 ? "N0" : "0.00")} SUNS").Row("", MBoth(s.Radius * 695700 / PlanetDef.Game, PlanetDef.Game)).Row(s.Kind == StarKind.Hole ? "ITS DISC OF GAS" : "SURFACE", s.Kind == StarKind.Hole ? s.Fed > 0 ? "GLOWING" : "NONE: ONLY BENT STARLIGHT" : $"{N0(s.Heat)} K").Row("LIGHT", s.Light < 1e-9 ? "NONE" : $"{(s.Light < 1e-4 ? s.Light.ToString("0.0E0", IC) : MNum(s.Light, s.Light > 100 ? "N0" : s.Light < .01 ? "0.0000" : "0.000"))} SUNS").Row("AGE", s.Age < .5 ? $"{MNum(s.Age * 1000, s.Age < .01 ? "0.0" : "N0")} MILLION YEARS" : $"{MNum(s.Age, "0.0")} BILLION YEARS").Row(s.Kind switch { StarKind.Main => "IT SHINES FOR", StarKind.Brown => "IT NEVER SHONE", _ => "IT SHONE FOR" }, s.Kind == StarKind.Brown ? "TOO LIGHT" : n == Universe.Middle ? "NOBODY KNOWS" : s.Life < .5 ? $"{MNum(s.Life * 1000, s.Life < .01 ? "0.0" : "N0")} MILLION YEARS" : $"{MNum(s.Life, s.Life < 20 ? "0.0" : "N0")} BILLION YEARS").Row("LIGHT LIKE EARTH'S AT", s.Light < 1e-9 ? "NOWHERE" : $"{MNum(Math.Sqrt(s.Light), s.Light < .01 ? "0.0000" : "0.00")} AU").Row("SOI", "ALL SPACE BETWEEN ITS PLANETS", cWarn);
-        if (s.Born > 0 && s.Kind > StarKind.Brown) a.Row("BORN WITH", $"{MNum(s.Born, "0.0")} SUNS"); if (s.Pulse > 0) a.Row("IT TURNS ONCE IN", $"{MNum(s.Pulse, "0.00")} S"); if (n > 0 || n == Universe.Middle) a.Row("FROM STAR 0", $"{MNum(w.Len, "N1")} LIGHT YEARS"); if (n != mHome && mHome > 0) a.Row("FROM YOU", $"{MNum((w - Universe.Where(mUni, mHome)).Len, "N1")} LIGHT YEARS");
-        MapMade(l, PlanetDef.OfStar(new PlanetDef { Star = s }, new(mUni, n, 0)));
-        var big = mSystem.Where(b => !b.Def.Little).ToList(); var little = mSystem.Where(b => b.Def.Little).ToList(); foreach (var q in mBelts) a.Row(q.Icy ? "BELT OF ICE" : "BELT OF STONES", $"{MNum(q.In, "0.0")} TO {MNum(q.Out, "0.0")} AU");
-        var p = new FcBox($"ITS PLANETS ({big.Count})"); l.Add(p); foreach (var b in big) p.Row($"{b.Def.At.Planet}. {(b.Def.Kind == PlanetKind.Gas ? "GIANT" : b.Def.Carbon > 0 ? "CARBON" : b.Def.Iron > .8 ? "IRON" : b.Def.Look.ToString().ToUpperInvariant())}{(Universe.Habitable(b.Def) ? " *" : "")}", $"{MNum(b.Def.Distance, b.Def.Distance < 10 ? "0.00" : "0.0")} AU, R {N0(b.Def.GameRadius / 1000)} KM{(b.Moons.Count > 0 ? $", {b.Moons.Count} MOON{(b.Moons.Count > 1 ? "S" : "")}" : "")}", Universe.Habitable(b.Def) ? cGood : null);
-        MapPicks(p, big); if (little.Count == 0) return l; p = new FcBox($"SMALL BODIES ({little.Count})"); l.Add(p); foreach (var b in little) p.Row(b.Label, $"{b.Def.What.ToUpperInvariant()}, {MNum(b.Def.Distance, "0.0")} AU, R {PlanetDef.Length(b.Def.GameRadius).ToUpperInvariant()}"); MapPicks(p, little); return l;
-    }
 
     // ---------- the keyboard
     public static bool MapEditing => mapOpen && mTyping;

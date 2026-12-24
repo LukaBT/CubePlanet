@@ -294,6 +294,7 @@ public class Game : GameWindow
             case Keys.V: PlayerPhysics.SetMode(!PlayerPhysics.P.on); break;
             case Keys.Space: if (PlayerPhysics.P.on && t - lastSpace < 300) PlayerPhysics.ToggleFly(); lastSpace = t; break;
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
+            case Keys.F3: Hud.Tech = !Hud.Tech; hudFrame = 9; break; // the technical numbers
             case Keys.M: UI.ToggleMap(); break; // the universe
             case Keys.O: LaunchAutopilot.ToggleWatch(); break; // watch the launch autopilot's rocket
             case Keys.B: Riding.SetFloor(); break; // floating aboard: the face you look at becomes the floor
@@ -472,7 +473,7 @@ public class Game : GameWindow
         void Shot(string what)
         {
             Gpu.ShotPath = $"{Program.PlayLaunch}_{playShot}.png";
-            string hud = Hud.HudText(); int i = hud.IndexOf("LAUNCH AUTOPILOT", StringComparison.Ordinal);
+            string hud = Hud.HudText() + Hud.Autopilots() + Breathing.Hud(); int i = hud.IndexOf("LAUNCH AUTOPILOT", StringComparison.Ordinal);
             Console.WriteLine($"PLAY {el:0.0}s shot {playShot}: {what} | {TimeWarp.Text ?? "no warp"} | watching {LaunchAutopilot.Watching} | {(i >= 0 ? hud[i..].Split('\n')[0] : "no autopilot line")}{(hud.Contains("NO AIR") ? " | HUD: NO AIR" : "")}");
             playShot++;
         }
@@ -803,7 +804,7 @@ public class Game : GameWindow
         if (Program.Bench > 0) BenchStep(now);
 
         // UI
-        if (++hudFrame % 10 == 0) hudCache = Hud.HudText(); UI.hud = ringCam != null ? "" : hudCache; // (CP_RINGCAM screenshots: no text over them)
+        if (++hudFrame % 10 == 0) hudCache = Hud.HudText(); UI.hud = ringCam != null ? "" : hudCache; UI.Captive = Captured; // (CP_RINGCAM screenshots: no text over them)
         UI.Begin(w, h); UI.Draw(dt); UI.End();
         // click on the world while a menu is open: close it and capture the mouse again
         if (UI.clicked && !UI.startScreen && UI.settingsOpen && !UI.PanelHit) { UI.settingsOpen = false; blockClick = true; }

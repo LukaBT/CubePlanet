@@ -126,6 +126,7 @@ public static class TripPilot
         At++; wait = -1; Note($"flight {At + 1} of {Trip.Legs.Count}: to {next.To}");
     }
     public static void Abort() { V = null; id = 0; Trip = null; At = 0; State = ""; }
+    public static void Forget() { if (V == null) State = ""; }
     static void Fail(string why) { Note("FAILED: " + why); State = "TRIP FAILED: " + why.ToUpperInvariant(); V = null; id = 0; }
     static void Note(string s) { Log.Add($"{clock,8:0} s  {s}"); if (MoonPilot.Loud) Console.WriteLine("TRIP " + Log[^1]); }
     public static string HudLine() => V == null ? null : "\n" + State;

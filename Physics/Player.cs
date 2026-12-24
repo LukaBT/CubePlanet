@@ -288,8 +288,7 @@ public static class PlayerPhysics
     public static string SpaceHud()
     {
         if (!P.space) return null;
-        double r = P.p.Len; V3 up = P.p / r;
-        string s = $"\nFREE FLIGHT  ALT {r - R:0} M  SPEED {Turning.Shown(P.p, P.vel).Len:0.0} M/S  VERT {M.Dot(P.vel, up):+0.0;-0.0} M/S{OrbitText(P.p, Turning.Seen(P.p, P.vel))}  (W A S D / SPACE / SHIFT: SUIT PUSH)";
+        string s = "\nFREE FLIGHT  (W A S D / SPACE / SHIFT: SUIT PUSH)"; // (how fast and where to: the flight display)
         var v = Vessels.All.Where(q => q.Count > 0).OrderBy(q => (q.BoundsCentre - P.p).Len).FirstOrDefault();
         if (v != null) s += $"\n{v.Name.ToUpperInvariant()} {Math.Max(0, (v.BoundsCentre - P.p).Len - v.BoundsRadius):0.0} M AWAY  RELATIVE SPEED {(P.vel - Vessels.PointVel(v, P.p)).Len:0.00} M/S";
         return s;

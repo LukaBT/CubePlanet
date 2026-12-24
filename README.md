@@ -79,7 +79,7 @@ Rendering/Chunks/      Mesher, ChunkMeshes (upload + mesh jobs), LodTerrain, mes
 Rendering/Effects/     Sky (sun, time, atmosphere), Shadows, CloudNoise, NoiseVolume
 Rendering/Vulkan/      Gpu as partial files: Gpu (device), Swapchain, RenderPasses, Descriptors, Memory, Images, Frame, ShaderCompiler, Pipelines
 Rendering/Shaders/     .glsl / .vert / .frag sources, embedded into the exe as "shaders/<file>"
-UI/                    UI as partial files (Font, Draw2D, Hotbar, Screens (windows from ui_definitions), SettingsPanel, Compass, StartScreen) + Hud, UiRegistry
+UI/                    UI as partial files (Font, Draw2D, Hotbar, Screens (windows from ui_definitions), SettingsPanel, Compass, Gauges (dials, air panel), FlightHud (navball), FlightComputer*, UniverseMap, MapInfo, StartScreen) + Hud, UiRegistry
 Util/                  V3, M (math)
 Energy/                EnergyNet (cable networks, balancing), WaterMachines (turbine, pump, battery, spring, pipe water paths),
                        Kinetics (rotation networks: wind turbine, shaft, generator; coal generator)
@@ -518,7 +518,7 @@ that, where the real air has not got thin enough by itself, it is brought smooth
 radius 30,000: 6.6 km top. Over a radius of about 550 km nothing is changed: the real air, cut at its top. The sky is drawn from the
 same air: its brightness, the haze, the sunset colour and the glow seen from space follow the pressure ratio (pressure is the weight of
 the air above you), so it is black above the top. The air
-pressure where you are (or the sealed room's gas) is shown under the compass. **Settings -> PLANET AIR** sets it per world: Earth-like air (1 bar), Mars-like
+pressure where you are (or the sealed room's gas) is shown at the top right. **Settings -> PLANET AIR** sets it per world: Earth-like air (1 bar), Mars-like
 (0.006 bar of carbon dioxide, -63 C), Venus-like (92 bar of carbon dioxide, 464 C) or none (vacuum). What follows the air:
 * **Fire** (furnace, coal generator, smelter, oxygen generator) needs 0.1 bar of oxygen around it: none on Mars, Venus, in a vacuum or in
   a room full of hydrogen.
@@ -1385,7 +1385,7 @@ moon has a planet's values and `Orbit` (its planet, how far, how oval, how tilte
 
 ## To the Moon and back (2026-12-19)
 
-A ship can fly from a planet to its moons and back (VESSELS.md section 63). In the seat: Tab, ORBIT, FLY TO A MOON: a click works out the way and what it costs, FLY THERE flies it.
+A ship can fly from a planet to its moons and back (VESSELS.md section 63). In the seat: Tab, TRAVEL: a click on the moon works out the way and what it costs, FLY THERE flies it.
 From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156 to stay, a day or two of flight: time warp now goes to 10,000x (keys , and .).
 
 * **One clock.** Planets turn in their own day; sun, moons and planets move with the ships' own time, warp included, as fast as gravity says (`Orrery.Coast`). In worlds made before
@@ -1415,7 +1415,7 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
   `Worlds/SkyMaps.cs`), kept in %APPDATA%/CubePlanet/skymaps; going over to another world uses the same ones.
 * **Spheres of influence** (`PlanetDef.GameReachKm`): distance x (mass / mass of what it goes round)^(2/5). Earth 43,540 km, the Moon 3,116, Mars 27,182, Jupiter 2.27 million. A ship
   orbits the one body whose sphere it is in; the HUD, flight computer and map say which. Where a sphere would end inside a body or just over it (Phobos), three radii are taken.
-* **Other planets**: ORBIT page, OR TO ANOTHER PLANET (VESSELS.md section 64). A Starship needs some 1,600 m/s to Mars and 1,160 back; Mars and home takes 300 days with the waits: time
+* **Other planets**: TRAVEL page (VESSELS.md section 64). A Starship needs some 1,600 m/s to Mars and 1,160 back; Mars and home takes 300 days with the waits: time
   warp goes to 1,000,000x.
 * **The free camera** went at a speed that grew with the planet's size (250 times too fast on one of 300 km) and with the height over the sea (on a mountain 70 times too fast again). Now
   12 m/s near the ground anywhere, faster only with the height over what is below, and it starts and stops softly. The HUD shows its speed.
@@ -1431,7 +1431,7 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
 * **Everything works on it and in it** that works aboard a vessel: machines, cables, power, chests, farms. A cave closed with blocks holds air. TNT digs the same craters as in a planet's stone.
 * **Ores** lie in it from just under the dust, several times as thick as in a planet: iron, nickel and copper most.
 * **It hardly pulls** (0.001 to 0.004 m/s^2): you float. Close by and slow you are held along with it; W A S D, Space and Shift push, Ctrl harder, as outside a ship.
-* **Ships**: ORBIT page, FLY TO A MOON as to any other; then TOUCH DOWN ON IT, STOP BESIDE IT, FLY AWAY (P touches down). Phobos, Deimos and other moons too small to orbit go the same way.
+* **Ships**: TRAVEL page as to any other; then TOUCH DOWN ON IT, STOP BESIDE IT, FLY AWAY (P touches down). Phobos, Deimos and other moons too small to orbit go the same way.
 * **Building a ship there**: what is built on it is part of it. Put a decoupler under the ship, its arrow to the ship, sit down in it and press Space: it is let go.
 * Not yet: a ship cannot dock at a port built on one (it lands).
 
@@ -1682,3 +1682,11 @@ Measured (render distance 12, 2967 chunks): everything generated and meshed 3.5 
 Thread safety: terrain result slots and the block-lookup scratch values (`P*`, `N*`, `W*` results, the one-entry chunk cache) are
 `[ThreadStatic]`, workers find chunks through a `ConcurrentDictionary` mirror (`chunkMap`), player edits and water levels are read under locks,
 and each chunk is claimed through `Chunk.gst` (generation) / `Chunk.mst` (meshing).
+
+## The screen
+
+* **Top middle**: the compass; under it latitude and longitude, the body, the time of day, the season and the ground; the time warp.
+* **Top right** (`UI/Gauges.cs`): dials for the air's pressure (green: good to breathe, yellow: thin, red: none), the temperature and the radiation, with the good part of each marked; under them what the air is made of
+  as a bar with its shares (with a pointer on the screen, E or Esc open: the mouse over it shows all of it with its mass), the room one is in (sealed, or where it leaks), what is wrong with the air, what heat is felt.
+* **Bottom** in a seat or flying free in space (`UI/FlightHud.cs`, VESSELS.md section 75): the ball with the ways to fly, the ship on its left, its orbit or the landing on its right.
+* **Top left**: only what has no gauge: mode, height, FPS, the block looked at, wings, rotors, parachutes and the like. **F3** adds the technical numbers (chunks, LOD, face, band, block).

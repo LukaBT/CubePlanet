@@ -19,14 +19,18 @@ public static class Hud
         return $"FACE {FN[pf]} (#{pf})  BAND {bi} (r {B.inner}..{B.inner + B.rows})\nBLOCK x{px} y{py} z{pz}\nCHUNK {px >> 5},{py >> 5},{pz >> 5}  LOCAL {px & 31},{py & 31},{pz & 31}\nBIOME {BiomeName(p)}";
     }
     static string SpeedText(double v) => v < 1000 ? $"{v:0} M/S" : $"{v / 1000:0.0} KM/S";
+    /// <summary>F3: the numbers only a builder of worlds needs (chunks, bands, the block's own coordinates).</summary>
+    public static bool Tech;
+    /// <summary>The text at the top left: only what has no gauge of its own (the compass has the place, the dials the air, the flight display the ship and its orbit).</summary>
     public static string HudText()
     {
-        double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); double h = LocalHour();
-        string mode = P.on ? (P.fly ? "PLAYER FLY" : P.wet ? "SWIM" : P.gnd ? "WALK" : "AIR") : (C.lvl ? "FREECAM LEVEL" : "FREECAM");
-        return $"{mode}  ALT {(r - R):0.0}  R {R}  {(P.on ? "" : $"SPEED {SpeedText(Camera.FreeSpeed(P.ride != null || P.space, false))} (WHEEL x{spd:0.00})")}\n" +
-               $"LAT {Math.Asin(C.y / r) * 180 / PI:0.0}  LON {Math.Atan2(C.x, C.z) * 180 / PI:0.0}  {(int)h:00}:{(int)((h % 1) * 60):00}{(Climate.SeasonName(new V3(C.x / r, C.y / r, C.z / r)) is { } sn ? "  " + sn : "")}\n" +
-               $"RD {RD}  G {GravK(r) * PlayerPhysics.Gravity:0.00}  CHUNKS {chunks.Count}  LOD {lodDrawn}  {fps:0} FPS {(SET.vsync > .5 ? "VSYNC" : "UNCAPPED")}\n{LocInfo()}{Pilot.HudLine() ?? PlayerPhysics.SpaceHud() ?? Riding.Hud()}{TripPilot.HudLine()}{MoonPilot.HudLine()}{AirlessPilot.HudLine()}{CapsuleReturn.HudLine()}{DockAutopilot.HudLine()}{LaunchAutopilot.HudLine()}{OrbitAutopilot.HudLine()}{LandingAutopilot.HudLine()}{Animal() ?? Target()}{VesselEditing.HudLine()}{BlockOrient.HudLine()}{Breathing.Hud()}";
+        double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); bool flies = Pilot.Seated || P.on && P.space && P.ride == null;
+        string mode = P.on ? (P.fly ? "FLYING" : P.wet ? "SWIMMING" : P.gnd ? "ON FOOT" : "IN THE AIR") : (C.lvl ? "FREE CAMERA, LEVEL" : "FREE CAMERA"), first = flies || P.ride != null ? "" : $"{mode}  HEIGHT {r - R:0.0} M  ";
+        string tech = !Tech ? "" : $"\nR {R}  RD {RD}  G {GravK(r) * PlayerPhysics.Gravity:0.00}  CHUNKS {chunks.Count}  LOD {lodDrawn}  {(SET.vsync > .5 ? "VSYNC" : "UNCAPPED")}\n{LocInfo()}";
+        return $"{first}{(P.on ? "" : $"SPEED {SpeedText(Camera.FreeSpeed(P.ride != null || P.space, false))} (WHEEL x{spd:0.00})  ")}{fps:0} FPS{tech}{(Pilot.Seated ? Pilot.Extras() : PlayerPhysics.SpaceHud() ?? Riding.Hud())}{(flies ? "" : Autopilots())}{Animal() ?? Target()}{VesselEditing.HudLine()}{BlockOrient.HudLine()}";
     }
+    /// <summary>What the autopilots do, a line each (in the flight display while one flies oneself).</summary>
+    public static string Autopilots() => $"{TripPilot.HudLine()}{MoonPilot.HudLine()}{AirlessPilot.HudLine()}{CapsuleReturn.HudLine()}{DockAutopilot.HudLine()}{LaunchAutopilot.HudLine()}{OrbitAutopilot.HudLine()}{LandingAutopilot.HudLine()}";
     /// <summary>The animal the player looks at: health, how fed and watered it is, what it is doing.</summary>
     static string Animal()
     {

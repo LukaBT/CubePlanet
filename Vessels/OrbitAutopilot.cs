@@ -24,6 +24,9 @@ public static class OrbitAutopilot
     public static double MaxDt => V == null ? double.PositiveInfinity : Phase == Holding ? Math.Clamp((holdTill - Clock) / 2, .1, 60) : Phase == Wait && Next is { } b ? Math.Clamp((b - Clock - Lead(V)) / 2, .1, 60) : .1;
     /// <summary>The clock when the next burn starts (null: none).</summary>
     public static double? Next => Plan is { Burns.Count: > 0 } && Phase == Wait ? planAt + Plan.Burns[0].T - BurnTime(V, Plan.Burns[0].Dv.Len) / 2 : null;
+    static V3 wants;
+    /// <summary>The burn it makes now or next, for the ball: which way it pushes (the stars' view), how much, in how many seconds it starts.</summary>
+    internal static (V3 dir, double dv, double inS)? Coming() => V == null || Plan is not { Burns.Count: > 0 } ? null : Phase == Wait ? (Plan.Burns[0].Dv, Plan.Burns[0].Dv.Len, Math.Max(0, Next.Value - Clock)) : Phase == Burning && wants.Len > .05 ? (wants, wants.Len, 0) : null;
     /// <summary>How long before a burn it starts turning to it (s).</summary>
     internal static double Lead(Vessel v) => Math.Clamp(LaunchAutopilot.FlipTime(v), 30, 900);
     static double Flow(Vessel v) { var inf = VesselPhysics.Get(v); return inf.Main.Where(e => v.Engines.Contains(e.Key) && !e.Out).Sum(e => e.D.MassFlow); }
@@ -155,7 +158,7 @@ public static class OrbitAutopilot
         }
         {   // the change still to make from where it is now: the same end wanted, not the same push (the burn takes a while, the way along the orbit
             // turns under it)
-            var b = Plan.Burns[0]; V3 want = b.Kind == OrbitPlan.Kind.Plane ? Turned(b, r) : b.Kind == OrbitPlan.Kind.Round ? OrbitPlan.Level(r, vel, r.Len) : OrbitPlan.Reach(r, vel, b.Other), dv = want - vel; least = Math.Min(least, dv.Len);
+            var b = Plan.Burns[0]; V3 want = b.Kind == OrbitPlan.Kind.Plane ? Turned(b, r) : b.Kind == OrbitPlan.Kind.Round ? OrbitPlan.Level(r, vel, r.Len) : OrbitPlan.Reach(r, vel, b.Other), dv = wants = want - vel; least = Math.Min(least, dv.Len);
             State = $"{b.What}: {dv.Len:0.0} M/S TO GO, NOW {Shape(v)}"; double most = BurnTime(v, b.Dv.Len) * 2 + 240;
             if (!(dv.Len < 2 && dv.Len > least + .15) && LaunchAutopilot.Burn(v, dv, .12) && Clock - PhaseClock < most) return; // (growing again near the end: it is past it, the next plan mends the rest)
             Quiet(v); burnsDone++; Note($"burnt ({dv.Len:0.00} m/s off): {Shape(v)}; {LaunchAutopilot.DvLeft(v):0} m/s left"); Replan();
