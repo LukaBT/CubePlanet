@@ -81,7 +81,7 @@ public static class LakeTiles
     public static void Apply(double ux, double uy, double uz, double lw)
     {
         Lakes.gLS = Lakes.gLN = double.NaN; if (gH < -2 && lw > 0 || lw > 160) return; Sync(); bool far = lw > 0;
-        double r = Math.Sqrt(ux * ux + uy * uy + uz * uz); V3 p = new(ux / r, uy / r, uz / r); int f = FaceOf(p.X, p.Y, p.Z); V3 fn = Cube.N[f], fu = Cube.U[f], fv = Cube.V[f]; double pn = M.Dot(p, fn);
+        double r = Math.Sqrt(ux * ux + uy * uy + uz * uz); if (!(r > 1e-9) || double.IsInfinity(r)) return; /* (no direction at all: no lake there) */ V3 p = new(ux / r, uy / r, uz / r); int f = FaceOf(p.X, p.Y, p.Z); V3 fn = Cube.N[f], fu = Cube.U[f], fv = Cube.V[f]; double pn = M.Dot(p, fn);
         double gi = Math.Clamp((Math.Atan2(M.Dot(p, fu), pn) + PI / 4) / ang, 0, cells - 1e-9), gj = Math.Clamp((Math.Atan2(M.Dot(p, fv), pn) + PI / 4) / ang, 0, cells - 1e-9); int ti = (int)gi / Side, tj = (int)gj / Side;
         double H = gH, hs = gS; int top = gT, fi = gF, fd = gFD, ic = gI, bi = gB; // (making a tile uses the same slots)
         var t = Get(f, ti, tj, lw <= 30); gH = H; gS = hs; gT = top; gF = fi; gFD = fd; gI = ic; gB = bi; Lakes.gLS = Lakes.gLN = double.NaN; if (t == null || t.Lakes == 0) return;

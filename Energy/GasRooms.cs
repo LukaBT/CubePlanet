@@ -1021,9 +1021,11 @@ public static class GasRooms
     /// after an edit near them and blow out a wall past its rating. Then the flood fills under way go on a piece.</summary>
     /// <summary>Bench: the room tick's parts (Stopwatch ticks): 0 edits, 1 leaks, 2 heat, 3 the once-a-second look, 4 fills under way.</summary>
     public static readonly long[] TickProf = new long[5];
+    /// <summary>The rooms of vessels that are gone (blown up, a crumb tidied away) go before anything is reckoned for them: they stand nowhere, and the weather of nowhere brought the game down.</summary>
+    static void DropGone() { List<GasRoom> gone = null; foreach (var r in All.Values) if (r.Valve.V != 0 && r.Valve.Vessel == null) (gone ??= new()).Add(r); if (gone != null) foreach (var r in gone) Remove(r); }
     public static void Tick(double dt)
     {
-        long p0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        long p0 = System.Diagnostics.Stopwatch.GetTimestamp(); DropGone();
         LocalUpdates(); TickProf[0] += System.Diagnostics.Stopwatch.GetTimestamp() - p0;
         if (All.Count == 0 && jobs.Count == 0) return;
         if (legacy > 0) // old saves' tanks: found as rooms as soon as they are loaded (before their valves look for rooms of their own)
@@ -1077,7 +1079,7 @@ public static class GasRooms
     {
         foreach (var r in All.Values)
         {
-            if (r.Cells is not { } c) continue;
+            if (r.Cells is not { } c || r.Valve.V != 0 && r.Valve.Vessel == null) continue;
             double tOut = OutsideT(r.Valve), cap = r.HeatCap, ua, warmth; // (W/K, and W/K x K: where it is going is warmth / ua)
             if (r.Valve.V == 0)
             {
