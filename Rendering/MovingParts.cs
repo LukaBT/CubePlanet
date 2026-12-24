@@ -778,7 +778,7 @@ public static class MovingParts
         {
             var p = e.Pos; int deep = (int)e.Num("deep"); if (!p.Loaded || (p.Center - cam).Len > Range + deep) continue; int r = DrillRigBehavior.Radius((int)e.Num("bit_id")); double a = e.Num("angle") + e.Num("speed") * since, ca = Math.Cos(a), sa = Math.Sin(a);
             if (p.V != 0 && p.Vessel is { } pv) LightAboard(pv, new V3(p.X + .5, p.Y + .5, p.Z + .5)); else LightWorld(); if (QN + 200 > MaxQuads) Flush(org);
-            void Box(V3 o, V3 ax, V3 ay, V3 az, double x0, double y0, double z0, double x1, double y1, double z1, string tex) { float l = LayTex(0, GameAssets.BlockTex(tex)); for (int i = 0; i < 6; i++) lays[i] = l; FrameBox(o, ax, ay, az, x0, y0, z0, x1, y1, z1, lays, org); }
+            void Box(V3 o, V3 ax, V3 ay, V3 az, double x0, double y0, double z0, double x1, double y1, double z1, string tex) { if (TooFar(o - org, 8)) return; float l = LayTex(0, GameAssets.BlockTex(tex)); for (int i = 0; i < 6; i++) lays[i] = l; FrameBox(o, ax, ay, az, x0, y0, z0, x1, y1, z1, lays, org); }
             var (rx, ry, rz) = p.Axes(); V3 c = p.Center; int thru = DrillRigBehavior.Through(e);
             if (deep <= 0) continue;
             // two beams across the shaft, out over its rim, that carry the rig; the drive's collar on it
@@ -810,7 +810,7 @@ public static class MovingParts
         float floorT = T("cabin_floor"), steelT = T("steel"), darkT = T("steel_dark");
         foreach (var l in Elevator.Cars.Values)
         {
-            var e = l.E; var a = e.Pos; int n = (int)e.Num("car"); if (n <= 0 || !a.Loaded || ((a.V != 0 ? a.Center : l.At) - cam).Len > Range * 2) continue; // (a vessel's moves)
+            var e = l.E; var a = e.Pos; int n = (int)e.Num("car"); if (n <= 0 || !a.Loaded || ((a.V != 0 ? a.Center : l.At) - cam).Len > Range * 2 || TooFar((a.V != 0 ? a.Center : l.At) - org, 14)) continue; // (a vessel's moves)
             if (quads + 400 > MaxQuads) return quads;
             int fx = (int)e.Num("cdx"), fz = (int)e.Num("cdz"), lx = fz, lz = -fx; double fy = e.Num("fy"), hw = n / 2.0;
             // a box given in car coordinates: u away from the rails (0 = the rail column's centre), v across, y relative to the motor cell
@@ -927,6 +927,8 @@ public static class MovingParts
     }
 
     /// <summary>The liquid in rooms (<see cref="GasRoom"/>): its surface, and its sides where a wall lets you see in (tank windows, glass).</summary>
+    /// <summary>A corner lies at most 128 m from where its draw begins (<see cref="PackV"/>): farther off it would be drawn nearer, in the sky as often as not.</summary>
+    static bool TooFar(V3 d, double size = 2) => Math.Max(Math.Abs(d.X), Math.Max(Math.Abs(d.Y), Math.Abs(d.Z))) > 127 - size;
     static int AddTanks(V3 org, int quads)
     {
         if (GasRooms.All.Count == 0) return quads;
@@ -938,6 +940,7 @@ public static class MovingParts
             int liq = r.Holds; float lay = LayTex(liq, TEXF[liq * 6 + 2]);
             foreach (var (p, face, h) in PoolFaces(r))
             {
+                if (TooFar(p.Center - org)) continue;
                 if (quads + 2 > MaxQuads) return quads;
                 double e = .01, hh = Math.Max(.02, h - .02);
                 V3 P(double x, double y, double z) => World(p, x, y, z, org);

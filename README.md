@@ -373,7 +373,7 @@ other sections give**, so nothing in them stops.
 * **Recipes** (block definitions, "industry"): `"kwh"` is what a batch really takes, `"kw"` what the machine can draw. A batch takes its energy / the multiplier / the power, but never less than `"time"`, the quickest the
   machine can handle it. At x25 nearly all take as long as before; longer are aluminium (2.3 minutes for 6 ingots), titanium (5.6 for 4), 4 regolith bricks (2 minutes) and glass from anorthosite (1.8).
 * **Power setting**: the button on a machine's screen gives it x1, x2 or x4 its power, and it is done in as much less time; the energy of a batch is the same. It works in old worlds too.
-* At x25: solar panels 5.5, 22 and 50 kW (220 W a square metre in reality), wind turbines 126, 248 and 611 kW at 10 m/s (42 % of the wind's power), a miner 4.4 s for a block of rock (7.5 kWh in reality). Always: a battery
+* At x25: solar panels 5.5, 22 and 50 kW (220 W a square metre in reality), wind turbines 126, 248 and 611 kW at 10 m/s (42 % of the wind's power), a drill rig 4.4 s for a block of rock (7.5 kWh in reality). Always: a battery
   400 kWh and 1 MW, a lamp 100 W, a grow light 800 W, copper cable 1.9 MW at LV with 0.017 % lost a block, the smelter and the refiner 4 MW. Hand tools keep their light cost.
 * `EnergyTest`.
 
@@ -534,8 +534,14 @@ pressure where you are (or the sealed room's gas) is shown under the compass. **
 Not yet: water boiling in thin air or heat, breathing for the player.
 
 ## Machines that use energy (Energy/Utilities.cs)
-* **Automatic Miner** (245 kW): digs the 9 x 9 area under it layer by layer (48 deep) into a chest touching it; 2 E + 6 E x hardness
-  a block; leaves machines, water and air alone; stops when the chest is full. Right click: ON / OFF.
+* **Drill Rig** (245 kW) and **Heavy Drill Rig** (4.9 MW), `Energy/DrillRig.cs`: a rig turns a **Drill Bit** (3, 5 or 9 m wide) at the end of a string of **Drill Pipes**, one block for every metre from the
+  rig down to the bit; all of it stands in the shaft. The bit cuts a round layer block by block (7.5 kWh a cubic metre of rock, divided by the world's multiplier), then the rig adds a pipe and goes a metre deeper. What it
+  cuts comes up inside the string, into the rig and the chests touching it. Its screen: bit, pipes, how deep, stop, raise the string (all pipes and the bit come back). No pipes left, a pipe broken out of the string,
+  something it can't cut: it stops and says so; a new pipe put in the rig mends a broken string. On a landed ship it needs a hole in the floor under it; taking off with the string in the ground tears it off. A
+  miner from an old world has a 9 m bit and 48 pipes and goes on.
+* **Large Electrolyzer** (24.5 MW), **Large Liquefier** (24.5 MW), **Large Air Separation Unit** (12.3 MW): twenty and ten times the ordinary ones, by the same rules (key `"scale": {"by"}`).
+* **Methane from coal**: the Volatile Oven makes 132 kg of liquid methane of 300 kg of coal and 375 kg of water. The assembler makes everything the rockets are built of now (hull skin, hull frames, methane engines, tank
+  ports, parachutes, landing legs, ...), and a button on its screen stops it at 1, 4, 16 or 64 of a kind.
 * **Electrolyzer** (1.23 MW) + **Tank** + **Fuel Cell**: water from a liquid pipe or a valve at the electrolyzer's back (not loose
   water) is split with real numbers (141.8 MJ per kg of hydrogen, 70 %, 9 kg of water per kg): **hydrogen** leaves through its front,
   **oxygen** (half as many mol) through its sides, each along **Gas Pipes** into gas tanks (or a tank touching that side); with no oxygen line
@@ -1385,7 +1391,7 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
 * **What stays.** Each body has its own folder in the save: the world it began on in the save's root, the others in `worlds/NAME`. What you built, animals and machines stand still while
   you are away; vessels in orbit are where it has taken them. A save opens on the body you were on.
 * **Landing without air** (`AirlessPilot`): LANDING page and P, launch from the ORBIT page. A Starship of 770 t stands 7 m from the place, leaning under a degree.
-* `--demorockets NAME`: a field with four rockets: the Starship, a Moon Rocket that flies as Apollo did (a lander, and a ship that stays in orbit), a Crew Rocket and a small capsule rocket. `--demoboosters NAME`: two rockets with boosters at their sides (VESSELS.md section 73). `--demoreentry NAME`: falling into the air in a Command Pod as from the Moon, things without a shield beside it. `--demopod NAME`: the Command Pod and the
+* `--demorockets NAME`: a field with four rockets: the Starship, a Moon Rocket that flies as Apollo did (a lander, and a ship that stays in orbit), a Crew Rocket and a small capsule rocket. `--demospaceport NAME`: a whole space programme in one world: all the rockets, the works that make them and their fuel, a station, a base on the Moon (VESSELS.md section 74). `--demoboosters NAME`: two rockets with boosters at their sides (VESSELS.md section 73). `--demoreentry NAME`: falling into the air in a Command Pod as from the Moon, things without a shield beside it. `--demopod NAME`: the Command Pod and the
   Lander Cabin to walk into. `--moonmission`, `--crewmission`: both flown there and back by the autopilots with no window (VESSELS.md sections 70, 71).
 * `--demomoon NAME`: a world with a fuelled Starship in orbit, ready to go.
 * Not yet: autopilot landings on moons with air were not tried.

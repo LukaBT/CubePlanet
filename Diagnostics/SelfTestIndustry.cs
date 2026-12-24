@@ -155,6 +155,13 @@ public static partial class SelfTest
         int built = CountIn(asmE.Inv("output"), "extractor");
         Check(exI >= 0 && making.Contains("EXTRACTOR") && making.StartsWith("Makes") && needs.Contains("COPPER COIL") && noBearing && built == 2 && asmRecipes.All(r => r.MassOut <= r.MassIn + 1e-6),
               $"assembler: '{making}' ({needs}); the extractor loads only its parts (bearings left in the chest: {noBearing}); built {built} extractors at once (parts for 2, no time); {asmRecipes.Count} recipes, none makes mass");
+        // ----- it stops at the number set on its screen, and goes on when some are taken out; machines ten and twenty times as big
+        {
+            var ae = new BlockEntity(default, Id("assembler"), DEFS[Id("assembler")].State); var am = (IndustryBehavior)BEH[Id("assembler")]; int ri = IndustryBehavior.RecipesOf(Id("assembler")).ToList().FindIndex(q => q.Out.Any(o => o.item == GameAssets.ItemReg.Id("decoupler"))); ae.SetNum("recipe", ri); ae.Inv("input")[0] = new ItemStack(GameAssets.ItemReg.Id("steel_rod"), 64);
+            am.UiSet(ae, "do_most", 1); am.UiSet(ae, "do_most", 1); void Go(int n) { for (int k = 0; k < n; k++) { var ep = new EnergyPlan(); am.Plan(ae, .1, ref ep); am.Settle(ae, .1, 0, 0); } } Go(30); int first = ae.Inv("output").Where(x => x != null).Sum(x => x.Count); string says = am.Describe(ae); ae.Inv("output")[0] = null; Go(30); int then = ae.Inv("output").Where(x => x != null).Sum(x => x.Count);
+            double big = CubePlanet.Electric.Key(BEH[Id("large_electrolyzer")], Id("large_electrolyzer"), "scale", "by", 1), small = CubePlanet.Electric.Key(BEH[Id("electrolyzer")], Id("electrolyzer"), "scale", "by", 1);
+            Check(ae.Num("most") == 4 && first == 4 && then == 4 && says.Contains("HAS MADE 4") && big == 20 && small == 1, $"an assembler set to stop at 4 makes {first}, after they are taken out {then} more (\"{says}\"); a large electrolyzer is {big:0} ordinary ones");
+        }
         // a plate placed while looking down lies on the floor of its cell; looking north it stands against the north side
         Clear(); int pid = Id("steel_plate"); var (_, ay, az) = At(0, 8, 0).Axes();
         BlockActions.Place(At(0, 8, 0), pid, -ay, out _); var down = Variant(pid, At(0, 8, 0).State).Collision[0];

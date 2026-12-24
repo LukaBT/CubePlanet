@@ -52,26 +52,34 @@ public static partial class DemoWorld
         Turning.On = Program.Turns ?? true; World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Vessels.Clear(); LandingAutopilot.Pads.Clear(); P.on = false;
         // a dry, level field near the equator (what the ground's turning gives, it gives most there)
         LandingSite.Spot spot = null; bool site = false; for (int i = 0; i < 3000 && !site; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (spot.Ok && spot.Rough < 4 && spot.Alt > 3) site = FieldSite(M.Nrm(spot.Top), RocketsHx, RocketsHz, 8); } if (!site) { Console.WriteLine("DEMOROCKETS no dry flat place for the field"); return 1; }
+        if (RocketField(false) is not { } crewed) return 1;
+        var here = At(4, 0, -26); V3 up = M.Nrm(here.Center), to = At(4, 0, 0).Center - here.Center; P.on = true; P.fly = P.space = false; P.ride = null; P.p = here.Center - up * .4; C.f = M.Nrm(to + up * to.Len * .5); C.u = up; Camera.CamUpdate(0); Sky.SetSun(Math.PI / 2 - spot.Lon - .7); WorldSave.SaveTo(folder, name);
+        Console.WriteLine($"DEMOROCKETS saved '{name}': lat {spot.Lat * 180 / Math.PI:0.0}, lon {spot.Lon * 180 / Math.PI:0.0}, {spot.Alt:0} m, {spot.Biome}, {Vessels.All.Sum(v => v.Count)} blocks in {Vessels.All.Count} rockets");
+        string Eye(double x, double y, double z) { var p = At((int)x, (int)y, (int)z).Center; return System.FormattableString.Invariant($"{p.X:0.0},{p.Y:0.0},{p.Z:0.0}"); } int hm = crewed[0].r.Pod.y;
+        Console.WriteLine($"EYES all eye={Eye(4, 26, -62)},{Eye(-8, 16, 0)} moon eye={Eye(4, 38, -26)},{Eye(-10, 24, 0)} gang eye={Eye(-10, hm + 5, -9)},{Eye(-10, hm + 3, 0)} lift eye={Eye(-4, 3, -16)},{Eye(-10, 2, -9)}"); return 0;
+    }
+    const int BoosterPad = 68;
+    /// <summary>The rockets on their pads on the field round the site's (0, 0), their towers, the pads the landing autopilot knows; booster: one more with two boosters at its sides. Null: one of them could not be built.</summary>
+    static List<(int px, CrewRocket r)> RocketField(bool booster)
+    {
         int stone = Id("stone"), bricks = Id("stone_bricks"), gravel = Id("gravel"), pad = Id("launch_pad");
         for (int x = -RocketsHx; x <= RocketsHx; x++) for (int z = -RocketsHz; z <= RocketsHz; z++)
             {
                 for (int y = -10; y <= -2; y++) { int bk = Blk(bi, f, x0 + x, y0 + y, z0 + z); if (bk == 0 || bk == Water || LIQ[bk]) Cell(x, y, z, stone); } Cell(x, -1, z, Math.Abs(x) <= RocketsHx - 5 && Math.Abs(z) <= RocketsHz - 5 ? bricks : gravel); for (int y = 0; y <= 42; y++) Cell(x, y, z, 0);
             }
-        foreach (int px in RocketPads) for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) Cell(px + x, 0, z, pad);
+        foreach (int px in booster ? RocketPads.Append(BoosterPad) : RocketPads) for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) Cell(px + x, 0, z, pad);
         // the rockets, each on its pad's middle, upright, its sides along the grid's
         (V3 pos, V3 ex, V3 ey, V3 ez) On(int px) { var b = At(px, 1, 0); var (ax, upg, az) = b.Axes(); V3 ey = M.Nrm(upg), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = az - ey * M.Dot(az, ey); ez = M.Nrm(ez - ex * M.Dot(ez, ex)); return (b.Center - (ex + ey + ez) * .5, ex, ey, ez); }
-        var s = On(RocketPads[0]); StarshipTanker = false; var star = BuildStarship(s.pos, s.ex, s.ey, s.ez, FleetBoosterProp * 1000, FleetShipProp * 1000, 0, out string rep); Console.WriteLine("DEMOROCKETS " + rep); if (star == null) return 1;
-        var crewed = new List<(int px, CrewRocket r)>(); for (int k = 1; k <= 2; k++) { var q = On(RocketPads[k]); var b = BuildCrewRocket(k == 1, q.pos + q.ey * .02, q.ex, q.ey, q.ez, out rep); Console.WriteLine("DEMOROCKETS " + rep); if (b is not { } r) return 1; crewed.Add((RocketPads[k], r)); }
+        var s = On(RocketPads[0]); StarshipTanker = false; var star = BuildStarship(s.pos, s.ex, s.ey, s.ez, FleetBoosterProp * 1000, FleetShipProp * 1000, 0, out string rep); Console.WriteLine("DEMOROCKETS " + rep); if (star == null) return null;
+        var crewed = new List<(int px, CrewRocket r)>(); for (int k = 1; k <= 2; k++) { var q = On(RocketPads[k]); var b = BuildCrewRocket(k == 1, q.pos + q.ey * .02, q.ex, q.ey, q.ez, out rep); Console.WriteLine("DEMOROCKETS " + rep); if (b is not { } r) return null; crewed.Add((RocketPads[k], r)); }
         var c = On(RocketPads[3]); var small = BuildCapsuleRocket("Capsule Rocket", c.pos + c.ey * .02, c.ex, c.ey, c.ez, false); Vessels.Add(small); small.RefreshContents(); VesselPhysics.WeighTanks(small);
+        if (booster) { var q = On(BoosterPad); var tb = BuildBoosterRocket("Booster Rocket", 2, q.pos + q.ey * .02, q.ex, q.ey, q.ez); Vessels.Add(tb); tb.RefreshContents(); VesselPhysics.WeighTanks(tb); Board(BoosterPad, -9, "BOOSTER ROCKET\nSPACE: ALL LIGHT\nSPACE AGAIN:\nBOOSTERS GO"); }
         foreach (var (px, r) in crewed) LaunchTower(px, r.Pod.y + 2, r.V.Name);
         foreach (var (px, z, text) in new[] { (RocketPads[0], -12, "STARSHIP\nBOTH STAGES LAND\nTHEMSELVES"), (RocketPads[3], -9, "CAPSULE ROCKET\nUP AND BACK DOWN\nUNDER PARACHUTES") }) Board(px, z, text);
         foreach (var v in Vessels.All.Where(v => v != star)) v.Asleep = false; for (int i = 0; i < 400; i++) VesselPhysics.Tick(.05); for (int i = 0; i < 60; i++) BlockActions.Tick(.1); foreach (var (px, r) in crewed) { var m = E(px, r.Pod.y + 4, -12); Elevator.Call(m, -2); for (int i = 0; i < 200; i++) { BlockActions.Tick(.1); Elevator.Update(.1, false, false); } double top = m.Num("fy"); Elevator.Call(m, Elevator.Bottom(m)); for (int i = 0; i < 200; i++) { BlockActions.Tick(.1); Elevator.Update(.1, false, false); } Console.WriteLine($"DEMOROCKETS   the lift at {r.V.Name} went to {top + r.Pod.y + 4:0.0} and is back at {m.Num("fy") + r.Pod.y + 4:0.0}, {m.Num("energy"):0.0} E in its motor"); }
         foreach (var v in Vessels.All) Console.WriteLine($"DEMOROCKETS   {v.Name}: {v.Mass / 1000:0} t, leaning {Mission.Lean(v):0.0} degrees");
         var at = At(RocketPads[0], 0, 0); LandingAutopilot.SetPad(at.Center + M.Nrm(at.Center) * .5); foreach (int px in RocketPads.Skip(1)) { var o = At(px, 0, 0); LandingAutopilot.Pads.Add((px == RocketPads[1] ? "Moon pad" : px == RocketPads[2] ? "Crew pad" : "Capsule pad", o.Center + M.Nrm(o.Center) * .5)); }
-        var here = At(4, 0, -26); V3 up = M.Nrm(here.Center), to = At(4, 0, 0).Center - here.Center; P.on = true; P.fly = P.space = false; P.ride = null; P.p = here.Center - up * .4; C.f = M.Nrm(to + up * to.Len * .5); C.u = up; Camera.CamUpdate(0); Sky.SetSun(Math.PI / 2 - spot.Lon - .7); WorldSave.SaveTo(folder, name);
-        Console.WriteLine($"DEMOROCKETS saved '{name}': lat {spot.Lat * 180 / Math.PI:0.0}, lon {spot.Lon * 180 / Math.PI:0.0}, {spot.Alt:0} m, {spot.Biome}, {Vessels.All.Sum(v => v.Count)} blocks in {Vessels.All.Count} rockets");
-        string Eye(double x, double y, double z) { var p = At((int)x, (int)y, (int)z).Center; return System.FormattableString.Invariant($"{p.X:0.0},{p.Y:0.0},{p.Z:0.0}"); } int hm = crewed[0].r.Pod.y;
-        Console.WriteLine($"EYES all eye={Eye(4, 26, -62)},{Eye(-8, 16, 0)} moon eye={Eye(4, 38, -26)},{Eye(-10, 24, 0)} gang eye={Eye(-10, hm + 5, -9)},{Eye(-10, hm + 3, 0)} lift eye={Eye(-4, 3, -16)},{Eye(-10, 2, -9)}"); return 0;
+        return crewed;
     }
     /// <summary>A sign on a post before a rocket.</summary>
     static void Board(int px, int z, string text) { Cell(px, 0, z, Id("concrete_grey")); Cell(px, 1, z, Id("concrete_grey")); Put(px, 1, z - 1, "sign", "north"); E(px, 1, z - 1).Text = text; }

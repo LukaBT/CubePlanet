@@ -41946,7 +41946,8 @@
         "tank_wall",
         "fuel",
         "gas_pipe",
-        "feedthrough"
+        "feedthrough",
+        "liquid_pipe"
       ],
       "textures": {
         "all": "pipe_feedthrough"

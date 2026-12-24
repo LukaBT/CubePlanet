@@ -1450,7 +1450,7 @@ stairs and slabs aboard.
     a tank's pool: pumps, the mechanical pump and turbines move a vessel's water, through pipes too. A vessel has no water cycle, so a
     drain aboard empties into the vessel's water store (Vessel.WaterStore: its mass a lump, saved with it) and a spring aboard pours out
     of it: water is never made or lost aboard.
-  - **Miners** aboard dig the planet's ground under the vessel (a landed vessel's drill), from the planet's cell where the miner is;
+  - **Miners** aboard dig the planet's ground under the vessel (a landed vessel's drill rig, through a hole in its floor), from the planet's cell where the miner is;
     never the vessel itself. In flight: "nothing to dig".
   - **Power lines** to anchors on a vessel: the attach point bent onto a ring, saved with the vessel's id; a wire joins two anchors on one
     vessel or two on the ground (a wire to a moving vessel would stretch).
@@ -2967,3 +2967,30 @@ in a stage is none (its engine blows on a floor), and a rocket without boosters 
 
 `--demoboosters NAME`: the same rocket with two and with four boosters, a Command Pod on top. Without boosters it has 4,850 m/s, with two 6,150, with four 6,850; those two flown into a 100 km orbit by the autopilot with 2,100 and
 2,900 m/s left. `BoosterTest`.
+
+## 74. A space port: works, stations, a base on the Moon (2026-12-24)
+
+`--demospaceport NAME [--demosecs S]` (no window, some 6 minutes with the works' 30 minutes of running first). `Diagnostics/DemoWorks.cs`, `DemoMoonWorks.cs`, `DemoSpaceport.cs`.
+
+**On Earth**, a level site of 224 x 256 m near the equator:
+* **The rockets** of `--demorockets` and a booster rocket on their pads, towers with lifts.
+* **Mines**: twelve drill rigs with 9 m bits. The bodies of ore under them (60 m deep) are put there, not found.
+* **Metal works**: a line for iron, copper, gold, tin, aluminium, lead and silver, zinc, nickel and titanium. How many machines each stage has is worked out from the recipes' own times and energy (`Sized`), so every stage
+  keeps up with the one before it. Coal and limestone come to the furnaces by belts under the walkway.
+* **Parts hall**: 15 mills, furnaces and assemblers for what the parts need and 29 assemblers for the parts: engines, hull skin and frames, tanks, parachutes, docking hatches, landing legs, pods. What each makes stands on a
+  sign. A chest passes on no more than 4 of a kind and every machine stops at a small stock, else the first to use a metal eats all of it.
+* **Fuel plant**: six large electrolyzers, two large air separation units, four large liquefiers, a coal mine and an oven for methane: 2.4 t of liquid hydrogen, 105 t of oxygen and 60 t of methane an hour, into three tanks (half full
+  to begin with).
+* **Power**: fourteen reactors of one block of fuel, four turbines and four cooling towers each, 465 MW, in two grids: the fuel plant's and the works'. Together they were unfair to each other whenever power ran short.
+
+**In orbit** the station of `--demostation`, 86 km up. **Round the Moon** a small one (3 x 3 m inside, 24 m long, two docking hatches, beds of vegetables, 16 large solar panels), 17 km up.
+
+**On the Moon** near its north pole, where the ground holds ice (`IceSite` looks for a flat place with ice under the rig and the sun up): a landing pad, the habitat of `--demomoonbase` with sprinklers on its own water, and
+* **ice** -> drill rig -> oven -> water -> three electrolyzers -> hydrogen and oxygen -> two liquefiers -> tanks; the oxygen also goes to the habitat's air;
+* **rock** -> drill rig -> two regolith cells -> oxygen (1.1 kg a second each), aluminium, silicon, iron -> tanks, nose cones, fins, solar panels, heat tiles;
+* fourteen small reactors with sixty radiator panels each: 14 MW.
+
+`--checkport NAME`: a saved one opened again: do its machines go on? It found that every reactor shut itself down when its world was loaded (its pumps had no power yet in the first tenth of a second); now the pumps coast on for three seconds.
+`--demoworks`, `--demomoonworks`: each half alone, nothing saved, with a report of every machine.
+
+**Not in it**: the fuel plant's tanks are not piped to the rockets on the pads (they stand there full).

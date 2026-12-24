@@ -85,7 +85,8 @@ public sealed class ReactorBehavior : BlockBehavior, IEnergyMachine, IRadiant, I
         if (on)
         {
             // (started before it is full of water, it waits: without water there is no chain reaction to stop)
-            bool going = level > .01; int trip = !c.Closed ? 1 : going && wet < .4 ? 2 : c.Fuel.All(f => f.Num("burnt") >= 1) ? 3 : 0; if (trip == 0 && e.Num("protect") > 0) trip = T > Trip ? 4 : going && wet < .8 ? 2 : since > 8 && going && run < .5 && e.Num("heat") + e.Num("decay") > Natural * full ? 5 : 0;
+            bool going = level > .01; double starved = run < .5 && since > 8 ? e.Num("starved") + dt : 0; e.SetNum("starved", starved); // (their flywheels carry the pumps over a few seconds; and in the first step after a world is loaded none has had its power yet: every reactor shut down)
+            int trip = !c.Closed ? 1 : going && wet < .4 ? 2 : c.Fuel.All(f => f.Num("burnt") >= 1) ? 3 : 0; if (trip == 0 && e.Num("protect") > 0) trip = T > Trip ? 4 : going && wet < .8 ? 2 : starved > 3 && going && e.Num("heat") + e.Num("decay") > Natural * full ? 5 : 0;
             if (trip > 0) { e.SetNum("trip", trip); e.SetNum("on", 0); on = false; }
         }
         // ---------- the rods; hotter, or short of water, it slows down by itself

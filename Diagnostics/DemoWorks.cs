@@ -35,7 +35,7 @@ public static partial class DemoWorld
     // ---------- the metal works ----------
     const string Super = "superconductor_cable";
     /// <summary>North of the walkway, and south of it: the line, ore blocks a second.</summary>
-    static readonly (string name, double ore)[] WorksA = { ("COPPER", .32), ("GOLD", .03), ("TIN", .04), ("ALUMINIUM", .1), ("IRON / STEEL", .1) }, WorksB = { ("LEAD / SILVER", .3), ("ZINC", .03), ("NICKEL", .08), ("TITANIUM", .05) };
+    static readonly (string name, double ore)[] WorksA = { ("COPPER", .32), ("GOLD", .06), ("TIN", .04), ("ALUMINIUM", .1), ("IRON / STEEL", .1) }, WorksB = { ("LEAD / SILVER", .3), ("ZINC", .03), ("NICKEL", .08), ("TITANIUM", .05) };
     const int Pitch = 14, BusA = -5, BusB = 6;
     sealed class Works { public int Hub, West; public List<(string what, BlockEntity machine, BlockEntity chest)> Hall = new(); public List<Built> Lines = new(); public List<BlockEntity> Rigs = new(); public Dictionary<string, Flow> Flows = new(); public int Head; public BlockEntity CoalCrusher, LimeCrusher; }
 
@@ -110,12 +110,12 @@ public static partial class DemoWorld
         ("smelter", "nickel_steel_ingot", "steel_ingot", "nickel_ingot", true), ("rod_mill", "copper_rod", "copper_ingot", null, true), // (one alloy a pair: they are fed over the top)
         ("smelter", "bronze_ingot", "copper_ingot", "tin_ingot", true), ("rod_mill", "titanium_rod", "titanium_ingot", null, true), ("rod_mill", "steel_rod", "steel_ingot", null, true), ("plate_mill", "steel_plate", "steel_ingot", null, true),
         ("plate_mill", "steel_plate", "steel_ingot", null, true), ("rod_mill", "aluminium_rod", "aluminium_ingot", null, true), ("rod_mill", "bronze_rod", "bronze_ingot", null, true), ("plate_mill", "titanium_plate", "titanium_ingot", null, true),
-        ("plate_mill", "aluminium_plate", "aluminium_ingot", null, true), ("plate_mill", "nickel_steel_plate", "nickel_steel_ingot", null, true), ("assembler", "bearing", null, null, true), ("assembler", "circuit_board", null, null, true), ("assembler", "copper_coil", null, null, true),
+        ("plate_mill", "aluminium_plate", "aluminium_ingot", null, true), ("plate_mill", "nickel_steel_plate", "nickel_steel_ingot", null, true), ("assembler", "bearing", null, null, true), ("assembler", "circuit_board", null, null, true),
         ("assembler", "hull_skin", null, null, false), ("assembler", "hull_frame", null, null, false), ("assembler", "tank_port", null, null, false), ("assembler", "methane_engine", null, null, false), ("assembler", "methane_vacuum_engine", null, null, false), ("assembler", "rocket_engine", null, null, false),
         ("assembler", "vacuum_engine", null, null, false), ("assembler", "liquid_hydrogen_tank", null, null, false), ("assembler", "liquid_oxygen_tank", null, null, false), ("assembler", "liquid_methane_tank", null, null, false), ("assembler", "reaction_wheel", null, null, false), ("assembler", "rcs_thruster", null, null, false),
         ("assembler", "decoupler", null, null, false), ("assembler", "side_decoupler", null, null, false), ("assembler", "nose_cone", null, null, false), ("assembler", "fin", null, null, false), ("assembler", "parachute", null, null, false), ("assembler", "drogue_parachute", null, null, false),
-        ("assembler", "docking_hatch_1", null, null, false), ("assembler", "docking_hatch_3", null, null, false), ("assembler", "crew_capsule", null, null, false), ("assembler", "lander_cabin", null, null, false), ("assembler", "landing_leg", null, null, false), ("assembler", "landing_leg_light", null, null, false),
-        ("assembler", "pressure_hull", null, null, false), ("assembler", "liquid_pipe", null, null, false), ("assembler", "propellant_pump", null, null, false), ("assembler", "ladder", null, null, false),
+        ("assembler", "docking_hatch_1", null, null, false), ("assembler", "docking_hatch_3", null, null, false), ("assembler", "crew_capsule", null, null, false), ("assembler", "lander_cabin", null, null, false), ("assembler", "copper_coil", null, null, true), ("assembler", "landing_leg", null, null, false), ("assembler", "landing_leg_light", null, null, false),
+        ("assembler", "pressure_hull", null, null, false), ("assembler", "liquid_pipe", null, null, false), ("assembler", "propellant_pump", null, null, false), ("assembler", "ladder", null, null, false), ("assembler", "tank_wall", null, null, false),
     };
     /// <summary>How many of it wait in its chest.</summary>
     static int Stock(string what, bool part) => part ? 16 : what switch { "hull_skin" => 1024, "crew_capsule" or "lander_cabin" => 2, "ladder" or "liquid_pipe" => 32, _ => what.StartsWith("liquid_") ? 64 : 12 };
@@ -133,7 +133,7 @@ public static partial class DemoWorld
         PutAt(hub, 0, -2, "conveyor_belt", "south"); PutAt(hub, 0, -1, "conveyor_belt", "south"); PutAt(hub, 0, 2, "conveyor_belt", "north"); PutAt(hub, 0, 1, "conveyor_belt", "north");
         Extract(west - 1, -1, 1, "west", "coal", limit: 128); for (int x = west - 2; x > hub + 1; x--) PutAt(x, -1, 1, "conveyor_belt", "west"); PutAt(hub + 1, 0, 1, "conveyor_belt", "west");
         for (int i = 0; i < n; i++) PutAt(X(i), 0, 0, "chest", "south"); var feeds = Enumerable.Range(0, pairs).Select(k => 2 * k + 1).ToHashSet(); for (int i = 0; i + 1 < n; i++) Extract(X(i) - 1, 0, 0, "west", keep: feeds.Contains(i) ? 1 : 0, limit: 4);
-        var recipes = IndustryBehavior.RecipesOf(Id("assembler")).ToList();
+        var recipes = IndustryBehavior.RecipesOf(Id("assembler")).ToList(); if (HallMakes.Length % 2 != 0) throw new Exception("the hall's machines stand in pairs");
         for (int m = 0; m < 2 * pairs; m++)
         {
             var (block, what, of, and, part) = HallMakes[m]; int side = m % 2 == 0 ? -1 : 1, x = X(2 * (m / 2) + 1), zm = 2 * side; string toward = side < 0 ? "north" : "south", back = side < 0 ? "south" : "north";
@@ -231,7 +231,7 @@ public static partial class DemoWorld
     /// <summary>A dry, fairly level site of that size near the equator, made level.</summary>
     static bool PortSite(out LandingSite.Spot spot)
     {
-        spot = null; int mid = (PortZa + PortZb) / 2; for (int i = 0; i < 6000; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (!spot.Ok || spot.Alt <= 3 || !FieldSite(M.Nrm(spot.Top), PortHx, (PortZb - PortZa) / 2, 16)) continue; z0 -= mid; LoadBox(-PortHx - 4, PortHx + 4, -18, 40, PortZa - 4, PortZb + 4); Level(-PortHx, PortHx, PortZa, PortZb, "stone", 16); return true; } return false;
+        spot = null; int mid = (PortZa + PortZb) / 2; for (int i = 0; i < 6000; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (!spot.Ok || spot.Alt <= 3 || !FieldSite(M.Nrm(spot.Top), PortHx, (PortZb - PortZa) / 2, 16)) continue; z0 -= mid; LoadBox(-PortHx - 4, PortHx + 4, -18, 40, PortZa - 4, PortZb + 4); Level(-PortHx, PortHx, PortZa, PortZb, "stone", 16); int pave = Id("concrete_grey"); for (int x = -PortHx; x <= PortHx; x++) for (int z = PortZa; z <= PortZb; z++) Cell(x, -1, z, pave); return true; } return false;
     }
     /// <summary>--demoworks [--demosecs S]: the works alone, nothing saved: does every machine get what it needs?</summary>
     public static int RunWorksTest(double secs, string part)
