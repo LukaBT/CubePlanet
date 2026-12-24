@@ -426,26 +426,25 @@ public static partial class UI
     static void DrawPalette(double x0, double y0, double pw, double ph, double k)
     {
         Rect(x0 - 2, y0 - 2, pw + 4, ph + 4, .55f, .55f, .6f, 1); Rect(x0, y0, pw, ph, .12f, .12f, .14f, .97f);
-        Text("ITEMS (CLICK: TAKE A STACK)", x0 + 4 * k, y0 + 3 * k, k * .6, .8f, .9f, 1);
+        PaletteTabs(x0, y0, pw, k);
         // search box: click to type, matches names and id_names of blocks and items
-        double sx = x0 + 4 * k, sy = y0 + 10 * k, sw = pw - 8 * k, sh = 10 * k;
+        double sx = x0 + 4 * k, sy = y0 + 12.5 * k, sw = pw - 8 * k, sh = 10 * k;
         bool overSearch = In(sx, sy, sw, sh);
         if (clicked && In(x0, y0, pw, ph)) { searchFocus = overSearch; if (overSearch) clicked = false; }
         Rect(sx, sy, sw, sh, 1, 1, 1, searchFocus ? .22f : overSearch ? .14f : .08f);
         string shown = search.Length > 0 || searchFocus ? search + (searchFocus ? "_" : "") : "SEARCH...";
         Text(shown, sx + 3 * k, sy + 2 * k, k * .7, search.Length > 0 || searchFocus ? 1f : .55f, search.Length > 0 || searchFocus ? 1f : .55f, search.Length > 0 || searchFocus ? 1f : .6f);
-        string q = search.Trim().ToLowerInvariant().Replace(' ', '_');
+        string q = search.Trim().ToLowerInvariant().Replace(' ', '_'); if (vesselTab) { if (q != lastSearch) { vesselScroll = 0; lastSearch = q; } DrawVesselPage(x0, y0, pw, ph, k, q); return; }
         var items = q.Length == 0 ? GameAssets.ItemReg.All : GameAssets.ItemReg.All.Where(i => i.IdName.Contains(q) || i.Name.ToLowerInvariant().Replace(' ', '_').Contains(q)).ToList();
         if (q != lastSearch) { paletteScroll = 0; lastSearch = q; }
         int cols = 11; double cs = (pw - 8 * k) / cols; int rows = (items.Count + cols - 1) / cols;
-        double top = y0 + 23 * k, view = ph - 27 * k, maxScroll = Math.Max(0, rows * cs - view);
+        double top = y0 + 25 * k, view = ph - 29 * k, maxScroll = Math.Max(0, rows * cs - view);
         if (items.Count == 0) Text("NOTHING MATCHES", x0 + 4 * k, top + 4 * k, k * .6, .7f, .7f, .75f);
         if (In(x0, y0, pw, ph)) { paletteScroll = Math.Clamp(paletteScroll - scroll * cs, 0, maxScroll); scroll = 0; }
         if (maxScroll > 0)
         {   // scrollbar: the whole list does not fit (mouse wheel scrolls)
             double bh = view * view / (rows * cs), by = top + (view - bh) * paletteScroll / maxScroll;
             Rect(x0 + pw - 3 * k, top, 2 * k, view, 1, 1, 1, .12f); Rect(x0 + pw - 3 * k, by, 2 * k, bh, 1, 1, 1, .6f);
-            Text("WHEEL: MORE ITEMS", x0 + pw - TextW("WHEEL: MORE ITEMS", k * .5) - 6 * k, y0 + 3.5 * k, k * .5, .6f, .7f, .8f);
         }
         bool inside = In(x0, top, pw, view);
         if (inside && (clicked || rclicked) && cursor != null && !cursor.IsEmpty) { cursor = null; clicked = rclicked = false; } // trash

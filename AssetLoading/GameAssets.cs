@@ -45,6 +45,16 @@ public static class GameAssets
                 }
         BlockLayers = res; BlockLayerCount += n;
     }
+    /// <summary>The pictures of the creative window's vessels (Vessels/Hangar.cs), cut into tiles as big as an item's picture, after those: each vessel's tiles row by row from its top left.</summary>
+    static int vesselBase; static int VesselTiles => Hangar.PicW / ItemTexW * (Hangar.PicH / ItemTexH);
+    public static int VesselLayer(int picture) => vesselBase == 0 ? 0 : vesselBase + picture * VesselTiles;
+    static void AppendVessels()
+    {
+        Hangar.Read(); string f = AssetPaths.Get(AssetPaths.VesselPictures); if (!File.Exists(f) || ItemTexW <= 0 || Hangar.PicW % ItemTexW != 0 || Hangar.PicH % ItemTexH != 0) return; StbImageSharp.ImageResult img; using (var s = File.OpenRead(f)) img = StbImageSharp.ImageResult.FromStream(s, StbImageSharp.ColorComponents.RedGreenBlueAlpha);
+        int n = img.Width / Hangar.PicW, tw = Hangar.PicW / ItemTexW, size = ItemTexW * ItemTexH * 4; if (n == 0 || img.Height != Hangar.PicH) return; var res = new byte[ItemLayers.Length + n * VesselTiles * size]; Buffer.BlockCopy(ItemLayers, 0, res, 0, ItemLayers.Length);
+        for (int p = 0; p < n; p++) for (int t = 0; t < VesselTiles; t++) for (int y = 0; y < ItemTexH; y++) Buffer.BlockCopy(img.Data, ((t / tw * ItemTexH + y) * img.Width + p * Hangar.PicW + t % tw * ItemTexW) * 4, res, ItemLayers.Length + (p * VesselTiles + t) * size + (ItemTexH - 1 - y) * ItemTexW * 4, ItemTexW * 4);
+        vesselBase = ItemLayerCount; ItemLayers = res; ItemLayerCount += n * VesselTiles;
+    }
     public static byte[] ItemLayers; public static int ItemLayerCount, ItemTexW, ItemTexH;
 
     /// <summary>The three texture kinds (blocks also hold the item pictures appended for the world: <see cref="ItemWorldLayer"/>).</summary>
@@ -78,7 +88,7 @@ public static class GameAssets
                     Console.Error.WriteLine($"warning: block {b.FullName} texture '{slot}' = {t} is not a block texture (shows as a checkerboard)");
         ItemTexW = ItemTex.W; ItemTexH = ItemTex.H; ItemLayers = ItemTex.Layers; ItemLayerCount = ItemTex.Count;
         foreach (var it in ItemReg.All) it.TexLayer = ItemTex.Layer(it.IdName); // an item's picture is the item texture named like the item
-        AppendItemLayers();
+        AppendItemLayers(); AppendVessels();
         foreach (var n in BlockTex_.Names) blockTexByName.TryAdd(n, BlockTex_.Layer(n));
         BeltTexture = BlockTex("conveyor_belt");
         Blocks.Build(BlockReg);

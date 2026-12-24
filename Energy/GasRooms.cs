@@ -1192,6 +1192,8 @@ public static class GasRooms
         if (!found || !sf) { Reindex(); return; }
         r.Valve = v; r.Start = s; All[r.Key] = r; Reindex();
     }
+    /// <summary>The rooms of a vessel that is taken out of the world for good, with what was in them.</summary>
+    public static void Drop(Vessel v) { foreach (var r in All.Values.Where(r => r.Valve.V == v.Id).ToList()) { All.Remove(r.Key); jobs.RemoveAll(j => j.Room == r); } jobs.RemoveAll(j => j.Valve.V == v.Id); foreach (long k in failed.Keys.ToList()) if (v.Ents.Values.Any(e => e.Pos.Key == k)) failed.Remove(k); Reindex(); }
     public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0; localSeq = Seq; Reindex(); }
 }
 

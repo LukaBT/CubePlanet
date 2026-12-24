@@ -784,7 +784,7 @@ public class Game : GameWindow
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
-        if (Travel.Check()) { dt = 0; dtW = 0; } // (into a moon's world, or back into its planet's)
+        Hangar.Step(); if (Travel.Check()) { dt = 0; dtW = 0; } // (into a moon's world, or back into its planet's)
         UpT(1); Pilot.Follow(dt); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); ChunkLoader.LoadStep(); UpT(3);
         Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
         if (Program.Bench <= 0) WorldSave.Tick(dt);

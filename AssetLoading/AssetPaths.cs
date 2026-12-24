@@ -21,6 +21,8 @@ public static class AssetPaths
     public const string RecipeDefinitions = "recipe_definitions.txt";
     public const string SoundDefinitions = "sound_definitions.txt";
     public const string EntityDefinitions = "entity_definitions.txt";
+    // the creative window's vessels, written by --hangar (Vessels/Hangar.cs)
+    public const string VesselCatalogue = "vessel_catalogue.txt", VesselPictures = "vessel_pictures.png";
 
     /// <summary>Assets folder: next to the exe; when running from the source tree (dotnet run) the project's Assets folder is found too.</summary>
     public static string Directory = Find();

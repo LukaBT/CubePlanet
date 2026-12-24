@@ -103,7 +103,7 @@ public static partial class DemoWorld
     }
 
     /// <summary>The station round the Moon: two modules of 3 x 3 m inside, docking hatches at both ends, seats, beds, a bed of vegetables, air from bottles, two wings of solar panels.</summary>
-    static Vessel LunarStation(V3 up, V3 along, double h, out string why)
+    internal static Vessel LunarStation(V3 up, V3 along, double h, out string why)
     {
         why = null; var v = new Vessel { Name = "Lunar Station", Asleep = false, Sas = true, Ey = up, Ez = along, Ex = M.Cross(up, along), Pos = up * (R + h) }; void Put(int x, int y, int z, string n, string facing = null) => SelfTest.PutPart(v, x, y, z, Id(n), facing); const int L = 26;
         for (int z = 0; z <= L; z++) for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) { bool hull = Math.Max(Math.Abs(x), Math.Abs(y)) == 2, end = z is 0 or L, bulk = z == 13 && !(x == 0 && y <= 0 && y >= -1); if (hull || !end && bulk) Put(x, y, z, "tank_wall"); }

@@ -197,11 +197,11 @@ public static partial class DemoWorld
     /// <summary>The station built, listed (with the Ferry docked) and set up (air, water, bottles, lamps, the airlock's compressors) in a
     /// circular orbit h m up over up, moving along along; null and why when something did not go in.</summary>
     public sealed class StationParts { public Vessel V; public GasRoom Room, Tank, Lock, Ferry; public int Placed, Panels, Beds; }
-    public static StationParts MakeStation(V3 up, V3 along, double h, out string why)
+    public static StationParts MakeStation(V3 up, V3 along, double h, out string why, bool alone = true)
     {
         why = null;
         double gm = PlanetBody.Gravity(R + h) * (R + h) * (R + h);
-        Vessels.Clear(); GasRooms.Reset();
+        if (alone) { Vessels.Clear(); GasRooms.Reset(); }
         var (v, panels) = BuildStation();
         v.Ey = up; v.Ez = along; v.Ex = M.Cross(v.Ey, v.Ez); // floor toward the planet, modules along the orbit
         v.Pos = up * (R + h);

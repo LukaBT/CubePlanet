@@ -23,7 +23,7 @@ public static partial class DemoWorld
 
     /// <summary>A dry place under dir flat enough for the field (sets bi, f, x0, y0, z0 and loads it).</summary>
     static bool FleetSite(V3 dir) => FieldSite(dir, FleetHx, FleetHz, 10);
-    static bool FieldSite(V3 dir, int hx, int hz, double rough)
+    internal static bool FieldSite(V3 dir, int hx, int hz, double rough)
     {
         V3 g = dir * (R + HMAX + 20);
         bi = BlockAccess.P2b(g.X, g.Y, g.Z); f = PF; x0 = PX; z0 = PZ; var B = bands[bi]; int m = Math.Max(hx, hz) + 64;

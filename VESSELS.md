@@ -3053,3 +3053,20 @@ planned burns in place of a goal; it stages, warps and is saved like any other. 
 
 Test: BurnPlanTest (two burns up and round 75 m off, all three ways at once 22 m, by hand 50 m, warp of 10,000 times, missed, left off, saved, to the Moon 17 km planned and 32 to 36 km flown, the map's mouse). `CP_PLAY` has
 `mouse`, `grip`, `way`, `type`, `plan=Moon` and `target`. Not in it: the way inside the pull of a moon drawn before one is there; burns planned beyond it; plane, boat and helicopter.
+
+## 78. Ready-made vessels in the creative window (2026-12-24)
+
+E opens the window; beside BLOCKS stands **VESSELS** (`UI/VesselsTab.cs`): 19 vessels of the demo worlds, each a card with its picture, size, mass and where it goes; the search box looks through them too. A click builds one
+from its blocks, by the same code as the demo worlds (`Vessels/Hangar.cs`), its tanks and batteries full: car, two helicopters, jet, a jet that starts in the air with its pilot in it, capsule, booster, crew and Moon rocket,
+Starship and its tanker, lander, motorboat, submarine, carrier (with a jet and a lander on its deck), shuttle with a small station, space station, lunar station, ring station.
+
+**Where it goes**: on land the nearest place within 160 m, first where the player looks, that is level under all of it, dry, free above and clear of other vessels (what has wheels takes one step in the ground, a rocket none);
+a boat within 600 m on water deep enough for its draught (from its mass and the liquid's density); in space a rocket or a station beside the player, as fast as they are (right of the ship when they sit in one); from the ground
+a station goes into an orbit overhead. The world is never changed to make room: where there is none it says what it needs. Two of a kind get numbers. SIT IN IT takes the player into its seat wherever it is, TAKE IT AWAY takes
+the last one out again with its rooms and tanks (`GasRooms.Drop`).
+
+**The catalogue** (`Assets/vessel_catalogue.txt`, `vessel_pictures.png`) is made by `CubePlanet --hangar <Assets folder>` from the blocks themselves; to run again when one of them changes: HangarTest fails and says so. The
+pictures are cut into tiles after the item textures. All but the ring station (1.3 million blocks, 8 s) are built in a tenth of a second or less.
+
+Test: HangarTest (the catalogue; 11 stand on open ground, 11 beside a player in orbit, 3 afloat, the jet holds its height for half a minute with nobody at the stick, no water, no ground, taken away). Not in it: the train (it needs
+its track) and the balloon (nobody can steer it).

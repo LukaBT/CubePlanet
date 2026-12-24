@@ -11,7 +11,7 @@ public static partial class DemoWorld
 {
     /// <summary>Open sea at least 20 m deep over 140 x 100 m under dir, with land within 300 m (sets bi, f, x0, y0 = the row just over
     /// the sea's surface, z0; loads it).</summary>
-    static bool SeaSite(V3 dir)
+    internal static bool SeaSite(V3 dir)
     {
         V3 g = dir * (R + HMAX + 20);
         bi = BlockAccess.P2b(g.X, g.Y, g.Z); f = PF; x0 = PX; z0 = PZ; var B = bands[bi];
