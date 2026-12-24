@@ -17,6 +17,7 @@ namespace CubePlanet;
 /// <item>shoot=block,n,m/s,ahead: a cube of n blocks a side thrown the way the eyes look; look=Vessel,x,y,z: at a place on it; impact: what the last fast one did</item>
 /// <item>at=lat,lon,height,heading,pitch: flying over that place; eye=x,y,z,tx,ty,tz: the eyes at a place of the world, looking at another</item>
 /// <item>see=Name,up,height,sun: where that planet or moon (or sun) stands so many degrees up and the sun so many, looking at it; day=n; sun=degrees round</item>
+/// <item>mouse=x,y,1: the pointer there, its button held (0: not); grip=n,pull,1: on grip n of the burn picked on the map (0: the burn itself), its button held, pulled so far; way=share: on that share of the ship's way on the map</item>
 /// <item>moon=Name: the ship's autopilot flies to that moon (empty: back to the planet); warp=level; fc=page, press=button: the flight computer; face=Name: the eyes on that body</item>
 /// <item>map=universe | near | system | a star's number | Body[,radii off] | off: the universe map</item>
 /// <item>log: that line alone; quit: the bench ends</item>
@@ -30,7 +31,9 @@ public static class PlayScript
     static readonly HashSet<Keys> held = new();
     static (double p, double r, double y)? stick;
     public static bool Active => steps.Count > 0;
-    public static bool Quit, Pressing;
+    public static bool Quit, Pressing; static (double x, double y, bool held)? mouse; static bool was;
+    /// <summary>The script's pointer instead of the real one.</summary>
+    public static void Pointer() { if (mouse is not { } m) return; UI.mx = m.x; UI.my = m.y; UI.down = m.held; if (m.held && !was) UI.clicked = true; was = m.held; }
 
     static List<(double, string, string)> Parse(string s)
     {
@@ -64,6 +67,12 @@ public static class PlayScript
                 case "fc": if (arg == "off") UI.CloseFlightComputer(); else { if (!UI.fcOpen) UI.ToggleFlightComputer(); UI.FcGo(int.Parse(arg)); } break;
                 case "map": if (arg == "off") { if (UI.mapOpen) UI.ToggleMap(); } else UI.MapShow(arg); break;
                 case "press": UI.FcPress = arg; break;
+                case "type": foreach (char c in arg) UI.FcChar(c); UI.FcCommit(true); break;
+                case "plan": { var pm = Travel.Moons.FirstOrDefault(q => q.Def.Name == arg); var pv = Pilot.V; if (pv == null || pm == null) break; var pw = MoonPilot.Look(pv, pm, MoonPilot.Usual(pm.Def), 1e5).Way; if (pw == null) { Say(el, "no way to " + arg); break; } var pb = BurnPlan.Add(pv, pw.T); BurnPlan.Set(pb, BurnPlan.Legs(pv)[^1], Turning.OfStars(pw.V1)); BurnPlan.Changed(pv, pb); Say(el, $"a burn to {arg} planned: {pb.Dv:0.0} m/s in {pb.In:0} s"); break; }
+                case "target": Pointing.Aim(Vessels.All.FirstOrDefault(o => o.Name == arg), null); break;
+                case "mouse": { var n = Nums(arg); mouse = (n[0], n[1], n.Length > 2 && n[2] > 0); break; }
+                case "grip": { var n = Nums(arg); if (UI.MapGrip((int)n[0], n[1]) is { } g) mouse = (g.x, g.y, n.Length > 2 && n[2] > 0); Say(el, $"grip {arg}: {mouse}"); break; }
+                case "way": { if (UI.MapWayAt(Nums(arg)[0]) is { } g) mouse = (g.x, g.y, false); Say(el, $"way {arg}: {mouse}"); break; }
                 case "face": { var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == arg); V3 d = arg == "down" ? M.Nrm(new V3(C.x, C.y, C.z)) * -1 : b?.Dir ?? Sky.SUN; C.f = d; C.u = M.Nrm(M.Cross(M.Cross(d, new V3(0, 1, 0)), d)); Say(el, $"facing {arg}{(b == null ? "" : $", {b.Km / World.Planet.Scale:0} km off")}"); break; }
                 case "tostar": { var w = World.Planet.Round?.Planet ?? World.Planet; int uni = (w.At ?? Universe.RealPlace(w.Name))?.Universe ?? 1; if (Universe.StarNumber(arg, out long sn)) Travel.Want(PlanetDef.OfStar(new PlanetDef { Star = Universe.StarOf(uni, sn) }, new(uni, sn, 0)), false); Say(el, $"to star {arg} of universe {uni}: {Universe.StarOf(uni, sn).What}"); break; }
                 case "facesky": { var kv = arg.Split(','); if (kv.Length > 1) Sky.SetHour(double.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture)); Orrery.Step(new V3(C.x, C.y, C.z)); V3 up = M.Nrm(new V3(C.x, C.y, C.z)), to = kv[0] == "sun" ? Sky.SUN : (kv[0] == "host" ? Orrery.Bodies.FirstOrDefault(b => b.Host) : Orrery.Bodies.FirstOrDefault(b => b.Def.Name == kv[0]))?.Dir ?? Sky.SUN; double high = M.Dot(to, up); V3 flat = M.Nrm(to - up * high); C.f = M.Nrm(flat + up * Math.Clamp(high * .75, -.1, .9)); Say(el, $"facing {kv[0]}, {Math.Asin(high) * 180 / Math.PI:0} degrees up"); break; } // (the sun, the planet of a moon, or a body by its name; at an hour)

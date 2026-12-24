@@ -45,10 +45,10 @@ public static class TimeWarp
     /// <summary>Each frame (dt real seconds), before the vessels' step.</summary>
     public static void AutoStep(double dt)
     {
-        var v = Pilot.Seated ? Pilot.V : null; bool flown = v != null && (MoonPilot.V == v || OrbitAutopilot.V == v || AirlessPilot.V == v || CapsuleReturn.V == v || LaunchAutopilot.V == v || LandingAutopilot.V == v);
+        var v = Pilot.Seated ? Pilot.V : null; bool flown = v != null && (MoonPilot.V == v || OrbitAutopilot.V == v || AirlessPilot.V == v || CapsuleReturn.V == v || LaunchAutopilot.V == v || LandingAutopilot.V == v || BurnPlan.Warp && v.Burns != null); if (mine) BurnPlan.Warp = false;
         if (!flown) { if (Driving) { Level = 0; Actual = 1; Driving = false; } mine = false; return; }
-        if (!Auto || mine) return;
-        double frame = Math.Clamp(dt, 1 / 240.0, .1), most = Longest; int want = 0; for (int i = Levels.Length - 2; i > 0; i--) if (Levels[i] * frame <= most * 100) { want = i; break; } // (VesselPhysics cuts a frame into the autopilots' short steps, up to 400: 100 of them at most; never the last, 1,000,000x. Too slow, and Actual backs off)
+        if (!Auto && !BurnPlan.Warp || mine) return;
+        double frame = Math.Clamp(dt, 1 / 240.0, .1), most = Math.Min(Longest, BurnPlan.MaxDt); int want = 0; for (int i = Levels.Length - 2; i > 0; i--) if (Levels[i] * frame <= most * 100) { want = i; break; } // (VesselPhysics cuts a frame into the autopilots' short steps, up to 400: 100 of them at most; never the last, 1,000,000x. Too slow, and Actual backs off)
         if (want != Level) { Level = want; Actual = Math.Min(Actual, Want); } Driving = want > 0;
     }
 }

@@ -111,7 +111,7 @@ public static partial class UI
     // ---------- the orbit page ----------
     static List<FcBox> FcOrbitBoxes(Vessel v, V3 r, OrbitPlan.Elements el, bool ground)
     {
-        var res = new List<FcBox>(); FcFlying(v, res); bool busy = EngineGroups.Auto(v); FcOrbitNow(v, r, el, ground, res); if (busy) return res;
+        var res = new List<FcBox>(); FcFlying(v, res); bool busy = EngineGroups.Auto(v); FcOrbitNow(v, r, el, ground, res); if (busy) return res; FcBurns(v, res);
         if (MoonPilot.Tiny(World.Planet)) { var tb = new FcBox(World.Planet.Name.ToUpperInvariant()); res.Add(tb); FcTiny(tb, v); return res; } // (nothing can orbit it)
         var g = new FcBox("CHANGE IT (CLICK A NUMBER)"); res.Add(g); void Again() => oAt = 0;
         FcField(g, "LOWEST POINT, KM", "peri", wPeri.ToString("0.##", IC), s => { if (FcNumber(s, out double k)) wPeri = k; else FcBadNumber(s); Again(); });

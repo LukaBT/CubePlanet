@@ -739,7 +739,7 @@ public class Game : GameWindow
         if (!Gpu.BeginFrame(Settings.SET.vsync > .5)) return;
         Renderer.Prof(9, ref profT);
         double sx = (double)w / Math.Max(1, ClientSize.X), sy = (double)h / Math.Max(1, ClientSize.Y);
-        UI.mx = MousePosition.X * sx; UI.my = MousePosition.Y * sy; UI.down = MouseState.IsButtonDown(MouseButton.Left);
+        UI.mx = MousePosition.X * sx; UI.my = MousePosition.Y * sy; UI.down = MouseState.IsButtonDown(MouseButton.Left); if (PlayScript.Active) PlayScript.Pointer();
 
         if (!World.Started && Program.StartShot != null && ++startFrames == 30) Gpu.ShotPath = Program.StartShot; // --startshot: picture of the start screen, then quit
         if (!World.Started && Program.StartShot != null && startFrames == 40) { Close(); return; }

@@ -48,10 +48,10 @@ public static class OrbitPlan
             return NormalOf(inc, Node ?? Lon(NodeDir(n)));
         }
     }
-    public enum Kind { Height, Plane, Round }
+    public enum Kind { Height, Plane, Round, Own }
     /// <summary>One burn: when (s from the plan's start), where, the change of velocity, the velocity before and after. For a height burn the
     /// radius the other side of the orbit gets (Other); for a plane burn the plane's new normal. Round: a round orbit
-    /// right where the body is, its fall stopped (the autopilot's way out of a fall).</summary>
+    /// right where the body is, its fall stopped (the autopilot's way out of a fall). Own: one the player planned (BurnPlan).</summary>
     public sealed class Burn { public Kind Kind; public double T, Other; public V3 R, Dv, VBefore, VAfter, Normal; public string What; }
     public sealed class Plan { public readonly List<Burn> Burns = new(); public double Dv, Time, Low = double.MaxValue; public V3 REnd, VEnd; }
 
@@ -63,7 +63,7 @@ public static class OrbitPlan
     public static double Floor => LaunchAutopilot.AirTop + 1500;
 
     /// <summary>Seconds until the body is dir's way in its orbit (dir in the orbit's plane), at least from after now.</summary>
-    static double TimeTo(V3 r, V3 v, V3 dir, double from)
+    internal static double TimeTo(V3 r, V3 v, V3 dir, double from)
     {
         var (a, e, _, _, per) = Kepler.Shape(r, v, Mu); if (e >= 1) return double.PositiveInfinity; V3 hv = M.Cross(r, v), n = M.Nrm(hv), ev = M.Cross(v, hv) / Mu - r / r.Len; V3 p = e > 1e-9 ? ev : r;
         double Mean(double nu) { double E = 2 * Math.Atan2(Math.Sqrt(1 - e) * Math.Sin(nu / 2), Math.Sqrt(1 + e) * Math.Cos(nu / 2)); return E - e * Math.Sin(E); }

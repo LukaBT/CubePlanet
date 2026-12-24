@@ -55,6 +55,8 @@ public static class Turning
 
     /// <summary>A place or direction of the stars' view as the world's own axes have it now (from outside that view).</summary>
     public static V3 OfStars(V3 p) => !stars && Moves ? Orrery.FromStars(p) : p;
+    /// <summary>The other way: one of the view one is in, in the stars' axes.</summary>
+    public static V3 ToStars(V3 p) => !stars && Moves ? Orrery.ToStars(p) : p;
 
     /// <summary>The attitude of what turns at w (against the ground) after dt s: its own turning among the stars, then the ground's under it.</summary>
     internal static void Back(ref V3 x, ref V3 y, ref V3 z, double dt) { V3 w = W; if (w.Len2 == 0) return; V3 a = w / w.Len; double an = -w.Len * dt; x = M.Rot(x, a, an); y = M.Rot(y, a, an); z = M.Rot(z, a, an); }

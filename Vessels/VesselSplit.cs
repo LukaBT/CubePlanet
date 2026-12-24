@@ -125,7 +125,7 @@ public static class VesselSplit
             }
             EngineGroups.Part(v, nv, k => { var (x, y, z) = Vessel.Unkey(k); return nv.Get(x, y, z) != 0; });
             Vessels.Add(nv); result.Add(nv);
-            if (seat) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); } // (the pilot goes with their seat)
+            if (seat) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); (nv.Burns, v.Burns) = (v.Burns, null); } // (the pilot goes with their seat)
         }
         if (v.RingCount == 0) v.Ring = null;
         if (v.Count < Big * 4) v.RecomputeBounds(); // (a big station's bounds stay as they were: a piece off it shrinks them hardly at all)
@@ -237,7 +237,7 @@ public static class VesselSplit
                 }
                 EngineGroups.Part(v, nv, k => { var (x, y, z) = Vessel.Unkey(k); return nv.Get(x, y, z) != 0; });
                 Vessels.Add(nv); result.Add(nv); Reentry.Part(v, nv);
-                if (i == seatPart) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); } // (the pilot goes with their seat)
+                if (i == seatPart) { double kg = v.RiderMass; v.SetRider(0, 0, 0, 0); Pilot.V = nv; nv.SetRider(kg, Pilot.PX, Pilot.PY, Pilot.PZ); (nv.Burns, v.Burns) = (v.Burns, null); } // (the pilot goes with their seat)
             }
             if (v.RingCount == 0) v.Ring = null; // the ring went with another part
             v.RecomputeBounds(); v.Home = false; VesselEditing.Reconnect(v); // its cables let go of the parts that left

@@ -88,7 +88,7 @@ public sealed class Vessel
     /// <summary>Its tail hooks lowered (R at the helm): only a lowered hook catches an arresting wire (Carriers).</summary>
     public bool HookDown;
     /// <summary>The direction its nose is held to (<see cref="Pointing"/>; 0: none); of a pod built in crooked, which way (local) that nose is; the direction a step ago; is it there and coasting with it?</summary>
-    public int HoldTo; public V3? PointNose; internal V3? PointWas; internal bool PointDone;
+    public List<BurnPlan.Burn> Burns; public int HoldTo; public V3? PointNose; internal V3? PointWas; internal bool PointDone;
     /// <summary>Where vessels docked into this one: for each docking, the cells (CellKey) one side had (the smaller), so undocking parts the
     /// two along it and nowhere else (VesselDocking.Undock). Saved.</summary>
     public List<DockSeam> Seams = new();

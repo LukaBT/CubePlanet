@@ -9,8 +9,8 @@ public static partial class UI
     /// <summary>The mouse pointer is out while one flies.</summary>
     public static bool Pointer;
     static readonly Col cTarget = new(1, .5f, .66f);
-    static Col MarkCol(int mode) => mode switch { Pointing.Along or Pointing.Back => cPro, Pointing.Normal or Pointing.Anti => cNorm, Pointing.Out or Pointing.In => cRad, _ => cTarget };
-    static readonly string[] pointName = { "HOLD", "PRO", "RETRO", "NORMAL", "ANTI", "OUT", "IN", "TARGET", "AWAY", "PORT" };
+    static Col MarkCol(int mode) => mode switch { Pointing.Along or Pointing.Back => cPro, Pointing.Normal or Pointing.Anti => cNorm, Pointing.Out or Pointing.In => cRad, Pointing.Burn => cBurn, _ => cTarget };
+    static readonly string[] pointName = { "HOLD", "PRO", "RETRO", "NORMAL", "ANTI", "OUT", "IN", "TARGET", "AWAY", "PORT", "BURN" };
 
     /// <summary>A mark: the ball's, and on the buttons. kind: as in Pointing, 10 a burn.</summary>
     static void Symbol(int kind, double x, double y, double k, double lw, Col c, double a = 1)
@@ -42,7 +42,7 @@ public static partial class UI
     /// <summary>The buttons, two in a row.</summary>
     static void DrawButtons(Vessel v, double x, double y, double h)
     {
-        double u = U, gap = 2 * u, bw = (ButtonsW - gap) / 2, bh = (h - 5 * gap - 9.5 * Ts) / 6; bool auto = EngineGroups.Auto(v);
+        double u = U, gap = 2 * u, bw = (ButtonsW - gap) / 2, burn = v.Burns != null ? 1 : 0, bh = (h - (5 + burn) * gap - 9.5 * Ts) / (6 + burn); bool auto = EngineGroups.Auto(v);
         void B(int row, int col, string name, int icon, Col c, bool on, bool can, Action act, int wide = 1)
         {
             double bx = x + col * (bw + gap), by = y + row * (bh + gap), w = wide * bw + (wide - 1) * gap; bool press = HudClick("BALL " + name, bx, by, w, bh, out bool hot); Rect(bx, by, w, bh, .02f, .035f, .055f, .72f); if (on) Rect(bx, by, w, bh, c.R, c.G, c.B, .42f); else if (hot) Rect(bx, by, w, bh, c.R, c.G, c.B, .22f); if (on) Rect(bx, by, 1.2 * u, bh, c.R, c.G, c.B, 1);
@@ -53,6 +53,7 @@ public static partial class UI
         bool turns = Settings.SET.camship > .5; B(0, 1, turns ? "CAM SHIP" : "CAM DOWN", -1, cDim, false, true, () => { Settings.SET.camship = turns ? 0 : 1; Note(turns ? "Camera: the planet stays down" : "Camera: turns with the ship", 3); });
         P(1, 0, Pointing.Along); P(1, 1, Pointing.Back); P(2, 0, Pointing.Normal); P(2, 1, Pointing.Anti); P(3, 0, Pointing.Out); P(3, 1, Pointing.In); P(4, 0, Pointing.At); P(4, 1, Pointing.Away); P(5, 0, Pointing.Port);
         bool have = Pointing.Now(v) != null; B(5, 1, have ? "CLEAR" : "NEAREST", -1, cTarget, false, have || Pickable(v).Any(), () => { if (have) { Pointing.Clear(); Note("No target", 2); } else PickNearest(v); });
+        if (burn > 0) { bool on = v.HoldTo == Pointing.Burn; B(6, 0, "BURN", Pointing.Burn, cBurn, on, !auto && Pointing.Can(v, Pointing.Burn), () => Note(Pointing.Press(v, Pointing.Burn), 3), 2); }
         Rect(x, y + h - 9 * Ts, ButtonsW, 9 * Ts, .02f, .035f, .055f, .6f); Say(Pointer ? "ALT: LOOK ROUND" : "ALT: MOUSE POINTER", x + ButtonsW / 2, y + h - 7.5 * Ts, Pointer ? cWarn : cDim, Ts, 0);
     }
 

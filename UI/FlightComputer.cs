@@ -16,7 +16,7 @@ public static partial class UI
     static string fcAsk; static long fcAskT; // a button that asks to be clicked again
     static object fcTyping; static Action<string> fcKeep; static string fcName = "";
     /// <summary>A name is being typed (a room's, an engine group's): the keyboard is the box's.</summary>
-    public static bool FcEditing => fcOpen && fcTyping != null;
+    public static bool FcEditing => (fcOpen || mapOpen) && fcTyping != null;
     static void FcType(object what, Action<string> keep) { fcTyping = what; fcKeep = keep; fcName = ""; }
     public static void FcChar(char c) { c = char.ToUpperInvariant(c); if (fcTyping != null && fcName.Length < EngineGroup.MaxName && FONT.ContainsKey(c)) fcName += c; }
     public static void FcBackspace() { if (fcName.Length > 0) fcName = fcName[..^1]; }

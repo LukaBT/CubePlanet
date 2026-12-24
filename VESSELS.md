@@ -3032,3 +3032,24 @@ and slides past, how far off the port's axis and how crooked the ship is, and a 
 **The camera outside** keeps the planet down, however the ship turns (it used to turn with the ship). CAM DOWN / CAM SHIP beside the ball, or the settings, change that. From inside the pod it goes with the ship as before.
 
 Test: PointingTest (all nine directions reached within seconds and kept, half an orbit in time warp, steered by hand, the target gone, the camera). Not in it: a target saved with the world; directions for planes and boats.
+
+## 77. Burns planned on the map (2026-12-24)
+
+**On the map** (M, sitting in a ship that flies; `UI/MapBurns.cs`): its way is drawn over the planet, hidden where it goes behind. The mouse on it says when the ship is there and how high; a click plans a burn there (or PLAN A
+BURN over the map; the flight computer's orbit page has a button too). The burn has six grips, the directions of the ball: pulled, a grip adds speed that way, the farther the faster; pushed in, it takes it away; the wheel over
+one is 1 m/s a notch. The burn itself is pulled along the way to another moment. The way after it is blue, with its lowest and highest point, and a click on that plans the next one (up to 8). The panel has the numbers, to step
+or type, MAKE IT ROUND HERE, and for the moment LOWEST, HIGHEST, EQUATOR, a round later or sooner; with a target also where the two ways cross and INTO ITS PLANE.
+
+**What it passes** (`Vessels/WayAhead.cs`): moons (round a star: planets) whose pull it reaches or nearly does, when, and how low it passes over them or that it hits; the target, how near, when and how fast past it. From a moon:
+when it is out of its pull and the orbit it then has round the planet.
+
+**The plan** (`Vessels/BurnPlan.cs`): `Vessel.Burns`, each so many seconds from now (its middle) and three speeds against the way the ship flies there, saved with the ship. From the moment it burns the orbit after it is held
+(as it was just before the engines lit, or the first tick's push came on top): what is left is the velocity that orbit has over the place the ship is at now, less the ship's own. The ship is a little higher or lower there than
+that orbit by the time a long burn ends: the speed is made up for it by energy (else 0.7 m/s off after 592 m/s: 600 km at the Moon).
+
+**Flown by hand**: BURN beside the ball points the ship, the ball marks it, over it stand its speed, how long it takes and when to begin. Time warp ends by itself in time to turn; WARP TO IT goes there. In the last ticks the
+throttle is taken back and the engines stop when it is done. Missed, it waits for the next time round; left off, what is missing is planned again. **By the autopilot**: `OrbitAutopilot.StartOwn`, the orbit autopilot with the
+planned burns in place of a goal; it stages, warps and is saved like any other. Another autopilot, a landing or another body's pull drops them.
+
+Test: BurnPlanTest (two burns up and round 75 m off, all three ways at once 22 m, by hand 50 m, warp of 10,000 times, missed, left off, saved, to the Moon 17 km planned and 32 to 36 km flown, the map's mouse). `CP_PLAY` has
+`mouse`, `grip`, `way`, `type`, `plan=Moon` and `target`. Not in it: the way inside the pull of a moon drawn before one is there; burns planned beyond it; plane, boat and helicopter.

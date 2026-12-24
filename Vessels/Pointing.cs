@@ -8,8 +8,10 @@ namespace CubePlanet;
 /// </summary>
 public static class Pointing
 {
-    public const int None = 0, Along = 1, Back = 2, Normal = 3, Anti = 4, Out = 5, In = 6, At = 7, Away = 8, Port = 9;
-    static readonly string[] said = { "", "along its way", "back along its way", "across its orbit, to its north pole", "across its orbit, to its south pole", "away from the planet", "to the planet", "at the target", "away from the target", "its port facing the target's port" };
+    public const int None = 0, Along = 1, Back = 2, Normal = 3, Anti = 4, Out = 5, In = 6, At = 7, Away = 8, Port = 9, Burn = 10;
+    /// <summary>Those that need a target.</summary>
+    public static bool Aimed(int mode) => mode is At or Away or Port;
+    static readonly string[] said = { "", "along its way", "back along its way", "across its orbit, to its north pole", "across its orbit, to its south pole", "away from the planet", "to the planet", "at the target", "away from the target", "its port facing the target's port", "the way the planned burn pushes" };
 
     // ---------- the target
     public static Vessel Target; static (int x, int y, int z)? cell;
@@ -42,7 +44,7 @@ public static class Pointing
     }
     public static V3? Dir(Vessel v, int mode)
     {
-        V3 c = v.ToWorld(v.CoM); if (mode is Along or Back) return Of(mode, c, Way(v), Way(v)); if (mode < At) return Of(mode, c, new V3(), v.Asleep ? new V3() : Turning.Shown(c, v.Vel));
+        if (mode == Burn) return BurnPlan.Dir(v); V3 c = v.ToWorld(v.CoM); if (mode is Along or Back) return Of(mode, c, Way(v), Way(v)); if (mode < At) return Of(mode, c, new V3(), v.Asleep ? new V3() : Turning.Shown(c, v.Vel));
         if (Now(v) == null) return null; if (mode == Port) return TargetPort() is { } p && Mine(v) != null ? p.NW * -1 : null; V3 to = Spot - c; return to.Len < 1 ? null : M.Nrm(to) * (mode == At ? 1 : -1);
     }
     /// <summary>What points there: the pilot's nose; lining up, the port.</summary>
@@ -55,7 +57,7 @@ public static class Pointing
     {
         if (EngineGroups.Auto(v)) return "An autopilot is flying: switch it off first"; if (v.HoldTo == mode || mode == None) { Stop(v); return "Holds the attitude it has"; }
         if (VesselPhysics.Get(v).WheelTorque <= 0) return "This vessel has no reaction wheels to turn it"; if (Bearings.Of(v) != null) return "A ring station does not turn round"; if (v.Asleep) return "It stands on the ground: launch first";
-        if (Dir(v, mode) == null) return mode == Port ? TargetPort() == null ? "Pick a free port of the target first" : "This ship has no free port that fits it" : mode >= At ? "Pick a target first" : "It hardly moves: there is no such direction now";
+        if (Dir(v, mode) == null) return mode == Burn ? "No burn is planned: click the ship's orbit on the map (M)" : mode == Port ? TargetPort() == null ? "Pick a free port of the target first" : "This ship has no free port that fits it" : mode >= At ? "Pick a target first" : "It hardly moves: there is no such direction now";
         v.HoldTo = mode; v.PointNose = Pilot.Seated && Pilot.V == v ? Pilot.PodFrame().y : null; v.PointWas = null; v.PointDone = false; v.Sas = true; v.HoldSpin = false; return "Points " + said[mode];
     }
     public static void Stop(Vessel v) { if (v.HoldTo == None) return; v.HoldTo = None; Let(v); v.Sas = true; v.HoldSpin = false; }
@@ -74,7 +76,7 @@ public static class Pointing
     static void StepOne(Vessel v, double dt)
     {
         if (EngineGroups.Auto(v)) { v.HoldTo = None; v.PointWas = null; v.PointDone = false; return; } if (v.Asleep) { Stop(v); return; }
-        if (v.HoldTo >= At && Now(v) == null || v.HoldTo == Port && TargetPort() == null) { bool mine = Pilot.V == v; Stop(v); if (mine) UI.Note("The target is gone: holds the attitude", 3); return; }
+        if (Aimed(v.HoldTo) && Now(v) == null || v.HoldTo == Port && TargetPort() == null) { bool mine = Pilot.V == v; Stop(v); if (mine) UI.Note("The target is gone: holds the attitude", 3); return; }
         if (Pilot.V == v && Pilot.Steering) { v.PointWas = null; v.PointDone = false; return; } if (Dir(v, v.HoldTo) is not { } dir) { Let(v); return; }
         V3 f = v.HoldTo == Port ? Mine(v).NW : Nose(v), c = v.ToWorld(v.CoM); double ang = Math.Atan2(M.Cross(f, dir).Len, M.Dot(f, dir)); V3 ax = M.Cross(f, dir); ax = ax.Len > 1e-9 ? ax / ax.Len : M.Nrm(M.Cross(f, Math.Abs(f.X) < .9 ? new V3(1, 0, 0) : new V3(0, 1, 0)));
         // time warp, coasting: there already, it is turned on with its orbit, without the wheels

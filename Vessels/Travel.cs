@@ -98,7 +98,7 @@ public static partial class Travel
             Into(folder, known, j, to); if (Turning.On) { Sky.Epoch = hours; Sky.Day = 0; Sky.Ahead = (double?)j?["sky_ahead"] ?? 0; Orrery.Season(false); }
             foreach (var n in ships["vessels"].AsArray())
             {
-                V3 pos = Vec(n["pos"]), com = middles[(int)n["id"]]; n["vel"] = Arr(Speed(com, Vec(n["vel"]))); n["pos"] = Arr(Place(pos)); n["ang_vel"] = Arr(Dir(Vec(n["ang_vel"]) + turned) - Turning.W); foreach (string k in new[] { "ex", "ey", "ez" }) n[k] = Arr(Dir(Vec(n[k]))); n["home"] = null;
+                V3 pos = Vec(n["pos"]), com = middles[(int)n["id"]]; n["vel"] = Arr(Speed(com, Vec(n["vel"]))); n["pos"] = Arr(Place(pos)); n["ang_vel"] = Arr(Dir(Vec(n["ang_vel"]) + turned) - Turning.W); foreach (string k in new[] { "ex", "ey", "ez" }) n[k] = Arr(Dir(Vec(n[k]))); n["home"] = null; n["burns"] = null; // (planned against the other body)
             }
             if (ships["bearings"] is JsonArray pairs) foreach (var n in pairs) n.AsObject().Remove("vcom"); // (from the vessels again, in this world's frame)
             WorldSave.AddParty(folder, ships, things, rooms, wires); WorldSave.LoadInto(folder, restorePlayer: false);
