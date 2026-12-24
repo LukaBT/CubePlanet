@@ -40,7 +40,7 @@ public static partial class DemoWorld
     sealed class Works { public int Hub, West; public List<(string what, BlockEntity machine, BlockEntity chest)> Hall = new(); public List<Built> Lines = new(); public List<BlockEntity> Rigs = new(); public Dictionary<string, Flow> Flows = new(); public int Head; public BlockEntity CoalCrusher, LimeCrusher; }
 
     static void Superline(int xa, int xb, int y, int za, int zb) { for (int x = Math.Min(xa, xb); x <= Math.Max(xa, xb); x++) for (int z = Math.Min(za, zb); z <= Math.Max(za, zb); z++) { var p = At(x, y, z); if (p.Id == Id(Super)) continue; BlockStates.entities.Remove(p.Key); Cell(x, y, z, 0); Put(x, y, z, Super); } }
-    static void PutAt(int x, int y, int z, string b, string facing = null) { BlockStates.entities.Remove(At(x, y, z).Key); Cell(x, y, z, 0); Put(x, y, z, b, facing); }
+    internal static void PutAt(int x, int y, int z, string b, string facing = null) { BlockStates.entities.Remove(At(x, y, z).Key); Cell(x, y, z, 0); Put(x, y, z, b, facing); }
     static BlockEntity Extract(int x, int y, int z, string facing, string filter = null, double keep = 0, double limit = 0)
     { PutAt(x, y, z, "extractor", facing); var e = E(x, y, z); if (filter != null) e.SetNum("filter", GameAssets.ItemReg.Id(filter)); if (keep > 0) e.SetNum("keep", keep); if (limit > 0) e.SetNum("limit", limit); return e; }
 
@@ -167,7 +167,7 @@ public static partial class DemoWorld
     // ---------- rocket fuel ----------
     sealed class Fuel { public List<BlockEntity> Makers = new(); public List<(string name, GasRoom room, int liquid)> Tanks = new(); public BlockEntity Oven, Rig, Crusher; }
     /// <summary>A tank of tank walls with its lowest corner at (x, y, z), w x h x d outside, its valve in the wall at (vx, vy, vz), filled so far.</summary>
-    static GasRoom TankBox(int x, int y, int z, int w, int h, int d, int vx, int vy, int vz, string liquid, double fill)
+    internal static GasRoom TankBox(int x, int y, int z, int w, int h, int d, int vx, int vy, int vz, string liquid, double fill)
     {
         int wall = Id("tank_wall"); for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) for (int k = 0; k < d; k++) Cell(x + i, y + j, z + k, i == 0 || i == w - 1 || j == 0 || j == h - 1 || k == 0 || k == d - 1 ? wall : 0);
         PutAt(vx, vy, vz, "valve"); var room = GasRooms.Form(At(vx, vy, vz)) ?? throw new Exception($"the {liquid} tank did not form"); room.Vent = false; room.SetAir(1); room.PutLiquid((int)(room.Free * 8 * fill), Id(liquid)); return room;

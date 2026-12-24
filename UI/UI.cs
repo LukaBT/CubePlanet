@@ -46,7 +46,7 @@ public static partial class UI
     public static void Draw(double dt)
     {
         if (startScreen) { if (mapOpen) DrawMap(); else DrawStart(); return; }
-        if (mapOpen) { DrawMap(); DrawToast(dt, H - 26 * S); return; }
+        if (mapOpen) { DrawMap(); DrawToast(dt, H - 34 * fs, gW / 2); return; }
         if (underwater) Rect(0, 0, W, H, !underMethane ? 31 / 255f : 70 / 255f, !underMethane ? 79 / 255f : 38 / 255f, !underMethane ? 168 / 255f : 14 / 255f, !underMethane ? .33f : .6f);
         if (Explosions.Flash > .01) Rect(0, 0, W, H, 1, .93f, .78f, (float)Explosions.Flash);
         if (fcOpen) { DrawFlightComputer(); DrawToast(dt, H - 16 * S); if (settingsOpen) DrawSettings(); return; } // (nothing shines through its pages)
@@ -62,9 +62,9 @@ public static partial class UI
         if (settingsOpen) DrawSettings();
     }
     /// <summary>The note, over what stands at the bottom: in as many lines as it takes.</summary>
-    static void DrawToast(double dt, double bottom)
+    static void DrawToast(double dt, double bottom, double middle = 0)
     {
         if (toastT > 0) toastT -= dt; if (toastT <= 0 || string.IsNullOrEmpty(toast)) return; double sc = toast.Length > 70 ? Ts : S; var ls = toast.Split('\n').SelectMany(l => Wrap(l, (int)(W * .6 / (GW * sc)))).ToList(); double lh1 = 10 * sc, w = ls.Max(l => TextW(l, sc)) + 14 * S, h = ls.Count * lh1 + 6 * S, y = bottom - h;
-        Rect(W / 2.0 - w / 2, y, w, h, 0, 0, 0, .75f); for (int i = 0; i < ls.Count; i++) Say(ls[i], W / 2.0, y + 4 * S + i * lh1, cWhite, sc, 0);
+        if (middle <= 0) middle = W / 2.0; Rect(middle - w / 2, y, w, h, 0, 0, 0, .75f); for (int i = 0; i < ls.Count; i++) Say(ls[i], middle, y + 4 * S + i * lh1, cWhite, sc, 0);
     }
 }

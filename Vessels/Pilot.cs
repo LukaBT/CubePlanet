@@ -24,7 +24,7 @@ public static class Pilot
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
         if (Helm && v.Sas && Rotors.Lifts(v)) { UI.Note("At the helm, on rotors. Shift / Ctrl up and down (let go: it holds its height), W/S ahead and back (let go: it stops), A/D turn, Q/E sideways, X rotors off, T flies it by hand, C camera, F leave", 8); return; }
         if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (rotors: how hard they lift; past zero: astern, with propellers or driven wheels), X stop, A/D steer, B brake, W/S pitch, Q/E roll, T SAS, C camera, F leave", 8); return; }
-        UI.Note("Seated. Tab flight computer, 1-9 engine groups, W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, Alt the mouse pointer (buttons beside the ball), T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
+        UI.Note("Seated. M: the map, where to fly and the autopilot that does. Tab: the ship. Space next stage, Z full throttle, X cut, Shift / Ctrl more and less, W/S A/D Q/E steer, Alt the mouse pointer (buttons beside the ball), C camera, F leave", 8);
     }
 
     /// <summary>Out of the seat: the player stands beside the pod, aboard the vessel (Riding: floating in orbit, standing on a pad), in

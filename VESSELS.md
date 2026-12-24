@@ -3070,3 +3070,33 @@ pictures are cut into tiles after the item textures. All but the ring station (1
 
 Test: HangarTest (the catalogue; 11 stand on open ground, 11 beside a player in orbit, 3 afloat, the jet holds its height for half a minute with nobody at the stick, no water, no ground, taken away). Not in it: the train (it needs
 its track) and the balloon (nobody can steer it).
+
+## 79. Two screens, one question each (2026-12-25)
+
+The map and the flight computer had grown into each other: nine pages, four of them with a globe of their own that showed the same orbit as the map, a flight to the Moon begun in one and flown in the other. This replaces what
+sections 35, 37, 38, 75 and 77 say about pages.
+
+**M, the map: where to, and how do I get there?** (`UI/UniverseMap.cs`, `MapMission.cs`, `MapInfo.cs`, `MapBurns.cs`, `MapGround.cs`). At the right the panel, with two pages.
+
+* **MISSION** (for whoever sits in a ship with engines): on top the ship, how it flies and its delta-v; then five things to do: ANOTHER WORLD, DOCK WITH A SHIP, LAND, ANOTHER ORBIT (on the ground LAUNCH INTO AN ORBIT),
+  MY OWN BURNS. Each goes the same way: a **target**, from a list or clicked on the map; one **answer**, green with what it costs and takes or red with the reason; one wide **button** that flies it. What is behind the
+  answer (burns, ports, tilt, a place typed) folds out. BACK stands at the end of a title. While an autopilot flies the panel is its steps and the button that stops it.
+* **ABOUT** the world or star picked: what it is, a glance, its moons or planets to click, the rest folded. FLY THERE leads to the mission's answer. On foot and on the start screen there is only this page.
+* **Clicks on the map** do what one sees: a world (its answer), a ship (docking with it), the green way (a burn there), on the landing page the ground. **Colours**: green is where one goes now, blue what is planned, pink the target.
+* **Over it** the way down from the universe to what is in view (UNIVERSE > NEAR STARS > THE SUN > EARTH), each step a button; MY SHIP; SEARCH (a world, a ship, a star by number, stars by kind and size). **Under it** how fast
+  time runs. The view goes by itself to what a page is about, never at an orbit's edge. The wheel goes down to a kilometre over the ground of the body one is at, whose colours come from the terrain, finer the nearer
+  (`GroundColours`), and the view goes on with the ground as it turns.
+
+**Tab, the ship: is it all right?** (`FlightComputer.cs`, `FlightComputerEngines.cs`): SHIP (its picture with the tanks, its stages), ENGINES, CABIN (good air or not, and why; the hull's tanks), POWER; over them mass, propellant, delta-v,
+cabin, power, alarms. M and Tab go from one to the other.
+
+Test: MapPanelTest (all five from the first click to the autopilot and back, the ground clicked, the way up to the universe and home, a name typed, on foot).
+
+## 80. The Fuelling Arm; pipes and pictures of ready-made vessels (2026-12-25)
+
+**Fuelling Arm** (block 525, `Energy/FuellingArm.cs`): at the end of a liquid pipe beside a pad. What lies in the tank the pipe comes from (liquid hydrogen, oxygen, methane, argon) goes by a hose into the vessel that stands within 14 m
+and has room for it, its tank blocks and the tanks in its hull, 2 t a second for 147 kW, till they are full or it leaves. Right click: off and on. The space port (`--demospaceport`) has three buried lines from its fuel plant
+to all five pads (`LayFuelLines`); `--addfuelpipes WORLD NAME` copies a saved one and lays them in the copy. Test: FuelArmTest.
+
+**Ready-made vessels**: pipes and cables built in after a hull went up were not joined to their neighbours (63 of the Starship's, thousands of the ring station's): `Hangar.Joined`. In their pictures the near side of a hull was missing
+(6 cm thick and bent, its outside was taken for its inside).

@@ -9295,6 +9295,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "fuelling_arm",
+      "id": 533,
+      "name": "Fuelling Arm",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "fuelling_arm"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

@@ -15,7 +15,7 @@ namespace CubePlanet;
 public static partial class DemoWorld
 {
     static int bi, f, x0, y0, z0;
-    static BlockPos At(int x, int y, int z) => new(false, bi, f, x0 + x, y0 + y, z0 + z);
+    internal static BlockPos At(int x, int y, int z) => new(false, bi, f, x0 + x, y0 + y, z0 + z);
     static void Cell(int x, int y, int z, int id, int lvl = 0) => SetCell(bi, f, x0 + x, y0 + y, z0 + z, id, lvl);
     static int Id(string n) => GameAssets.BlockReg.Id(n);
     static void Put(int x, int y, int z, string block, string facing = null)
@@ -24,7 +24,7 @@ public static partial class DemoWorld
         if (facing != null && ff != null) w = ff.With(0, Array.IndexOf(ff.Values, facing));
         p.Set(id, (int)w); BEH[id]?.OnPlace(p, id); BlockActions.NotifyNeighbors(p);
     }
-    static BlockEntity E(int x, int y, int z) => BlockStates.entities[At(x, y, z).Key];
+    internal static BlockEntity E(int x, int y, int z) => BlockStates.entities[At(x, y, z).Key];
     static string ModeOf(int x, int y, int z) => BlockStates.entities.TryGetValue(At(x, y, z).Key, out var e) ? WaterMachines.ModeName(e) : "missing";
 
     public static int Run(string name, double secs = 200)

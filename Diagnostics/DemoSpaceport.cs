@@ -28,10 +28,37 @@ public static partial class DemoWorld
         V3 ahead = M.Rot(up, M.Nrm(M.Cross(up, east)), .25), along = M.Nrm(M.Cross(M.Nrm(M.Cross(up, east)), ahead)); var st = MakeStation(ahead, along, h, out why); if (st == null) { Say("the station: " + why); return 1; } st.V.Name = "Space Station"; foreach (var e in st.V.Ents.Values) if (BEH[e.BlockId] is BatteryBehavior) e.SetNum("energy", EnergyRules.Kwh(400) * .8);
         Say($"the Space Station: {st.V.Count} blocks, {st.V.Mass / 1000:0} t, {h / 1000:0} km up"); (bi, f, x0, y0, z0) = place;
         var (w, fuel, rs) = BuildEarthWorks(6, 2, 14); Posts(-104, 104, -52, 136, 20); Say($"the works at {spot.Lat * 180 / Math.PI:0.0}, {spot.Lon * 180 / Math.PI:0.0} ({spot.Biome}): {BlockStates.entities.Count} block entities"); Run(secs); Say($"the works after {secs / 60:0} minutes:\n{WorksReport(w, fuel, rs, secs)}");
-        z0 += RocketsZ; if (RocketField(true) is not { } crewed) return 1; z0 -= RocketsZ;
+        z0 += RocketsZ; if (RocketField(true) is not { } crewed) return 1; z0 -= RocketsZ; LayFuelLines(); Run(20);
         foreach (var (x, z, text) in new[] { (0, -47, "MINES AND METAL WORKS\nEACH ORE ITS LINE"), (-14, -8, "PARTS HALL\nWHAT IT MAKES STANDS\nON THE CHESTS"), (-30, 56, "FUEL PLANT\nHYDROGEN OXYGEN\nMETHANE"), (-4, 92, "POWER\n14 REACTORS\nKEEP OFF: RADIATION") }) Board(x, z, text);
         foreach (var v in Vessels.All) Say($"  {v.Name}: {v.Mass / 1000:0} t"); Eyes("earth", ("all", 0, 60, -150, 0, 0, 20), ("works", 80, 30, -50, 20, 0, 0), ("mine", 12, 8, -48, 1, -1, -34), ("hall", -8, 7, 14, -40, 0, 0), ("fuel", -50, 24, 40, 0, 2, 66), ("power", -30, 26, 90, 40, 0, 120), ("rockets", 0, 34, -160, -10, 14, -86), ("line", 58, 3, -2, 58, 0, -22), ("chests", -40, 3, -6, -40, 0, 0));
         Stand(4, -56, 4, 8, -86); Sky.SetSun(Math.PI / 2 - spot.Lon - .7); WorldSave.Current = home; WorldSave.SaveTo(home, name); Say($"saved '{name}'"); return 0;
+    }
+    /// <summary>
+    /// From the fuel plant's three tanks to every pad (VESSELS.md section 80): a buried pipe each, 3, 5 and 7 m down so that they never touch, west round the works and along the field; before each pad they come up into a
+    /// fuelling arm each, on a cable from the plant's own grid. From the site's (0, 0).
+    /// </summary>
+    static void LayFuelLines()
+    {
+        const int West = -108, Row = RocketsZ + 12, Arms = RocketsZ + 9; int arm = Id("fuelling_arm"); void Pipe(int xa, int xb, int ya, int yb, int za, int zb) { for (int x = Math.Min(xa, xb); x <= Math.Max(xa, xb); x++) for (int y = Math.Min(ya, yb); y <= Math.Max(ya, yb); y++) for (int z = Math.Min(za, zb); z <= Math.Max(za, zb); z++) PutAt(x, y, z, "liquid_pipe"); }
+        LoadBox(West - 4, 80, -10, 6, Arms - 4, FuelZ + 34); // (its cells: the plant's own, BuildFuel's)
+        foreach (var (k, fx, fz, side) in new[] { (0, 19, -3, 0), (1, 25, 4, 0), (2, 26, 18, 8) })
+        {
+            int y = -3 - 2 * k, x = FuelX + fx, z = FuelZ + fz; Pipe(x, x, y, -1, z, z); Pipe(x, x, y, y, z, z + side); Pipe(West, x, y, y, z + side, z + side); Pipe(West, West, y, y, Row, z + side); Pipe(West, BoosterPad - 2 + 2 * k, y, y, Row, Row);
+            foreach (int px in RocketPads.Append(BoosterPad)) { int ax = px - 2 + 2 * k; Pipe(ax, ax, y, y, Arms, Row); Pipe(ax, ax, y, -1, Arms, Arms); PutAt(ax, 0, Arms, "fuelling_arm"); }
+        }
+        Superline(FuelX - 1, FuelX - 1, -1, FuelZ + 7, FuelZ + 9); Superline(West + 2, FuelX - 1, -1, FuelZ + 9, FuelZ + 9); Superline(West + 2, West + 2, -1, Arms + 1, FuelZ + 9); Superline(West + 2, BoosterPad + 2, -1, Arms + 1, Arms + 1); foreach (int px in RocketPads.Append(BoosterPad)) for (int x = px - 2; x <= px + 2; x++) PutAt(x, 0, Arms + 1, Super);
+        foreach (int px in RocketPads.Append(BoosterPad)) Board(px + 5, Arms + 1, "FUELLING ARMS\nHYDROGEN OXYGEN\nMETHANE\nCLICK ONE: OFF");
+    }
+    /// <summary>--addfuelpipes WORLD NAME: a saved space port copied under another name, with the fuel lines laid in the copy.</summary>
+    public static int RunAddFuelPipes(string from, string name)
+    {
+        var w = WorldSave.List().FirstOrDefault(i => i.Name == from); string to = WorldSave.FolderFor(name); if (w == null) { Console.WriteLine($"FUELPIPES no saved world '{from}'"); return 1; } if (Directory.Exists(to)) { Console.WriteLine($"FUELPIPES a world folder '{to}' already exists: not touching it"); return 1; }
+        foreach (string d in Directory.GetDirectories(w.Folder, "*", SearchOption.AllDirectories).Prepend(w.Folder)) Directory.CreateDirectory(to + d[w.Folder.Length..]); foreach (string q in Directory.GetFiles(w.Folder, "*", SearchOption.AllDirectories)) File.Copy(q, to + q[w.Folder.Length..]);
+        var j = WorldSave.ReadInfo(to); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(to);
+        // where its site is: by its first large electrolyzer, the fuel plant's corner
+        int le = Id("large_electrolyzer"); var first = BlockStates.entities.Values.Where(e => e.BlockId == le && e.Pos.V == 0).OrderBy(e => e.Pos.X).FirstOrDefault(); if (first == null) { Console.WriteLine("FUELPIPES no fuel plant in that world"); return 1; } (bi, f, x0, y0, z0) = (first.Pos.B, first.Pos.F, first.Pos.X - FuelX, first.Pos.Y, first.Pos.Z - FuelZ);
+        LayFuelLines(); for (int i = 0; i < 300; i++) { GasRooms.Work(1000); BlockActions.Tick(.1); } int arm = Id("fuelling_arm"); foreach (var e in BlockStates.entities.Values.Where(e => e.BlockId == arm).OrderBy(e => e.Pos.X)) Console.WriteLine($"FUELPIPES {e.Pos.X - x0}: {BEH[arm].Describe(e)}"); foreach (var v in Vessels.All) Console.WriteLine($"FUELPIPES {v.Name}: {v.Mass / 1000:0} t");
+        Eyes("fuel", ("arms", RocketPads[0] + 10, 4, RocketsZ + 20, RocketPads[0], 3, RocketsZ + 6), ("far", RocketPads[1] - 30, 18, RocketsZ + 40, RocketPads[1], 4, RocketsZ + 4)); WorldSave.CurrentName = name; WorldSave.Current = to; WorldSave.SaveTo(to, name); Console.WriteLine($"FUELPIPES saved '{name}'"); return 0;
     }
     /// <summary>Places to look from, for pictures (CP_PLAY eye=...).</summary>
     static void Eyes(string where, params (string what, int x, int y, int z, int tx, int ty, int tz)[] all)

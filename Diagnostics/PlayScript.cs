@@ -65,7 +65,7 @@ public static class PlayScript
                 case "moon": { var m = Travel.Moons.FirstOrDefault(q => q.Def.Name == arg); string why = "no pilot"; bool ok = Pilot.Seated && MoonPilot.Start(Pilot.V, m, MoonPilot.Usual(m?.Def ?? World.Planet.Round.Planet), out why); MoonPilot.Loud = true; Say(el, $"to {(arg.Length > 0 ? arg : "the planet")}: {ok} {why}"); break; }
                 case "warp": while (TimeWarp.Level < int.Parse(arg)) TimeWarp.Faster(); while (TimeWarp.Level > int.Parse(arg)) TimeWarp.Slower(); break;
                 case "fc": if (arg == "off") UI.CloseFlightComputer(); else { if (!UI.fcOpen) UI.ToggleFlightComputer(); UI.FcGo(int.Parse(arg)); } break;
-                case "map": if (arg == "off") { if (UI.mapOpen) UI.ToggleMap(); } else UI.MapShow(arg); break;
+                case "map": if (arg == "off") { if (UI.mapOpen) UI.ToggleMap(); } else if (arg.Length == 0) { if (!UI.mapOpen) UI.ToggleMap(); } else UI.MapShow(arg); break;
                 case "press": UI.FcPress = arg; break;
                 case "fps": Say(el, $"FPS {Hud.fps:0}"); break;
                 case "wheel": UI.scroll = -Nums(arg)[0]; break;
@@ -96,7 +96,7 @@ public static class PlayScript
                         V3 v = Geysers.At(i), up0 = M.Nrm(v), side = M.Nrm(M.Cross(up0, Sky.SUN)), u0 = M.Nrm(v + side * n[0]); TerrainGen.Terrain(u0.X, u0.Y, u0.Z, 1); V3 at = u0 * (World.R + Math.Max(0, TerrainGen.gH) + n[1]); PlayerPhysics.P.on = false; C.x = at.X; C.y = at.Y; C.z = at.Z; C.u = M.Nrm(at); C.f = M.Nrm(v + up0 * (n.Length > 2 ? n[2] : 30) - at); Camera.CamUpdate(0); Orrery.Step(at); Say(el, $"at geyser {i} of {PlanetTerrain.Vents.Length}, blowing {Geysers.Blow(i, when):0.00}"); break;
                     }
                 case "eva": { var ev = Pilot.V ?? P.ride ?? Vessels.All.FirstOrDefault(o => !o.Asleep); if (ev == null) break; if (Pilot.Seated) Pilot.Leave(); P.on = true; P.fly = false; P.ride = null; P.p = ev.BoundsCentre + ev.Ex * (ev.BoundsRadius + Nums(arg)[0]); PlayerPhysics.StartSpace(Vessels.PointVel(ev, P.p)); PlayerPhysics.SyncCam(); Say(el, $"outside {ev.Name}"); break; } // (eva=m: floating so far beside the ship)
-                case "want": UI.FcWant(arg); Say(el, $"the way to {arg} worked out"); break; // (the flight computer, as the map's FLY THERE)
+                case "want": if (!UI.mapOpen) UI.ToggleMap(); UI.FcPress = arg.ToUpperInvariant(); break; // (a world of the panel's list)
                 case "bodies":
                     {   // every body of the sky from here: how high and which way (degrees), how far from the sun, how bright (magnitude), how wide drawn
                         V3 up = M.Nrm(new V3(C.x, C.y, C.z)), east = M.Nrm(M.Cross(new V3(0, 1, 0), up)), north = M.Cross(up, east);

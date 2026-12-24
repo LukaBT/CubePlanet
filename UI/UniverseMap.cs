@@ -26,7 +26,8 @@ public static partial class UI
     static int mUni; static long mStar, mHome; static Place mBegan; static bool mSun; static Star mStarIs; static List<MapBody> mSystem = new(); static List<Universe.Belt> mBelts = new();
     /// <summary>The body in the middle of the view (null: the star), the one picked (or the star: mPickStar).</summary>
     static MapBody mBody, mPick; static long mPickStar = long.MinValue;
-    static double mYaw = .6, mPitch = .5, mDist, mWantDist; static V3 mOff, mMid, mToCam, mRight, mUp; static double mCx; static double? mWantYaw; static bool mDown, mMoved; static double mPx, mPy, mScale; static long mLastClick; static object mLastHit; static string mType = "", mWant; static bool mTyping; static double mLast;
+    static double mYaw = .6, mPitch = .5, mDist, mWantDist; static V3 mOff, mMid, mToCam, mRight, mUp; static double mCx; static double? mWantYaw, mWantPitch; static bool mDown, mMoved; static double mPx, mPy, mScale; static long mLastClick; static object mLastHit; static string mType = ""; static bool mTyping; static double mLast; /// <summary>The place of the ground (its own axes) the view stands over: it goes on with the ground as that turns.</summary>
+    static V3? mStick; static string mWorld;
     static MapStar[] mStars = Array.Empty<MapStar>(); static (V3 at, double r, int k, int uni) mStarsFor, mAsked; static Task<MapStar[]> mStarTask;
 
     static string StarName(long n) => n == Universe.Sun ? "THE SUN" : n == Universe.Middle ? $"THE MIDDLE OF UNIVERSE {mUni}" : $"STAR {mUni}-{n}";
@@ -35,8 +36,8 @@ public static partial class UI
     public static void ToggleMap()
     {
         if (mapOpen) { mapOpen = false; mTyping = false; fcTyping = null; bDrag = -1; MapKeep(); return; }
-        sfOpen = false; if (sfFor.uni != 0 && sfFor.rules != Universe.Rules) { sfFound = new(); sfSet = new(); sfFor = default; } CloseScreen(); CloseFlightComputer(); settingsOpen = false; toastT = 0; mapOpen = true; mLast = 0; var (u, s) = MapHere(); mUni = u; mHome = s; mBegan = startScreen ? null : Began(); mSun = s == Universe.Sun || mBegan?.Star == Universe.Sun; mStarsFor = default; mStars = Array.Empty<MapStar>(); mMid = new V3(); mStar = s; mDist = 0; GoStar(s); mOff = new V3(); if (MapAsLeft()) return;
-        var at = startScreen ? PickedPlace() : null; var here = startScreen ? mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.At == at) : HereBody(); mPick = here; mPickStar = here == null ? s : long.MinValue; mDist = mWantDist = SystemKm() * 3.2; fcScroll = 0;
+        sfOpen = false; if (sfFor.uni != 0 && sfFor.rules != Universe.Rules) { sfFound = new(); sfSet = new(); sfFor = default; } CloseScreen(); CloseFlightComputer(); settingsOpen = false; toastT = 0; mapOpen = true; mLast = 0; var (u, s) = MapHere(); mUni = u; mHome = s; mBegan = startScreen ? null : Began(); mAbout = false; mStick = null; mType = ""; if (mPage != MsBurns) mPage = MsMenu; MsForget(); lSpot = null; lSay = null; MsChoose(null); mSun = s == Universe.Sun || mBegan?.Star == Universe.Sun; mStarsFor = default; mStars = Array.Empty<MapStar>(); mMid = new V3(); mStar = s; mDist = 0; GoStar(s); mOff = new V3(); if (MapAsLeft()) return;
+        var at = startScreen ? PickedPlace() : null; var here = startScreen ? mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.At == at) : HereBody(); mPick = here; mPickStar = here == null ? s : long.MinValue; mDist = mWantDist = SystemKm() * 3.2; fcScroll = 0; mWorld = World.Planet.Name; if (here != null && !startScreen) { if (MsShip != null) MsView(); else GoBody(here, true); mDist = mWantDist * 2.2; mOff = new V3(); }
     }
     /// <summary>What was picked and looked at when the map was closed: it opens there again, as long as it is the same save (another one, or the start screen: on where one is).</summary>
     static (string save, int uni, long star, string pick, long pickStar, string body, double dist, double yaw, double pitch)? mLeft;
@@ -47,7 +48,7 @@ public static partial class UI
     static bool MapAsLeft()
     {
         if (startScreen || mLeft is not { } k || k.save != MapSave || k.uni != mUni) return false; if (k.star != mStar) GoStar(k.star); MapBody Named(string n) => n == null ? null : mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.Name == n);
-        mPick = Named(k.pick); mPickStar = mPick == null ? k.pickStar == long.MinValue ? mStar : k.pickStar : long.MinValue; mBody = Named(k.body); mOff = new V3(); mDist = mWantDist = k.dist; mYaw = k.yaw; mWantYaw = null; mPitch = k.pitch; fcScroll = 0; return true;
+        mPick = Named(k.pick); mPickStar = mPick == null ? k.pickStar == long.MinValue ? mStar : k.pickStar : long.MinValue; mBody = Named(k.body); mOff = new V3(); mDist = mWantDist = k.dist; mYaw = k.yaw; mWantYaw = mWantPitch = null; mPitch = k.pitch; fcScroll = 0; return true;
     }
     /// <summary>Where this save began, when one is in another world of it now.</summary>
     static Place Began()
@@ -86,6 +87,8 @@ public static partial class UI
     {
         V3 v = p - mMid; depth = mDist - M.Dot(v, mToCam); if (depth <= mDist * 1e-4) { x = y = 0; return false; } double k = mScale / depth; x = mCx + M.Dot(v, mRight) * k; y = H / 2.0 - M.Dot(v, mUp) * k; return true;
     }
+    /// <summary>The other ships drawn, where: to be clicked.</summary>
+    static readonly List<(Vessel v, double x, double y)> mShips = new();
     static void MapPath(IReadOnlyList<V3> ps, double w, Col c, double a)
     {
         double px = 0, py = 0; bool had = false; foreach (V3 p in ps) { bool ok = MapAt(p, out double x, out double y, out _) && Math.Abs(x) < 1e7 && Math.Abs(y) < 1e7; if (ok && had) GLine(px, py, x, y, w, c, a); had = ok; px = x; py = y; }
@@ -178,16 +181,17 @@ public static partial class UI
     static void MapBall(MapBody b, double hours)
     {
         double rad = b.Px, cx = b.X, cy = b.Y, x0 = Math.Max(0, cx - rad), x1 = Math.Min(W, cx + rad), y0 = Math.Max(0, cy - rad), y1 = Math.Min(H, cy + rad); if (x1 <= x0 || y1 <= y0) return; var px = SkyMaps.Want(b.Def); var (ax, ay, az) = Orrery.AxesOf(b.Def, b.Sky, hours);
-        V3 light = M.Nrm(b.At * -1), toC = M.Nrm(mMid + mToCam * mDist - b.At), right = M.Nrm(mRight - toC * M.Dot(mRight, toC)), up = M.Cross(toC, right); double st = Math.Max(3 * S, rad / 45);
-        int rows = Math.Clamp((int)((y1 - y0) / st), 6, 130), cols = Math.Clamp((int)((x1 - x0) / st), 6, 150), n = cols + 1; var vx = new (float x, float y, float r, float g, float b)[(rows + 1) * n];
+        V3 light = M.Nrm(b.At * -1), eye = mMid + mToCam * mDist - b.At, toC = M.Nrm(eye); double off = eye.Len / b.RadiusKm; bool ground = b == mHere && mapDone > 0 && MsShown; V3 right = M.Nrm(mRight - toC * M.Dot(mRight, toC)), up = M.Cross(toC, right); double st = Math.Max(3 * S, rad / 45);
+        int rows = Math.Clamp((int)((y1 - y0) / st), 6, 130), cols = Math.Clamp((int)((x1 - x0) / st), 6, 150), n = cols + 1; var vx = new (float x, float y, float r, float g, float b)[(rows + 1) * n]; var dirs = ground ? new V3[vx.Length] : null;
         if (b.Def.Bar > .05) for (int i = 3; i >= 1; i--) MapDisc(cx, cy, rad * (1 + i * .012) + i * S * .5, .45f, .65f, 1f, .10f);
         for (int j = 0; j <= rows; j++)
         {
             double sy = y0 + (y1 - y0) * j / rows, v = Math.Clamp((cy - sy) / rad, -1, 1), half = Math.Sqrt(Math.Max(0, 1 - v * v)) * rad, l = Math.Max(x0, cx - half), e = Math.Max(l, Math.Min(x1, cx + half));
             for (int i = 0; i < n; i++)
             {
-                double sx = l + (e - l) * i / cols, a = (sx - cx) / rad, c = Math.Sqrt(Math.Max(0, 1 - a * a - v * v)); V3 q = right * a + up * v + toC * c; double lit = (.08 + .92 * M.Sm(-.08, .55, M.Dot(q, light))) * (.75 + .25 * c), r = b.Plain.X, g = b.Plain.Y, bl = b.Plain.Z;
-                if (px != null)
+                double sx = l + (e - l) * i / cols; V3 ray = M.Nrm(right * ((sx - cx) / mScale) + up * ((cy - sy) / mScale) - toC); double pd = -off * M.Dot(ray, toC), dd = Math.Max(0, pd * pd - off * off + 1); V3 q = M.Nrm(toC * off + ray * (pd - Math.Sqrt(dd))); double c = Math.Max(0, -M.Dot(q, ray)); double lit = ground ? .55 + .45 * M.Sm(-.2, .5, M.Dot(q, light)) : (.08 + .92 * M.Sm(-.08, .55, M.Dot(q, light))) * (.75 + .25 * c), r = b.Plain.X, g = b.Plain.Y, bl = b.Plain.Z;
+                if (ground) { dirs[j * n + i] = new V3(M.Dot(q, ax), M.Dot(q, ay), M.Dot(q, az)); r = g = bl = lit; }
+                else if (px != null)
                 {
                     double la = Math.Asin(Math.Clamp(M.Dot(q, ay), -1, 1)), lo = Math.Atan2(M.Dot(q, ax), M.Dot(q, az)); int tx = Math.Clamp((int)((lo / Math.PI + 1) / 2 * Orrery.MapW), 0, Orrery.MapW - 1), ty = Math.Clamp((int)((.5 - la / Math.PI) * Orrery.MapH), 0, Orrery.MapH - 1), o = (ty * Orrery.MapW + tx) * 4;
                     r = px[o] / 255.0; g = px[o + 1] / 255.0; bl = px[o + 2] / 255.0;
@@ -195,6 +199,7 @@ public static partial class UI
                 vx[j * n + i] = ((float)sx, (float)sy, (float)(r * lit), (float)(g * lit), (float)(bl * lit));
             }
         }
+        if (ground) { var cam = new V3(M.Dot(toC, ax), M.Dot(toC, ay), M.Dot(toC, az)); var col = GroundColours(dirs, cam, rad, st / rad * Math.Max(.02, off - 1 < 1 ? off - 1 : 1)); for (int i = 0; i < vx.Length; i++) { uint q = col[i]; float k = (float)Math.Sqrt(vx[i].r) / 255; vx[i] = (vx[i].x, vx[i].y, (q & 255) * k, (q >> 8 & 255) * k, (q >> 16 & 255) * k); } }
         void P(int i) { var q = vx[i]; V(q.x, q.y, 0, 0, q.r, q.g, q.b, 1, 0, 0); } for (int j = 0; j < rows; j++) for (int i = 0; i < cols; i++) { int a = j * n + i; P(a); P(a + 1); P(a + n + 1); P(a); P(a + n + 1); P(a + n); }
     }
 
@@ -207,31 +212,33 @@ public static partial class UI
             var l = new List<V3>(); var s = Kepler.Shape(r, v, mu); if (s.e < 1 && s.apo < reach) { for (int i = -90; i <= 90; i++) { double q = i / 90.0; l.Add(Orrery.ToStar(Kepler.Propagate(r, v, mu, s.period / 2 * q * q * q).r)); } return l; }
             double t = 0; for (int i = 0; i < 500; i++) { var (p, w) = Kepler.Propagate(r, v, mu, t); l.Add(Orrery.ToStar(p)); if (p.Len > reach || p.Len < World.R) break; t += p.Len / Math.Max(1, w.Len) * .04; } return l; // (out of it, or down)
         }
-        // the flight planned (the travel page's answer) or flown: its way in yellow, where it burns
-        if (Pilot.Seated && (MoonPilot.V == null || MoonPilot.V == Pilot.V) && FcWayPath(out _) is { Count: > 1 } plan)
+        // the flight planned (the panel's answer) or flown: its way in blue, where it burns
+        if (Pilot.Seated && (MoonPilot.V == Pilot.V || MoonPilot.V == null && MsShown && mPage == MsWorld) && FcWayPath(out _) is { Count: > 1 } plan)
         {
-            var ps = plan.Select(p => Orrery.ToStar(Turning.OfStars(p))).ToList(); MapPathOver(ps, 1.6 * S, cWarn, .95); if (MapAt(ps[0], out double bx, out double by, out _) && (ps[0] - ps[^1]).Len * wide > 20 * S) { MapRing(bx, by, 4 * fs, 1.4 * S, cBad, 1); GText("BURN 1", bx + 3 * fs, by - 9 * fs, cBad); if (MapAt(ps[^1], out bx, out by, out _)) { MapRing(bx, by, 4 * fs, 1.4 * S, cBad, 1); GText("BURN 2", bx + 3 * fs, by - 9 * fs, cBad); } }
+            var ps = plan.Select(p => Orrery.ToStar(Turning.OfStars(p))).ToList(); MapPathOver(ps, 1.7 * S, cBurn, .95); if (MapAt(ps[0], out double bx, out double by, out _) && (ps[0] - ps[^1]).Len * wide > 20 * S) { MapDisc(bx, by, 3 * fs, cBurn.R, cBurn.G, cBurn.B, 1); GText("BURN 1", bx + 3 * fs, by - 9 * fs, cBurn); if (MapAt(ps[^1], out bx, out by, out _)) { MapDisc(bx, by, 3 * fs, cBurn.R, cBurn.G, cBurn.B, 1); GText("BURN 2", bx + 3 * fs, by - 9 * fs, cBurn); } }
         }
         foreach (var v in Vessels.All)
         {
             if (v.Count < 20 || v.Asleep) continue; V3 c = v.ToWorld(v.CoM); if (c.Len - World.R < World.HMAX + 64 || c.Len * unit * wide < 3 * S) continue; bool mine = Pilot.V == v || P.ride == v; if (v == BurnShip || v == Pointing.Target && BurnShip != null) { if (mine) continue; } else MapPathOver(Way(c, Turning.Seen(v)), mine ? 1.5 * S : S, cGood, mine ? .9 : .4);
-            if (!mine && MapAt(Orrery.ToStar(c), out double x, out double y, out _)) { MapDisc(x, y, 2 * S, cGood.R, cGood.G, cGood.B, 1); GText(v.Name.ToUpperInvariant(), x, y, cGood, .8); }
+            if (!mine && MapAt(Orrery.ToStar(c), out double x, out double y, out _)) { if (MapBehind(Orrery.ToStar(c))) continue; mShips.Add((v, x, y)); MapDisc(x, y, 2 * S, cGood.R, cGood.G, cGood.B, 1); if (!(MsShown && v == dPick || DockAutopilot.V != null && v == DockAutopilot.Target)) GText(v.Name.ToUpperInvariant(), x, y, cGood, .8); }
         }
     }
 
     // ---------- the whole of it
     static void DrawMap()
     {
-        fs = S * (W >= 1180 * S ? 1.25 : 1); lh = 11.5 * fs; (gX, gY, gW, gH2) = (0, 0, W, H); double now = Environment.TickCount64 / 1000.0, dt = mLast == 0 ? .016 : Math.Min(.1, now - mLast); mLast = now; double hours = startScreen ? 0 : Orrery.Hours, side = Math.Min(W * .36, 47 * GW * fs), top = 24 * fs;
+        fs = S * (W >= 1180 * S ? 1.25 : 1); lh = 11.5 * fs; double now = Environment.TickCount64 / 1000.0, dt = mLast == 0 ? .016 : Math.Min(.1, now - mLast); mLast = now; double hours = startScreen ? 0 : Orrery.Hours, side = Math.Min(W * .36, 47 * GW * fs), top = 24 * fs; (gX, gY, gW, gH2) = (0, top, W - side, H - top);
         Rect(0, 0, W, H, .008f, .012f, .03f, 1); foreach (var b in mSystem) { b.At = Orrery.PlanetKm(b.Def, b.Sky.Start, hours); foreach (var m in b.Moons) m.At = b.At + Orrery.MoonKm(m.Sky, hours); }
 
         // ---- the mouse
-        mHere = HereBody(); bool over = mx < W - side && my > top && my < H - 15 * fs, pickNow = false; if (BurnMouse(over, dt)) clicked = false; if (over && scroll != 0) { mWantDist *= Math.Pow(1.28, -scroll); scroll = 0; } mWantDist = Math.Clamp(mWantDist, (mBody?.RadiusKm ?? mStarIs.Radius * 695700) * 1.35, 7e5 * LightYear);
-        mDist *= Math.Pow(mWantDist / mDist, 1 - Math.Exp(-dt * 9)); mOff *= Math.Exp(-dt * 7); mMid = (mBody?.At ?? new V3()) + mOff; if (clicked && over) { clicked = false; mDown = true; mMoved = false; mPx = mx; mPy = my; mTyping = false; }
-        if (mDown) { double dx = mx - mPx, dy = my - mPy; if (mMoved || Math.Abs(dx) + Math.Abs(dy) > 4 * S) { mMoved = true; mYaw -= dx * .006 / S; mWantYaw = null; mPitch = Math.Clamp(mPitch + dy * .006 / S, -1.55, 1.55); mPx = mx; mPy = my; } if (!down) { mDown = false; pickNow = !mMoved; } }
-        if (mWantYaw is { } wy) { double off = Math.IEEERemainder(wy - mYaw, 2 * Math.PI); mYaw += off * (1 - Math.Exp(-dt * 5)); if (Math.Abs(off) < .002) mWantYaw = null; } mCx = (W - side) / 2;
+        mHere = HereBody(); bool over = mx < W - side && my > top && my < H - 15 * fs, pickNow = false; if (BurnMouse(over, dt)) clicked = false; double core = mBody?.RadiusKm ?? mStarIs.Radius * 695700; if (over && scroll != 0) { double k = Math.Pow(1.28, -scroll); mWantDist = mWantDist < core * 4 && mWantDist > core ? core + (mWantDist - core) * k : mWantDist * k; scroll = 0; } mWantDist = Math.Clamp(mWantDist, core * (mBody != null && mBody == mHere ? 1.004 : 1.3), 7e5 * LightYear); // (close by it is the height over the ground that halves)
+        { double least = Math.Min(mDist, mWantDist), near = least < core * 2 && least > core * 1.001 ? core * .999 : 0; mDist = near + (mDist - near) * Math.Pow((mWantDist - near) / Math.Max(1e-9, mDist - near), 1 - Math.Exp(-dt * 9)); } mOff *= Math.Exp(-dt * 7); mMid = (mBody?.At ?? new V3()) + mOff; bool low = mBody != null && mBody == mHere && mDist < mBody.RadiusKm * (MsShown && mPage == MsLand ? 6 : 2); if (low && mStick is { } st && !mDown && mWantYaw == null && mWantPitch == null) { var (gx, gy, gz) = Orrery.AxesOf(mBody.Def, mBody.Sky, hours); V3 q = gx * st.X + gy * st.Y + gz * st.Z; mYaw = Math.Atan2(q.X, q.Z); mPitch = Math.Asin(Math.Clamp(q.Y, -1, 1)); } if (clicked && over) { clicked = false; mDown = true; mMoved = false; mPx = mx; mPy = my; mTyping = false; }
+        if (mDown) { double dx = mx - mPx, dy = my - mPy; if (mMoved || Math.Abs(dx) + Math.Abs(dy) > 4 * S) { mMoved = true; double turn = .006 / S * (mBody == null ? 1 : Math.Clamp((mDist - mBody.RadiusKm) / mBody.RadiusKm / 1.6, .001, 1)); mYaw -= dx * turn; mWantYaw = mWantPitch = null; mPitch = Math.Clamp(mPitch + dy * turn, -1.55, 1.55); mPx = mx; mPy = my; } if (!down) { mDown = false; pickNow = !mMoved; } }
+        if (mWantYaw is { } wy) { double off = Math.IEEERemainder(wy - mYaw, 2 * Math.PI); mYaw += off * (1 - Math.Exp(-dt * 5)); if (Math.Abs(off) < .002) mWantYaw = null; } if (mWantPitch is { } wp) { mPitch += (wp - mPitch) * (1 - Math.Exp(-dt * 5)); if (Math.Abs(wp - mPitch) < .002) mWantPitch = null; } mCx = (W - side) / 2;
         mToCam = new V3(Math.Cos(mPitch) * Math.Sin(mYaw), Math.Sin(mPitch), Math.Cos(mPitch) * Math.Cos(mYaw)); mRight = new V3(Math.Cos(mYaw), 0, -Math.Sin(mYaw)); mUp = M.Cross(mToCam, mRight); mScale = H / 2.0 / MapTan;
-        object hit = null; double best = 11 * S, hitX = 0, hitY = 0; void Hit(object what, double d, double x, double y) { if (over && d < best) { best = d; hit = what; hitX = x; hitY = y; } }
+        if (low) { V3 q = mToCam; var (gx, gy, gz) = Orrery.AxesOf(mBody.Def, mBody.Sky, hours); mStick = new V3(M.Dot(q, gx), M.Dot(q, gy), M.Dot(q, gz)); } else mStick = null;
+        bool ms = MsShown; if (!startScreen && mWorld != World.Planet.Name) { mWorld = World.Planet.Name; mPick = HereBody(); MsForget(); lSpot = null; lSay = null; wSet = false; if (ms) MsGo(MsMenu); } // (come into another world while it is open)
+        if (!startScreen && mStar == mHome && mHere != null && ms) MapStart(); object hit = null; double best = 11 * S, hitX = 0, hitY = 0; void Hit(object what, double d, double x, double y) { if (over && d < best) { best = d; hit = what; hitX = x; hitY = y; } }
 
         // ---- stars
         MapStars(); double far = mDist / LightYear, edge = mStarsFor.r; V3 o = Universe.Where(mUni, mStar); int shown = 0;
@@ -261,7 +268,7 @@ public static partial class UI
             double px = b.Def.Distance * AUkm * wide; if (px < 4 * S) continue; bodies.Add(b); bool lit = b == mPick || mPick?.Planet == b; MapPath(MapOrbit(b, hours), lit ? 1.4 * S : S, lit ? cWarn : cBlue, Math.Clamp((px - 4 * S) / (18 * S), 0, 1) * Big(px) * (lit ? .75 : b.Def.Little ? .17 : .38));
             foreach (var m in b.Moons) { double mp = m.Def.Round.Km * wide; if (mp < 7 * S) continue; bodies.Add(m); MapPath(MapOrbit(m, hours), S, m == mPick ? cWarn : cWhite, Math.Clamp((mp - 7 * S) / (20 * S), 0, 1) * Big(mp) * (m == mPick ? .7 : .28)); }
         }
-        foreach (var b in bodies) { b.Seen = MapAt(b.At, out b.X, out b.Y, out b.Depth); b.Px = b.Seen ? b.RadiusKm * mScale / b.Depth : 0; }
+        foreach (var b in bodies) { b.Seen = MapAt(b.At, out b.X, out b.Y, out b.Depth); b.Px = b.Seen ? b.RadiusKm * mScale / Math.Sqrt(Math.Max(b.Depth * b.Depth - b.RadiusKm * b.RadiusKm, b.RadiusKm * b.RadiusKm * 1e-6)) : 0; }
         // the sphere of influence of the one picked, and of the one one is in
         void Sphere(MapBody b, Col c, double a)
         {
@@ -277,54 +284,63 @@ public static partial class UI
             Hit(b, Math.Max(0, Math.Sqrt((b.X - mx) * (b.X - mx) + (b.Y - my) * (b.Y - my)) - sz) - 4 * S, b.X, b.Y); if (b == mPick && b.Px < H) MapRing(b.X, b.Y, sz + 4 * fs, 1.4 * S, cWarn, .9);
             if (b.Px < H * .4 && Free(b.X + sz, b.Y, TextW(b.Label, fs) + 8 * fs)) GText(b.Label + (Universe.Habitable(b.Def) ? " *" : ""), b.X + sz, b.Y, b == mPick ? cWarn : b.Planet == null && !b.Def.Little ? cWhite : cDim);
         }
-        MapWays(); if (far < .004) DrawBurns(); else { bGrips.Clear(); bHover = null; }
+        mShips.Clear(); MapWays(); if (ms && MsShip is { } msv && far < .004) Turning.Stars(() => MsDraw(msv)); foreach (var (ship, x, y) in mShips) Hit(ship, Math.Sqrt((x - mx) * (x - mx) + (y - my) * (y - my)), x, y); if (far < .004) DrawBurns(); else { bGrips.Clear(); bHover = null; }
         if (!startScreen && mStar == mHome && far < .004 && MapAt(Orrery.ToStar(Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : P.on ? P.p : new V3(C.x, C.y, C.z)), out double ux, out double uy, out _))
         {
             MapRing(ux, uy, 4 * fs, 1.5 * S, cGood, 1); Rect(ux - S, uy - S, 2 * S, 2 * S, 1, 1, 1, 1); if (Free(ux - 30 * fs, uy + 10 * fs, 60 * fs)) Text(Pilot.Seated ? "YOUR SHIP" : "YOU", ux, uy + 6 * fs, fs, cGood.R, cGood.G, cGood.B, 1, true);
         }
-        if (bHover != null || bDrag >= 0) hit = null; if (hit is long hn) { MapRing(hitX, hitY, 6 * fs, S, cWhite, .8); GText(StarName(hn), hitX + 4 * fs, hitY - 9 * fs, cWhite); } else if (hit is MapBody hv && hv != mPick) MapRing(hitX, hitY, Math.Max(hv.Px, 3 * S) + 4 * fs, S, cWhite, .8);
+        if (bHover != null || bDrag >= 0) hit = null; if (hit is long hn) { MapRing(hitX, hitY, 6 * fs, S, cWhite, .8); GText(StarName(hn), hitX + 4 * fs, hitY - 9 * fs, cWhite); } else if (hit is Vessel ov) { MapRing(hitX, hitY, 6 * fs, S, cWhite, .9); GText($"CLICK: DOCK WITH {ov.Name.ToUpperInvariant()}", hitX + 4 * fs, hitY - 9 * fs, cWhite); } else if (hit is MapBody hv && hv != mPick) MapRing(hitX, hitY, Math.Max(hv.Px, 3 * S) + 4 * fs, S, cWhite, .8);
 
         // ---- a click
         if (pickNow && bHover is { } bh && BurnShip is { } bv) BurnAt(bv, bh.t);
+        else if (pickNow && ms && mPage == MsLand && MsShip is { } lv && !EngineGroups.Auto(lv) && hit is not Vessel && GroundAt(mx, my) is { } gp) { FcPickPlace(gp); fcScroll = 0; }
+        else if (pickNow && hit is Vessel dv) { MsGo(MsDock); MsChoose(dv); }
         else if (pickNow && hit != null)
         {
-            bool twice = Environment.TickCount64 - mLastClick < 450 && Equals(mLastHit, hit); mLastClick = Environment.TickCount64; mLastHit = hit; fcScroll = 0; sfOpen = false; bSel = null; fcTyping = null;
-            if (hit is MapBody b) { mPick = b; mPickStar = long.MinValue; GoBody(b, twice); } else { long n = (long)hit; mPick = null; mPickStar = n; if (n != mStar) GoStar(n); else GoBody(null, false); if (twice) mWantDist = SystemKm() * 3.2; }
+            bool twice = Environment.TickCount64 - mLastClick < 450 && Equals(mLastHit, hit); mLastClick = Environment.TickCount64; mLastHit = hit; fcScroll = 0; sfOpen = false; fcTyping = null;
+            if (hit is MapBody b) { mPick = b; mPickStar = long.MinValue; if (ms && !twice) { if (b != mHere && !EngineGroups.Auto(Pilot.V)) MsAsk(b.Def.Name); } else GoBody(b, twice); } else { long n = (long)hit; if (n != mHome) mAbout = true; mPick = null; mPickStar = n; if (n != mStar) GoStar(n); else GoBody(null, false); if (twice) mWantDist = SystemKm() * 3.2; }
         }
 
-        // ---- the bar over it, the line under it, what is picked
-        Rect(0, 0, W, top, .03f, .05f, .08f, .9f); double bx = 6 * fs, by = 5 * fs; Text($"UNIVERSE {mUni}", bx, by + 3 * fs, fs, cWhite.R, cWhite.G, cWhite.B); bx += TextW($"UNIVERSE {mUni}", fs) + 12 * fs;
-        double room = W - TextW("CLOSE (M)", fs) - 24 * fs; void B(string t, Action act) { double w = TextW(t, fs) + 10 * fs; if (bx + w > room) return; if (FcButton(bx, by, w, t, cWhite)) act(); bx += w + 4 * fs; }
-        if (!startScreen) B("WHERE YOU ARE", () => { if (mStar != mHome) GoStar(mHome); var h = HereBody(); mPick = h; mPickStar = h == null ? mHome : long.MinValue; GoBody(h, h != null); if (h == null) mWantDist = SystemKm() * 3.2; });
-        if (BurnShip is { } bship) { string t = bship.Burns is { Count: > 0 } ? "YOUR BURNS" : "PLAN A BURN"; double w = TextW(t, fs) + 10 * fs; if (FcButton(bx, by, w, t, cBurn, bSel != null)) BurnButton(); bx += w + 4 * fs; }
-        if (mBegan != null && mBegan.Star != mHome) B("WHERE YOU BEGAN", () => { if (mStar != mBegan.Star) GoStar(mBegan.Star); mPick = mSystem.SelectMany(q => q.Moons.Prepend(q)).FirstOrDefault(q => q.Def.At is { } p && p.Planet == mBegan.Planet && p.Moon == mBegan.Moon); mPickStar = mPick == null ? mStar : long.MinValue; fcScroll = 0; GoBody(mPick, mPick != null); if (mPick == null) mWantDist = SystemKm() * 3.2; });
-        { double w = TextW("FIND STARS", fs) + 10 * fs; if (FcButton(bx, by, w, "FIND STARS", sfOpen ? cGood : cWarn, sfOpen)) { if (sfOpen) sfOpen = false; else SfOpen(); } bx += w + 4 * fs; }
-        B("THE PLANETS", GoSystem); B("STARS NEAR IT", () => { GoBody(null, false); mWantDist = 45 * LightYear; }); B("ALL STARS", () => { GoBody(null, false); mWantDist = 5.6e5 * LightYear; });
-        { string t = mTyping ? "STAR " + mType + (Environment.TickCount64 / 400 % 2 == 0 ? "_" : " ") + " (ENTER)" : "STAR NUMBER..."; double w = Math.Max(TextW(t, fs), 14 * GW * fs) + 10 * fs; if (bx + w <= room && FcButton(bx, by, w, t, mTyping ? cWarn : cWhite, mTyping)) { mTyping = true; mType = ""; } }
-        { double w = TextW("CLOSE (M)", fs) + 10 * fs; if (FcButton(W - w - 6 * fs, by, w, "CLOSE (M)", cDim)) { ToggleMap(); return; } }
-        Rect(0, H - 14 * fs, W - side, 14 * fs, .03f, .05f, .08f, .85f); string few = far < .004 ? "" : mStarsFor.k > 1 ? $"  1 STAR IN {((double)mStarsFor.k * mStarsFor.k * mStarsFor.k).ToString(mStarsFor.k < 1000 ? "N0" : "0.0E0", IC)} IS SHOWN" : $"  {N0(shown)} STARS";
-        string line = $"VIEW: {MapLen(mDist * MapTan * 2)}{few}"; foreach (string q in new[] { "DRAG: TURN", "WHEEL: ZOOM", "CLICK: PICK", "TWICE: GO THERE", "*: FIT TO LIVE ON" }) if (TextW(line + "   " + q, fs) < W - side - 12 * fs) line += "   " + q; Text(line, 6 * fs, H - 10.5 * fs, fs, cDim.R, cDim.G, cDim.B);
-        Rect(W - side, top, side, H - top, .03f, .05f, .08f, .88f); fcTop = top + 6 * fs; fcBottom = H - 6 * fs; FcBoxes(sfOpen ? SfBoxes() : bSel != null && BurnShip is { } bo && bo.Burns?.Contains(bSel) == true ? BurnBoxes(bo) : mPick != null ? MapAbout(mPick) : MapAboutStar(), W - side + 5 * fs, fcTop, side - 13 * fs);
+        MapBars(top, side, far, shown); if (!mapOpen) return;
+        // ---- the panel: its two pages' names, the page
+        double pan = W - side, tab = 0; Rect(pan, top, side, H - top, .03f, .05f, .08f, .92f); if (MsShip != null && !sfOpen)
+        {
+            string about = "ABOUT " + (mPick?.Label ?? StarName(mStar)); double tx = pan + 5 * fs; void T(string t, bool on, Action act) { double w = Math.Min(side * .55, TextW(t, fs) + 14 * fs); if (FcButton(tx, top + 5 * fs, w, t, on ? cBlue : cDim, on)) act(); tx += w + 3 * fs; }
+            T("MISSION", !mAbout, () => { mAbout = false; fcScroll = 0; fcTyping = null; if (mStar != mHome) GoStar(mHome); MsView(); }); T(about, mAbout, () => { mAbout = true; fcScroll = 0; fcTyping = null; }); tab = 17 * fs;
+        }
+        fcTop = top + 6 * fs + tab; fcBottom = H - 6 * fs; FcBoxes(sfOpen ? SearchBoxes() : !mAbout && MsShip is { } mv ? MsBoxes(mv) : mPick != null ? MapAbout(mPick) : MapAboutStar(), pan + 5 * fs, fcTop, side - 13 * fs);
+    }
+    /// <summary>Over the map the way from the whole universe down to what is looked at, each step a button; under it how fast time runs and what the mouse does.</summary>
+    static void MapBars(double top, double side, double far, int shown)
+    {
+        Rect(0, 0, W, top, .03f, .05f, .08f, .95f); double bx = 6 * fs, by = 5 * fs, end = W - 6 * fs; void Right(string t, Col c, bool on, Action act) { double w = TextW(t, fs) + 10 * fs; end -= w; if (FcButton(end, by, w, t, c, on)) act(); end -= 4 * fs; }
+        Right("CLOSE (M)", cDim, false, () => ToggleMap()); if (!mapOpen) return; Right("SEARCH", cWarn, sfOpen, () => { if (sfOpen) SearchEnd(); else { SfOpen(); mTyping = true; mType = ""; } }); if (!startScreen) Right(Pilot.Seated ? "MY SHIP" : "MY PLACE", cGood, false, () => { sfOpen = false; if (mStar != mHome) GoStar(mHome); var h = HereBody(); mPick = h; mPickStar = h == null ? mHome : long.MinValue; mAbout = MsShip == null; if (MsShip != null) MsView(); else { GoBody(h, h != null); if (h == null) mWantDist = SystemKm() * 3.2; } });
+        var at = mBody; int now = far > 2000 ? 0 : far > .004 ? 1 : at == null ? 2 : at.Planet == null ? 3 : 4; void Crumb(int no, string t, Action act) { double w = TextW(t, fs) + 8 * fs; if (no > 0) { Text(">", bx + 1 * fs, by + 3 * fs, fs, cDim.R, cDim.G, cDim.B); bx += 9 * fs; } if (bx + w > end) return; if (FcButton(bx, by, w, t, no == now ? cBlue : cWhite, no == now)) act(); bx += w + 2 * fs; }
+        Crumb(0, $"UNIVERSE {mUni}", () => { GoBody(null, false); mWantDist = 5.6e5 * LightYear; }); Crumb(1, "NEAR STARS", () => { GoBody(null, false); mWantDist = 45 * LightYear; }); Crumb(2, StarName(mStar), () => { mPick = null; mPickStar = mStar; GoSystem(); }); var pl = at?.Planet ?? at ?? (mPick?.Planet ?? mPick); var mo = at?.Planet != null ? at : null;
+        if (pl != null) Crumb(3, pl.Label, () => { mPick = pl; mPickStar = long.MinValue; GoBody(pl, true); }); if (mo != null) Crumb(4, mo.Label, () => { mPick = mo; mPickStar = long.MinValue; GoBody(mo, true); });
+        double y = H - 14 * fs, wide = W - side; Rect(0, y, wide, 14 * fs, .03f, .05f, .08f, .85f); string line = far > .004 ? mStarsFor.k > 1 ? $"1 STAR IN {((double)mStarsFor.k * mStarsFor.k * mStarsFor.k).ToString(mStarsFor.k < 1000 ? "N0" : "0.0E0", IC)} IS SHOWN" : $"{N0(shown)} STARS" : $"{MapLen(mDist * MapTan * 2)} ACROSS"; if (MsShown && mPage == MsLand && mx < wide && GroundAt(mx, my) is { } gp) { var (h, bio) = LandingSite.Far(gp, Math.Max(20, (mDist - (mHere?.RadiusKm ?? 0)) * 2)); line = $"{FcLatLon(gp)}: {(bio >= 0 && bio < TerrainGen.BNM.Length ? TerrainGen.BNM[bio].ToUpperInvariant() : "")}, {N0(h)} M"; } Text(line, 6 * fs, y + 3.5 * fs, fs, cDim.R, cDim.G, cDim.B);
+        const string help = "DRAG: TURN   WHEEL: ZOOM   CLICK: PICK   TWICE: GO THERE"; double hw = TextW(help, fs); if (hw + TextW(line, fs) + 130 * fs < wide) Text(help, wide - hw - 6 * fs, y + 3.5 * fs, fs, cDim.R, cDim.G, cDim.B);
+        if (startScreen) return; string tt = TimeWarp.Text ?? "TIME 1X"; double tw = Math.Max(TextW(tt, fs), 70 * fs) + 66 * fs, tx = (wide - tw) / 2, ty = y - 17 * fs; Rect(tx, ty, tw, 15 * fs, .03f, .05f, .08f, .85f); if (FcButton(tx + fs, ty + fs, 13 * fs, "<", cWhite)) TimeWarp.Slower(); if (FcButton(tx + tw - 42 * fs, ty + fs, 13 * fs, ">", cWhite)) TimeWarp.Faster(); if (FcButton(tx + tw - 27 * fs, ty + fs, 26 * fs, "1X", TimeWarp.Level > 0 ? cWarn : cDim)) TimeWarp.Stop(); Text(tt, tx + 14 * fs + (tw - 56 * fs) / 2, ty + 4 * fs, fs, TimeWarp.Level > 0 ? cWarn.R : cWhite.R, TimeWarp.Level > 0 ? cWarn.G : cWhite.G, TimeWarp.Level > 0 ? cWarn.B : cWhite.B, 1, true);
     }
     static string MapLen(double km) => km >= LightYear * .05 ? $"{(km / LightYear).ToString(km > LightYear * 100 ? "N0" : "0.0", IC)} LIGHT YEARS" : km >= AUkm * .1 ? $"{(km / AUkm).ToString(km > AUkm * 100 ? "N0" : "0.00", IC)} AU" : $"{km.ToString("N0", IC)} KM";
 
     // ---------- the keyboard
     public static bool MapEditing => mapOpen && mTyping;
-    public static void MapChar(char c) { if (c >= '0' && c <= '9' && mType.Length < 16) mType += c; }
+    public static void MapChar(char c) { c = char.ToUpperInvariant(c); if ((char.IsLetterOrDigit(c) || c is ' ' or '-') && mType.Length < 20 && FONT.ContainsKey(c)) mType += c; }
     /// <summary>A key while the map is open. True: it was the map's (the game's own time warp and window keys go on).</summary>
     public static bool MapKey(Keys k)
     {
         if (!mapOpen) return false;
         if (mTyping)
         {
-            if (k == Keys.Backspace && mType.Length > 0) mType = mType[..^1]; if (k is Keys.Escape or Keys.Enter or Keys.KeyPadEnter) mTyping = false; if (k is Keys.Enter or Keys.KeyPadEnter && long.TryParse(mType, out long n) && n <= Universe.MaxStar) { GoStar(n); mPick = null; mPickStar = mStar; mWantDist = SystemKm() * 3.2; } return true;
+            if (k == Keys.Backspace && mType.Length > 0) mType = mType[..^1]; if (k == Keys.Escape) { mTyping = false; mType = ""; } if (k is Keys.Enter or Keys.KeyPadEnter) { mTyping = false; var h = SearchHits().FirstOrDefault(); h.act?.Invoke(); } return true;
         }
-        if (k is Keys.Escape or Keys.M or Keys.Tab) { ToggleMap(); return true; } return k is not (Keys.F11 or Keys.F10 or Keys.Period or Keys.Comma or Keys.Slash);
+        if (k == Keys.Tab && Pilot.Seated && !startScreen) { ToggleMap(); ToggleFlightComputer(); return true; } if (k is Keys.Escape or Keys.M or Keys.Tab) { ToggleMap(); return true; } return k is not (Keys.F11 or Keys.F10 or Keys.Period or Keys.Comma or Keys.Slash);
     }
     /// <summary>Benches: "universe", "near", "system", a star's number, or a body's name (and from how many of its radii off).</summary>
     public static void MapShow(string what)
     {
-        if (!mapOpen) ToggleMap(); var kv = what.Split(','); string n = kv[0]; if (n == "universe") { GoBody(null, false); mWantDist = 5.6e5 * LightYear; } else if (n == "found") { if (sfFound.Count > 0) SfGo(sfFound[0].Star); } else if (n == "find") { sfSort = kv.Length > 2 ? int.Parse(kv[2]) : 0; SfOpen(kv[1].Replace('_', ' ').ToUpperInvariant()); if (kv.Length > 4) { sfOn.AsSpan().Clear(); sfLo = Math.Log10(double.Parse(kv[3], IC)); sfHi = Math.Log10(double.Parse(kv[4], IC)); } return; } else if (n == "middle") { mPick = null; mPickStar = Universe.Middle; GoStar(Universe.Middle); mWantDist = mStarIs.Radius * 695700 * 12; } else if (n == "near") { GoBody(null, false); mWantDist = 45 * LightYear; } else if (n == "system") { mPick = null; mPickStar = mStar; GoSystem(); } else if (long.TryParse(n, out long s)) { GoStar(s); mPick = null; mPickStar = mStar; GoSystem(); }
+        if (!mapOpen) ToggleMap(); mAbout = true; var kv = what.Split(','); string n = kv[0]; if (n == "universe") { GoBody(null, false); mWantDist = 5.6e5 * LightYear; } else if (n == "found") { if (sfFound.Count > 0) SfGo(sfFound[0].Star); } else if (n == "find") { sfSort = kv.Length > 2 ? int.Parse(kv[2]) : 0; SfOpen(kv[1].Replace('_', ' ').ToUpperInvariant()); if (kv.Length > 4) { sfOn.AsSpan().Clear(); sfLo = Math.Log10(double.Parse(kv[3], IC)); sfHi = Math.Log10(double.Parse(kv[4], IC)); } return; } else if (n == "middle") { mPick = null; mPickStar = Universe.Middle; GoStar(Universe.Middle); mWantDist = mStarIs.Radius * 695700 * 12; } else if (n == "near") { GoBody(null, false); mWantDist = 45 * LightYear; } else if (n == "system") { mPick = null; mPickStar = mStar; GoSystem(); } else if (long.TryParse(n, out long s)) { GoStar(s); mPick = null; mPickStar = mStar; GoSystem(); }
         else if (mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.Name.Equals(n, StringComparison.OrdinalIgnoreCase)) is { } b) { mPick = b; mPickStar = long.MinValue; GoBody(b, true); if (kv.Length > 1) mWantDist = b.RadiusKm * double.Parse(kv[1], IC); }
         mDist = mWantDist; mOff = new V3(); fcScroll = 0; if (mWantYaw is { } y) mYaw = y; mWantYaw = null;
     }

@@ -1064,8 +1064,13 @@ public static class MovingParts
     }
     static int AddWires(V3 org, int quads)
     {
-        if (Wires.Links.Count == 0) return quads;
         V3 cam = new(C.x, C.y, C.z); float lay = LayTex(0, Wires.WireSpec.Texture);
+        foreach (var (a, b) in FuellingArmBehavior.Hoses())
+        {   // a fuelling arm's hose, thick, hanging in a bow
+            if (((a + b) * .5 - cam).Len > Range * 2) continue; V3 up = M.Nrm((a + b) * .5); double len = (b - a).Len; const int N = 14; V3 prev = a - org;
+            for (int i = 1; i <= N; i++) { if (quads + 4 > MaxQuads) return quads; double t = i / (double)N; V3 cur = a + (b - a) * t + up * (len * .22 * 4 * t * (1 - t)) - org, dir = cur - prev, s1 = M.Nrm(M.Cross(dir, up)) * .13, s2 = M.Nrm(M.Cross(dir, s1)) * .13; Quad(prev - s1, prev + s1, cur + s1, cur - s1, M.Nrm(s2), lay); Quad(prev - s2, prev + s2, cur + s2, cur - s2, M.Nrm(s1), lay); quads += 4; prev = cur; }
+        }
+        if (Wires.Links.Count == 0) return quads;
         foreach (var l in Wires.Links)
         {
             if ((!l.A.Loaded && !l.B.Loaded) || !Wires.IsAnchor(l.A, out var la) || !Wires.IsAnchor(l.B, out var lb)) continue; // one end may be in unloaded land

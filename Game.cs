@@ -439,7 +439,7 @@ public class Game : GameWindow
             var ws = script.Split(';'); if (fcStep >= ws.Length) return true; var w = ws[fcStep++].Split(':', 2); string a = w.Length > 1 ? w[1] : ""; fcNext = el + .6; double F(string q) => double.Parse(q, System.Globalization.CultureInfo.InvariantCulture);
             switch (w[0])
             {
-                case "press": UI.FcPress = a; break; case "map": { var ll = a.Split(','); UI.FcPressMap = (F(ll[0]), F(ll[1])); break; } case "scroll": UI.scroll = F(a); break; case "wait": fcNext = el + F(a); break;
+                case "press": UI.FcPress = a; break; case "map": { var ll = a.Split(',');  break; } case "scroll": UI.scroll = F(a); break; case "wait": fcNext = el + F(a); break;
                 case "type": { var kv = a.Split('='); if (UI.FcEditing) { foreach (char c in kv[1]) UI.FcChar(c); UI.FcCommit(true); } else { UI.FcPress = kv[0]; fcStep--; } break; } case "key": OnKeyDown(new KeyboardKeyEventArgs(Enum.Parse<Keys>(a), 0, 0, false)); break;
                 case "pic": Gpu.ShotPath = $"{Program.FcCheck}_{fcShot}.png"; Console.WriteLine($"FCCHECK {fcShot}: {a} | note {UI.toast}; orbit: {OrbitAutopilot.State}; landing: {LandingAutopilot.State}; launch: {LaunchAutopilot.State}; {1000 / Math.Max(.01, el - fcPicAt) * fcFrames / 1000:0} FPS"); fcShot++; fcFrames = 0; fcPicAt = el; break;
             }

@@ -4,14 +4,14 @@ namespace CubePlanet;
 
 /// <summary>
 /// The flight computer (VESSELS.md section 35): Tab in a pod's seat opens it, Tab or Esc closes it. A strip along the top (how the ship flies,
-/// its cabin, its power, what is wrong) over pages of boxes: overview, stages, engines, orbit, landing, docking, rooms, power. The game runs on behind it and the flight
+/// its cabin, its power, what is wrong) over pages of boxes: the ship (its picture, its stages), engines, cabin, power: is it all right? (Where to fly it: the map, MapMission.cs.) The game runs on behind it and the flight
 /// keys still fly. Its numbers are <see cref="FlightData"/>'s, taken again four times a second; a box is a list of rows, the boxes fill as
 /// many columns as fit, and the mouse wheel scrolls.
 /// </summary>
 public static partial class UI
 {
     public static bool fcOpen; static int fcPage; static double fcScroll, fcHeight; static bool fcWhole;
-    public static readonly string[] FcPages = { "OVERVIEW", "STAGES", "ENGINES", "ORBIT", "TRAVEL", "LANDING", "DOCKING", "ROOMS", "POWER" };
+    public static readonly string[] FcPages = { "SHIP", "ENGINES", "CABIN", "POWER" };
     static FlightData fd; static List<FlightData.RoomInfo> fcRooms = new(); static List<FlightData.Grid> fcGrids = new(); static List<(string text, bool red)> fcAlarms = new(); static long fcAt; static Vessel fcV;
     static string fcAsk; static long fcAskT; // a button that asks to be clicked again
     static object fcTyping; static Action<string> fcKeep; static string fcName = "";
@@ -42,7 +42,10 @@ public static partial class UI
     /// <summary>A box: a title and rows, each with its height (in lines) and how it is drawn.</summary>
     sealed class FcBox
     {
-        public string Title; public readonly List<(double h, Action<double, double, double> draw)> Rows = new(); public double Lines => 1.7 + Rows.Sum(r => r.h);
+        public string Title; public readonly List<(double h, Action<double, double, double> draw)> Rows = new(); public double Lines => Shut ? 1.25 : 1.7 + Rows.Sum(r => r.h);
+        /// <summary>A part that folds away: a click on its title opens it (by this name) and closes it.</summary>
+        public string Fold; /// <summary>One step back: a button at the end of its title.</summary>
+        public Action Back; public bool Shut => Fold != null && !unfolded.Contains(Fold);
         /// <summary>The column it keeps (-1: under the shortest): boxes that change must not move the buttons of others under the mouse.</summary>
         public int Col = -1;
         public FcBox(string t) { Title = t; }
@@ -95,11 +98,10 @@ public static partial class UI
         double tx = x + pad;
         for (int i = 0; i < FcPages.Length; i++) { double tw = TextW(FcPages[i], fs) + 12 * fs; if (FcButton(tx, y, tw, FcPages[i], i == fcPage ? cBlue : cDim, i == fcPage)) FcGo(i); tx += tw + 4 * fs; }
         if (fd.CanSplit) { string t = fcWhole ? "SHOWING: SHIP AND STATION" : "SHOWING: THE SHIP"; double tw = TextW(t, fs) + 12 * fs; if (FcButton(tx + 8 * fs, y, tw, t, cWhite)) { fcWhole = !fcWhole; fcAt = 0; } }
-        { double tw = TextW("CLOSE (TAB)", fs) + 12 * fs; if (FcButton(x + w - pad - tw, y, tw, "CLOSE (TAB)", cDim)) { CloseFlightComputer(); return; } }
+        { double tw = TextW("CLOSE (TAB)", fs) + 12 * fs; if (FcButton(x + w - pad - tw, y, tw, "CLOSE (TAB)", cDim)) { CloseFlightComputer(); return; } double mw = TextW("MAP AND MISSIONS (M)", fs) + 12 * fs; if (FcButton(x + w - pad - tw - mw - 5 * fs, y, mw, "MAP AND MISSIONS (M)", cWarn)) { ToggleMap(); return; } }
         y += 13 * fs + pad;
         fcTop = y; fcBottom = H - m - pad;
-        if (fcPage is FcOrbitPage or FcTravelPage or FcLandPage or FcDockPage) { FcSpace(v, x + pad, y, w - 2 * pad, fcBottom - fcTop); return; }
-        FcBoxes(fcPage switch { 0 => FcOverview(v), 1 => FcStages(v), 2 => FcEngines(v), 7 => FcRoomsPage(), _ => FcPower() }, x + pad, y, w - 2 * pad);
+        FcBoxes(fcPage switch { 0 => FcOverview(v), 1 => FcEngines(v), 2 => FcRoomsPage(), _ => FcPower() }, x + pad, y, w - 2 * pad);
     }
     /// <summary>The boxes into as many columns as fit a width, from fcTop to fcBottom, each under the shortest one; scrolled by the wheel.</summary>
     static void FcBoxes(List<FcBox> boxes, double x, double y, double w)
@@ -112,7 +114,12 @@ public static partial class UI
             int c = b.Col >= 0 && cols > 1 ? Math.Min(b.Col, cols - 1) : Array.IndexOf(top, top.Min()); double bx = x + c * (cw + gap), by = top[c], bh = b.Lines * lh + 4 * fs; top[c] += bh + gap;
             double sy = fcTop + by - fcScroll, y0 = Math.Max(sy, fcTop), y1 = Math.Min(sy + bh, fcBottom); if (y1 <= y0) continue;
             Rect(bx, y0, cw, y1 - y0, 1, 1, 1, .055f); double ry = sy + 5 * fs, ix = bx + 7 * fs, iw = cw - 14 * fs;
-            if (ry >= fcTop - 1 && ry + 8 * fs <= fcBottom) Text(b.Title, ix, ry, fs, cBlue.R, cBlue.G, cBlue.B);
+            if (ry >= fcTop - 1 && ry + 8 * fs <= fcBottom)
+            {
+                if (b.Fold == null) { Text(b.Title, ix, ry, fs, cBlue.R, cBlue.G, cBlue.B); if (b.Back != null) { double bk = TextW("< BACK", fs) + 10 * fs; if (FcButton(ix + iw - bk + 4 * fs, ry - 3 * fs, bk, "< BACK", cWhite)) b.Back(); } }
+                else { bool go = RowHit(b.Title, bx, sy, cw, 1.7 * lh, out bool hot); if (hot) Rect(bx, sy, cw, 1.7 * lh, 1, 1, 1, .08f); Text(b.Shut ? "+" : "-", ix, ry, fs, cWhite.R, cWhite.G, cWhite.B); Text(b.Title, ix + 10 * fs, ry, fs, cBlue.R, cBlue.G, cBlue.B); if (go && !unfolded.Remove(b.Fold)) unfolded.Add(b.Fold); }
+            }
+            if (b.Shut) continue;
             ry += 1.4 * lh;
             foreach (var (rh, draw) in b.Rows) { if (ry >= fcTop - 1 && ry + Math.Min(rh * lh, view) - 2 * fs <= fcBottom + 1) draw(ix, ry, iw); ry += rh * lh; }
         }
@@ -122,12 +129,12 @@ public static partial class UI
     /// <summary>The strip: how it flies, its cabin and power, and what is wrong (always seen, whatever the page).</summary>
     static void FcStrip(Vessel v, double x, ref double y, double w)
     {
-        V3 c = v.ToWorld(v.CoM); double r = c.Len, alt = r - R, vs = M.Dot(v.Vel, c / r); var (_, _, peri, apo, _) = Kepler.Shape(c, Turning.Seen(v), PlanetBody.Mu); double top = LaunchAutopilot.AirTop;
+        V3 c = v.ToWorld(v.CoM); double r = c.Len, alt = r - R; var (_, _, peri, apo, _) = Kepler.Shape(c, Turning.Seen(v), PlanetBody.Mu); double top = LaunchAutopilot.AirTop;
         string how = v.Asleep ? "LANDED" : fd.CanSplit ? "DOCKED" : peri > R + top ? "IN ORBIT" : alt < top ? "IN THE AIR" : "SUBORBITAL";
         var cabin = fcRooms.FirstOrDefault(i => i.Mine); double made = fcGrids.Sum(g => g.Made), used = fcGrids.Sum(g => g.Used);
         var items = new (string l, string v, Col c)[]
         {
-            (fd.Name.ToUpperInvariant(), how, cGood), ("ALT", alt < 10000 ? N0(alt) + " M" : (alt / 1000).ToString("N1", IC) + " KM", cWhite), ("SPEED", N0(v.Asleep ? 0 : Turning.Shown(c, v.Vel).Len) + " M/S", cWhite), ("UP", (v.Asleep ? 0 : vs).ToString("+0;-0;0", IC) + " M/S", cWhite),
+            (fd.Name.ToUpperInvariant(), how, cGood), ("MASS", FcT(fd.Mass), cWhite),
             ("T/W", $"{fd.TwrNow.ToString("0.00", IC)} OF {fd.TwrFull.ToString("0.00", IC)}", cWhite), ("DELTA-V", N0(fd.Dv) + " M/S", cWhite), ("PROPELLANT", fd.PropCap > 0 ? FcP(fd.PropKg / fd.PropCap) : "-", cWhite),
             ("CABIN", cabin == null ? "NO AIR ROOM" : $"{cabin.Bar.ToString("0.00", IC)} BAR {cabin.TempC.ToString("0", IC)} C", cabin is { Breathable: true } ? cGood : cWarn), ("POWER", fcGrids.Count == 0 ? "NONE" : $"+{Units.P(made)} -{Units.P(used)}", cWhite),
         };
@@ -151,14 +158,9 @@ public static partial class UI
     static List<FcBox> FcOverview(Vessel v)
     {
         var res = new List<FcBox>();
-        if (fd.Pic is { } pic) res.Add(new FcBox(fd.Stages.Count > 1 ? "SIDE VIEW: STAGES AND TANKS" : "SIDE VIEW AND TANKS").Draw(FcPicLines(pic), (x, y, w) => FcPicture(pic, x, y, w)));
-        var b = new FcBox(fd.ShipOnly ? "THE SHIP" : "WHOLE VESSEL"); res.Add(b);
-        b.Row("TOTAL MASS", FcT(fd.Mass)).Row("EMPTY MASS", FcT(fd.Dry)).Row("PROPELLANT", $"{FcT(fd.PropKg)} ({FcP(fd.Mass > 0 ? fd.PropKg / fd.Mass : 0)} OF ITS MASS)"); if (fd.ThrusterKg > 0) b.Row("THRUSTER PROPELLANT", FcT(fd.ThrusterKg));
-        if (fd.PairMass > 0) b.Row("BOTH HALVES OF THE STATION", FcT(fd.PairMass));
-        b.Row("BLOCKS", N0(fd.Blocks)); if (fd.Stages.Count > 1) b.Row("STAGES", $"{fd.Stages.Count} (THEIR OWN PAGE)");
-        var p = new FcBox("PROPELLANT BY KIND"); res.Add(p); if (fd.Props.Count == 0) p.Note("NO PROPELLANT TANKS");
-        foreach (var q in fd.Props) p.Row(q.Thrusters ? q.Name + " (THRUSTERS)" : q.Name, $"{FcT(q.Kg)} OF {FcT(q.Cap)}  {FcP(q.Full)}").Bar(q.Full, PropCol(q.Id));
-        return res;
+        if (fd.Pic is { } pic) res.Add(new FcBox("ITS STAGES AND TANKS").Draw(FcPicLines(pic), (x, y, w) => FcPicture(pic, x, y, w)));
+        if (fd.PairMass > 0) res.Add(new FcBox("A RING STATION").Row("BOTH ITS HALVES", FcT(fd.PairMass)));
+        res.AddRange(FcStages(v)); return res;
     }
     /// <summary>How many lines high the side view is: the page, less for a wide flat vessel.</summary>
     static double FcPicLines(FlightData.Picture pic) => Math.Min(Math.Clamp((fcBottom > fcTop ? fcBottom - fcTop : H * .6) / lh - 3.2, 12, 46), 48 * GW * fs * pic.H / pic.W / lh + 1);
@@ -186,15 +188,13 @@ public static partial class UI
         foreach (var st in fd.Stages)
         {
             var b = new FcBox(fd.Stages.Count > 1 ? $"{st.Name}{(st.HasEngines ? "" : " (NO ENGINES)")}: {st.MinY - fd.Foot} TO {st.MaxY + 1 - fd.Foot} M UP" : st.Name); res.Add(b);
-            b.Row("MASS", $"{FcT(st.Mass)} ({FcP(fd.Mass > 0 ? st.Mass / fd.Mass : 0)} OF ALL)").Row("EMPTY MASS", FcT(st.Dry));
-            if (st.PropCap > 0) b.Row("PROPELLANT", $"{FcT(st.PropKg)} OF {FcT(st.PropCap)}  {FcP(st.Full)}").Bar(st.Full, cBlue);
+            b.Row("MASS, EMPTY", $"{FcT(st.Mass)}, {FcT(st.Dry)}");
             foreach (var q in st.Props) b.Row("  " + q.Name + (q.Thrusters ? " (THRUSTERS)" : ""), $"{FcT(q.Kg)}  {FcP(q.Full)}").Bar(q.Full, PropCol(q.Id));
             if (st.Engines.Count > 0) b.Gap();
             foreach (var e in st.Engines) b.Row($"{e.Count} X {e.Name.ToUpperInvariant()}", e.Rcs ? FcN(e.ThrustVac / e.Count) + " EACH" : e.Out > 0 ? $"{e.Out} OUT OF PROPELLANT" : e.Lit > 0 ? $"{e.Lit} LIT" : "OFF", e.Rcs ? cDim : e.Out > 0 ? cBad : e.Lit > 0 ? cGood : cDim);
             if (st.HasEngines)
             {
-                b.Gap().Row("THRUST HERE", FcN(st.Thrust)).Row("THRUST IN A VACUUM", FcN(st.ThrustVac)).Row("IT LIFTS", FcT(st.MassLit));
-                b.Row("THRUST TO WEIGHT HERE", st.Twr.ToString("0.00", IC), st.Twr >= 1 ? cGood : cWarn).Row("THRUST TO WEIGHT IN A VACUUM", st.TwrVac.ToString("0.00", IC));
+                b.Gap().Row("THRUST TO WEIGHT", $"{st.Twr.ToString("0.00", IC)} HERE, {st.TwrVac.ToString("0.00", IC)} IN SPACE", st.Twr >= 1 ? cGood : cWarn);
                 b.Row("BURNS FOR (FULL THROTTLE)", FlightData.Time(st.BurnTime)).Row("DELTA-V", N0(st.Dv) + " M/S"); if (st.PropKg - st.Burnable > st.PropKg * .02 && st.PropKg > 1) b.Row("SPARE (TOO MUCH OF ONE KIND)", FcT(st.PropKg - st.Burnable), cWarn);
             }
             if (first && st.HasEngines && !fd.CanSplit)
@@ -202,7 +202,6 @@ public static partial class UI
                 else b.Buttons(("LIGHT ENGINES", st.Lit == 0, () => FcDo(v, FcLight)));
             first = false;
         }
-        var n = new FcBox("HOW IT COUNTS"); res.Add(n); n.Note("DELTA-V: THE SPEED CHANGE ITS PROPELLANT GIVES,").Note("IN A VACUUM, THE STAGES BELOW DROPPED EMPTY.").Note("THRUSTER TANKS ARE NOT IN THE STAGE'S PROPELLANT.");
         return res;
     }
     /// <summary>Lights the bottom stage and leaves the throttle where it is (Space opens it: from a screen of numbers that would be a launch by surprise).</summary>
@@ -217,21 +216,16 @@ public static partial class UI
     static List<FcBox> FcRoomsPage()
     {
         var res = new List<FcBox>(); if (fcRooms.Count == 0) { res.Add(new FcBox("ROOMS").Note("NO SEALED ROOMS: A VALVE OR A TANK PORT IN THE").Note("WALL OF A CLOSED SPACE MAKES ONE")); return res; }
-        foreach (var i in fcRooms)
+        foreach (var i in fcRooms.Where(i => !i.Tank).Concat(fcRooms.Where(i => i.Tank && i.Room.Leaking)))
         {
-            var r = i.Room; var b = new FcBox(i.Name.ToUpperInvariant() + (i.Mine ? "  (YOU ARE HERE)" : "")); res.Add(b);
-            bool brim = i.Bar >= Contents.Overfull;
-            b.Row("PRESSURE", brim || i.LiquidKg > 0 && i.GasKg < 1e-3 ? "LIQUID, NO GAS" : $"{i.Bar.ToString("0.000", IC)} BAR", i.Tank ? null : i.Bar is > .5 and < 4 ? cGood : cWarn).Row("OUTSIDE", $"{r.Outside.ToString("0.000", IC)} BAR");
-            b.Row("TEMPERATURE", $"{i.TempC.ToString("0.0", IC)} C").Row("VOLUME", $"{N0(i.Volume)} M3").Row("GAS MASS", FcT(i.GasKg));
-            if (i.LiquidKg > 0) b.Row(i.Liquid.ToUpperInvariant(), $"{FcT(i.LiquidKg)}  {FcP(i.LiquidFull)}").Bar(i.LiquidFull, PropCol(DEFS[r.Holds].IdName));
-            if (i.GasKg > 1e-6) foreach (var (name, share) in i.Mix.Take(4)) b.Row("  " + name.ToUpperInvariant(), FcP(share));
-            if (!i.Tank) b.Row("OXYGEN TO BREATHE", $"{i.O2Bar.ToString("0.000", IC)} BAR  {(i.O2Bar < .16 ? "TOO LITTLE" : i.O2Bar > .5 ? "TOO MUCH" : "GOOD")}", i.O2Bar is >= .16 and <= .5 ? cGood : cBad);
-            if (Math.Abs(r.HeatInW) + Math.Abs(r.HeatOutW) > 1) b.Row("HEAT IN / LOST", $"{(r.HeatInW / 1000).ToString("N1", IC)} / {(r.HeatOutW / 1000).ToString("N1", IC)} KW");
-            (i.Tank ? b : b.Row("WALLS HOLD", $"{r.WeakRating.ToString("0.0", IC)} BAR")).Row("LEAKS", r.Leaking ? $"{r.Holes} M2 OF HOLES" : "NONE", r.Leaking ? cBad : cGood);
+            var r = i.Room; var b = new FcBox(i.Name.ToUpperInvariant() + (i.Mine ? "  (YOU ARE HERE)" : "")); res.Add(b); bool air = i.O2Bar is >= .16 and <= .5 && i.Bar is > .5 and < 4;
+            b.Say(air && !r.Leaking || i.Tank && !r.Leaking, r.Leaking ? $"It leaks: {r.Holes} m2 of holes" : i.Tank ? "Tight" : i.O2Bar < .16 ? "Too little oxygen to breathe" : i.O2Bar > .5 ? "Too much oxygen" : air ? "Good air" : "The pressure is not good for you"); b.Row("PRESSURE", $"{i.Bar.ToString("0.000", IC)} BAR").Row("OF THAT OXYGEN", $"{i.O2Bar.ToString("0.000", IC)} BAR").Row("TEMPERATURE", $"{i.TempC.ToString("0.0", IC)} C").Row("ROOM", $"{N0(i.Volume)} M3");
+            if (i.Bar > r.WeakRating * .8 && !i.Tank) b.Row("ITS WALLS HOLD ONLY", $"{r.WeakRating.ToString("0.0", IC)} BAR", cBad); if (Math.Abs(r.HeatInW) + Math.Abs(r.HeatOutW) > 1) b.Row("HEAT IN / LOST", $"{(r.HeatInW / 1000).ToString("N1", IC)} / {(r.HeatOutW / 1000).ToString("N1", IC)} KW");
             if (fcTyping == r) b.Note("NAME: " + fcName + (Environment.TickCount64 / 400 % 2 == 0 ? "_" : ""), cWarn).Note("ENTER: KEEP IT   ESC: CANCEL");
             else if (r.Leaking && r.HoleCells is { Count: > 0 }) b.Buttons(("SHOW THE LEAK", false, () => FcShowLeak(r)), ("RENAME", false, () => FcType(r, s => FlightData.Rename(r, s))));
             else b.Buttons(("RENAME", false, () => FcType(r, s => FlightData.Rename(r, s))));
         }
+        var tanks = fcRooms.Where(i => i.Tank && !i.Room.Leaking).ToList(); if (tanks.Count > 0) { var t = new FcBox("TANKS IN THE HULL"); res.Add(t); foreach (var i in tanks) if (i.LiquidKg > 0) t.Row(i.Name.ToUpperInvariant(), $"{FcT(i.LiquidKg)}  {FcP(i.LiquidFull)}").Bar(i.LiquidFull, PropCol(DEFS[i.Room.Holds].IdName)); else t.Row(i.Name.ToUpperInvariant(), i.GasKg > 1e-3 ? $"{i.Bar.ToString("0.00", IC)} BAR OF GAS" : "EMPTY"); }
         return res;
     }
     static void FcShowLeak(GasRoom r)
@@ -258,7 +252,7 @@ public static partial class UI
                 foreach (var k in g.Kinds.Take(14)) ib.Rows.Add((1.15, (x, y, w) => FcMachine(k, x, y, w))); continue;
             }
             var b = new FcBox($"NETWORK {++no}"); res.Add(b); double bal = g.ToBatteries - g.FromBatteries, met = g.Net.DemandMet;
-            b.Row("PRODUCED", FcE(g.Made), g.Made > 0 ? cGood : null).Row("USED", FcE(g.Used)).Row("WANTED", $"{FcE(g.Wanted)}").Row("GETS", FcP(met) + " OF WHAT IT WANTS", met > .99 ? cGood : cBad).Row("LOST IN CABLES", FcE(g.Net.Loss));
+            b.Row("PRODUCED", FcE(g.Made), g.Made > 0 ? cGood : null).Row("USED", FcE(g.Used)); if (met < .99) b.Row("GETS ONLY", $"{FcP(met)} OF THE {FcE(g.Wanted)} IT WANTS", cBad); if (g.Net.Loss > Math.Max(1e-9, g.Used * .02)) b.Row("LOST IN CABLES", FcE(g.Net.Loss));
             if (g.Batteries > 0)
                 b.Gap().Row($"{g.Batteries} BATTER{(g.Batteries == 1 ? "Y" : "IES")}", $"{Units.E(g.Stored)} OF {Units.E(g.Capacity)}  {FcP(g.Capacity > 0 ? g.Stored / g.Capacity : 0)}").Bar(g.Capacity > 0 ? g.Stored / g.Capacity : 0, cGood)
                  .Row(bal < -1e-6 ? "EMPTYING" : bal > 1e-6 ? "CHARGING" : "BATTERIES", bal < -1e-6 ? $"{FcE(-bal)}, EMPTY IN {FlightData.Time(g.EmptyIn)}" : bal > 1e-6 ? $"{FcE(bal)}, FULL IN {FlightData.Time(g.FullIn)}" : "RESTING", bal < -1e-6 ? cWarn : bal > 1e-6 ? cGood : cDim);

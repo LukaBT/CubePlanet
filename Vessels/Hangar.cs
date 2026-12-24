@@ -35,7 +35,7 @@ public static class Hangar
         var l = One(SelfTest.BuildCarrier("Carrier"), p); var ship = l[0]; var jet = SelfTest.BuildJetOnWheels("Carrier Jet"); SelfTest.PutPart(jet, 0, -1, 11, GameAssets.BlockReg.Id("tail_hook"), "down"); jet.Sas = true; jet.Ex = ship.Ex; jet.Ey = ship.Ey; jet.Ez = ship.Ez; jet.Pos = ship.ToWorld(new V3(-5.5, 8.03, 80.5)) - jet.DirToWorld(new V3(.5, -2, .5)); Vessels.Add(jet);
         V3 pad = LandingAutopilot.PadOn(ship) ?? new V3(6, 8, 60); l.Add(jet); l.Add(SelfTest.BuildHopper("Lander", ship.ToWorld(pad) + ship.Ey * .02 - ship.DirToWorld(new V3(.5, 0, .5)), ship.Ex, ship.Ey, ship.Ez)); return l;
     }
-    const string Seat = "Right click its seat (or SIT IN IT here)", Rocket = Seat + ". Space lights the engines, Z full throttle, Space again: the next stage. Tab: flight computer, its autopilot flies into an orbit";
+    const string Seat = "Right click its seat (or SIT IN IT here)", Rocket = Seat + ". Space lights the engines, Z full throttle, Space again: the next stage. M: the map, its autopilot flies you into an orbit";
     public static readonly Demo[] All =
     {
         new() { Name = "Car", Home = Home.Land, About = "Four wheels, a battery", Keys = Seat + ". Shift / Ctrl throttle, A/D steer, B brake", Build = p => One(SelfTest.BuildCar("Car"), p) },
@@ -69,7 +69,9 @@ public static class Hangar
     }
 
     /// <summary>Built high over the ground, as it comes: for the catalogue and the tests.</summary>
-    internal static List<Vessel> Raw(Demo d, V3 up, V3 along) { if (d.Orbit != null) return d.Orbit(up, along, 100000); return d.Build(new Pose(up * (World.R + 6000), M.Cross(up, along * -1), up, along * -1, 1000)); }
+    internal static List<Vessel> Raw(Demo d, V3 up, V3 along) { if (d.Orbit != null) return Joined(d.Orbit(up, along, 100000)); return Joined(d.Build(new Pose(up * (World.R + 6000), M.Cross(up, along * -1), up, along * -1, 1000))); }
+    /// <summary>Its pipes and cables joined to their neighbours: what was built in after its hull went up did not know them.</summary>
+    static List<Vessel> Joined(List<Vessel> l) { foreach (var v in l) VesselEditing.Reconnect(v); return l; }
 
     // ---------- into the world
     /// <summary>The last one put into the world: its vessels' ids, what it is.</summary>
@@ -105,7 +107,7 @@ public static class Hangar
         }
         catch (InvalidOperationException e) { return $"{d.Name}: {e.Message}"; }
         finally { PlayerPhysics.P.on = on; }
-        foreach (var v in l) { v.Name = Named(v); v.SleepT = 0; if (d.Home != Home.Space) v.Asleep = false; } last.Clear(); last.AddRange(l.Select(v => v.Id)); LastDemo = d; if (sit) Sit(); return $"{l[0].Name}: {where}. {d.Keys}";
+        Joined(l); foreach (var v in l) { v.Name = Named(v); v.SleepT = 0; if (d.Home != Home.Space) v.Asleep = false; } last.Clear(); last.AddRange(l.Select(v => v.Id)); LastDemo = d; if (sit) Sit(); return $"{l[0].Name}: {where}. {d.Keys}";
     }
     static string Off(Vessel v) { V3 e = Eyes, d = v.BoundsCentre - e, u = M.Nrm(e); d -= u * M.Dot(d, u); V3 n = new V3(0, 1, 0) - u * u.Y, ea = M.Cross(n, u); double a = Math.Atan2(M.Dot(d, ea), M.Dot(d, n)); return $"{d.Len:0} m {new[] { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" }[((int)Math.Round(a / (Math.PI / 4)) + 8) % 8]} of you"; }
     /// <summary>Its name, with a number when another vessel has it.</summary>

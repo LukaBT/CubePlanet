@@ -52037,6 +52037,68 @@
           }
         }
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "fuelling_arm",
+      "id": 525,
+      "name": "Fuelling Arm",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "fuel"
+      ],
+      "textures": {
+        "side": "pump_side",
+        "top": "machine_intake",
+        "bottom": "machine_top",
+        "north": "pump_front"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            90,
+            110,
+            140
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "fuelling_arm",
+              "count": 1
+            }
+          ],
+          "mass": 600,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "behavior": "fuelling_arm"
+        },
+        "instance_state": {
+          "off": {
+            "type": "number",
+            "default": 0
+          },
+          "flow": {
+            "type": "number",
+            "default": 0
+          },
+          "moved": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
     }
   ]
 }

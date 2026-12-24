@@ -19,7 +19,7 @@ public static partial class UI
     static bool BurnsFree(Vessel v) => !EngineGroups.Auto(v) || OrbitAutopilot.Flies(v) && OrbitAutopilot.Phase != OrbitAutopilot.Burning;
     static double Push(BurnPlan.Burn b, int kind) => kind switch { 1 => b.Along, 2 => -b.Along, 3 => b.Normal, 4 => -b.Normal, 5 => b.Out, _ => -b.Out };
     static void Push(Vessel v, BurnPlan.Burn b, int kind, double by) { double s = kind % 2 == 1 ? by : -by; if (kind <= 2) b.Along += s; else if (kind <= 4) b.Normal += s; else b.Out += s; BurnPlan.Changed(v, b); }
-    static void BurnPick(BurnPlan.Burn b) { bSel = b; fcScroll = 0; sfOpen = false; fcTyping = null; }
+    static void BurnPick(BurnPlan.Burn b) { bSel = b; mPage = MsBurns; mAbout = false; fcScroll = 0; sfOpen = false; fcTyping = null; }
 
     /// <summary>The mouse on the burns, before the map takes it. True: it is theirs.</summary>
     static bool BurnMouse(bool over, double dt)
@@ -48,22 +48,12 @@ public static partial class UI
     {
         if (mHere is not { } b) return false; V3 eye = mMid + mToCam * mDist, d = p - eye, m = b.At - eye; double l = d.Len, along = M.Dot(m, d) / Math.Max(1e-9, l); return along > 0 && along < l && (m - d * (along / l)).Len < b.RadiusKm;
     }
-    static void MapPathOver(IEnumerable<V3> ps, double w, Col c, double a) { double px = 0, py = 0; bool had = false; foreach (V3 p in ps) { bool ok = MapAt(p, out double x, out double y, out _) && Math.Abs(x) < 1e7 && Math.Abs(y) < 1e7 && !MapBehind(p); if (ok && had) GLine(px, py, x, y, w, c, a); had = ok; px = x; py = y; } }
+    static void MapPathOver(IEnumerable<V3> ps, double w, Col c, double a, bool dash = false) { double px = 0, py = 0; bool had = false; int no = 0; foreach (V3 p in ps) { bool ok = MapAt(p, out double x, out double y, out _) && Math.Abs(x) < 1e7 && Math.Abs(y) < 1e7 && !MapBehind(p); if (ok && had && !(dash && no++ / 2 % 2 == 1)) GLine(px, py, x, y, w, c, a); had = ok; px = x; py = y; } }
 
     /// <summary>A click on the way: a burn there. (Benches: from the ship so many seconds on.)</summary>
     static BurnPlan.Burn BurnAt(Vessel v, double t) { var b = BurnPlan.Add(v, t); if (b == null) Note($"{BurnPlan.Most} burns are the most", 3); else { BurnPick(b); Note("Pull its grips to add speed", 4); } return b; }
-    /// <summary>The button over the map: to the burns there are, or a first one; the view goes to the ship.</summary>
-    static void BurnButton()
-    {
-        if (mStar != mHome) GoStar(mHome); var v = BurnShip; if (v == null) { Note("The ship has to fly for that", 3); return; } if (!BurnsFree(v)) { Note(OrbitAutopilot.Flies(v) ? "It burns: wait till this burn is done, or stop it (G)" : "An autopilot is flying: switch it off first", 4); return; }
-        var h = HereBody(); mPick = h; mPickStar = h == null ? mHome : long.MinValue; GoBody(h, h != null); var (r, w) = BurnPlan.Now(v); var s = Kepler.Shape(r, w, PlanetBody.Mu); double k = World.Planet.Scale / 1000; mWantDist = Math.Max((h?.RadiusKm ?? 0) * 3.4, (s.e < 1 && s.apo < Travel.Reach(World.Planet) ? s.apo : r.Len * 1.5) * k * 3.4);
-        if (v.Burns is { Count: > 0 } bs) { BurnPick(bs[0]); return; } var el = OrbitPlan.Of(r, w); BurnAt(v, el.Ecc is > .003 and < 1 ? BurnApsis(el, false, 60) : Math.Max(300, OrbitAutopilot.Lead(v) * 2));
-    }
-    /// <summary>On the flight computer's orbit page: the burns planned, and the way to the map.</summary>
-    static void FcBurns(Vessel v, List<FcBox> res)
-    {
-        if (!BurnPlan.Can(v) || !BurnsFree(v)) return; var b = new FcBox("YOUR OWN BURNS"); res.Add(b); int n = 0; if (v.Burns != null) foreach (var q in v.Burns) b.Row($"BURN {++n}, IN {FlightData.Time(Math.Max(0, q.In))}", $"{q.Dv.ToString("0.0", IC)} M/S"); b.Buttons((n > 0 ? "SHOW THEM ON THE MAP" : "PLAN ONE ON THE MAP", false, () => { CloseFlightComputer(); ToggleMap(); BurnButton(); }));
-    }
+    /// <summary>A first burn put on the way: at its highest point, or a while ahead where it is round.</summary>
+    static void BurnFirst() { if (BurnShip is not { } v) { Note("The ship has to fly for that", 3); return; } if (!BurnsFree(v)) { Note("An autopilot is flying: stop it first", 4); return; } var (r, w) = BurnPlan.Now(v); var el = OrbitPlan.Of(r, w); BurnAt(v, el.Ecc is > .003 and < 1 ? BurnApsis(el, false, 60) : Math.Max(300, OrbitAutopilot.Lead(v) * 2)); }
     /// <summary>Seconds till an orbit's lowest or highest point, at least so many.</summary>
     static double BurnApsis(OrbitPlan.Elements o, bool low, double least) { double e = o.Ecc, E = 2 * Math.Atan2(Math.Sqrt(1 - e) * Math.Sin(o.Anomaly / 2), Math.Sqrt(1 + e) * Math.Cos(o.Anomaly / 2)), t = -(E - e * Math.Sin(E)) / (2 * Math.PI) * o.Period + (low ? 0 : o.Period / 2); while (t < least) t += o.Period; while (t - o.Period >= least) t -= o.Period; return t; }
 
@@ -98,7 +88,7 @@ public static partial class UI
             }
         }
         // a place to plan one: under the mouse, on the way still flown (the last piece: once round)
-        if (!free || bDrag >= 0 || mDown && mMoved || mx > W - Math.Min(W * .36, 47 * GW * fs) || bGrips.Any(g => Math.Abs(g.x - mx) + Math.Abs(g.y - my) < 11 * fs)) return; for (int i = bWay.Count - 1; i >= 0; i--) if (BurnNear(bWay[i].l, 7 * fs, bWay[i].until, out var h) && h.t > (i > 0 ? bWay[i - 1].until : 0) + 5) { bHover = h; break; }
+        if (!free || mAbout || sfOpen || mPage is not (MsMenu or MsBurns) || bDrag >= 0 || mDown && mMoved || mx > W - Math.Min(W * .36, 47 * GW * fs) || bGrips.Any(g => Math.Abs(g.x - mx) + Math.Abs(g.y - my) < 11 * fs)) return; for (int i = bWay.Count - 1; i >= 0; i--) if (BurnNear(bWay[i].l, 7 * fs, bWay[i].until, out var h) && h.t > (i > 0 ? bWay[i - 1].until : 0) + 5) { bHover = h; break; }
         if (bHover is { } hv) { MapDisc(hv.x, hv.y, 3 * fs, cWhite.R, cWhite.G, cWhite.B, .9f); BurnText($"CLICK: PLAN A BURN HERE, IN {FlightData.Time(hv.t)}, {HudKm(hv.up)} UP", hv.x + 3 * fs, hv.y - 11 * fs, cWhite); }
     }
     /// <summary>A name beside a place; left of it where the panel begins.</summary>
@@ -122,13 +112,13 @@ public static partial class UI
     static List<FcBox> BurnBoxes(Vessel v)
     {
         var res = new List<FcBox>(); var bs = v.Burns; int i = bs.IndexOf(bSel); var legs = BurnPlan.Legs(v); var l = legs[i]; var b = bSel; bool free = BurnsFree(v), flies = OrbitAutopilot.Flies(v); long now = Environment.TickCount64; if (now >= bHaveAt || bHaveFor != v) { bHaveAt = now + 1000; bHaveFor = v; bHave = FlightData.Make(v, (Pilot.PX, Pilot.PY, Pilot.PZ), true).Dv; }
-        var a = new FcBox(bs.Count > 1 ? $"PLANNED BURN {i + 1} OF {bs.Count}" : "PLANNED BURN"); res.Add(a); double len = BurnPlan.Length(v, b), all = bs.Sum(q => q.Dv); double start = BurnPlan.Start(v, b);
+        var a = MsTitle(res, bs.Count > 1 ? $"YOUR BURN {i + 1} OF {bs.Count}" : "YOUR BURN"); double len = BurnPlan.Length(v, b), all = bs.Sum(q => q.Dv); double start = BurnPlan.Start(v, b);
         a.Row(b.Goal != null ? "IT BURNS, STILL" : "ENGINES ON IN", b.Goal != null ? $"{BurnPlan.Left(v).Len.ToString("0.0", IC)} M/S" : FlightData.Time(Math.Max(0, start)), cBurn).Row("SPEED IT ADDS", $"{b.Dv.ToString("N1", IC)} M/S").Row("BURNS FOR", len > 0 ? FlightData.Time(len) : b.Dv < .05 ? "-" : "NO ENGINE LIT").Row(bs.Count > 1 ? "ALL BURNS / THE SHIP HAS" : "THE SHIP HAS", (bs.Count > 1 ? $"{N0(all)} / " : "") + $"{N0(bHave)} M/S", all > bHave ? cBad : null); if (bs.Count > 1) a.Buttons(bs.Select((q, k) => ($"BURN {k + 1}", false, (Action)(() => BurnPick(q)))).ToArray());
         if (free)
         {
             void Set(Action f) { f(); BurnPlan.Changed(v, b); } a.Gap(); BurnSteps(a, v, "PRO/RETRO", "PRO", b.Along, n => Set(() => b.Along = n)); BurnSteps(a, v, "NORMAL/ANTI", "NORMAL", b.Normal, n => Set(() => b.Normal = n)); BurnSteps(a, v, "OUT/IN", "OUT", b.Out, n => Set(() => b.Out = n));
             a.Buttons(("MAKE IT ROUND HERE", false, () => Set(() => BurnPlan.Set(b, l, OrbitPlan.Level(l.R, l.Before, l.R.Len)))), ("NO SPEED", false, () => Set(() => b.Along = b.Normal = b.Out = 0)));
-            var ends = new List<(string, bool, Action)> { ("DELETE IT", false, () => { BurnPlan.Remove(v, b); bSel = v.Burns?.FirstOrDefault(); }) }; if (bs.Count > 1) ends.Add(("DELETE ALL", true, () => { BurnPlan.Clear(v); bSel = null; })); ends.Add(("ABOUT " + (mPick?.Label ?? StarName(mStar)), false, () => { bSel = null; fcTyping = null; fcScroll = 0; })); a.Buttons(ends.ToArray());
+            var ends = new List<(string, bool, Action)> { ("DELETE IT", false, () => { BurnPlan.Remove(v, b); bSel = v.Burns?.FirstOrDefault(); }) }; if (bs.Count > 1) ends.Add(("DELETE ALL", true, () => { BurnPlan.Clear(v); bSel = null; })); a.Buttons(ends.ToArray());
             var w = new FcBox($"WHEN ({HudKm(l.R.Len - R)} UP)"); res.Add(w); var (r0, v0, t0) = BurnPlan.Before(v, i); var el = OrbitPlan.Of(r0, v0); double soon = Math.Max(20, Math.Min(OrbitAutopilot.Lead(v), 120)); void To(double t) => Set(() => b.In = Math.Max(t0 + 1, t)); double least = Math.Max(i == 0 ? soon : 5, 1);
             BurnSteps(w, v, "IN SECONDS", "IN", b.In, n => To(n));
             if (el.Ecc < 1 && double.IsFinite(el.Period))
@@ -139,11 +129,11 @@ public static partial class UI
         }
         var o = new FcBox(i + 1 < legs.Count ? $"THE ORBIT AFTER BURN {i + 1}" : "THE ORBIT AFTER IT"); res.Add(o); var af = OrbitPlan.Of(l.R, l.After); bool low = af.PeriAlt < LaunchAutopilot.AirTop; o.Row("LOWEST", HudKm(af.PeriAlt), low ? cBad : null); if (low) o.Note(af.PeriAlt < 0 || LaunchAutopilot.AirTop <= 0 ? "IT COMES DOWN ON THE GROUND" : "IT GOES THROUGH THE AIR", cBad); if (af.Ecc < 1) o.Row("HIGHEST", HudKm(af.ApoAlt)).Row("ONCE ROUND", FlightData.Time(af.Period)); else o.Note($"IT LEAVES {World.Planet.Name.ToUpperInvariant()}", cWarn); if (i == legs.Count - 1 && bOut is { } ou) { o.Row("OUT OF ITS PULL IN", FlightData.Time(ou.t), cWarn); if (ou.round != null) { string rn = ou.round.ToUpperInvariant(); o.Row($"THEN ROUND {rn}, LOWEST", HudKm(ou.low), ou.low < 0 ? cBad : null).Row("   HIGHEST", double.IsFinite(ou.high) ? HudKm(ou.high) : "NONE: AWAY"); } } o.Row("TILT", $"{(af.Inc * 180 / Math.PI).ToString("0.00", IC)}\u00B0");
         if (bPass.Count > 0) { var p = new FcBox(legs.Count > 1 ? "WHAT THE LAST WAY PASSES" : "WHAT IT PASSES"); res.Add(p); foreach (var q in bPass) { string nm = q.Name.ToUpperInvariant(); if (q.Enters) { p.Row($"REACHES {nm} IN", FlightData.Time(q.EnterIn), cGood); if (q.Over < 0) p.Note($"IT HITS {nm}", cBad); else p.Row("PASSES OVER ITS GROUND AT", HudKm(q.Over)); } else p.Row($"NEAREST TO {nm}", HudKm(q.Far), q.Ship ? cTarget : null).Row("   IN", FlightData.Time(q.In)); if (q.Ship) p.Row("   MOVING PAST IT AT", $"{q.Speed.ToString("0.0", IC)} M/S"); else if (!q.Enters) p.Row("   ITS PULL REACHES", HudKm(q.Reach)); } }
-        var f = new FcBox("FLY IT"); res.Insert(1, f); if (flies) { FcWrap(f, OrbitAutopilot.State, cWhite); f.Buttons(("STOP THE AUTOPILOT", true, () => { OrbitAutopilot.Abort(); Note("Autopilot off", 3); })); }
+        var f = new FcBox("FLY IT"); res.Insert(1, f); if (flies) { FcWrap(f, OrbitAutopilot.State, cWhite); f.Go("STOP THE AUTOPILOT", () => { OrbitAutopilot.Abort(); Note("Autopilot off", 3); }, true, cBad); }
         else if (EngineGroups.Auto(v)) FcWrap(f, "An autopilot is flying its own way", cWarn);
         else
         {
-            string no = BurnPlan.No(v); if (no == null && all > bHave) no = $"it has {N0(all - bHave)} m/s too little"; if (all < .05) { FcWrap(f, "Pull a grip of the burn, or give it speed above", cWarn); return res; } if (no != null) FcWrap(f, "The autopilot can't: " + no, cWarn); else f.Buttons(("AUTOPILOT", false, () => { double at = bs[0].In; if (OrbitAutopilot.StartOwn(v, out string why)) Note(v.Burns is { Count: > 0 } fb && fb[0].In > at + 60 ? "The burn is too near to turn to it in time: the autopilot flies it the next time round" : "The autopilot flies the planned burns", 5); else Note("Autopilot: " + why, 5); }), (BurnPlan.Warp ? "STOP THE WARP" : "WARP TO IT", false, () => { BurnPlan.Warp = !BurnPlan.Warp; if (!BurnPlan.Warp) TimeWarp.Reset(); else { b.Told = false; if (start < OrbitAutopilot.Lead(v) + 15) { BurnPlan.Warp = false; Note("It is near already", 3); } } })); f.Note("OR BY HAND: PRESS BURN BESIDE THE BALL");
+            string no = BurnPlan.No(v); if (no == null && all > bHave) no = $"it has {N0(all - bHave)} m/s too little"; if (all < .05) { FcWrap(f, "Pull a grip of the burn, or give it speed above", cWarn); return res; } if (no != null) FcWrap(f, "The autopilot can't: " + no, cWarn); else f.Go("LET THE AUTOPILOT FLY IT", () => { double at = bs[0].In; if (OrbitAutopilot.StartOwn(v, out string why)) Note(v.Burns is { Count: > 0 } fb && fb[0].In > at + 60 ? "The burn is too near to turn to it in time: the autopilot flies it the next time round" : "The autopilot flies the planned burns", 5); else Note("Autopilot: " + why, 5); }).Buttons((BurnPlan.Warp ? "STOP THE WARP" : "WARP TO IT", false, () => { BurnPlan.Warp = !BurnPlan.Warp; if (!BurnPlan.Warp) TimeWarp.Reset(); else { b.Told = false; if (start < OrbitAutopilot.Lead(v) + 15) { BurnPlan.Warp = false; Note("It is near already", 3); } } })); f.Note("OR BY HAND: PRESS BURN BESIDE THE BALL");
         }
         return res;
     }

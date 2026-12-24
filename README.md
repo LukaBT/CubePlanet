@@ -1689,6 +1689,7 @@ and each chunk is claimed through `Chunk.gst` (generation) / `Chunk.mst` (meshin
 * **Top right** (`UI/Gauges.cs`): dials for the air's pressure (green: good to breathe, yellow: thin, red: none), the temperature and the radiation, with the good part of each marked; under them what the air is made of
   as a bar with its shares (with a pointer on the screen, E or Esc open: the mouse over it shows all of it with its mass), the room one is in (sealed, or where it leaks), what is wrong with the air, what heat is felt.
 * **Bottom** in a seat or flying free in space (`UI/FlightHud.cs`, VESSELS.md section 75): the ball with the ways to fly, the ship on its left, its orbit or the landing on its right.
-* **Map (M)** in a seat: a click on the ship's orbit plans a burn there (`UI/MapBurns.cs`, VESSELS.md section 77): pull its grips to add speed, see the new orbit at once, fly it by hand or let the autopilot.
+* **Two screens for a ship** (VESSELS.md section 79). **M, the map: where to, and how.** Its panel has two pages, MISSION (another world, dock, land, another orbit, one's own burns: a target, a yes or no, one button)
+  and ABOUT (the world picked). **Tab, the ship: is it all right?** Its stages and tanks, engines, cabin, power.
 * **E, VESSELS**: ready-made vessels with pictures (`UI/VesselsTab.cs`, VESSELS.md section 78): a click builds one into the world, SIT IN IT goes to its seat, TAKE IT AWAY takes it out again.
 * **Top left**: only what has no gauge: mode, height, FPS, the block looked at, wings, rotors, parachutes and the like. **F3** adds the technical numbers (chunks, LOD, face, band, block).

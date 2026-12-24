@@ -39,6 +39,7 @@ public abstract class BlockBehavior
         ["ring_bearing"] = () => new RingBearingBehavior(),
         ["tank_port"] = () => new TankPortBehavior(),
         ["propellant_pump"] = () => new PropellantPumpBehavior(),
+        ["fuelling_arm"] = () => new FuellingArmBehavior(),
         ["landing_leg"] = () => new LandingLegBehavior(),
         ["parachute"] = () => new ParachuteBehavior(),
         ["heat_shield"] = () => new HeatShieldBehavior(),
