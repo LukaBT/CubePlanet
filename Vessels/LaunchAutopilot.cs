@@ -317,7 +317,7 @@ public static class LaunchAutopilot
     }
 
     // ---------- steering ----------
-    static double GimbalTorque(Vessel v, VesselPhysics.Info inf)
+    internal static double GimbalTorque(Vessel v, VesselPhysics.Info inf)
     {
         double bar = Atmosphere.Outside(v.ToWorld(v.CoM).Len).Bar, s = 0;
         foreach (var e in inf.Engines) if (!e.D.Rcs && e.Fire > 0) s += e.D.Thrust(bar) * e.Fire * Math.Sin(e.D.Gimbal * Math.PI / 180) * (e.At - v.CoM).Len;

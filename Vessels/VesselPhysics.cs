@@ -447,7 +447,7 @@ public static class VesselPhysics
     {
         if (Vessels.All.Count == 0 || dt <= 0) { Sky.Coast(Math.Max(0, dt)); return; }
         if (dt > LongestTick) { LongTick(dt); return; }
-        double most = Math.Min(LongestTick, Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt), Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, CapsuleReturn.MaxDt))))); // the autopilots steer in short steps (time warp would give them one long one a frame)
+        double most = Math.Min(LongestTick, Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt), Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, Math.Min(CapsuleReturn.MaxDt, Pointing.MaxDt)))))); // the autopilots steer in short steps (time warp would give them one long one a frame)
         if (dt > most * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / most), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
         VesselContacts.Find(dt); // vessels near each other step together, a step at a time (each would take all its steps before the next moved)
         if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
@@ -459,7 +459,7 @@ public static class VesselPhysics
     {
         for (int i = 0; i < 400 && dt > 1e-9; i++)
         {
-            double most = Math.Min(Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt)), Math.Min(Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, CapsuleReturn.MaxDt)), Travel.MaxDt));
+            double most = Math.Min(Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt)), Math.Min(Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, Math.Min(CapsuleReturn.MaxDt, Pointing.MaxDt))), Travel.MaxDt));
             if (most > LongestTick) { VesselContacts.Find(Math.Min(dt, most)); if (VesselContacts.Any || Vessels.All.Any(v => v.Count > 0 && !v.Asleep && !(CanCoast(v) && Clear(v)))) most = LongestTick; } // (one that may meet another, turns, or comes down into the air or onto the ground: stepped)
             double t = dt / Math.Ceiling(dt / Math.Min(dt, most)); TickOnce(t); dt -= t; if (Travel.Due) return;
         }
@@ -498,7 +498,7 @@ public static class VesselPhysics
     {
         if (!Turning.On) Sky.Coast(dt); // (over the air the moons go on with the ships)
         bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-        long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); MoonPilot.Step(dt); TripPilot.Step(dt); AirlessPilot.Step(dt); CapsuleReturn.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); VesselDocking.AssistStep(dt);
+        long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); MoonPilot.Step(dt); TripPilot.Step(dt); AirlessPilot.Step(dt); CapsuleReturn.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); Pointing.Step(dt); VesselDocking.AssistStep(dt);
         if (Turning.On) Sky.Coast(dt); // (the ground turns on under the ships while they take this tick: the autopilots have seen it as it was before)
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
@@ -521,7 +521,7 @@ public static class VesselPhysics
             for (int i = 0; i < n && !v.Asleep && Vessels.All.Contains(v); i++) StepOnce(v, h);
             if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}{n} steps {Ms(tp):0.0} ms");
         }
-        VesselContacts.FireStruck(); tp = T(); VesselDocking.Tick(dt); if (prof) Console.WriteLine($"  TICKPROF docking.tick {Ms(tp):0.0} ms");
+        Pointing.After(); VesselContacts.FireStruck(); tp = T(); VesselDocking.Tick(dt); if (prof) Console.WriteLine($"  TICKPROF docking.tick {Ms(tp):0.0} ms");
     }
 
     /// <summary>Does it want to move (an engine burning, its RCS, a propeller, rotor or wheel motor with the throttle open): it wakes.</summary>

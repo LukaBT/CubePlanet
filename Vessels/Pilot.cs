@@ -15,6 +15,8 @@ public static class Pilot
     /// <summary>The seat faces where it goes (a helm: boats, planes, cars), not up (a rocket's pod).</summary>
     public static bool Helm => V != null && DEFS[V.Get(PX, PY, PZ)]?.Vessel is { NoseForward: true };
     static double zeroHold;
+    /// <summary>A steering key is held: it goes before a direction the ship is held to.</summary>
+    public static bool Steering { get; internal set; }
 
     public static void Sit(Vessel v, int x, int y, int z)
     {
@@ -22,7 +24,7 @@ public static class Pilot
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
         if (Helm && v.Sas && Rotors.Lifts(v)) { UI.Note("At the helm, on rotors. Shift / Ctrl up and down (let go: it holds its height), W/S ahead and back (let go: it stops), A/D turn, Q/E sideways, X rotors off, T flies it by hand, C camera, F leave", 8); return; }
         if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (rotors: how hard they lift; past zero: astern, with propellers or driven wheels), X stop, A/D steer, B brake, W/S pitch, Q/E roll, T SAS, C camera, F leave", 8); return; }
-        UI.Note("Seated. Tab flight computer, 1-9 engine groups, W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
+        UI.Note("Seated. Tab flight computer, 1-9 engine groups, W/S A/D Q/E steer, Shift/Ctrl throttle, Z full, X cut, Space stage, Alt the mouse pointer (buttons beside the ball), T SAS, H/N J/L I/K RCS, Y dock, U undock, G autopilot to the station, P land on the pad, C camera, F leave", 8);
     }
 
     /// <summary>Out of the seat: the player stands beside the pod, aboard the vessel (Riding: floating in orbit, standing on a pad), in
@@ -31,7 +33,7 @@ public static class Pilot
     /// vessel moves there.</summary>
     public static void Leave()
     {
-        var v = V; V = null; if (v == null) return;
+        var v = V; V = null; UI.Pointer = false; if (v == null) return;
         v.Pitch = v.Yaw = v.Roll = v.Brake = v.RotorClimb = 0; v.RcsTurn = new V3(); v.SetRider(0, 0, 0, 0);
         if (!P.on) return;
         V3 c = v.ToWorld(PX + .5, PY + .5, PZ + .5), up = M.Nrm(c);
@@ -63,7 +65,7 @@ public static class Pilot
     /// <summary>Held keys each frame: steering and throttle (menu: nothing held).</summary>
     public static void Controls(KeyboardState kb, double dt, bool menu)
     {
-        if (!Seated) return;
+        Steering = false; if (!Seated) return;
         if (menu && !PlayScript.Active) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
         bool Down(Keys k) => PlayScript.Active ? PlayScript.Down(k) : kb.IsKeyDown(k); double K(Keys a, Keys b) => (Down(a) ? 1 : 0) - (Down(b) ? 1 : 0); // (benches: the keys CP_PLAY holds)
         if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
@@ -71,7 +73,7 @@ public static class Pilot
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
         // (at a helm: A / D turn about its up, Q / E roll about its front)
         var (px, py, pz) = PodFrame(); V3 u = Helm ? px * K(Keys.S, Keys.W) + py * K(Keys.A, Keys.D) + pz * K(Keys.Q, Keys.E) : px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
-        V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; V.RcsTurn = u; // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
+        Steering = u.Len2 > 0; if (V.HoldTo != 0 && !Steering) u = new V3(V.Pitch, V.Roll, V.Yaw); /* (held to a direction: Pointing turns it) */ V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; if (V.HoldTo == 0 || Steering) V.RcsTurn = u; // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
         if (VesselDocking.Assist != V) V.Trans = px * K(Keys.L, Keys.J) + py * K(Keys.H, Keys.N) + pz * K(Keys.K, Keys.I);
         // the throttle: 0..1, or -1..1 with propellers or driven wheels (astern); crossing zero it stops there until the key is let go and pressed again
         V.Brake = Down(Keys.B) ? 1 : 0; // (the wheels' brakes, held)
@@ -132,6 +134,7 @@ public static class Pilot
     /// <summary>T: SAS holding the attitude -> holding the spin there is now -> off -> holding the attitude.</summary>
     public static string CycleSas(Vessel v)
     {
+        if (v.HoldTo != 0) { Pointing.Stop(v); return "SAS holds the attitude it has"; }
         if (v.Sas && !v.HoldSpin)
         {
             v.HoldSpin = true; v.SpinL = VesselPhysics.SpinNow(v);
@@ -162,7 +165,7 @@ public static class Pilot
     }
 
     /// <summary>Before the camera update: the camera behind the vessel (chase) or in the pod; the player's body goes with the seat.</summary>
-    public static void Follow()
+    public static void Follow(double dt = 0)
     {
         if (V != null && !Seated) { Leave(); return; }
         if (!Seated) return;
@@ -171,8 +174,15 @@ public static class Pilot
         if (Chase && V.Hydro is { InLiquid: true } hy && cam.Len < hy.LevelR + 2) cam = cam * ((hy.LevelR + 2) / cam.Len); // (afloat: the camera stays over the water)
         C.x = cam.X; C.y = cam.Y; C.z = cam.Z;
         P.gv = V.DirToWorld(PodFrame().y); // the view levels to the pod's up
-        if (Chase && Helm) P.gv = M.Nrm(seat); // (at a helm the chase camera keeps the horizon level: the boat heels in a turn, the view doesn't)
-        P.p = seat - P.gv * .5; P.vh = new V3(); P.vu = 0;
+        if (Chase && (Helm || Settings.SET.camship < .5)) P.gv = Level(M.Nrm(V.ToWorld(V.CoM)), dt); else upFor = null; // (from outside the planet stays down: the ship turns, the view doesn't. Or, by choice, it turns with the ship)
+        P.p = seat - V.DirToWorld(PodFrame().y) * .5; P.vh = new V3(); P.vu = 0;
+    }
+    static V3 viewUp; static Vessel upFor;
+    /// <summary>Which way is up for the camera outside: away from the planet. In fast time warp it stays as it is (an orbit in a second or two would whirl it round), and comes back softly.</summary>
+    static V3 Level(V3 up, double dt)
+    {
+        if (upFor != V || dt <= 0) { upFor = V; return viewUp = up; } if (TimeWarp.Level > 0 && TimeWarp.Actual > 25) return viewUp; double a = Math.Acos(Math.Clamp(M.Dot(viewUp, up), -1, 1)); if (a < .02) return viewUp = up;
+        V3 ax = M.Cross(viewUp, up); if (ax.Len < 1e-6) ax = M.Cross(viewUp, Math.Abs(viewUp.X) < .9 ? new V3(1, 0, 0) : new V3(0, 1, 0)); return viewUp = M.Nrm(M.Rot(viewUp, M.Nrm(ax), a * Math.Min(1, dt * 4)));
     }
 
     /// <summary>"  PROPELLERS 2: 31.4 KN" (their thrust, powered) on a vessel with propellers.</summary>

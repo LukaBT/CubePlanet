@@ -3016,3 +3016,19 @@ While an autopilot flies, the page shows only that. The overview no longer repea
 **The map** opens as it was left: the body picked, what is in the middle, how near (`MapAsLeft`; per save). What it knows of a body is in pages: FACTS, ORBIT, GROUND, MADE OF, MOONS (`UI/MapInfo.cs`), each number once.
 
 Tests: MoonTripTest (clicks, burn list, the braking's direction), SphereTest (the map). `CP_PLAY` has `eva=m` (floating beside the ship).
+
+## 76. Held to a direction, the target, the camera (2026-12-24)
+
+**Buttons beside the ball** (`UI/FlightButtons.cs`; in a rocket's seat, not at a helm). Alt brings the mouse pointer out (Alt again: back to looking round; with it out the right button held looks round, the flight keys go on
+working). PRO, RETRO, NORMAL, ANTI, OUT, IN, TARGET, AWAY, PORT: the ship turns its nose there and holds it (`Vessels/Pointing.cs`); the same button again, HOLD or T: it holds the attitude it has. A steering key goes first,
+let go the ship turns back. An autopilot that starts ends it. Its wheels turn it, with the direction's own turning added (else it hangs behind on its orbit), the gimbals while the engines burn, and its thrusters where the
+wheels alone would take more than 40 s to turn it round. In time warp it is turned on with its orbit without the wheels (`Pointing.After`), so that it can still coast in long ticks.
+
+**The target**: with the pointer out the other ships are marked on the screen, nearer than 1.5 km their free ports too: a click makes one the target. NEAREST takes the nearest port that fits, CLEAR lets go. It has brackets
+and its distance on the screen and marks on the ball. PORT turns the ship so that its own port faces the target's: then only the sideways way is left to do. Both over the air, nearer than 5 km and slower than 150 m/s against
+it, PRO and RETRO are the ways against the target (the speed over the ball says TARGET; a click on it changes that): burn along RETRO to stop beside it. The panel on the right then shows the distance, how fast it comes nearer
+and slides past, how far off the port's axis and how crooked the ship is, and a disc with the port as seen from one's own: bring the square into the middle; PUSH says with which thruster keys.
+
+**The camera outside** keeps the planet down, however the ship turns (it used to turn with the ship). CAM DOWN / CAM SHIP beside the ball, or the settings, change that. From inside the pod it goes with the ship as before.
+
+Test: PointingTest (all nine directions reached within seconds and kept, half an orbit in time warp, steered by hand, the target gone, the camera). Not in it: a target saved with the world; directions for planes and boats.

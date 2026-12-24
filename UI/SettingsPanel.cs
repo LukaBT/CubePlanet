@@ -55,6 +55,7 @@ public static partial class UI
         Head("SETTINGS  (ESC: CLOSE)");
         Check("VSync ON/OFF  (F10)", ref SET.vsync);
         Slider("Render distance", ref SET.rd, 2, 12, 1); Slider("LOD detail", ref SET.lod, .3, 3, .1); Check("Distant terrain (LOD)", ref SET.lodOn); Check("Fine distant terrain near the ground (about 9 % slower)", ref SET.lodnear);
+        Check("Camera outside turns with the ship (off: the planet stays down)", ref SET.camship);
         Slider("Field of view", ref SET.fov, 50, 110, 1); Slider("Mouse sensitivity", ref SET.sens, .2, 3, .1); Slider("Fly speed", ref SET.fly, 5, 300, 5);
         Slider("Clouds", ref SET.clouds, 0, 3, 1, v => new[] { "off", "low", "high", "ultra" }[(int)v]); Slider("Fog", ref SET.fog, 0, 2, .1);
         double hour = Sky.LocalHour(); if (Slider("Time of day", ref hour, 0, 23.99, .25, v => $"{(int)v:00}:{(int)((v % 1) * 60):00}")) Sky.SetHour(hour);

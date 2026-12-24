@@ -42,25 +42,25 @@ public static partial class UI
     {
         if (Flown() is not { } q || World.Void && World.Moon == null && PlanetBody.Mu <= 0) return 0; HudMeasure(q); double u = U, rad = (q.v == null ? 34 : 42) * u, cx = W / 2.0, foot = q.v == null ? 58 * S : 8 * u, cy = H - foot - rad - 17 * u; if (H < 300 || W < 480) return 0;
         bool ball = q.v == null || !Pilot.Helm || VesselPhysics.Get(q.v) is var inf && (inf.Rotors.Count > 0 || inf.Main.Count > 0 || inf.Props.Count > 0 && inf.Fins.Any(f => f.D.Deflect <= 0) && q.v.Hydro is not { InLiquid: true });
-        V3 up = M.Nrm(q.at), shown = Turning.Shown(q.at, q.vel); bool stars = shown.X != q.vel.X || shown.Y != q.vel.Y || shown.Z != q.vel.Z || q.at.Len - R > LaunchAutopilot.AirTop; double speed = shown.Len;
+        V3 up = M.Nrm(q.at), shown = Turning.Shown(q.at, q.vel); bool stars = shown.X != q.vel.X || shown.Y != q.vel.Y || shown.Z != q.vel.Z || q.at.Len - R > LaunchAutopilot.AirTop; V3 orbitWay = shown, way = shown; bool byTarget = q.v != null && Pointing.ByTarget(q.v); if (byTarget) way = Pointing.SpeedTo(q.v); double speed = way.Len;
         double rim0 = rad + 9 * u, rim1 = rad + 13 * u; Disc(cx, cy, rim1 + 2 * u, new(.02f, .035f, .055f), .5);
-        if (ball) DrawBall(q, up, shown, cx, cy, rad); else { Disc(cx, cy, rad, new(.05f, .08f, .11f), .9); Arc(cx, cy, rad - .8 * u, rad, 0, 360, cDim, .6); Say(speed < 100 ? speed.ToString("0.0", IC) : N0(speed), cx, cy - 8 * S, cWhite, 2 * S, 0); Say("M/S", cx, cy + 10 * S, cDim, Ts, 0); Say($"{speed * 3.6:0} KM/H", cx, cy + 10 * S + 10 * Ts, cDim, Ts, 0); }
+        if (ball) DrawBall(q, up, way, orbitWay, cx, cy, rad); else { Disc(cx, cy, rad, new(.05f, .08f, .11f), .9); Arc(cx, cy, rad - .8 * u, rad, 0, 360, cDim, .6); Say(speed < 100 ? speed.ToString("0.0", IC) : N0(speed), cx, cy - 8 * S, cWhite, 2 * S, 0); Say("M/S", cx, cy + 10 * S, cDim, Ts, 0); Say($"{speed * 3.6:0} KM/H", cx, cy + 10 * S + 10 * Ts, cDim, Ts, 0); }
         if (q.v is { } v)
         {   // round the ball: the throttle on the left, the propellant of the stage on the right
             Arc(cx, cy, rim0, rim1, 215, 325, cWhite, .14); double th = Math.Abs(v.Throttle); if (th > .001) Arc(cx, cy, rim0, rim1, 215, 215 + 110 * Math.Min(1, th), v.Throttle < 0 ? cBlue : new(1, .62f, .25f), .95);
             if (hudStage is { prop: > 0 } st) { Arc(cx, cy, rim0, rim1, 35, 145, cWhite, .14); Arc(cx, cy, rim0, rim1, 145 - 110 * Math.Min(1, st.prop), 145, st.prop < .1 ? cBad : st.prop < .25 ? cWarn : cBlue, .95); }
         }
         // over it the speed, what the autopilots do; under it where the nose points
-        double sy = cy - rim1 - 14 * S; string mode = q.v is { Asleep: true } ? "LANDED" : stars ? "ORBIT" : "GROUND"; if (ball) { string t = $"{(speed < 100 ? speed.ToString("0.0", IC) : N0(speed))} M/S"; double tw = TextW(mode + " ", Ts) + TextW(t, S * 1.25) + 10 * u; Panel(cx - tw / 2, sy - 2 * S, tw, 13.5 * S); Say(mode, cx - tw / 2 + 5 * u, sy + (S > 1 ? 2.5 * S : 1), stars ? cBlue : cWarn); Say(t, cx + tw / 2 - 5 * u, sy + .5 * S, cWhite, S * 1.25, 1); }
+        double sy = cy - rim1 - 14 * S; string mode = q.v is { Asleep: true } ? "LANDED" : byTarget ? "TARGET" : stars ? "ORBIT" : "GROUND"; if (ball) { string t = $"{(speed < 100 ? speed.ToString("0.0", IC) : N0(speed))} M/S"; double tw = TextW(mode + " ", Ts) + TextW(t, S * 1.25) + 10 * u; Panel(cx - tw / 2, sy - 2 * S, tw, 13.5 * S); Say(mode, cx - tw / 2 + 5 * u, sy + (S > 1 ? 2.5 * S : 1), byTarget ? cTarget : stars ? cBlue : cWarn); if (q.v != null && Pointing.Now(q.v) != null && HudClick("BALL SPEED", cx - tw / 2, sy - 2 * S, tw, 13.5 * S, out _)) Pointing.Against = !byTarget; Say(t, cx + tw / 2 - 5 * u, sy + .5 * S, cWhite, S * 1.25, 1); }
         var auto = Hud.Autopilots().Split('\n', StringSplitOptions.RemoveEmptyEntries).Distinct().SelectMany(t => Wrap(t, (int)(W * .5 / (GW * Ts)))).Take(4).ToList();
         if (hudBurn is { } hb) auto.Add($"BURN {(hb.dv < 100 ? hb.dv.ToString("0.0", IC) : N0(hb.dv))} M/S {(hb.inS > 0 ? "IN " + FlightData.Time(hb.inS) : "NOW")}"); double ay = sy - 5 * S - auto.Count * 9.5 * Ts, top = auto.Count > 0 ? ay - 3 * S : sy - 2 * S;
         if (auto.Count > 0) { double aw = auto.Max(t => TextW(t, Ts)) + 10 * u; Rect(cx - aw / 2, ay - 3 * S, aw, auto.Count * 9.5 * Ts + 3 * S, .02f, .035f, .055f, .5f); for (int i = 0; i < auto.Count; i++) Say(auto[i], cx, ay + i * 9.5 * Ts, hudBurn != null && i == auto.Count - 1 ? cBurn : auto[i].Contains("FAILED") ? cBad : cWarn, Ts, 0); }
         double nl = Math.Sqrt(Math.Max(0, 1 - Math.Pow(M.Dot(q.f, up), 2))); V3 east = M.Cross(new V3(0, 1, 0), up); if (ball && east.Len > 1e-3 && nl > .02) { east = M.Nrm(east); V3 north = M.Cross(up, east); double hd = (Math.Atan2(M.Dot(q.f, east), M.Dot(q.f, north)) * 180 / Math.PI + 360) % 360, pt = Math.Asin(Math.Clamp(M.Dot(q.f, up), -1, 1)) * 180 / Math.PI; Say($"{hd:000}\u00B0 {pt:+0;-0;0}\u00B0", cx, cy + rim1 + 3.5 * u, cWhite, Ts, 0); }
-        double px = rim1 + 10 * u, pw = Math.Min(122 * u, W / 2.0 - px - 4 * S), ph = 2 * rad + 26 * u, py = cy - rad - 13 * u; if (pw < 80 * u) return top;
-        if (q.v != null) ShipPanel(q.v, cx - px - pw, py, pw, ph); double over = q.at.Len + hudLow - hudGround; bool near = !World.Planet.NoGround && !Orrery.AtStar && over < R * .1 && (q.v is not { Asleep: true }); if (near) LandingPanel(q, up, over, cx + px, py, pw, ph); else OrbitPanel(q, up, over, cx + px, py, pw, ph); return top;
+        bool buttons = q.v != null && ball && !Pilot.Helm; double px = rim1 + 6 * u, bx0 = buttons ? ButtonsW + 5 * u : 0, pw = Math.Min(122 * u, W / 2.0 - px - bx0 - 4 * S), ph = 2 * rad + 26 * u, py = cy - rad - 13 * u; if (pw < 80 * u) return top;
+        if (buttons) DrawButtons(q.v, cx - px - ButtonsW, py, ph); if (q.v != null) { ShipPanel(q.v, cx - px - bx0 - pw, py, pw, ph); DrawTargets(q.v); } double over = q.at.Len + hudLow - hudGround; bool near = !World.Planet.NoGround && !Orrery.AtStar && over < R * .1 && (q.v is not { Asleep: true }); if (byTarget) TargetPanel(q.v, cx + px, py, pw, ph); else if (near) LandingPanel(q, up, over, cx + px, py, pw, ph); else OrbitPanel(q, up, over, cx + px, py, pw, ph); return top;
     }
 
-    static void DrawBall((V3 at, V3 vel, V3 f, V3 r, V3 u, Vessel v) q, V3 up, V3 vel, double cx, double cy, double rad)
+    static void DrawBall((V3 at, V3 vel, V3 f, V3 r, V3 u, Vessel v) q, V3 up, V3 vel, V3 orbit, double cx, double cy, double rad)
     {
         double u = U; V3 B(V3 d) => new(M.Dot(d, q.r), M.Dot(d, q.u), M.Dot(d, q.f)); V3 n = new V3(0, 1, 0) - up * up.Y; n = n.Len > 1e-3 ? M.Nrm(n) : M.Nrm(M.Cross(up, new V3(1, 0, 0))); V3 L = B(up), No = B(n), Ea = B(M.Cross(n, up));
         // ---- blue over the horizon, brown under it: each piece of the ball cut where the horizon goes through it
@@ -88,9 +88,10 @@ public static partial class UI
         // ---- the ways to go
         double sp = vel.Len; bool six = q.v == null || !Pilot.Helm || q.at.Len - R > LaunchAutopilot.AirTop; /* (a plane or a boat: only where it goes) */ if (sp > (q.v == null ? .1 : .5) && q.v is not { Asleep: true })
         {
-            V3 pro = vel / sp, no = M.Cross(q.at, vel); Mark(pro, 0, cPro); Mark(pro * -1, 1, cPro); if (six && no.Len > q.at.Len * sp * 1e-3) { no = M.Nrm(no); V3 o = M.Nrm(M.Cross(vel, no)); Mark(no, 2, cNorm); Mark(no * -1, 3, cNorm); Mark(o, 4, cRad); Mark(o * -1, 5, cRad); }
+            for (int m = Pointing.Along; m <= (six ? Pointing.In : Pointing.Back); m++) if (Pointing.Of(m, q.at, vel, orbit) is { } d) Mark(d, m, MarkCol(m));
         }
-        if (hudBurn is { } hb) Mark(hb.dir, 6, cBurn);
+        if (q.v is { } tv && Pointing.Now(tv) != null) { for (int m = Pointing.At; m <= Pointing.Port; m++) if (Pointing.Dir(tv, m) is { } d) Mark(d, m, cTarget); }
+        if (hudBurn is { } hb) Mark(hb.dir, 10, cBurn);
         // ---- the nose
         Col nose = new(1, .66f, .16f); Stroke(cx - 13 * u, cy, cx - 5 * u, cy, 1.5 * u, nose, 1); Stroke(cx + 5 * u, cy, cx + 13 * u, cy, 1.5 * u, nose, 1); Stroke(cx - 5 * u, cy, cx, cy + 4 * u, 1.5 * u, nose, 1); Stroke(cx + 5 * u, cy, cx, cy + 4 * u, 1.5 * u, nose, 1); Disc(cx, cy, .9 * u, nose, 1);
 
@@ -101,28 +102,17 @@ public static partial class UI
             {   // behind: an arrow at the rim, the way to turn; its name outside
                 double l = Math.Sqrt(p.X * p.X + p.Y * p.Y), dx = l > 1e-4 ? p.X / l : 0, dy = l > 1e-4 ? -p.Y / l : 1, x0 = cx + dx * (rad + 2 * u), y0 = cy + dy * (rad + 2 * u), x1 = cx + dx * (rad + 7.5 * u), y1 = cy + dy * (rad + 7.5 * u); Tri(x1, y1, x0 - dy * 3.6 * u, y0 + dx * 3.6 * u, x0 + dy * 3.6 * u, y0 - dx * 3.6 * u, c.R, c.G, c.B, .95f); double tw = TextW(markName[kind], Ts) / 2; double ny = cy + dy * (rad - 7 * u) - 3.5 * Ts; Name(markName[kind], cx + dx * (rad - 3 * u - tw), ny, ny - 8 * Ts, c); return;
             }
-            double x = cx + p.X * rad * .95, y = cy - p.Y * rad * .95; void S0(double ax, double ay, double bx, double by) { Stroke(x + ax * k, y + ay * k, x + bx * k, y + by * k, lw + 1.4 * u, new(0, 0, 0), .35); Stroke(x + ax * k, y + ay * k, x + bx * k, y + by * k, lw, c, 1); }
-            void Ring() { Arc(x, y, k * .72 - .9 * u, k * .72 + .9 * u, 0, 360, new(0, 0, 0), .35); Arc(x, y, k * .72 - lw / 2, k * .72 + lw / 2, 0, 360, c, 1); }
-            switch (kind)
-            {
-                case 0: Ring(); Disc(x, y, .9 * u, c, 1); S0(0, -.8, 0, -1.6); S0(-.8, 0, -1.6, 0); S0(.8, 0, 1.6, 0); break;
-                case 1: Ring(); S0(-.5, -.5, .5, .5); S0(-.5, .5, .5, -.5); S0(0, -.8, 0, -1.6); S0(-.7, .45, -1.35, .9); S0(.7, .45, 1.35, .9); break;
-                case 2: S0(0, -1.1, .95, .7); S0(.95, .7, -.95, .7); S0(-.95, .7, 0, -1.1); Disc(x, y, .8 * u, c, 1); break;
-                case 3: S0(0, 1.1, .95, -.7); S0(.95, -.7, -.95, -.7); S0(-.95, -.7, 0, 1.1); Disc(x, y, .8 * u, c, 1); break;
-                case 4: Ring(); Disc(x, y, .8 * u, c, 1); foreach (var (ax, ay) in Four) S0(ax * .72, ay * .72, ax * 1.25, ay * 1.25); break;
-                case 5: Ring(); foreach (var (ax, ay) in Four) S0(ax * .62, ay * .62, ax * .2, ay * .2); break;
-                default: Disc(x, y, 1.1 * u, c, 1); for (int i = 0; i < 3; i++) { double a = (i * 120 + 0) * Math.PI / 180; S0(Math.Sin(a) * .5, -Math.Cos(a) * .5, Math.Sin(a) * 1.5, -Math.Cos(a) * 1.5); } break;
-            }
+            double x = cx + p.X * rad * .95, y = cy - p.Y * rad * .95; Symbol(kind, x, y, k, lw, c);
             Name(markName[kind], x, y + k * 1.75, y - k * 1.75 - 7 * Ts, c);
         }
     }
-    static readonly string[] markName = { "PRO", "RETRO", "NORMAL", "ANTI", "OUT", "IN", "BURN" };
+    static readonly string[] markName = { "", "PRO", "RETRO", "NORMAL", "ANTI", "OUT", "IN", "TARGET", "AWAY", "PORT", "BURN" };
     static readonly (double, double)[] Four = { (.7071, .7071), (-.7071, .7071), (.7071, -.7071), (-.7071, -.7071) };
 
     static void HudRow(string l, string v, double x, double y, double w, Col? c = null) { Say(l, x, y, cDim); Say(v, x + w, y, c ?? cWhite, Ts, 1); }
     static void ShipPanel(Vessel v, double x, double y, double w, double h)
     {
-        double u = U, step = 11.4 * Ts, ix = x + 5 * u, iw = w - 10 * u, ry = y + 4 * u; Panel(x, y, w, h); var inf = VesselPhysics.Get(v); string sas = v.Sas ? v.HoldSpin ? "SPIN" : "SAS" : "NO SAS", nm = v.Name.ToUpperInvariant(); int n = Math.Max(4, (int)((iw - TextW(sas, Ts)) / (GW * Ts)) - 1); Say(nm.Length > n ? nm[..n] : nm, ix, ry, cBlue); Say(sas, ix + iw, ry, v.Sas ? cGood : cDim, Ts, 1); ry += step * 1.1;
+        double u = U, step = 11.4 * Ts, ix = x + 5 * u, iw = w - 10 * u, ry = y + 4 * u; Panel(x, y, w, h); var inf = VesselPhysics.Get(v); string sas = v.HoldTo != 0 ? pointName[v.HoldTo] : v.Sas ? v.HoldSpin ? "SPIN" : "SAS" : "NO SAS", nm = v.Name.ToUpperInvariant(); int n = Math.Max(4, (int)((iw - TextW(sas, Ts)) / (GW * Ts)) - 1); Say(nm.Length > n ? nm[..n] : nm, ix, ry, cBlue); Say(sas, ix + iw, ry, v.Sas ? cGood : cDim, Ts, 1); ry += step * 1.1;
         int all = inf.Engines.Count(e => !e.D.Rcs), burning = inf.Engines.Count(e => !e.D.Rcs && v.Engines.Contains(e.Key) && !e.Out), rcs = inf.Engines.Count(e => e.D.Rcs); HudRow("THROTTLE", $"{v.Throttle * 100:0}%{(v.Throttle < 0 ? " ASTERN" : "")}", ix, ry, iw, v.Throttle != 0 ? new(1, .7f, .35f) : null); ry += step;
         if (all > 0) { HudRow("ENGINES LIT", $"{burning} OF {all}", ix, ry, iw, burning > 0 ? null : cWarn); ry += step; }
         if (hudStage is { } st) { HudRow("T/W", $"{st.tw.ToString("0.00", IC)} OF {st.full.ToString("0.00", IC)}", ix, ry, iw); ry += step; HudRow("DELTA-V", $"{N0(st.dv)} M/S", ix, ry, iw); ry += step; }

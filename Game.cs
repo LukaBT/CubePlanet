@@ -162,7 +162,7 @@ public class Game : GameWindow
     bool Captured => CursorState == CursorState.Grabbed;
     void UpdateCursor()
     {
-        bool want = !(UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen);
+        bool want = !(UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen || UI.Pointer && Pilot.Seated);
         if (want && !Captured) CursorState = CursorState.Grabbed; else if (!want && Captured) CursorState = CursorState.Normal;
     }
     /// <summary>Saves the world and goes back to the start screen (Esc > Leave world).</summary>
@@ -284,6 +284,7 @@ public class Game : GameWindow
         if (e.Key == Keys.F11) { UI.OnFullscreen?.Invoke(); return; }
         if (e.Key == Keys.F10 && !e.IsRepeat) { Settings.SET.vsync = Settings.SET.vsync > .5 ? 0 : 1; UI.Note(Settings.SET.vsync > .5 ? "VSync ON" : "VSync OFF (uncapped FPS)", 2); return; }
         if (e.IsRepeat) return;
+        if (Pilot.Seated && e.Key is Keys.LeftAlt or Keys.RightAlt && Pilot.Seated) { UI.Pointer = !UI.Pointer; return; } // the mouse pointer, for the buttons beside the ball
         if (Pilot.Seated && e.Key == Keys.M) { UI.ToggleMap(); return; }
         if (Pilot.Seated && e.Key == Keys.Tab && !UI.settingsOpen && !UI.invOpen) { UI.ToggleFlightComputer(); return; } // the flight computer (Esc: settings)
         if (Pilot.Seated && Pilot.Key(e.Key)) return; // flying a vessel: Space stages, Z / X throttle, T SAS, C camera, F leave
@@ -334,7 +335,7 @@ public class Game : GameWindow
     protected override void OnMouseMove(MouseMoveEventArgs e)
     {
         base.OnMouseMove(e);
-        if (Captured && !UI.startScreen && Program.Bench == 0) Camera.Drag(e.DeltaX, e.DeltaY, 1);
+        if ((Captured || UI.Pointer && Pilot.Seated && !UI.settingsOpen && !UI.fcOpen && !UI.mapOpen && !UI.invOpen && MouseState.IsButtonDown(MouseButton.Right)) && !UI.startScreen && Program.Bench == 0) Camera.Drag(e.DeltaX, e.DeltaY, 1); // (with the pointer out in a seat: the right button held turns the view)
     }
 
     double flyHorT; readonly List<double> flyHor = new(); static readonly double BenchSpin = double.TryParse(Environment.GetEnvironmentVariable("CP_SPIN"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double bsp) ? bsp : 0; long lodFarSeen; int lodFarFrames;
@@ -784,7 +785,7 @@ public class Game : GameWindow
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
         if (Travel.Check()) { dt = 0; dtW = 0; } // (into a moon's world, or back into its planet's)
-        UpT(1); Pilot.Follow(); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); ChunkLoader.LoadStep(); UpT(3);
+        UpT(1); Pilot.Follow(dt); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); ChunkLoader.LoadStep(); UpT(3);
         Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
         if (Program.Bench <= 0) WorldSave.Tick(dt);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
