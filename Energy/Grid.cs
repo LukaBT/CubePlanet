@@ -253,8 +253,13 @@ public static class GridCache
     }
     public static JsonArray Save()
     {
-        var r = new JsonArray();
-        lock (gate) foreach (var c in cells.Values) r.Add(new JsonArray { c.Pos.B, c.Pos.F, c.Pos.X, c.Pos.Y, c.Pos.Z, DEFS[c.Id]?.IdName ?? "", c.State });
+        return Text(Copy());
+    }
+    /// <summary>For an autosave: the blocks as they are now, their text made later on another thread.</summary>
+    public static (BlockPos p, int id, int st)[] Copy() { lock (gate) return cells.Values.Select(c => (c.Pos, c.Id, (int)c.State)).ToArray(); }
+    public static JsonArray Text((BlockPos p, int id, int st)[] all)
+    {
+        var r = new JsonArray(); foreach (var c in all) r.Add(new JsonArray { c.p.B, c.p.F, c.p.X, c.p.Y, c.p.Z, DEFS[c.id]?.IdName ?? "", c.st });
         return r;
     }
     public static void Load(JsonNode n)

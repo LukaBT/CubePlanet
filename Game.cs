@@ -57,7 +57,7 @@ public class Game : GameWindow
         PlayerInventory.Init(); UI.Pick(2);
         Renderer.VW = FramebufferSize.X; Renderer.VH = FramebufferSize.Y;
         ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
-        UI.OnStart = StartGame; UI.OnLeave = LeaveWorld; BlockActions.Spread = true; GasRooms.BackgroundFills = true; // (the window: each machine step's ticks spread over the frames; vessels' rooms filled on background threads)
+        if (Environment.GetEnvironmentVariable("CP_TYPEPROF") == "1") EnergyNet.TypeProf = new(); UI.OnStart = StartGame; UI.OnLeave = LeaveWorld; BlockActions.Spread = true; GasRooms.BackgroundFills = true; // (the window: each machine step's ticks spread over the frames; vessels' rooms filled on background threads)
         if (Program.Bench > 0)
         {   // bench: fixed free camera above the spawn point; --world loads a saved world (saved again at the end only with --benchsave)
             var bw = Program.WorldArg == null ? null : WorldSave.List().FirstOrDefault(i => i.Name == Program.WorldArg);
@@ -384,7 +384,7 @@ public class Game : GameWindow
     readonly double[] phaseSum = new double[11];
     /// <summary>Bench: frames longer than this are listed (SLOW lines; CP_SLOWMS, 25 ms).</summary>
     static readonly double SlowMs = double.TryParse(Environment.GetEnvironmentVariable("CP_SLOWMS"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sm) ? sm : 25;
-    long profT, frameEndT; readonly double[] prevPhase = new double[11]; int g0Last = -1, g1Last, g2Last; readonly List<string> slow = new(); int slow25, slow50;
+    long profT, frameEndT; readonly double[] prevPhase = new double[11]; int g0Last = -1, g1Last, g2Last; readonly List<string> slow = new(); readonly List<double> steadyMs = new(); int slow25, slow50;
     bool entSpawned, itemsSpawned;
     /// <summary>--benchitems N: N item stacks dropped 1 block above the ground 3..70 blocks around the camera (most in front), cycling through
     /// every item (neighbours differ, so few merge), 1..64 each; they fall and settle during the warm-up.</summary>
@@ -650,6 +650,7 @@ public class Game : GameWindow
         }
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
         if (ft > 250 && now - benchT0 <= 3000 + ft) Console.WriteLine($"FREEZE {(now - benchT0) / 1000:0.0}s {ft:0} ms: " + string.Join(" ", Renderer.PhaseName.Select((n, i) => (n, v: i >= 9 ? Renderer.Phase[i] : prevPhase[i])).Where(p => p.v >= 5).Select(p => $"{p.n} {p.v:0}")) + " | update: " + string.Join(" ", UpName.Select((n, i) => (n, v: UpPrev[i])).Where(q => q.v >= 5).Select(q => $"{q.n} {q.v:0}"))); // (opening a world: the frames the log below leaves out)
+        if (now - benchT0 > 10000) steadyMs.Add(ft);
         if (g0Last >= 0 && now - benchT0 > 3000 && ft > SlowMs)
         {
             if (ft > 25) slow25++; if (ft > 50) slow50++;
@@ -699,9 +700,10 @@ public class Game : GameWindow
             Console.WriteLine($"LODFALLBACK one level coarser {LodTerrain.FellBack / Math.Max(1, benchFrames):0.00} places a frame, further up {LodTerrain.FellBackFar} times in {lodFarFrames} frames of {benchFrames}; {LodTerrain.lodMap.Count} patches kept");
             Console.WriteLine($"REBUILDS machine lists {EntityLists.Rebuilds} ({ms(EntityLists.RebuildTicks):0} ms in all), energy networks {EnergyNet.Rebuilds} ({ms(EnergyNet.RebuildTicks):0} ms in all), vessel sections {VesselMesh.Rebuilds} ({VesselMesh.LightRebuilds} for light; {ms(VesselMesh.RebuildTicks):0} ms in all)");
             {   // what it holds, and what reading and writing the world took (CP_SAVETO: a folder to write it to, as the game saves)
-                double saveMs = -1; if (Environment.GetEnvironmentVariable("CP_SAVETO") is { Length: > 0 } st) { long s0 = System.Diagnostics.Stopwatch.GetTimestamp(); try { WorldSave.SaveTo(st, "bench"); saveMs = ms(System.Diagnostics.Stopwatch.GetTimestamp() - s0); } catch (Exception ex) { Console.WriteLine("MEMORY saving failed: " + ex.Message); } }
-                Console.WriteLine($"MEMORY {Environment.WorkingSet / 1e6:0} MB in all, {GC.GetTotalMemory(false) / 1e6:0} MB of objects, collections {GC.CollectionCount(0)} / {GC.CollectionCount(1)} / {GC.CollectionCount(2)}, paused {GC.GetTotalPauseDuration().TotalMilliseconds:0} ms in all; world read in {loadMs:0} ms, written in {saveMs:0} ms; {Vessels.All.Count} vessels ({Vessels.All.Count(v => !v.Asleep)} awake, {Vessels.All.Sum(v => (long)v.Count)} blocks), {BlockStates.entities.Count} block entities, {chunks.Count} chunks");
+                double saveMs = -1; if (Environment.GetEnvironmentVariable("CP_SAVETO") is { Length: > 0 } st) { long s0 = 0; try { for (int again = 0; again < 3; again++) { s0 = System.Diagnostics.Stopwatch.GetTimestamp(); WorldSave.SaveTo(st, "bench"); } /* (the third: the first compiles its code) */ saveMs = ms(System.Diagnostics.Stopwatch.GetTimestamp() - s0); } catch (Exception ex) { Console.WriteLine("MEMORY saving failed: " + ex.Message); } }
+                Console.WriteLine($"MEMORY {Environment.WorkingSet / 1e6:0} MB in all, {GC.GetTotalMemory(false) / 1e6:0} MB of objects, collections {GC.CollectionCount(0)} / {GC.CollectionCount(1)} / {GC.CollectionCount(2)}, paused {GC.GetTotalPauseDuration().TotalMilliseconds:0} ms in all; world read in {loadMs:0} ms, written in {saveMs:0} ms (of the game thread: {string.Join(" + ", WorldSave.SnapMs.Select(q => q.ToString("0.0")))}); {Vessels.All.Count} vessels ({Vessels.All.Count(v => !v.Asleep)} awake, {Vessels.All.Sum(v => (long)v.Count)} blocks), {BlockStates.entities.Count} block entities, {chunks.Count} chunks");
             }
+            { double msStep = System.Diagnostics.Stopwatch.Frequency / 1000.0 * Math.Max(1, BlockActions.Steps); if (steadyMs.Count > 0) { var fs = steadyMs.OrderBy(q => q).ToList(); double At(double q) => fs[(int)(q * (fs.Count - 1))]; Console.WriteLine($"FRAMES after 10 s: {fs.Count}, {1000 / fs.Average():0} FPS; median {At(.5):0.0} ms, 95 of 100 under {At(.95):0.0}, 99 under {At(.99):0.0}, 999 of 1000 under {At(.999):0.0}, worst {fs[^1]:0.0}; over 12 ms {fs.Count(q => q > 12)}, over 20 ms {fs.Count(q => q > 20)}"); } Console.WriteLine($"MACHINE STEP, ms each of {BlockActions.Steps}: rooms and vessels' water {BlockActions.Prof[0] / msStep:0.00}, rotation {BlockActions.Prof[1] / msStep:0.00}, energy {BlockActions.Prof[2] / msStep:0.00} (plan {EnergyNet.PP[0] / msStep:0.00}, solve {EnergyNet.PP[1] / msStep:0.00}, loads {EnergyNet.PP[2] / msStep:0.00}, settle {EnergyNet.PP[3] / msStep:0.00}; routing on another core {EnergyNet.Solved / msStep:0.00}), block entities {BlockActions.Prof[3] / msStep:0.00}; {string.Join(", ", (EnergyNet.TypeProf ?? new()).OrderByDescending(q => q.Value).Take(14).Select(q => $"{q.Key} {q.Value / msStep:0.00}"))}"); }
             Console.WriteLine("UPDATE per frame (ms): " + string.Join(", ", UpName.Select((n, i) => $"{n} {UpSum[i] / Math.Max(1, benchFrames):0.00}")));
             if (Program.TurnAt >= 0) Console.WriteLine($"TURN worst frame in the 2 s after a 180 degree turn: {turnWorst:0.0} ms");
             Console.WriteLine($"PROF gen {ChunkWorkers.profGenN} chunks, {ms(ChunkWorkers.profGenTicks) / Math.Max(1, ChunkWorkers.profGenN):0.00} ms avg (worker), {ChunkWorkers.profSyncGen} generated synchronously on main thread");

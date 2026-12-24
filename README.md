@@ -1102,6 +1102,10 @@ are kept between ticks and rebuilt only after a grid block, transformer, anchor,
 thread, fixed order: plans touch the world), every network's shares, cable routing (a max-flow graph built once per network) and losses are
 worked out on all cores (from 128 networks up), then the machines settle (one thread); definition numbers (power, light level, speed) are
 read from the JSON once. The bench prints the time of each part and phase; SERIAL=1 runs the solve phase on one thread to compare.
+In the window the energy step is spread over the frames until the next one is due (`EnergyNet.Start` / `Advance` / `Finish`): the machines plan a few at a time, the routing runs on another core (it touches nothing of
+the world), then the machines get their share a few at a time. Capacities are counted per second, whatever a step's length: so they stay the same from step to step and the last routing is the start of the next one. In
+"Space Program" (1,000 machines, 600 MW) every tenth of a second one frame had taken 25 ms among frames of 5: 160 FPS, 1 frame in 20 over 20 ms; now 192 FPS, 999 of 1,000 frames under 10 ms. What changes by itself farther than
+48 m off (water, lamps) is meshed again at most four times a second, a block with opaque ones on all sides not at all; an autosave packs and writes its text on its own thread (72 -> 11 ms of the game's).
 In the max-flow graph, blocks that pass any amount and touch (machines, generators) are merged into one node, so only cables, wires and
 transformers are routed through: the metal works (3,766 block entities, ~3,600 coal generators under its floors) went from 12.9 ms a tick
 (10.8 ms of it routing 400 generators per line one path at a time) to ~4 ms. Extractors cache which machine takes which item, and fire

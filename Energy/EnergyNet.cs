@@ -52,6 +52,13 @@ public static class EnergyNet
         public double Available, FromStore, Made, Wanted, Got, Unused, DemandMet = 1; public int Cables, Wires, Transformers, Levels;
         public int CablesAtLimit, CablesOver, TransformersAtLimit, TransformersFighting, WiresAtLimit, BatteriesAtRate, BatteriesFull, BatteriesEmptying, Generators30, WrongV;
         public readonly SortedSet<string> LimitCables = new(); public double LineMore;
+        /// <summary>A step's numbers, worked out on the side, are this network's now.</summary>
+        public void Take(Net q)
+        {
+            (Supply, Demand, Stored, Capacity, Loss, Available, FromStore, Made, Wanted, Got, Unused, LineMore, DemandMet) = (q.Supply, q.Demand, q.Stored, q.Capacity, q.Loss, q.Available, q.FromStore, q.Made, q.Wanted, q.Got, q.Unused, q.LineMore, q.DemandMet);
+            (Cables, Wires, Transformers, Levels, CablesAtLimit, CablesOver, TransformersAtLimit, TransformersFighting, WiresAtLimit) = (q.Cables, q.Wires, q.Transformers, q.Levels, q.CablesAtLimit, q.CablesOver, q.TransformersAtLimit, q.TransformersFighting, q.WiresAtLimit);
+            (BatteriesAtRate, BatteriesFull, BatteriesEmptying, Generators30, WrongV) = (q.BatteriesAtRate, q.BatteriesFull, q.BatteriesEmptying, q.Generators30, q.WrongV); LimitCables.Clear(); LimitCables.UnionWith(q.LimitCables);
+        }
         /// <summary>Clears this step's numbers (the network itself is kept between steps).</summary>
         public void Reset()
         {
@@ -136,23 +143,60 @@ public static class EnergyNet
         }
     }
 
-    public static void Tick(double dt)
+    public static void Tick(double dt) { Begin(dt); Finish(); }
+
+    // ---- the step in the window: spread over the frames till the next one is due. What the machines plan, a few at a time; the routing, which touches nothing of the world, on another core meanwhile; then what
+    // each made and got, a few at a time. All in one frame it was a frame of 25 ms among frames of 5, ten times a second, beside a factory with 600 MW and a thousand machines.
+    static int stage, at, all; static double stepDt, settleAt; static System.Threading.Tasks.Task solving; static bool sliced;
+    /// <summary>A step begins (the last one ends first): <see cref="Advance"/> takes it on.</summary>
+    public static void Start(double dt) { Finish(); Begin(dt); sliced = true; }
+    static void Begin(double dt)
     {
-        CableLoad.Clear(); WrongVoltage.Clear();
-        Wires.Clean(); foreach (var l in Wires.Links) l.Flow = l.LossNow = 0;
-        if (builtVer != topoVer || builtEntities != BlockStates.entities.Count || builtWires != Wires.Links.Count) Rebuild();
-        long tb = System.Diagnostics.Stopwatch.GetTimestamp();
-        foreach (var s in built) { s.net.Reset(); PlanStep(s, dt); }
-        long ta = System.Diagnostics.Stopwatch.GetTimestamp();
-        if ((built.Count >= 128 || built.Count > 1 && built.Count(s => s.net.Cables > 400) > 1) && !SerialSolve) Parallel.ForEach(built, s => SolveStep(s, dt)); else foreach (var s in built) SolveStep(s, dt);
-        long tc = System.Diagnostics.Stopwatch.GetTimestamp();
-        foreach (var s in built) foreach (var (k, l) in s.loads) CableLoad[k] = l;
-        long td = System.Diagnostics.Stopwatch.GetTimestamp();
-        foreach (var s in built) SettleStep(s, dt);
-        long te2 = System.Diagnostics.Stopwatch.GetTimestamp(); PP[0] += ta - tb; PP[1] += tc - ta; PP[2] += td - tc; PP[3] += te2 - td;
-        BlockActions.Prof[4] += System.Diagnostics.Stopwatch.GetTimestamp() - tb;
-        LastNetworks = built.Count;
+        Finish(); WrongVoltage.Clear(); Wires.Clean(); if (builtVer != topoVer || builtEntities != BlockStates.entities.Count || builtWires != Wires.Links.Count) Rebuild();
+        stepDt = dt; all = 0; foreach (var s in built) { StartPlan(s); all += s.net.Machines.Count; } stage = 1; at = 0; sliced = false; LastNetworks = built.Count;
     }
+    /// <summary>How far the step should be by now (0..1 of its time).</summary>
+    public static void Advance(double part)
+    {
+        if (stage == 0) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (stage == 1) { PlanTo((int)Math.Ceiling(all * Math.Min(1, part / .4))); if (at >= all) { stage = 2; double dt = stepDt; var nets = built.ToArray(); solving = System.Threading.Tasks.Task.Run(() => { long w = System.Diagnostics.Stopwatch.GetTimestamp(); foreach (var s in nets) SolveStep(s, dt); Interlocked.Add(ref Solved, System.Diagnostics.Stopwatch.GetTimestamp() - w); }); } }
+        else if (stage == 2) { if (solving.IsCompleted) { Routed(); settleAt = part; } }
+        else SettleTo((int)Math.Ceiling(all * Math.Min(1, (part - settleAt) / Math.Max(.02, .95 - settleAt))));
+        BlockActions.Prof[2] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+    }
+    /// <summary>Time the routing took on another core (benches).</summary>
+    public static long Solved;
+    /// <summary>What is left of the step, now.</summary>
+    public static void Finish()
+    {
+        if (stage == 0) return; long tb = System.Diagnostics.Stopwatch.GetTimestamp(); PlanTo(all); double dt = stepDt;
+        if (stage == 1)
+        {
+            long ta = System.Diagnostics.Stopwatch.GetTimestamp(); if ((built.Count >= 128 || built.Count > 1 && built.Count(s => s.b.G.Keys.Count > 600) > 1) && !SerialSolve) Parallel.ForEach(built, s => SolveStep(s, dt)); else foreach (var s in built) SolveStep(s, dt);
+            PP[1] += System.Diagnostics.Stopwatch.GetTimestamp() - ta; stage = 2;
+        }
+        else if (stage == 2) solving.Wait();
+        if (stage == 2) Routed(); SettleTo(all); BlockActions.Prof[4] += System.Diagnostics.Stopwatch.GetTimestamp() - tb;
+    }
+    /// <summary>The machines up to the upto-th of all networks' plan.</summary>
+    static void PlanTo(int upto)
+    {
+        if (stage != 1) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int k = 0; foreach (var s in built) { int n = s.net.Machines.Count; for (int i = Math.Max(0, at - k); i < n && k + i < upto; i++, at++) PlanOne(s, i, stepDt); k += n; if (at < k) break; } PP[0] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+    }
+    /// <summary>The routing is done: its numbers are the networks' now.</summary>
+    static void Routed()
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); solving = null; CableLoad.Clear(); foreach (var l in Wires.Links) l.Flow = l.LossNow = 0;
+        foreach (var s in built) { Counted(s, stepDt); foreach (var (k, l) in s.loads) CableLoad[k] = l; } stage = 3; at = 0; PP[2] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+    }
+    static void SettleTo(int upto)
+    {
+        if (stage != 3) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int k = 0; if (at == 0) { bool watch = Environment.TickCount64 < WatchUntil; if (!watch && LastFlow.Count > 0) LastFlow.Clear(); }
+        foreach (var s in built) { int n = s.net.Machines.Count; for (int i = Math.Max(0, at - k); i < n && k + i < upto; i++, at++) SettleOne(s, i, stepDt); k += n; if (at < k) break; } if (at >= all) stage = 0; PP[3] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+    }
+    /// <summary>Is the machine still there (a step spread over frames: it may have been broken meanwhile)?</summary>
+    static bool There(BlockEntity m) => !sliced || BlockStates.entities.TryGetValue(m.Pos.Key, out var x) && x == m;
+
     /// <summary>Finds every network again: from each machine, a flood through cables, machines, transformers, anchors and wires.</summary>
     /// <summary>Bench: networks found again, and the time it took (Stopwatch ticks).</summary>
     public static long Rebuilds, RebuildTicks;
@@ -282,25 +326,22 @@ public static class EnergyNet
     {
         public Net net; public Build b; public int[] node; public double[] level; public bool[] tOk; public int levels;
         public EnergyPlan[] plans; public double fix, dis, dem, flex, sin, sout, dst; public double[] mo, go;
-        public readonly List<(long key, Load load)> loads = new(); public CableFlow.Solver solver;
+        public readonly List<(long key, Load load)> loads = new(); public readonly Net now = new(); public readonly List<(long key, double flow)> flows = new(); public readonly List<(Wires.Link w, double flow, double cap, double level, double loss)> wires = new(); public CableFlow.Solver solver;
     }
-    static void PlanStep(Step s, double dt)
+    static void StartPlan(Step s) { int n = s.net.Machines.Count; if (s.plans == null || s.plans.Length != n) s.plans = new EnergyPlan[n]; else Array.Clear(s.plans); s.fix = s.dis = s.dem = s.flex = s.sin = s.sout = s.dst = 0; }
+    static void PlanOne(Step s, int i, double dt)
     {
-        var net = s.net; int n = net.Machines.Count; if (s.plans == null || s.plans.Length != n) s.plans = new EnergyPlan[n]; else Array.Clear(s.plans);
-        var plans = s.plans; s.fix = s.dis = s.dem = s.flex = s.sin = s.sout = s.dst = 0; s.loads.Clear();
-        for (int i = 0; i < n; i++)
-        {
-            if (s.level[s.node[i]] != 1 && BEH[net.Machines[i].BlockId] is not IAnyVoltage) { WrongVoltage[net.Machines[i].Pos.Key] = s.level[s.node[i]]; continue; } // machines run on LV only (but those with a transformer of their own)
-            long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-            if (net.Machines[i].Num(OffKey) < .5) MachineOf(net.Machines[i]).Plan(net.Machines[i], dt, ref plans[i]); // (switched off from a flight computer: it makes and takes nothing)
-            if (TypeProf != null) Note("plan " + DEFS[net.Machines[i].BlockId].IdName, tp);
-            s.fix += plans[i].Fixed; s.dis += plans[i].Dispatch; s.dst += plans[i].DispatchStore; s.dem += plans[i].Demand; s.flex += plans[i].Flexible; s.sin += plans[i].StoreIn; s.sout += plans[i].StoreOut;
-        }
+        var m = s.net.Machines[i]; var plans = s.plans; if (!There(m)) return;
+        if (s.level[s.node[i]] != 1 && BEH[m.BlockId] is not IAnyVoltage) { WrongVoltage[m.Pos.Key] = s.level[s.node[i]]; return; } // machines run on LV only (but those with a transformer of their own)
+        long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        if (m.Num(OffKey) < .5) MachineOf(m).Plan(m, dt, ref plans[i]); // (switched off from a flight computer: it makes and takes nothing)
+        if (TypeProf != null) Note("plan " + DEFS[m.BlockId].IdName, tp);
+        s.fix += plans[i].Fixed; s.dis += plans[i].Dispatch; s.dst += plans[i].DispatchStore; s.dem += plans[i].Demand; s.flex += plans[i].Flexible; s.sin += plans[i].StoreIn; s.sout += plans[i].StoreOut;
     }
     /// <summary>The pure part of a network's step (runs on any thread): shares, routing through the cables, losses, the multimeter's numbers.</summary>
     static void SolveStep(Step s, double dt)
     {
-        var net = s.net; var b = s.b; var node = s.node; var level = s.level; var tOk = s.tOk; var plans = s.plans; int n = net.Machines.Count;
+        var net = s.now; net.Reset(); s.loads.Clear(); s.flows.Clear(); s.wires.Clear(); var b = s.b; var node = s.node; var level = s.level; var tOk = s.tOk; var plans = s.plans; int n = s.net.Machines.Count;
         double fix = s.fix, dis = s.dis, dem = s.dem, flex = s.flex, sin = s.sin, sout = s.sout, dst = s.dst;
         // shares (0..1) of each kind that is actually used this step
         double fDis = 0, fDem = 1, fFlex = 0, fIn = 0, fOut = 0, fDst = 0;
@@ -337,8 +378,8 @@ public static class EnergyNet
             if (b.Rating.TryGetValue(v, out var r) && level[v] > r.maxV) over[v] = true;
             G.Cap[v] = b.K[v] switch
             {
-                Kind.Cable or Kind.Wire => over[v] ? 0 : b.CapLv[v] * level[v] * dt,
-                Kind.Transformer => tOk[v] ? b.CapLv[v] * dt : 0,
+                Kind.Cable or Kind.Wire => over[v] ? 0 : b.CapLv[v] * level[v], // (a second's worth, whatever the step's length: the capacities stay the same from step to step, and so the last step's routing is a start for this one's)
+                Kind.Transformer => tOk[v] ? b.CapLv[v] : 0,
                 _ => CableFlow.Inf
             };
         }
@@ -346,12 +387,12 @@ public static class EnergyNet
         net.Available = (fix + dis + dst) / dt; net.FromStore = sout / dt; net.Wanted = (dem + flex + sin) / dt; net.Levels = s.levels;
         // what actually gets through (and is used: surplus nobody takes is not made)
         s.solver ??= new CableFlow.Solver(G, node);
-        var (mo, go, th) = s.solver.Route(G, made, got);
+        for (int i = 0; i < n; i++) { made[i] /= dt; got[i] /= dt; } var (mo, go, th) = s.solver.Route(G, made, got); for (int i = 0; i < n; i++) { mo[i] *= dt; go[i] *= dt; }
         // losses: I^2 R in cables and wires (I = energy / level; a block at full current loses "loss" of what it carries), 2 % in transformers
         double loss = 0; var limitKinds = new HashSet<(int, double, double)>();
         for (int v = 0; v < G.Keys.Count; v++)
         {
-            double flow = th[v] / dt, l = 0;
+            double flow = th[v], l = 0;
             if (b.K[v] is Kind.Cable or Kind.Wire)
             {
                 if (b.K[v] == Kind.Cable) net.Cables++; else net.Wires++;
@@ -364,25 +405,30 @@ public static class EnergyNet
                 double cur = flow / level[v], cap = b.CapLv[v]; l = cap > 0 ? b.LossF[v] * cap * (cur / cap) * (cur / cap) * b.Len[v] : 0;
                 double up = powered && b.Rating.TryGetValue(v, out var rr) ? rr.upkeep * b.Len[v] : 0;
                 if (b.K[v] == Kind.Cable) s.loads.Add((G.Keys[v], new Load(flow, over[v] ? 0 : b.CapLv[v] * level[v], level[v], l, up, over[v])));
-                else { var w = b.Wire[v]; w.Flow = flow; w.Cap = over[v] ? 0 : b.CapLv[v] * level[v]; w.Level = level[v]; w.LossNow = l; }
+                else s.wires.Add((b.Wire[v], flow, over[v] ? 0 : b.CapLv[v] * level[v], level[v], l));
                 l += up;
             }
             else if (b.K[v] == Kind.Transformer)
             {
                 net.Transformers++; if (!tOk[v]) net.TransformersFighting++; else if (G.Cap[v] > 0 && th[v] >= G.Cap[v] * .995) net.TransformersAtLimit++;
                 l = flow * TransformerBehavior.SpecOf(b.Id[v]).Loss;
-                if (BlockStates.entities.TryGetValue(G.Keys[v], out var te)) te.SetNum("flow", flow);
+                s.flows.Add((G.Keys[v], flow));
             }
             loss += l * dt;
         }
         double gotSum = go.Sum(); net.Loss = loss / dt;
         if (loss > 0 && gotSum > 0) { double k = Math.Max(0, 1 - loss / gotSum); for (int i = 0; i < n; i++) go[i] *= k; }
         // the multimeter's findings: what is made / used, what is wasted, what limits it
-        net.Made = mo.Sum() / dt; net.Got = go.Sum() / dt; net.Unused = Math.Max(0, fix - mo.Sum()) / dt; net.WrongV = 0;
+        net.Made = mo.Sum() / dt; net.Got = go.Sum() / dt; net.Unused = Math.Max(0, fix - mo.Sum()) / dt; net.WrongV = 0; s.mo = mo; s.go = go;
+    }
+    /// <summary>The rest of the multimeter's findings, which look at the machines themselves (so on the game's own thread), and all of them made known.</summary>
+    static void Counted(Step s, double dt)
+    {
+        var net = s.now; var plans = s.plans; var mo = s.mo; var go = s.go; int n = s.net.Machines.Count; foreach (var (k, f) in s.flows) if (BlockStates.entities.TryGetValue(k, out var te)) te.SetNum("flow", f); foreach (var (w, f, c, lv, l) in s.wires) { w.Flow = f; w.Cap = c; w.Level = lv; w.LossNow = l; }
         double demW = 0, demG = 0;
         for (int i = 0; i < n; i++)
         {
-            var me = net.Machines[i]; var pl = plans[i];
+            var me = s.net.Machines[i]; var pl = plans[i];
             if (WrongVoltage.ContainsKey(me.Pos.Key)) net.WrongV++;
             if (pl.Demand > 0) { demW += pl.Demand; demG += Math.Min(go[i], pl.Demand); }
             if (BEH[me.BlockId] is BatteryBehavior)
@@ -395,25 +441,20 @@ public static class EnergyNet
         }
         net.DemandMet = demW > 0 ? demG / demW : 1;
         // storage first (machines that look at it, like the grid status lamp, see this step's numbers)
-        for (int i = 0; i < n; i++) if (net.Machines[i].Numbers.TryGetValue("energy", out double st) && BEH[net.Machines[i].BlockId] is BatteryBehavior) { net.Stored += st; net.Capacity += BatteryBehavior.Capacity; }
-        s.mo = mo; s.go = go;
+        for (int i = 0; i < n; i++) if (BEH[s.net.Machines[i].BlockId] is BatteryBehavior && s.net.Machines[i].Numbers.TryGetValue("energy", out double st)) { net.Stored += st; net.Capacity += BatteryBehavior.Capacity; }
+        s.net.Take(net);
     }
     /// <summary>A machine's number that switches it off (FlightData.Switch).</summary>
     public const string OffKey = "switched_off";
     /// <summary>What each machine made and got in the last step (E/s), kept only while someone looks (a flight computer's power page).</summary>
     public static readonly Dictionary<long, (double made, double got)> LastFlow = new(); public static long WatchUntil;
-    static void SettleStep(Step s, double dt)
+    static void SettleOne(Step s, int i, double dt)
     {
-        var net = s.net; int n = net.Machines.Count;
-        if (Environment.TickCount64 < WatchUntil) for (int i = 0; i < n; i++) LastFlow[net.Machines[i].Pos.Key] = (s.mo[i] / dt, s.go[i] / dt); else if (LastFlow.Count > 0) LastFlow.Clear();
-        for (int i = 0; i < n; i++)
-        {
-            long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-            MachineOf(net.Machines[i]).Settle(net.Machines[i], dt, s.mo[i], s.go[i]);
-            // what a machine uses ends up as heat in the room it stands in, on a vessel or on the ground (a battery stores it instead; a radiator's pump's goes out with its heat)
-            if (s.go[i] > 0 && GasRooms.Any && BEH[net.Machines[i].BlockId] is not (BatteryBehavior or RadiatorBehavior or CoolingBlock)) GasRooms.AddHeat(net.Machines[i].Pos, s.go[i] * WaterMachines.JoulesPerE, BEH[net.Machines[i].BlockId] is HeaterBehavior);
-            if (TypeProf != null) Note("settle " + DEFS[net.Machines[i].BlockId].IdName, tp);
-        }
+        var m = s.net.Machines[i]; if (!There(m)) return; if (Environment.TickCount64 < WatchUntil) LastFlow[m.Pos.Key] = (s.mo[i] / dt, s.go[i] / dt);
+        long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; MachineOf(m).Settle(m, dt, s.mo[i], s.go[i]);
+        // what a machine uses ends up as heat in the room it stands in, on a vessel or on the ground (a battery stores it instead; a radiator's pump's goes out with its heat)
+        if (s.go[i] > 0 && GasRooms.Any && BEH[m.BlockId] is not (BatteryBehavior or RadiatorBehavior or CoolingBlock)) GasRooms.AddHeat(m.Pos, s.go[i] * WaterMachines.JoulesPerE, BEH[m.BlockId] is HeaterBehavior);
+        if (TypeProf != null) Note("settle " + DEFS[m.BlockId].IdName, tp);
     }
     /// <summary>Time per machine type (only --benchworld turns it on).</summary>
     public static Dictionary<string, long> TypeProf;

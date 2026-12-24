@@ -144,7 +144,7 @@ public static class ChunkMeshes
             var ch = r.ch; Volatile.Write(ref ch.mst, 0);
             if (!chunks.TryGetValue(ch.key, out var cur) || cur != ch) continue; // freed meanwhile
             if (r.failed) { ch.mfail = true; continue; }
-            ch.relight = ch.ver != r.ver; if (!ch.relight) ch.urgent = false; Upload(ch, r.r, r.wait, false); // changed while it was meshed (flowing water, another edit): mesh it again
+            ch.relight = ch.ver != r.ver; if (!ch.relight) ch.urgent = false; ch.shownAt = NowMs; Upload(ch, r.r, r.wait, false); // changed while it was meshed (flowing water, another edit): mesh it again
         }
         PublishGen(); NoteCamera();
         buildQ.Clear(); meshQ.Clear(); bool urgent = false;
@@ -164,6 +164,8 @@ public static class ChunkMeshes
             if (edited && !ch.core && !ch.gfail && !ch.mfail && !Program.SyncMesh && !Program.EditSync) { ch.dirty = false; ch.relight = true; ch.urgent = true; edited = false; urgent = true; }
             if (!edited && ch.built && !ch.relight && !ch.mfail) continue;
             double dx = ch.mx - C.x, dy = ch.my - C.y, dz = ch.mz - C.z, d2 = dx * dx + dy * dy + dz * dz;
+            // what changes by itself (water, lamps, growth) is shown at once near the camera, a few times a second farther off: a well whose level goes up and down had its chunk made anew ten times a second
+            if (ch.built && !edited && !ch.urgent && !ch.mfail && !ch.core && d2 > 48 * 48 && NowMs - ch.shownAt < (d2 > 110 * 110 ? 600 : 250)) continue;
             bool vis = Vis(ch.mx, ch.my, ch.mz, ch.cr);
             if (edited || ch.core || ch.gfail || ch.mfail || Program.SyncMesh)
             {

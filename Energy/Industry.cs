@@ -200,12 +200,14 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         }
         return any;
     }
+    /// <summary>Its light goes out once it has stood still for four seconds: one that waits a moment between two batches would make its chunk's mesh and light anew twice each time.</summary>
+    static void Dark(BlockEntity e, double dt) { double d = Math.Min(9, e.Num("dark") + dt); e.SetNum("dark", d); if (d >= 4) Electric.SetBool(e, "lit", false); }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         var s = SpecOf(e.BlockId);
-        if (s.Burns && !Atmosphere.CanBurn(e)) { e.SetNum("status", 5); Electric.SetBool(e, "lit", false); return; } // its fire needs oxygen around it
+        if (s.Burns && !Atmosphere.CanBurn(e)) { e.SetNum("status", 5); Dark(e, dt); return; } // its fire needs oxygen around it
         var r = Pick(e, s.Recipes);
-        if (r == null) { e.SetNum("status", 1); e.SetNum("progress", 0); e.SetNum("job", -1); Electric.SetBool(e, "lit", false); return; }
+        if (r == null) { e.SetNum("status", 1); e.SetNum("progress", 0); e.SetNum("job", -1); Dark(e, dt); return; }
         int ji = s.Recipes.IndexOf(r); if (ji != (int)e.Num("job")) { e.SetNum("job", ji); e.SetNum("progress", 0); }
         double T = Time(e, s, r); e.SetNum("cook_time", T);
         if (e.Num("progress") >= T - 1e-9 && TryFinish(e, r)) { e.SetNum("progress", 0); r = Pick(e, s.Recipes); if (r == null) return; e.SetNum("job", s.Recipes.IndexOf(r)); T = Time(e, s, r); e.SetNum("cook_time", T); }
@@ -232,7 +234,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         e.SetNum("status", 0);
         double prog = Math.Min(T, e.Num("progress") + dt * share); e.SetNum("progress", prog);
         if (prog >= T - 1e-9 && TryFinish(e, r)) e.SetNum("progress", 0);
-        Electric.SetBool(e, "lit", true);
+        { e.SetNum("dark", 0); Electric.SetBool(e, "lit", true); }
     }
     // ---- the screen of a choosing machine (ui "assembler"): which recipe, what it needs and how much of it is loaded
     static string ItemName(int item) => (GameAssets.ItemReg.Get(item)?.Name ?? "?").ToUpperInvariant();

@@ -133,7 +133,7 @@ public static class BlockActions
     public static bool Spread;
     public static void Tick(double dt)
     {
-        tickAcc += dt;
+        tickAcc += dt; EnergyNet.Advance(tickAcc / .1);
         if (pendN > 0) RunPending(tickAcc >= .1 ? pendN : (int)(pendN * Math.Min(1, tickAcc / .1))); // this step's ticks, as far as its time has gone
         if (tickAcc < .1) return; double all = tickAcc; tickAcc = 0;
         if (BlockStates.entities.Count == 0 && Vessels.All.Count == 0) return; // (vessels' water flows with no machines anywhere)
@@ -159,6 +159,8 @@ public static class BlockActions
         if (EnergyNet.TypeProf != null) EnergyNet.Note("tick " + DEFS[e.BlockId].IdName, tp);
     }
     static long stepNo;
+    /// <summary>Machine steps so far (benches).</summary>
+    public static long Steps => stepNo;
     static readonly Dictionary<Type, bool> ticks = new();
     /// <summary>Does this behaviour do anything in OnTick (overrides it)?</summary>
     static bool Ticks(BlockBehavior b)
@@ -170,12 +172,12 @@ public static class BlockActions
     public const double MaxStep = .25;
     static void TickStep(double step, bool spread = false)
     {
-        if (pendN > 0) RunPending(pendN); // (the last step's ticks first: steps stay in order)
+        EnergyNet.Finish(); if (pendN > 0) RunPending(pendN); // (the last step's ticks first: steps stay in order)
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         GasRooms.Tick(step); // sealed rooms: leaks through holes, flood fills after edits, walls blowing out; their heat
         VesselWater.Tick(step); // vessels' loose water: flowing, freezing, melting, boiling
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); Kinetics.Tick(step); // rotation first: generators know their input before the energy networks balance
-        long t2 = System.Diagnostics.Stopwatch.GetTimestamp(); EnergyNet.Tick(step);
+        long t2 = System.Diagnostics.Stopwatch.GetTimestamp(); if (spread) EnergyNet.Start(step); else EnergyNet.Tick(step);
         long t3 = System.Diagnostics.Stopwatch.GetTimestamp();
         // the block entities whose behaviour ticks; those that tick every n-th step (farming: once a second) take turns, n steps' time each
         stepNo++;

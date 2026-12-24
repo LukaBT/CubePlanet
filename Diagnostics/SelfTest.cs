@@ -407,12 +407,16 @@ public static partial class SelfTest
         Chunk Get(int cx, int cy, int cz) { long k = ck(bi, f, cx, cy, cz); if (!chunks.TryGetValue(k, out var c)) { c = new Chunk { key = k, band = bi, face = f, cx = cx, cy = cy, cz = cz }; AddChunk(c); made.Add(c); } ChunkGenerator.Ensure(c); c.built = true; c.dirty = c.relight = false; return c; }
         int cx = x >> 5, cy = y >> 5, cz = z >> 5;
         var self = Get(cx, cy, cz); var west = Get(cx - 1, cy, cz); var east = Get(cx + 1, cy, cz);
+        // a block with opaque ones on all six sides changed for another opaque one: nobody sees it, no chunk is made again; its data is changed all the same
+        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) SetCell(bi, f, cx * 32 + 4 + dx, y + dy, z + dz, Stone); foreach (var c in new[] { self, west, east }) c.dirty = c.relight = false;
+        SetCell(bi, f, cx * 32 + 4, y, z, Dirt); bool quiet = !self.dirty && !self.relight && !west.dirty && !west.relight, there = Blk(bi, f, cx * 32 + 4, y, z) == Dirt; SetCell(bi, f, cx * 32 + 5, y, z, 0); Check(quiet && there && self.dirty, "a block buried in others changed for another: no chunk made again; one of those round it dug out: made again at once");
+        SetCell(bi, f, cx * 32 + 5, y, z, Stone); foreach (var c in new[] { self, west, east }) c.dirty = c.relight = false;
         // 4 blocks from the west border: own chunk meshed now, west chunk only re-lit, east chunk (28 away) untouched
-        SetCell(bi, f, cx * 32 + 4, y, z, Stone);
+        SetCell(bi, f, cx * 32 + 4, y, z, 0);
         Check(self.dirty && !west.dirty && west.relight && !east.dirty && !east.relight, $"edit inside a chunk: own chunk re-meshed, near neighbour re-lit only (west dirty {west.dirty} relight {west.relight}, east {east.dirty}/{east.relight})");
         foreach (var c in new[] { self, west, east }) c.dirty = c.relight = false;
         // on the west border: the west chunk shows a new face, so it is re-meshed at once too
-        SetCell(bi, f, cx * 32, y, z, Stone);
+        SetCell(bi, f, cx * 32, y, z, 0);
         Check(self.dirty && west.dirty, "edit on a chunk border re-meshes the touching neighbour at once");
         SetCell(bi, f, cx * 32 + 4, y, z, 0); SetCell(bi, f, cx * 32, y, z, 0);
         foreach (var c in made) FreeChunk(c);

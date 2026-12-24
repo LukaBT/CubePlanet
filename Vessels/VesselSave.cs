@@ -12,7 +12,16 @@ namespace CubePlanet;
 public static class VesselSave
 {
     const int Magic = 0x31565043; // "CPV1"
-    public sealed class Snap { public byte[] Json; public Dictionary<int, byte[]> Bins = new(); }
+    public sealed class Snap
+    {
+        public byte[] Json; public Dictionary<int, byte[]> Bins = new(); internal readonly Dictionary<int, byte[]> Raw = new(); internal JsonObject Root;
+        /// <summary>What takes long and touches nothing of the game: the blocks packed, the text made. By whoever writes it, on their own thread.</summary>
+        public void Pack()
+        {
+            foreach (var (id, b) in Raw) { using var ms = new MemoryStream(); using (var gz = new GZipStream(ms, CompressionLevel.Fastest, true)) gz.Write(b); Bins[id] = ms.ToArray(); } Raw.Clear();
+            if (Root != null) { Json = System.Text.Encoding.UTF8.GetBytes(Root.ToJsonString(new JsonSerializerOptions { WriteIndented = true })); Root = null; }
+        }
+    }
 
     /// <summary>On the main thread: everything to write (the vessels may change while an autosave writes).</summary>
     public static Snap Take(Action<BinaryWriter, BlockEntity> writeEntity, Func<Vessel, bool> which = null)
@@ -33,9 +42,8 @@ public static class VesselSave
                 ["engine_groups"] = EngineGroups.Save(v), ["rock"] = v.Rock != null ? true : null,
                 ["home"] = v.Home ? new JsonObject { ["band"] = v.HomeB, ["face"] = v.HomeF, ["x"] = v.HomeX, ["y"] = v.HomeY, ["z"] = v.HomeZ } : null,
             });
-            using var ms = new MemoryStream();
-            using (var gz = new GZipStream(ms, CompressionLevel.Fastest, true))
-            using (var w = new BinaryWriter(new BufferedStream(gz, 1 << 16))) // buffered, the chunk arrays written whole (as the reader reads them)
+            using var ms = new MemoryStream(1 << 16);
+            using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) // (packed later: Snap.Pack)
             {
                 var kept = v.Rock == null ? v.Chunks.Values.ToList() : v.Chunks.Values.Where(c => !c.Natural).ToList(); w.Write(Magic); w.Write(kept.Count); // (a loose moon: what was changed)
                 foreach (var c in kept)
@@ -52,7 +60,7 @@ public static class VesselSave
                     w.Write(Signed(x)); w.Write(Signed(y)); w.Write(Signed(z)); writeEntity(w, e);
                 }
             }
-            s.Bins[v.Id] = ms.ToArray();
+            s.Raw[v.Id] = ms.ToArray();
         }
         var root = new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list };
         if (LaunchAutopilot.Save() is { } ap) root["launch_autopilot"] = ap; // a mission flying when saved flies on after loading
@@ -66,14 +74,14 @@ public static class VesselSave
         if (Joints.Any) root["joints"] = Joints.Save(); // couplings and pivots between vessels
         if (VesselDocking.SaveApart() is { Count: > 0 } ap2) root["undocked_pairs"] = ap2; // (just undocked: not docking again till apart) // ring stations' bearings: which ring turns on which spine, how far round, its spin
         if (Pilot.Seated) root["pilot"] = new JsonObject { ["vessel"] = Pilot.V.Id, ["x"] = Pilot.PX, ["y"] = Pilot.PY, ["z"] = Pilot.PZ }; // seated when saved: seated again on load
-        s.Json = System.Text.Encoding.UTF8.GetBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        s.Root = root;
         return s;
     }
     static int Signed(int v21) => (v21 << 11) >> 11;
 
     public static void Write(string folder, Snap s, Action<string, byte[]> writeAtomic)
     {
-        string dir = Path.Combine(folder, "vessels"); Directory.CreateDirectory(dir);
+        s.Pack(); string dir = Path.Combine(folder, "vessels"); Directory.CreateDirectory(dir);
         foreach (var (id, b) in s.Bins) writeAtomic(Path.Combine(dir, $"v.{id}.bin"), b);
         writeAtomic(Path.Combine(dir, "vessels.json"), s.Json);
         foreach (var f in Directory.GetFiles(dir, "v.*.bin")) // vessels that are gone (put back into the ground)

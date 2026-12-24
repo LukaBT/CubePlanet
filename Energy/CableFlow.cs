@@ -186,28 +186,28 @@ public static class CableFlow
             }
             return level[t] >= 0;
         }
-        readonly Stack<int> path = new();
-        // one augmenting path in the level graph (iterative: a cable line can be thousands of blocks long)
-        double Augment(int s, int t)
+        int[] path = new int[64];
+        // all the paths there are in the level graph (iterative: a cable line can be thousands of blocks long). After each the search goes on from where the first full edge of it begins, not from the source again
+        void Augment(int s, int t)
         {
-            path.Clear(); int v = s;
+            int n = 0, v = s;
             while (true)
             {
                 if (v == t)
                 {
-                    double f = Inf; foreach (int e in path) f = Math.Min(f, cap[e]);
-                    foreach (int e in path) { cap[e] -= f; cap[e ^ 1] += f; }
-                    return f;
+                    double f = Inf; for (int i = 0; i < n; i++) f = Math.Min(f, cap[path[i]]); int full = -1;
+                    for (int i = 0; i < n; i++) { int e = path[i]; cap[e] -= f; cap[e ^ 1] += f; if (full < 0 && cap[e] <= Eps) full = i; }
+                    if (full < 0) return; v = to[path[full] ^ 1]; n = full; continue; // (none full: more than any number can hold went through; never)
                 }
                 bool moved = false;
                 for (; it[v] >= 0; it[v] = next[it[v]])
                 {
                     int e = it[v];
-                    if (cap[e] > Eps && level[to[e]] == level[v] + 1) { path.Push(e); v = to[e]; moved = true; break; }
+                    if (cap[e] > Eps && level[to[e]] == level[v] + 1) { if (n == path.Length) Array.Resize(ref path, n * 2); path[n++] = e; v = to[e]; moved = true; break; }
                 }
                 if (moved) continue;
-                if (path.Count == 0) return 0;
-                level[v] = -1; int back = path.Pop(); v = to[back ^ 1]; it[v] = next[it[v]]; // dead end: step back and skip it
+                if (n == 0) return;
+                level[v] = -1; int back = path[--n]; v = to[back ^ 1]; it[v] = next[it[v]]; // dead end: step back and skip it
             }
         }
         public void Run(int s, int t)
@@ -215,7 +215,7 @@ public static class CableFlow
             while (Bfs(s, t))
             {
                 Array.Copy(head, it, head.Length);
-                while (Augment(s, t) > Eps) { }
+                Augment(s, t);
             }
         }
     }

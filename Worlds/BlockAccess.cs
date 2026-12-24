@@ -141,6 +141,11 @@ public static class BlockAccess
     /// <param name="background">re-mesh on the worker threads instead of this frame (the water simulation: hundreds of changes a second)</param>
     /// <summary>Goes up with every block edit (caches of things built from blocks, like the gas pipes' search, compare it).</summary>
     public static int EditVer;
+    /// <summary>Opaque blocks on all six sides.</summary>
+    static bool Buried(int bi, int f, int bx, int by, int bz)
+    {
+        for (int d = 0; d < 6; d++) { if (!Norm(bi, f, bx + DX[d], by + DY[d], bz + DZ[d])) return false; int nb = NB, nf = NF, nx = NX, ny = NY, nz = NZ; if (!chunks.TryGetValue(ck(nb, nf, nx >> 5, ny >> 5, nz >> 5), out var c) || c.d == null || OPQ[c.d[(nx & 31) + 32 * ((nz & 31) + 32 * (ny & 31))]] == 0) return false; } return true;
+    }
     public static void SetCell(int bi, int f, int bx, int by, int bz, int id, int lvl = 0, int state = 0, bool background = false)
     {
         if (!Norm(bi, f, bx, by, bz)) return;
@@ -152,8 +157,9 @@ public static class BlockAccess
         if (LIQ[id] && lvl > 0) state = WaterSim.LevelState(lvl);
         lock (EditLock) { if (state != 0) BlockStates.states[kk] = (ushort)state; else BlockStates.states.Remove(kk); }
         if (BlockStates.entities.Count > 0 && BlockStates.entities.TryGetValue(kk, out var be) && be.BlockId != id) BlockStates.entities.Remove(kk);
-        bool opqChange = true; int oldId = 0;
-        if (chunks.TryGetValue(k, out var ch)) { Ensure(ch); ch.solid = false; int ci = (bx & 31) + 32 * ((bz & 31) + 32 * (by & 31)); opqChange = OPQ[ch.d[ci]] != OPQ[id]; oldId = ch.d[ci]; if (GridCache.IsGridId(id) || GridCache.IsGridId(ch.d[ci])) EnergyNet.Changed(); ch.d[ci] = (ushort)id; BlockStates.Store(ch, ci, state); ch.ver++; if (background) ch.relight = true; else ch.dirty = true; }
+        bool opqChange = true, unseen = false; int oldId = 0;
+        if (chunks.TryGetValue(k, out var ch)) { Ensure(ch); ch.solid = false; int ci = (bx & 31) + 32 * ((bz & 31) + 32 * (by & 31)); opqChange = OPQ[ch.d[ci]] != OPQ[id]; oldId = ch.d[ci]; if (GridCache.IsGridId(id) || GridCache.IsGridId(ch.d[ci])) EnergyNet.Changed(); ch.d[ci] = (ushort)id; BlockStates.Store(ch, ci, state); unseen = !opqChange && OPQ[id] != 0 && LIGHTL[id] == 0 && LIGHTL[oldId] == 0 && Buried(bi, f, bx, by, bz); if (unseen) { } else if (background) ch.relight = true; else ch.dirty = true; if (!unseen) ch.ver++; }
+        if (unseen) { Wake(bi, f, bx, by, bz); return; } // (grass dying under a floor: no face of it to draw, no light it changes; a paved field of it had its chunks made again fifty times a second)
         // neighbour chunks: one touching the edited cell shows a new face at once (dirty: meshed on the main thread this frame); one only
         // within skylight reach (8 blocks) just gets re-lit by a worker thread. Meshing them all on the main thread froze the game for
         // tens of ms per edit when placing / breaking fast.

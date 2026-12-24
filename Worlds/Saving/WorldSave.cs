@@ -81,7 +81,7 @@ public static class WorldSave
     /// <summary>The vessels with what rides in them, the rooms and wires aboard, as a save has them.</summary>
     public static JsonObject TakeParty(List<Vessel> party, out Dictionary<string, (int count, byte[] data)> things, out JsonArray rooms, out JsonArray wires)
     {
-        var ids = party.Select(v => v.Id).ToHashSet(); var snap = VesselSave.Take(WriteEntity, v => ids.Contains(v.Id)); var root = JsonNode.Parse(System.Text.Encoding.UTF8.GetString(snap.Json)).AsObject(); foreach (string k in new[] { "launch_autopilot", "orbit_autopilot", "dock_autopilot", "landing_pads", "home_pad", "next_id", "moon_pilot" }) root.Remove(k); // (the flight to a moon goes on as it is: MoonPilot.Arrived)
+        var ids = party.Select(v => v.Id).ToHashSet(); var snap = VesselSave.Take(WriteEntity, v => ids.Contains(v.Id)); snap.Pack(); var root = JsonNode.Parse(System.Text.Encoding.UTF8.GetString(snap.Json)).AsObject(); foreach (string k in new[] { "launch_autopilot", "orbit_autopilot", "dock_autopilot", "landing_pads", "home_pad", "next_id", "moon_pilot" }) root.Remove(k); // (the flight to a moon goes on as it is: MoonPilot.Arrived)
         var bins = new JsonObject(); foreach (var (id, b) in snap.Bins) bins[id.ToString()] = Convert.ToBase64String(b); root["bins"] = bins;
         if (Pilot.Seated && !ids.Contains(Pilot.V.Id)) root.Remove("pilot");
         things = EntitySave.Snapshot(e => e.Ride is { } r && ids.Contains(r.Id)); rooms = new(GasRooms.Save().Where(r => r["valve"] is JsonArray { Count: > 5 } v && ids.Contains((int)v[5])).Select(r => r.DeepClone()).ToArray());
@@ -113,10 +113,13 @@ public static class WorldSave
 
     public static void SaveTo(string folder, string name) { WaitPending(); Write(Snapshot(folder, name)); }
 
-    sealed class SaveSnap { public string Folder, Root; public List<RegionFile.Record> Recs = new(); public byte[] Core, Json; public Dictionary<string, (int count, byte[] data)> Entities; public VesselSave.Snap Vessels; }
+    sealed class SaveSnap { public string Folder, Root; public List<RegionFile.Record> Recs = new(); public byte[] Core; public JsonObject World; public (BlockPos p, int id, int st)[] Grid; public Dictionary<string, (int count, byte[] data)> Entities; public VesselSave.Snap Vessels; }
 
+    /// <summary>What the last snapshot took of the game's own thread (ms): chunks and their machines, the core, entities, vessels, world.json.</summary>
+    public static readonly double[] SnapMs = new double[5];
     static SaveSnap Snapshot(string folder, string name)
     {
+        long tk = System.Diagnostics.Stopwatch.GetTimestamp(); void Lap(int i) { long n = System.Diagnostics.Stopwatch.GetTimestamp(); SnapMs[i] = (n - tk) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; tk = n; }
         var snap = new SaveSnap { Folder = folder };
         // touched band chunks: edited (ecount > 0) or loaded from the save
         var keys = new HashSet<long>();
@@ -136,6 +139,7 @@ public static class WorldSave
             }
             snap.Recs.Add(rec);
         }
+        Lap(0);
         // the Cartesian core: its edits are few, kept as a list
         using (var ms = new MemoryStream())
         using (var w = new BinaryWriter(ms))
@@ -147,10 +151,10 @@ public static class WorldSave
             w.Write(ce.Count); foreach (var e in ce) WriteEntity(w, e);
             w.Flush(); snap.Core = ms.ToArray();
         }
-        snap.Entities = EntitySave.Snapshot(); // dropped items, animals, projectiles (not the player: world.json)
-        snap.Vessels = VesselSave.Take(WriteEntity); // rockets: vessels/ (their own chunks)
-        var wj = WorldJson(name); if (Home != null && folder != Home && folder.StartsWith(Home)) snap.Root = Path.Combine(Home, "world.json"); snap.Json = System.Text.Encoding.UTF8.GetBytes(wj.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-        return snap;
+        Lap(1); snap.Entities = EntitySave.Snapshot(); // dropped items, animals, projectiles (not the player: world.json)
+        Lap(2); snap.Vessels = VesselSave.Take(WriteEntity); Lap(3); // rockets: vessels/ (their own chunks)
+        var wj = WorldJson(name); if (Home != null && folder != Home && folder.StartsWith(Home)) snap.Root = Path.Combine(Home, "world.json"); snap.World = wj; snap.Grid = GridCache.Copy(); // (made text by Write, on its own thread)
+        Lap(4); return snap;
     }
 
     static void Write(SaveSnap snap)
@@ -172,7 +176,7 @@ public static class WorldSave
         WriteAtomic(Path.Combine(snap.Folder, "core.bin"), snap.Core);
         EntitySave.Write(snap.Folder, snap.Entities);
         VesselSave.Write(snap.Folder, snap.Vessels, WriteAtomic);
-        WriteAtomic(Path.Combine(snap.Folder, "world.json"), snap.Json); // last: a world.json on disk means the rest is there
+        snap.World["grid_cache"] = GridCache.Text(snap.Grid); WriteAtomic(Path.Combine(snap.Folder, "world.json"), System.Text.Encoding.UTF8.GetBytes(snap.World.ToJsonString(new JsonSerializerOptions { WriteIndented = true }))); // last: a world.json on disk means the rest is there
         if (snap.Root != null && File.Exists(snap.Root))
         {   // on another body: the save's root says so (it opens there), and that it was played now
             var r = JsonNode.Parse(File.ReadAllText(snap.Root)); string there = Path.GetRelativePath(Path.GetDirectoryName(snap.Root), snap.Folder).Replace('\\', '/'); if ((string)r["active"] != there) { r["active"] = there; WriteAtomic(snap.Root, System.Text.Encoding.UTF8.GetBytes(r.ToJsonString())); } else File.SetLastWriteTimeUtc(snap.Root, DateTime.UtcNow);
@@ -219,7 +223,7 @@ public static class WorldSave
             ["sun_angle"] = SUNA, ["sky_day"] = Sky.Day, ["sky_epoch"] = Sky.Epoch, ["sky_lost"] = Sky.Lost, ["sky_hours"] = Orrery.Hours, ["sky_turn"] = Orrery.Turned,
             ["water_reservoir"] = WaterSim.Reservoir, // water cycle: units in the sea / air (springs draw from it)
             ["wires"] = Wires.Save(), // power lines between pylons / connectors
-            ["grid_cache"] = GridCache.Save(), // grid blocks of unloaded land
+            ["grid_cache"] = null, // grid blocks of unloaded land (put in by Write)
             ["gas_rooms"] = GasRooms.Save(), // sealed rooms: valve, gas, pool
             ["atmosphere"] = Atmosphere.Save(), // the planet's air (earth / mars / venus / none)
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
