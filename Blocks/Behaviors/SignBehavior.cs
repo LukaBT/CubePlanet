@@ -47,7 +47,7 @@ public sealed class SignBehavior : BlockBehavior
         V3 n = VesselPhysics.NorthDir(d, st); n = new V3(n.X, 0, n.Z); n = n.Len2 > 1e-9 ? M.Nrm(n) : new V3(0, 0, -1); // its front: the model's north (-z), turned
         V3 up = new(0, 1, 0), right = M.Cross(-n, up); // read from in front, looking along -n
         bool post = d.IdName == "sign_post";
-        double front = post ? .05 : .375, cy = post ? .7 : .5; // the board's front face: out from the middle of the cell
+        double front = post ? .05 : -.375, cy = post ? .7 : .5; // the board's front face, out from the middle of the cell (a wall sign's hangs at the back of it)
         double s = Math.Max(1, e.Num("size"));
         return (new V3(.5, cy, .5) + n * (front + .006), right, up, n, .86 * s, (post ? .42 : .52) * s);
     }
