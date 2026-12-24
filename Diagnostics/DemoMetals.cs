@@ -56,71 +56,8 @@ public static partial class DemoWorld
                     bool edge = x == xa || x == xb || z == za || z == zb;
                     Cell(x, y, z, y <= -1 || (edge && y <= 1) ? stone : 0);
                 }
-        string Facing(int d) => d < 0 ? "north" : "south";
         var built = new List<Built>();
-        void BuildLine(Line l, int lx, int zb0, int d)
-        {
-            var b = new Built { L = l, X = lx, Zb = zb0, D = d }; built.Add(b);
-            int S = l.Stages.Length, w = Width(l);
-            // power: coal generators under the whole line
-            for (int k = 0; k <= 4 * S; k++) for (int x = lx - 1; x <= lx + 2 * w - 1; x++)
-                {
-                    int z = zb0 + d * k; Cell(x, -1, z, 0); Put(x, -1, z, "coal_generator", "north"); E(x, -1, z).Inv("fuel")[0] = new ItemStack(It("coal"), 64);
-                }
-            int Bus(int k) => zb0 + d * 4 * k;
-            void Chest(int x, int z) { if (!BlockStates.entities.ContainsKey(At(x, 0, z).Key)) Put(x, 0, z, "chest", "south"); }
-            void Ex(int x, int y, int z, string facing, string filter = null) { Put(x, y, z, "extractor", facing); if (filter != null) E(x, y, z).SetNum("filter", It(filter)); }
-            // bus 0: the ore chest
-            Chest(lx, Bus(0)); var ore = E(lx, 0, Bus(0)).Inv("slots"); for (int i = 0; i < 20; i++) ore[i] = new ItemStack(It(l.Ore), 64);
-            b.OreX = lx; b.OreZ = Bus(0);
-            for (int k = 0; k < S; k++)
-            {
-                int zIn = Bus(k) + d, zM = Bus(k) + 2 * d, zOut = Bus(k) + 3 * d, zNext = Bus(k + 1);
-                var slots = l.Stages[k].SelectMany(g => Enumerable.Repeat(g, g.N)).ToList();
-                bool conc = slots.Any(g => g.Block == "ore_concentrator");
-                for (int i = 0; i < slots.Count; i++)
-                {
-                    var g = slots[i]; int x = lx + 2 * i;
-                    Chest(x, Bus(k)); Ex(x, 0, zIn, Facing(d), g.In);
-                    if (g.Block == "chest") Chest(x, zM);
-                    else if (g.Block == "ore_concentrator")
-                    {   // back to the shared water cell: even slots face west (water east of them), odd slots face east (water west)
-                        Put(x, 0, zM, g.Block, i % 2 == 0 ? "west" : "east");
-                        Ex(x, 1, zM, "up", "tailings"); Put(x, 2, zM, "chest", "south");
-                    }
-                    else Put(x, 0, zM, g.Block, d < 0 ? "south" : "north");
-                    if (g.Top != null)
-                    {
-                        Ex(x, 1, zM, "down"); Put(x, 2, zM, "chest", "south"); var top = E(x, 2, zM).Inv("slots"); int s = 0;
-                        foreach (var (item, n) in g.Top) for (int j = 0; j < n; j++) top[s++] = new ItemStack(It(item), 64);
-                    }
-                    Ex(x, 0, zOut, Facing(d), g.Out); Chest(x, zNext);
-                    b.Machines.Add((x, zM, g.Block, g));
-                }
-                if (conc) for (int i = 0; i < slots.Count; i += 2)
-                    {   // between slot i and i + 1: a water pipe both backs take from, down into a water cell in the floor that a spring under it keeps full
-                        int x = lx + 2 * i + 1;
-                        BlockStates.entities.Remove(At(x, -1, zM).Key); Cell(x, -1, zM, 0); Cell(x, -2, zM, Water, 8);
-                        Cell(x, -3, zM, 0); Put(x, -3, zM, "spring", "up"); E(x, -3, zM).SetNum("rate", 1);
-                        Put(x, -1, zM, "liquid_pipe"); Put(x, 0, zM, "liquid_pipe");
-                    }
-            }
-            // every bus: chests joined by extractors, pushing from the machines that fill it toward the ones it feeds (machines start at the
-            // west end: east when the next stage is wider, west when it is narrower). Each link leaves 8 items in a chest that feeds a machine
-            // and passes only the surplus on. The last bus (products) just fills up from its east end.
-            int Count(int k) => k < 0 ? 1 : k >= S ? 0 : l.Stages[k].Sum(g => g.N);
-            for (int k = 0; k <= S; k++)
-            {
-                int z = Bus(k), n = 0; while (BlockStates.entities.TryGetValue(At(lx + 2 * n, 0, z).Key, out var c) && c.Inv("slots") != null) n++;
-                bool east = k == S || Count(k) >= Count(k - 1);
-                for (int i = 0; i + 1 < n; i++)
-                {
-                    int src = east ? i : i + 1; Ex(lx + 2 * i + 1, 0, z, east ? "east" : "west");
-                    if (k < S && src < Count(k)) E(lx + 2 * i + 1, 0, z).SetNum("keep", 8);
-                }
-                if (k == S) for (int i = 0; i < n; i++) b.Products.Add((lx + 2 * i, z));
-            }
-        }
+        void BuildLine(Line l, int lx, int zb0, int d) => BuildMetalLine(l, lx, zb0, d, built, false);
         int cx = 0; foreach (var l in RowA) { BuildLine(l, cx + 1, -2, -1); cx += Span(l) + Gap; }
         cx = 0; foreach (var l in RowB) { BuildLine(l, cx + 1, 2, 1); cx += Span(l) + Gap; }
         BuildCoalLine(); // coal and limestone for the machines that burn / use them, from a station at the walkway's east end
@@ -160,6 +97,73 @@ public static partial class DemoWorld
         }
         // the player stands on the walkway at the west end, looking east along it
         return Finish(folder, name, rep.ToString().TrimEnd(), 0, 0, 40, 0, 0, false);
+    }
+
+    /// <summary>A line of the metal works: its ore chest at (lx, 0, zb0), its stages one after the other along z (d). Its power: coal generators under it, or (grid) a floor of cable, its machines set to x4.</summary>
+    static void BuildMetalLine(Line l, int lx, int zb0, int d, List<Built> built, bool grid)
+    {
+        int It(string n) => GameAssets.ItemReg.Id(n); string Facing(int s) => s < 0 ? "north" : "south";
+        var b = new Built { L = l, X = lx, Zb = zb0, D = d }; built.Add(b);
+        int S = l.Stages.Length, w = Width(l);
+        // power: coal generators under the whole line
+        for (int k = 0; k <= 4 * S; k++) for (int x = lx - 1; x <= lx + 2 * w - 1; x++)
+            {
+                int z = zb0 + d * k; Cell(x, -1, z, 0); if (grid) { if (x == lx || k % 4 <= 1 || k % 4 == 3 && l.Stages[k / 4].Any(g => g.Block == "chest")) Put(x, -1, z, "superconductor_cable"); else Cell(x, -1, z, Id("stone_bricks")); continue; } // (under the chests' extractors and the machines, one along the line; what touches a machine has its power)
+                Put(x, -1, z, "coal_generator", "north"); E(x, -1, z).Inv("fuel")[0] = new ItemStack(It("coal"), 64);
+            }
+        int Bus(int k) => zb0 + d * 4 * k;
+        void Chest(int x, int z) { if (!BlockStates.entities.ContainsKey(At(x, 0, z).Key)) Put(x, 0, z, "chest", "south"); }
+        void Ex(int x, int y, int z, string facing, string filter = null) { Put(x, y, z, "extractor", facing); if (filter != null) E(x, y, z).SetNum("filter", It(filter)); }
+        // bus 0: the ore chest
+        Chest(lx, Bus(0)); var ore = E(lx, 0, Bus(0)).Inv("slots"); for (int i = 0; i < (grid ? 3 : 20); i++) ore[i] = new ItemStack(It(l.Ore), 64);
+        b.OreX = lx; b.OreZ = Bus(0);
+        for (int k = 0; k < S; k++)
+        {
+            int zIn = Bus(k) + d, zM = Bus(k) + 2 * d, zOut = Bus(k) + 3 * d, zNext = Bus(k + 1);
+            var slots = l.Stages[k].SelectMany(g => Enumerable.Repeat(g, g.N)).ToList();
+            bool conc = slots.Any(g => g.Block == "ore_concentrator");
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var g = slots[i]; int x = lx + 2 * i;
+                Chest(x, Bus(k)); Ex(x, 0, zIn, Facing(d), g.In);
+                if (g.Block == "chest") Chest(x, zM);
+                else if (g.Block == "ore_concentrator")
+                {   // back to the shared water cell: even slots face west (water east of them), odd slots face east (water west)
+                    Put(x, 0, zM, g.Block, i % 2 == 0 ? "west" : "east");
+                    Ex(x, 1, zM, "up", "tailings"); Put(x, 2, zM, "chest", "south");
+                }
+                else Put(x, 0, zM, g.Block, d < 0 ? "south" : "north");
+                if (g.Top != null)
+                {
+                    Ex(x, 1, zM, "down"); Put(x, 2, zM, "chest", "south"); var top = E(x, 2, zM).Inv("slots"); int s = 0;
+                    foreach (var (item, n) in g.Top) for (int j = 0; j < (grid ? Math.Min(n, 4) : n); j++) top[s++] = new ItemStack(It(item), 64);
+                }
+                Ex(x, 0, zOut, Facing(d), g.Out); Chest(x, zNext);
+                if (grid && g.Block != "chest") E(x, 0, zM).SetNum("boost", 2); b.Machines.Add((x, zM, g.Block, g));
+            }
+            if (conc) for (int i = 0; i < slots.Count; i += 2)
+                {   // between slot i and i + 1: a water pipe both backs take from, down into a water cell in the floor that a spring under it keeps full
+                    int x = lx + 2 * i + 1;
+                    BlockStates.entities.Remove(At(x, -1, zM).Key); Cell(x, -1, zM, 0); Cell(x, -2, zM, Water, 8);
+                    Cell(x, -3, zM, 0); Put(x, -3, zM, "spring", "up"); E(x, -3, zM).SetNum("rate", 1);
+                    Put(x, -1, zM, "liquid_pipe"); Put(x, 0, zM, "liquid_pipe");
+                }
+        }
+        // every bus: chests joined by extractors, pushing from the machines that fill it toward the ones it feeds (machines start at the
+        // west end: east when the next stage is wider, west when it is narrower). Each link leaves 8 items in a chest that feeds a machine
+        // and passes only the surplus on. The last bus (products) just fills up from its east end.
+        int Count(int k) => k < 0 ? 1 : k >= S ? 0 : l.Stages[k].Sum(g => g.N);
+        for (int k = 0; k <= S; k++)
+        {
+            int z = Bus(k), n = 0; while (BlockStates.entities.TryGetValue(At(lx + 2 * n, 0, z).Key, out var c) && c.Inv("slots") != null) n++;
+            bool east = k == S || Count(k) >= Count(k - 1);
+            for (int i = 0; i + 1 < n; i++)
+            {
+                int src = east ? i : i + 1; Ex(lx + 2 * i + 1, 0, z, east ? "east" : "west");
+                if (k < S && src < Count(k)) E(lx + 2 * i + 1, 0, z).SetNum("keep", 8);
+            }
+            if (k == S) for (int i = 0; i < n; i++) b.Products.Add((lx + 2 * i, z));
+        }
     }
 
     static string Holds(ItemStack[] inv) => inv == null ? "-" : string.Join(" ", inv.Where(s => s is { IsEmpty: false }).Select(s => $"{s.Count} {GameAssets.ItemReg.Get(s.Item)?.IdName}")) is { Length: > 0 } t ? t : "nothing";

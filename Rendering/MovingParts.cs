@@ -32,6 +32,7 @@ public static class MovingParts
         quads = AddSprays(org, quads);
         quads = AddSigns(org, quads);
         quads = AddBelts(org, quads);
+        AddDrills(org, since);
         long tv0 = System.Diagnostics.Stopwatch.GetTimestamp(); AddVessels(org); VesTicks += System.Diagnostics.Stopwatch.GetTimestamp() - tv0;
         AddBlasts(org); AddGeysers(org); AddParachutes(org);
         long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
@@ -40,16 +41,16 @@ public static class MovingParts
     static int flushed; static bool noDraw;
     /// <summary>The block entities with moving parts, the signs and the sprinklers, picked out of all of them (a ring station has tens of
     /// thousands, mostly crops: going through them all three times a frame took 5 ms) when their number changes and every 2 s.</summary>
-    static readonly List<BlockEntity> movers = new(), signs = new(), sprinklers = new(), belts = new(), cabins = new(); static int listCount = -1; static long listAt;
+    static readonly List<BlockEntity> movers = new(), signs = new(), sprinklers = new(), belts = new(), cabins = new(), drills = new(); static int listCount = -1; static long listAt;
     static void Lists()
     {
         long now = Environment.TickCount64; if (BlockStates.entities.Count == listCount && now - listAt < 2000) return;
-        listCount = BlockStates.entities.Count; listAt = now; movers.Clear(); signs.Clear(); sprinklers.Clear(); belts.Clear(); cabins.Clear();
+        listCount = BlockStates.entities.Count; listAt = now; movers.Clear(); signs.Clear(); sprinklers.Clear(); belts.Clear(); cabins.Clear(); drills.Clear();
         foreach (var e in BlockStates.entities.Values)
         {
             var d = DEFS[e.BlockId]; if (d == null) continue;
             if (d.MovingParts.Length > 0) movers.Add(e); if (d.Cabin != null && e.Pos.V == 0) cabins.Add(e); // (aboard they are in the vessel's mesh)
-            if (BEH[e.BlockId] is SignBehavior) signs.Add(e); else if (BEH[e.BlockId] is SprinklerBehavior) sprinklers.Add(e); else if (Conveyor.IsBelt(e.BlockId)) belts.Add(e);
+            if (BEH[e.BlockId] is SignBehavior) signs.Add(e); else if (BEH[e.BlockId] is SprinklerBehavior) sprinklers.Add(e); else if (Conveyor.IsBelt(e.BlockId)) belts.Add(e); else if (BEH[e.BlockId] is DrillRigBehavior) drills.Add(e);
         }
     }
     /// <summary>The shared index buffer of quads (16384 quads x 6 indices: vertices stay below 65536).</summary>
@@ -766,6 +767,37 @@ public static class MovingParts
         V3[] c = new V3[8];
         for (int i = 0; i < 8; i++) c[i] = World(a, (i & 1) != 0 ? x1 : x0, (i & 2) != 0 ? y1 : y0, (i & 4) != 0 ? z1 : z0, org);
         foreach (var f in BoxFaces) { V3 q0 = c[f[0]], q1 = c[f[1]], q2 = c[f[2]], q3 = c[f[3]]; Quad(q0, q1, q2, q3, M.Nrm(M.Cross(q2 - q0, q3 - q1)), lay); }
+    }
+
+    /// <summary>Drill rigs (<see cref="DrillRigBehavior"/>): the frame that carries them over their shaft, the string with its screw turning (its pipes are blocks; through a vessel they are drawn here), and the bit's arms, as long as the
+    /// shaft is wide, with their cutters.</summary>
+    static void AddDrills(V3 org, double since)
+    {
+        V3 cam = new(C.x, C.y, C.z); var lays = boxLays;
+        foreach (var e in drills)
+        {
+            var p = e.Pos; int deep = (int)e.Num("deep"); if (!p.Loaded || (p.Center - cam).Len > Range + deep) continue; int r = DrillRigBehavior.Radius((int)e.Num("bit_id")); double a = e.Num("angle") + e.Num("speed") * since, ca = Math.Cos(a), sa = Math.Sin(a);
+            if (p.V != 0 && p.Vessel is { } pv) LightAboard(pv, new V3(p.X + .5, p.Y + .5, p.Z + .5)); else LightWorld(); if (QN + 200 > MaxQuads) Flush(org);
+            void Box(V3 o, V3 ax, V3 ay, V3 az, double x0, double y0, double z0, double x1, double y1, double z1, string tex) { float l = LayTex(0, GameAssets.BlockTex(tex)); for (int i = 0; i < 6; i++) lays[i] = l; FrameBox(o, ax, ay, az, x0, y0, z0, x1, y1, z1, lays, org); }
+            var (rx, ry, rz) = p.Axes(); V3 c = p.Center; int thru = DrillRigBehavior.Through(e);
+            if (deep <= 0) continue;
+            // two beams across the shaft, out over its rim, that carry the rig; the drive's collar on it
+            if (p.V == 0) { double w = r + 1.2; Box(c, rx, ry, rz, -w, -.5, .3, w, -.28, .5, "steel_dark"); Box(c, rx, ry, rz, -w, -.5, -.5, w, -.28, -.3, "steel_dark"); Box(c, rx, ry, rz, .3, -.5, -w, .5, -.28, w, "steel_dark"); Box(c, rx, ry, rz, -.5, -.5, -w, -.3, -.28, w, "steel_dark"); }
+            Box(c, rx * ca + rz * sa, ry, rz * ca - rx * sa, -.3, .5, -.3, .3, .66, .3, "drill_bit");
+            for (int k = 1; k <= deep; k++)
+            {
+                BlockPos q; if (p.V == 0) { if (!p.TryOffset(0, -k, 0, out q)) break; } else { if (k > thru && k < deep) continue; q = default; }
+                V3 o = p.V == 0 ? q.Center : c - ry * k; if (k < deep && (o - cam).Len > 32) continue; if (QN + 60 > MaxQuads) Flush(org); var (qx, qy, qz) = p.V == 0 ? q.Axes() : (rx, ry, rz); V3 ax = qx * ca + qz * sa, az = qz * ca - qx * sa;
+                if (p.V != 0 && k <= thru) Box(o, rx, ry, rz, -.16, -.5, -.16, .16, .5, .16, "drill_pipe");
+                if (k < deep) { V3 bx = k % 2 == 0 ? ax : az, bz = k % 2 == 0 ? az : ax * -1; Box(o, bx, qy, bz, -.3, -.3, -.05, .3, -.2, .05, "steel"); Box(o, bz, qy, bx, -.3, .15, -.05, .3, .25, .05, "steel"); continue; }
+                for (int s = 0; s < 4; s++)
+                {   // the arms, a cutter every metre along each
+                    V3 ux = s switch { 0 => ax, 1 => az, 2 => ax * -1, _ => az * -1 }, uz = M.Cross(ux, qy); double end = r + .42; Box(o, ux, qy, uz, .2, -.05, -.12, end, .22, .12, "steel_dark");
+                    for (int m = 1; m <= r; m++) Box(o, ux, qy, uz, m - .2 + s * .1, -.48, -.2, m + .1 + s * .1, .0, .14, "drill_bit"); Box(o, ux, qy, uz, end - .12, -.48, -.16, end, .3, .16, "drill_bit");
+                }
+            }
+        }
+        LightWorld();
     }
 
     /// <summary>Elevator cars (<see cref="Elevator"/>): the floor, railings, the frame with guide shoes on the rails, the hoist cable up to the motor

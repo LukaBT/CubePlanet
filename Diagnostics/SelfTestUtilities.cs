@@ -28,14 +28,24 @@ public static partial class SelfTest
         int CountIn(ItemStack[] inv, int item) => inv == null ? 0 : inv.Where(s => s != null && !s.IsEmpty && s.Item == item).Sum(s => s.Count);
         double g = WaterMachines.G(At(0, 8, 0));
 
-        // ----- miner: a 9 x 9 layer of dirt under it goes into the chest beside it
-        Clear(); for (int z = -4; z <= 4; z++) for (int x = -4; x <= 4; x++) SetCell(bi, f, x0 + x, y0 + 7, z0 + z, Dirt);
-        Put(0, 8, 0, "miner"); Put(1, 8, 0, "chest", "north"); Coal(-1, 8, 0, 2); var mn = E(0, 8, 0); // dirt: 2 + 6 x hardness 1 = 8 E a block, 81 blocks at 20 E/s ~ 33 s
-        int dirtItem = GameAssets.ItemReg.Has("dirt") ? Item("dirt") : -1;
-        Ticks(450);
-        int left = 0; for (int z = -4; z <= 4; z++) for (int x = -4; x <= 4; x++) if (At(x, 7, z).Id == Dirt) left++;
-        Check(left == 0 && CountIn(E(1, 8, 0).Inv("slots"), dirtItem) >= 81 && mn.Num("mined") >= 81, $"the miner digs a 9x9 layer of dirt into its chest ({CountIn(E(1, 8, 0).Inv("slots"), dirtItem)} dirt, {mn.Num("mined"):0} blocks, {left} left)");
-        mn.SetNum("off", 1);
+        // ----- drill rig: a bit 5 m wide on a string of drill pipes, down through 6 m of dirt into the chest beside it; everything of it stands in the shaft
+        void Ground() { Clear(); for (int y = 1; y <= 7; y++) for (int z = -5; z <= 5; z++) for (int x = -5; x <= 5; x++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, Dirt); }
+        Ground(); Put(0, 8, 0, "miner"); Put(1, 8, 0, "chest", "north"); Coal(-1, 8, 0, 2); var mn = E(0, 8, 0); int dirtItem = Item("dirt"), pipeId = GameAssets.BlockReg.Id("drill_pipe"), bitId = GameAssets.BlockReg.Id("drill_bit_5"); var round = DrillRigBehavior.Layer(2);
+        Ticks(20); bool noBit = mn.Num("status") == 1 && mn.Num("mined") == 0; mn.Inv("bit")[0] = new ItemStack(Item("drill_bit_5"), 1); Ticks(20); bool first = At(0, 7, 0).Id == bitId && mn.Num("deep") == 1;
+        Ticks(150); bool noPipe = mn.Num("status") == 5 && mn.Num("deep") == 1 && mn.Num("mined") == round.Length; mn.Inv("pipes")[0] = new ItemStack(Item("drill_pipe"), 5); Ticks(700); // (dirt: 8 E a block, 21 blocks a metre at 20 E/s: 8.4 s)
+        int cutN = 0, edge = 0; for (int y = 2; y <= 7; y++) { foreach (var (x, z) in round) if ((x, z) != (0, 0) && At(x, y, z).Id == 0) cutN++; for (int z = -5; z <= 5; z++) for (int x = -5; x <= 5; x++) if (!round.Contains((x, z)) && At(x, y, z).Id == Dirt) edge++; }
+        int string0 = Enumerable.Range(3, 5).Count(y => At(0, y, 0).Id == pipeId);
+        Check(noBit && first && noPipe && mn.Num("deep") == 6 && string0 == 5 && At(0, 2, 0).Id == bitId && cutN == 6 * 20 && edge == 6 * (121 - 21) && CountIn(E(1, 8, 0).Inv("slots"), dirtItem) == 6 * 21,
+            $"the drill rig: without a bit it waits, without a pipe it stays at 1 m; with five it is 6 m down on {string0} pipes with the bit under them, a round shaft 5 m wide ({cutN} of 120 blocks beside the string cut, {edge} of 600 round it left), {CountIn(E(1, 8, 0).Inv("slots"), dirtItem)} dirt up in the chest");
+        // a pipe taken out of the string: it stops; one put in the rig: it mends it and goes on. Then up again
+        At(0, 5, 0).Set(0); mn.Inv("pipes")[0] = null; Ticks(30); bool parted = mn.Num("status") == 6 && mn.Num("gap") == 3; mn.Inv("pipes")[0] = new ItemStack(Item("drill_pipe"), 1); Ticks(20); bool mended = At(0, 5, 0).Id == pipeId && mn.Num("gap") == 0;
+        BEH[mn.BlockId].UiSet(mn, "do_raise", 1); Ticks(60); int bare = Enumerable.Range(2, 6).Count(y => At(0, y, 0).Id == 0);
+        Check(parted && mended && mn.Num("deep") == 0 && bare == 6 && mn.Inv("bit")[0]?.Item == Item("drill_bit_5") && CountIn(mn.Inv("pipes"), Item("drill_pipe")) == 5, $"a pipe taken out of the string stops it, a new one mends it; raised: the shaft is empty, the bit and {CountIn(mn.Inv("pipes"), Item("drill_pipe"))} pipes are back in the rig");
+        // something it can't cut; a miner from an old world
+        Ground(); SetCell(bi, f, x0, y0 + 6, z0, 0); Put(0, 6, 0, "chest", "north"); Put(0, 8, 0, "miner"); Put(1, 8, 0, "chest", "north"); Coal(-1, 8, 0, 2); mn = E(0, 8, 0); mn.Inv("bit")[0] = new ItemStack(Item("drill_bit_3"), 1); mn.Inv("pipes")[0] = new ItemStack(Item("drill_pipe"), 5); Ticks(100); bool stuck = mn.Num("status") == 2 && mn.Num("deep") == 1;
+        Ground(); Put(0, 8, 0, "miner"); Put(1, 8, 0, "chest", "north"); Coal(-1, 8, 0, 2); mn = E(0, 8, 0); foreach (string inv in new[] { "bit", "pipes", "output" }) mn.Inventories.Remove(inv); mn.SetNum("init", 1); Ticks(450);
+        Check(stuck && mn.Num("deep") >= 1 && DrillRigBehavior.Radius((int)mn.Num("bit_id")) == 4 && CountIn(mn.Inv("pipes"), Item("drill_pipe")) + mn.Num("deep") == 49 && mn.Num("mined") > 50, $"a chest in the ground stops it; a miner from an old world has a 9 m bit and 48 pipes and goes on ({mn.Num("mined"):0} blocks, {mn.Num("deep"):0} m down)");
+        mn.SetNum("mode", 0);
         // ----- hydrogen: coal -> electrolyzer (water below it) -> tank -> fuel cell -> oxygen generator
         Clear(); SetCell(bi, f, x0, y0 + 5, z0, Stone); SetCell(bi, f, x0, y0 + 6, z0, Water, 8); for (int k = 0; k < 4; k++) { var (ax, az) = k switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) }; SetCell(bi, f, x0 + ax, y0 + 6, z0 + az, Stone); }
         Put(0, 7, 0, "liquid_pipe"); // the electrolyzer takes water only from a pipe or tank
@@ -69,7 +79,7 @@ public static partial class SelfTest
         for (int z = 2; z <= 4; z++) for (int y = 9; y <= 11; y++) SetCell(bi, f, x0 + 5, y0 + y, z0 + z, Stone);
         var (ax2, _, _) = At(5, 10, 3).Axes(); int dug = Tools.Drill(drill, At(5, 10, 3), ax2); int left2 = 0;
         for (int z = 2; z <= 4; z++) for (int y = 9; y <= 11; y++) if (At(5, y, z).Id != 0) left2++;
-        Check(dug == 9 && left2 == 0 && Math.Abs(charged - Tools.Charge(drill) - 9 * MinerBehavior.Cost(Stone)) < 9.5, $"the drill digs 3x3 ({dug} blocks) for {charged - Tools.Charge(drill)} E");
+        Check(dug == 9 && left2 == 0 && Math.Abs(charged - Tools.Charge(drill) - 9 * DrillRigBehavior.Cost(Stone)) < 9.5, $"the drill digs 3x3 ({dug} blocks) for {charged - Tools.Charge(drill)} E");
         int log = BEH.Length > 0 ? Enumerable.Range(1, DEFS.Length - 1).First(i => LOGID[i]) : 0, leaf = Enumerable.Range(1, DEFS.Length - 1).First(i => LEAFS[i]);
         for (int y = 8; y <= 11; y++) SetCell(bi, f, x0 + 7, y0 + y, z0, log); for (int z = -1; z <= 1; z++) for (int x = 6; x <= 8; x++) SetCell(bi, f, x0 + x, y0 + 12, z0 + z, leaf);
         var saw = new ItemStack(Item("chainsaw"), 1); Tools.SetCharge(saw, 1000); int cut = Tools.Chainsaw(saw, At(7, 8, 0)); int treeLeft = 0;

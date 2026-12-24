@@ -40,7 +40,7 @@ public static partial class DemoWorld
         Column(20, -10, -1); for (int y = 1; y <= 1; y++) Put(20, 0, -1, "gold_cable"); Put(19, 1, -1, "gold_cable"); Put(20, 1, -1, "gold_cable"); Put(20, 1, 0, "gold_cable"); Put(20, 1, 1, "gold_cable"); // to the sprinkler
         foreach (int x in new[] { 17, 23 }) { Column(x, -10, 2); for (int y = 1; y <= 3; y++) Put(x, y, 2, "gold_cable"); Put(x, 4, 2, "grow_light"); E(x, 4, 2).SetNum("mode", 1); }
         // miner and the item line
-        Column(30, -10, 4); Put(30, 0, 5, "miner"); Put(31, 0, 5, "chest", "north");
+        Column(30, -10, 4); Put(30, 0, 5, "miner"); E(30, 0, 5).Inv("bit")[0] = new ItemStack(GameAssets.ItemReg.Id("drill_bit_9"), 1); E(30, 0, 5).Inv("pipes")[0] = new ItemStack(GameAssets.ItemReg.Id("drill_pipe"), 64); Put(31, 0, 5, "chest", "north");
         Put(32, 0, 5, "extractor", "east"); Put(31, 0, 4, "gold_cable"); Put(32, 0, 4, "gold_cable"); Put(33, 0, 5, "conveyor_belt", "east"); Put(34, 0, 5, "conveyor_belt", "east"); Put(35, 0, 5, "conveyor_belt", "east");
         Put(36, 0, 5, "electric_furnace", "north"); Put(35, 0, 6, "chest", "north"); for (int z = -10; z <= 4; z++) Put(36, 0, z, "gold_cable");
         // elevator tower: guide rails up the west side of the shaft, the motor on top, a 3x3 car on the rails, a landing 11 up with a stop

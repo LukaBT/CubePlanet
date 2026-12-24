@@ -19036,30 +19036,28 @@
       "namespace": "base",
       "id_name": "miner",
       "id": 174,
-      "name": "Automatic Miner",
+      "name": "Drill Rig",
       "stateless": false,
       "group_tags": [
         "energy"
       ],
       "textures": {
-        "all": "miner_side",
-        "bottom": "miner_bottom",
-        "top": "miner_bottom"
+        "all": "drill_rig_side",
+        "top": "drill_rig_end",
+        "bottom": "drill_rig_end"
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "drill_rig"
       },
       "properties": {
         "definition": {
           "model": "cube",
-          "behavior": "miner",
           "lod_color": [
             200,
             160,
             40
           ],
-          "miner": {
-            "radius": 4,
-            "depth": 48,
-            "power": 20
-          },
           "render": {
             "layer": "opaque"
           },
@@ -19078,22 +19076,66 @@
           "mass": 4000,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "behavior": "miner",
+          "miner": {
+            "power": 20
+          }
         },
         "instance_state": {
-          "cx": {
+          "bit": {
+            "type": "inventory",
+            "slots": 1
+          },
+          "pipes": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "output": {
+            "type": "inventory",
+            "slots": 6
+          },
+          "mode": {
+            "type": "number",
+            "default": 1
+          },
+          "deep": {
             "type": "number",
             "default": 0
           },
-          "cy": {
+          "bit_id": {
             "type": "number",
             "default": 0
           },
-          "cz": {
+          "cut": {
             "type": "number",
             "default": 0
           },
-          "init": {
+          "limit": {
+            "type": "number",
+            "default": 0
+          },
+          "gap": {
+            "type": "number",
+            "default": 0
+          },
+          "look": {
+            "type": "number",
+            "default": 0
+          },
+          "wait": {
+            "type": "number",
+            "default": 0
+          },
+          "torn": {
+            "type": "number",
+            "default": 0
+          },
+          "angle": {
+            "type": "number",
+            "default": 0
+          },
+          "speed": {
             "type": "number",
             "default": 0
           },
@@ -19106,10 +19148,6 @@
             "default": 0
           },
           "status": {
-            "type": "number",
-            "default": 0
-          },
-          "off": {
             "type": "number",
             "default": 0
           },
@@ -25939,7 +25977,379 @@
                 "time": 0
               },
               {
-                "name": "AUTOMATIC MINER",
+                "name": "LARGE ELECTROLYZER (24.5 MW)",
+                "in": [
+                  [
+                    "nickel_ingot",
+                    40
+                  ],
+                  [
+                    "circuit_board",
+                    10
+                  ],
+                  [
+                    "steel_plate",
+                    36
+                  ],
+                  [
+                    "titanium_plate",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "large_electrolyzer",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LARGE LIQUEFIER (24.5 MW)",
+                "in": [
+                  [
+                    "copper_coil",
+                    16
+                  ],
+                  [
+                    "bearing",
+                    16
+                  ],
+                  [
+                    "circuit_board",
+                    8
+                  ],
+                  [
+                    "steel_plate",
+                    52
+                  ]
+                ],
+                "out": [
+                  [
+                    "large_liquefier",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LARGE AIR SEPARATION UNIT (12.3 MW)",
+                "in": [
+                  [
+                    "copper_coil",
+                    8
+                  ],
+                  [
+                    "bearing",
+                    8
+                  ],
+                  [
+                    "circuit_board",
+                    8
+                  ],
+                  [
+                    "steel_plate",
+                    41
+                  ]
+                ],
+                "out": [
+                  [
+                    "large_air_separator",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "HULL SKIN",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "hull_skin",
+                    12
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "HULL FRAME",
+                "in": [
+                  [
+                    "steel_plate",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "hull_frame",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "METHANE ENGINE (CH4/O2)",
+                "in": [
+                  [
+                    "nickel_steel_plate",
+                    3
+                  ],
+                  [
+                    "titanium_rod",
+                    6
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "methane_engine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "METHANE VACUUM ENGINE (CH4/O2)",
+                "in": [
+                  [
+                    "nickel_steel_plate",
+                    4
+                  ],
+                  [
+                    "titanium_rod",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "methane_vacuum_engine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LIQUID METHANE TANK",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "liquid_methane_tank",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TANK PORT",
+                "in": [
+                  [
+                    "steel_rod",
+                    8
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "tank_port",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "PIPE FEEDTHROUGH",
+                "in": [
+                  [
+                    "steel_rod",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "pipe_feedthrough",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "PROPELLANT PUMP",
+                "in": [
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "propellant_pump",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "PARACHUTE (NYLON, MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    14
+                  ],
+                  [
+                    "titanium_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "parachute",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DROGUE PARACHUTE (NYLON, MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    4
+                  ],
+                  [
+                    "titanium_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "drogue_parachute",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DOCKING HATCH (3X3)",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "docking_hatch_3",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "PRESSURE HULL",
+                "in": [
+                  [
+                    "nickel_steel_plate",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "pressure_hull",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LANDING LEG",
+                "in": [
+                  [
+                    "steel_plate",
+                    5
+                  ]
+                ],
+                "out": [
+                  [
+                    "landing_leg",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LIGHT LANDING LEG",
+                "in": [
+                  [
+                    "titanium_rod",
+                    7
+                  ]
+                ],
+                "out": [
+                  [
+                    "landing_leg_light",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LADDER",
+                "in": [
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "ladder",
+                    3
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DRILL RIG",
                 "in": [
                   [
                     "copper_coil",
@@ -25965,6 +26375,110 @@
                 "out": [
                   [
                     "miner",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "HEAVY DRILL RIG",
+                "in": [
+                  [
+                    "copper_coil",
+                    4
+                  ],
+                  [
+                    "bearing",
+                    6
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ],
+                  [
+                    "steel_plate",
+                    24
+                  ]
+                ],
+                "out": [
+                  [
+                    "heavy_drill_rig",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DRILL PIPES",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "drill_pipe",
+                    4
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DRILL BIT 3 M",
+                "in": [
+                  [
+                    "nickel_steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "drill_bit_3",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DRILL BIT 5 M",
+                "in": [
+                  [
+                    "nickel_steel_plate",
+                    2
+                  ],
+                  [
+                    "steel_plate",
+                    5
+                  ]
+                ],
+                "out": [
+                  [
+                    "drill_bit_5",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DRILL BIT 9 M",
+                "in": [
+                  [
+                    "nickel_steel_plate",
+                    6
+                  ],
+                  [
+                    "steel_plate",
+                    14
+                  ]
+                ],
+                "out": [
+                  [
+                    "drill_bit_9",
                     1
                   ]
                 ],
@@ -47055,6 +47569,23 @@
             "kw": 3000,
             "recipes": [
               {
+                "name": "METHANE FROM COAL AND WATER",
+                "in": [
+                  [
+                    "coal",
+                    12
+                  ]
+                ],
+                "out": [],
+                "water": 3,
+                "liquid_out": [
+                  "liquid_methane",
+                  2.5
+                ],
+                "kwh": 130,
+                "time": 30
+              },
+              {
                 "name": "PACKED ICE",
                 "in": [
                   [
@@ -50845,6 +51376,665 @@
           }
         },
         "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "drill_pipe",
+      "id": 517,
+      "name": "Drill Pipe",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "drill_pipe"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "lod_color": [
+            200,
+            160,
+            40
+          ],
+          "render": {
+            "layer": "cutout"
+          },
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "drill_pipe",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "random_offset": false,
+          "boxes": [
+            {
+              "x": 0.34,
+              "y": 0,
+              "z": 0.34,
+              "w": 0.32,
+              "h": 1,
+              "d": 0.32
+            },
+            {
+              "x": 0.28,
+              "y": 0.9,
+              "z": 0.28,
+              "w": 0.44,
+              "h": 0.1,
+              "d": 0.44,
+              "textures": {
+                "all": "steel_dark"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": "boxes",
+            "selection": "boxes"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "drill_bit_3",
+      "id": 518,
+      "name": "Drill Bit 3 m",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "drill_bit"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "lod_color": [
+            200,
+            160,
+            40
+          ],
+          "render": {
+            "layer": "cutout"
+          },
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "drill_bit_3",
+              "count": 1
+            }
+          ],
+          "mass": 1400,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "random_offset": false,
+          "boxes": [
+            {
+              "x": 0.34,
+              "y": 0.5,
+              "z": 0.34,
+              "w": 0.32,
+              "h": 0.5,
+              "d": 0.32,
+              "textures": {
+                "all": "drill_pipe"
+              }
+            },
+            {
+              "x": 0.2,
+              "y": 0.15,
+              "z": 0.2,
+              "w": 0.6,
+              "h": 0.45,
+              "d": 0.6
+            },
+            {
+              "x": 0.36,
+              "y": 0,
+              "z": 0.36,
+              "w": 0.28,
+              "h": 0.15,
+              "d": 0.28
+            }
+          ],
+          "geometry": {
+            "collision": "boxes",
+            "selection": "boxes"
+          },
+          "drill_bit": {
+            "radius": 1
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "drill_bit_5",
+      "id": 519,
+      "name": "Drill Bit 5 m",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "drill_bit"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "lod_color": [
+            200,
+            160,
+            40
+          ],
+          "render": {
+            "layer": "cutout"
+          },
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "drill_bit_5",
+              "count": 1
+            }
+          ],
+          "mass": 3400,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "random_offset": false,
+          "boxes": [
+            {
+              "x": 0.34,
+              "y": 0.5,
+              "z": 0.34,
+              "w": 0.32,
+              "h": 0.5,
+              "d": 0.32,
+              "textures": {
+                "all": "drill_pipe"
+              }
+            },
+            {
+              "x": 0.2,
+              "y": 0.15,
+              "z": 0.2,
+              "w": 0.6,
+              "h": 0.45,
+              "d": 0.6
+            },
+            {
+              "x": 0.36,
+              "y": 0,
+              "z": 0.36,
+              "w": 0.28,
+              "h": 0.15,
+              "d": 0.28
+            }
+          ],
+          "geometry": {
+            "collision": "boxes",
+            "selection": "boxes"
+          },
+          "drill_bit": {
+            "radius": 2
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "drill_bit_9",
+      "id": 520,
+      "name": "Drill Bit 9 m",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "drill_bit"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "lod_color": [
+            200,
+            160,
+            40
+          ],
+          "render": {
+            "layer": "cutout"
+          },
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "drill_bit_9",
+              "count": 1
+            }
+          ],
+          "mass": 9800,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "random_offset": false,
+          "boxes": [
+            {
+              "x": 0.34,
+              "y": 0.5,
+              "z": 0.34,
+              "w": 0.32,
+              "h": 0.5,
+              "d": 0.32,
+              "textures": {
+                "all": "drill_pipe"
+              }
+            },
+            {
+              "x": 0.2,
+              "y": 0.15,
+              "z": 0.2,
+              "w": 0.6,
+              "h": 0.45,
+              "d": 0.6
+            },
+            {
+              "x": 0.36,
+              "y": 0,
+              "z": 0.36,
+              "w": 0.28,
+              "h": 0.15,
+              "d": 0.28
+            }
+          ],
+          "geometry": {
+            "collision": "boxes",
+            "selection": "boxes"
+          },
+          "drill_bit": {
+            "radius": 4
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "heavy_drill_rig",
+      "id": 521,
+      "name": "Heavy Drill Rig",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "all": "heavy_drill_rig_side",
+        "top": "drill_rig_end",
+        "bottom": "drill_rig_end"
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "drill_rig"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            200,
+            160,
+            40
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "heavy_drill_rig",
+              "count": 1
+            }
+          ],
+          "mass": 13000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "behavior": "miner",
+          "miner": {
+            "power": 400
+          }
+        },
+        "instance_state": {
+          "bit": {
+            "type": "inventory",
+            "slots": 1
+          },
+          "pipes": {
+            "type": "inventory",
+            "slots": 3
+          },
+          "output": {
+            "type": "inventory",
+            "slots": 6
+          },
+          "mode": {
+            "type": "number",
+            "default": 1
+          },
+          "deep": {
+            "type": "number",
+            "default": 0
+          },
+          "bit_id": {
+            "type": "number",
+            "default": 0
+          },
+          "cut": {
+            "type": "number",
+            "default": 0
+          },
+          "limit": {
+            "type": "number",
+            "default": 0
+          },
+          "gap": {
+            "type": "number",
+            "default": 0
+          },
+          "look": {
+            "type": "number",
+            "default": 0
+          },
+          "wait": {
+            "type": "number",
+            "default": 0
+          },
+          "torn": {
+            "type": "number",
+            "default": 0
+          },
+          "angle": {
+            "type": "number",
+            "default": 0
+          },
+          "speed": {
+            "type": "number",
+            "default": 0
+          },
+          "work": {
+            "type": "number",
+            "default": 0
+          },
+          "mined": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "large_electrolyzer",
+      "id": 522,
+      "name": "Large Electrolyzer",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "all": "large_electrolyzer"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "all",
+          "behavior": "electrolyzer",
+          "lod_color": [
+            90,
+            160,
+            200
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "large_electrolyzer",
+              "count": 1
+            }
+          ],
+          "mass": 24000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "scale": {
+            "by": 20
+          }
+        },
+        "instance_state": {
+          "water": {
+            "type": "number",
+            "default": 0
+          },
+          "status": {
+            "type": "number",
+            "default": 0
+          },
+          "made_kg": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "large_liquefier",
+      "id": 523,
+      "name": "Large Liquefier",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe",
+        "liquid_pipe"
+      ],
+      "textures": {
+        "north": "large_liquefier",
+        "side": "air_separator_side",
+        "top": "steel",
+        "bottom": "steel_dark"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "liquefier",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            190,
+            215
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 30000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "large_liquefier",
+              "count": 1
+            }
+          ],
+          "rotation": "horizontal",
+          "scale": {
+            "by": 10
+          }
+        },
+        "instance_state": {
+          "gas": {
+            "type": "number",
+            "default": 0
+          },
+          "job": {
+            "type": "number",
+            "default": -1
+          },
+          "status": {
+            "type": "number",
+            "default": 1
+          },
+          "full": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "made": {
+            "type": "number",
+            "default": 0
+          },
+          "carry0": {
+            "type": "number",
+            "default": 0
+          },
+          "carry1": {
+            "type": "number",
+            "default": 0
+          },
+          "carry2": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "liquefier"
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "large_air_separator",
+      "id": 524,
+      "name": "Large Air Separation Unit",
+      "stateless": false,
+      "group_tags": [
+        "energy",
+        "gas_pipe"
+      ],
+      "textures": {
+        "all": "large_air_separator",
+        "top": "steel",
+        "bottom": "steel"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "air_separator",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            150,
+            175,
+            200
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "mass": 22000,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "large_air_separator",
+              "count": 1
+            }
+          ],
+          "scale": {
+            "by": 10
+          }
+        },
+        "instance_state": {
+          "power": {
+            "type": "number",
+            "default": 0
+          },
+          "room": {
+            "type": "number",
+            "default": 0
+          },
+          "o2_kg": {
+            "type": "number",
+            "default": 0
+          }
+        }
       }
     }
   ]

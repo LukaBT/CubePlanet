@@ -77,9 +77,9 @@ public static partial class DemoWorld
     static void Copy(string from, string to) { Directory.CreateDirectory(to); foreach (var f0 in Directory.GetFiles(from)) File.Copy(f0, Path.Combine(to, Path.GetFileName(f0))); foreach (var d in Directory.GetDirectories(from)) Copy(d, Path.Combine(to, Path.GetFileName(d))); }
 
     /// <summary>Level ground: solid up to y -1 (what is there, or this), nothing over it.</summary>
-    static void Level(int xa, int xb, int za, int zb, string fill)
+    static void Level(int xa, int xb, int za, int zb, string fill, int deep = 10)
     {
-        int id = Id(fill); for (int x = xa; x <= xb; x++) for (int z = za; z <= zb; z++) for (int y = -10; y <= 34; y++) { int was = Blk(bi, f, x0 + x, y0 + y, z0 + z); if (y < 0 ? was == 0 || LIQ[was] : was != 0) Cell(x, y, z, y < 0 ? id : 0); }
+        int id = Id(fill); for (int x = xa; x <= xb; x++) for (int z = za; z <= zb; z++) for (int y = -deep; y <= 34; y++) { int was = Blk(bi, f, x0 + x, y0 + y, z0 + z); if (y < 0 ? was == 0 || LIQ[was] : was != 0) Cell(x, y, z, y < 0 ? id : 0); }
     }
     /// <summary>A multi-block part (a hatch, a bed) whose cells are to be exactly these: each way and corner tried until they are.</summary>
     static bool Fit(string block, (int x, int y, int z)[] cells, V3[] looks)

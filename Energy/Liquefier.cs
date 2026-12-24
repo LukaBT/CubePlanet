@@ -10,7 +10,7 @@ namespace CubePlanet;
 /// </summary>
 public sealed class LiquefierBehavior : BlockBehavior, IEnergyMachine
 {
-    public const double Power = 200;
+    public const double Power = 200; static double Big(int id) => Electric.Key(BEH[id], id, "scale", "by", 1);
     static readonly (int gas, string liquid, double kwhKg)[] kinds = { (Gas.Oxygen, "liquid_oxygen", .45), (Gas.Hydrogen, "liquid_hydrogen", 10), (Gas.Argon, "liquid_argon", .4) };
     static readonly string[] names = { "AUTO", "OXYGEN", "HYDROGEN", "ARGON" };
     static double KgMol(int k) => Gas.MolarMass[kinds[k].gas];
@@ -29,7 +29,7 @@ public sealed class LiquefierBehavior : BlockBehavior, IEnergyMachine
     }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
-        int k = Choose(e); if (k < 0) return; double mol = Math.Min(Processing.GasStored(e, kinds[k].gas), LiquidLines.RoomKg(e, kinds[k].liquid, "carry" + k) / KgMol(k)); e.SetNum("status", 3); p.Demand = Math.Min(Power * dt, mol * EPerMol(k));
+        int k = Choose(e); if (k < 0) return; double mol = Math.Min(Processing.GasStored(e, kinds[k].gas), LiquidLines.RoomKg(e, kinds[k].liquid, "carry" + k) / KgMol(k)); e.SetNum("status", 3); p.Demand = Math.Min(Power * Big(e.BlockId) * dt, mol * EPerMol(k));
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
@@ -46,7 +46,7 @@ public sealed class LiquefierBehavior : BlockBehavior, IEnergyMachine
         {
             case 0 when k >= 0: { double kgs = e.Num("power") / EPerMol(k) * KgMol(k); return $"MAKING {(kgs < .1 ? $"{kgs * 1000:0} G" : $"{kgs:0.00} KG")} OF LIQUID {Name(k)} A SECOND"; }
             case 2: { int f = Math.Clamp((int)e.Num("full"), 0, kinds.Length - 1); return $"NO ROOM FOR LIQUID {Name(f)}: PIPE IT TO {(f == 1 ? "A" : "AN")} {Name(f)} ROCKET TANK OR A TANK'S VALVE"; }
-            case 3: return $"NO POWER: NEEDS {Units.P(Power)}";
+            case 3: return $"NO POWER: NEEDS {Units.P(Power * Big(e.BlockId))}";
             default: return $"NO {(want > 0 ? Name(want - 1) : "OXYGEN, HYDROGEN OR ARGON")} IN THE GAS TANKS ON ITS GAS PIPES";
         }
     }
@@ -56,10 +56,10 @@ public sealed class LiquefierBehavior : BlockBehavior, IEnergyMachine
         int want = (int)e.Num("gas"), k = (int)e.Num("job") is >= 0 and < 3 and var j ? j : want > 0 ? want - 1 : -1;
         return key switch
         {
-            "status" => State(e), "power_text" => $"{Units.P(e.Num("power"))} / {Units.P(Power)}, {Mass.Text(e.Num("made"))} made",
+            "status" => State(e), "power_text" => $"{Units.P(e.Num("power"))} / {Units.P(Power * Big(e.BlockId))}, {Mass.Text(e.Num("made"))} made",
             "gas_text" => string.Join("   ", Enumerable.Range(0, kinds.Length).Select(i => $"{Name(i)} {Mass.Text(Processing.GasStored(e, kinds[i].gas) * KgMol(i))}")),
             "room_text" => k < 0 ? "" : $"Room for {Mass.Text(LiquidLines.RoomKg(e, kinds[k].liquid, "carry" + k))} of liquid {Name(k).ToLowerInvariant()}", _ => null,
         };
     }
-    public override string Describe(BlockEntity e) => $"LIQUEFIER{((int)e.Num("gas") > 0 ? $" ({names[(int)e.Num("gas")]})" : "")}: {State(e)}  {Units.P(e.Num("power"))} / {Units.P(Power)}{(e.Num("made") > 0 ? $"  {Mass.Text(e.Num("made")).ToUpperInvariant()} MADE" : "")}";
+    public override string Describe(BlockEntity e) => $"LIQUEFIER{((int)e.Num("gas") > 0 ? $" ({names[(int)e.Num("gas")]})" : "")}: {State(e)}  {Units.P(e.Num("power"))} / {Units.P(Power * Big(e.BlockId))}{(e.Num("made") > 0 ? $"  {Mass.Text(e.Num("made")).ToUpperInvariant()} MADE" : "")}";
 }

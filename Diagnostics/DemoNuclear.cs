@@ -30,7 +30,7 @@ public static partial class DemoWorld
     }
 
     /// <summary>The power station round one block of fuel (core, four turbines, four towers, batteries, a tank of water), from (-9, 0, -4) to (3, 4, 6).</summary>
-    static void NuclearPlant()
+    static void NuclearPlant(bool tank = true)
     {
         void Battery(int x, int y, int z) { Put(x, y, z, "battery"); E(x, y, z).SetNum("energy", EnergyRules.Kwh(400) * .2); }
         for (int x = -1; x <= 1; x++) for (int y = 0; y <= 2; y++) for (int z = -1; z <= 1; z++) if (x != 0 || y != 1 || z != 0) Put(x, y, z, "reactor_wall");
@@ -38,7 +38,7 @@ public static partial class DemoWorld
         Put(0, 1, 2, "steam_pipe"); for (int z = 3; z <= 6; z++) { Put(0, 1, z, "steam_turbine"); Put(-1, 1, z, "cooling_tower"); }
         for (int x = 1; x <= 3; x++) for (int y = 0; y <= 2; y++) for (int z = 3; z <= 6; z++) Battery(x, y, z); for (int z = 0; z <= 2; z++) Battery(2, 1, z);
         for (int x = 0; x >= -3; x--) Put(x, 1, -2, "liquid_pipe"); for (int z = -1; z <= 3; z++) Put(-3, 1, z, "liquid_pipe"); Put(-2, 1, 3, "liquid_pipe"); for (int x = -4; x >= -4; x--) Put(x, 1, -2, "liquid_pipe");
-        int wall = Id("tank_wall"); for (int y = 0; y <= 4; y++) for (int z = -4; z <= 0; z++) for (int x = -9; x <= -5; x++) Cell(x, y, z, x is -9 or -5 || z is -4 or 0 || y is 0 or 4 ? wall : 0);
-        Put(-5, 1, -2, "valve"); var tank = GasRooms.Form(At(-5, 1, -2)); tank.Vent = false; tank.SetAir(1); tank.PutLiquid(200, Water);
+        if (!tank) return; int wall = Id("tank_wall"); for (int y = 0; y <= 4; y++) for (int z = -4; z <= 0; z++) for (int x = -9; x <= -5; x++) Cell(x, y, z, x is -9 or -5 || z is -4 or 0 || y is 0 or 4 ? wall : 0);
+        Put(-5, 1, -2, "valve"); var room = GasRooms.Form(At(-5, 1, -2)); room.Vent = false; room.SetAir(1); room.PutLiquid(200, Water);
     }
 }

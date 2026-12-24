@@ -86,7 +86,7 @@ public abstract class BlockBehavior
         ["compressor"] = () => new CompressorBehavior(),
         ["gas_room_valve"] = () => new GasRoomValveBehavior(),
         ["pipe_valve"] = () => new PipeValveBehavior(),
-        ["miner"] = () => new MinerBehavior(),
+        ["miner"] = () => new DrillRigBehavior(),
         ["electrolyzer"] = () => new ElectrolyzerBehavior(),
         ["hydrogen_tank"] = () => new GasTankBehavior(),
         ["gas_tank"] = () => new GasTankBehavior(),

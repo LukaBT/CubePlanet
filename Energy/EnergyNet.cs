@@ -144,7 +144,7 @@ public static class EnergyNet
         long tb = System.Diagnostics.Stopwatch.GetTimestamp();
         foreach (var s in built) { s.net.Reset(); PlanStep(s, dt); }
         long ta = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (built.Count >= 128 && !SerialSolve) Parallel.ForEach(built, s => SolveStep(s, dt)); else foreach (var s in built) SolveStep(s, dt);
+        if ((built.Count >= 128 || built.Count > 1 && built.Count(s => s.net.Cables > 400) > 1) && !SerialSolve) Parallel.ForEach(built, s => SolveStep(s, dt)); else foreach (var s in built) SolveStep(s, dt);
         long tc = System.Diagnostics.Stopwatch.GetTimestamp();
         foreach (var s in built) foreach (var (k, l) in s.loads) CableLoad[k] = l;
         long td = System.Diagnostics.Stopwatch.GetTimestamp();

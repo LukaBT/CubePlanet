@@ -1655,6 +1655,30 @@
     },
     {
       "name": "side_decoupler_end"
+    },
+    {
+      "name": "drill_rig_side"
+    },
+    {
+      "name": "drill_rig_end"
+    },
+    {
+      "name": "heavy_drill_rig_side"
+    },
+    {
+      "name": "drill_pipe"
+    },
+    {
+      "name": "drill_bit"
+    },
+    {
+      "name": "large_electrolyzer"
+    },
+    {
+      "name": "large_liquefier"
+    },
+    {
+      "name": "large_air_separator"
     }
   ]
 }

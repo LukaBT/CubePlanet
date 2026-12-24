@@ -3399,7 +3399,7 @@
       "namespace": "base",
       "id_name": "miner",
       "id": 188,
-      "name": "Automatic Miner",
+      "name": "Drill Rig",
       "group_tags": [],
       "properties": {
         "definition": {
@@ -9147,6 +9147,150 @@
           "places_block": {
             "namespace": "base",
             "id_name": "side_decoupler"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "drill_pipe",
+      "id": 525,
+      "name": "Drill Pipe",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "drill_pipe"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "drill_bit_3",
+      "id": 526,
+      "name": "Drill Bit 3 m",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "drill_bit_3"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "drill_bit_5",
+      "id": 527,
+      "name": "Drill Bit 5 m",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "drill_bit_5"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "drill_bit_9",
+      "id": 528,
+      "name": "Drill Bit 9 m",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "drill_bit_9"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "heavy_drill_rig",
+      "id": 529,
+      "name": "Heavy Drill Rig",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "heavy_drill_rig"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "large_electrolyzer",
+      "id": 530,
+      "name": "Large Electrolyzer",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "large_electrolyzer"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "large_liquefier",
+      "id": 531,
+      "name": "Large Liquefier",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "large_liquefier"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "large_air_separator",
+      "id": 532,
+      "name": "Large Air Separation Unit",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "large_air_separator"
           }
         },
         "instance_state": {}

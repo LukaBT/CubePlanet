@@ -79,7 +79,7 @@ public static class ItemsUtil
         if (inv.Length > 1 && inv == t.Inv("input") && BEH[t.BlockId] is IndustryBehavior or ProcessorBehavior)
         {
             int i = Array.FindIndex(inv, x => x != null && !x.IsEmpty && x.Item == s.Item && x.State == s.State);
-            if (i >= 0 && inv[i].Count >= Math.Min(inv[i].MaxStack, FeedLimit(t.BlockId, s.Item))) return false;
+            if (i >= 0 && inv[i].Count >= Math.Min(inv[i].MaxStack, Wants(t, s.Item))) return false;
             if (i < 0) i = Array.FindIndex(inv, x => x == null || x.IsEmpty);
             if (i < 0) return false;
             if (really) { if (inv[i] == null || inv[i].IsEmpty) inv[i] = new ItemStack(s.Item, 1, s.State); else inv[i].Count++; }
@@ -87,6 +87,8 @@ public static class ItemsUtil
         }
         return really ? Insert(inv, new ItemStack(s.Item, 1, s.State)) == 1 : Accepts(t, s);
     }
+    /// <summary>What a machine is stocked with: one that makes the recipe chosen on its screen, parts for two of it.</summary>
+    static int Wants(BlockEntity t, int item) => IndustryBehavior.Chooses(t.BlockId) && IndustryBehavior.Chosen(t) is { } c ? Math.Max(4, 2 * c.In.Where(x => x.item == item).Select(x => x.count).DefaultIfEmpty(0).Max()) : FeedLimit(t.BlockId, item);
     /// <summary>How many of an item belts and extractors stock a processing machine with: enough for a few batches (4 x the most one of its
     /// recipes takes), so items spread over a row of machines instead of the first one taking a whole stack. By hand it takes a full stack.</summary>
     public static int FeedLimit(int block, int item)
@@ -111,84 +113,6 @@ public static class ItemsUtil
 }
 
 /// <summary>
-/// Automatic miner: digs out the area under it layer by layer (key "miner": {"radius": 4 -> 9 x 9, "depth", "power": E/s}) and puts what
-/// the blocks drop into a chest touching it. Each block costs 2 E + 6 E x its hardness (dirt little, stone and ores more). Leaves machines,
-/// water and air alone; stops when the chest is full or it reaches its depth. Right click: ON / OFF.
-/// </summary>
-public sealed class MinerBehavior : BlockBehavior, IEnergyMachine
-{
-    public override void OnPlace(BlockPos p, int id) { var e = BlockStates.EntityOrNew(p, id); e?.SetNum("cy", -1); }
-    public override bool Usable => true;
-    public override bool OnUse(BlockPos p, int id, int state)
-    {
-        var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
-        e.SetNum("off", e.Num("off") > 0 ? 0 : 1); UI.Note(e.Num("off") > 0 ? "Miner OFF" : "Miner ON", 1.5); return true;
-    }
-    int Radius(int id) => (int)Electric.Key(this, id, "miner", "radius", 4);
-    int Depth(int id) => (int)Electric.Key(this, id, "miner", "depth", 48);
-    double Power(int id) => Electric.Key(this, id, "miner", "power", 20);
-    public static double Cost(int id) => 2 + 6 * (DEFS[id]?.Hardness ?? 1);
-    /// <summary>E for a block the miner digs: in real units by what it is (EnergyRules.DigKwh); hand tools keep the light cost.</summary>
-    public static double DigCost(int id) => EnergyRules.Real ? EnergyRules.Work(EnergyRules.DigKwh(id)) : Cost(id);
-    static BlockEntity Chest(BlockEntity e)
-    {
-        foreach (var (dx, dy, dz) in ItemsUtil.N6) if (e.Pos.TryOffset(dx, dy, dz, out var n) && BlockStates.entities.TryGetValue(n.Key, out var c) && c.Inv("slots") != null) return c;
-        return null;
-    }
-    /// <summary>The next block to dig (scanning the layer, then the next layer down), or null when done.</summary>
-    BlockPos? Next(BlockEntity e)
-    {
-        int r = Radius(e.BlockId), depth = Depth(e.BlockId); if (!e.Pos.Loaded) return null;
-        // aboard a vessel it digs the planet's ground under it (a landed vessel's drill), never the vessel: from the planet's cell where it is
-        var o = e.Pos;
-        if (e.Pos.V != 0) { V3 w = e.Pos.Center; if (!BlockPos.TryAt(w.X, w.Y, w.Z, out o) || !o.Loaded) { e.SetNum("status", 4); return null; } }
-        for (int guard = 0; guard < 4000; guard++)
-        {
-            int cy = (int)e.Num("cy"), cx = (int)e.Num("cx"), cz = (int)e.Num("cz");
-            if (-cy > depth) return null;
-            if (o.TryOffset(cx, cy, cz, out var c) && c.Loaded)
-            {
-                int id = c.Id;
-                if (id != 0 && !LIQ[id] && !BlockStates.entities.ContainsKey(c.Key) && (DEFS[id]?.Hardness ?? 1) >= 0 && SPC[id] == 0) return c;
-                if (id != 0 && !LIQ[id] && SPC[id] != 0) return c; // plants: dig them too
-            }
-            cx++; if (cx > r) { cx = -r; cz++; if (cz > r) { cz = -r; cy--; } }
-            e.SetNum("cx", cx); e.SetNum("cz", cz); e.SetNum("cy", cy);
-        }
-        return null;
-    }
-    public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
-    {
-        if (e.Num("off") > 0 || !e.Pos.Loaded) return;
-        if (e.Num("cx") == 0 && e.Num("cz") == 0 && e.Num("init") == 0) { e.SetNum("cx", -Radius(e.BlockId)); e.SetNum("cz", -Radius(e.BlockId)); e.SetNum("cy", -1); e.SetNum("init", 1); }
-        var c = Chest(e); if (c == null) { e.SetNum("status", 1); return; }
-        var nx = Next(e); if (nx == null) { e.SetNum("status", 2); return; }
-        e.SetNum("status", 0); p.Demand = Power(e.BlockId) * dt;
-    }
-    public void Settle(BlockEntity e, double dt, double made, double got)
-    {
-        WaterMachines.Show(e, "power", got / dt); if (got <= 0) return;
-        double work = e.Num("work") + got, most = 200; var chest = Chest(e); if (chest == null) return;
-        for (int i = 0; i < 16; i++)
-        {
-            var nx = Next(e); if (nx == null) break; var c = nx.Value; double cost = DigCost(c.Id); most = Math.Max(most, cost); if (work < cost) break;
-            var drops = ItemsUtil.Drops(c); var inv = chest.Inv("slots");
-            var copy = inv.Select(x => x == null ? null : new ItemStack(x.Item, x.Count, x.State)).ToArray();
-            if (drops.Any(d => ItemsUtil.Insert(copy, d) < d.Count)) { e.SetNum("status", 3); break; } // the chest is full
-            foreach (var d in drops) ItemsUtil.Insert(inv, d);
-            ItemsUtil.Remove(c); work -= cost; e.SetNum("mined", e.Num("mined") + 1);
-        }
-        e.SetNum("work", Math.Min(work, most));
-    }
-    public override string Describe(BlockEntity e)
-    {
-        string st = e.Num("off") > 0 ? "OFF" : (int)e.Num("status") switch { 1 => "NO CHEST: PUT ONE NEXT TO IT", 2 => e.Pos.V != 0 ? "NOTHING TO DIG UNDER THE VESSEL (LAND IT ON THE GROUND)" : "DONE", 3 => "CHEST FULL", 4 => "NO GROUND UNDER THE VESSEL", _ => "DIGGING" };
-        int r = Radius(e.BlockId);
-        return $"{st}  {2 * r + 1}X{2 * r + 1}, LAYER {-(int)e.Num("cy")} OF {Depth(e.BlockId)}  {e.Num("mined"):0} BLOCKS  {Units.P(e.Num("power"))}";
-    }
-}
-
-/// <summary>
 /// Hydrogen: the electrolyzer splits water with electricity (real numbers: 141.8 MJ per kg of hydrogen at 100 %, 70 % efficient, 9 kg of
 /// water per kg; 2 H2O -> 2 H2 + O2, so half as many mol of oxygen), sending the hydrogen and the oxygen through separate gas pipes into gas
 /// tanks (1 m^3 each, up to 30 bar). The fuel cell turns hydrogen back into electricity (120 MJ/kg, 55 %; its oxygen comes from the air) and
@@ -210,6 +134,8 @@ public static class Hydrogen
 public sealed class ElectrolyzerBehavior : BlockBehavior, IEnergyMachine
 {
     public const double Power = 100, Efficiency = .7;
+    /// <summary>How many times bigger than the ordinary one this block is (key "scale": {"by"}).</summary>
+    double Big(int id) => Electric.Key(this, id, "scale", "by", 1);
     /// <summary>Water from the pipe / tank valve at its back (loose water in the world does not count).</summary>
     public static WaterEnd WaterIn(BlockEntity e)
     {
@@ -232,7 +158,7 @@ public sealed class ElectrolyzerBehavior : BlockBehavior, IEnergyMachine
             if (src.Ok && src.Available >= 1) { int got = src.Pool != null ? src.Pool.TakeLiquid(1) : TakeWater(src.Cell, 1); e.SetNum("water", e.Num("water") + got); }
         }
         if (e.Num("water") <= 0) { e.SetNum("status", 3); return; }
-        e.SetNum("status", 0); p.Demand = Power * dt;
+        e.SetNum("status", 0); p.Demand = Power * Big(e.BlockId) * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
@@ -317,7 +243,7 @@ public static class Tools
         for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
             {
                 if (!hit.TryOffset(u.Item1 * a + v.Item1 * b, u.Item2 * a + v.Item2 * b, u.Item3 * a + v.Item3 * b, out var c) || !Diggable(c)) continue;
-                int cost = (int)Math.Ceiling(MinerBehavior.Cost(c.Id)); if (ch < cost) { UI.Note("Drill: out of charge (charge it in a charger)", 2); goto done; }
+                int cost = (int)Math.Ceiling(DrillRigBehavior.Cost(c.Id)); if (ch < cost) { UI.Note("Drill: out of charge (charge it in a charger)", 2); goto done; }
                 ch -= cost; Give(c); dug++;
             }
         done: SetCharge(tool, ch); return dug;

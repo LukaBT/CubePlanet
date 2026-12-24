@@ -1945,7 +1945,7 @@
       "name": "Assembler",
       "window": {
         "width": 250,
-        "height": 303,
+        "height": 317,
         "background": ""
       },
       "widgets": [
@@ -2122,11 +2122,25 @@
           }
         },
         {
+          "type": "button",
+          "id_name": "do_most",
+          "text": "{block.most_text}",
+          "action": "set:do_most=1",
+          "position": {
+            "x": 8,
+            "y": 205
+          },
+          "size": {
+            "width": 170,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
             "x": 27,
-            "y": 206
+            "y": 220
           },
           "ui_id": {
             "namespace": "base",
@@ -4594,6 +4608,264 @@
           "size": {
             "width": 142,
             "height": 13
+          }
+        }
+      ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "drill_rig",
+      "id": 38,
+      "name": "Drill Rig",
+      "window": {
+        "width": 272,
+        "height": 198,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "{block.status_text}",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "l1",
+          "text": "BIT",
+          "position": {
+            "x": 20,
+            "y": 16
+          }
+        },
+        {
+          "type": "slot",
+          "id_name": "bit0",
+          "name": "Bit",
+          "position": {
+            "x": 20,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "bit[0]"
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "l2",
+          "text": "DRILL PIPES",
+          "position": {
+            "x": 46,
+            "y": 16
+          }
+        },
+        {
+          "type": "slot",
+          "id_name": "pipes0",
+          "name": "Pipes",
+          "position": {
+            "x": 46,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "pipes[0]"
+          }
+        },
+        {
+          "type": "slot",
+          "id_name": "pipes1",
+          "name": "Pipes",
+          "position": {
+            "x": 64,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "pipes[1]"
+          }
+        },
+        {
+          "type": "slot",
+          "id_name": "pipes2",
+          "name": "Pipes",
+          "position": {
+            "x": 82,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "pipes[2]"
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "l3",
+          "text": "CUT",
+          "position": {
+            "x": 116,
+            "y": 16
+          }
+        },
+        {
+          "type": "slot",
+          "id_name": "output0",
+          "name": "Cut",
+          "position": {
+            "x": 116,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[0]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "slot",
+          "id_name": "output1",
+          "name": "Cut",
+          "position": {
+            "x": 134,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[1]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "slot",
+          "id_name": "output2",
+          "name": "Cut",
+          "position": {
+            "x": 152,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[2]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "slot",
+          "id_name": "output3",
+          "name": "Cut",
+          "position": {
+            "x": 170,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[3]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "slot",
+          "id_name": "output4",
+          "name": "Cut",
+          "position": {
+            "x": 188,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[4]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "slot",
+          "id_name": "output5",
+          "name": "Cut",
+          "position": {
+            "x": 206,
+            "y": 26
+          },
+          "storage": {
+            "scope": "block",
+            "key": "output[5]"
+          },
+          "mode": "output_only"
+        },
+        {
+          "type": "label",
+          "id_name": "depth",
+          "text": "{block.depth_text}",
+          "position": {
+            "x": 20,
+            "y": 48
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "cut",
+          "text": "{block.cut_text}",
+          "position": {
+            "x": 20,
+            "y": 58
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_mode",
+          "text": "{block.mode_text}",
+          "action": "set:do_mode=1",
+          "position": {
+            "x": 20,
+            "y": 70
+          },
+          "size": {
+            "width": 134,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_raise",
+          "text": "{block.raise_text}",
+          "action": "set:do_raise=1",
+          "position": {
+            "x": 160,
+            "y": 70
+          },
+          "size": {
+            "width": 92,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_limit",
+          "text": "{block.limit_text}",
+          "action": "set:do_limit=1",
+          "position": {
+            "x": 20,
+            "y": 85
+          },
+          "size": {
+            "width": 134,
+            "height": 12
+          }
+        },
+        {
+          "type": "ui_panel",
+          "id_name": "player",
+          "position": {
+            "x": 38,
+            "y": 102
+          },
+          "ui_id": {
+            "namespace": "base",
+            "id_name": "player_inventory"
           }
         }
       ]

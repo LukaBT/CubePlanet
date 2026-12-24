@@ -137,14 +137,16 @@ public static partial class SelfTest
                 int id = Id(block); uint w = 0; var ff = DEFS[id]?.State.Find("facing"); if (facing != null && ff != null) w = ff.With(0, Array.IndexOf(ff.Values, facing));
                 deck.Set(x, y, z, id, (int)w, DEFS[id].State.Entity.Count > 0 ? new BlockEntity(default, id, DEFS[id].State) : null); BEH[id]?.OnPlace(deck.At(x, y, z), id); BlockActions.NotifyNeighbors(deck.At(x, y, z));
             }
-            DPut(3, 1, 3, "miner"); DPut(4, 1, 3, "chest", "north"); DPut(2, 1, 3, "coal_generator", "north");
+            DPut(3, 1, 3, "miner"); deck.Set(3, 0, 3, 0); DPut(4, 1, 3, "chest", "north"); DPut(2, 1, 3, "coal_generator", "north");
             BlockStates.entities[deck.At(2, 1, 3).Key].Inv("fuel")[0] = new ItemStack(Item("coal"), 16);
             var minerE = BlockStates.entities[deck.At(3, 1, 3).Key];
+            minerE.Inv("bit")[0] = new ItemStack(Item("drill_bit_9"), 1); minerE.Inv("pipes")[0] = new ItemStack(Item("drill_pipe"), 10); deck.Set(3, 0, 3, wall); Ticks(20); bool shut = minerE.Num("status") == 7; deck.Set(3, 0, 3, 0);
             Ticks(300);
             int dug = 0; for (int y = -4; y <= -1; y++) for (int z = -4; z <= 4; z++) for (int x = -4; x <= 4; x++) if (new BlockPos(false, bi, pf, x0 + x, y0 + y, z0 + z).Id == 0) dug++;
             int gotItems = BlockStates.entities[deck.At(4, 1, 3).Key].Inv("slots").Where(q => q != null && !q.IsEmpty).Sum(q => q.Count);
-            Check(dug > 0 && gotItems > 0 && deck.Count == deckCells + 3,
-                  $"a miner on a landed vessel's deck digs the ground under it: {dug} blocks of stone dug under the vessel, {gotItems} items in the chest beside it, the vessel's own {deckCells} deck cells all still there (\"{BEH[Id("miner")].Describe(minerE)}\")");
+            Check(shut && dug > 0 && gotItems > 0 && deck.Count == deckCells + 2,
+                  $"a drill rig on a landed vessel's deck drills through a hole in it (with the floor shut it waits): {dug} blocks of stone dug under the vessel, {gotItems} items in the chest beside it, the vessel's own other {deckCells - 1} deck cells all still there (\"{BEH[Id("miner")].Describe(minerE)}\")");
+            deck.Pos += ey * 40; Ticks(3); Check(minerE.Num("status") == 8 && minerE.Num("deep") == 0, $"taking off with the string in the ground tears it off: \"{BEH[Id("miner")].Describe(minerE)}\""); deck.Pos += ey * -40;
             // a wind turbine on the landed deck (on a mast, its blades clear of the deck) turns in the wind, outside in the planet's air
             for (int y = 1; y <= 4; y++) DPut(1, y, 1, "stone"); double best = 0; string bestF = ""; // (a mast: the blades turn clear of the deck)
             foreach (var fc in new[] { "north", "south", "east", "west" })
