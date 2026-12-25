@@ -62,7 +62,7 @@ public class Game : GameWindow
         {   // bench: fixed free camera above the spawn point; --world loads a saved world (saved again at the end only with --benchsave)
             var bw = Program.WorldArg == null ? null : WorldSave.List().FirstOrDefault(i => i.Name == Program.WorldArg);
             if (bw == null) { PlayerPhysics.P.on = false; StartGame(null); }
-            else { StartGame(bw); if (!Program.BenchPlayer) PlayerPhysics.P.on = false; if (!Program.BenchSave) WorldSave.Current = null; } // --benchplayer: as saved (walking player)
+            else { StartGame(bw); if (!Program.BenchPlayer) PlayerPhysics.P.on = false; if (!Program.BenchSave && !Live) WorldSave.Current = null; } // --benchplayer: as saved (walking player)
             BenchView();
             if (Environment.GetEnvironmentVariable("CP_WARP") is { Length: > 0 } wl && int.TryParse(wl, out int wli)) while (TimeWarp.Level < Math.Min(wli, TimeWarp.Levels.Length - 1)) TimeWarp.Faster(); // (bench: run warped, CP_WARP = the level)
         }
@@ -386,6 +386,8 @@ public class Game : GameWindow
     readonly double[] phaseSum = new double[11];
     /// <summary>Bench: frames longer than this are listed (SLOW lines; CP_SLOWMS, 25 ms).</summary>
     static readonly double SlowMs = double.TryParse(Environment.GetEnvironmentVariable("CP_SLOWMS"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sm) ? sm : 25;
+    /// <summary>Bench: all that the game runs and a bench leaves out runs too (plants, animals coming, the world saved each minute: into the folder it was read from!). CP_LIVE=1, with a copy of a world.</summary>
+    static readonly bool Live = Environment.GetEnvironmentVariable("CP_LIVE") == "1";
     long profT, frameEndT; readonly double[] prevPhase = new double[11]; int g0Last = -1, g1Last, g2Last; readonly List<string> slow = new(); readonly List<double> steadyMs = new(); int slow25, slow50;
     bool entSpawned, itemsSpawned;
     /// <summary>--benchitems N: N item stacks dropped 1 block above the ground 3..70 blocks around the camera (most in front), cycling through
@@ -656,7 +658,7 @@ public class Game : GameWindow
         if (g0Last >= 0 && now - benchT0 > 3000 && ft > SlowMs)
         {
             if (ft > 25) slow25++; if (ft > 50) slow50++;
-            if (slow.Count < 60)
+            if (slow.Count < (Live ? 2000 : 60))
                 slow.Add($"SLOW {(now - benchT0) / 1000:0.0}s {ft:0} ms: " + string.Join(" ", Renderer.PhaseName.Select((n, i) => (n, v: i >= 9 ? Renderer.Phase[i] : prevPhase[i])).Where(p => p.v >= 1).Select(p => $"{p.n} {p.v:0}")) +
                          $" | gc0 +{g0 - g0Last} gc1 +{g1 - g1Last} gc2 +{g2 - g2Last} | chunks {World.chunks.Count}" +
                          (UpPrev.Any(x => x >= 1) ? " | update: " + string.Join(" ", UpName.Select((n, i) => (n, v: UpPrev[i])).Where(p => p.v >= 1).Select(p => $"{p.n} {p.v:0}")) : ""));
@@ -786,8 +788,8 @@ public class Game : GameWindow
         }
         Hangar.Step(); if (Travel.Check()) { dt = 0; dtW = 0; } // (into a moon's world, or back into its planet's)
         UpT(1); Pilot.Follow(dt); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); ChunkLoader.LoadStep(); UpT(3);
-        Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
-        if (Program.Bench <= 0) WorldSave.Tick(dt);
+        Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife || Live) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
+        long saveT = System.Diagnostics.Stopwatch.GetTimestamp(); if (Program.Bench <= 0 || Live) WorldSave.Tick(dt); if (Live && (System.Diagnostics.Stopwatch.GetTimestamp() - saveT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency is > 5 and var sms) Console.WriteLine($"LIVE saving took {sms:0} ms of the frame ({string.Join(" + ", WorldSave.SnapMs.Select(q => q.ToString("0")))})");
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
         if (ChunkLoader.frameNo % 6 == 0 && BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z) is var eye) UI.underwater = (UI.underMethane = eye == Blocks.LiquidMethane) | Blocks.Wet(eye) && !Buoyancy.DryAt(new V3(Camera.C.x, Camera.C.y, Camera.C.z));
         // block editing

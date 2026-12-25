@@ -380,6 +380,10 @@ public sealed class Vessel
     /// what physics knows of the vessel (VesselPhysics.Info, made again on every <see cref="Ver"/>) stays: a ring's fields would have it
     /// gone through every cell of the ring each frame.</summary>
     public int Ver3;
+    /// <summary>Its blocks as the last save wrote them, and the state of <see cref="Ver"/> and <see cref="Ver3"/> then.</summary>
+    internal (int ver, int ver3, byte[] data)? SavedAs;
+    /// <summary>The highest land round it (FastImpacts): over where (a direction), how far round (m), how high (m), in which world.</summary>
+    internal (V3 at, double rad, double top, int gen)? LandBelow;
     static bool ShapeChanges(int id, int a, int b)
     {
         if (a == b) return false; var d = id > 0 ? DEFS[id] : null; if (d == null) return false;

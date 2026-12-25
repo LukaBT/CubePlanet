@@ -53,7 +53,24 @@ public static class FastImpacts
     {
         if (dt > 1 && VesselPhysics.Clear(v)) return false; V3 c = v.BoundsCentre, e = c + v.Vel * dt; double rad = v.BoundsRadius + 1, len = (e - c).Len;
         V3 mid = (c + e) * .5; double near = Math.Min(Math.Min(c.Len, e.Len), mid.Len); if (near - rad - len * len / Math.Max(1, 8 * near) > R + HMAX) return false;
-        return Bearings.All.Count == 0 || Bearings.Of(v) == null;
+        return (Bearings.All.Count == 0 || Bearings.Of(v) == null) && GroundBy(v, mid, rad + len / 2);
+    }
+    /// <summary>Is there ground, or anything built or dug, in a ball round a vessel? (The highest mountain there is said only that there might be: a big rocket was looked along on 60,000 lines each tick, 35 ms, till it was 2 km up over
+    /// flat land.) The land's height at places 32 m apart round it, as they were till it has moved on; between them the ground, trees and the world's buildings may stand this much higher.</summary>
+    static bool GroundBy(Vessel v, V3 c, double rad)
+    {
+        const double Between = 32, Higher = 130; if (World.Rock || rad > 400) return true; V3 u = M.Nrm(c); var h = v.LandBelow; int gen = Columns.WGEN;
+        if (h == null || h.Value.gen != gen || h.Value.rad < rad || (h.Value.at - u).Len * c.Len > Between / 2)
+        {
+            double far = rad + Between, top = -1e9; V3 e = M.Nrm(M.Cross(Math.Abs(u.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0), u)), s = M.Cross(u, e); int n = (int)Math.Ceiling(far / Between);
+            for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { V3 d = M.Nrm(c + (e * i + s * j) * Between); TerrainGen.Land(d.X, d.Y, d.Z, 0); top = Math.Max(top, TerrainGen.gH); }
+            v.LandBelow = h = (u, rad, Math.Max(top, 0), gen);
+        }
+        if (c.Len - rad <= R + h.Value.top + Higher) return true;
+        // (what was built up here: any chunk that was changed)
+        for (double x = -rad; x <= rad + 31; x += 32) for (double y = -rad; y <= rad + 31; y += 32) for (double z = -rad; z <= rad + 31; z += 32)
+            { V3 q = c + new V3(Math.Min(x, rad), Math.Min(y, rad), Math.Min(z, rad)); int b = BlockAccess.P2b(q.X, q.Y, q.Z); if (b < 0) continue; long k = ck(b, BlockAccess.PF, BlockAccess.PX >> 5, BlockAccess.PY >> 5, BlockAccess.PZ >> 5); if (ecount.ContainsKey(k)) return true; }
+        return false;
     }
 
     /// <summary>A bit of a block (or rubble) on a line: where (m along it), how fast, its mass, what breaking it takes (J), what it got of that; From0: where, as rubble, it last met something; Wide: the open way it has spread over (m); X0, W: where it was at first.</summary>

@@ -327,7 +327,7 @@ public static class WorldSave
                 }
             // entities (dropped items, animals ...): their own files, type IDs remapped by name like blocks
             EntitySave.Load(folder, j["entity_ids"] as JsonObject, MapItem);
-            VesselSave.Load(folder, MapBlock, r => ReadEntity(r, default));
+            VesselSave.Load(folder, MapBlock, r => ReadEntity(r, default)); VesselSave.Prepare();
             if (j["entity_next_uid"] is JsonNode nu) Entities.NextUid = Math.Max(Entities.NextUid, (long)nu);
         }
         finally { blockMap = itemMap = null; }

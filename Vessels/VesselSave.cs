@@ -14,15 +14,34 @@ public static class VesselSave
     const int Magic = 0x31565043; // "CPV1"
     public sealed class Snap
     {
-        public byte[] Json; public Dictionary<int, byte[]> Bins = new(); internal readonly Dictionary<int, byte[]> Raw = new(); internal JsonObject Root;
+        public byte[] Json; public Dictionary<int, byte[]> Bins = new(); internal readonly Dictionary<int, (byte[] blocks, byte[][] ents)> Raw = new(); internal JsonObject Root;
         /// <summary>What takes long and touches nothing of the game: the blocks packed, the text made. By whoever writes it, on their own thread.</summary>
         public void Pack()
         {
-            foreach (var (id, b) in Raw) { using var ms = new MemoryStream(); using (var gz = new GZipStream(ms, CompressionLevel.Fastest, true)) gz.Write(b); Bins[id] = ms.ToArray(); } Raw.Clear();
+            foreach (var (id, b) in Raw) { using var ms = new MemoryStream(); using (var gz = new GZipStream(ms, CompressionLevel.Fastest, true)) { gz.Write(b.blocks); foreach (var e in b.ents) gz.Write(e); } Bins[id] = ms.ToArray(); } Raw.Clear();
             if (Root != null) { Json = System.Text.Encoding.UTF8.GetBytes(Root.ToJsonString(new JsonSerializerOptions { WriteIndented = true })); Root = null; }
         }
     }
 
+    /// <summary>A vessel's chunks with block ids and state words.</summary>
+    static void Blocks(BinaryWriter w, Vessel v)
+    {
+        var kept = v.Rock == null ? v.Chunks.Values.ToList() : v.Chunks.Values.Where(c => !c.Natural).ToList(); w.Write(Magic); w.Write(kept.Count); // (a loose moon: what was changed)
+        foreach (var c in kept)
+        {
+            w.Write(c.CX); w.Write(c.CY); w.Write(c.CZ);
+            w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.Ids.AsSpan()));
+            bool st = c.St != null && c.St.AsSpan().IndexOfAnyExcept((ushort)0) >= 0; w.Write(st);
+            if (st) w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.St.AsSpan()));
+        }
+    }
+    /// <summary>The blocks of all vessels as a save writes them, made while a world opens: the first autosave has them ready.</summary>
+    public static void Prepare() { foreach (var v in Vessels.All) if (v.Rock == null) BlocksOf(v); }
+    static byte[] BlocksOf(Vessel v)
+    {   // (as they were written last, if none has changed since: a ring station's million were copied again each minute, a frame of 60 ms and the rubbish of it another two)
+        if (v.Rock == null && v.SavedAs is { } sv && sv.ver == v.Ver && sv.ver3 == v.Ver3) return sv.data;
+        using var bm = new MemoryStream(1 << 16); using (var w = new BinaryWriter(bm, System.Text.Encoding.UTF8, true)) Blocks(w, v); var blocks = bm.ToArray(); if (v.Rock == null) v.SavedAs = (v.Ver, v.Ver3, blocks); return blocks;
+    }
     /// <summary>On the main thread: everything to write (the vessels may change while an autosave writes).</summary>
     public static Snap Take(Action<BinaryWriter, BlockEntity> writeEntity, Func<Vessel, bool> which = null)
     {
@@ -42,25 +61,15 @@ public static class VesselSave
                 ["engine_groups"] = EngineGroups.Save(v), ["rock"] = v.Rock != null ? true : null,
                 ["home"] = v.Home ? new JsonObject { ["band"] = v.HomeB, ["face"] = v.HomeF, ["x"] = v.HomeX, ["y"] = v.HomeY, ["z"] = v.HomeZ } : null,
             });
-            using var ms = new MemoryStream(1 << 16);
-            using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) // (packed later: Snap.Pack)
+            byte[] blocks = BlocksOf(v);
+            // (its machines, some thousands at a time on several cores: nothing changes them meanwhile)
+            var ents = v.Ents.ToArray(); const int Some = 2000; var parts = new byte[(ents.Length + Some - 1) / Some + 1][]; parts[0] = BitConverter.GetBytes(ents.Length); Parallel.For(1, parts.Length, i =>
             {
-                var kept = v.Rock == null ? v.Chunks.Values.ToList() : v.Chunks.Values.Where(c => !c.Natural).ToList(); w.Write(Magic); w.Write(kept.Count); // (a loose moon: what was changed)
-                foreach (var c in kept)
-                {
-                    w.Write(c.CX); w.Write(c.CY); w.Write(c.CZ);
-                    w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.Ids.AsSpan()));
-                    bool st = c.St != null && c.St.AsSpan().IndexOfAnyExcept((ushort)0) >= 0; w.Write(st);
-                    if (st) w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.St.AsSpan()));
-                }
-                w.Write(v.Ents.Count);
-                foreach (var (k, e) in v.Ents)
-                {
-                    int x = (int)(k >> 42), y = (int)((k >> 21) & 0x1FFFFF), z = (int)(k & 0x1FFFFF);
-                    w.Write(Signed(x)); w.Write(Signed(y)); w.Write(Signed(z)); writeEntity(w, e);
-                }
-            }
-            s.Raw[v.Id] = ms.ToArray();
+                using var ms = new MemoryStream(1 << 14); using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) // (packed later: Snap.Pack)
+                    for (int n = (i - 1) * Some; n < Math.Min(i * Some, ents.Length); n++) { var (k, e) = ents[n]; int x = (int)(k >> 42), y = (int)((k >> 21) & 0x1FFFFF), z = (int)(k & 0x1FFFFF); w.Write(Signed(x)); w.Write(Signed(y)); w.Write(Signed(z)); writeEntity(w, e); }
+                parts[i] = ms.ToArray();
+            });
+            s.Raw[v.Id] = (blocks, parts);
         }
         var root = new JsonObject { ["next_id"] = Vessels.NextId, ["vessels"] = list };
         if (LaunchAutopilot.Save() is { } ap) root["launch_autopilot"] = ap; // a mission flying when saved flies on after loading

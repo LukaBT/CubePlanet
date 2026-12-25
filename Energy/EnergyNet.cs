@@ -147,7 +147,7 @@ public static class EnergyNet
 
     // ---- the step in the window: spread over the frames till the next one is due. What the machines plan, a few at a time; the routing, which touches nothing of the world, on another core meanwhile; then what
     // each made and got, a few at a time. All in one frame it was a frame of 25 ms among frames of 5, ten times a second, beside a factory with 600 MW and a thousand machines.
-    static int stage, at, all; static double stepDt, settleAt; static System.Threading.Tasks.Task solving; static bool sliced;
+    static int stage, at, all; static double stepDt, settleAt; static Side solving; static bool sliced;
     /// <summary>A step begins (the last one ends first): <see cref="Advance"/> takes it on.</summary>
     public static void Start(double dt) { Finish(); Begin(dt); sliced = true; }
     static void Begin(double dt)
@@ -159,7 +159,7 @@ public static class EnergyNet
     public static void Advance(double part)
     {
         if (stage == 0) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (stage == 1) { PlanTo((int)Math.Ceiling(all * Math.Min(1, part / .4))); if (at >= all) { stage = 2; double dt = stepDt; var nets = built.ToArray(); solving = System.Threading.Tasks.Task.Run(() => { long w = System.Diagnostics.Stopwatch.GetTimestamp(); foreach (var s in nets) SolveStep(s, dt); Interlocked.Add(ref Solved, System.Diagnostics.Stopwatch.GetTimestamp() - w); }); } }
+        if (stage == 1) { PlanTo((int)Math.Ceiling(all * Math.Min(1, part / .4))); if (at >= all) { stage = 2; double dt = stepDt; var nets = built.ToArray(); solving = new Side(() => { long w = System.Diagnostics.Stopwatch.GetTimestamp(); foreach (var s in nets) SolveStep(s, dt); Interlocked.Add(ref Solved, System.Diagnostics.Stopwatch.GetTimestamp() - w); }); } }
         else if (stage == 2) { if (solving.IsCompleted) { Routed(); settleAt = part; } }
         else SettleTo((int)Math.Ceiling(all * Math.Min(1, (part - settleAt) / Math.Max(.02, .95 - settleAt))));
         BlockActions.Prof[2] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
@@ -175,7 +175,7 @@ public static class EnergyNet
             long ta = System.Diagnostics.Stopwatch.GetTimestamp(); if ((built.Count >= 128 || built.Count > 1 && built.Count(s => s.b.G.Keys.Count > 600) > 1) && !SerialSolve) Parallel.ForEach(built, s => SolveStep(s, dt)); else foreach (var s in built) SolveStep(s, dt);
             PP[1] += System.Diagnostics.Stopwatch.GetTimestamp() - ta; stage = 2;
         }
-        else if (stage == 2) solving.Wait();
+        else if (stage == 2) solving.Now();
         if (stage == 2) Routed(); SettleTo(all); BlockActions.Prof[4] += System.Diagnostics.Stopwatch.GetTimestamp() - tb;
     }
     /// <summary>The machines up to the upto-th of all networks' plan.</summary>
