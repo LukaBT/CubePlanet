@@ -35,6 +35,13 @@ The result is in the "publish" folder:
     publish\CubePlanet.exe   - the whole game in one file (no .NET install needed to run it)
     publish\Assets\          - textures and block definitions; must stay next to the exe
 
+To get ONE file with everything inside (textures and demo worlds too):
+
+    dotnet publish -c Release -p:OneFile=true -o publish
+
+Then publish\CubePlanet.exe is all there is to copy. Its first start on a PC takes
+some seconds longer (it unpacks itself into the temp folder).
+
 To take the game to another PC (e.g. on a USB stick), copy the whole "publish"
 folder (CubePlanet.exe + Assets) and double-click CubePlanet.exe.
 

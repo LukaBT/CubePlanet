@@ -23,6 +23,10 @@
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- dotnet publish -c Release -p:OneFile=true: Assets and demo_worlds inside the exe too (unpacked to the user's temp folder at the first start) -->
+    <LooseFiles>true</LooseFiles>
+    <LooseFiles Condition="'$(OneFile)' == 'true'">false</LooseFiles>
+    <IncludeAllContentForSelfExtract Condition="'$(OneFile)' == 'true'">true</IncludeAllContentForSelfExtract>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
@@ -44,9 +48,9 @@
 
   <ItemGroup>
     <!-- AssetEditor files: copied next to the exe (also for publish, as loose files beside the single-file exe) -->
-    <None Update="Assets/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="Assets/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="$(LooseFiles)" />
     <!-- the ready-made worlds one can begin a copy of (Worlds/Saving/DemoWorlds.cs) -->
-    <None Update="demo_worlds/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="demo_worlds/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="$(LooseFiles)" />
   </ItemGroup>
 
   <ItemGroup>

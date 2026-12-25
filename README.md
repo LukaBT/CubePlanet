@@ -43,6 +43,7 @@ Settings are saved to `%APPDATA%/CubePlanet/settings.json` (or the platform equi
 ## Build a single exe
 ```
 dotnet publish -c Release            # Windows: win-x64 is the default
+dotnet publish -c Release -p:OneFile=true   # Assets and demo worlds inside the exe too: one file, nothing beside it
 dotnet publish -c Release -r linux-x64   # or osx-arm64, osx-x64, win-arm64 ...
 ```
 Output: `bin/Release/net8.0/<rid>/publish/CubePlanet.exe` - one self-contained file (no .NET install needed, glfw3.dll is
