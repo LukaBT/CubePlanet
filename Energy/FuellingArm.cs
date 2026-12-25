@@ -46,8 +46,8 @@ public sealed class FuellingArmBehavior : BlockBehavior, IEnergyMachine
         double gone = kg - left; j.From.Water -= gone / unit; j.Room -= gone; if (lumps) VesselPhysics.WeighTanks(j.To); e.SetNum("flow", gone / dt); e.SetNum("moved", e.Num("moved") + gone);
     }
 
-    /// <summary>The hoses to draw: from the top of each arm to the vessel it fills (or could).</summary>
-    public static IEnumerable<(V3 from, V3 to)> Hoses() { foreach (var e in BlockStates.entities.Values) if (BEH[e.BlockId] is FuellingArmBehavior && e.Num("off") < .5 && jobs.TryGetValue(e, out var j) && j.To != null && j.Room > 1e-3 && Vessels.All.Contains(j.To)) { V3 c = e.Pos.Center; yield return (c + M.Nrm(c) * .5, j.At); } }
+    /// <summary>The hoses to draw: from the top of each arm to the vessel it fills (or could). (Asked every frame: the arms from the short list of them; looked for among all block entities it took 0.8 ms in a world with a ring station.)</summary>
+    public static IEnumerable<(V3 from, V3 to)> Hoses() { foreach (var e in EntityLists.Get("hoses", q => BEH[q.BlockId] is FuellingArmBehavior)) if (e.Num("off") < .5 && EntityLists.Alive("hoses", e) && jobs.TryGetValue(e, out var j) && j.To != null && j.Room > 1e-3 && Vessels.All.Contains(j.To)) { V3 c = e.Pos.Center; yield return (c + M.Nrm(c) * .5, j.At); } }
     static string Name(string prop) => prop.Replace("liquid_", "").ToUpperInvariant();
     static string State(BlockEntity e)
     {
