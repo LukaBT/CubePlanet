@@ -35,7 +35,7 @@ public static class VesselSave
             {
                 ["id"] = v.Id, ["name"] = v.Name, ["state"] = v.Asleep ? "landed" : "flying", ["pos"] = Vec(v.Pos), ["ex"] = Vec(v.Ex), ["ey"] = Vec(v.Ey), ["ez"] = Vec(v.Ez),
                 ["vel"] = Vec(v.Vel), ["ang_vel"] = Vec(v.AngVel), ["blocks"] = v.Count, ["mass"] = v.Mass,
-                ["asleep"] = v.Asleep, ["throttle"] = v.Throttle, ["sas"] = v.Sas, ["water_store"] = v.WaterStore, ["hold_spin"] = v.HoldSpin, ["hook_down"] = v.HookDown, ["point"] = v.HoldTo == 0 || Pointing.Aimed(v.HoldTo) ? null : v.HoldTo, ["burns"] = BurnPlan.Save(v), ["rotor_hold"] = v.RotorHold && !double.IsNaN(v.RotorAlt) ? v.RotorAlt : null, ["spin"] = Vec(v.SpinL),
+                ["asleep"] = v.Asleep, ["throttle"] = v.Throttle, ["sas"] = v.Sas, ["water_store"] = v.WaterStore, ["hold_spin"] = v.HoldSpin, ["hook_down"] = v.HookDown, ["boosters_fall"] = v.BoostersFall ? true : null, ["lifted_from"] = v.LiftedFrom is { } lf ? new JsonArray(lf.X, lf.Y, lf.Z) : null, ["point"] = v.HoldTo == 0 || Pointing.Aimed(v.HoldTo) ? null : v.HoldTo, ["burns"] = BurnPlan.Save(v), ["rotor_hold"] = v.RotorHold && !double.IsNaN(v.RotorAlt) ? v.RotorAlt : null, ["spin"] = Vec(v.SpinL),
                 ["ring"] = v.Ring is { } rg ? new JsonObject { ["n"] = rg.N, ["r"] = rg.Rout, ["layers"] = rg.T, ["width"] = rg.W, ["cx"] = rg.Cx, ["cy"] = rg.Cy, ["z0"] = rg.Z0, ["hull"] = rg.Hull, ["nose"] = rg.Nose, ["tip"] = rg.Tip } : null,
                 ["seams"] = v.Seams.Count == 0 ? null : new JsonArray(v.Seams.Select(sm => (JsonNode)new JsonObject { ["name"] = sm.Name, ["other"] = sm.Other, ["bearing"] = sm.HadBearing, ["touch"] = sm.Touch == null ? null : new JsonArray(sm.Touch.SelectMany(t => new[] { Signed((int)(t.cell >> 42)), Signed((int)((t.cell >> 21) & 0x1FFFFF)), Signed((int)(t.cell & 0x1FFFFF)), t.k }).Select(q => (JsonNode)q).ToArray()), ["cells"] = new JsonArray(sm.Cells.SelectMany(k => new[] { Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)) }).Select(q => (JsonNode)q).ToArray()) }).ToArray()),
                 ["engines"] = new JsonArray(v.Engines.Select(k => (JsonNode)new JsonArray(Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)))).ToArray()),
@@ -70,6 +70,7 @@ public static class VesselSave
         if (TripPilot.Save() is { } tr) root["trip_pilot"] = tr; // (a trip of several such flights)
         if (LandingAutopilot.SavePads() is { } lps) root["landing_pads"] = lps; // the named landing pads round the world
         if (LandingAutopilot.SavePad() is { } hp) root["home_pad"] = hp; // where the landing autopilot lands (the pad the last launch left from)
+        if (BoosterReturn.Save() is { } br0) root["boosters_home"] = br0; // (side boosters on their way back: planned again on loading)
         if (Bearings.All.Count > 0) root["bearings"] = Bearings.Save();
         if (Joints.Any) root["joints"] = Joints.Save(); // couplings and pivots between vessels
         if (VesselDocking.SaveApart() is { Count: > 0 } ap2) root["undocked_pairs"] = ap2; // (just undocked: not docking again till apart) // ring stations' bearings: which ring turns on which spine, how far round, its spin
@@ -115,7 +116,7 @@ public static class VesselSave
             int id = (int)n["id"]; string bf = Path.Combine(dir, $"v.{id}.bin"); if (n["rock"] is JsonNode) { if (moon != null && File.Exists(bf)) LoadMoon(moon, bf, mapBlock, readEntity); continue; } if (!File.Exists(bf)) continue;
             var v = new Vessel { Id = id, Name = (string)n["name"] ?? "Vessel " + id, Pos = Vec(n["pos"]), Ex = Vec(n["ex"]), Ey = Vec(n["ey"]), Ez = Vec(n["ez"]),
                                  Vel = Vec(n["vel"]), AngVel = Vec(n["ang_vel"]) };
-            v.Asleep = n["asleep"] is JsonNode sl ? (bool)sl : true; v.Throttle = n["throttle"] is JsonNode th ? (double)th : 0; v.Sas = n["sas"] is not JsonNode sa || (bool)sa; v.HoldTo = (int?)n["point"] ?? 0; v.Burns = BurnPlan.Load(n["burns"]); v.HookDown = n["hook_down"] is JsonNode hd && (bool)hd; if (n["rotor_hold"] is JsonNode rh) { v.RotorHold = true; v.RotorAlt = (double)rh; }
+            v.Asleep = n["asleep"] is JsonNode sl ? (bool)sl : true; v.Throttle = n["throttle"] is JsonNode th ? (double)th : 0; v.Sas = n["sas"] is not JsonNode sa || (bool)sa; v.HoldTo = (int?)n["point"] ?? 0; v.Burns = BurnPlan.Load(n["burns"]); v.BoostersFall = n["boosters_fall"] is JsonNode bfl && (bool)bfl; if (n["lifted_from"] is JsonArray la) v.LiftedFrom = new V3((double)la[0], (double)la[1], (double)la[2]); v.HookDown = n["hook_down"] is JsonNode hd && (bool)hd; if (n["rotor_hold"] is JsonNode rh) { v.RotorHold = true; v.RotorAlt = (double)rh; }
             v.HoldSpin = n["hold_spin"] is JsonNode hs && (bool)hs; v.SpinL = Vec(n["spin"]);
             if (n["water_store"] is JsonNode ws && (double)ws > 0) VesselWater.SetStore(v, (double)ws);
             if (n["ring"] is JsonObject rj) v.Ring = rj["hull"] is JsonNode hu && (bool)hu ? RingBand.HullSkin((double)rj["r"], (int)rj["width"], (double)rj["cy"], (double)rj["cx"], (double)rj["z0"], (int)rj["n"], rj["nose"] is JsonNode no ? (int)no : 0, rj["tip"] is JsonNode tp ? (double)tp : 0, asSaved: true) : new RingBand((double)rj["r"], (int)rj["layers"], (int)rj["width"], (double)rj["cx"], (double)rj["cy"], (double)rj["z0"], (int)rj["n"]); // before its cells: they are placed on it
@@ -149,7 +150,7 @@ public static class VesselSave
         if (moon != null) Vessels.Add(moon);
         if (j["next_id"] is JsonNode ni) Vessels.NextId = Math.Max(Vessels.NextId, (int)ni);
         LaunchAutopilot.Load(j["launch_autopilot"] as JsonObject); if (j["moon_pilot"] is JsonObject mp) MoonPilot.Load(mp); TripPilot.Load(j["trip_pilot"] as JsonObject);
-        LandingAutopilot.Abort(); LandingAutopilot.LoadPad(j["home_pad"]); LandingAutopilot.LoadPads(j["landing_pads"]); OrbitAutopilot.Load(j["orbit_autopilot"] as JsonObject);
+        LandingAutopilot.Abort(); LandingAutopilot.LoadPad(j["home_pad"]); LandingAutopilot.LoadPads(j["landing_pads"]); BoosterReturn.Load(j["boosters_home"]); OrbitAutopilot.Load(j["orbit_autopilot"] as JsonObject);
         Bearings.Load(j["bearings"]); Joints.Load(j["joints"]);
         VesselDocking.LoadApart(j["undocked_pairs"]); DockAutopilot.Load(j["dock_autopilot"] as JsonObject); // (after the bearings: a ring station's ports)
         if (j["pilot"] is JsonObject pj && Vessels.All.FirstOrDefault(v => v.Id == (int)pj["vessel"]) is { } pv && pv.Get((int)pj["x"], (int)pj["y"], (int)pj["z"]) != 0)

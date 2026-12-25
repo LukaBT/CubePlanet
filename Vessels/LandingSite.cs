@@ -23,13 +23,13 @@ public static class LandingSite
 
     static (V3 e, V3 n) Axes(V3 d) { V3 e = M.Cross(new V3(0, 1, 0), d); e = e.Len > 1e-6 ? M.Nrm(e) : new V3(1, 0, 0); return (e, M.Cross(d, e)); }
     /// <summary>How uneven it is round d (highest less lowest, m), whether any of it is under water, and its highest.</summary>
-    static (double rough, bool water, double top) Flat(V3 d)
+    static (double rough, bool water, double top) Flat(V3 d, double most = 1e9)
     {
         var (e, n) = Axes(d); double lo = 1e9, hi = -1e9; bool wet = false;
         for (int i = 0; i < 17; i++)
         {
             double rr = i == 0 ? 0 : i < 9 ? Foot : Foot / 2, a = i * Math.PI / 4; var (h, w, _) = Ground(M.Nrm(d + (e * Math.Cos(a) + n * Math.Sin(a)) * (rr / R)));
-            h = Math.Floor(h + .5); lo = Math.Min(lo, h); hi = Math.Max(hi, h); wet |= w;
+            h = Math.Floor(h + .5); lo = Math.Min(lo, h); hi = Math.Max(hi, h); wet |= w; if (hi - lo > most) break;
         }
         return (hi - lo, wet, hi);
     }
@@ -40,6 +40,11 @@ public static class LandingSite
     {
         V3 p = d * (R + h + 2); int b = BlockAccess.P2b(p.X, p.Y, p.Z); if (b < 0) return false;
         int f = BlockAccess.PF, x = BlockAccess.PX, y = BlockAccess.PY, z = BlockAccess.PZ, w = (int)Foot + 1; return Features.FeatsR(bands[b], f, x - w, z - w, x + w, z + w, y - 2, y + 40).Any(q => q.h > y);
+    }
+    /// <summary>The top of the ground right under a point if it is dry, no more uneven than most (m; uneven: how much it is) and without trees; else null.</summary>
+    public static V3? At(V3 p, int most, out int uneven)
+    {
+        V3 d = M.Nrm(p); uneven = 99; var (rough, wet, top) = Flat(d, most); uneven = (int)rough; return wet || rough > most || Grown(d, top) ? null : d * (R + top);
     }
     /// <summary>A built pad as the place (its top's middle, world): landed on as it is, not looked for a flat place round it.</summary>
     public static Spot AtPad(V3 top, string name) => new() { Lat = OrbitPlan.Lat(top), Lon = OrbitPlan.Lon(top), Alt = top.Len - R, Top = top, Biome = name };

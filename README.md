@@ -724,7 +724,8 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   the world (aboard: as free flight, which boards again when loaded).
 * Staging (Space): first the engines of the lowest part with engines light (throttle to full if it was off); after that each press
   fires the lowest decouplers, the part below flies off as its own vessel, and the next engines up light. Boosters at its sides light with
-  the first stage and go first (VESSELS.md section 73). A decoupler stays with the part
+  the first stage and go first (VESSELS.md section 73); with three landing legs and a reaction wheel or thrusters each they fly home and
+  land beside the pad by themselves, C watches them (section 82). A decoupler stays with the part
   on its south side and pushes both apart.
 * Engines burn hydrogen and oxygen from the tanks of their own stage (not across a decoupler), at the real flow; thrust and Isp fall with
   air pressure from vacuum to sea level. Tanks are placed **full** for now (filling them is later work).

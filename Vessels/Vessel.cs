@@ -85,6 +85,8 @@ public sealed class Vessel
     /// <summary>SAS mode with <see cref="Sas"/> on: false holds the attitude (brakes any turning), true holds the spin <see cref="SpinL"/>
     /// (a spinning station keeps its spin; steering changes it and the SAS then holds the new one).</summary>
     public bool HoldSpin;
+    /// <summary>Its side boosters just fall when they are let go, though they could fly home (<see cref="BoosterReturn"/>: the player's word); where it took off (its feet, against the ground; null: not from a standstill). Saved.</summary>
+    public bool BoostersFall; public V3? LiftedFrom;
     /// <summary>Its tail hooks lowered (R at the helm): only a lowered hook catches an arresting wire (Carriers).</summary>
     public bool HookDown;
     /// <summary>The direction its nose is held to (<see cref="Pointing"/>; 0: none); of a pod built in crooked, which way (local) that nose is; the direction a step ago; is it there and coasting with it?</summary>

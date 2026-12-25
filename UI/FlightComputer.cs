@@ -197,6 +197,11 @@ public static partial class UI
                 b.Gap().Row("THRUST TO WEIGHT", $"{st.Twr.ToString("0.00", IC)} HERE, {st.TwrVac.ToString("0.00", IC)} IN SPACE", st.Twr >= 1 ? cGood : cWarn);
                 b.Row("BURNS FOR (FULL THROTTLE)", FlightData.Time(st.BurnTime)).Row("DELTA-V", N0(st.Dv) + " M/S"); if (st.PropKg - st.Burnable > st.PropKg * .02 && st.PropKg > 1) b.Row("SPARE (TOO MUCH OF ONE KIND)", FcT(st.PropKg - st.Burnable), cWarn);
             }
+            if (st.Side && SideBoosters.Of(v) is { } sides && sides.Boosters.Count > 0)
+            {   // do they come back? (what stands in the way of it, if they can't)
+                var bf = BoosterReturn.Of(v, sides, sides.Boosters[0]); if (!bf.Can) b.Row("WHEN LET GO", "THEY FALL", cDim).Note(bf.Why.Replace("it needs", "to fly home each needs").ToUpperInvariant(), cDim);
+                else { double keep = v.BoostersFall ? 0 : sides.Boosters.Sum(q => BoosterReturn.Keeps(v, sides, q)); b.Row("WHEN LET GO", v.BoostersFall ? "THEY FALL" : "THEY FLY HOME AND LAND", v.BoostersFall ? cDim : cGood); if (keep > 0) b.Row("KEPT FOR THAT", FcT(keep)); b.Buttons((v.BoostersFall ? "LET THEM FLY HOME" : "LET THEM FALL INSTEAD", true, () => v.BoostersFall = !v.BoostersFall)); }
+            }
             if (first && st.HasEngines && !fd.CanSplit)
                 if (fd.Stages.Count > 1) b.Buttons(("LIGHT ENGINES", st.Lit == 0, () => FcDo(v, FcLight)), (st.Side ? "LET THEM GO" : "DROP THIS STAGE", true, () => FcDo(v, VesselSplit.Drop)));
                 else b.Buttons(("LIGHT ENGINES", st.Lit == 0, () => FcDo(v, FcLight)));

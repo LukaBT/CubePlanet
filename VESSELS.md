@@ -3111,3 +3111,19 @@ it takes), or the air too near.
 **Rooms of a vessel that is gone** (broken up, tidied away as a crumb, lost) go before anything is reckoned for them (`GasRooms.DropGone`): the weather of no place at all brought the game down.
 
 Tests: OrbitRescueTest (flying away 783 m/s, dipping into the air, coming down 198 m/s, an orbit too wide; too little left; too late; the Moon asked for and answered after), GoneRoomsTest.
+
+## 82. Side boosters that fly home (2026-12-25)
+
+A side booster (section 73) with **three landing legs or more** and something to turn itself with (a reaction wheel or thrusters) flies home when it is let go and lands beside the launch pad (`Vessels/BoosterReturn.cs`).
+
+- **When it is let go.** What the way home takes is worked out while the rocket climbs, from where it is and how fast it goes, on whatever world it is: the burn back, holding itself tail first through the thick air, the landing burn,
+  and 12 % over. The launch autopilot lets the boosters go when that is what they have left. By hand the flight display counts down ("BOOSTERS CAN FLY HOME IF LET GO WITHIN 34 S (SPACE)"). The delta-v shown leaves out what they keep.
+- **The way home.** Clear of the others it turns round and burns until its fall ends at its place (solved again each second: along the ground, across, and of a few climbs the cheapest), and goes on burning while it corrects its
+  heading (its engines are its strongest steering). Then the landing autopilot brings it down as it does any ship, on its middle engine alone if that is enough. Each vessel's landing is a `LandingAutopilot.Flight` now, so many fly at once.
+- **Where.** The world's own landing pads within 3 km (`LandingAutopilot.Pads`), else quite flat, dry, empty ground 200 to 900 m from the pad, one direction for each booster. The search is spread over the climb (300 looks a second, a quarter of a millisecond each).
+- **Let go too late**, but with enough to land: it comes down on the nearest flat place under its path. With less, or on a world without air, it falls as before.
+- **SHIP page:** whether they fly home, what they keep for it, what they lack if they can't, and a button to let them fall instead (saved with the ship).
+- **C** goes round: outside, the pod, each booster on its way; some seconds after it has landed the view goes back to the ship. Boosters on their way are saved with the world.
+
+Measured on the demo rocket (two boosters, 100 km orbit): 0.1 to 4 m from the middle, 50 to 250 m/s left in them; it costs the rocket about 350 m/s of what it has left in orbit. The vessels tab has it as Returning Booster Rocket;
+`--demoboosters` builds its two rockets with such boosters. Tests: BoosterHomeTest (two and four, by the autopilot into orbit), BoosterHandTest (by hand, late, dry, told to fall, saved on the way, pads, Mars, no tick over 60 ms).

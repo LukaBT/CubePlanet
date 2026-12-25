@@ -45,6 +45,7 @@ public static class Hangar
         new() { Name = "Jet in the Air", Home = Home.Land, High = 900, Fast = 85, Nose = 6, About = "Starts flying, you in it", Keys = "W/S nose down and up, Q/E roll, A/D rudder, Shift / Ctrl throttle", Build = p => One(SelfTest.BuildJetOnWheels("Jet"), p) },
         new() { Name = "Capsule Rocket", Home = Home.Rocket, About = "Small, comes home on parachutes", Keys = Rocket + "; O opens the parachutes", Build = p => Full(DemoWorld.BuildCapsuleRocket("Capsule Rocket", p.Pos, p.Ex, p.Ey, p.Ez, false)) },
         new() { Name = "Booster Rocket", Home = Home.Rocket, About = "Two side boosters, three stages", Keys = Rocket, Build = p => Full(DemoWorld.BuildBoosterRocket("Booster Rocket", 2, p.Pos, p.Ex, p.Ey, p.Ez)) },
+        new() { Name = "Returning Booster Rocket", Home = Home.Rocket, About = "Its two boosters fly home and land", Keys = Rocket + "; C watches the boosters", Build = p => Full(DemoWorld.BuildBoosterRocket("Returning Booster Rocket", 2, p.Pos, p.Ex, p.Ey, p.Ez, true)) },
         new() { Name = "Crew Rocket", Home = Home.Rocket, About = "Command pod, docks with stations", Keys = Rocket, Build = p => Crew(p, false) },
         new() { Name = "Moon Rocket", Home = Home.Rocket, About = "Lands on the Moon and comes back", Keys = Rocket, Build = p => Crew(p, true) },
         new() { Name = "Starship", Home = Home.Rocket, About = "122 m tall, lands again", Keys = Rocket, Build = p => Starship(p, false) },

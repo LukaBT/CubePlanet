@@ -12,6 +12,8 @@ public static class SideBoosters
         public readonly List<VesselPhysics.EngineCell> Engines = new(); public readonly List<VesselPhysics.DecouplerCell> Holds = new();
         /// <summary>Its number among the parts (<see cref="Set.Part"/>).</summary>
         public int No;
+        /// <summary>What its way home is worked out from; the propellant that takes (kg; 0: not known yet); looked at again once it has no more than this (kg).</summary>
+        internal BoosterReturn.Facts Facts; internal double Keep, Guess = -1, LookAt = double.MaxValue;
         /// <summary>Lit and burnt out: nothing left to wait for.</summary>
         public bool Spent(Vessel v) { bool any = false; foreach (var e in Engines) if (v.Engines.Contains(e.Key)) { if (!e.Out) return false; any = true; } return any; }
     }
@@ -88,21 +90,23 @@ public static class SideBoosters
     /// <summary>Lets these go, their engines shut. Returns what happened; rest: the vessel that flies on.</summary>
     internal static string Drop(Vessel v, List<Booster> which, out Vessel rest)
     {
-        var set = Of(v); long pod = set.Pod; int n = which.Count; var parts = VesselSplit.Fire(v, which.SelectMany(b => b.Holds).ToList(), pod);
+        var set = Of(v); long pod = set.Pod; int n = which.Count; bool fall = v.BoostersFall; var from = v.LiftedFrom; var parts = VesselSplit.Fire(v, which.SelectMany(b => b.Holds).ToList(), pod);
         var (x, y, z) = Vessel.Unkey(pod); var stay = parts.FirstOrDefault(p => p.Get(x, y, z) != 0) ?? parts[0]; rest = stay;
-        foreach (var p in parts) if (p != stay) { p.Throttle = 0; p.Name = stay.Name + " booster"; }
-        return $"{n} side booster{(n == 1 ? "" : "s")} let go";
+        int no = 0; var gone = parts.Where(p => p != stay).ToList(); foreach (var p in gone) { p.Throttle = 0; p.Name = stay.Name + " booster" + (gone.Count > 1 ? $" {++no}" : ""); }
+        stay.BoostersFall = fall; stay.LiftedFrom = from; int home = BoosterReturn.Send(gone, stay);
+        return $"{n} side booster{(n == 1 ? "" : "s")} let go{(home == 0 ? "" : BoosterReturn.Landing == home ? $", {(home == n ? "" : home + " ")}landing down range" : home == n ? ", flying home" : $", {home} flying home")}";
     }
     /// <summary>For the autopilots: lets the burnt out boosters go (with them those within a second of it, so that a pair goes as a pair); null: none is.</summary>
     internal static string DropSpent(Vessel v, out Vessel rest)
     {
-        rest = v; if (Of(v) is not { } set || !set.Boosters.Any(b => b.Spent(v))) return null;
+        rest = v; if (Of(v) is not { } set) return null; var due = set.Boosters.Where(b => b.Spent(v) || BoosterReturn.Due(v, set, b)).ToList(); if (due.Count == 0) return null;
+        if (due.Any(b => !b.Spent(v))) return Drop(v, set.Boosters.Where(b => due.Contains(b) || BoosterReturn.Wanted(v, set, b) && b.Keep > 0 && b.Engines.Any(e => v.Engines.Contains(e.Key)) && b.Facts.Kg - b.Keep < b.Facts.Flow * 3).ToList(), out rest); // (with what they need to fly home)
         return Drop(v, set.Boosters.Where(b => b.Spent(v) || b.Engines.Any(e => v.Engines.Contains(e.Key)) && Seconds(v, b.Engines) < 1).ToList(), out rest);
     }
 
     // ---------- what they burn ----------
     /// <summary>The propellant these engines can burn from the tanks their fuel lines reach (kg): both kinds run out together only in the engines' own ratio.</summary>
-    static double Burnable(Vessel v, List<VesselPhysics.EngineCell> es)
+    internal static double Burnable(Vessel v, List<VesselPhysics.EngineCell> es)
     {
         double all = 0; var inf = VesselPhysics.Get(v);
         foreach (var kind in es.GroupBy(e => (e.D.Fuel, Ox: e.D.Mix > 0 ? e.D.Oxidizer : null)))
@@ -119,7 +123,7 @@ public static class SideBoosters
         return all;
     }
     static double Seconds(Vessel v, List<VesselPhysics.EngineCell> es) { double fl = es.Sum(e => e.D.MassFlow); return fl > 0 ? Burnable(v, es) / fl : 0; }
-    static double Kg(Vessel v, Set set, int no) { double m = 0; foreach (var c in v.Cells()) if (set.Part.GetValueOrDefault(Vessel.CellKey(c.x, c.y, c.z), -1) == no) m += Vessel.CellMass(c.id, v.Entity(c.x, c.y, c.z), c.state); return m; }
+    internal static double Kg(Vessel v, Set set, int no) { double m = 0; foreach (var c in v.Cells()) if (set.Part.GetValueOrDefault(Vessel.CellKey(c.x, c.y, c.z), -1) == no) m += Vessel.CellMass(c.id, v.Entity(c.x, c.y, c.z), c.state); return m; }
 
     /// <summary>What the burn gives while the boosters are on it, and after they have gone (m/s, s): each let go when it is dry, the stage in the middle burning on.</summary>
     public struct Climb { public double With, After, WithTime, AfterTime; }
@@ -128,7 +132,7 @@ public static class SideBoosters
     {
         bool none = !set.First.Any(e => v.Engines.Contains(e.Key)); List<VesselPhysics.EngineCell> On(IEnumerable<VesselPhysics.EngineCell> es) => none ? es.ToList() : es.Where(e => v.Engines.Contains(e.Key)).ToList();
         var left = new List<(double kg, double flow, double push, double dry)>();
-        foreach (var b in set.Boosters) { var es = On(b.Engines); double kg = es.Count > 0 ? Burnable(v, es) : 0; left.Add((kg, es.Sum(e => e.D.MassFlow), es.Sum(e => e.D.ThrustVac), Kg(v, set, b.No) - kg)); }
+        foreach (var b in set.Boosters) { var es = On(b.Engines); double kg = es.Count > 0 ? Math.Max(0, Burnable(v, es) - BoosterReturn.Keeps(v, set, b)) : 0; left.Add((kg, es.Sum(e => e.D.MassFlow), es.Sum(e => e.D.ThrustVac), Kg(v, set, b.No) - kg)); }
         var core = On(set.Core); bool later = core.Count == 0; if (later) core = set.Core; double ck = core.Count > 0 ? Burnable(v, core) : 0, cf = core.Sum(e => e.D.MassFlow), cp = core.Sum(e => e.D.ThrustVac); var res = new Climb(); double m = mass;
         while (true)
         {

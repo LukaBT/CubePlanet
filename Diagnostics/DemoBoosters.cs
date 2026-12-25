@@ -2,13 +2,13 @@ namespace CubePlanet;
 
 /// <summary>
 /// --demoboosters NAME: two rockets with boosters at their sides (VESSELS.md section 73) on a levelled field on Earth, one with two of them and one with four, the player in the first one's pod.
-/// Space lights the boosters and the middle stage together; Space again lets the boosters go, the middle stage burns on.
+/// Space lights the boosters and the middle stage together; Space again lets the boosters go, the middle stage burns on; they fly home and land beside the field (section 82).
 /// </summary>
 public static partial class DemoWorld
 {
     /// <summary>The booster rocket: a middle stage 3 x 3 with three engines and 45 tanks, on it a second stage of one engine and 22 tanks, on that nine decouplers and the Command Pod with its parachutes. Round the middle stage 0, 1, 2 or 4
-    /// boosters of three engines and 27 tanks, each on two side decouplers, one near its foot and one near its top. Its cell (0, 0, 0) at pos, upright along ey. Asleep.</summary>
-    internal static Vessel BuildBoosterRocket(string name, int boosters, V3 pos, V3 ex, V3 ey, V3 ez)
+    /// boosters of three engines and 27 tanks, each on two side decouplers, one near its foot and one near its top; home: with four landing legs and a reaction wheel each, they fly home. Its cell (0, 0, 0) at pos, upright along ey. Asleep.</summary>
+    internal static Vessel BuildBoosterRocket(string name, int boosters, V3 pos, V3 ex, V3 ey, V3 ez, bool home = false)
     {
         var v = new Vessel { Name = name, Sas = true, Asleep = true, Ex = ex, Ey = ey, Ez = ez, Pos = pos }; void P(int x, int y, int z, string n, string facing = null) => SelfTest.PutPart(v, x, y, z, Id(n), facing);
         // three by three tanks from y0 to y1: oxygen up the middle and at the sides' middles of every third layer (the engines burn 6 kg of it to 1 of hydrogen)
@@ -19,6 +19,7 @@ public static partial class DemoWorld
         foreach (var (dx, dz, to) in new[] { (1, 0, "east"), (-1, 0, "west"), (0, 1, "south"), (0, -1, "north") }.Take(boosters))
         {
             int cx = dx * 4, cz = dz * 4; for (int k = -1; k <= 1; k++) P(cx + dz * k, 0, cz + dx * k, "rocket_engine", "down"); Tanks(cx, cz, 1, 3); for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) P(cx + x, 4, cz + z, "nose_cone");
+            if (home) { v.Set(cx, 4, cz, 0); P(cx, 4, cz, "reaction_wheel"); foreach (int k in new[] { 1, -1 }) foreach (int o in new[] { 1, -1 }) P(cx + dz * 2 * k + dx * o, 1, cz + dx * 2 * k + dz * o, "landing_leg_light", "down"); }
             foreach (int y in new[] { 1, 3 }) P(dx * 2, y, dz * 2, "side_decoupler", to);
         }
         return v;
@@ -39,8 +40,8 @@ public static partial class DemoWorld
         {
             for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) Cell(px + x, 0, z, pad);
             var b = At(px, 1, 0); var (ax, upg, az) = b.Axes(); V3 ey = M.Nrm(upg), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = az - ey * M.Dot(az, ey); ez = M.Nrm(ez - ex * M.Dot(ez, ex));
-            var v = BuildBoosterRocket($"{(n == 2 ? "Two" : "Four")} Booster Rocket", n, b.Center - (ex + ey + ez) * .5 + ey * .02, ex, ey, ez); Vessels.Add(v); v.RefreshContents(); VesselPhysics.WeighTanks(v); v.Asleep = false; made.Add(v);
-            Board(px, -9, $"{n} SIDE BOOSTERS\nSPACE: ALL LIGHT\nSPACE AGAIN:\nBOOSTERS GO");
+            var v = BuildBoosterRocket($"{(n == 2 ? "Two" : "Four")} Booster Rocket", n, b.Center - (ex + ey + ez) * .5 + ey * .02, ex, ey, ez, true); Vessels.Add(v); v.RefreshContents(); VesselPhysics.WeighTanks(v); v.Asleep = false; made.Add(v);
+            Board(px, -9, $"{n} SIDE BOOSTERS\nSPACE: ALL LIGHT\nSPACE AGAIN:\nTHEY FLY HOME");
         }
         for (int i = 0; i < 400; i++) VesselPhysics.Tick(.05); foreach (var v in made) GasRooms.Form(v.At(0, 11, 0))?.SetAir(Regulator.Bar);
         foreach (var v in made) { var fd = FlightData.Make(v, null, false); Console.WriteLine($"DEMOBOOSTERS   {v.Name}: {v.Mass / 1000:0.0} t, leaning {Mission.Lean(v):0.0} degrees; {string.Join("; ", fd.Stages.Select(s => $"{s.Name} {s.Mass / 1000:0.0} t, {s.Dv:0} m/s, thrust to weight {s.Twr:0.00}"))}; together {fd.Dv:0} m/s"); }

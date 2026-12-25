@@ -4,7 +4,7 @@ namespace CubePlanet;
 
 /// <summary>
 /// The player seated in a vessel's command pod (right-click the pod). W / S pitch, A / D yaw, Q / E roll, Shift / Ctrl throttle up / down,
-/// Z full throttle, X cut, Space next stage, T SAS mode (hold attitude, hold spin, off), C chase camera / inside the pod, F leave the seat,
+/// Z full throttle, X cut, Space next stage, T SAS mode (hold attitude, hold spin, off), C chase camera / inside the pod (and round the boosters flying home), F leave the seat,
 /// G the launch autopilot to the station in orbit (on the pad: it waits for the window, flies up and docks; G again: off). The mouse looks around as
 /// usual; the chase camera sits behind the vessel along the view.
 /// </summary>
@@ -111,7 +111,7 @@ public static class Pilot
             case Keys.O: if (VesselPhysics.Get(V).Chutes.Count == 0) return false; UI.Note(Parachutes.Press(V), 4); return true;
             case Keys.X: V.Throttle = 0; V.RotorHold = false; return true;
             case Keys.T: UI.Note(CycleSas(V), 3); return true;
-            case Keys.C: Chase = !Chase; return true;
+            case Keys.C: BoosterReturn.NextView(); return true;
             case Keys.F: Leave(); return true;
             case Keys.Y:
                 if (VesselDocking.Assist == V) { VesselDocking.StopAssist(); UI.Note("Docking autopilot off", 2); }
@@ -170,11 +170,12 @@ public static class Pilot
         if (V != null && !Seated) { Leave(); return; }
         if (!Seated) return;
         V3 seat = V.ToWorld(PX + .5, PY + .5, PZ + .5), cam = seat; if (!Chase && Cabin.Of(V.Get(PX, PY, PZ)) != null) cam += V.DirToWorld(PodFrame().y) * Cabin.Eyes;
-        if (Chase) { double d = V.BoundsRadius * 2.2 + 4; var (off, far) = Parachutes.View(V); cam = V.BoundsCentre + off - C.f * Math.Max(d, far); }
+        var watch = Chase ? BoosterReturn.Watched : null; if (watch != null) { cam = watch.BoundsCentre - C.f * (watch.BoundsRadius * 2.6 + 6); double low = watch.BoundsCentre.Len - watch.BoundsRadius + 1; if (cam.Len < low && watch.Standing) cam = cam * (low / cam.Len); } // (a booster on its way home)
+        else if (Chase) { double d = V.BoundsRadius * 2.2 + 4; var (off, far) = Parachutes.View(V); cam = V.BoundsCentre + off - C.f * Math.Max(d, far); }
         if (Chase && V.Hydro is { InLiquid: true } hy && cam.Len < hy.LevelR + 2) cam = cam * ((hy.LevelR + 2) / cam.Len); // (afloat: the camera stays over the water)
         C.x = cam.X; C.y = cam.Y; C.z = cam.Z;
         P.gv = V.DirToWorld(PodFrame().y); // the view levels to the pod's up
-        if (Chase && (Helm || Settings.SET.camship < .5)) P.gv = Level(M.Nrm(V.ToWorld(V.CoM)), dt); else upFor = null; // (from outside the planet stays down: the ship turns, the view doesn't. Or, by choice, it turns with the ship)
+        if (Chase && (Helm || Settings.SET.camship < .5)) P.gv = Level(M.Nrm((watch ?? V).ToWorld((watch ?? V).CoM)), dt); else upFor = null; // (from outside the planet stays down: the ship turns, the view doesn't. Or, by choice, it turns with the ship)
         P.p = seat - V.DirToWorld(PodFrame().y) * .5; P.vh = new V3(); P.vu = 0;
     }
     static V3 viewUp; static Vessel upFor;

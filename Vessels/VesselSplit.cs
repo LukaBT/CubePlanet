@@ -351,6 +351,7 @@ public static class VesselSplit
     static string Ignite(Vessel v, VesselPhysics.Info inf)
     {
         var lit = SideBoosters.First(v).Where(e => !v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0) return null;
+        if (OrbitAutopilot.OnGround(v)) v.LiftedFrom = Turning.ToGround(v.ToWorld(new V3(v.CoM.X, v.SMinY, v.CoM.Z)));
         foreach (var e in lit) v.Engines.Add(e.Key);
         if (v.Throttle <= 0) v.Throttle = 1;
         v.Asleep = false;

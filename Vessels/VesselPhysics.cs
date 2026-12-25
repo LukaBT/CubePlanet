@@ -875,7 +875,7 @@ public static class VesselPhysics
     const double MostSpin = 50;
     static readonly double StuckTurn = Math.Cos(.0045);
     /// <summary>Is somebody or an autopilot at its controls?</summary>
-    static bool Flown(Vessel v) => Pilot.V == v || LaunchAutopilot.V == v || OrbitAutopilot.V == v || LandingAutopilot.V == v || DockAutopilot.V == v || VesselDocking.Assist == v || Joints.Any && Joints.In(v);
+    static bool Flown(Vessel v) => Pilot.V == v || LaunchAutopilot.V == v || OrbitAutopilot.V == v || LandingAutopilot.Flies(v) || DockAutopilot.V == v || VesselDocking.Assist == v || Joints.Any && Joints.In(v);
 
     internal static void Orthonormalise(Vessel v)
     {
