@@ -12,6 +12,9 @@ planet it is about (its picture from `SkyMaps`, turning): CONTINUE (the last wor
 undone; + NEW WORLD (its name; Earth, the Moon, Mars, a planet with life or any planet of another star, or one picked on the map, and what it is like there; electricity; the heat of coming down; the universe's number and the place
 typed: under NUMBERS). Esc goes back a page and never closes the game; Enter does what the page is for; F11 full screen.
 
+A new world is an EMPTY one or a copy of a READY-MADE one (`Worlds/Saving/DemoWorlds.cs`): twelve worlds of `demo_worlds/`, next to the exe, what they are in its `list.json`. The copy is made beside the worlds and moved in whole,
+under the next free name; the one it came from is never played. `--makedemos demo_worlds [NAME ...]` (no window, some 5 minutes) makes them anew with their own demo commands. `DemoWorldsTest` opens every one.
+
 OPTIONS (`UI/Options.cs`; in a world Esc, OPTIONS AND KEYS): video (quality, full screen, frames a second, how far one sees, shadows, clouds ...), mouse and camera, keys, the game (how often it saves, animals, falling, farms). Every
 key can be changed (`Physics/Keybinds.cs`): on foot, in a ship, always; one that is taken is swapped, so none ever does two things at once. The code goes on by the usual keys: what is pressed is translated where the window hands it
 on (`Keybinds.Map`, `Keybinds.Down`). Not changeable: the mouse, Esc, the numbers. All in `settings.json`.

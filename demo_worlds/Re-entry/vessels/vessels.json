@@ -1,0 +1,188 @@
+{
+  "next_id": 4,
+  "vessels": [
+    {
+      "id": 1,
+      "name": "Command Pod",
+      "state": "flying",
+      "pos": [
+        -354160.40197600686,
+        78008.09744769556,
+        -49333.82718565504
+      ],
+      "ex": [
+        0.12517171732774962,
+        -0.05808377006029871,
+        -0.9904333984861396
+      ],
+      "ey": [
+        -0.5422754807618063,
+        -0.8399796809517761,
+        -0.019272741182937227
+      ],
+      "ez": [
+        -0.8308244965970696,
+        0.5395001494381026,
+        -0.13663910351905573
+      ],
+      "vel": [
+        1169.3167127602778,
+        1811.260722937589,
+        41.55809946312263
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 64,
+      "mass": 7449.9999999999945,
+      "asleep": false,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    },
+    {
+      "id": 2,
+      "name": "Aluminium Tank",
+      "state": "flying",
+      "pos": [
+        -354158.8999153989,
+        78007.40044245483,
+        -49345.71238643688
+      ],
+      "ex": [
+        0.12517171732774962,
+        -0.05808377006029871,
+        -0.9904333984861396
+      ],
+      "ey": [
+        -0.5422754807618063,
+        -0.8399796809517761,
+        -0.019272741182937227
+      ],
+      "ez": [
+        -0.8308244965970696,
+        0.5395001494381026,
+        -0.13663910351905573
+      ],
+      "vel": [
+        1169.3167127602778,
+        1811.260722937589,
+        41.55809946312263
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 54,
+      "mass": 9720.000000000007,
+      "asleep": false,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    },
+    {
+      "id": 3,
+      "name": "Steel Plate",
+      "state": "flying",
+      "pos": [
+        -354161.6536931801,
+        78008.67828539616,
+        -49323.92285167018
+      ],
+      "ex": [
+        0.12517171732774962,
+        -0.05808377006029871,
+        -0.9904333984861396
+      ],
+      "ey": [
+        -0.5422754807618063,
+        -0.8399796809517761,
+        -0.019272741182937227
+      ],
+      "ez": [
+        -0.8308244965970696,
+        0.5395001494381026,
+        -0.13663910351905573
+      ],
+      "vel": [
+        1169.3167127602778,
+        1811.260722937589,
+        41.55809946312263
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 9,
+      "mass": 4415.625,
+      "asleep": false,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    }
+  ],
+  "pilot": {
+    "vessel": 1,
+    "x": 0,
+    "y": 1,
+    "z": 0
+  }
+}

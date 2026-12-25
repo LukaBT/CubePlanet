@@ -1,0 +1,81 @@
+{
+  "next_id": 2,
+  "vessels": [
+    {
+      "id": 1,
+      "name": "Starship",
+      "state": "landed",
+      "pos": [
+        41095.11009255534,
+        219034.03902979102,
+        200906.65464906016
+      ],
+      "ex": [
+        0.12347401882864169,
+        0.6580996670166449,
+        -0.7427375007005406
+      ],
+      "ey": [
+        0.13696408647575017,
+        0.7299998862758464,
+        0.6695827096431887
+      ],
+      "ez": [
+        0.9828504493004862,
+        -0.18440443137254736,
+        2.7973744603994154E-17
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 4634,
+      "mass": 3388428.27,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": {
+        "n": 28,
+        "r": 4.5,
+        "layers": 1,
+        "width": 120,
+        "cx": 0.5,
+        "cy": 0.5,
+        "z0": 2,
+        "hull": true,
+        "nose": 18,
+        "tip": 2.5
+      },
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    }
+  ],
+  "pilot": {
+    "vessel": 1,
+    "x": 2,
+    "y": 97,
+    "z": 0
+  }
+}

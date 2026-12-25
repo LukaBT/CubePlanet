@@ -45,6 +45,8 @@
   <ItemGroup>
     <!-- AssetEditor files: copied next to the exe (also for publish, as loose files beside the single-file exe) -->
     <None Update="Assets/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- the ready-made worlds one can begin a copy of (Worlds/Saving/DemoWorlds.cs) -->
+    <None Update="demo_worlds/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,129 @@
+{
+  "next_id": 3,
+  "vessels": [
+    {
+      "id": 1,
+      "name": "Two Booster Rocket",
+      "state": "landed",
+      "pos": [
+        -253480.16314245312,
+        75595.99507314974,
+        141627.16827328646
+      ],
+      "ex": [
+        0.22009870687112343,
+        0.9676900796047329,
+        -0.12301410109513955
+      ],
+      "ey": [
+        -0.8446804368517489,
+        0.2521426374211345,
+        0.47216421930749153
+      ],
+      "ez": [
+        0.4879257308582916,
+        -1.5129448424744396E-05,
+        0.8728851476210956
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 243,
+      "mass": 62483.41000000011,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    },
+    {
+      "id": 2,
+      "name": "Four Booster Rocket",
+      "state": "landed",
+      "pos": [
+        -253473.58971768143,
+        75624.90873967392,
+        141623.49565423516
+      ],
+      "ex": [
+        0.21977081268995263,
+        0.9677821603559329,
+        -0.12287587227117117
+      ],
+      "ey": [
+        -0.8448217602737486,
+        0.25178897342574047,
+        0.4721001019160839
+      ],
+      "ez": [
+        0.4878288462745544,
+        5.438763819588799E-05,
+        0.8729392955895743
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 333,
+      "mass": 87701.00999999994,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    }
+  ],
+  "pilot": {
+    "vessel": 1,
+    "x": 0,
+    "y": 12,
+    "z": 0
+  }
+}

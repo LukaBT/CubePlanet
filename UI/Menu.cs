@@ -8,7 +8,7 @@ namespace CubePlanet;
 /// </summary>
 public static partial class UI
 {
-    public enum Page { Home, Worlds, New, Multi, Options }
+    public enum Page { Home, Worlds, New, Demo, Multi, Options }
     public static Page MenuPage; static string mnSay = ""; static long mnSayTill;
     /// <summary>What went wrong, or was done, over the bottom of the page.</summary>
     public static void MenuSay(string t, double secs = 9) { mnSay = t; mnSayTill = Environment.TickCount64 + (long)(secs * 1000); }
@@ -81,7 +81,7 @@ public static partial class UI
     static void DrawStart()
     {
         if (worlds == null) RefreshWorlds(); MenuScale(); mnAsking = false;
-        switch (MenuPage) { case Page.Home: DrawHome(); break; case Page.Worlds: DrawWorlds(); break; case Page.New: DrawNew(); break; case Page.Multi: DrawMulti(); break; default: DrawOptions(); break; }
+        switch (MenuPage) { case Page.Home: DrawHome(); break; case Page.Worlds: DrawWorlds(); break; case Page.New: DrawNew(); break; case Page.Demo: DrawDemos(); break; case Page.Multi: DrawMulti(); break; default: DrawOptions(); break; }
         if (mnConfirm != null) DrawConfirm(); DrawSay(); clicked = false; scroll = 0;
     }
     /// <summary>What there is to say, over the page.</summary>
@@ -91,7 +91,7 @@ public static partial class UI
         if (Environment.TickCount64 >= mnSayTill) mnGone = null;
     }
     static bool Back(string title) { bool b = MSmall("< BACK", 64, 40, 104, 34, mnBlue); MText(title, 190, 46, cWhite, 1); if (b) { MenuBack(); return true; } return false; }
-    static void MenuBack() { if (mnConfirm != null) mnConfirm = null; else if (mnRename != null) mnRename = null; else { MenuPage = MenuPage == Page.New && nwBack ? Page.Worlds : Page.Home; mnFind = ""; optAsk = null; } }
+    static void MenuBack() { if (mnConfirm != null) mnConfirm = null; else if (mnRename != null) mnRename = null; else { MenuPage = MenuPage is Page.New or Page.Demo && nwBack ? Page.Worlds : Page.Home; mnFind = ""; optAsk = null; } }
 
     static void DrawHome()
     {
@@ -172,7 +172,7 @@ public static partial class UI
     }
     static void DrawNew()
     {
-        string key = $"{universeStr}|{planetStr}|{radiusStr}|{seedStr}"; if (nwFor != key) Look(key); DrawSpace(nwDef ?? Earth(), 985, 218, 140); if (Back("NEW WORLD")) return;
+        string key = $"{universeStr}|{planetStr}|{radiusStr}|{seedStr}"; if (nwFor != key) Look(key); DrawSpace(nwDef ?? Earth(), 985, 218, 140); if (Back("NEW WORLD") || NewKind(false)) return;
         MField("ITS NAME", nameStr, "you can leave it to the game", field == 0, 64, 122, 600, () => field = 0);
         MText("WHERE DO YOU BEGIN?", 64, 178, mnGrey, -1); (string t, string sub)[] places = { ("EARTH", "plants and animals"), ("THE MOON", "no air, low weight"), ("MARS", "cold, thin air"), ("A LIVING PLANET", "of another star"), ("ANY PLANET", "a surprise"), ("ON THE MAP", "look round and pick") };
         for (int i = 0; i < 6; i++) if (MBig(places[i].t, places[i].sub, 64 + i % 2 * 305, 200 + i / 2 * 66, 295, 58, false, nwWhere == i)) { if (i == 5) { nwWhere = 5; ToggleMap(); return; } Where(i); }
@@ -190,6 +190,26 @@ public static partial class UI
         bool real = d.At == null || d.At.Star == Universe.Sun; nwTitle = real ? d.Name == "Moon" ? "THE MOON" : d.Name.ToUpperInvariant() : $"{(d.IsMoon ? "MOON" : "PLANET")} {d.At.Planet}{(d.At.Moon > 0 ? "." + d.At.Moon : "")} OF STAR {d.At.Star}"; void F(string k, string v, Col? c = null) => nwFacts.Add((k, v, c)); double t = d.Temp - 273.15; bool fit = Universe.Habitable(d) || OnEarth;
         F("LIFE", d.Life ? "PLANTS AND ANIMALS" : "NONE", d.Life ? mnGreen : null); F("AIR", d.Bar < 1e-4 ? "NONE" : d.Life ? $"TO BREATHE, {d.Bar.ToString("0.0", IC)} BAR" : $"{d.Bar.ToString(d.Bar < .1 ? "0.000" : "0.0", IC)} BAR, NOT TO BREATHE", d.Bar < 1e-4 || !d.Life ? mnRed : mnGreen); F("WARMTH, ON AVERAGE", $"{t.ToString("0", IC)}\u00B0C", t is > 0 and < 35 ? mnGreen : t < -60 || t > 60 ? mnRed : null);
         { double g = d.Gravity / PlanetBody.G0; F("YOU WEIGH", g is > .97 and < 1.03 ? "AS MUCH AS ON EARTH" : g > 1 ? $"{((g - 1) * 100).ToString("0", IC)} % MORE THAN ON EARTH" : $"{(g * 100).ToString(g < .1 ? "0.0" : "0", IC)} % OF THAT ON EARTH"); } F("A DAY LASTS", Turning.DayText(d).Split(" (")[0]); F("SIZE", $"{(d.GameRadius * 2 / 1000).ToString("N0", IC)} KM ACROSS"); if (!real) { var st = Universe.StarOf(d.At.Universe, d.At.Star); F("ITS STAR", st.What.ToUpperInvariant()); } if (fit) F("", "A GOOD PLACE TO LIVE", mnGreen);
+    }
+
+    /// <summary>A new world is an empty one or a copy of a ready-made one: which page. True: the other one was picked.</summary>
+    static bool NewKind(bool demo)
+    {
+        if (DemoWorlds.All.Count == 0) return false; if (MSmall("EMPTY", 370, 40, 144, 34, mnBlue, !demo) && demo) { MenuPage = Page.New; return true; } if (MSmall("READY-MADE", 520, 40, 144, 34, mnBlue, demo) && !demo) { MenuPage = Page.Demo; return true; } return false;
+    }
+    static int dmSel;
+    static void DrawDemos()
+    {
+        var l = DemoWorlds.All; dmSel = Math.Clamp(dmSel, 0, Math.Max(0, l.Count - 1)); DrawSpace(l.Count > 0 ? PlanetIn(DemoInfo(l[dmSel])) : Earth(), 985, 218, 140); if (Back("NEW WORLD") || NewKind(true) || l.Count == 0) return;
+        MText("WHICH ONE? YOU PLAY A COPY OF IT", 64, 100, mnGrey, -1); double row = Math.Min(88, 560.0 / ((l.Count + 1) / 2)); for (int i = 0; i < l.Count; i++) if (MBig(l[i].Name.ToUpperInvariant(), l[i].About, 64 + i % 2 * 305, 122 + i / 2 * row, 295, row - 8, false, i == dmSel)) dmSel = i;
+        var d = l[dmSel]; MText(d.Name.ToUpperInvariant(), 985, 384, cWhite, 1, 0, 540); double y = 420; foreach (string t in Wrap(d.Text.ToUpperInvariant(), (int)(520 * mk / (GW * mF)))) { MText(t, 725, y, mnGrey); y += 23; }
+        if (MBig("PLAY A COPY", null, 725, 620, 520, 62, true)) PlayDemo();
+    }
+    static readonly Dictionary<string, WorldSave.Info> dmInfo = new();
+    static WorldSave.Info DemoInfo(DemoWorlds.Demo d) { if (!dmInfo.TryGetValue(d.Folder, out var i)) dmInfo[d.Folder] = i = new() { Name = d.Name, Folder = d.Folder, Radius = 300000, Seed = 1337 }; return i; }
+    static void PlayDemo()
+    {
+        var d = DemoWorlds.All[dmSel]; try { var w = DemoWorlds.Copy(d); RefreshWorlds(); mnSel = worlds.FirstOrDefault(q => q.Folder == w.Folder); OnStart?.Invoke(w); } catch (Exception e) { MenuSay($"{d.Name} could not be copied: " + e.Message); }
     }
 
     // ---- with others: nothing yet
@@ -216,6 +236,9 @@ public static partial class UI
             case Page.Worlds:
                 if (k == OpenTK.Windowing.GraphicsLibraryFramework.Keys.Backspace) { if (mnRename != null) mnRename = Cut(mnRename); else mnFind = Cut(mnFind); } else if (enter) { if (mnRename != null) Rename(); else if (mnSel != null) OnStart?.Invoke(mnSel); }
                 else if (k is OpenTK.Windowing.GraphicsLibraryFramework.Keys.Down or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Up && mnRename == null) { var l = Found; int i = Math.Clamp(l.IndexOf(mnSel) + (k == OpenTK.Windowing.GraphicsLibraryFramework.Keys.Down ? 1 : -1), 0, Math.Max(0, l.Count - 1)); if (l.Count > 0) { mnSel = l[i]; mnTop = Math.Clamp(mnTop, i * MRow + MRow - 540, i * MRow); } }
+                break;
+            case Page.Demo:
+                if (enter) { if (DemoWorlds.All.Count > 0) PlayDemo(); } else { int to = dmSel + (k switch { OpenTK.Windowing.GraphicsLibraryFramework.Keys.Down => 2, OpenTK.Windowing.GraphicsLibraryFramework.Keys.Up => -2, OpenTK.Windowing.GraphicsLibraryFramework.Keys.Right => 1, OpenTK.Windowing.GraphicsLibraryFramework.Keys.Left => -1, _ => 0 }); if (to >= 0 && to < DemoWorlds.All.Count) dmSel = to; }
                 break;
             case Page.New:
                 if (enter) { if (nwWhy == null) OnStart?.Invoke(null); } else if (k == OpenTK.Windowing.GraphicsLibraryFramework.Keys.Tab) { if (nwMore) field = NextField(field); }

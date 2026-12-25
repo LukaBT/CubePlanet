@@ -42,6 +42,12 @@
       "sas": false,
       "water_store": 0,
       "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
       "spin": [
         0,
         0,
@@ -61,6 +67,8 @@
       },
       "seams": null,
       "engines": [],
+      "engine_groups": null,
+      "rock": null,
       "home": null
     },
     {
@@ -104,6 +112,12 @@
       "sas": true,
       "water_store": 0,
       "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
       "spin": [
         0,
         0,
@@ -112,6 +126,8 @@
       "ring": null,
       "seams": null,
       "engines": [],
+      "engine_groups": null,
+      "rock": null,
       "home": null
     },
     {
@@ -119,9 +135,9 @@
       "name": "Starship",
       "state": "landed",
       "pos": [
-        195090.45902109612,
-        178157.004800398,
-        -142153.41926590787
+        195091.10929266634,
+        178157.5986326889,
+        -142153.8930908705
       ],
       "ex": [
         -0.47993737228858224,
@@ -148,13 +164,19 @@
         0,
         0
       ],
-      "blocks": 4618,
-      "mass": 3388300.27,
+      "blocks": 4634,
+      "mass": 3388428.27,
       "asleep": true,
       "throttle": 0,
       "sas": true,
       "water_store": 0,
       "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
       "spin": [
         0,
         0,
@@ -174,13 +196,15 @@
       },
       "seams": null,
       "engines": [],
+      "engine_groups": null,
+      "rock": null,
       "home": null
     }
   ],
   "home_pad": [
-    195089.92460079954,
-    178157.40709482072,
-    -142153.64851281408
+    195090.57487236976,
+    178158.00092711163,
+    -142154.1223377767
   ],
   "bearings": [
     {

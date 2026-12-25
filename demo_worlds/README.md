@@ -1,6 +1,27 @@
 # Demo worlds
 
-Copy a world's folder into `%APPDATA%\CubePlanet\worlds\` and pick it in the game's world list.
+In the game: SINGLEPLAYER, + NEW WORLD, READY-MADE. You play a copy; the ones here stay as they are. (By hand: copy a world's folder into
+`%APPDATA%\CubePlanet\worlds\`.)
+
+`list.json` has what the game says about each, and the command that makes it. `CubePlanet --makedemos demo_worlds [NAME ...]` makes them all
+anew (no window, some 5 minutes): do it when a change should show in them. A new one: a line in the list, then that command.
+
+| World | What it is | Made by |
+|---|---|---|
+| Space Program | five rockets on their pads, the works that make their parts and fuel, a station in orbit, one round the Moon, a base on it | `--demospaceport` |
+| Vehicles | car, helicopters, jets, train, boat, submarine, carrier, Starship at a base in the sea | `--demovehicles` |
+| Side Boosters | rockets with two and four boosters that fly home | `--demoboosters` |
+| Re-entry | falling into the air as from the Moon, with a heat shield and without | `--demoreentry` |
+| Earth to Ring Station | a Starship launches, docks, unloads and lands | `--demoearthlaunch` |
+| Big Ring Station | a town in a turning ring | `--demobigstation` |
+| Starship Landing | from an orbit back to the pad | `--demolanding` |
+| Moon Flight | a Starship on Earth, a base on the Moon to fly to | `--demomoonbase` |
+| Moon Base | that base, just landed | `--demomoonbase` |
+| Steel Works | iron ore in, steel plates out | `--demosteel` |
+| Nuclear Power | a nuclear power station, a small reactor, an RTG | `--demonuclear` |
+| Farm | crops with and without water | `--demofarm` |
+
+More about three of them:
 
 ## Big Ring Station
 
