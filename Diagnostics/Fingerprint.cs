@@ -3,7 +3,7 @@ namespace CubePlanet;
 /// <summary>
 /// Headless "world fingerprint" (no window, no GPU): generates the block data of every chunk the loader would create around the
 /// bench spawn point for a fixed radius / seed / render distance, plus the Cartesian core chunks, and prints one hash over all of it.
-/// Refactors must keep this hash identical; it is the safety net for the restructure (see PLAN.md, phase 0).
+/// Refactors must keep this hash identical; worlds saved with an older land generator must stay as they are (checks/check.ps1).
 /// Usage: CubePlanet --fingerprint [--radius N] [--seed N] [--fprd CHUNKS] [--terrain VERSION] [--fpplanet NAME [--fprules N]: that planet or moon, made by those rules]
 /// </summary>
 public static class Fingerprint

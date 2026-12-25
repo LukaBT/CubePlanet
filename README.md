@@ -95,7 +95,7 @@ Util/                  V3, M (math)
 Energy/                EnergyNet (cable networks, balancing), WaterMachines (turbine, pump, battery, spring, pipe water paths),
                        Kinetics (rotation networks: wind turbine, shaft, generator; coal generator)
 Diagnostics/           Fingerprint (--fingerprint), SelfTest (--selftest, --showcase), EditBench (--benchedit), Png, item icon sheet (--iconsheet) (screenshots)
-checks/                check.ps1, fingerprint references, reference screenshots
+checks/                check.ps1 and the fingerprints it compares: do worlds still come out the same?
 AssetEditor/           the Python / Tkinter asset editor (block3d.py = 3D rules + icon renderer, editor3d_tabs.py = Block 3D / Sounds / Recipes / Entities)
 ```
 
@@ -1141,7 +1141,7 @@ old worst frame 13.8 ms while editing (4.7 ms of meshing per chunk), new 7.7 ms,
 Smooth flight: concurrent garbage collection with sustained low latency while playing, chunk block arrays on the pinned object heap (no
 copying by short collections), the game thread above normal priority and all background work (generation, meshing, LOD, scan) below it.
 `--iconsheet file.png` (no window): every inventory icon in one picture, rasterized from the same faces the UI draws. Like Minecraft, no icon pictures are stored: a block item is drawn live in its slot from its 3D model (Items/ItemIcons.cs: a cached list of faces, drawn back to front with the block textures), plants as their block texture, and only items with `icon` "texture" (door, ingots...) use the item atlas (32 px).
-`--fingerprint [--radius N] [--seed N] [--fprd CHUNKS]` (no window): generates every chunk around the bench spawn point (default 12 chunks) plus the core and prints a hash of the block data. `checks/check.ps1` builds, compares the hashes with `checks/fingerprint.txt`, runs the self-test and takes the screenshots in `checks/out` (references in `checks/ref`); refactors must keep the hashes identical.
+`--fingerprint [--radius N] [--seed N] [--fprd CHUNKS]` (no window): generates every chunk around the bench spawn point (default 12 chunks) plus the core and prints a hash of the block data. `checks/check.ps1` builds, compares the hashes with `checks/fingerprint.txt` and runs the self-test; worlds saved with an older land generator must keep them.
 
 ## Cheaper clouds, rays and reflections (2026-12-19)
 Near the sea the graphics card's time set the frame rate (9 ms a frame at 1920 x 1080, everything on). Looking the same, cheaper (both Vulkan and

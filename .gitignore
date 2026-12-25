@@ -4,3 +4,5 @@ checks/out/
 AssetEditor/__pycache__/
 AssetEditor/projects/
 publish/
+# screenshots left in the main folder
+/*.png

@@ -1,8 +1,7 @@
-# Checks after every restructure phase (PLAN.md): build, compare world fingerprints with the references, take screenshots.
+# Do worlds still come out the same? Builds, compares the fingerprints of worlds made by the older land generators and of the land's mesh with the ones kept here, then runs the self-test.
 #   powershell -ExecutionPolicy Bypass -File checks\check.ps1            # compare
 #   powershell -ExecutionPolicy Bypass -File checks\check.ps1 -Update    # write new references (only when a change is intended)
-#   add -NoShots to skip the screenshots (they need a GPU window for ~10 s each)
-param([switch]$Update, [switch]$NoShots)
+param([switch]$Update)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Push-Location $root
@@ -35,22 +34,5 @@ try {
     & $exe --selftest | Out-Host
     if ($LASTEXITCODE -ne 0) { Write-Host "SELFTEST FAILED" -ForegroundColor Red; exit 1 }
 
-    if (-not $NoShots) {
-        # clouds drift and the HUD shows FPS, so compare these by eye with checks\ref (not pixel exact)
-        $dir = if ($Update) { Join-Path $PSScriptRoot 'ref' } else { Join-Path $PSScriptRoot 'out' }
-        New-Item -ItemType Directory -Force $dir | Out-Null
-        $shots = @(
-            @{ n = 'day';    a = @('--hour', '10') },
-            @{ n = 'sunset'; a = @('--hour', '18.3', '--yaw', '120', '--pitch', '-5') },
-            @{ n = 'down';   a = @('--hour', '13', '--pitch', '-60', '--up', '-20') },
-            @{ n = 'blocks'; a = @('--hour', '10', '--showcase', '--up', '-25', '--pitch', '-30') },
-            @{ n = 'ui';     a = @('--hour', '10', '--showcase', '--showui', 'furnace') }
-        )
-        foreach ($s in $shots) {
-            $args2 = @('--bench', '4', '--shot', (Join-Path $dir "$($s.n).png")) + $s.a
-            & $exe @args2 | Select-String 'BENCH|PROF total' | ForEach-Object { Write-Host "$($s.n): $($_.Line)" }
-        }
-        Write-Host "screenshots in $dir (references in checks\ref)"
-    }
 }
 finally { Pop-Location }
