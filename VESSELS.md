@@ -3134,6 +3134,9 @@ Measured on the demo rocket (two boosters, 100 km orbit): 0.1 to 4 m from the mi
 
 - Once a second each ship's rooms ask for the outside temperature (`Climate.At`). In flight that worked out the lakes of ever new land on the game's own thread: 20 ms a second and far more with the other threads busy. It no longer
   asks for lakes, nor for the blocks at a place well over the land that nobody has loaded or changed: 0.0 ms.
+- The block at a place in the sky was worked out from the whole ground under it (`Strata.Gen`): 8 ms for each new column, 15 ms for each new tile of lakes. A ship in orbit crosses one a second, and what is hot near one's head
+  and what one looks at ask for the blocks round one all the time: a stutter once or twice a second, as soon as one stood in a ship in orbit. Over the highest ground a column can have it is sky without making the column
+  (`Columns.Sky`, the rule by which such chunks are not made either): in a copy of that world the slowest frame in a thousand went from 20 to 4 ms.
 - The energy step's routing ran on a shared thread and the game waited for it, behind hundreds of far terrain jobs. `Side` (Energy/Side.cs): work nobody has begun yet the game does itself.
 - A vessel over 100 m/s is looked along for crashes with the ground (section 62): a Starship on 60,000 lines a tick, 35 ms, till it was over the highest mountain there might be (2 km). Now only while the land round it, or a chunk
   somebody changed, comes within its reach (`FastImpacts.GroundBy`): 0.2 ms.

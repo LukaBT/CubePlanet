@@ -33,6 +33,7 @@ public static class Strata
     public static bool Cavable(Col c, int i, double r) => gS > 0 && (TerrainV >= 3 ? gS < CAVB : r - R > -CAVB) && gS >= (c.h[i] < 3 ? 3 : 1.2) && !(r - R > c.rn[i] - 40) && !(c.h[i] < 16 && r - R > -14) && !(c.ot != null && r - R < c.ot[i] + OverSea);
     public static int Gen(Band B, int f, int bx, int by, int bz)
     {
+        if (Sky(B, f, bx >> 5, by >> 5, bz >> 5)) return 0;
         Col c = ColsOf(B, f, bx >> 5, bz >> 5); int i = (bx & 31) + 32 * (bz & 31); double r = B.inner + by + .5;
         int id = BaseBlk(c, i, r, (bx >> 5) * 7919 + (bz >> 5) * 104729);
         // same result as the chunk generator (a flooded cave is water here too, so the water simulation sees it at unloaded chunks)

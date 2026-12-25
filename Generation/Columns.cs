@@ -59,6 +59,14 @@ public static class Columns
         if (!PlanetTerrain.Ocean || rMin > R + PlanetTerrain.Highest(GpA(f, -PI / 4 + (cz * CS + 16) * B.d, -PI / 4 + (cx * CS + 16) * B.d, 1)) + 2) return true; var c = ColsOf(B, f, cx, cz); double floor = 1e9; foreach (float q in c.ob) floor = Math.Min(floor, q); return rMin > R + c.om + 2 || rMin + CS < R + floor - 4;
     }
 
+    /// <summary>Is a chunk all sky, by what is known without making its column (<see cref="Nothing"/>'s sky half)? A ship in orbit asks what is round it all the time, and its answer was
+    /// worked out from the whole ground under it: 8 ms for each new column, 15 for each new tile of lakes, so a stutter every second at 1.4 km/s.</summary>
+    public static bool Sky(Band B, int f, int cx, int cy, int cz)
+    {
+        double rMin = B.inner + cy * CS; if (rMin > R + HMAX) return true; if (TerrainV < 3 || rMin < R || cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return false;
+        return rMin > R + Span(B, f, cx, cz).hi + 36 && (!PlanetTerrain.Ocean || rMin > R + PlanetTerrain.Highest(GpA(f, -PI / 4 + (cz * CS + 16) * B.d, -PI / 4 + (cx * CS + 16) * B.d, 1)) + 2);
+    }
+
     public static Col ColsPeek(Band B, int f, int cx, int cz) =>
         colCache.TryGetValue((((long)(B.b * 6 + f) * 1048576) + cx) * 1048576 + cz, out var c) ? c : null;
 }

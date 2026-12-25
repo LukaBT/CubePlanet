@@ -399,7 +399,7 @@ public class Game : GameWindow
     static readonly double SlowMs = double.TryParse(Environment.GetEnvironmentVariable("CP_SLOWMS"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sm) ? sm : 25;
     /// <summary>Bench: all that the game runs and a bench leaves out runs too (plants, animals coming, the world saved each minute: into the folder it was read from!). CP_LIVE=1, with a copy of a world.</summary>
     static readonly bool Live = Environment.GetEnvironmentVariable("CP_LIVE") == "1";
-    long profT, frameEndT; readonly double[] prevPhase = new double[11]; int g0Last = -1, g1Last, g2Last; readonly List<string> slow = new(); readonly List<double> steadyMs = new(); int slow25, slow50;
+    long profT, frameEndT; readonly double[] prevPhase = new double[11]; (int n0, int n1, int n2, double ms) gcAt, gcIn; /* (memory cleanups by the last frame's start, and in the whole frame before it) */ readonly List<string> slow = new(); readonly List<double> steadyMs = new(); int slow25, slow50;
     bool entSpawned, itemsSpawned;
     /// <summary>--benchitems N: N item stacks dropped 1 block above the ground 3..70 blocks around the camera (most in front), cycling through
     /// every item (neighbours differ, so few merge), 1..64 each; they fall and settle during the warm-up.</summary>
@@ -663,18 +663,16 @@ public class Game : GameWindow
             if (ChunkLoader.pi < ChunkLoader.pending.Count) hz = Math.Min(hz, Math.Max(0, ChunkLoader.pending[ChunkLoader.pi].dd - 32));
             flyHor.Add(hz);
         }
-        int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
         if (ft > 250 && now - benchT0 <= 3000 + ft) Console.WriteLine($"FREEZE {(now - benchT0) / 1000:0.0}s {ft:0} ms: " + string.Join(" ", Renderer.PhaseName.Select((n, i) => (n, v: i >= 9 ? Renderer.Phase[i] : prevPhase[i])).Where(p => p.v >= 5).Select(p => $"{p.n} {p.v:0}")) + " | update: " + string.Join(" ", UpName.Select((n, i) => (n, v: UpPrev[i])).Where(q => q.v >= 5).Select(q => $"{q.n} {q.v:0}"))); // (opening a world: the frames the log below leaves out)
         if (now - benchT0 > 10000) steadyMs.Add(ft);
-        if (g0Last >= 0 && now - benchT0 > 3000 && ft > SlowMs)
+        if (now - benchT0 > 3000 && ft > SlowMs)
         {
             if (ft > 25) slow25++; if (ft > 50) slow50++;
             if (slow.Count < (Live ? 2000 : 60))
                 slow.Add($"SLOW {(now - benchT0) / 1000:0.0}s {ft:0} ms: " + string.Join(" ", Renderer.PhaseName.Select((n, i) => (n, v: i >= 9 ? Renderer.Phase[i] : prevPhase[i])).Where(p => p.v >= 1).Select(p => $"{p.n} {p.v:0}")) +
-                         $" | gc0 +{g0 - g0Last} gc1 +{g1 - g1Last} gc2 +{g2 - g2Last} | chunks {World.chunks.Count}" +
+                         $" | gc0 +{gcIn.n0} gc1 +{gcIn.n1} gc2 +{gcIn.n2} paused {gcIn.ms:0.0} ms | chunks {World.chunks.Count}" +
                          (UpPrev.Any(x => x >= 1) ? " | update: " + string.Join(" ", UpName.Select((n, i) => (n, v: UpPrev[i])).Where(p => p.v >= 1).Select(p => $"{p.n} {p.v:0}")) : ""));
         }
-        g0Last = g0; g1Last = g1; g2Last = g2;
         if (Program.BenchEntities >= 0 && !entSpawned && now - benchT0 > 1500) { entSpawned = true; SpawnBenchAnimals(Program.BenchEntities); }
         if (Program.BenchItems >= 0 && !itemsSpawned && now - benchT0 > 1500) { itemsSpawned = true; SpawnBenchItems(Program.BenchItems); }
         if (Program.BenchEdits) BenchEdit(now, ft);
@@ -748,6 +746,7 @@ public class Game : GameWindow
         double now = Renderer.NowMs; double dt = Math.Min((now - lastT) / 1000.0, .1); if (dt <= 0) dt = .016; lastT = now;
         int w = FramebufferSize.X, h = FramebufferSize.Y; Renderer.VW = w; Renderer.VH = h; if (w == 0 || h == 0) { Thread.Sleep(10); return; } // minimised
         Gpu.SetRenderScale(Settings.SET.rscale);
+        if (Program.Bench > 0) { var g = (n0: GC.CollectionCount(0), n1: GC.CollectionCount(1), n2: GC.CollectionCount(2), ms: GC.GetTotalPauseDuration().TotalMilliseconds); gcIn = (g.n0 - gcAt.n0, g.n1 - gcAt.n1, g.n2 - gcAt.n2, g.ms - gcAt.ms); gcAt = g; }
         profT = System.Diagnostics.Stopwatch.GetTimestamp(); if (frameEndT != 0) Renderer.Phase[10] = (profT - frameEndT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (!Gpu.BeginFrame(Settings.SET.vsync > .5)) return;
         Renderer.Prof(9, ref profT);

@@ -30,6 +30,24 @@ public static partial class SelfTest
             int rooms = GasRooms.All.Values.Count(r => r.Valve.V == ship.Id && r.Cells != null); long made = LakeTiles.Made; var sw = new System.Diagnostics.Stopwatch(); var ms = new List<double>(); V3 pos0 = ship.Pos;
             for (int s = 0; s < 20; s++) { V3 q = M.Rot(pos0, M.Nrm(M.Cross(up, along)), 1200.0 * s / R); ship.Pos = q; sw.Restart(); GasRooms.HeatStep(1); ms.Add(sw.Elapsed.TotalMilliseconds); }
             Check(rooms > 0 && ms.Skip(1).Max() < 12 && LakeTiles.Made == made, $"a Starship with {rooms} rooms over new ground each second: the heat of its rooms takes {ms.Skip(1).Average():0.0} ms a second, at the most {ms.Skip(1).Max():0.0}; {LakeTiles.Made - made} lake maps made for it");
+            // ---- what is round a ship in orbit is asked all the time (heat near one's head, what one looks at): sky, known without the ground under it
+            foreach (double high in new[] { 80000.0, HMAX + 40 })
+            {
+                int solid = 0; made = LakeTiles.Made; Columns.colCache.Clear(); ms.Clear(); for (int s = 0; s < 40; s++) { V3 q = M.Rot(up, M.Nrm(M.Cross(up, along)), 1200.0 * s / R) * (R + high); sw.Restart(); for (int i = 0; i < 200; i++) { V3 w = q + along * (i % 20 - 10) + up * (i / 20); if (BlockAccess.GetAt(w.X, w.Y, w.Z) != 0) solid++; } ms.Add(sw.Elapsed.TotalMilliseconds); } ms.Sort(); // (the middle one: a pause of the computer's own is not the lookup's; ground made for it, at any time, is)
+                Check(solid == 0 && LakeTiles.Made == made && Columns.colCache.IsEmpty && ms[ms.Count / 2] < 2, $"{high:0} m up over new ground each time: 200 blocks looked at in {ms[ms.Count / 2]:0.000} ms, at the most {ms[^1]:0.00}; {LakeTiles.Made - made} lake maps and {Columns.colCache.Count} columns of ground made for it");
+            }
+            // ---- and it is sky only where its column has nothing: hills, lakes, sea, and the ice over a sea shut in
+            foreach (string name in new[] { "Earth", "Mars", "Europa" })
+            {
+                World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(name, out _)); var rnd = new Random(5); int cols = 0, wrong = 0, sky = 0, stuff = 0; var B = World.bands[World.bandOf(R)];
+                for (; cols < 60; cols++)
+                {
+                    int f = rnd.Next(6), cx = rnd.Next(B.cols >> 5), cz = rnd.Next(B.cols >> 5); var c = Columns.ColsOf(B, f, cx, cz); int from = (int)((R + Math.Min(c.lo, 0) - B.inner) / 32) - 1, to = Math.Min(B.rows / 32 - 1, (int)((R + Math.Max(c.hi, 0) - B.inner) / 32) + 4);
+                    for (int cy = Math.Max(0, from); cy <= to; cy++) { bool s = Columns.Sky(B, f, cx, cy, cz); if (s) sky++; bool any = false; for (int i = 0; i < 1024 && !any; i++) for (int y = 0; y < 32 && !any; y += 1) any = Strata.BaseBlk(c, i, B.inner + cy * 32 + y + .5) != 0; if (any) stuff++; if (s && any) wrong++; }
+                }
+                Check(wrong == 0 && stuff > 0, $"{name}: of the chunks of {cols} columns {stuff} hold something and {sky} are known to be sky; {wrong} of them wrongly");
+            }
+            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _));
             // ---- up from the ground, fast, over flat land: looked along for what it might hit only while there may be something
             double Fast(double high, out bool hit) { ship.Pos = up * (R + Math.Max(0, TerrainHigh(up)) + high); ship.Vel = up * 250; ship.Asleep = false; int n0 = FastImpacts.Count; var t = new List<double>(); for (int i = 0; i < 12; i++) { V3 at = ship.Pos; sw.Restart(); FastImpacts.Tick(new List<(Vessel, Vessel)>(), 1 / 60.0); t.Add(sw.Elapsed.TotalMilliseconds); ship.Pos = at + ship.Vel / 60; } hit = FastImpacts.Count > n0; t.Sort(); return t[t.Count / 2]; }
             double low = Fast(400, out _); Check(low < 5, $"250 m/s up, 400 m over the ground (the highest mountain there is stands {HMAX:0} m): {low:0.00} ms a tick to see that nothing is in its way");
