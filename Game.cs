@@ -9,6 +9,15 @@ namespace CubePlanet;
 public class Game : GameWindow
 {
     static readonly string SettingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "settings.json");
+    /// <summary>Tests: what is done on the start screen, one after the other (CP_MENU: buttons by their names; type=, key=, wheel=, wait= seconds, pic= a picture's name, quit).</summary>
+    static readonly Queue<string> menuDo = Environment.GetEnvironmentVariable("CP_MENU") is { Length: > 0 } ms ? new(ms.Split(';')) : null; double menuWait;
+    void MenuScript()
+    {
+        if (UI.FcPress != null || Gpu.ShotPath != null || Renderer.NowMs < menuWait || menuDo.Count == 0) return; string t = menuDo.Dequeue(); var kv = t.Split('=', 2); string a = kv.Length > 1 ? kv[1] : ""; Console.WriteLine($"MENU {Renderer.NowMs / 1000:0.0}s {t} (started {World.Started}, loading {Loading.On}: {Loading.Text})");
+        switch (kv.Length > 1 || t is "quit" or "leave" ? kv[0] : "") { case "type": foreach (char c in a) UI.MenuChar(c); break; case "key": UI.MenuKey(Enum.Parse<Keys>(a)); break; case "wheel": UI.scroll += double.Parse(a, System.Globalization.CultureInfo.InvariantCulture); break; case "wait": menuWait = Renderer.NowMs + 1000 * double.Parse(a, System.Globalization.CultureInfo.InvariantCulture); break; case "pic": Gpu.ShotPath = a; break; case "quit": Close(); break; case "leave": UI.OnLeave?.Invoke(); break; default: UI.FcPress = t; break; }
+    }
+    /// <summary>The window comes up with its first picture on it, and the small one that was there till then goes.</summary>
+    bool shownOnce; void ShowWindow() { shownOnce = true; if (!Program.Played) return; IsVisible = true; Focus(); Splash.End(); }
     double lastT, editT, lastSpace, lastW, lastRender; bool blockClick; int hudFrame; string hudCache = "";
     bool wDown, autoLow, vkFallback; int startFrames;
 
@@ -16,7 +25,7 @@ public class Game : GameWindow
     static Vector2i StartSize() => Environment.GetEnvironmentVariable("CP_SIZE")?.Split('x') is { Length: 2 } wh && int.TryParse(wh[0], out int sw) && int.TryParse(wh[1], out int sh) ? new Vector2i(sw, sh) : new Vector2i(1280, 720);
     public Game() : base(GameWindowSettings.Default, new NativeWindowSettings
     {
-        ClientSize = StartSize(), Title = "Cube Planet", API = ContextAPI.NoAPI, // Vulkan / Direct3D 11: GLFW creates no GL context
+        StartVisible = !Program.Played, ClientSize = StartSize(), Title = "Cube Planet", API = ContextAPI.NoAPI, // Vulkan / Direct3D 11: GLFW creates no GL context
     }) { }
 
     protected override void OnLoad()
@@ -47,6 +56,7 @@ public class Game : GameWindow
                 catch (Exception ex) { Console.Error.WriteLine("Vulkan is not available (" + ex.Message + "): using DirectX 11"); dx = true; vkFallback = true; }
             if (dx) { Dx.Init(WindowPtr, pick, Settings.SET.vsync > .5); Gpu.DeviceName = Dx.DeviceName; Gpu.Integrated = Dx.Integrated; }
         }
+        if (Program.Played) Splash.Say("PREPARING THE PICTURE", .9);
         void Trace(string what) { if (Program.Bench > 0) Console.WriteLine($"START {what} after {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds:0.0} s"); } Trace("graphics card");
         Gpu.SetRenderScale(Settings.SET.rscale);
         Renderer.InitGpu(); UI.Init(); Gpu.WriteDescriptors(); Trace("shaders");
@@ -57,7 +67,7 @@ public class Game : GameWindow
         PlayerInventory.Init(); UI.Pick(2);
         Renderer.VW = FramebufferSize.X; Renderer.VH = FramebufferSize.Y;
         ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
-        if (Environment.GetEnvironmentVariable("CP_TYPEPROF") == "1") EnergyNet.TypeProf = new(); UI.OnStart = StartGame; UI.OnLeave = LeaveWorld; BlockActions.Spread = true; GasRooms.BackgroundFills = true; // (the window: each machine step's ticks spread over the frames; vessels' rooms filled on background threads)
+        if (Environment.GetEnvironmentVariable("CP_TYPEPROF") == "1") EnergyNet.TypeProf = new(); UI.OnStart = StartGame; UI.OnLeave = LeaveWorld; UI.OnQuit = Close; BlockActions.Spread = true; GasRooms.BackgroundFills = true; // (the window: each machine step's ticks spread over the frames; vessels' rooms filled on background threads)
         if (Program.Bench > 0)
         {   // bench: fixed free camera above the spawn point; --world loads a saved world (saved again at the end only with --benchsave)
             var bw = Program.WorldArg == null ? null : WorldSave.List().FirstOrDefault(i => i.Name == Program.WorldArg);
@@ -162,54 +172,67 @@ public class Game : GameWindow
     bool Captured => CursorState == CursorState.Grabbed;
     void UpdateCursor()
     {
-        bool want = !(UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen || UI.Pointer && Pilot.Seated);
+        bool want = !(Loading.Busy || UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen || UI.Pointer && Pilot.Seated);
         if (want && !Captured) CursorState = CursorState.Grabbed; else if (!want && Captured) CursorState = CursorState.Normal;
     }
     /// <summary>Saves the world and goes back to the start screen (Esc > Leave world).</summary>
     void LeaveWorld()
     {
-        string name = WorldSave.CurrentName;
-        if (WorldSave.Current != null) try { WorldSave.Save(); } catch (Exception ex) { UI.Note("Saving failed: " + ex.Message, 8); return; } // keep playing rather than lose it
-        WorldSave.WaitPending();
-        World.Leave();
-        WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null;
-        UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.startScreen = true; Universe.Rules = Universe.Latest; UI.RefreshWorlds();
-        PlayerInventory.Init(); UI.Pick(2);
-        System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
-        if (name != null) UI.Note($"Saved {name}", 3);
+        string name = WorldSave.CurrentName; var l = new List<Loading.Step>();
+        if (WorldSave.Current != null) l.Add(new("SAVING " + (name ?? "").ToUpperInvariant(), 1, false, () => { WorldSave.WaitPending(); WorldSave.Save(); }));
+        l.Add(new("CLOSING THE WORLD", .2, true, () =>
+        {
+            WorldSave.WaitPending(); World.Leave(); WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null;
+            UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.ToMenu(); Universe.Rules = Universe.Latest; UI.RefreshWorlds();
+            PlayerInventory.Init(); UI.Pick(2);
+            System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
+        }));
+        void Done(Exception e) { if (e != null) UI.Note("Saving failed: " + e.Message + ". You are still in the world", 8); else if (name != null) UI.Note($"Saved {name}", 3); UpdateCursor(); } // (keep playing rather than lose it)
+        if (Program.Bench > 0) { Loading.Now(l); Done(null); return; } UI.settingsOpen = false; Loading.Start(name ?? "", World.Planet, l, false, Done); UpdateCursor();
     }
     /// <summary>Starts a saved world (w) or a new one (w == null, from the start screen fields; bench runs are never saved).</summary>
     void StartGame(WorldSave.Info w)
     {
-        // while playing, the garbage collector avoids blocking full collections (concurrent GC is on in the project; those pauses were the
-        // occasional 50-100 ms freezes when flying fast)
-        System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
-        Thread.CurrentThread.Priority = ThreadPriority.AboveNormal; // the game / render thread goes first; all background work is below normal
+        if (Loading.On) return; var l = new List<Loading.Step>(); string title; PlanetDef shown; Action after = null;
         if (w != null)
         {
-            string folder = WorldSave.Enter(w.Folder); var j = WorldSave.ReadInfo(folder); // (on the body the player was last)
-            UI.startScreen = false; Turning.On = WorldSave.TurnsOf(j); Universe.Rules = WorldSave.StarsOf(j); Sky.Ahead = 0; World.InitWorld((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j));
-            long lt0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            ReadyCode.Start(); try { WorldSave.LoadInto(folder); GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; WorldSave.Current = folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); }
-            catch (Exception ex) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); }
+            string folder; System.Text.Json.Nodes.JsonNode j; try { folder = WorldSave.Enter(w.Folder); j = WorldSave.ReadInfo(folder); } catch (Exception e) { WorldSave.Home = null; UI.MenuSay($"{w.Name} cannot be read: {e.Message}"); return; } // (on the body the player was last)
+            title = w.Name; Turning.On = WorldSave.TurnsOf(j); Universe.Rules = WorldSave.StarsOf(j); Sky.Ahead = 0; double radius = (double)j["radius"]; int seed = (int)j["seed"]; shown = WorldSave.PlanetOf(j) ?? PlanetDef.Earth(radius, seed);
+            l.AddRange(World.Making(radius, seed, WorldSave.TerrainOf(j), WorldSave.PlanetOf(j))); long lt0 = 0;
+            l.Add(new("READING WHAT YOU BUILT", 2, false, () => { lt0 = System.Diagnostics.Stopwatch.GetTimestamp(); ReadyCode.Start(); WorldSave.LoadInto(folder); }));
+            l.Add(new("AIR, WATER AND LIGHT ABOARD YOUR SHIPS", 1, false, () => { GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; }));
+            l.Add(new("AIR, WATER AND LIGHT ABOARD YOUR SHIPS", .3, false, () => WorldSave.Rehearse(folder, w.Name)));
+            after = () => { WorldSave.Current = folder; WorldSave.CurrentName = w.Name; UI.Note("Loaded " + w.Name, 3); };
         }
         else
         {
             var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && !UI.OnEarth || planet is { NoGround: true }) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
-            rad = Math.Max(200, Math.Min(10000000, rad));
-            UI.startScreen = false; EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : Program.Bench > 0 ? 0 : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Turning.On = Program.Turns ?? Program.Bench <= 0; Sky.Ahead = 0; World.InitWorld(rad, seed, Program.Terrain, planet);
+            rad = Math.Max(200, Math.Min(10000000, rad)); shown = planet ?? PlanetDef.Earth(rad, seed);
+            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : Program.Bench > 0 ? 0 : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Turning.On = Program.Turns ?? Program.Bench <= 0; Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, Program.Terrain, planet));
+            string name = UI.nameStr.Trim(), folder = null;
             if (Program.Bench <= 0)
             {
-                string name = UI.nameStr.Trim(); var existing = WorldSave.List().Select(i => i.Folder).ToHashSet();
+                var existing = WorldSave.List().Select(i => i.Folder).ToHashSet();
                 if (name.Length == 0) { int n = 1; while (existing.Contains(WorldSave.FolderFor("World " + n))) n++; name = "World " + n; }
-                string folder = WorldSave.FolderFor(name), baseName = name;
+                folder = WorldSave.FolderFor(name); string baseName = name;
                 for (int n = 2; existing.Contains(folder); n++) { name = baseName + " " + n; folder = WorldSave.FolderFor(name); }
-                WorldSave.Current = WorldSave.Home = folder; WorldSave.HomeBody = World.Planet.Name; WorldSave.CurrentName = name;
-                try { WorldSave.Save(); UI.Note("New world: " + name, 3); } catch (Exception ex) { UI.Note("Cannot save to " + folder + ": " + ex.Message, 10); WorldSave.Current = null; }
+                l.Add(new("WRITING THE NEW WORLD DOWN", .2, false, () => { WorldSave.Current = WorldSave.Home = folder; WorldSave.HomeBody = World.Planet.Name; WorldSave.CurrentName = name; try { WorldSave.Save(); } catch (Exception ex) { UI.Note("Cannot save to " + folder + ": " + ex.Message, 10); WorldSave.Current = null; } }));
+                after = () => { if (WorldSave.Current != null) UI.Note("New world: " + name, 3); UI.nameStr = ""; };
             }
+            title = name.Length > 0 ? name : shown.Name;
         }
-        UpdateCursor();
+        // while playing, the garbage collector avoids blocking full collections (concurrent GC is on in the project; those pauses were the
+        // occasional 50-100 ms freezes when flying fast)
+        void Play() { UI.startScreen = false; System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; Thread.CurrentThread.Priority = ThreadPriority.AboveNormal; } // the game / render thread goes first; all background work is below normal
+        void Done(Exception e)
+        {
+            if (e == null) { after?.Invoke(); Play(); UpdateCursor(); return; }
+            // nothing half read is played on, nor saved over what there is: back to the start screen, which says why
+            try { World.Leave(); } catch { } WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null; Universe.Rules = Universe.Latest; UI.ToMenu(); UI.MenuSay(e is EndOfStreamException or InvalidDataException or System.Text.Json.JsonException ? $"{title} could not be opened: one of its files is damaged. Nothing in it was changed" : $"{title} could not be opened: {e.Message.TrimEnd('.')}. Nothing in it was changed", 20); UpdateCursor();
+        }
+        if (Program.Bench > 0) { Play(); try { Loading.Now(l); after?.Invoke(); UpdateCursor(); } catch (Exception ex) when (w != null) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); } return; }
+        Loading.Start(title, shown, l, true, Done); UpdateCursor();
     }
     void ToggleSettings()
     {
@@ -220,25 +243,20 @@ public class Game : GameWindow
 
     protected override void OnTextInput(TextInputEventArgs e)
     {
-        base.OnTextInput(e);
+        base.OnTextInput(e); if (Loading.On) return;
         if (UI.SignEditing) { UI.SignChar((char)e.Unicode); return; }
         if (UI.NumEditing) { UI.NumChar((char)e.Unicode); return; }
         if (UI.FcEditing) { UI.FcChar((char)e.Unicode); return; }
         if (UI.mapOpen) { if (UI.MapEditing) UI.MapChar((char)e.Unicode); return; }
         if (UI.recipeSearchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.recipeSearch.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_' || ch == '-')) UI.recipeSearch += ch; return; }
         if (UI.searchFocus && UI.invOpen) { char ch = (char)e.Unicode; if (UI.search.Length < 24 && (char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_')) UI.search += ch; return; }
-        if (!UI.startScreen) return;
-        char c = (char)e.Unicode;
-        if (UI.field == 0) { if (UI.nameStr.Length < 24 && (char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_')) UI.nameStr += c; }
-        else if (UI.field == 3) { if (UI.planetStr.Length < 32 && (char.IsLetterOrDigit(c) || c == ':')) UI.planetStr += c; }
-        else if (UI.field == 4) { if (c >= '0' && c <= '9' && UI.universeStr.Length < 9) UI.universeStr += c; }
-        else if (c >= '0' && c <= '9') { if (UI.field == 1) { if (UI.radiusStr.Length < 8) UI.radiusStr += c; } else if (UI.seedStr.Length < 9) UI.seedStr += c; }
-        else if (c == '-' && UI.field == 2 && UI.seedStr.Length == 0) UI.seedStr = "-";
+        if (UI.startScreen) UI.MenuChar((char)e.Unicode);
     }
     protected override void OnKeyDown(KeyboardKeyEventArgs e)
     {
         base.OnKeyDown(e);
         if (Program.Bench > 0 && Program.PlayLaunch == null && !PlayScript.Pressing) return; // benches ignore keys (--playlaunch and CP_PLAY press their own)
+        if (Loading.On) { if (e.Key == Keys.F11) UI.OnFullscreen?.Invoke(); return; }
         if (UI.SignEditing)
         {   // writing on a sign: Enter a new line, Backspace, Esc done
             if (e.Key == Keys.Backspace) UI.SignBackspace(); else if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.SignNewLine(); else if (e.Key == Keys.Escape) UI.CloseScreen();
@@ -269,18 +287,7 @@ public class Game : GameWindow
             return;
         }
         if (UI.MapKey(e.Key)) return;
-        if (UI.startScreen)
-        {
-            if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) StartGame(null);
-            else if (e.Key == Keys.Tab) UI.field = UI.NextField(UI.field);
-            else if (e.Key == Keys.Backspace)
-            {
-                static string Cut(string t) => t.Length > 0 ? t[..^1] : t;
-                if (UI.field == 0) UI.nameStr = Cut(UI.nameStr); else if (UI.field == 3) UI.planetStr = Cut(UI.planetStr); else if (UI.field == 4) UI.universeStr = Cut(UI.universeStr); else if (UI.field == 1) UI.radiusStr = Cut(UI.radiusStr); else UI.seedStr = Cut(UI.seedStr);
-            }
-            else if (e.Key == Keys.Escape) Close();
-            return;
-        }
+        if (UI.startScreen) { if (e.Key == Keys.F11) UI.OnFullscreen?.Invoke(); else UI.MenuKey(e.Key); return; }
         if (e.Key == Keys.F11) { UI.OnFullscreen?.Invoke(); return; }
         if (e.Key == Keys.F10 && !e.IsRepeat) { Settings.SET.vsync = Settings.SET.vsync > .5 ? 0 : 1; UI.Note(Settings.SET.vsync > .5 ? "VSync ON" : "VSync OFF (uncapped FPS)", 2); return; }
         if (e.IsRepeat) return;
@@ -318,7 +325,7 @@ public class Game : GameWindow
     {
         base.OnMouseWheel(e);
         if (Program.Bench > 0) return;
-        if (UI.startScreen && !UI.mapOpen) return;
+        if (UI.startScreen && !UI.mapOpen) { UI.scroll += e.OffsetY; return; }
         double deltaY = -e.OffsetY * 100;
         if (UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen) UI.scroll += e.OffsetY; // settings panel / item palette scroll; the hotbar stays put
         else if (PlayerPhysics.P.on) UI.Pick((PlayerInventory.Selected + (deltaY > 0 ? 1 : 9)) % 10 + 1);
@@ -743,20 +750,25 @@ public class Game : GameWindow
         double sx = (double)w / Math.Max(1, ClientSize.X), sy = (double)h / Math.Max(1, ClientSize.Y);
         UI.mx = MousePosition.X * sx; UI.my = MousePosition.Y * sy; UI.down = MouseState.IsButtonDown(MouseButton.Left); if (PlayScript.Active) PlayScript.Pointer();
 
+        if (menuDo != null) MenuScript();
         if (!World.Started && Program.StartShot != null && ++startFrames == 30) Gpu.ShotPath = Program.StartShot; // --startshot: picture of the start screen, then quit
         if (!World.Started && Program.StartShot != null && startFrames == 40) { Close(); return; }
         if (!World.Started && Program.BenchLeave && benchT0 >= 0) BenchLeaveStep(now); // the start screen between leaving and the next world
-        if (!World.Started) { Gpu.BeginFinal(13 / 255f, 18 / 255f, 38 / 255f); UI.Begin(w, h); UI.Draw(dt); UI.End(); UI.clicked = false; Gpu.EndFrame(); return; }
+        if (!World.Started || Loading.Busy)
+        {   // the start screen, or a world being opened or left: only the screen; no faster than one sees (it ran at a thousand frames a second)
+            Gpu.BeginFinal(5 / 255f, 7 / 255f, 15 / 255f); UI.Begin(w, h); UI.Draw(dt); UI.End(); UI.clicked = false; Gpu.EndFrame(); if (!shownOnce) ShowWindow(); Loading.Tick(); double took = Renderer.NowMs - now; if (took < 15 && Program.StartShot == null) Thread.Sleep((int)(15 - took)); return;
+        }
+        double real = dt; if (Loading.On) { Loading.Tick(); UI.clicked = false; } // (the land being built behind the loading screen: the world stands still)
 
         var SET = Settings.SET; var kb = KeyboardState;
         // apply settings
         int rd = (int)SET.rd; if (rd != World.RD) { World.RD = rd; ChunkLoader.lastScan = new V3(1e9, 0, 0); }
         Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Renderer.LODNEAR = SET.lodnear > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
 
-        TimeWarp.AutoStep(dt); double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
+        if (Loading.On) dt = 0; TimeWarp.AutoStep(real); double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
         ChunkLoader.frameNo++; { var pp = PlayerPhysics.P; V3 here = Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : pp.on ? pp.p : new V3(Camera.C.x, Camera.C.y, Camera.C.z); Sky.Pass(SET.pause < .5 ? dt / SET.day : 0, Sky.Out(here.Len)); } Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
         Camera.C.asp = (double)w / h;
-        bool menu = UI.settingsOpen || UI.invOpen || UI.mapOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
+        bool menu = Loading.On || UI.settingsOpen || UI.invOpen || UI.mapOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);
         if (Program.Bench > 0) { yaw = 0; pit = 0; }
         double fw = 0, sd = 0, up = 0; bool jump = false, sneak = false, ctrl = false;
@@ -772,6 +784,7 @@ public class Game : GameWindow
             if (Pilot.Seated) { Pilot.Controls(kb, dt, menu); PlayScript.Stick(); }
             if (Pilot.Seated && HelmHold is { } hh) { Pilot.V.Throttle = hh.thr; var (hx, hy, hz) = Pilot.PodFrame(); V3 hu = Pilot.Helm ? hy * hh.turn : hz * hh.turn; Pilot.V.Pitch = hu.X; Pilot.V.Roll = hu.Y; Pilot.V.Yaw = hu.Z; } // (benches: CP_HELM)
             else if (LaunchAutopilot.Watching) { } // watching the launch: the player waits where they stand
+            else if (Loading.On) { }
             else if (PlayerPhysics.P.on && !PlayerPhysics.P.space && PlayerPhysics.P.ride == null) PlayerPhysics.PlayerUpdate(dt, fw, sd, jump, sneak, ctrl);
             else if (!PlayerPhysics.P.on)
             {   // free camera; aboard a vessel or beside the body in free flight it moves in that frame, at walking-scale speeds
@@ -808,7 +821,7 @@ public class Game : GameWindow
 
         // UI
         if (++hudFrame % 10 == 0) hudCache = Hud.HudText(); UI.hud = ringCam != null ? "" : hudCache; UI.Captive = Captured; // (CP_RINGCAM screenshots: no text over them)
-        UI.Begin(w, h); UI.Draw(dt); UI.End();
+        UI.Begin(w, h); UI.Draw(real); UI.End();
         // click on the world while a menu is open: close it and capture the mouse again
         if (UI.clicked && !UI.startScreen && UI.settingsOpen && !UI.PanelHit) { UI.settingsOpen = false; blockClick = true; }
         UI.clicked = false; UI.rclicked = false;

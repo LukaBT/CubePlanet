@@ -6,12 +6,18 @@ sun shadows, day/night sky with stars, aurora, clouds, atmosphere limb glow, oce
 and radial-gravity player physics.
 
 ## Run
-The start screen lists saved worlds (PLAY / DELETE, delete asks for a second click) and creates new ones (name, radius, seed; Tab switches
-field, Enter creates). A new world defaults to radius 300,000: Earth gravity, the air up to 66 km, 1.55 km/s orbits (benches and
-tools without `--radius` still use 1200). Worlds are saved every minute, from the settings panel (SAVE NOW) and when the game closes. Esc > **Leave world**
-saves the world and goes back to this start screen (`--benchleave` with `--bench` tests leaving and loading worlds).
+Started, a small window says what is being loaded (`UI/Splash.cs`: Windows' own drawing, there after 0.3 s); the game's window comes up with its start screen on it. That has one question a page (`UI/Menu.cs`), behind it the
+planet it is about (its picture from `SkyMaps`, turning): CONTINUE (the last world), LOAD A WORLD (all of them by when they were played; the wheel, the arrows or typing a part of its name find one; another name; DELETE asks, moves
+it to `%APPDATA%/CubePlanet/deleted_worlds` and can be undone), NEW WORLD (its name; Earth, the Moon, Mars, a planet with life or any planet of another star, or one picked on the map, and what it is like there; electricity; the heat
+of coming down; the universe's number and the place typed: under NUMBERS), SETTINGS, CONTROLS, QUIT. Esc goes back a page and never closes the game; Enter does what the page is for; F11 full screen.
+
+Opening, making and leaving a world goes in steps on a thread of its own behind a loading screen (`UI/Loading.cs`), then the land round the player is built, the world standing still, till it is there (15 s at most). A world that
+cannot be read is left as it is, and the start screen says so. Esc > Leave world saves it and goes back there (`--benchleave` with `--bench` tests leaving and loading worlds). `CP_MENU="LOAD A WORLD;type=moon;wait=1;pic=FILE;quit"`
+presses its buttons for a test; MenuTest.
+A new world defaults to radius 300,000: Earth gravity, the air up to 66 km, 1.55 km/s orbits (benches and tools without `--radius` still use 1200). Worlds are saved every minute, from the settings panel (SAVE NOW) and when the
+game closes.
 ```
-dotnet run -c Release                       # start screen lets you type radius + seed
+dotnet run -c Release                       # the start screen
 dotnet run -c Release -- --radius 1200 --seed 1337
 ```
 Requires the .NET 8 SDK and a GPU with Vulkan 1.1 or DirectX 11. Packages (OpenTK windowing, Silk.NET Vulkan + shaderc, Direct3D 11 +
@@ -1343,7 +1349,7 @@ rule gives Venus 9.1 km (really 11) and the Moon 11.4 (10.8). Nothing is higher 
 * **Climate**: warm by latitude and height, wet under the belts of rising air and dry at 30 degrees and far inland; biomes follow from that.
 * **Other planets**: craters and dark plains without air, red dunes and ice caps in thin air, baked rock under thick, lava close to the star. Gravity, air
   and sky are the planet's. Gas giants have no ground.
-* On the start screen: PLANET (earth, venus, mars, mercury, a universe's number or `universe:star:planet`), RANDOM, WITH LIFE, UNIVERSE (one at random, at
+* On the start screen, NEW WORLD, NUMBERS: the place (earth, venus, mars, mercury, a universe's number or `universe:star:planet`), RANDOM, WITH LIFE, UNIVERSE (one at random, at
   its home). Commands: `--planet WHAT`, `--planets U[:S]` (stars with their planets and moons), `--starsnear U[:S]` (the nearest stars),
   `--planetmap FILE.png` (a map, with figures beside the real Earth's), `--planetat LAT,LON`, `--findearth N`, `--findseed N`.
 * Not yet: seas are water only.

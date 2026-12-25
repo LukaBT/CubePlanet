@@ -32,7 +32,7 @@ public static class WorldSave
     /// <summary>Is this chunk stored in the save (call inside EditLock)?</summary>
     public static bool IsSaved(long key) => saved.ContainsKey(key);
 
-    public sealed class Info { public string Name, Folder; public double Radius; public int Seed; public DateTime LastPlayed; public Place At; /* (where in its universe; null: nowhere in one) */ }
+    public sealed class Info { public string Name, Folder; public double Radius; public int Seed; public DateTime LastPlayed; public Place At; /* (where in its universe; null: nowhere in one) */ /** <summary>The body its player is on (null: a small planet of before there were others).</summary> */ public string Body; }
 
     // ---------- world list ----------
     public static List<Info> List()
@@ -43,20 +43,51 @@ public static class WorldSave
         {
             try
             {
-                var j = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "world.json")));
-                l.Add(new Info { Folder = dir, Name = (string)j["name"] ?? Path.GetFileName(dir), Radius = (double)j["radius"], Seed = (int)j["seed"], At = Place.Parse((string)j["planet"]?["at"]), LastPlayed = File.GetLastWriteTime(Path.Combine(dir, "world.json")) });
+                string f = Path.Combine(dir, "world.json"); if (!File.Exists(f)) continue; var i = Head(File.ReadAllBytes(f)); i.Folder = dir; i.Name ??= Path.GetFileName(dir); i.LastPlayed = File.GetLastWriteTime(f); if (i.Radius > 0) l.Add(i);
             }
             catch { } // not a world folder / damaged: not listed
         }
         return l.OrderByDescending(i => i.LastPlayed).ToList();
     }
+    /// <summary>What the list shows of a world.json: only its first level is looked at (its blocks' names and grids, most of a megabyte, are passed over).</summary>
+    static Info Head(byte[] b)
+    {
+        var i = new Info(); var r = new Utf8JsonReader(b); string active = null; r.Read(); if (r.TokenType != JsonTokenType.StartObject) throw new InvalidDataException("not a world");
+        while (r.Read() && r.TokenType == JsonTokenType.PropertyName)
+        {
+            string k = r.GetString(); r.Read();
+            switch (k)
+            {
+                case "name": i.Name = r.GetString(); break; case "radius": i.Radius = r.GetDouble(); break; case "seed": i.Seed = r.GetInt32(); break; case "active": active = r.TokenType == JsonTokenType.String ? r.GetString() : null; break;
+                case "planet": if (r.TokenType == JsonTokenType.StartObject) { using var d = JsonDocument.ParseValue(ref r); if (d.RootElement.TryGetProperty("name", out var n)) i.Body = n.GetString(); if (d.RootElement.TryGetProperty("at", out var at) && at.ValueKind == JsonValueKind.String) i.At = Place.Parse(at.GetString()); } break;
+                default: r.Skip(); break;
+            }
+        }
+        if (active != null) { i.Body = active.Split('/', '\\')[^1]; if (Place.Parse(i.Body.Replace('-', ':')) is { } p) i.At = p; } return i;
+    }
+    /// <summary>The planet or moon a saved world's player is on, and how many vessels there are there.</summary>
+    public static PlanetDef Look(Info w, out int ships)
+    {
+        string folder = w.Folder; var j = ReadInfo(folder); if ((string)j["active"] is { } a && File.Exists(Path.Combine(folder, a, "world.json"))) j = ReadInfo(folder = Path.Combine(folder, a)); ships = 0;
+        string v = Path.Combine(folder, "vessels", "vessels.json"); if (File.Exists(v)) try { using var d = JsonDocument.Parse(File.ReadAllBytes(v)); ships = d.RootElement.GetProperty("vessels").GetArrayLength(); } catch { }
+        return PlanetOf(j);
+    }
+    /// <summary>Another name for a saved world (its folder keeps its own); it stays where it is in the list.</summary>
+    public static void Rename(Info w, string name) { string f = Path.Combine(w.Folder, "world.json"); var at = File.GetLastWriteTime(f); var j = ReadInfo(w.Folder); j["name"] = name; WriteAtomic(f, System.Text.Encoding.UTF8.GetBytes(j.ToJsonString(new JsonSerializerOptions { WriteIndented = true }))); File.SetLastWriteTime(f, at); }
+    /// <summary>Where deleted worlds go: beside the others, out of the list.</summary>
+    public static string Bin => Path.Combine(Path.GetDirectoryName(Root), "deleted_worlds");
     public static string FolderFor(string name)
     {
         var safe = new string(name.Trim().Select(c => char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_' ? c : '_').ToArray()).Trim();
         if (safe.Length == 0) safe = "world";
         return Path.Combine(Root, safe);
     }
-    public static void Delete(Info w) { if (w.Folder.StartsWith(Root) && Directory.Exists(w.Folder)) Directory.Delete(w.Folder, true); }
+    /// <summary>Takes a world out of the list: moved to <see cref="Bin"/>, nothing of it is lost. Where to.</summary>
+    public static string Delete(Info w)
+    {
+        if (!Path.GetFullPath(w.Folder).StartsWith(Path.GetFullPath(Root) + Path.DirectorySeparatorChar) || !Directory.Exists(w.Folder)) throw new IOException("it is not there any more"); Directory.CreateDirectory(Bin); string to = Path.Combine(Bin, Path.GetFileName(w.Folder)); for (int n = 2; Directory.Exists(to); n++) to = Path.Combine(Bin, Path.GetFileName(w.Folder) + " " + n); Directory.Move(w.Folder, to); return to;
+    }
+    public static void BringBack(Info w, string from) { if (Directory.Exists(w.Folder)) throw new IOException("there is another world in its place"); Directory.Move(from, w.Folder); }
     public static void WriteAtomic(string path, byte[] data) { string tmp = path + ".tmp"; File.WriteAllBytes(tmp, data); for (int i = 0; ; i++) try { File.Move(tmp, path, true); return; } catch (Exception e) when (i < 20 && e is IOException or UnauthorizedAccessException) { if (i >= 20) throw; Thread.Sleep(15); } } // (a virus scanner or an indexer may have the file open for a moment)
 
     // ---------- save ----------
@@ -109,6 +140,8 @@ public static class WorldSave
     /// <summary>Were a save's blocks, items and creatures numbered as they are now?</summary>
     public static bool SameIds(JsonNode j) => j["block_ids"] is JsonObject b && b.Count == GameAssets.BlockReg.All.Count() && GameAssets.BlockReg.All.All(d => (int?)b[d.FullName] == d.Id) && j["item_ids"] is JsonObject i && i.Count == GameAssets.ItemReg.All.Count() && GameAssets.ItemReg.All.All(d => (int?)i[d.FullName] == d.Id) && j["entity_ids"] is JsonObject e && GameAssets.EntityReg.All.All(d => (int?)e[d.FullName] == d.Id);
     public static void WaitPending() { var t = pending; pending = null; try { t?.Wait(); } catch { } }
+    /// <summary>A save made and thrown away while a world opens: the first one compiles its code and copies all there is, 80 ms of a frame a minute into the game.</summary>
+    public static void Rehearse(string folder, string name) { try { Snapshot(folder, name); } catch { } }
     public static void Save() { if (Current != null) SaveTo(Current, CurrentName); }
 
     public static void SaveTo(string folder, string name) { WaitPending(); Write(Snapshot(folder, name)); }

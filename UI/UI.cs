@@ -45,6 +45,7 @@ public static partial class UI
     public static bool underwater, underMethane;
     public static void Draw(double dt)
     {
+        if (Loading.On) { DrawLoading(); return; }
         if (startScreen) { if (mapOpen) DrawMap(); else DrawStart(); return; }
         if (mapOpen) { DrawMap(); DrawToast(dt, H - 34 * fs, gW / 2); return; }
         if (underwater) Rect(0, 0, W, H, !underMethane ? 31 / 255f : 70 / 255f, !underMethane ? 79 / 255f : 38 / 255f, !underMethane ? 168 / 255f : 14 / 255f, !underMethane ? .33f : .6f);

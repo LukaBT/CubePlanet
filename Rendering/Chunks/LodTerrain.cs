@@ -26,6 +26,8 @@ public static class LodTerrain
         if (lodMap.TryGetValue(LodKey(f, lv, i, j), out var m)) { m.t = frameNo; m.tm = NowMs; return m; }
         return null;
     }
+    /// <summary>Patches asked for and not there yet.</summary>
+    internal static int Waiting => lodPending.Count;
     internal static void RequestLod(int f, int lv, int i, int j)
     {
         long k = LodKey(f, lv, i, j);

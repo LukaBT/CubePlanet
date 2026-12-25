@@ -52,12 +52,19 @@ public static class World
     }
 
     // ---------- world creation ----------
-    public static void InitWorld(double radius, int seed, int terrain = TerrainLatest, PlanetDef planet = null)
+    public static void InitWorld(double radius, int seed, int terrain = TerrainLatest, PlanetDef planet = null) => Loading.Now(Making(radius, seed, terrain, planet));
+    /// <summary>A world made in parts, for the loading screen (<see cref="Loading"/>): only what the graphics card gets is done by the game's own thread.</summary>
+    public static List<Loading.Step> Making(double radius, int seed, int terrain = TerrainLatest, PlanetDef planet = null)
     {
-        var sw = System.Diagnostics.Stopwatch.StartNew(); Orrery.Make(planet ?? PlanetDef.Earth(radius, seed)); var maps = Orrery.Bake(out int layers); if (Program.Bench > 0) Console.WriteLine($"SKY {Orrery.Bodies.Count} bodies, {Orrery.Bodies.Count(b => b.Map >= 0)} maps drawn in {sw.ElapsedMilliseconds} ms"); var drawn = Orrery.Bodies.Where(b => b.Map >= 0).Select(b => (b.Def, b.Map, b.Colour)).ToList(); Gpu.SetSky(maps, layers); // (before the world's own ground: the generator makes one at a time)
-        InitWorldData(radius, seed, terrain, planet); foreach (var (d, map, c) in drawn) if (Orrery.Bodies.Find(b => b.Def.Name == d.Name) is { } b) { b.Map = map; b.Colour = c; }
-        MakeAtmosphereResources(); SetHour(9);
-        Started = true; P.ready = true; if (P.on) ToPlayer(); if (P.on && Void) { P.space = true; P.vel = new V3(); P.rail = null; } // (nothing to stand on: floating)
+        int layers = 0; var maps = default(byte[][]); List<(PlanetDef Def, int Map, V3 Colour)> drawn = null; string name = (planet?.Name ?? "Earth").ToUpperInvariant();
+        return new()
+        {
+            new("DRAWING THE SKY OVER " + name, 1.2, false, () => { var sw = System.Diagnostics.Stopwatch.StartNew(); Orrery.Make(planet ?? PlanetDef.Earth(radius, seed)); maps = Orrery.Bake(out layers); if (Program.Bench > 0) Console.WriteLine($"SKY {Orrery.Bodies.Count} bodies, {Orrery.Bodies.Count(b => b.Map >= 0)} maps drawn in {sw.ElapsedMilliseconds} ms"); drawn = Orrery.Bodies.Where(b => b.Map >= 0).Select(b => (b.Def, b.Map, b.Colour)).ToList(); }), // (before the world's own ground: the generator makes one at a time)
+            new("DRAWING THE SKY OVER " + name, .1, true, () => Gpu.SetSky(maps, layers)),
+            new("SHAPING THE LAND AND THE RIVERS", 1.5, false, () => { InitWorldData(radius, seed, terrain, planet); foreach (var (d, map, c) in drawn) if (Orrery.Bodies.Find(b => b.Def.Name == d.Name) is { } b) { b.Map = map; b.Colour = c; } }),
+            new("FILLING THE AIR", .2, true, () => { MakeAtmosphereResources(); SetHour(9); Started = true; P.ready = true; }),
+            new("LOOKING FOR A PLACE TO STAND", .4, false, () => { if (P.on) ToPlayer(); if (P.on && Void) { P.space = true; P.vel = new V3(); P.rail = null; } }), // (nothing to stand on: floating)
+        };
     }
     /// <summary>World parameters, bands and spawn point only (no GPU): shared by InitWorld and the headless world fingerprint.</summary>
     /// <param name="planet">terrain version 3: the planet; none: Earth, at this radius.</param>

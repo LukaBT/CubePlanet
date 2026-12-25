@@ -30,8 +30,12 @@ public static class Program
     public static string StartShot; // --startshot file.png: screenshot of the start screen, then quit
     public static string ShowUi; // --showui inventory|chest|furnace (with --showcase)
     public static bool NoVsync; public static double Bench, FlySpeed; public static string Shot; // --bench N: start right away, quit after N seconds and print FPS (--shot file.png saves the last frame)
+    /// <summary>What the game can be started with when it is played (anything else is a bench or a tool: no start window, its own window there at once).</summary>
+    static readonly string[] playing = { "--dx11", "--dx", "--vulkan", "--world", "--novsync", "--set", "--demoroot", "--assets", "--msaa" };
+    public static bool Played;
     public static void Main(string[] args)
     {
+        Played = args.Where(a => a.StartsWith("--")).All(a => playing.Contains(a)); if (Played) { Splash.Start(); Splash.Say("READING THE BLOCKS AND THEIR PICTURES", .55); }
         // everything (generation, meshing, UI) uses the block tables, and static tables (hotbar, palettes, ore lists) are built from the named block IDs, so the asset files are loaded before anything else
         int ai = Array.IndexOf(args, "--assets"); if (ai >= 0 && ai + 1 < args.Length) AssetPaths.Directory = Path.GetFullPath(args[ai + 1]); // --assets DIR: load another asset folder (e.g. an editor export)
         try { GameAssets.Load(); }
