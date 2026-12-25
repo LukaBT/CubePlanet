@@ -3127,3 +3127,18 @@ A side booster (section 73) with **three landing legs or more** and something to
 
 Measured on the demo rocket (two boosters, 100 km orbit): 0.1 to 4 m from the middle, 50 to 250 m/s left in them; it costs the rocket about 350 m/s of what it has left in orbit. The vessels tab has it as Returning Booster Rocket;
 `--demoboosters` builds its two rockets with such boosters. Tests: BoosterHomeTest (two and four, by the autopilot into orbit), BoosterHandTest (by hand, late, dry, told to fall, saved on the way, pads, Mars, no tick over 60 ms).
+
+## 83. No freezing, and the light inside a hull (2026-12-25)
+
+**Freezing** (SmoothTest; measured in a copy of a world with 15 vessels, 1.3 million blocks):
+
+- Once a second each ship's rooms ask for the outside temperature (`Climate.At`). In flight that worked out the lakes of ever new land on the game's own thread: 20 ms a second and far more with the other threads busy. It no longer
+  asks for lakes, nor for the blocks at a place well over the land that nobody has loaded or changed: 0.0 ms.
+- The energy step's routing ran on a shared thread and the game waited for it, behind hundreds of far terrain jobs. `Side` (Energy/Side.cs): work nobody has begun yet the game does itself.
+- A vessel over 100 m/s is looked along for crashes with the ground (section 62): a Starship on 60,000 lines a tick, 35 ms, till it was over the highest mountain there might be (2 km). Now only while the land round it, or a chunk
+  somebody changed, comes within its reach (`FastImpacts.GroundBy`): 0.2 ms.
+- An autosave wrote every ship's blocks anew: they are kept as written (`Vessel.SavedAs`) till one changes, and made ready while the world opens.
+
+**Light inside a hull** (CabinLightTest: every face that looks into a Starship's bay). The hull's skin is made of the ring's cells; its inner side looked for the light among those, found no room and shone in the daylight outside. It
+takes the light of the room it closes now, also behind a deck's edge, and its sections are made again when that room fills. A closed room without a lamp is dim, not black; a Command Pod gives light (level 12); new Starships have
+four Ceiling Lights on each deck.

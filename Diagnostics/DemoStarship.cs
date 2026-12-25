@@ -119,6 +119,9 @@ public static partial class DemoWorld
             int y = shipEng; if (v.Get(x, y, z) != 0 || v.Get(x - Math.Sign(x), y, z - Math.Sign(z)) != 0) { report = $"no room for a landing leg at {x} {y} {z}"; return null; }
             Pv(x - Math.Sign(x), y, z - Math.Sign(z), "tank_wall"); Pv(x, y, z, "landing_leg", "down");
         }
+        // four Ceiling Lights on each of the bay's decks, under the deck above
+        foreach (int d in SsDecks) foreach (var (x, z) in new[] { (2, 1), (-2, -1), (1, -2), (-1, 2) })
+                for (int y = SsY0 + d + 4; y > SsY0 + d + 1; y--) if (v.Get(x, y, z) == 0 && v.Get(x, y + 1, z) != 0 && v.Get(x, y - 1, z) == 0 && !v.CutBySkin(x, y, z)) { Pv(x, y, z, "ceiling_light"); break; }
         // air in the payload bay at sea level; the tanks loaded at their ports: oxygen and methane at 3.6 to 1 (the engines' mix)
         GasRooms.Form(v.At(-2, bay, 0))?.SetAir(Regulator.Bar);
         var tp = BEH[Id("tank_port")];

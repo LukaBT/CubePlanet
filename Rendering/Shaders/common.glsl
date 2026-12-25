@@ -75,7 +75,7 @@ float eclSE(vec3 wp){float b=dot(wp,uS);if(b>0.)return .5;float d=length(wp-uS*b
 vec3 lightRing(vec3 alb,vec3 n,vec3 up,float e,float day){
  float k=e*day,nu=dot(up,up)>.25?dot(n,normalize(up)):.3;
  vec3 dir=vec3(1.,.95,.86)*1.25*max(nu,0.)*k*(.55+.45*gAO);
- vec3 amb=mix(vec3(.24,.22,.19),vec3(.42,.5,.68),nu*.5+.5)*mix(.035,1.,k)*gAO;
+ vec3 amb=mix(vec3(.24,.22,.19),vec3(.42,.5,.68),nu*.5+.5)*mix(mix(.2,.035,smoothstep(0.,.2,e)),1.,k)*gAO; // (a closed room without a lamp: dim, not black; a ring's hall at night darker)
  vec3 lamp=vec3(1.,.78,.52)*1.6*gBl*gBl*gAO;
  return alb*(dir+amb+lamp);}
 // sun shadow: up to 3 cascades (uShN), the nearest one that contains the point; 5x5 PCF in the near cascade, 3x3 further out

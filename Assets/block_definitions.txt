@@ -28087,6 +28087,7 @@
       },
       "properties": {
         "definition": {
+          "light_level": 12,
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "command_pod",

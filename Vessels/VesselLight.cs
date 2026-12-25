@@ -161,8 +161,8 @@ public static class VesselLight
         MarkSpread += changed.Count;
         foreach (var (lx, ly, lz) in changed)
         {
-            v.LightDirty.Add(Vessel.CellKey(lx >> 4, ly >> 4, lz >> 4));
-            for (int k = 0; k < 6; k++) v.LightDirty.Add(Vessel.CellKey(v.Wrap(lx + DX[k]) >> 4, (ly + DY[k]) >> 4, (lz + DZ[k]) >> 4));
+            Mark(v, lx >> 4, ly >> 4, lz >> 4);
+            for (int k = 0; k < 6; k++) Mark(v, v.Wrap(lx + DX[k]) >> 4, (ly + DY[k]) >> 4, (lz + DZ[k]) >> 4);
         }
     }
     /// <summary>x1 - x0 round a ring (the shorter way).</summary>
@@ -232,9 +232,27 @@ public static class VesselLight
         if (GasRooms.All.Count == 0 || !v.Listed) return false;
         return GasRooms.Around(v.At(v.Wrap(x), y, z)) is { } r && !Tank(r);
     }
+    /// <summary>A chunk's section to be made again for its light; round a hull's straight cells the skin beside them too (its cells are the ring's: they take their light from the room inside).</summary>
+    static void Mark(Vessel v, int cx, int cy, int cz)
+    {
+        v.LightDirty.Add(Vessel.CellKey(cx, cy, cz)); if (v.Ring is not { Hull: true } r || v.InRing(cx * 16)) return;
+        int z0 = (int)Math.Floor(cy * 16 - r.Z0) - 2, z1 = z0 + 20; if (z1 < 0 || z0 >= r.W) return; for (int a = Vessel.RX >> 4; a <= (Vessel.RX + r.N - 1) >> 4; a++) for (int k = Math.Max(z0, 0) >> 4; k <= Math.Min(z1, r.W - 1) >> 4; k++) v.LightDirty.Add(Vessel.CellKey(a, 0, k));
+    }
+    static readonly (int i, int k)[] Beside = { (0, 0), (0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1), (0, 2), (0, -2), (2, 0), (-2, 0) };
     /// <summary>The shade word of a face whose front is cell (x, y, z) (a block's own cell for its inner faces): see the class summary.</summary>
     public static ushort Shade(Vessel v, int x, int y, int z, bool sky = false)
     {
+        if (v.Ring is { Hull: true } hull && v.InRing(x) && y >= 1 && (y >= hull.T || !Inside(v, x, y, z)))
+        {   // inward past a hull's skin: the ship's own straight cells begin there (looked for among the skin's, there was nothing, no room: the panels round a closed cabin shone in the daylight outside)
+            // (behind a deck's edge or a chest: the free place nearest beside it)
+            for (int n = 0; n < Beside.Length; n++) for (double deep = .4; deep < 2.5; deep += .4)
+                { V3 l = v.Point(x + .5 + Beside[n].i, Math.Min(y, hull.T) + deep / hull.Th, z + .5 + Beside[n].k); int cx = (int)Math.Floor(l.X), cy = (int)Math.Floor(l.Y), cz = (int)Math.Floor(l.Z); if (Pass(v.Get(cx, cy, cz)) && Inside(v, cx, cy, cz)) return Shade(v, cx, cy, cz, sky); }
+        }
+        if (v.Ring is { Hull: true } && !v.InRing(x) && !Inside(v, x, y, z) && v.CutBySkin(x, y, z))
+        {   // a corner cell the skin cuts is none of the room's: as the cell beside it, inward (the rims of the decks shone in the daylight)
+            V3 ax = v.Ring.ToVessel(v.Ring.Cx, v.Ring.Cy, 0); int ix = Math.Sign(Math.Floor(ax.X) - x), iz = Math.Sign(Math.Floor(ax.Z) - z);
+            foreach (var (a, b) in new[] { (ix, 0), (0, iz), (ix, iz) }) if ((a != 0 || b != 0) && Pass(v.Get(x + a, y, z + b)) && Inside(v, x + a, y, z + b)) return Shade(v, x + a, y, z + b, sky);
+        }
         int bl = Level(v, x, y, z) << 12;
         if (!Inside(v, x, y, z)) return (ushort)(Exterior | bl);
         if (sky) return (ushort)(SkyGlow | bl);
@@ -298,7 +316,7 @@ public static class VesselLight
         {
             if (Vessels.ById(id) is not { MeshByChunk: not null } v) continue;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++)
-                        v.LightDirty.Add(Vessel.CellKey(v.Wrap(x + dx * 16) >> 4, (y >> 4) + dy, (z >> 4) + dz));
+                        Mark(v, v.Wrap(x + dx * 16) >> 4, (y >> 4) + dy, (z >> 4) + dz);
         }
         return true;
     }
@@ -326,8 +344,8 @@ public static class VesselLight
                 {
                     int sides = Changes(v, c, f, lowest); if (sides < 0) { DbgSkipped++; continue; } // (a room changes nothing in it)
                     if (v.InRing(c.X * 16)) DbgRing++; else DbgStraight++;
-                    v.LightDirty.Add(Vessel.CellKey(c.X, c.Y, c.Z));
-                    for (int k = 0; k < 6; k++) if ((sides >> k & 1) != 0) v.LightDirty.Add(Vessel.CellKey(v.Wrap((c.X + DX[k]) * 16) >> 4, c.Y + DY[k], c.Z + DZ[k]));
+                    Mark(v, c.X, c.Y, c.Z);
+                    for (int k = 0; k < 6; k++) if ((sides >> k & 1) != 0) Mark(v, v.Wrap((c.X + DX[k]) * 16) >> 4, c.Y + DY[k], c.Z + DZ[k]);
                 }
             }
             finally { EndSection(); }

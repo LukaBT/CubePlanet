@@ -2,6 +2,23 @@ namespace CubePlanet;
 
 public static partial class SelfTest
 {
+    /// <summary>The light in a ship's closed cabin (VesselLight): every face of a Starship that looks into its bay has the bay's light, none the daylight outside; its lamps light each deck; nothing of it black.</summary>
+    static void CabinLightTest()
+    {
+        bool wasOn = P.on; try
+        {
+            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; if (Turning.On) Orrery.Season(false);
+            V3 up = M.Nrm(new V3(.3, .5, .8)), along = M.Nrm(M.Cross(new V3(0, 1, 0), up)); var ship = DemoWorld.BuildStarship(up * (R + 90000), along, up, M.Cross(along, up), 1000, 1000, 0, out string why); ship.RefreshContents(); VesselMesh.Sections(ship); /* (drawn before its rooms are found, as a world opens) */ for (int i = 0; i < 30; i++) { BlockActions.Tick(.1); GasRooms.Work(20); VesselMesh.Sections(ship); }
+            int looks = 0, wrong = 0; var where = new Dictionary<string, int>(); int dark = 0;
+            foreach (var s in ship.MeshByChunk.Values) foreach (var q in s.Q)
+                {
+                    V3 mid = (q.A + q.B + q.C + q.D) / 4, l = mid + q.N * .3; if ((q.C - q.A).Len2 < 1e-6 && (q.D - q.B).Len2 < 1e-6) continue; int x = (int)Math.Floor(l.X), y = (int)Math.Floor(l.Y), z = (int)Math.Floor(l.Z); if (!ship.Ring.Inside(l) || ship.Get(x, y, z) != 0) continue; if (!VesselLight.Inside(ship, x, y, z)) { V3 inn = new(l.X + Math.Sign(.5 - l.X), l.Y, l.Z + Math.Sign(.5 - l.Z)); if (!ship.CutBySkin(x, y, z) || !VesselLight.Inside(ship, (int)Math.Floor(inn.X), y, (int)Math.Floor(inn.Z))) continue; }
+                    looks++; if ((q.Sh & 4095) != VesselLight.Exterior) { if (q.Sh >> 12 < 3) dark++; continue; } wrong++; V3 rc = ship.RingCoords(mid - q.N * .06); int cx = (int)Math.Floor(rc.X), cy = (int)Math.Floor(rc.Y), cz = (int)Math.Floor(rc.Z); int id = ship.Get(cx, cy, cz); if (id == 0) { V3 il = mid - q.N * .05; cx = (int)Math.Floor(il.X); cy = (int)Math.Floor(il.Y); cz = (int)Math.Floor(il.Z); id = ship.Get(cx, cy, cz); } string k = $"{(id > 0 ? DEFS[id].IdName : "?")} {(ship.InRing(cx) ? $"ring layer {cy} at {cz}" : $"cell y {cy}")} layer {rc.Y:0.00} of {ship.Ring.T}, normal {(Math.Abs(q.N.Y) > .7 ? "up/down" : "in")}, faces {x},{y},{z} from {mid.X:0.00},{mid.Y:0.00},{mid.Z:0.00} n {q.N.X:0.0},{q.N.Y:0.0},{q.N.Z:0.0}, texture {q.Lay:0}"; where[k] = where.GetValueOrDefault(k) + 1;
+                }
+            int lamps = ship.Cells().Count(c => DEFS[c.id].IdName == "ceiling_light"); Check(looks > 300 && wrong == 0, $"{looks} faces of a Starship look into its closed bay, {wrong} of them lit from outside{(wrong > 0 ? ": " + string.Join("; ", where.OrderByDescending(p => p.Value).Take(8).Select(p => $"{p.Value} x {p.Key}")) : "")}"); Check(lamps >= 12 && dark < looks * .06, $"{lamps} ceiling lights in it, {dark} of the faces hardly lit by them");
+        }
+        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+    }
     /// <summary>Nothing the game's own thread waits for or works out all at once: a ship with rooms flying through the air over ever new ground (each second the outside temperature round it), all the background threads busy.</summary>
     static void SmoothTest()
     {
