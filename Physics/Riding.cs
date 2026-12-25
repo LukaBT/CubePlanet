@@ -454,6 +454,7 @@ public static class Riding
         if (Bearings.All.Count > 0 && Bearings.Of(v) is { } bp) PushOut(v, bp);
         V3 u = Up, lf = Loc(v, C.f), lr = Loc(v, C.rt), lu = Loc(v, C.up); V3 lv = P.lv;
         int n = Math.Max(1, (int)Math.Ceiling(dt / .017)); double h = dt / n;
+        bool swims = GasRooms.PoolAt(v.ToWorld(P.lp + u * .9)) > 0; // (in a tank's liquid)
         bool spin = !v.Asleep && ((v.AngVel + Turning.W).Len2 > 1e-18 || v.AngAcc.Len2 > 1e-18);
         for (int s = 0; s < n; s++)
         {
@@ -486,7 +487,7 @@ public static class Riding
                 double vu = M.Dot(lv, u); V3 vh = lv - u * vu;
                 vh += (w * sp - vh) * (1 - Math.Exp(-(Ground || climb ? 14 : 2.5) * h)) + side * h;
                 vu = Math.Max(-55, vu - PlayerPhysics.Gravity * gm / PlayerPhysics.RealG * h); if (jump && Ground) vu = PlayerPhysics.JumpSpeed;
-                if (climb) vu = fw > 0 || jump ? ClimbSpeed : sneak ? -ClimbSpeed : Ground ? Math.Max(0, vu) : 0;
+                if (swims && !climb) { vh *= Math.Exp(-1.5 * h); vu = Math.Clamp((Math.Max(vu, -5) + (jump ? 24 : 0) * h) * Math.Exp(-2.2 * h), -5, 5); } if (climb) vu = fw > 0 || jump ? ClimbSpeed : sneak ? -ClimbSpeed : Ground ? Math.Max(0, vu) : 0;
                 lv = vh + u * vu;
                 // climbing, along the ladder itself (its own up), not straight at a ring's axis: up a spoke off its middle those lines meet at
                 // the axis, and the body would drift off the ladder on the way

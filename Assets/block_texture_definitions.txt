@@ -1402,6 +1402,9 @@
       "name": "smoke_light"
     },
     {
+      "name": "mist"
+    },
+    {
       "name": "tnt_25_side"
     },
     {

@@ -234,30 +234,34 @@ public static class Explosions
     /// mixed of them is worth, and the kg of fuel burning in the fireball. Of a fuel and the oxygen it needs a tenth has mixed when it lights, less of big
     /// tanks (they can't mix before it lights: a tonne's share falls with its fourth root); a fuel alone, in air, a fiftieth.
     /// </summary>
-    static readonly List<(V3 at, double t, double ch4, double h2, double o2)> spills = new();
+    static readonly List<(V3 at, double t, double ch4, double h2, double o2, HashSet<GasRoom> from)> spills = new();
+    static double Tanks(HashSet<GasRoom> rooms) => rooms.Sum(TankPortBehavior.Kg);
     static (double kg, double fire, string what) Fuel(Vessel v, ICollection<(int x, int y, int z)> cells, V3 at)
     {
         double methane = 0, hydrogen = 0, oxygen = 0; void Add(string prop, double k) { if (k <= 0) return; if (prop == "liquid_methane") methane += k; else if (prop == "liquid_hydrogen") hydrogen += k; else if (prop == "liquid_oxygen") oxygen += k; }
-        var rooms = new HashSet<GasRoom>(); bool ports = VesselPhysics.Get(v).FuelPorts.Count > 0;
+        var rooms = new HashSet<GasRoom>(); var loose = new List<(string prop, double kg, V3 at)>(); bool ports = VesselPhysics.Get(v).FuelPorts.Count > 0;
         foreach (var (x, y, z) in cells)
         {
             int id = v.Get(x, y, z); if (id == 0) continue;
-            if (DEFS[id]?.Vessel?.Tank is { } t && v.Entity(x, y, z) is { } e) { Add(t.Propellant, e.Num("fill")); e.SetNum("fill", 0); }
+            if (DEFS[id]?.Vessel?.Tank is { } t && v.Entity(x, y, z) is { } e) { double k0 = e.Num("fill"); Add(t.Propellant, k0); if (k0 > 0) loose.Add((t.Propellant, k0, v.ToWorld(v.Point(x + .5, y + .5, z + .5)))); e.SetNum("fill", 0); }
             if (ports) for (int k = 0; k < 6; k++) { var (nx, ny, nz) = v.Next(x, y, z, k, out _); if (GasRooms.Of(v.At(nx, ny, nz)) is { Holds: not 0, Water: > 0 } r && r.Valve.V == v.Id) rooms.Add(r); }
         }
-        foreach (var r in rooms) { Add(GameAssets.BlockReg.Get(r.Holds)?.IdName ?? "", TankPortBehavior.Kg(r)); r.Water = 0; }
+        // (nothing to light it: what was in the blocks runs out here; a hull's tank keeps what is in it, and that runs out through the hole)
+        void Pour() { foreach (var (prop, k, w) in loose) if (GameAssets.BlockReg.Has(prop)) { int liq = GameAssets.BlockReg.Id(prop); Pouring.Dump(liq, k / (GasRoom.Unit * LiquidDensity[liq]), w); } }
+        foreach (var r in rooms) Add(GameAssets.BlockReg.Get(r.Holds)?.IdName ?? "", TankPortBehavior.Kg(r));
         // (with what was let out round here these last seconds, not burnt: a tank of oxygen opened before the fuel's)
-        for (int i = spills.Count - 1; i >= 0; i--) { var s = spills[i]; if (clock - s.t > 12) spills.RemoveAt(i); else if ((s.at - at).Len < 80) { methane += s.ch4; hydrogen += s.h2; oxygen += s.o2; spills.RemoveAt(i); } }
-        if (methane + hydrogen <= 0) { if (oxygen > 0) spills.Add((at, clock, 0, 0, oxygen)); return (0, 0, ""); }
+        for (int i = spills.Count - 1; i >= 0; i--) { var s = spills[i]; if (clock - s.t > 12) spills.RemoveAt(i); else if ((s.at - at).Len < 80) { methane += s.ch4; hydrogen += s.h2; oxygen += s.o2; foreach (var r in s.from) if (!rooms.Contains(r) && r.Holds > 0) { Add(GameAssets.BlockReg.Get(r.Holds)?.IdName ?? "", TankPortBehavior.Kg(r)); rooms.Add(r); } spills.RemoveAt(i); } }
+        if (methane + hydrogen <= 0) { if (oxygen > 0) spills.Add((at, clock, 0, 0, oxygen - Tanks(rooms), rooms)); Pour(); return (0, 0, ""); }
         double air = Math.Clamp(VesselPhysics.DensityAt(at) / Atmosphere.StdDensity, 0, 1), mixM = Math.Min(methane, oxygen / 4), mixH = Math.Min(hydrogen, Math.Max(0, oxygen - mixM * 4) / 8);
         double Yield(double kg) => kg <= 0 ? 0 : .1 * Math.Min(1, Math.Pow(1000 / kg, .25));
         double J = (mixM * 50e6 + mixH * 120e6) * Yield(mixM + mixH) + ((methane - mixM) * 50e6 + (hydrogen - mixH) * 120e6) * .02 * air * Math.Min(1, Math.Pow(1000 / Math.Max(1, methane + hydrogen), .25));
-        if (air < .05 && oxygen <= 0) spills.Add((at, clock, methane, hydrogen, 0)); // (space: it waits for oxygen)
+        if (air < .05 && oxygen <= 0) { double inM = rooms.Where(r => r.Holds == LiquidMethane).Sum(TankPortBehavior.Kg); spills.Add((at, clock, methane - inM, hydrogen - (Tanks(rooms) - inM), 0, rooms)); Pour(); return (0, 0, ""); } // (space: it waits for oxygen)
+        foreach (var r in rooms) { r.Water = 0; r.Liquid = 0; } // (gone in the fire)
         return (J / Tnt, air > .05 || oxygen > 0 ? (air > .05 ? methane + hydrogen : mixM + mixH) : 0, $"{v.Name}'s tanks");
     }
 
     // ---------- what it looks like ----------
-    public sealed class Bit { public V3 P, V; public double T, Life, Size, Spin; public int Kind, Id; } // (kind 0 fire, 1 smoke, 2 a block's bits, 3 spray)
+    public class Bit { public V3 P, V; public double T, Life, Size, Spin; public int Kind, Id; } // (kind 0 fire, 1 smoke, 2 a block's bits, 3 spray, 4 liquid pouring, 5 cold mist)
     public static readonly List<Bit> Fx = new(); static readonly List<(double at, double size)> Shake = new(); static double clock; static readonly Random rnd = new(7);
     /// <summary>How bright the flash is on the screen (0..1), and how far the view shakes now (m).</summary>
     public static double Flash, Shaking;
@@ -294,8 +298,8 @@ public static class Explosions
         for (int i = Fx.Count - 1; i >= 0; i--)
         {
             var b = Fx[i]; b.T += h; if (b.T > b.Life) { Fx[i] = Fx[^1]; Fx.RemoveAt(Fx.Count - 1); continue; } if (b.T < 0) continue;
-            double drag = VesselPhysics.DensityAt(b.P) / Atmosphere.StdDensity; b.V *= Math.Exp(-h * drag * (b.Kind == 0 ? 3.2 : b.Kind == 1 ? 1.2 : .15));
-            if (b.Kind >= 2) { b.V += VesselPhysics.FallAt(b.P, b.V) * h; V3 q = b.P + b.V * h; if (b.V.Len2 > .01 && Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { V3 u = M.Nrm(b.P); double vu = M.Dot(b.V, u); b.V = (b.V - u * vu) * .5 + u * Math.Abs(vu) * .25; b.Spin *= .5; if (b.V.Len < 1) { b.V = new V3(); b.Spin = 0; } } }
+            double drag = VesselPhysics.DensityAt(b.P) / Atmosphere.StdDensity; b.V *= Math.Exp(-h * drag * (b.Kind == 0 ? 3.2 : b.Kind == 1 ? 1.2 : b.Kind == 5 ? 1.5 : .15));
+            if (b.Kind is 2 or 3) { b.V += VesselPhysics.FallAt(b.P, b.V) * h; V3 q = b.P + b.V * h; if (b.V.Len2 > .01 && Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { V3 u = M.Nrm(b.P); double vu = M.Dot(b.V, u); b.V = (b.V - u * vu) * .5 + u * Math.Abs(vu) * .25; b.Spin *= .5; if (b.V.Len < 1) { b.V = new V3(); b.Spin = 0; } } }
             b.P += b.V * h;
         }
     }

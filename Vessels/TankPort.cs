@@ -5,7 +5,8 @@ namespace CubePlanet;
 /// makes the whole space one tank of a rocket propellant: liquid hydrogen or liquid oxygen. A tank of any size and shape (a cylinder, a
 /// box round a cabin) is its walls and one port; its liquid is the room's pool (GasRoom.Water / Liquid), not thousands of tank blocks.
 /// Liquid pipes from the port take it to engines (VesselPhysics.FuelGroups: a port is a fuel line's end like a tank). Its mass is the
-/// vessel's (Vessel.SetLump, spread over the room's cells: the centre of mass moves as it drains). Breached, it vents to space.
+/// vessel's (Vessel.SetLump, spread over the room's cells: the centre of mass moves as it drains). The gas over the liquid is kept between the
+/// outside's pressure and what the walls hold (GasRooms.Relief). Broken open, the liquid runs out through the holes (GasRooms.RunOut).
 /// Its screen: the propellant, the tank's volume and what it holds, FILL (creative rules) and EMPTY.
 /// </summary>
 public sealed class TankPortBehavior : BlockBehavior
@@ -13,8 +14,6 @@ public sealed class TankPortBehavior : BlockBehavior
     /// <summary>The propellants a port can hold, by its "prop" setting (each a liquid block of the same name).</summary>
     public static readonly string[] Props = { "liquid_hydrogen", "liquid_oxygen", "liquid_methane", "liquid_argon" };
     static readonly string[] PropNames = { "LIQUID HYDROGEN", "LIQUID OXYGEN", "LIQUID METHANE", "LIQUID ARGON" };
-    /// <summary>How fast a breached tank vents (of what it holds per second, per hole).</summary>
-    public const double VentRate = .05;
 
     public static string Prop(BlockEntity e) => Props[Math.Clamp((int)e.Num("prop"), 0, Props.Length - 1)];
     public static int LiquidOf(string prop) => GameAssets.BlockReg.Id(prop);
@@ -28,8 +27,6 @@ public sealed class TankPortBehavior : BlockBehavior
     public override bool OnUse(BlockPos p, int id, int state) { if (Tank(p) == null) GasRooms.Form(p); return false; } // its screen
     public override void OnTick(BlockEntity e, double dt)
     {
-        var r = Tank(e.Pos);
-        if (r != null && r.Leaking && r.Water > 0) r.Water *= Math.Exp(-dt * VentRate * Math.Max(1, r.Holes)); // breached: it vents to space
         double c = e.Num("form_t") - dt; if (c > 0) { e.SetNum("form_t", c); return; }
         e.SetNum("form_t", 1); GasRooms.Request(e.Pos);
     }
@@ -64,7 +61,7 @@ public sealed class TankPortBehavior : BlockBehavior
                 return $"{PropNames[pi][0]}{PropNames[pi][1..].ToLowerInvariant()} tank: {r.Free:N0} m3 inside, {Mass.Text(full)} full";
             case "status2":
                 if (r == null) return "";
-                if (r.Leaking) return $"LEAKING ({r.Holes} hole{(r.Holes == 1 ? "" : "s")}): venting to space, {Mass.Text(kg)} left";
+                if (r.Leaking) return $"BROKEN OPEN ({r.Holes} hole{(r.Holes == 1 ? "" : "s")}): {Mass.Text(kg)} left in it";
                 if (kg > 0 && r.Holds != LiquidOf(prop)) return $"Holds {Mass.Text(kg)} of something else: EMPTY it to use it for this";
                 return $"Holds {Mass.Text(kg)} ({(full > 0 ? kg / full * 100 : 0):0} %)";
             case "hint": return "Pipe it to engines with an oxygen tank: oxygen 5.5-6 x the hydrogen, 3.6 x the methane";
@@ -106,6 +103,9 @@ public sealed class TankPortBehavior : BlockBehavior
             if (m <= 0 || r.CellCount == 0) { v.SetLump(k, 0, default, default); continue; }
             var s = ShapeOf(v, r); v.SetLump(k, m, s.C, (s.Xx, s.Yy, s.Zz, s.Xy, s.Xz, s.Yz));
         }
+        // (a tank whose port itself was broken: what has not run out of it yet)
+        foreach (var r in GasRooms.All.Values)
+            if (r.Leaking && r.Valve.V == v.Id && r.Holds > 0 && r.CellCount > 0 && Vessel.CellKey(r.Valve.X, r.Valve.Y, r.Valve.Z) is var k && keep.Add(k)) { var s = ShapeOf(v, r); v.SetLump(k, Kg(r), s.C, (s.Xx, s.Yy, s.Zz, s.Xy, s.Xz, s.Yz)); }
         v.DropLumpsBut(keep);
     }
 }

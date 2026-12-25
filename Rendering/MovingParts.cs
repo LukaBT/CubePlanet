@@ -20,7 +20,7 @@ public static class MovingParts
     }
     static void DrawInner()
     {
-        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0 && Explosions.Fx.Count == 0 && !Geysers.Any)) return;
+        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0 && Explosions.Fx.Count == 0 && Pouring.Falling.Count == 0 && !Geysers.Any)) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
         float day = (float)RingDay.Now; Gpu.PushR(0, 0, 0, 0, 0, 0, day, 0); // a ring's daylight for what is drawn aboard (uVA.z; the vessels' sections push theirs)
@@ -871,16 +871,16 @@ public static class MovingParts
     /// <summary>Explosions (Explosions.Fx): fire, smoke, spray and flying bits of blocks, each a turning cube.</summary>
     static void AddBlasts(V3 org)
     {
-        if (Explosions.Fx.Count == 0) return; Flush(org);
-        float fire = LayTex(Lava, TEXF[Lava * 6]), smoke = LayTex(OakLeaves, GameAssets.BlockTex("smoke_dark")), ash = LayTex(OakLeaves, GameAssets.BlockTex("smoke_light")), water = LayTex(Water, TEXF[Water * 6 + 2]);
+        if (Explosions.Fx.Count == 0 && Pouring.Falling.Count == 0) return; Flush(org); var all = Explosions.Fx.Concat(Pouring.Falling);
+        float fire = LayTex(Lava, TEXF[Lava * 6]), smoke = LayTex(OakLeaves, GameAssets.BlockTex("smoke_dark")), ash = LayTex(OakLeaves, GameAssets.BlockTex("smoke_light")), mist = LayTex(OakLeaves, GameAssets.BlockTex("mist")), water = LayTex(Water, TEXF[Water * 6 + 2]);
         int[][] F = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } }; var cs = new V3[8]; V3 cam = new(C.x, C.y, C.z);
         // a corner lies at most 128 m from where its draw begins: bits farther off are drawn from places of their own, those of one place together
-        static long Place(V3 p) => ((long)Math.Floor(p.X / 100) & 0xFFFFF) << 40 | ((long)Math.Floor(p.Y / 100) & 0xFFFFF) << 20 | (long)Math.Floor(p.Z / 100) & 0xFFFFF; bool far = Explosions.Fx.Any(b => (b.P - cam).Len2 > 110 * 110);
-        foreach (var b in far ? Explosions.Fx.OrderBy(b => Place(b.P)) : Explosions.Fx.AsEnumerable())
+        static long Place(V3 p) => ((long)Math.Floor(p.X / 100) & 0xFFFFF) << 40 | ((long)Math.Floor(p.Y / 100) & 0xFFFFF) << 20 | (long)Math.Floor(p.Z / 100) & 0xFFFFF; bool far = all.Any(b => (b.P - cam).Len2 > 110 * 110);
+        foreach (var b in far ? all.OrderBy(b => Place(b.P)) : all)
         {
             if (b.T < 0 || (b.P - cam).Len2 > 4e6) continue; V3 away = b.P - org; if (QN + 12 > MaxQuads || Math.Max(Math.Abs(away.X), Math.Max(Math.Abs(away.Y), Math.Abs(away.Z))) + b.Size > 122) { Flush(org); if (far) org = new(Math.Floor(b.P.X), Math.Floor(b.P.Y), Math.Floor(b.P.Z)); }
-            double q = b.T / b.Life, s = b.Size * (b.Kind == 0 ? Math.Min(1, b.T * 14 + .3) * (1 - q * q * .7) : b.Kind == 1 ? Math.Min(1, .35 + q * 2) * (1 - Math.Max(0, q - .45) / .55) : b.Kind == 3 ? 1 - q : Math.Min(1, (1 - q) * 5)) * .5; if (s < .01) continue;
-            float lay = b.Kind == 0 ? (q < .72 ? fire : smoke) : b.Kind == 1 ? (q < .35 + b.Spin * .1 ? smoke : ash) : b.Kind == 3 ? water : LayTex(b.Id, TEXF[b.Id * 6]);
+            double q = b.T / b.Life, s = b.Size * (b.Kind == 0 ? Math.Min(1, b.T * 14 + .3) * (1 - q * q * .7) : b.Kind == 1 ? Math.Min(1, .35 + q * 2) * (1 - Math.Max(0, q - .45) / .55) : b.Kind == 3 ? 1 - q : b.Kind == 4 ? 1 : b.Kind == 5 ? Math.Min(1, .3 + q * 2.5) * (1 - Math.Max(0, q - .4) / .6) : Math.Min(1, (1 - q) * 5)) * .5; if (s < .01) continue;
+            float lay = b.Kind == 0 ? (q < .72 ? fire : smoke) : b.Kind == 1 ? (q < .35 + b.Spin * .1 ? smoke : ash) : b.Kind == 3 ? water : b.Kind == 5 ? mist : LayTex(b.Id, TEXF[b.Id * 6 + (b.Kind == 4 ? 2 : 0)]);
             double a = b.Spin * b.T + b.Size * 9, c = Math.Cos(a), n = Math.Sin(a); V3 x = new(c, n * .6, n * .8), y = M.Nrm(M.Cross(new V3(-n * .3, .9, c * .4), x)), z = M.Cross(x, y), p = b.P - org;
             for (int i = 0; i < 8; i++) cs[i] = p + x * ((i & 1) != 0 ? s : -s) + y * ((i & 2) != 0 ? s : -s) + z * ((i & 4) != 0 ? s : -s);
             foreach (var f in F) { V3 u = cs[f[0]], v = cs[f[1]], w = cs[f[2]], d = cs[f[3]]; Quad(u, v, w, d, M.Nrm(M.Cross(w - u, d - v)), lay); }
@@ -936,8 +936,14 @@ public static class MovingParts
         int[][] F = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } };
         foreach (var r in GasRooms.All.Values)
         {
-            if (r.Water < 1 || r.Cells == null || r.Leaking || !r.Valve.Loaded || (r.Valve.Center - cam).Len > Range * 2 + Math.Sqrt(r.Free)) continue;
+            if (r.Water < 1 || r.Cells == null || !r.Valve.Loaded || (r.Valve.Center - cam).Len > Range * 2 + Math.Sqrt(r.Free)) continue;
             int liq = r.Holds; float lay = LayTex(liq, TEXF[liq * 6 + 2]);
+            if (r.Leaking && r.HoleCells is { } holes && r.Valve.Vessel is { } hv0)
+                for (int i = 0; i < holes.Count && i < 64; i++)
+                {   // what stands in its holes: the liquid seen from outside, as high as it is in them
+                    if (!GasRooms.HoleOut(r, holes[i], out V3 at, out V3 way, out double low) || TooFar(at - org) || quads + 2 > MaxQuads) continue; double top = Math.Clamp(r.SurfaceY - low, 0, 1); if (top < .03) continue; V3 up = hv0.Ey, side = M.Cross(up, way); if (side.Len < .3) continue;
+                    side = M.Nrm(side) * .5; V3 mid = at + way * .2 - up * .5 - org; Quad(mid - side, mid + side, mid + side + up * top, mid - side + up * top, way, lay); quads += 2;
+                }
             foreach (var (p, face, h) in PoolFaces(r))
             {
                 if (TooFar(p.Center - org)) continue;
@@ -1000,14 +1006,18 @@ public static class MovingParts
     static IEnumerable<bool> PoolSteps(GasRoom r, double s)
     {
         var list = ((PoolJob)r.PoolWork).List; var keys = r.Cells.List;
-        bool SeeThrough(BlockPos n) => !n.InCore && OPQ[n.Id] == 0;
+        bool SeeThrough(BlockPos n) => !n.InCore && OPQ[n.Id] == 0; var hull = r.Valve.V != 0 && r.Valve.Vessel is { Ring: { Hull: true } } hv ? hv : null; var rim = new HashSet<long>();
         foreach (var c in keys.Under(s - 1e-3)) // (only where the liquid reaches)
         {
             double h = Math.Clamp(s - c.Y, 0, 1); if (h <= 1e-3) continue;
             if (c.TryOffset(0, 1, 0, out var up))
             {
                 bool inRoom = keys.Contains(up);
-                if (h < 1 - 1e-6 || (inRoom ? s - (c.Y + 1) <= 1e-3 : SeeThrough(up))) list.Add((c, 2, h));
+                if (h < 1 - 1e-6 || (inRoom ? s - (c.Y + 1) <= 1e-3 : SeeThrough(up)))
+                {
+                    list.Add((c, 2, h)); if (hull != null && !hull.InRing(c.X)) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) // (a round hull: the slivers between its cells and the skin, in cells that are not the room's)
+                                if ((a != 0 || b != 0) && hull.At(c.X + a, c.Y, c.Z + b) is var q && !keys.Contains(q) && hull.CutBySkin(q.X, q.Y, q.Z) && rim.Add(q.Key)) list.Add((q, 2, h));
+                }
             }
             for (int d = 0; d < 6; d++)
             {

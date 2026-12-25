@@ -26,7 +26,7 @@ public static class WaterSim
     /// <summary>Cells to look at again next tick (thick liquids waiting, liquid oxygen boiling).</summary>
     static readonly List<(int b, int f, int x, int y, int z)> nextTick = new();
     /// <summary>Another world: what waited in the last one is not there.</summary>
-    internal static void Forget() { WAct.Clear(); wactQ.Clear(); nextTick.Clear(); allowance = 0; }
+    internal static void Forget() { WAct.Clear(); wactQ.Clear(); nextTick.Clear(); allowance = 0; Pouring.Clear(); }
 
     internal static bool Wfree(int id) => id == 0 || (SPC[id] != 0 && ATT[id] == 0 && !UWP[id]);
     internal static int Wl(WC c) => LIQ[c.id] ? (BlockStates.TryGet(c.k, out ushort s) ? LevelOf(s) : 8) : 0;
@@ -217,7 +217,7 @@ public static class WaterSim
             var up0 = Wcell(cur.b, cur.F, cur.X, cur.Y + 1, cur.Z);
             if (LiquidBoil[L] > 0 && up0.ok && Wfree(up0.id) && Frost.Boils(L, new BlockPos(false, cur.b, cur.F, cur.X, cur.Y, cur.Z).Center))
             {   // boils away where it is open to the air (liquid oxygen at -183 C), if it is warm enough there
-                if (wrng.NextDouble() < LiquidBoil[L] / TicksPerSecond) { l--; Wput(cur, l, L); if (l == 0) continue; }
+                if (wrng.NextDouble() < LiquidBoil[L] / TicksPerSecond) { l--; Pouring.Mist(new BlockPos(false, cur.b, cur.F, cur.X, cur.Y, cur.Z).Center, new V3(), 1); Wput(cur, l, L); if (l == 0) continue; }
                 nextTick.Add(co);
             }
             var dn = Wcell(cur.b, cur.F, cur.X, cur.Y - 1, cur.Z);
@@ -231,7 +231,7 @@ public static class WaterSim
     public const double FrameBudgetMs = 1.5;
     public static void WaterTick(double dt)
     {
-        WaterFlow.Tick(dt);
+        WaterFlow.Tick(dt); Pouring.Tick(dt);
         wAcc += dt;
         if (wAcc > 1 / TicksPerSecond)
         {

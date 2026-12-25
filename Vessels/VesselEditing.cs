@@ -58,6 +58,7 @@ public static class VesselEditing
         var cells = Parts(v, x, y, z); var drops = ItemsUtil.PlainDrops(id);
         if (id == NoseId && cells.Count > 1) foreach (var s in drops) s.Count *= cells.Count; // (the nose: a panel for each of its cells)
         foreach (var (cx, cy, cz) in cells) if (v.Entity(cx, cy, cz) is { } e) drops.AddRange(e.AllItems().Select(s => s.Clone()));
+        foreach (var c in cells) Pouring.TankBroken(v.At(c.x, c.y, c.z));
         foreach (var c in cells)
         {
             if (Pilot.V == v && c == (Pilot.PX, Pilot.PY, Pilot.PZ)) Pilot.Leave();

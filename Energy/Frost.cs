@@ -32,8 +32,10 @@ public static class Frost
     /// <summary>Does this liquid boil away at p, open to the sky (Climate, looked up once in a while for a place)?</summary>
     public static bool Boils(int liquid, V3 p)
     {
-        long now = Environment.TickCount64; if (now - last.when > 4000 || (p - last.at).Len > 24) last = (Climate.At(p).T, Atmosphere.Outside(p.Len).Bar, p, now); return last.t > BoilsAt(DEFS[liquid].IdName, last.bar);
+        long now = Environment.TickCount64; if (now - last.when > 4000 || (p - last.at).Len > 24) last = (Climate.At(p).T, Atmosphere.Outside(p.Len).Bar, p, now); return Boils(liquid, last.bar, last.t);
     }
+    /// <summary>Does it boil under so much pressure (bar) at that temperature (K)?</summary>
+    public static bool Boils(int liquid, double bar, double t) => t > BoilsAt(DEFS[liquid].IdName, bar);
     static readonly Dictionary<long, (double rate, long when)> places = new();
     /// <summary>How fast liquid water put down there freezes (a block's chance a second), or boils away (less than 0); 0: it stays. Asked of each chunk once in ten seconds. Under -20 C it
     /// freezes while one looks on; in a milder frost ice grows far too slowly to see. Below 0.006 bar there is no liquid water: boiling, it freezes. In a room the room's air counts.</summary>

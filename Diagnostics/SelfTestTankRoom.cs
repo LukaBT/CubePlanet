@@ -6,7 +6,7 @@ public static partial class SelfTest
     /// Tanks as sealed spaces (VESSELS.md section 19, step 1): a box of tank walls 3 x 3 inside, a bulkhead across it, liquid hydrogen below
     /// and liquid oxygen above behind two Tank Ports, a rocket engine under it piped to both. Filled, the tanks are their rooms' volumes of
     /// liquid and the vessel's mass (its centre of mass up in the tanks); burnt in empty space, Tsiolkovsky with the mixture the engine
-    /// takes; a wall broken, the oxygen vents to space.
+    /// takes; a wall broken, the oxygen runs out into space.
     /// </summary>
     static void TankRoomTest()
     {
@@ -43,12 +43,12 @@ public static partial class SelfTest
             double dv = v.Vel.Len, want = ed * VesselPart.G0 * Math.Log(m0 / m1), mix = DEFS[eng].Vessel.Engine.Mix;
             Check(Math.Abs(dv - want) / want < .01 && Math.Abs(usedO / usedH - mix) < .01 * mix && Math.Abs(m0 - m1 - usedH - usedO) < 1,
                   $"burnt in empty space: {dv:0} m/s for Tsiolkovsky's {want:0} (m {Mass.Text(m0)} -> {Mass.Text(m1)}), {Mass.Text(usedO)} of oxygen to {Mass.Text(usedH)} of hydrogen ({usedO / usedH:0.00}: the engine's mixture {mix}); {t:0} s until the {(TankPortBehavior.Kg(rH) < 1 ? "hydrogen" : "oxygen")} ran out");
-            // a hole in the oxygen tank's wall: it vents to space
+            // a hole in the oxygen tank's wall: it runs out into space
             v.Engines.Clear(); v.Throttle = 0; beh.UiSet(v.Entity(2, 10, 0), "fill", 1); double before = TankPortBehavior.Kg(rO = TankPortBehavior.Tank(BlockPos.InVessel(v.Id, 2, 10, 0)));
             v.Set(0, 12, 0, 0); for (int k = 0; k < 20; k++) GasRooms.Work(1000);
-            var rO2 = TankPortBehavior.Tank(BlockPos.InVessel(v.Id, 2, 10, 0)); for (int k = 0; k < 100; k++) beh.OnTick(v.Entity(2, 10, 0), .1);
+            var rO2 = TankPortBehavior.Tank(BlockPos.InVessel(v.Id, 2, 10, 0)); for (int k = 0; k < 30; k++) GasRooms.Tick(.1);
             double after = TankPortBehavior.Kg(rO2);
-            Check(rO2 != null && rO2.Leaking && after < before * .7 && after > 0, $"a hole in the oxygen tank's top: it leaks and vents to space ({Mass.Text(before)} -> {Mass.Text(after)} in 10 s)");
+            Check(rO2 != null && rO2.Leaking && after < before * .7 && after > 0, $"a hole in the oxygen tank's top: it runs out into space (pushed by its own vapour) ({Mass.Text(before)} -> {Mass.Text(after)} in 3 s: at 13 m/s through a square metre, 8 of its 27 m3 a second at first)");
 
             // ---- methane (step 2): the same tanker with methane below and a Methane Engine: 54 m3 is 22.8 t (a sixth of hydrogen's volume
             // for its mass), burnt at its mix of 3.6

@@ -91,7 +91,7 @@ public static class BlockActions
         var harvest = BEH[id]?.Harvest(p, id, state);
         var drops = harvest != null ? harvest.Where(s => s != null && !s.IsEmpty).ToList() : ItemsUtil.PlainDrops(id);
         foreach (var (q, _) in parts) if (BlockStates.entities.TryGetValue(q.Key, out var be)) drops.AddRange(be.AllItems().Select(s => s.Clone())); // chest / machine contents
-        BEH[id]?.OnBreak(p, id, state);
+        BEH[id]?.OnBreak(p, id, state); foreach (var (q, _) in parts) Pouring.TankBroken(q);
         foreach (var (q, _) in parts) if (q.Id == id) { BlockStates.entities.Remove(q.Key); q.Set(0); }
         foreach (var (q, _) in parts) NotifyNeighbors(q);
         Entities.DropAt(p, drops); // item entities popping out of the broken block (they join into stacks and are picked up by walking over them)

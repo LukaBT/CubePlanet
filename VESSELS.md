@@ -3145,3 +3145,23 @@ Measured on the demo rocket (two boosters, 100 km orbit): 0.1 to 4 m from the mi
 **Light inside a hull** (CabinLightTest: every face that looks into a Starship's bay). The hull's skin is made of the ring's cells; its inner side looked for the light among those, found no room and shone in the daylight outside. It
 takes the light of the room it closes now, also behind a deck's edge, and its sections are made again when that room fills. A closed room without a lamp is dim, not black; a Command Pod gives light (level 12); new Starships have
 four Ceiling Lights on each deck.
+
+## 84. Tanks in thick air, and propellant that runs out (2026-12-25)
+
+**Why rockets leaked on Venus** (ThickAirTest). A tank that was filled had nothing over its liquid: a vacuum. The air outside pressed on its walls with all of its pressure, and hull plates hold 1.5 bar: wherever the air is thicker than
+that (Venus, 92 bar; big planets) a wall was pushed in within a second, and the tank leaked. Crew cabins, filled with air at 1 bar, went the same way.
+
+- A Tank Port is its tank's relief valve, both ways (`GasRooms.Relief`): air comes in when the pressure in the tank is under the outside's, gas goes out when it is over what the walls hold. So tanks hold in any air, while engines
+  empty them, and on the way up and down.
+- Air closed into a room was counted as if it had 20 C. Venus's, at 464 C, turned liquid by that and 92 bar became 60. It is counted as warm as it came in now (`GasRoom.AsWarm`).
+- `SetAir` (the cabins of ready-made vessels): where 1 bar would not hold the walls up, as much more as they need, the oxygen in it no more than at home, the rest nitrogen.
+- A ship going up through thick air lets its rooms' air out by their valves as the outside gets thinner. Going down into it, a cabin with thin walls is still pushed in, unless its valve is open (VENTED).
+
+**Broken open** (BrokenTankTest). A broken tank used to lose a twentieth of what it held each second, to nowhere. Now what is in it is liquid:
+
+- It runs out through each hole under its surface by Torricelli's law (`GasRooms.RunOut`: v^2 = 2 (g h + p / rho), 0.6 of a square metre a hole), and no further down than the hole. A vacuum outside lets its own vapour push it, so in
+  space it comes out too. On a round hull a hole's height is counted up the hull (`HoleOut`).
+- What is out falls in lumps of whole units (`Pouring`), is slowed by the air, and where one lands it is a liquid block: it runs downhill and lies in pools. Without ground under it, it flies off.
+- It boils, in the opened tank, in the air and on the ground, where the place is too warm for it at the pressure there (`Frost.Boils`), with white mist: gone in minutes on Earth, on Venus and on the Moon. On Titan methane stays.
+- A tank block broken by hand lets out what was in it. A crash that lights nothing leaves the tank its liquid, and it runs out. Two tanks run together: the bigger pool stays, the other runs out.
+- The vessel gets lighter as it runs out; a tank left open is saved as it is. The liquid is drawn in an opened tank and in its holes, up to the round skin, and whoever gets into it swims.

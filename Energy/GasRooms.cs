@@ -51,6 +51,12 @@ public sealed class GasRoom : GasStore
     public double Water; public int Liquid;
     /// <summary>VENTED: the valve open to the outside (the outside's gas at its pressure; liquid fills to the brim).</summary>
     public bool Vent;
+    /// <summary>A tank of rocket propellant (its valve is a Tank Port): the port is its relief valve too, both ways (<see cref="GasRooms.Relief"/>).</summary>
+    public bool Propellant;
+    /// <summary>Its gas and what its walls held when it was last looked at: did what is outside change, or what is in it?</summary>
+    internal double LookedMol = double.NaN, LookedRating; internal double WeighIn;
+    /// <summary>Liquid on its way out through its holes that is not a whole unit yet.</summary>
+    internal double Running;
     /// <summary>REGULATED (a habitat): the valve holds the total pressure and the oxygen's partial pressure (bar) from the gas tanks on its
     /// pipes (see <see cref="Regulator"/>).</summary>
     public bool Regulate; public double RegBar = Regulator.Bar, RegO2 = Regulator.O2;
@@ -129,7 +135,7 @@ public sealed class GasRoom : GasStore
     public int LiquidRoom()
     {
         if (Leaking || Cells == null) return 0;
-        double gasMin = Vent || Mol <= 1e-12 ? 0 : Mol * CubePlanet.Gas.R * T / (Math.Max(MaxBar, 1e-6) * 1e5);
+        double gasMin = Vent || Propellant || Mol <= 1e-12 ? 0 : Mol * CubePlanet.Gas.R * T / (Math.Max(MaxBar, 1e-6) * 1e5);
         return Math.Max(0, (int)Math.Floor((Free - gasMin) / Unit - Water + 1e-9));
     }
     public int TakeLiquid(int n)
@@ -148,11 +154,29 @@ public sealed class GasRoom : GasStore
     /// <summary>Vented: its gas is the outside's at the outside's pressure.</summary>
     public void Breathe()
     {
-        var air = Atmosphere.Outside(Valve);
-        if (air.IsVacuum || air.Gas <= 0) Set(0, 0); else Set(air.Gas, MolAt(air.Bar), air.Comp);
+        TakeAir(Atmosphere.Outside(Valve));
     }
-    /// <summary>Fills its gas space with air at this pressure (tests, demos).</summary>
-    public void SetAir(double bar) => Set(CubePlanet.Gas.Air, MolAt(bar));
+    /// <summary>What the gas law counts air from outside at (K): air hotter than a room stays as hot as it came in. (Venus's, 464 C, was taken for 20 C: most of
+    /// it turned liquid at once, 92 bar became 60, and the walls of a room just closed there were pushed in.)</summary>
+    internal static double AsWarm(in Atmosphere.Air air) => Math.Max(293, air.T);
+    /// <summary>Its gas space full of the outside's air, at the outside's pressure.</summary>
+    internal void TakeAir(in Atmosphere.Air air)
+    {
+        if (air.IsVacuum || air.Gas <= 0) { Set(0, 0); return; } var n = new Contents { T = AsWarm(air) }; Write(n); Set(air.Gas, MolAt(air.Bar), air.Comp);
+    }
+    /// <summary>Lets the outside's air in up to bar, what is in there warmed by it.</summary>
+    internal void LetIn(in Atmosphere.Air air, double bar)
+    {
+        var comp = air.Comp ?? CubePlanet.Gas.CompOf(air.Gas); if (comp == null) return; var n = C; double have = n.GasMol, t = AsWarm(air), v = Volume, more = bar * 1e5 * v / CubePlanet.Gas.R - have * n.T; if (more <= 0) return;
+        more /= t; n.T = Math.Max(n.T, (have * n.T + more * t) / (have + more)); n.Add(comp, more); n.Equilibrate(v); Write(n);
+    }
+    /// <summary>Fills its gas space with air at this pressure (tests, demos). Where the air outside would push its walls in it is as much more as they need, and the oxygen in it no more
+    /// than there would have been, as divers breathe: the rest is nitrogen.</summary>
+    public void SetAir(double bar)
+    {
+        double least = HasWeak && Outside - bar > WeakIn ? Outside - .9 * WeakIn : 0; Write(new Contents()); if (least <= bar) { Set(CubePlanet.Gas.Air, MolAt(bar)); return; }
+        double o2 = CubePlanet.Gas.AirComp[Substance.O2] * bar / least; Set(CubePlanet.Gas.Mixed, MolAt(least), new[] { 0, o2, 1 - o2, 0, 0 });
+    }
 
     public string Describe()
     {
@@ -351,7 +375,7 @@ public static class GasRooms
         if (!was) { Spill(r); Ver++; LeakNote(r); }
     }
     /// <summary>A room starts to leak: said on the screen (it was only the HUD's second line, easily missed).</summary>
-    static void LeakNote(GasRoom r) => UI.Note($"Air is leaking out of a room ({r.Free:#,0} m3): {r.Holes} m2 of holes{(r.Free > 1e5 ? $", half gone in about {Math.Log(2) * r.Volume / (.6 * Math.Max(1, r.Holes) * 343 * .5787) / 60:0} min" : "")}", 4);
+    static void LeakNote(GasRoom r) => UI.Note(r.Holds > 0 && r.Valve.V != 0 ? $"{DEFS[r.Holds].Name} is running out of a tank: {r.Holes} m2 of holes, {Mass.Text(TankPortBehavior.Kg(r))} in it" : $"Air is leaking out of a room ({r.Free:#,0} m3): {r.Holes} m2 of holes{(r.Free > 1e5 ? $", half gone in about {Math.Log(2) * r.Volume / (.6 * Math.Max(1, r.Holes) * 343 * .5787) / 60:0} min" : "")}", 4);
     /// <summary>The cells a Grow reached join the room, with their walls.</summary>
     static void Merge(GasRoom r, Fill g)
     {
@@ -614,10 +638,24 @@ public static class GasRooms
         return found;
     }
 
+    /// <summary>The liquid of a room's pool at a world point (0: none there): who gets into a tank swims in it.</summary>
+    public static int PoolAt(V3 w)
+    {
+        foreach (var r in All.Values)
+        {
+            if (r.Water < 1 || r.Cells is not { } c) continue; BlockPos p; double y;
+            if (r.Valve.V != 0) { if (r.Valve.Vessel is not { } v || !Riding.Near(v, w, 0)) continue; V3 l = v.ToLocal(w); v.CellAtLocal(l, out int x, out int cy, out int z); p = v.At(x, cy, z); y = v.InRing(x) ? cy + .5 : l.Y; }
+            else { if (!BlockPos.TryAt(w.X, w.Y, w.Z, out p) || p.InCore) continue; y = p.Y + BlockAccess.PFY; }
+            if (y < r.SurfaceY && c.List.Contains(p)) return r.Holds;
+        }
+        return 0;
+    }
+
     /// <summary>A room takes the shape a flood fill found: its layers (for the pool's surface), the liquid in it (it becomes its pool), its
     /// weakest wall.</summary>
     static void Apply(GasRoom r, Fill fl)
     {
+        if (r.Valve.Loaded && IsValve(r.Valve.Id)) r.Propellant = BEH[r.Valve.Id] is TankPortBehavior;
         r.Cells = fl; r.Free = fl.Free + Cabins(fl); r.Box = fl.Box; r.Leaking = false; r.Holes = 0; r.HoleCells = null;
         if (r.Valve.V == 0 && !r.TempKnown) r.Temp = OutsideT(r.Valve); r.TempKnown = true; // (closed on a planet: as warm as the air it closed round)
         var lay = new SortedDictionary<int, double>(fl.Layers); // counted as it filled: a station's hall of millions of cells is not gone through again
@@ -672,15 +710,16 @@ public static class GasRooms
         }
         r.WeakRating = Math.Max(0, best); r.Weak = at; r.HasWeak = true; r.WeakIn = plain;
     }
-    /// <summary>Opened: the pool pours out into its cells, lowest first (what does not fit: water goes to the planet's reservoir).</summary>
+    /// <summary>Opened: on the planet the pool pours out into its cells, lowest first, and runs from there as any liquid does (what does not fit: water goes to the planet's reservoir).
+    /// Aboard a vessel it stays the pool it is, and runs out through the holes (<see cref="RunOut"/>).</summary>
     static void Spill(GasRoom r)
     {
         if (r.Water < 1e-9 || r.Cells == null) return;
-        if (r.Valve.Loaded && BEH[r.Valve.Id] is TankPortBehavior) return; // a propellant tank vents through its holes over time (its port), not all at once
+        if (r.Valve.V != 0) return;
         int liq = r.Holds; double left = r.Water;
         foreach (var c in r.Cells.List.OrderBy(c => c.Y))
         {
-            if (left < 1 || c.V != 0) break;
+            if (left < 1) break;
             var w = Wcell(c.B, c.F, c.X, c.Y, c.Z); if (!w.ok || !(Wfree(w.id) || w.id == liq)) continue;
             int put = (int)Math.Min(8 - (w.id == liq ? Wl(w) : 0), Math.Floor(left)); if (put <= 0) continue;
             AddLiquid(w, put, liq); left -= put;
@@ -719,7 +758,7 @@ public static class GasRooms
         var r = new GasRoom { Valve = valve, Start = start, Seen = s0 }; Apply(r, fl);
         var air = Atmosphere.Outside(valve);
         if (carried.Remove(valve.Key, out var wc)) { var was = wc.room; r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; r.Temp = was.Temp; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); if (was.Water > 0) { r.Water = was.Water; r.Liquid = was.Liquid; r.PoolChanged(); } } // its gas (and a tank's liquid) came with the valve
-        else if (!air.IsVacuum && air.Gas > 0) r.Set(air.Gas, r.MolAt(air.Bar), air.Comp);
+        else if (!air.IsVacuum && air.Gas > 0) r.TakeAir(air);
         if (joined.Remove(valve.Key, out var jn)) { r.SetFilter(jn.Filter); r.Vent = jn.Vent; r.Regulate = jn.Regulate; r.RegBar = jn.RegBar; r.RegO2 = jn.RegO2; Claim(r, fl); } // parted from the room it was joined to
         else Claim(r, fl);
         failed.Remove(valve.Key); jobs.RemoveAll(j => j.Room == null && j.Valve.Key == valve.Key); All[r.Key] = r; Reindex(); return r;
@@ -881,12 +920,18 @@ public static class GasRooms
             if (carried.TryGetValue(old.Key, out var w) && (w.of == null || w.of == e)) { carried.Remove(old.Key); carried[e.Pos.Key] = (e.Pos, w.room, e); } return;
         }
         All.Remove(old.Key);
+        if (r.Leaking && r.Water > 0) Pouring.Dump(r.Holds, r.Water, e.Pos.Center); // (an open tank has no room to be found again: what is still in it runs out where it is)
         if (!r.Leaking && (r.Mol > 0 || r.Water > 0)) carried[e.Pos.Key] = (e.Pos, r, e); // (a tank's liquid too: a stage split off with its tanks full and no gas in them lost it all)
         Reindex();
     }
     static void Mix(GasRoom r, GasRoom with)
     {
         if (with.Water > 0 && r.AcceptsLiquid(with.Holds)) { r.Water += with.Water; r.Liquid = with.Liquid; r.PoolChanged(); } // (the same liquid pools together)
+        else if (with.Water > 0)
+        {   // two liquids run together (the wall between a fuel tank and an oxygen tank broken): there is one pool, the bigger one's; the other runs out where it was
+            var (lost, units, at) = with.Water > r.Water ? (r.Holds, r.Water, r.Valve) : (with.Holds, with.Water, with.Valve); if (with.Water > r.Water) { r.Water = with.Water; r.Liquid = with.Liquid; r.PoolChanged(); }
+            Pouring.Dump(lost, units, at.Center); UI.Note($"{DEFS[lost].Name} and {DEFS[r.Holds].Name.ToLowerInvariant()} run together: {Mass.Text(units * GasRoom.Unit * LiquidDensity[lost])} of {DEFS[lost].Name.ToLowerInvariant()} runs out", 5);
+        }
         var cc = r.C; var w = with.C;
         for (int i = 0; i < cc.G.Length; i++) { cc.G[i] += w.G[i]; cc.L[i] += w.L[i]; }
         cc.Equilibrate(r.Volume); r.Write(cc); r.Vapour += with.Vapour;
@@ -984,14 +1029,54 @@ public static class GasRooms
     /// flows). Air coming in is the outside's.</summary>
     static void Leak(GasRoom r, double dt)
     {
-        var outAir = Atmosphere.Outside(r.Valve); double n = r.Mol, neq = outAir.IsVacuum ? 0 : r.MolAt(outAir.Bar);
+        var outAir = Atmosphere.Outside(r.Valve); if (r.Water > 0 && r.Valve.V != 0) RunOut(r, outAir, dt); double n = r.Mol, neq = outAir.IsVacuum ? 0 : r.MolAt(outAir.Bar);
         var cc = r.C; double[] comp = n > neq ? cc.GasComp() : outAir.Comp ?? CubePlanet.Gas.CompOf(outAir.Gas);
         double m = comp != null && comp.Sum() > 0 ? Substance.MolarMass(comp) : .029, snd = Math.Sqrt(1.4 * CubePlanet.Gas.R * r.T / m);
         double k = .6 * r.Holes * snd * .5787 / r.Volume, n2 = neq + (n - neq) * Math.Exp(-k * dt);
-        if (n2 < n) { cc.Take(r.Volume, n - n2); if (cc.Mol <= 1e-9) cc.Clear(); }
-        else if (n2 > n && comp != null) { cc.Add(comp, n2 - n); cc.Equilibrate(r.Volume); }
-        r.Write(cc);
+        if (n2 < n) { cc.Take(r.Volume, n - n2); if (cc.Mol <= 1e-9) cc.Clear(); r.Write(cc); }
+        else if (n2 > n && comp != null) r.LetIn(outAir, r.Bar + (outAir.Bar - r.Bar) * (1 - Math.Exp(-k * dt)));
+        if (r.Water > 0 && r.Valve.V != 0) return; // (open, and liquid still in it)
         if (Math.Abs(r.Bar - outAir.Bar) < .002 + .001 * outAir.Bar) Remove(r); // the same as outside: no room any more
+    }
+
+    /// <summary>What drives a liquid that boils out of a hole at the least (bar): it is kept at its boiling point under one atmosphere, so in a vacuum its own vapour pushes it out.</summary>
+    static double Push(int liquid, GasRoom r) => LiquidBoil[liquid] > 0 ? Math.Max(r.Bar, Atmosphere.Atm) : r.Bar;
+    /// <summary>A hole of a vessel's room: its middle in the world, the way out of it, and how high its lower edge is, as the pool's surface is counted (a round hull's wall cells count along the
+    /// ring and up the hull, not by the vessel's own layers).</summary>
+    internal static bool HoleOut(GasRoom r, BlockPos h, out V3 at, out V3 way, out double low)
+    {
+        at = way = default; low = h.Y; if (r.Cells is not { } c || h.Vessel is not { } v) return false; at = h.Center; if (v.InRing(h.X) && v.Ring is { Hull: true }) low = v.Point(h.X + .5, h.Y + .5, h.Z + .5).Y - .5;
+        for (int d = 0; d < 6; d++) if (h.TryStep(d, out var n, out _) && c.List.Contains(n)) way += at - n.Center; way = way.Len > .1 ? M.Nrm(way) : v.Ey * -1; return true;
+    }
+    /// <summary>The pool of an open room aboard a vessel, over dt: through each hole under its surface it runs out as fast as its height and the pressure on it drive it (Torricelli:
+    /// v^2 = 2 (g h + p / rho), .6 of the hole's square metre of it), as liquid that falls and lies where it lands (<see cref="Pouring"/>); weightless, by the pressure alone. What boils
+    /// where it is open to the outside (<see cref="Frost.Boils(int, double, double)"/>) boils off at its surface meanwhile, as fast as it does lying on the ground.</summary>
+    static void RunOut(GasRoom r, in Atmosphere.Air air, double dt)
+    {
+        if (r.Cells is not { } c || r.Valve.Vessel is not { } v) return; int liq = r.Holds; double g = r.G, s = r.SurfaceY, had = r.Water; bool falls = g >= VesselWater.MinG; double push = Math.Max(0, Push(liq, r) - air.Bar) * 1e5 / r.Rho;
+        double Under(double y) { double b = 0; if (r.LayerY != null) for (int i = 0; i < r.LayerY.Length && r.LayerY[i] < y; i++) b += r.LayerA[i] * Math.Min(1, y - r.LayerY[i]); return b / GasRoom.Unit; }
+        if (r.HoleCells is { Count: > 0 } holes)
+            foreach (var h in holes)
+            {
+                if (!HoleOut(r, h, out V3 at, out V3 way, out double low)) continue; double wet = falls ? Math.Clamp(s - low, 0, 1) : Math.Clamp(r.PoolVolume / r.Free, 0, 1); if (wet <= 1e-3) continue;
+                double speed = Math.Max(.6, Math.Sqrt(2 * (push + (falls ? g * (s - low - wet / 2) : 0)))) /* (the last of it, a film over the edge) */, units = Math.Min(.6 * Math.Max(wet, .1) * speed * dt / GasRoom.Unit, Math.Max(0, r.Water - (falls ? Under(low) : 0))); if (units <= 0) continue;
+                r.Water -= units; Pouring.From(h, liq, units, at + way * .5, Vessels.PointVel(v, at) + way * speed);
+            }
+        if (LiquidBoil[liq] > 0 && r.Water > 0 && Frost.Boils(liq, air.Bar, OutsideT(r.Valve)))
+        {
+            double area = Math.Pow(r.Free, 2 / 3.0); if (falls && r.LayerY is { Length: > 0 }) { int i = r.LayerY.Length - 1; while (i > 0 && r.LayerY[i] > s - 1e-6) i--; area = r.LayerA[i]; }
+            r.Water -= Math.Min(r.Water, LiquidBoil[liq] * area * dt); if (r.HoleCells is { Count: > 0 } hs) Pouring.Mist(hs[^1].Center, Vessels.PointVel(v, hs[^1].Center), dt * 6);
+        }
+        if (r.Water < 1e-6) { r.Water = 0; r.Liquid = 0; r.WeighIn = 0; } if (r.Water != had) r.PoolChanged();
+        r.WeighIn -= dt; if (r.WeighIn <= 0 && v.Asleep) { r.WeighIn = 1; VesselPhysics.WeighTanks(v); } // (awake it weighs its tanks every step)
+    }
+
+    /// <summary>A propellant tank's port lets the outside's air in when the pressure in the tank is under the outside's, and gas out when it is over what its walls hold: thin walls round a
+    /// tank that is emptied by engines, and carried up out of the air and down again, need no more than that. (Filled, a tank had nothing over its liquid: a vacuum, that the air outside
+    /// pushed its walls in on wherever it was thicker than they hold, 1.5 bar for plates: on Venus every rocket's tanks burst the second they stood there.)</summary>
+    internal static void Relief(GasRoom r)
+    {
+        var air = Atmosphere.Outside(r.Valve); double bar = r.Bar; if (!air.IsVacuum && air.Gas > 0 && bar < air.Bar) r.LetIn(air, air.Bar); else if (bar > (air.IsVacuum ? 0 : air.Bar) + r.WeakRating) r.Settle();
     }
 
     /// <summary>Walls hold their rating with a margin (<see cref="Margin"/>): a little more pressure than they are rated for is let out by
@@ -1001,7 +1086,9 @@ public static class GasRooms
     static void Blowout(GasRoom r)
     {
         if (!r.HasWeak || r.Leaking || r.Cells == null) return;
-        double d = r.Bar - r.Outside;
+        if (r.Propellant) Relief(r); double d = r.Bar - r.Outside, looked = r.LookedMol, held = r.LookedRating; r.LookedMol = r.Mol; r.LookedRating = r.WeakRating;
+        // (a ship going up through thick air: nothing more in it, its walls as strong as they were, the outside's pressure falling: its valve keeps up)
+        if (r.Valve.V != 0 && d > r.WeakRating && r.Mol <= looked * (1 + 1e-6) && r.WeakRating >= held - 1e-9) { r.Settle(); r.LookedMol = r.Mol; return; }
         if (d <= r.WeakRating * Margin + 1e-9 && -d <= r.WeakIn * Margin + 1e-9)
         {
             if (d > r.WeakRating + 1e-9) r.Settle(); // the relief valve: down to what the walls are rated for

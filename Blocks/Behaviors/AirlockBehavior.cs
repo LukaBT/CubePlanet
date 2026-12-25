@@ -162,11 +162,11 @@ public sealed class AirlockBehavior : BlockBehavior
                 if (Math.Abs(r - po) < HatchBehavior.MaxDiff * .4)
                 {
                     if ((int)e.Num("status") == 3) UI.Note("The airlock had no compressor to pump its air into tanks: the air was vented", 4);
-                    if (po <= 0 || air.Gas <= 0) ch.Room.Set(0, 0); else ch.Room.Set(air.Gas, ch.Room.MolAt(po), air.Comp);
+                    if (po <= 0 || air.Gas <= 0) ch.Room.Set(0, 0); else ch.Room.TakeAir(air);
                     Go(e, 4); return;
                 }
                 if (r > po) ch.Room.Take((ch.Room.Mol - ch.Room.MolAt(po)) * frac);
-                else if (air.Gas > 0) ch.Room.Put(air.Gas, (ch.Room.MolAt(po) - ch.Room.Mol) * frac, double.MaxValue, air.Comp);
+                else if (air.Gas > 0) ch.Room.LetIn(air, r + (po - r) * frac);
                 return;
             }
             case 4: foreach (var h in ch.Outer) HatchBehavior.OpenNow(h); Go(e, 0); return;
