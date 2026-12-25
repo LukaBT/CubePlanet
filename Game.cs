@@ -14,10 +14,12 @@ public class Game : GameWindow
     void MenuScript()
     {
         if (UI.FcPress != null || Gpu.ShotPath != null || Renderer.NowMs < menuWait || menuDo.Count == 0) return; string t = menuDo.Dequeue(); var kv = t.Split('=', 2); string a = kv.Length > 1 ? kv[1] : ""; Console.WriteLine($"MENU {Renderer.NowMs / 1000:0.0}s {t} (started {World.Started}, loading {Loading.On}: {Loading.Text})");
-        switch (kv.Length > 1 || t is "quit" or "leave" ? kv[0] : "") { case "type": foreach (char c in a) UI.MenuChar(c); break; case "key": UI.MenuKey(Enum.Parse<Keys>(a)); break; case "wheel": UI.scroll += double.Parse(a, System.Globalization.CultureInfo.InvariantCulture); break; case "wait": menuWait = Renderer.NowMs + 1000 * double.Parse(a, System.Globalization.CultureInfo.InvariantCulture); break; case "pic": Gpu.ShotPath = a; break; case "quit": Close(); break; case "leave": UI.OnLeave?.Invoke(); break; default: UI.FcPress = t; break; }
+        switch (kv.Length > 1 || t is "quit" or "leave" or "options" ? kv[0] : "") { case "type": foreach (char c in a) UI.MenuChar(c); break; case "key": UI.MenuKey(Enum.Parse<Keys>(a)); break; case "wheel": UI.scroll += double.Parse(a, System.Globalization.CultureInfo.InvariantCulture); break; case "wait": menuWait = Renderer.NowMs + 1000 * double.Parse(a, System.Globalization.CultureInfo.InvariantCulture); break; case "pic": Gpu.ShotPath = a; break; case "quit": Close(); break; case "leave": UI.OnLeave?.Invoke(); break; case "options": UI.OpenOptions(); break; default: UI.FcPress = t; break; }
     }
+    /// <summary>Waits till a frame has taken so long (ms): asleep for most of it, the last two awake (Windows wakes one up to a millisecond or two late).</summary>
+    static void Cap(double from, double ms) { double left = from + ms - Renderer.NowMs; if (left > 2.5) Thread.Sleep((int)(left - 2)); while (Renderer.NowMs < from + ms) Thread.SpinWait(60); }
     /// <summary>The window comes up with its first picture on it, and the small one that was there till then goes.</summary>
-    bool shownOnce; void ShowWindow() { shownOnce = true; if (!Program.Played) return; IsVisible = true; Focus(); Splash.End(); }
+    bool shownOnce; void ShowWindow() { shownOnce = true; if (!Program.Played) return; IsVisible = true; if (Settings.SET.full > .5) WindowState = WindowState.Fullscreen; Focus(); Splash.End(); }
     double lastT, editT, lastSpace, lastW, lastRender; bool blockClick; int hudFrame; string hudCache = "";
     bool wDown, autoLow, vkFallback; int startFrames;
 
@@ -63,7 +65,7 @@ public class Game : GameWindow
         if (autoLow) UI.Note("Integrated graphics detected: LOW preset at 75% resolution (change it in Esc > GRAPHICS)", 8);
         Title = $"Cube Planet ({(Dx.On ? "DirectX 11" : "Vulkan")}, {Gpu.DeviceName})";
         if (vkFallback) UI.Note("This PC has no Vulkan: running on DirectX 11", 6);
-        UI.OnFullscreen = () => WindowState = WindowState == WindowState.Fullscreen ? WindowState.Normal : WindowState.Fullscreen;
+        UI.OnFullscreen = () => { WindowState = WindowState == WindowState.Fullscreen ? WindowState.Normal : WindowState.Fullscreen; Settings.SET.full = WindowState == WindowState.Fullscreen ? 1 : 0; };
         PlayerInventory.Init(); UI.Pick(2);
         Renderer.VW = FramebufferSize.X; Renderer.VH = FramebufferSize.Y;
         ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
@@ -197,7 +199,7 @@ public class Game : GameWindow
         if (w != null)
         {
             string folder; System.Text.Json.Nodes.JsonNode j; try { folder = WorldSave.Enter(w.Folder); j = WorldSave.ReadInfo(folder); } catch (Exception e) { WorldSave.Home = null; UI.MenuSay($"{w.Name} cannot be read: {e.Message}"); return; } // (on the body the player was last)
-            title = w.Name; Turning.On = WorldSave.TurnsOf(j); Universe.Rules = WorldSave.StarsOf(j); Sky.Ahead = 0; double radius = (double)j["radius"]; int seed = (int)j["seed"]; shown = WorldSave.PlanetOf(j) ?? PlanetDef.Earth(radius, seed);
+            WorldSave.Opened = DateTime.Now; title = w.Name; Turning.On = WorldSave.TurnsOf(j); Universe.Rules = WorldSave.StarsOf(j); Sky.Ahead = 0; double radius = (double)j["radius"]; int seed = (int)j["seed"]; shown = WorldSave.PlanetOf(j) ?? PlanetDef.Earth(radius, seed);
             l.AddRange(World.Making(radius, seed, WorldSave.TerrainOf(j), WorldSave.PlanetOf(j))); long lt0 = 0;
             l.Add(new("READING WHAT YOU BUILT", 2, false, () => { lt0 = System.Diagnostics.Stopwatch.GetTimestamp(); ReadyCode.Start(); WorldSave.LoadInto(folder); }));
             l.Add(new("AIR, WATER AND LIGHT ABOARD YOUR SHIPS", 1, false, () => { GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; }));
@@ -220,7 +222,7 @@ public class Game : GameWindow
                 l.Add(new("WRITING THE NEW WORLD DOWN", .2, false, () => { WorldSave.Current = WorldSave.Home = folder; WorldSave.HomeBody = World.Planet.Name; WorldSave.CurrentName = name; try { WorldSave.Save(); } catch (Exception ex) { UI.Note("Cannot save to " + folder + ": " + ex.Message, 10); WorldSave.Current = null; } }));
                 after = () => { if (WorldSave.Current != null) UI.Note("New world: " + name, 3); UI.nameStr = ""; };
             }
-            title = name.Length > 0 ? name : shown.Name;
+            WorldSave.Opened = DateTime.Now; title = name.Length > 0 ? name : shown.Name;
         }
         // while playing, the garbage collector avoids blocking full collections (concurrent GC is on in the project; those pauses were the
         // occasional 50-100 ms freezes when flying fast)
@@ -286,17 +288,19 @@ public class Game : GameWindow
             else if (e.Key == Keys.Escape || e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.searchFocus = false;
             return;
         }
-        if (UI.MapKey(e.Key)) return;
-        if (UI.startScreen) { if (e.Key == Keys.F11) UI.OnFullscreen?.Invoke(); else UI.MenuKey(e.Key); return; }
-        if (e.Key == Keys.F11) { UI.OnFullscreen?.Invoke(); return; }
-        if (e.Key == Keys.F10 && !e.IsRepeat) { Settings.SET.vsync = Settings.SET.vsync > .5 ? 0 : 1; UI.Note(Settings.SET.vsync > .5 ? "VSync ON" : "VSync OFF (uncapped FPS)", 2); return; }
+        if (UI.OptKey(e.Key)) return; // (a key asked for, or the options in front of the game)
+        var key = Keybinds.Map(e.Key, Pilot.Seated && !UI.startScreen); // (what it is set to: from here on every action has its usual key)
+        if (UI.MapKey(e.Key is Keys.Escape or Keys.Enter or Keys.Backspace || UI.MapEditing ? e.Key : key)) return;
+        if (UI.startScreen) { if (key == Keys.F11 && !UI.MenuTyping) UI.OnFullscreen?.Invoke(); else UI.MenuKey(e.Key); return; }
+        if (key == Keys.F11) { UI.OnFullscreen?.Invoke(); return; }
+        if (key == Keys.F10 && !e.IsRepeat) { Settings.SET.vsync = Settings.SET.vsync > .5 ? 0 : 1; UI.Note(Settings.SET.vsync > .5 ? "VSync ON" : "VSync OFF (uncapped FPS)", 2); return; }
         if (e.IsRepeat) return;
-        if (Pilot.Seated && e.Key is Keys.LeftAlt or Keys.RightAlt && Pilot.Seated) { UI.Pointer = !UI.Pointer; return; } // the mouse pointer, for the buttons beside the ball
-        if (Pilot.Seated && e.Key == Keys.M) { UI.ToggleMap(); return; }
-        if (Pilot.Seated && e.Key == Keys.Tab && !UI.settingsOpen && !UI.invOpen) { UI.ToggleFlightComputer(); return; } // the flight computer (Esc: settings)
-        if (Pilot.Seated && Pilot.Key(e.Key)) return; // flying a vessel: Space stages, Z / X throttle, T SAS, C camera, F leave
+        if (Pilot.Seated && key is Keys.LeftAlt or Keys.RightAlt && Pilot.Seated) { UI.Pointer = !UI.Pointer; return; } // the mouse pointer, for the buttons beside the ball
+        if (Pilot.Seated && key == Keys.M) { UI.ToggleMap(); return; }
+        if (Pilot.Seated && key == Keys.Tab && !UI.settingsOpen && !UI.invOpen) { UI.ToggleFlightComputer(); return; } // the flight computer (Esc: settings)
+        if (Pilot.Seated && Pilot.Key(key)) return; // flying a vessel: Space stages, Z / X throttle, T SAS, C camera, F leave
         double t = Renderer.NowMs;
-        switch (e.Key)
+        switch (key)
         {
             case Keys.F: if (PlayerPhysics.P.on) PlayerPhysics.ToggleFly(); else Camera.C.lvl = !Camera.C.lvl; break;
             case Keys.V: PlayerPhysics.SetMode(!PlayerPhysics.P.on); break;
@@ -319,7 +323,7 @@ public class Game : GameWindow
     }
     protected override void OnKeyUp(KeyboardKeyEventArgs e)
     {
-        base.OnKeyUp(e); if (e.Key == Keys.W) { PlayerPhysics.sprint = false; wDown = false; }
+        base.OnKeyUp(e); if (Keybinds.Map(e.Key, Pilot.Seated) == Keys.W) { PlayerPhysics.sprint = false; wDown = false; }
     }
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
@@ -772,11 +776,12 @@ public class Game : GameWindow
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);
         if (Program.Bench > 0) { yaw = 0; pit = 0; }
         double fw = 0, sd = 0, up = 0; bool jump = false, sneak = false, ctrl = false;
+        bool Key(Keys k) => Keybinds.Down(kb.IsKeyDown, k, Pilot.Seated); // (whatever key it is on)
         if (!menu)
         {
-            fw = (kb.IsKeyDown(Keys.W) ? 1 : 0) - (kb.IsKeyDown(Keys.S) ? 1 : 0); sd = (kb.IsKeyDown(Keys.D) ? 1 : 0) - (kb.IsKeyDown(Keys.A) ? 1 : 0);
-            jump = kb.IsKeyDown(Keys.Space); sneak = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift); ctrl = kb.IsKeyDown(Keys.LeftControl) || kb.IsKeyDown(Keys.RightControl);
-            up = (jump ? 1 : 0) - (kb.IsKeyDown(Keys.LeftShift) ? 1 : 0);
+            fw = (Key(Keys.W) ? 1 : 0) - (Key(Keys.S) ? 1 : 0); sd = (Key(Keys.D) ? 1 : 0) - (Key(Keys.A) ? 1 : 0);
+            jump = Key(Keys.Space); sneak = Key(Keys.LeftShift) || Key(Keys.RightShift); ctrl = Key(Keys.LeftControl) || Key(Keys.RightControl);
+            up = (jump ? 1 : 0) - (Key(Keys.LeftShift) ? 1 : 0);
         }
         if (PlayScript.Active) PlayScript.Input(ref fw, ref sd, ref jump, ref sneak, ref ctrl); // (benches: CP_PLAY's held keys)
         {
@@ -826,6 +831,6 @@ public class Game : GameWindow
         if (UI.clicked && !UI.startScreen && UI.settingsOpen && !UI.PanelHit) { UI.settingsOpen = false; blockClick = true; }
         UI.clicked = false; UI.rclicked = false;
         UpdateCursor(); Renderer.Prof(7, ref profT);
-        Gpu.EndFrame(); Renderer.Prof(8, ref profT); frameEndT = profT; Array.Copy(Renderer.Phase, prevPhase, prevPhase.Length);
+        Gpu.EndFrame(); if (Settings.SET.fpscap > 0 && Program.Bench <= 0) Cap(now, 1000 / Settings.SET.fpscap); Renderer.Prof(8, ref profT); frameEndT = profT; Array.Copy(Renderer.Phase, prevPhase, prevPhase.Length);
     }
 }

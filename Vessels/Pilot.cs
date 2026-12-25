@@ -67,7 +67,7 @@ public static class Pilot
     {
         Steering = false; if (!Seated) return;
         if (menu && !PlayScript.Active) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
-        bool Down(Keys k) => PlayScript.Active ? PlayScript.Down(k) : kb.IsKeyDown(k); double K(Keys a, Keys b) => (Down(a) ? 1 : 0) - (Down(b) ? 1 : 0); // (benches: the keys CP_PLAY holds)
+        bool Down(Keys k) => PlayScript.Active ? PlayScript.Down(k) : Keybinds.Down(kb.IsKeyDown, k, true); double K(Keys a, Keys b) => (Down(a) ? 1 : 0) - (Down(b) ? 1 : 0); // (benches: the keys CP_PLAY holds)
         if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
         if (EngineGroups.Auto(V)) return; // so have the others (off: G; Tab, Orbit; P; Tab, Docking)
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
@@ -104,10 +104,10 @@ public static class Pilot
                 if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V || DockAutopilot.V == V || MoonPilot.V == V || AirlessPilot.V == V || CapsuleReturn.V == V) UI.Note($"The {(DockAutopilot.V == V ? "docking autopilot has the controls (off: Tab, Docking)" : LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
                 else UI.Note(VesselSplit.Stage(V), 3);
                 return true;
-            case Keys.Z: if (V.Sas && !V.HoldSpin && Rotors.Lifts(V)) { Rotors.Engage(V, 20); UI.Note("Up 20 m, then it holds that height (Shift / Ctrl: up, down)", 3); return true; } V.Throttle = 1; return true;
+            case Keys.Z: if (V.Sas && !V.HoldSpin && Rotors.Lifts(V)) { Rotors.Engage(V, 20); UI.Note("Up 20 m, then it holds that height", 3); return true; } V.Throttle = 1; return true;
             case Keys.R:
                 if (VesselPhysics.Get(V).Hooks.Count == 0) return false;
-                V.HookDown = !V.HookDown; UI.Note(V.HookDown ? "Tail hook down: it catches an arresting wire it passes over (R: up)" : "Tail hook up", 3); return true;
+                V.HookDown = !V.HookDown; UI.Note(V.HookDown ? $"Tail hook down: it catches an arresting wire it passes over ({Keybinds.Name("hook")}: up)" : "Tail hook up", 3); return true;
             case Keys.O: if (VesselPhysics.Get(V).Chutes.Count == 0) return false; UI.Note(Parachutes.Press(V), 4); return true;
             case Keys.X: V.Throttle = 0; V.RotorHold = false; return true;
             case Keys.T: UI.Note(CycleSas(V), 3); return true;
@@ -115,7 +115,7 @@ public static class Pilot
             case Keys.F: Leave(); return true;
             case Keys.Y:
                 if (VesselDocking.Assist == V) { VesselDocking.StopAssist(); UI.Note("Docking autopilot off", 2); }
-                else UI.Note(VesselDocking.StartAssist(V) ? "Docking autopilot on: flying to the nearest free docking port (Y: off)" : "No free docking port within 500 m", 3);
+                else UI.Note(VesselDocking.StartAssist(V) ? $"Docking autopilot on: flying to the nearest free docking port ({Keybinds.Name("dock")}: off)" : "No free docking port within 500 m", 3);
                 return true;
             case Keys.U: { int n = VesselDocking.Undock(V); UI.Note(n > 0 ? $"Undocked ({n})" : VesselDocking.UndockRefused ?? "Not docked", 2); return true; }
             case Keys.G:

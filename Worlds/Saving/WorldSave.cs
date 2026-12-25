@@ -65,11 +65,20 @@ public static class WorldSave
         }
         if (active != null) { i.Body = active.Split('/', '\\')[^1]; if (Place.Parse(i.Body.Replace('-', ':')) is { } p) i.At = p; } return i;
     }
-    /// <summary>The planet or moon a saved world's player is on, and how many vessels there are there.</summary>
-    public static PlanetDef Look(Info w, out int ships)
+    /// <summary>When the world being played was opened (kept in it: the list says so).</summary>
+    public static DateTime Opened = DateTime.Now;
+    /// <summary>The planet or moon a saved world's player is on, how many vessels there are there, where they were ("aboard Starship") and when it was last opened (null: from before that was kept).</summary>
+    public static PlanetDef Look(Info w, out int ships, out string place, out DateTime? opened)
     {
+        place = ""; opened = null; var names = new Dictionary<int, string>(); int pilot = -1;
         string folder = w.Folder; var j = ReadInfo(folder); if ((string)j["active"] is { } a && File.Exists(Path.Combine(folder, a, "world.json"))) j = ReadInfo(folder = Path.Combine(folder, a)); ships = 0;
-        string v = Path.Combine(folder, "vessels", "vessels.json"); if (File.Exists(v)) try { using var d = JsonDocument.Parse(File.ReadAllBytes(v)); ships = d.RootElement.GetProperty("vessels").GetArrayLength(); } catch { }
+        string v = Path.Combine(folder, "vessels", "vessels.json"); if (File.Exists(v)) try { using var d = JsonDocument.Parse(File.ReadAllBytes(v)); var l = d.RootElement.GetProperty("vessels"); ships = l.GetArrayLength(); foreach (var o in l.EnumerateArray()) names[o.GetProperty("id").GetInt32()] = o.GetProperty("name").GetString(); if (d.RootElement.TryGetProperty("pilot", out var pi) && pi.ValueKind == JsonValueKind.Object) pilot = pi.GetProperty("vessel").GetInt32(); } catch { }
+        if (DateTime.TryParse((string)j["opened"], System.Globalization.CultureInfo.InvariantCulture, out var op)) opened = op;
+        if (j["player"] is JsonObject pl && pl["pos"] is JsonArray q)
+        {
+            var at = new V3((double)q[0], (double)q[1], (double)q[2]); double high = at.Len - (double)j["radius"], la = OrbitPlan.Lat(at) * 180 / Math.PI, lo = OrbitPlan.Lon(at) * 180 / Math.PI; string of = null; int ride = pl["ride"] is JsonObject r ? (int)r["vessel"] : -1;
+            if (names.TryGetValue(pilot, out of)) place = "flying " + of; else if (names.TryGetValue(ride, out of)) place = "aboard " + of; else if (!(bool)pl["on"]) place = "free camera"; else if (high > 20000) place = FormattableString.Invariant($"{high / 1000:0} km up"); else place = FormattableString.Invariant($"at {Math.Abs(la):0.0} {(la < 0 ? "S" : "N")} {Math.Abs(lo):0.0} {(lo < 0 ? "W" : "E")}");
+        }
         return PlanetOf(j);
     }
     /// <summary>Another name for a saved world (its folder keeps its own); it stays where it is in the list.</summary>
@@ -104,7 +113,7 @@ public static class WorldSave
             if (pending.IsFaulted) UI.Note("Saving failed: " + pending.Exception?.GetBaseException().Message, 6); else UI.Note("World saved", 1.5);
             pending = null;
         }
-        autosaveT += dt; if (autosaveT < 60 || pending != null) return; autosaveT = 0;
+        autosaveT += dt; if (autosaveT < 60 * Math.Clamp(Settings.SET.save, 1, 30) || pending != null) return; autosaveT = 0;
         try { var snap = Snapshot(Current, CurrentName); pending = Task.Run(() => Write(snap)); } catch (Exception e) { UI.Note("Saving failed: " + e.Message, 6); }
     }
     /// <summary>Waits for a running autosave (before saving again, loading or quitting).</summary>
@@ -247,7 +256,7 @@ public static class WorldSave
         var items = new JsonObject(); foreach (var i in GameAssets.ItemReg.All) items[i.FullName] = i.Id;
         return new JsonObject
         {
-            ["name"] = name, ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["energy"] = EnergyRules.Real ? EnergyRules.Mult : null, ["heat"] = Reentry.Mult > 0 ? Reentry.Mult : null, ["turns"] = Turning.On ? true : null, ["stars"] = Universe.Rules > 1 ? Universe.Rules : null, ["sky_ahead"] = Turning.On ? Sky.Ahead : null, ["saved"] = DateTime.Now.ToString("s"),
+            ["name"] = name, ["opened"] = Opened.ToString("s"), ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["energy"] = EnergyRules.Real ? EnergyRules.Mult : null, ["heat"] = Reentry.Mult > 0 ? Reentry.Mult : null, ["turns"] = Turning.On ? true : null, ["stars"] = Universe.Rules > 1 ? Universe.Rules : null, ["sky_ahead"] = Turning.On ? Sky.Ahead : null, ["saved"] = DateTime.Now.ToString("s"),
             ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u) },
             ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space || P.ride != null, ["vel"] = V(Riding.WorldVel()), ["selected"] = PlayerInventory.Selected,
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of

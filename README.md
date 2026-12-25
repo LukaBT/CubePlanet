@@ -7,12 +7,17 @@ and radial-gravity player physics.
 
 ## Run
 Started, a small window says what is being loaded (`UI/Splash.cs`: Windows' own drawing, there after 0.3 s); the game's window comes up with its start screen on it. That has one question a page (`UI/Menu.cs`), behind it the
-planet it is about (its picture from `SkyMaps`, turning): CONTINUE (the last world), LOAD A WORLD (all of them by when they were played; the wheel, the arrows or typing a part of its name find one; another name; DELETE asks, moves
-it to `%APPDATA%/CubePlanet/deleted_worlds` and can be undone), NEW WORLD (its name; Earth, the Moon, Mars, a planet with life or any planet of another star, or one picked on the map, and what it is like there; electricity; the heat
-of coming down; the universe's number and the place typed: under NUMBERS), SETTINGS, CONTROLS, QUIT. Esc goes back a page and never closes the game; Enter does what the page is for; F11 full screen.
+planet it is about (its picture from `SkyMaps`, turning): CONTINUE (the last world), SINGLEPLAYER, MULTIPLAYER (nothing yet), OPTIONS, QUIT. SINGLEPLAYER lists all worlds by when they were played, each with where one was last
+(its planet, and the ship one was in or the place) and when it was last opened; the wheel, the arrows or typing a part of its name find one; another name; DELETE asks, moves it to `%APPDATA%/CubePlanet/deleted_worlds` and can be
+undone; + NEW WORLD (its name; Earth, the Moon, Mars, a planet with life or any planet of another star, or one picked on the map, and what it is like there; electricity; the heat of coming down; the universe's number and the place
+typed: under NUMBERS). Esc goes back a page and never closes the game; Enter does what the page is for; F11 full screen.
+
+OPTIONS (`UI/Options.cs`; in a world Esc, OPTIONS AND KEYS): video (quality, full screen, frames a second, how far one sees, shadows, clouds ...), mouse and camera, keys, the game (how often it saves, animals, falling, farms). Every
+key can be changed (`Physics/Keybinds.cs`): on foot, in a ship, always; one that is taken is swapped, so none ever does two things at once. The code goes on by the usual keys: what is pressed is translated where the window hands it
+on (`Keybinds.Map`, `Keybinds.Down`). Not changeable: the mouse, Esc, the numbers. All in `settings.json`.
 
 Opening, making and leaving a world goes in steps on a thread of its own behind a loading screen (`UI/Loading.cs`), then the land round the player is built, the world standing still, till it is there (15 s at most). A world that
-cannot be read is left as it is, and the start screen says so. Esc > Leave world saves it and goes back there (`--benchleave` with `--bench` tests leaving and loading worlds). `CP_MENU="LOAD A WORLD;type=moon;wait=1;pic=FILE;quit"`
+cannot be read is left as it is, and the start screen says so. Esc > Leave world saves it and goes back there (`--benchleave` with `--bench` tests leaving and loading worlds). `CP_MENU="SINGLEPLAYER;type=moon;wait=1;pic=FILE;quit"`
 presses its buttons for a test; MenuTest.
 A new world defaults to radius 300,000: Earth gravity, the air up to 66 km, 1.55 km/s orbits (benches and tools without `--radius` still use 1200). Worlds are saved every minute, from the settings panel (SAVE NOW) and when the
 game closes.

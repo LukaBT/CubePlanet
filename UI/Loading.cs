@@ -21,10 +21,10 @@ public static class Loading
     /// <summary>No longer than this for the land (s): what is missing then comes while one plays.</summary>
     const double MostLand = 15;
     /// <summary>What is known to the player while they wait, one each time.</summary>
-    static readonly string[] tips = {
-        "M OPENS THE MAP: WHERE TO, AND THE AUTOPILOT FLIES YOU THERE", "IN A SEAT, C GOES FROM THE OUTSIDE VIEW TO THE PILOT'S EYES", "TAB IN A SEAT SHOWS YOUR SHIP: ITS STAGES, ENGINES, CABIN AND POWER",
-        "THE VESSELS TAB (E) HAS READY-MADE SHIPS, CARS, BOATS AND STATIONS", "DOUBLE TAP SPACE TO FLY", "BOOSTERS WITH LANDING LEGS AND A REACTION WHEEL FLY HOME BY THEMSELVES", "THE KEYS . AND , MAKE TIME GO FASTER AND SLOWER",
-        "O OPENS A CAPSULE'S PARACHUTES", "A HEAT SHIELD BELONGS UNDER THE CAPSULE: IT COMES DOWN THAT WAY ROUND", "MIDDLE MOUSE BUTTON PICKS THE BLOCK YOU LOOK AT", "THE WORLD SAVES ITSELF EVERY MINUTE", "F3 SHOWS THE TECHNICAL NUMBERS" };
+    static string[] tips => new[] {
+        $"{Keybinds.Name("map")} OPENS THE MAP: WHERE TO, AND THE AUTOPILOT FLIES YOU THERE", $"IN A SEAT, {Keybinds.Name("view")} GOES FROM THE OUTSIDE VIEW TO THE PILOT'S EYES", $"{Keybinds.Name("screens")} IN A SEAT SHOWS YOUR SHIP: ITS STAGES, ENGINES, CABIN AND POWER",
+        $"THE VESSELS TAB ({Keybinds.Name("blocks")}) HAS READY-MADE SHIPS, CARS, BOATS AND STATIONS", $"DOUBLE TAP {Keybinds.Name("jump")} TO FLY", "BOOSTERS WITH LANDING LEGS AND A REACTION WHEEL FLY HOME BY THEMSELVES", $"THE KEYS {Keybinds.Name("faster")} AND {Keybinds.Name("slower")} MAKE TIME GO FASTER AND SLOWER",
+        $"{Keybinds.Name("chutes")} OPENS A CAPSULE'S PARACHUTES", "A HEAT SHIELD BELONGS UNDER THE CAPSULE: IT COMES DOWN THAT WAY ROUND", "MIDDLE MOUSE BUTTON PICKS THE BLOCK YOU LOOK AT", "OPTIONS, KEYS: PUT EVERYTHING ON THE KEY YOU LIKE", $"{Keybinds.Name("numbers")} SHOWS THE TECHNICAL NUMBERS" };
     public static string Tip = ""; static int tipNo = Environment.TickCount & 1023;
 
     /// <summary>Does the steps, a frame between them; end: when they are done (null) or one failed (why). land: wait for the land round the player after them.</summary>

@@ -46,24 +46,18 @@ public static partial class UI
     static void Head(string t) { double y = sy0; sy0 += RowH; Text(t, panelX + 8, y + 2 * S, S, 1, .85f, .4f); }
 
     public static Action OnFullscreen;
-    public static bool PanelHit => settingsOpen && mx >= panelX;
+    public static bool PanelHit => settingsOpen && (optOpen || mx >= panelX);
     static void DrawSettings()
-    {
-        int size = S; if (startScreen) { MenuScale(); S = Math.Max(S, mF * 3 / 4 + 1); Rect(0, 0, W, H, 0, 0, 0, .55f); if (clicked && mx < W - Math.Min(W - 16, 300 * S + 40) - 8) { settingsOpen = false; clicked = false; S = size; return; } } // (there is room there; a click beside it closes it)
-        try { SettingsRows(); } finally { S = size; }
-    }
-    static void SettingsRows()
     {
         var SET = Settings.SET; panelW = Math.Min(W - 16, 300 * S + 40); panelX = W - panelW - 8; double top = 8, ph = H - 16;
         Rect(panelX, top, panelW, ph, 0, 0, 0, .8f);
         scrollY = M.Clamp(scrollY - scroll * 24, 0, Math.Max(0, contentH - ph)); scroll = 0; sy0 = top + 6 - scrollY; wid = 0; double startY = sy0;
-        Head("SETTINGS"); if (startScreen && Btn("", "DONE")) { settingsOpen = false; return; }
+        Head("SETTINGS  (ESC: CLOSE)"); if (Btn("Video, mouse, keys, game", "OPTIONS AND KEYS")) { OpenOptions(); return; }
         Check("VSync ON/OFF  (F10)", ref SET.vsync);
         Slider("Render distance", ref SET.rd, 2, 12, 1); Slider("LOD detail", ref SET.lod, .3, 3, .1); Check("Distant terrain (LOD)", ref SET.lodOn); Check("Fine distant terrain (a little slower)", ref SET.lodnear);
         Check("Outside view turns with the ship", ref SET.camship);
         Slider("Field of view", ref SET.fov, 50, 110, 1); Slider("Mouse sensitivity", ref SET.sens, .2, 3, .1); Slider("Fly speed", ref SET.fly, 5, 300, 5);
         Slider("Clouds", ref SET.clouds, 0, 3, 1, v => new[] { "off", "low", "high", "ultra" }[(int)v]); Slider("Fog", ref SET.fog, 0, 2, .1);
-        if (!startScreen) { // (what belongs to a world)
         double hour = Sky.LocalHour(); if (Slider("Time of day", ref hour, 0, 23.99, .25, v => $"{(int)v:00}:{(int)((v % 1) * 60):00}")) Sky.SetHour(hour);
         if (Turning.On) Head($"A DAY ON {World.Planet.Name.ToUpperInvariant()}: {Turning.DayText(World.Planet)}"); // (its own turning: time warp makes it pass faster)
         if (!Orrery.AtStar)
@@ -83,7 +77,6 @@ public static partial class UI
           if (Slider("Wind from", ref from, 0, 355, 5, v => $"{v:0} deg ({Kinetics.WindFrom})")) Kinetics.SetWind(spd, from); }
         Head("PLANET AIR (SAVED WITH THE WORLD)");
         if (Btn("Atmosphere", Atmosphere.Planet.Name.ToUpperInvariant())) { Atmosphere.Index = (Atmosphere.Index + 1) % Atmosphere.Presets.Length; Note($"Atmosphere: {Atmosphere.Planet.Name}", 2); }
-        }
         Head("GRAPHICS");
         Slider("Render resolution", ref SET.rscale, .3, 1, .05, v => $"{v * 100:0}% {(int)Math.Round(W * v)}x{(int)Math.Round(H * v)}");
         { int pr = SET.Preset(); if (Btn("Preset (click to change)", pr < 0 ? "CUSTOM" : Settings.PresetNames[pr])) SET.ApplyPreset(pr < 0 ? 2 : (pr + 1) % Settings.PresetNames.Length); }
@@ -103,7 +96,6 @@ public static partial class UI
         if (Btn("Display", "FULLSCREEN")) OnFullscreen?.Invoke();
         if (World.Started && OnLeave != null && Btn(WorldSave.Current != null ? "Leave world (saves it)" : "Leave world (not saved)", "TO MAIN MENU")) { OnLeave(); return; }
         if (WorldSave.Current != null && Btn("World: " + WorldSave.CurrentName, "SAVE NOW")) { try { WorldSave.Save(); Note("World saved", 2); } catch (Exception ex) { Note("Saving failed: " + ex.Message, 6); } }
-        if (startScreen) { contentH = sy0 - startY + 12; return; }
         if (Btn("Mode", PlayerPhysics.P.on ? "PLAYER" : "FREE CAMERA")) PlayerPhysics.SetMode(!PlayerPhysics.P.on);
         string[] help = { "WASD MOVE, SPACE JUMP (DOUBLE TAP = FLY)", "CTRL / DOUBLE TAP W SPRINT, SHIFT SNEAK/DOWN", "WHEEL OR 1-9,0 HOTBAR, LMB BREAK, RMB PLACE (BUCKET: SCOOP / POUR)", "MMB PICK BLOCK, V PLAYER/FREE CAM, F FLY", "O ORBIT VIEW, E BLOCK PALETTE, F10 VSYNC, F11 FULLSCREEN", "ESC OR TAB = THIS MENU. CLICK WORLD TO RESUME." };
         foreach (var l in help) { Text(l, panelX + 8, sy0, S * .75, .6f, .7f, .8f); sy0 += 9 * S; }

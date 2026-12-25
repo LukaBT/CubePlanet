@@ -99,6 +99,6 @@ public static class Camera
 
     public static void Drag(double dx, double dy, double s)
     {
-        Turn(dx * .0025 * s * SENS, -dy * .0025 * s * SENS);
+        Turn(dx * .0025 * s * SENS, (Settings.SET.inverty > .5 ? dy : -dy) * .0025 * s * SENS);
     }
 }

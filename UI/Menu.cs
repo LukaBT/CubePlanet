@@ -8,7 +8,7 @@ namespace CubePlanet;
 /// </summary>
 public static partial class UI
 {
-    public enum Page { Home, Worlds, New, Keys }
+    public enum Page { Home, Worlds, New, Multi, Options }
     public static Page MenuPage; static string mnSay = ""; static long mnSayTill;
     /// <summary>What went wrong, or was done, over the bottom of the page.</summary>
     public static void MenuSay(string t, double secs = 9) { mnSay = t; mnSayTill = Environment.TickCount64 + (long)(secs * 1000); }
@@ -81,21 +81,26 @@ public static partial class UI
     static void DrawStart()
     {
         if (worlds == null) RefreshWorlds(); MenuScale(); mnAsking = false;
-        switch (MenuPage) { case Page.Home: DrawHome(); break; case Page.Worlds: DrawWorlds(); break; case Page.New: DrawNew(); break; default: DrawKeys(); break; }
-        if (mnConfirm != null) DrawConfirm(); if (Environment.TickCount64 < mnSayTill && mnSay.Length > 0) { var ls = Wrap(mnSay, (int)(660 * mk / (GW * mF))); double h = ls.Count * 22 + 18, w = ls.Max(l => MWide(l)) + 36 + (mnGone != null ? 110 : 0), y = 24, mid = Math.Max(640, 1256 - w / 2); MRect(mid - w / 2, y, w, h, .05f, .09f, .15f, .97f); MRect(mid - w / 2, y, w, 2, mnGold.R, mnGold.G, mnGold.B, .8f); for (int i = 0; i < ls.Count; i++) MText(ls[i], mid - w / 2 + 18, y + 12 + i * 22, cWhite); if (mnGone != null && MSmall("UNDO", mid + w / 2 - 104, y + (h - 28) / 2, 90, 28, mnGold)) BringBack(); }
-        if (Environment.TickCount64 >= mnSayTill) mnGone = null; if (settingsOpen) DrawSettings(); clicked = false; scroll = 0;
+        switch (MenuPage) { case Page.Home: DrawHome(); break; case Page.Worlds: DrawWorlds(); break; case Page.New: DrawNew(); break; case Page.Multi: DrawMulti(); break; default: DrawOptions(); break; }
+        if (mnConfirm != null) DrawConfirm(); DrawSay(); clicked = false; scroll = 0;
+    }
+    /// <summary>What there is to say, over the page.</summary>
+    static void DrawSay()
+    {
+        if (Environment.TickCount64 < mnSayTill && mnSay.Length > 0) { var ls = Wrap(mnSay, (int)(660 * mk / (GW * mF))); double h = ls.Count * 22 + 18, w = ls.Max(l => MWide(l)) + 36 + (mnGone != null ? 110 : 0), y = 24, mid = Math.Max(640, 1256 - w / 2); MRect(mid - w / 2, y, w, h, .05f, .09f, .15f, .97f); MRect(mid - w / 2, y, w, 2, mnGold.R, mnGold.G, mnGold.B, .8f); for (int i = 0; i < ls.Count; i++) MText(ls[i], mid - w / 2 + 18, y + 12 + i * 22, cWhite); if (mnGone != null && MSmall("UNDO", mid + w / 2 - 104, y + (h - 28) / 2, 90, 28, mnGold)) BringBack(); }
+        if (Environment.TickCount64 >= mnSayTill) mnGone = null;
     }
     static bool Back(string title) { bool b = MSmall("< BACK", 64, 40, 104, 34, mnBlue); MText(title, 190, 46, cWhite, 1); if (b) { MenuBack(); return true; } return false; }
-    static void MenuBack() { if (mnConfirm != null) mnConfirm = null; else if (settingsOpen) settingsOpen = false; else if (mnRename != null) mnRename = null; else { MenuPage = Page.Home; mnFind = ""; } }
+    static void MenuBack() { if (mnConfirm != null) mnConfirm = null; else if (mnRename != null) mnRename = null; else { MenuPage = MenuPage == Page.New && nwBack ? Page.Worlds : Page.Home; mnFind = ""; optAsk = null; } }
 
     static void DrawHome()
     {
         var last = worlds.Count > 0 ? worlds[0] : null; DrawSpace(last != null ? PlanetIn(last) : Earth(), 930, 350, 262); MText("CUBE PLANET", 64, 64, cWhite, 2); MText("BUILD, FLY, AND LAND ON OTHER WORLDS", 66, 130, mnGrey);
         double y = 182, x = 64, w = 480; void Gap(double h) => y += h + 10;
         if (last != null) { if (MBig("CONTINUE", $"{last.Name}, {WhereIn(last)}", x, y, w, 70, true)) { OnStart?.Invoke(last); return; } Gap(70); }
-        if (worlds.Count > 1) { if (MBig("LOAD A WORLD", $"{worlds.Count} worlds", x, y, w, 60)) { OpenWorlds(); return; } Gap(60); } else if (worlds.Count == 1) { if (MBig("MY WORLD", "another name, or delete it", x, y, w, 60)) { OpenWorlds(); return; } Gap(60); }
-        if (MBig("NEW WORLD", "Earth, Mars, or another star", x, y, w, 60, last == null)) { OpenNew(); return; } Gap(60);
-        if (MBig("SETTINGS", null, x, y, w, 44)) settingsOpen = true; Gap(44); if (MBig("CONTROLS", null, x, y, w, 44)) MenuPage = Page.Keys; Gap(44); if (MBig("QUIT", null, x, y, w, 44)) OnQuit?.Invoke();
+        if (MBig("SINGLEPLAYER", worlds.Count == 0 ? "make your first world" : worlds.Count == 1 ? "1 world, or a new one" : $"{worlds.Count} worlds, or a new one", x, y, w, 64, last == null)) { OpenWorlds(); return; } Gap(64);
+        if (MBig("MULTIPLAYER", "not there yet", x, y, w, 64)) { MenuPage = Page.Multi; return; } Gap(64);
+        if (MBig("OPTIONS", "video, mouse, keys, game", x, y, w, 64)) { MenuPage = Page.Options; return; } Gap(64); if (MBig("QUIT", null, x, y, w, 46)) OnQuit?.Invoke();
         if (last != null) { MText(last.Name, 930, 636, cWhite, 0, 0, 560); MText($"{WhereIn(last)}, played {When(last.LastPlayed)}", 930, 660, mnGrey, -1, 0, 560); }
     }
     /// <summary>Closes the game (set by the window).</summary>
@@ -103,16 +108,18 @@ public static partial class UI
 
     // ---- the saved worlds
     static WorldSave.Info mnSel, mnGone; static string mnFind = "", mnGoneAt; const double MRow = 60; static double mnTop, mnDrag = double.NaN; static long mnClickAt; static string mnRename; static WorldSave.Info mnConfirm; static bool mnAsking;
-    static readonly Dictionary<string, (DateTime at, PlanetDef d, int ships)> mnKnown = new();
+    static readonly Dictionary<string, (DateTime at, PlanetDef d, int ships, string place, DateTime? opened)> mnKnown = new();
     static List<WorldSave.Info> Found => mnFind.Trim().Length == 0 ? worlds : worlds.Where(w => w.Name.Contains(mnFind.Trim(), StringComparison.OrdinalIgnoreCase) || WhereIn(w).Contains(mnFind.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
     static void OpenWorlds() { RefreshWorlds(); MenuPage = Page.Worlds; mnFind = ""; mnTop = 0; mnSel = worlds.Count > 0 ? worlds[0] : null; mnRename = null; }
     static PlanetDef earth; static PlanetDef Earth() => earth ??= PlanetDef.Earth(300000, 1337);
     /// <summary>The body its player is on, and how many vessels there are there (read once, when it is looked at).</summary>
-    static (PlanetDef d, int ships) Known(WorldSave.Info w)
+    static (PlanetDef d, int ships, string place, DateTime? opened) Known(WorldSave.Info w)
     {
-        if (mnKnown.TryGetValue(w.Folder, out var k) && k.at == w.LastPlayed) return (k.d, k.ships); PlanetDef d = null; int ships = 0;
-        try { d = WorldSave.Look(w, out ships); } catch { } mnKnown[w.Folder] = (w.LastPlayed, d ?? PlanetDef.Earth(Math.Max(200, w.Radius), w.Seed), ships); return (mnKnown[w.Folder].d, ships);
+        if (mnKnown.TryGetValue(w.Folder, out var k) && k.at == w.LastPlayed) return (k.d, k.ships, k.place, k.opened); PlanetDef d = null; int ships = 0; string place = ""; DateTime? opened = null;
+        try { d = WorldSave.Look(w, out ships, out place, out opened); } catch { } place = place.Length > 0 ? $"{WhereIn(w)}, {place}" : WhereIn(w); var got = (w.LastPlayed, d ?? PlanetDef.Earth(Math.Max(200, w.Radius), w.Seed), ships, place, opened); mnKnown[w.Folder] = got; mnRead++; return (got.Item2, ships, place, opened);
     }
+    /// <summary>Where its player is, for the list: looked up in the world's file for one world a frame, till then only the planet.</summary>
+    static string Place(WorldSave.Info w) => mnKnown.TryGetValue(w.Folder, out var k) && k.at == w.LastPlayed ? k.place : mnRead == 0 ? Known(w).place : WhereIn(w); static int mnRead;
     static PlanetDef PlanetIn(WorldSave.Info w) => Known(w).d;
     static string WhereIn(WorldSave.Info w) => w.Body == null ? w.Radius < 100000 ? $"a small planet, {w.Radius:0} m" : "Earth" : w.At is { } a && a.Star != Universe.Sun ? $"{(a.Moon > 0 ? "a moon" : "a planet")} of star {a.Star}" : w.Body is "Moon" or "Sun" ? "the " + w.Body : w.Body;
     static string When(DateTime t)
@@ -121,14 +128,14 @@ public static partial class UI
     }
     static void DrawWorlds()
     {
-        var l = Found; if (mnSel == null || !l.Contains(mnSel)) mnSel = l.Count > 0 ? l[0] : null; DrawSpace(mnSel != null ? PlanetIn(mnSel) : Earth(), 985, 236, 150); if (Back("LOAD A WORLD")) return;
-        MField(null, mnFind, "type to look for one", mnRename == null, 64, 96, 620, () => mnRename = null); if (mnFind.Length > 0 && MSmall("X", 640, 98, 40, 28, mnGrey)) mnFind = "";
+        mnRead = 0; var l = Found; if (mnSel == null || !l.Contains(mnSel)) mnSel = l.Count > 0 ? l[0] : null; DrawSpace(mnSel != null ? PlanetIn(mnSel) : Earth(), 985, 236, 150); if (Back("SINGLEPLAYER")) return;
+        MField(null, mnFind, "type to look for one", mnRename == null, 64, 96, 380, () => mnRename = null); if (MSmall("+ NEW WORLD", 456, 94, 224, 38, mnGreen)) { OpenNew(true); return; } if (mnFind.Length > 0 && MSmall("X", 400, 98, 40, 28, mnGrey)) mnFind = "";
         // the list: rolled by the wheel, or by its bar
-        const double top = 144, tall = 540, row = MRow; double most = Math.Max(0, l.Count * row - tall); mnTop = Math.Clamp(mnTop - scroll * row, 0, most); if (l.Count == 0) MText(worlds.Count == 0 ? "NO WORLDS YET" : "NONE IS CALLED THAT", 64 + 310, top + 60, mnGrey, 0, 0);
+        const double top = 144, tall = 540, row = MRow; double most = Math.Max(0, l.Count * row - tall); mnTop = Math.Clamp(mnTop - scroll * row, 0, most); if (l.Count == 0) MText(worlds.Count == 0 ? "NO WORLDS YET: MAKE A NEW ONE" : "NONE IS CALLED THAT", 64 + 310, top + 60, mnGrey, 0, 0);
         for (int i = (int)(mnTop / row); i < l.Count && i * row - mnTop < tall; i++)
         {
             var w = l[i]; double y = top + i * row - mnTop, h = row - 6, y0 = Math.Max(y, top), y1 = Math.Min(y + h, top + tall); if (y1 - y0 < 4) continue; bool sel = w == mnSel, hov = mnConfirm == null && MIn(64, y0, 600, y1 - y0); if (sel) MRect(64, y0, 600, y1 - y0, .13f, .36f, .58f, .9f); else MRect(64, y0, 600, y1 - y0, .1f, .15f, .24f, hov ? .95f : .7f); MRect(64, y0, 4, y1 - y0, mnBlue.R, mnBlue.G, mnBlue.B, sel ? 1 : .4f);
-            if (y >= top - 8 && y + 26 < top + tall) MText(w.Name, 80, y + 9, cWhite, 0, -1, 570); if (y >= top - 26 && y + 46 < top + tall) { MText(WhereIn(w), 80, y + 32, sel ? new Col(.85f, .93f, 1) : mnGrey, -1, -1, 380); MText(When(w.LastPlayed), 652, y + 32, sel ? new Col(.85f, .93f, 1) : mnGrey, -1, 1); }
+            if (y >= top - 8 && y + 26 < top + tall) MText(w.Name, 80, y + 9, cWhite, 0, -1, 570); if (y >= top - 26 && y + 46 < top + tall) { MText(Place(w), 80, y + 32, sel ? new Col(.85f, .93f, 1) : mnGrey, -1, -1, 380); MText(When(w.LastPlayed), 652, y + 32, sel ? new Col(.85f, .93f, 1) : mnGrey, -1, 1); }
             if (hov && clicked) { clicked = false; long now = Environment.TickCount64; if (sel && now - mnClickAt < 450) { OnStart?.Invoke(w); return; } mnClickAt = now; mnSel = w; mnRename = null; }
         }
         if (most > 0)
@@ -137,10 +144,10 @@ public static partial class UI
             double at = (my - moy) / mk; if (hov && clicked) { clicked = false; mnDrag = at >= by && at <= by + bh ? at - by : bh / 2; } if (!double.IsNaN(mnDrag)) { if (!down) mnDrag = double.NaN; else mnTop = Math.Clamp((at - mnDrag - top) / (tall - bh) * most, 0, most); }
         }
         // the one picked
-        if (mnSel is not { } s) return; var (d, ships) = Known(s); if (mnRename != null) MField(null, mnRename, "", true, 725, 420, 520, () => { }); else MText(s.Name, 985, 428, cWhite, 1, 0, 540);
-        MText($"{WhereIn(s)}, played {When(s.LastPlayed)}", 985, 464, mnGrey, 0, 0, 540); MText(ships == 0 ? "NO SHIPS THERE" : ships == 1 ? "1 SHIP THERE" : $"{ships} SHIPS THERE", 985, 490, mnGrey, 0, 0);
+        if (mnSel is not { } s) return; var (d, ships, place, opened) = Known(s); if (mnRename != null) MField(null, mnRename, "", true, 725, 416, 520, () => { }); else MText(s.Name, 985, 428, cWhite, 1, 0, 540);
+        void Fact(string k, string v, double y) { MText(k, 725, y, mnGrey); MText(v, 1245, y, cWhite, 0, 1, 350); } Fact("YOU ARE", place, 462); Fact("LAST OPENED", When(opened ?? s.LastPlayed), 484); Fact("SHIPS THERE", ships == 0 ? "NONE" : ships.ToString(), 506);
         if (mnRename != null) { if (MSmall("KEEP THIS NAME", 725, 530, 255, 44, mnGreen)) Rename(); if (MSmall("CANCEL", 990, 530, 255, 44, mnGrey)) mnRename = null; return; }
-        if (MBig("PLAY", null, 725, 530, 520, 62, true)) { OnStart?.Invoke(s); return; } if (MSmall("OTHER NAME", 725, 604, 255, 40, mnBlue)) mnRename = s.Name; if (MSmall("DELETE", 990, 604, 255, 40, mnRed)) mnConfirm = s;
+        if (MBig("PLAY", null, 725, 540, 520, 58, true)) { OnStart?.Invoke(s); return; } if (MSmall("OTHER NAME", 725, 604, 255, 40, mnBlue)) mnRename = s.Name; if (MSmall("DELETE", 990, 604, 255, 40, mnRed)) mnConfirm = s;
     }
     static void Rename()
     {
@@ -156,8 +163,8 @@ public static partial class UI
     static void BringBack() { var w = mnGone; mnGone = null; try { WorldSave.BringBack(w, mnGoneAt); RefreshWorlds(); mnSel = worlds.FirstOrDefault(q => q.Folder == w.Folder); MenuSay($"{w.Name} is back", 5); } catch (Exception e) { MenuSay("It could not be brought back: " + e.Message); } }
 
     // ---- a new world
-    static int nwWhere; static bool nwMore; static string nwFor; static PlanetDef nwDef; static string nwWhy; static List<(string, string, Col?)> nwFacts = new(); static string nwTitle = "";
-    static void OpenNew() { MenuPage = Page.New; field = 0; if (nwFor == null) Where(0); }
+    static bool nwBack; static int nwWhere; static bool nwMore; static string nwFor; static PlanetDef nwDef; static string nwWhy; static List<(string, string, Col?)> nwFacts = new(); static string nwTitle = "";
+    static void OpenNew(bool fromWorlds = false) { nwBack = fromWorlds; MenuPage = Page.New; field = 0; if (nwFor == null) Where(0); }
     static void Where(int i)
     {
         nwWhere = i; if (i < 5 && int.TryParse(universeStr, out int u) && u <= 1) universeStr = (2 + pick.Next(999997)).ToString();
@@ -185,22 +192,16 @@ public static partial class UI
         { double g = d.Gravity / PlanetBody.G0; F("YOU WEIGH", g is > .97 and < 1.03 ? "AS MUCH AS ON EARTH" : g > 1 ? $"{((g - 1) * 100).ToString("0", IC)} % MORE THAN ON EARTH" : $"{(g * 100).ToString(g < .1 ? "0.0" : "0", IC)} % OF THAT ON EARTH"); } F("A DAY LASTS", Turning.DayText(d).Split(" (")[0]); F("SIZE", $"{(d.GameRadius * 2 / 1000).ToString("N0", IC)} KM ACROSS"); if (!real) { var st = Universe.StarOf(d.At.Universe, d.At.Star); F("ITS STAR", st.What.ToUpperInvariant()); } if (fit) F("", "A GOOD PLACE TO LIVE", mnGreen);
     }
 
-    // ---- the keys
-    static readonly (string head, (string key, string does)[] rows)[] mnKeys = {
-        ("ON FOOT", new[] { ("W A S D", "walk"), ("SPACE", "jump"), ("SPACE TWICE", "fly, and land again"), ("CTRL", "run"), ("SHIFT", "sneak, fly down"), ("V", "a free camera") }),
-        ("BUILDING", new[] { ("LEFT MOUSE", "break a block"), ("RIGHT MOUSE", "place, or use a block"), ("MIDDLE MOUSE", "take the same block"), ("WHEEL, 1 TO 0", "what is in your hand"), ("E", "all blocks and ready ships"), ("R", "turn the block you place"), ("Q", "throw away what you hold") }),
-        ("IN A SHIP", new[] { ("SPACE", "engines on, next stage"), ("SHIFT, CTRL", "more, less throttle"), ("Z, X", "full throttle, engines off"), ("W A S D, Q E", "turn it"), ("T", "hold it steady"), ("P", "land by itself"), ("O", "open the parachutes"), ("C", "look from outside, inside"), ("TAB", "your ship's screens"), ("F", "get up from the seat") }),
-        ("ALWAYS", new[] { ("M", "the map: where to?"), (". AND ,", "time faster, slower"), ("/", "time as usual"), ("ESC", "settings, leave the world"), ("F11", "full screen"), ("F3", "technical numbers") }) };
-    static void DrawKeys()
+    // ---- with others: nothing yet
+    static void DrawMulti()
     {
-        DrawSpace(null, 0, 0, 1); if (Back("CONTROLS")) return; double[] xs = { 64, 64, 660, 660 }, ys = { 110, 330, 110, 430 };
-        for (int k = 0; k < mnKeys.Length; k++) { double y = ys[k]; MText(mnKeys[k].head, xs[k], y, mnGold); y += 28; foreach (var (key, does) in mnKeys[k].rows) { MRect(xs[k], y - 5, 190, 24, .12f, .18f, .28f, .9f); MText(key, xs[k] + 95, y, cWhite, 0, 0, 184); MText(does, xs[k] + 206, y, new Col(.8f, .86f, .93f), 0, -1, 360); y += 28; } }
+        DrawSpace(Earth(), 640, 330, 150); if (Back("MULTIPLAYER")) return; MText("NOT THERE YET", 640, 520, cWhite, 1, 0); MText("HERE YOU WILL PLAY TOGETHER WITH OTHERS ONE DAY", 640, 556, mnGrey, 0, 0); if (MSmall("PLAY ALONE FOR NOW", 480, 600, 320, 44, mnBlue)) OpenWorlds();
     }
 
     // ---------- typing and keys (the window's) ----------
     public static void MenuChar(char c)
     {
-        if (settingsOpen || mnConfirm != null) return; bool word = char.IsLetterOrDigit(c) && c < 128 || c is ' ' or '-' or '_' or '(' or ')'; static string Add(string t, char c, int most) => t.Length < most ? t + c : t;
+        if (mnConfirm != null) return; bool word = char.IsLetterOrDigit(c) && c < 128 || c is ' ' or '-' or '_' or '(' or ')'; static string Add(string t, char c, int most) => t.Length < most ? t + c : t;
         if (MenuPage == Page.Worlds) { if (!word) return; if (mnRename != null) mnRename = Add(mnRename, c, 40); else { mnFind = Add(mnFind, c, 30); mnTop = 0; } return; } if (MenuPage != Page.New) return;
         if (field == 0) { if (word) nameStr = Add(nameStr, c, 40); } else if (field == 3) { if (char.IsLetterOrDigit(c) && c < 128 || c == ':') { planetStr = Add(planetStr, c, 32); nwWhere = -1; } } else if (field == 4) { if (char.IsDigit(c)) universeStr = Add(universeStr, c, 9); } else if (field == 1) { if (char.IsDigit(c)) radiusStr = Add(radiusStr, c, 8); } else if (char.IsDigit(c) || c == '-' && seedStr.Length == 0) seedStr = Add(seedStr, c, 9);
     }
@@ -208,7 +209,7 @@ public static partial class UI
     public static void MenuKey(OpenTK.Windowing.GraphicsLibraryFramework.Keys k)
     {
         static string Cut(string t) => t.Length > 0 ? t[..^1] : t; bool enter = k is OpenTK.Windowing.GraphicsLibraryFramework.Keys.Enter or OpenTK.Windowing.GraphicsLibraryFramework.Keys.KeyPadEnter;
-        if (k == OpenTK.Windowing.GraphicsLibraryFramework.Keys.Escape) { MenuBack(); return; } if (settingsOpen || mnConfirm != null) return;
+        if (k == OpenTK.Windowing.GraphicsLibraryFramework.Keys.Escape) { MenuBack(); return; } if (mnConfirm != null) return;
         switch (MenuPage)
         {
             case Page.Home: if (enter) { if (worlds?.Count > 0) OnStart?.Invoke(worlds[0]); else OpenNew(); } break;

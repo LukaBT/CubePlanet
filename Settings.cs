@@ -22,6 +22,11 @@ public class Settings
     public double fullfx = 0; // 1: clouds, god rays, water reflections and cloud shadows worked out for every pixel every frame (slower, hardly different)
     public double lodnear = 1; // 1: distant land down to cells of some 14 m near the ground (World.MAXL); 0: as before (level 8 at most), some 9 % faster near the ground
     public double camship = 0; // 1: the camera outside a ship turns with it; 0: the planet stays down
+    public Dictionary<string, int> keys = new(); // the keys that were changed (Keybinds): an action's name, the key's number
+    public double full = 0; // 1: starts in full screen
+    public double fpscap = 0; // frames a second at most (0: as many as there are)
+    public double inverty = 0; // 1: the mouse forward looks down
+    public double save = 1; // minutes between two savings
     public double realgrav = 0; // 1: the player falls with real gravity (9.81 m/s^2, 1 block = 1 m) instead of the game's ~3 g
 
     public static readonly string[] PresetNames = { "LOW", "MEDIUM", "HIGH", "ULTRA" };

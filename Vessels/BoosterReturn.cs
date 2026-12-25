@@ -27,7 +27,7 @@ public static class BoosterReturn
     /// <summary>C: the next view.</summary>
     public static void NextView()
     {
-        if (Pilot.Chase && watch == null) { Pilot.Chase = false; return; } var l = Trips.Select(t => t.V).ToList(); int i = watch == null ? 0 : l.IndexOf(watch) + 1; if (watch != null && i == 0) i = l.Count; Pilot.Chase = true; watch = i < l.Count ? l[i] : null; if (watch != null) UI.Note($"{watch.Name}. C: the next one, then your ship", 4);
+        if (Pilot.Chase && watch == null) { Pilot.Chase = false; return; } var l = Trips.Select(t => t.V).ToList(); int i = watch == null ? 0 : l.IndexOf(watch) + 1; if (watch != null && i == 0) i = l.Count; Pilot.Chase = true; watch = i < l.Count ? l[i] : null; if (watch != null) UI.Note($"{watch.Name}. {Keybinds.Name("view")}: the next one, then your ship", 4);
     }
     public static bool Flies(Vessel v) { foreach (var t in Trips) if (t.V == v) return true; return false; }
 
@@ -205,9 +205,9 @@ public static class BoosterReturn
     /// <summary>In one line what they do, the watched one in more words; or, on a rocket flown by hand, how long it may still burn them if they are to fly home.</summary>
     public static string HudLine()
     {
-        if (Trips.Count == 0) return Pilot.Seated && LaunchAutopilot.V != Pilot.V && left is { } s ? s > 0 ? $"\nBOOSTERS CAN FLY HOME IF LET GO WITHIN {FlightData.Time(s)} (SPACE)" : "\nLET THE BOOSTERS GO NOW TO FLY HOME (SPACE)" : null;
-        if (watch != null) foreach (var t in Trips) if (t.V == watch) return $"\n{t.Name.ToUpperInvariant()}: {Doing(t)}, {High(t)}, {t.V.Vel.Len:0} M/S (C: NEXT)";
-        return "\nBOOSTERS FLYING HOME: " + string.Join(", ", Trips.GroupBy(Doing).Select(g => $"{g.Count()} {g.Key} {High(g.First())}")) + (Pilot.Seated ? " (C: WATCH)" : "");
+        if (Trips.Count == 0) return Pilot.Seated && LaunchAutopilot.V != Pilot.V && left is { } s ? s > 0 ? $"\nBOOSTERS CAN FLY HOME IF LET GO WITHIN {FlightData.Time(s)} ({Keybinds.Name("stage")})" : $"\nLET THE BOOSTERS GO NOW TO FLY HOME ({Keybinds.Name("stage")})" : null;
+        if (watch != null) foreach (var t in Trips) if (t.V == watch) return $"\n{t.Name.ToUpperInvariant()}: {Doing(t)}, {High(t)}, {t.V.Vel.Len:0} M/S ({Keybinds.Name("view")}: NEXT)";
+        return "\nBOOSTERS FLYING HOME: " + string.Join(", ", Trips.GroupBy(Doing).Select(g => $"{g.Count()} {g.Key} {High(g.First())}")) + (Pilot.Seated ? $" ({Keybinds.Name("view")}: WATCH)" : "");
     }
     /// <summary>On the player's rocket, flown by hand: for how long it may still burn its boosters before what is left is what they need to fly home (s; null: it has none that burn and could).</summary>
     static double? left; static double leftAt;

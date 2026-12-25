@@ -50,7 +50,7 @@ public static partial class UI
         if (mapOpen) { DrawMap(); DrawToast(dt, H - 34 * fs, gW / 2); return; }
         if (underwater) Rect(0, 0, W, H, !underMethane ? 31 / 255f : 70 / 255f, !underMethane ? 79 / 255f : 38 / 255f, !underMethane ? 168 / 255f : 14 / 255f, !underMethane ? .33f : .6f);
         if (Explosions.Flash > .01) Rect(0, 0, W, H, 1, .93f, .78f, (float)Explosions.Flash);
-        if (fcOpen) { DrawFlightComputer(); DrawToast(dt, H - 16 * S); if (settingsOpen) DrawSettings(); return; } // (nothing shines through its pages)
+        if (fcOpen) { DrawFlightComputer(); DrawToast(dt, H - 16 * S); if (settingsOpen) DrawEsc(); return; } // (nothing shines through its pages)
         DrawNav(); if (!settingsOpen) DrawAir();
         // crosshair
         { double cx = W / 2.0, cy = H / 2.0, L = 8 * S; Rect(cx - L - 1, cy - 1.5, 2 * L + 2, 3, 0, 0, 0, .5f); Rect(cx - 1.5, cy - L - 1, 3, 2 * L + 2, 0, 0, 0, .5f); Rect(cx - L, cy - 1, 2 * L, 2, 1, 1, 1, 1); Rect(cx - 1, cy - L, 2, 2 * L, 1, 1, 1, 1); }
@@ -60,7 +60,7 @@ public static partial class UI
         double flight = DrawFlight(); bool seat = Pilot.Seated && flight > 0 && screen == null; if (!seat) DrawHotbar(); // (in a seat its place is the flight display's)
         DrawToast(dt, flight > 0 ? flight - 6 * S : H - 52 * S);
         DrawScreen();
-        if (settingsOpen) DrawSettings();
+        if (settingsOpen) DrawEsc(); else optOpen = false;
     }
     /// <summary>The note, over what stands at the bottom: in as many lines as it takes.</summary>
     static void DrawToast(double dt, double bottom, double middle = 0)
