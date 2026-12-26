@@ -10,8 +10,8 @@ namespace CubePlanet;
 /// </summary>
 public static class OrbitAutopilot
 {
-    public const int Leaving = 0, Wait = 1, Burning = 2, Done = 3, Failed = 4, Holding = 5;
-    static readonly string[] names = { "LEAVING", "COASTING TO THE BURN", "BURNING", "IN THE ORBIT ASKED FOR", "FAILED", "WAITING FOR THE GROUND TO TURN" };
+    public const int Leaving = 0, Wait = 1, Burning = 2, Done = 3, Failed = 4, Holding = 5, Steady = 6;
+    static readonly string[] names = { "LEAVING", "COASTING TO THE BURN", "BURNING", "IN THE ORBIT ASKED FOR", "FAILED", "WAITING FOR THE GROUND TO TURN", "STOPPING ITS TURN" };
     public static Vessel V; public static int Phase = Done; public static double Clock, PhaseClock; public static string State = ""; public static readonly List<string> Log = new();
     public static OrbitPlan.Goal Goal; public static OrbitPlan.Plan Plan; static double planAt; static int burnsDone, rescues, overs; static double holdTill; static int holds; static double least; static Separation leave;
     /// <summary>Where it lands after (null: it stays in the orbit).</summary>
@@ -116,6 +116,8 @@ public static class OrbitAutopilot
     static void Fail(string why) { Note("FAILED: " + why); if (V != null) Quiet(V); V = null; Plan = null; Phase = Failed; State = "FAILED: " + why; }
     static string Shape(Vessel v) { var e = OrbitPlan.Of(v.ToWorld(v.CoM), v.Vel); return $"{e.PeriAlt / 1000:0.0} X {e.ApoAlt / 1000:0.0} KM, TILT {e.Inc * 180 / Math.PI:0.00} DEG"; }
 
+    /// <summary>Turning slower than this it stands still (rad/s).</summary>
+    const double Still = .003;
     /// <summary>The way on from here: the next burn, or done.</summary>
     static bool Replan()
     {
@@ -137,6 +139,8 @@ public static class OrbitAutopilot
     static void Over(V3 place) { LandingSite.Aim(V, place, Goal); double hold = Goal.Hold; Goal.Hold = 0; if (hold > 0 && holds++ < 3) { holdTill = Clock + hold; Go(Holding); } else Replan(); }
     static void Finish()
     {
+        // (its nose still swings from the end of the burn, that it followed to the last tenth of a metre a second: first still. A stage let go of right after it tumbled on at 17 degrees a second, and nothing could dock with it)
+        if (Phase != Steady && V.AngVel.Len > Still) { Quiet(V); Go(Steady); State = names[Steady]; return; }
         var v = V; Quiet(v); Note($"there: {Shape(v)}; {LaunchAutopilot.DvLeft(v):0} m/s left"); Go(Done); State = (own ? "THE PLANNED BURNS ARE DONE" : names[Done]) + ": " + Shape(v); V = null; Plan = null;
         if (ThenLand is not { } at) return;
         // (the place goes on round with the ground: is it still under this orbit when the ship comes down?)
@@ -156,6 +160,7 @@ public static class OrbitAutopilot
             Quiet(v); State = $"THE GROUND TURNS THE PLACE UNDER ITS ORBIT: {FlightData.Time(Math.Max(0, holdTill - Clock))}"; if (Clock < holdTill) return; holdTill = 0;
             if (ThenLand is { } spot) Over(spot); else Replan(); return;
         }
+        if (Phase == Steady) { Quiet(v); if (v.AngVel.Len < Still || Clock - PhaseClock > 60) Finish(); return; }
         if (SideBoosters.DropSpent(v, out _) is { } off) { Note(off); return; } // (boosters it still has at its sides, dry)
         // its stage empty: the next one
         var lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList();

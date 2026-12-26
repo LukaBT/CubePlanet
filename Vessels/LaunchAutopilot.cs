@@ -345,8 +345,11 @@ public static class LaunchAutopilot
         V3 need = VesselPhysics.Mul(Iw, (want - v.AngVel) * (1 / .3)) * (1 / tq);
         v.Pitch = Math.Clamp(M.Dot(need, v.Ex), -1, 1); v.Roll = Math.Clamp(M.Dot(need, v.Ey), -1, 1); v.Yaw = Math.Clamp(M.Dot(need, v.Ez), -1, 1);
         // a big rocket's reaction wheels turn it slowly: its RCS thrusters help (those whose push is mostly the turn wanted fire), only for a
-        // real turn (not the last few hundredths), so they don't fire for ever holding it
-        v.RcsTurn = !Thrifty && (ang > .03 || v.AngVel.Len > .01) && v.Trans.Len2 == 0 ? new V3(v.Pitch, v.Roll, v.Yaw) : new V3(); // (not while they translate it: the two would fight)
+        // real turn (not the last few hundredths), so they don't fire for ever holding it; and only where the wheels alone would take more than some seconds to turn it, or a second to stop it.
+        // (A light ship's wheels do either at once. Its thrusters fired along all the same, a little every tenth of a second: each puff moved its orbit, that the way it had to point, and that made
+        // them fire again. A Moon lander waiting ten hours to meet its ship burnt 1,000 of its 1,080 m/s so, and came to it with dry tanks.)
+        double wheels = inf.WheelTorque / Math.Max(M.Dot(ax, VesselPhysics.Mul(Iw, ax)), 1);
+        v.RcsTurn = !Thrifty && (ang > Math.Max(.03, 4 * wheels) || v.AngVel.Len > Math.Max(.01, wheels)) && v.Trans.Len2 == 0 ? new V3(v.Pitch, v.Roll, v.Yaw) : new V3(); // (not while they translate it: the two would fight)
         return ang;
     }
     /// <summary>About how long the vessel takes to turn round (s) with its reaction wheels: a slow turner (a big rocket) plans its approach
