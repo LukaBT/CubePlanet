@@ -172,7 +172,8 @@ public static class Pilot
         V3 seat = V.ToWorld(PX + .5, PY + .5, PZ + .5), cam = seat; if (!Chase && Cabin.Of(V.Get(PX, PY, PZ)) != null) cam += V.DirToWorld(PodFrame().y) * Cabin.Eyes;
         var watch = Chase ? BoosterReturn.Watched : null; if (watch != null) { cam = watch.BoundsCentre - C.f * (watch.BoundsRadius * 2.6 + 6); double low = watch.BoundsCentre.Len - watch.BoundsRadius + 1; if (cam.Len < low && watch.Standing) cam = cam * (low / cam.Len); } // (a booster on its way home)
         else if (Chase) { double d = V.BoundsRadius * 2.2 + 4; var (off, far) = Parachutes.View(V); cam = V.BoundsCentre + off - C.f * Math.Max(d, far); }
-        if (Chase && V.Hydro is { InLiquid: true } hy && cam.Len < hy.LevelR + 2) cam = cam * ((hy.LevelR + 2) / cam.Len); // (afloat: the camera stays over the water)
+        if (Chase && PlanetTerrain.Inside(V.BoundsCentre)) { double roof = PlanetTerrain.Roof(V.BoundsCentre) - 1.5; if (cam.Len > roof) cam = cam * (roof / cam.Len); } // (in a sea shut in under the ice: under it)
+        else if (Chase && V.Hydro is { InLiquid: true } hy && cam.Len < hy.LevelR + 2) cam = cam * ((hy.LevelR + 2) / cam.Len); // (afloat: the camera stays over the water)
         C.x = cam.X; C.y = cam.Y; C.z = cam.Z;
         P.gv = V.DirToWorld(PodFrame().y); // the view levels to the pod's up
         if (Chase && (Helm || Settings.SET.camship < .5)) P.gv = Level(M.Nrm((watch ?? V).ToWorld((watch ?? V).CoM)), dt); else upFor = null; // (from outside the planet stays down: the ship turns, the view doesn't. Or, by choice, it turns with the ship)

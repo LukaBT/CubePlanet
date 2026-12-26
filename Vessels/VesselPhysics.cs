@@ -727,7 +727,7 @@ public static class VesselPhysics
             VesselSplit.Break(v, cells); yield break;
         }
         Sect("buoyancy"); F += Fb; T += Tb; double rhoW = wet ? v.Hydro.Rho : 0;
-        Geysers.On(v, inf.CdA, k => v.DirToWorld(Dirs[k]), comW, ref F, ref T); if (rho > 0) Buoyancy.Air(v, comW, g, rho, ref F, ref T); Sect("air lift");
+        Geysers.On(v, inf.CdA, k => v.DirToWorld(Dirs[k]), comW, ref F, ref T); if (rho > 0) Buoyancy.Air(v, comW, g + Turning.Pull(comW, new V3()), rho, ref F, ref T); /* (against the weight felt on ground that turns, as the air there lies: straight from the planet's middle a balloon slid off sideways at a quarter of a metre a second) */ Sect("air lift");
         // ---- drag: each face direction the flow meets, at its centre of pressure (its own velocity there), and the damping of the drag
         //      spread along the vessel: -1/2 rho |v| c Spread w (limited so it never more than halves the spin in one step)
         V3 wl = new(M.Dot(w, v.Ex), M.Dot(w, v.Ey), M.Dot(w, v.Ez)), Td = new();

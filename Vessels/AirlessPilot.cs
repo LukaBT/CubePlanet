@@ -115,7 +115,7 @@ public static class AirlessPilot
         double off = LaunchAutopilot.Aim(v, acc); v.Trans = new V3(); v.Throttle = a <= 0 ? 0 : off < .35 ? Math.Clamp(acc.Len / a, 0, 1) : off < .9 ? Math.Clamp(acc.Len / a, 0, 1) * .4 : 0; if (v.Throttle > 0 && v.Engines.Count == 0) VesselSplit.Light(v);
     }
     /// <summary>Round the planet it flies by the stars; near the ground, by the ground.</summary>
-    public static void Step(double dt) { if (V == null) return; if (Phase is In or Brake or Down or Landed or Rise) Turning.Ground(() => StepNow(dt)); else Turning.Stars(() => StepNow(dt)); }
+    public static void Step(double dt) { if (V == null) return; if (Phase is In or Under or Brake or Down or Landed or Rise) Turning.Ground(() => StepNow(dt)); else Turning.Stars(() => StepNow(dt)); }
     static void StepNow(double dt)
     {
         if (V == null) return; if (!Vessels.All.Contains(V)) { Fail("the vessel is gone"); return; } LaunchAutopilot.Thrifty = Phase is Around or In or CoastUp; var v = V; Clock += dt; V3 r = v.ToWorld(v.CoM), vel = v.Vel, up = M.Nrm(r); V3 seen = Turning.Seen(r, vel), pull = Turning.Pull(r, vel); double g = PlanetBody.Gravity(r.Len) - (seen.Len2 - Math.Pow(M.Dot(seen, up), 2)) / r.Len;

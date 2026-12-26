@@ -4634,7 +4634,7 @@
       "name": "Drill Rig",
       "window": {
         "width": 272,
-        "height": 198,
+        "height": 212,
         "background": ""
       },
       "widgets": [
@@ -4858,6 +4858,34 @@
         },
         {
           "type": "button",
+          "id_name": "do_free",
+          "text": "{block.free_text}",
+          "action": "set:do_free=1",
+          "position": {
+            "x": 160,
+            "y": 85
+          },
+          "size": {
+            "width": 92,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "do_lift",
+          "text": "{block.lift_text}",
+          "action": "set:do_lift=1",
+          "position": {
+            "x": 160,
+            "y": 100
+          },
+          "size": {
+            "width": 92,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
           "id_name": "do_limit",
           "text": "{block.limit_text}",
           "action": "set:do_limit=1",
@@ -4875,7 +4903,7 @@
           "id_name": "player",
           "position": {
             "x": 38,
-            "y": 102
+            "y": 116
           },
           "ui_id": {
             "namespace": "base",

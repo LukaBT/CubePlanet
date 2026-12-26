@@ -383,6 +383,8 @@ public sealed class SprinklerBehavior : BlockBehavior, IEnergyMachine
 public sealed class ElevatorBehavior : BlockBehavior, IEnergyMachine
 {
     public const double Buffer = 50, ChargeRate = 5;
+    /// <summary>What it keeps for its next ride (E): more for a long shaft, there and back.</summary>
+    public static double Holds(BlockEntity e) => Math.Max(Buffer, Elevator.Rails(e) * Math.Pow(Math.Max(1, e.Num("car")), 2) * Elevator.FrictionPerBlock * 2.5 + 20);
     public override void OnPlace(BlockPos p, int id) => Elevator.Add(BlockStates.EntityOrNew(p, id));
     public override void OnBreak(BlockPos p, int id, int state) => Elevator.Forget(p);
     public override IEnumerable<ItemStack> Harvest(BlockPos p, int id, int state)
@@ -398,16 +400,16 @@ public sealed class ElevatorBehavior : BlockBehavior, IEnergyMachine
         if (e.Num("car") <= 0) { UI.Note(Elevator.Rails(e) < 2 ? "Elevator Motor: build a column of Guide Rails under it" : "Elevator Motor: place an Elevator Car against its rails", 2.5); return true; }
         Elevator.Call(e, Elevator.Floors(e)[0]); return true;
     }
-    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { Elevator.Add(e); /* (wanted, not surplus: batteries run a lift too) */ p.Demand = Math.Max(0, Math.Min(ChargeRate * dt, Buffer - e.Num("energy"))); }
-    public void Settle(BlockEntity e, double dt, double made, double got) => e.SetNum("energy", Math.Min(Buffer, e.Num("energy") + got));
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { Elevator.Add(e); /* (wanted, not surplus: batteries run a lift too) */ double hold = Holds(e); p.Demand = Math.Max(0, Math.Min(ChargeRate * hold / Buffer * dt, hold - e.Num("energy"))); }
+    public void Settle(BlockEntity e, double dt, double made, double got) => e.SetNum("energy", Math.Min(Holds(e), e.Num("energy") + got));
     public override string Describe(BlockEntity e)
     {
         int rails = Elevator.Rails(e);
         if (rails < 2) return "NO GUIDE RAILS: BUILD A COLUMN OF GUIDE RAILS STRAIGHT DOWN FROM THE MOTOR";
-        if (e.Num("car") <= 0) return $"{rails} RAILS, NO CAR: PLACE AN ELEVATOR CAR AGAINST THE RAILS  {Units.E(e.Num("energy"))} / {Units.E(Buffer)}";
+        if (e.Num("car") <= 0) return $"{rails} RAILS, NO CAR: PLACE AN ELEVATOR CAR AGAINST THE RAILS  {Units.E(e.Num("energy"))} / {Units.E(Holds(e))}";
         int s = (int)e.Num("car"); var fl = Elevator.Floors(e); int bottom = fl[0];
         string moving = Math.Abs(e.Num("target") - e.Num("fy")) > 1e-6 ? $"GOING TO {e.Num("target") - bottom:0}" : "STOPPED";
-        return $"CAR {s}X{s} AT {e.Num("fy") - bottom:0.0} ({moving})  FLOORS {string.Join(" ", fl.Select(f => f - bottom))}  {Units.E(e.Num("energy"))} / {Units.E(Buffer)}" + (e.Num("blocked") > 0 ? "  SHAFT BLOCKED" : "") + (e.Num("stalled") > 0 ? "  NO ENERGY" : "");
+        return $"CAR {s}X{s} AT {e.Num("fy") - bottom:0.0} ({moving})  FLOORS {string.Join(" ", fl.Select(f => f - bottom))}  {Units.E(e.Num("energy"))} / {Units.E(Holds(e))}" + (e.Num("blocked") > 0 ? "  SHAFT BLOCKED" : "") + (e.Num("stalled") > 0 ? "  NO ENERGY" : "");
     }
 }
 
@@ -450,8 +452,10 @@ public sealed class ElevatorStopBehavior : BlockBehavior
 
 public static class Elevator
 {
-    public const double PlayerKg = 80, MotorEff = .8, Regen = .5, Speed = 3, Thick = .125, FrictionPerBlock = .01; public const int MaxRails = 96;
-    public sealed class Car { public BlockEntity E; public V3 At; public V3 FloorAt; public double FloorFy = double.NaN; }
+    public const double PlayerKg = 80, MotorEff = .8, Regen = .5, Speed = 3, Thick = .125, FrictionPerBlock = .01; public const int MaxRails = 1200;
+    /// <summary>How fast a car goes (m/s): 3 in a house, faster the longer its shaft, as in a mine (360 m: 7, 900 m: 12).</summary>
+    public static double Fast(BlockEntity m) => Speed * Math.Max(1, Math.Sqrt(Rails(m) / 60.0));
+    public sealed class Car { internal int RailsN; internal long RailsVer = -1, RailsAt; public BlockEntity E; public V3 At; public V3 FloorAt; public double FloorFy = double.NaN; }
     /// <summary>Every elevator motor (filled when placed and by the energy tick, so loaded worlds find theirs).</summary>
     public static readonly ConcurrentDictionary<long, Car> Cars = new();
     public static void Add(BlockEntity e)
@@ -471,7 +475,12 @@ public static class Elevator
         return null;
     }
     /// <summary>Guide rails in the column straight down from the motor.</summary>
-    public static int Rails(BlockEntity m) { int n = 0; while (n < MaxRails && m.Pos.TryOffset(0, -(n + 1), 0, out var c) && c.Loaded && IsRail(c.Id)) n++; return n; }
+    /// <remarks>(Counted again when a block somewhere changed, twice a second at most: a shaft of 900 m is far longer than what is loaded, and asked for each tick.)</remarks>
+    public static int Rails(BlockEntity m)
+    {
+        Cars.TryGetValue(m.Pos.Key, out var l); long now = Environment.TickCount64, ver = Volatile.Read(ref BlockAccess.EditVer); if (l != null && l.E == m && (l.RailsVer == ver || l.RailsN > 96 && now - l.RailsAt < 500)) return l.RailsN;
+        int n = 0; while (n < MaxRails && m.Pos.TryOffset(0, -(n + 1), 0, out var c) && IsRail(c.Id)) n++; if (l != null && l.E == m) { l.RailsN = n; l.RailsVer = ver; l.RailsAt = now; } return n;
+    }
     /// <summary>Lowest car floor (relative to the motor's Y): the bottom of the rails.</summary>
     public static int Bottom(BlockEntity m) => -Rails(m);
     static readonly (int x, int y, int z)[] Sides = { (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1) };
@@ -486,13 +495,13 @@ public static class Elevator
     {
         for (int k = 1; k <= MaxRails + 1; k++)
         {
-            if (!rail.TryOffset(0, k, 0, out var c) || !c.Loaded) return null;
+            if (!rail.TryOffset(0, k, 0, out var c)) return null;
             if (IsRail(c.Id)) continue;
             return BEH[c.Id] is ElevatorBehavior ? BlockStates.EntityOrNew(c, c.Id) : null;
         }
         return null;
     }
-    static bool Free(BlockPos c) { if (!c.Loaded) return false; int id = c.Id; return id == 0 || LIQ[id] || SPC[id] != 0; }
+    static bool Free(BlockPos c) { int id = c.Id; return id == 0 || LIQ[id] || SPC[id] != 0; }
     /// <summary>The car's cells at floor height fy (relative to the motor): N deep away from the rails, N wide.</summary>
     static IEnumerable<(int dx, int dz)> Footprint(BlockEntity m)
     {
@@ -636,7 +645,7 @@ public static class Elevator
         foreach (var (key, l) in Cars)
         {
             var e = l.E; if (!Alive(e)) { Forget(e.Pos); continue; }
-            if (!e.Pos.Loaded || e.Num("car") <= 0) continue;
+            if (e.Num("car") <= 0 || !e.Pos.Loaded && (e.Pos.V != 0 || (P.p - e.Pos.Center).Len > MaxRails + 40)) continue; // (its motor out of sight far up a shaft)
             double h = e.Num("fy"), target = e.Num("target"), above = 0;
             // standing in the car (or flying low over its floor: flying players ride too); a vessel's car: aboard that vessel
             var ves = e.Pos.V != 0 ? e.Pos.Vessel : null; if (e.Pos.V != 0 && ves == null) continue;
@@ -646,7 +655,7 @@ public static class Elevator
             bool rider = here && P.on && !P.core && OverMe(PlayerPhysics.HW, out above) && above > -.2 && above < (P.fly ? 1.5 : .25);
             if (rider) on = l;
             if (Math.Abs(target - h) < 1e-9) continue;
-            double dh = Math.Clamp(target - h, -Speed * dt, Speed * dt);
+            double fast = Fast(e), dh = Math.Clamp(target - h, -fast * dt, fast * dt);
             V3 up = ves == null ? M.Nrm(P.p) : ves.DirToWorld(ves.CellDir(e.Pos.X, e.Pos.Y, e.Pos.Z, new V3(0, 1, 0))), upL = ves == null ? default : ves.CellDir(e.Pos.X, e.Pos.Y, e.Pos.Z, new V3(0, 1, 0));
             if (rider)
             {
@@ -661,7 +670,7 @@ public static class Elevator
                 if (e.Num("stalled") == 0 || Kinetics.Time - e.Num("stall_note") > 3) { UI.Note($"Elevator: waiting for energy ({e.Num("energy"):0.0} E; connect the motor to the grid)", 2); e.SetNum("stall_note", Kinetics.Time); }
                 e.SetNum("stalled", 1); continue;
             }
-            e.SetNum("stalled", 0); e.SetNum("energy", Math.Min(ElevatorBehavior.Buffer, e.Num("energy") - cost));
+            e.SetNum("stalled", 0); e.SetNum("energy", Math.Min(ElevatorBehavior.Holds(e), e.Num("energy") - cost));
             e.SetNum("fy", Math.Abs(target - h - dh) < 1e-9 ? target : h + dh);
             if (rider && ves != null)
             {   // aboard: carried along the motor cell's up in the vessel's frame

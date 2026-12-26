@@ -3221,3 +3221,14 @@ Two things had to be put right for that:
 The landing autopilot for worlds with hardly any air (`AirlessPilot`, section 63) left parachutes packed. Where there is some air it uses them now (`Under`): it works out every moment how far they and then its engines would carry the
 ship if they opened now, opens them when that is the way to the place, falls under them tail first, and cuts them loose when its engines have just room enough for the rest. A lander of 14.5 t with three parachutes needs 309 m/s from an orbit
 to the ground, 1,564 without (MarsLandingTest). A ship too heavy for those it has (they would leave it over half its speed in orbit) keeps them packed and says so.
+
+## 89. Through Europa's ice (2026-12-26)
+
+The sea under Europa's ice could not be reached: 110 to 370 m of ice near its geysers, some 900 elsewhere. A Heavy Drill Rig does it now, and leaves a way down (IceShaftTest):
+
+- **It digs far below what is loaded** (blocks there are read and changed without loading their chunks), and set to no depth it stops where three metres of water are under the bit: THROUGH.
+- **PARTS: FREE** on its screen (creative rules): bit, pipes and rails out of nothing, what it cuts goes nowhere. Else a shaft of 600 m takes 600 pipes and gives 13,000 blocks of ice.
+- **MAKE IT A LIFT**: the string comes up for good and leaves a guide rail on the wall at each metre; then the rig is gone, and over the shaft stand the rails' end, a motor with a charged battery and a car level with the ground, a
+  floor round it, a stop beside it. What stood against the rig (chests, batteries) is put down beside the shaft. 3 m, 5 m and 9 m shafts get cars of 1, 3 and 5 m.
+- **Lifts** reach 1,200 m (96 before), go faster in long shafts (3 m/s in a house, 4 in 114 m, 10 in 630) and keep energy for a ride there and back.
+- **Submarine** from the vessels tab: beside somebody at the foot of the shaft it is put into that sea, clear of the ice. The camera outside stays under the ice.

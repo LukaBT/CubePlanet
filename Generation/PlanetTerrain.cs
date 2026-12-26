@@ -31,6 +31,8 @@ public static class PlanetTerrain
     {
         if (!Ocean || p.Len > R - 24) return false; if ((p - lookedAt).Len > 6) { IceOver(M.Nrm(p), out _, out topThere, out _); lookedAt = p; } return p.Len - R < topThere;
     }
+    /// <summary>How high (m from the middle) the ice over that sea begins near p, in it.</summary>
+    public static double Roof(V3 p) => Inside(p) ? R + topThere : double.PositiveInfinity;
     /// <summary>No higher than this does that sea stand near u: without looking at the ground there (Columns.Nothing asks for every chunk under one's feet).</summary>
     public static double Highest(V3 u)
     {

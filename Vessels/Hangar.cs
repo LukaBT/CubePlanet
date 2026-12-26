@@ -185,7 +185,11 @@ public static class Hangar
     static double Draught(Demo d, double rho) => d.Name == "Submarine" ? 3.5 : Math.Min(d.Tall, d.Mass / (rho * d.Wide * (d.Long - 2)));
     static Pose? OnWater(Demo d)
     {
-        double e = Eyes.Len, wide = Math.Sqrt(d.Wide * d.Wide + d.Long * d.Long) / 2; foreach (var (foot, ahead) in Round(d, FarWater, 15))
+        double e = Eyes.Len, wide = Math.Sqrt(d.Wide * d.Wide + d.Long * d.Long) / 2; double foot0 = 0; if (d.Name == "Submarine" && PlanetTerrain.Ocean && PlanetTerrain.IceOver(M.Nrm(Eyes), out _, out foot0, out _) > 1 && e - World.R < foot0 + 60)
+        {   // by a sea shut in under the ice: in it, clear of the ice over it
+            foreach (var (foot, ahead) in Round(d, 60, 15)) { V3 u = M.Nrm(foot); if (PlanetTerrain.IceOver(u, out _, out double top, out double floor) <= 0 || top - floor < d.Tall + 30) continue; V3 at = u * (World.R + Math.Min(top, foot0) - d.Tall - 20); if (!Taken(at, wide, d.Tall)) return At(d, at, ahead, 0, 1000); }
+        }
+        foreach (var (foot, ahead) in Round(d, FarWater, 15))
         {
             if (!Buoyancy.Probe(foot, e + 15, e - 80, out double surf, out int liq)) continue; double rho = LiquidDensity[liq], deep = Draught(d, rho); bool ok = true; foreach (V3 p in Under(d, foot, ahead, 2, 4)) { V3 u = M.Nrm(p); int Is(double r) => BlockAccess.GetAt(u.X * r, u.Y * r, u.Z * r); if (!LIQ[Is(surf - deep - 1)] || !LIQ[Is(surf - .6)] || Is(surf + 1.2) != 0 || Is(surf + 4) != 0) { ok = false; break; } } if (!ok) continue;
             V3 at = M.Nrm(foot) * surf; if (!Taken(at, wide, d.Tall)) return At(d, at, ahead, deep, rho);
