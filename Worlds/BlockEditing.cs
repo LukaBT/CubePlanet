@@ -11,7 +11,7 @@ public static class BlockEditing
     public static RayHit Raycast(double reach)
     {
         double px = C.x, py = C.y, pz = C.z, lx0 = C.x, ly0 = C.y, lz0 = C.z; long cell = long.MinValue;
-        for (double t = 0; t <= reach; t += .07)
+        for (double t = 0; t <= reach; t += .04) // (finer than the thinnest block: a plate 6 cm thick looked at straight on was missed one time in ten at 7)
         {
             double x = C.x + C.f.X * t, y = C.y + C.f.Y * t, z = C.z + C.f.Z * t;
             if (x * x + y * y + z * z < CORE * CORE)
@@ -72,6 +72,10 @@ public static class BlockEditing
                 if (!BlockActions.Place(wat, put, C.f, out why)) UI.Note(why, 1.5); else if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(wat);
                 return;
             }
+            if (Sheets.Is(put) && Sheets.Find(vh, C.f, sneaking, out var sp))
+            {   // a plate: where one points
+                if (sp.At.Vessel is not { } pv) return; if (!VesselEditing.Place(pv, sp.At.X, sp.At.Y, sp.At.Z, put, Sheets.Way(sp.At, sp.Side), out why)) UI.Note(why, 1.5); return;
+            }
             // the cell the ray came from, in the hit cell's grid (a ring cell's: the ring's)
             if (!VesselEditing.Target(v, vh.X, vh.Y, vh.Z, vh.Point, C.f, out int tx, out int ty, out int tz, out bool upperV, out var step)) return;
             int vo = BlockOrient.ForPlacing(put, step.x, step.y, step.z, VesselEditing.Upright(v, tx, ty, tz), BEH[put] is CropBehavior); // any way up
@@ -109,6 +113,12 @@ public static class BlockEditing
             bool rp = T.core ? SPC[T.id] != 0 : SPC[Blk(T.bi, T.f, T.bx, T.by, T.bz)] != 0;
             double X = rp ? T.x : T.px, Y = rp ? T.y : T.py, Z = rp ? T.z : T.pz;
             int sel = PlayerInventory.HeldBlock; if (sel == 0) return;
+            if (Sheets.Is(sel) && Sheets.Find(T, C.f, sneaking, out var sp))
+            {   // a plate: where one points
+                if (Vessels.All.Count > 0 && Vessels.SolidAt(sp.At.Center.X, sp.At.Center.Y, sp.At.Center.Z)) { UI.Note("A vessel is in the way", 1.5); return; }
+                if (!BlockActions.Place(sp.At, sel, Sheets.Way(sp.At, sp.Side), out string cant)) UI.Note(cant, 1.5); else if (P.on && Pcol(P.p, HW)) { ItemsUtil.Remove(sp.At); UI.Note("You are in the way", 1.5); }
+                return;
+            }
             if ((X - C.x) * (X - C.x) + (Y - C.y) * (Y - C.y) + (Z - C.z) * (Z - C.z) > 1 && BlockPos.TryAt(X, Y, Z, out var at))
             {
                 if (LIQ[sel]) { PlaceLiquid(X, Y, Z, 8, sel); return; }

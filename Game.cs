@@ -814,7 +814,7 @@ public class Game : GameWindow
         if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }
         if (!Captured) Bow.DrawT = 0; // a window opened while drawing: no shot
         if (Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
-        UpT(9); if ((L || Rt) && editT <= 0) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
+        Sheets.Sneaking = sneak; UpT(9); if ((L || Rt) && editT <= 0) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
         if (ChunkLoader.frameNo % 2 == 0) { Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10); Vessels.Target(PlayerPhysics.P.on ? 6 : 10); }
         UpT(10);
 

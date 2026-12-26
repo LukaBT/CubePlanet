@@ -160,17 +160,7 @@ public static class VesselEditing
         V3 hl = G(point);
         // the face it went in through: from the hit point (in the cell's own 0..1), the nearest way out of the block's selection boxes
         // among the faces that look back along the ray
-        int id = v.Get(hx, hy, hz), st = VARG[id] ? v.StateAt(hx, hy, hz) : 0; V3 rd = v.DirToCell(hx, hy, hz, dir);
-        double fx = hl.X - hx; if (ring) { int n = v.Ring.N; fx = ((fx % n) + n) % n; if (fx > n / 2.0) fx -= n; }
-        V3 f = new(fx, hl.Y - hy, hl.Z - hz); int best = -1; double bd = .25;
-        for (int k = 0; k < 6 && id != 0; k++)
-        {
-            V3 d = new(DX[k], DY[k], DZ[k]); if (M.Dot(d, rd) >= 0) continue;
-            for (double s = .004; s < bd; s += .004)
-            {   // out of the cell is out of the block (a full cube's selection answers yes anywhere)
-                V3 q = f + d * s; if (q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1 || q.Z < 0 || q.Z > 1 || !Selects(id, st, q.X, q.Y, q.Z)) { bd = s; best = k; break; }
-            }
-        }
+        int id = v.Get(hx, hy, hz), st = VARG[id] ? v.StateAt(hx, hy, hz) : 0; V3 f = InCell(v, hx, hy, hz, point); int best = Sheets.Face(id, st, f, v.DirToCell(hx, hy, hz, dir));
         if (best >= 0)
         {
             (tx, ty, tz) = v.Next(hx, hy, hz, best, out int back); // across the seam: the other grid's cell there (a straight cell on the band's inner face)
@@ -185,6 +175,12 @@ public static class VesselEditing
         upper = ty < hy || (ty == hy && hl.Y - Math.Floor(hl.Y) > .5);
         int dx = tx - hx; if (ring) { int n = v.Ring.N; dx = ((dx % n) + n) % n; if (dx > n / 2) dx -= n; }
         step = (dx, ty - hy, tz - hz); return true;
+    }
+
+    /// <summary>A world point in a vessel cell's own 0..1 (a ring cell's: the ring's).</summary>
+    internal static V3 InCell(Vessel v, int x, int y, int z, V3 point)
+    {
+        bool ring = v.InRing(x); V3 l = v.GridCoords(v.ToLocal(point), ring); double fx = l.X - x; if (ring) { int n = v.Ring.N; fx = ((fx % n) + n) % n; if (fx > n / 2.0) fx -= n; } return new V3(fx, l.Y - y, l.Z - z);
     }
 
     /// <summary>The orientation "upright" means in a vessel cell: the way the player aboard stands (or floated last); otherwise against the

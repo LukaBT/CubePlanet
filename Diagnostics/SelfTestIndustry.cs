@@ -40,7 +40,7 @@ public static partial class SelfTest
         Check(made.Count == 0 && nr > 40, $"no recipe makes mass ({nr} recipes{(made.Count == 0 ? "" : "; makes mass: " + string.Join("; ", made.Take(6)))})");
         double plate = Mass.OfItem(Item("steel_plate")), ingot = Mass.OfItem(Item("steel_ingot"));
         Check(Math.Abs(plate - 4 * ingot) < 1e-6 && Math.Abs(16 * plate - 7850) < 1e-6 && Mass.OfItem(Item("stone")) == 2700 && Math.Abs(Mass.OfItem(Item("steel_rod")) * 4 - ingot) < 1e-6,
-              $"a steel plate (1/16 block) is 4 ingots, 16 plates are a block of steel ({Mass.Text(plate)}, {Mass.Text(16 * plate)}); a rod is 1/4 ingot");
+              $"a steel plate (1/16 of a block of steel, drawn 1/8 thick) is 4 ingots, 16 plates are a block of steel ({Mass.Text(plate)}, {Mass.Text(16 * plate)}); a rod is 1/4 ingot");
         var sawR = ProcessorBehavior.RecipesOf(Id("sawmill")).First(r => r.Uses(Item("oak_log")));
         Check(sawR.Out.Any(o => o.item == Item("oak_planks") && o.count < 1), $"the sawmill makes less than one block of planks from a log ({sawR.Out.First().count} planks + wood chips)");
 
@@ -166,7 +166,7 @@ public static partial class SelfTest
         Clear(); int pid = Id("steel_plate"); var (_, ay, az) = At(0, 8, 0).Axes();
         BlockActions.Place(At(0, 8, 0), pid, -ay, out _); var down = Variant(pid, At(0, 8, 0).State).Collision[0];
         BlockActions.Place(At(1, 8, 0), pid, -az, out _); var north = Variant(pid, At(1, 8, 0).State).Collision[0];
-        Check(down.Y1 <= .0626 && down.X1 - down.X0 > .99 && north.Z1 <= .0626 && north.Y1 - north.Y0 > .99, $"a steel plate lies against the surface you look at (looking down: y {down.Y0}..{down.Y1}; looking north: z {north.Z0}..{north.Z1})");
+        Check(Math.Abs(down.Y1 - .125) < 1e-6 && down.X1 - down.X0 > .99 && Math.Abs(north.Z1 - .125) < 1e-6 && north.Y1 - north.Y0 > .99, $"a steel plate lies against the surface you look at (looking down: y {down.Y0}..{down.Y1}; looking north: z {north.Z0}..{north.Z1})");
         Clear();
         var oreN = new Dictionary<int, int> { [TinOre] = 0, [LeadOre] = 0, [ZincOre] = 0, [NickelOre] = 0, [IlmeniteOre] = 0, [Bauxite] = 0 };
         var under = new List<Chunk>();

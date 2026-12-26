@@ -39,7 +39,7 @@ public static partial class SelfTest
                     if (c.Y > y0 + .01 && c.Y < y0 + 26 - .01 && r > ri + 1e-6 && r < hb.Rout - 1e-6) past++;
                 }
             foreach (var q in mesh)
-                if (q.N.Y > .99 && Math.Abs(q.A.Y - (y0 + 22 + 1.0 / 16)) < 1e-9) deck += .5 * (M.Cross(q.B - q.A, q.C - q.A).Len + M.Cross(q.C - q.A, q.D - q.A).Len);
+                if (q.N.Y > .99 && Math.Abs(q.A.Y - (y0 + 22 + Sheets.Thick(DemoWorld.Plate()))) < 1e-9) deck += .5 * (M.Cross(q.B - q.A, q.C - q.A).Len + M.Cross(q.C - q.A, q.D - q.A).Len);
             double want = Math.PI * ri * ri - 1;
             Check(past == 0 && Math.Abs(deck / want - 1) < .01,
                   $"drawn: no corner between the skin's faces but its own ({past}); the deck at 22 m covers {deck:0.0} m2 (the circle inside the skin less the ladder's hole: {want:0.0})");
@@ -111,7 +111,7 @@ public static partial class SelfTest
                     if (w > 0 && w < 38 && r > hb.RoutAt(w) + 1e-6) outside++;
                 }
             foreach (var q in mesh)
-                if (q.N.Y > .99 && Math.Abs(q.A.Y - (1 + 24 + 1.0 / 16)) < 1e-9) deck += .5 * (M.Cross(q.B - q.A, q.C - q.A).Len + M.Cross(q.C - q.A, q.D - q.A).Len);
+                if (q.N.Y > .99 && Math.Abs(q.A.Y - (1 + 24 + Sheets.Thick(DemoWorld.Plate()))) < 1e-9) deck += .5 * (M.Cross(q.B - q.A, q.C - q.A).Len + M.Cross(q.C - q.A, q.D - q.A).Len);
             double ri = hb.RinAt(24), want = Math.PI * ri * ri - 1;
             Check(outside == 0 && Math.Abs(deck / want - 1) < .02,
                   $"drawn: no corner outside the skin ({outside}); the deck 4 m up the nose covers {deck:0.0} m2 (its circle there, {2 * ri:0.00} m across, less the ladder's hole: {want:0.0})");

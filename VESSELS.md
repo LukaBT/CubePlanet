@@ -3181,3 +3181,15 @@ A Starship put down on Venus had 90 bar of nitrogen in its crew space (section 8
 - The alarm says what is wrong: CABIN PRESSURE TOO HIGH (90 BAR), TOO MUCH OXYGEN.
 
 A cabin's walls hold a lot of heat: at 464 C outside a Starship's crew space gets some 7 C warmer an hour. Opening a hatch there lets 92 bar in, and nothing pumps it out again: go through an airlock.
+
+## 86. Plates, and thrusters that let a ship be (2026-12-26)
+
+**Plates** are drawn, and stood on, 1/8 of a block thick (they were 1/16); they weigh what they did, 1/16 of a block of their metal. One is placed where one points, shown by an outline (`Sheets`, README; PlateTest).
+
+Decks 6 cm higher moved the Moon Rocket's test flight by a hair, and it failed: two old faults of the autopilots, that had cost every such flight most of its fuel.
+
+- **Thrusters helping the wheels.** `LaunchAutopilot.Aim` let them fire whenever a ship turned faster than 0.01 rad/s, however light it was. Each puff also pushes, moves the orbit and with it the way the nose has to point, and they
+  fire again: a Moon lander waiting ten hours to meet its ship burnt 1,000 of its 1,080 m/s and came to it with dry tanks. Now only where the wheels alone would be slow (a ship of thousands of tonnes). Docked again in the test
+  mission with some 200 m/s left, where it had 0 to 60.
+- **Let go while turning.** The orbit autopilot was done the moment its last burn was, the nose still swinging after it at up to 17 degrees a second; a stage dropped then tumbled on, and nothing could dock with it. It stops the turn
+  first (`Steady`, one to three seconds).

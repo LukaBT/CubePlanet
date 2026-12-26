@@ -618,7 +618,7 @@ Every block and item has a mass in kg (shown in its tooltip), for rockets later 
 * A block is 1 m^3 and weighs what fills it: stone 2,700 kg, iron ore 4,000 kg, oak planks 750 kg, a block of steel would be 7,850 kg (so a
   rocket uses plates, not blocks); slabs and stairs the part they fill; leaves 25 kg; machines what a steel case with its insides weighs.
   properties.definition.mass on the block (a multiblock: all its parts); the item that places it weighs the same; other items have their own.
-* Sizes: ingot 1/64 m^3 (a 25 cm cube: steel 123 kg, copper 140 kg), plate 1/16 block thick (one texture pixel; = 4 ingots, steel 491 kg),
+* Sizes: ingot 1/64 m^3 (a 25 cm cube: steel 123 kg, copper 140 kg), plate as much metal as 1/16 of a block (= 4 ingots, steel 491 kg; drawn 1/8 thick, two texture pixels, to look at and to stand on),
   rod 1/16 x 1/16 x 1 block (1/4 ingot), crushed ore / concentrate / crushed limestone 250 kg, gold bar 1 kg, coal 25 kg.
 * **No recipe makes mass**: what comes out never weighs more than what goes in (gas and water from pipes count, burnt fuel does not); the
   rest is what the real process loses (CO2, SO2, water, dust). Counts can be fractions (0.6 planks a log): the machine keeps the fraction and
@@ -871,6 +871,9 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   -> 0.985 pure copper ingot + anode slime (electrorefining; the slime holds the gold).
 * **Air Separation Unit** (1.23 MW, optional): liquefies and distils air, ~38 mol (1.2 kg) of oxygen a second into gas tanks (real ~0.4 kWh
   per m^3); a 30 bar tank holds ~1,230 mol, so the refiner needs two.
+* **Placing plates** (and envelope fabric; `Worlds/Sheets.cs`, PlateTest): a plate goes where you point, whatever way you look, and an outline shows the spot. On a block's face: flat against it; near an
+  edge of the face: standing along that edge (sneak: flat). On a plate near its edge: the next one in line, so floors and walls grow plate by plate (sneak: standing up along that edge: walls on a floor, a
+  roof on a wall, no gaps). On its middle, or where the next place is taken: over it. They are aimed at as if 3/16 thick (1/8 in fact), and the look ray no longer passes through them.
 * **Plate Rolling Mill** (981 kW): 4 ingots -> a plate (steel or copper). **Rod Rolling Mill** (736 kW): an ingot -> 4 rods. Plates and
   rods are blocks you can place: a plate lies against the surface you look at (floor, wall, ceiling), a rod points the way you look.
 * From one iron ore block: smelted raw 10 pig iron, crushed first 15.2, crushed and concentrated 16.8 -> 14.3 steel ingots -> ~3.6
@@ -899,7 +902,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   batteries, aluminium blades on wind turbines, titanium for the 200 bar bottle, nickel electrodes in the electrolyzer, copper busbars in the
   electrolysis cell), the rest steel plates and rods up to the machine's mass (never less: no recipe makes mass); cables and pipes several
   at a time. 66 recipes. (Placing blocks is still free in creative; the assembler is for survival later.)
-* **Uses**: plates (1/16 block) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 531 kg, bronze 550 kg,
+* **Uses**: plates (1/16 block of metal) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 531 kg, bronze 550 kg,
   copper 560 kg, lead 709 kg; rods of aluminium, titanium, steel, copper, bronze, brass. **Aluminium cable**: same current as copper, 1.6
   times the loss, a third of the mass (4 kg a block; real overhead lines are aluminium for that reason).
 * The simple furnace still works the old way, with realistic losses: an iron ore block -> 6 wrought iron ingots (a bloomery keeps ~40 %

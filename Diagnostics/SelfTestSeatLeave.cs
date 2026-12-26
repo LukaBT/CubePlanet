@@ -3,7 +3,7 @@ namespace CubePlanet;
 public static partial class SelfTest
 {
     /// <summary>
-    /// Plates against a floating body, and leaving a seat (VESSELS.md section 14). A wall of steel plates (1/16 m) in a cabin in orbit, the
+    /// Plates against a floating body, and leaving a seat (VESSELS.md section 14). A wall of envelope fabric (1/16 m, the thinnest sheet) in a cabin in orbit, the
     /// body floating beside it lined up so the plate passes between Col's points (12 cm apart): pushed at the wall's end it stops at it,
     /// and ColFine sees a plate put through the body. The demo hull rocket in orbit: leaving its pod (on the lowest deck, and one moved
     /// next to the hull's wall on a higher deck) puts the body where it fits, in the same deck space, inside the hull.
@@ -17,10 +17,10 @@ public static partial class SelfTest
         try
         {
             Vessels.Clear(); GasRooms.Reset(); P.on = true; P.fly = false; P.core = false; P.space = false; P.ride = null; Entities.DropsOn = false;
-            // ---- a stone cabin (inside 1..7), a wall of plates across it at z = 3 (the plate's 1/16 m on that cell's low z side) from x = 4 on
+            // ---- a stone cabin (inside 1..7), a wall of fabric across it at z = 3 (the sheet's 1/16 m on that cell's low z side) from x = 4 on
             var v = new Vessel { Name = "Cabin", Asleep = false, Sas = false };
             v.Ey = M.Nrm(face); v.Ex = along; v.Ez = M.Cross(v.Ex, v.Ey); v.Pos = face;
-            int stone = Id("stone"), plate = Id("steel_plate");
+            int stone = Id("stone"), plate = Id("envelope_fabric");
             for (int x = 0; x <= 8; x++) for (int y = 0; y <= 8; y++) for (int z = 0; z <= 8; z++)
                         if (x == 0 || x == 8 || y == 0 || y == 8 || z == 0 || z == 8) v.Set(x, y, z, stone);
             for (int x = 4; x <= 7; x++) for (int y = 1; y <= 7; y++) v.Set(x, y, 3, plate);
@@ -35,7 +35,7 @@ public static partial class SelfTest
             for (int i = 0; i < 60; i++) Step(v, .05, fw: 1);
             double front = P.lp.X + PlayerPhysics.HW;
             Check(missed && seen && P.ride == v && Riding.Floating && front > 3.9 && front < 4.001 && !Riding.ColFine(v, P.lp),
-                  $"floating at a wall of plates (1/16 m) lined up between the body's test points (Col sees one through the body: {!missed}, ColFine: {seen}): pushed at its end the body stops at it (its front at x {front:0.000}, the wall's end at 4)");
+                  $"floating at a wall of fabric (1/16 m) lined up between the body's test points (Col sees one through the body: {!missed}, ColFine: {seen}): pushed at its end the body stops at it (its front at x {front:0.000}, the wall's end at 4)");
 
             // ---- the demo hull rocket in orbit, awake: out of the pod on the lowest deck (14), then of one next to the hull on deck 18
             Vessels.Clear(); GasRooms.Reset(); P.ride = null;
