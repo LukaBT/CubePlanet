@@ -3193,3 +3193,25 @@ Decks 6 cm higher moved the Moon Rocket's test flight by a hair, and it failed: 
   mission with some 200 m/s left, where it had 0 to 60.
 - **Let go while turning.** The orbit autopilot was done the moment its last burn was, the nose still swinging after it at up to 17 degrees a second; a stage dropped then tumbled on, and nothing could dock with it. It stops the turn
   first (`Steady`, one to three seconds).
+
+## 87. Balloons and airships (2026-12-26)
+
+The air's lift was there for every vessel (section 47): the weight of the air it takes the place of, less the gas in it. Now it can be used (`Balloons`, BalloonTest).
+
+- **Envelope blocks** (five colours, 0.25 kg): cloth, drawn as whole blocks so that any shape can be built; they hold 0.3 bar and take the place of next to no air themselves (`displaces` in a block's definition). **Light Panel** (20 kg)
+  and **Wicker** (12 kg) for what hangs under them: other blocks are far too heavy.
+- **Balloon Regulator**, in the envelope's wall. *Hydrogen*: from liquid hydrogen tanks aboard (a block of it is 860 m3 of gas on Earth); the rest of the envelope is a bag of outside air, pumped in to sink and let out to rise, so no
+  hydrogen is lost; it keeps the envelope full at any height. *Hot air*: up to 100 K over the outside's, by a burner (methane from tanks aboard, where the air has oxygen) or electricity.
+- **H up, N down**; let go, it holds the height it is at, with nobody aboard too, and sleeps there when it is still. What it carries over the weight wanted is steered, only as fast as its pump or burner can change it; what lands on it
+  shows in how it speeds up. Several envelopes hold it level. SPARE LIFT fills it with more hydrogen, held down by air pressed into the bag, for something heavy to land on it.
+- **Any world with air**: the airship of the vessels tab carries, over its own 7.6 t, 1.9 t on Earth, 36 t on Titan, 522 t on Venus's ground; on Mars it is 7.6 t too heavy, on the Moon there is no air.
+- Torn, an envelope lets its gas go, and it falls. A pilot's pockets weigh what is in them (section on vessels): the HUD says so.
+- **In the vessels tab**: Hot Air Balloon, Airship, Cloud Base.
+
+**The Cloud Base over Venus**: four balloons of 36 m, a deck of 25 m, a cabin with air. It floats 44.1 km up, where the air is 1 bar. A rocket engine that pushes nothing on the ground pushes 81% of what it does in space there: the
+Lander stands on its deck (the base sinks 280 m under it and comes back by itself) and flies from it into orbit with 2,200 m/s left.
+
+Two things had to be put right for that:
+- **Air is colder higher up** (`Atmosphere.Cooler`): T ~ p^0.19 up to where some 0.2 bar is left, as on every world with a thick atmosphere. Venus's clouds were as hot as three quarters of its ground, 279 C; they have 38 C now (really
+  some 75). The heat of flight is counted from the air's own temperature there: it was the ground's 464 C, and a rocket out of the clouds had its hydrogen tanks burnt off at 400 m/s.
+- **A light, wide rocket climbed too fast**: up to 30 kPa whatever it weighs, and spent most of its fuel on the air. No faster now than where the air holds it back 1.3 times as hard as its weight.

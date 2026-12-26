@@ -139,7 +139,7 @@ public static class VesselPhysics
         /// <summary>Couplers (cell, the way its face looks, its strength in N) and pivots (cell, its facing): Joints.</summary>
         public readonly List<(int x, int y, int z, V3 n, double strength)> Couplers = new(); public readonly List<(int x, int y, int z, V3 n)> Pivots = new();
         /// <summary>Ballast tanks (CubePlanet.Ballast).</summary>
-        public readonly List<CubePlanet.Ballast.Cell> Ballast = new();
+        public readonly List<CubePlanet.Ballast.Cell> Ballast = new(); public readonly List<CubePlanet.Balloons.Cell> Balloons = new();
         /// <summary>Tail hooks (Carriers).</summary>
         public readonly List<Carriers.HookCell> Hooks = new();
         /// <summary>Parachutes (Parachutes).</summary>
@@ -299,7 +299,7 @@ public static class VesselPhysics
             if (p.Turbine != null) inf.Turbines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), At = v.Point(x + .5, y + .5, z + .5) });
             if (p.Coupler && !v.InRing(x)) inf.Couplers.Add((x, y, z, NorthDir(d, st), p.CouplerStrength));
             if (p.Pivot && !v.InRing(x)) inf.Pivots.Add((x, y, z, NorthDir(d, st)));
-            if (p.Ballast != null) inf.Ballast.Add(CubePlanet.Ballast.Make(v, x, y, z, p.Ballast));
+            if (p.Ballast != null) inf.Ballast.Add(CubePlanet.Ballast.Make(v, x, y, z, p.Ballast)); if (p.Balloon != null) inf.Balloons.Add(new() { X = x, Y = y, Z = z, D = p.Balloon });
             if (p.Parachute != null) inf.Chutes.Add(Parachutes.Make(v, x, y, z, id, st, p.Parachute));
             if (p.Hook != null) inf.Hooks.Add(Carriers.MakeHook(v, x, y, z, p.Hook));
         }
@@ -708,6 +708,7 @@ public static class VesselPhysics
         V3 comL = v.CoM, comW = v.ToWorld(comL); double r = comW.Len; V3 up = comW / r;
         V3 g = GravityAt(comW);
         if (inf.Ballast.Count > 0) CubePlanet.Ballast.Step(v, inf, comW, g, h); // (its ballast tanks flooding or pumped out: its mass)
+        if (inf.Balloons.Count > 0) CubePlanet.Balloons.Step(v, inf, comW, g, h); // (its envelopes made heavier or lighter)
         double rho, bar;
         if (DensityOverride.HasValue && BarOverride.HasValue) { rho = DensityOverride.Value; bar = BarOverride.Value; }
         else { var air = Atmosphere.Outside(r); rho = DensityOverride ?? air.Density; bar = BarOverride ?? air.Bar; }
@@ -845,6 +846,7 @@ public static class VesselPhysics
         bool burning = thrustSum > 0;
         if (wet && Math.Abs(held - 1) < .005 && v.Hydro.Flooding == 0) resting++; // afloat in balance (not mid-bob, not filling): it may sleep like one resting on the ground
         if (wet && v.Hydro.Flooding > 0) resting = 0;
+        if (inf.Balloons.Count > 0 && CubePlanet.Balloons.Rests(v, inf)) resting++; // (still in the air at the height it holds)
         if (inf.Ballast.Count > 0 && CubePlanet.Ballast.Busy(v)) resting = 0; // (its ballast at work: not asleep in the water)
         if (Joints.Any) { Joints.NoteResting(v, resting); if (resting == 0 && Joints.Holds(v)) resting = 1; } // (held up by a joint on something standing: standing too)
         // resting: slow for half a second, or (a tall one jiggling on its corners by millimetres) staying put for a second: it sleeps

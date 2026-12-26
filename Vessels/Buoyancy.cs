@@ -390,7 +390,7 @@ public static class Buoyancy
         foreach (var rm in rooms)
         {
             if (rm.Leaking || rm.Vent || rm.Cells == null || !rm.Box.Set) continue;
-            double lift = rho * rm.Free - rm.Kg; if (Math.Abs(lift) < 1e-6) continue;
+            double lift = rm.Envelope ? Balloons.Lift(rm, rho) : rho * rm.Free - rm.Kg; if (Math.Abs(lift) < 1e-6) continue;
             var b = rm.Box; V3 at = v.ToWorld(v.Point((b.X0 + b.X1 + 1) * .5, (b.Y0 + b.Y1 + 1) * .5, (b.Z0 + b.Z1 + 1) * .5));
             V3 f = up * lift; F += f; T += M.Cross(at - comW, f);
         }
@@ -401,7 +401,7 @@ public static class Buoyancy
     public static double SolidVolume(int id)
     {
         solidV ??= new double[DEFS.Length]; if (id <= 0 || id >= solidV.Length) return 0;
-        if (solidV[id] == 0) { var b = COLL[id]; double vol = 0; if (b == null) vol = 1; else foreach (var x in b) vol += (x.X1 - x.X0) * (x.Y1 - x.Y0) * (x.Z1 - x.Z0); solidV[id] = Math.Min(1, vol) + 1e-9; }
+        if (solidV[id] == 0) { var b = COLL[id]; double vol = 0; if (DEFS[id]?.Displaces is >= 0 and var said) vol = said; else if (b == null) vol = 1; else foreach (var x in b) vol += (x.X1 - x.X0) * (x.Y1 - x.Y0) * (x.Z1 - x.Z0); solidV[id] = Math.Min(1, vol) + 1e-9; }
         return solidV[id] - 1e-9;
     }
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vessel, RoomList> roomCache = new();

@@ -251,7 +251,7 @@ public static class Pilot
     public static string Extras()
     {
         if (!Seated) return null; var v = V; var inf = VesselPhysics.Get(v); V3 com = v.ToWorld(v.CoM); double r = com.Len; string one = (PropText(v, inf) + SpinText(v)).Trim(); if (Mass() > 500) one += $"{(one == "" ? "" : "  ")}YOU CARRY {CubePlanet.Mass.Text(Mass())}";
-        return (one == "" ? "" : "\n" + one) + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + BallastText(v, inf, com) + HookHud(v, inf) + Parachutes.HudText(v, inf) + Reentry.HudText(v) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "");
+        return (one == "" ? "" : "\n" + one) + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + BallastText(v, inf, com) + Balloons.HudText(v, inf) + HookHud(v, inf) + Parachutes.HudText(v, inf) + Reentry.HudText(v) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "");
     }
     /// <summary>All of it in lines of text (benches).</summary>
     public static string HudLine()
@@ -272,7 +272,7 @@ public static class Pilot
         string stage = ""; if (all > 0 && Bearings.Of(v) == null) { var (tw, twMax) = LaunchAutopilot.ThrustToWeight(v); var (kg, full) = LaunchAutopilot.StagePropellant(v); stage = $"\nTHRUST TO WEIGHT {tw:0.00} (FULL {twMax:0.00})" + (full > 0 ? $"  STAGE PROPELLANT {CubePlanet.Mass.Text(kg)} ({full * 100:0}%)" : "") + $"  {LaunchAutopilot.DvLeft(v, true):0} M/S LEFT"; }
         return $"\n{v.Name.ToUpperInvariant()}  ALT {alt:0} M  SPEED {Turning.Shown(com, v.Vel).Len:0.0} M/S  VERT {vs:+0.0;-0.0} M/S  MASS {(Bearings.Of(v) is { } pbr ? $"{CubePlanet.Mass.Text(pbr.Ring.Mass + pbr.Spine.Mass)} (THIS PART {CubePlanet.Mass.Text(v.Mass)}, " : $"{CubePlanet.Mass.Text(v.Mass)} (")}YOU {CubePlanet.Mass.Text(v.RiderMass)})" +
                $"\nTHROTTLE {(v.Throttle < 0 ? $"ASTERN {-v.Throttle * 100:0}%" : $"{v.Throttle * 100:0}%")}{PropText(v, inf)}  ENGINES {burning}/{all}{(rcs > 0 ? $"  RCS {rcs}" : "")}{tanks}  SAS {SasText(v)}  {(v.Asleep ? "LANDED" : "FLYING")}{SpinText(v)}" +
-               stage + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + BallastText(v, inf, com) + HookHud(v, inf) + Parachutes.HudText(v, inf) + Reentry.HudText(v) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
+               stage + WingText(v, inf, com / r, r) + RotorText(v, inf, com / r, r) + WheelText(v, inf) + JointText(v) + BallastText(v, inf, com) + Balloons.HudText(v, inf) + HookHud(v, inf) + Parachutes.HudText(v, inf) + Reentry.HudText(v) + (VesselDocking.Assist == v ? "\n" + VesselDocking.AssistState : "") +
                $"\nAIR {Atmosphere.Outside(r).Bar:0.000} BAR  G {PlanetBody.Gravity(r):0.00}  ORBIT SPEED HERE {PlanetBody.OrbitSpeed(r):0} M/S{PlayerPhysics.OrbitText(com, Turning.Seen(v))}";
     }
 }

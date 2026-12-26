@@ -59,6 +59,8 @@ public static class Reentry
     public static double Cp(double molar) => 3.5 * Gas / molar;
     /// <summary>The temperature of air stopped from s m/s.</summary>
     public static double Stopped(Atmosphere.Air a, double s) => a.T + s * s / (2 * Cp(Molar(a)));
+    /// <summary>The air at r, as cold as it is there (a rocket out of Venus's clouds had its tanks burnt off by the ground's 464 C).</summary>
+    static Atmosphere.Air Colder(double r) { var a = Atmosphere.Outside(r); return a with { T = a.T * Atmosphere.Cooler(r) }; }
     static double Molar(Atmosphere.Air a) => a.Density * Gas * a.T / Math.Max(1e-12, a.Bar * 1e5);
     /// <summary>What air of density rho flowing at s m/s gives a side rn m blunt, per kelvin it is hotter than the side (W/m^2 K), as in reality.</summary>
     public static double Transfer(Atmosphere.Air a, double rho, double s, double rn) => Substance.HeatOf(a.Comp ?? CubePlanet.Gas.CompOf(a.Gas)) * Math.Sqrt(rho * s * s / (Atmosphere.Atm * 1e5) / Math.Max(rn, .1)) * Cp(Molar(a));
@@ -67,10 +69,10 @@ public static class Reentry
     internal static bool Step(Vessel v, VesselPhysics.Info inf, V3 comW, double rho, double h)
     {
         if (Mult <= 0) { v.Hot = null; return false; }
-        double s = v.Vel.Len; Atmosphere.Air air = default; bool fast = rho > 0 && s > 50 && (air = Atmosphere.Outside(comW.Len)).Gas > 0 && Stopped(air, s) > air.T + 60;
+        double s = v.Vel.Len; Atmosphere.Air air = default; bool fast = rho > 0 && s > 50 && (air = Colder(comW.Len)).Gas > 0 && Stopped(air, s) > air.T + 60;
         if (!fast && v.Hot == null) return false;
         var st = v.Hot ??= new State(); if ((st.Wait += h) < Every) return false; double dt = st.Wait; st.Wait = 0;
-        if (!fast) { Cool(v, st, dt, air.Gas > 0 ? air.T : Atmosphere.Planet.T); return false; }
+        if (!fast) { Cool(v, st, dt, air.Gas > 0 ? air.T : Atmosphere.Planet.T * Atmosphere.Cooler(comW.Len)); return false; }
         V3 to = v.Vel / s; st.Into = to; st.Air = Stopped(air, s); st.Flux = 0; foreach (var c in st.Cells.Values) { c.Sides = 0; c.In = c.Rad = 0; }
         for (int k = 0; k < 6; k++)
         {
@@ -109,7 +111,7 @@ public static class Reentry
         VesselSplit.Break(v, burnt); return true;
     }
     /// <summary>Out of the air, coasting or standing: its hot blocks radiate.</summary>
-    internal static void Rest(Vessel v, double dt) { if (v.Hot is { } st) Cool(v, st, dt, Atmosphere.Planet.T); }
+    internal static void Rest(Vessel v, double dt) { if (v.Hot is { } st) Cool(v, st, dt, Atmosphere.Planet.T * Atmosphere.Cooler(v.ToWorld(v.CoM).Len)); }
     static void Cool(Vessel v, State st, double dt, double outside)
     {
         double most = 0; st.Air = st.Flux = st.Near = 0; foreach (var (key, c) in st.Cells)

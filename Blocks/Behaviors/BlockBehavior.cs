@@ -47,7 +47,7 @@ public abstract class BlockBehavior
         ["propeller"] = () => new PropellerBehavior(),
         ["wheel"] = () => new WheelBehavior(),
         ["rotor"] = () => new RotorBehavior(),
-        ["coupler"] = () => new CouplerBehavior(), ["pivot"] = () => new PivotBehavior(), ["ballast_tank"] = () => new BallastBehavior(), ["catapult"] = () => new CatapultBehavior(), ["charge"] = () => new ChargeBehavior(),
+        ["coupler"] = () => new CouplerBehavior(), ["pivot"] = () => new PivotBehavior(), ["ballast_tank"] = () => new BallastBehavior(), ["balloon"] = () => new BalloonBehavior(), ["catapult"] = () => new CatapultBehavior(), ["charge"] = () => new ChargeBehavior(),
         ["gas_turbine"] = () => new GasTurbineBehavior(),
         ["control_fin"] = () => new ControlFinBehavior(),
         ["nuclear_engine"] = () => new NuclearEngineBehavior(),

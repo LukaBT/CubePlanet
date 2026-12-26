@@ -104,6 +104,11 @@ public static class Atmosphere
         return new Air(pl.Bar * Ratio(r, R, Top, CubePlanet.Gas.MolarMass[pl.Gas], pl.T), pl.T, pl.Gas, false, pl.Make);
     }
 
+    /// <summary>How much colder it is at r than at the ground (a share of the absolute temperature): air that rises spreads out and cools, by T ~ p^0.19 as it turns over (moist, or carbon dioxide),
+    /// up to where it is thin enough to lose its heat to space, some 0.2 bar on every world with a thick atmosphere: Earth 0.74 of the ground's, Venus's clouds at 1 bar 0.42 (66 C over a ground of
+    /// 464). (Pressure and density are still counted at the ground's temperature all the way up.)</summary>
+    public static double Cooler(double r) { double p0 = Planet.Bar; return p0 <= .2 ? 1 : Math.Pow(Math.Max(Math.Min(Outside(r).Bar, p0), .2) / p0, .19); }
+
     /// <summary>How much air is above a point r from the centre, as a share of the planet's own surface (0..1, more underground): the
     /// pressure ratio (pressure is the weight of the air above). The sky's brightness, haze, sunset colour and the glow seen from space
     /// follow it. A planet without air is drawn with an air-like sky (its pressure ratio as if it had air).</summary>

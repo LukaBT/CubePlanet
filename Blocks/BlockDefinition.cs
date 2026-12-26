@@ -92,6 +92,8 @@ public sealed class BlockDefinition
     public double Blast;
     /// <summary>properties.definition.heat: what it stands of the hot air of going fast (Reentry).</summary>
     public Reentry.Def Heat = new();
+    /// <summary>The air it takes the place of (m^3; below 0: what its collision boxes hold): cloth, drawn as a whole block, next to none.</summary>
+    public double Displaces = -1;
     public double DragCd = 1.05, CrashSpeed = 10; public bool DragSet, CrashSet;
     /// <summary>properties.definition.crush: the pressure (bar) a wall of it takes before it gives in (the water's outside a dry room deep
     /// under: Buoyancy.Crush); without the key, half its crash_speed (glass 3 bar, about 30 m of water; wood 6, stone 7.5, metal 10).</summary>
@@ -181,7 +183,7 @@ public sealed class BlockDefinition
         b.LightLevel = Math.Clamp((int)Num(e, D + "light_level"), 0, 15); b.RingSky = Bool(e, D + "ring_sky", false);
         b.Emissive = Num(e, D + "render.emissive"); b.CastsShadow = Bool(e, D + "render.casts_shadow", true); b.Hardness = Num(e, D + "hardness", 1); b.Mass = Num(e, D + "mass");
         b.AirtightSet = Get(e, D + "airtight") is { ValueKind: JsonValueKind.True or JsonValueKind.False }; b.Airtight = Bool(e, D + "airtight");
-        b.DragSet = Get(e, D + "drag_cd") is { ValueKind: JsonValueKind.Number }; b.DragCd = Num(e, D + "drag_cd", 1.05);
+        b.DragSet = Get(e, D + "drag_cd") is { ValueKind: JsonValueKind.Number }; b.DragCd = Num(e, D + "drag_cd", 1.05); b.Displaces = Num(e, D + "displaces", -1);
         b.CrashSet = Get(e, D + "crash_speed") is { ValueKind: JsonValueKind.Number }; b.CrashSpeed = Num(e, D + "crash_speed", 10); b.Blast = Num(e, D + "blast", 0);
         b.Crush = Num(e, D + "crush", b.CrashSpeed / 2); if (b.Crush <= 0) throw new InvalidDataException($"{who}: crush must be > 0 bar");
         b.Vessel = VesselPart.Parse(e, who, b.Tags); b.Heat = Reentry.Def.Parse(e, who, b.Mass);

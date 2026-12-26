@@ -9,7 +9,7 @@ namespace CubePlanet;
 public static partial class UI
 {
     static bool vesselTab; static double vesselScroll;
-    static string HomeText(Hangar.Demo d) => d.Fast > 0 ? "IN THE AIR" : d.Home switch { Hangar.Home.Water => "ON WATER", Hangar.Home.Space => "IN SPACE", Hangar.Home.Rocket => "LAND OR SPACE", _ => "ON LAND" };
+    static string HomeText(Hangar.Demo d) => d.Fast > 0 || d.Home == Hangar.Home.Air ? "IN THE AIR" : d.Home switch { Hangar.Home.Water => "ON WATER", Hangar.Home.Space => "IN SPACE", Hangar.Home.Rocket => "LAND OR SPACE", _ => "ON LAND" };
     /// <summary>A button of the creative window (a bench's press too).</summary>
     static bool PalButton(string t, double x, double y, double w, double h, double k, bool on, Col c, bool can = true)
     {

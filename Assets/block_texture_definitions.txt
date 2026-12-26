@@ -1688,6 +1688,33 @@
     },
     {
       "name": "hull_nose_thick"
+    },
+    {
+      "name": "balloon_regulator"
+    },
+    {
+      "name": "balloon_regulator_top"
+    },
+    {
+      "name": "envelope_white"
+    },
+    {
+      "name": "envelope_red"
+    },
+    {
+      "name": "envelope_yellow"
+    },
+    {
+      "name": "envelope_blue"
+    },
+    {
+      "name": "envelope_silver"
+    },
+    {
+      "name": "honeycomb_panel"
+    },
+    {
+      "name": "wicker"
     }
   ]
 }

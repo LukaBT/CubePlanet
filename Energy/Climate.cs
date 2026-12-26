@@ -4,7 +4,7 @@ namespace CubePlanet;
 /// How warm it is at a place, now. (It was one number for a whole planet.)
 /// <list type="bullet">
 /// <item><b>The year's mean there</b>: the one the ground was made with (<see cref="PlanetTerrain"/>: latitude, height over the sea, the land's own differences), so it is below freezing
-/// where snow lies. Higher up it gets colder until the air no longer mixes (a quarter off).</item>
+/// where snow lies. Higher up it gets colder until the air no longer mixes (a quarter off on Earth; far more over Venus, whose air is deep: <see cref="Atmosphere.Cooler"/>).</item>
 /// <item><b>The season</b>: by how much the sun that falls on this latitude in a day now differs from the year's mean, from the planet's tilt and how far round it is; half a season's month
 /// late. Less by the sea, more in thin air; and nearer to its star on an oval orbit, warmer all over.</item>
 /// <item><b>What a cold night costs</b>: hot ground sends out far more heat than cold ground saves (by its temperature^4), so where day and night are far apart it is colder on average than
@@ -41,7 +41,7 @@ public static class Climate
         if (Atmosphere.Outside(r).IsVacuum || World.Void) return Bare(p, u, r, h - ground, shade, pl);
 
         // ---------- the year, and how high up
-        bool own = Atmosphere.Own != null; double bar = Math.Max(pl.Bar, 1e-4), shift = own ? 0 : pl.T - Atmosphere.Presets[0].T, low = Zero + shift + TerrainGen.YearMean(u, 0), high = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, h)), year = Math.Max(high, low * .75);
+        bool own = Atmosphere.Own != null; double bar = Math.Max(pl.Bar, 1e-4), shift = own ? 0 : pl.T - Atmosphere.Presets[0].T, low = Zero + shift + TerrainGen.YearMean(u, 0), high = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, h)), year = Math.Max(high, low * Math.Min(.75, Atmosphere.Cooler(r)));
         // ---------- season and hour
         double light = d.Sunlight / PlanetDef.EarthSun, moist = sea ? 1 : World.TerrainV >= 3 && d.Sea > 0 ? PlanetTerrain.Moist(u, ground) : d.Sea > 0 ? .5 : 0, sl = u.Y, tilt = Math.Sin(Orrery.Tilt), sun = d.IsMoon ? Sky.SUN.Y : tilt * Math.Sin(Orrery.Angle - .5);
         double year1 = Math.Clamp(Math.Pow(d.YearHours / 8766, .3), .3, 2), k = 150 * (1 - .68 * moist) * light * Math.Clamp(Math.Pow(bar, -.2), .4, 3) * year1, near = d.Distance * AU / Math.Max(Orrery.SunKm, 1);

@@ -81,7 +81,9 @@ public sealed class GasRoom : GasStore
     public double HeaterIn, Cooled, HeaterInW, CoolW;
     /// <summary>Joules a kelvin: its air (1.2 kg/m^3, 1,005 J/kg K) and its walls and what is inside (250 kJ/K a block: a steel plate's
     /// half a tonne). A station's hall: about 10^11 J/K, so it cools by days, not minutes.</summary>
-    public double HeatCap => Free * 1206 + (Cells is { } c ? (c.Walls.Count + c.Inner.Count) * 2.5e5 : 0) + 1e5;
+    public double HeatCap => EnvelopeCap > 0 ? EnvelopeCap : Free * 1206 + (Cells is { } c ? (c.Walls.Count + c.Inner.Count) * 2.5e5 : 0) + 1e5;
+    /// <summary>A balloon's envelope (its valve is a Balloon Regulator, <see cref="Balloons"/>): cloth, that nothing pushes in, its air and cloth warmed by so many J a kelvin.</summary>
+    public bool Envelope => BEH[Valve.Id] is BalloonBehavior; internal double EnvelopeCap, ClothCap; internal object ClothOf;
     internal GasRooms.Fill Cells;   // null until filled (after loading)
     internal GasRooms.Box Box; internal long Seen;
     internal List<(BlockPos p, int face, double h)> DrawFaces; internal object DrawKey; // the pool's faces to draw (MovingParts)
@@ -195,7 +197,7 @@ public static class GasRooms
     public static readonly Dictionary<long, GasRoom> All = new();
     /// <summary>Goes up when a room forms, changes shape, opens or closes, or is loaded.</summary>
     public static int Ver;
-    public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior or AirlockBehavior or TankPortBehavior or CabinBehavior;
+    public static bool IsValve(int id) => BEH[id] is GasRoomValveBehavior or AirlockBehavior or TankPortBehavior or CabinBehavior or BalloonBehavior;
 
     // ---------- pressure ratings ----------
     static double[] rating;
@@ -786,6 +788,7 @@ public static class GasRooms
         var air = Atmosphere.Outside(valve);
         if (carried.Remove(valve.Key, out var wc)) { var was = wc.room; r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; r.Temp = was.Temp; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); if (was.Water > 0) { r.Water = was.Water; r.Liquid = was.Liquid; r.PoolChanged(); } } // its gas (and a tank's liquid) came with the valve
         else if (BEH[valve.Id] is CabinBehavior && CabinBehavior.Fresh(valve)) r.SetAir(Regulator.Bar); // (a new one comes full of air, wherever it is put)
+        else if (r.Envelope) Balloons.Limp(r, air);
         else if (!air.IsVacuum && air.Gas > 0) r.TakeAir(air);
         if (joined.Remove(valve.Key, out var jn)) { r.SetFilter(jn.Filter); r.Vent = jn.Vent; r.Regulate = jn.Regulate; r.RegBar = jn.RegBar; r.RegO2 = jn.RegO2; Claim(r, fl); } // parted from the room it was joined to
         else Claim(r, fl);
@@ -1113,7 +1116,7 @@ public static class GasRooms
     public const double Margin = 1.05;
     static void Blowout(GasRoom r)
     {
-        if (!r.HasWeak || r.Leaking || r.Cells == null) return;
+        if (!r.HasWeak || r.Leaking || r.Cells == null) return; if (r.Envelope) { Balloons.Relief(r); return; }
         if (r.Propellant) Relief(r); double d = r.Bar - r.Outside, looked = r.LookedMol, held = r.LookedRating; r.LookedMol = r.Mol; r.LookedRating = r.WeakRating;
         // (a ship going up through thick air: nothing more in it, its walls as strong as they were, the outside's pressure falling: its valve keeps up)
         if (r.Valve.V != 0 && d > r.WeakRating && r.Mol <= looked * (1 + 1e-6) && r.WeakRating >= held - 1e-9) { r.Settle(); r.LookedMol = r.Mol; return; }

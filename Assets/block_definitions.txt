@@ -27095,6 +27095,138 @@
                 "time": 0
               },
               {
+                "name": "WHITE ENVELOPE",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "envelope_white",
+                    64
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RED ENVELOPE",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "envelope_red",
+                    64
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "YELLOW ENVELOPE",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "envelope_yellow",
+                    64
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "BLUE ENVELOPE",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "envelope_blue",
+                    64
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SILVER ENVELOPE",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "envelope_silver",
+                    64
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "BALLOON REGULATOR",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "balloon_regulator",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LIGHT PANEL",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "light_panel",
+                    8
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "WICKER",
+                "in": [
+                  [
+                    "oak_planks",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "wicker",
+                    48
+                  ]
+                ],
+                "time": 0
+              },
+              {
                 "name": "THICK HULL SKIN (100 BAR)",
                 "in": [
                   [
@@ -52255,6 +52387,461 @@
           "heat": {
             "limit": 1150
           }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "balloon_regulator",
+      "id": 528,
+      "name": "Balloon Regulator",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "side": "balloon_regulator",
+        "top": "balloon_regulator_top",
+        "bottom": "balloon_regulator_top"
+      },
+      "ui_id": {
+        "namespace": "base",
+        "id_name": "balloon"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            150,
+            140,
+            110
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 0.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "balloon_regulator",
+              "count": 1
+            }
+          ],
+          "mass": 80,
+          "airtight": true,
+          "drag_cd": 0.8,
+          "crash_speed": 12,
+          "pressure_rating": 20,
+          "heat": {
+            "limit": 1100
+          },
+          "random_offset": false,
+          "behavior": "balloon",
+          "balloon": {
+            "pump_kw": 100,
+            "heat_kw": 400,
+            "burner_kw": 4000
+          }
+        },
+        "instance_state": {
+          "hot": {
+            "type": "number",
+            "default": 0
+          },
+          "bag": {
+            "type": "number",
+            "default": 0
+          },
+          "ask": {
+            "type": "number",
+            "default": 0
+          },
+          "powered": {
+            "type": "number",
+            "default": 0
+          },
+          "burns": {
+            "type": "number",
+            "default": 0
+          },
+          "flow": {
+            "type": "number",
+            "default": 0
+          },
+          "holds": {
+            "type": "number",
+            "default": 0
+          },
+          "hold": {
+            "type": "number",
+            "default": 0
+          },
+          "asked": {
+            "type": "number",
+            "default": 0
+          },
+          "t_out": {
+            "type": "number",
+            "default": 0
+          },
+          "afloat": {
+            "type": "number",
+            "default": 0
+          },
+          "acc": {
+            "type": "number",
+            "default": 0
+          },
+          "vz": {
+            "type": "number",
+            "default": 0
+          },
+          "bias": {
+            "type": "number",
+            "default": 0
+          },
+          "spare": {
+            "type": "number",
+            "default": 0
+          },
+          "form_t": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "envelope_white",
+      "id": 529,
+      "name": "White Envelope",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "envelope_white"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            232,
+            232,
+            228
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 0.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "envelope_white",
+              "count": 1
+            }
+          ],
+          "mass": 0.25,
+          "airtight": true,
+          "drag_cd": 0.2,
+          "crash_speed": 6,
+          "pressure_rating": 0.3,
+          "displaces": 0.001,
+          "heat": {
+            "limit": 900
+          },
+          "blast": 2
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "envelope_red",
+      "id": 530,
+      "name": "Red Envelope",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "envelope_red"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            196,
+            48,
+            44
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 0.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "envelope_red",
+              "count": 1
+            }
+          ],
+          "mass": 0.25,
+          "airtight": true,
+          "drag_cd": 0.2,
+          "crash_speed": 6,
+          "pressure_rating": 0.3,
+          "displaces": 0.001,
+          "heat": {
+            "limit": 900
+          },
+          "blast": 2
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "envelope_yellow",
+      "id": 531,
+      "name": "Yellow Envelope",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "envelope_yellow"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            232,
+            184,
+            40
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 0.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "envelope_yellow",
+              "count": 1
+            }
+          ],
+          "mass": 0.25,
+          "airtight": true,
+          "drag_cd": 0.2,
+          "crash_speed": 6,
+          "pressure_rating": 0.3,
+          "displaces": 0.001,
+          "heat": {
+            "limit": 900
+          },
+          "blast": 2
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "envelope_blue",
+      "id": 532,
+      "name": "Blue Envelope",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "envelope_blue"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            48,
+            92,
+            176
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 0.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "envelope_blue",
+              "count": 1
+            }
+          ],
+          "mass": 0.25,
+          "airtight": true,
+          "drag_cd": 0.2,
+          "crash_speed": 6,
+          "pressure_rating": 0.3,
+          "displaces": 0.001,
+          "heat": {
+            "limit": 900
+          },
+          "blast": 2
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "envelope_silver",
+      "id": 533,
+      "name": "Silver Envelope",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "envelope_silver"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            172,
+            178,
+            186
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 0.5,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "envelope_silver",
+              "count": 1
+            }
+          ],
+          "mass": 0.25,
+          "airtight": true,
+          "drag_cd": 0.2,
+          "crash_speed": 6,
+          "pressure_rating": 0.3,
+          "displaces": 0.001,
+          "heat": {
+            "limit": 900
+          },
+          "blast": 2
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "light_panel",
+      "id": 534,
+      "name": "Light Panel",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "honeycomb_panel"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            214,
+            218,
+            222
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "light_panel",
+              "count": 1
+            }
+          ],
+          "mass": 20,
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 14,
+          "displaces": 0.1,
+          "heat": {
+            "limit": 900
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "wicker",
+      "id": 535,
+      "name": "Wicker",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "wicker"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "lod_color": [
+            176,
+            132,
+            76
+          ],
+          "render": {
+            "layer": "opaque"
+          },
+          "default_state": "normal",
+          "hardness": 0.6,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "wicker",
+              "count": 1
+            }
+          ],
+          "mass": 12,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "displaces": 0.05
         },
         "instance_state": {}
       }

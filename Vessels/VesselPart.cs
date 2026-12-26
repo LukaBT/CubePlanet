@@ -96,6 +96,9 @@ public sealed class VesselPart
     /// and its pump's power (E/s at full, from its network).</summary>
     public sealed class BallastDef { public double Volume = .9, Rate = .1, Power = 4; }
     public BallastDef Ballast;
+    /// <summary>A balloon regulator (Balloons): its air pump, its electric heater and its methane burner (kW).</summary>
+    public sealed class BalloonDef { public double PumpKw = 100, HeatKw = 400, BurnerKw = 4000; }
+    public BalloonDef Balloon;
     /// <summary>A catapult (Carriers): the push it gives a wheeled vessel on it at full throttle (N), the energy it keeps (E) and how fast its
     /// network refills it (E/s).</summary>
     public sealed class CatapultDef { public double Force = 150e3, Capacity = 40, Power = 20; }
@@ -228,6 +231,7 @@ public sealed class VesselPart
             any = true; p.Ballast = new BallastDef { Volume = Num(bl, "volume", .9), Rate = Num(bl, "rate", .1), Power = Num(bl, "power", 4) };
             if (p.Ballast.Volume <= 0 || p.Ballast.Volume > 1 || p.Ballast.Rate <= 0 || p.Ballast.Power <= 0) throw new InvalidDataException($"{who}: ballast needs volume 0..1 m^3, rate > 0, power > 0");
         }
+        if (Get(e, D + "balloon") is { ValueKind: JsonValueKind.Object } bn) { any = true; p.Balloon = new BalloonDef { PumpKw = Num(bn, "pump_kw", 100), HeatKw = Num(bn, "heat_kw", 400), BurnerKw = Num(bn, "burner_kw", 4000) }; }
         if (Array.IndexOf(tags, "launch_pad") >= 0) { any = p.LaunchPad = true; }
         return any ? p : null;
     }

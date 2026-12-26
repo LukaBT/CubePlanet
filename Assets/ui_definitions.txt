@@ -4883,6 +4883,135 @@
           }
         }
       ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "balloon",
+      "id": 39,
+      "name": "Balloon Regulator",
+      "window": {
+        "width": 410,
+        "height": 104,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "label",
+          "id_name": "title",
+          "text": "BALLOON REGULATOR: what the envelope holds up",
+          "position": {
+            "x": 8,
+            "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "status",
+          "text": "{block.status}",
+          "position": {
+            "x": 8,
+            "y": 18
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "load",
+          "text": "{block.load}",
+          "position": {
+            "x": 8,
+            "y": 29
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "does",
+          "text": "{block.does}",
+          "position": {
+            "x": 8,
+            "y": 40
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "hot",
+          "text": "{block.mode}",
+          "action": "toggle:hot",
+          "position": {
+            "x": 8,
+            "y": 56
+          },
+          "size": {
+            "width": 94,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "fill",
+          "text": "FILL (CREATIVE)",
+          "action": "set:fill=1",
+          "position": {
+            "x": 106,
+            "y": 56
+          },
+          "size": {
+            "width": 94,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "tanks",
+          "text": "FILL FROM TANKS",
+          "action": "set:tanks=1",
+          "position": {
+            "x": 204,
+            "y": 56
+          },
+          "size": {
+            "width": 94,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "hold",
+          "text": "{block.hold}",
+          "action": "set:hold=1",
+          "position": {
+            "x": 302,
+            "y": 56
+          },
+          "size": {
+            "width": 100,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
+          "id_name": "spare",
+          "text": "{block.spare}",
+          "action": "toggle:spare",
+          "position": {
+            "x": 8,
+            "y": 72
+          },
+          "size": {
+            "width": 130,
+            "height": 12
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "hint",
+          "text": "{block.hint}",
+          "position": {
+            "x": 8,
+            "y": 90
+          }
+        }
+      ]
     }
   ]
 }

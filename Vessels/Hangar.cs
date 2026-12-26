@@ -9,7 +9,7 @@ namespace CubePlanet;
 /// </summary>
 public static class Hangar
 {
-    public enum Home { Land, Rocket, Water, Space }
+    public enum Home { Land, Rocket, Water, Space, Air }
     /// <summary>Where a vessel's grid stands: its cell (0, 0, 0)'s corner and its axes; in an orbit the way it flies is -ez... of a rocket ey.</summary>
     public readonly record struct Pose(V3 Pos, V3 Ex, V3 Ey, V3 Ez, double Rho);
     /// <summary>One of them. Build: at a pose (the first is the vessel, others stand on it or beside it); Orbit: round this body, up over its middle, flying along, so high.</summary>
@@ -18,6 +18,8 @@ public static class Hangar
         public string Name, About, Keys; public Home Home; public Func<Pose, List<Vessel>> Build; public Func<V3, V3, double, List<Vessel>> Orbit;
         /// <summary>Flying from the start, its pilot in the seat: so high over the ground (m), so fast (m/s), its nose so far up (degrees): as it flies level.</summary>
         public double High, Fast, Nose;
+        /// <summary>Home Air: where the air is 1 bar, however high that is (else at the ground beside the player).</summary>
+        public bool Clouds;
         /// <summary>From the catalogue: its mass (kg), its blocks, its straight cells' box (x, y, z from and to).</summary>
         public double Mass; public int Blocks; public int[] Box; public int Picture;
         public double Long => Box[5] - Box[4] + 1; public double Wide => Box[1] - Box[0] + 1; public double Tall => Box[3] - Box[2] + 1;
@@ -54,6 +56,9 @@ public static class Hangar
         new() { Name = "Starship", Home = Home.Rocket, About = "122 m tall, lands again", Keys = Rocket, Build = p => Starship(p, false) },
         new() { Name = "Starship Tanker", Home = Home.Rocket, About = "The ship's tanks to the brim", Keys = Rocket, Build = p => Starship(p, true) },
         new() { Name = "Lander", Home = Home.Rocket, About = "One stage, hops and lands", Keys = Seat + ". Space lights the engines, Z full throttle, P lands it", Build = p => Own(SelfTest.BuildHopper("Lander", p.Pos, p.Ex, p.Ey, p.Ez)) },
+        new() { Name = "Hot Air Balloon", Home = Home.Air, About = "Burns methane, 24 m across", Keys = Seat + ". H up, N down; let go: it holds its height", Build = p => DemoWorld.Afloat(DemoWorld.BuildHotAirBalloon("Hot Air Balloon"), p.Pos, p.Ex, p.Ey, p.Ez, out _) },
+        new() { Name = "Airship", Home = Home.Air, About = "54 m of hydrogen, four propellers", Keys = Seat + ". H up, N down, Shift / Ctrl throttle, A/D steer; let go: it holds its height", Build = p => DemoWorld.Afloat(DemoWorld.BuildAirship("Airship"), p.Pos, p.Ex, p.Ey, p.Ez, out _) },
+        new() { Name = "Cloud Base", Home = Home.Air, Clouds = true, About = "Floats where the air is 1 bar: a home over Venus", Keys = "SIT IN IT in this tab takes you there. A rocket of 25 t can stand on its deck", Build = p => DemoWorld.Afloat(DemoWorld.BuildCloudBase("Cloud Base"), p.Pos, p.Ex, p.Ey, p.Ez, out _) },
         new() { Name = "Motorboat", Home = Home.Water, About = "Three propellers, batteries", Keys = Seat + ". Shift / Ctrl throttle, A/D steer", Build = p => One(DemoWorld.BuildMotorboat("Motorboat"), p) },
         new() { Name = "Submarine", Home = Home.Water, About = "Dives, 60 bar hull", Keys = Seat + ". N dive, H rise, Shift / Ctrl throttle, A/D steer", Build = p => One(SelfTest.BuildSub("Submarine", p.Rho), p) },
         new() { Name = "Carrier", Home = Home.Water, About = "100 m, a jet and a lander on it", Keys = "Its helm is at the bow. The jet: Z, the catapult throws it off, S up; the lander: Space, Z, and P lands it back", Build = Carrier },
@@ -102,8 +107,9 @@ public static class Hangar
             PlayerPhysics.P.on = false; // (parts go in as if nobody stood in their way)
             if (d.Box == null) return $"{d.Name}: not in the catalogue";
             if (space != null && d.Home is Home.Space or Home.Rocket) { l = Beside(d, space.Value.at, space.Value.vel); where = Pilot.Seated ? "on your right" : "in front of you"; }
-            else if (space != null) return $"{d.Name}: you are in space. {(d.Home == Home.Water ? "It needs water" : "It needs ground")}: go down first";
+            else if (space != null) return $"{d.Name}: you are in space. {(d.Home == Home.Water ? "It needs water" : d.Home == Home.Air ? "It needs air" : "It needs ground")}: go down first";
             else if (d.Home == Home.Space) { if (MoonPilot.Tiny(World.Planet) || PlanetBody.Mu <= 0) return $"{d.Name}: nothing can orbit {World.Planet.Name}"; double h = MoonPilot.Usual(World.Planet); V3 up = M.Nrm(Eyes); l = d.Orbit(up, Along(up), h); where = $"in an orbit {h / 1000:0} km over you. SIT IN IT in this tab takes you there"; }
+            else if (d.Home == Home.Air) { if (InAir(d, out where) is not { } p) return $"{d.Name}: {where}"; l = d.Build(p); var (_, most, kg, _) = Balloons.Load(l[0]); if (most < kg) { foreach (var v in l) { GasRooms.Drop(v); Vessels.Remove(v); } return $"{d.Name}: the air here is too thin to carry it ({Mass.Text(kg)}, and it lifts {Mass.Text(Math.Max(0, most))})"; } }
             else if (World.Planet.NoGround) return $"{d.Name}: {World.Planet.Name} has no ground";
             else if (d.Fast > 0) { if (Atmosphere.Airless) return $"{d.Name}: there is no air to fly in"; l = Flying(d); where = "in the air"; sit = true; }
             else if (d.Home == Home.Water) { if (OnWater(d) is not { } p) return $"{d.Name}: no water deep enough within {FarWater} m. Go to a shore first"; l = d.Build(p); where = Off(l[0]); }
@@ -112,6 +118,17 @@ public static class Hangar
         catch (InvalidOperationException e) { return $"{d.Name}: {e.Message}"; }
         finally { PlayerPhysics.P.on = on; }
         Joined(l); foreach (var v in l) { v.Name = Named(v); v.SleepT = 0; if (d.Home != Home.Space) v.Asleep = false; } last.Clear(); last.AddRange(l.Select(v => v.Id)); LastDemo = d; if (sit) Sit(); return $"{l[0].Name}: {where}{fitted}. {d.Keys}";
+    }
+    /// <summary>Where something that floats in the air goes: beside the player just over the ground, or up where the air is 1 bar.</summary>
+    static Pose? InAir(Demo d, out string where)
+    {
+        where = "there is no air here to float in"; if (Atmosphere.Airless || Atmosphere.Outside(Math.Max(World.R, Eyes.Len)).IsVacuum) return null; V3 u = M.Nrm(Eyes), f = Ahead(u); double far = 14 + Math.Max(d.Long, d.Wide) / 2, r = Math.Max(World.R, Eyes.Len); V3 at = M.Nrm(u * r + f * far); double top = World.R;
+        if (!World.Planet.NoGround) for (int i = 0; i < 25; i++) { V3 q = M.Nrm(at * World.R + f * ((i % 5 - 2) * d.Long / 4) + M.Cross(f, u) * ((i / 5 - 2) * d.Wide / 4)); top = Math.Max(top, World.R + LandingSite.Far(q, 1).h); if (!d.Clouds && Top(q * Eyes.Len, Eyes.Len + 40, Eyes.Len - 60) is var t && !double.IsNaN(t)) top = Math.Max(top, t); } // (trees too)
+        if (d.Clouds)
+        {
+            double h = 0; while (h < 200000 && Atmosphere.Outside(World.R + h).Bar > Regulator.Bar) h += 50; h = Math.Max(h, top - World.R + 300); where = $"{h / 1000:0.0} km up over you, where the air is {Atmosphere.Outside(World.R + h).Bar:0.00} bar"; return At(d, at * (World.R + h), f);
+        }
+        where = $"{far:0} m in front of you, holding its height"; return At(d, at * Math.Max(top + 1.5, World.Planet.NoGround ? r : 0), f);
     }
     static string Off(Vessel v) { V3 e = Eyes, d = v.BoundsCentre - e, u = M.Nrm(e); d -= u * M.Dot(d, u); V3 n = new V3(0, 1, 0) - u * u.Y, ea = M.Cross(n, u); double a = Math.Atan2(M.Dot(d, ea), M.Dot(d, n)); return $"{d.Len:0} m {new[] { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" }[((int)Math.Round(a / (Math.PI / 4)) + 8) % 8]} of you"; }
     /// <summary>Its name, with a number when another vessel has it.</summary>

@@ -528,7 +528,8 @@ public static class LaunchAutopilot
                 // into the orbit's direction; engines off once the apoapsis is at the parking height
                 double vs = M.Dot(vel, up), vh = (vel - up * vs).Len, g = PlanetBody.Gravity(r.Len), F = MaxThrust(v), aT = F > 0 ? F / v.Mass : 0;
                 // (the limits tuned on Earth, in this world's gravity: where it is weak a climb goes slower through the air, which then costs less than its drag)
-                double gs = GScale, qMax = MaxQ * gs, q = .5 * Atmosphere.Outside(r.Len).Density * (vel - Turning.GroundVel(r)).Len2, maxA = q > qMax ? Math.Max(1.3 * g, MaxAccel * gs * qMax / q) : MaxAccel;
+                // (nor faster than the air holds back as much as its weight is: past that a light, wide ship spends its fuel on the air. In thin air that is soon behind it; from the clouds of Venus 3,400 of 4,800 m/s went so)
+                double gs = GScale, qMax = Math.Min(MaxQ * gs, 1.3 * Beta * g), q = .5 * Atmosphere.Outside(r.Len).Density * (vel - Turning.GroundVel(r)).Len2, maxA = q > qMax ? Math.Max(1.3 * g, MaxAccel * gs * qMax / q) : MaxAccel;
                 double tilt;
                 double tFrom = SameAir(TurnFrom), tTo = SameAir(TurnTo);
                 if (alt < tTo) tilt = alt < tFrom ? 0 : Math.Pow((alt - tFrom) / (tTo - tFrom), .7) * TurnTilt * Math.PI / 180;
