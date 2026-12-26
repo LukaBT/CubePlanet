@@ -456,7 +456,7 @@ public static class EnergyNet
     static void SettleOne(Step s, int i, double dt)
     {
         var m = s.net.Machines[i]; if (!There(m)) return; if (Environment.TickCount64 < WatchUntil) LastFlow[m.Pos.Key] = (s.mo[i] / dt, s.go[i] / dt);
-        long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; MachineOf(m).Settle(m, dt, s.mo[i], s.go[i]);
+        long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; MachineOf(m).Settle(m, dt, s.mo[i], s.go[i]); double asked = s.plans[i].Demand; if (asked > 1e-9 && s.go[i] < asked * .95) m.SetNum("short", s.go[i] / asked); else if (m.Numbers.ContainsKey("short")) m.Numbers.Remove("short");
         // what a machine uses ends up as heat in the room it stands in, on a vessel or on the ground (a battery stores it instead; a radiator's pump's goes out with its heat)
         if (s.go[i] > 0 && GasRooms.Any && BEH[m.BlockId] is not (BatteryBehavior or RadiatorBehavior or CoolingBlock)) GasRooms.AddHeat(m.Pos, s.go[i] * WaterMachines.JoulesPerE, BEH[m.BlockId] is HeaterBehavior);
         if (TypeProf != null) Note("settle " + DEFS[m.BlockId].IdName, tp);

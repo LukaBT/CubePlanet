@@ -16,6 +16,12 @@ public static partial class UI
         if (FcPress == t) { FcPress = null; if (can) return true; } bool hot = can && In(x, y, w, h); Rect(x, y, w, h, c.R, c.G, c.B, on ? .38f : hot ? .28f : .12f); Text(t, x + w / 2, y + h / 2 - 3.5 * k * .6, k * .6, on ? 1 : c.R, on ? 1 : c.G, on ? 1 : c.B, can ? 1 : .4f, true); if (!hot || !clicked) return false; clicked = false; return true;
     }
     /// <summary>The two pages' buttons, over the search box.</summary>
+    static int palGroup;
+    /// <summary>What things are for, two rows of buttons under the search box.</summary>
+    static void PaletteGroups(double x, double y, double w, double k)
+    {
+        int n = ItemGroups.Names.Length, per = (n + 1) / 2; double gap = 1.2 * k, bw = (w - gap * (per - 1)) / per; for (int i = 0; i < n; i++) if (PalButton(ItemGroups.Names[i], x + i % per * (bw + gap), y + i / per * 9.6 * k, bw, 8.8 * k, k, palGroup == i, cBlue)) { palGroup = i; paletteScroll = 0; clicked = false; }
+    }
     static void PaletteTabs(double x0, double y0, double pw, double k)
     {
         double w = 44 * k, h = 9.5 * k; if (PalButton("BLOCKS", x0 + 4 * k, y0 + 2 * k, w, h, k, !vesselTab, cBlue)) vesselTab = false; if (PalButton("VESSELS", x0 + 4 * k + w + 2 * k, y0 + 2 * k, w, h, k, vesselTab, cBlue)) vesselTab = true;

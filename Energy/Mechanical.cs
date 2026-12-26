@@ -26,8 +26,11 @@ public sealed class GearboxBehavior : BlockBehavior, IKinetic
 /// a motor or a gearbox); inventories "input", "output"; numbers "progress" (E done), "cook_time" (E needed).
 /// Slower when the line gives it less than it wants.
 /// </summary>
-public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad
+/// <para>With no shaft on it, it runs on current from a cable as every machine does (<see cref="IEnergyMachine"/>).</para>
+public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad, IEnergyMachine
 {
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { if (e.Num("turbines") > 0) return; double w = Wants(e); if (w > 0) p.Demand = w * dt; else e.SetNum("cable", 0); }
+    public void Settle(BlockEntity e, double dt, double made, double got) { if (e.Num("turbines") > 0) return; e.SetNum("cable", got / dt); if (got > 0) Work(e, got / dt, dt); }
     sealed class Spec { public double Power = 15; public List<ProcRecipe> Recipes = new(); }
     static readonly Dictionary<int, Spec> specs = new();
     static Spec SpecOf(int id)
@@ -61,7 +64,7 @@ public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad
     public override string Describe(BlockEntity e)
     {
         var r = Job(e); if (r == null) return "IDLE (NOTHING IT CAN PROCESS, OR OUTPUT FULL)";
-        if (e.Num("turbines") == 0) return "NOT DRIVEN: NEEDS A SHAFT FROM A TURBINE, MOTOR OR GEARBOX (ANY SIDE BUT THE TOP)";
+        if (e.Num("turbines") == 0) return e.Num("cable") > 0 ? $"WORKING {Units.E(e.Num("progress"))} / {Units.E(r.Time)}  {Units.P(e.Num("cable"))} / {Units.P(SpecOf(e.BlockId).Power)}" : "NOT DRIVEN: NEEDS POWER FROM A CABLE, OR A SHAFT ON ANY SIDE BUT THE TOP";
         return $"WORKING {Units.E(e.Num("progress"))} / {Units.E(r.Time)}  ROTATION IN {Units.P(e.Num("input_power"))} / {Units.P(SpecOf(e.BlockId).Power)}  {Kinetics.Rpm(e):0} RPM";
     }
 }

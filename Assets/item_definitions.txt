@@ -3209,7 +3209,7 @@
       "namespace": "base",
       "id_name": "millstone",
       "id": 176,
-      "name": "Millstone",
+      "name": "Small Crusher",
       "group_tags": [],
       "properties": {
         "definition": {
@@ -3245,8 +3245,10 @@
       "namespace": "base",
       "id_name": "mechanical_pump",
       "id": 178,
-      "name": "Mechanical Pump",
-      "group_tags": [],
+      "name": "Mechanical Pump (old)",
+      "group_tags": [
+        "retired"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -3986,7 +3988,7 @@
       "namespace": "base",
       "id_name": "jaw_crusher",
       "id": 228,
-      "name": "Jaw Crusher",
+      "name": "Crusher",
       "group_tags": [],
       "properties": {
         "definition": {
@@ -4058,7 +4060,7 @@
       "namespace": "base",
       "id_name": "plate_mill",
       "id": 235,
-      "name": "Plate Rolling Mill",
+      "name": "Rolling Mill",
       "group_tags": [],
       "properties": {
         "definition": {
@@ -4076,8 +4078,10 @@
       "namespace": "base",
       "id_name": "rod_mill",
       "id": 236,
-      "name": "Rod Rolling Mill",
-      "group_tags": [],
+      "name": "Rod Mill (old)",
+      "group_tags": [
+        "retired"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -5796,8 +5800,10 @@
       "namespace": "base",
       "id_name": "docking_port",
       "id": 335,
-      "name": "Docking Port",
-      "group_tags": [],
+      "name": "Docking Port (old)",
+      "group_tags": [
+        "retired"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,

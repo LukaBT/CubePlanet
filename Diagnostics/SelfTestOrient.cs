@@ -65,7 +65,7 @@ public static partial class SelfTest
         bool sideCrop = BlockActions.Place(c0, wheat, -ax, out string why3, false, 4);
         bool states = BlockOrient.Of(f0.State) == 4 && BlockOrient.Of(c0.State) == 4;
         if (!c0.Loaded) { var lc = new Chunk { key = ck(c0.B, c0.F, c0.X >> 5, c0.Y >> 5, c0.Z >> 5), band = c0.B, face = c0.F, cx = c0.X >> 5, cy = c0.Y >> 5, cz = c0.Z >> 5 }; AddChunk(lc); ChunkGenerator.Ensure(lc); } // (crops grow in loaded chunks only)
-        Farming.SetMoisture(f0, 8); var ce = BlockStates.EntityOrNew(c0, wheat); int age0 = CropBehavior.AgeOf(wheat, c0.State);
+        if (c0.TryOffset(1, 0, 0, out var lamp)) lamp.Set(GameAssets.BlockReg.Id("sea_lantern")); Farming.SetMoisture(f0, 8); var ce = BlockStates.EntityOrNew(c0, wheat); int age0 = CropBehavior.AgeOf(wheat, c0.State);
         if (ce != null) { ce.SetNum("timer", 0); BEH[wheat].OnTick(ce, .01); }
         int grew = CropBehavior.AgeOf(wheat, c0.State) - age0, m = Farming.MoistureAt(f0);
         Check(farmOk && !uprightCrop && sideCrop && states && grew == 1 && m == 7 && BlockOrient.Of(c0.State) == 4,
@@ -96,7 +96,7 @@ public static partial class SelfTest
             int stone = Id("stone"), farm = Id("farmland"), wheat = Id("wheat");
             for (int x = 0; x <= 6; x++) for (int y = 0; y <= 6; y++) for (int z = 0; z <= 6; z++)
                         if (x == 0 || x == 6 || y == 0 || y == 6 || z == 0 || z == 6) v.Set(x, y, z, stone);
-            Vessels.Add(v);
+            v.Set(3, 6, 3, GameAssets.BlockReg.Id("sea_lantern")); v.Set(3, 0, 3, GameAssets.BlockReg.Id("valve")); Vessels.Add(v); GasRooms.Form(v.At(3, 0, 3))?.SetAir(1); // (light and air for the crop)
             BlockOrient.Mode = 2; // onto the face clicked (AUTO does the same when the player floats aboard)
             int fo = BlockOrient.ForPlacing(farm, 1, 0, 0, 0, false), so = BlockOrient.ForPlacing(wheat, 1, 0, 0, 0, true);
             bool placed = VesselEditing.Place(v, 1, 3, 3, farm, v.Ex, out string w1, false, fo) && VesselEditing.Place(v, 2, 3, 3, wheat, v.Ex, out string w2, false, so);

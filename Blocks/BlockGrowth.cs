@@ -96,7 +96,7 @@ public static class BlockGrowth
     public static void TickCell(BlockPos p, int id, Rule r)
     {
         if (!p.TryOffset(0, 1, 0, out var up) || !up.Loaded) return;
-        int above = up.Id;
+        int above = up.Id; if ((r.SpreadsInto.Length > 0 || r.Sprouts.Length > 0 || r.Leaves != 0) && Plants.Why(up, true) != null) return; // (nothing alive grows without air or warmth)
         if (r.DiesInto >= 0 && OPQ[above] != 0 && !LOGID[above]) { p.Set(r.DiesInto); Changes++; ByKind[0]++; return; } // grass under a block
         if (r.SpreadsInto.Length > 0)
         {

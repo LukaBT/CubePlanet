@@ -874,7 +874,7 @@ public static class VesselPhysics
             stuck = v.StuckT > 3 && !(inf.Ballast.Count > 0 && CubePlanet.Ballast.Busy(v)) && !(v.Hydro is { InLiquid: true, Flooding: > 0 });
         }
         else v.StuckT = 0;
-        if (v.SleepT > .5 || v.SteadyT > 1 || stuck) { v.StuckT = 0; v.Asleep = true; v.Throttle = 0; /* (a booster burnt dry came down with it open: it was woken every step for ever, and its 2,300 blocks stepped) */ v.Vel = new V3(); v.AngVel = new V3(); v.SleepT = v.SteadyT = 0; v.ContactAcc = new V3(); }
+        if (v.SleepT > .5 || v.SteadyT > 1 || stuck) { v.StuckT = 0; v.Asleep = true; if (!Flown(v)) v.Throttle = 0; /* (somebody at the controls keeps the throttle where they put it: with an empty tank it fell back to nothing half a second later, and nobody knew why; a booster burnt dry came down with it open: it was woken every step for ever, and its 2,300 blocks stepped) */ v.Vel = new V3(); v.AngVel = new V3(); v.SleepT = v.SteadyT = 0; v.ContactAcc = new V3(); }
     }
 
     static bool Finite(Vessel v) => double.IsFinite(v.Pos.X + v.Pos.Y + v.Pos.Z + v.Vel.X + v.Vel.Y + v.Vel.Z + v.AngVel.X + v.AngVel.Y + v.AngVel.Z + v.Ex.X + v.Ey.X + v.Ez.X);

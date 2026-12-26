@@ -162,7 +162,7 @@ public static partial class UI
         var res = new List<FcBox>();
         if (fd.Pic is { } pic) res.Add(new FcBox("ITS STAGES AND TANKS").Draw(FcPicLines(pic), (x, y, w) => FcPicture(pic, x, y, w)));
         if (fd.PairMass > 0) res.Add(new FcBox("A RING STATION").Row("BOTH ITS HALVES", FcT(fd.PairMass)));
-        res.AddRange(FcStages(v)); return res;
+        res.AddRange(FcStages(v)); var fill = new FcBox("FILL IT UP"); res.Add(fill); fill.Buttons(("FILL TANKS AND BATTERIES", false, () => Note(WhyNot.Fill(v), 5))).Note("CREATIVE RULES: OUT OF NOTHING"); return res;
     }
     /// <summary>How many lines high the side view is: the page, less for a wide flat vessel.</summary>
     static double FcPicLines(FlightData.Picture pic) => Math.Min(Math.Clamp((fcBottom > fcTop ? fcBottom - fcTop : H * .6) / lh - 3.2, 12, 46), 48 * GW * fs * pic.H / pic.W / lh + 1);

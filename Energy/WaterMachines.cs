@@ -386,8 +386,18 @@ public sealed class TurbineBehavior : BlockBehavior, IEnergyMachine
 /// (+ a little to move water at all). At most 16 units a second. Modes: auto = only with spare energy (pumped storage), on = always, off.
 /// A pump and a turbine on the same reservoirs give back about 0.8 x 0.75 = 60 % of the energy: storage, never free energy.
 /// </summary>
-public sealed class PumpBehavior : BlockBehavior, IEnergyMachine
+public sealed class PumpBehavior : BlockBehavior, IEnergyMachine, IKinetic, IRotationLoad
 {
+    // ---- turned by a shaft on a side across its axis instead of by current (a wind pump)
+    public (int x, int y, int z)[] Ports(BlockEntity e) { var (fx, fy, fz) = WaterMachines.Dir(e); var l = new List<(int, int, int)>(); foreach (var d in new[] { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) }) if (d != (fx, fy, fz) && d != (-fx, -fy, -fz)) l.Add(d); return l.ToArray(); }
+    public double Wants(BlockEntity e) => e.Num("mode") == 2 || !Job(e, .1, out _, out _, out double cost, out double units) ? 0 : Math.Min(MechanicalPumpBehavior.MaxIn, units * cost / .1);
+    public void Work(BlockEntity e, double power, double dt)
+    {
+        if (e.Num("turbines") <= 0) return; int moved = 0; if (power > 0 && e.Num("mode") != 2 && Job(e, dt, out var src, out var dst, out double cost, out double max)) { double acc = e.Num("carry") + power * dt / cost; moved = WaterMachines.Move(src, dst, (int)Math.Min(acc, max + 1), WaterMachines.Dir(e)); e.SetNum("carry", Math.Clamp(acc - moved, 0, 2)); }
+        WaterMachines.Show(e, "flow", moved / dt); WaterMachines.Show(e, "power", power);
+    }
+    /// <summary>How far it has to lift and can: metres of the liquid, or bar where nothing weighs much.</summary>
+    static string Lift(BlockEntity e) { double g = e.Num("g"); return g < .3 ? $"PUSHES {e.Num("spec") * WaterMachines.Rho / 1e5:0.0} BAR OF {e.Num("max_lift") * g * WaterMachines.Rho / 1e5:0}  (NO WEIGHT HERE)" : $"LIFT {e.Num("lift"):0.0} OF {e.Num("max_lift"):0} (G {g:0.00})"; }
     public const double MaxFlow = 16, Efficiency = .75, BaseCost = .02;
     /// <summary>A pump's design (definition key "pump"): centrifugal (an impeller: it gives water up to a fixed energy per kg, so its flow
     /// falls along a pump curve to zero at its maximum head; best efficiency at ~60 % of it) or piston (positive displacement: a steady flow
@@ -453,14 +463,14 @@ public sealed class PumpBehavior : BlockBehavior, IEnergyMachine
     {
         pending.Remove(e.Pos.Key);
         if (!e.Pos.Loaded) return; // water only moves in loaded land
-        int mode = (int)e.Num("mode"); if (mode == 2) return;
+        int mode = (int)e.Num("mode"); if (mode == 2 || e.Num("turbines") > 0) return;
         if (!Job(e, dt, out var src, out var dst, out double cost, out double units)) return;
         if (mode == 1) p.Demand = units * cost; else p.Flexible = units * cost;
         pending[e.Pos.Key] = (src, dst, cost);
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
-        int moved = 0;
+        if (e.Num("turbines") > 0) return; int moved = 0;
         if (got > 0 && pending.TryGetValue(e.Pos.Key, out var w))
         {
             double acc = e.Num("carry") + got / w.cost; int n = (int)acc; // a running total of the water paid for
@@ -468,7 +478,7 @@ public sealed class PumpBehavior : BlockBehavior, IEnergyMachine
         }
         WaterMachines.Show(e, "flow", moved / dt); WaterMachines.Show(e, "power", got / dt);
     }
-    public override string Describe(BlockEntity e) => $"{WaterMachines.ModeName(e).ToUpperInvariant()}  LIFT {e.Num("lift"):0.0} OF {e.Num("max_lift"):0} (G {e.Num("g"):0.00})  FLOW {e.Num("flow"):0.0} U/S  USES {Units.P(e.Num("power"))}" + Why(e);
+    public override string Describe(BlockEntity e) => $"{WaterMachines.ModeName(e).ToUpperInvariant()}  {Lift(e)}  FLOW {e.Num("flow"):0.0} U/S  {(e.Num("turbines") > 0 ? "ROTATION IN" : "USES")} {Units.P(e.Num("power"))}" + Why(e);
 }
 
 /// <summary>Battery: 95 % efficient each way.</summary>

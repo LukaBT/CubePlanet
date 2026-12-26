@@ -17749,7 +17749,7 @@
       "namespace": "base",
       "id_name": "millstone",
       "id": 164,
-      "name": "Millstone",
+      "name": "Small Crusher",
       "stateless": false,
       "group_tags": [],
       "textures": {
@@ -18477,7 +18477,7 @@
       "namespace": "base",
       "id_name": "mechanical_pump",
       "id": 166,
-      "name": "Mechanical Pump",
+      "name": "Mechanical Pump (old)",
       "stateless": false,
       "group_tags": [
         "liquid_pipe"
@@ -20900,7 +20900,7 @@
       "namespace": "base",
       "id_name": "jaw_crusher",
       "id": 201,
-      "name": "Jaw Crusher",
+      "name": "Crusher",
       "stateless": false,
       "group_tags": [
         "energy"
@@ -22853,7 +22853,7 @@
       "namespace": "base",
       "id_name": "plate_mill",
       "id": 208,
-      "name": "Plate Rolling Mill",
+      "name": "Rolling Mill",
       "stateless": false,
       "group_tags": [
         "energy"
@@ -22900,6 +22900,7 @@
           "industry": {
             "power": 80,
             "kw": 2000,
+            "rolls": true,
             "recipes": [
               {
                 "name": "ROLLING STEEL PLATE",
@@ -23036,6 +23037,108 @@
                 ],
                 "kwh": 141.75,
                 "time": 15
+              },
+              {
+                "name": "ROLLING STEEL RODS",
+                "in": [
+                  [
+                    "steel_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "steel_rod",
+                    4
+                  ]
+                ],
+                "kwh": 24.531,
+                "time": 6
+              },
+              {
+                "name": "ROLLING COPPER RODS",
+                "in": [
+                  [
+                    "copper_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "copper_rod",
+                    4
+                  ]
+                ],
+                "kwh": 28,
+                "time": 6
+              },
+              {
+                "name": "ROLLING ALUMINIUM RODS",
+                "in": [
+                  [
+                    "aluminium_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "aluminium_rod",
+                    4
+                  ]
+                ],
+                "kwh": 8.438,
+                "time": 6
+              },
+              {
+                "name": "ROLLING TITANIUM RODS",
+                "in": [
+                  [
+                    "titanium_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "titanium_rod",
+                    4
+                  ]
+                ],
+                "kwh": 14.081,
+                "time": 6
+              },
+              {
+                "name": "ROLLING BRONZE RODS",
+                "in": [
+                  [
+                    "bronze_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "bronze_rod",
+                    4
+                  ]
+                ],
+                "kwh": 27.5,
+                "time": 6
+              },
+              {
+                "name": "ROLLING BRASS RODS",
+                "in": [
+                  [
+                    "brass_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "brass_rod",
+                    4
+                  ]
+                ],
+                "kwh": 26.562,
+                "time": 6
               }
             ]
           }
@@ -23077,7 +23180,7 @@
       "namespace": "base",
       "id_name": "rod_mill",
       "id": 209,
-      "name": "Rod Rolling Mill",
+      "name": "Rod Mill (old)",
       "stateless": false,
       "group_tags": [
         "energy"
@@ -29052,7 +29155,7 @@
       "namespace": "base",
       "id_name": "docking_port",
       "id": 243,
-      "name": "Docking Port",
+      "name": "Docking Port (old)",
       "stateless": false,
       "group_tags": [
         "fuel",

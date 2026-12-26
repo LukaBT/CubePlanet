@@ -376,7 +376,7 @@
       "namespace": "base",
       "id_name": "millstone",
       "id": 7,
-      "name": "Millstone",
+      "name": "Small Crusher",
       "window": {
         "width": 196,
         "height": 166,
@@ -386,7 +386,7 @@
         {
           "type": "label",
           "id_name": "title",
-          "text": "Millstone",
+          "text": "Small Crusher",
           "position": {
             "x": 8,
             "y": 3
@@ -636,7 +636,7 @@
       "namespace": "base",
       "id_name": "jaw_crusher",
       "id": 10,
-      "name": "Jaw Crusher",
+      "name": "Crusher",
       "window": {
         "width": 196,
         "height": 166,
@@ -646,7 +646,7 @@
         {
           "type": "label",
           "id_name": "title",
-          "text": "Jaw Crusher",
+          "text": "Crusher",
           "position": {
             "x": 8,
             "y": 3
@@ -1236,7 +1236,7 @@
       "namespace": "base",
       "id_name": "plate_mill",
       "id": 17,
-      "name": "Plate Rolling Mill",
+      "name": "Rolling Mill",
       "window": {
         "width": 196,
         "height": 166,
@@ -1246,7 +1246,7 @@
         {
           "type": "label",
           "id_name": "title",
-          "text": "Plate Rolling Mill",
+          "text": "Rolling Mill",
           "position": {
             "x": 8,
             "y": 3
@@ -1368,6 +1368,20 @@
           }
         },
         {
+          "type": "button",
+          "id_name": "do_rolls",
+          "text": "{block.rolls_text}",
+          "action": "set:do_rolls=1",
+          "position": {
+            "x": 20,
+            "y": 14
+          },
+          "size": {
+            "width": 156,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
@@ -1386,7 +1400,7 @@
       "namespace": "base",
       "id_name": "rod_mill",
       "id": 18,
-      "name": "Rod Rolling Mill",
+      "name": "Rod Mill (old)",
       "window": {
         "width": 196,
         "height": 166,
@@ -1396,7 +1410,7 @@
         {
           "type": "label",
           "id_name": "title",
-          "text": "Rod Rolling Mill",
+          "text": "Rod Mill (old)",
           "position": {
             "x": 8,
             "y": 3

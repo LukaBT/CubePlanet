@@ -309,7 +309,10 @@ public static class VesselSplit
         // the rest are lit
         bool flying = !v.Asleep && v.Throttle > 0 && inf.Decouplers.Count > 0 && BottomLit(v, inf);
         string ignite = flying ? null : Ignite(v, inf); if (ignite != null) return ignite;
-        if (inf.Decouplers.Count == 0) return "No more stages";
+        if (inf.Decouplers.Count == 0)
+        {   // nothing to let go: one with engines (a plane) just goes
+            if (v.Throttle < .05 && inf.Main.Any(e => v.Engines.Contains(e.Key))) { v.Throttle = 1; v.Asleep = false; return $"Full throttle ({Keybinds.Name("cut")}: off)"; } return "No more stages";
+        }
         if (SideBoosters.Of(v) is { } sides)
         {   // the boosters at its sides first; the stage they hung on burns on (or is lit now)
             string gone = SideBoosters.Drop(v, SideBoosters.Next(v, sides), out var rest); string lights = SideBoosters.Of(rest) != null || BottomLit(rest, VesselPhysics.Get(rest)) ? null : Ignite(rest, VesselPhysics.Get(rest));

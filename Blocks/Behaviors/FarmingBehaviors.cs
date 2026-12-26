@@ -146,6 +146,7 @@ public sealed class CropBehavior : BlockBehavior
     public override void OnTick(BlockEntity e, double dt)
     {
         var p = e.Pos; if (!p.Loaded) return;
+        if (Plants.Why(e) is { } lacks) { e.SetNum("lacks", 1); return; } e.Numbers.Remove("lacks"); // (it waits as it is till it has what it lacks)
         double t = e.Num("timer") - dt * Farming.Speed * GrowLights.Boost(p); if (t > 0) { e.SetNum("timer", t); return; } // a lit grow light nearby: twice as fast
         e.SetNum("timer", Farming.Next(Farming.CropMin, Farming.CropMax));
         int id = p.Id; if (BEH[id] is not CropBehavior) return;
@@ -175,6 +176,6 @@ public sealed class CropBehavior : BlockBehavior
     public override string Describe(BlockEntity e)
     {
         int id = e.Pos.Id, age = AgeOf(id, e.Pos.State), max = MaxAge(id);
-        return age >= max ? "RIPE" : $"GROWING {age} / {max}" + (e.Num("dry") > 0 ? "  DRY" : "");
+        return age >= max ? "RIPE" : e.Num("lacks") > 0 && Plants.Why(e) is { } lacks ? $"DOES NOT GROW: {lacks}  ({age} / {max})" : $"GROWING {age} / {max}" + (e.Num("dry") > 0 ? "  DRY" : "");
     }
 }

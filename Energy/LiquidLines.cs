@@ -39,6 +39,20 @@ public static class LiquidLines
         var l = Reach(e); double kg = 0; foreach (var p in l.Blocks) if (DEFS[p.Id]?.Vessel?.Tank is { } t && t.Propellant == liquid) kg += Math.Max(0, t.Capacity - FillOf(p, DEFS[p.Id]));
         foreach (var r in Rooms(l, liquid)) kg += Math.Max(0, r.Free / GasRoom.Unit - r.Water) * Unit(liquid); return kg;
     }
+    /// <summary>How much of a liquid there is in all it reaches: rocket tanks, Tank Ports, a tank by its valve (kg).</summary>
+    public static double Has(BlockEntity e, string liquid)
+    {
+        var l = Reach(e); double kg = 0; foreach (var p in l.Blocks) if (DEFS[p.Id]?.Vessel?.Tank is { } t && t.Propellant == liquid) kg += FillOf(p, DEFS[p.Id]); foreach (var r in Rooms(l, liquid)) kg += r.Water * Unit(liquid); return kg;
+    }
+    /// <summary>So much of it out of them; what there was (kg).</summary>
+    public static double Take(BlockEntity e, string liquid, double kg)
+    {
+        var l = Reach(e); double left = kg; foreach (var p in l.Blocks)
+        {
+            if (left <= 1e-12) break; if (DEFS[p.Id]?.Vessel?.Tank is not { } t || t.Propellant != liquid) continue; double was = FillOf(p, DEFS[p.Id]), q = Math.Min(left, was); if (q <= 0) continue; BlockStates.EntityOrNew(p, p.Id).SetNum("fill", was - q); if (p.V != 0) p.Vessel?.AdjustMass(p.X, p.Y, p.Z, -q); left -= q;
+        }
+        foreach (var r in Rooms(l, liquid)) { if (left <= 1e-12) break; double q = Math.Min(left, r.Water * Unit(liquid)); r.Water -= q / Unit(liquid); left -= q; } return kg - left;
+    }
     static double PoolKg(BlockEntity e, GasRoom pool, string liquid, string carry) => pool == null ? 0 : Math.Max(0, pool.LiquidRoom() * Unit(liquid) - e.Num(carry));
     /// <summary>How much more fits into all it reaches (kg).</summary>
     public static double RoomKg(BlockEntity e, string liquid, string carry) => RocketKg(e, liquid) + PoolKg(e, Pool(e, liquid), liquid, carry);

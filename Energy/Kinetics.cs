@@ -226,7 +226,7 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         bool fuel = e.Num("burn") > 0 || (e.Inv("fuel") is { } inv && inv[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0);
-        bool air = Atmosphere.CanBurn(e); e.SetNum("no_air", air ? 0 : 1); // fire needs oxygen around it
+        bool air = Fire.Can(e); e.SetNum("no_air", air ? 0 : 1); // fire needs oxygen: round it, or in a tank
         if (fuel && air) p.DispatchStore = Rate * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
@@ -234,9 +234,10 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
         double burn = e.Num("burn") - made / Rate;
         if (burn <= 0 && made > 0 && e.Inv("fuel") is { } inv && inv[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0)
         {   // light the next piece of fuel
-            double s = BurnSeconds(f.Def); burn += s; e.SetNum("burn_max", s);
+            double s = BurnSeconds(f.Def); burn += s; e.SetNum("burn_max", s); e.SetNum("o2_rate", Fire.Of(f.Item) / s);
             if (--f.Count <= 0) inv[0] = null;
         }
+        if (made > 0) Fire.Use(e, e.Num("o2_rate") * made / Rate);
         e.SetNum("burn", Math.Max(0, burn)); WaterMachines.Show(e, "power", made / dt);
         var lf = Lit(e.BlockId); // glowing front while it burns
         if (lf != null && lf.Packed && e.Pos.Loaded)
@@ -247,5 +248,5 @@ public sealed class CoalGeneratorBehavior : BlockBehavior, IEnergyMachine
     }
     static readonly Dictionary<int, StateSchema.Field> lit = new();
     static StateSchema.Field Lit(int id) { lock (lit) { if (!lit.TryGetValue(id, out var f)) lit[id] = f = DEFS[id].State.Find("lit"); return f; } }
-    public override string Describe(BlockEntity e) => e.Num("no_air") > 0 ? $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})" : e.Num("burn") > 0 ? $"BURNING {e.Num("burn"):0} S LEFT  {Units.P(e.Num("power"))}" : "NO FUEL BURNING";
+    public override string Describe(BlockEntity e) => e.Num("no_air") > 0 ? Fire.Why(e.Pos) : e.Num("burn") > 0 ? $"BURNING {e.Num("burn"):0} S LEFT  {Units.P(e.Num("power"))}" : "NO FUEL BURNING";
 }

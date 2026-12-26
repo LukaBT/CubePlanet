@@ -3283,3 +3283,11 @@ What a player could not do before, or got wrong:
 Demo world **Built by Hand** (`--demobyhand`): fourteen of them on a base in the sea, every block a click.
 
 **The map in a plane** (section 90): anything in the air counted as a spaceship and was offered orbits. What flies low and slow with wings, rotors, propellers or an envelope is asked GO TO A PLACE, and no orbit is drawn for it.
+
+## 92. Why it does not go
+
+`Vessels/WhyNot.cs`: with somebody at the controls and the throttle open, a vessel that stands still for two seconds says what is missing, the first thing found: brakes, engines off, no oxygen for jets, out of a propellant, too heavy
+(what its engines push against what it weighs), batteries empty or no cable from them, nothing for the propellers to push on, driven wheels off the ground, a step of one block before a wheel, wheels broken off.
+A vessel that comes to rest still falls asleep, but one with a pilot keeps its throttle where it was put (it went back to 0 half a second after an empty tank stopped it). Space, on one without decouplers, opens the throttle.
+The SHIP page has FILL TANKS AND BATTERIES. `Hangar`: a vessel that has to roll to take off (`Run`, the jet: 600 m) is turned the way with the most level ground of sixteen, and what is missing is said.
+Gas turbines work on the ground too and fill batteries, aboard as well. `WhyNotTest`.

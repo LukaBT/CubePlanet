@@ -5,6 +5,8 @@ polar "bands", a Cartesian core, caves, biomes, trees, villages and other struct
 sun shadows, day/night sky with stars, aurora, clouds, atmosphere limb glow, ocean waves, glass/ice shading
 and radial-gravity player physics.
 
+How the systems fit together, what every working block has to answer (no air, no weight, heat, dark, aboard a vessel), and which blocks there are for what: **MECHANICS.md**.
+
 ## Run
 Started, a small window says what is being loaded (`UI/Splash.cs`: Windows' own drawing, there after 0.3 s); the game's window comes up with its start screen on it. That has one question a page (`UI/Menu.cs`), behind it the
 planet it is about (its picture from `SkyMaps`, turning): CONTINUE (the last world), SINGLEPLAYER, MULTIPLAYER (nothing yet), OPTIONS, QUIT. SINGLEPLAYER lists all worlds by when they were played, each with where one was last
@@ -537,6 +539,7 @@ pressure where you are (or the sealed room's gas) is shown at the top right. **S
 (0.006 bar of carbon dioxide, -63 C), Venus-like (92 bar of carbon dioxide, 464 C) or none (vacuum). What follows the air:
 * **Fire** (furnace, coal generator, smelter, oxygen generator) needs 0.1 bar of oxygen around it: none on Mars, Venus, in a vacuum or in
   a room full of hydrogen.
+  Where there is none, an oxygen tank touching the machine or on its pipes does (gas, or a liquid oxygen tank), and in a sealed room the fire uses the room's oxygen up (`Energy/Fire.cs`; the gas turbine too).
 * **Fuel cell**: oxygen from the air, or from oxygen tanks on its gas pipes where there is none (half a mol per mol of hydrogen).
 * **Air separator**: makes oxygen in proportion to the oxygen in the air around it (nothing in a vacuum or carbon dioxide); the nitrogen
   (3.7 mol for each of oxygen) goes into tanks set to take nitrogen (right click a tank), else back into the air.
@@ -602,8 +605,10 @@ Not yet: water boiling in thin air or heat, breathing for the player.
   crushed limestone, a coal seam block -> coal + tailings), 120 E a block. **Sawmill** (184 kW): a log -> 0.6 of a block of planks and
   wood chips (squaring a trunk and the saw cuts lose ~40 %, as in a real sawmill), 60 E a log. Both take a shaft on any side but the top;
   windows with input, progress and two output slots. Driven by a wind turbine, a motor or a gearbox line.
+  Its name in the game is **Small Crusher**; it and the sawmill take a cable as well as a shaft.
 * **Mechanical Pump**: lifts water like the electric pump (same cost per unit and lift, up to 16 units/s), driven by a shaft on a side
   across its axis: a wind pump. Right click: ON / OFF.
+  Not offered any more: the Liquid Pump and the High-Pressure Pump take a shaft on a side across their axis themselves. Those that stand in old worlds go on working (so do the Rod Mill, now the Rolling Mill's second setting, and the Docking Port).
 * **Multimeter** (item): hold it and look at any block of an energy network: the HUD shows the whole network (machines, cable blocks,
   wires, transformers, voltage levels), what it makes and could make, what is used and wanted, losses, storage, and what limits it in
   plain words: machines short of power, cables / wires / transformers at their limit, cables above their voltage rating, generators at
@@ -1009,6 +1014,7 @@ Water goes soil -> plant -> air; nothing is created or lost (Blocks/Behaviors/Fa
   farmland and grows a stage; that water goes to the water cycle's reservoir (the plant gives it off). On dry farmland a crop pauses,
   wilts back a stage after 3 dry checks; a seed (first stage) lies dormant 3 times as long, then dries up into a dead bush. Ripe crops
   use no water.
+  They need air (a tenth of a bar), 0 to 46 C, and the open sky or a lamp (`Plants` in `Energy/Fire.cs`): without them a crop waits as it is and says what it lacks.
 * Breaking a ripe crop drops its harvest (wheat + 0-3 seeds, 2-4 carrots / potatoes, beetroot + 1-3 seeds) on the ground, an unripe
   one gives its seed back. Wheat needs 7 units (about one water block) per plant per harvest, so a farm needs a real supply: a lake or
   river nearby, a spring feeding an irrigation channel, or a pump. An overflowing channel washes crops away.

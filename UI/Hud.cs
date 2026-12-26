@@ -30,7 +30,7 @@ public static class Hud
         return $"{first}{(P.on ? "" : $"SPEED {SpeedText(Camera.FreeSpeed(P.ride != null || P.space, false))} (WHEEL x{spd:0.00})  ")}{fps:0} FPS{tech}{(Pilot.Seated ? Pilot.Extras() : PlayerPhysics.SpaceHud() ?? Riding.Hud())}{(flies ? "" : Autopilots())}{Animal() ?? Target()}{VesselEditing.HudLine()}{BlockOrient.HudLine()}";
     }
     /// <summary>What the autopilots do, a line each (in the flight display while one flies oneself).</summary>
-    public static string Autopilots() => $"{TripPilot.HudLine()}{MoonPilot.HudLine()}{AirlessPilot.HudLine()}{CapsuleReturn.HudLine()}{DockAutopilot.HudLine()}{LaunchAutopilot.HudLine()}{OrbitAutopilot.HudLine()}{LandingAutopilot.HudLine()}{PlacePilot.HudLine()}";
+    public static string Autopilots() => $"{TripPilot.HudLine()}{MoonPilot.HudLine()}{AirlessPilot.HudLine()}{CapsuleReturn.HudLine()}{DockAutopilot.HudLine()}{LaunchAutopilot.HudLine()}{OrbitAutopilot.HudLine()}{LandingAutopilot.HudLine()}{PlacePilot.HudLine()}{WhyNot.HudLine()}";
     /// <summary>The animal the player looks at: health, how fed and watered it is, what it is doing.</summary>
     static string Animal()
     {
@@ -48,7 +48,7 @@ public static class Hud
         else return "";
         var d = DEFS[id]; string st = d == null || d.State.Packed.Count == 0 ? "" : " " + d.State.Describe((uint)state).ToUpperInvariant();
         string more = "";
-        if (BEH[id] != null && (BlockStates.entities.TryGetValue(tp.Key, out var be) || BlockStates.entities.TryGetValue(Electric.MainPart(tp).Key, out be))) { string s = BEH[id].Describe(be); if (s.Length > 0) more = "\n" + s; }
+        if (BEH[id] != null && (BlockStates.entities.TryGetValue(tp.Key, out var be) || BlockStates.entities.TryGetValue(Electric.MainPart(tp).Key, out be))) { string s = BEH[id].Describe(be); if (s.Length > 0) more = "\n" + s; if (be.Numbers.TryGetValue("short", out double part)) more += part < .01 ? "\nNO POWER: ITS CABLE HAS NONE, OR THERE IS NO CABLE" : $"\nGETS ONLY {part * 100:0}% OF THE POWER IT WANTS: MORE BATTERIES OR GENERATORS"; }
         if (Wires.IsAnchor(tp)) more += "\n" + Wires.Describe(tp);
         else if (EnergyNet.IsCable(id)) more += "\n" + EnergyNet.DescribeCable(tp);
         if (Multimeter.Held) more += Multimeter.Report(tp);

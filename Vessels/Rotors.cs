@@ -368,21 +368,25 @@ public sealed class GasTurbineBehavior : BlockBehavior, IEnergyMachine
     }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
+        if (e.Pos.V == 0)
+        {   // on the ground: methane from tanks touching it or on its liquid pipes, oxygen as every fire takes it
+            if (DEFS[e.BlockId]?.Vessel?.Turbine is not { } g || !e.Pos.Loaded) return; double has = LiquidLines.Has(e, g.Fuel); bool can = Fire.Can(e); double share = Atmosphere.CanBurn(e) ? Math.Min(1.2, Atmosphere.At(e.Pos).O2Bar / (VesselPart.SeaBar * Earth02)) : can ? 1 : 0; e.SetNum("fuel", has); e.SetNum("air", share); if (has > 0 && share > .01) p.DispatchStore = Math.Min(g.Power * share * dt, has * EPerKg(g)); return;
+        }
         if (!Find(e, out var v, out var inf, out var c, out var d)) { e.SetNum("fuel", 0); return; }
-        double kg = VesselPhysics.Available(v, inf, c, d.Fuel), air = AirShare(v, c); e.SetNum("fuel", kg); e.SetNum("air", air);
-        if (kg > 0 && air > .01) p.Dispatch = Math.Min(d.Power * air * dt, kg * EPerKg(d));
+        double kg = VesselPhysics.Available(v, inf, c, d.Fuel), air = AirShare(v, c); e.SetNum("fuel", kg); if (air <= .01 && Fire.Tank(e) > .01) { air = 1; e.SetNum("tank_o2", 1); } else e.Numbers.Remove("tank_o2"); e.SetNum("air", air);
+        if (kg > 0 && air > .01) p.DispatchStore = Math.Min(d.Power * air * dt, kg * EPerKg(d));
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         WaterMachines.Show(e, "power", made / dt);
-        if (made > 0 && Find(e, out var v, out var inf, out var c, out var d)) { double kg = made / EPerKg(d); VesselPhysics.Drain(v, inf, c, d.Fuel, kg); e.SetNum("burned", e.Num("burned") + kg); e.SetNum("made", e.Num("made") + made); }
+        if (made > 0 && e.Pos.V == 0 && DEFS[e.BlockId]?.Vessel?.Turbine is { } g) { double kg0 = LiquidLines.Take(e, g.Fuel, made / EPerKg(g)); Fire.Use(e, kg0 * Fire.PerKgMethane, .5); e.SetNum("burned", e.Num("burned") + kg0); e.SetNum("made", e.Num("made") + made); return; }
+        if (made > 0 && Find(e, out var v, out var inf, out var c, out var d)) { double kg = made / EPerKg(d); if (e.Num("tank_o2") > 0 || GasRooms.Around(e.Pos) != null) Fire.Use(e, kg * Fire.PerKgMethane, .5); VesselPhysics.Drain(v, inf, c, d.Fuel, kg); e.SetNum("burned", e.Num("burned") + kg); e.SetNum("made", e.Num("made") + made); }
     }
     public override string Describe(BlockEntity e)
     {
         var d = DEFS[e.BlockId]?.Vessel?.Turbine; if (d == null) return "";
-        if (e.Pos.V == 0) return "GAS TURBINE: IT TAKES ITS FUEL FROM A VESSEL'S TANKS (BUILD IT INTO ONE)";
-        if (e.Num("fuel") <= 0) return $"GAS TURBINE: NO FUEL ({d.Fuel.Replace('_', ' ').ToUpperInvariant()} IN A TANK TOUCHING IT OR ON ITS FUEL LINES)";
-        if (e.Num("air") <= .01) return "GAS TURBINE: NO AIR TO BURN IT IN";
+        if (e.Num("fuel") <= 0) return $"GAS TURBINE: NO FUEL ({d.Fuel.Replace('_', ' ').ToUpperInvariant()} IN A TANK TOUCHING IT OR ON ITS LIQUID PIPES)";
+        if (e.Num("air") <= .01) return "GAS TURBINE: " + Fire.Why(e.Pos);
         return $"GAS TURBINE: {Units.P(e.Num("power"))} / {Units.P(d.Power * Math.Min(1.2, e.Num("air")))} ON DEMAND  FUEL {Mass.Text(e.Num("fuel"))} ({Units.E(EPerKg(d))} A KG)";
     }
 }

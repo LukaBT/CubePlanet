@@ -77,7 +77,7 @@ public sealed class SmallReactorBehavior : BlockBehavior, IEnergyMachine, ICooli
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         var r = runs.GetValue(e, _ => new double[5]); Array.Clear(r); double warm = e.Num("warm"); warm += Math.Clamp((e.Num("on") > 0 && e.Num("burnt") < 1 ? 1 : 0) - warm, -dt / 30, dt / 30); e.SetNum("warm", warm); if (warm <= 0) return;
-        double t = e.Num("look") - dt; if (t <= 0) { t = 1; e.SetNum("self", Self(e)); } e.SetNum("look", t); double left = Rated * warm, own = e.Num("self"); if (own > 0) { double s = Share(330), el = Math.Min(left, own * s / (1 - s)); r[4] += el; r[3] += el / s; left -= el; }
+        double t = e.Num("look") - dt; if (t <= 0) { t = 1; e.SetNum("self", Self(e)); } e.SetNum("look", t); double left = Rated * warm, own = e.Num("self"); if (own > 0) { double s = Share(Math.Max(330, GasRooms.OutsideT(e.Pos) + 30)), el = Math.Min(left, own * s / (1 - s)); r[4] += el; r[3] += el / s; left -= el; }
         if (left > 1) { var l = CoolingLoop.Of(e.Pos); l.Ask(); for (int i = 0; i < 3 && left > 1; i++) { double s = Share(Colds[i]), away = l.Reserve(i, left / s * (1 - s), PanelT); if (away <= 0) continue; double el = away * s / (1 - s); r[i] = away; r[4] += el; r[3] += el / s; left -= el; } }
         p.DispatchStore = r[4] / WaterMachines.JoulesPerE * dt;
     }

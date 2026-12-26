@@ -119,7 +119,7 @@ public static class Processing
 /// </summary>
 public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
 {
-    sealed class Spec { public double Power, Kw; public bool Burns, Choose; public List<ProcRecipe> Recipes = new(); }
+    sealed class Spec { public double Power, Kw; public bool Burns, Choose, Rolls; public List<ProcRecipe> Recipes = new(); }
     static readonly Dictionary<int, Spec> specs = new();
     static Spec SpecOf(int id)
     {
@@ -129,7 +129,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             s = new Spec();
             if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.industry") is { ValueKind: JsonValueKind.Object } j)
             {
-                s.Power = DefinitionFile.Num(j, "power", 20); s.Kw = DefinitionFile.Num(j, "kw"); s.Burns = DefinitionFile.Bool(j, "burns", false); s.Choose = DefinitionFile.Bool(j, "choose", false); s.Recipes = Processing.Parse(DefinitionFile.Get(j, "recipes"), $"block {DEFS[id].FullName}", 10);
+                s.Power = DefinitionFile.Num(j, "power", 20); s.Kw = DefinitionFile.Num(j, "kw"); s.Burns = DefinitionFile.Bool(j, "burns", false); s.Choose = DefinitionFile.Bool(j, "choose", false); s.Rolls = DefinitionFile.Bool(j, "rolls", false); s.Recipes = Processing.Parse(DefinitionFile.Get(j, "recipes"), $"block {DEFS[id].FullName}", 10);
             }
             return specs[id] = s;
         }
@@ -189,9 +189,11 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         if (SpecOf(e.BlockId).Choose) { var c = Chosen(e); return c != null && Processing.Has(input, c) && Processing.Fits(e, output, c) ? c : null; }
         int ji = (int)e.Num("job"); if (ji >= 0 && ji < recipes.Count && e.Num("loaded") > 0) return recipes[ji];
         if (ji >= 0 && ji < recipes.Count && e.Num("progress") > 0 && Processing.Has(input, recipes[ji]) && Processing.Fits(e, output, recipes[ji])) return recipes[ji];
+        var s2 = SpecOf(e.BlockId);
         ProcRecipe any = null;
         foreach (var r in recipes)
         {
+            if (s2.Rolls && Rod(r) != e.Num("rods") > 0) continue; // (a rolling mill makes plates, or rods)
             if (!Processing.Has(input, r) || !Processing.Fits(e, output, r)) continue;
             any ??= r;
             if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < (r.Steady ? 1e-3 : r.GasInMol) - 1e-6) continue;
@@ -200,12 +202,13 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         }
         return any;
     }
+    static bool Rod(ProcRecipe r) => r.Out.Length > 0 && GameAssets.ItemReg.Get(r.Out[0].item)?.IdName.EndsWith("_rod") == true;
     /// <summary>Its light goes out once it has stood still for four seconds: one that waits a moment between two batches would make its chunk's mesh and light anew twice each time.</summary>
     static void Dark(BlockEntity e, double dt) { double d = Math.Min(9, e.Num("dark") + dt); e.SetNum("dark", d); if (d >= 4) Electric.SetBool(e, "lit", false); }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
         var s = SpecOf(e.BlockId);
-        if (s.Burns && !Atmosphere.CanBurn(e)) { e.SetNum("status", 5); Dark(e, dt); return; } // its fire needs oxygen around it
+        if (s.Burns && !Fire.Can(e)) { e.SetNum("status", 5); Dark(e, dt); return; } // its fire needs oxygen around it
         var r = Pick(e, s.Recipes);
         if (r == null) { e.SetNum("status", 1); e.SetNum("progress", 0); e.SetNum("job", -1); Dark(e, dt); return; }
         int ji = s.Recipes.IndexOf(r); if (ji != (int)e.Num("job")) { e.SetNum("job", ji); e.SetNum("progress", 0); }
@@ -223,7 +226,8 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         int ji = (int)e.Num("job"); if (ji < 0 || ji >= s.Recipes.Count) return; var r = s.Recipes[ji]; double T = Time(e, s, r);
         if (e.Num("progress") >= T - 1e-9) return;
         double share = s.Power > 0 ? Math.Min(1, got / (Draw(e, s, r) * dt)) : 1;
-        if (share <= 0) { if (!r.Steady || e.Num("status") is not (2 or 7)) e.SetNum("status", 4); return; }
+        if (s.Burns && share > 0) { double o2 = 0; foreach (var (item, count) in r.In) if (GameAssets.ItemReg.Get(item)?.FuelTime > 0) o2 += count * Fire.Of(item); if (o2 > 0) { share *= Fire.Use(e, o2 * Math.Min(1, dt * share / Math.Max(1e-9, T))); if (share <= 1e-6) { e.SetNum("status", 5); return; } } }
+        if (share <= 0) { if (e.Num("status") != 5 && (!r.Steady || e.Num("status") is not (2 or 7))) e.SetNum("status", 4); return; }
         if (r.Steady)
         {
             if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) <= 1e-6 || r.GasOut > 0 && Full(e, r, T)) return; if (e.Num("loaded") <= 0) { if (!Processing.Has(e.Inv("input"), r)) return; Processing.Consume(e.Inv("input"), r); e.SetNum("loaded", 1); }
@@ -250,6 +254,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             "recipe_info" => c == null ? "" : (c.Time <= 0 && s.Power <= 0 ? "INSTANT, NO POWER" : $"{Time(e, s, c):0} S AT {Units.P(Draw(e, s, c))}") + $", PARTS {Mass.Text(c.MassIn)} -> {Mass.Text(c.MassOut)}",
             "needs1" => Need(0, 2), "needs2" => Need(2, 2), "needs3" => Need(4, 2),
             "status" => Describe(e),
+            "rolls_text" => e.Num("rods") > 0 ? "MAKES RODS" : "MAKES PLATES",
             "most_text" => e.Num("most") > 0 ? $"STOPS AT {e.Num("most"):0} IN ITS OUTPUT" : "MAKES AS MANY AS FIT",
             "boost_text" => $"POWER x{Boost(e):0}: up to {Units.P(Most(e, s))}",
             _ => null,
@@ -259,6 +264,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     static readonly double[] Mosts = { 0, 1, 4, 16, 64 };
     public override void UiSet(BlockEntity e, string key, double v)
     {
+        if (key == "do_rolls") { e.SetNum("rods", e.Num("rods") > 0 ? 0 : 1); e.SetNum("progress", 0); e.SetNum("job", -1); return; }
         if (key == "do_most") { e.SetNum("most", Mosts[(Array.IndexOf(Mosts, e.Num("most")) + 1) % Mosts.Length]); return; }
         if (key == "boost")
         {   // (what is done stays done)
@@ -266,7 +272,8 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         }
         int n = SpecOf(e.BlockId).Recipes.Count; if (n == 0) return;
         int r = Math.Clamp((int)e.Num("recipe"), 0, n - 1);
-        if (key == "recipe_next") r = (r + 1) % n; else if (key == "recipe_prev") r = (r - 1 + n) % n; else if (key == "recipe") r = Math.Clamp((int)v, 0, n - 1); else return;
+        var rs = SpecOf(e.BlockId).Recipes; bool Gone(int i) => rs[i].Out.Any(o => GameAssets.ItemReg.Get(o.item)?.HasTag("retired") == true); // (what has been replaced is not offered any more)
+        int step = key == "recipe_next" ? 1 : key == "recipe_prev" ? n - 1 : 0; if (step > 0) { r = (r + step) % n; for (int i = 0; i < n && Gone(r); i++) r = (r + step) % n; } else if (key == "recipe") r = Math.Clamp((int)v, 0, n - 1); else return;
         e.SetNum("recipe", r); e.SetNum("progress", 0); e.SetNum("job", -1);
     }
     public override string Describe(BlockEntity e)
@@ -279,7 +286,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             2 => $"{what}WAITING FOR {r?.GasInMol:0} MOL OF {Gas.Name(r?.GasIn ?? 0).ToUpperInvariant()} (GAS TANKS ON GAS PIPES AT ANY SIDE; {Processing.GasStored(e, r?.GasIn ?? 0):0} THERE)",
             3 => $"{what}WAITING FOR {r?.Water} UNITS OF WATER (A LIQUID PIPE OR TANK VALVE AT ITS BACK)",
             4 => $"{what}NO POWER: NEEDS {Units.P(r == null ? Most(e, s) : Draw(e, s, r))}",
-            5 => $"NO FIRE: NOT ENOUGH OXYGEN AROUND ({Atmosphere.At(e.Pos).Text})",
+            5 => Fire.Why(e.Pos),
             6 => $"{what}NOWHERE FOR ITS {DEFS[r?.LiquidOut ?? 0]?.Name.ToUpperInvariant()}: A TANK BY ITS VALVE OR LIQUID PIPES AT A SIDE, OR A PIPE AT ITS FRONT",
             7 => $"{what}ITS {Gas.Name(r?.GasOut ?? 0).ToUpperInvariant()} TANKS ARE FULL",
             _ when s.Power <= 0 && (r?.Time ?? 0) <= 0 => s.Choose ? "MAKES IT AS SOON AS ITS PARTS ARE IN" : $"{what}READY",

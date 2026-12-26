@@ -17,7 +17,7 @@ public static class Hangar
     {
         public string Name, About, Keys; public Home Home; public Func<Pose, List<Vessel>> Build; public Func<V3, V3, double, List<Vessel>> Orbit;
         /// <summary>Flying from the start, its pilot in the seat: so high over the ground (m), so fast (m/s), its nose so far up (degrees): as it flies level.</summary>
-        public double High, Fast, Nose;
+        public double High, Fast, Nose, /* (level ground it needs to take off, m) */ Run;
         /// <summary>Home Air: where the air is 1 bar, however high that is (else at the ground beside the player).</summary>
         public bool Clouds;
         /// <summary>From the catalogue: its mass (kg), its blocks, its straight cells' box (x, y, z from and to).</summary>
@@ -46,7 +46,7 @@ public static class Hangar
         new() { Name = "Car", Home = Home.Land, About = "Four wheels, a battery", Keys = Seat + ". Shift / Ctrl throttle, A/D steer, B brake", Build = p => One(SelfTest.BuildCar("Car"), p) },
         new() { Name = "Helicopter", Home = Home.Land, About = "Hovers when let go", Keys = Seat + ". Shift up, Ctrl down, W/S fly, A/D turn; let go: it hovers", Build = p => One(SelfTest.BuildHeli("Helicopter"), p) },
         new() { Name = "Tandem Helicopter", Home = Home.Land, About = "Two rotors, carries more", Keys = Seat + ". Shift up, Ctrl down, W/S fly, A/D turn; let go: it hovers", Build = p => One(SelfTest.BuildTandem("Tandem Helicopter"), p) },
-        new() { Name = "Jet", Home = Home.Land, About = "On wheels: takes off in 600 m", Keys = Seat + ". Z full throttle, hold S at 60 m/s to take off: it needs a long flat strip", Build = p => One(SelfTest.BuildJetOnWheels("Jet"), p) },
+        new() { Name = "Jet", Home = Home.Land, Run = 600, About = "On wheels: takes off in 600 m", Keys = Seat + ". Z full throttle, hold S at 60 m/s to take off: it needs a long flat strip", Build = p => One(SelfTest.BuildJetOnWheels("Jet"), p) },
         new() { Name = "Jet in the Air", Home = Home.Land, High = 900, Fast = 85, Nose = 6, About = "Starts flying, you in it", Keys = "W/S nose down and up, Q/E roll, A/D rudder, Shift / Ctrl throttle", Build = p => One(SelfTest.BuildJetOnWheels("Jet"), p) },
         new() { Name = "Capsule Rocket", Home = Home.Rocket, About = "Small, comes home on parachutes", Keys = Rocket + "; O opens the parachutes", Build = p => Full(DemoWorld.BuildCapsuleRocket("Capsule Rocket", p.Pos, p.Ex, p.Ey, p.Ez, false)) },
         new() { Name = "Booster Rocket", Home = Home.Rocket, About = "Two side boosters, three stages", Keys = Rocket, Build = p => Full(DemoWorld.BuildBoosterRocket("Booster Rocket", 2, p.Pos, p.Ex, p.Ey, p.Ez)) },
@@ -177,9 +177,17 @@ public static class Hangar
         double e = Eyes.Len, tall = Math.Max(20, d.Tall + 4), wide = Math.Sqrt(d.Wide * d.Wide + d.Long * d.Long) / 2; bool rough = d.Home == Home.Land; for (int pass = 0; pass < (rough ? 2 : 1); pass++) foreach (var (foot, ahead) in Round(d, Far, 5))
             {   // level under all of it: a rocket on a step falls over; what has wheels stands on one, where there is nothing better
                 double lo = 1e18, hi = -1e18; bool ok = true; foreach (V3 p in Under(d, foot, ahead, 1, 1.6)) { double t = Top(p, e + tall, e - 40); if (double.IsNaN(t)) { ok = false; break; } lo = Math.Min(lo, t); hi = Math.Max(hi, t); if (hi - lo > (pass == 0 ? .3 : 1.1)) { ok = false; break; } } if (!ok) continue;
-                V3 at = M.Nrm(foot) * hi; if (!Taken(at, wide, d.Tall)) return At(d, at, ahead);
+                V3 at = M.Nrm(foot) * hi; if (Taken(at, wide, d.Tall)) continue; if (d.Run <= 0) return At(d, at, ahead);
+                // (what rolls to take off: the way with the most level ground ahead, of those with level ground under all of it)
+                V3 best = ahead, up = M.Nrm(at); double most = Level(at, ahead, d.Run); for (int i = 1; i < 16; i++) { V3 way = M.Rot(ahead, up, i * Math.PI / 8); double n = Level(at, way, d.Run); if (n > most && Under(d, foot, way, 1, 1.6).All(p => Math.Abs(Top(p, e + tall, e - 40) - hi) < .3)) { most = n; best = way; } }
+                if (most < d.Run) fitted = $". ONLY {most:0} M OF LEVEL GROUND AHEAD, IT NEEDS SOME {d.Run:0} TO TAKE OFF: BUILD IT A RUNWAY, OR TAKE THE ONE THAT STARTS IN THE AIR"; return At(d, at, best);
             }
         return null;
+    }
+    /// <summary>How far the ground stays level from there that way (m, as far as it is loaded, at most so far): a wheel stops at a step of one block.</summary>
+    public static double Level(V3 foot, V3 way, double most)
+    {
+        double r = foot.Len; for (double s = 1; s < most; s++) { V3 q = M.Nrm(foot + way * s) * r; double t = Top(q, r + 3, r - 3); if (double.IsNaN(t) || Math.Abs(t - r) > .6) return s - 1; } return most;
     }
     /// <summary>How deep it lies in a liquid so heavy: the boats' own hulls, a submarine with its deck awash.</summary>
     static double Draught(Demo d, double rho) => d.Name == "Submarine" ? 3.5 : Math.Min(d.Tall, d.Mass / (rho * d.Wide * (d.Long - 2)));

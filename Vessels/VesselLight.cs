@@ -112,6 +112,8 @@ public static class VesselLight
         Relight(v, d, x, y, z);
     }
     /// <summary>A lamp aboard lit (level) or out (0).</summary>
+    /// <summary>The light a lamp there gives now (0: none, or out).</summary>
+    public static int LampAt(BlockPos p) => p.Vessel is { Light: { } d } && d.Lamps.TryGetValue((p.X, p.Y, p.Z), out int l) ? l : 0;
     public static void SetLamp(BlockPos p, int level)
     {
         if (p.Vessel is not { } v) return; var d = D(v); var c = (p.X, p.Y, p.Z);

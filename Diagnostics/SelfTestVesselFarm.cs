@@ -34,6 +34,7 @@ public static partial class SelfTest
             for (int x = 2; x <= 4; x++) for (int z = 2; z <= 4; z++) { Put(x, 1, z, "farmland"); Put(x, 2, z, "wheat"); }
             Shell(1, 3, 1, 3, 5, 3, wall); Put(3, 4, 2, "valve"); // a small tank inside the cabin: its valve is also a wall of the cabin
             Put(3, 3, 6, "valve"); Put(3, 3, 7, "liquid_pipe"); Shell(1, 1, 8, 5, 5, 12, wall); Put(3, 3, 8, "valve");
+            Put(6, 3, 3, "sea_lantern"); // (plants need light, and no sun comes in through stone)
             // a sprinkler below, fed from a second water tank, by dry farmland
             Shell(0, -14, 0, 4, -10, 4, wall); Put(4, -12, 2, "valve"); Put(5, -12, 2, "liquid_pipe"); Put(6, -12, 2, "sprinkler", "east");
             Put(6, -11, 2, "battery"); Put(7, -12, 2, "farmland"); Put(8, -12, 2, "farmland");
