@@ -16,6 +16,8 @@ namespace CubePlanet;
 /// once they are down to the chamber's pressure, gas comes in from the room behind the inner hatch ("fill_tau": its time constant); the
 /// inner hatches open.</item>
 /// </list>
+/// <item>Where the gas outside is another one (Venus, Mars) as much of it as there is air inside is not enough: going out the chamber's air is pumped into the tanks first whatever the pressure outside; coming in
+/// the panel pumps the outside's gas out of the chamber again before it lets air in.</item>
 /// Right click on the panel cycles toward the side that is shut (both shut: away from where the chamber's pressure is); right click on a
 /// hatch of its chamber that the pressure holds shut cycles toward that hatch (<see cref="HatchBehavior.Airlock"/>).
 /// </summary>
@@ -24,6 +26,8 @@ public sealed class AirlockBehavior : BlockBehavior
     public const int MaxCells = 125;
     /// <summary>Seconds over which venting (or the outside's air coming in) closes in on the outside's pressure.</summary>
     public const double VentTau = 1;
+    /// <summary>And over which the panel pumps the outside's gas out of the chamber.</summary>
+    public const double PumpTau = 1.5;
     public sealed class Spec { public double PumpTo = .1, FillRate = 10, FillTau = 1.5; }
     static readonly Dictionary<int, Spec> specs = new();
     public static Spec SpecOf(int id)
@@ -92,10 +96,14 @@ public sealed class AirlockBehavior : BlockBehavior
     /// <summary>The outside's pressure (bar) beyond the outer hatches, and its air.</summary>
     static Atmosphere.Air Outside(Chamber ch) => Atmosphere.At(ch.OuterSide ?? ch.Front);
     /// <summary>How far the pump takes the chamber down: pump_to, or the outside's pressure if that is higher (on a planet).</summary>
-    static double PumpTarget(BlockEntity e, Chamber ch) => Math.Max(SpecOf(e.BlockId).PumpTo, ch.OuterSide is { } ? Outside(ch).Bar : 0);
+    static double PumpTarget(BlockEntity e, Chamber ch) => Math.Max(SpecOf(e.BlockId).PumpTo, ch.OuterSide is { } && !Foreign(ch) ? Outside(ch).Bar : 0);
+    /// <summary>Is the gas outside another one than in the room inside?</summary>
+    static bool Foreign(Chamber ch) => ch.InnerRoom is { } r && HatchBehavior.Strange(Outside(ch), new Atmosphere.Air(r.Bar, r.Temp, r.Mol > 0 ? r.Gas : 0, true, r.Mol > 0 ? r.C.GasComp() : null));
+    /// <summary>Is the gas in the chamber another one than in the room inside (and more than what the pump leaves)?</summary>
+    static bool Foul(BlockEntity e, Chamber ch) => ch.InnerRoom is { } r && ch.Room is { } c && c.Bar > SpecOf(e.BlockId).PumpTo + 1e-3 && HatchBehavior.Strange(new Atmosphere.Air(c.Bar, c.Temp, c.Mol > 0 ? c.Gas : 0, true, c.Mol > 0 ? c.C.GasComp() : null), new Atmosphere.Air(r.Bar, r.Temp, r.Mol > 0 ? r.Gas : 0, true, r.Mol > 0 ? r.C.GasComp() : null));
 
     // ---------- the cycle: "step" 0 ready; out 1 shutting the inner hatches, 2 pumping back, 3 venting, 4 opening the outer ones;
-    // in 11 shutting the outer hatches, 12 filling, 13 opening the inner ones ----------
+    // in 11 shutting the outer hatches, 14 pumping the outside's gas out, 12 filling, 13 opening the inner ones ----------
     const int Out = 1, In = 11;
     static void Go(BlockEntity e, int step) { e.SetNum("step", step); e.SetNum("t", 0); e.SetNum("status", 0); e.SetNum("ran_at", -9); e.SetNum("wait_at", -9); }
     static void Start(BlockEntity e, int dir)
@@ -144,7 +152,7 @@ public sealed class AirlockBehavior : BlockBehavior
                 foreach (var h in shut) HatchBehavior.CloseNow(h);
                 if (step == 1) foreach (var h in ch.Outer) HatchBehavior.CloseNow(h); // (shut already)
                 if (shut.Any(HatchBehavior.IsOpen) || ch.Room == null) return;
-                Go(e, step + 1); return;
+                Go(e, step == 1 ? 2 : Foul(e, ch) ? 14 : 12); return;
             case 2: // its compressors pump the chamber down (they report each tick they ran, or that they wait: off or no power)
             {
                 if (ch.Room == null) { Go(e, 1); return; }
@@ -179,6 +187,11 @@ public sealed class AirlockBehavior : BlockBehavior
                 e.SetNum("status", got > 0 ? 4 : 0); e.SetNum("filled", e.Num("filled") + got);
                 if (got <= 0) HatchBehavior.Flow(ch.InnerRoom, ch.Room, dt, SpecOf(e.BlockId).FillTau); // its own repressurisation valve
                 return;
+            }
+            case 14: // the outside's gas out of the chamber, by the panel's own pump, back outside: what it leaves (8 mbar) is little
+            {
+                if (ch.Room == null) { Go(e, 11); return; } const double to = .008; if (ch.Room.Bar <= to + 1e-3) { Go(e, 12); return; }
+                ch.Room.Take((ch.Room.Mol - ch.Room.MolAt(to * .98)) * (1 - Math.Exp(-dt / PumpTau))); return;
             }
             case 13: foreach (var h in ch.Inner) HatchBehavior.OpenNow(h); Go(e, 0); return;
             default: Go(e, 0); return;
@@ -224,6 +237,7 @@ public sealed class AirlockBehavior : BlockBehavior
         double n = Math.Min(want, SpecOf(e.BlockId).FillRate * tanks[0].Bar * dt), got = 0; var tally = GasNet.NewTally();
         foreach (var t in tanks) { if (n - got <= 1e-12) break; got += t.Take(Math.Min(n - got, Math.Max(0, t.Mol - t.MolAt(ch.Room.Bar))), tally); }
         if (got <= 1e-12) return 0;
+        { var c = ch.Room.C; double had = c.GasMol; if (c.T > 293 && had + got > 0) { c.T = (c.T * had + 293 * got) / (had + got); ch.Room.Write(c); } } // (what is in the tanks is cool)
         double put = ch.Room.Put(gas, got, double.MaxValue, tally.Sum() > 1e-15 ? tally : null);
         if (got - put > 1e-12) tanks[0].Put(gas, got - put, double.MaxValue, tally.Sum() > 1e-15 ? tally : null);
         return put;
@@ -237,6 +251,7 @@ public sealed class AirlockBehavior : BlockBehavior
         3 => (int)e.Num("status") == 3 ? "CYCLING OUT: NO COMPRESSOR PUMPING, VENTING THE AIR" : "CYCLING OUT: VENTING THE REST",
         4 => "CYCLING OUT: OPENING THE OUTER HATCH",
         11 => "CYCLING IN: SHUTTING THE OUTER HATCH",
+        14 => "CYCLING IN: PUMPING THE OUTSIDE'S GAS OUT",
         12 => (int)e.Num("status") == 4 ? "CYCLING IN: AIR IN FROM THE TANKS" : "CYCLING IN: LETTING AIR IN FROM INSIDE",
         13 => "CYCLING IN: OPENING THE INNER HATCH",
         _ => "",

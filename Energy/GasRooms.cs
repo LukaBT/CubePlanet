@@ -160,7 +160,7 @@ public sealed class GasRoom : GasStore
     }
     /// <summary>What the gas law counts air from outside at (K): air hotter than a room stays as hot as it came in. (Venus's, 464 C, was taken for 20 C: most of
     /// it turned liquid at once, 92 bar became 60, and the walls of a room just closed there were pushed in.)</summary>
-    internal static double AsWarm(in Atmosphere.Air air) => Math.Max(293, air.T);
+    internal double AsWarm(in Atmosphere.Air air) => Math.Max(293, air.T * (Valve.InCore ? 1 : Atmosphere.Cooler(Valve.Center.Len))); // (as warm as it is that high up)
     /// <summary>Its gas space full of the outside's air, at the outside's pressure.</summary>
     internal void TakeAir(in Atmosphere.Air air)
     {

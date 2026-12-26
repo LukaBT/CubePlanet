@@ -67,7 +67,12 @@ public static partial class DemoWorld
         // the cabin: 7 x 5 x 5 outside at the deck's south edge, a hatch 2 x 2 toward its middle, windows, a command pod's seat, bed, chest, its valve
         const int cz0 = 6; for (int x = -3; x <= 3; x++) for (int y = 1; y <= 5; y++) for (int z = cz0; z <= cz0 + 4; z++) if (Math.Abs(x) == 3 || y == 5 || z == cz0 || z == cz0 + 4) Part(v, x, y, z, y == 3 && z == cz0 + 4 && Math.Abs(x) < 3 ? "tank_window" : "light_panel");
         for (int x = 0; x <= 1; x++) for (int y = 1; y <= 2; y++) v.Set(x, y, cz0, 0); Part(v, 2, 1, cz0 + 1, "command_pod"); Part(v, -2, 1, cz0 + 3, "valve"); Part(v, -2, 1, cz0 + 1, "chest"); Part(v, 0, 4, cz0 + 2, "ceiling_light"); Part(v, 2, 1, cz0 + 2, "battery");
-        { var d = DEFS[Id("pressure_hatch_2")]; bool In4((int x, int y, int z) o) => o.x is 0 or 1 && o.y is 0 or 1 && o.z == 0; foreach (string way in new[] { "north", "south", "east", "west" }) { var at = d.Parts.Select(q => BlockActions.PartOffset(way, 0, q)).ToList(); int lx = at.Min(q => q.Item1), ly = at.Min(q => q.Item2); if (!at.All(q => In4((q.Item1 - lx, q.Item2 - ly, q.Item3)))) continue; uint word = d.State.Find("facing") is { } f ? (uint)f.With(0, Array.IndexOf(f.Values, way)) : 0; for (int i = d.Parts.Length - 1; i >= 0; i--) v.Set(at[i].Item1 - lx, 1 + at[i].Item2 - ly, cz0, d.Id, (int)d.State.Apply(word, d.Parts[i].State), i == 0 ? new BlockEntity(default, d.Id, d.State) : null); break; } } for (int x = -9; x <= -6; x++) Tank(v, x, 1, cz0 + 4, "liquid_hydrogen_tank", 1);
+        void HatchAt(int hz) { var d = DEFS[Id("pressure_hatch_2")]; bool In4((int x, int y, int z) o) => o.x is 0 or 1 && o.y is 0 or 1 && o.z == 0; foreach (string way in new[] { "north", "south", "east", "west" }) { var at = d.Parts.Select(q => BlockActions.PartOffset(way, 0, q)).ToList(); int lx = at.Min(q => q.Item1), ly = at.Min(q => q.Item2); if (!at.All(q => In4((q.Item1 - lx, q.Item2 - ly, q.Item3)))) continue; uint word = d.State.Find("facing") is { } f ? (uint)f.With(0, Array.IndexOf(f.Values, way)) : 0; for (int i = d.Parts.Length - 1; i >= 0; i--) v.Set(at[i].Item1 - lx, 1 + at[i].Item2 - ly, hz, d.Id, (int)d.State.Apply(word, d.Parts[i].State), i == 0 ? new BlockEntity(default, d.Id, d.State) : null); break; } } HatchAt(cz0);
+        // the airlock before it: a chamber of 2 x 2 x 3 with a hatch at either end, its panel, a compressor and a bottle of air (section 16)
+        for (int x = -1; x <= 2; x++) for (int y = 1; y <= 3; y++) for (int z = 2; z <= 5; z++) if ((x is -1 or 2 || y == 3 || z == 2) && !(z == 2 && x is 0 or 1 && y < 3)) Part(v, x, y, z, "light_panel");
+        HatchAt(2); v.Set(2, 1, 4, 0); foreach (string way in new[] { "west", "east" }) { Part(v, 2, 1, 4, "airlock_panel", way); if (VesselPhysics.NorthDir(DEFS[Id("airlock_panel")], v.StateAt(2, 1, 4)).X < -.5) break; }
+        Part(v, 3, 1, 4, "gas_compressor", "east"); // (its back on the panel, its front on the bottle)
+        var co = v.Entity(3, 1, 4); co.SetNum("target", 200); co.SetNum("on", 1); Part(v, 4, 1, 4, "high_pressure_tank"); Part(v, 3, 1, 3, "battery"); var bottle = new TankStore(v.Entity(4, 1, 4)); bottle.Set(Gas.Air, bottle.MolAt(150), Gas.AirComp); for (int x = -9; x <= -6; x++) Tank(v, x, 1, cz0 + 4, "liquid_hydrogen_tank", 1);
         Charged(v); return v;
     }
 
@@ -75,7 +80,7 @@ public static partial class DemoWorld
     internal static List<Vessel> Afloat(Vessel v, V3 pos, V3 ex, V3 ey, V3 ez, out string said)
     {
         v.Ex = ex; v.Ey = ey; v.Ez = ez; v.Pos = pos; Vessels.Add(v); v.RefreshContents(); VesselEditing.Reconnect(v); foreach (var c in VesselPhysics.Get(v).Balloons) GasRooms.Form(v.At(c.X, c.Y, c.Z));
-        int valve = Id("valve"); foreach (var c in v.Cells().Where(q => q.id == valve).ToList()) { var r = GasRooms.Form(v.At(c.x, c.y, c.z)); r?.SetAir(Regulator.Bar); if (r != null) r.Temp = 293; }
+        int valve = Id("valve"), panel = Id("airlock_panel"); foreach (var c in v.Cells().Where(q => q.id == valve || q.id == panel).ToList()) { var r = GasRooms.Form(v.At(c.x, c.y, c.z)); r?.SetAir(Regulator.Bar); if (r != null) r.Temp = 293; }
         said = Balloons.Fill(v, true); if (VesselPhysics.Get(v).Balloons.FirstOrDefault() is { } b) { var e = v.Entity(b.X, b.Y, b.Z); e.SetNum("holds", 1); e.SetNum("hold", v.ToWorld(v.CoM).Len - World.R); } return new() { v };
     }
 }

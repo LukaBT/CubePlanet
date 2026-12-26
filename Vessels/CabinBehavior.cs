@@ -62,6 +62,7 @@ public sealed class CabinBehavior : BlockBehavior, IEnergyMachine
     {
         string name = field == Cabin.DoorField ? "side hatch" : "top hatch"; if (IsOpen(e, field)) { Set(e, field, false); UI.Note($"The {name} is shut", 2); return; }
         double mine = Room(e)?.Bar ?? 0; var o = Outside(e, field); double there = HatchBehavior.Pocket(o) && GasRooms.Around(o) == null ? mine : Atmosphere.At(o).Bar; // (a docking hatch's small space behind it: no pressure of its own)
+        var out_ = HatchBehavior.Pocket(o) && GasRooms.Around(o) == null ? default : Atmosphere.At(o); if (out_.Bar > 0 && Math.Abs(mine - there) <= HatchBehavior.MaxDiff && Room(e) is { } own && HatchBehavior.Strange(new Atmosphere.Air(own.Bar, own.Temp, own.Mol > 0 ? own.Gas : 0, true, own.Mol > 0 ? own.C.GasComp() : null), out_) && !Asked(field + e.Pos.Key)) { UI.Note($"The same pressure, but {HatchBehavior.Named(out_)} outside: it would mix with the air in here. Again to open the {name}", 5); return; }
         if (Math.Abs(mine - there) > HatchBehavior.MaxDiff && !Asked(field + e.Pos.Key)) { UI.Note(there < mine ? $"{there:0.00} bar outside, {mine:0.00} in here: opening it lets the air out. Again to open the {name}" : $"{there:0.00} bar outside, {mine:0.00} in here. Again to open the {name}", 4); return; }
         Set(e, field, true); UI.Note($"The {name} is open", 2);
     }
