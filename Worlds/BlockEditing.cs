@@ -79,7 +79,7 @@ public static class BlockEditing
             // the cell the ray came from, in the hit cell's grid (a ring cell's: the ring's)
             if (!VesselEditing.Target(v, vh.X, vh.Y, vh.Z, vh.Point, C.f, out int tx, out int ty, out int tz, out bool upperV, out var step)) return;
             int vo = BlockOrient.ForPlacing(put, step.x, step.y, step.z, VesselEditing.Upright(v, tx, ty, tz), BEH[put] is CropBehavior); // any way up
-            if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV, vo)) UI.Note(why, 1.5);
+            if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV, vo, (-step.x, -step.y, -step.z))) UI.Note(why, 1.5); else if (BEH[put] is BatteryBehavior && v.Entity(tx, ty, tz) is { } full) full.SetNum("energy", BatteryBehavior.Capacity);
             return;
         }
         if (plc && !sneaking && T != null && BlockActions.CanUse(T.id)) { if (useClick) BlockActions.Use(BlockPos.Of(T)); return; }
@@ -129,9 +129,10 @@ public static class BlockEditing
                 else if (at.TryOffset(0, -1, 0, out var below) && below.Equals(hitPos)) upper = false;
                 else { LocalAt(T.x, T.y, T.z, out _, out double hy, out _); upper = hy > .5; }
                 // any way up: the clicked face's direction in the new cell's axes (none when a plant there is replaced)
-                int po = 0;
-                if (!rp) { var (ax, ay, az) = at.Axes(); V3 dd = at.Center - hitPos.Center; po = BlockOrient.ForPlacing(sel, Math.Sign(Math.Round(M.Dot(dd, ax))), Math.Sign(Math.Round(M.Dot(dd, ay))), Math.Sign(Math.Round(M.Dot(dd, az))), 0, BEH[sel] is CropBehavior); }
-                if (!BlockActions.Place(at, sel, C.f, out string why, upper, po)) { UI.Note(why, 1.5); return; }
+                int po = 0; (int x, int y, int z)? on = null;
+                if (!rp) { var (ax, ay, az) = at.Axes(); V3 dd = at.Center - hitPos.Center; po = BlockOrient.ForPlacing(sel, Math.Sign(Math.Round(M.Dot(dd, ax))), Math.Sign(Math.Round(M.Dot(dd, ay))), Math.Sign(Math.Round(M.Dot(dd, az))), 0, BEH[sel] is CropBehavior); on = (-Math.Sign(Math.Round(M.Dot(dd, ax))), -Math.Sign(Math.Round(M.Dot(dd, ay))), -Math.Sign(Math.Round(M.Dot(dd, az)))); }
+                if (!BlockActions.Place(at, sel, C.f, out string why, upper, po, on)) { UI.Note(why, 1.5); return; }
+                if (BEH[sel] is BatteryBehavior && BlockStates.EntityOrNew(at, sel) is { } full) full.SetNum("energy", BatteryBehavior.Capacity); // (a new battery comes charged, as a new tank comes full)
                 if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(at); // would trap the player: undo (no drops)
             }
         }

@@ -43,7 +43,9 @@ public static class VesselAssembly
     public static bool CanBeOnVessel(BlockDefinition d) => d != null && Allowed.Contains(d.Behavior ?? "");
     static bool Placed(BlockPos p) { lock (EditLock) return edits.TryGetValue(p.Key, out ushort e) && e != 0; }
     static bool Connects(int id) => id != 0 && !LIQ[id];
-    static bool IsPad(int id) => DEFS[id]?.Vessel is { LaunchPad: true };
+    static bool IsPad(int id) => DEFS[id]?.Vessel is { LaunchPad: true } || WheelPhysics.IsRail(id); // (and rails: a wagon built on its track stood on all of the track)
+    /// <summary>A pad built into a ship (a carrier's deck, higher than what she stands on): part of her. Clamps never are.</summary>
+    static bool Deck(BlockPos p, int padTop) => DEFS[p.Id]?.IdName == "launch_pad" && p.Y > padTop && Placed(p);
     static Plan Fail(Plan pl, string why, BlockPos? at = null) { pl.Ok = false; pl.Why = why; pl.Bad = at; return pl; }
 
     /// <summary>Works out what would become the vessel, without changing anything.</summary>
@@ -81,7 +83,7 @@ public static class VesselAssembly
             {
                 if (!p.TryOffset(DX[d], DY[d], DZ[d], out var nb) || seen.Contains(nb)) continue;
                 if (!nb.Loaded) return Fail(pl, "Part of it is too far away (not loaded)", p);
-                int id = nb.Id; if (!Connects(id) || IsPad(id)) continue;
+                int id = nb.Id; if (!Connects(id) || IsPad(id) && !Deck(nb, padTop)) continue;
                 if (nb.B == pod.B && nb.F == pod.F && nb.Y <= padTop) continue;
                 seen.Add(nb);
                 if (!Placed(nb)) return Fail(pl, $"{DEFS[id]?.Name ?? "This block"} is part of the ground: leave a gap (build it in the water, or on launch pad blocks)", nb);
@@ -103,6 +105,8 @@ public static class VesselAssembly
         // frame: the planet grid's axes at the pod, made exactly orthonormal (up first)
         var (ax, up, az) = pod.Axes();
         V3 ey = M.Nrm(up), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = az - ey * M.Dot(az, ey); ez = M.Nrm(ez - ex * M.Dot(ez, ex));
+        // (the grid is not square everywhere: whoever faces north or south at a helm keeps exactly that way, along the runway or road it was built on)
+        if (DEFS[pod.Id]?.Vessel is { NoseForward: true } && DEFS[pod.Id].State.Find("facing") is { } ff && ff.Values[ff.Index((uint)pod.State)] is "north" or "south") { ez = M.Nrm(az - ey * M.Dot(az, ey)); ex = M.Cross(ey, ez); }
         v.Ex = ex; v.Ey = ey; v.Ez = ez; v.Pos = pod.Center - (ex + ey + ez) * .5;
         foreach (var p in pl.Cells) if (DEFS[p.Id]?.Vessel?.Tank != null) BlockStates.EntityOrNew(p, p.Id); // tanks carry their propellant as block entity numbers
         foreach (var p in pl.Cells) v.Set(p.X - pod.X, p.Y - pod.Y, p.Z - pod.Z, p.Id, p.State, BlockStates.Entity(p));

@@ -1,0 +1,903 @@
+{
+  "next_id": 18,
+  "vessels": [
+    {
+      "id": 1,
+      "name": "Jet",
+      "state": "landed",
+      "pos": [
+        175230.28955766314,
+        229503.0288812786,
+        81398.43598839316
+      ],
+      "ex": [
+        -2.7755575615628914E-17,
+        0.3342688593666793,
+        -0.9424777608292405
+      ],
+      "ey": [
+        0.5840925831275618,
+        0.7649969859454787,
+        0.27132170173007775
+      ],
+      "ez": [
+        0.8116870421137523,
+        -0.5504942698630315,
+        -0.1952439615265874
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 66,
+      "mass": 3296.4700000000003,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111288,
+        "y": 103397,
+        "z": 359847
+      }
+    },
+    {
+      "id": 2,
+      "name": "Car",
+      "state": "landed",
+      "pos": [
+        175243.19187043532,
+        229500.91935271426,
+        81372.91770497579
+      ],
+      "ex": [
+        -2.7755575615628914E-17,
+        0.33417849890692136,
+        -0.942509804123181
+      ],
+      "ey": [
+        0.5841375371587743,
+        0.7649925039808997,
+        0.27123754632261926
+      ],
+      "ez": [
+        0.8116546911600288,
+        -0.5505553557285136,
+        -0.19520620532290514
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 30,
+      "mass": 3152,
+      "asleep": true,
+      "throttle": 0,
+      "sas": false,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111312,
+        "y": 103396,
+        "z": 359857
+      }
+    },
+    {
+      "id": 3,
+      "name": "Helicopter",
+      "state": "landed",
+      "pos": [
+        175240.44312052793,
+        229506.82319213403,
+        81358.49809746705
+      ],
+      "ex": [
+        -2.7755575615628914E-17,
+        0.3341182568938664,
+        -0.9425311615061884
+      ],
+      "ey": [
+        0.5841303218650142,
+        0.7650147330884929,
+        0.27119038558809017
+      ],
+      "ez": [
+        0.8116598838663119,
+        -0.5505610307384154,
+        -0.1951686049403917
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 28,
+      "mass": 2196.94,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111328,
+        "y": 103395,
+        "z": 359852
+      }
+    },
+    {
+      "id": 4,
+      "name": "Tandem Helicopter",
+      "state": "landed",
+      "pos": [
+        175269.3782351434,
+        229481.99355771203,
+        81366.20733046638
+      ],
+      "ex": [
+        2.7755575615628914E-17,
+        0.3341784989069214,
+        -0.9425098041231811
+      ],
+      "ey": [
+        0.5842267711668717,
+        0.7649319684377546,
+        0.2712160826976785
+      ],
+      "ez": [
+        0.8115904631351528,
+        -0.5506394596560067,
+        -0.19523602540978263
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 43,
+      "mass": 3412.9400000000005,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111312,
+        "y": 103395,
+        "z": 359885
+      }
+    },
+    {
+      "id": 6,
+      "name": "Lander",
+      "state": "landed",
+      "pos": [
+        175280.69246053847,
+        229483.68820691473,
+        81348.11450799373
+      ],
+      "ex": [
+        0.1645899282735844,
+        0.2154861877543068,
+        -0.9625361595275328
+      ],
+      "ey": [
+        0.5842588885110311,
+        0.7649296762408075,
+        0.27115335439929195
+      ],
+      "ez": [
+        0.7947022755137617,
+        -0.6069994178689541,
+        2.834460077979082E-17
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 39,
+      "mass": 13263.800000000008,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111330,
+        "y": 103398,
+        "z": 359892
+      }
+    },
+    {
+      "id": 8,
+      "name": "Capsule Rocket",
+      "state": "landed",
+      "pos": [
+        175273.08632062623,
+        229477.52204328912,
+        81389.26965767589
+      ],
+      "ex": [
+        0.16448065665304454,
+        0.2153292281410343,
+        -0.9625899631178219
+      ],
+      "ey": [
+        0.5849600342186703,
+        0.7644614076646037,
+        0.27096220134613713
+      ],
+      "ez": [
+        0.7942089598801283,
+        -0.6076446985695168,
+        -0.00021987834307449217
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 69,
+      "mass": 21553.800000000007,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    },
+    {
+      "id": 10,
+      "name": "Booster Rocket",
+      "state": "landed",
+      "pos": [
+        175232.79195912697,
+        229477.98105150185,
+        81496.77926909694
+      ],
+      "ex": [
+        0.16486045155635456,
+        0.21589399640673573,
+        -0.9623984693608792
+      ],
+      "ey": [
+        0.5840836486859271,
+        0.7648902569427185,
+        0.271641650289194
+      ],
+      "ez": [
+        0.7947750139821769,
+        -0.6069041746022436,
+        -2.8346411402984966E-17
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 243,
+      "mass": 62413.41000000008,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111184,
+        "y": 103406,
+        "z": 359862
+      }
+    },
+    {
+      "id": 11,
+      "name": "Hot Air Balloon",
+      "state": "landed",
+      "pos": [
+        175300.30622509992,
+        229464.1245648395,
+        81350.36718517984
+      ],
+      "ex": [
+        0.017574380424564065,
+        0.3448100151762963,
+        -0.9385079619197778
+      ],
+      "ey": [
+        0.5975435363207885,
+        0.748959451557357,
+        0.28635897423365275
+      ],
+      "ez": [
+        0.8016438506930241,
+        -0.56583194798193,
+        -0.192876497503027
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 2693,
+      "mass": 1854.1446360613772,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    },
+    {
+      "id": 12,
+      "name": "Airship",
+      "state": "landed",
+      "pos": [
+        175259.59302506773,
+        229471.08391864473,
+        81418.067023233
+      ],
+      "ex": [
+        -1.3998497448835732E-14,
+        0.33438180562051784,
+        -0.942437694529438
+      ],
+      "ey": [
+        0.5845665692400034,
+        0.7646428181449942,
+        0.2712992568848165
+      ],
+      "ez": [
+        0.8113457500517104,
+        -0.5509175698135281,
+        -0.1954684249278745
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 3629,
+      "mass": 7642.5575,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    },
+    {
+      "id": 13,
+      "name": "Locomotive",
+      "state": "landed",
+      "pos": [
+        175223.92446803252,
+        229460.48290008234,
+        81531.97597741801
+      ],
+      "ex": [
+        0,
+        0.33481095757307927,
+        -0.9422853191517939
+      ],
+      "ey": [
+        0.5840713665411814,
+        0.764855169495922,
+        0.2717668274129154
+      ],
+      "ez": [
+        0.8117023092160802,
+        -0.5503618740286814,
+        -0.1955534935226699
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 39,
+      "mass": 13864.94,
+      "asleep": true,
+      "throttle": 0,
+      "sas": false,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111144,
+        "y": 103397,
+        "z": 359865
+      }
+    },
+    {
+      "id": 14,
+      "name": "Wagon",
+      "state": "landed",
+      "pos": [
+        175233.28077397132,
+        229453.72735103828,
+        81530.62218314805
+      ],
+      "ex": [
+        9.541898972778818E-05,
+        0.3349446544722242,
+        -0.9422377987194628
+      ],
+      "ey": [
+        0.5841118116774696,
+        0.7647705072279575,
+        0.2719181176993488
+      ],
+      "ez": [
+        0.8116731992335836,
+        -0.5503981737930959,
+        -0.19557215530628166
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 30,
+      "mass": 7040,
+      "asleep": true,
+      "throttle": 0,
+      "sas": false,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    },
+    {
+      "id": 15,
+      "name": "Motorboat",
+      "state": "landed",
+      "pos": [
+        175297.32161972419,
+        229474.86859457972,
+        81322.40602042792
+      ],
+      "ex": [
+        0,
+        0.33402789131507493,
+        -0.942563190361052
+      ],
+      "ey": [
+        0.5843218624566691,
+        0.7649107680228331,
+        0.2710709833565542
+      ],
+      "ez": [
+        0.8115220028164175,
+        -0.5507602788748697,
+        -0.19517979956569836
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 138,
+      "mass": 108940,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111352,
+        "y": 103394,
+        "z": 359908
+      }
+    },
+    {
+      "id": 16,
+      "name": "Submarine",
+      "state": "landed",
+      "pos": [
+        175242.4533900581,
+        229475.2634657065,
+        81321.50332398477
+      ],
+      "ex": [
+        -0.0001623679423296598,
+        0.33413542750130687,
+        -0.9425250605289869
+      ],
+      "ey": [
+        0.5842109465316431,
+        0.7649867868652163,
+        0.2710955290561498
+      ],
+      "ez": [
+        0.8116018380888826,
+        -0.5505894405182059,
+        -0.19532978370078635
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 240,
+      "mass": 246460.43171811805,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    },
+    {
+      "id": 17,
+      "name": "Carrier",
+      "state": "landed",
+      "pos": [
+        175218.55608258815,
+        229540.88699215854,
+        81316.90370818375
+      ],
+      "ex": [
+        0,
+        0.33392246092600897,
+        -0.9426005464082431
+      ],
+      "ey": [
+        0.5840534722427315,
+        0.7651231769098114,
+        0.27104993214654477
+      ],
+      "ez": [
+        0.8117151850010008,
+        -0.5505291220676303,
+        -0.19502857276367333
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 7258,
+      "mass": 4972011.677764876,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": {
+        "band": 11,
+        "face": 2,
+        "x": 111380,
+        "y": 103397,
+        "z": 359819
+      }
+    }
+  ],
+  "landing_pads": [
+    {
+      "name": "Booster Pad 1",
+      "top": [
+        175273.30268387942,
+        229427.5874805693,
+        81507.37066751029
+      ]
+    },
+    {
+      "name": "Booster Pad 2",
+      "top": [
+        175279.85460613563,
+        229436.1637537015,
+        81469.13118007714
+      ]
+    }
+  ]
+}

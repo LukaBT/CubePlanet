@@ -28443,6 +28443,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "side",
           "placement_facing": "away",
           "render": {
             "layer": "cutout"
@@ -28551,6 +28552,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "side",
           "placement_facing": "away",
           "render": {
             "layer": "cutout"
@@ -28630,6 +28632,7 @@
         "definition": {
           "model": "cube",
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "render": {
             "layer": "opaque"
@@ -29104,6 +29107,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "render": {
             "layer": "cutout"
@@ -29315,6 +29319,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "render": {
             "layer": "cutout"
@@ -33689,7 +33694,7 @@
         "instance_state": {
           "fill": {
             "type": "number",
-            "default": 67.3075
+            "default": 401.47
           }
         }
       }
@@ -33740,6 +33745,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "side",
           "placement_facing": "away",
           "render": {
             "layer": "cutout"
@@ -41547,6 +41553,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "side",
           "placement_facing": "away",
           "behavior": "nuclear_engine",
           "random_offset": false,
@@ -41670,6 +41677,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "side",
           "placement_facing": "away",
           "behavior": "ion_engine",
           "random_offset": false,
@@ -41915,6 +41923,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "side",
           "placement_facing": "away",
           "render": {
             "layer": "cutout"
@@ -42512,6 +42521,7 @@
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "behavior": "propeller",
           "boxes": [
@@ -42990,6 +43000,7 @@
             }
           ],
           "rotation": "all",
+          "mount": "side",
           "placement_facing": "away",
           "render": {
             "layer": "cutout"
@@ -44451,6 +44462,7 @@
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "behavior": "coupler",
           "boxes": [
@@ -44540,6 +44552,7 @@
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "behavior": "pivot",
           "boxes": [
@@ -45002,6 +45015,7 @@
             "run_out": 60,
             "max_g": 4
           },
+          "mount": "out",
           "placement_facing": "away"
         },
         "instance_state": {}
@@ -49987,6 +50001,7 @@
         "definition": {
           "model": "boxes",
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "behavior": "parachute",
           "render": {
@@ -50144,6 +50159,7 @@
         "definition": {
           "model": "boxes",
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "behavior": "parachute",
           "render": {
@@ -50576,7 +50592,12 @@
             }
           }
         },
-        "instance_state": {}
+        "instance_state": {
+          "energy": {
+            "type": "number",
+            "default": 0
+          }
+        }
       },
       "ui_id": {
         "namespace": "base",
@@ -51203,7 +51224,12 @@
             }
           }
         },
-        "instance_state": {}
+        "instance_state": {
+          "energy": {
+            "type": "number",
+            "default": 0
+          }
+        }
       },
       "ui_id": {
         "namespace": "base",
@@ -51514,6 +51540,7 @@
         "definition": {
           "model": "cube",
           "rotation": "all",
+          "mount": "out",
           "placement_facing": "away",
           "render": {
             "layer": "opaque"

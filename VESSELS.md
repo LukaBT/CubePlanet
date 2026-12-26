@@ -3261,3 +3261,25 @@ the parts for, and of those that get there the quickest.
   on at 1x. Ten times the flight for the same fuel. Jets and rockets were right.
 - **Masses** (MassTest): 22 of 439 blocks changed. Machines of one cubic metre that weighed 10 to 30 t (heavier than solid steel, 7.85) weigh 5 to 7.5 t; brick, tiles, roofs, glass and launch pads weigh what a cubic metre of them does;
   motor and gearbox are mostly metal. No block weighs more than its size in steel, and slabs and stairs weigh their share. Plates stay at 1/16 of a cubic metre.
+
+## 91. Built by a player (2026-12-26)
+
+The ready-made vessels are put together by code that sets each block and the way it is turned. Whether a player gets the same with clicks was never tried. `PlayerBuild` does it: it stands where a body fits, looks at a block, right clicks
+with the next one in hand (`BlockEditing.Edit`, the game's own click), puts a plank up where there is nothing to click on, and right clicks the seat twice. A seat that would end up shut in is assembled first and the last blocks go onto the
+finished vessel; a wagon, which has no seat, gets a helm that is broken off again. 15 vessels, up to the carrier of 7,258 blocks, come out block for block, and do the same as the ready-made ones when tried (ByHandTest; `--byhand [NAME ...]`).
+Not among them: the Starship (its hull is built by a Hull Frame) and the carriage on bogies.
+
+What a player could not do before, or got wrong:
+
+- **Parts pointed into what they were clicked onto**: a propeller on a stern pushed astern, a thruster on a wall fired into it, a decoupler stayed with the stage above. A part that stands on something (`mount` in a block's definition)
+  points away from the block it is clicked onto; "side": on top of a block as before (an engine set on the stage under it: its bell down).
+- **Propellers and driven wheels** push the way the helm looks with the throttle up, whichever way round they were put on.
+- **A Crew Capsule and a Lander Cabin** put down by a player kept nothing: no power, no air, no bottles (they had no entry for it in their definition).
+- **Batteries** come charged when a player places them, as tanks come full; a **methane tank** came 17% full.
+- **Hull skin** can be put onto a finished vessel; **launch pad blocks** in a carrier's deck stay part of her; a vessel built on **rails** does not take the track with it.
+- **Assembled along a helm's way**: the planet's grid is not square everywhere; a plane built looking down its runway north or south was up to some degrees off it.
+- The ready-made **jet's main wheels** hung on nothing; they are joined to its wing now.
+
+Demo world **Built by Hand** (`--demobyhand`): fourteen of them on a base in the sea, every block a click.
+
+**The map in a plane** (section 90): anything in the air counted as a spaceship and was offered orbits. What flies low and slow with wings, rotors, propellers or an envelope is asked GO TO A PLACE, and no orbit is drawn for it.

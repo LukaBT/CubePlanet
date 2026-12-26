@@ -291,7 +291,7 @@ public static class VesselPhysics
             if (p.Prop != null || p.Fin != null)
             {
                 V3 at = v.Point(x + .5, y + .5, z + .5);
-                if (p.Prop != null) inf.Props.Add(new Propulsion.PropCell { X = x, Y = y, Z = z, D = p.Prop, Dir = -Propulsion.Turned(v, x, y, z, id, st, new V3(0, 0, -1)), At = at }); // (it pushes away from its north face, as an engine)
+                if (p.Prop != null) inf.Props.Add(new Propulsion.PropCell { X = x, Y = y, Z = z, D = p.Prop, Dir = -Propulsion.Turned(v, x, y, z, id, st, new V3(0, 0, -1)), At = at }); // (it pushes away from its north face, as an engine; Ahead: whichever way round it was put on)
                 if (p.Fin != null) { var (fnn, hinge) = Propulsion.FinAxes(v, x, y, z, id, st, p.Fin); inf.Fins.Add(new Propulsion.FinCell { X = x, Y = y, Z = z, D = p.Fin, N = fnn, Hinge = hinge, At = at }); }
             }
             if (p.Wheel != null) { var wc = WheelPhysics.Make(v, x, y, z, id, st, p.Wheel); inf.Wheels.Add(wc); inf.WheelAt[wc.Key] = wc; }
@@ -302,6 +302,11 @@ public static class VesselPhysics
             if (p.Ballast != null) inf.Ballast.Add(CubePlanet.Ballast.Make(v, x, y, z, p.Ballast)); if (p.Balloon != null) inf.Balloons.Add(new() { X = x, Y = y, Z = z, D = p.Balloon });
             if (p.Parachute != null) inf.Chutes.Add(Parachutes.Make(v, x, y, z, id, st, p.Parachute));
             if (p.Hook != null) inf.Hooks.Add(Carriers.MakeHook(v, x, y, z, p.Hook));
+        }
+        // (which way ahead is, somebody at a helm knows: its propellers and driven wheels push that way with the throttle up, whichever way round they were put on)
+        if ((inf.Props.Count > 0 || inf.Wheels.Count > 0) && inf.Pod is { } hp && DEFS[v.Get(hp.x, hp.y, hp.z)]?.Vessel is { NoseForward: true })
+        {
+            V3 nose = Propulsion.Axes(v, hp.x, hp.y, hp.z, v.Get(hp.x, hp.y, hp.z), v.StateAt(hp.x, hp.y, hp.z)).north; foreach (var w in inf.Props) if (M.Dot(w.Dir, nose) < -.7) w.Dir = w.Dir * -1; foreach (var w in inf.Wheels) if (M.Dot(w.Front, nose) < -.7) w.Front = w.Front * -1;
         }
         // segments: flood fill with every decoupler's north face cut (none: one segment)
         var planes = HullCuts(v, inf.Decouplers); // (a decoupler on a hull's axis: the whole hull apart there)

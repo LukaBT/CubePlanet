@@ -78,7 +78,7 @@ public static class VesselEditing
 
     /// <summary>Places block id into vessel cell (x, y, z) as a player looking along look would; false with a reason if it can't go there.</summary>
     /// <param name="orient">which way its top points in the vessel's grid (<see cref="BlockOrient"/>; 0 = the vessel's up)</param>
-    public static bool Place(Vessel v, int x, int y, int z, int id, V3 look, out string why, bool upperHalf = false, int orient = 0)
+    public static bool Place(Vessel v, int x, int y, int z, int id, V3 look, out string why, bool upperHalf = false, int orient = 0, (int x, int y, int z)? on = null)
     {
         why = null; var d = DEFS[id]; if (d == null || id == 0) { why = "Nothing to place"; return false; }
         if (LIQ[id] && id != Blocks.Water) { why = "Only water can be poured onto a vessel"; return false; } // (water: a full cell, then it flows: VesselWater)
@@ -87,7 +87,7 @@ public static class VesselEditing
         { why = "A docking port can't be on the ring's curved band (a docked ship would have to bend with it): put it on a straight section"; return false; }
         if (v.Rock != null && d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(id)) { why = "Not on a moon: a ship docked there would be part of it. It can land, or be built there on a decoupler"; return false; }
         if (!ORIENT[id]) orient = 0;
-        var ff = d.State.Find("facing"); int facing = FacingFor(d, BlockOrient.Back(orient, v.DirToCell(x, y, z, look))); // in the block's own frame (a ring cell's: bent with it)
+        var ff = d.State.Find("facing"); int facing = BlockActions.Mounted(d, FacingFor(d, BlockOrient.Back(orient, v.DirToCell(x, y, z, look))), on); // in the block's own frame (a ring cell's: bent with it)
         uint word = (uint)BlockOrient.With(ff != null ? (int)ff.With(0, facing) : 0, orient);
         var hf = d.State.Find("half");
         if (hf != null && hf.Packed && hf.Values != null && Array.IndexOf(hf.Values, "top") >= 0 && Array.IndexOf(hf.Values, "bottom") >= 0)
@@ -108,7 +108,6 @@ public static class VesselEditing
                 if (v.Ring.Nose > 0 && c.z >= v.Ring.NoseAt && NoseId > 0) { if (id == GameAssets.BlockReg.Id("hull_skin")) id = NoseId; else if (d.IdName == "hull_skin_thick") id = ThickNoseId; d = DEFS[id]; }
                 if (!skin) { why = "Only hull skin panels go in a hull's skin (blocks go inside it, on the grid)"; return false; }
             }
-            else if (skin) { why = $"{d.Name} goes only in a hull's curved skin (a Hull Frame builds one)"; return false; }
             if (v.InRing(c.x) && (c.y < 0 || c.y >= v.Ring.T || c.z < 0 || c.z >= v.Ring.W))
             {   // the ring's curved cells only exist in its band, where they are close to 1 m wide
                 why = c.y >= v.Ring.T ? $"Too close to the axis for the ring's curved blocks (its band is {v.Ring.Rin:0} to {v.Ring.Rout:0} m out): this needs a straight section"

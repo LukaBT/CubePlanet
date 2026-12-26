@@ -42,6 +42,16 @@ on its floor, on a bearing to a still part along its axis. You start on the main
 
 Made with `CubePlanet --demobigstation "Big Ring Station"`.
 
+## Built by Hand
+
+A base in the sea with fourteen vehicles, 14,545 blocks, every one put there by a player's click and each made a vessel at its seat. A board beside each says its keys.
+
+- The **jet** stands at the start of its runway (900 m to the north), a **car**, two **helicopters**, a **lander** and a **capsule rocket** on pads beside it, a **hot air balloon** and an **airship**, already filled.
+- The **booster rocket** (west): sit in it and press G. Its two boosters fly back and land on the two pads south of it.
+- A **train** on its track at the west edge: drive the locomotive back into the wagon and they couple. **Motorboat**, **submarine** and **carrier** lie at the east quay.
+
+Made with `CubePlanet --demobyhand "Built by Hand"`.
+
 ## Under the Ice
 
 Europa, on level ice by one of its geysers, where the ice over the sea is thinnest: 127 m of it. You stand before three boards.

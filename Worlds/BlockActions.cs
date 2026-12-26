@@ -21,6 +21,12 @@ public static class BlockActions
         if (!d.FacingAway) dir = dir switch { "east" => "west", "west" => "east", "north" => "south", "south" => "north", "up" => "down", _ => "up" };
         return Math.Max(0, Array.IndexOf(f.Values, dir));
     }
+    /// <summary>A part that stands on what it is clicked onto (<see cref="BlockDefinition.Mount"/>), looked at straight on, would point right into it: it points away. x, y, z: the way from its cell to the clicked block (its own axes).</summary>
+    public static int Mounted(BlockDefinition d, int facing, (int x, int y, int z)? on)
+    {
+        if (d.Mount == 0 || on is not var (x, y, z) || d.State.Find("facing") is not { } f || y < 0 && d.Mount == 1) return facing; string into = x > 0 ? "east" : x < 0 ? "west" : y > 0 ? "up" : y < 0 ? "down" : z > 0 ? "south" : "north", away = x > 0 ? "west" : x < 0 ? "east" : y > 0 ? "down" : y < 0 ? "up" : z > 0 ? "north" : "south";
+        return f.Values[facing] == into && Array.IndexOf(f.Values, away) is >= 0 and var k ? k : facing;
+    }
     static string FacingName(BlockDefinition d, int state) { var f = d.State.Find("facing"); return f == null ? "north" : f.Values[f.Index((uint)state)]; }
 
     /// <summary>Cells of all parts of the multiblock that p belongs to (just p for normal blocks); false if p's state matches no part.</summary>
@@ -51,12 +57,12 @@ public static class BlockActions
     /// <param name="upperHalf">the click was on the upper half of a side face or on the underside of a block: blocks with a "half" field
     /// (values bottom / top) are placed upside down, like Minecraft stairs</param>
     /// <param name="orient">which way its top points (<see cref="BlockOrient"/>; 0 = up)</param>
-    public static bool Place(BlockPos at, int id, V3 look, out string why, bool upperHalf = false, int orient = 0)
+    public static bool Place(BlockPos at, int id, V3 look, out string why, bool upperHalf = false, int orient = 0, (int x, int y, int z)? on = null)
     {
         why = null; var d = DEFS[id];
         if (d == null) { at.Set(id); return true; }
         if (!ORIENT[id]) orient = 0;
-        int facing = FacingFor(d, at, look, orient); var ff = d.State.Find("facing");
+        int facing = Mounted(d, FacingFor(d, at, look, orient), on); var ff = d.State.Find("facing");
         uint baseWord = (uint)BlockOrient.With(ff != null ? (int)ff.With(0, facing) : 0, orient);
         var hf = d.State.Find("half");
         if (hf != null && hf.Packed && hf.Values != null && Array.IndexOf(hf.Values, "top") >= 0 && Array.IndexOf(hf.Values, "bottom") >= 0)

@@ -50,6 +50,8 @@ public sealed class BlockDefinition
     public static Func<string, int> TextureLayer = n => throw new InvalidDataException($"block texture '{n}': textures are not loaded");
     public string Model = "cube", Attach = "", RenderLayer = "opaque", ConnectGroup = "", Sway = "none", Rotation = "none", Behavior = "", UiId = "";
     public bool FacingAway;
+    /// <summary>It stands on the block it is clicked onto and points away from it (a thruster, a propeller, a decoupler): 2. 1: the same, but on top of a block as it is looked at (an engine set on the stage under it: its bell down). 0: it only goes by how one looks.</summary>
+    public int Mount;
     public string[] ConnectsTo = Array.Empty<string>();
     /// <summary>Texture of each face of the default state, in the mesher's face order: +x (east), -x (west), +y (top), -y (bottom), +z (south), -z (north).</summary>
     public int[] Faces = new int[6];
@@ -137,6 +139,7 @@ public sealed class BlockDefinition
         const string D = "properties.definition.";
         b.Model = Str(e, D + "model", "cube"); b.Attach = Str(e, D + "attach"); b.Rotation = Str(e, D + "rotation", "none");
         b.Behavior = Str(e, D + "behavior");
+        b.Mount = Get(e, D + "mount") is { ValueKind: JsonValueKind.String } mt ? mt.GetString() == "out" ? 2 : 1 : 0;
         if (Get(e, D + "connects_to") is { ValueKind: JsonValueKind.Array } ct) b.ConnectsTo = ct.EnumerateArray().Select(t => t.GetString() ?? "").ToArray(); b.FacingAway = Str(e, D + "placement_facing", "toward_player") == "away";
         if (Get(e, D + "boxes") is { ValueKind: JsonValueKind.Array } boxes) b.Boxes = ParseBoxes(boxes);
         foreach (var mb in b.Boxes) mb.Faces = FacesOf(mb.Tex == null ? b.Textures : Merge(b.Textures, mb.Tex));

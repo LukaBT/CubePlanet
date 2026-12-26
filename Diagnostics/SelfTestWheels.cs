@@ -28,7 +28,7 @@ public static partial class SelfTest
         var v = BuildJet(name); int skin = Id("hull_skin"), wheel = Id("wheel"), main = Id("drive_wheel");
         int zm = (int)Math.Ceiling(v.CoM.Z);
         PutPart(v, 0, -1, 0, skin); PutPart(v, 0, -2, 0, wheel, "north");
-        foreach (int x in new[] { -2, 2 }) { PutPart(v, x, -1, zm, skin); PutPart(v, x, -2, zm, main, "north"); }
+        foreach (int x in new[] { -2, 2 }) { if (v.Get(x, 0, zm) == 0) PutPart(v, x, 0, zm, skin); PutPart(v, x, -1, zm, skin); PutPart(v, x, -2, zm, main, "north"); } // (just behind the wing: a block there to hang them on)
         return v;
     }
 

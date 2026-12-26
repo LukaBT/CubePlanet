@@ -3,6 +3,8 @@
     "text": "Five rockets stand on their pads. Beside them are the mines and factories that make every part and the fuel, and there is a station in orbit and a base on the Moon. Climb into a rocket and press {map} to pick where it flies." },
   { "name": "Vehicles", "about": "drive, sail and fly", "made": "--demovehicles",
     "text": "A base in the sea with a car, two helicopters, two jets, a train, a boat, a submarine, an aircraft carrier and a Starship. The board beside each says its keys. Right click a seat to sit down." },
+  { "name": "Built by Hand", "about": "every block by a click", "made": "--demobyhand",
+    "text": "Fourteen vehicles, every block of them put there by a click, as you would, and made into vessels at their seats: a jet on a runway, a car, helicopters, rockets, a balloon, an airship, a train, boats and a carrier. Break one open and see how it is made." },
   { "name": "Side Boosters", "about": "boosters that fly home", "made": "--demoboosters",
     "text": "Two rockets, with two and with four boosters at their sides. You sit in the first one. {stage} starts it, or {launch} flies it into orbit by itself. The empty boosters drop off, fly back and land." },
   { "name": "Re-entry", "about": "falling from space", "made": "--demoreentry",
