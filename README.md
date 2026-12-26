@@ -495,8 +495,8 @@ which takes a compressor.
   A habitat, a vacuum chamber, a big gas tank and a Mars chamber are the same thing with different contents; what is inside breathes
   its gas. It closes full of the outside air; another gas goes in once it is under 0.05 bar (the rest is purged). Right click the
   valve: which gas it takes.
-  * **Walls hold a pressure difference**: tank walls, tank windows and valves 20 bar, glass, windows and doors 0.3 bar, other airtight
-    blocks 1.5 bar (1 atm with a margin: a habitat of ordinary blocks holds air on a planet without; `pressure_rating` in a block's
+  * **Walls hold a pressure difference**: tank walls and tank windows 20 bar, glass, windows and doors 0.3 bar, other airtight
+    blocks 1.5 bar, titanium plates, hatches, valves and command pods 100 bar (a base on Venus), pressure hull 60 (1 atm with a margin: a habitat of ordinary blocks holds air on a planet without; `pressure_rating` in a block's
     definition overrides it). Only walls with something open behind them count: a thick wall of earth holds any pressure. Machines and
     compressors fill and empty a room only within what its weakest wall holds (the HUD names it, the compressor says so); past that (the
     air outside changes, a weaker block goes in) that block **blows out**.
@@ -813,7 +813,7 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   panels; so do liquids, vines and blocks that already face all six ways (engines, ports, sprinklers) and vessel parts. Bench
   `--orientshow` builds a stone wall in front of the camera with farmland and wheat, a bed, a log, a furnace, a chest, a slab and stairs
   placed onto it. Self-test: the turn maths, turned collision, part offsets and crops on the planet and aboard.
-* **Pressure Hatches** (VESSELS.md section 16; 2 x 2 and 3 x 3, any of six ways, on the planet and on vessels; rated 20 bar): right
+* **Pressure Hatches** (VESSELS.md section 16; 2 x 2 and 3 x 3, any of six ways, on the planet and on vessels; rated 100 bar): right
   click swings the leaf 180 degrees in 2 s to lie flat against the wall beside the opening; closed it seals the room side of its cells;
   open, its thin frame (1/16 m) leaves a 2 x 2 hatch 1.875 m clear (the player is 1.8 m).
   It opens only while the two sides differ by less than 0.05 bar; click again within 3 s to equalise two rooms through its small valve,

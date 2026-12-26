@@ -354,7 +354,7 @@ public sealed class FlightData
         if (!v.Asleep && vs < -5 && LandingAutopilot.V != v && Kepler.Shape(c, Turning.Seen(c, v.Vel), PlanetBody.Mu).peri < R && alt / -vs < 120) a.Add(($"GROUND IN {alt / -vs:0} S", true));
         if (v.Hot is { Near: > .85 } hot && hot.Id > 0) a.Add(($"{DEFS[hot.Id].Name.ToUpperInvariant()} TOO HOT ({hot.Hot - 273.15:0} C)", true));
         foreach (var i in rooms) if (i.Room.Leaking) a.Add(($"{i.Name} LEAKS ({i.Room.Holes} M2)", true));
-        if (rooms.FirstOrDefault(i => i.Mine) is { } me && !me.Breathable && !me.Room.Leaking) a.Add((me.Bar < .5 ? "LOW CABIN PRESSURE" : me.O2Bar < .16 ? "LOW OXYGEN" : "BAD CABIN AIR", true));
+        if (rooms.FirstOrDefault(i => i.Mine) is { } me && !me.Breathable && !me.Room.Leaking) a.Add((me.Bar < .5 ? "LOW CABIN PRESSURE" : me.O2Bar < .16 ? "LOW OXYGEN" : me.Bar >= 4 ? $"CABIN PRESSURE TOO HIGH ({me.Bar:0} BAR)" : me.O2Bar > .5 ? "TOO MUCH OXYGEN" : "BAD CABIN AIR", true));
         foreach (var g in grids)
         {
             if (g.Net.DemandMet < .99) a.Add(($"POWER SHORT ({g.Net.DemandMet * 100:0}%)", true)); else if (g.EmptyIn < 600) a.Add(($"BATTERIES EMPTY IN {Time(g.EmptyIn)}", false));

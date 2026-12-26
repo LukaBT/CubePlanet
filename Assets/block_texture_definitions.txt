@@ -1682,6 +1682,12 @@
     },
     {
       "name": "large_air_separator"
+    },
+    {
+      "name": "hull_skin_thick"
+    },
+    {
+      "name": "hull_nose_thick"
     }
   ]
 }

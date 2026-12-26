@@ -363,6 +363,8 @@ public static class GasRooms
         else if (c.Walls.Contains(p)) Classify(c, p); // a wall changed, still a wall: what it holds, or inside now
         // the room's walls next to it: whether something open is behind them may have changed
         for (int d = 0; d < 6; d++) if (has[d] && c.Walls.Contains(nb[d]) && !c.List.Contains(nb[d])) Classify(c, nb[d]);
+        // and the blocks air passes among its own cells (a bulkhead's plate on the room's floor): another put in its place holds what that one does
+        if (c.List.Contains(p)) Plate(c, p); for (int d = 0; d < 6; d++) if (has[d] && c.List.Contains(nb[d]) && Mask(nb[d], nb[d].Id) != 0) Plate(c, nb[d]);
         r.Free = c.Free + Cabins(c); var lay = new SortedDictionary<int, double>(c.Layers); r.LayerY = lay.Keys.ToArray(); r.LayerA = lay.Values.ToArray();
         r.PoolChanged(); return true;
     }
@@ -418,6 +420,24 @@ public static class GasRooms
         return false;
     }
     static void Add(Fill c, BlockPos q, double share) { c.Free += share; double l = c.Layers.GetValueOrDefault(q.Y) + share; if (Math.Abs(l) < 1e-9) c.Layers.Remove(q.Y); else c.Layers[q.Y] = l; }
+    /// <summary>One of the room's cells with a block in it that air passes: what it carries now, if anything.</summary>
+    static void Plate(Fill c, BlockPos p)
+    {
+        int id = p.Id, m = Mask(p, id); bool had = c.Barriers.Remove(p.Key, out var old), holds = m != 0 && m != 63 && !Within(c, p, m); double rt = holds ? Rating(id) : -1;
+        if (holds) c.Barrier(p, rt); if (had != holds || had && old.r != rt) WeakChanged(localRoom, p.Key);
+    }
+    /// <summary>A block air passes (a deck's plate, a panel) whose sealed faces all have the room behind them too: the same air on both sides, it carries nothing. (A deck in a cabin was taken for one of its
+    /// outer walls: behind thick ones its thin plates were what the cabin's air was made for.)</summary>
+    static bool Within(Fill c, BlockPos p, int m)
+    {
+        if (!c.List.Contains(p)) return false;
+        for (int d = 0; d < 6; d++)
+        {
+            if ((m >> d & 1) == 0) continue; if (!p.TryStep(d, out var n, out _)) return false;
+            if (!n.InCore && !c.List.Contains(n) && Mask(n, n.Id) != 63) return false;
+        }
+        return true;
+    }
     /// <summary>A wall of the room as the fill finds it: a solid block carries the difference when something open is behind it, else it is
     /// inside the room; a block air passes with a face sealed toward the room carries it.</summary>
     static void Classify(Fill c, BlockPos w)
@@ -426,7 +446,7 @@ public static class GasRooms
         if (!w.InCore && c.Walls.Contains(w))
         {
             int id = w.Id, m = Mask(w, id);
-            if (m != 63) { if (m != 0) rt = Rating(id); }
+            if (m != 63) { if (m != 0 && !Within(c, w, m)) rt = Rating(id); }
             else
             {
                 bool behind = false;
@@ -586,6 +606,13 @@ public static class GasRooms
             }
         }
         fl.Box = box; Layers();
+        // a deck's plate with the room over and under it carries nothing
+        List<long> inside = null; foreach (var (k, b) in fl.Barriers)
+        {
+            if (++work % Slice == 0) { yield return false; Forget(); }
+            int m = Mask(b.p, IdOf(b.p)); if (m != 63 && Within(fl, b.p, m)) (inside ??= new()).Add(k);
+        }
+        if (inside != null) { foreach (long k in inside) fl.Barriers.Remove(k); fl.HasWeak = false; fl.Weakest = GasRoom.MaxRating; foreach (var b in fl.Barriers.Values) if (b.r < fl.Weakest || !fl.HasWeak) { fl.Weakest = Math.Min(b.r, fl.Weakest); fl.Weak = b.p; fl.HasWeak = true; } }
         // a solid wall carries the difference only when something open is behind it; with only the room around it, it is inside
         foreach (var w in fl.Walls) // (not changed while this goes through it)
         {
@@ -758,6 +785,7 @@ public static class GasRooms
         var r = new GasRoom { Valve = valve, Start = start, Seen = s0 }; Apply(r, fl);
         var air = Atmosphere.Outside(valve);
         if (carried.Remove(valve.Key, out var wc)) { var was = wc.room; r.Write(was.C.Clone()); r.SetFilter(was.Filter); r.Vent = was.Vent; r.Regulate = was.Regulate; r.RegBar = was.RegBar; r.RegO2 = was.RegO2; r.Vapour = was.Vapour; r.Temp = was.Temp; var cc = r.C; cc.Equilibrate(r.Volume); r.Write(cc); if (was.Water > 0) { r.Water = was.Water; r.Liquid = was.Liquid; r.PoolChanged(); } } // its gas (and a tank's liquid) came with the valve
+        else if (BEH[valve.Id] is CabinBehavior && CabinBehavior.Fresh(valve)) r.SetAir(Regulator.Bar); // (a new one comes full of air, wherever it is put)
         else if (!air.IsVacuum && air.Gas > 0) r.TakeAir(air);
         if (joined.Remove(valve.Key, out var jn)) { r.SetFilter(jn.Filter); r.Vent = jn.Vent; r.Regulate = jn.Regulate; r.RegBar = jn.RegBar; r.RegO2 = jn.RegO2; Claim(r, fl); } // parted from the room it was joined to
         else Claim(r, fl);

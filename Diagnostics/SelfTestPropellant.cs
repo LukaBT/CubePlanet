@@ -35,25 +35,60 @@ public static partial class SelfTest
             foreach (string w in new[] { "venus", "titan", "earth", "moon" })
             {
                 LeaveLand(); World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(w, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); V3 up = M.Nrm(new V3(.3, .5, .8)), ez = M.Nrm(M.Cross(new V3(0, 1, 0), up)) * -1; TerrainGen.Terrain(up.X, up.Y, up.Z, 40); double h = World.R + Math.Max(0, TerrainGen.gH) + 40;
-                var bad = new List<string>(); int tanks = 0, cabins = 0, bursts = GasRooms.BlowOuts; double least = 1e9, bar = Atmosphere.Outside(h).Bar; Vessel ship = null;
+                var bad = new List<string>(); var air = new List<string>(); int tanks = 0, cabins = 0, bursts = GasRooms.BlowOuts; double least = 1e9, bar = Atmosphere.Outside(h).Bar; Vessel ship = null;
                 foreach (var d in Hangar.All.Where(d => d.Home == Hangar.Home.Rocket && d.Name is not ("Returning Booster Rocket" or "Starship Tanker")).OrderBy(d => d.Name == "Starship"))
                 {
                     Vessels.Clear(); GasRooms.Reset(); var l = d.Build(new Hangar.Pose(up * h, M.Cross(up, ez), up, ez, 1000)); foreach (var v in l) v.Asleep = true; ship = l[0]; double kg = ship.LumpMass;
                     for (int i = 0; i < 40; i++) { BlockActions.Tick(.1); GasRooms.Work(5); }
-                    foreach (var r in GasRooms.All.Values) { if (r.Propellant) { tanks++; least = Math.Min(least, r.Bar - r.Outside); } else cabins++; if (r.Leaking || r.Bar < r.Outside - r.WeakIn) bad.Add($"{d.Name}: a room of {r.Free:0} m3 {r.Bar:0.0} bar, {r.Holes} holes"); }
+                    foreach (var r in GasRooms.All.Values) { if (r.Propellant) { tanks++; least = Math.Min(least, r.Bar - r.Outside); } else { cabins++; double o2 = r.C.PartialBar(Substance.O2, r.Volume); air.Add($"{d.Name} {r.Bar:0.00}"); if (r.Bar is < .95 or > 1.1 || o2 is < .19 or > .24) bad.Add($"{d.Name}: the air in its cabin {r.Bar:0.00} bar, oxygen {o2:0.00} (its weakest wall {DEFS[r.Weak.Id]?.Name} at {r.Weak.X},{r.Weak.Y},{r.Weak.Z}, {r.WeakIn:0.#})"); } if (r.Leaking || r.Bar < r.Outside - r.WeakIn) bad.Add($"{d.Name}: a room of {r.Free:0} m3 {r.Bar:0.0} bar, {r.Holes} holes"); }
                     VesselPhysics.WeighTanks(ship); if (Math.Abs(ship.LumpMass - kg) > 1) bad.Add($"{d.Name}: {kg:0} kg in its tanks, then {ship.LumpMass:0}");
                 }
-                Check(bad.Count == 0 && GasRooms.BlowOuts == bursts && tanks >= 12 && cabins >= 4 && least > -.02 * Math.Max(1, bar), $"{w}, {bar:0.00} bar outside: the {tanks} tanks and {cabins} cabins of its rockets hold ({least:0.000} bar against the outside at the least){(bad.Count > 0 ? ": " + string.Join("; ", bad) : "")}");
+                Check(bad.Count == 0 && GasRooms.BlowOuts == bursts && tanks >= 12 && cabins >= 4 && least > -.02 * Math.Max(1, bar), $"{w}, {bar:0.00} bar outside: the {tanks} tanks and {cabins} cabins of its rockets hold ({least:0.000} bar against the outside at the least), one breathes in them as at home ({string.Join(", ", air)} bar){(bad.Count > 0 ? ": " + string.Join("; ", bad) : "")}");
                 if (w != "venus") continue;
                 // up out of the air and down again, its engines emptying the tanks: nothing bursts; what they weigh is their liquid's alone
                 double top = LaunchAutopilot.AirTop, most = 0; var bay = GasRooms.All.Values.First(r => !r.Propellant); foreach (bool down in new[] { false, true }) for (int i = 0; i <= 300; i++)
                     {
-                        double a = (down ? 300 - i : i) / 300.0; ship.Pos = up * (h + top * 1.05 * a); bay.Vent = down; foreach (var r in GasRooms.All.Values) if (r.Propellant) r.Water *= .995; BlockActions.Tick(1); foreach (var r in GasRooms.All.Values) if (r.Propellant) most = Math.Max(most, r.Bar - r.Outside);
+                        double a = (down ? 300 - i : i) / 300.0; ship.Pos = up * (h + top * 1.05 * a); foreach (var r in GasRooms.All.Values) if (r.Propellant) r.Water *= .995; BlockActions.Tick(1); foreach (var r in GasRooms.All.Values) if (r.Propellant) most = Math.Max(most, r.Bar - r.Outside);
                     }
-                var t2 = GasRooms.All.Values.Where(r => r.Propellant).ToList(); Check(t2.Count == 4 && t2.All(r => !r.Leaking && r.Bar > r.Outside - .2 && r.Water > 0) && most < 1.6, $"a Starship up out of Venus's air and back ({top / 1000:0} km), its tanks emptied to {t2.Average(r => r.PoolVolume / r.Free) * 100:0} %: none burst (at most {most:0.00} bar over the outside); with {t2.Min(r => r.Bar):0} bar of its air let in again (its bay's valve open on the way down)");
+                var t2 = GasRooms.All.Values.Where(r => r.Propellant).ToList(); Check(t2.Count == 4 && t2.All(r => !r.Leaking && r.Bar > r.Outside - .2 && r.Water > 0) && most < 1.6, $"a Starship up out of Venus's air and back ({top / 1000:0} km), its tanks emptied to {t2.Average(r => r.PoolVolume / r.Free) * 100:0} %: none burst (at most {most:0.00} bar over the outside); with {t2.Min(r => r.Bar):0} bar of its air let in again");
+                Check(!bay.Leaking && bay.Bar is > .95 and < 1.1 && bay.WeakIn >= 100 - 1e-9 && GasRooms.BlowOuts == bursts, $"its crew space all that way: {bay.Bar:0.00} bar inside, {bay.Outside:0} outside, its walls hold {bay.WeakIn:0}");
+                double t0 = bay.Temp; for (int i = 0; i < 60; i++) GasRooms.HeatStep(60); Check(bay.Temp - t0 is > 1 and < 20 && !bay.Leaking, $"at {GasRooms.OutsideT(bay.Valve) - 273.15:0} C outside its crew space gets {bay.Temp - t0:0.0} C warmer in an hour");
+                TitaniumRoom(up * h, M.Cross(up, ez), up, ez);
+                Thicken(up * h, M.Cross(up, ez), up, ez, ship.Mass - ship.LumpMass);
             }
         }
         finally { HomeAgain(); }
+    }
+
+    /// <summary>A room of titanium plates with its valve in the wall holds ordinary air in Venus's; one of aluminium plates is pushed in.</summary>
+    static void TitaniumRoom(V3 at, V3 ex, V3 ey, V3 ez)
+    {
+        var said = new List<string>(); bool ok = true; foreach (string n in new[] { "titanium_plate", "aluminium_plate" })
+        {
+            Vessels.Clear(); GasRooms.Reset(); int bursts = GasRooms.BlowOuts, plate = GameAssets.BlockReg.Id(n), valve = GameAssets.BlockReg.Id("valve"); var v = new Vessel { Name = "Room", Asleep = true, Ex = ex, Ey = ey, Ez = ez, Pos = at };
+            for (int x = 0; x <= 4; x++) for (int y = 0; y <= 4; y++) for (int z = 0; z <= 4; z++)
+            {
+                int edge = (x is 0 or 4 ? 1 : 0) + (y is 0 or 4 ? 1 : 0) + (z is 0 or 4 ? 1 : 0); if (edge == 0) continue; if (edge > 1) { v.Set(x, y, z, GameAssets.BlockReg.Id("pipe_feedthrough")); continue; }
+                if (x == 0 && y == 2 && z == 2) { v.Set(x, y, z, valve, 0, new BlockEntity(default, valve, DEFS[valve].State)); continue; }
+                v.Set(x, y, z, plate, DemoWorld.PlateFacing(plate, x == 0 ? "west" : x == 4 ? "east" : y == 0 ? "down" : y == 4 ? "up" : z == 0 ? "north" : "south"));
+            }
+            Vessels.Add(v); var r = GasRooms.Form(v.At(0, 2, 2)); if (r == null) { ok = false; said.Add($"{n}: no room"); continue; } r.Vent = false; r.SetAir(Regulator.Bar); double most = r.Bar; if (n == "aluminium_plate") { r.Write(new Contents()); r.Set(Gas.Air, r.MolAt(Regulator.Bar)); }
+            for (int i = 0; i < 30; i++) { BlockActions.Tick(.1); GasRooms.Work(5); }
+            bool stood = GasRooms.BlowOuts == bursts && !r.Leaking; ok &= stood == (n == "titanium_plate"); said.Add($"{DEFS[plate].Name} {(stood ? $"holds {r.Bar:0.00} bar" : "is pushed in")}");
+        }
+        Check(ok, $"a room of plates there, {Atmosphere.Outside(at.Len).Bar:0} bar outside: {string.Join(", ", said)}");
+    }
+
+    /// <summary>A Starship of light walls in thick air has more nitrogen in its crew space than one would breathe; its frame's THICKEN WALLS changes them block for block, no hole on the way, and weighs what the thick ones do.</summary>
+    static void Thicken(V3 at, V3 ex, V3 ey, V3 ez, double thickKg)
+    {
+        Vessels.Clear(); GasRooms.Reset(); int bursts = GasRooms.BlowOuts; var v = DemoWorld.BuildStarship(at, ex, ey, ez, 100000, 100000, 0, out string rep); if (v == null) { Check(false, "the light Starship builds: " + rep); return; }
+        void Tick(int n) { for (int i = 0; i < n; i++) { BlockActions.Tick(.1); GasRooms.Work(5); } } Tick(20);
+        var bay = GasRooms.All.Values.First(r => !r.Propellant); double was = bay.Bar, thinKg = v.Mass - v.LumpMass, holds = bay.WeakIn; var fe = v.Entity(0, 1, 0); var beh = (HullFrameBehavior)BEH[fe.BlockId]; string text0 = beh.UiText(fe, "build_text"); int blocks = v.Count;
+        beh.UiSet(fe, "thick", 1); string text1 = beh.UiText(fe, "build_text"); for (int i = 0; i < 400 && fe.Num("build") > .5; i++) beh.OnTick(fe, .1); Tick(30);
+        bay = GasRooms.All.Values.First(r => !r.Propellant); double kg = v.Mass - v.LumpMass; string text2 = beh.UiText(fe, "build_text"); bay.SetAir(Regulator.Bar); Tick(20);
+        Check(was > 80 && holds < 2 && text1 == "STOP" && text2 == text0 && v.Count == blocks && !bay.Leaking && GasRooms.BlowOuts == bursts && bay.WeakIn >= 100 - 1e-9 && bay.Bar is > .95 and < 1.1 && kg > thinKg + 50000 && Math.Abs(kg - thickKg) < 1000,
+            $"a light one there: {was:0} bar in its crew space, walls for {holds:0.0}; {text0}, thick asked for: {text1}, done: {text2}, {(kg - thinKg) / 1000:0} t heavier ({kg / 1000:0} t empty, one built thick {thickKg / 1000:0}), walls for {bay.WeakIn:0} bar (weakest {DEFS[bay.Weak.Id]?.Name}), {bay.Bar:0.00} bar held");
     }
 
     /// <summary>A tanker's tanks broken open: what is in them runs out through the hole as fast as its height drives it, no further down than the hole, lies on the ground as liquid, and boils away where it is too warm for

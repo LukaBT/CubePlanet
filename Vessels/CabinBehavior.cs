@@ -24,7 +24,9 @@ public sealed class CabinBehavior : BlockBehavior, IEnergyMachine
     {
         if (Main(p) is not { } e) return; var c = Cabin.Of(id); Fill(e, c); // (it comes charged and full)
     }
-    public static void Fill(BlockEntity e, Cabin c) { e.SetNum("energy", Capacity(c)); e.SetNum("o2", c.Has.O2); e.SetNum("n2", c.Has.N2); e.SetNum("air", 1); }
+    public static void Fill(BlockEntity e, Cabin c) { e.SetNum("energy", Capacity(c)); e.SetNum("o2", c.Has.O2); e.SetNum("n2", c.Has.N2); e.SetNum("air", 1); e.SetNum("fresh", 1); }
+    /// <summary>New, its air not let out yet: said once. (It was full of the outside's: carbon dioxide at 92 bar on Venus, that it could never get out again; on the Moon it took a minute to have any.)</summary>
+    internal static bool Fresh(BlockPos p) { if (Main(p) is not { } e || e.Num("fresh") < .5) return false; e.Numbers.Remove("fresh"); return true; }
     public override void OnNeighborChanged(BlockPos p, int id, BlockPos from) => BlockActions.RemoveIfBroken(p, id);
     public override bool Usable => true;
 

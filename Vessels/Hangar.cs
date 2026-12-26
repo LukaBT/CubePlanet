@@ -25,9 +25,12 @@ public static class Hangar
     static List<Vessel> One(Vessel v, Pose p) { v.Ex = p.Ex; v.Ey = p.Ey; v.Ez = p.Ez; v.Pos = p.Pos; Vessels.Add(v); return new() { v }; }
     static List<Vessel> Own(Vessel v, string why = null) => v != null ? new() { v } : throw new InvalidOperationException(why ?? "it could not be built");
     static List<Vessel> Full(Vessel v) { Vessels.Add(v); v.RefreshContents(); VesselPhysics.WeighTanks(v); return new() { v }; }
+    /// <summary>What was made otherwise than usual for where it was put (said with where it stands).</summary>
+    static string fitted = "";
     static List<Vessel> Starship(Pose p, bool tanker)
     {
-        DemoWorld.StarshipTanker = tanker; try { var v = DemoWorld.BuildStarship(p.Pos, p.Ex, p.Ey, p.Ez, DemoWorld.FleetBoosterProp * 1000, DemoWorld.FleetShipProp * 1000, 0, out string why); if (v != null && tanker) v.Name = "Starship Tanker"; return Own(v, why); } finally { DemoWorld.StarshipTanker = false; }
+        // (light walls hold 1.5 bar: in air thicker than that over what is breathed inside it gets thick ones)
+        bool thick = Atmosphere.Outside(p.Pos.Len).Bar - Regulator.Bar > GasRooms.Rating(GameAssets.BlockReg.Id("hull_skin")); DemoWorld.StarshipTanker = tanker; try { var v = DemoWorld.BuildStarship(p.Pos, p.Ex, p.Ey, p.Ez, DemoWorld.FleetBoosterProp * 1000, DemoWorld.FleetShipProp * 1000, 0, out string why, thick); if (v != null && thick) fitted = $". Its crew space has thick walls: {Atmosphere.Outside(p.Pos.Len).Bar:0} bar outside"; if (v != null && tanker) v.Name = "Starship Tanker"; return Own(v, why); } finally { DemoWorld.StarshipTanker = false; }
     }
     static List<Vessel> Crew(Pose p, bool lander) => Own(DemoWorld.BuildCrewRocket(lander, p.Pos, p.Ex, p.Ey, p.Ez, out string why)?.V, why);
     static List<Vessel> Carrier(Pose p)
@@ -94,7 +97,7 @@ public static class Hangar
     /// <summary>Puts it into the world; what to say about it.</summary>
     public static string Spawn(Demo d)
     {
-        var space = InSpace(); List<Vessel> l; string where; bool sit = false, on = PlayerPhysics.P.on; try
+        var space = InSpace(); fitted = ""; List<Vessel> l; string where; bool sit = false, on = PlayerPhysics.P.on; try
         {
             PlayerPhysics.P.on = false; // (parts go in as if nobody stood in their way)
             if (d.Box == null) return $"{d.Name}: not in the catalogue";
@@ -108,7 +111,7 @@ public static class Hangar
         }
         catch (InvalidOperationException e) { return $"{d.Name}: {e.Message}"; }
         finally { PlayerPhysics.P.on = on; }
-        Joined(l); foreach (var v in l) { v.Name = Named(v); v.SleepT = 0; if (d.Home != Home.Space) v.Asleep = false; } last.Clear(); last.AddRange(l.Select(v => v.Id)); LastDemo = d; if (sit) Sit(); return $"{l[0].Name}: {where}. {d.Keys}";
+        Joined(l); foreach (var v in l) { v.Name = Named(v); v.SleepT = 0; if (d.Home != Home.Space) v.Asleep = false; } last.Clear(); last.AddRange(l.Select(v => v.Id)); LastDemo = d; if (sit) Sit(); return $"{l[0].Name}: {where}{fitted}. {d.Keys}";
     }
     static string Off(Vessel v) { V3 e = Eyes, d = v.BoundsCentre - e, u = M.Nrm(e); d -= u * M.Dot(d, u); V3 n = new V3(0, 1, 0) - u * u.Y, ea = M.Cross(n, u); double a = Math.Atan2(M.Dot(d, ea), M.Dot(d, n)); return $"{d.Len:0} m {new[] { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" }[((int)Math.Round(a / (Math.PI / 4)) + 8) % 8]} of you"; }
     /// <summary>Its name, with a number when another vessel has it.</summary>

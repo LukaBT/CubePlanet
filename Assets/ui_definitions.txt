@@ -2795,6 +2795,20 @@
         },
         {
           "type": "button",
+          "id_name": "thick",
+          "text": "{block.thick_text}",
+          "action": "toggle:thick",
+          "position": {
+            "x": 216,
+            "y": 37
+          },
+          "size": {
+            "width": 160,
+            "height": 12
+          }
+        },
+        {
+          "type": "button",
           "id_name": "nose",
           "text": "{block.nose_text}",
           "action": "cycle:nose:4",

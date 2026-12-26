@@ -365,7 +365,7 @@ back into the station (only the rest is vented), hatches do not open against a p
 cycle, docking hatches come in 2 x 2 and 3 x 3 (the 1 x 1 Docking Port stays as it is, without a passage).
 
 - **Pressure Hatch** (2 x 2, 3 x 3): a square multiblock in one plane, any of the six ways (rotation "all"), on the planet and on
-  vessels. Closed, its leaf seals the face of each cell on its back side (a room's wall, rated 20 bar like tank walls); open, the cells
+  vessels. Closed, its leaf seals the face of each cell on its back side (a room's wall, rated 100 bar); open, the cells
   are free to pass and air goes through. Right click opens / closes it: the leaf swings 180 degrees about its hinge edge (about 2 s,
   drawn as a moving part) and comes to lie flat against the wall beside the opening; it is open (passable, not sealing) from the moment
   it starts to move until it is shut again.
@@ -1648,7 +1648,7 @@ and go back to Earth. First the coupling and the pumps, then landing a rocket fr
   section 22); now gas pipes do too (GasNet.Conducts: a gas pipe, or any docking port or hatch cell). Docked ships are one grid, so a line
   run up to one ship's hatch goes on through the other's; undocked it ends there. Like the fluid connectors in a real docking ring: the
   hatches don't have to be open. Pipes' arms join them (tags "fuel" and "gas_pipe").
-- **Pipe Feedthrough** (new block, 180 kg): an airtight wall block (a tank wall, 20 bar) that fuel lines and gas pipes go through, so a
+- **Pipe Feedthrough** (new block, 180 kg): an airtight wall block (a tank wall, 100 bar) that fuel lines and gas pipes go through, so a
   line can leave a sealed room or cross a bulkhead without opening it (a pipe there is a hole).
 - **Propellant Pump screen**: the propellant (hydrogen, oxygen, methane, argon, OFF), REVERSED (its outlet is its back, so one pump
   unloads and loads), the tonnes to move (0: all it can; it stops at that and says DONE), what its intake's tanks hold and its outlet's
@@ -3165,3 +3165,19 @@ that (Venus, 92 bar; big planets) a wall was pushed in within a second, and the 
 - It boils, in the opened tank, in the air and on the ground, where the place is too warm for it at the pressure there (`Frost.Boils`), with white mist: gone in minutes on Earth, on Venus and on the Moon. On Titan methane stays.
 - A tank block broken by hand lets out what was in it. A crash that lights nothing leaves the tank its liquid, and it runs out. Two tanks run together: the bigger pool stays, the other runs out.
 - The vessel gets lighter as it runs out; a tank left open is saved as it is. The liquid is drawn in an opened tank and in its holes, up to the round skin, and whoever gets into it swims.
+
+## 85. Crew cabins for thick air (2026-12-26)
+
+A Starship put down on Venus had 90 bar of nitrogen in its crew space (section 84: as much as its thin walls needed), and its flight computer said BAD CABIN AIR. Now one breathes ordinary air in it (ThickAirTest):
+
+- **Thick crew walls** hold 100 bar either way: Thick Hull Skin (a panel of skin with a titanium plate, 320 kg for 40; made in the assembler) and titanium plates for the sealed floors under and over the crew spaces. Sixty millimetres
+  of titanium round a hull 9 m across stand that; light skin is 5 mm of steel. The Hull Frame's button CREW WALLS puts them round the spaces with decks one can stand in, not round tanks (their ports keep the pressure in them at the
+  outside's). On a hull that stands it changes the blocks one by one, with no hole on the way; with USE MATERIALS it takes them from the chests and gives the light ones back.
+- **A Starship from the vessels tab** gets them where the air outside is more than light walls hold, and only there: 216 t more, some 400 m/s less delta-v. Flown to Venus from somewhere else it needs them put in first.
+- **Command pods, lander cabins, hatches, valves, airlock panels, tank ports, feedthroughs and titanium plates** hold 100 bar (small and round, or solid). A room of titanium plates with a hatch holds air on Venus's ground.
+- **A new command pod is full of air** wherever it is put, once. It took the outside's: 92 bar of carbon dioxide on Venus, which it could never get out again; on the Moon it took a minute to fill.
+- **Decks carry nothing**: a plate with the same room over and under it was counted as one of its outer walls (`GasRooms.Within`), so thin decks were the weakest wall behind thick ones. A plate changed for another in place holds what the
+  new one does at once (`GasRooms.Plate`).
+- The alarm says what is wrong: CABIN PRESSURE TOO HIGH (90 BAR), TOO MUCH OXYGEN.
+
+A cabin's walls hold a lot of heat: at 464 C outside a Starship's crew space gets some 7 C warmer an hour. Opening a hatch there lets 92 bar in, and nothing pumps it out again: go through an airlock.

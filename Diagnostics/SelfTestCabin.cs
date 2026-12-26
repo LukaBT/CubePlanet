@@ -35,6 +35,8 @@ public static partial class SelfTest
                 Check(Math.Abs(v.Mass - Mass.OfBlock(id) - Mass.OfBlock(Id("battery"))) < 1, $"{DEFS[id].Name}: its mass counts once ({v.Mass:0} kg with a battery)");
                 if (r == null) continue;
 
+                // a new one comes full of air, that once: formed again (a hatch had been open) it has the outside's
+                Check(Math.Abs(r.Bar - Atmosphere.Atm) < .001 && Math.Abs(r.C.PartialBar(Substance.O2, r.Volume) - .21) < .005, $"{DEFS[id].Name}: new, it is full of air: {r.Bar:0.000} bar"); GasRooms.Reset(); r = GasRooms.Form(e.Pos); Check(r != null && r.Mol < 1e-9, $"{DEFS[id].Name}: formed again in space it has none ({r?.Bar:0.000} bar)"); if (r == null) continue;
                 // the air: from nothing to what one breathes, out of its bottles; the bottles lose what the room gained
                 double o0 = e.Num("o2"), n0 = e.Num("n2"); Ticks(1800); double o2 = r.C.PartialBar(Substance.O2, r.Volume), kgO = r.C.G[Substance.O2] * Gas.MolarMass[Gas.Oxygen], kgN = r.C.G[Substance.N2] * Gas.MolarMass[Gas.Nitrogen];
                 Check(Math.Abs(r.Bar - Atmosphere.Atm) < .02 && Math.Abs(o2 - .21) < .005 && Math.Abs(o0 - e.Num("o2") - kgO) < .02 && Math.Abs(n0 - e.Num("n2") - kgN) < .02, $"{DEFS[id].Name}: empty in space, it fills itself with air: {r.Bar:0.000} bar, {o2:0.000} of it oxygen, {o0 - e.Num("o2"):0.00} kg oxygen and {n0 - e.Num("n2"):0.00} kg nitrogen out of its bottles ({kgO:0.00} and {kgN:0.00} in the room)");

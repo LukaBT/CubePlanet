@@ -9313,6 +9313,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "hull_skin_thick",
+      "id": 534,
+      "name": "Thick Hull Skin",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "hull_skin_thick"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

@@ -23799,6 +23799,7 @@
           "mass": 281.625,
           "heat": {"limit": 900},
           "airtight": true,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 20,
           "sounds": {
@@ -24876,6 +24877,7 @@
           ],
           "mass": 450,
           "airtight": true,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 20
         },
@@ -27088,6 +27090,26 @@
                   [
                     "hull_skin_tiled",
                     2
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "THICK HULL SKIN (100 BAR)",
+                "in": [
+                  [
+                    "hull_skin",
+                    1
+                  ],
+                  [
+                    "titanium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "hull_skin_thick",
+                    1
                   ]
                 ],
                 "time": 0
@@ -29673,7 +29695,7 @@
           ],
           "mass": 240,
           "airtight": true,
-          "pressure_rating": 20,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
           "hatch": {
@@ -30441,7 +30463,7 @@
           ],
           "mass": 540,
           "airtight": true,
-          "pressure_rating": 20,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
           "hatch": {
@@ -31396,7 +31418,7 @@
           "mass": 320,
           "heat": {"limit": 1250},
           "airtight": true,
-          "pressure_rating": 20,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
           "hatch": {
@@ -32887,7 +32909,7 @@
           "mass": 720,
           "heat": {"limit": 1250},
           "airtight": true,
-          "pressure_rating": 20,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
           "hatch": {
@@ -32986,6 +33008,7 @@
           "mass": 300,
           "heat": {"limit": 750},
           "airtight": true,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 20,
           "airlock": {
@@ -33409,6 +33432,7 @@
           ],
           "mass": 250,
           "airtight": true,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 20
         },
@@ -41978,6 +42002,7 @@
           ],
           "mass": 180,
           "airtight": true,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 20
         },
@@ -44528,6 +44553,7 @@
           "mass": 1000,
           "heat": {"limit": 1150},
           "airtight": true,
+          "pressure_rating": 60,
           "drag_cd": 1.05,
           "crash_speed": 25,
           "crush": 60
@@ -50164,6 +50190,7 @@
           "mass": 5800,
           "heat": {"limit": 1250, "skin": 18, "starts": 1500, "absorbs": 25, "kg": 28, "under": true, "round": 1.2},
           "airtight": true,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 16,
           "rotation": "horizontal",
@@ -50748,7 +50775,7 @@
           "mass": 260,
           "heat": {"limit": 1250},
           "airtight": true,
-          "pressure_rating": 20,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
           "hatch": {
@@ -50834,6 +50861,7 @@
           "mass": 1900,
           "heat": {"limit": 750},
           "airtight": true,
+          "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 12,
           "rotation": "horizontal",
@@ -52099,6 +52127,136 @@
             "default": 0
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "hull_skin_thick",
+      "id": 526,
+      "name": "Thick Hull Skin",
+      "stateless": true,
+      "group_tags": [
+        "hull_skin"
+      ],
+      "textures": {
+        "all": "hull_skin_thick"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            142,
+            146,
+            154
+          ],
+          "default_state": "normal",
+          "hardness": 2,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "hull_skin_thick",
+              "count": 1
+            }
+          ],
+          "mass": 320,
+          "airtight": true,
+          "drag_cd": 0.8,
+          "crash_speed": 25,
+          "pressure_rating": 100,
+          "crush": 100,
+          "heat": {
+            "limit": 1150
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "hull_nose_thick",
+      "id": 527,
+      "name": "Thick Hull Nose",
+      "stateless": true,
+      "group_tags": [
+        "hull_skin"
+      ],
+      "textures": {
+        "all": "hull_nose_thick"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            142,
+            146,
+            154
+          ],
+          "default_state": "normal",
+          "hardness": 2,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "hull_skin_thick",
+              "count": 1
+            }
+          ],
+          "mass": 320,
+          "airtight": true,
+          "drag_cd": 0.8,
+          "crash_speed": 25,
+          "pressure_rating": 100,
+          "crush": 100,
+          "heat": {
+            "limit": 1150
+          }
+        },
+        "instance_state": {}
       }
     }
   ]

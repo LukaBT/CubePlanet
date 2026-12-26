@@ -47,8 +47,8 @@ public static partial class DemoWorld
     }
 
     /// <summary>The Starship with its cell (0, 0, 0) at pos, its grid along ex, ey, ez (asleep, at rest); liftoff: the mass the cargo makes
-    /// it up to (0: no cargo).</summary>
-    internal static Vessel BuildStarship(V3 pos, V3 ex, V3 ey, V3 ez, double boosterProp, double shipProp, double liftoff, out string report)
+    /// it up to (0: no cargo); thick: its crew space in walls that hold 100 bar (where the air outside would push light ones in).</summary>
+    internal static Vessel BuildStarship(V3 pos, V3 ex, V3 ey, V3 ez, double boosterProp, double shipProp, double liftoff, out string report, bool thick = false)
     {
         report = null;
         var v = new Vessel { Name = "Starship", Sas = true, Asleep = true }; v.Ex = ex; v.Ey = ey; v.Ez = ez; v.Pos = pos;
@@ -66,7 +66,7 @@ public static partial class DemoWorld
         // the frame: 9 m across, 102 m of hull and an 18 m nose cut flat for a docking hatch; bulkheads at the tanks' ends and between oxygen
         // (below) and methane, the hot-staging ring's deck (taken out below), the payload bay's decks
         Pv(0, 1, 0, "hull_frame"); var fe = v.Entity(0, 1, 0); var beh = (HullFrameBehavior)BEH[Id("hull_frame")];
-        fe.SetNum("diameter", 9); fe.SetNum("length", SsLength); fe.SetNum("nose", 3); fe.SetNum("open_top", 2);
+        fe.SetNum("diameter", 9); fe.SetNum("length", SsLength); fe.SetNum("nose", 3); fe.SetNum("open_top", 2); fe.SetNum("thick", thick ? 1 : 0);
         int boosterSplit = HullFrameBehavior.BestSplit(SsBoosterTop), shipSplit = SsShipBottom + HullFrameBehavior.BestSplit(SsShipTop - SsShipBottom);
         var marks = new List<(int lv, int mk)> { (boosterSplit, 2), (SsBoosterTop, 2), (SsBoosterTop + 1, 1), (SsShipBottom, 2), (shipSplit, 2), (SsShipTop, 2) };
         foreach (int d in SsDecks) marks.Add((d, 1));
@@ -167,10 +167,10 @@ public static partial class DemoWorld
     /// <summary>The ship's couplings (see BuildStarship): returns a line for the report, or "NO ..." and why.</summary>
     static string StarshipCouplings(Vessel v, int shipSplit, int bay, Action<int, int, int, string, string> pv)
     {
-        int plate = Plate(), hatch3 = Id("docking_hatch_3");
+        int plate = Plate(), plateT = HullFrameBehavior.Thicker(plate), hatch3 = Id("docking_hatch_3");
         var hatchCells = v.Cells().Where(q => q.id == hatch3).ToList(); if (hatchCells.Count == 0) return "NO docking hatch on the nose";
         int hy = hatchCells.Max(q => q.y), top = SsY0 + SsShipTop, put = 0;
-        bool Free(int x, int y, int z) => v.Get(x, y, z) == 0 || v.Get(x, y, z) == plate;
+        bool Free(int x, int y, int z) => v.Get(x, y, z) == 0 || v.Get(x, y, z) == plate || v.Get(x, y, z) == plateT;
         string bad = null;
         void Pv(int x, int y, int z, string n, string facing = null) { if (!Free(x, y, z)) { bad ??= $"NO room for a {n} at {x} {y} {z} ({DEFS[v.Get(x, y, z)]?.Name})"; return; } pv(x, y, z, n, facing); put++; }
         // the fuel line: up the axis through the methane tank from its port, across under the bulkhead, the feedthrough in it, the pump on it

@@ -32,7 +32,7 @@ public static class VesselEditing
     {
         int id = v.Get(x, y, z), st = v.StateAt(x, y, z); var d = DEFS[id]; var o = new List<(int, int, int)>();
         int me = d == null || d.Parts.Length == 0 ? -1 : d.PartOf((uint)st);
-        if (me < 0 && v.InRing(x) && v.Ring is { Hull: true, Nose: > 0 } hb && id == NoseId)
+        if (me < 0 && v.InRing(x) && v.Ring is { Hull: true, Nose: > 0 } hb && IsNose(id))
         {   // a hull's nose is one piece: all its panels together
             for (int i = 0; i < hb.N; i++) for (int k = hb.NoseAt; k < hb.W; k++) if (v.Get(Vessel.RX + i, 0, k) == id) o.Add((Vessel.RX + i, 0, k));
             return o;
@@ -48,7 +48,10 @@ public static class VesselEditing
         return o;
     }
 
-    static int noseId = -1;
+    static int noseId = -1, thickNose = -1;
+    /// <summary>The same of thick walls (HullFrameBehavior: a crew space's that hold 100 bar).</summary>
+    public static int ThickNoseId => thickNose >= 0 ? thickNose : thickNose = GameAssets.BlockReg.Has("hull_nose_thick") ? GameAssets.BlockReg.Id("hull_nose_thick") : 0;
+    public static bool IsNose(int id) => id != 0 && (id == NoseId || id == ThickNoseId);
     /// <summary>The Hull Nose block: a hull's nose skin, one piece (Parts: breaking any of it breaks it all).</summary>
     public static int NoseId => noseId >= 0 ? noseId : noseId = GameAssets.BlockReg.Has("hull_nose") ? GameAssets.BlockReg.Id("hull_nose") : 0;
     /// <summary>Breaks a vessel block: its items (and a chest's contents) drop there, the rest splits into what still holds together.</summary>
@@ -56,7 +59,7 @@ public static class VesselEditing
     {
         int id = v.Get(x, y, z); if (id == 0) return;
         var cells = Parts(v, x, y, z); var drops = ItemsUtil.PlainDrops(id);
-        if (id == NoseId && cells.Count > 1) foreach (var s in drops) s.Count *= cells.Count; // (the nose: a panel for each of its cells)
+        if (IsNose(id) && cells.Count > 1) foreach (var s in drops) s.Count *= cells.Count; // (the nose: a panel for each of its cells)
         foreach (var (cx, cy, cz) in cells) if (v.Entity(cx, cy, cz) is { } e) drops.AddRange(e.AllItems().Select(s => s.Clone()));
         foreach (var c in cells) Pouring.TankBroken(v.At(c.x, c.y, c.z));
         foreach (var c in cells)
@@ -102,7 +105,7 @@ public static class VesselEditing
             if (v.InRing(c.x) && v.Ring.Hull)
             {   // a hull's skin: one thin layer of panels (up its nose a panel becomes the nose's seamless skin)
                 if (c.y != 0 || c.z < 0 || c.z >= v.Ring.W) { why = "Outside the hull's skin"; return false; }
-                if (id == GameAssets.BlockReg.Id("hull_skin") && v.Ring.Nose > 0 && c.z >= v.Ring.NoseAt && NoseId > 0) { id = NoseId; d = DEFS[id]; }
+                if (v.Ring.Nose > 0 && c.z >= v.Ring.NoseAt && NoseId > 0) { if (id == GameAssets.BlockReg.Id("hull_skin")) id = NoseId; else if (d.IdName == "hull_skin_thick") id = ThickNoseId; d = DEFS[id]; }
                 if (!skin) { why = "Only hull skin panels go in a hull's skin (blocks go inside it, on the grid)"; return false; }
             }
             else if (skin) { why = $"{d.Name} goes only in a hull's curved skin (a Hull Frame builds one)"; return false; }
