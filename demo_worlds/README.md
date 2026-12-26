@@ -42,6 +42,16 @@ on its floor, on a bearing to a still part along its axis. You start on the main
 
 Made with `CubePlanet --demobigstation "Big Ring Station"`.
 
+## Under the Ice
+
+Europa, on level ice by one of its geysers, where the ice over the sea is thinnest: 127 m of it. You stand before three boards.
+
+- **The lift**: a Heavy Drill Rig has dug through to the sea, and its shaft is a lift now. Stand in the car: Sneak goes down 128 m to the water, Jump up again.
+- **The rig** beside it has just begun. Right click it: how deep it is, PARTS: FREE (no pipes needed), and, once it stops at the water, MAKE IT A LIFT.
+- **The submarine** hangs in the sea 30 m under the shaft: swim down, right click its seat. N dives, H rises. The sea is 28 km deep; its hull holds 60 bar.
+
+Made with `CubePlanet --demoice "Under the Ice"`.
+
 ## Earth to Ring Station
 
 The same station (its town and drive) in orbit, now with a propellant depot at its docking hatch (a 791 t liquid oxygen tank and a

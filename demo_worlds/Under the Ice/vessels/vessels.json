@@ -1,0 +1,64 @@
+{
+  "next_id": 2,
+  "vessels": [
+    {
+      "id": 1,
+      "name": "Submarine",
+      "state": "landed",
+      "pos": [
+        -64951.21905285978,
+        -6868.065543396941,
+        -31802.9468226409
+      ],
+      "ex": [
+        -0.06346846216135227,
+        0.994348987451476,
+        -0.08509903327945405
+      ],
+      "ey": [
+        -0.8945136568654591,
+        -0.09449057301939102,
+        -0.43694032692308327
+      ],
+      "ez": [
+        -0.4425122280706566,
+        0.04839031684843324,
+        0.895455920323972
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 235,
+      "mass": 244000.6346297873,
+      "asleep": true,
+      "throttle": 0,
+      "sas": true,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    }
+  ]
+}

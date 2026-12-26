@@ -22,8 +22,8 @@ public static class Pilot
     {
         if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
-        if (Helm && v.Sas && Rotors.Lifts(v)) { UI.Note("At the helm, on rotors. Shift / Ctrl up and down (let go: it holds its height), W/S ahead and back (let go: it stops), A/D turn, Q/E sideways, X rotors off, T flies it by hand, C camera, F leave", 8); return; }
-        if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (rotors: how hard they lift; past zero: astern, with propellers or driven wheels), X stop, A/D steer, B brake, W/S pitch, Q/E roll, T SAS, C camera, F leave", 8); return; }
+        if (Helm && v.Sas && Rotors.Lifts(v)) { UI.Note("At the helm, on rotors. Shift / Ctrl up and down (let go: it holds its height), W/S ahead and back (let go: it stops), A/D turn, Q/E sideways, X rotors off, T flies it by hand, M goes to a place by itself, C camera, F leave", 8); return; }
+        if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (rotors: how hard they lift; past zero: astern, with propellers or driven wheels), X stop, A/D steer, B brake, W/S pitch, Q/E roll, T SAS, M goes to a place by itself, C camera, F leave", 8); return; }
         UI.Note("Seated. M: the map, where to fly and the autopilot that does. Tab: the ship. Space next stage, Z full throttle, X cut, Shift / Ctrl more and less, W/S A/D Q/E steer, Alt the mouse pointer (buttons beside the ball), C camera, F leave", 8);
     }
 
@@ -98,6 +98,7 @@ public static class Pilot
     {
         if (!Seated) return false;
         if (k >= Keys.D1 && k <= Keys.D9 && UI.GroupKey(V, (int)k - (int)Keys.D0)) return true; // its engine groups
+        if (PlacePilot.V == V && k is Keys.Space or Keys.Z or Keys.X or Keys.T or Keys.G or Keys.O && PlacePilot.V == V) { UI.Note("The autopilot has the controls (P: off)", 3); return true; }
         switch (k)
         {
             case Keys.Space:
@@ -123,7 +124,9 @@ public static class Pilot
                 else UI.Note(LaunchAutopilot.StartFromPod(V, out string why) ? why : "Launch autopilot: " + why, 6);
                 return true;
             case Keys.P:
-                if (LandingAutopilot.V == V) { LandingAutopilot.Abort(); UI.Note("Landing autopilot off: the controls are yours", 3); }
+                if (PlacePilot.V == V) { PlacePilot.Abort(); UI.Note("Autopilot off: the controls are yours", 3); }
+                else if (LandingAutopilot.V == V) { LandingAutopilot.Abort(); UI.Note("Landing autopilot off: the controls are yours", 3); }
+                else if (!UI.Spaceship(V) && PlacePilot.Moves(V)) { UI.Note("Looking for a place to come down here", 3); PlacePilot.Soon(V, V.ToWorld(V.CoM)); }
                 else UI.Note(LandingAutopilot.Start(V, out string lwhy) ? lwhy : "Landing autopilot: " + lwhy, 6);
                 return true;
             case Keys.Q: case Keys.E: case Keys.H: case Keys.N: case Keys.J: case Keys.L: case Keys.I: case Keys.K: case Keys.B: return true; // roll, RCS, brakes (held)

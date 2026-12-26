@@ -30,7 +30,7 @@ public static class Hud
         return $"{first}{(P.on ? "" : $"SPEED {SpeedText(Camera.FreeSpeed(P.ride != null || P.space, false))} (WHEEL x{spd:0.00})  ")}{fps:0} FPS{tech}{(Pilot.Seated ? Pilot.Extras() : PlayerPhysics.SpaceHud() ?? Riding.Hud())}{(flies ? "" : Autopilots())}{Animal() ?? Target()}{VesselEditing.HudLine()}{BlockOrient.HudLine()}";
     }
     /// <summary>What the autopilots do, a line each (in the flight display while one flies oneself).</summary>
-    public static string Autopilots() => $"{TripPilot.HudLine()}{MoonPilot.HudLine()}{AirlessPilot.HudLine()}{CapsuleReturn.HudLine()}{DockAutopilot.HudLine()}{LaunchAutopilot.HudLine()}{OrbitAutopilot.HudLine()}{LandingAutopilot.HudLine()}";
+    public static string Autopilots() => $"{TripPilot.HudLine()}{MoonPilot.HudLine()}{AirlessPilot.HudLine()}{CapsuleReturn.HudLine()}{DockAutopilot.HudLine()}{LaunchAutopilot.HudLine()}{OrbitAutopilot.HudLine()}{LandingAutopilot.HudLine()}{PlacePilot.HudLine()}";
     /// <summary>The animal the player looks at: health, how fed and watered it is, what it is doing.</summary>
     static string Animal()
     {

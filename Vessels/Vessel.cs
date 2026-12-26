@@ -120,6 +120,8 @@ public sealed class Vessel
     /// <summary>The tilt its control fins' SAS holds (Propulsion.Apply): the way up as it saw it (its own frame) when the controls were let
     /// go: its pitch and bank, its course free; null: none yet.</summary>
     internal V3? FinHold;
+    /// <summary>How fast the SAS turns it about the vertical besides (rad/s): an autopilot that brings its nose round to where it goes.</summary>
+    internal double FinTurn;
     /// <summary>Flown on its rotors with their help (Rotors.Assist): on, the climb the pilot asks for (-1..1, Shift / Ctrl), the height it holds (m
     /// from the planet's middle; NaN: from where it is when let go).</summary>
     public bool RotorHold; public double RotorClimb, RotorAlt = double.NaN; internal double RotorDown;

@@ -248,7 +248,7 @@ public static class Propulsion
             V3 nw = v.DirToWorld(nl); nw -= up * M.Dot(nw, up); double c = nw.Len2 > 1e-6 ? Math.Max(0, M.Dot(vh, nw) / Math.Sqrt(s2 * nw.Len2)) : 0;
             course *= c * c;
         }
-        return tilt + up * course;
+        return tilt + up * (course + v.FinTurn);
     }
     /// <summary>Where the vessel's nose points (its frame): its command seat's front (a helm's) or top (a rocket's pod); null without one.</summary>
     internal static V3? Nose(Vessel v)

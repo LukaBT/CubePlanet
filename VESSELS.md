@@ -3232,3 +3232,32 @@ The sea under Europa's ice could not be reached: 110 to 370 m of ice near its ge
   floor round it, a stop beside it. What stood against the rig (chests, batteries) is put down beside the shaft. 3 m, 5 m and 9 m shafts get cars of 1, 3 and 5 m.
 - **Lifts** reach 1,200 m (96 before), go faster in long shafts (3 m/s in a house, 4 in 114 m, 10 in 630) and keep energy for a ride there and back.
 - **Submarine** from the vessels tab: beside somebody at the foot of the shaft it is put into that sea, clear of the ice. The camera outside stays under the ice.
+- **To try it**: the demo world Under the Ice (`--demoice`, start menu): a finished shaft with its lift, a rig that has just begun, a submarine under it.
+
+## 90. Go to a place, by whatever moves it (2026-12-26)
+
+An autopilot to a place on the body one is on, for any vessel (`Vessels/PlacePilot.cs`, `Vessels/SurfaceRoute.cs`, PlaceTest). It knows no helicopters or cars: it looks at what holds a vessel up and what pushes it, takes every way it has
+the parts for, and of those that get there the quickest.
+
+| What it has | How it goes |
+| --- | --- |
+| rotors that lift it | up, 60 m over the highest ground on its way at 24 m/s, down on the nearest flat place (within 400 m) or a ship's deck |
+| an envelope, and something that pushes | the same way, afloat; it is flown by the speed it has to gain or lose, as the air hardly holds it to the sides |
+| wings, control fins, something that pushes | takes off if there is level ground enough straight ahead, cruises 220 m over the ground at 1.7 times its stalling speed, lands on level ground within 1.5 km (natural or built); if there is none it circles over the place |
+| propellers in water | round the land, where the water is deep enough for it, up to 150 km |
+| driven wheels | over level ground and roads, up to 12 km. **Not over steps of a block**: a wheel is 0.9 m high, and a car lies down on the edge |
+| engines under it | up into an orbit and down there: its launch and landing autopilots one after the other, on worlds with air or without |
+
+- **The map (M), GO TO A PLACE**, in any seat: click the ground or pick a pad; the answer says how it goes, how long it takes, what share of what it runs on it takes and where it ends, or why it can't. The way is drawn on the map.
+  **P**: down right here, for whatever is no rocket; again: off.
+- Time goes faster by itself on the way, as fast as the ground can be made, and at 1x for taking off and landing. It is saved with the world.
+- **It watches as it goes**: what is left against what it uses; on rotors it lands before it runs out. A boat or a car that is stuck backs off and looks for another way.
+- **Ground and ways** (`Surface`, `Route`, `Strip`) are read from the terrain wherever they are, and block by block where something is built, on a thread of their own.
+
+**With it:**
+- **Hatches and airlocks look at the gas, not only at the pressure**: with 1 bar of carbon dioxide outside (Venus's clouds) a hatch says what is on each side and opens only when clicked again; an airlock pumps the outside's gas out of its
+  chamber before it lets the cabin's air in. The Cloud Base has an airlock now.
+- **What drives a vessel uses its fuel by the vessel's time** (`TimeWarp.Since`, WarpFuelTest): time warp runs vessels only, and the turbines and batteries of helicopters, propellers, wheels and ion engines, and a balloon's burner, went
+  on at 1x. Ten times the flight for the same fuel. Jets and rockets were right.
+- **Masses** (MassTest): 22 of 439 blocks changed. Machines of one cubic metre that weighed 10 to 30 t (heavier than solid steel, 7.85) weigh 5 to 7.5 t; brick, tiles, roofs, glass and launch pads weigh what a cubic metre of them does;
+  motor and gearbox are mostly metal. No block weighs more than its size in steel, and slabs and stairs weigh their share. Plates stay at 1/16 of a cubic metre.

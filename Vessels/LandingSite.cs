@@ -9,7 +9,7 @@ public static class LandingSite
 {
     /// <summary>A place: the middle of the ground's top (world), what is there, how far it was moved from the place asked for (m), and why a ship
     /// can't stand there (null: it can).</summary>
-    public sealed class Spot { public double Lat, Lon, Alt, Moved, Rough; public V3 Top; public string Biome = "", Why; public bool Water; public bool Ok => Why == null; }
+    public sealed class Spot { public double Lat, Lon, Alt, Moved, Rough; public V3 Top, Asked; public string Biome = "", Why; public bool Water; public bool Ok => Why == null; }
     /// <summary>How far round the middle the ground has to be flat (m), how far it looks for such a place.</summary>
     public const double Foot = 8, Reach = 400;
 
@@ -36,7 +36,7 @@ public static class LandingSite
     /// <summary>Is the ground right under a point level enough for a ship to stand on: no more than a step of one block within its legs' reach?</summary>
     public static bool LevelUnder(V3 p) { var (rough, wet, _) = Flat(M.Nrm(p)); return rough <= 1 && !wet; }
     /// <summary>A tree or a building of the world's within a ship's width of d.</summary>
-    static bool Grown(V3 d, double h)
+    internal static bool Grown(V3 d, double h)
     {
         V3 p = d * (R + h + 2); int b = BlockAccess.P2b(p.X, p.Y, p.Z); if (b < 0) return false;
         int f = BlockAccess.PF, x = BlockAccess.PX, y = BlockAccess.PY, z = BlockAccess.PZ, w = (int)Foot + 1; return Features.FeatsR(bands[b], f, x - w, z - w, x + w, z + w, y - 2, y + 40).Any(q => q.h > y);
