@@ -83,7 +83,8 @@ public static class BlockActions
         BlockOrient.Placing = orient; bool can = BEH[id] == null || BEH[id].CanPlaceAt(at, id, out why); BlockOrient.Placing = 0;
         if (!can) return false;
         foreach (var (q, w) in cells) q.Set(id, (int)w);
-        BEH[id]?.OnPlace(at, id);
+        if (BlockKinds.Is(id)) { BlockKinds.Clicked = on is { } o && at.TryOffset(o.x, o.y, o.z, out var clicked) ? clicked : null; if (BEH[id] == null) BlockKinds.Placed(at, id); }
+        BEH[id]?.OnPlace(at, id); BlockKinds.Clicked = null;
         foreach (var (q, _) in cells) NotifyNeighbors(q);
         return true;
     }
@@ -111,11 +112,11 @@ public static class BlockActions
         if (!Parts(p, id, p.State, parts) || parts.Count < d.Parts.Length || parts.Any(q => q.pos.Id != id)) { BlockStates.entities.Remove(p.Key); p.Set(0); }
     }
     /// <summary>Does right-clicking this block do something?</summary>
-    public static bool CanUse(int id) => (BEH[id]?.Usable ?? false) || (DEFS[id]?.UiId.Length ?? 0) > 0;
+    public static bool CanUse(int id) => BlockKinds.CanTurn(id) || (BEH[id]?.Usable ?? false) || (DEFS[id]?.UiId.Length ?? 0) > 0;
     /// <summary>Right click on a block: its behaviour, else its UI (ui_id). False if the block has no use.</summary>
     public static bool Use(BlockPos p)
     {
-        int id = p.Id, state = p.State;
+        int id = p.Id, state = p.State; if (BlockKinds.CanTurn(id)) { BlockKinds.Next(p); return true; }
         if (BEH[id] != null && BEH[id].OnUse(p, id, state)) return true;
         var d = DEFS[id];
         if (d != null && d.UiId.Length > 0) { UI.OpenBlockUi(d.UiId, p, id); return true; }
@@ -139,7 +140,7 @@ public static class BlockActions
     public static bool Spread;
     public static void Tick(double dt)
     {
-        tickAcc += dt; EnergyNet.Advance(tickAcc / .1);
+        BlockKinds.Step(); tickAcc += dt; EnergyNet.Advance(tickAcc / .1);
         if (pendN > 0) RunPending(tickAcc >= .1 ? pendN : (int)(pendN * Math.Min(1, tickAcc / .1))); // this step's ticks, as far as its time has gone
         if (tickAcc < .1) return; double all = tickAcc; tickAcc = 0;
         if (BlockStates.entities.Count == 0 && Vessels.All.Count == 0) return; // (vessels' water flows with no machines anywhere)

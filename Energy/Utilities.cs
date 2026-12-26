@@ -317,8 +317,8 @@ public sealed class SprinklerBehavior : BlockBehavior, IEnergyMachine
         for (int dy = -2; dy <= 0; dy++) for (int dz = -Reach; dz <= Reach; dz++) for (int dx = -Reach; dx <= Reach; dx++)
                     if (dx * dx + dz * dz <= RadiusSq && e.Pos.TryOffset(dx, dy, dz, out var c) && c.Loaded && Farming.IsFarmland(c.Id) && Farming.MoistureAt(c) < 8) yield return c;
     }
-    /// <summary>A pipe proper (water pipe, large pipe, pipe valve): not a tank valve, pump or machine that also joins pipes.</summary>
-    public static bool IsPlainPipe(int id) => id > 0 && DEFS[id]?.IdName is "liquid_pipe" or "large_liquid_pipe" or "liquid_pipe_valve" or "dual_liquid_pipe";
+    /// <summary>A pipe proper (a liquid pipe, a pipe valve): not a tank valve, pump or machine that also joins pipes.</summary>
+    public static bool IsPlainPipe(int id) => id > 0 && (DEFS[id] is { Behavior: "connecting" } d && d.HasTag("liquid_pipe") || BEH[id] is PipeValveBehavior);
     /// <summary>Water from the pipe at its back, with enough pressure to reach the nozzle (status 1: no pipe, 2: no water on it, 3: too little pressure).</summary>
     static WaterEnd Source(BlockEntity e, out int status)
     {

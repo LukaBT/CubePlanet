@@ -76,7 +76,7 @@ public static partial class SelfTest
                   $"BRAKED, in 2 minutes ring and spine turn together ({Pilot.Rpm(spine.AngVel.Len):0.000} rpm, {together / w * 100:0.00} % apart: the brake eases in over {Bearings.BrakeTime:0} s), the angular momentum kept ({(La - Lb).Len / Lb.Len:0e0} off)");
 
             // a ship docks at the spine: it joins the spine (the spine keeps its grid and the bearing), the pair moves on as one
-            b.Braked = false; int port = Id("docking_port");
+            b.Braked = false; int port = Id("docking_hatch_1");
             spine.Set(0, 0, 12, port, F(port, "south")); // on the spine's end, facing out along the axis
             var ship = new Vessel { Name = "Ship", Asleep = false, Sas = false }; ship.Ex = spine.Ex; ship.Ey = spine.Ey; ship.Ez = spine.Ez;
             ship.Set(0, 0, 0, port, F(port, "north")); ship.Set(0, 0, 1, stone); ship.Set(0, 0, 2, stone);
@@ -105,7 +105,7 @@ public static partial class SelfTest
             fv.Set(0, 0, -1, stone); fv.Set(0, 0, 0, frame, F(frame, "south"), new BlockEntity(default, frame, DEFS[frame].State)); Vessels.Add(fv); fv.Vel = orbiting; fv.AngVel = still;
             var fe = fv.Entity(0, 0, 0); fe.SetNum("radius", 40); fe.SetNum("width", 9); fe.SetNum("spokes", 1); fe.SetNum("bearing", 1); fe.SetNum("build", 1);
             for (int t = 0; t < 1000 && fe.Num("build") > .5; t++) BEH[frame].OnTick(fe, .1);
-            var fb = Bearings.All.FirstOrDefault(); var fr = fb?.Ring; var fs = fb?.Spine; int port2 = Id("docking_port");
+            var fb = Bearings.All.FirstOrDefault(); var fr = fb?.Ring; var fs = fb?.Spine; int port2 = Id("docking_hatch_1");
             bool twoParts = fb != null && Vessels.All.Count == 2 && VesselDocking.Ports(fs).Any(q => q.Size == 3) && fs.Get(0, 0, 11) == Id("docking_hatch_3") && fs.Get(-3, 0, 6) == wheel && fr.Get(2, 0, 4) == bearing && fs.Sas;
             Check(twoParts, $"built with its bearing, the Ring Frame engages it: the ring ({fr?.Count} blocks) and the spine ({fs?.Count}: the vestibule, a 3 x 3 Docking Hatch in its end, a reaction wheel), the spine's SAS on");
             if (!twoParts) return;

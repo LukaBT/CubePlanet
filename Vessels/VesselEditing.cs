@@ -83,9 +83,6 @@ public static class VesselEditing
         why = null; var d = DEFS[id]; if (d == null || id == 0) { why = "Nothing to place"; return false; }
         if (LIQ[id] && id != Blocks.Water) { why = "Only water can be poured onto a vessel"; return false; } // (water: a full cell, then it flows: VesselWater)
         if (!VesselAssembly.CanBeOnVessel(d)) { why = $"{d.Name} can't be on a vessel yet"; return false; }
-        if (d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(id) && v.InRing(x))
-        { why = "A docking port can't be on the ring's curved band (a docked ship would have to bend with it): put it on a straight section"; return false; }
-        if (v.Rock != null && d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(id)) { why = "Not on a moon: a ship docked there would be part of it. It can land, or be built there on a decoupler"; return false; }
         if (!ORIENT[id]) orient = 0;
         var ff = d.State.Find("facing"); int facing = BlockActions.Mounted(d, FacingFor(d, BlockOrient.Back(orient, v.DirToCell(x, y, z, look))), on); // in the block's own frame (a ring cell's: bent with it)
         uint word = (uint)BlockOrient.With(ff != null ? (int)ff.With(0, facing) : 0, orient);
@@ -137,7 +134,8 @@ public static class VesselEditing
         foreach (var c in cells) v.Set(c.x, c.y, c.z, id, (int)c.w, d.State.Entity.Count > 0 && d.Parts.Length == 0 ? new BlockEntity(default, id, d.State) : null);
         // in the way: aboard this vessel the player's box stands in its grid (Riding), else the planet's up
         if (P.on && !Pilot.Seated && (P.ride == v ? Riding.Col(v, P.lp) : Collision.Pcol(P.p, PlayerPhysics.HW))) { for (int i = 0; i < cells.Count; i++) v.Set(cells[i].x, cells[i].y, cells[i].z, under[i].id, under[i].st); v.RecomputeBounds(); why = "You are in the way"; return false; }
-        BEH[id]?.OnPlace(v.At(x, y, z), id);
+        if (BlockKinds.Is(id)) { BlockKinds.Clicked = on is { } o ? v.At(x + o.x, y + o.y, z + o.z) : null; if (BEH[id] == null) BlockKinds.Placed(v.At(x, y, z), id); }
+        BEH[id]?.OnPlace(v.At(x, y, z), id); BlockKinds.Clicked = null;
         Neighbours(v, cells.Select(c => (c.x, c.y, c.z)).ToList());
         if (GridCache.IsGridId(id)) EnergyNet.Changed();
         v.Asleep = false; v.SleepT = 0;
@@ -221,13 +219,12 @@ public static class VesselEditing
     public static bool CanUse(Vessel v, int x, int y, int z)
     {
         var d = DEFS[v.Get(x, y, z)]; if (d == null) return false;
-        if (d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(v.Get(x, y, z))) return VesselDocking.Docked(v, x, y, z, VesselPhysics.NorthDir(d, v.StateAt(x, y, z)));
-        return d.Vessel?.Command == true || d.UiId.Length > 0 || d.Behavior == "door" || (BEH[v.Get(x, y, z)]?.Usable ?? false);
+        return BlockKinds.CanTurn(d.Id) || d.Vessel?.Command == true || d.UiId.Length > 0 || d.Behavior == "door" || (BEH[v.Get(x, y, z)]?.Usable ?? false);
     }
     public static void Use(Vessel v, int x, int y, int z)
     {
         int id = v.Get(x, y, z); var d = DEFS[id]; if (d == null) return;
-        if (d.Vessel?.DockingPort == true && !HatchBehavior.IsHatch(id)) { UI.Note(VesselDocking.Undock(v, (x, y, z)) > 0 ? "Undocked" : VesselDocking.UndockRefused ?? "Not docked", 2); return; }
+        if (BlockKinds.CanTurn(id)) { BlockKinds.Next(v.At(x, y, z)); return; }
         if (d.Behavior == "door" && d.State.Find("open") is { } f)
         {
             int open = f.Index((uint)v.StateAt(x, y, z)) == 0 ? 1 : 0;

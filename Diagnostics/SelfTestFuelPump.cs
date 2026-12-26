@@ -24,7 +24,7 @@ public static partial class SelfTest
             Box(0); Box(10);
             Put(2, 2, 4, "tank_port"); Put(2, 2, 5, "liquid_pipe");
             v.Set(2, 2, 6, pumpId, pumpSt, new BlockEntity(default, pumpId, DEFS[pumpId].State)); Put(3, 2, 6, "battery");
-            Put(2, 2, 7, "docking_port"); Put(2, 2, 8, "docking_port"); Put(2, 2, 9, "liquid_pipe"); Put(2, 2, 10, "tank_port");
+            Put(2, 2, 7, "docking_hatch_1"); Put(2, 2, 8, "docking_hatch_1"); Put(2, 2, 9, "liquid_pipe"); Put(2, 2, 10, "tank_port");
             Vessels.Add(v);
             BlockEntity E(int x, int y, int z) => BlockStates.EntityOrNew(v.At(x, y, z), v.Get(x, y, z));
             var pa = E(2, 2, 4); var pb = E(2, 2, 10); var pump = E(2, 2, 6); var bat = E(3, 2, 6);
@@ -41,7 +41,7 @@ public static partial class SelfTest
             v.Set(2, 2, 8, 0); Ticks(30);
             double b2 = TankPortBehavior.Kg(tb);
             Check(Math.Abs(b2 - b1) < 1e-6 && PropellantPumpBehavior.TanksOn(pump, true).Count == 0, $"undocked (a docking port gone) the line ends and it stops: {Mass.Text(b2)} still");
-            Put(2, 2, 8, "docking_port");
+            Put(2, 2, 8, "docking_hatch_1");
             // ---- the flight computer's power and room pages: the pump's use, its battery emptying, switched off and on; the tanks' kg; a name
             {
                 FlightData.Power(v); Ticks(5); var g1 = FlightData.Power(v); var k1 = g1.Count == 1 ? g1[0].Kinds.FirstOrDefault(k => k.Id == pumpId) : null; double usedW = k1?.Used ?? 0, fromB = g1.Count == 1 ? g1[0].FromBatteries : 0, empty = g1.Count == 1 ? g1[0].EmptyIn : 0;

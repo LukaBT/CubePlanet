@@ -120,16 +120,24 @@ public sealed class ThermostatBehavior : BlockBehavior, IEnergyMachine
 /// outside's (space: GasRooms.SpaceT; in air the air's, with convection too). About 0.3 kW a face at 20 C in space: a station's hall
 /// needs thousands, like a real station's radiator wings. Its pump's power goes out with the heat (not into a room). Number "run" (0..1).
 /// </summary>
-public sealed class RadiatorBehavior : BlockBehavior, IEnergyMachine
+public sealed class RadiatorBehavior : BlockBehavior, IEnergyMachine, ICoolingLoop
 {
     public const double Sigma = 5.670374e-8;
-    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
+    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(Electric.MainPart(p), id);
     static double Key(int id, string k, double d) => Electric.Key(null, id, "radiator", k, d);
-    /// <summary>Its faces open to space (an empty cell outside any sealed room; the edge of the world), looked at every 2 s.</summary>
+    /// <summary>What it gives off with a reactor's or a turbine's coolant at t K in it (W): that is far hotter than a room, so it gives off far more.</summary>
+    public static double Watts(BlockEntity e, double t)
+    {
+        double a = Faces(e); if (a <= 0) return 0; var o = Atmosphere.Outside(e.Pos); double ts = o.IsVacuum ? GasRooms.SpaceT : GasRooms.OutsideT(e.Pos); return Math.Max(0, Key(e.BlockId, "emissivity", .9) * Sigma * a * (Math.Pow(t, 4) - Math.Pow(ts, 4)) + (o.IsVacuum ? 0 : 10 * a * (t - ts) * Math.Min(1, o.Bar)));
+    }
+    /// <summary>A machine's coolant runs through it: that takes all of it.</summary>
+    static bool Hot(BlockEntity e) => e.Num("look_t") > 0 ? e.Num("hot") > 0 : HotNow(e);
+    static bool HotNow(BlockEntity e) { bool h = CoolingLoop.Of(e.Pos) is { Asked: true, PanelUse: > 0 }; e.SetNum("hot", h ? 1 : 0); e.SetNum("look_t", 2); return h; }
+    /// <summary>Its faces open to space, in m2 (a large one: both its sides, when it is outside; a single block: an empty cell outside any sealed room; the edge of the world), looked at every 2 s.</summary>
     public static int Faces(BlockEntity e)
     {
         if (e.Num("faces_t") > 0 && e.Numbers.ContainsKey("faces")) return (int)e.Num("faces");
-        int n = 0;
+        int n = 0, area = (int)Key(e.BlockId, "area", 0); if (area > 0) { n = Atmosphere.At(e.Pos).Indoor ? 0 : area; e.SetNum("faces", n); e.SetNum("faces_t", 2); return n; }
         for (int d = 0; d < 6; d++)
         {
             if (!e.Pos.TryStep(d, out var nb, out _)) { n++; continue; }
@@ -141,14 +149,14 @@ public sealed class RadiatorBehavior : BlockBehavior, IEnergyMachine
     /// <summary>What it can take out of a room at temperature t (W).</summary>
     public static double Capacity(BlockEntity e, double t)
     {
-        int id = e.BlockId; double a = Faces(e); if (a <= 0) return 0;
+        int id = e.BlockId; double a = Faces(e); if (a <= 0 || e.Num("hot") > 0) return 0;
         double tl = t - Key(id, "loop_drop", 5), air = 0; var o = Atmosphere.Outside(e.Pos); double ts = o.IsVacuum ? GasRooms.SpaceT : o.T;
         if (!o.IsVacuum) air = 10 * a * (tl - o.T) * Math.Min(1, o.Bar);
         return Math.Max(0, Key(id, "emissivity", .9) * Sigma * a * (Math.Pow(tl, 4) - Math.Pow(ts, 4)) + air);
     }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
-        e.SetNum("faces_t", e.Num("faces_t") - dt);
+        e.SetNum("faces_t", e.Num("faces_t") - dt); e.SetNum("look_t", e.Num("look_t") - dt); if (Hot(e)) return;
         if (ThermostatBehavior.Of(e) is { Cool: > 0, Room: not null } && Faces(e) > 0) p.Demand = Key(e.BlockId, "pump", .005) * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
@@ -164,8 +172,9 @@ public sealed class RadiatorBehavior : BlockBehavior, IEnergyMachine
     public override string Describe(BlockEntity e)
     {
         var c = ThermostatBehavior.Of(e); int f = Faces(e);
-        if (f == 0) return "NOT OPEN TO SPACE: ITS FACES ARE ALL COVERED OR INSIDE A ROOM";
-        if (c == null) return $"{f} FACES OPEN TO SPACE  IDLE: NO THERMOSTAT ON ITS NETWORK";
-        return $"{f} FACES OPEN TO SPACE  UP TO {UI.Watts(c.Room != null ? Capacity(e, c.Room.Temp) : 0)}  " + (e.Num("run") > 0 ? $"TAKING {UI.Watts(e.Num("w"))} OUT ({e.Num("run"):P0})" : "IDLE");
+        if (f == 0) return "NOT OPEN TO THE OUTSIDE: ITS FACES ARE ALL COVERED OR INSIDE A ROOM";
+        if (e.Num("hot") > 0) { var l = CoolingLoop.Of(e.Pos); return $"COOLS A MACHINE ON ITS LIQUID PIPES: UP TO {UI.Watts(Watts(e, 430))} FROM A TURBINE, {UI.Watts(Watts(e, 500))} FROM A SMALL REACTOR  {l.Panels.Count} RADIATORS ON ITS LOOP, {l.PanelUse:P0} IN USE"; }
+        if (c == null) return $"{f} M2 OPEN TO SPACE  IDLE: IT COOLS A ROOM (A THERMOSTAT ON ITS CABLES) OR A REACTOR OR TURBINE (LIQUID PIPES)";
+        return $"{f} M2 OPEN TO SPACE  UP TO {UI.Watts(c.Room != null ? Capacity(e, c.Room.Temp) : 0)}  " + (e.Num("run") > 0 ? $"TAKING {UI.Watts(e.Num("w"))} OUT ({e.Num("run"):P0})" : "IDLE");
     }
 }

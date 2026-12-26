@@ -51,7 +51,7 @@ public static partial class DemoWorld
         // plates out
         Put(18, 0, 0, "plate_mill", "south"); Extractor(19, 0, "east"); Put(20, 0, 0, "chest", "south");
         // hotbar
-        string[] give = { "multimeter", "jaw_crusher", "ore_concentrator", "smelter", "refiner", "air_separator", "plate_mill", "rod_mill", "steel_plate" };
+        string[] give = { "multimeter", "jaw_crusher", "ore_concentrator", "smelter", "refiner", "air_separator", "plate_mill", "steel_plate" };
         for (int i = 0; i < give.Length; i++) PlayerInventory.Hotbar[i] = new ItemStack(It(give[i]), give[i] == "multimeter" ? 1 : 64);
         PlayerInventory.Selected = 0; WaterSim.WAct.Clear(); WaterSim.wactQ.Clear();
         int ticks = (int)(secs * 10);

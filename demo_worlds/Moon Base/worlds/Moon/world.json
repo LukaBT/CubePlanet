@@ -1,6 +1,6 @@
 {
   "name": "Moon Base",
-  "opened": "2026-12-25T16:31:11",
+  "opened": "2026-12-26T21:51:10",
   "version": 1,
   "seed": 1956336856,
   "radius": 84834,
@@ -60,22 +60,22 @@
   "turns": null,
   "stars": 2,
   "sky_ahead": null,
-  "saved": "2026-12-25T16:31:22",
+  "saved": "2026-12-26T21:51:23",
   "camera": {
     "pos": [
-      -198800.589725703,
-      214073.2945171909,
-      18456466.728912134
+      -198436.47521154955,
+      213970.0445705175,
+      18464701.383109298
     ],
     "forward": [
-      0.04563529246397103,
-      -0.26588206315782337,
-      0.9629247886375484
+      0.052630844850720726,
+      -0.2656442126761609,
+      0.9626334434466538
     ],
     "up": [
-      -0.6625008163138852,
-      0.7133969399485672,
-      0.22838010958806393
+      -0.6612874086312358,
+      0.7130528606173706,
+      0.23292612809895286
     ]
   },
   "player": {
@@ -95,12 +95,12 @@
     "selected": 1,
     "ride": null
   },
-  "sun_angle": -1.9103788609181411,
-  "sky_day": 0.03661282391523039,
-  "sky_epoch": 6717.0905910635365,
+  "sun_angle": -1.916851568368135,
+  "sky_day": 0.037827248282292746,
+  "sky_epoch": 6716.3203022824955,
   "sky_lost": 0,
-  "sky_hours": 6741.212784620185,
-  "sky_turn": 1.8858687102229406,
+  "sky_hours": 6741.242613844518,
+  "sky_turn": 1.878742167414808,
   "water_reservoir": 1000000140,
   "wires": [],
   "grid_cache": [
@@ -162,10 +162,28 @@
       9,
       1,
       42560,
+      36239,
+      88711,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42560,
       36238,
       88712,
       "copper_cable",
       5
+    ],
+    [
+      9,
+      1,
+      42560,
+      36239,
+      88712,
+      "radiator_panel",
+      4
     ],
     [
       9,
@@ -180,10 +198,28 @@
       9,
       1,
       42560,
+      36239,
+      88713,
+      "radiator_panel",
+      7
+    ],
+    [
+      9,
+      1,
+      42560,
       36238,
       88714,
       "copper_cable",
       5
+    ],
+    [
+      9,
+      1,
+      42560,
+      36239,
+      88714,
+      "radiator_panel",
+      1
     ],
     [
       9,
@@ -198,10 +234,28 @@
       9,
       1,
       42560,
+      36239,
+      88715,
+      "radiator_panel",
+      4
+    ],
+    [
+      9,
+      1,
+      42560,
       36238,
       88716,
       "copper_cable",
       5
+    ],
+    [
+      9,
+      1,
+      42560,
+      36239,
+      88716,
+      "radiator_panel",
+      7
     ],
     [
       9,
@@ -224,11 +278,29 @@
     [
       9,
       1,
+      42560,
+      36239,
+      88717,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
       42558,
       36238,
       88717,
       "copper_cable",
       10
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88717,
+      "radiator_panel",
+      0
     ],
     [
       9,
@@ -242,11 +314,47 @@
     [
       9,
       1,
+      42558,
+      36239,
+      88717,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88718,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88716,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
       42556,
       36238,
       88717,
       "copper_cable",
       10
+    ],
+    [
+      9,
+      1,
+      42557,
+      36239,
+      88717,
+      "radiator_panel",
+      1
     ],
     [
       9,
@@ -260,11 +368,47 @@
     [
       9,
       1,
+      42556,
+      36239,
+      88717,
+      "radiator_panel",
+      0
+    ],
+    [
+      9,
+      1,
       42554,
       36238,
       88717,
       "copper_cable",
       10
+    ],
+    [
+      9,
+      1,
+      42555,
+      36239,
+      88717,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88718,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88716,
+      "radiator_panel",
+      6
     ],
     [
       9,
@@ -278,11 +422,29 @@
     [
       9,
       1,
+      42554,
+      36239,
+      88717,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
       42552,
       36238,
       88717,
       "copper_cable",
       10
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88717,
+      "radiator_panel",
+      0
     ],
     [
       9,
@@ -296,11 +458,47 @@
     [
       9,
       1,
+      42552,
+      36239,
+      88717,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88718,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88716,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
       42550,
       36238,
       88717,
       "copper_cable",
       10
+    ],
+    [
+      9,
+      1,
+      42551,
+      36239,
+      88717,
+      "radiator_panel",
+      1
     ],
     [
       9,
@@ -314,11 +512,38 @@
     [
       9,
       1,
+      42550,
+      36239,
+      88717,
+      "radiator_panel",
+      0
+    ],
+    [
+      9,
+      1,
       42548,
       36238,
       88717,
       "copper_cable",
       10
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88718,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88716,
+      "radiator_panel",
+      6
     ],
     [
       9,
@@ -2762,6 +2987,1491 @@
     [
       9,
       1,
+      42551,
+      36239,
+      88711,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88712,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42551,
+      36239,
+      88714,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88715,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88713,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42551,
+      36239,
+      88720,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88721,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88719,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42551,
+      36239,
+      88723,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88724,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88722,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42551,
+      36239,
+      88726,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88727,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88725,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42551,
+      36239,
+      88729,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88730,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42550,
+      36239,
+      88728,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42554,
+      36239,
+      88711,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42552,
+      36239,
+      88711,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88712,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42554,
+      36239,
+      88714,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42552,
+      36239,
+      88714,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88715,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88713,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42554,
+      36239,
+      88720,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42552,
+      36239,
+      88720,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88721,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88719,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42554,
+      36239,
+      88723,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42552,
+      36239,
+      88723,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88724,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88722,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42554,
+      36239,
+      88726,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42552,
+      36239,
+      88726,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88727,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88725,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42554,
+      36239,
+      88729,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42552,
+      36239,
+      88729,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88730,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42553,
+      36239,
+      88728,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42557,
+      36239,
+      88711,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42555,
+      36239,
+      88711,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88712,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42557,
+      36239,
+      88714,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42555,
+      36239,
+      88714,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88715,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88713,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42557,
+      36239,
+      88720,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42555,
+      36239,
+      88720,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88721,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88719,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42557,
+      36239,
+      88723,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42555,
+      36239,
+      88723,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88724,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88722,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42557,
+      36239,
+      88726,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42555,
+      36239,
+      88726,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88727,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88725,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42557,
+      36239,
+      88729,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42555,
+      36239,
+      88729,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88730,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42556,
+      36239,
+      88728,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42558,
+      36239,
+      88711,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88712,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42558,
+      36239,
+      88714,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88715,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88713,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42560,
+      36239,
+      88720,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42558,
+      36239,
+      88720,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88721,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88719,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42560,
+      36239,
+      88723,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42558,
+      36239,
+      88723,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88724,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88722,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42560,
+      36239,
+      88726,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42558,
+      36239,
+      88726,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88727,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88725,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42560,
+      36239,
+      88729,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42558,
+      36239,
+      88729,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88730,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42559,
+      36239,
+      88728,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42563,
+      36239,
+      88711,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42561,
+      36239,
+      88711,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88712,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42563,
+      36239,
+      88714,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42561,
+      36239,
+      88714,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88715,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88713,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42563,
+      36239,
+      88717,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42561,
+      36239,
+      88717,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88718,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88716,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42563,
+      36239,
+      88720,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42561,
+      36239,
+      88720,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88721,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88719,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42563,
+      36239,
+      88723,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42561,
+      36239,
+      88723,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88724,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88722,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42563,
+      36239,
+      88726,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42561,
+      36239,
+      88726,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88727,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88725,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42563,
+      36239,
+      88729,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42561,
+      36239,
+      88729,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88730,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42562,
+      36239,
+      88728,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42566,
+      36239,
+      88711,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42564,
+      36239,
+      88711,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88712,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42566,
+      36239,
+      88714,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42564,
+      36239,
+      88714,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88715,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88713,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42566,
+      36239,
+      88717,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42564,
+      36239,
+      88717,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88718,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88716,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42566,
+      36239,
+      88720,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42564,
+      36239,
+      88720,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88721,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88719,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42566,
+      36239,
+      88723,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42564,
+      36239,
+      88723,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88724,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88722,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42566,
+      36239,
+      88726,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42564,
+      36239,
+      88726,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88727,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88725,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42566,
+      36239,
+      88729,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42564,
+      36239,
+      88729,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88730,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42565,
+      36239,
+      88728,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42569,
+      36239,
+      88711,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42567,
+      36239,
+      88711,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88712,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42569,
+      36239,
+      88714,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42567,
+      36239,
+      88714,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88715,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88713,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42569,
+      36239,
+      88717,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42567,
+      36239,
+      88717,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88718,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88716,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42569,
+      36239,
+      88720,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42567,
+      36239,
+      88720,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88721,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88719,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42569,
+      36239,
+      88723,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42567,
+      36239,
+      88723,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88724,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88722,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42569,
+      36239,
+      88726,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42567,
+      36239,
+      88726,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88727,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88725,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
+      42569,
+      36239,
+      88729,
+      "radiator_panel",
+      1
+    ],
+    [
+      9,
+      1,
+      42567,
+      36239,
+      88729,
+      "radiator_panel",
+      2
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88730,
+      "radiator_panel",
+      3
+    ],
+    [
+      9,
+      1,
+      42568,
+      36239,
+      88728,
+      "radiator_panel",
+      6
+    ],
+    [
+      9,
+      1,
       42489,
       36241,
       88705,
@@ -2916,7 +4626,7 @@
       "reg_bar": 1.01325,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 294.1501052214684,
+      "temp": 294.15012341426495,
       "joined": [],
       "hole_cells": []
     },
@@ -3062,7 +4772,7 @@
       "reg_bar": 1.01325,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 293.1420369257621,
+      "temp": 293.1433293010216,
       "joined": [],
       "hole_cells": []
     },
@@ -3086,10 +4796,10 @@
       "contents": {
         "gas": [
           0,
-          0,
-          0,
-          0,
-          0
+          0.008591891915690573,
+          0.032029470464278745,
+          0.00038311978655853116,
+          1.4766929674632894E-05
         ],
         "liquid": [
           0,
@@ -3105,7 +4815,7 @@
       "waits": false,
       "leaking": false,
       "holes": 0,
-      "water": 3578.3723139227413,
+      "water": 3592.2508524648197,
       "liquid": "base:liquid_oxygen",
       "vent": false,
       "reg": false,
@@ -3136,10 +4846,10 @@
       "contents": {
         "gas": [
           0,
-          0,
-          0,
-          0,
-          0
+          0.008577884326673833,
+          0.03197725197001812,
+          0.0003824951762204411,
+          1.4742854757961329E-05
         ],
         "liquid": [
           0,
@@ -3155,7 +4865,7 @@
       "waits": false,
       "leaking": false,
       "holes": 0,
-      "water": 2376.818064221342,
+      "water": 2387.2267856792564,
       "liquid": "base:liquid_methane",
       "vent": false,
       "reg": false,
@@ -3378,12 +5088,10 @@
     "base:gearbox": 163,
     "base:millstone": 164,
     "base:sawmill": 165,
-    "base:mechanical_pump": 166,
     "base:tank_wall": 167,
     "base:tank_window": 168,
     "base:compressor": 170,
     "base:high_pressure_pump": 171,
-    "base:large_liquid_pipe": 172,
     "base:liquid_pipe_valve": 173,
     "base:miner": 174,
     "base:electrolyzer": 175,
@@ -3405,8 +5113,6 @@
     "base:liquid_oxygen": 192,
     "base:oil_shale": 193,
     "base:gas_pipe": 194,
-    "base:dual_gas_pipe": 195,
-    "base:dual_liquid_pipe": 196,
     "base:steel_plate": 197,
     "base:copper_plate": 198,
     "base:steel_rod": 199,
@@ -3416,7 +5122,6 @@
     "base:smelter": 204,
     "base:refiner": 205,
     "base:plate_mill": 208,
-    "base:rod_mill": 209,
     "base:air_separator": 210,
     "base:tin_ore": 211,
     "base:lead_ore": 212,
@@ -3450,7 +5155,6 @@
     "base:fin": 240,
     "base:launch_pad": 241,
     "base:launch_clamp": 242,
-    "base:docking_port": 243,
     "base:reaction_wheel": 244,
     "base:rcs_thruster": 245,
     "base:pressure_hatch_2": 246,
@@ -3642,7 +5346,19 @@
     "base:large_electrolyzer": 522,
     "base:large_liquefier": 523,
     "base:large_air_separator": 524,
-    "base:fuelling_arm": 525
+    "base:fuelling_arm": 525,
+    "base:hull_skin_thick": 526,
+    "base:hull_nose_thick": 527,
+    "base:balloon_regulator": 528,
+    "base:envelope_white": 529,
+    "base:envelope_red": 530,
+    "base:envelope_yellow": 531,
+    "base:envelope_blue": 532,
+    "base:envelope_silver": 533,
+    "base:light_panel": 534,
+    "base:wicker": 535,
+    "base:pipe": 536,
+    "base:liquid_argon_tank": 537
   },
   "item_ids": {
     "base:grass": 1,
@@ -3780,7 +5496,7 @@
     "base:stone_vertical_slab": 135,
     "base:cobblestone_vertical_slab": 136,
     "base:copper_cable": 137,
-    "base:liquid_pipe": 138,
+    "base:pipe": 138,
     "base:liquid_turbine": 139,
     "base:liquid_pump": 140,
     "base:battery": 141,
@@ -3820,11 +5536,9 @@
     "base:gearbox": 175,
     "base:millstone": 176,
     "base:sawmill": 177,
-    "base:mechanical_pump": 178,
     "base:tank_wall": 179,
     "base:tank_window": 180,
     "base:high_pressure_pump": 183,
-    "base:large_liquid_pipe": 184,
     "base:liquid_pipe_valve": 185,
     "base:electric_drill": 186,
     "base:chainsaw": 187,
@@ -3848,9 +5562,6 @@
     "base:oil": 206,
     "base:liquid_oxygen": 207,
     "base:oil_shale": 208,
-    "base:gas_pipe": 209,
-    "base:dual_gas_pipe": 210,
-    "base:dual_liquid_pipe": 211,
     "base:crushed_limestone": 212,
     "base:iron_concentrate": 213,
     "base:copper_concentrate": 214,
@@ -3869,7 +5580,6 @@
     "base:smelter": 231,
     "base:refiner": 232,
     "base:plate_mill": 235,
-    "base:rod_mill": 236,
     "base:air_separator": 237,
     "base:tailings": 238,
     "base:crushed_tin_ore": 239,
@@ -3959,8 +5669,7 @@
     "base:fish_spawner": 323,
     "base:tropical_fish_spawner": 324,
     "base:command_pod": 325,
-    "base:liquid_hydrogen_tank": 326,
-    "base:liquid_oxygen_tank": 327,
+    "base:propellant_tank": 327,
     "base:rocket_engine": 328,
     "base:vacuum_engine": 329,
     "base:decoupler": 330,
@@ -3968,7 +5677,6 @@
     "base:fin": 332,
     "base:launch_pad": 333,
     "base:launch_clamp": 334,
-    "base:docking_port": 335,
     "base:reaction_wheel": 336,
     "base:rcs_thruster": 337,
     "base:pressure_hatch_2": 338,
@@ -3982,7 +5690,6 @@
     "base:slip_ring": 346,
     "base:ladder": 347,
     "base:tank_port": 348,
-    "base:liquid_methane_tank": 349,
     "base:methane_engine": 350,
     "base:hull_skin": 351,
     "base:hull_window": 352,
@@ -4132,7 +5839,6 @@
     "base:reactor_controller": 497,
     "base:reactor_pump": 498,
     "base:steam_generator": 499,
-    "base:steam_pipe": 500,
     "base:steam_turbine": 501,
     "base:cooling_intake": 502,
     "base:cooling_tower": 503,
@@ -4165,7 +5871,16 @@
     "base:large_electrolyzer": 530,
     "base:large_liquefier": 531,
     "base:large_air_separator": 532,
-    "base:fuelling_arm": 533
+    "base:fuelling_arm": 533,
+    "base:hull_skin_thick": 534,
+    "base:balloon_regulator": 535,
+    "base:envelope_white": 536,
+    "base:envelope_red": 537,
+    "base:envelope_yellow": 538,
+    "base:envelope_blue": 539,
+    "base:envelope_silver": 540,
+    "base:light_panel": 541,
+    "base:wicker": 542
   },
   "entity_ids": {
     "base:player": 1,

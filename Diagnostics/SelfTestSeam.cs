@@ -96,9 +96,9 @@ public static partial class SelfTest
             var fired = VesselPhysics.Get(v).Decouplers; var partsD = VesselSplit.Split(v, fired);
             bool letGo = fired.Count == 2 && partsD.Count == 2 && partsD.Count(q => q.RingCount > 0) == 1 && partsD.Single(q => q.RingCount == 0).Get(0, 0, 0) != 0
                          && partsD.Single(q => q.RingCount == 0).Ring == null;
-            // a docking port goes on a straight section, not the curved band
-            int port = Id("docking_port"); bool noPort = !VesselEditing.Place(partsD.First(q => q.RingCount > 0), RX + 50, 1, 2, port, look, out string whyPort) && whyPort.Contains("docking port");
-            Check(cuts && letGo && noPort, $"a decoupler at the spoke's end facing the ring cuts the seam: fired, hub and spoke ({partsD.FirstOrDefault(q => q.RingCount == 0)?.Count} cells) let go of the ring; a docking port is refused on the band (\"{whyPort}\")");
+            // on the curved band a docking hatch is a hatch: no ship docks there (it would have to bend with it)
+            int port = Id("docking_hatch_1"); var ringD = partsD.First(q => q.RingCount > 0); int before = VesselDocking.Ports(ringD).Count(); bool put = VesselEditing.Place(ringD, RX + 50, 1, 2, port, look, out string whyPort); bool noPort = VesselDocking.Ports(ringD).Count() == before;
+            Check(cuts && letGo && noPort, $"a decoupler at the spoke's end facing the ring cuts the seam: fired, hub and spoke ({partsD.FirstOrDefault(q => q.RingCount == 0)?.Count} cells) let go of the ring; a docking hatch on the band is no port to dock at ({(put ? "it is only a hatch" : whyPort)})");
 
             // ---- step 3: an item let go in the spinning ring's hall halfway between its axes (45 degrees round) falls onto the curved floor
             // and lies there with its up toward the axis, not one of the vessel's axes

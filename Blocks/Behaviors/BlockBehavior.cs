@@ -83,7 +83,6 @@ public abstract class BlockBehavior
         ["air_separator"] = () => new AirSeparatorBehavior(),
         ["liquefier"] = () => new LiquefierBehavior(),
         ["sabatier"] = () => new SabatierBehavior(),
-        ["mechanical_pump"] = () => new MechanicalPumpBehavior(),
         ["compressor"] = () => new CompressorBehavior(),
         ["gas_room_valve"] = () => new GasRoomValveBehavior(),
         ["pipe_valve"] = () => new PipeValveBehavior(),
@@ -111,7 +110,6 @@ public abstract class BlockBehavior
         ["steam_turbine"] = () => new SteamTurbineBehavior(),
         ["cooling_intake"] = () => new CoolingIntakeBehavior(),
         ["cooling_tower"] = () => new CoolingTowerBehavior(),
-        ["radiator_panel"] = () => new RadiatorPanelBehavior(),
         ["small_reactor"] = () => new SmallReactorBehavior(),
         ["rtg"] = () => new RtgBehavior(),
     };

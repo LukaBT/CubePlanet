@@ -58,20 +58,19 @@ public static partial class SelfTest
         Check(Math.Abs(el.Num("made_kg") - kgExpect) < kgExpect * .05 && og.Num("on") > 0 && Wl(Wcell(bi, f, x0, y0 + 6, z0)) <= 7 && (int)ht.Num("gas") == Gas.Hydrogen
               && (int)ot.Num("gas") == Gas.Oxygen && Math.Abs(ot.Num("mol") - o2Expect) < o2Expect * .02,
               $"electrolyzer: {el.Num("made_kg") * 1000:0.0} g of hydrogen in 10 s at 100 E/s (expected {kgExpect * 1000:0.0}) into the front tank, {ot.Num("mol"):0.0} mol oxygen along a gas pipe (expected {o2Expect:0.0}), {8 - Wl(Wcell(bi, f, x0, y0 + 6, z0))} unit(s) of water taken; the fuel cell gave the oxygen generator {og.Num("energy"):0} E; tank {Hydrogen.Bar(ht):0.000} bar");
-        // ----- dual gas pipe: hydrogen (front) and oxygen (side) share one dual line, then split into single pipes to two tanks: each tank gets one gas
+        // ----- one pipe, two gases: hydrogen (front) and oxygen (side) share a line, then split to two tanks: each tank gets one gas
         Clear(); SetCell(bi, f, x0, y0 + 5, z0, Stone); SetCell(bi, f, x0, y0 + 6, z0, Water, 8); for (int k = 0; k < 4; k++) { var (ax, az) = k switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) }; SetCell(bi, f, x0 + ax, y0 + 6, z0 + az, Stone); }
         Put(0, 7, 0, "liquid_pipe"); Put(0, 8, 0, "electrolyzer", "up"); Coal(-1, 8, 0, 5);
-        Put(0, 9, 0, "dual_gas_pipe"); Put(0, 9, 1, "dual_gas_pipe"); Put(0, 8, 1, "dual_gas_pipe"); Put(0, 9, 2, "dual_gas_pipe");
+        Put(0, 9, 0, "gas_pipe"); Put(0, 9, 1, "gas_pipe"); Put(0, 8, 1, "gas_pipe"); Put(0, 9, 2, "gas_pipe");
         Put(0, 9, 3, "gas_pipe"); Put(0, 9, 4, "tank"); Put(1, 9, 2, "gas_pipe"); Put(2, 9, 2, "tank");
         Ticks(60); var ta = E(0, 9, 4); var tb2 = E(2, 9, 2); var el2 = E(0, 8, 0);
         bool split = ta.Num("mol") > 0 && tb2.Num("mol") > 0 && (int)ta.Num("gas") != (int)tb2.Num("gas") && el2.Num("o2_vent") == 0;
-        bool singleOne = !PipeContents.CanCarry(At(0, 9, 3), 10000 + (3 - (int)ta.Num("gas"))) && PipeContents.CanCarry(At(0, 9, 1), 10000 + Gas.Hydrogen) && PipeContents.CanCarry(At(0, 9, 1), 10000 + Gas.Oxygen);
-        Check(split && singleOne, $"a dual gas pipe carries hydrogen and oxygen side by side: tank A {Gas.Name((int)ta.Num("gas"))} {ta.Num("mol"):0.0} mol, tank B {Gas.Name((int)tb2.Num("gas"))} {tb2.Num("mol"):0.0} mol; a single pipe holds one gas");
-        // ----- pipe contents: a single liquid pipe carries one liquid, a dual liquid pipe two
-        Clear(); Put(0, 8, 0, "liquid_pipe"); Put(2, 8, 0, "dual_liquid_pipe"); int oil = Id("oil");
-        PipeContents.Claim(At(0, 8, 0), Water); PipeContents.Claim(At(2, 8, 0), Water); bool s1 = !PipeContents.CanCarry(At(0, 8, 0), oil), d1 = PipeContents.CanCarry(At(2, 8, 0), oil);
+        bool singleOne = PipeContents.CanCarry(At(0, 9, 1), 10000 + Gas.Hydrogen) && PipeContents.CanCarry(At(0, 9, 1), 10000 + Gas.Oxygen) && !PipeContents.CanCarry(At(0, 9, 1), 10000 + Gas.Nitrogen);
+        Check(split && singleOne, $"a pipe carries hydrogen and oxygen side by side: tank A {Gas.Name((int)ta.Num("gas"))} {ta.Num("mol"):0.0} mol, tank B {Gas.Name((int)tb2.Num("gas"))} {tb2.Num("mol"):0.0} mol; and no third gas");
+        // ----- pipe contents: two liquids side by side, not three
+        Clear(); Put(2, 8, 0, "liquid_pipe"); int oil = Id("oil"); PipeContents.Claim(At(2, 8, 0), Water); bool d1 = PipeContents.CanCarry(At(2, 8, 0), oil);
         PipeContents.Claim(At(2, 8, 0), oil); bool d2 = !PipeContents.CanCarry(At(2, 8, 0), Lava) && PipeContents.CanCarry(At(2, 8, 0), Water) && PipeContents.CanCarry(At(2, 8, 0), oil);
-        Check(s1 && d1 && d2, "a liquid pipe holding water takes no oil; a dual liquid pipe carries water and oil, not a third liquid");
+        Check(d1 && d2, "a liquid pipe carries water and oil side by side, not a third liquid");
         // ----- charger + drill + chainsaw
         Clear(); Coal(-1, 8, 0, 2); Put(0, 8, 0, "charger"); var drill = new ItemStack(Item("electric_drill"), 1); E(0, 8, 0).Inv("slot")[0] = drill;
         Ticks(50); int charged = Tools.Charge(drill);

@@ -48,11 +48,11 @@ public static partial class SelfTest
         int Units(int ya, int yb) { int n = 0; for (int y = ya; y <= yb; y++) for (int z = 3; z <= 9; z++) for (int x = 3; x <= 9; x++) n += Wl(Wcell(bi, f, x0 + x, y0 + y, z0 + z)); return n; }
         for (int z = 4; z <= 8; z++) for (int x = 4; x <= 8; x++) { SetCell(bi, f, x0 + x, y0 + 4, z0 + z, Stone); if (x == 4 || x == 8 || z == 4 || z == 8) SetCell(bi, f, x0 + x, y0 + 5, z0 + z, Stone); else SetCell(bi, f, x0 + x, y0 + 5, z0 + z, Water, 8); }
         WaterSim.WAct.Clear(); WaterSim.wactQ.Clear();
-        Put(6, 6, 6, "mechanical_pump", "up"); Coal(3, 6, 6); Put(4, 6, 6, "electric_motor", "east"); Put(5, 6, 6, "shaft", "east");
+        Put(6, 6, 6, "liquid_pump", "up"); E(6, 6, 6).SetNum("mode", 1); Coal(3, 6, 6); Put(4, 6, 6, "electric_motor", "east"); Put(5, 6, 6, "shaft", "east");
         int pool0 = Units(5, 5);
         Ticks(30);
         var mp = E(6, 6, 6);
-        Check(Units(5, 5) < pool0 && Units(7, 12) > 0 && mp.Num("power") > 0, $"a mechanical pump driven by a motor lifts water ({pool0 - Units(5, 5)} units out of the pool, {Units(7, 12)} above; {mp.Num("power"):0.0} E/s of rotation)");
+        Check(Units(5, 5) < pool0 && Units(7, 12) > 0 && mp.Num("power") > 0, $"a liquid pump driven by a motor lifts water ({pool0 - Units(5, 5)} units out of the pool, {Units(7, 12)} above; {mp.Num("power"):0.0} E/s of rotation)");
         Clear(); WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); WaterFlow.Clear();
 
         // ----- multimeter on a network: a copper cable bottleneck (4 coal generators = 80 E/s into copper's 64), then a clean one

@@ -342,7 +342,8 @@ Performance: the simulation runs on the main thread (it changes the same block d
   lava 3100, liquid oxygen 1141), so the same drop of oil gives 85 % of water's energy.
 * **Oil reservoirs**: lenses of oil 35..90 blocks below the surface under a cap of **Oil Shale** (about one per 300 x 300 blocks). Dig
   or drill down to the shale, run a liquid pipe into the oil and pump it up into a tank. The oil only moves once something reaches it.
-* **Liquid Pipe** carries water for turbines and pumps. A pipe opens at its ends only (the side opposite its single connection).
+* **Pipe** (`Blocks/BlockKinds.cs`): one block in the hand for liquids, gases and steam. Put against a pipe, a tank or a machine that takes only one of them it is that kind; put beside nothing, it is whatever
+  flows through it first. A right click with an empty hand turns the whole line, sneaking one block of it. Lines of different kinds side by side stay apart. A liquid pipe opens at its ends only (the side opposite its single connection).
 * **Liquid Turbine**: water flows from its back (intake) to its front (outlet; it faces you when placed, up or down when you look up or
   down). Energy = units x head x 0.1 x 0.8 E, head = the intake's water surface over the outlet's (a pipe from a lake's bottom down to the
   turbine is a penstock). At most 16 units (2 blocks) of water a second.
@@ -438,15 +439,14 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
 * **Suction**: a pump can only pull water up to itself as far as the outside air pushes it: (1 atm + a source's pressure - water's
   vapour pressure - a margin against cavitation) / (1000 x g) = ~7.5 blocks on the surface, twice that at half gravity. Put pumps low
   (down in the water) and push up.
-* **Pump curve**: the Liquid Pump and the Mechanical Pump are centrifugal: they give water at most a fixed energy per kg (60 blocks of
-  head at surface gravity, so 120 at half gravity); their flow falls as the head rises (16 units/s at no head, 0 at the maximum) and
-  their efficiency is best at ~60 % of the maximum (75 %), poorer at low and high heads. Against a sealed tank they stall near 6 bar.
+* **Pump curve**: the Liquid Pump is centrifugal: it gives water at most a fixed energy per kg (60 blocks of
+  head at surface gravity, so 120 at half gravity); its flow falls as the head rises (16 units/s at no head, 0 at the maximum) and
+  its efficiency is best at ~60 % of the maximum (75 %), poorer at low and high heads. Against a sealed tank it stalls near 6 bar.
 * **High-Pressure Pump** (piston, positive displacement): a steady 4 units/s up to 265 blocks of head at surface gravity (~26 bar),
   85 % efficient: the pump for filling pressurized tanks (up to their 20 bar).
 * **Pipes have friction** (Darcy-Weisbach, f = 0.015): each pipe block of bore D loses f/D x v^2/2 J/kg, an open end 0.5 x v^2/2,
-  v = flow / area. **Liquid Pipe**: 0.35 m bore; **Large Liquid Pipe**: 0.8 m bore (5x the area, ~1/30 the friction per unit of flow).
-  A turbine runs at the flow giving the most power (friction = a third of its head, at most 16 units/s): 20 small pipes from a
-  2 bar tank let it take 5.5 u/s, 20 large ones the full 16. A pump must also overcome the friction (its curve meets lift + friction).
+  v = flow / area; a pipe is 0.45 m wide inside. A turbine runs at the flow giving the most power (friction = a third of its head, at most
+  16 units/s): 20 pipes from a 2 bar tank let it take 9 u/s. A pump must also overcome the friction (its curve meets lift + friction).
   The HUD shows how much of the head the pipes take.
 * **Liquid Pipe Valve** (in a pipe line, back to front, one way): water flows on its own when the far end is lower or the near end under
   pressure, as fast as friction allows (all the available energy goes into friction: Q = sqrt(available / K)): a pressurized tank
@@ -566,9 +566,7 @@ Not yet: water boiling in thin air or heat, breathing for the player.
   the oxygen goes into the air. A gas tank is 1 m^3 up to 30 bar (~1230 mol), one gas at a time; right click sets which gas it takes. The fuel
   cell (490 kW on demand, 55 %, oxygen from the air) burns hydrogen from tanks touching it or on its gas pipes. Round trip ~33 %, but it keeps
   for ever: one full tank of hydrogen = ~133,000 E through the fuel cell.
-* **Pipes carry one thing at a time**: a single liquid or gas pipe line holds one liquid / gas (the first to flow claims it; free again after
-  60 s of nothing). A **Dual Liquid Pipe** / **Dual Gas Pipe** has two channels, so two liquids (water and oil) or two gases (hydrogen and
-  oxygen) can share one line and split into single pipes at the ends without mixing.
+* **A pipe has two tubes in it**: two liquids (water and oil) or two gases (hydrogen and oxygen) share a line without mixing, not three. The first to flow claims a tube; it is free again after 60 s of nothing.
 * **Charger** + **Electric Drill** / **Chainsaw** (items with a charge, up to 4000 E): the charger fills the tool in its slot (490 kW,
   95 %). The drill digs 3 x 3 across the face you look at (2 E + 6 E x hardness a block), the chainsaw fells a whole tree (2 E a block);
   what they dig goes into your inventory. The HUD shows the charge of the tool in your hand.
@@ -606,9 +604,7 @@ Not yet: water boiling in thin air or heat, breathing for the player.
   wood chips (squaring a trunk and the saw cuts lose ~40 %, as in a real sawmill), 60 E a log. Both take a shaft on any side but the top;
   windows with input, progress and two output slots. Driven by a wind turbine, a motor or a gearbox line.
   Its name in the game is **Small Crusher**; it and the sawmill take a cable as well as a shaft.
-* **Mechanical Pump**: lifts water like the electric pump (same cost per unit and lift, up to 16 units/s), driven by a shaft on a side
-  across its axis: a wind pump. Right click: ON / OFF.
-  Not offered any more: the Liquid Pump and the High-Pressure Pump take a shaft on a side across their axis themselves. Those that stand in old worlds go on working (so do the Rod Mill, now the Rolling Mill's second setting, and the Docking Port).
+* **A pump on a shaft**: the Liquid Pump and the High-Pressure Pump also take a shaft on a side across their axis (at most 370 kW): a wind pump.
 * **Multimeter** (item): hold it and look at any block of an energy network: the HUD shows the whole network (machines, cable blocks,
   wires, transformers, voltage levels), what it makes and could make, what is used and wanted, losses, storage, and what limits it in
   plain words: machines short of power, cables / wires / transformers at their limit, cables above their voltage rating, generators at
@@ -658,8 +654,8 @@ AssetEditor block form next to `mass`. Part keys, all in real units:
 | Heat Shield, Heat Shield Tiles, Tiled Hull Skin | 37.5, 25, 65 kg | against the heat of coming back into the air: the first chars away and wears, tiles do not (VESSELS.md section 72) |
 | Command Pod | 5.8 t | 5 m wide, one goes inside: 3 seats, SAS, hatches, its own battery (80 kWh), oxygen and air (VESSELS.md section 70) |
 | Lander Cabin | 1.9 t | the same for a lander: 2 seats, 40 kWh |
-| Liquid Hydrogen Tank | 35 kg empty | 67.3 kg of hydrogen (0.95 m^3) |
-| Liquid Oxygen Tank | 60 kg empty | 1,084 kg of oxygen (0.95 m^3) |
+| Propellant Tank of hydrogen | 35 kg empty | 67.3 kg of hydrogen (0.95 m^3) |
+| Propellant Tank of oxygen (methane and argon too: right click with an empty hand) | 60 kg empty | 1,084 kg of oxygen (0.95 m^3) |
 | Rocket Engine (H2/O2) | 450 kg | 200 kN in vacuum / 162 kN at sea level, Isp 452 / 366 s, 45 kg/s, O/F 6, gimbal 6 degrees |
 | Vacuum Engine (H2/O2) | 300 kg | 110 kN in vacuum, Isp 465 s, only 47 kN at sea level, O/F 5.5, gimbal 4 degrees |
 | Methane Engine | 1,600 kg | like Raptor: 2,000 kN in vacuum / 1,869 kN at sea level, Isp 350 / 327 s, methane and oxygen at O/F 3.6, gimbal 15 degrees |
@@ -670,7 +666,7 @@ AssetEditor block form next to `mass`. Part keys, all in real units:
 | Fin | 80 kg | a thin plate standing out from the side you place it on |
 | Launch Pad | 1,900 kg | the floor a rocket is built on |
 | Launch Clamp | 600 kg | a post with an arm that holds the rocket's side; counts as pad |
-| Docking Port | 250 kg | a ring on its north face |
+| Docking Hatch (1 x 1) | 260 kg | a ring on its north face, a way through |
 | Reaction Wheel | 120 kg | 5,000 N m, 300 W |
 
 All are made in the assembler from metal parts (aluminium for tanks, cones, fins and the pod, nickel steel and titanium for engines).
@@ -726,7 +722,7 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
   empties into one at 1 bar until the two meet), the planet's when it rests on the ground, the push of the engines under thrust. No loose
   water on a vessel: an open pipe end there pours nothing.
 * **Life support**: right click a room's Valve to **REGULATED** (after VENTED): it holds the room at 1.013 bar with 0.21 bar of oxygen
-  from the gas tanks on its gas pipes (oxygen first, then nitrogen, then air; up to 20 mol a second; a dual gas pipe carries two). You
+  from the gas tanks on its gas pipes (oxygen first, then nitrogen, then air; up to 20 mol a second). You
   breathe the room around your head at real rates (0.84 kg of oxygen in, 1.0 kg of carbon dioxide out a day); the regulator puts the
   oxygen back, the carbon dioxide stays for now. The HUD warns in thin air (oxygen under 0.16 bar), with no air (under 0.10 or a
   vacuum) and in stale air (1 % carbon dioxide). There is no health yet. On a vessel a fuel cell's water goes into a water tank on its
@@ -928,7 +924,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
 * `--demometals NAME [--demosecs S]` (no window, default 600 s) builds a **metal works**: one line for every metal (iron -> steel plates
   and rods, copper (its anode slime -> gold), gold, tin, aluminium, lead -> lead + silver, zinc, nickel, titanium), each sized from the
   recipe times so every stage keeps up with the one before it: one jaw crusher sets the pace, e.g. iron 1 crusher : 11 concentrators :
-  10 smelters : 6 arc-furnace refiners : 4 plate mills + 1 rod mill; aluminium 1 : 10 : 12 electrolysis cells. Stages hand on through
+  10 smelters : 6 arc-furnace refiners : 4 rolling mills for plates + 1 for rods; aluminium 1 : 10 : 12 electrolysis cells. Stages hand on through
   rows of chests joined by extractors (leaving 8 in each chest for the machine beside it, pushing toward the stage they feed), concentrators
   share a water pipe down to a spring-fed cell and put tailings in a chest on top, coal / limestone come from chests on top, coal
   generators under each line. In 20 minutes it makes ~200 steel plates and 660 rods, ~900 aluminium, ~200 gold, ~230 titanium ingots.
@@ -949,7 +945,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
 * `--demoaddhall NAME [--demosecs S]` (no window, default 1800 s) adds an **assembly hall** to a metal works world, south of the factory's
   east end: conveyor belts (270) bring it the steel plates and rods, copper (+ the anode slime's gold), gold and silver from the lines'
   product chests (an extractor with its own coal generator at each); in the hall a row of chests joined by extractors feeds, in the order
-  parts are made, a rod mill (copper rods) and assemblers for copper coils, circuit boards, extractors, ore concentrators, smelters, gas
+  parts are made, a rolling mill (copper rods) and assemblers for copper coils, circuit boards, extractors, ore concentrators, smelters, gas
   tanks and tank walls. Parts go back into the row for the machines further on; finished things stay in each machine's own chest
   (a full chest stops only that machine); what no machine took ends in the last 12 chests. In 30 minutes: 38 extractors, 20 ore
   concentrators, 12 smelters, 34 gas tanks, 51 tank walls.

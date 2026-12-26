@@ -26,8 +26,8 @@ public static partial class SelfTest
     {
         bool loud = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") != null; var all = ItemGroups.Offered(0); int sum = 0; var big = new List<string>();
         for (int i = 1; i < ItemGroups.Names.Length; i++) { var l = ItemGroups.Offered(i); sum += l.Count; if (l.Count is 0 or > 130) big.Add($"{ItemGroups.Names[i]} {l.Count}"); if (loud) Console.WriteLine($"GROUP {ItemGroups.Names[i]} {l.Count}: {string.Join(" ", l.Select(d => d.IdName))}"); }
-        var old = GameAssets.ItemReg.All.Where(d => d.HasTag("retired")).ToList(); Check(sum == all.Count && all.Count + old.Count == GameAssets.ItemReg.All.Count, $"all {all.Count} things offered are in one group each, {old.Count} replaced ones in none"); Check(big.Count == 0, $"every group can be looked through{(big.Count > 0 ? ": not " + string.Join(", ", big) : "")}");
-        Check(old.Count >= 3 && old.All(d => d.PlacesBlockId > 0 && (BEH[d.PlacesBlockId] != null || DEFS[d.PlacesBlockId].Vessel != null)), "what has been replaced still works where it stands: " + string.Join(", ", old.Select(d => d.IdName)));
+        Check(sum == all.Count && all.Count == GameAssets.ItemReg.All.Count, $"all {all.Count} things are in one group each"); Check(big.Count == 0, $"every group can be looked through{(big.Count > 0 ? ": not " + string.Join(", ", big) : "")}");
+        var twice = GameAssets.BlockReg.All.Where(d => d.KindOf != null && GameAssets.ItemReg.ItemForBlock(d.Id) != GameAssets.ItemReg.Id(d.KindOf)).Select(d => d.IdName).ToList(); Check(twice.Count == 0 && !GameAssets.ItemReg.Has("gas_pipe") && !GameAssets.ItemReg.Has("liquid_methane_tank"), $"one pipe and one propellant tank in the hand, whatever they carry{(twice.Count > 0 ? ": not " + string.Join(", ", twice) : "")}");
     }
 
     /// <summary>A vessel that does not go says why (WhyNot): the ready-made jet, helicopter and car with their engines off, then with nothing left in tanks and batteries; filled again they go.</summary>
@@ -49,5 +49,36 @@ public static partial class SelfTest
             }
         }
         finally { Pilot.V = null; P.on = wasOn; P.ride = null; Vessels.Clear(); GasRooms.Reset(); }
+    }
+
+    /// <summary>One pipe, one propellant tank (BlockKinds): what is put down finds out what it carries from what it is put against or from the first thing that flows; an empty hand turns it, all of the line or one block; two lines of different kinds side by side stay apart.</summary>
+    static void KindsTest()
+    {
+        int Id(string n) => GameAssets.BlockReg.Id(n); var bar = PlayerInventory.Hotbar.ToArray(); int sel = PlayerInventory.Selected; PlayerInventory.Selected = 0; PlayerInventory.Hotbar[0] = null; try
+        {
+            Vessels.Clear(); GasRooms.Reset(); PipeContents.Reset(); V3 far = new V3(0, 1, 0) * (R * 4 + 9000); var v = new Vessel { Name = "Kinds", Ex = new V3(1, 0, 0), Ey = new V3(0, 1, 0), Ez = new V3(0, 0, 1), Pos = far };
+            for (int x = 0; x <= 12; x++) v.Set(x, 0, 0, Id("stone"), 0, null); Vessels.Add(v); bool on = P.on; P.on = false;
+            string At(int x, int y, int z) => DEFS[v.Get(x, y, z)]?.IdName ?? "air"; string Put(int x, int y, int z, string n, (int, int, int)? against = null) { if (!VesselEditing.Place(v, x, y, z, Id(n), v.Ey * -1, out string why, false, 0, against)) return why; return At(x, y, z); }
+            Check(Put(0, 1, 0, "pipe") == "pipe" && Put(1, 1, 0, "pipe") == "pipe", "a pipe beside nothing carries whatever comes"); Put(2, 1, 0, "tank"); Check(At(0, 1, 0) == "gas_pipe" && At(1, 1, 0) == "gas_pipe", $"a gas tank put at its end: the whole line is a gas pipe ({At(0, 1, 0)}, {At(1, 1, 0)})");
+            v.Set(0, 3, 0, Id("stone"), 0, null); v.Set(0, 2, 0, Id("stone"), 0, null); Put(1, 2, 0, "liquid_pipe"); string p2 = Put(1, 3, 0, "pipe", (0, -1, 0)); bool apart = DEFS[Id("gas_pipe")].State.Find("up") is { } upF && upF.Index((uint)v.StateAt(1, 1, 0)) == 0 && DEFS[Id("liquid_pipe")].State.Find("down") is { } dn && dn.Index((uint)v.StateAt(1, 2, 0)) == 0;
+            Check(p2 == "liquid_pipe" && apart, $"put against a liquid pipe it is one ({p2}), and a gas pipe right under them stays apart");
+            Put(5, 1, 0, "pipe"); Put(6, 1, 0, "pipe"); PipeContents.Claim(v.At(6, 1, 0), 10000 + Gas.Oxygen); BlockKinds.Step(); Check(At(5, 1, 0) == "gas_pipe" && At(6, 1, 0) == "gas_pipe", "gas flows through a pipe that knew nothing: the line is a gas pipe");
+            BlockKinds.Next(v.At(5, 1, 0)); Check(At(5, 1, 0) == "steam_pipe" && At(6, 1, 0) == "steam_pipe", "an empty hand turns the whole line"); BlockKinds.Next(v.At(5, 1, 0), true); Check(At(5, 1, 0) == "liquid_pipe" && At(6, 1, 0) == "steam_pipe", "sneaking, one block of it");
+            PipeContents.Claim(v.At(5, 1, 0), Water); PipeContents.Claim(v.At(5, 1, 0), Id("oil")); Check(PipeContents.CanCarry(v.At(5, 1, 0), Water) && PipeContents.CanCarry(v.At(5, 1, 0), Id("oil")) && !PipeContents.CanCarry(v.At(5, 1, 0), Lava), "two things side by side in one pipe, not a third");
+            BlockKinds.Picked(Id("liquid_methane_tank")); string t1 = Put(8, 1, 0, "liquid_oxygen_tank"), t2 = Put(9, 1, 0, "liquid_oxygen_tank"); double m0 = v.Mass; BlockKinds.Next(v.At(8, 1, 0)); string t3 = At(8, 1, 0), t4 = At(9, 1, 0); double cap = DEFS[Id(t3)].Vessel.Tank.Capacity;
+            Check(t1 == "liquid_methane_tank" && t2 == t1 && t3 == t4 && t3 != t1 && Math.Abs((v.Entity(8, 1, 0)?.Num("fill") ?? 0) - cap) < .01, $"tanks are of the kind last chosen ({t1}); turned, both are {t3}, as full as they were ({cap:0} kg)");
+            var fresh = new Vessel { Name = "Weighed", Ex = v.Ex, Ey = v.Ey, Ez = v.Ez, Pos = far }; foreach (var c in v.Cells().ToList()) fresh.Set(c.x, c.y, c.z, c.id, c.state, null); Check(Math.Abs(v.Mass - fresh.Mass) < 1, $"and it weighs what they do now: {m0:0} kg before, {v.Mass:0} after, {fresh.Mass:0} built like that"); P.on = on;
+            // ---- one radiator, two sizes: each cools a room (a thermostat on its cables), and a machine (on its liquid pipes)
+            var res = new List<string>(); foreach (string kind in new[] { "radiator", "radiator_panel" })
+            {
+                Vessels.Clear(); GasRooms.Reset(); var h = new Vessel { Name = "Warm", Ex = v.Ex, Ey = v.Ey, Ez = v.Ez, Pos = far }; for (int x = 0; x <= 4; x++) for (int y = 0; y <= 4; y++) for (int z = 0; z <= 4; z++) if (x is 0 or 4 || y is 0 or 4 || z is 0 or 4) h.Set(x, y, z, Id("tank_wall"), 0, null); Vessels.Add(h);
+                void Add(int x, int y, int z, string n) { h.Set(x, y, z, 0, 0, null); if (!VesselEditing.Place(h, x, y, z, Id(n), h.Ey * -1, out string why)) res.Add($"{n}: {why}"); }
+                P.on = false; Add(4, 2, 2, "valve"); Add(2, 4, 2, "battery"); h.Entity(2, 4, 2).SetNum("energy", BatteryBehavior.Capacity); Add(2, 3, 2, "thermostat"); Add(2, 5, 2, "copper_cable"); Add(2, 6, 2, kind); P.on = on; var room = GasRooms.Form(h.At(4, 2, 2)); if (room == null) { res.Add("no room"); continue; }
+                room.SetAir(1); room.Temp = 305; var th = h.Entity(2, 3, 2); th.SetNum("on", 1); th.SetNum("target_c", 10); EnergyNet.Changed(); for (int i = 0; i < 100; i++) BlockActions.Tick(.1); var rad = h.Ents.Values.First(e => BEH[e.BlockId] is RadiatorBehavior); double cooled = rad.Num("w"); int on1 = CoolingLoop.Of(rad.Pos).Panels.Count; double hot = RadiatorBehavior.Watts(rad, 500);
+                if (cooled <= 100 || on1 != 1 || hot < cooled * 3) res.Add($"{kind}: takes {cooled:0} W out of the room ({RadiatorBehavior.Faces(rad)} m2), {on1} on its loop, {hot:0} W for a reactor; {BEH[rad.BlockId].Describe(rad)}"); else Console.WriteLine($"KINDS {kind}: {cooled:0} W out of a room at {room.Temp - 273.15:0} C, {hot:0} W out of a reactor");
+            }
+            Check(res.Count == 0, $"both radiators cool a room and a reactor{(res.Count > 0 ? ": not " + string.Join("; ", res) : "")}");
+        }
+        finally { Array.Copy(bar, PlayerInventory.Hotbar, bar.Length); PlayerInventory.Selected = sel; PipeContents.Reset(); Vessels.Clear(); GasRooms.Reset(); }
     }
 }

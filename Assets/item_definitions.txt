@@ -2463,82 +2463,16 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "liquid_pipe",
+      "id_name": "pipe",
       "id": 138,
-      "name": "Liquid Pipe",
+      "name": "Pipe",
       "group_tags": [],
       "properties": {
         "definition": {
           "stack_size": 64,
           "places_block": {
             "namespace": "base",
-            "id_name": "liquid_pipe"
-          },
-          "icon_state": {
-            "east": true,
-            "west": true
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "gas_pipe",
-      "id": 209,
-      "name": "Gas Pipe",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "gas_pipe"
-          },
-          "icon_state": {
-            "east": true,
-            "west": true
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "dual_gas_pipe",
-      "id": 210,
-      "name": "Dual Gas Pipe",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "dual_gas_pipe"
-          },
-          "icon_state": {
-            "east": true,
-            "west": true
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "dual_liquid_pipe",
-      "id": 211,
-      "name": "Dual Liquid Pipe",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "dual_liquid_pipe"
+            "id_name": "pipe"
           },
           "icon_state": {
             "east": true,
@@ -3243,26 +3177,6 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "mechanical_pump",
-      "id": 178,
-      "name": "Mechanical Pump (old)",
-      "group_tags": [
-        "retired"
-      ],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "mechanical_pump"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
       "id_name": "tank_wall",
       "id": 179,
       "name": "Tank Wall",
@@ -3309,24 +3223,6 @@
           "places_block": {
             "namespace": "base",
             "id_name": "high_pressure_pump"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "large_liquid_pipe",
-      "id": 184,
-      "name": "Large Liquid Pipe",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "large_liquid_pipe"
           }
         },
         "instance_state": {}
@@ -4068,26 +3964,6 @@
           "places_block": {
             "namespace": "base",
             "id_name": "plate_mill"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "rod_mill",
-      "id": 236,
-      "name": "Rod Mill (old)",
-      "group_tags": [
-        "retired"
-      ],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "rod_mill"
           }
         },
         "instance_state": {}
@@ -5636,27 +5512,9 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "liquid_hydrogen_tank",
-      "id": 326,
-      "name": "Liquid Hydrogen Tank",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "liquid_hydrogen_tank"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "liquid_oxygen_tank",
+      "id_name": "propellant_tank",
       "id": 327,
-      "name": "Liquid Oxygen Tank",
+      "name": "Propellant Tank",
       "group_tags": [],
       "properties": {
         "definition": {
@@ -5790,26 +5648,6 @@
           "places_block": {
             "namespace": "base",
             "id_name": "launch_clamp"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "docking_port",
-      "id": 335,
-      "name": "Docking Port (old)",
-      "group_tags": [
-        "retired"
-      ],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "docking_port"
           }
         },
         "instance_state": {}
@@ -6026,24 +5864,6 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tank_port"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
-      "id_name": "liquid_methane_tank",
-      "id": 349,
-      "name": "Liquid Methane Tank",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "liquid_methane_tank"
           }
         },
         "instance_state": {}
@@ -8726,24 +8546,6 @@
     {
       "type": "item",
       "namespace": "base",
-      "id_name": "steam_pipe",
-      "id": 500,
-      "name": "Steam Pipe",
-      "group_tags": [],
-      "properties": {
-        "definition": {
-          "stack_size": 64,
-          "places_block": {
-            "namespace": "base",
-            "id_name": "steam_pipe"
-          }
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "item",
-      "namespace": "base",
       "id_name": "steam_turbine",
       "id": 501,
       "name": "Steam Turbine (10 MW)",
@@ -8800,7 +8602,7 @@
       "namespace": "base",
       "id_name": "radiator_panel",
       "id": 504,
-      "name": "Radiator Panel",
+      "name": "Large Radiator",
       "group_tags": [],
       "properties": {
         "definition": {

@@ -70,46 +70,6 @@ public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad, 
 }
 
 /// <summary>
-/// Mechanical pump: lifts water from its back to its front like the electric pump (same cost per unit and lift, at most 16 units/s), driven
-/// by rotation from a shaft on any side across its axis (a wind pump). Right click: ON / OFF.
-/// </summary>
-public sealed class MechanicalPumpBehavior : BlockBehavior, IKinetic, IRotationLoad
-{
-    public const double MaxIn = 30;
-    public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
-    public override bool Usable => true;
-    public override bool OnUse(BlockPos p, int id, int state)
-    {
-        var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
-        e.SetNum("off", e.Num("off") > 0 ? 0 : 1); UI.Note(e.Num("off") > 0 ? "Mechanical pump: OFF" : "Mechanical pump: ON", 1.5); return true;
-    }
-    public (int x, int y, int z)[] Ports(BlockEntity e)
-    {
-        var (fx, fy, fz) = Kinetics.Dir(e); var l = new List<(int, int, int)>();
-        foreach (var d in new[] { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) })
-            if (d != (fx, fy, fz) && d != (-fx, -fy, -fz)) l.Add(d);
-        return l.ToArray();
-    }
-    public double Wants(BlockEntity e)
-    {
-        if (e.Num("off") > 0 || !PumpBehavior.Job(e, .1, out WaterEnd _, out WaterEnd _, out double cost, out double units)) return 0;
-        return Math.Min(MaxIn, units * cost / .1); // (the pump curve and suction limit are in PumpBehavior.Job)
-    }
-    public void Work(BlockEntity e, double power, double dt)
-    {
-        int moved = 0;
-        if (power > 0 && e.Num("off") == 0 && PumpBehavior.Job(e, dt, out var src, out var dst, out double cost, out double max))
-        {
-            double acc = e.Num("carry") + power * dt / cost; int n = (int)Math.Min(acc, max + 1); // a running total of the water paid for
-            moved = WaterMachines.Move(src, dst, n, WaterMachines.Dir(e)); e.SetNum("carry", Math.Clamp(acc - moved, 0, 2));
-        }
-        WaterMachines.Show(e, "flow", moved / dt); WaterMachines.Show(e, "power", power);
-    }
-    public override string Describe(BlockEntity e) => e.Num("off") > 0 ? "OFF" : e.Num("turbines") == 0 ? "NOT DRIVEN: NEEDS A SHAFT ON A SIDE ACROSS ITS AXIS"
-        : $"LIFT {e.Num("lift"):0.0} OF {e.Num("max_lift"):0}  FLOW {e.Num("flow"):0.0} U/S  ROTATION IN {Units.P(e.Num("power"))}  {Kinetics.Rpm(e):0} RPM" + PumpBehavior.Why(e);
-}
-
-/// <summary>
 /// Pipe valve: lets water flow from its back to its front through pipes on its own, driven by gravity and pressure (a pressurized tank
 /// pushing water up a pipe, a siphon from a high lake to a low one), as fast as pipe friction allows: the energy per kg available
 /// (g x the height difference + the pressure difference / 1000) all goes into friction, Q = sqrt(available / K). One way (a check valve:

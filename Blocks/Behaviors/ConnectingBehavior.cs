@@ -10,8 +10,8 @@ public sealed class ConnectingBehavior : BlockBehavior
     static readonly string[] Dirs = { "north", "east", "south", "west", "up", "down" };
     static readonly int[] Face = { 5, 0, 4, 1, 2, 3 }; // each of Dirs as a face (DX / DY / DZ order)
 
-    public override void OnPlace(BlockPos p, int id) => Update(p, id);
-    public override void OnNeighborChanged(BlockPos p, int id, BlockPos from) => Update(p, id);
+    public override void OnPlace(BlockPos p, int id) { if (BlockKinds.IsOpen(id)) { BlockKinds.Placed(p, id); id = p.Id; } Update(p, id); }
+    public override void OnNeighborChanged(BlockPos p, int id, BlockPos from) { if (from.Key != p.Key && BlockKinds.IsOpen(id)) { BlockKinds.Beside(p, from); id = p.Id; } if (BEH[id] is ConnectingBehavior) Update(p, id); }
 
     public static bool Connects(BlockDefinition me, int nb)
     {

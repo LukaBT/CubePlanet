@@ -107,18 +107,18 @@ public static partial class DemoWorld
     /// <summary>What the hall makes, in pairs along its row (north, south of it): block, what it makes, what goes back into the row for the machines after it. A smelter and a mill take what is named.</summary>
     static readonly (string block, string what, string of, string and, bool part)[] HallMakes =
     {
-        ("smelter", "nickel_steel_ingot", "steel_ingot", "nickel_ingot", true), ("rod_mill", "copper_rod", "copper_ingot", null, true), // (one alloy a pair: they are fed over the top)
-        ("smelter", "bronze_ingot", "copper_ingot", "tin_ingot", true), ("rod_mill", "titanium_rod", "titanium_ingot", null, true), ("rod_mill", "steel_rod", "steel_ingot", null, true), ("plate_mill", "steel_plate", "steel_ingot", null, true),
-        ("plate_mill", "steel_plate", "steel_ingot", null, true), ("rod_mill", "aluminium_rod", "aluminium_ingot", null, true), ("rod_mill", "bronze_rod", "bronze_ingot", null, true), ("plate_mill", "titanium_plate", "titanium_ingot", null, true),
+        ("smelter", "nickel_steel_ingot", "steel_ingot", "nickel_ingot", true), ("plate_mill", "copper_rod", "copper_ingot", null, true), // (one alloy a pair: they are fed over the top)
+        ("smelter", "bronze_ingot", "copper_ingot", "tin_ingot", true), ("plate_mill", "titanium_rod", "titanium_ingot", null, true), ("plate_mill", "steel_rod", "steel_ingot", null, true), ("plate_mill", "steel_plate", "steel_ingot", null, true),
+        ("plate_mill", "steel_plate", "steel_ingot", null, true), ("plate_mill", "aluminium_rod", "aluminium_ingot", null, true), ("plate_mill", "bronze_rod", "bronze_ingot", null, true), ("plate_mill", "titanium_plate", "titanium_ingot", null, true),
         ("plate_mill", "aluminium_plate", "aluminium_ingot", null, true), ("plate_mill", "nickel_steel_plate", "nickel_steel_ingot", null, true), ("assembler", "bearing", null, null, true), ("assembler", "circuit_board", null, null, true),
         ("assembler", "hull_skin", null, null, false), ("assembler", "hull_frame", null, null, false), ("assembler", "tank_port", null, null, false), ("assembler", "methane_engine", null, null, false), ("assembler", "methane_vacuum_engine", null, null, false), ("assembler", "rocket_engine", null, null, false),
-        ("assembler", "vacuum_engine", null, null, false), ("assembler", "liquid_hydrogen_tank", null, null, false), ("assembler", "liquid_oxygen_tank", null, null, false), ("assembler", "liquid_methane_tank", null, null, false), ("assembler", "reaction_wheel", null, null, false), ("assembler", "rcs_thruster", null, null, false),
+        ("assembler", "vacuum_engine", null, null, false), ("assembler", "propellant_tank", null, null, false), ("assembler", "reaction_wheel", null, null, false), ("assembler", "rcs_thruster", null, null, false),
         ("assembler", "decoupler", null, null, false), ("assembler", "side_decoupler", null, null, false), ("assembler", "nose_cone", null, null, false), ("assembler", "fin", null, null, false), ("assembler", "parachute", null, null, false), ("assembler", "drogue_parachute", null, null, false),
         ("assembler", "docking_hatch_1", null, null, false), ("assembler", "docking_hatch_3", null, null, false), ("assembler", "crew_capsule", null, null, false), ("assembler", "lander_cabin", null, null, false), ("assembler", "copper_coil", null, null, true), ("assembler", "landing_leg", null, null, false), ("assembler", "landing_leg_light", null, null, false),
-        ("assembler", "pressure_hull", null, null, false), ("assembler", "liquid_pipe", null, null, false), ("assembler", "propellant_pump", null, null, false), ("assembler", "ladder", null, null, false), ("assembler", "tank_wall", null, null, false),
+        ("assembler", "pressure_hull", null, null, false), ("assembler", "pipe", null, null, false), ("assembler", "propellant_pump", null, null, false), ("assembler", "ladder", null, null, false), ("assembler", "tank_wall", null, null, false),
     };
     /// <summary>How many of it wait in its chest.</summary>
-    static int Stock(string what, bool part) => part ? 16 : what switch { "hull_skin" => 1024, "crew_capsule" or "lander_cabin" => 2, "ladder" or "liquid_pipe" => 32, _ => what.StartsWith("liquid_") ? 64 : 12 };
+    static int Stock(string what, bool part) => part ? 16 : what switch { "hull_skin" => 1024, "crew_capsule" or "lander_cabin" => 2, "ladder" or "pipe" => 32, _ => what == "propellant_tank" ? 64 : 12 };
     /// <summary>The hall west of the metal works: belts bring it every line's products and coal; a row of chests carries them past its machines, no more than 4 of a kind in each; what is made of them stops at a stack or so of each, so that nothing eats all of a metal.</summary>
     static void BuildHall(Works w)
     {
@@ -137,7 +137,7 @@ public static partial class DemoWorld
         for (int m = 0; m < 2 * pairs; m++)
         {
             var (block, what, of, and, part) = HallMakes[m]; int side = m % 2 == 0 ? -1 : 1, x = X(2 * (m / 2) + 1), zm = 2 * side; string toward = side < 0 ? "north" : "south", back = side < 0 ? "south" : "north";
-            Extract(x, 0, side, toward, of); PutAt(x, 0, zm, block, toward); var e = E(x, 0, zm); if (block == "assembler") { int ri = recipes.FindIndex(r => r.Out[0].item == GameAssets.ItemReg.Id(what)); if (ri < 0) throw new Exception("no recipe makes " + what); e.SetNum("recipe", ri); } else e.SetNum("boost", 2);
+            Extract(x, 0, side, toward, of); PutAt(x, 0, zm, block, toward); var e = E(x, 0, zm); if (block == "assembler") { int ri = recipes.FindIndex(r => r.Out[0].item == GameAssets.ItemReg.Id(what)); if (ri < 0) throw new Exception("no recipe makes " + what); e.SetNum("recipe", ri); } else { e.SetNum("boost", 2); e.SetNum("rods", what.EndsWith("_rod") ? 1 : 0); }
             if (and != null)
             {   // the second of an alloy's two metals over the top, so that neither fills the machine alone
                 Extract(x, 1, 0, "up", and); PutAt(x, 2, 0, "chest", "south"); Extract(x, 2, side, toward, limit: 64); PutAt(x, 2, zm, "chest", "south"); Extract(x, 1, zm, "down"); PutAt(x, 1, side, Super);

@@ -6,7 +6,7 @@ public interface ICoolingLoop { }
 public interface IAnyVoltage { }
 
 /// <summary>
-/// The cooling loop of steam turbines and small reactors: liquid pipes, and the blocks they reach or that touch each other: cooling water intakes, cooling towers, radiator panels, tanks by their valves.
+/// The cooling loop of steam turbines and small reactors: liquid pipes, and the blocks they reach or that touch each other: cooling water intakes, cooling towers, radiators, tanks by their valves.
 /// What heat a machine may give off is shared out each machine step: first to the coldest place (a colder end makes more electricity out of the same heat).
 /// </summary>
 public sealed class CoolingLoop
@@ -27,7 +27,7 @@ public sealed class CoolingLoop
         {
             var c = q.Dequeue(); int id = c.Id; if (BEH[id] is ICoolingLoop)
             {
-                mine.Add(c.Key); if (BlockStates.entities.TryGetValue(c.Key, out var e)) { if (BEH[id] is CoolingIntakeBehavior) n.Intakes.Add(e); else if (BEH[id] is CoolingTowerBehavior) n.Towers.Add(e); else if (BEH[id] is RadiatorPanelBehavior) n.Panels.Add(e); }
+                mine.Add(c.Key); if (BlockStates.entities.TryGetValue(c.Key, out var e)) { if (BEH[id] is CoolingIntakeBehavior) n.Intakes.Add(e); else if (BEH[id] is CoolingTowerBehavior) n.Towers.Add(e); else if (BEH[id] is RadiatorBehavior) n.Panels.Add(e); }
             }
             else if (GasRooms.IsValve(id)) { n.valves.Add(c); continue; }
             else if (BlockStates.entities.ContainsKey(c.Key)) continue; // (a pump or a pipe valve ends it)
@@ -60,7 +60,7 @@ public sealed class CoolingLoop
     public double PanelUse { get; private set; }
     readonly Dictionary<double, double> panelW = new(); double panelAt = -9;
     /// <summary>What its panels give off at so many K (W).</summary>
-    public double PanelW(double t) { if (Kinetics.Clock - panelAt is < 0 or > 1) { panelW.Clear(); panelAt = Kinetics.Clock; } if (!panelW.TryGetValue(t, out double w)) panelW[t] = w = Panels.Sum(e => RadiatorPanelBehavior.Watts(e, t)); return w; }
+    public double PanelW(double t) { if (Kinetics.Clock - panelAt is < 0 or > 1) { panelW.Clear(); panelAt = Kinetics.Clock; } if (!panelW.TryGetValue(t, out double w)) panelW[t] = w = Panels.Sum(e => RadiatorBehavior.Watts(e, t)); return w; }
 
     static GasRoom Pool(BlockPos v) => v.Loaded && GasRooms.Of(v) is { Cells: not null, Leaking: false } r && r.Holds == Water && r.Water >= 1 ? r : null;
     /// <summary>Is there water in reach: an intake in some, or a tank with some?</summary>
@@ -123,17 +123,5 @@ public sealed class CoolingTowerBehavior : CoolingBlock
     public override double KW => 100;
     protected override double Site(BlockEntity e, CoolingLoop l) { var a = Atmosphere.At(e.Pos); double air = a.Indoor ? 0 : a.Density; e.SetNum("air", air); return air < .05 || !l.HasWater ? 0 : Math.Clamp(air / 1.1, 0, 1); }
     internal override void Took(BlockEntity e, double w, CoolingLoop l) { base.Took(e, w, l); if (!Steam(e, w, l.Drink)) e.SetNum("site", 0); }
-    protected override string Wrong(BlockEntity e) => e.Num("air") < .05 ? "NO AIR TO SPEAK OF ROUND IT: USE RADIATOR PANELS" : "NO WATER: PIPE IT TO A TANK'S VALVE OR A COOLING WATER INTAKE";
-}
-
-/// <summary>Radiator panel, 3 x 3 m: gives heat off as light nobody sees, from both sides; the only way in a vacuum. 31 kW from a turbine's loop (157 C), 57 kW from a small reactor's (227 C); some more in air.</summary>
-public sealed class RadiatorPanelBehavior : BlockBehavior, ICoolingLoop
-{
-    public const double Area = 18;
-    public override void OnPlace(BlockPos p, int id) { var m = Electric.MainPart(p); BlockStates.EntityOrNew(m, id); }
-    public static double Watts(BlockEntity e, double t)
-    {
-        if (Atmosphere.At(e.Pos).Indoor) return 0; var o = Atmosphere.Outside(e.Pos); double ts = o.IsVacuum ? GasRooms.SpaceT : o.T; return Math.Max(0, .9 * RadiatorBehavior.Sigma * Area * (Math.Pow(t, 4) - Math.Pow(ts, 4)) + (o.IsVacuum ? 0 : 10 * Area * (t - ts) * Math.Min(1, o.Bar)));
-    }
-    public override string Describe(BlockEntity e) { var l = CoolingLoop.Of(e.Pos); return Atmosphere.At(e.Pos).Indoor ? "IN A ROOM: IT ONLY WORKS OUTSIDE" : $"UP TO {UI.Watts(Watts(e, 430))} FROM A TURBINE, {UI.Watts(Watts(e, 500))} FROM A SMALL REACTOR  {l.Panels.Count} PANELS ON ITS LOOP, {Math.Min(1, l.PanelUse):P0} IN USE"; }
+    protected override string Wrong(BlockEntity e) => e.Num("air") < .05 ? "NO AIR TO SPEAK OF ROUND IT: USE RADIATORS" : "NO WATER: PIPE IT TO A TANK'S VALVE OR A COOLING WATER INTAKE";
 }

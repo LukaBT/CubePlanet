@@ -104,7 +104,7 @@ public static partial class SelfTest
             // a second port on the station, far from the hatch (a lander's): just undocked, the two must not dock again at once (the guard let
             // go as soon as any pair of ports was a metre apart: the pair just undocked docked again the next moment)
             {
-                int port1 = Id("docking_port"); var seamC = rk.Seams.First().Cells; var rkCell = rk.Cells().First(q => !seamC.Contains(Vessel.CellKey(q.x, q.y, q.z)));
+                int port1 = Id("docking_hatch_1"); var seamC = rk.Seams.First().Cells; var rkCell = rk.Cells().First(q => !seamC.Contains(Vessel.CellKey(q.x, q.y, q.z)));
                 var free = rk.Cells().Where(q => seamC.Contains(Vessel.CellKey(q.x, q.y, q.z)) && rk.Get(q.x + 1, q.y, q.z) == 0 && rk.Get(q.x + 2, q.y, q.z) == 0)
                     .OrderByDescending(q => Math.Abs(q.x - rkCell.x) + Math.Abs(q.y - rkCell.y) + Math.Abs(q.z - rkCell.z)).Select(q => (q.x + 1, q.y, q.z)).First(); // (the station's cell farthest from the rocket)
                 rk.Set(free.Item1, free.Item2, free.Item3, port1, F(port1, "east")); spineN++; // (the station's)

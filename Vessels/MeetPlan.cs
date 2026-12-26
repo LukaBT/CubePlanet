@@ -73,14 +73,15 @@ public static class MeetPlan
     public static Way Solve(V3 r, V3 v, V3 rt, V3 vt, double lead, bool direct = false)
     {
         V3 n = M.Nrm(M.Cross(r, v)), nt = M.Nrm(M.Cross(rt, vt)); double tilt = Math.Acos(Math.Clamp(M.Dot(n, nt), -1, 1)); Way best = null; double cost = double.MaxValue; var now = OrbitPlan.Of(r, v); var tg = OrbitPlan.Of(rt, vt);
-        if (tilt < PlaneNear && now.PeriAlt > OrbitPlan.Floor - 1500 && Find(r, v, rt, vt, lead) is { } m0) { best = new Way { Meet = m0 }; cost = m0.Cost; }
+        // (a tilt the orbit autopilot would not burn for is near enough, however slowly one goes round there: round a small moon 0.9 m/s is more than PlaneNear, and it was sent to the same orbit over and over)
+        if (tilt < Math.Max(PlaneNear, OrbitAutopilot.Least * 1.2 / v.Len) && now.PeriAlt > OrbitPlan.Floor - 1500 && Find(r, v, rt, vt, lead) is { } m0) { best = new Way { Meet = m0 }; cost = m0.Cost; }
         if (direct) return best;
         var tried = new List<(double p, double a)>(); if (now.Ecc < 1 && now.PeriAlt >= OrbitPlan.Floor) tried.Add((now.PeriAlt, now.ApoAlt)); double mid = (tg.PeriAlt + tg.ApoAlt) / 2;
         foreach (double d in new[] { -12e3, 12e3, -25e3, 25e3, -50e3, 50e3, -100e3, 120e3, -250e3, 300e3, -700e3, 800e3 }) tried.Add((mid + d, mid + d));
         if (tg.Ecc > .01) { tried.Add((tg.PeriAlt, tg.PeriAlt)); tried.Add((tg.ApoAlt, tg.ApoAlt)); tried.Add((tg.PeriAlt, tg.ApoAlt)); }
         foreach (var (p, a) in tried)
         {
-            if (p < OrbitPlan.Floor + 2000 && p != now.PeriAlt) continue; var g = new OrbitPlan.Goal { Peri = p, Apo = a, Normal = nt }; var o = OrbitPlan.Make(r, v, g, lead); if (o == null) continue;
+            if (p < OrbitPlan.Floor + 2000 && p != now.PeriAlt) continue; var g = new OrbitPlan.Goal { Peri = p, Apo = a, Normal = nt, PlaneNear = PlaneNear * .4 }; /* (well within what a meeting needs: an orbit a hair too tilted for that and good enough for the orbit autopilot was asked for again and again, and nothing burnt) */ var o = OrbitPlan.Make(r, v, g, lead); if (o == null) continue;
             double c = o.Dv + o.Time * PerSecond; if (c >= cost) continue; if (o.Burns.Count == 0) { if (best?.Wait == null && best != null) continue; o.REnd = r; o.VEnd = v; }
             var (r1, v1) = (rt, vt); (r1, v1) = Kepler.Propagate(rt, vt, Mu, o.Time); if (Find(o.REnd, o.VEnd, r1, v1, lead + 60, cost - c) is not { } m) continue;
             best = new Way { Wait = g, Orbit = o, Meet = m }; cost = c + m.Cost;

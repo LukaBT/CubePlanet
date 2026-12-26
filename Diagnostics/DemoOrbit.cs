@@ -31,13 +31,13 @@ public static partial class DemoWorld
         var st = Ship("Station", -along, new (int, int, int, string, string)[]
         {
             (0, 0, 0, "liquid_oxygen_tank", null), (0, 1, 0, "liquid_hydrogen_tank", null), (1, 0, 0, "chest", null), (0, 2, 0, "reaction_wheel", null),
-            (0, 3, 0, "command_pod", null), (0, 4, 0, "docking_port", "up"),
+            (0, 3, 0, "command_pod", null), (0, 4, 0, "docking_hatch_1", "up"),
         }, stationFace, new V3(.5, 5, .5));
         st.Entity(1, 0, 0).Inv("slots")[0] = new ItemStack(GameAssets.ItemReg.Id("steel_ingot"), 10); st.RefreshContents();
         var sh = Ship("Shuttle", along, new (int, int, int, string, string)[]
         {
             (0, 0, 0, "vacuum_engine", "down"), (0, 1, 0, "liquid_hydrogen_tank", null), (0, 2, 0, "liquid_oxygen_tank", null), (0, 3, 0, "reaction_wheel", null),
-            (0, 4, 0, "command_pod", null), (0, 5, 0, "docking_port", "up"),
+            (0, 4, 0, "command_pod", null), (0, 5, 0, "docking_hatch_1", "up"),
             (1, 3, 0, "rcs_thruster", "east"), (-1, 3, 0, "rcs_thruster", "west"), (0, 3, 1, "rcs_thruster", "south"), (0, 3, -1, "rcs_thruster", "north"),
             (1, 2, 0, "rcs_thruster", "down"), (-1, 2, 0, "rcs_thruster", "down"), (0, 2, 1, "rcs_thruster", "up"), (0, 2, -1, "rcs_thruster", "up"),
             // fuel lines: from the hydrogen tank out and up past the lower thrusters to the upper ones (beside the reaction wheel: no fuel there)

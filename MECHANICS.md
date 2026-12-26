@@ -39,17 +39,18 @@ Written without looking at what there was, then compared.
 | Making power | sun, wind, water, burning, nuclear, from tanks | solar panels, wind turbines, liquid turbine, coal generator, gas turbine, fuel cell, RTG, small reactor, power station reactor | The gas turbine worked only on vessels: now anywhere, out of methane tanks or its liquid pipes. Coal and gas burn with an oxygen tank where there is no oxygen. |
 | Keeping and moving it | battery, cables, long lines, voltage steps | all of them | Kept. The five cables differ in how much they carry and lose. |
 | Turning things | shaft, gearbox, motor, generator | all of them | Kept. |
-| Moving liquids | one pump, a stronger one, pipes, valve | liquid pump, high-pressure pump, mechanical pump | **Merged**: a pump takes a cable or a shaft. The mechanical pump is not offered any more. |
+| Moving liquids and gases | one pipe, one pump, a stronger one, a valve | liquid, gas, steam, large and two double pipes; three pumps | **One pipe** (two tubes; it finds out by itself what it carries, `Blocks/BlockKinds.cs`). A pump takes a cable or a shaft: the mechanical pump is gone. |
+| Keeping propellant | one tank, a port for big ones | a tank each for hydrogen, oxygen, methane | **One propellant tank**, set to any of the four (argon is new). |
 | Crushing | a small and a big one | millstone, jaw crusher | The millstone takes a cable or a shaft and is called **Small Crusher**; the jaw crusher is the **Crusher**. |
 | Rolling metal | one mill | plate mill, rod mill | **Merged** into the **Rolling Mill**, with a button: plates or rods. |
 | Smelting | coal, electric, big | furnace, electric furnace, smelter, and what refines | Kept. Fires burn with oxygen out of a gas or liquid tank. |
-| Air to breathe | gas valve, heater, thermostat, radiator, hatches | all of them | Kept. |
+| Air to breathe | gas valve, heater, thermostat, radiator, hatches | all of them, and a second radiator for reactors | **One radiator** in two sizes: on a thermostat's cables it cools a room, on liquid pipes a reactor or a turbine. |
 | Taking gases apart and together | electrolyzer, air separator, compressor, liquefier, sabatier | all, three in two sizes | Kept. |
-| Docking | hatches in three sizes | those, and a docking port with no way through | The port is **not offered any more**: a hatch does the same and one can go through it. |
+| Docking | hatches in three sizes | those, and a docking port with no way through | The port is gone: a hatch does the same and one can go through it. |
 | Growing food | soil, water, light, seeds | farmland, sprinkler, grow light, crops | Crops grew on the Moon in a vacuum, and in the dark. They follow the rule now and wait, unharmed, till they have what they need. Grass and leaves don't spread without air. |
 | Finding things | a creative window that is sorted | one list of 530 | 13 groups by what things are for. A new block finds its own group (`Items/ItemGroups.cs`). |
 
-Nothing that has been replaced is taken out of old worlds: it has the tag `retired`, keeps working where it stands, and is only not offered any more.
+What is replaced is taken out: worlds made before lose those blocks (their pipes, tanks and radiators stay). A new kind of an old thing is a setting or a kind (`kind_of`), not a new item.
 
 ## 4. What was tried where
 
@@ -68,11 +69,3 @@ Nothing that has been replaced is taken out of old worlds: it has the tag `retir
 ## 5. A vessel that does not go
 
 With somebody at its controls and the throttle open, a vessel that stands still says why after two seconds: engines off, out of fuel, no oxygen for jets, batteries empty, too heavy (with both numbers), wheels broken off or not on the ground, a step in the ground before its wheels, brakes on. Its throttle stays where it was put (it fell back to nothing half a second later, by the rule that lets a vessel at rest sleep). Space starts one that has no stages. FILL TANKS AND BATTERIES is on its SHIP page. A jet out of the VESSELS page is turned the way with the most level ground, and says so when that is too little.
-
-## 6. Still two of a kind
-
-Known, and left as they are, because worlds and ready-made vessels are full of them:
-
-- **Pipes**: gas, liquid, two doubles, a large one and steam. One pipe that carries whatever is put into it would do (FLUIDS.md has the model for it).
-- **Propellant tanks**: three blocks that differ in what is in them. One tank that is set to a propellant would do; the Tank Port already works that way.
-- **Radiators**: one for rooms and one for reactors.

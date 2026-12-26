@@ -111,7 +111,7 @@ public static partial class DemoWorld
             var pairs = new[] { (1, 0), (0, 1), (1, 1), (1, -1) };
             for (int k = 0; k < n / 2; k++) { var (x, z) = pairs[k]; P(x, 7 + l, z, "aluminium_plate"); P(-x, 7 + l, -z, "aluminium_plate"); }
         }
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) P(x, 7 + layers, z, x == 0 && z == 0 ? "docking_port" : "nose_cone", x == 0 && z == 0 ? "up" : null);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) P(x, 7 + layers, z, x == 0 && z == 0 ? "docking_hatch_1" : "nose_cone", x == 0 && z == 0 ? "up" : null);
         P(0, 6, 0, "command_pod"); P(1, 6, 0, "reaction_wheel"); P(-1, 6, 0, "reaction_wheel"); P(0, 6, 1, "liquid_oxygen_tank"); P(0, 6, -1, "liquid_oxygen_tank");
         foreach (int y in new[] { 5, 7 }) { P(2, y, 0, "rcs_thruster", "east"); P(-2, y, 0, "rcs_thruster", "west"); P(0, y, 2, "rcs_thruster", "south"); P(0, y, -2, "rcs_thruster", "north"); }
         P(2, 6, 0, "rcs_thruster", "down"); P(-2, 6, 0, "rcs_thruster", "down"); P(0, 6, 2, "rcs_thruster", "up"); P(0, 6, -2, "rcs_thruster", "up");

@@ -3291,3 +3291,8 @@ Demo world **Built by Hand** (`--demobyhand`): fourteen of them on a base in the
 A vessel that comes to rest still falls asleep, but one with a pilot keeps its throttle where it was put (it went back to 0 half a second after an empty tank stopped it). Space, on one without decouplers, opens the throttle.
 The SHIP page has FILL TANKS AND BATTERIES. `Hangar`: a vessel that has to roll to take off (`Run`, the jet: 600 m) is turned the way with the most level ground of sixteen, and what is missing is said.
 Gas turbines work on the ground too and fill batteries, aboard as well. `WhyNotTest`.
+
+## 93. One pipe, one propellant tank, one hatch
+
+Fuel lines, gas lines and steam lines are one item, the Pipe, and tanks of hydrogen, oxygen, methane and argon are one, the Propellant Tank; in the world they are still blocks of their own (`liquid_pipe`, `liquid_oxygen_tank` ...), so a line of fuel beside a line of gas stays apart, and
+a stage's tanks feed what they fed. `BlockKinds`: which kind a new one is, and how it is turned. The 1 m Docking Port is gone: sections before this that name one mean the 1 x 1 Docking Hatch, which docks with the same ring and lets one through.

@@ -9,14 +9,14 @@ public static partial class DemoWorld
     // next bus. Concentrators share a water cell (kept full by a spring under it) at their backs and put their tailings into a chest on top;
     // smelters, refiners and electrolysis cells get their coal / limestone from a chest on top. A floor of coal generators under each line
     // powers it. Two rows of lines face a walkway: the ore chests are along it.
-    sealed record Group(string Block, int N, string In = null, string Out = null, (string item, int stacks)[] Top = null);
+    sealed record Group(string Block, int N, string In = null, string Out = null, (string item, int stacks)[] Top = null, bool Rods = false);
     sealed record Line(string Name, string Ore, Group[][] Stages);
     static Group[] G(params Group[] g) => g;
     static readonly (string, int)[] CoalTop = { ("coal", 26) }, CoalLime = { ("coal", 20), ("crushed_limestone", 7) }, Lime = { ("crushed_limestone", 27) };
     static readonly Line[] RowA =
     {
         new("IRON / STEEL", "iron_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 11, Out: "iron_concentrate")), G(new Group("smelter", 10, Top: CoalLime)),
-                                                 G(new Group("refiner", 6, Top: Lime)), G(new Group("plate_mill", 4), new Group("rod_mill", 1)) }),
+                                                 G(new Group("refiner", 6, Top: Lime)), G(new Group("plate_mill", 4), new Group("plate_mill", 1, Rods: true)) }),
         new("COPPER", "copper_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "copper_concentrate")), G(new Group("smelter", 1, Top: CoalTop)),
                                              G(new Group("refiner", 2)), G(new Group("smelter", 1, In: "anode_slime"), new Group("chest", 1, In: "copper_ingot")) }),
         new("GOLD", "gold_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "gold_concentrate")), G(new Group("smelter", 3)) }),
@@ -132,7 +132,7 @@ public static partial class DemoWorld
                     Put(x, 0, zM, g.Block, i % 2 == 0 ? "west" : "east");
                     Ex(x, 1, zM, "up", "tailings"); Put(x, 2, zM, "chest", "south");
                 }
-                else Put(x, 0, zM, g.Block, d < 0 ? "south" : "north");
+                else { Put(x, 0, zM, g.Block, d < 0 ? "south" : "north"); if (g.Rods) E(x, 0, zM).SetNum("rods", 1); }
                 if (g.Top != null)
                 {
                     Ex(x, 1, zM, "down"); Put(x, 2, zM, "chest", "south"); var top = E(x, 2, zM).Inv("slots"); int s = 0;

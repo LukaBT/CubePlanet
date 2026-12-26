@@ -68,8 +68,8 @@ public static partial class DemoWorld
         for (int x = lead.x; x < beltX; x++) Belt(x, southZ, "east");
         Cell(beltX, 1, zb, 0); // the belt runs through the factory's south wall (laying it cleared the bottom block)
         // ----- the hall: a row of chests flowing west from the hub (the belt's end)
-        string[] north = { "rod_mill", "copper_coil", "extractor", "smelter" }, south = { "tank_wall", "circuit_board", "ore_concentrator", "tank" };
-        var parts = new HashSet<string> { "rod_mill", "copper_coil", "circuit_board" }; // what goes back into the row for later machines; the rest stays in its own chest
+        string[] north = { "copper_rod", "copper_coil", "extractor", "smelter" }, south = { "tank_wall", "circuit_board", "ore_concentrator", "tank" };
+        var parts = new HashSet<string> { "copper_rod", "copper_coil", "circuit_board" }; // what goes back into the row for later machines; the rest stays in its own chest
         int machines = north.Length, chestsN = HallChests; // + 12 storage chests at the end (what no machine took)
         int X(int i) => HubX - 2 * i;
         for (int z = hz0 + 1; z <= hz0 + 5; z++) for (int x = X(chestsN - 1) - 1; x <= HubX + 1; x++)
@@ -82,9 +82,9 @@ public static partial class DemoWorld
             int x = X(2 * k + 1), zm = Zb + 2 * side, zx = Zb + side; string toward = side < 0 ? "north" : "south", back = side < 0 ? "south" : "north";
             feeds.Add(2 * k + 1);
             Ex(x, 0, zx, toward); // row -> machine
-            string block = what == "rod_mill" ? "rod_mill" : "assembler";
+            string block = what.EndsWith("_rod") ? "plate_mill" : "assembler";
             Put(x, 0, zm, block, back); var m = E(x, 0, zm);
-            if (block == "assembler") { int ri = asmRecipes.FindIndex(r => r.Out[0].item == It(what)); m.SetNum("recipe", ri); }
+            if (block == "assembler") { int ri = asmRecipes.FindIndex(r => r.Out[0].item == It(what)); m.SetNum("recipe", ri); } else m.SetNum("rods", 1);
             Ex(x - 1, 0, zm, "west"); Put(x - 2, 0, zm, "chest", "south"); // machine -> its chest
             if (parts.Contains(what)) Ex(x - 2, 0, zx, back); // a part: the chest is emptied into the row further on
             made.Add((what, m));

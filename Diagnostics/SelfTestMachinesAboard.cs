@@ -37,8 +37,8 @@ public static partial class SelfTest
             int Count(ItemStack[] inv, string item) => inv == null ? 0 : inv.Where(s => s != null && !s.IsEmpty && s.Item == Item(item)).Sum(s => s.Count);
 
             // ---- every kind refused before can be placed (as the player does: VesselEditing.Place), each on the floor in its own spot
-            string[] kinds = { "shaft", "gearbox", "electric_motor", "generator", "spring", "millstone", "sawmill", "mechanical_pump", "wind_turbine", "coal_generator",
-                               "furnace", "jaw_crusher", "ore_concentrator", "smelter", "refiner", "plate_mill", "rod_mill", "electrolysis_cell", "assembler",
+            string[] kinds = { "shaft", "gearbox", "electric_motor", "generator", "spring", "millstone", "sawmill", "wind_turbine", "coal_generator",
+                               "furnace", "jaw_crusher", "ore_concentrator", "smelter", "refiner", "plate_mill", "electrolysis_cell", "assembler",
                                "transformer_lv_mv", "transformer_mv_hv", "conveyor_belt", "extractor", "miner", "drain", "liquid_turbine" };
             var refused = new List<string>(); int slot = 0; // (in cells 180..355: the ring is 377 cells round)
             foreach (var kname in kinds)

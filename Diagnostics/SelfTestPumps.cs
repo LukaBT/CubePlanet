@@ -95,8 +95,8 @@ public static partial class SelfTest
             Put(9, 4, 18, "liquid_turbine", "south"); var tu = E(9, 4, 18); tu.SetNum("mode", 1); Put(10, 4, 18, "copper_cable"); Put(11, 4, 18, "battery");
             double w0 = tk.Water; Ticks(20); return (w0 - tk.Water) / 2.0;
         }
-        double qSmall = TurbineFlow("liquid_pipe"), lossSmall = E(9, 4, 18).Num("loss"), qLarge = TurbineFlow("large_liquid_pipe"), lossLarge = E(9, 4, 18).Num("loss");
-        Check(qSmall < 8 && qLarge > 14 && lossSmall > .3 && lossLarge < .15, $"pipe friction: 20 small pipes let a turbine take {qSmall:0.0} u/s (friction {lossSmall * 100:0}% of the head), 20 large pipes {qLarge:0.0} u/s ({lossLarge * 100:0}%)");
+        double qSmall = TurbineFlow("liquid_pipe"), lossSmall = E(9, 4, 18).Num("loss");
+double v20 = qSmall * WaterMachines.UnitM3 / (Math.PI * .45 * .45 / 4); Check(qSmall is > 7 and < 12 && lossSmall is > .2 and < .45, $"pipe friction: through 20 m of pipe a turbine takes {qSmall:0.0} u/s ({v20:0.0} m/s in the pipe), and friction eats {lossSmall * 100:0}% of the head");
         // ----- pipe valve: a sealed tank at 3 bar pushes water 13 blocks up a pipe into a basin, with no pump, until its pressure balances the height
         {
             var tk = PipeTank(3); SetCell(bi, f, x0 + 4, y0 + 4, z0 + 2, Id("tank_wall")); BlockStates.entities.Remove(At(4, 4, 2).Key);

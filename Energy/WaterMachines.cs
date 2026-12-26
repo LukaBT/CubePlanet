@@ -388,9 +388,11 @@ public sealed class TurbineBehavior : BlockBehavior, IEnergyMachine
 /// </summary>
 public sealed class PumpBehavior : BlockBehavior, IEnergyMachine, IKinetic, IRotationLoad
 {
+    /// <summary>The most a shaft drives it with (E/s).</summary>
+    public const double ShaftMax = 30;
     // ---- turned by a shaft on a side across its axis instead of by current (a wind pump)
     public (int x, int y, int z)[] Ports(BlockEntity e) { var (fx, fy, fz) = WaterMachines.Dir(e); var l = new List<(int, int, int)>(); foreach (var d in new[] { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) }) if (d != (fx, fy, fz) && d != (-fx, -fy, -fz)) l.Add(d); return l.ToArray(); }
-    public double Wants(BlockEntity e) => e.Num("mode") == 2 || !Job(e, .1, out _, out _, out double cost, out double units) ? 0 : Math.Min(MechanicalPumpBehavior.MaxIn, units * cost / .1);
+    public double Wants(BlockEntity e) => e.Num("mode") == 2 || !Job(e, .1, out _, out _, out double cost, out double units) ? 0 : Math.Min(ShaftMax, units * cost / .1);
     public void Work(BlockEntity e, double power, double dt)
     {
         if (e.Num("turbines") <= 0) return; int moved = 0; if (power > 0 && e.Num("mode") != 2 && Job(e, dt, out var src, out var dst, out double cost, out double max)) { double acc = e.Num("carry") + power * dt / cost; moved = WaterMachines.Move(src, dst, (int)Math.Min(acc, max + 1), WaterMachines.Dir(e)); e.SetNum("carry", Math.Clamp(acc - moved, 0, 2)); }

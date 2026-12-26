@@ -51,7 +51,7 @@ public static partial class DemoWorld
         // windows: the habitat's cupola (floor) and side windows, the lab's side windows
         for (int x = -1; x <= 1; x++) for (int z = 8; z <= 12; z++) Put(x, -3, z, "tank_window");
         foreach (int z in new[] { 4, 8, 12, 16, -16, -10, -4 }) { Put(-3, 0, z, "tank_window"); Put(3, 0, z, "tank_window"); Put(-3, 1, z, "tank_window"); Put(3, 1, z, "tank_window"); }
-        Put(0, 0, Z0 - 1, "docking_port", "north");
+        Put(0, 0, Z0 - 1, "docking_hatch_1", "north");
         // ---- the airlock on the lab's -x side: a chamber x -6..-4, y -2..0, z -14..-12 inside walls outside the hull; the openings for
         //      its hatches (y -2..-1, z -14..-13) in the hull and its outer wall and the panel's place are left for placing (BuildHatches)
         for (int x = -7; x <= -3; x++) for (int y = -3; y <= 1; y++) for (int z = -15; z <= -11; z++)
@@ -82,7 +82,7 @@ public static partial class DemoWorld
 
         // ---- air: the regulator valve in the hull at the start of the water main, a dual gas pipe outside with the bottles on it
         Put(3, -2, 26, "valve");
-        for (int z = 22; z <= 30; z++) { Put(4, -2, z, "dual_gas_pipe"); Put(5, -2, z, "high_pressure_tank"); Put(4, -1, z, "high_pressure_tank"); Put(4, -3, z, "high_pressure_tank"); }
+        for (int z = 22; z <= 30; z++) { Put(4, -2, z, "gas_pipe"); Put(5, -2, z, "high_pressure_tank"); Put(4, -1, z, "high_pressure_tank"); Put(4, -3, z, "high_pressure_tank"); }
 
         // ---- the farms: farmland x -2..1 on the floor, crops on it, sprinklers on the main (facing up), between the bulkheads
         string[] crops = { "wheat", "carrots", "potatoes", "beetroots" }; var rng = new Random(7);

@@ -51,6 +51,7 @@ public static class Hud
         if (BEH[id] != null && (BlockStates.entities.TryGetValue(tp.Key, out var be) || BlockStates.entities.TryGetValue(Electric.MainPart(tp).Key, out be))) { string s = BEH[id].Describe(be); if (s.Length > 0) more = "\n" + s; if (be.Numbers.TryGetValue("short", out double part)) more += part < .01 ? "\nNO POWER: ITS CABLE HAS NONE, OR THERE IS NO CABLE" : $"\nGETS ONLY {part * 100:0}% OF THE POWER IT WANTS: MORE BATTERIES OR GENERATORS"; }
         if (Wires.IsAnchor(tp)) more += "\n" + Wires.Describe(tp);
         else if (EnergyNet.IsCable(id)) more += "\n" + EnergyNet.DescribeCable(tp);
+        if (BlockKinds.CanTurn(id)) more += id == GameAssets.BlockReg.Id(BlockKinds.Pipe) ? "\nCARRIES WHATEVER FLOWS THROUGH IT FIRST, OR RIGHT CLICK TO CHOOSE" : "\nRIGHT CLICK: ANOTHER KIND";
         if (Multimeter.Held) more += Multimeter.Report(tp);
         more += Tools.Hud(PlayerInventory.Held);
         if (EnergyNet.WrongVoltage.TryGetValue(tp.Key, out var wv)) more += $"\nWRONG VOLTAGE ({Voltage.Name(wv)}): MACHINES RUN ON LV, PUT A TRANSFORMER BETWEEN";

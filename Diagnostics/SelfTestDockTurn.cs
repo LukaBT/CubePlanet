@@ -8,7 +8,7 @@ public static partial class SelfTest
     static void DockTurnTest()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
-        int pod = Id("command_pod"), cone = Id("nose_cone"), port = Id("docking_port"), cable = Id("copper_cable"), wall = Id("tank_wall");
+        int pod = Id("command_pod"), cone = Id("nose_cone"), port = Id("docking_hatch_1"), cable = Id("copper_cable"), wall = Id("tank_wall");
         int Facing(int id, string f) { var ff = DEFS[id].State.Find("facing"); int i = ff == null ? -1 : Array.IndexOf(ff.Values, f); return i < 0 ? 0 : (int)ff.With(0, i); }
         bool Link(Vessel v, int x, int y, int z, string dir)
         {

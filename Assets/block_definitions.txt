@@ -12131,12 +12131,12 @@
           "connect_solid": false,
           "boxes": [
             {
-              "x": 0.3125,
-              "y": 0.3125,
-              "z": 0.3125,
-              "w": 0.375,
-              "h": 0.375,
-              "d": 0.375
+              "x": 0.25,
+              "y": 0.25,
+              "z": 0.25,
+              "w": 0.5,
+              "h": 0.5,
+              "d": 0.5
             }
           ],
           "render": {
@@ -12153,12 +12153,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.3125,
-                    "y": 0.3125,
+                    "x": 0.25,
+                    "y": 0.25,
                     "z": 0,
-                    "w": 0.375,
-                    "h": 0.375,
-                    "d": 0.3125
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.25
                   }
                 ]
               },
@@ -12168,12 +12168,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.3125,
-                    "y": 0.3125,
-                    "z": 0.6875,
-                    "w": 0.375,
-                    "h": 0.375,
-                    "d": 0.3125
+                    "x": 0.25,
+                    "y": 0.25,
+                    "z": 0.75,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.25
                   }
                 ]
               },
@@ -12183,12 +12183,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.6875,
-                    "y": 0.3125,
-                    "z": 0.3125,
-                    "w": 0.3125,
-                    "h": 0.375,
-                    "d": 0.375
+                    "x": 0.75,
+                    "y": 0.25,
+                    "z": 0.25,
+                    "w": 0.25,
+                    "h": 0.5,
+                    "d": 0.5
                   }
                 ]
               },
@@ -12199,11 +12199,11 @@
                 "add_boxes": [
                   {
                     "x": 0,
-                    "y": 0.3125,
-                    "z": 0.3125,
-                    "w": 0.3125,
-                    "h": 0.375,
-                    "d": 0.375
+                    "y": 0.25,
+                    "z": 0.25,
+                    "w": 0.25,
+                    "h": 0.5,
+                    "d": 0.5
                   }
                 ]
               },
@@ -12213,12 +12213,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.3125,
-                    "y": 0.6875,
-                    "z": 0.3125,
-                    "w": 0.375,
-                    "h": 0.3125,
-                    "d": 0.375
+                    "x": 0.25,
+                    "y": 0.75,
+                    "z": 0.25,
+                    "w": 0.5,
+                    "h": 0.25,
+                    "d": 0.5
                   }
                 ]
               },
@@ -12228,12 +12228,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.3125,
+                    "x": 0.25,
                     "y": 0,
-                    "z": 0.3125,
-                    "w": 0.375,
-                    "h": 0.3125,
-                    "d": 0.375
+                    "z": 0.25,
+                    "w": 0.5,
+                    "h": 0.25,
+                    "d": 0.5
                   }
                 ]
               }
@@ -12252,17 +12252,18 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "liquid_pipe",
+              "id_name": "pipe",
               "count": 1
             }
           ],
           "pipe": {
-            "diameter": 0.35
+            "diameter": 0.45
           },
           "mass": 37,
           "airtight": false,
           "drag_cd": 0.15,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "kind_of": "pipe"
         },
         "instance_state": {
           "north": {
@@ -12315,12 +12316,12 @@
           "connect_solid": false,
           "boxes": [
             {
-              "x": 0.3125,
-              "y": 0.3125,
-              "z": 0.3125,
-              "w": 0.375,
-              "h": 0.375,
-              "d": 0.375
+              "x": 0.25,
+              "y": 0.25,
+              "z": 0.25,
+              "w": 0.5,
+              "h": 0.5,
+              "d": 0.5
             }
           ],
           "render": {
@@ -12337,12 +12338,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.3125,
-                    "y": 0.3125,
+                    "x": 0.25,
+                    "y": 0.25,
                     "z": 0,
-                    "w": 0.375,
-                    "h": 0.375,
-                    "d": 0.3125
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.25
                   }
                 ]
               },
@@ -12352,12 +12353,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.3125,
-                    "y": 0.3125,
-                    "z": 0.6875,
-                    "w": 0.375,
-                    "h": 0.375,
-                    "d": 0.3125
+                    "x": 0.25,
+                    "y": 0.25,
+                    "z": 0.75,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.25
                   }
                 ]
               },
@@ -12367,12 +12368,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.6875,
-                    "y": 0.3125,
-                    "z": 0.3125,
-                    "w": 0.3125,
-                    "h": 0.375,
-                    "d": 0.375
+                    "x": 0.75,
+                    "y": 0.25,
+                    "z": 0.25,
+                    "w": 0.25,
+                    "h": 0.5,
+                    "d": 0.5
                   }
                 ]
               },
@@ -12383,11 +12384,11 @@
                 "add_boxes": [
                   {
                     "x": 0,
-                    "y": 0.3125,
-                    "z": 0.3125,
-                    "w": 0.3125,
-                    "h": 0.375,
-                    "d": 0.375
+                    "y": 0.25,
+                    "z": 0.25,
+                    "w": 0.25,
+                    "h": 0.5,
+                    "d": 0.5
                   }
                 ]
               },
@@ -12397,12 +12398,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.3125,
-                    "y": 0.6875,
-                    "z": 0.3125,
-                    "w": 0.375,
-                    "h": 0.3125,
-                    "d": 0.375
+                    "x": 0.25,
+                    "y": 0.75,
+                    "z": 0.25,
+                    "w": 0.5,
+                    "h": 0.25,
+                    "d": 0.5
                   }
                 ]
               },
@@ -12412,12 +12413,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.3125,
+                    "x": 0.25,
                     "y": 0,
-                    "z": 0.3125,
-                    "w": 0.375,
-                    "h": 0.3125,
-                    "d": 0.375
+                    "z": 0.25,
+                    "w": 0.5,
+                    "h": 0.25,
+                    "d": 0.5
                   }
                 ]
               }
@@ -12436,487 +12437,18 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "gas_pipe",
+              "id_name": "pipe",
               "count": 1
             }
           ],
-          "mass": 20,
+          "mass": 37,
           "airtight": false,
-          "drag_cd": 1.05,
-          "crash_speed": 20
-        },
-        "instance_state": {
-          "north": {
-            "type": "boolean",
-            "default": false
-          },
-          "east": {
-            "type": "boolean",
-            "default": false
-          },
-          "south": {
-            "type": "boolean",
-            "default": false
-          },
-          "west": {
-            "type": "boolean",
-            "default": false
-          },
-          "up": {
-            "type": "boolean",
-            "default": false
-          },
-          "down": {
-            "type": "boolean",
-            "default": false
-          }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
-      "id_name": "dual_gas_pipe",
-      "id": 195,
-      "name": "Dual Gas Pipe",
-      "stateless": false,
-      "group_tags": [
-        "gas_pipe",
-        "dual_pipe"
-      ],
-      "textures": {
-        "all": "dual_gas_pipe"
-      },
-      "properties": {
-        "definition": {
-          "model": "boxes",
-          "behavior": "connecting",
-          "connects_to": [
-            "gas_pipe"
-          ],
-          "connect_solid": false,
-          "boxes": [
-            {
-              "x": 0.1,
-              "y": 0.3125,
-              "z": 0.1,
-              "w": 0.8,
-              "h": 0.375,
-              "d": 0.8,
-              "textures": {
-                "all": "steel_dark"
-              }
-            }
-          ],
-          "render": {
-            "layer": "cutout"
-          },
-          "random_offset": false,
-          "geometry": {
-            "collision": "boxes",
-            "selection": "boxes",
-            "state_overrides": [
-              {
-                "when": {
-                  "north": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.15,
-                    "y": 0.375,
-                    "z": 0,
-                    "w": 0.25,
-                    "h": 0.25,
-                    "d": 0.1
-                  },
-                  {
-                    "x": 0.6,
-                    "y": 0.375,
-                    "z": 0,
-                    "w": 0.25,
-                    "h": 0.25,
-                    "d": 0.1
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "south": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.15,
-                    "y": 0.375,
-                    "z": 0.9,
-                    "w": 0.25,
-                    "h": 0.25,
-                    "d": 0.1
-                  },
-                  {
-                    "x": 0.6,
-                    "y": 0.375,
-                    "z": 0.9,
-                    "w": 0.25,
-                    "h": 0.25,
-                    "d": 0.1
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "west": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0,
-                    "y": 0.375,
-                    "z": 0.15,
-                    "w": 0.1,
-                    "h": 0.25,
-                    "d": 0.25
-                  },
-                  {
-                    "x": 0,
-                    "y": 0.375,
-                    "z": 0.6,
-                    "w": 0.1,
-                    "h": 0.25,
-                    "d": 0.25
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "east": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.9,
-                    "y": 0.375,
-                    "z": 0.15,
-                    "w": 0.1,
-                    "h": 0.25,
-                    "d": 0.25
-                  },
-                  {
-                    "x": 0.9,
-                    "y": 0.375,
-                    "z": 0.6,
-                    "w": 0.1,
-                    "h": 0.25,
-                    "d": 0.25
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "up": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.15,
-                    "y": 0.6875,
-                    "z": 0.375,
-                    "w": 0.25,
-                    "h": 0.3125,
-                    "d": 0.25
-                  },
-                  {
-                    "x": 0.6,
-                    "y": 0.6875,
-                    "z": 0.375,
-                    "w": 0.25,
-                    "h": 0.3125,
-                    "d": 0.25
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "down": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.15,
-                    "y": 0,
-                    "z": 0.375,
-                    "w": 0.25,
-                    "h": 0.3125,
-                    "d": 0.25
-                  },
-                  {
-                    "x": 0.6,
-                    "y": 0,
-                    "z": 0.375,
-                    "w": 0.25,
-                    "h": 0.3125,
-                    "d": 0.25
-                  }
-                ]
-              }
-            ]
-          },
-          "lod_color": [
-            200,
-            200,
-            140
-          ],
-          "default_state": "normal",
-          "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "dual_gas_pipe",
-              "count": 1
-            }
-          ],
+          "drag_cd": 0.15,
+          "crash_speed": 20,
+          "kind_of": "pipe",
           "pipe": {
-            "diameter": 0.35
-          },
-          "mass": 40,
-          "airtight": false,
-          "drag_cd": 1.05,
-          "crash_speed": 20
-        },
-        "instance_state": {
-          "north": {
-            "type": "boolean",
-            "default": false
-          },
-          "east": {
-            "type": "boolean",
-            "default": false
-          },
-          "south": {
-            "type": "boolean",
-            "default": false
-          },
-          "west": {
-            "type": "boolean",
-            "default": false
-          },
-          "up": {
-            "type": "boolean",
-            "default": false
-          },
-          "down": {
-            "type": "boolean",
-            "default": false
+            "diameter": 0.45
           }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
-      "id_name": "dual_liquid_pipe",
-      "id": 196,
-      "name": "Dual Liquid Pipe",
-      "stateless": false,
-      "group_tags": [
-        "liquid_pipe",
-        "dual_pipe"
-      ],
-      "textures": {
-        "all": "dual_liquid_pipe"
-      },
-      "properties": {
-        "definition": {
-          "model": "boxes",
-          "behavior": "connecting",
-          "connects_to": [
-            "liquid_pipe",
-            "fuel"
-          ],
-          "connect_solid": false,
-          "boxes": [
-            {
-              "x": 0.1,
-              "y": 0.3125,
-              "z": 0.1,
-              "w": 0.8,
-              "h": 0.375,
-              "d": 0.8,
-              "textures": {
-                "all": "steel_dark"
-              }
-            }
-          ],
-          "render": {
-            "layer": "cutout"
-          },
-          "random_offset": false,
-          "geometry": {
-            "collision": "boxes",
-            "selection": "boxes",
-            "state_overrides": [
-              {
-                "when": {
-                  "north": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.15,
-                    "y": 0.375,
-                    "z": 0,
-                    "w": 0.25,
-                    "h": 0.25,
-                    "d": 0.1
-                  },
-                  {
-                    "x": 0.6,
-                    "y": 0.375,
-                    "z": 0,
-                    "w": 0.25,
-                    "h": 0.25,
-                    "d": 0.1
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "south": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.15,
-                    "y": 0.375,
-                    "z": 0.9,
-                    "w": 0.25,
-                    "h": 0.25,
-                    "d": 0.1
-                  },
-                  {
-                    "x": 0.6,
-                    "y": 0.375,
-                    "z": 0.9,
-                    "w": 0.25,
-                    "h": 0.25,
-                    "d": 0.1
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "west": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0,
-                    "y": 0.375,
-                    "z": 0.15,
-                    "w": 0.1,
-                    "h": 0.25,
-                    "d": 0.25
-                  },
-                  {
-                    "x": 0,
-                    "y": 0.375,
-                    "z": 0.6,
-                    "w": 0.1,
-                    "h": 0.25,
-                    "d": 0.25
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "east": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.9,
-                    "y": 0.375,
-                    "z": 0.15,
-                    "w": 0.1,
-                    "h": 0.25,
-                    "d": 0.25
-                  },
-                  {
-                    "x": 0.9,
-                    "y": 0.375,
-                    "z": 0.6,
-                    "w": 0.1,
-                    "h": 0.25,
-                    "d": 0.25
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "up": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.15,
-                    "y": 0.6875,
-                    "z": 0.375,
-                    "w": 0.25,
-                    "h": 0.3125,
-                    "d": 0.25
-                  },
-                  {
-                    "x": 0.6,
-                    "y": 0.6875,
-                    "z": 0.375,
-                    "w": 0.25,
-                    "h": 0.3125,
-                    "d": 0.25
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "down": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.15,
-                    "y": 0,
-                    "z": 0.375,
-                    "w": 0.25,
-                    "h": 0.3125,
-                    "d": 0.25
-                  },
-                  {
-                    "x": 0.6,
-                    "y": 0,
-                    "z": 0.375,
-                    "w": 0.25,
-                    "h": 0.3125,
-                    "d": 0.25
-                  }
-                ]
-              }
-            ]
-          },
-          "lod_color": [
-            90,
-            110,
-            160
-          ],
-          "default_state": "normal",
-          "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "dual_liquid_pipe",
-              "count": 1
-            }
-          ],
-          "pipe": {
-            "diameter": 0.35
-          },
-          "mass": 74,
-          "airtight": false,
-          "drag_cd": 0.2,
-          "crash_speed": 20
         },
         "instance_state": {
           "north": {
@@ -18475,91 +18007,6 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "mechanical_pump",
-      "id": 166,
-      "name": "Mechanical Pump (old)",
-      "stateless": false,
-      "group_tags": [
-        "liquid_pipe"
-      ],
-      "textures": {
-        "north": "mpump_front",
-        "south": "mpump_back",
-        "side": "mpump_side",
-        "top": "mpump_side",
-        "bottom": "mpump_side"
-      },
-      "properties": {
-        "definition": {
-          "model": "cube",
-          "rotation": "all",
-          "behavior": "mechanical_pump",
-          "lod_color": [
-            60,
-            90,
-            140
-          ],
-          "render": {
-            "layer": "opaque"
-          },
-          "default_state": "normal",
-          "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "mechanical_pump",
-              "count": 1
-            }
-          ],
-          "pump": {
-            "type": "centrifugal",
-            "max_head": 60,
-            "flow": 16,
-            "efficiency": 0.75
-          },
-          "mass": 500,
-          "airtight": false,
-          "drag_cd": 1.05,
-          "crash_speed": 20
-        },
-        "instance_state": {
-          "angle": {
-            "type": "number",
-            "default": 0
-          },
-          "speed": {
-            "type": "number",
-            "default": 0
-          },
-          "carry": {
-            "type": "number",
-            "default": 0
-          },
-          "lift": {
-            "type": "number",
-            "default": 0
-          },
-          "flow": {
-            "type": "number",
-            "default": 0
-          },
-          "power": {
-            "type": "number",
-            "default": 0
-          },
-          "off": {
-            "type": "number",
-            "default": 0
-          }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
       "id_name": "tank_wall",
       "id": 167,
       "name": "Tank Wall",
@@ -18782,191 +18229,6 @@
           "carry": {
             "type": "number",
             "default": 0
-          }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
-      "id_name": "large_liquid_pipe",
-      "id": 172,
-      "name": "Large Liquid Pipe",
-      "stateless": false,
-      "group_tags": [
-        "liquid_pipe"
-      ],
-      "textures": {
-        "all": "water_pipe"
-      },
-      "properties": {
-        "definition": {
-          "model": "boxes",
-          "behavior": "connecting",
-          "connects_to": [
-            "liquid_pipe",
-            "fuel"
-          ],
-          "connect_solid": false,
-          "boxes": [
-            {
-              "x": 0.0625,
-              "w": 0.875,
-              "y": 0.0625,
-              "h": 0.875,
-              "z": 0.0625,
-              "d": 0.875
-            }
-          ],
-          "render": {
-            "layer": "cutout"
-          },
-          "random_offset": false,
-          "geometry": {
-            "collision": "boxes",
-            "selection": "boxes",
-            "state_overrides": [
-              {
-                "when": {
-                  "north": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.0625,
-                    "w": 0.875,
-                    "y": 0.0625,
-                    "h": 0.875,
-                    "z": 0,
-                    "d": 0.0625
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "south": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.0625,
-                    "w": 0.875,
-                    "y": 0.0625,
-                    "h": 0.875,
-                    "z": 0.9375,
-                    "d": 0.0625
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "east": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.9375,
-                    "w": 0.0625,
-                    "y": 0.0625,
-                    "h": 0.875,
-                    "z": 0.0625,
-                    "d": 0.875
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "west": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0,
-                    "w": 0.0625,
-                    "y": 0.0625,
-                    "h": 0.875,
-                    "z": 0.0625,
-                    "d": 0.875
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "up": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.0625,
-                    "w": 0.875,
-                    "y": 0.9375,
-                    "h": 0.0625,
-                    "z": 0.0625,
-                    "d": 0.875
-                  }
-                ]
-              },
-              {
-                "when": {
-                  "down": true
-                },
-                "add_boxes": [
-                  {
-                    "x": 0.0625,
-                    "w": 0.875,
-                    "y": 0,
-                    "h": 0.0625,
-                    "z": 0.0625,
-                    "d": 0.875
-                  }
-                ]
-              }
-            ]
-          },
-          "lod_color": [
-            110,
-            116,
-            122
-          ],
-          "default_state": "normal",
-          "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "large_liquid_pipe",
-              "count": 1
-            }
-          ],
-          "pipe": {
-            "diameter": 0.8
-          },
-          "mass": 150,
-          "airtight": false,
-          "drag_cd": 0.4,
-          "crash_speed": 20
-        },
-        "instance_state": {
-          "north": {
-            "type": "boolean",
-            "default": false
-          },
-          "east": {
-            "type": "boolean",
-            "default": false
-          },
-          "south": {
-            "type": "boolean",
-            "default": false
-          },
-          "west": {
-            "type": "boolean",
-            "default": false
-          },
-          "up": {
-            "type": "boolean",
-            "default": false
-          },
-          "down": {
-            "type": "boolean",
-            "default": false
           }
         }
       }
@@ -23178,196 +22440,6 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "rod_mill",
-      "id": 209,
-      "name": "Rod Mill (old)",
-      "stateless": false,
-      "group_tags": [
-        "energy"
-      ],
-      "textures": {
-        "north": "rod_mill_front",
-        "side": "steel_dark",
-        "top": "steel",
-        "bottom": "steel"
-      },
-      "ui_id": {
-        "namespace": "base",
-        "id_name": "rod_mill"
-      },
-      "properties": {
-        "definition": {
-          "model": "cube",
-          "rotation": "horizontal",
-          "behavior": "industry",
-          "render": {
-            "layer": "opaque"
-          },
-          "lod_color": [
-            100,
-            104,
-            110
-          ],
-          "default_state": "normal",
-          "hardness": 1.0,
-          "mass": 4000,
-          "airtight": false,
-          "drag_cd": 1.05,
-          "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "rod_mill",
-              "count": 1
-            }
-          ],
-          "industry": {
-            "power": 60,
-            "kw": 1500,
-            "recipes": [
-              {
-                "name": "ROLLING STEEL RODS",
-                "in": [
-                  [
-                    "steel_ingot",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "steel_rod",
-                    4
-                  ]
-                ],
-                "kwh": 24.531,
-                "time": 6
-              },
-              {
-                "name": "ROLLING COPPER RODS",
-                "in": [
-                  [
-                    "copper_ingot",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "copper_rod",
-                    4
-                  ]
-                ],
-                "kwh": 28,
-                "time": 6
-              },
-              {
-                "name": "ROLLING ALUMINIUM RODS",
-                "in": [
-                  [
-                    "aluminium_ingot",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "aluminium_rod",
-                    4
-                  ]
-                ],
-                "kwh": 8.438,
-                "time": 6
-              },
-              {
-                "name": "ROLLING TITANIUM RODS",
-                "in": [
-                  [
-                    "titanium_ingot",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "titanium_rod",
-                    4
-                  ]
-                ],
-                "kwh": 14.081,
-                "time": 6
-              },
-              {
-                "name": "ROLLING BRONZE RODS",
-                "in": [
-                  [
-                    "bronze_ingot",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "bronze_rod",
-                    4
-                  ]
-                ],
-                "kwh": 27.5,
-                "time": 6
-              },
-              {
-                "name": "ROLLING BRASS RODS",
-                "in": [
-                  [
-                    "brass_ingot",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "brass_rod",
-                    4
-                  ]
-                ],
-                "kwh": 26.562,
-                "time": 6
-              }
-            ]
-          }
-        },
-        "instance_state": {
-          "input": {
-            "type": "inventory",
-            "slots": 3
-          },
-          "output": {
-            "type": "inventory",
-            "slots": 3
-          },
-          "progress": {
-            "type": "number",
-            "default": 0
-          },
-          "cook_time": {
-            "type": "number",
-            "default": 10
-          },
-          "power": {
-            "type": "number",
-            "default": 0
-          },
-          "status": {
-            "type": "number",
-            "default": 1
-          },
-          "job": {
-            "type": "number",
-            "default": -1
-          }
-        }
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
       "id_name": "air_separator",
       "id": 210,
       "name": "Air Separation Unit",
@@ -25318,26 +24390,6 @@
                 "time": 0
               },
               {
-                "name": "MECHANICAL PUMP",
-                "in": [
-                  [
-                    "bearing",
-                    1
-                  ],
-                  [
-                    "steel_plate",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "mechanical_pump",
-                    1
-                  ]
-                ],
-                "time": 0
-              },
-              {
                 "name": "BATTERY",
                 "in": [
                   [
@@ -26258,22 +25310,6 @@
                 "time": 0
               },
               {
-                "name": "LIQUID METHANE TANK",
-                "in": [
-                  [
-                    "aluminium_rod",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "liquid_methane_tank",
-                    1
-                  ]
-                ],
-                "time": 0
-              },
-              {
                 "name": "TANK PORT",
                 "in": [
                   [
@@ -26906,38 +25942,6 @@
                 "time": 0
               },
               {
-                "name": "ROD ROLLING MILL",
-                "in": [
-                  [
-                    "copper_coil",
-                    1
-                  ],
-                  [
-                    "bearing",
-                    2
-                  ],
-                  [
-                    "circuit_board",
-                    1
-                  ],
-                  [
-                    "steel_plate",
-                    7
-                  ],
-                  [
-                    "steel_rod",
-                    6
-                  ]
-                ],
-                "out": [
-                  [
-                    "rod_mill",
-                    1
-                  ]
-                ],
-                "time": 0
-              },
-              {
                 "name": "ELECTROLYSIS CELL",
                 "in": [
                   [
@@ -27070,7 +26074,7 @@
                 "time": 0
               },
               {
-                "name": "LIQUID PIPE",
+                "name": "PIPE",
                 "in": [
                   [
                     "steel_plate",
@@ -27079,72 +26083,8 @@
                 ],
                 "out": [
                   [
-                    "liquid_pipe",
+                    "pipe",
                     12
-                  ]
-                ],
-                "time": 0
-              },
-              {
-                "name": "GAS PIPE",
-                "in": [
-                  [
-                    "steel_plate",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "gas_pipe",
-                    24
-                  ]
-                ],
-                "time": 0
-              },
-              {
-                "name": "LARGE LIQUID PIPE",
-                "in": [
-                  [
-                    "steel_plate",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "large_liquid_pipe",
-                    3
-                  ]
-                ],
-                "time": 0
-              },
-              {
-                "name": "DUAL GAS PIPE",
-                "in": [
-                  [
-                    "steel_plate",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "dual_gas_pipe",
-                    12
-                  ]
-                ],
-                "time": 0
-              },
-              {
-                "name": "DUAL LIQUID PIPE",
-                "in": [
-                  [
-                    "steel_plate",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "dual_liquid_pipe",
-                    6
                   ]
                 ],
                 "time": 0
@@ -27450,23 +26390,7 @@
                 "time": 0
               },
               {
-                "name": "LIQUID HYDROGEN TANK",
-                "in": [
-                  [
-                    "aluminium_rod",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "liquid_hydrogen_tank",
-                    1
-                  ]
-                ],
-                "time": 0
-              },
-              {
-                "name": "LIQUID OXYGEN TANK",
+                "name": "PROPELLANT TANK",
                 "in": [
                   [
                     "aluminium_rod",
@@ -27475,7 +26399,7 @@
                 ],
                 "out": [
                   [
-                    "liquid_oxygen_tank",
+                    "propellant_tank",
                     1
                   ]
                 ],
@@ -27612,26 +26536,6 @@
                 "out": [
                   [
                     "launch_clamp",
-                    1
-                  ]
-                ],
-                "time": 0
-              },
-              {
-                "name": "DOCKING PORT",
-                "in": [
-                  [
-                    "aluminium_plate",
-                    1
-                  ],
-                  [
-                    "titanium_rod",
-                    5
-                  ]
-                ],
-                "out": [
-                  [
-                    "docking_port",
                     1
                   ]
                 ],
@@ -28030,22 +26934,6 @@
                 "time": 0
               },
               {
-                "name": "STEAM PIPES",
-                "in": [
-                  [
-                    "steel_plate",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "steam_pipe",
-                    8
-                  ]
-                ],
-                "time": 0
-              },
-              {
                 "name": "STEAM TURBINE",
                 "in": [
                   [
@@ -28138,7 +27026,7 @@
                 "time": 0
               },
               {
-                "name": "RADIATOR PANEL",
+                "name": "LARGE RADIATOR",
                 "in": [
                   [
                     "aluminium_plate",
@@ -28422,19 +27310,22 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "liquid_hydrogen_tank",
+              "id_name": "propellant_tank",
               "count": 1
             }
           ],
           "mass": 35,
-          "heat": {"limit": 750},
+          "heat": {
+            "limit": 750
+          },
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
           "fuel_tank": {
             "propellant": "liquid_hydrogen",
             "volume": 0.95
-          }
+          },
+          "kind_of": "propellant_tank"
         },
         "instance_state": {
           "fill": {
@@ -28478,19 +27369,22 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "liquid_oxygen_tank",
+              "id_name": "propellant_tank",
               "count": 1
             }
           ],
           "mass": 60,
-          "heat": {"limit": 750},
+          "heat": {
+            "limit": 750
+          },
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
           "fuel_tank": {
             "propellant": "liquid_oxygen",
             "volume": 0.95
-          }
+          },
+          "kind_of": "propellant_tank"
         },
         "instance_state": {
           "fill": {
@@ -29146,187 +28040,6 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
-        },
-        "instance_state": {}
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
-      "id_name": "docking_port",
-      "id": 243,
-      "name": "Docking Port (old)",
-      "stateless": false,
-      "group_tags": [
-        "fuel",
-        "gas_pipe"
-      ],
-      "textures": {
-        "all": "docking_port"
-      },
-      "properties": {
-        "definition": {
-          "model": "boxes",
-          "boxes": [
-            {
-              "x": 0,
-              "y": 0,
-              "z": 0.75,
-              "w": 1,
-              "h": 1,
-              "d": 0.25
-            },
-            {
-              "x": 0.125,
-              "y": 0.125,
-              "z": 0,
-              "w": 0.75,
-              "h": 0.1875,
-              "d": 0.75
-            },
-            {
-              "x": 0.125,
-              "y": 0.6875,
-              "z": 0,
-              "w": 0.75,
-              "h": 0.1875,
-              "d": 0.75
-            },
-            {
-              "x": 0.125,
-              "y": 0.3125,
-              "z": 0,
-              "w": 0.1875,
-              "h": 0.375,
-              "d": 0.75
-            },
-            {
-              "x": 0.6875,
-              "y": 0.3125,
-              "z": 0,
-              "w": 0.1875,
-              "h": 0.375,
-              "d": 0.75
-            }
-          ],
-          "rotation": "all",
-          "mount": "out",
-          "placement_facing": "away",
-          "render": {
-            "layer": "cutout"
-          },
-          "random_offset": false,
-          "lod_color": [
-            180,
-            180,
-            186
-          ],
-          "default_state": "normal",
-          "hardness": 1.0,
-          "geometry": {
-            "collision": [
-              {
-                "x": 0,
-                "y": 0,
-                "z": 0.75,
-                "w": 1,
-                "h": 1,
-                "d": 0.25
-              },
-              {
-                "x": 0.125,
-                "y": 0.125,
-                "z": 0,
-                "w": 0.75,
-                "h": 0.1875,
-                "d": 0.75
-              },
-              {
-                "x": 0.125,
-                "y": 0.6875,
-                "z": 0,
-                "w": 0.75,
-                "h": 0.1875,
-                "d": 0.75
-              },
-              {
-                "x": 0.125,
-                "y": 0.3125,
-                "z": 0,
-                "w": 0.1875,
-                "h": 0.375,
-                "d": 0.75
-              },
-              {
-                "x": 0.6875,
-                "y": 0.3125,
-                "z": 0,
-                "w": 0.1875,
-                "h": 0.375,
-                "d": 0.75
-              }
-            ],
-            "selection": [
-              {
-                "x": 0,
-                "y": 0,
-                "z": 0.75,
-                "w": 1,
-                "h": 1,
-                "d": 0.25
-              },
-              {
-                "x": 0.125,
-                "y": 0.125,
-                "z": 0,
-                "w": 0.75,
-                "h": 0.1875,
-                "d": 0.75
-              },
-              {
-                "x": 0.125,
-                "y": 0.6875,
-                "z": 0,
-                "w": 0.75,
-                "h": 0.1875,
-                "d": 0.75
-              },
-              {
-                "x": 0.125,
-                "y": 0.3125,
-                "z": 0,
-                "w": 0.1875,
-                "h": 0.375,
-                "d": 0.75
-              },
-              {
-                "x": 0.6875,
-                "y": 0.3125,
-                "z": 0,
-                "w": 0.1875,
-                "h": 0.375,
-                "d": 0.75
-              }
-            ]
-          },
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "docking_port",
-              "count": 1
-            }
-          ],
-          "mass": 250,
-          "heat": {"limit": 1250},
-          "airtight": true,
-          "drag_cd": 1.05,
-          "crash_speed": 12,
-          "docking_port": {
-            "size": 1
-          }
         },
         "instance_state": {}
       }
@@ -33780,19 +32493,22 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "liquid_methane_tank",
+              "id_name": "propellant_tank",
               "count": 1
             }
           ],
           "mass": 35,
-          "heat": {"limit": 750},
+          "heat": {
+            "limit": 750
+          },
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
           "fuel_tank": {
             "propellant": "liquid_methane",
             "volume": 0.95
-          }
+          },
+          "kind_of": "propellant_tank"
         },
         "instance_state": {
           "fill": {
@@ -42165,7 +40881,8 @@
       "name": "Radiator",
       "stateless": false,
       "group_tags": [
-        "energy"
+        "energy",
+        "liquid_pipe"
       ],
       "textures": {
         "all": "radiator"
@@ -42201,7 +40918,8 @@
           "radiator": {
             "emissivity": 0.9,
             "loop_drop": 5,
-            "pump": 0.005
+            "pump": 0.005,
+            "area": 0
           }
         },
         "instance_state": {
@@ -49136,12 +47854,12 @@
           "connect_solid": false,
           "boxes": [
             {
-              "x": 0.1875,
-              "y": 0.1875,
-              "z": 0.1875,
-              "w": 0.625,
-              "h": 0.625,
-              "d": 0.625
+              "x": 0.25,
+              "y": 0.25,
+              "z": 0.25,
+              "w": 0.5,
+              "h": 0.5,
+              "d": 0.5
             }
           ],
           "render": {
@@ -49158,12 +47876,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.1875,
-                    "y": 0.1875,
+                    "x": 0.25,
+                    "y": 0.25,
                     "z": 0,
-                    "w": 0.625,
-                    "h": 0.625,
-                    "d": 0.1875
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.25
                   }
                 ]
               },
@@ -49173,12 +47891,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.1875,
-                    "y": 0.1875,
-                    "z": 0.8125,
-                    "w": 0.625,
-                    "h": 0.625,
-                    "d": 0.1875
+                    "x": 0.25,
+                    "y": 0.25,
+                    "z": 0.75,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.25
                   }
                 ]
               },
@@ -49188,12 +47906,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.8125,
-                    "y": 0.1875,
-                    "z": 0.1875,
-                    "w": 0.1875,
-                    "h": 0.625,
-                    "d": 0.625
+                    "x": 0.75,
+                    "y": 0.25,
+                    "z": 0.25,
+                    "w": 0.25,
+                    "h": 0.5,
+                    "d": 0.5
                   }
                 ]
               },
@@ -49204,11 +47922,11 @@
                 "add_boxes": [
                   {
                     "x": 0,
-                    "y": 0.1875,
-                    "z": 0.1875,
-                    "w": 0.1875,
-                    "h": 0.625,
-                    "d": 0.625
+                    "y": 0.25,
+                    "z": 0.25,
+                    "w": 0.25,
+                    "h": 0.5,
+                    "d": 0.5
                   }
                 ]
               },
@@ -49218,12 +47936,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.1875,
-                    "y": 0.8125,
-                    "z": 0.1875,
-                    "w": 0.625,
-                    "h": 0.1875,
-                    "d": 0.625
+                    "x": 0.25,
+                    "y": 0.75,
+                    "z": 0.25,
+                    "w": 0.5,
+                    "h": 0.25,
+                    "d": 0.5
                   }
                 ]
               },
@@ -49233,12 +47951,12 @@
                 },
                 "add_boxes": [
                   {
-                    "x": 0.1875,
+                    "x": 0.25,
                     "y": 0,
-                    "z": 0.1875,
-                    "w": 0.625,
-                    "h": 0.1875,
-                    "d": 0.625
+                    "z": 0.25,
+                    "w": 0.5,
+                    "h": 0.25,
+                    "d": 0.5
                   }
                 ]
               }
@@ -49257,14 +47975,18 @@
           "drops": [
             {
               "namespace": "base",
-              "id_name": "steam_pipe",
+              "id_name": "pipe",
               "count": 1
             }
           ],
-          "mass": 60,
+          "mass": 37,
           "airtight": false,
           "drag_cd": 0.15,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "kind_of": "pipe",
+          "pipe": {
+            "diameter": 0.45
+          }
         },
         "instance_state": {
           "north": {
@@ -49529,9 +48251,11 @@
       "namespace": "base",
       "id_name": "radiator_panel",
       "id": 501,
-      "name": "Radiator Panel",
+      "name": "Large Radiator",
       "stateless": false,
       "group_tags": [
+        "energy",
+        "energy_cable",
         "liquid_pipe"
       ],
       "textures": {
@@ -49540,7 +48264,7 @@
       "properties": {
         "definition": {
           "model": "boxes",
-          "behavior": "radiator_panel",
+          "behavior": "radiator",
           "render": {
             "layer": "cutout"
           },
@@ -49689,10 +48413,18 @@
             }
           ],
           "mass": 890,
-          "heat": {"limit": 750},
+          "heat": {
+            "limit": 750
+          },
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "radiator": {
+            "emissivity": 0.9,
+            "loop_drop": 5,
+            "pump": 0.09,
+            "area": 18
+          }
         },
         "instance_state": {
           "look": {
@@ -51037,7 +49769,9 @@
             }
           ],
           "mass": 260,
-          "heat": {"limit": 1250},
+          "heat": {
+            "limit": 1250
+          },
           "airtight": true,
           "pressure_rating": 100,
           "drag_cd": 1.05,
@@ -52982,6 +51716,256 @@
           "displaces": 0.05
         },
         "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "pipe",
+      "id": 536,
+      "name": "Pipe",
+      "stateless": false,
+      "group_tags": [
+        "liquid_pipe",
+        "gas_pipe",
+        "steam_pipe",
+        "fuel"
+      ],
+      "textures": {
+        "all": "water_pipe"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "behavior": "connecting",
+          "connects_to": [
+            "liquid_pipe",
+            "gas_pipe",
+            "steam_pipe",
+            "fuel"
+          ],
+          "connect_solid": false,
+          "boxes": [
+            {
+              "x": 0.25,
+              "y": 0.25,
+              "z": 0.25,
+              "w": 0.5,
+              "h": 0.5,
+              "d": 0.5
+            }
+          ],
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "geometry": {
+            "collision": "boxes",
+            "selection": "boxes",
+            "state_overrides": [
+              {
+                "when": {
+                  "north": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.25,
+                    "y": 0.25,
+                    "z": 0,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.25
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "south": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.25,
+                    "y": 0.25,
+                    "z": 0.75,
+                    "w": 0.5,
+                    "h": 0.5,
+                    "d": 0.25
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "east": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.75,
+                    "y": 0.25,
+                    "z": 0.25,
+                    "w": 0.25,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "west": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0,
+                    "y": 0.25,
+                    "z": 0.25,
+                    "w": 0.25,
+                    "h": 0.5,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "up": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.25,
+                    "y": 0.75,
+                    "z": 0.25,
+                    "w": 0.5,
+                    "h": 0.25,
+                    "d": 0.5
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "down": true
+                },
+                "add_boxes": [
+                  {
+                    "x": 0.25,
+                    "y": 0,
+                    "z": 0.25,
+                    "w": 0.5,
+                    "h": 0.25,
+                    "d": 0.5
+                  }
+                ]
+              }
+            ]
+          },
+          "lod_color": [
+            110,
+            116,
+            122
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "pipe",
+              "count": 1
+            }
+          ],
+          "pipe": {
+            "diameter": 0.45
+          },
+          "mass": 37,
+          "airtight": false,
+          "drag_cd": 0.15,
+          "crash_speed": 20,
+          "kind_of": "pipe"
+        },
+        "instance_state": {
+          "north": {
+            "type": "boolean",
+            "default": false
+          },
+          "east": {
+            "type": "boolean",
+            "default": false
+          },
+          "south": {
+            "type": "boolean",
+            "default": false
+          },
+          "west": {
+            "type": "boolean",
+            "default": false
+          },
+          "up": {
+            "type": "boolean",
+            "default": false
+          },
+          "down": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "liquid_argon_tank",
+      "id": 537,
+      "name": "Liquid Argon Tank",
+      "stateless": false,
+      "group_tags": [
+        "fuel"
+      ],
+      "textures": {
+        "side": "lox_tank_side",
+        "top": "rocket_tank_top",
+        "bottom": "rocket_tank_top"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            232,
+            232,
+            236
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "propellant_tank",
+              "count": 1
+            }
+          ],
+          "mass": 60,
+          "heat": {
+            "limit": 750
+          },
+          "airtight": true,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "fuel_tank": {
+            "propellant": "liquid_argon",
+            "volume": 0.95
+          },
+          "kind_of": "propellant_tank"
+        },
+        "instance_state": {
+          "fill": {
+            "type": "number",
+            "default": 1325.25
+          }
+        }
       }
     }
   ]

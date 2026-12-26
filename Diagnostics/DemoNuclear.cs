@@ -20,7 +20,7 @@ public static partial class DemoWorld
         Put(10, 0, 0, "small_reactor", "north"); E(10, 0, 0).SetNum("on", 1); Battery(11, 0, 0); for (int z = 1; z <= 3; z++) Put(11, 0, z, "copper_cable"); Put(11, 1, 3, "electric_lamp");
         Put(13, 0, 0, "rtg"); Battery(14, 0, 0); Put(14, 0, 1, "copper_cable"); Put(14, 1, 1, "electric_lamp");
         for (int y = 0; y <= 2; y++) for (int x = -1; x <= 1; x++) Put(x, y, -6, "concrete_grey"); // a shield to stand behind
-        string[] give = { "reactor_fuel", "reactor_wall", "reactor_controller", "reactor_pump", "steam_generator", "control_rod", "steam_pipe", "steam_turbine", "cooling_tower" };
+        string[] give = { "reactor_fuel", "reactor_wall", "reactor_controller", "reactor_pump", "steam_generator", "control_rod", "pipe", "steam_turbine", "cooling_tower" };
         for (int i = 0; i < give.Length; i++) PlayerInventory.Hotbar[i] = new ItemStack(GameAssets.ItemReg.Id(give[i]), 64); PlayerInventory.Selected = 0;
         Kinetics.Clock = 300; WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); var r = E(0, 1, -1); BEH[r.BlockId].UiSet(r, "on", 1);
         for (int i = 0; i < (int)(secs * 10); i++) BlockActions.Tick(.1);

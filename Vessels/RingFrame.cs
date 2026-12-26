@@ -199,7 +199,7 @@ public sealed class RingFrameBehavior : BlockBehavior
         if (bearing)
         {   // the bearing in the hub's side wall where it meets the seal plane (off the passage), facing along the axis to the spine; a docking
             // port on the vestibule's end, outside, facing out; a reaction wheel on its side, outside (the spine's SAS holds it still)
-            int rb = GameAssets.BlockReg.Id("ring_bearing"), port = GameAssets.BlockReg.Id("docking_port"), wheel = GameAssets.BlockReg.Id("reaction_wheel");
+            int rb = GameAssets.BlockReg.Id("ring_bearing"), port = GameAssets.BlockReg.Id("docking_hatch_1"), wheel = GameAssets.BlockReg.Id("reaction_wheel");
             int Fb(int blk, string fs) { var ff = DEFS[blk].State.Find("facing"); return ff == null ? 0 : (int)ff.With(0, Math.Max(0, Array.IndexOf(ff.Values, fs))); }
             pl.BearingAt = (p.X + 2, p.Y, Zo(4)); cells[pl.BearingAt] = (rb, Fb(rb, f > 0 ? "south" : "north"));
             cells[(p.X - 2, p.Y, Zo(4))] = (rb, Fb(rb, f > 0 ? "south" : "north")); // its other half opposite: the ring balanced (2.4 t each, 2 m out)

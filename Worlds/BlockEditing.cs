@@ -53,6 +53,7 @@ public static class BlockEditing
             bool pod = Vessels.IsSeat(vh.Id, v.StateAt(vh.X, vh.Y, vh.Z));
             // the pod: right click sits, sneak + right click puts an unmoved vessel back; doors and chests: right click uses them;
             // sneak + right click places against them
+            if (plc && sneaking && BlockKinds.CanTurn(vh.Id)) { if (useClick) BlockKinds.Next(v.At(vh.X, vh.Y, vh.Z), true); return; }
             if (plc && (pod ? !sneaking || v.Home : !sneaking && VesselEditing.CanUse(v, vh.X, vh.Y, vh.Z)))
             {
                 if (useClick) { if (pod) Vessels.Use(vh, sneaking); else VesselEditing.Use(v, vh.X, vh.Y, vh.Z); }
@@ -82,6 +83,7 @@ public static class BlockEditing
             if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV, vo, (-step.x, -step.y, -step.z))) UI.Note(why, 1.5); else if (BEH[put] is BatteryBehavior && v.Entity(tx, ty, tz) is { } full) full.SetNum("energy", BatteryBehavior.Capacity);
             return;
         }
+        if (plc && sneaking && T != null && BlockKinds.CanTurn(T.id)) { if (useClick) BlockKinds.Next(BlockPos.Of(T), true); return; }
         if (plc && !sneaking && T != null && BlockActions.CanUse(T.id)) { if (useClick) BlockActions.Use(BlockPos.Of(T)); return; }
         if (plc && T != null && VesselEditing.Grid == 2 && PlayerInventory.HeldBlock is int vb && vb != 0 && !LIQ[vb])
         {   // G: into a vessel's grid, against the planet block aimed at

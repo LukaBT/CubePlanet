@@ -36,7 +36,7 @@ public static class PlayerInventory
     /// <summary>Puts an item for a block into the selected slot (middle click), or selects the hotbar slot that already holds it.</summary>
     public static void PickBlock(int blockId)
     {
-        int item = GameAssets.ItemReg.ItemForBlock(blockId); if (item == 0) return;
+        int item = GameAssets.ItemReg.ItemForBlock(blockId); if (item == 0) return; BlockKinds.Picked(blockId);
         for (int i = 0; i < Hotbar.Length; i++) if (Hotbar[i] != null && Hotbar[i].Item == item) { Selected = i; return; }
         var d = GameAssets.ItemReg.Get(item); Hotbar[Selected] = new ItemStack(item, d.StackSize);
     }

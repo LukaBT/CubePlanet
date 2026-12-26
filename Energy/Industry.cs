@@ -272,8 +272,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         }
         int n = SpecOf(e.BlockId).Recipes.Count; if (n == 0) return;
         int r = Math.Clamp((int)e.Num("recipe"), 0, n - 1);
-        var rs = SpecOf(e.BlockId).Recipes; bool Gone(int i) => rs[i].Out.Any(o => GameAssets.ItemReg.Get(o.item)?.HasTag("retired") == true); // (what has been replaced is not offered any more)
-        int step = key == "recipe_next" ? 1 : key == "recipe_prev" ? n - 1 : 0; if (step > 0) { r = (r + step) % n; for (int i = 0; i < n && Gone(r); i++) r = (r + step) % n; } else if (key == "recipe") r = Math.Clamp((int)v, 0, n - 1); else return;
+        if (key == "recipe_next") r = (r + 1) % n; else if (key == "recipe_prev") r = (r - 1 + n) % n; else if (key == "recipe") r = Math.Clamp((int)v, 0, n - 1); else return;
         e.SetNum("recipe", r); e.SetNum("progress", 0); e.SetNum("job", -1);
     }
     public override string Describe(BlockEntity e)

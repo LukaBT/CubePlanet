@@ -49,6 +49,8 @@ public sealed class BlockDefinition
     /// <summary>Block texture name -> layer (set by GameAssets before blocks are parsed; unknown names throw).</summary>
     public static Func<string, int> TextureLayer = n => throw new InvalidDataException($"block texture '{n}': textures are not loaded");
     public string Model = "cube", Attach = "", RenderLayer = "opaque", ConnectGroup = "", Sway = "none", Rotation = "none", Behavior = "", UiId = "";
+    /// <summary>The item that places it, when it is one kind of that (<see cref="BlockKinds"/>); null: no kinds.</summary>
+    public string KindOf;
     public bool FacingAway;
     /// <summary>It stands on the block it is clicked onto and points away from it (a thruster, a propeller, a decoupler): 2. 1: the same, but on top of a block as it is looked at (an engine set on the stage under it: its bell down). 0: it only goes by how one looks.</summary>
     public int Mount;
@@ -140,7 +142,7 @@ public sealed class BlockDefinition
         b.Model = Str(e, D + "model", "cube"); b.Attach = Str(e, D + "attach"); b.Rotation = Str(e, D + "rotation", "none");
         b.Behavior = Str(e, D + "behavior");
         b.Mount = Get(e, D + "mount") is { ValueKind: JsonValueKind.String } mt ? mt.GetString() == "out" ? 2 : 1 : 0;
-        if (Get(e, D + "connects_to") is { ValueKind: JsonValueKind.Array } ct) b.ConnectsTo = ct.EnumerateArray().Select(t => t.GetString() ?? "").ToArray(); b.FacingAway = Str(e, D + "placement_facing", "toward_player") == "away";
+        if (Get(e, D + "connects_to") is { ValueKind: JsonValueKind.Array } ct) b.ConnectsTo = ct.EnumerateArray().Select(t => t.GetString() ?? "").ToArray(); b.KindOf = Str(e, D + "kind_of", null); b.FacingAway = Str(e, D + "placement_facing", "toward_player") == "away";
         if (Get(e, D + "boxes") is { ValueKind: JsonValueKind.Array } boxes) b.Boxes = ParseBoxes(boxes);
         foreach (var mb in b.Boxes) mb.Faces = FacesOf(mb.Tex == null ? b.Textures : Merge(b.Textures, mb.Tex));
         b.Collision = BlockBox.ParseList(Get(e, D + "geometry.collision")) ?? (b.Model == "cube" ? null : Array.Empty<BlockBox>());

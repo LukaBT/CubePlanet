@@ -27,7 +27,7 @@ public static partial class SelfTest
             int stone = Id("stone"), wall = Id("tank_wall");
             for (int x = 0; x <= 4; x++) for (int y = 0; y <= 4; y++) for (int z = 0; z <= 4; z++)
                         if (x == 0 || x == 4 || y == 0 || y == 4 || z == 0 || z == 4) v.Set(x, y, z, stone);
-            Put(4, 2, 2, "valve"); Put(5, 2, 2, "dual_gas_pipe"); Put(6, 2, 2, "tank"); Put(5, 3, 2, "tank");
+            Put(4, 2, 2, "valve"); Put(5, 2, 2, "gas_pipe"); Put(6, 2, 2, "tank"); Put(5, 3, 2, "tank");
             // under it: a one-cell water tank with a fuel cell at its valve, run by a lamp
             for (int x = 0; x <= 2; x++) for (int y = -6; y <= -4; y++) for (int z = 0; z <= 2; z++) if (x != 1 || y != -5 || z != 1) v.Set(x, y, z, wall);
             Put(2, -5, 1, "valve"); Put(3, -5, 1, "fuel_cell"); Put(4, -5, 1, "tank"); Put(3, -4, 1, "tank"); Put(3, -6, 1, "electric_lamp");

@@ -5,7 +5,7 @@ public static partial class SelfTest
     // VESSELS.md phase 0: every block has drag_cd and crash_speed; rocket part blocks read their keys, with real numbers
     static void VesselParts()
     {
-        int Id(string n) => GameAssets.BlockReg.Id(n); int Item(string n) => GameAssets.ItemReg.Id(n);
+        int Id(string n) => GameAssets.BlockReg.Id(n); int Item(string n) => GameAssets.ItemReg.ItemForBlock(GameAssets.BlockReg.Id(n));
         var miss = new List<string>();
         for (int i = 1; i < DEFS.Length; i++)
             if (DEFS[i] != null && (!DEFS[i].DragSet || !DEFS[i].CrashSet || DEFS[i].DragCd <= 0 || DEFS[i].DragCd > 2 || DEFS[i].CrashSpeed <= 0)) miss.Add(DEFS[i].IdName);
@@ -15,12 +15,12 @@ public static partial class SelfTest
               $"crash speeds by material: glass {Cs("glass")}, leaves {Cs("oak_leaves")}, sand {Cs("sand")}, planks {Cs("oak_planks")}, stone {Cs("stone")}, steel {Cs("steel_plate")} m/s");
 
         var parts = new[] { "command_pod", "liquid_hydrogen_tank", "liquid_oxygen_tank", "rocket_engine", "vacuum_engine", "decoupler", "nose_cone",
-                            "fin", "launch_pad", "launch_clamp", "docking_port", "reaction_wheel" };
-        var bad = parts.Where(n => Id(n) <= 0 || Item(n) <= 0 || Mass.OfItem(Item(n)) != DEFS[Id(n)].Mass).ToList();
+                            "fin", "launch_pad", "launch_clamp", "docking_hatch_1", "reaction_wheel" };
+        var bad = parts.Where(n => Id(n) <= 0 || Item(n) <= 0 || DEFS[Id(n)].KindOf == null && Mass.OfItem(Item(n)) != DEFS[Id(n)].Mass).ToList();
         Check(bad.Count == 0, $"{parts.Length} rocket part blocks, each with its item weighing the same ({(bad.Count == 0 ? "all" : "bad: " + string.Join(", ", bad))})");
         VesselPart P(string n) => DEFS[Id(n)].Vessel;
         Check(P("stone") == null && P("command_pod") is { Command: true, Crew: 1, Sas: true } && P("decoupler") is { Decoupler: true, DecouplerImpulse: > 0 }
-              && P("docking_port") is { DockingPort: true } && P("reaction_wheel") is { WheelTorque: > 0 } && P("launch_pad") is { LaunchPad: true }
+              && P("docking_hatch_1") is { DockingPort: true } && P("reaction_wheel") is { WheelTorque: > 0 } && P("launch_pad") is { LaunchPad: true }
               && P("launch_clamp") is { LaunchPad: true } && P("rocket_engine") is { LaunchPad: false },
               "part keys: command pod (1 crew, SAS), decoupler, docking port, reaction wheel, launch pad and clamp (tag launch_pad); stone is no part");
 

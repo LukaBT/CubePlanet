@@ -91,5 +91,5 @@ public static class BlockOrient
     /// machines, solar trackers). Blocks that already face all six ways (rotation "all": engines, ports, compressors, sprinklers) and vessel
     /// parts keep their own facing instead; liquids and vines too.</summary>
     public static readonly HashSet<string> Upright = new() { "connecting", "stairs", "conveyor", "elevator", "elevator_stop", "elevator_car", "turbine", "wind_turbine",
-        "shaft", "gearbox", "generator", "motor", "mechanical_pump", "pump", "drain", "spring", "solar_panel" };
+        "shaft", "gearbox", "generator", "motor", "pump", "drain", "spring", "solar_panel" };
 }

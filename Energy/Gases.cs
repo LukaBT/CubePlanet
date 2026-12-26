@@ -37,9 +37,8 @@ public static class Gas
 }
 
 /// <summary>
-/// What pipes carry. A single pipe network carries one liquid or gas at a time; a dual pipe has two channels, so two different liquids (or two
-/// gases: hydrogen and oxygen) can share one line without mixing. The first thing to flow along a path claims its pipes (a dual pipe: one of its
-/// two channels); a pipe that has carried nothing for <see cref="Idle"/> seconds of game time is free again (a line a vacuum pump
+/// What pipes carry. A pipe has two tubes in it, so two different liquids (or two
+/// gases: hydrogen and oxygen) can share one line without mixing, not a third. The first thing to flow along a path claims a tube of its pipes; a pipe that has carried nothing for <see cref="Idle"/> seconds of game time is free again (a line a vacuum pump
 /// emptied takes another gas a minute after the pump stops).
 /// </summary>
 public static class PipeContents
@@ -47,7 +46,6 @@ public static class PipeContents
     public const double Idle = 60;
     // key -> what its channels carry (a: first channel, b: second, 0 = free; gases are stored as 10000 + gas id) and when it last carried
     static readonly Dictionary<long, (int a, int b, double t)> claims = new();
-    public static bool IsDual(int id) => DEFS[id]?.HasTag("dual_pipe") ?? false;
     static (int a, int b, double t) Get(long k)
     {
         if (!claims.TryGetValue(k, out var c)) return default;
@@ -57,17 +55,16 @@ public static class PipeContents
     /// <summary>Can this pipe carry 'what' (a liquid block id, or 10000 + gas id) now?</summary>
     public static bool CanCarry(BlockPos p, int what)
     {
-        var c = Get(p.Key); bool dual = IsDual(p.Id);
-        if (c.a == what || c.b == what) return true;
-        return dual ? c.a == 0 || c.b == 0 : c.a == 0;
+        var c = Get(p.Key); return c.a == what || c.b == what || c.a == 0 || c.b == 0;
     }
     public static void Claim(BlockPos p, int what)
     {
+        if (BlockKinds.IsOpen(p.Id)) BlockKinds.Flows(p, what >= 10000);
         var c = Get(p.Key); double now = Kinetics.Clock;
         if (c.a == what) claims[p.Key] = (c.a, c.b, now);
         else if (c.b == what) claims[p.Key] = (c.a, c.b, now);
         else if (c.a == 0) { claims[p.Key] = (what, c.b, now); NewClaim(what); }
-        else if (IsDual(p.Id) && c.b == 0) { claims[p.Key] = (c.a, what, now); NewClaim(what); }
+        else if (c.b == 0) { claims[p.Key] = (c.a, what, now); NewClaim(what); }
     }
     /// <summary>Goes up when a pipe stops carrying something (or everything is reset).</summary>
     public static int Ver;
@@ -78,7 +75,7 @@ public static class PipeContents
     public static string Describe(BlockPos p)
     {
         var c = Get(p.Key); string N(int w) => w == 0 ? "-" : w >= 10000 ? Gas.Name(w - 10000).ToUpperInvariant() : DEFS[w]?.Name.ToUpperInvariant() ?? "?";
-        return IsDual(p.Id) ? $"DUAL PIPE  CHANNEL 1: {N(c.a)}  CHANNEL 2: {N(c.b)}" : $"CARRIES: {(c.a == 0 ? "NOTHING" : N(c.a))}";
+        return $"CARRIES: {(c.a == 0 && c.b == 0 ? "NOTHING" : c.b == 0 ? N(c.a) : c.a == 0 ? N(c.b) : N(c.a) + " AND, IN ITS SECOND TUBE, " + N(c.b))}";
     }
     public static void Reset() { claims.Clear(); Ver++; }
 }

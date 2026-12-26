@@ -22,6 +22,7 @@ public sealed class ItemRegistry
                 d.PlacesBlockId = blocks.Id(d.PlacesBlock); byBlock.TryAdd(d.PlacesBlockId, d.Id);
             }
         }
+        foreach (var b in blocks.All) if (b.KindOf != null) byBlock[b.Id] = Id(b.KindOf);
     }
 
     public ItemDefinition Get(int id) => byId.TryGetValue(id, out var d) ? d : null;

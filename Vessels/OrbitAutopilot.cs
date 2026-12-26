@@ -116,6 +116,8 @@ public static class OrbitAutopilot
     static void Fail(string why) { Note("FAILED: " + why); if (V != null) Quiet(V); V = null; Plan = null; Phase = Failed; State = "FAILED: " + why; }
     static string Shape(Vessel v) { var e = OrbitPlan.Of(v.ToWorld(v.CoM), v.Vel); return $"{e.PeriAlt / 1000:0.0} X {e.ApoAlt / 1000:0.0} KM, TILT {e.Inc * 180 / Math.PI:0.00} DEG"; }
 
+    /// <summary>Less than this is not worth a burn: it is as good as there (m/s).</summary>
+    public const double Least = .9;
     /// <summary>Turning slower than this it stands still (rad/s).</summary>
     const double Still = .003;
     /// <summary>The way on from here: the next burn, or done.</summary>
@@ -132,7 +134,7 @@ public static class OrbitAutopilot
         }
         if (Goal.Normal == null && (Goal.Inc != null || Goal.Node != null)) Goal = new OrbitPlan.Goal { Peri = Goal.Peri, Apo = Goal.Apo, Inc = Goal.Inc, Node = Goal.Node, Near = Goal.Near, PlaneNear = Goal.PlaneNear, Normal = Goal.NormalFrom(M.Nrm(M.Cross(r, vel))) }; // (one plane from the first plan on)
         Plan = p; planAt = Clock;
-        if (p.Burns.Count == 0 || p.Dv < .9 || burnsDone >= 30) { Finish(); return true; }
+        if (p.Burns.Count == 0 || p.Dv < Least || burnsDone >= 30) { Finish(); return true; }
         Note($"{p.Burns.Count} burn{(p.Burns.Count == 1 ? "" : "s")} to go, {p.Dv:0.0} m/s: {p.Burns[0].What.ToLowerInvariant()} in {p.Burns[0].T:0} s, {p.Burns[0].Dv.Len:0.0} m/s; now {Shape(v)}"); Go(Wait); return true;
     }
     /// <summary>On to the orbit over the place, now or when the ground has turned it nearer.</summary>

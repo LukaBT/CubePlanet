@@ -30,7 +30,7 @@ public sealed class PlayerBuild
     static bool Right(BlockDefinition d, int id, int st, int face) => d.State.Find("facing") is not { } f || f.Index((uint)st) == face || Rod(id) && Along(id, (int)f.With((uint)st, face)) == Along(id, st);
     static string Tell(int id, int st) { var d = DEFS[id]; string s = d.IdName; if (d.State.Find("facing") is { } f) s += " " + f.Values[f.Index((uint)st)]; if (BlockOrient.Can(id) && BlockOrient.Of(st) != 0) s += ", its top " + BlockOrient.Names[BlockOrient.Of(st)]; return s; }
 
-    static void Hold(int block) { if (PlayerInventory.Hotbar[0] is { IsEmpty: false } h && h.Def?.PlacesBlockId == block) { h.Count = 64; PlayerInventory.Selected = 0; return; } PlayerInventory.Hotbar[0] = new ItemStack(GameAssets.ItemReg.Id(DEFS[block].IdName), 64); PlayerInventory.Selected = 0; }
+    static void Hold(int block) { if (PlayerInventory.Hotbar[0] is { IsEmpty: false } h && h.Item == GameAssets.ItemReg.ItemForBlock(block)) { h.Count = 64; PlayerInventory.Selected = 0; return; } PlayerInventory.Hotbar[0] = new ItemStack(GameAssets.ItemReg.Id(DEFS[block].KindOf ?? DEFS[block].IdName), 64); PlayerInventory.Selected = 0; }
     static bool Stand(V3 eye, V3 look) { (C.x, C.y, C.z) = (eye.X, eye.Y, eye.Z); C.f = look; V3 u = M.Nrm(eye); C.u = M.Nrm(u - look * M.Dot(u, look)); P.p = eye - u * PlayerPhysics.EYE; return !Collision.Pcol(P.p, PlayerPhysics.HW) && (Vessels.All.Count == 0 || !Vessels.All.Any(v => (v.BoundsCentre - P.p).Len < v.BoundsRadius + 3 && (v.SolidAt(P.p + u * .1) || v.SolidAt(eye)))); }
 
     /// <summary>One block by clicking on one beside it; false: not from here (yet).</summary>
@@ -47,7 +47,7 @@ public sealed class PlayerBuild
                     foreach (double far in new[] { 2.4, 3.6, 5.2 })
                     {
                         tr++; if (!Stand(aim - look * far, look)) { body++; continue; } var hit = BlockEditing.Raycast(6); if (hit == null) miss++; else if (!BlockPos.Of(hit).Equals(n)) { other++; saw = DEFS[hit.id].IdName; } if (hit == null || !BlockPos.Of(hit).Equals(n) || !BlockPos.TryAt(hit.px, hit.py, hit.pz, out var before) || !before.Equals(at)) continue;
-                        UI.toast = null; Clicks++; BlockEditing.Edit(false, true, BlockActions.CanUse(n.Id), true); if (at.Id == id && Same(id, at.State, st)) return true; said = at.Id == 0 || LIQ[at.Id] ? UI.toast : $"it came out as {Tell(at.Id, at.State)}"; if (at.Id == id) { Undone++; ItemsUtil.Remove(at); } if (++dead > 6) { why = said ?? "the click did nothing"; return false; }
+                        UI.toast = null; Clicks++; BlockEditing.Edit(false, true, BlockActions.CanUse(n.Id), true); for (int k = 0; k < 4 && at.Id != id && at.Id != 0 && d.KindOf != null && DEFS[at.Id].KindOf == d.KindOf; k++) { var held = PlayerInventory.Hotbar[0]; PlayerInventory.Hotbar[0] = null; BlockKinds.Next(at, true); PlayerInventory.Hotbar[0] = held; } if (at.Id == id && Same(id, at.State, st)) return true; said = at.Id == 0 || LIQ[at.Id] ? UI.toast : $"it came out as {Tell(at.Id, at.State)}"; if (at.Id == id) { Undone++; ItemsUtil.Remove(at); } if (++dead > 6) { why = said ?? "the click did nothing"; return false; }
                     }
                 }
         }

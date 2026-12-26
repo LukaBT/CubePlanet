@@ -532,7 +532,7 @@ public class Game : GameWindow
         {
             case 0:
                 if (LaunchAutopilot.Watching) press(Keys.O, 1);
-                dvV = LaunchAutopilot.Target; int podId = GameAssets.BlockReg.Id("command_pod"), portId = GameAssets.BlockReg.Id("docking_port");
+                dvV = LaunchAutopilot.Target; int podId = GameAssets.BlockReg.Id("command_pod"), portId = GameAssets.BlockReg.Id("docking_hatch_1");
                 foreach (var (x, y, z, id, st) in dvV.Cells()) { if (id == podId && BlockOrient.Of(st) != 0) dvPod = (x, y, z); if (id == portId && VesselDocking.Docked(dvV, x, y, z, VesselPhysics.NorthDir(DEFS[id], st)) && y == 0) dvPort = (x, y, z); }
                 Console.WriteLine($"PLAY dockview: the rocket's pod at {dvPod} way up {BlockOrient.Names[BlockOrient.Of(dvV.StateAt(dvPod.x, dvPod.y, dvPod.z))]}, the lab's docked port at {dvPort}");
                 Pilot.Sit(dvV, dvPod.x, dvPod.y, dvPod.z); playNext = el + 2; dvStep = 1; return false;
