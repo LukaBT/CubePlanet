@@ -20,11 +20,13 @@ public static partial class UI
 
     /// <summary>The ship a mission is for: the one one sits in, if it has engines that take it off the ground, at the star the map shows.</summary>
     static Vessel MsShip => !startScreen && mStar == mHome && Pilot.Seated && (Spaceship(Pilot.V) || PlacePilot.Moves(Pilot.V)) ? Pilot.V : null;
-    /// <summary>Has it engines that take it off the ground and round the body? (Else it goes from place to place there.)</summary>
-    internal static bool Spaceship(Vessel v) => VesselPhysics.Get(v).Main.Count > 0 && !(Pilot.V == v && Pilot.Helm) || BurnPlan.Can(v);
+    /// <summary>Is it for the way round the body and to others: with engines that push without air (a jet's don't) and a pod that looks up, or up there already? (Else it goes from place to place there.)</summary>
+    internal static bool Spaceship(Vessel v) => !(Pilot.V == v && Pilot.Helm) && VesselPhysics.Get(v).Main.Any(e => !e.D.AirBreathing) || BurnPlan.Can(v) && !Low(v);
+    /// <summary>Does it only fly about over the ground: in the air (or as low as that) and far slower than what goes round the body?</summary>
+    internal static bool Low(Vessel v) { double r = v.ToWorld(v.CoM).Len; return r - R < Math.Max(LaunchAutopilot.AirTop, 5000) && (PlanetBody.Mu <= 0 || Turning.OverGround(v).Len < .4 * Math.Sqrt(PlanetBody.Mu / r)); }
     // the way to a place on this body, by whatever moves the ship (PlacePilot)
     static PlacePilot.Plan pPlan; static V3 pFor;
-    static bool MsByPlace(Vessel v, bool ground) => ground || !Spaceship(v);
+    static bool MsByPlace(Vessel v, bool ground) => ground || !Spaceship(v) || Low(v) && PlacePilot.Flies(v);
     static bool MsShown => !sfOpen && !mAbout && MsShip != null;
     static void MsGo(int page) { mPage = page; mAbout = false; sfOpen = false; fcScroll = 0; fcTyping = null; fcAsk = null; if (page != MsBurns) bSel = null; MsView(); }
     /// <summary>One step back: from an answer to the list, from there to the five.</summary>
@@ -78,10 +80,10 @@ public static partial class UI
     {
         if (!Spaceship(v)) { new List<FcBox> { new("WHERE TO?") }.ForEach(q => { res.Add(q); q.Big("GO TO A PLACE", $"ANYWHERE ON {World.Planet.Name.ToUpperInvariant()}", () => MsGo(MsLand)).Note("OR PRESS P: DOWN RIGHT HERE"); }); return; }
         if (MoonPilot.Tiny(World.Planet)) { var tb = new FcBox(World.Planet.Name.ToUpperInvariant()); res.Add(tb); FcTiny(tb, v); }
-        if (!ground && !World.Void && OrbitRescue.Of(v) != OrbitRescue.Trouble.None) { var rb = new FcBox("NOT IN AN ORBIT"); if (MsRescue(rb, v)) res.Add(rb); }
+        if (!MsByPlace(v, ground) && !World.Void && OrbitRescue.Of(v) != OrbitRescue.Trouble.None) { var rb = new FcBox("NOT IN AN ORBIT"); if (MsRescue(rb, v)) res.Add(rb); }
         var b = new FcBox("WHERE TO?"); res.Add(b); bool orbit = !MoonPilot.Tiny(World.Planet) && !World.Void;
         if (ground && orbit) b.Big("LAUNCH INTO AN ORBIT", "THE AUTOPILOT CLIMBS FROM HERE", () => MsGo(MsOrbit)); if (ground && PlacePilot.Moves(v)) b.Big("GO TO A PLACE", $"ANYWHERE ON {World.Planet.Name.ToUpperInvariant()}", () => MsGo(MsLand));
-        b.Big("ANOTHER WORLD", "A MOON, A PLANET, OR HOME AGAIN", () => MsGo(MsWorld)); if (FcDockList(v).Count > 0) b.Big("DOCK WITH A SHIP", "FLY TO A STATION AND DOCK THERE", () => MsGo(MsDock)); if (!ground && !World.Planet.NoGround && !World.Rock) b.Big("LAND", $"PICK A PLACE ON {World.Planet.Name.ToUpperInvariant()}", () => MsGo(MsLand));
+        b.Big("ANOTHER WORLD", "A MOON, A PLANET, OR HOME AGAIN", () => MsGo(MsWorld)); if (FcDockList(v).Count > 0) b.Big("DOCK WITH A SHIP", "FLY TO A STATION AND DOCK THERE", () => MsGo(MsDock)); if (!ground && !World.Planet.NoGround && !World.Rock) b.Big(MsByPlace(v, ground) ? "GO TO A PLACE" : "LAND", $"PICK A PLACE ON {World.Planet.Name.ToUpperInvariant()}", () => MsGo(MsLand));
         if (!ground && !MoonPilot.Tiny(World.Planet)) { b.Big("ANOTHER ORBIT", "HIGHER, LOWER, ROUNDER, TILTED", () => MsGo(MsOrbit)); b.Big(v.Burns is { Count: > 0 } q ? $"MY OWN BURNS ({q.Count})" : "MY OWN BURNS", "PLAN BY HAND WHERE IT BURNS", () => MsGo(MsBurns)); }
         b.Note(ground ? "OR CLICK A WORLD OR SHIP ON THE MAP" : "OR CLICK IT ON THE MAP: A WORLD, A SHIP,").Note(ground ? "" : "YOUR GREEN PATH TO BURN THERE");
     }
@@ -292,6 +294,8 @@ public static partial class UI
 
     /// <summary>Tests: the page shown, its boxes' titles, what the map stands on and how wide it looks.</summary>
     internal static (int page, bool about, string titles, string body, double km) MsNow() { var v = MsShip; var l = sfOpen ? SearchBoxes() : !mAbout && v != null ? MsBoxes(v) : mPick != null ? MapAbout(mPick) : MapAboutStar(); return (mPage, mAbout, string.Join(" / ", l.Select(b => b.Title)), mBody?.Def.Name, mWantDist); }
+    /// <summary>What the first page offers somebody in this vessel's seat, and its boxes' titles.</summary>
+    internal static (string titles, List<string> goes) MsOffers(Vessel v) { fd = FlightData.Make(v, (Pilot.PX, Pilot.PY, Pilot.PZ), true); int page = mPage; mPage = MsMenu; var l = Turning.Stars(() => MsPages(v, Environment.TickCount64)); mPage = page; return (string.Join(" / ", l.Select(b => b.Title)), l.SelectMany(b => b.Bigs).ToList()); }
     internal static (bool ok, string why) MsAnswer => mPage switch { MsWorld => (mSay is { Ok: true } || tSay is { Ok: true }, mSay?.Why ?? tSay?.Why), MsDock => (dSay is { Ok: true }, dSay?.Why), MsLand => (lSay is { Ok: true }, lSay?.Why), MsOrbit => (oSay is { Ok: true }, oSay?.Why), _ => (false, null) };
     /// <summary>The place of the ground in the middle of the view.</summary>
     internal static V3? MsMiddle() => GroundAt(mCx, H / 2.0);

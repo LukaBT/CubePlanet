@@ -41,7 +41,7 @@ public static partial class UI
         Text(left.Length > n ? left[..n] : left, x + 3 * fs, y + 1.5 * fs, fs, k.R, k.G, k.B); Text(right, x + w - TextW(right, fs) - 2 * fs, y + 1.5 * fs, fs, cDim.R, cDim.G, cDim.B); if (go) act();
     });
     /// <summary>One of a few things to do: what, and in a line what that means.</summary>
-    static FcBox Big(this FcBox b, string what, string about, Action act, Col? c = null) => b.Draw(2.95, (x, y, w) =>
+    static FcBox Big(this FcBox b, string what, string about, Action act, Col? c = null) => b.Named(what).Draw(2.95, (x, y, w) =>
     {
         bool go = RowHit(what, x - 2 * fs, y - 1 * fs, w + 4 * fs, 28 * fs, out bool hot); var k = c ?? cBlue; Rect(x - 2 * fs, y - 1 * fs, w + 4 * fs, 28 * fs, k.R, k.G, k.B, hot ? .3f : .13f); Rect(x - 2 * fs, y - 1 * fs, 2 * fs, 28 * fs, k.R, k.G, k.B, 1);
         Text(what, x + 6 * fs, y + 4 * fs, fs * 1.15, cWhite.R, cWhite.G, cWhite.B); Text(about, x + 6 * fs, y + 16 * fs, fs, cDim.R, cDim.G, cDim.B); Text(">", x + w - 8 * fs, y + 10 * fs, fs * 1.15, k.R, k.G, k.B); if (go) act();

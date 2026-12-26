@@ -150,6 +150,9 @@ public static class PlacePilot
 
     /// <summary>Has it anything to move by on this body? (Quick: which way, and whether it is enough, is worked out when a place is asked for.)</summary>
     public static bool Moves(Vessel v) { if (World.Void || World.Rock || World.Planet.NoGround || v.Rock != null) return false; var inf = VesselPhysics.Get(v); return inf.Rotors.Count + inf.Props.Count + inf.Engines.Count > 0 || inf.Wheels.Any(w => w.D.Power > 0); }
+    static long flewAt; static Vessel flew; static bool flies;
+    /// <summary>Has it another way than its rockets now (rotors, wings, an envelope...)? Looked at twice a second.</summary>
+    public static bool Flies(Vessel v) { long now = Environment.TickCount64; if (flew != v || now > flewAt) { flew = v; flewAt = now + 500; flies = Ways(v).Any(w => w != How.Rocket); } return flies; }
     static Plan want;
     /// <summary>Goes there as soon as a way is found (P: down where it is).</summary>
     public static void Soon(Vessel v, V3 place) => want = Look(v, place);

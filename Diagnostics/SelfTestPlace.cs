@@ -25,6 +25,14 @@ public static partial class SelfTest
                 int n = 0, same = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); var q = new List<Surface.Spot>(); for (int i = 0; i < 2000; i++) q.Add(Surface.Quick(Surface.Go(d0, M.Rot(east, d0, i), 100 + i))); double t1 = sw.Elapsed.TotalMilliseconds; sw.Restart(); double worst = 0; for (int i = 0; i < 2000; i++) { var a = Surface.At(Surface.Go(d0, M.Rot(east, d0, i), 100 + i)); if (a.Wet != q[i].Wet || a.Blocked) continue; n++; worst = Math.Max(worst, Math.Min(5, Math.Abs(a.Top - q[i].Top))); if (Math.Abs(a.Top - q[i].Top) < .3) same++; }
                 Check(same > n * .85 && n > 1800, $"the ground from the terrain itself is where its blocks are at {same} of {n} places ({t1 / 2:0.0} us each; block by block {sw.Elapsed.TotalMilliseconds / 2:0.0}), {worst:0.0} m off at most (what grows there)");
             }
+            if (Do("menu"))
+            {   // what the map offers in each one's seat, standing and flying
+                foreach (string n in new[] { "Car", "Helicopter", "Tandem Helicopter", "Jet", "Hot Air Balloon", "Airship", "Motorboat", "Lander", "Capsule Rocket" }) foreach (bool up in new[] { false, true })
+                    {
+                        if (up ? n is "Car" or "Motorboat" : n is "Hot Air Balloon" or "Airship") continue; Vessels.Clear(); GasRooms.Reset(); V3 at = M.Nrm(flat.Top) * (flat.Top.Len + (up ? 560 : 0) + .05); var v = Hangar.Find(n).Build(new Hangar.Pose { Pos = at, Ex = M.Cross(d0, -north), Ey = d0, Ez = -north, Rho = 1000 })[0]; v.RefreshContents(); var pod = VesselPhysics.Get(v).Pod.Value; Pilot.Sit(v, pod.x, pod.y, pod.z); v.Asleep = !up; bool rocket = n is "Lander" or "Capsule Rocket"; if (up) v.Vel = rocket ? v.Ey * 150 : -v.Ez * (n == "Jet" ? 85 : 5);
+                        var (titles, goes) = UI.MsOffers(v); bool ok = rocket ? up ? goes.Contains("LAND") : goes.Contains("LAUNCH INTO AN ORBIT") && goes.Contains("GO TO A PLACE") : goes.Count == 1 && goes[0] == "GO TO A PLACE" && !titles.Contains("NOT IN AN ORBIT"); Pilot.V = null; Check(ok, $"in the seat of a {n} {(up ? "in the air" : "on the ground")} the map offers: {string.Join(", ", goes)} ({titles})");
+                    }
+            }
             if (Do("heli"))
             {
                 var v = BuildHeli("Helicopter"); Stand(v, flat.Top, north); Run(2); var r = To(v, Surface.Go(d0, east, 1500) * R, 300);

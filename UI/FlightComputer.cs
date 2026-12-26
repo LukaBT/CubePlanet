@@ -49,6 +49,8 @@ public static partial class UI
         /// <summary>The column it keeps (-1: under the shortest): boxes that change must not move the buttons of others under the mouse.</summary>
         public int Col = -1;
         public FcBox(string t) { Title = t; }
+        /// <summary>Its big buttons (tests).</summary>
+        public readonly List<string> Bigs = new(); internal FcBox Named(string big) { Bigs.Add(big); return this; }
         public FcBox Row(string label, string value, Col? c = null)
         { Rows.Add((1, (x, y, w) => { var k = c ?? cWhite; double room = w - TextW(value, fs) - 2 * GW * fs; int n = Math.Max(0, (int)(room / (GW * fs))); Text(label.Length > n ? label[..n] : label, x, y, fs, cDim.R, cDim.G, cDim.B); Text(value, x + w - TextW(value, fs) + fs, y, fs, k.R, k.G, k.B); })); return this; }
         public FcBox Note(string t, Col? c = null)

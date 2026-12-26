@@ -219,7 +219,7 @@ public static partial class UI
         }
         foreach (var v in Vessels.All)
         {
-            if (v.Count < 20 || v.Asleep) continue; V3 c = v.ToWorld(v.CoM); if (c.Len - World.R < World.HMAX + 64 || c.Len * unit * wide < 3 * S) continue; bool mine = Pilot.V == v || P.ride == v; if (v == BurnShip || v == Pointing.Target && BurnShip != null) { if (mine) continue; } else MapPathOver(Way(c, Turning.Seen(v)), mine ? 1.5 * S : S, cGood, mine ? .9 : .4);
+            if (v.Count < 20 || v.Asleep) continue; V3 c = v.ToWorld(v.CoM); if (c.Len - World.R < World.HMAX + 64 || c.Len * unit * wide < 3 * S) continue; bool mine = Pilot.V == v || P.ride == v; if (Low(v) && (!Spaceship(v) || PlacePilot.Flies(v))) continue; if (v == BurnShip || v == Pointing.Target && BurnShip != null) { if (mine) continue; } else MapPathOver(Way(c, Turning.Seen(v)), mine ? 1.5 * S : S, cGood, mine ? .9 : .4);
             if (!mine && MapAt(Orrery.ToStar(c), out double x, out double y, out _)) { if (MapBehind(Orrery.ToStar(c))) continue; mShips.Add((v, x, y)); MapDisc(x, y, 2 * S, cGood.R, cGood.G, cGood.B, 1); if (!(MsShown && v == dPick || DockAutopilot.V != null && v == DockAutopilot.Target)) GText(v.Name.ToUpperInvariant(), x, y, cGood, .8); }
         }
     }
