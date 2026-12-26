@@ -106,6 +106,8 @@ public static class Balloons
     static void Heat(Vessel v, VesselPhysics.Info inf, Cell c, BlockEntity e, GasRoom r, in Atmosphere.Air air, double rho, double q, double h, bool flown)
     {
         double tOut = GasRooms.OutsideT(r.Valve); e.SetNum("t_out", tOut); r.EnvelopeCap = r.Free * rho * 1005 + Cloth(r); double T = Math.Max(r.Temp, tOut), slope = r.Free * rho * tOut / (T * T); // (kg of lift a kelvin)
+        // its heat goes by its own steps while it is under way: what the burner and the current put in, what the flap lets out, what goes out through the cloth
+        double loss = GasRooms.HullLoss(air, tOut) * Math.Max(1, r.Cells.Barriers.Count), k = loss * h / r.EnvelopeCap, was = r.Temp; r.Temp = tOut + (was - tOut) * Math.Exp(-k) + (r.HeatIn - r.Cooled) / r.EnvelopeCap; r.HeatInW = r.HeatIn / h; r.CoolW = r.Cooled / h; r.HeatOutW = loss * (was - tOut); r.HeatIn = r.HeaterIn = r.Cooled = 0; r.Temp = Math.Clamp(r.Temp, Math.Min(tOut, was), 1000); T = Math.Max(r.Temp, tOut);
         double dT = -q / Math.Max(slope, 1e-9), hold = flown ? Math.Max(0, r.HeatOutW) : 0, w = dT * r.EnvelopeCap + hold; if (T > tOut + Hotter) w = Math.Min(w, hold * .9);
         e.SetNum("flow", 0); if (w < 0) { e.SetNum("ask", 0); e.SetNum("burns", 0); r.Cooled += Math.Min(-w, Flap * (T - tOut) * r.EnvelopeCap) * h; return; }
         Fire(v, inf, c, e, r, air, w, h);
@@ -180,7 +182,7 @@ public sealed class BalloonBehavior : BlockBehavior, IEnergyMachine
     public override void OnTick(BlockEntity e, double dt)
     {
         if (!EnergyNet.NetOf.ContainsKey(e.Pos.Key)) e.SetNum("powered", 0); if (e.Pos.V == 0) return; double t = e.Num("form_t") - dt; if (t <= 0) { t = 1; GasRooms.Request(e.Pos); } e.SetNum("form_t", t);
-        if (e.Pos.Vessel is { Asleep: true } v) Balloons.Doze(v, e, dt);
+        if (e.Pos.Vessel is { Asleep: true } v) Balloons.Doze(v, e, dt * TimeWarp.Rate);
     }
     public override void UiSet(BlockEntity e, string key, double val)
     {

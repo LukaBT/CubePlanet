@@ -153,13 +153,13 @@ public static class EnergyNet
     static void Begin(double dt)
     {
         Finish(); WrongVoltage.Clear(); Wires.Clean(); if (builtVer != topoVer || builtEntities != BlockStates.entities.Count || builtWires != Wires.Links.Count) Rebuild();
-        stepDt = dt; all = 0; foreach (var s in built) { StartPlan(s); all += s.net.Machines.Count; } stage = 1; at = 0; sliced = false; LastNetworks = built.Count;
+        stepDt = dt; all = 0; double warp = TimeWarp.Since(); foreach (var s in built) { StartPlan(s); s.dt = dt * (warp != 1 && Drives(s) ? warp : 1); all += s.net.Machines.Count; } stage = 1; at = 0; sliced = false; LastNetworks = built.Count;
     }
     /// <summary>How far the step should be by now (0..1 of its time).</summary>
     public static void Advance(double part)
     {
         if (stage == 0) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (stage == 1) { PlanTo((int)Math.Ceiling(all * Math.Min(1, part / .4))); if (at >= all) { stage = 2; double dt = stepDt; var nets = built.ToArray(); solving = new Side(() => { long w = System.Diagnostics.Stopwatch.GetTimestamp(); foreach (var s in nets) SolveStep(s, dt); Interlocked.Add(ref Solved, System.Diagnostics.Stopwatch.GetTimestamp() - w); }); } }
+        if (stage == 1) { PlanTo((int)Math.Ceiling(all * Math.Min(1, part / .4))); if (at >= all) { stage = 2; double dt = stepDt; var nets = built.ToArray(); solving = new Side(() => { long w = System.Diagnostics.Stopwatch.GetTimestamp(); foreach (var s in nets) SolveStep(s, s.dt); Interlocked.Add(ref Solved, System.Diagnostics.Stopwatch.GetTimestamp() - w); }); } }
         else if (stage == 2) { if (solving.IsCompleted) { Routed(); settleAt = part; } }
         else SettleTo((int)Math.Ceiling(all * Math.Min(1, (part - settleAt) / Math.Max(.02, .95 - settleAt))));
         BlockActions.Prof[2] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
@@ -172,7 +172,7 @@ public static class EnergyNet
         if (stage == 0) return; long tb = System.Diagnostics.Stopwatch.GetTimestamp(); PlanTo(all); double dt = stepDt;
         if (stage == 1)
         {
-            long ta = System.Diagnostics.Stopwatch.GetTimestamp(); if ((built.Count >= 128 || built.Count > 1 && built.Count(s => s.b.G.Keys.Count > 600) > 1) && !SerialSolve) Parallel.ForEach(built, s => SolveStep(s, dt)); else foreach (var s in built) SolveStep(s, dt);
+            long ta = System.Diagnostics.Stopwatch.GetTimestamp(); if ((built.Count >= 128 || built.Count > 1 && built.Count(s => s.b.G.Keys.Count > 600) > 1) && !SerialSolve) Parallel.ForEach(built, s => SolveStep(s, s.dt)); else foreach (var s in built) SolveStep(s, s.dt);
             PP[1] += System.Diagnostics.Stopwatch.GetTimestamp() - ta; stage = 2;
         }
         else if (stage == 2) solving.Now();
@@ -181,18 +181,18 @@ public static class EnergyNet
     /// <summary>The machines up to the upto-th of all networks' plan.</summary>
     static void PlanTo(int upto)
     {
-        if (stage != 1) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int k = 0; foreach (var s in built) { int n = s.net.Machines.Count; for (int i = Math.Max(0, at - k); i < n && k + i < upto; i++, at++) PlanOne(s, i, stepDt); k += n; if (at < k) break; } PP[0] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+        if (stage != 1) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int k = 0; foreach (var s in built) { int n = s.net.Machines.Count; for (int i = Math.Max(0, at - k); i < n && k + i < upto; i++, at++) PlanOne(s, i, s.dt); k += n; if (at < k) break; } PP[0] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
     }
     /// <summary>The routing is done: its numbers are the networks' now.</summary>
     static void Routed()
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); solving = null; CableLoad.Clear(); foreach (var l in Wires.Links) l.Flow = l.LossNow = 0;
-        foreach (var s in built) { Counted(s, stepDt); foreach (var (k, l) in s.loads) CableLoad[k] = l; } stage = 3; at = 0; PP[2] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+        foreach (var s in built) { Counted(s, s.dt); foreach (var (k, l) in s.loads) CableLoad[k] = l; } stage = 3; at = 0; PP[2] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
     }
     static void SettleTo(int upto)
     {
         if (stage != 3) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int k = 0; if (at == 0) { bool watch = Environment.TickCount64 < WatchUntil; if (!watch && LastFlow.Count > 0) LastFlow.Clear(); }
-        foreach (var s in built) { int n = s.net.Machines.Count; for (int i = Math.Max(0, at - k); i < n && k + i < upto; i++, at++) SettleOne(s, i, stepDt); k += n; if (at < k) break; } if (at >= all) stage = 0; PP[3] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+        foreach (var s in built) { int n = s.net.Machines.Count; for (int i = Math.Max(0, at - k); i < n && k + i < upto; i++, at++) SettleOne(s, i, s.dt); k += n; if (at < k) break; } if (at >= all) stage = 0; PP[3] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
     }
     /// <summary>Is the machine still there (a step spread over frames: it may have been broken meanwhile)?</summary>
     static bool There(BlockEntity m) => !sliced || BlockStates.entities.TryGetValue(m.Pos.Key, out var x) && x == m;
@@ -324,10 +324,15 @@ public static class EnergyNet
     /// what it made / got (one thread again).</summary>
     sealed class Step
     {
+        /// <summary>This network's step (s): the machines', but for one that drives a vessel under way, which goes by that vessel's time.</summary>
+        public double dt;
         public Net net; public Build b; public int[] node; public double[] level; public bool[] tOk; public int levels;
         public EnergyPlan[] plans; public double fix, dis, dem, flex, sin, sout, dst; public double[] mo, go;
         public readonly List<(long key, Load load)> loads = new(); public readonly Net now = new(); public readonly List<(long key, double flow)> flows = new(); public readonly List<(Wires.Link w, double flow, double cap, double level, double loss)> wires = new(); public CableFlow.Solver solver;
     }
+    /// <summary>Does it drive a vessel that is under way (propellers, rotors, wheels, ion engines, ballast pumps, balloons)? Time warp is for the vessels: a helicopter in ten times the time flew ten times as far on
+    /// the fuel of one.</summary>
+    static bool Drives(Step s) { foreach (var m in s.net.Machines) if (m.Pos.V != 0 && BEH[m.BlockId] is PropellerBehavior or RotorBehavior or WheelBehavior or IonEngineBehavior or BallastBehavior or BalloonBehavior && m.Pos.Vessel is { Asleep: false }) return true; return false; }
     static void StartPlan(Step s) { int n = s.net.Machines.Count; if (s.plans == null || s.plans.Length != n) s.plans = new EnergyPlan[n]; else Array.Clear(s.plans); s.fix = s.dis = s.dem = s.flex = s.sin = s.sout = s.dst = 0; }
     static void PlanOne(Step s, int i, double dt)
     {

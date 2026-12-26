@@ -16,6 +16,13 @@ public static class TimeWarp
     public static double Actual = 1;
     public const double BudgetMs = 4;
     /// <summary>Game seconds in a frame of dt real seconds.</summary>
+    /// <summary>Each frame: so much passed for the machines (s), and for the vessels.</summary>
+    public static void Passed(double world, double vessels) { sinceW += world; sinceV += vessels; if (world > 0) Rate += (vessels / world - Rate) * Math.Min(1, world * 4); }
+    static double sinceW, sinceV;
+    /// <summary>How many times as fast time went for the vessels as for the machines since this was asked last (what drives a vessel makes and uses its power by the vessels' time: EnergyNet).</summary>
+    public static double Since() { double r = sinceW > 1e-9 ? sinceV / sinceW : 1; sinceW = sinceV = 0; return r; }
+    /// <summary>The same, now.</summary>
+    public static double Rate = 1;
     public static double SimDt(double dt) => dt * (Level == 0 ? 1 : Actual);
     /// <summary>After a frame: how long its simulation took. Over budget: warp less; under: ramp up toward the chosen warp.</summary>
     public static void Measured(double simMs)
@@ -26,7 +33,7 @@ public static class TimeWarp
     public static void Faster() { Mine(); if (Level < Levels.Length - 1) Level++; Note(); }
     public static void Slower() { Mine(); if (Level > 0) Level--; Actual = Math.Min(Actual, Want); Note(); }
     public static void Stop() { Mine(); Level = 0; Actual = 1; Note(); }
-    public static void Reset() { Level = 0; Actual = 1; }
+    public static void Reset() { Level = 0; Actual = 1; Rate = 1; sinceW = sinceV = 0; }
     static void Note() => UI.Note(Level == 0 ? "TIME WARP OFF" : $"TIME WARP {Want:0}X", 1.5);
     /// <summary>"WARP 100X", "WARP 1000X (RUNNING 240X)"; null at 1x. "AUTO WARP" while an autopilot sets it.</summary>
     public static string Text => Level == 0 ? null : (Driving ? "AUTO " : "") + (Actual < Want * .95 ? $"WARP {Want:0}X (RUNNING {Actual:0}X)" : $"WARP {Want:0}X");

@@ -1186,6 +1186,8 @@ public static class GasRooms
     /// <summary>The temperature round a room's walls: the outside air's, or space's.</summary>
     public static double OutsideT(BlockPos p) { var a = Atmosphere.Outside(p); return a.IsVacuum ? SpaceT : p.InCore ? a.T : Climate.At(p.Center).T; }
     static double heatClock;
+    /// <summary>What a block of hull lets through (W a kelvin).</summary>
+    internal static double HullLoss(in Atmosphere.Air air, double tOut) => air.IsVacuum ? HullU : 1 / (1 / (HullU + 1.5 * Math.Min(1, air.Bar / .01)) + 1 / WallHeat.Out(air, tOut)); // (blankets keep heat only in a vacuum)
     /// <summary>Every second, each room's heat: what was put in (electricity used inside it, water freezing) less what goes out through its walls.
     /// On a vessel through the walls that hold its air against the outside (<see cref="HullU"/> a block a kelvin in a vacuum; in air its blankets
     /// let more through, and the air outside takes it as it can). On a planet or a moon through every face of its walls, block by block, to the
@@ -1193,11 +1195,11 @@ public static class GasRooms
     /// air takes as it goes (n R T). (A room on the planet was the outside air's temperature, whatever was in it.)</summary>
     static void Heat(double dt) { heatClock += dt; if (heatClock < 1) return; double step = heatClock; heatClock = 0; HeatStep(step); }
     /// <summary>One heat step of so many seconds for every room (tests: hours at once; it settles toward where it is going, never past it).</summary>
-    public static void HeatStep(double step)
+    public static void HeatStep(double secs)
     {
         foreach (var r in All.Values)
         {
-            if (r.Cells is not { } c || r.Valve.V != 0 && r.Valve.Vessel == null) continue;
+            if (r.Cells is not { } c || r.Valve.V != 0 && r.Valve.Vessel == null) continue; if (r.Envelope && r.Valve.Vessel is { Asleep: false }) continue; double step = r.Envelope ? secs * TimeWarp.Rate : secs; // (a balloon under way: with its own steps, Balloons.Heat)
             double tOut = OutsideT(r.Valve), cap = r.HeatCap, ua, warmth; // (W/K, and W/K x K: where it is going is warmth / ua)
             if (r.Valve.V == 0)
             {
@@ -1207,7 +1209,7 @@ public static class GasRooms
             }
             else
             {
-                var air = Atmosphere.Outside(r.Valve); double u = air.IsVacuum ? HullU : 1 / (1 / (HullU + 1.5 * Math.Min(1, air.Bar / .01)) + 1 / WallHeat.Out(air, tOut)); // (blankets keep heat only in a vacuum)
+                double u = HullLoss(Atmosphere.Outside(r.Valve), tOut);
                 ua = u * Math.Max(1, c.Barriers.Count); warmth = ua * tOut;
             }
             double put = (r.HeatIn - r.Cooled) / step, was = r.Temp, toward = ua > 1e-9 ? (warmth + put) / ua : 0, k = ua * step / cap;
