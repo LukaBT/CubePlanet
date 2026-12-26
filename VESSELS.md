@@ -3215,3 +3215,9 @@ Two things had to be put right for that:
 - **Air is colder higher up** (`Atmosphere.Cooler`): T ~ p^0.19 up to where some 0.2 bar is left, as on every world with a thick atmosphere. Venus's clouds were as hot as three quarters of its ground, 279 C; they have 38 C now (really
   some 75). The heat of flight is counted from the air's own temperature there: it was the ground's 464 C, and a rocket out of the clouds had its hydrogen tanks burnt off at 400 m/s.
 - **A light, wide rocket climbed too fast**: up to 30 kPa whatever it weighs, and spent most of its fuel on the air. No faster now than where the air holds it back 1.3 times as hard as its weight.
+
+## 88. Parachutes on Mars (2026-12-26)
+
+The landing autopilot for worlds with hardly any air (`AirlessPilot`, section 63) left parachutes packed. Where there is some air it uses them now (`Under`): it works out every moment how far they and then its engines would carry the
+ship if they opened now, opens them when that is the way to the place, falls under them tail first, and cuts them loose when its engines have just room enough for the rest. A lander of 14.5 t with three parachutes needs 309 m/s from an orbit
+to the ground, 1,564 without (MarsLandingTest). A ship too heavy for those it has (they would leave it over half its speed in orbit) keeps them packed and says so.
