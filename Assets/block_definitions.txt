@@ -2702,7 +2702,7 @@
             }
           ],
           "blast": 900,
-          "mass": 3000,
+          "mass": 2600,
           "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "pressure_rating": 3,
@@ -5624,7 +5624,7 @@
               "count": 1
             }
           ],
-          "mass": 1500,
+          "mass": 2200,
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6
@@ -16687,7 +16687,7 @@
               "count": 1
             }
           ],
-          "mass": 800,
+          "mass": 2000,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -17727,7 +17727,7 @@
               "count": 1
             }
           ],
-          "mass": 600,
+          "mass": 1500,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -25446,6 +25446,10 @@
                 "name": "GEARBOX",
                 "in": [
                   [
+                    "steel_plate",
+                    2
+                  ],
+                  [
                     "bearing",
                     2
                   ],
@@ -25557,6 +25561,10 @@
               {
                 "name": "ELECTRIC MOTOR",
                 "in": [
+                  [
+                    "steel_plate",
+                    3
+                  ],
                   [
                     "copper_coil",
                     2
@@ -27479,7 +27487,7 @@
                 "in": [
                   [
                     "steel_plate",
-                    4
+                    5
                   ]
                 ],
                 "out": [
@@ -28924,7 +28932,7 @@
               "count": 1
             }
           ],
-          "mass": 1900,
+          "mass": 2400,
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -34583,7 +34591,7 @@
               "count": 1
             }
           ],
-          "mass": 900,
+          "mass": 1900,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -34627,7 +34635,7 @@
               "count": 1
             }
           ],
-          "mass": 900,
+          "mass": 1900,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -34671,7 +34679,7 @@
               "count": 1
             }
           ],
-          "mass": 1600,
+          "mass": 2100,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -34715,7 +34723,7 @@
               "count": 1
             }
           ],
-          "mass": 1600,
+          "mass": 2100,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -34759,7 +34767,7 @@
               "count": 1
             }
           ],
-          "mass": 1600,
+          "mass": 2100,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -34846,7 +34854,7 @@
               "count": 1
             }
           ],
-          "mass": 1200,
+          "mass": 1900,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -34889,7 +34897,7 @@
               "count": 1
             }
           ],
-          "mass": 1200,
+          "mass": 1900,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -36463,7 +36471,7 @@
               "count": 1
             }
           ],
-          "mass": 900,
+          "mass": 1425,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -37224,7 +37232,7 @@
               "count": 1
             }
           ],
-          "mass": 900,
+          "mass": 1425,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -39944,7 +39952,7 @@
               "count": 1
             }
           ],
-          "mass": 120,
+          "mass": 350,
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -41498,7 +41506,7 @@
               "count": 1
             }
           ],
-          "mass": 10000,
+          "mass": 4100,
           "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 1.05,
@@ -49210,7 +49218,7 @@
               "count": 1
             }
           ],
-          "mass": 11480,
+          "mass": 6500,
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20
@@ -49623,7 +49631,7 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "mass": 14550,
+          "mass": 7500,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -51887,7 +51895,7 @@
               "count": 1
             }
           ],
-          "mass": 13000,
+          "mass": 6500,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -52012,7 +52020,7 @@
               "count": 1
             }
           ],
-          "mass": 24000,
+          "mass": 5500,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -52072,7 +52080,7 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "mass": 30000,
+          "mass": 5500,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -52165,7 +52173,7 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "mass": 22000,
+          "mass": 5000,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
