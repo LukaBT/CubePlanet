@@ -1283,7 +1283,7 @@ forecast is what will be. `--weathermap file.png` draws a planet's weather at ni
 * **Seen**: the clouds are drawn from the same map of the whole planet (`Weather.Map`, a layer of the sky's maps; brought up to date in the background): what one sees is what falls. Rain curtains, fog and dust from afar
   (`low` in clouds.frag); drops, flakes, sand, splashes and lightning near by, not under a roof (`WeatherLook`); snow and wet ground, waves, leaves.
 * **What it does** (`WeatherWork`): water for farmland under the open sky and into open tanks and pools near the player (from the water cycle's reservoir); clouds and dust take light from solar panels; turbines go by the wind where
-  they stand; whatever flies, floats in the air or hangs on parachutes goes through moving air (`VesselPhysics.AirVel`). It never breaks buildings.
+  they stand; rain stops at anything solid or airtight, glass too, and falls through leaves (`WeatherWork.Stops`, for the soil and for the drops one sees); whatever flies, floats in the air or hangs on parachutes goes through moving air (`VesselPhysics.AirVel`). It never breaks buildings.
 * **The autopilots**: they plan with the wind at each height. Falling rockets point into the air as it comes, and wait a moment over the ground till they no longer drift; boosters keep more propellant; planes land into the wind, their
   nose straightened just before the wheels touch; airships and helicopters say when it blows too hard and when it will be calmer.
 * **The setting** (none, calm, normal, wild) is chosen for a new world and saved with it; worlds from before have normal weather. The map (M) shows the weather, and what comes where one is. Time warp takes the weather along, as the sun.

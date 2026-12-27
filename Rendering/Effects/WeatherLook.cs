@@ -71,14 +71,13 @@ public static class WeatherLook
             {
                 double top = -99; for (int h = 15; h >= -12; h--)
                 {
-                    V3 p = nOrg + nE * (x - G / 2 + .5) + nN * (row - G / 2 + .5) + nU * h; int id = BlockAccess.GetAt(p.X, p.Y, p.Z); if (id > 0 && (SOLID(id) || LIQ[id])) { top = h + .5; break; }
+                    V3 p = nOrg + nE * (x - G / 2 + .5) + nN * (row - G / 2 + .5) + nU * h; int id = BlockAccess.GetAt(p.X, p.Y, p.Z); if (id > 0 && (WeatherWork.Stops(id) || LIQ[id])) { top = h + .5; break; }
                     bool hit = false; foreach (var v in near) { v.CellAtLocal(v.ToLocal(p), out int a, out int b, out int c); if (v.Get(a, b, c) != 0) { hit = true; break; } } if (hit) { top = h + .5; break; }
                 }
                 next[row * G + x] = top;
             }
         if (row >= G) { (shelter, next) = (next, null); sOrg = nOrg; sE = nE; sN = nN; sU = nU; }
     }
-    static bool SOLID(int id) => id < AIRT.Length && AIRT[id] || DEFS[id]?.Name is { } n && n.Contains("glass", StringComparison.OrdinalIgnoreCase);
     /// <summary>Is something over p (or is p in it)?</summary>
     static double Over(V3 p, out double h) { V3 d = p - sOrg; h = M.Dot(d, sU); int x = (int)Math.Floor(M.Dot(d, sE) + G / 2), z = (int)Math.Floor(M.Dot(d, sN) + G / 2); return x < 0 || z < 0 || x >= G || z >= G ? -99 : shelter[z * G + x]; }
 
@@ -110,7 +109,7 @@ public static class WeatherLook
         int f = 0, count = (int)(260 * rain); for (int i = 0; i < count; i++)
         {
             double life = clock * 3.2 + H(i, 90), k = life - Math.Floor(life); int g = (int)(Math.Floor(life) % 100000) * 7 + i * 131; int x = (int)(H(g, 91) * G), z = (int)(H(g, 92) * G); double top = shelter[z * G + x]; if (top < -90) continue;
-            V3 p = sOrg + sE * (x - G / 2 + H(g, 93)) + sN * (z - G / 2 + H(g, 94)) + sU * (top - .5); for (int s = 0; s < 6; s++) { V3 t = p + sU * .2 * s; if (BlockAccess.GetAt(t.X, t.Y, t.Z) is var id && !(id > 0 && (SOLID(id) || LIQ[id]))) { p = t; break; } }
+            V3 p = sOrg + sE * (x - G / 2 + H(g, 93)) + sN * (z - G / 2 + H(g, 94)) + sU * (top - .5); for (int s = 0; s < 6; s++) { V3 t = p + sU * .2 * s; if (BlockAccess.GetAt(t.X, t.Y, t.Z) is var id && !(id > 0 && (WeatherWork.Stops(id) || LIQ[id]))) { p = t; break; } }
             p += sU * (.02 + .16 * 4 * k * (1 - k)); V3 q = p - cam; if (q.Len > 11 || q.Len < .5) continue; V3 r = M.Nrm(M.Cross(q, sU)) * .022, v = sU * .02; Tri(ref f, q - r - v, q + r - v, q + r + v); Tri(ref f, q - r - v, q + r + v, q - r + v);
         }
         if (f > 0) { Gpu.Bind(Renderer.pDrop); Gpu.PushK((float)(.8 * day), (float)(.86 * day), (float)(.95 * day), .4f); Gpu.DrawDynamic(buf.AsSpan(0, f), (uint)(f / 3)); }
