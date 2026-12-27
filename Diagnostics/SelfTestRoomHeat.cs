@@ -9,7 +9,7 @@ public static partial class SelfTest
         int Id(string n) => GameAssets.BlockReg.Id(n); PlanetDef D(string n) => Universe.Find(n, out _); int bi = 0, f = 0, x0 = 0, y0 = 0, z0 = 0; var made = new List<Chunk>(); bool loud = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") == "1"; double mult = EnergyRules.Mult;
         void Enter(string name, int under = -30)
         {
-            foreach (var c in made) FreeChunk(c); made.Clear(); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(0, 0, World.TerrainLatest, D(name)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); Frost.Forget();
+            foreach (var c in made) FreeChunk(c); made.Clear(); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(0, 0, D(name)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); Frost.Forget();
             var (_, _, g0) = SpotInFront(16); bi = BlockAccess.P2b(g0.X, g0.Y, g0.Z); f = PF; x0 = PX; y0 = PY - under; z0 = PZ;
             for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) { long k = ck(bi, f, (x0 >> 5) + dx, (y0 >> 5) + dy, (z0 >> 5) + dz); if (!chunks.TryGetValue(k, out var c)) { c = new Chunk { key = k, band = bi, face = f, cx = (x0 >> 5) + dx, cy = (y0 >> 5) + dy, cz = (z0 >> 5) + dz }; AddChunk(c); made.Add(c); } ChunkGenerator.Ensure(c); c.built = true; }
         }
@@ -65,6 +65,6 @@ public static partial class SelfTest
                 double ground = Hull(At(0, 8, 0).Center), orbit = Hull(M.Nrm(At(0, 0, 0).Center) * (World.R + 2e6)); Check(ground > orbit * 20 && orbit > 0, $"a ship's cabin at 20 C: {UI.Watts(ground)} lost landed on Titan, {UI.Watts(orbit)} in space");
             }
         }
-        finally { EnergyRules.Mult = mult; Vessels.Clear(); GasRooms.Reset(); foreach (var c in made) FreeChunk(c); Frost.Forget(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { EnergyRules.Mult = mult; Vessels.Clear(); GasRooms.Reset(); foreach (var c in made) FreeChunk(c); Frost.Forget(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

@@ -7,7 +7,7 @@ public static partial class SelfTest
     {
         bool wasOn = P.on; try
         {
-            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; if (Turning.On) Orrery.Season(false);
+            World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Orrery.Season(false);
             V3 up = M.Nrm(new V3(.3, .5, .8)), along = M.Nrm(M.Cross(new V3(0, 1, 0), up)); var ship = DemoWorld.BuildStarship(up * (R + 90000), along, up, M.Cross(along, up), 1000, 1000, 0, out string why); ship.RefreshContents(); VesselMesh.Sections(ship); /* (drawn before its rooms are found, as a world opens) */ for (int i = 0; i < 30; i++) { BlockActions.Tick(.1); GasRooms.Work(20); VesselMesh.Sections(ship); }
             int looks = 0, wrong = 0; var where = new Dictionary<string, int>(); int dark = 0;
             foreach (var s in ship.MeshByChunk.Values) foreach (var q in s.Q)
@@ -17,14 +17,14 @@ public static partial class SelfTest
                 }
             int lamps = ship.Cells().Count(c => DEFS[c.id].IdName == "ceiling_light"); Check(looks > 300 && wrong == 0, $"{looks} faces of a Starship look into its closed bay, {wrong} of them lit from outside{(wrong > 0 ? ": " + string.Join("; ", where.OrderByDescending(p => p.Value).Take(8).Select(p => $"{p.Value} x {p.Key}")) : "")}"); Check(lamps >= 12 && dark < looks * .06, $"{lamps} ceiling lights in it, {dark} of the faces hardly lit by them");
         }
-        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
     /// <summary>Nothing the game's own thread waits for or works out all at once: a ship with rooms flying through the air over ever new ground (each second the outside temperature round it), all the background threads busy.</summary>
     static void SmoothTest()
     {
         bool wasOn = P.on; try
         {
-            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; if (Turning.On) Orrery.Season(false);
+            World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Orrery.Season(false);
             V3 up = M.Nrm(new V3(.3, .5, .8)), along = M.Nrm(M.Cross(new V3(0, 1, 0), up)); for (int i = 0; i < 4000; i++) { up = M.Nrm(M.Rot(up, along, .003)); if (TerrainHigh(up) > 40 && TerrainHigh(M.Rot(up, M.Nrm(M.Cross(up, along)), .06)) > 20) break; } along = M.Nrm(M.Cross(M.Cross(up, along), up));
             Vessels.Clear(); var ship = DemoWorld.BuildStarship(up * (R + 10000), along, up, M.Cross(along, up), 1000, 1000, 0, out string why); ship.RefreshContents(); ship.Asleep = false; ship.Vel = along * 900; for (int i = 0; i < 30; i++) { BlockActions.Tick(.1); GasRooms.Work(20); }
             int rooms = GasRooms.All.Values.Count(r => r.Valve.V == ship.Id && r.Cells != null); long made = LakeTiles.Made; var sw = new System.Diagnostics.Stopwatch(); var ms = new List<double>(); V3 pos0 = ship.Pos;
@@ -39,7 +39,7 @@ public static partial class SelfTest
             // ---- and it is sky only where its column has nothing: hills, lakes, sea, and the ice over a sea shut in
             foreach (string name in new[] { "Earth", "Mars", "Europa" })
             {
-                World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(name, out _)); var rnd = new Random(5); int cols = 0, wrong = 0, sky = 0, stuff = 0; var B = World.bands[World.bandOf(R)];
+                World.InitWorldData(0, 0, Universe.Find(name, out _)); var rnd = new Random(5); int cols = 0, wrong = 0, sky = 0, stuff = 0; var B = World.bands[World.bandOf(R)];
                 for (; cols < 60; cols++)
                 {
                     int f = rnd.Next(6), cx = rnd.Next(B.cols >> 5), cz = rnd.Next(B.cols >> 5); var c = Columns.ColsOf(B, f, cx, cz); int from = (int)((R + Math.Min(c.lo, 0) - B.inner) / 32) - 1, to = Math.Min(B.rows / 32 - 1, (int)((R + Math.Max(c.hi, 0) - B.inner) / 32) + 4);
@@ -47,7 +47,7 @@ public static partial class SelfTest
                 }
                 Check(wrong == 0 && stuff > 0, $"{name}: of the chunks of {cols} columns {stuff} hold something and {sky} are known to be sky; {wrong} of them wrongly");
             }
-            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _));
+            World.InitWorldData(0, 0, Universe.Find("Earth", out _));
             // ---- up from the ground, fast, over flat land: looked along for what it might hit only while there may be something
             double Fast(double high, out bool hit) { ship.Pos = up * (R + Math.Max(0, TerrainHigh(up)) + high); ship.Vel = up * 250; ship.Asleep = false; int n0 = FastImpacts.Count; var t = new List<double>(); for (int i = 0; i < 12; i++) { V3 at = ship.Pos; sw.Restart(); FastImpacts.Tick(new List<(Vessel, Vessel)>(), 1 / 60.0); t.Add(sw.Elapsed.TotalMilliseconds); ship.Pos = at + ship.Vel / 60; } hit = FastImpacts.Count > n0; t.Sort(); return t[t.Count / 2]; }
             double low = Fast(400, out _); Check(low < 5, $"250 m/s up, 400 m over the ground (the highest mountain there is stands {HMAX:0} m): {low:0.00} ms a tick to see that nothing is in its way");
@@ -58,8 +58,8 @@ public static partial class SelfTest
             // ---- a save writes a ship's blocks anew only when they have changed, and then does
             Vessels.Clear(); var car = BuildCar("Car"); Vessels.Add(car); byte[] Save() => VesselSaveBlocks(car); var b1 = Save(); var b2 = Save(); var cell = car.Cells().First(); car.Set(cell.x, cell.y + 9, cell.z, GameAssets.BlockReg.Id("stone")); var b3 = Save(); Check(ReferenceEquals(b1, b2) && !ReferenceEquals(b2, b3) && !b2.AsSpan().SequenceEqual(b3), $"saved twice its blocks are written once; with a block more, again");
         }
-        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
         static byte[] VesselSaveBlocks(Vessel v) { VesselSave.Take((w, e) => { }); return v.SavedAs?.data; }
-        static double TerrainHigh(V3 d) { d = M.Nrm(d); TerrainGen.Land(d.X, d.Y, d.Z, 0); return TerrainGen.gH; }
+        static double TerrainHigh(V3 d) { d = M.Nrm(d); PlanetTerrain.Land(d.X, d.Y, d.Z, 0); return TerrainGen.gH; }
     }
 }

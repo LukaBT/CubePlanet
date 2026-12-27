@@ -1,12 +1,10 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Lakes of worlds made since terrain version 2 (<see cref="World.TerrainV"/>; README, World generation). The ground is looked at in tiles of
+/// Lakes (README, World generation). The ground is looked at in tiles of
 /// 1,024 x 1,024 blocks, every 8 blocks, the first time something in one is asked for; each hollow in it fills up to its lowest rim, as water
 /// would (a priority flood in from the tile's edge and the sea). A lake never crosses a tile's edge: the edge counts as open, so its water
 /// stands no higher than the lowest ground there, the same seen from both sides. The shore is where the real ground comes through the water.
-/// (Before, the whole planet had one map of at most 512 x 512 cells a cube face: on a planet of 300 km a cell was 920 blocks, and lakes were
-/// squares that size with their rims raised like dams, standing metres over the rivers that ran through them.)
 /// </summary>
 public static class LakeTiles
 {
@@ -36,7 +34,7 @@ public static class LakeTiles
         // (on several cores: the few times one is needed at once, the game waits for it)
         Parallel.For(0, n1 + 1, i => { for (int j = 0; j <= n2; j++)
             {
-                V3 d = GpA(f, -PI / 4 + (i0 + i) * ang, -PI / 4 + (j0 + j) * ang, 1); TerrainGen.Land(d.X, d.Y, d.Z, 0); int k = i * w + j; h[k] = (float)gH;
+                V3 d = GpA(f, -PI / 4 + (i0 + i) * ang, -PI / 4 + (j0 + j) * ang, 1); PlanetTerrain.Land(d.X, d.Y, d.Z, 0); int k = i * w + j; h[k] = (float)gH;
                 dry[k] = gB is 8 or 9 or 16 or 17 or 30; // (deserts, badlands, canyons, oases with their own pools, volcanoes)
             } });
         var q = new PriorityQueue<int, float>();
@@ -64,7 +62,7 @@ public static class LakeTiles
     /// (made by the game's own thread when it first looked at one, each was a stutter of 40 ms).</summary>
     public static void Ahead(V3 at)
     {
-        if (TerrainV < 2 || at.Len < R * .5 || at.Len > R + 4000) return; Sync(); V3 step = at - lastPos; lastPos = at; if (asked > 8) return; Around(at, 1); if (step.Len is > .5 and < 400) { V3 go = step * 60; double most = 6000; if (go.Len > most) go = go * (most / go.Len); for (int k = 1; k <= 4; k++) Around(at + go * (k / 4.0), 1); }
+        if (at.Len < R * .5 || at.Len > R + 4000) return; Sync(); V3 step = at - lastPos; lastPos = at; if (asked > 8) return; Around(at, 1); if (step.Len is > .5 and < 400) { V3 go = step * 60; double most = 6000; if (go.Len > most) go = go * (most / go.Len); for (int k = 1; k <= 4; k++) Around(at + go * (k / 4.0), 1); }
     }
     static void Around(V3 at, int r)
     {

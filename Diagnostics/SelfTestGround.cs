@@ -2,13 +2,13 @@ namespace CubePlanet;
 
 public static partial class SelfTest
 {
-    /// <summary>The ground of worlds by what they are made of (terrain version 4), seas of methane, and ices that don't last in the warm (Frost).</summary>
+    /// <summary>The ground of worlds by what they are made of, seas of methane, and ices that don't last in the warm (Frost).</summary>
     static void GroundTest()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n); PlanetDef D(string n) => Universe.Find(n, out _);
         try
         {
-            void Enter(PlanetDef d) { World.InitWorldData(0, 0, d.Terrain, d); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+            void Enter(PlanetDef d) { World.InitWorldData(0, 0, d); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
             // ---- what lies on top, over the whole body
             (Dictionary<int, double> top, double wet, double wetLat) Look(PlanetDef d)
             {
@@ -20,8 +20,7 @@ public static partial class SelfTest
             var moon = Look(D("moon")); Check(S(moon.top, Regolith) > .4 && S(moon.top, DarkRegolith, Basalt) > .05 && S(moon.top, PackedIce) is > .0005 and < .04 && Strata.Upper == Anorthosite && CaveId == 0, $"the Moon: {Say(moon.top)}; ice in its polar pits, anorthosite under the dust");
             var io = Look(D("io")); var europa = Look(D("europa")); var triton = Look(D("triton")); var phobos = Look(D("phobos")); int under = Strata.Upper; Check(S(io.top, Sulphur, SulphurFrost) > .4 && S(europa.top, Blocks.DryIce, Blocks.NitrogenIce) == 0 && S(europa.top, PackedIce, BlueIce, Snow) > .6 && S(triton.top, Blocks.NitrogenIce) > .2 && S(triton.top, Blocks.MethaneIce) > .02 && under == CarbonStone, $"Io: {Say(io.top)}; Europa: {Say(europa.top)}; Triton: {Say(triton.top)}; Phobos is {DEFS[under].Name}");
             var titan = Look(D("titan")); double said = World.Planet.Lakes; Check(SeaId == LiquidMethane && said > 0 && Math.Abs(titan.wet - said) < .06 && titan.wetLat > .5 && S(titan.top, Tholin) > .3 && S(titan.top, PackedIce, BlueIce) > .05 && World.Planet.Temp is > 88 and < 98, $"Titan at {World.Planet.Temp - 273.15:0} C: {titan.wet * 100:0} % of it under liquid methane, most of it towards the poles; {Say(titan.top)}");
-            int lakes = 0, all = 0; for (long s = 0; s < 1500; s++) foreach (var p in Universe.Planets(414, s)) foreach (var b in Universe.Moons(p).Prepend(p)) { all++; if (b.Lakes > 0) lakes++; } Check(lakes > 3 && lakes < all * .05 && D("triton").Temp is > 34 and < 42 && D("ganymede").Temp is > 104 and < 118 && D("earth").Lakes == 0 && (D("titan") with { Rules = 2 }).Lakes == 0, $"{lakes} of {all} bodies have seas of methane; Triton is {D("triton").Temp:0} K (really 38), Ganymede {D("ganymede").Temp:0} (110)");
-            World.InitWorldData(0, 0, 4, D("mars") with { Rules = 2 }); TerrainGen.Terrain(0, 1, 0, 0); Check(World.TerrainV == 3 && TerrainGen.gT != Blocks.DryIce && SeaId == Water && Strata.Upper == Stone, "a world made by the rules of before keeps its ground");
+            int lakes = 0, all = 0; for (long s = 0; s < 1500; s++) foreach (var p in Universe.Planets(414, s)) foreach (var b in Universe.Moons(p).Prepend(p)) { all++; if (b.Lakes > 0) lakes++; } Check(lakes > 3 && lakes < all * .05 && D("triton").Temp is > 34 and < 42 && D("ganymede").Temp is > 104 and < 118 && D("earth").Lakes == 0, $"{lakes} of {all} bodies have seas of methane; Triton is {D("triton").Temp:0} K (really 38), Ganymede {D("ganymede").Temp:0} (110)");
 
             // ---- a methane sea in blocks: nothing but methane in it, caves too; it lies still, flows into a hole, does not boil; a ship's pump finds it
             Enter(D("titan")); int bi = -1, f = 0, x0 = 0, z0 = 0; for (int t = 0; t < 60000 && bi < 0; t++) { double y = 1 - 2 * (t + .5) / 60000, q = Math.Sqrt(1 - y * y); V3 g = new V3(q * Math.Cos(2.39996 * t), y, q * Math.Sin(2.39996 * t)) * (World.R + 2); { V3 u0 = M.Nrm(g); TerrainGen.Terrain(u0.X, u0.Y, u0.Z, 40); if (TerrainGen.gH > -6) continue; } int b = P2b(g.X, g.Y, g.Z); if (b < 0) continue; int ff = PF, xx = PX, zz = PZ; if (xx < 100 || zz < 100 || xx > bands[b].fc * 32 - 100 || zz > bands[b].fc * 32 - 100) continue; bool sea = true; for (int x = -30; x <= 30 && sea; x += 15) for (int z = -30; z <= 30 && sea; z += 15) sea = Columns.ColsOf(bands[b], ff, (xx + x) >> 5, (zz + z) >> 5).h[((xx + x) & 31) + 32 * ((zz + z) & 31)] < -6; if (sea) { bi = b; f = ff; x0 = xx; z0 = zz; } }
@@ -41,7 +40,7 @@ public static partial class SelfTest
             int dry = Blocks.DryIce; SetCell(bi, f, x0, y0 + 3, z0, dry); Frost.Seen(At(0, 3, 0)); for (int i = 0; i < 900; i++) Frost.Tick(1); bool lasts = At(0, 3, 0).Id == dry;
 
             // ---- dry ice on Earth's ground goes in minutes, methane ice and a pool of methane too; stone stays
-            World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(300000, 1337, 4); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; { V3 g = new(C.x, C.y, C.z); P2b(g.X, g.Y, g.Z); } V3 eye = new(C.x, C.y, C.z); bi = P2b(eye.X, eye.Y, eye.Z); f = PF; x0 = PX; y0 = PY; z0 = PZ; for (int cx = (x0 - 4) >> 5; cx <= (x0 + 4) >> 5; cx++) for (int cz = (z0 - 4) >> 5; cz <= (z0 + 4) >> 5; cz++) for (int cy = (y0 - 4) >> 5; cy <= (y0 + 4) >> 5; cy++) { var c = new Chunk { key = ck(bi, f, cx, cy, cz), band = bi, face = f, cx = cx, cy = cy, cz = cz }; AddChunk(c); ChunkGenerator.Ensure(c); c.built = true; }
+            World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; { V3 g = new(C.x, C.y, C.z); P2b(g.X, g.Y, g.Z); } V3 eye = new(C.x, C.y, C.z); bi = P2b(eye.X, eye.Y, eye.Z); f = PF; x0 = PX; y0 = PY; z0 = PZ; for (int cx = (x0 - 4) >> 5; cx <= (x0 + 4) >> 5; cx++) for (int cz = (z0 - 4) >> 5; cz <= (z0 + 4) >> 5; cz++) for (int cy = (y0 - 4) >> 5; cy <= (y0 + 4) >> 5; cy++) { var c = new Chunk { key = ck(bi, f, cx, cy, cz), band = bi, face = f, cx = cx, cy = cy, cz = cz }; AddChunk(c); ChunkGenerator.Ensure(c); c.built = true; }
             SetCell(bi, f, x0, y0, z0, dry); SetCell(bi, f, x0 + 2, y0, z0, Blocks.MethaneIce); SetCell(bi, f, x0 - 2, y0, z0, steel); foreach (int x in new[] { 0, 2, -2 }) Frost.Found(At2(x)); BlockPos At2(int x) => new(false, bi, f, x0 + x, y0, z0); int secs = 0; while (secs < 3000 && (At2(0).Id == dry || At2(2).Id == Blocks.MethaneIce)) { Frost.Tick(1); secs++; }
             Check(lasts && At2(0).Id == 0 && At2(2).Id != Blocks.MethaneIce && At2(-2).Id == steel && secs is > 60 and < 1200, $"put down on Earth ({Climate.At(At2(0).Center).T - 273.15:0} C) dry ice and methane ice are gone after {secs / 60.0:0.0} minutes; on Titan dry ice stays");
 
@@ -50,6 +49,6 @@ public static partial class SelfTest
             var room = GasRooms.Form(v.At(6, 3, 3)); if (room == null) { Check(false, "a cold store: no room formed"); return; } double co2 = room.C.G[Substance.CO2], warm = room.Temp, coldest = warm; for (int i = 0; i < 1500; i++) { BlockActions.Tick(1); Frost.Tick(1); GasRooms.Work(5); coldest = Math.Min(coldest, room.Temp); }
             double now = room.C.G[Substance.CO2]; Check(room.Cells != null && !room.Leaking && now - co2 is > 1000 and < 36000 && coldest < warm - 15 && coldest > 120, $"a block of dry ice in a ship's room of {room.Free:0} m3: {now:0} mol of carbon dioxide in its air ({room.Bar:0.0} bar), the room from {warm - 273.15:0} C down to {coldest - 273.15:0}{(v.Get(1, 1, 1) == dry ? ", what is left stays frozen" : "")}");
         }
-        finally { Vessels.Clear(); GasRooms.Reset(); Frost.Forget(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { Vessels.Clear(); GasRooms.Reset(); Frost.Forget(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

@@ -1,7 +1,7 @@
 namespace CubePlanet;
 
 /// <summary>
-/// The plates a planet's crust is in (terrain version 3): two dozen pieces of unlike sizes, each turning slowly about a pole of its own, some carrying
+/// The plates a planet's crust is in: two dozen pieces of unlike sizes, each turning slowly about a pole of its own, some carrying
 /// continents, some sea floor. Where two meet, how they move against each other makes what is there: pushed together, mountains on land and trenches and
 /// island arcs at sea; pulled apart, rifts and the ridges down the middle of oceans. Each place feels every plate by how near it is (w = exp(-distance /
 /// <see cref="Soft"/>)), so nothing starts or ends at a line, corners of three plates included.

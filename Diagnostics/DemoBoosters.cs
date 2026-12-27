@@ -28,7 +28,7 @@ public static partial class DemoWorld
     public static int RunBoostersWorld(string name)
     {
         string folder = WorldSave.FolderFor(name); if (Directory.Exists(folder)) { Console.WriteLine($"DEMOBOOSTERS a world folder '{folder}' already exists: not touching it"); return 1; }
-        const int hx = 30, hz = 16; Turning.On = Program.Turns ?? true; World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Vessels.Clear(); LandingAutopilot.Pads.Clear(); P.on = false;
+        const int hx = 30, hz = 16; World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Vessels.Clear(); LandingAutopilot.Pads.Clear(); P.on = false;
         LandingSite.Spot spot = null; bool site = false; for (int i = 0; i < 3000 && !site; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (spot.Ok && spot.Rough < 4 && spot.Alt > 3) site = FieldSite(M.Nrm(spot.Top), hx, hz, 8); } if (!site) { Console.WriteLine("DEMOBOOSTERS no dry flat place for the field"); return 1; }
         int stone = Id("stone"), bricks = Id("stone_bricks"), gravel = Id("gravel"), pad = Id("launch_pad");
         for (int x = -hx; x <= hx; x++) for (int z = -hz; z <= hz; z++)
@@ -45,7 +45,7 @@ public static partial class DemoWorld
         }
         for (int i = 0; i < 400; i++) VesselPhysics.Tick(.05); foreach (var v in made) GasRooms.Form(v.At(0, 11, 0))?.SetAir(Regulator.Bar);
         foreach (var v in made) { var fd = FlightData.Make(v, null, false); Console.WriteLine($"DEMOBOOSTERS   {v.Name}: {v.Mass / 1000:0.0} t, leaning {Mission.Lean(v):0.0} degrees; {string.Join("; ", fd.Stages.Select(s => $"{s.Name} {s.Mass / 1000:0.0} t, {s.Dv:0} m/s, thrust to weight {s.Twr:0.00}"))}; together {fd.Dv:0} m/s"); }
-        var pod = VesselPhysics.Get(made[0]).Pod.Value; P.on = true; P.fly = P.space = false; P.ride = null; C.f = made[0].Ez * -1; C.u = made[0].Ey; Camera.CamUpdate(0); Pilot.Sit(made[0], pod.x, pod.y, pod.z); Sky.SetSun(Math.PI / 2 - spot.Lon - .7); WorldSave.SaveTo(folder, name);
+        var pod = VesselPhysics.Get(made[0]).Pod.Value; P.on = true; P.fly = P.space = false; P.ride = null; C.f = made[0].Ez * -1; C.u = made[0].Ey; Camera.CamUpdate(0); Pilot.Sit(made[0], pod.x, pod.y, pod.z); Morning(); WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOBOOSTERS saved '{name}': lat {spot.Lat * 180 / Math.PI:0.0}, lon {spot.Lon * 180 / Math.PI:0.0}, {spot.Alt:0} m, {spot.Biome}"); return 0;
     }
 }

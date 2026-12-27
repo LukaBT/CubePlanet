@@ -37,8 +37,7 @@ public static class Caves
         if (nodeCache.TryGetValue(key, out double v)) return v;
         if (nodeCache.Count > 250000) nodeCache.Clear();
         V3 t = GpA(f, -PI / 4 + (gz * 4 + .5) * B.d, -PI / 4 + (gx * 4 + .5) * B.d, B.inner + gy * 4 + .5);
-        double rel = t.Len - R, ground = 0;
-        if (TerrainV >= 3) { int cx = Math.Min(gx >> 3, B.fc - 1), cz = Math.Min(gz >> 3, B.fc - 1); rel -= ground = ColsOf(B, f, cx, cz).h[Math.Min(31, gx * 4 - cx * 32) + 32 * Math.Min(31, gz * 4 - cz * 32)]; } // (by how deep it is under the ground, not under the sea's level: mountains have them in their upper hundred metres)
+        int cx = Math.Min(gx >> 3, B.fc - 1), cz = Math.Min(gz >> 3, B.fc - 1); double ground = ColsOf(B, f, cx, cz).h[Math.Min(31, gx * 4 - cx * 32) + 32 * Math.Min(31, gz * 4 - cz * 32)], rel = t.Len - R - ground; // (by how deep it is under the ground, not under the sea's level: mountains have them in their upper hundred metres)
         v = CaveS(t.X, t.Y, t.Z, rel, ground);
         nodeCache[key] = v; return v;
     }

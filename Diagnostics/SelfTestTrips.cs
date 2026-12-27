@@ -13,7 +13,7 @@ public static partial class SelfTest
         var pockets = (PlayerInventory.Hotbar.ToArray(), PlayerInventory.Main.ToArray()); Array.Clear(PlayerInventory.Hotbar); Array.Clear(PlayerInventory.Main);
         try
         {
-            World.InitWorldData(300000, 1337, 3); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); if (Directory.Exists(dir)) Directory.Delete(dir, true);
             WorldSave.Home = WorldSave.Current = dir; WorldSave.CurrentName = "trips"; WorldSave.HomeBody = "Earth"; var ship = TripShip(100000, DemoWorld.StarshipShipProp); int id = ship.Id; for (int i = 0; i < 50; i++) VesselPhysics.Tick(.1);
             // ---- the bodies one can go to: every planet and small body of the Sun's, with their moons
             var sys = TripPilot.System(); int moons = sys.Sum(s => s.moons.Count);
@@ -24,7 +24,7 @@ public static partial class SelfTest
                 for (int i = 0; i < most && TripPilot.V != null; i++)
                 {
                     double dt = Math.Clamp(Math.Min(Math.Min(MoonPilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(TripPilot.MaxDt, AirlessPilot.MaxDt)), .1, 1666);
-                    Sky.Pass(0, Sky.Out(ship.ToWorld(ship.CoM).Len)); VesselPhysics.Tick(dt); t += dt; if (Travel.Check()) ship = Vessels.ById(id) ?? ship;
+                    VesselPhysics.Tick(dt); t += dt; if (Travel.Check()) ship = Vessels.ById(id) ?? ship;
                 }
                 return t;
             }
@@ -51,7 +51,7 @@ public static partial class SelfTest
         finally
         {
             pockets.Item1.CopyTo(PlayerInventory.Hotbar, 0); pockets.Item2.CopyTo(PlayerInventory.Main, 0); if (Pilot.Seated) Pilot.Leave(); TripPilot.Abort(); MoonPilot.Abort(); OrbitAutopilot.Abort(); Travel.Headless = false; WorldSave.ResetWorldState(); WorldSave.Current = WorldSave.Home = null; WorldSave.Root = root;
-            P.on = wasOn; P.ride = null; P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; try { Directory.Delete(dir, true); } catch { }
+            P.on = wasOn; P.ride = null; P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); try { Directory.Delete(dir, true); } catch { }
         }
     }
 }

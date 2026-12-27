@@ -10,7 +10,7 @@ public static partial class SelfTest
     /// <summary>Another world, by name, with a piece of its land loaded round a dry place (y 0: the first free cell over the ground there), so many blocks each way.</summary>
     static void LandOf(string name, int wide, int deep = 20, int high = 20)
     {
-        LeaveLand(); World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(name, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); landB = -1;
+        LeaveLand(); World.InitWorldData(0, 0, Universe.Find(name, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); landB = -1;
         for (int t = 0; t < 60000 && landB < 0; t++)
         {
             double y = 1 - 2 * (t + .5) / 60000, q = Math.Sqrt(1 - y * y); V3 u = new(q * Math.Cos(2.39996 * t), y, q * Math.Sin(2.39996 * t)); if (Math.Abs(y) > .3) continue; TerrainGen.Terrain(u.X, u.Y, u.Z, 40); double h = TerrainGen.gH; if (h < 5) continue; V3 g = u * (World.R + h + 1);
@@ -24,7 +24,7 @@ public static partial class SelfTest
     {
         Vessels.Clear(); GasRooms.Reset(); foreach (var c in landMade) FreeChunk(c); landMade.Clear(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); WaterSim.Forget(); Frost.Forget();
     }
-    static void HomeAgain() { LeaveLand(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+    static void HomeAgain() { LeaveLand(); TestWorld(); }
 
     /// <summary>Rockets put down where the air is thicker than their walls hold (1.5 bar for plates): the gas in their tanks follows the outside's pressure, nothing bursts or runs out, on the way up and down either; a room
     /// closed in Venus's hot air holds that air.</summary>
@@ -34,7 +34,7 @@ public static partial class SelfTest
         {
             foreach (string w in new[] { "venus", "titan", "earth", "moon" })
             {
-                LeaveLand(); World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(w, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); V3 up = M.Nrm(new V3(.3, .5, .8)), ez = M.Nrm(M.Cross(new V3(0, 1, 0), up)) * -1; TerrainGen.Terrain(up.X, up.Y, up.Z, 40); double h = World.R + Math.Max(0, TerrainGen.gH) + 40;
+                LeaveLand(); World.InitWorldData(0, 0, Universe.Find(w, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); V3 up = M.Nrm(new V3(.3, .5, .8)), ez = M.Nrm(M.Cross(new V3(0, 1, 0), up)) * -1; TerrainGen.Terrain(up.X, up.Y, up.Z, 40); double h = World.R + Math.Max(0, TerrainGen.gH) + 40;
                 var bad = new List<string>(); var air = new List<string>(); int tanks = 0, cabins = 0, bursts = GasRooms.BlowOuts; double least = 1e9, bar = Atmosphere.Outside(h).Bar; Vessel ship = null;
                 foreach (var d in Hangar.All.Where(d => d.Home == Hangar.Home.Rocket && d.Name is not ("Returning Booster Rocket" or "Starship Tanker")).OrderBy(d => d.Name == "Starship"))
                 {
@@ -129,7 +129,7 @@ public static partial class SelfTest
             LandOf("titan", 20); { V3 at = OnLand(0, 2, 0).Center, up = M.Nrm(at), ez = M.Nrm(M.Cross(new V3(0, 1, 0), up)); var ship = DemoWorld.BuildStarship(at, M.Cross(up, ez), up, ez, 400000, 200000, 0, out string rep); if (ship == null) { Check(false, rep); return; } ship.Asleep = true; Run(1); GasRoom low = GasRooms.All.Values.Where(q => q.Propellant).OrderBy(q => q.SurfaceY).First(); double s0 = low.SurfaceY, kg = ship.LumpMass; int hole = (int)s0 - 3;
               VesselEditing.Break(ship, Vessel.RX, 0, hole - ship.Ring.Z0 is var z && z == Math.Floor(z) ? (int)z : hole); ship.Asleep = true; Settle(); double bottom = 0; bool out1 = low.Leaking && GasRooms.HoleOut(low, low.HoleCells[0], out _, out _, out bottom); Run(150); Check(out1 && bottom < s0 - 1.5 && low.SurfaceY - bottom is > -.01 and < .9 && !GasRooms.All.Values.Any(q => q != low && q.Leaking) && ship.LumpMass < kg - 20000, $"a Starship on Titan, a panel out of its hull {s0 - bottom:0.0} m under the oxygen's surface: it sinks toward the hole's edge ({low.SurfaceY - bottom:0.00} m over its edge), {(kg - ship.LumpMass) / 1000:0} t of it gone; its other tanks are whole"); }
             // ---- weightless, far out: the pressure in it pushes it out, whichever wall is open; nothing lies anywhere
-            LeaveLand(); World.InitWorldData(300000, 1337, World.TerrainLatest); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; V3 u2 = new(0, 1, 0); var (vs, rs) = Tank(8, 1, u2 * (World.R * 3), u2); vs.Asleep = false; vs.Vel = new V3(Math.Sqrt(PlanetBody.Gravity(World.R * 3) * World.R * 3), 0, 0); double full = rs.Water;
+            LeaveLand(); World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; V3 u2 = new(0, 1, 0); var (vs, rs) = Tank(8, 1, u2 * (World.R * 3), u2); vs.Asleep = false; vs.Vel = new V3(Math.Sqrt(PlanetBody.Gravity(World.R * 3) * World.R * 3), 0, 0); double full = rs.Water;
             vs.Set(0, 9, 0, 0); Settle(); Run(5); double five = rs.Water; Run(60); Check(rs.Leaking && five < full * .97 && five > full * .2 && rs.Water < full * .05, $"in space a hole in its top: {full - five:0} of {full:0} units out in 5 s, {rs.Water:0} left after a minute");
             // ---- the wall between two tanks broken: the bigger pool stays, the other liquid runs out; none of it just goes
             { Vessels.Clear(); GasRooms.Reset(); Pouring.Clear(); var (vt, ra) = Tank(9, 1, u2 * (World.R * 3), u2); for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) vt.Set(x, 4, z, wall); vt.Set(-2, 7, 0, port, 0, new BlockEntity(default, port, DEFS[port].State)); vt.Entity(-2, 7, 0).SetNum("prop", 2); Settle(); GasRooms.Tick(.1); Settle();

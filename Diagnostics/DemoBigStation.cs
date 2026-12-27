@@ -231,7 +231,7 @@ public static partial class DemoWorld
         Console.WriteLine($"DEMOEARTHLAUNCH {rocket.Name}: {rocket.Count} blocks, {Mass.Text(rocket.Mass)} ({Mass.Text(prop)} propellant), {rocket.MaxY - rocket.MinY + 1} m tall; thrust to weight {thrust / (rocket.Mass * 9.81):0.00}; " +
                           $"{inf.Engines.Count(q => q.D.Rcs)} RCS thrusters, wheels {inf.WheelTorque / 1000:0} kN m; docking ports {string.Join(", ", VesselDocking.Ports(rocket).Select(q => q.Size + "x" + q.Size))}; delta-v {LaunchAutopilot.DvLeft(rocket):0} m/s; " +
                           $"station {(b.Spine.ToWorld(b.Spine.CoM) - rocket.ToWorld(rocket.CoM)).Len / 1000:0} km away");
-        WorldSave.SaveTo(folder, name);
+        Morning(); WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOEARTHLAUNCH saved '{name}' in {folder}");
         if (secs <= 0) return 0;
         // then (not saved) the mission flown: G pressed in the pod
@@ -257,7 +257,7 @@ public static partial class DemoWorld
         var w = WorldSave.List().FirstOrDefault(i => i.Name == save);
         if (w == null) { Console.WriteLine($"DEMOEARTHLAUNCH no saved world '{save}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true; P.on = true;
         int k0 = 0; while ((GasRooms.Jobs > 0 || GasRooms.All.Values.Any(r => r.Cells == null)) && k0 < 20000) { GasRooms.Work(50); GasRooms.Tick(.1); k0++; }
         foreach (var v in Vessels.All) VesselPhysics.WeighTanks(v);

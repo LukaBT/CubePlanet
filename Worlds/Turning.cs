@@ -3,8 +3,7 @@ namespace CubePlanet;
 /// <summary>
 /// The turning of the world one is on about its axis (VESSELS.md section 67). A planet turns once in its own day, a moon once a month (it keeps
 /// one side to its planet). There is one clock: the ships', time warp included; the sun, the moons and the ground under a ship all go by it, on
-/// the ground as in orbit. Worlds saved before 2026-12-22 don't turn (<see cref="On"/> is false, everything here does nothing): their sky goes
-/// round once a "day length" of the settings, and stands still for whoever is over the air.
+/// the ground as in orbit.
 /// <para><b>Two views.</b> The blocks can't move, so the world's axes stay fixed to its ground, and speeds (<see cref="Vessel.Vel"/>, <see
 /// cref="Vessel.AngVel"/>) are against the ground: what contacts, wheels and the air need. An orbit lies still among the stars, not over the
 /// ground, so whatever deals with orbits works in the stars' view: <see cref="Stars{T}"/> turns every vessel into axes that don't turn, with
@@ -14,8 +13,6 @@ namespace CubePlanet;
 /// </summary>
 public static class Turning
 {
-    /// <summary>Do the bodies of this save turn? Set for new worlds, saved with them.</summary>
-    public static bool On;
     static V3 rate; static bool stars;
     /// <summary>How this world turns now (rad/s about its axis, the world's axes); nothing in the stars' view, whose axes don't.</summary>
     public static V3 W => stars ? new V3() : rate;
@@ -116,6 +113,6 @@ public static class Turning
     public static string YearText(PlanetDef d) { double n = d.GameYear / SunDay(d); return Hours(d.GameYear) + (n > 0 ? $" = {n.ToString(n < 10 ? "0.0" : "N0", System.Globalization.CultureInfo.InvariantCulture)} OF ITS DAYS" : ""); }
     /// <summary>A body's day from noon to noon in the game's seconds (none: it keeps a side to its star).</summary>
     public static double SunDay(PlanetDef d) { var p = d.Round?.Planet ?? d; double r = 1 / d.TurnHours - Math.Sign(Math.Cos(p.Tilt * Math.PI / 180)) / p.YearHours; return d.Locked || Math.Abs(r) < 1e-9 ? double.PositiveInfinity : Math.Abs(1 / r) * 3600 / Math.Sqrt(d.Scale); }
-    /// <summary>A day on the ground here in real seconds without time warp: this world's own, or the settings' where it doesn't turn.</summary>
-    public static double DaySeconds => On ? SunDay(World.Planet) : Settings.SET.day;
+    /// <summary>A day on the ground here in real seconds without time warp.</summary>
+    public static double DaySeconds => SunDay(World.Planet);
 }

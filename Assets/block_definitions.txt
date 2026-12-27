@@ -12069,8 +12069,8 @@
             }
           ],
           "cable": {
-            "capacity": 64,
-            "loss": 0.003,
+            "kw": 1900,
+            "loss": 0.00017,
             "max_voltage": "LV"
           },
           "mass": 12,
@@ -13553,8 +13553,7 @@
             }
           ],
           "wind_turbine": {
-            "diameter": 5,
-            "power": 10
+            "diameter": 5
           },
           "mass": 1500,
           "heat": {"limit": 750},
@@ -13977,8 +13976,7 @@
             }
           ],
           "wind_turbine": {
-            "diameter": 7,
-            "power": 20
+            "diameter": 7
           },
           "mass": 6000,
           "heat": {"limit": 750},
@@ -14116,8 +14114,7 @@
             }
           ],
           "wind_turbine": {
-            "diameter": 11,
-            "power": 48
+            "diameter": 11
           },
           "mass": 15000,
           "heat": {"limit": 750},
@@ -14296,7 +14293,7 @@
           ],
           "cable": {
             "capacity": 256,
-            "loss": 0.002,
+            "loss": 0.00011,
             "max_voltage": "LV"
           },
           "mass": 15,
@@ -14484,7 +14481,7 @@
           ],
           "cable": {
             "capacity": 1024,
-            "loss": 0.001,
+            "loss": 0.000056,
             "max_voltage": "MV"
           },
           "mass": 12,
@@ -14675,7 +14672,7 @@
             "capacity": 8192,
             "loss": 0,
             "max_voltage": "MV",
-            "upkeep": 0.05
+            "upkeep_kw": 0.02
           },
           "mass": 25,
           "heat": {"limit": 500, "skin": 15},
@@ -16006,8 +16003,7 @@
             140
           ],
           "lamp": {
-            "level": 9,
-            "power": 0.5
+            "level": 9
           },
           "geometry": {
             "state_overrides": [
@@ -16089,7 +16085,6 @@
             184
           ],
           "electric_furnace": {
-            "power": 12,
             "speed": 2
           },
           "geometry": {
@@ -16276,7 +16271,6 @@
             130
           ],
           "solar": {
-            "power": 3,
             "area": 1,
             "tilt_max": 75
           },
@@ -16431,7 +16425,6 @@
             130
           ],
           "solar": {
-            "power": 14,
             "area": 4,
             "tilt_max": 75
           },
@@ -16739,7 +16732,6 @@
             130
           ],
           "solar": {
-            "power": 36,
             "area": 9,
             "tilt_max": 75
           },
@@ -18096,68 +18088,6 @@
     {
       "type": "block",
       "namespace": "base",
-      "id_name": "compressor",
-      "id": 170,
-      "name": "Air Compressor (old: becomes a Gas Compressor)",
-      "stateless": false,
-      "group_tags": [
-        "energy",
-        "gas_pipe"
-      ],
-      "textures": {
-        "all": "compressor_side",
-        "top": "compressor_top"
-      },
-      "properties": {
-        "definition": {
-          "model": "cube",
-          "behavior": "compressor",
-          "lod_color": [
-            70,
-            120,
-            90
-          ],
-          "render": {
-            "layer": "opaque"
-          },
-          "default_state": "normal",
-          "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
-          "drops": [
-            {
-              "namespace": "base",
-              "id_name": "gas_compressor",
-              "count": 1
-            }
-          ],
-          "mass": 1200,
-          "airtight": false,
-          "drag_cd": 1.05,
-          "crash_speed": 20,
-          "compressor": {
-            "intake": 0.5,
-            "max_power": 25,
-            "max_bar": 30,
-            "efficiency": 0.7
-          }
-        },
-        "instance_state": {
-          "power": {
-            "type": "number",
-            "default": 0
-          }
-        }
-      },
-      "ui_id": {
-        "namespace": "base",
-        "id_name": "compressor"
-      }
-    },
-    {
-      "type": "block",
-      "namespace": "base",
       "id_name": "high_pressure_pump",
       "id": 171,
       "name": "High-Pressure Pump",
@@ -18693,7 +18623,6 @@
           ],
           "lamp": {
             "level": 7,
-            "power": 1,
             "grow": 1
           },
           "geometry": {
@@ -23798,8 +23727,8 @@
             }
           ],
           "cable": {
-            "capacity": 64,
-            "loss": 0.0048,
+            "kw": 1200,
+            "loss": 0.00027,
             "max_voltage": "LV"
           },
           "mass": 4,
@@ -32164,7 +32093,7 @@
           "rotation": "all",
           "cable": {
             "capacity": 1024,
-            "loss": 0.001,
+            "loss": 0.000056,
             "max_voltage": "HV"
           }
         },
@@ -32232,7 +32161,7 @@
           "rotation": "all",
           "cable": {
             "capacity": 1024,
-            "loss": 0.001,
+            "loss": 0.000056,
             "max_voltage": "HV"
           }
         },

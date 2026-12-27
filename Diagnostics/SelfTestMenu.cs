@@ -8,7 +8,7 @@ public static partial class SelfTest
     /// is like; all text inside the window at every size; work on another thread, and a step that fails.</summary>
     static void MenuTest()
     {
-        string root0 = WorldSave.Root, dir = Path.Combine(Path.GetTempPath(), "cubeplanet_menu_" + Environment.ProcessId); bool start = UI.startScreen; var (h0, c0) = (WorldSave.Home, WorldSave.Current); var (onStart, onQuit) = (UI.OnStart, UI.OnQuit); string radius = UI.radiusStr, seed = UI.seedStr, planet = UI.planetStr, uni = UI.universeStr; int rules = Universe.Rules;
+        string root0 = WorldSave.Root, dir = Path.Combine(Path.GetTempPath(), "cubeplanet_menu_" + Environment.ProcessId); bool start = UI.startScreen; var (h0, c0) = (WorldSave.Home, WorldSave.Current); var (onStart, onQuit) = (UI.OnStart, UI.OnQuit); string radius = UI.radiusStr, seed = UI.seedStr, planet = UI.planetStr, uni = UI.universeStr;
         try
         {
             WorldSave.Root = Path.Combine(dir, "worlds"); Directory.CreateDirectory(WorldSave.Root); var now = DateTime.Now;
@@ -51,6 +51,6 @@ public static partial class SelfTest
             Exception fail = null; Loading.Start("X", null, new() { new("BAD", 1, false, () => throw new InvalidDataException("torn")), new("NEVER", 1, true, () => own = -1) }, false, e => fail = e); for (int i = 0; i < 2000 && Loading.On; i++) { Loading.Tick(); Thread.Sleep(1); }
             Check(ended == null && other != me && other != 0 && own == me && frames >= 8 && !back2 && fail?.Message == "torn" && !Loading.On, $"a long step on another thread while the screen goes on for {frames} frames, its bar never going back; a step that fails ends it: \"{fail?.Message}\"");
         }
-        finally { WorldSave.Root = root0; (WorldSave.Home, WorldSave.Current) = (h0, c0); (UI.OnStart, UI.OnQuit) = (onStart, onQuit); UI.startScreen = start; UI.settingsOpen = false; UI.MenuPage = UI.Page.Home; UI.FcPress = null; (UI.radiusStr, UI.seedStr, UI.planetStr, UI.universeStr) = (radius, seed, planet, uni); UI.nameStr = ""; Universe.Rules = rules; UI.RefreshWorlds(); try { Directory.Delete(dir, true); } catch { } }
+        finally { WorldSave.Root = root0; (WorldSave.Home, WorldSave.Current) = (h0, c0); (UI.OnStart, UI.OnQuit) = (onStart, onQuit); UI.startScreen = start; UI.settingsOpen = false; UI.MenuPage = UI.Page.Home; UI.FcPress = null; (UI.radiusStr, UI.seedStr, UI.planetStr, UI.universeStr) = (radius, seed, planet, uni); UI.nameStr = ""; UI.RefreshWorlds(); try { Directory.Delete(dir, true); } catch { } }
     }
 }

@@ -19,7 +19,7 @@ public static partial class UI
     /// "star:planet:moon" in it; "universe:star:planet:moon"; or a planet's or moon's name (the real ones, with the seed typed). Null: Earth, or none (why).</summary>
     public static PlanetDef PickedPlanet(out string why)
     {
-        why = null; string t = planetStr.Trim(); bool old = t.StartsWith("old:", StringComparison.OrdinalIgnoreCase); Universe.Rules = old ? 1 : Program.Stars; if (old) t = t[4..]; if (OnEarth) return null; /* ("old:0:2": in a universe as they were made before, with its stars) */ int u = int.TryParse(universeStr, out int v) ? v : 1; var kv = t.Split(':');
+        why = null; string t = planetStr.Trim(); if (OnEarth) return null; int u = int.TryParse(universeStr, out int v) ? v : 1; var kv = t.Split(':');
         if (t.Length == 0) return Universe.Home(u);
         if (t.All(char.IsDigit)) { if (!Universe.StarNumber(t, out long st)) { why = "there is no such star"; return null; } var best = Universe.MostHabitable(u, st); if (best == null) why = $"star {st} ({Universe.StarOf(u, st).What}) has no planet with ground to begin on"; return best; }
         var p = Universe.Find(kv.Length is 2 or 3 && kv[0].All(char.IsDigit) && !(kv.Length == 3 && kv[1].Equals("sun", StringComparison.OrdinalIgnoreCase)) ? u + ":" + t : t, out why); if (p != null && p.At == null && int.TryParse(seedStr, out int s) && s != 0) p = p with { Seed = s }; return p;

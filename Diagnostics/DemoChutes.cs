@@ -38,13 +38,13 @@ public static partial class DemoWorld
     public static int RunChutesWorld(string name, string body, bool drop)
     {
         string folder = WorldSave.FolderFor(name); if (Directory.Exists(folder)) { Console.WriteLine($"DEMOCHUTES a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(body, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
+        World.InitWorldData(0, 0, Universe.Find(body, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
         LandingSite.Spot spot = null; for (int i = 0; i < 400; i++) { spot = LandingSite.Find(.1 + .013 * (i % 50), i * .37); if (spot.Ok && spot.Rough < 1 && spot.Alt > 3 && Inland(spot.Top)) break; } V3 top = spot.Top, ey = M.Nrm(top), ex = M.Nrm(M.Cross(ey, new V3(0, 0, 1))), ez = M.Cross(ex, ey);
         var v = BuildCapsuleRocket(drop ? "Capsule" : "Capsule Rocket", top + ey * (drop ? 3000 : .02) - (ex + ez) * .5, ex, ey, ez, drop); Vessels.Add(v); v.RefreshContents(); VesselPhysics.WeighTanks(v);
         if (drop) { v.Asleep = false; v.Vel = ey * -90 + ex * 6; } else { v.Asleep = false; for (int i = 0; i < 600 && !v.Asleep; i++) VesselPhysics.Tick(.05); }
         var pod = VesselPhysics.Get(v).Pod.Value; P.on = true; P.fly = P.space = false; P.ride = null; C.f = ez * -1; C.u = ey; Camera.CamUpdate(0); Pilot.Sit(v, pod.x, pod.y, pod.z);
         double lean = Math.Acos(Math.Clamp(M.Dot(v.Ey, M.Nrm(v.ToWorld(v.CoM))), -1, 1)) * 180 / Math.PI; var c = drop ? v : BuildCapsuleRocket("", new V3(), ex, ey, ez, true); c.RefreshContents();
         Console.WriteLine($"DEMOCHUTES saved '{name}' on {World.Planet.Name}: {v.Mass / 1000:0.0} t, leaning {lean:0.0} degrees; {LaunchAutopilot.DvLeft(v):0} m/s in its tanks; at lat {spot.Lat * 180 / Math.PI:0.0}, lon {spot.Lon * 180 / Math.PI:0.0}, {spot.Alt:0} m, {spot.Biome}; the capsule ({c.Mass / 1000:0.0} t) lands at {Parachutes.LandingSpeed(c.Mass, VesselPhysics.Get(c).Chutes.Sum(q => q.D.CdA), top):0.0} m/s");
-        Sky.SetSun(Math.PI / 2 - spot.Lon - .7); WorldSave.SaveTo(folder, name); return 0; // (mid-morning there)
+        Morning(); WorldSave.SaveTo(folder, name); return 0;
     }
 }

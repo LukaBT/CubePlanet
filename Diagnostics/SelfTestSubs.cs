@@ -62,13 +62,13 @@ public static partial class SelfTest
             V3 dir0 = new(0, 1, 0), side = new(1, 0, 0);
             for (int t = 0; t < 20000 && bi < 0; t++)
             {
-                V3 d = M.Rot(dir0, M.Rot(side, dir0, t * .7), t * .0007 + .06), g = d * (R + HMAX + 20);
+                V3 d = M.Rot(dir0, M.Rot(side, dir0, t * .7), t * .0007 + .06), g = d * (R + HMAX + 20); TerrainGen.Terrain(d.X, d.Y, d.Z, 8); if (TerrainGen.gH > -3 || TerrainGen.gI > 0) continue; /* (open sea) */
                 int b = P2b(g.X, g.Y, g.Z); if (b < 0) continue; int ff = PF, xx = PX, zz = PZ; var B = bands[b];
                 if (xx < 300 || zz < 300 || xx > B.fc * 32 - 300 || zz > B.fc * 32 - 300) continue;
                 double H(int x, int z) => Columns.ColsOf(B, ff, x >> 5, z >> 5).h[(x & 31) + 32 * (z & 31)];
                 deepest = Math.Max(deepest, -H(xx, zz));
                 bool deep = true;
-                for (int x = -30; x <= 30 && deep; x += 6) for (int z = -30; z <= 30 && deep; z += 6) deep = H(xx + x, zz + z) < -75;
+                for (int x = -30; x <= 30 && deep; x += 6) for (int z = -30; z <= 30 && deep; z += 6) deep = H(xx + x, zz + z) < -75; if (Columns.ColsOf(B, ff, xx >> 5, zz >> 5).ice[(xx & 31) + 32 * (zz & 31)] != 0) deep = false; // (open water: at the pole, where it begins to look, the sea is frozen)
                 if (deep) { bi = b; f = ff; x0 = xx; z0 = zz; y0 = (int)Math.Round(R - B.inner); }
             }
             if (bi < 0) { Check(false, $"submarines: a sea over 75 m deep (the deepest seen: {deepest:0} m)"); return; }
@@ -187,7 +187,7 @@ public static partial class SelfTest
         finally
         {
             Pilot.V = null; Vessels.Clear(); GasRooms.Reset(); Buoyancy.LastCrush = default;
-            World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
+            TestWorld(); // (the self-test's world back)
         }
     }
 }

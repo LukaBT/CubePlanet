@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace CubePlanet;
 
 /// <summary>
-/// The ground of a planet from what it is (<see cref="PlanetDef"/>; terrain version 3): its relief from its plates (<see cref="Plates"/>), continents with
+/// The ground of a planet from what it is (<see cref="PlanetDef"/>): its relief from its plates (<see cref="Plates"/>), continents with
 /// shelves and sea floors, mountain belts with ridges and valleys as water cuts them, volcanoes, craters where nothing wears them down, rivers
 /// (<see cref="Rivers"/>); then its climate (warm by latitude and height, wet by the belts of rain and dryness and by how far the sea is), and by that its
 /// surface. Results go in <see cref="TerrainGen"/>'s slots, as the older versions' do. Heights are life-size ones x <see cref="PlanetDef.High"/>.
@@ -13,16 +13,16 @@ public static class PlanetTerrain
     static PlanetDef P; static PlanetLook look; static bool sea, life, plates; static double hm, hv, abyss, shelf, landH, rel, bias, lift, mean, spread, lapse, craters, ridgeL, small; public static double Top, Low;
     // moons: how lumpy, the mean radius, its axes and great hollows; kneaded into volcanoes; a skin of ice, how dirty, cracked
     static bool moon, hot, icy; static double lump, mid, axA, axB, axC, dirt, cracks; static (V3 at, double r, double deep)[] pits = Array.Empty<(V3, double, double)>();
-    // terrain version 4: the ground follows what the body is made of (Composition); seas of methane; the cold at which carbon dioxide and nitrogen lie frozen (K)
+    // the ground follows what the body is made of (Composition); seas of methane; the cold at which carbon dioxide and nitrogen lie frozen (K)
     /// <summary>How thick a frozen sea's ice is, in blocks for each e-fold it is colder on top than where it melts: ice lets 567 W/m ln(T under / T over) through, and that is what comes up from
-    /// within (<see cref="PlanetDef.Within"/>). Only where the sea is frozen all over: open water anywhere carries its warmth under the ice (a block thick then, as before version 8).</summary>
+    /// within (<see cref="PlanetDef.Within"/>). Only where the sea is frozen all over: open water anywhere carries its warmth under the ice (a block thick then).</summary>
     static double iceDeep;
-    /// <summary>Is there a sea shut in under its ice (terrain version 9, <see cref="PlanetDef.Buried"/>)?</summary>
-    public static bool Ocean => ocean && World.TerrainV >= 9; static bool ocean; static double shell, floor, onTop;
+    /// <summary>Is there a sea shut in under its ice (<see cref="PlanetDef.Buried"/>)?</summary>
+    public static bool Ocean => ocean; static bool ocean; static double shell, floor, onTop;
     /// <summary>The ice over a sea at u (m; 0: none to speak of), from where to where (heights against the ground's level), and the sea's floor: one shut in, or one frozen all over.</summary>
     public static double IceOver(V3 u, out double from, out double to, out double bottom)
     {
-        from = to = bottom = 0; if (!Ocean && !(sea && iceDeep > 0 && World.TerrainV >= 8)) return 0; TerrainGen.Terrain(u.X, u.Y, u.Z, 0); double H = gH; int ice = gI;
+        from = to = bottom = 0; if (!Ocean && !(sea && iceDeep > 0)) return 0; TerrainGen.Terrain(u.X, u.Y, u.Z, 0); double H = gH; int ice = gI;
         if (Ocean) { Under(u, H, out to, out bottom); from = H; } else { if (H >= 0) return 0; to = Math.Max(H, -ice); bottom = H; } return from - to;
     }
     static V3 lookedAt; static double topThere;
@@ -46,10 +46,10 @@ public static class PlanetTerrain
         if (cracks > 0) thick *= 1 - .35 * M.Sm(.1, .6, Crack(x, y, z, 0)); if (blows == GeyserKind.Water && VentNear(u, out double d) >= 0) thick *= 1 - .75 * Math.Exp(-d * d / 1600);
         top = Math.Min(H, 0) - Math.Max(thick, 24); bottom = Math.Min(top - 12, -floor + Fb(x, y, z, Math.Max(300, R * .03), 4, 47, 0) * Math.Min(300, (floor - shell) * .25));
     }
-    static bool follow, haze; static Composition.CrustKind crust; static double dryIce; const double Nitrogen = 42;
+    static bool haze; static Composition.CrustKind crust; static double dryIce; const double Nitrogen = 42;
     /// <summary>Is there water (or methane) to make rivers and lakes of?</summary>
     public static bool Wet => sea && (look == PlanetLook.Temperate || haze) && !plain; static bool plain;
-    /// <summary>Where geysers blow (terrain version 6; PlanetDef.Vents): the way to each from the middle. <see cref="Geysers"/> makes them blow.</summary>
+    /// <summary>Where geysers blow (PlanetDef.Vents): the way to each from the middle. <see cref="Geysers"/> makes them blow.</summary>
     public static V3[] Vents = Array.Empty<V3>(); static List<int>[] ventAt; static GeyserKind blows;
     struct Cone { public V3 At; public double R, H, Calm; }
     static Cone[] cones = Array.Empty<Cone>(); static List<int>[] coneAt; const int CG = 24;
@@ -58,13 +58,13 @@ public static class PlanetTerrain
     public static void Make(PlanetDef p, bool map = false)
     {
         plain = map; // (for its picture in another world's sky: without rivers)
-        follow = World.TerrainV >= 4; haze = follow && p.Lakes > 0; crust = Composition.Of(p).Kind; { var air = Atmosphere.Of(p); dryIce = air.Bar > 1e-4 ? Frost.DryIceAt(Math.Max(1e-9, air.Bar * air.Make[Substance.CO2])) : 80; if (air.Bar > 1e-4 && air.Make[Substance.CO2] <= 0) dryIce = 0; }
+        haze = p.Lakes > 0; crust = Composition.Of(p).Kind; { var air = Atmosphere.Of(p); dryIce = air.Bar > 1e-4 ? Frost.DryIceAt(Math.Max(1e-9, air.Bar * air.Make[Substance.CO2])) : 80; if (air.Bar > 1e-4 && air.Make[Substance.CO2] <= 0) dryIce = 0; }
         P = p; look = p.Look; sea = p.Sea > 0 || haze; life = p.Life; plates = p.Plates; double v = p.High; hm = Math.Max(24, p.Mountains * v); hv = p.Volcanoes * v; abyss = Math.Max(20, 4300 * v * Math.Clamp(Math.Sqrt(Math.Max(p.Water, .2)), .5, 2.5)); shelf = Math.Max(5, 140 * v); landH = hm * .085; rel = hm / 1920; small = Math.Min(1, R / 60000);
         mean = p.Temp - 273.15; spread = p.Spread; lapse = 6.5 / 1000 * Math.Min(1.4, p.Gravity / PlanetBody.G0) / v; craters = p.Craters; ridgeL = Math.Max(260, hm * 2.8); Plates.Make(p.Seed, plates); Rivers.Clear(); cones = Array.Empty<Cone>(); coneAt = null;
-        iceDeep = World.TerrainV >= 8 && p.Sea > 0 ? 567 / p.Within * v * M.Sm(-11, -25, p.Temp - 273.15 + p.Spread * .25) : 0;
-        moon = p.Small; lump = p.Lump; hot = moon && p.Volcanic && look != PlanetLook.Lava; icy = moon && (p.Kind == PlanetKind.Ice || p.Temp < 180 && p.Kneaded is > .02 and <= .3); cracks = icy && (p.Kneaded > .02 || p.Cracked) ? 1 : 0; pits = Array.Empty<(V3, double, double)>(); Vents = Array.Empty<V3>(); ventAt = null; blows = World.TerrainV >= 6 ? p.Vents : GeyserKind.None; if (blows != GeyserKind.None) Mouths(p);
+        iceDeep = p.Sea > 0 ? 567 / p.Within * v * M.Sm(-11, -25, p.Temp - 273.15 + p.Spread * .25) : 0;
+        moon = p.Small; lump = p.Lump; hot = moon && p.Volcanic && look != PlanetLook.Lava; icy = moon && (p.Kind == PlanetKind.Ice || p.Temp < 180 && p.Kneaded is > .02 and <= .3); cracks = icy && (p.Kneaded > .02 || p.Cracked) ? 1 : 0; pits = Array.Empty<(V3, double, double)>(); Vents = Array.Empty<V3>(); ventAt = null; blows = p.Vents; if (blows != GeyserKind.None) Mouths(p);
         if (moon) { hm = Math.Max(6, p.Mountains * v); abyss = Math.Min(abyss, hm * .5); rel = Math.Max(hm, 24) / 1920; dirt = new Random(p.Seed ^ 0xD127).NextDouble() * .6 - (cracks > 0 ? .5 : .3); }
-        { var (ice, water) = World.TerrainV >= 9 ? p.Buried : (0, 0); ocean = water > 0; lookedAt = default; shell = ice; floor = ice + water; onTop = Math.Log(273.15 / Math.Min(p.Temp, 270)); }
+        { var (ice, water) = p.Buried; ocean = water > 0; lookedAt = default; shell = ice; floor = ice + water; onTop = Math.Log(273.15 / Math.Min(p.Temp, 270)); }
         if (lump > 0) { Lumps(p); return; }
         // how high the sea stands: so much of the planet under it as it has water for
         const int n = 6000; var l = new double[n]; double ga = PI * (3 - Math.Sqrt(5)); V3 Dir(int i) { double y = 1 - 2 * (i + .5) / n, q = Math.Sqrt(1 - y * y); return new V3(q * Math.Cos(ga * i), y, q * Math.Sin(ga * i)); }
@@ -254,13 +254,13 @@ public static class PlanetTerrain
         return Math.Clamp(belt * (1 - .38 * M.Sm(.04, .34, l)) + .1 + Fb(x, y, z, R * .16, 3, 27, lw) * .75 + Fb(x, y, z, 900 * small + 120, 3, 28, lw) * .16 + Fb(x, y, z, 100, 3, 31, lw) * .06, 0, 1);
     }
 
-    /// <summary>A column's ground (TerrainGen.Land for terrain version 3).</summary>
+    /// <summary>A column's ground, without its lakes (<see cref="TerrainGen.Terrain"/> has them too).</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Land(double ux, double uy, double uz, double lw)
     {
         V3 u = new(ux, uy, uz); double H = Ground(u, lw, out var g), x = ux * R, y = uy * R, z = uz * R; Rivers.Level = double.NaN; Rivers.Edge = 1e9; gI = 0; gFD = 3;
         double T = Warmth(u, H, lw);
-        if (sea) { if (Wet) { double was = H; H = Rivers.Cut(u, H, lw); if (H < was - 3) g.steep *= .6; } if (haze) Haze(u, x, y, z, lw, ref H, T, ref g); else Living(u, x, y, z, lw, ref H, T, ref g); } else if (follow && (look is not (PlanetLook.Lava or PlanetLook.Hothouse) || look != PlanetLook.Lava && crust >= Composition.CrustKind.Carbon)) Made(u, x, y, z, lw, ref H, T, ref g); else Bare(u, x, y, z, lw, ref H, T, ref g);
+        if (sea) { if (Wet) { double was = H; H = Rivers.Cut(u, H, lw); if (H < was - 3) g.steep *= .6; } if (haze) Haze(u, x, y, z, lw, ref H, T, ref g); else Living(u, x, y, z, lw, ref H, T, ref g); } else if ((look is not (PlanetLook.Lava or PlanetLook.Hothouse) || look != PlanetLook.Lava && crust >= Composition.CrustKind.Carbon)) Made(u, x, y, z, lw, ref H, T, ref g); else Bare(u, x, y, z, lw, ref H, T, ref g);
         if (ventAt != null && lw < 40) Mouth(u, x, y, z, lw, ref H);
         gH = H;
     }
@@ -334,7 +334,7 @@ public static class PlanetTerrain
         }
         gB = k + big * .6 > .12 || g.uplift > .3 ? 46 : 43; gT = gB == 46 ? spot > .25 ? Tholin : PackedIce : Tholin; gF = gB == 46 ? PackedIce : Tholin;
     }
-    /// <summary>Bodies without seas since terrain version 4: their ground is what they are made of, and what freezes out on it lies where it is cold enough the year round.</summary>
+    /// <summary>Bodies without seas: their ground is what they are made of, and what freezes out on it lies where it is cold enough the year round.</summary>
     static void Made(V3 u, double x, double y, double z, double lw, ref double H, double T, ref Lay g)
     {
         double k = Fb(x, y, z, 260, 3, 35, lw), big = Fb(x, y, z, R * .25, 3, 39, lw), cliff = g.steep + .25 * Fb(x, y, z, 60, 2, 34, lw), K = T + 273.15, lat = Math.Abs(u.Y) + .03 * Fb(x, y, z, R * .06, 4, 40, lw), spot = Fb(x, y, z, 26, 2, 32, lw); gFD = 4;

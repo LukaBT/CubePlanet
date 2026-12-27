@@ -8,7 +8,7 @@ public static partial class SelfTest
         bool wasOn = P.on; double mult = Reentry.Mult;
         try
         {
-            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; if (Turning.On) Orrery.Season(false); Reentry.Mult = Reentry.LifeSize;
+            World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Orrery.Season(false); Reentry.Mult = Reentry.LifeSize;
             Vessel High(int n) { Vessels.Clear(); V3 up = M.Nrm(new V3(.3, .5, .8)), ex = M.Nrm(M.Cross(up, new V3(0, 0, 1))); var v = DemoWorld.BuildBoosterRocket("Rocket", n, up * (World.R + 400000), ex, up, M.Cross(ex, up)); Vessels.Add(v); v.RefreshContents(); VesselPhysics.WeighTanks(v); return v; }
             int Lit(Vessel v) => VesselPhysics.Get(v).Main.Count(e => v.Engines.Contains(e.Key));
             void Dry(Vessel v, SideBoosters.Booster b) { foreach (var t in VesselPhysics.Get(v).Tanks) if (SideBoosters.Of(v).Of(Vessel.CellKey(t.X, t.Y, t.Z)) == b) v.Entity(t.X, t.Y, t.Z).SetNum("fill", 0); v.RefreshContents(); VesselPhysics.WeighTanks(v); }
@@ -42,6 +42,6 @@ public static partial class SelfTest
                 Check(go && fallen?.Count == n && near > 50 && el.PeriAlt > 90000 && el.ApoAlt < 115000, $"{n} boosters, the autopilot: {(go ? "" : why + "; ")}{fallen?.Count ?? 0} let go at {gone:0} s, whole and {near:0} m off 20 s later; in orbit at {el.PeriAlt / 1000:0} x {el.ApoAlt / 1000:0} km after {t:0} s, {FlightData.Make(v, null, false).Dv:0} of {have:0} m/s left");
             }
         }
-        finally { Reentry.Mult = mult; P.on = wasOn; if (LaunchAutopilot.V != null) LaunchAutopilot.Abort(); if (OrbitAutopilot.V != null) OrbitAutopilot.Abort(); Vessels.Clear(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { Reentry.Mult = mult; P.on = wasOn; if (LaunchAutopilot.V != null) LaunchAutopilot.Abort(); if (OrbitAutopilot.V != null) OrbitAutopilot.Abort(); Vessels.Clear(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

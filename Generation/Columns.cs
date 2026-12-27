@@ -37,12 +37,12 @@ public static class Columns
                 if (gH > c.hi) c.hi = gH; if (gH < c.lo) c.lo = gH;
             }
         // (its highest block is its lakes' water too: a chunk over the ground but under a deep lake's surface was taken for sky, and left empty)
-        if (TerrainV >= 2) for (int i = 0; i < CS * CS; i++) if (c.rs[i] > c.hi) c.hi = c.rs[i];
+        for (int i = 0; i < CS * CS; i++) if (c.rs[i] > c.hi) c.hi = c.rs[i];
         colCache[key] = c; return c;
     }
     // ---------- which chunks hold anything ----------
     static readonly System.Collections.Concurrent.ConcurrentDictionary<long, (float lo, float hi)> spans = new(); static int spanGen = -1;
-    /// <summary>About how low and high the ground is in a chunk column (terrain version 3, whose mountains are kilometres high): its own columns' when they
+    /// <summary>About how low and high the ground is in a chunk column (mountains are kilometres high): its own columns' when they
     /// are made, else from five looks at it, with room for what they missed.</summary>
     static (float lo, float hi) Span(Band B, int f, int cx, int cz)
     {
@@ -54,7 +54,7 @@ public static class Columns
     /// starts.) Such chunks are not made at all.</summary>
     public static bool Nothing(Band B, int f, int cx, int cy, int cz)
     {
-        double rMin = B.inner + cy * CS; if (rMin > R + HMAX || rMin + CS < R - DEP) return true; if (TerrainV < 3) return rMin + CS <= R - CAVB - 2;
+        double rMin = B.inner + cy * CS; if (rMin > R + HMAX || rMin + CS < R - DEP) return true;
         if (cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return true; var (lo, hi) = Span(B, f, cx, cz); if (rMin > R + hi + 36) return true; if (rMin + CS > R + lo - CAVB - 2) return false;
         if (!PlanetTerrain.Ocean || rMin > R + PlanetTerrain.Highest(GpA(f, -PI / 4 + (cz * CS + 16) * B.d, -PI / 4 + (cx * CS + 16) * B.d, 1)) + 2) return true; var c = ColsOf(B, f, cx, cz); double floor = 1e9; foreach (float q in c.ob) floor = Math.Min(floor, q); return rMin > R + c.om + 2 || rMin + CS < R + floor - 4;
     }
@@ -63,7 +63,7 @@ public static class Columns
     /// worked out from the whole ground under it: 8 ms for each new column, 15 for each new tile of lakes, so a stutter every second at 1.4 km/s.</summary>
     public static bool Sky(Band B, int f, int cx, int cy, int cz)
     {
-        double rMin = B.inner + cy * CS; if (rMin > R + HMAX) return true; if (TerrainV < 3 || rMin < R || cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return false;
+        double rMin = B.inner + cy * CS; if (rMin > R + HMAX) return true; if (rMin < R || cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return false;
         return rMin > R + Span(B, f, cx, cz).hi + 36 && (!PlanetTerrain.Ocean || rMin > R + PlanetTerrain.Highest(GpA(f, -PI / 4 + (cz * CS + 16) * B.d, -PI / 4 + (cx * CS + 16) * B.d, 1)) + 2);
     }
 

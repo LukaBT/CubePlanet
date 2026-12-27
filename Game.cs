@@ -98,7 +98,7 @@ public class Game : GameWindow
     }
     static void BenchView()
     {
-        if (Environment.GetEnvironmentVariable("CP_HOUR") is { Length: > 0 } hs) { Sky.SUNA = (double.Parse(hs, System.Globalization.CultureInfo.InvariantCulture) - 12) / 24 * 2 * Math.PI; Sky.SunVec(); } // the ring's hour (RingDay)
+        if (Environment.GetEnvironmentVariable("CP_HOUR") is { Length: > 0 } hs) Sky.Lost = (double.Parse(hs, System.Globalization.CultureInfo.InvariantCulture) - 12) / 24 * 2 * Math.PI; // the ring's hour (RingDay)
         // CP_ORBITCAM = "km,lat,lon": the free camera that high over that place, looking at the planet's middle (the planet's far terrain from orbit)
         if (Environment.GetEnvironmentVariable("CP_ORBITCAM") is { Length: > 0 } oc && oc.Split(',') is { Length: 3 } ocp)
         {
@@ -185,7 +185,7 @@ public class Game : GameWindow
         l.Add(new("CLOSING THE WORLD", .2, true, () =>
         {
             WorldSave.WaitPending(); World.Leave(); WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null;
-            UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.ToMenu(); Universe.Rules = Universe.Latest; UI.RefreshWorlds();
+            UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.ToMenu(); UI.RefreshWorlds();
             PlayerInventory.Init(); UI.Pick(2);
             System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
         }));
@@ -199,8 +199,8 @@ public class Game : GameWindow
         if (w != null)
         {
             string folder; System.Text.Json.Nodes.JsonNode j; try { folder = WorldSave.Enter(w.Folder); j = WorldSave.ReadInfo(folder); } catch (Exception e) { WorldSave.Home = null; UI.MenuSay($"{w.Name} cannot be read: {e.Message}"); return; } // (on the body the player was last)
-            WorldSave.Opened = DateTime.Now; title = w.Name; Turning.On = WorldSave.TurnsOf(j); Universe.Rules = WorldSave.StarsOf(j); Sky.Ahead = 0; double radius = (double)j["radius"]; int seed = (int)j["seed"]; shown = WorldSave.PlanetOf(j) ?? PlanetDef.Earth(radius, seed);
-            l.AddRange(World.Making(radius, seed, WorldSave.TerrainOf(j), WorldSave.PlanetOf(j))); long lt0 = 0;
+            WorldSave.Opened = DateTime.Now; title = w.Name; if (!WorldSave.Opens(WorldSave.ReadInfo(w.Folder))) { WorldSave.Home = null; UI.MenuSay($"{w.Name} was made by an older version of the game: it can't be opened any more", 10); return; } Sky.Ahead = 0; double radius = (double)j["radius"]; int seed = (int)j["seed"]; shown = WorldSave.PlanetOf(j) ?? PlanetDef.Earth(radius, seed);
+            l.AddRange(World.Making(radius, seed, WorldSave.PlanetOf(j))); long lt0 = 0;
             l.Add(new("READING WHAT YOU BUILT", 2, false, () => { lt0 = System.Diagnostics.Stopwatch.GetTimestamp(); ReadyCode.Start(); WorldSave.LoadInto(folder); }));
             l.Add(new("AIR, WATER AND LIGHT ABOARD YOUR SHIPS", 1, false, () => { GasRooms.FillTanks(Vessels.All.Where(v => v.Count > 20000).SelectMany(v => new Action[] { () => VesselLight.Build(v), () => VesselWater.Find(v) }).ToArray()); loadMs = (System.Diagnostics.Stopwatch.GetTimestamp() - lt0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; }));
             l.Add(new("AIR, WATER AND LIGHT ABOARD YOUR SHIPS", .3, false, () => WorldSave.Rehearse(folder, w.Name)));
@@ -211,7 +211,7 @@ public class Game : GameWindow
             var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && !UI.OnEarth || planet is { NoGround: true }) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad)); shown = planet ?? PlanetDef.Earth(rad, seed);
-            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : Program.Bench > 0 ? 0 : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Turning.On = Program.Turns ?? Program.Bench <= 0; Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, Program.Terrain, planet));
+            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, planet));
             string name = UI.nameStr.Trim(), folder = null;
             if (Program.Bench <= 0)
             {
@@ -231,7 +231,7 @@ public class Game : GameWindow
         {
             if (e == null) { after?.Invoke(); Play(); UpdateCursor(); return; }
             // nothing half read is played on, nor saved over what there is: back to the start screen, which says why
-            try { World.Leave(); } catch { } WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null; Universe.Rules = Universe.Latest; UI.ToMenu(); UI.MenuSay(e is EndOfStreamException or InvalidDataException or System.Text.Json.JsonException ? $"{title} could not be opened: one of its files is damaged. Nothing in it was changed" : $"{title} could not be opened: {e.Message.TrimEnd('.')}. Nothing in it was changed", 20); UpdateCursor();
+            try { World.Leave(); } catch { } WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null; UI.ToMenu(); UI.MenuSay(e is EndOfStreamException or InvalidDataException or System.Text.Json.JsonException ? $"{title} could not be opened: one of its files is damaged. Nothing in it was changed" : $"{title} could not be opened: {e.Message.TrimEnd('.')}. Nothing in it was changed", 20); UpdateCursor();
         }
         if (Program.Bench > 0) { Play(); try { Loading.Now(l); after?.Invoke(); UpdateCursor(); } catch (Exception ex) when (w != null) { UI.Note("Could not load the world (it will not be saved): " + ex.Message, 10); } return; }
         Loading.Start(title, shown, l, true, Done); UpdateCursor();
@@ -633,7 +633,7 @@ public class Game : GameWindow
         if (benchT0 < 0)
         {
             benchT0 = now; benchLast = now;
-            if (Program.Hour >= 0) { Sky.SetHour(Program.Hour); Settings.SET.pause = 1; }
+            if (Program.Hour >= 0) { Sky.SetHour(Program.Hour); }
             if (Program.Up != 0) Camera.CamMove(0, 0, Program.Up, false);
             if (Program.Yaw != 0 || Program.Pitch != 0) Camera.Turn(Program.Yaw * Math.PI / 180, Program.Pitch * Math.PI / 180);
             if (Program.Showcase) SelfTest.Showcase(); // example blocks in front of the camera
@@ -769,7 +769,7 @@ public class Game : GameWindow
         Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Renderer.LODNEAR = SET.lodnear > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
 
         if (Loading.On) dt = 0; TimeWarp.AutoStep(real); double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); TimeWarp.Passed(dt, dtW); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
-        ChunkLoader.frameNo++; { var pp = PlayerPhysics.P; V3 here = Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : pp.on ? pp.p : new V3(Camera.C.x, Camera.C.y, Camera.C.z); Sky.Pass(SET.pause < .5 ? dt / SET.day : 0, Sky.Out(here.Len)); } Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
+        ChunkLoader.frameNo++; Sky.Pass(dt / SET.day); Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
         Camera.C.asp = (double)w / h;
         bool menu = Loading.On || UI.settingsOpen || UI.invOpen || UI.mapOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);

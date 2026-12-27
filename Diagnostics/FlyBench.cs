@@ -11,7 +11,7 @@ public static class FlyBench
 {
     public static void Run()
     {
-        World.InitWorldData(double.TryParse(UI.radiusStr, out var fr0) ? fr0 : 1200, 1337, Program.Terrain); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(double.TryParse(UI.radiusStr, out var fr0) ? fr0 : 1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         V3 c = new(C.x, C.y, C.z), up = M.Nrm(c);
         P.on = false; C.lvl = true;
         // look along the ground (towards some tangent direction)

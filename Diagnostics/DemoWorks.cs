@@ -236,7 +236,7 @@ public static partial class DemoWorld
     /// <summary>--demoworks [--demosecs S]: the works alone, nothing saved: does every machine get what it needs?</summary>
     public static int RunWorksTest(double secs, string part)
     {
-        World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; P.on = false; var sw = System.Diagnostics.Stopwatch.StartNew();
+        World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; P.on = false; var sw = System.Diagnostics.Stopwatch.StartNew();
         if (!PortSite(out var spot)) { Console.WriteLine("WORKS no site"); return 1; } Console.WriteLine($"WORKS level {sw.ElapsedMilliseconds} ms at {spot.Lat * 57.3:0.0} {spot.Lon * 57.3:0.0}, {spot.Biome}, {spot.Alt:0} m");
         var (w, f, rs) = BuildEarthWorks(6, 2, 14); Console.WriteLine($"WORKS built {BlockStates.entities.Count} entities, {sw.ElapsedMilliseconds} ms"); sw.Restart(); long water = 0;
         for (int i = 0; i < (int)(secs * 10); i++) { if (i == 200) { Array.Clear(BlockActions.Prof); Array.Clear(EnergyNet.PP); EnergyNet.TypeProf = new(); } BlockActions.Tick(.1); long w0 = System.Diagnostics.Stopwatch.GetTimestamp(); WaterSim.WaterStep(); water += System.Diagnostics.Stopwatch.GetTimestamp() - w0; if ((i + 1) % 1000 == 0) Console.WriteLine($"  {(i + 1) / 10} s: {sw.ElapsedMilliseconds / (double)(i + 1):0.0} ms a tick"); }

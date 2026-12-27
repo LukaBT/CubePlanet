@@ -6,7 +6,7 @@ public static partial class SelfTest
     static void Grid()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
-        var (_, _, g) = SpotInFront(16); int bi = BlockAccess.P2b(g.X, g.Y, g.Z); int f = PF, x0 = PX, y0 = PY + 24, z0 = PZ;
+        var (_, _, g) = SpotInFront(16); int bi = BlockAccess.P2b(g.X, g.Y, g.Z); int f = PF, x0 = (PX & ~31) + 20, y0 = PY + 24, z0 = PZ;
         var made = new List<Chunk>();
         for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 3; dx++)
                 {
@@ -23,19 +23,19 @@ public static partial class SelfTest
         }
         void Clear() { Wires.Reset(); for (int y = 4; y <= 14; y++) for (int z = -2; z <= 6; z++) for (int x = -2; x <= 70; x++) { var p = At(x, y, z); BlockStates.entities.Remove(p.Key); SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0); } }
         int coal = GameAssets.ItemReg.Id("coal");
-        void Source() { for (int x = 0; x <= 3; x++) { Put(x, 8, 0, "coal_generator", "north"); BlockStates.entities[At(x, 8, 0).Key].Inv("fuel")[0] = new ItemStack(coal, 8); } }
-        // delivered E/s into the two batteries at bx, bx + 1 (after 1 s to settle, over 5 s)
+        void Source() { for (int k = 0; k < 10; k++) { int x = 3 - k % 4, y = 8 - k / 4; Put(x, y, 0, "coal_generator", "north"); BlockStates.entities[At(x, y, 0).Key].Inv("fuel")[0] = new ItemStack(coal, 8); } } // (200 E/s, 2.45 MW)
+        void Sink(int bx) { for (int x = bx; x <= bx + 2; x++) Put(x, 8, 0, "battery"); }
+        // delivered E/s into the three batteries from bx on (after 1 s to settle, over 5 s)
         double Delivered(int bx)
         {
-            var b1 = BlockStates.entities[At(bx, 8, 0).Key]; var b2 = BlockStates.entities[At(bx + 1, 8, 0).Key];
-            b1.SetNum("energy", 0); b2.SetNum("energy", 0);
+            var b = Enumerable.Range(bx, 3).Select(x => BlockStates.entities[At(x, 8, 0).Key]).ToList(); foreach (var q in b) q.SetNum("energy", 0);
             for (int i = 0; i < 10; i++) BlockActions.Tick(.1);
-            double e0 = b1.Num("energy") + b2.Num("energy");
+            double e0 = b.Sum(q => q.Num("energy"));
             for (int i = 0; i < 50; i++) BlockActions.Tick(.1);
-            return (b1.Num("energy") + b2.Num("energy") - e0) / 5 / BatteryBehavior.Efficiency;
+            return (b.Sum(q => q.Num("energy")) - e0) / 5 / BatteryBehavior.Efficiency;
         }
-        // 80 E/s of coal over 60 blocks of copper at LV: limited to 64 E/s and losing a lot on the way
-        Clear(); Source(); for (int x = 4; x <= 63; x++) Put(x, 8, 0, "copper_cable"); Put(64, 8, 0, "battery"); Put(65, 8, 0, "battery");
+        // 200 E/s of coal over 60 blocks of copper at LV: limited to 155 E/s and losing a hundredth on the way
+        Clear(); Source(); for (int x = 4; x <= 63; x++) Put(x, 8, 0, "copper_cable"); Sink(64);
         double lv = Delivered(64); string hudLv = EnergyNet.DescribeCable(At(30, 8, 0));
         // the same line at MV: transformer up (back LV to the generators, front MV to the line), transformer down at the far end
         Put(4, 8, 0, "transformer_lv_mv", "east"); Put(63, 8, 0, "transformer_lv_mv", "west");
@@ -43,8 +43,8 @@ public static partial class SelfTest
         Check(mvCopper == 0 && hudCu.Contains("INSULATION FAILS"), $"copper (rated LV) on an MV line carries nothing ({hudCu})");
         for (int x = 5; x <= 62; x++) Put(x, 8, 0, "diamond_cable"); // rated up to MV
         double mv = Delivered(64); string hudMv = EnergyNet.DescribeCable(At(30, 8, 0)); var tr = BlockStates.entities[At(4, 8, 0).Key];
-        Check(lv < 57 && lv > 45 && mv > 76 && hudLv.StartsWith("LV") && hudMv.StartsWith("MV") && tr.Num("ok") > 0 && Math.Abs(tr.Num("flow") - 80) < 1,
-              $"60 blocks: copper at LV {lv:0.0} of 80 E/s arrive ({hudLv}); diamond stepped up to MV {mv:0.0} E/s ({hudMv}; transformer {tr.Num("flow"):0.0} E/s)");
+        Check(Math.Abs(lv / EnergyRules.Kw(1900) - .99) < .004 && Math.Abs(mv / 200 - .96) < .004 && hudLv.StartsWith("LV") && hudMv.StartsWith("MV") && tr.Num("ok") > 0 && Math.Abs(tr.Num("flow") - 200) < 1,
+              $"60 blocks: copper at LV {lv:0.0} of 200 E/s arrive ({hudLv}); diamond stepped up to MV {mv:0.0} E/s ({hudMv}; transformer {tr.Num("flow"):0.0} E/s)");
         // unload the middle of the line (and a wind turbine standing there): power and rotation keep going through unloaded land
         {
             var mid = new List<Chunk>();
@@ -79,16 +79,16 @@ public static partial class SelfTest
         for (int i = 0; i < 5; i++) BlockActions.Tick(.1);
         Check(BlockStates.entities[At(4, 8, 0).Key].Num("ok") < 0, "a transformer with a side on the wrong voltage passes nothing");
 
-        // superconductor: no loss, but cooling 0.05 E/s per block while the network has a source (50 blocks: 2.5 E/s)
-        Clear(); Source(); for (int x = 4; x <= 53; x++) Put(x, 8, 0, "superconductor_cable"); Put(54, 8, 0, "battery"); Put(55, 8, 0, "battery");
+        // superconductor: no loss, but 20 W of cooling per block while the network has a source (50 blocks: 1 kW)
+        Clear(); Source(); for (int x = 4; x <= 53; x++) Put(x, 8, 0, "superconductor_cable"); Sink(54);
         double sc = Delivered(54); string hudSc = EnergyNet.DescribeCable(At(20, 8, 0));
-        Check(Math.Abs(sc - 77.5) < .3 && hudSc.Contains("COOLING"), $"50 blocks of superconductor deliver {sc:0.0} of 80 E/s (cooling 2.5 E/s; {hudSc})");
+        Check(Math.Abs(sc - (200 - EnergyRules.Kw(1))) < .02 && hudSc.Contains("COOLING"), $"50 blocks of superconductor deliver {sc:0.00} of 200 E/s ({hudSc})");
         // wires: generators -> gold cable -> connector ==40 blocks of wire== connector -> gold cable -> batteries
         Clear(); Source(); Put(4, 8, 0, "gold_cable"); Put(5, 8, 0, "wire_connector"); Put(45, 8, 0, "wire_connector"); Put(46, 8, 0, "gold_cable");
-        Put(47, 8, 0, "battery"); Put(48, 8, 0, "battery");
+        Sink(47);
         bool linked = Wires.Connect(At(5, 8, 0), At(45, 8, 0)); var link = Wires.Links.FirstOrDefault();
         double wired = Delivered(47);
-        Check(linked && link != null && Math.Abs(link.Length - 40) < .5 && wired > 77 && wired < 80 && Math.Abs(link.Flow - 80) < 1 && Wires.Describe(At(5, 8, 0)).StartsWith("1 WIRE"),
+        Check(linked && link != null && Math.Abs(link.Length - 40) < .5 && wired > 190 && wired < 200 && Math.Abs(link.Flow - 200) < 1 && Wires.Describe(At(5, 8, 0)).StartsWith("1 WIRE"),
               $"a 40-block wire carries {link?.Flow:0.0} E/s between connectors, {wired:0.0} E/s arrive ({Wires.Describe(At(5, 8, 0))})");
         Put(5, 8, 60, "wire_connector");
         Check(!Wires.Connect(At(5, 8, 0), At(5, 8, 60)) && Wires.Links.Count == 1, "a wire longer than 48 blocks is refused");
@@ -100,15 +100,15 @@ public static partial class SelfTest
         Clear(); Source();
         Put(4, 8, 0, "transformer_lv_mv", "east"); Put(5, 8, 0, "diamond_cable"); Put(6, 8, 0, "transformer_mv_hv", "east"); Put(7, 8, 0, "wire_connector");
         Put(47, 8, 0, "wire_connector"); Put(48, 8, 0, "transformer_mv_hv", "west"); Put(49, 8, 0, "diamond_cable"); Put(50, 8, 0, "transformer_lv_mv", "west");
-        Put(51, 8, 0, "battery"); Put(52, 8, 0, "battery");
+        Sink(51);
         Wires.Connect(At(7, 8, 0), At(47, 8, 0)); double hv = Delivered(51); var hl = Wires.Links.FirstOrDefault();
-        double hvExpect = 80 * (1 - 2 * .02 - 2 * .005);
-        Check(hl != null && hl.Level == 64 && Math.Abs(hv - hvExpect) < .3, $"an HV line (4 transformers: 2 x 2 % + 2 x 0.5 %) delivers {hv:0.0} of 80 E/s (expected ~{hvExpect:0.0}), wire at {Voltage.Name(hl?.Level ?? 0)}");
+        double hvExpect = 200 * (1 - 2 * .02 - 2 * .005);
+        Check(hl != null && hl.Level == 64 && Math.Abs(hv - hvExpect) < .8, $"an HV line (4 transformers: 2 x 2 % + 2 x 0.5 %) delivers {hv:0.0} of 200 E/s (expected ~{hvExpect:0.0}), wire at {Voltage.Name(hl?.Level ?? 0)}");
         Clear();
         // a pylon: 5 blocks tall, its top holds the wire
         BlockActions.Place(At(10, 6, 4), Id("pylon"), new V3(0, 0, 1), out _);
         Check(At(10, 10, 4).Id == Id("pylon") && Wires.IsAnchor(At(10, 10, 4)) && !Wires.IsAnchor(At(10, 6, 4)), "a pylon stands 5 blocks tall and holds wires at its top");
-        Console.WriteLine($"GRID 80 E/s over 60 blocks: copper LV {lv:0.0} E/s arrive, diamond MV {mv:0.0} E/s; 50 superconductor {sc:0.0}; 40-block wire {wired:0.0} E/s; HV line {hv:0.0} E/s");
+        Console.WriteLine($"GRID 200 E/s over 60 blocks: copper LV {lv:0.0} E/s arrive, diamond MV {mv:0.0} E/s; 50 superconductor {sc:0.0}; 40-block wire {wired:0.0} E/s; HV line {hv:0.0} E/s");
         Clear();
         foreach (var c in made) FreeChunk(c);
     }

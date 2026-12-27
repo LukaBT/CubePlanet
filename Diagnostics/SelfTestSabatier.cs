@@ -36,7 +36,7 @@ public static partial class SelfTest
             Clear(); foreach (var q in made) FreeChunk(q); made.Clear();
 
             // ---- on Mars: water (ice melted before) in a tank; an electrolyzer on it; the reactor with the air's carbon dioxide; a liquefier
-            World.InitWorldData(0, 0, 6, Universe.Find("mars", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Site(); Clear(); var (airMol, airE) = SabatierBehavior.Air(At(0, 0, 0)); pool = Box(0, 3, -2); pool.PutLiquid(60, Water); foreach (var (x, y) in new[] { (0, 3), (0, 2), (0, 1), (0, 0), (1, 0), (1, -1), (1, -2), (1, -3) }) Put(x, y, -3, "liquid_pipe");
+            World.InitWorldData(0, 0, Universe.Find("mars", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Site(); Clear(); var (airMol, airE) = SabatierBehavior.Air(At(0, 0, 0)); pool = Box(0, 3, -2); pool.PutLiquid(60, Water); foreach (var (x, y) in new[] { (0, 3), (0, 2), (0, 1), (0, 0), (1, 0), (1, -1), (1, -2), (1, -3) }) Put(x, y, -3, "liquid_pipe");
             Battery((-1, -1, -3), (-1, -2, -3), (-1, -2, -4), (-1, -1, -4), (-1, -1, -5), (0, -3, -4), (0, -2, -4), (-1, -3, -4), (-2, -1, -3), (-2, -2, -3), (-2, -3, -3), (-2, -1, -4), (-2, -2, -4), (-2, -3, -4), (-2, -1, -5), (-2, -2, -5));
             Put(0, -1, -3, "electrolyzer", "down"); var ht = Tank(0, -2, -3, 0, 0); var ot = Tank(0, -1, -4, 0, 0); Put(0, -3, -3, "sabatier_reactor", "north"); var rm = Empty(-1, -3, -3, "liquid_methane_tank"); Put(0, -1, -5, "liquefier", "north"); var rl = Empty(0, -2, -5, "liquid_oxygen_tank"); m = E(0, -3, -3); var el = E(0, -1, -3); Ticks(600);
             double hMade = el.Num("made_kg"), hLeft = ht.Num("mol") * H2, ch4 = rm.Num("fill"), lox = rl.Num("fill") + ot.Num("mol") * .031998, back = m.Num("water_made"), waterIn = hMade * 9, expect = (hMade - hLeft) / (4 * H2) * Ch4; if (loud) Console.WriteLine($"     electrolyzer: {Say(el)}; reactor: {Say(m)}; liquefier: {Say(E(0, -1, -5))}");
@@ -51,6 +51,6 @@ public static partial class SelfTest
                 double fuel = v.Entity(2, 0, 0).Num("fill"), gone = (1200 - v.Entity(0, 0, 1).Num("mol")) / 4 * Ch4; Check(fuel > .5 && Math.Abs(fuel - gone) < 1e-6 && Math.Abs(v.Mass - mass0 - fuel) < .01 && VesselAssembly.CanBeOnVessel(DEFS[Id("sabatier_reactor")]), $"aboard a ship landed on Mars: {fuel * 1000:0} g of methane into its own tank in 5 s, out of the planet's air"); Vessels.Clear();
             }
         }
-        finally { Vessels.Clear(); Clear(); foreach (var c in made) FreeChunk(c); PlayerPhysics.P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { Vessels.Clear(); Clear(); foreach (var c in made) FreeChunk(c); PlayerPhysics.P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

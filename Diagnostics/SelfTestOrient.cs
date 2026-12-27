@@ -56,7 +56,7 @@ public static partial class SelfTest
     static void OrientPlanetTest(BlockPos p)
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
-        int stone = Id("stone"), farm = Id("farmland"), wheat = Id("wheat"), bed = Id("red_bed");
+        DemoWorld.Summer(); int stone = Id("stone"), farm = Id("farmland"), wheat = Id("wheat"), bed = Id("red_bed");
         for (int k = 0; k < 3; k++) if (p.TryOffset(0, k, 0, out var w)) w.Set(stone); // a wall
         p.TryOffset(1, 0, 0, out var f0); p.TryOffset(2, 0, 0, out var c0); p.TryOffset(1, 1, 0, out var b0);
         var (ax, ay, az) = f0.Axes();

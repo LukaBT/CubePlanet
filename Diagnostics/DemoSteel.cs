@@ -14,7 +14,7 @@ public static partial class DemoWorld
     {
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (!FindSite()) { Console.WriteLine("DEMOWORLD no dry building site near spawn"); return 1; }
         int stone = Id("stone_bricks"); int It(string n) => GameAssets.ItemReg.Id(n);
         for (int y = -4; y <= 12; y++) for (int z = -8; z <= 12; z++) for (int x = -4; x <= 24; x++) Cell(x, y, z, y <= -1 ? stone : 0);

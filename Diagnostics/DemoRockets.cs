@@ -6,7 +6,7 @@ public static partial class DemoWorld
     public static int RunPodWorld(string name)
     {
         string folder = WorldSave.FolderFor(name); if (Directory.Exists(folder)) { Console.WriteLine($"DEMOPOD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
+        World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
         LandingSite.Spot spot = null; for (int i = 0; i < 400; i++) { spot = LandingSite.Find(.1 + .013 * (i % 50), i * .37); if (spot.Ok && spot.Rough < 1 && spot.Alt > 3) break; }
         V3 top = spot.Top, ey = M.Nrm(top), ex = M.Nrm(M.Cross(ey, new V3(0, 0, 1))), ez = M.Cross(ex, ey); int n = 0;
         foreach (string pod in new[] { "crew_capsule", "lander_cabin" })
@@ -14,7 +14,7 @@ public static partial class DemoWorld
             var v = new Vessel { Name = DEFS[Id(pod)].Name, Sas = true, Asleep = false, Ex = ex, Ey = ey, Ez = ez, Pos = top + ey * .02 + ex * (n++ * 8) - (ex + ez) * .5 }; SelfTest.PutCabin(v, 0, 0, 0, pod); Vessels.Add(v); v.RefreshContents(); GasRooms.Form(v.At(0, 0, 0))?.SetAir(Regulator.Bar);
         }
         for (int i = 0; i < 400; i++) VesselPhysics.Tick(.05);
-        P.on = true; P.fly = P.space = false; P.ride = null; P.p = top + ey * 1.2 - ez * 9 + ex * 3; C.f = ez; C.u = ey; Camera.CamUpdate(0); Sky.SetSun(Math.PI / 2 - spot.Lon - .7); WorldSave.SaveTo(folder, name);
+        P.on = true; P.fly = P.space = false; P.ride = null; P.p = top + ey * 1.2 - ez * 9 + ex * 3; C.f = ez; C.u = ey; Camera.CamUpdate(0); Morning(); WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOPOD saved '{name}'"); foreach (var v in Vessels.All) { string E(double x, double y, double z) { V3 q = v.ToWorld(new V3(x + .5, y, z + .5)); return System.FormattableString.Invariant($"{q.X:0.00},{q.Y:0.00},{q.Z:0.00}"); } Console.WriteLine($"EYES {v.Id} front eye={E(3, 3, -8)},{E(0, 2, 0)} back eye={E(-4, 4.5, 7)},{E(0, 2, 0)} in eye={E(0, 2.6, -1.3)},{E(0, 1.6, 1.4)} indoor eye={E(.8, 2.6, 1)},{E(-.2, 1.6, -2)}"); }
         return 0;
     }
@@ -23,8 +23,8 @@ public static partial class DemoWorld
     public static int RunReentryWorld(string name)
     {
         string folder = WorldSave.FolderFor(name); if (Directory.Exists(folder)) { Console.WriteLine($"DEMOREENTRY a world folder '{folder}' already exists: not touching it"); return 1; }
-        Turning.On = Program.Turns ?? true; World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Vessels.Clear(); P.on = false;
-        if (Turning.On) Orrery.Season(false); double air = LaunchAutopilot.AirTop, r = World.R + air - 10, rp = World.R + air * .3, a = (rp + World.R * 30) / 2, s = Math.Sqrt(PlanetBody.Mu * (2 / r - 1 / a)), across = Math.Sqrt(PlanetBody.Mu * (2 / rp - 1 / a)) * rp / r;
+        World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Vessels.Clear(); P.on = false;
+        Orrery.Season(false); double air = LaunchAutopilot.AirTop, r = World.R + air - 10, rp = World.R + air * .3, a = (rp + World.R * 30) / 2, s = Math.Sqrt(PlanetBody.Mu * (2 / r - 1 / a)), across = Math.Sqrt(PlanetBody.Mu * (2 / rp - 1 / a)) * rp / r;
         for (int i = 0; i < 400; i++)
         {
             Vessels.Clear(); double lon = i * .41, lat = .25 * Math.Sin(i * 1.7); V3 up = new(Math.Cos(lat) * Math.Cos(lon), Math.Sin(lat), Math.Cos(lat) * Math.Sin(lon)), side = M.Nrm(new V3(0, 1, 0) - up * up.Y); V3 vel = side * across - up * Math.Sqrt(Math.Max(0, s * s - across * across)) - M.Cross(Turning.W, up * r), ey = M.Nrm(vel) * -1, ex = M.Nrm(M.Cross(ey, up)), ez = M.Cross(ex, ey);
@@ -33,7 +33,7 @@ public static partial class DemoWorld
             if (CapsuleReturn.Lands(pod, out double main, out double first) is not { } at) continue;
             foreach (var c in VesselPhysics.Get(pod).Chutes) { var e = Parachutes.Ent(pod, c); e.SetNum("auto", 1); e.SetNum("auto_h", c.D.Diameter < 20 ? first : main); } GasRooms.Form(pod.At(0, 0, 0))?.SetAir(Regulator.Bar);
             foreach (var (n, block, off) in new[] { ("Aluminium Tank", "liquid_oxygen_tank", 12), ("Steel Plate", "steel_plate", -10) }) { var o = New(n, off); for (int x = -1; x <= 1; x++) for (int y = 0; y < (off > 0 ? 6 : 1); y++) for (int z = -1; z <= 1; z++) { SelfTest.PutPart(o, x, y, z, Id(block)); o.Entity(x, y, z)?.SetNum("fill", 120); } Vessels.Add(o); o.RefreshContents(); } // (about as heavy for their drag as the pod: they stay near it)
-            var seat = Cabin.Seat(pod.At(0, 0, 0)); P.on = true; P.fly = false; Pilot.Sit(pod, seat.X, seat.Y, seat.Z); C.u = up; C.f = M.Nrm(ex + ey * -.45 - up * .1); Sky.SetSun(Math.PI / 2 + Math.Atan2(M.Nrm(at).Z, M.Nrm(at).X) - .9); WorldSave.SaveTo(folder, name);
+            var seat = Cabin.Seat(pod.At(0, 0, 0)); P.on = true; P.fly = false; Pilot.Sit(pod, seat.X, seat.Y, seat.Z); C.u = up; C.f = M.Nrm(ex + ey * -.45 - up * .1); Sky.SetSun(Math.PI / 2 + Math.Atan2(M.Nrm(at).Z, M.Nrm(at).X) - .9); Morning(); WorldSave.SaveTo(folder, name);
             Console.WriteLine($"DEMOREENTRY saved '{name}': {vel.Len:0} m/s, {(r - World.R) / 1000:0} km up, down at lat {Math.Asin(at.Y) * 180 / Math.PI:0.0}, lon {Math.Atan2(at.Z, at.X) * 180 / Math.PI:0.0}; parachutes at {first:0} and {main:0} m");
             var had = Vessels.All.Select(v => (v, v.Name, n: v.Count, hot: 0.0, burnt: 0)).ToArray(); double t = 0; for (; t < 600 && !pod.Asleep && Vessels.All.Contains(pod); t += .05) { VesselPhysics.Tick(.05); for (int k = 0; k < had.Length; k++) if (had[k].v.Hot is { } hs) { had[k].hot = Math.Max(had[k].hot, hs.Hot); had[k].burnt = hs.Burnt; } } // (how it goes from there)
             foreach (var h in had) Console.WriteLine($"DEMOREENTRY   {h.Name}: {(Vessels.All.Contains(h.v) ? h.v.Count : 0)} of {h.n} blocks left after {t:0} s, hottest {h.hot - 273:0} C, {h.burnt} burnt, {h.v.Vel.Len:0.0} m/s"); return 0;
@@ -49,11 +49,11 @@ public static partial class DemoWorld
     public static int RunRocketsWorld(string name)
     {
         string folder = WorldSave.FolderFor(name); if (Directory.Exists(folder)) { Console.WriteLine($"DEMOROCKETS a world folder '{folder}' already exists: not touching it"); return 1; }
-        Turning.On = Program.Turns ?? true; World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Vessels.Clear(); LandingAutopilot.Pads.Clear(); P.on = false;
+        World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Vessels.Clear(); LandingAutopilot.Pads.Clear(); P.on = false;
         // a dry, level field near the equator (what the ground's turning gives, it gives most there)
         LandingSite.Spot spot = null; bool site = false; for (int i = 0; i < 3000 && !site; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (spot.Ok && spot.Rough < 4 && spot.Alt > 3) site = FieldSite(M.Nrm(spot.Top), RocketsHx, RocketsHz, 8); } if (!site) { Console.WriteLine("DEMOROCKETS no dry flat place for the field"); return 1; }
         if (RocketField(false) is not { } crewed) return 1;
-        var here = At(4, 0, -26); V3 up = M.Nrm(here.Center), to = At(4, 0, 0).Center - here.Center; P.on = true; P.fly = P.space = false; P.ride = null; P.p = here.Center - up * .4; C.f = M.Nrm(to + up * to.Len * .5); C.u = up; Camera.CamUpdate(0); Sky.SetSun(Math.PI / 2 - spot.Lon - .7); WorldSave.SaveTo(folder, name);
+        var here = At(4, 0, -26); V3 up = M.Nrm(here.Center), to = At(4, 0, 0).Center - here.Center; P.on = true; P.fly = P.space = false; P.ride = null; P.p = here.Center - up * .4; C.f = M.Nrm(to + up * to.Len * .5); C.u = up; Camera.CamUpdate(0); Morning(); WorldSave.SaveTo(folder, name);
         Console.WriteLine($"DEMOROCKETS saved '{name}': lat {spot.Lat * 180 / Math.PI:0.0}, lon {spot.Lon * 180 / Math.PI:0.0}, {spot.Alt:0} m, {spot.Biome}, {Vessels.All.Sum(v => v.Count)} blocks in {Vessels.All.Count} rockets");
         string Eye(double x, double y, double z) { var p = At((int)x, (int)y, (int)z).Center; return System.FormattableString.Invariant($"{p.X:0.0},{p.Y:0.0},{p.Z:0.0}"); } int hm = crewed[0].r.Pod.y;
         Console.WriteLine($"EYES all eye={Eye(4, 26, -62)},{Eye(-8, 16, 0)} moon eye={Eye(4, 38, -26)},{Eye(-10, 24, 0)} gang eye={Eye(-10, hm + 5, -9)},{Eye(-10, hm + 3, 0)} lift eye={Eye(-4, 3, -16)},{Eye(-10, 2, -9)}"); return 0;
@@ -101,7 +101,7 @@ public static partial class DemoWorld
     /// <summary>--demorocketcheck: the crew rockets' stages, let go one after the other in empty space: what each weighs and can do.</summary>
     public static int RunRocketCheck()
     {
-        World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; Travel.Headless = true; V3 up = new(0, 1, 0);
+        World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; Travel.Headless = true; V3 up = new(0, 1, 0);
         foreach (bool lander in new[] { true, false })
         {
             Vessels.Clear(); GasRooms.Reset(); var b = BuildCrewRocket(lander, up * (World.R + 150000), new V3(1, 0, 0), up, new V3(0, 0, 1), out string rep); Console.WriteLine("ROCKET " + rep); if (b is not { } r) return 1; var v = r.V; v.Asleep = false; Pilot.Sit(v, r.Pod.x, r.Pod.y + 1, r.Pod.z);

@@ -195,7 +195,7 @@ public static class Bearings
     {
         foreach (var v in new[] { b.Spine, b.Ring })
             if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0 || v.RcsTurn.Len2 > 0 || v.SpinTurn.Len2 > 0 || v.Pitch != 0 || v.Yaw != 0 || v.Roll != 0 || VesselDocking.Assist == v) return false;
-        if ((b.Spine.AngVel + Turning.W).Len2 > (Turning.On ? 1e-16 : 1e-18) || b.Braked && Math.Abs(b.Rate) > 1e-9) return false;
+        if ((b.Spine.AngVel + Turning.W).Len2 > (1e-16) || b.Braked && Math.Abs(b.Rate) > 1e-9) return false;
         var (_, com, _) = Body(b); return VesselPhysics.OnRails(com, b.Ring.BoundsRadius * 2) && VesselPhysics.DensityAt(com) == 0;
     }
     static void Coast(Bearing b, double dt)

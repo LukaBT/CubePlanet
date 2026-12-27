@@ -66,7 +66,7 @@ public static class LodTerrain
                 double au = u0 + ci * a / G, av = v0 + cj * a / G; V3 t = GpA(f, au, av, 1);
                 Terrain(t.X, t.Y, t.Z, lw);
                 double rd = R + gH - 2.2 - (edge ? sk : 0); var c0 = TileColor(gT); double cr = c0[0], cgr = c0[1], cbl = c0[2], river = 0;
-                if (TerrainV >= 3 && gH > .3 && Rivers.Edge < lw * .6) { river = Rivers.Edge <= 0 ? 1 : (1 - Rivers.Edge / (lw * .6)) * Math.Clamp((2 * Rivers.Half + lw * .2) / lw, .25, 1); cr += (34 - cr) * river; cgr += (74 - cgr) * river; cbl += (132 - cbl) * river; } // (rivers narrower than a cell: its colour, as much as of it is water)
+                if (gH > .3 && Rivers.Edge < lw * .6) { river = Rivers.Edge <= 0 ? 1 : (1 - Rivers.Edge / (lw * .6)) * Math.Clamp((2 * Rivers.Half + lw * .2) / lw, .25, 1); cr += (34 - cr) * river; cgr += (74 - cgr) * river; cbl += (132 - cbl) * river; } // (rivers narrower than a cell: its colour, as much as of it is water)
                 var (cov, tall, leaf) = river > .5 ? (0, 0, 0) : Canopy(gB, gT, gH, gI); if (cov > 0) { var lc = TileColor(leaf); double k2 = cov * .7; cr += (lc[0] - cr) * k2; cgr += (lc[1] - cgr) * k2; cbl += (lc[2] - cbl) * k2; if (!edge) rd += cov * tall; } // (forests: their trees' tops, as far as they cover it)
                 double kk = (gB == 6 || gB == 14 || gB == 26 || gB == 28) ? .8 : (gB == 2 || gB == 3 || gB == 4 || gB == 10 || gB == 19) ? .86 : 1;
                 double x = t.X * rd - o.X, y = t.Y * rd - o.Y, z = t.Z * rd - o.Z; int q = (gi * S + gj) * 3;
@@ -100,7 +100,7 @@ public static class LodTerrain
     /// <summary>How much of the ground trees cover where Features would grow them (by its biome and top, as PlantAt does), how high their tops stand, their leaves.</summary>
     internal static (double cover, double tall, int leaf) Canopy(int b, int top, double h, double ice)
     {
-        if (ice != 0 || h < (b is 16 or 25 or 26 ? .3 : 1.2) || TerrainV < 3 && h >= 40 * HS) return (0, 0, 0);
+        if (ice != 0 || h < (b is 16 or 25 or 26 ? .3 : 1.2)) return (0, 0, 0);
         bool grass = Array.IndexOf(Features.GR, top) >= 0; (double p, int k, double t, int leaf) = b switch
         {
             1 => (.03, 0, 6, OakLeaves), 2 => (.8, 1, 7, BirchLeaves), 3 => (.75, 0, 6, OakLeaves), 4 => (.8, 2, 9, SpruceLeaves), 5 => (.08, 2, 9, SpruceLeaves), 6 => (.95, 3, 13, JungleLeaves),

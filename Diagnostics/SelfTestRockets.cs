@@ -12,7 +12,7 @@ public static partial class SelfTest
         try
         {
             // ---- the stages, in empty space
-            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Travel.Headless = true;
+            World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Travel.Headless = true;
             var b = DemoWorld.BuildCrewRocket(true, up * (World.R + 150000), ex, up, ez, out string rep); if (b is not { } r) { Check(false, "the Moon Rocket builds: " + rep); return; }
             var v = r.V; v.Asleep = false; Pilot.Sit(v, r.Pod.x, r.Pod.y + 1, r.Pod.z); int whole = v.Count; double mass = v.Mass; var steps = new List<string>(); bool kept = true;
             void Drop(Vessel of) { VesselSplit.Drop(of); for (int i = 0; i < 20; i++) VesselPhysics.Tick(.05); }
@@ -38,7 +38,7 @@ public static partial class SelfTest
         finally
         {
             EnergyRules.Mult = mult; DemoWorld.Mission.Loud = true; if (Pilot.Seated) Pilot.Leave(); CapsuleReturn.Abort(); MoonPilot.Abort(); OrbitAutopilot.Abort(); LaunchAutopilot.Abort(); Travel.Headless = false; WorldSave.ResetWorldState(); WorldSave.Current = WorldSave.Home = null; Vessels.Clear(); GasRooms.Reset();
-            P.on = wasOn; P.ride = null; P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+            P.on = wasOn; P.ride = null; P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; World.chunks.Clear(); World.chunkMap.Clear(); TestWorld();
         }
     }
 }

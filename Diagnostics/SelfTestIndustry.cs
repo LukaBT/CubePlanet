@@ -63,6 +63,7 @@ public static partial class SelfTest
         void Clear() { for (int y = 3; y <= 14; y++) for (int z = -4; z <= 6; z++) for (int x = -18; x <= 6; x++) { var p = At(x, y, z); BlockStates.entities.Remove(p.Key); SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0); } WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); PipeContents.Reset(); }
         BlockEntity E(int x, int y, int z) => BlockStates.entities[At(x, y, z).Key];
         void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
+        void Until(BlockEntity m, string item, int n) { for (int i = 0; i < 6000 && CountIn(m.Inv("output"), item) < n; i++) BlockActions.Tick(.1); } // (as long as its energy takes: at most ten minutes)
         void Coal(int x, int y, int z, int count) { for (int k = 0; k < count; k++) { Put(x - k, y, z, "coal_generator", "north"); E(x - k, y, z).Inv("fuel")[0] = new ItemStack(Item("coal"), 64); } }
         int CountIn(ItemStack[] inv, string item) => inv == null ? 0 : inv.Where(s => s != null && !s.IsEmpty && s.Item == Item(item)).Sum(s => s.Count);
         BlockEntity Machine(string block, int gens, params (string item, int n)[] input)
@@ -87,7 +88,7 @@ public static partial class SelfTest
         // smelter: coal is the fuel and the carbon, limestone gives more iron; a raw gold ore block works too
         var sm = Machine("smelter", 3, ("iron_concentrate", 3), ("coal", 6), ("crushed_limestone", 1)); Ticks(320);
         Check(CountIn(sm.Inv("output"), "pig_iron") == 4 && sm.Inv("input").All(s => s == null), $"smelter: 3 iron concentrate + 6 coal + limestone -> {CountIn(sm.Inv("output"), "pig_iron")} pig iron ({sm.Num("power"):0.0} E/s)");
-        var sg = Machine("smelter", 3, ("gold_ore", 1), ("coal", 2)); Ticks(320);
+        var sg = Machine("smelter", 3, ("gold_ore", 1), ("coal", 2)); Until(sg, "gold_ingot", 2);
         Check(CountIn(sg.Inv("output"), "gold_ingot") == 2, $"smelter: a raw gold ore block + 2 coal -> {CountIn(sg.Inv("output"), "gold_ingot")} gold bars");
         // air separation unit: 100 E/s -> ~38 mol of oxygen a second into a tank
         Clear(); Put(0, 8, 0, "air_separator"); Coal(-1, 8, 0, 5); Put(0, 9, 0, "tank"); var at = E(0, 9, 0); Ticks(100);
@@ -103,7 +104,7 @@ public static partial class SelfTest
         Check(CountIn(ro.Inv("output"), "steel_ingot") == 6 && Math.Abs(t1.Num("mol") + t2.Num("mol") - 200) < 1e-6,
               $"refiner with oxygen: 8 pig iron -> {CountIn(ro.Inv("output"), "steel_ingot")} steel ingots (+{ro.Num("carry:steel_ingot"):0.0}) in 10 s, {t1.Num("mol") + t2.Num("mol"):0} mol of oxygen left");
         var ra = Machine("refiner", 4, ("pig_iron", 8), ("crushed_limestone", 1)); var t3 = O2Tank(1, 8, 0, 1200); Ticks(110);
-        bool slow = CountIn(ra.Inv("output"), "steel_ingot") == 0 && ra.Num("progress") > 0; Ticks(220);
+        bool slow = CountIn(ra.Inv("output"), "steel_ingot") == 0 && ra.Num("progress") > 0; Until(ra, "steel_ingot", 6);
         Check(slow && CountIn(ra.Inv("output"), "steel_ingot") == 6 && t3.Num("mol") == 1200, $"refiner without enough oxygen uses the arc furnace instead of waiting ({(slow ? "slower" : "not slower")}, {CountIn(ra.Inv("output"), "steel_ingot")} steel, oxygen untouched)");
         // plate mill
         var pm = Machine("plate_mill", 4, ("steel_ingot", 8)); Ticks(320);
@@ -113,11 +114,11 @@ public static partial class SelfTest
         Check(CountIn(cs.Inv("output"), "blister_copper") == 1 && cs.Num("carry:blister_copper") > .9, $"smelter: 4 copper concentrate + 2 coal -> {CountIn(cs.Inv("output"), "blister_copper")} blister copper (+{cs.Num("carry:blister_copper"):0.00})");
         var er = Machine("refiner", 4, ("blister_copper", 2)); Ticks(620);
         Check(CountIn(er.Inv("output"), "copper_ingot") == 1 && CountIn(er.Inv("output"), "anode_slime") == 1, $"refiner: 2 blister copper -> {CountIn(er.Inv("output"), "copper_ingot")} copper ingot (+{er.Num("carry:copper_ingot"):0.00}) + {CountIn(er.Inv("output"), "anode_slime")} anode slime");
-        // aluminium: alumina + coal (carbon anodes) -> aluminium in the electrolysis cell (300 E/s: 15 coal generators)
-        var ec = Machine("electrolysis_cell", 15, ("alumina", 2), ("coal", 1)); Ticks(620);
+        // aluminium: alumina + coal (carbon anodes) -> aluminium in the electrolysis cell (3.7 MW: 15 coal generators)
+        var ec = Machine("electrolysis_cell", 15, ("alumina", 2), ("coal", 1)); Until(ec, "aluminium_ingot", 6);
         Check(CountIn(ec.Inv("output"), "aluminium_ingot") == 6, $"electrolysis cell: 2 alumina + 1 coal -> {CountIn(ec.Inv("output"), "aluminium_ingot")} aluminium ingots ({ec.Num("power"):0} E/s)");
         // alloys in the smelter, silver out of lead in the refiner
-        var bz = Machine("smelter", 3, ("copper_ingot", 7), ("tin_ingot", 1)); Ticks(170);
+        var bz = Machine("smelter", 3, ("copper_ingot", 7), ("tin_ingot", 1)); Until(bz, "bronze_ingot", 7);
         Check(CountIn(bz.Inv("output"), "bronze_ingot") == 7 && bz.Inv("input").All(s => s == null), $"smelter: 7 copper + 1 tin -> {CountIn(bz.Inv("output"), "bronze_ingot")} bronze ingots (+{bz.Num("carry:bronze_ingot"):0.0})");
         var pb = Machine("refiner", 4, ("lead_bullion", 2)); Ticks(420);
         Check(CountIn(pb.Inv("output"), "lead_ingot") == 1 && CountIn(pb.Inv("output"), "silver_ingot") == 1, $"refiner: 2 lead bullion -> {CountIn(pb.Inv("output"), "lead_ingot")} lead ingot + {CountIn(pb.Inv("output"), "silver_ingot")} silver bar");

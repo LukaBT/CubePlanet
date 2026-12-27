@@ -60,7 +60,7 @@ public static class Electric
 }
 
 /// <summary>
-/// Electric lamp: lights up when powered (0.5 E/s; key "lamp": {"level", "power"}), giving block light around it. Right click: AUTO (lit at
+/// Electric lamp: lights up when powered (key "lamp": {"level", "grow"}), giving block light around it. Right click: AUTO (lit at
 /// night only, like a street light) / ON / OFF. Without power (no network, or not enough energy) it goes dark.
 /// </summary>
 public sealed class LampBehavior : BlockBehavior, IEnergyMachine
@@ -73,8 +73,8 @@ public sealed class LampBehavior : BlockBehavior, IEnergyMachine
         var e = BlockStates.EntityOrNew(p, id); if (e == null) return false;
         int m = ((int)e.Num("mode") + 1) % 3; e.SetNum("mode", m); UI.Note("Lamp: " + modes[m], 1.5); return true;
     }
-    /// <summary>In real units a street lamp's 100 W, a grow light's 800 W.</summary>
-    double Power(int id) => EnergyRules.Real ? EnergyRules.Kw(Electric.Key(this, id, "lamp", "grow", 0) > 0 ? .8 : .1) : Electric.Key(this, id, "lamp", "power", .5);
+    /// <summary>A street lamp's 100 W, a grow light's 800 W.</summary>
+    double Power(int id) => EnergyRules.Kw(Electric.Key(this, id, "lamp", "grow", 0) > 0 ? .8 : .1);
     int Level(int id) => (int)Electric.Key(this, id, "lamp", "level", 9);
     bool Wants(BlockEntity e) { int m = (int)e.Num("mode"); return m == 1 || (m == 0 && Electric.Night(e.Pos)); }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { if (Wants(e)) p.Demand = Power(e.BlockId) * dt; }
@@ -127,18 +127,16 @@ public sealed class HeaterBehavior : BlockBehavior, IEnergyMachine
 }
 
 /// <summary>
-/// Electric furnace: smelts like a furnace (same recipes) without fuel, twice as fast, using 12 E/s while it works (key "electric_furnace":
-/// {"power", "speed"}). Slower when the network cannot give it all. Inventories "input", "output"; numbers "progress", "cook_time".
+/// Electric furnace: smelts like a furnace (same recipes) without fuel, twice as fast (key "electric_furnace": {"speed"}). Slower when the network cannot give it all. Inventories "input", "output"; numbers "progress", "cook_time".
 /// </summary>
 public sealed class ElectricFurnaceBehavior : BlockBehavior, IEnergyMachine
 {
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
-    double Power(int id) => Electric.Key(this, id, "electric_furnace", "power", 12);
     double Speed(int id) => Electric.Key(this, id, "electric_furnace", "speed", 2);
-    /// <summary>In real units: 0.5 kWh to heat and melt a kg, at up to 2 MW. Seconds for one item, E/s meanwhile.</summary>
+    /// <summary>0.5 kWh to heat and melt a kg, at up to 2 MW. Seconds for one item, E/s meanwhile.</summary>
     (double time, double draw) Pace(BlockEntity e, RecipeRegistry.Smelting r)
     {
-        double quick = r.Time / Speed(e.BlockId); if (!EnergyRules.Real) return (quick, Power(e.BlockId)); double work = EnergyRules.Work(.5 * Mass.OfItem(e.Inv("input")[0].Item)), T = Math.Max(quick, work / EnergyRules.Kw(2000)); return (T, work / T);
+        double quick = r.Time / Speed(e.BlockId); double work = EnergyRules.Work(.5 * Mass.OfItem(e.Inv("input")[0].Item)), T = Math.Max(quick, work / EnergyRules.Kw(2000)); return (T, work / T);
     }
     static RecipeRegistry.Smelting Job(BlockEntity e)
     {
@@ -194,7 +192,7 @@ public sealed class MotorBehavior : BlockBehavior, IEnergyMachine, IKinetic
 }
 
 /// <summary>
-/// Solar panel (key "solar": {"power": E/s in full sun straight on, "pivot_y", "tilt_max": degrees}); sizes are multiblocks (2 x 2, 3 x 3)
+/// Solar panel (key "solar": {"area": m2, "pivot_y", "tilt_max": degrees}); sizes are multiblocks (2 x 2, 3 x 3)
 /// whose first part holds the block entity; every part joins cables (group tag energy_cable), so panels side by side form one array.
 /// Power = power x sunlight on the panel: the share of the sun's light falling straight on it (cos of the angle) x a fade near the horizon.
 /// Right click: FIXED (lying flat) / 1-AXIS: the panel turns about its north-south axis to follow the sun east to west, which gives much more
@@ -219,8 +217,8 @@ public sealed class SolarPanelBehavior : BlockBehavior, IEnergyMachine
         var m = Electric.MainPart(p); if (!BlockStates.entities.TryGetValue(m.Key, out var e)) return false;
         int m2 = ((int)e.Num("mode") + 1) % 3; e.SetNum("mode", m2); UI.Note("Solar panel: " + modeNames[m2], 1.5); return true;
     }
-    /// <summary>In real units 220 W a square metre ("area") in full sun on the ground, times the world's multiplier.</summary>
-    double Rated(int id) => EnergyRules.Real ? EnergyRules.Nature(.22 * Electric.Key(this, id, "solar", "area", 1)) : Electric.Key(this, id, "solar", "power", 3);
+    /// <summary>220 W a square metre ("area") in full sun on the ground, times the world's multiplier.</summary>
+    double Rated(int id) => EnergyRules.Nature(.22 * Electric.Key(this, id, "solar", "area", 1));
     double TiltMax(int id) => Electric.Key(this, id, "solar", "tilt_max", 60) * Math.PI / 180;
     /// <summary>The sun in the panel's block frame (x east, y up, z south) and its height above the horizon (sin).</summary>
     static (V3 sun, double sinElev) SunLocal(BlockPos p)

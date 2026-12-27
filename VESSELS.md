@@ -2793,11 +2793,11 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   the other one, write the ship into it, and only then take it out of the first. So a ship is never lost, whatever goes wrong in between.
 * **The same moment** there (`Orrery.Hours`); ships left in orbits have gone on in them. Only where one never was, on foot, it is nine in the morning: how that world lies is still open.
 * **With the ship** comes all that is joined to it, the other half of its bearing, and vessels whose middle is inside its box. One standing on the ground is let go from it. Autopilots are stopped.
-* Half a second to 1.5 s with the sky's pictures. (Into a world the save does not have yet with the newest ground: PlanetDef.Terrain.) `TeleportTest`; CP_PLAY `map=414-0-4`, `press=TELEPORT ME`.
+* Half a second to 1.5 s with the sky's pictures. (Into a world the save does not have yet: as a new one.) `TeleportTest`; CP_PLAY `map=414-0-4`, `press=TELEPORT ME`.
 
 ## 67. Planets and moons that turn (2026-12-22)
 
-`Worlds/Turning.cs`. New worlds only: in a world saved before, the planet stands still and the sun goes round it in the time the settings say, as it always did (the save says which, `turns`).
+`Worlds/Turning.cs`.
 
 * **How long a day is.** A body turns once in its real time over sqrt(s), like everything else in this small universe (`PlanetDef.TurnHours`, `GameDay`): Earth 5.19 hours, 5.21 from noon to noon, Mars
   5.4, Venus 608, the Moon 155. A moon turns once a month and always shows its planet the same side. The map says the day, the year and how many of its days that is.
@@ -2812,7 +2812,7 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 * **Landings.** Each time round, the ground has gone on by 30 degrees. Turning an orbit 36 degrees after it costs 940 m/s, but the ground turns every place the orbit's tilt reaches under it twice a day for
   nothing: `LandingSite.Aim` compares every pass within two days, an hour of waiting counted as 5 m/s, and the ship waits in its orbit (`OrbitAutopilot.Holding`) for the cheapest. The page says how long.
 * **The landing burn** is lit while the pad is still in reach: what it can still fly sideways shrinks with the square of the time left. Lit 200 m lower than usual (a lighter ship), one gave up a pad 990 m
-  away and came down beside it. This holds in older worlds too.
+  away and came down beside it.
 * **Ring stations with a bearing**: the ring is a gyroscope, and a spine that turns at all swings back and forth against it. Stepped from where each step began, every swing came out a little wider, and a
   station left turning once in five hours was thrown apart after half an hour. Half of that turn is now taken from the step's end.
 * **Without air** the last metres take the turning off too and the ship comes nearer the flat spot's middle before it goes down: it had drifted 2 m off it and stood leaning.
@@ -2821,8 +2821,8 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 * **Aboard** one feels a ship's push, its velocity's change less what it falls with, and that has to count the turning (`FallAt`, not `GravityAt`): without it a ship in orbit pulled the player
   1 m/s^2 sideways instead of letting them float.
 * **On the ground and afloat** the outward pull (0.03 m/s^2 at Earth's equator) is left out: the sea and the ground lie level to it and gravity together. Counted, ships drifted and never came to rest.
-* `TurningTest`; `--turns 0/1` for tests and demos: every test passes with both. A test that measures an orbit, a burn or a spin starts its ship with `Go` and reads it with `StarPos`, `StarVel`, `StarSpin`
-  (`Diagnostics/SelfTestStars.cs`): among the stars, not against the ground (22 did not until 2026-12-23; the small test planet turns once in 20 minutes). A demo that puts a ship in orbit gives it its speed by
+* `TurningTest`. A test that measures an orbit, a burn or a spin starts its ship with `Go` and reads it with `StarPos`, `StarVel`, `StarSpin`
+  (`Diagnostics/SelfTestStars.cs`): among the stars, not against the ground. A demo that puts a ship in orbit gives it its speed by
   `Turning.Against` and the spin `Turning.W * -1`: several demo stations stood still over the ground instead, so they tumbled once a day.
 * **The last metres of a landing:** the ship stops its sideways drift before the touchdown rather than reach the exact middle, and its legs are made for the ground where it will stand (`Settles`), not
   for the middle: on stepped ground it leaned 8 degrees. Of 12 landings from orbit (45, 31 and 35 N) 10 stand level within 2.3 m; two with hardly any propellant to spare still fail.
@@ -2933,7 +2933,7 @@ cells facing it follows Sutton and Graves' law, for any mix of gases: K sqrt(p /
   over its limit it burns through and is gone, and the block behind it faces the air then. Worked out ten times a second, only for ships fast enough in air to be heated.
 * **The multiplier** (`"heat"` in world.json, like the energy's, section "energy" in README). The game's universe is 21.2 times smaller than life-size, so ships have 21.2 times less energy a kilogram to lose, and with the heat as it
   really is at that size (**REAL**) even an aluminium tank comes back from the Moon at 240 C and nobody needs a shield. **LIFE-SIZE** (new worlds) lets the heat come 21.2 times faster. The air's temperature is never multiplied, so
-  planes and rockets on their way up meet nothing unreal. **OFF**: worlds from before. Chosen with a new world; changed at any time on the flight computer's ENGINES page, HEAT OF RE-ENTRY.
+  planes and rockets on their way up meet nothing unreal. **OFF**: none. Chosen with a new world; changed at any time on the flight computer's ENGINES page, HEAT OF RE-ENTRY.
 
 | | mass | stands | |
 |---|---|---|---|

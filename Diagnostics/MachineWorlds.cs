@@ -67,7 +67,7 @@ public static class MachineWorlds
         if (worlds.Length == 0) worlds = new[] { "earth", "mars", "moon", "venus", "titan", "europa" }; var table = new Dictionary<(string, string), string>(); var rows = Rigs.Select(r => r.Name).ToList(); var cols = new List<string>();
         foreach (string w in worlds)
         {
-            Vessels.Clear(); GasRooms.Reset(); World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(w, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); EnergyRules.Mult = EnergyRules.Normal; PlayerPhysics.P.on = false; Entities.DropsOn = false; Orrery.Step(new V3());
+            Vessels.Clear(); GasRooms.Reset(); World.InitWorldData(0, 0, Universe.Find(w, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); EnergyRules.Mult = EnergyRules.Normal; PlayerPhysics.P.on = false; Entities.DropsOn = false; Orrery.Step(new V3());
             LandingSite.Spot s = null; for (int i = 0; i < 400 && s == null; i++) if (LandingSite.Find(.05 + .02 * (i % 13), i * .31) is { Ok: true, Alt: > 3 } q) s = q; if (s == null) { Console.WriteLine($"MACHINES {w}: no flat ground"); continue; } bool Up() { Orrery.Step(s.Top); return M.Dot(M.Nrm(s.Top), M.Nrm(Sky.SUN)) > .8; } for (int i = 0; i < 72 && !Up(); i++) Sky.SetSun(i * Math.PI / 36);
             foreach (bool ship in new[] { false, true })
             {

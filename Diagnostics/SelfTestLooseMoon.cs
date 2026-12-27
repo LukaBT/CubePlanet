@@ -9,12 +9,12 @@ public static partial class SelfTest
         int Id(string n) => GameAssets.BlockReg.Id(n); bool wasOn = P.on; string root = WorldSave.Root, dir = Path.Combine(Path.GetTempPath(), "cubeplanet_selftest_loose_" + Environment.ProcessId); Travel.Headless = true; bool loud = MoonPilot.Loud = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") != null;
         var pockets = (PlayerInventory.Hotbar.ToArray(), PlayerInventory.Main.ToArray()); Array.Clear(PlayerInventory.Hotbar); Array.Clear(PlayerInventory.Main);
         void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
-        Vessel Enter(PlanetDef d) { World.InitWorldData(0, 0, 3, d); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; return LooseMoon.Here; }
+        Vessel Enter(PlanetDef d) { World.InitWorldData(0, 0, d); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; return LooseMoon.Here; }
         static ulong Sum(Vessel v) { ulong s = 0; foreach (var c in v.Chunks.Values.OrderBy(c => c.CY * 1000003L + c.CZ * 1009 + c.CX)) { s = s * 31 + (ulong)c.Count; if ((c.CX + c.CY * 3 + c.CZ * 7) % 5 == 0) foreach (ushort b in c.Ids) s = s * 1099511628211 + b; } return s; }
         try
         {
             // ---- made from its values
-            var def = Universe.Find("414:0:3:1", out _); WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; var v = Enter(def); var watch = System.Diagnostics.Stopwatch.StartNew(); var again = World.Moon.Make(); double ms = watch.Elapsed.TotalMilliseconds; bool same = Sum(again) == Sum(v); long ores = 0, deep = 0; foreach (var c in again.Chunks.Values.Where(c => c.Full).Take(60)) foreach (ushort b in c.Ids) { deep++; if (b != Strata.Upper) ores++; }
+            var def = SomeMoon(MoonShape.Rock); WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; var v = Enter(def); var watch = System.Diagnostics.Stopwatch.StartNew(); var again = World.Moon.Make(); double ms = watch.Elapsed.TotalMilliseconds; bool same = Sum(again) == Sum(v); long ores = 0, deep = 0; foreach (var c in again.Chunks.Values.Where(c => c.Full).Take(60)) foreach (ushort b in c.Ids) { deep++; if (b != Strata.Upper) ores++; }
             double ball = 4 / 3.0 * Math.PI * Math.Pow(def.GameRadius, 3); Check(def.Shape == MoonShape.Rock && v != null && same && v.Count / ball is > .6 and < 1.5 && v.Chunks.Values.All(c => c.CX > -20) && ores / (double)deep is > .01 and < .08, $"a loose moon of {def.GameRadius:0} m: {v?.Count:N0} blocks in {ms:0} ms, always the same; ores {100.0 * ores / Math.Max(1, deep):0.0} % of its inside");
             // the biggest there is
             PlanetDef big = null; for (long s = 0; s < 4000 && big == null; s++) foreach (var p in Universe.Planets(414, s)) foreach (var m in Universe.Moons(p)) if (m.Shape == MoonShape.Rock && m.GameRadius > 188) big ??= m;
@@ -41,7 +41,7 @@ public static partial class SelfTest
             Check(put && put2 && v.Get(bx, up2, 8) == Id("battery") && E(bx, up2, 8) != null && E(bx, up2 + 1, 8) != null, $"a battery and a chest set on its ground by hand {why} {why2}");
 
             // ---- saved, left, opened again
-            long count = v.Count; int made = v.Made().Count(); ulong before = Sum(v); double bar = room?.Mol ?? 0; WorldSave.Save(); long bytes = new FileInfo(Path.Combine(dir, "vessels", $"v.{LooseMoon.Id}.bin")).Length; World.Leave(); string there = WorldSave.Enter(dir); var j = WorldSave.ReadInfo(there); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(there); WorldSave.Current = there; v = LooseMoon.Here; Ticks(3);
+            long count = v.Count; int made = v.Made().Count(); ulong before = Sum(v); double bar = room?.Mol ?? 0; WorldSave.Save(); long bytes = new FileInfo(Path.Combine(dir, "vessels", $"v.{LooseMoon.Id}.bin")).Length; World.Leave(); string there = WorldSave.Enter(dir); var j = WorldSave.ReadInfo(there); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(there); WorldSave.Current = there; v = LooseMoon.Here; Ticks(3);
             var r2 = GasRooms.All.Values.FirstOrDefault(); Check(v != null && v.Count == count && v.Made().Count() == made && Sum(v) == before && Math.Abs((E(bx, up2, 8)?.Num("energy") ?? 0) - 123) < 1e-6 && Math.Abs((r2?.Mol ?? 0) - bar) < 1 && Vessels.All.Count == 1, $"saved ({bytes / 1024.0:0.0} kB: only what was changed) and opened again: every block, the battery's 123 E and the cave's air ({r2?.Mol:0} mol) are there");
 
             // ---- TNT
@@ -64,7 +64,7 @@ public static partial class SelfTest
         }
         finally
         {
-            pockets.Item1.CopyTo(PlayerInventory.Hotbar, 0); pockets.Item2.CopyTo(PlayerInventory.Main, 0); if (Pilot.Seated) Pilot.Leave(); MoonPilot.Abort(); Explosions.Clear(); Travel.Headless = false; WorldSave.ResetWorldState(); GasRooms.Reset(); WorldSave.Current = WorldSave.Home = null; WorldSave.Root = root; P.on = wasOn; P.ride = null; P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; try { Directory.Delete(dir, true); } catch { }
+            pockets.Item1.CopyTo(PlayerInventory.Hotbar, 0); pockets.Item2.CopyTo(PlayerInventory.Main, 0); if (Pilot.Seated) Pilot.Leave(); MoonPilot.Abort(); Explosions.Clear(); Travel.Headless = false; WorldSave.ResetWorldState(); GasRooms.Reset(); WorldSave.Current = WorldSave.Home = null; WorldSave.Root = root; P.on = wasOn; P.ride = null; P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); try { Directory.Delete(dir, true); } catch { }
         }
     }
 }

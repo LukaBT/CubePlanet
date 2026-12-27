@@ -42,14 +42,14 @@ public static partial class SelfTest
             Check(Same(heat) && onDeck == motors.Count && motors.Count >= 12,
                   $"the still part's solar deck powers the ring through the slip rings and down the spokes: its heaters {(Same(heat) ? "on it" : "APART")}, {onDeck} of {motors.Count} lift motors on it");
             // a 20 s burn of the whole station
-            double k0 = TankPortBehavior.Kg(tank); V3 r0 = StarPos(sp), v0 = StarVel(sp), rr0 = StarPos(ring), rv0 = StarVel(ring); double spin0 = b.RingSpin;
+            double k0 = TankPortBehavior.Kg(tank); V3 r0 = StarPos(sp), v0 = StarVel(sp), rr0 = StarPos(ring), rv0 = StarVel(ring); double spin0 = b.RingSpin; V3 Both(V3 s, V3 r) => (s * sp.Mass + r * ring.Mass) / (sp.Mass + ring.Mass); V3 c0 = Both(r0, rr0), cv0 = Both(v0, rv0); // (their common middle: the nearer part is pulled down harder than the other)
             VesselSplit.Stage(sp); sp.Throttle = 1;
             for (int t = 0; t < 200; t++) { VesselPhysics.Tick(.1); BlockActions.Tick(.1); }
             sp.Throttle = 0; double used = k0 - TankPortBehavior.Kg(tank);
-            double mu = PlanetBody.Mu, dvS = (StarVel(sp, 20) - Kepler.Propagate(r0, v0, mu, 20).v).Len, dvR = (StarVel(ring, 20) - Kepler.Propagate(rr0, rv0, mu, 20).v).Len;
+            V3 vs = StarVel(sp, 20), vr = StarVel(ring, 20); double dvAll = (Both(vs, vr) - Kepler.Propagate(c0, cv0, PlanetBody.Mu, 20).v).Len, apart = ((vs - vr) - (v0 - rv0)).Len;
             double dvT = nuke.IspVac * VesselPart.G0 * Math.Log(m0 / (m0 - used));
-            Check(Math.Abs(used - 16 * nuke.MassFlow * 20) < .02 * used && Math.Abs(dvS - dvR) < 1e-3 * dvS && dvS > .95 * dvT && dvS < 1.02 * dvT && Math.Abs(b.RingSpin - spin0) < 1e-3 * spin0,
-                  $"lit 20 s, the engines burn {used / 1000:0.00} t of hydrogen and push the ring and the still part as one: {dvS * 1000:0.0} and {dvR * 1000:0.0} mm/s (rocket equation {dvT * 1000:0.0}); the ring keeps its spin ({Pilot.Rpm(b.RingSpin):0.000} rpm)");
+            Check(Math.Abs(used - 16 * nuke.MassFlow * 20) < .02 * used && apart < 1e-3 && dvAll > .95 * dvT && dvAll < 1.02 * dvT && Math.Abs(b.RingSpin - spin0) < 1e-3 * spin0,
+                  $"lit 20 s, the engines burn {used / 1000:0.00} t of hydrogen and push the ring and the still part as one: {dvAll * 1000:0.0} mm/s, {apart * 1000:0.00} apart (rocket equation {dvT * 1000:0.0}); the ring keeps its spin ({Pilot.Rpm(b.RingSpin):0.000} rpm)");
         }
         finally { Vessels.Clear(); GasRooms.Reset(); Elevator.Cars.Clear(); P.on = onWas; }
     }

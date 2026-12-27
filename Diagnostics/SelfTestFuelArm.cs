@@ -25,6 +25,6 @@ public static partial class SelfTest
             Run(30); double full = port.room.Free / GasRoom.Unit * unit; string done = BEH[arm.BlockId].Describe(arm); Check(Math.Abs(Rk() - full) < 5 && done.Contains("NOTHING TO FILL") && !FuellingArmBehavior.Hoses().Any(), $"full at {Rk() / 1000:0.0} t it stops and lets go: {done}");
             port.room.Water *= .5; Vessels.Remove(rocket); GasRooms.Drop(rocket); double left = T(); Run(3); Check(T() == left, "the rocket gone: nothing leaves the tank");
         }
-        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

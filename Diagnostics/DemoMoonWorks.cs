@@ -124,7 +124,7 @@ public static partial class DemoWorld
     /// <summary>--demomoonworks [--demosecs S]: the Moon's part alone, nothing saved.</summary>
     public static int RunMoonWorksTest(double secs)
     {
-        World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("moon", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); EnergyRules.Mult = EnergyRules.Normal; P.on = false; var sw = System.Diagnostics.Stopwatch.StartNew();
+        World.InitWorldData(0, 0, Universe.Find("moon", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); EnergyRules.Mult = EnergyRules.Normal; P.on = false; var sw = System.Diagnostics.Stopwatch.StartNew();
         var m = BuildMoonWorks(); if (m == null) return 1; FinishHabitatPower(); Console.WriteLine($"MOONWORKS built in {sw.ElapsedMilliseconds} ms at {m.Spot.Lat * 57.3:0.0} {m.Spot.Lon * 57.3:0.0}, {BlockStates.entities.Count} entities"); V3 up = M.Nrm(At(0, 0, 0).Center), along = M.Nrm(M.Cross(up, new V3(1, 0, 0))); var s = LunarStation(up, along, 60000, out string why); if (s == null) Console.WriteLine("MOONWORKS station: " + why);
         WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); Kinetics.Clock = 300; sw.Restart(); for (int i = 0; i < (int)(secs * 10); i++) BlockActions.Tick(.1); Console.WriteLine($"MOONWORKS {sw.ElapsedMilliseconds / Math.Max(1, secs * 10):0.0} ms a tick\n{MoonWorksReport(m)}"); return 0;
     }

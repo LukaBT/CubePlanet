@@ -160,7 +160,7 @@ public static class LandingAutopilot
             if (!Vessels.All.Contains(HomeShip)) { why = $"its home pad was on {HomeShip.Name}, which is gone"; return false; }
             At(HomeShip.ToWorld(HomeOnShip)); picked = false; if (!Begin(v, out why)) return false; Follow(HomeShip, HomeOnShip); why = $"Landing autopilot: down onto {HomeShip.Name}'s pad (time warp: . and , ; P: off)"; return true;
         }
-        if (Turning.On && !v.Asleep && VesselPhysics.Clear(v))
+        if (!v.Asleep && VesselPhysics.Clear(v))
         {   // the pad has gone on round with the ground since the launch: its orbit first brought over where the pad will be
             var spot = LandingSite.AtPad(Home, "THE LAUNCH PAD"); var say = LandingSite.Look(v, spot, LaunchAutopilot.DvLeft(v, true)); if (!say.Ok) { why = "it can't get to the launch pad: " + say.Why.ToLowerInvariant(); return false; }
             bool wait = say.Goal.Hold > 0, ok = OrbitAutopilot.Start(v, say.Goal, out why, Home); if (ok && !wait) why = $"Landing autopilot: down onto the launch pad, {say.Dv:0} m/s (time warp: . and ,)"; return ok;

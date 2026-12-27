@@ -26,7 +26,7 @@ public static partial class SelfTest
         void Ticks(int n) { for (int i = 0; i < n; i++) BlockActions.Tick(.1); }
         int coal = GameAssets.ItemReg.Id("coal");
         void Coal(int x, int y, int z) { Put(x, y, z, "coal_generator", "north"); E(x, y, z).Inv("fuel")[0] = new ItemStack(coal, 16); }
-        void Turn(double a) { if (Turning.On) Sky.SetSun(a); else { Sky.SUNA = a; Sky.SunVec(); } } // (where the planet turns: by its clock)
+        void Turn(double a) => Sky.SetSun(a);
         // sun positions for this spot: noon, midnight, and a low sun (10..20 degrees up) as far east / west as possible
         double keepA = Sky.SUNA; V3 up = M.Nrm(At(0, 8, 0).Center); var (ax, _, _) = At(0, 8, 0).Axes();
         double noon = 0, night = 0, low = 0, ns = 0, bestN = -2, bestM = 2, bestL = -1, bestS = -1; var (_, _, azv) = At(0, 8, 0).Axes();
@@ -59,12 +59,13 @@ public static partial class SelfTest
         Check(onDay && !Lit() && BlockLights.All.IsEmpty, "a lamp set to ON lights by day too, and goes dark when its cable is cut");
         Clear();
 
-        // ----- electric furnace: 2 iron ore, coal generator power: twice as fast as a furnace
-        Coal(0, 8, 0); Put(1, 8, 0, "copper_cable"); Put(2, 8, 0, "electric_furnace", "north"); var fu = E(2, 8, 0);
+        // ----- electric furnace: 2 iron ore, two batteries' power (2 MW): twice as fast as a furnace
+        foreach (int y in new[] { 8, 9 }) { Put(0, y, 0, "battery"); E(0, y, 0).SetNum("energy", BatteryBehavior.Capacity / 2); }
+        Put(1, 8, 0, "copper_cable"); Put(2, 8, 0, "electric_furnace", "north"); var fu = E(2, 8, 0);
         int ore = GameAssets.ItemReg.Id("iron_ore"), ingot = GameAssets.ItemReg.Id("iron_ingot"); var rcp = GameAssets.RecipeReg.SmeltingFor(ore);
         fu.Inv("input")[0] = new ItemStack(ore, 2);
-        Ticks((int)(rcp.Time / 2 * 2 * 10) + 15);
-        Check(fu.Inv("output")[0]?.Item == ingot && fu.Inv("output")[0].Count == 12 && fu.Inv("input")[0] == null, $"the electric furnace smelts 2 iron ore (12 ingots) in ~{rcp.Time:0} s (a furnace needs {rcp.Time * 2:0} s)");
+        double heat = 2 * Math.Max(rcp.Time / 2, EnergyRules.Work(.5 * Mass.OfItem(ore)) / EnergyRules.Kw(1900)); int took = 0; for (; took < 6000 && fu.Inv("input")[0] != null; took++) Ticks(1); // (half a kWh a kg over the world's multiplier, at what the cable lets through; never quicker than twice a furnace)
+        Check(fu.Inv("output")[0]?.Item == ingot && fu.Inv("output")[0].Count == 12 && Math.Abs(took / 10.0 / heat - 1) < .04, $"the electric furnace smelts 2 iron ore (12 ingots) in {took / 10.0:0} s ({heat:0} by the energy they take)");
         Clear();
 
         // ----- motor: 2 coal generators (40 E/s) -> motor (30 E/s in) -> shaft -> generator -> its own cable -> battery
@@ -78,14 +79,15 @@ public static partial class SelfTest
         Check(Math.Abs(E(3, 8, 0).Num("speed")) < .1 && gen.Num("input") == 0, "a motor turned OFF lets the line run down");
         Clear();
 
-        // ----- solar: a small panel -> cable -> battery
+        // ----- solar: a small panel -> cable -> battery (a square metre: 220 W in reality)
+        double full = EnergyRules.Nature(.22);
         Put(0, 8, 0, "solar_panel_small"); Put(1, 8, 0, "copper_cable"); Put(2, 8, 0, "battery"); var sp = E(0, 8, 0);
         double Pw(int n) { double e0 = E(2, 8, 0).Num("energy"); Ticks(n); return (E(2, 8, 0).Num("energy") - e0) / (n * .1) / BatteryBehavior.Efficiency; }
         Sun(noon); Ticks(5); double pNoon = Pw(20), sinNoon = M.Dot(Sky.SUN, up);
         Sun(night); Ticks(5); double pNight = Pw(10);
         Sun(low, season); Ticks(5); double pFixed = Pw(20);
         sp.SetNum("mode", 1); Ticks(60); double pTrack = Pw(20);
-        Check(Math.Abs(pNoon - 3 * sinNoon) < .1 && pNight == 0 && pTrack > pFixed * 2 && Math.Abs(sp.Num("angle")) > .5,
+        Check(Math.Abs(pNoon - full * sinNoon) < .01 && pNight == 0 && pTrack > pFixed * 2 && Math.Abs(sp.Num("angle")) > .5,
               $"small solar panel: noon {pNoon:0.00} E/s (sun {Math.Asin(sinNoon) * 180 / Math.PI:0} deg up), night {pNight:0.00}, low sun flat {pFixed:0.00} vs tracking {pTrack:0.00} E/s (tilted {sp.Num("angle") * 180 / Math.PI:0} deg)");
         // shade: a stone wall across the line to the noon sun (1.5 .. 6 blocks away) leaves only sky light (12 %); taking it away brings the sun back
         sp.SetNum("mode", 0); Sun(noon); Ticks(40); double pOpen = Pw(10);
@@ -100,14 +102,14 @@ public static partial class SelfTest
         foreach (var c in wall) c.Set(0);
         Ticks(25); double pBack = Pw(10);
         V3 oc = Gp(Bw, f, z0 + .5, x0 + .5, Bw.inner + y0 + 8.8);
-        Check(wall.Count > 0 && Math.Abs(pShade - pOpen * SolarPanelBehavior.Diffuse) < .05 && hudShade.Contains("IN SHADE") && Math.Abs(pBack - pOpen) < .05 && SolarPanelBehavior.Blocked(oc, up0 * -1) && !SolarPanelBehavior.Blocked(oc, up0),
+        Check(wall.Count > 0 && Math.Abs(pShade - pOpen * SolarPanelBehavior.Diffuse) < .01 && hudShade.Contains("IN SHADE") && Math.Abs(pBack - pOpen) < .01 && SolarPanelBehavior.Blocked(oc, up0 * -1) && !SolarPanelBehavior.Blocked(oc, up0),
               $"a wall toward the sun shades a panel: {pOpen:0.00} -> {pShade:0.00} E/s (sky light only; {hudShade}), back to {pBack:0.00} without it");
         // 2-axis tracking: at noon the sun is to one side (north / south) of the panel's east-west path: 1 axis barely helps, 2 axes face it
         Sun(ns); sp.SetNum("mode", 0); Ticks(80); double p0 = Pw(10);
         sp.SetNum("mode", 1); Ticks(80); double p1 = Pw(10);
         sp.SetNum("mode", 2); Ticks(120); double p2 = Pw(10);
-        Check(p2 > p1 * 1.5 && p1 >= p0 - .01 && p2 > 2.3 && Math.Abs(sp.Num("angle2")) > .2, // (a low sun far to the side: the tilt stops where the corners would touch the ground)
-              $"sun {Math.Asin(bestS) * 180 / Math.PI:0} deg off the east-west line: flat {p0:0.00}, 1-axis {p1:0.00}, 2-axis {p2:0.00} E/s (of 3; tilted {sp.Num("angle") * 180 / Math.PI:0} / {sp.Num("angle2") * 180 / Math.PI:0} deg)");
+        Check(p2 > p1 * 1.5 && p1 >= p0 - .01 && p2 > .77 * full && Math.Abs(sp.Num("angle2")) > .2, // (a low sun far to the side: the tilt stops where the corners would touch the ground)
+              $"sun {Math.Asin(bestS) * 180 / Math.PI:0} deg off the east-west line: flat {p0:0.00}, 1-axis {p1:0.00}, 2-axis {p2:0.00} E/s (of {full:0.00}; tilted {sp.Num("angle") * 180 / Math.PI:0} / {sp.Num("angle2") * 180 / Math.PI:0} deg)");
         Console.WriteLine($"SOLAR2 sun {Math.Asin(bestS) * 180 / Math.PI:0} deg toward north/south: flat {p0:0.00}, 1-axis {p1:0.00}, 2-axis {p2:0.00} E/s");
         Clear();
         // a 2 x 2 panel: one block entity, the cable on a corner that is not the main part still collects it
@@ -115,7 +117,7 @@ public static partial class SelfTest
         int ents = 0; for (int z = 0; z <= 1; z++) for (int x = 0; x <= 1; x++) if (BlockStates.entities.ContainsKey(At(x, 8, z).Key)) ents++;
         Put(2, 8, 1, "copper_cable"); Put(3, 8, 1, "battery");
         Sun(noon); Ticks(5); double e1 = E(3, 8, 1).Num("energy"); Ticks(20); double pMed = (E(3, 8, 1).Num("energy") - e1) / 2 / BatteryBehavior.Efficiency;
-        Check(At(1, 8, 1).Id == Id("solar_panel_medium") && ents == 1 && Math.Abs(pMed - 14 * sinNoon) < .3,
+        Check(At(1, 8, 1).Id == Id("solar_panel_medium") && ents == 1 && Math.Abs(pMed - 4 * full * sinNoon) < .04,
               $"a 2 x 2 solar panel ({ents} block entity) gives {pMed:0.0} E/s at noon through a cable on its far corner");
         Console.WriteLine($"ELECTRIC lamp block light {maxBl}; solar small noon {pNoon:0.0} / low sun flat {pFixed:0.00}, tracking {pTrack:0.00} E/s; medium {pMed:0.0} E/s; motor {mo.Num("drive"):0.0} E/s rotation");
         Clear(); Sun(keepA, keepDay);

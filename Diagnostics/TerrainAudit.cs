@@ -61,9 +61,9 @@ public static class TerrainAudit
     }
     /// <summary>--terrainblocks: the blocks themselves, made as in the game, at some places: water with air beside or under it (it would run as soon as
     /// something stirs it), by where it is.</summary>
-    public static int Blocks(double radius, int seed, int sites, int version)
+    public static int Blocks(double radius, int seed, int sites)
     {
-        World.InitWorldData(radius, seed, version, Program.PlanetArg); long water = 0, open = 0, under = 0, cave = 0, sea = 0; var worst = new System.Collections.Concurrent.ConcurrentBag<(int n, string where)>();
+        World.InitWorldData(radius, seed, Program.PlanetArg); long water = 0, open = 0, under = 0, cave = 0, sea = 0; var worst = new System.Collections.Concurrent.ConcurrentBag<(int n, string where)>();
         Parallel.ForEach(Places(sites), new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount * 2 / 3) }, q =>
         {
             var B = bands[q.b]; int cx0 = (q.x + 160) >> 5, cz0 = (q.z + 160) >> 5; double hi = 2; for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) hi = Math.Max(hi, Columns.ColsOf(B, q.f, cx0 + a, cz0 + b).hi);
@@ -78,7 +78,7 @@ public static class TerrainAudit
                     }
             Interlocked.Add(ref water, w); Interlocked.Add(ref open, o); Interlocked.Add(ref under, un); Interlocked.Add(ref cave, cv); Interlocked.Add(ref sea, se); if (o + un > 0) worst.Add(((int)(o + un), $"band {q.b} face {q.f} x {cx0 * 32} z {cz0 * 32}: {o + un}, the first at {first}"));
         });
-        Console.WriteLine($"TERRAINBLOCKS terrain {version}, radius {radius:0}, seed {seed}, {sites} places of 96 x 96: {water} blocks of water, {open} with air beside them, {under} over air ({cave} in caves, {sea} at lakes, rivers and the sea)"); foreach (var (_, l) in worst.OrderByDescending(q => q.n).Take(5)) Console.WriteLine("TERRAINBLOCKS   " + l); return 0;
+        Console.WriteLine($"TERRAINBLOCKS radius {radius:0}, seed {seed}, {sites} places of 96 x 96: {water} blocks of water, {open} with air beside them, {under} over air ({cave} in caves, {sea} at lakes, rivers and the sea)"); foreach (var (_, l) in worst.OrderByDescending(q => q.n).Take(5)) Console.WriteLine("TERRAINBLOCKS   " + l); return 0;
     }
     /// <summary>--terrainmap DIR: maps of some places from further up (512 x 512 samples, 'step' blocks apart): how coasts, rivers and biomes run.</summary>
     public static void Map(V3 d, double step, string png)
@@ -94,16 +94,16 @@ public static class TerrainAudit
             }
         Png.WriteRgba(png, px, n, n);
     }
-    public static int Maps(double radius, int seed, string dir, double step, int version, int count)
+    public static int Maps(double radius, int seed, string dir, double step, int count)
     {
-        World.InitWorldData(radius, seed, version, Program.PlanetArg); Directory.CreateDirectory(dir); int i = 0; foreach (var (b, f, x, z) in Places(count)) Map(M.Nrm(new BlockPos(false, b, f, x + 160, (int)(R - bands[b].inner), z + 160).Center), step, Path.Combine(dir, $"{i++:00}.png")); return 0;
+        World.InitWorldData(radius, seed, Program.PlanetArg); Directory.CreateDirectory(dir); int i = 0; foreach (var (b, f, x, z) in Places(count)) Map(M.Nrm(new BlockPos(false, b, f, x + 160, (int)(R - bands[b].inner), z + 160).Center), step, Path.Combine(dir, $"{i++:00}.png")); return 0;
     }
-    public static int Run(double radius, int seed, int sites, string dir, int version)
+    public static int Run(double radius, int seed, int sites, string dir)
     {
-        World.InitWorldData(radius, seed, version, Program.PlanetArg); var t0 = System.Diagnostics.Stopwatch.StartNew(); var places = Places(sites); var res = new System.Collections.Concurrent.ConcurrentBag<Site>();
+        World.InitWorldData(radius, seed, Program.PlanetArg); var t0 = System.Diagnostics.Stopwatch.StartNew(); var places = Places(sites); var res = new System.Collections.Concurrent.ConcurrentBag<Site>();
         Parallel.ForEach(places, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount * 2 / 3) }, p => res.Add(Look(p.b, p.f, p.x, p.z)));
         var l = res.OrderByDescending(s => s.Score).ToList(); long cols = (long)l.Count * Size * Size;
-        Console.WriteLine($"TERRAINAUDIT terrain {version}, radius {radius:0}, seed {seed}: {l.Count} places of {Size} x {Size} blocks ({cols / 1e6:0.0} million columns, {t0.Elapsed.TotalSeconds:0} s): {l.Sum(s => (long)s.Walls)} blocks of water standing against air at {l.Count(s => s.Walls > 0)} places; {l.Sum(s => (long)s.Steps)} steps of 5 blocks or more at {l.Count(s => s.Steps > 0)}; {l.Sum(s => (long)s.Straight)} dead straight ones at {l.Count(s => s.Straight > 0)}; lakes at {l.Count(s => s.Lake > 0)} ({l.Sum(s => (long)s.Lake) * 100.0 / cols:0.0} % of it)");
+        Console.WriteLine($"TERRAINAUDIT radius {radius:0}, seed {seed}: {l.Count} places of {Size} x {Size} blocks ({cols / 1e6:0.0} million columns, {t0.Elapsed.TotalSeconds:0} s): {l.Sum(s => (long)s.Walls)} blocks of water standing against air at {l.Count(s => s.Walls > 0)} places; {l.Sum(s => (long)s.Steps)} steps of 5 blocks or more at {l.Count(s => s.Steps > 0)}; {l.Sum(s => (long)s.Straight)} dead straight ones at {l.Count(s => s.Straight > 0)}; lakes at {l.Count(s => s.Lake > 0)} ({l.Sum(s => (long)s.Lake) * 100.0 / cols:0.0} % of it)");
         var causes = new Dictionary<string, int>(); foreach (var s in l) foreach (var c in s.Cause.Split(", ", StringSplitOptions.RemoveEmptyEntries)) { int sp = c.LastIndexOf(' '); causes[c[..sp]] = causes.GetValueOrDefault(c[..sp]) + int.Parse(c[(sp + 1)..]); }
         Console.WriteLine("TERRAINAUDIT steps between: " + string.Join(", ", causes.OrderByDescending(q => q.Value).Take(12).Select(q => $"{q.Key} {q.Value}")));
         foreach (var s in l.Take(12)) Console.WriteLine($"TERRAINAUDIT   band {s.Band} face {s.F} x {s.X} z {s.Z} ({LatLon(s)}): {s.Walls} water walls, {s.Steps} steps, {s.Straight} straight, worst {s.Worst:0} m, lake {s.Lake * 100.0 / (Size * Size):0} %, sea {s.Sea * 100.0 / (Size * Size):0} %, up to {s.High:0} m; {s.Cause}");

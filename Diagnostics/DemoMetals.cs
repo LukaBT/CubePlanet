@@ -47,7 +47,7 @@ public static partial class DemoWorld
     {
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         const int Gap = 3; var (xa, xb, za, zb) = MetalsBox();
         if (!FindBigSite(xa, xb, za, zb)) { Console.WriteLine("DEMOWORLD no building site near spawn"); return 1; }
         int stone = Id("stone_bricks"), glass = Id("glass"); int It(string n) => GameAssets.ItemReg.Id(n);

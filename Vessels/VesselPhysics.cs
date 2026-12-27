@@ -501,10 +501,9 @@ public static class VesselPhysics
     internal static bool Clear(Vessel v) { double mu = RailMu; V3 c = v.ToWorld(v.CoM); if (mu <= 0 || !OnRails(c, v.BoundsRadius * 2)) return false; return Kepler.Shape(c, Turning.Seen(c, v.Vel), mu).peri - v.BoundsRadius * 2 > R + Math.Max(HMAX + 64, World.Void ? 0 : LaunchAutopilot.AirTop); }
     static void TickOnce(double dt)
     {
-        if (!Turning.On) Sky.Coast(dt); // (over the air the moons go on with the ships)
         bool prof = TickProf; long T() => System.Diagnostics.Stopwatch.GetTimestamp(); double Ms(long t0) => (T() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         long tp = T(); LaunchAutopilot.Step(dt); OrbitAutopilot.Step(dt); MoonPilot.Step(dt); TripPilot.Step(dt); AirlessPilot.Step(dt); CapsuleReturn.Step(dt); DockAutopilot.Step(dt); LandingAutopilot.Step(dt); PlacePilot.Step(dt); Pointing.Step(dt); VesselDocking.AssistStep(dt);
-        if (Turning.On) Sky.Coast(dt); // (the ground turns on under the ships while they take this tick: the autopilots have seen it as it was before)
+        Sky.Coast(dt); // (the ground turns on under the ships while they take this tick: the autopilots have seen it as it was before)
         if (prof) Console.WriteLine($"  TICKPROF autopilots {Ms(tp):0.0} ms");
         if (Bearings.All.Count > 0) Bearings.Prune();
         Joints.Tick(); var groups = Joints.Any ? Joints.Groups() : null; // (pivots cut, couplers meeting couple; vessels joined step together)

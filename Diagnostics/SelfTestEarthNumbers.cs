@@ -78,9 +78,9 @@ public static partial class SelfTest
         bool wasOn = P.on;
         try
         {
-            World.InitWorldData(300000, 1337, 3); double earthTop = LaunchAutopilot.AirTop, earthPark = LaunchAutopilot.ParkAlt; double[] tuned = { 600, 1400, 12600, 30000, 40000 }; bool same = tuned.All(h => LaunchAutopilot.SameAir(h) == h && LaunchAutopilot.EarthAltOf(h) == h);
+            World.InitWorldData(300000, 1337); double earthTop = LaunchAutopilot.AirTop, earthPark = LaunchAutopilot.ParkAlt; double[] tuned = { 600, 1400, 12600, 30000, 40000 }; bool same = tuned.All(h => LaunchAutopilot.SameAir(h) == h && LaunchAutopilot.EarthAltOf(h) == h);
             Check(earthTop == LaunchAutopilot.TunedAirTop && earthPark == 72000 && LaunchAutopilot.AirScale == 1 && LaunchAutopilot.GScale == 1 && same, $"on the Earth they were tuned on the autopilots' heights are as they were: air top {earthTop:0} m, parking orbit {earthPark:0} m, climb heights {string.Join(", ", tuned.Select(h => LaunchAutopilot.SameAir(h).ToString("0.###")))}");
-            World.InitWorldData(0, 0, 3, Universe.Find("titan", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
+            World.InitWorldData(0, 0, Universe.Find("titan", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
             double g = VesselPhysics.SurfaceG(new V3(0, R, 0)), bar = VesselPhysics.SurfaceBar;
             Check(World.Planet.Name == "Titan" && Math.Abs(g / World.Planet.Gravity - 1) < .05 && bar > 1.2 && bar < 1.8 && !AirlessPilot.Here, $"Titan's ground: gravity {g:0.00} m/s^2 (its planet says {World.Planet.Gravity:0.00}), air {bar:0.00} bar; the autopilots for air fly here; the air ends {LaunchAutopilot.AirTop / 1000:0.0} km up, parking orbit {LaunchAutopilot.ParkAlt / 1000:0.0} km");
             double h0 = LaunchAutopilot.ParkAlt + 8000; var spot = LandingSite.Find(.02, 2.2); V3 top = spot.Top, up = M.Nrm(top), ex = M.Nrm(M.Cross(up, new V3(0, 0, 1))), ez = M.Cross(ex, up);
@@ -115,7 +115,7 @@ public static partial class SelfTest
             Check(inOrbit,
                 $"and up again into an orbit of {e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km (the air ends at {LaunchAutopilot.AirTop / 1000:0.0}) in {took / 60:0} minutes{(go ? "" : ": " + (can.Ok ? why : can.Why))}; launch autopilot: {LaunchAutopilot.State}");
         }
-        finally { LandingAutopilot.Abort(); LaunchAutopilot.Abort(); OrbitAutopilot.Abort(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { LandingAutopilot.Abort(); LaunchAutopilot.Abort(); OrbitAutopilot.Abort(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 
     /// <summary>
@@ -127,7 +127,7 @@ public static partial class SelfTest
         bool wasOn = P.on;
         try
         {
-            World.InitWorldData(0, 0, 3, Universe.Find("mars", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
+            World.InitWorldData(0, 0, Universe.Find("mars", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
             double g = VesselPhysics.SurfaceG(new V3(0, R, 0)), h0 = Math.Max(17000, LaunchAutopilot.AirTop + 8000); V3 n = OrbitPlan.NormalOf(.05, .4), at = OrbitPlan.Dir(0, .4 + Nudge * .01), fwd = M.Nrm(M.Cross(n, at));
             Check(World.Planet.Name == "Mars" && Math.Abs(g / World.Planet.Gravity - 1) < .05 && AirlessPilot.Here, $"Mars's ground: gravity {g:0.00} m/s^2 (its planet says {World.Planet.Gravity:0.00}), air {VesselPhysics.SurfaceBar * 1000:0.0} mbar: the autopilot for airless bodies flies here");
             var ss = DemoWorld.BuildStarship(at * (World.R + h0), at, fwd, M.Cross(at, fwd), 1000, 300000, 0, out string rep); if (ss == null) { Check(false, "the demo Starship builds: " + rep); return; }
@@ -156,7 +156,7 @@ public static partial class SelfTest
                 Check(res.All(q => q.ok && q.miss < 30 && q.lean < 8) && (kind == "Lander" ? res[1].spent < res[0].spent * .4 : AirlessPilot.Log.Any(l => l.Contains("stay packed")) && res[1].spent < res[0].spent * 1.05) && (kind == "Starship" || res[1].spent < res[1].said), $"a {kind} onto Mars with parachutes{(kind == "Lander" ? "" : ", too few for it (they stay packed)")}: {res[1].spent:0} m/s ({res[1].said:0} said), without {res[0].spent:0} ({res[0].said:0}); {res[1].miss:0.0} m from the place, leaning {res[1].lean:0.0} degrees{(res.All(q => q.ok) ? "" : ": " + string.Join(" / ", res.Select(q => q.log)))}");
             }
         }
-        finally { AirlessPilot.Abort(); OrbitAutopilot.Abort(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { AirlessPilot.Abort(); OrbitAutopilot.Abort(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 
     /// <summary>How far a landed vessel may yet lean before it tips over (degrees): its centre of mass over the nearest edge of its feet's square

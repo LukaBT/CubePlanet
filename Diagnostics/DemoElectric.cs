@@ -11,7 +11,7 @@ public static partial class DemoWorld
     {
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (!FindSite()) { Console.WriteLine("DEMOWORLD no dry building site near spawn"); return 1; }
         int stone = Id("stone_bricks");
         for (int y = -1; y <= 30; y++) for (int z = -16; z <= 16; z++) for (int x = -6; x <= 44; x++) Cell(x, y, z, y == -1 ? stone : 0);
@@ -29,11 +29,11 @@ public static partial class DemoWorld
         V3 up = M.Nrm(At(10, 0, 0).Center); double best = 9, sa = 0;
         for (int i = 0; i < 1440; i++)
         {
-            double a = i * Math.PI / 720; Sky.SUNA = a; Sky.SunVec(); double el = M.Dot(Sky.SUN, up);
-            Sky.SUNA = a + .01; Sky.SunVec(); bool setting = M.Dot(Sky.SUN, up) < el;
+            double a = i * Math.PI / 720; Sky.SetSun(a); double el = M.Dot(Sky.SUN, up);
+            Sky.SetSun(a + .01); bool setting = M.Dot(Sky.SUN, up) < el;
             double d = Math.Abs(el - Math.Sin(12 * Math.PI / 180)); if (setting && d < best) { best = d; sa = a; }
         }
-        Sky.SUNA = sa; Sky.SunVec();
+        Sky.SetSun(sa);
         // solar farm
         // the farm stands on a stone deck 10 up, so a low sun clears the hills around
         const int D = 10; for (int z = 3; z <= 10; z++) for (int x = -2; x <= 26; x++) Cell(x, D - 1, z, stone);

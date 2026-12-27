@@ -3,7 +3,7 @@ namespace CubePlanet;
 public static partial class SelfTest
 {
     // water tanks are rooms with a pool (FLUIDS.md step 2): forming, Boyle's law, a pump filling a sealed room, a turbine on a pressurized
-    // room, the compressor, liquid poured in, venting, the liquid's weight on the walls, old saves' tanks, saving, bursting
+    // room, the compressor, liquid poured in, venting, the liquid's weight on the walls, saving, bursting
     static void TankTest()
     {
         int Id(string n) => GameAssets.BlockReg.Id(n);
@@ -65,8 +65,8 @@ public static partial class SelfTest
         Check(Math.Abs(p10 - 10) < .05 && head > 80 && used > 5 && t.Bar < p10 && e1 > used * 80 * WaterMachines.K * TurbineBehavior.Efficiency * BatteryBehavior.Efficiency && e1 < (used + 1) * 95 * WaterMachines.K * TurbineBehavior.Efficiency * BatteryBehavior.Efficiency, // the head falls from ~93 as it drains
               $"a turbine on a 10 bar room: head {head:0} blocks, {used:0} units -> battery {e1:0.0} E; the pressure drops to {t.Bar:0.00} bar as the air expands");
         tb.SetNum("mode", 2);
-        // compressor: an old air compressor under the bottom valve (a wall under it: it stays one) pushes air into the room's gas
-        SetCell(bi, f, x0 + 2, y0 + 7, z0 + 2, 0); Put(2, 7, 2, "compressor"); var co = E(2, 7, 2);
+        // a gas compressor under the bottom valve, the open air at its back, pushes air into the room's gas
+        SetCell(bi, f, x0 + 2, y0 + 7, z0 + 2, 0); SetCell(bi, f, x0 + 2, y0 + 6, z0 + 2, 0); Put(2, 7, 2, "gas_compressor", "up"); var co = E(2, 7, 2);
         Put(1, 7, 2, "copper_cable"); Put(1, 6, 2, "copper_cable");
         double pA = t.Bar, va = t.Volume, pin = Atmosphere.At(At(2, 7, 2)).Bar; Ticks(100);
         double pExpect = pA + CompressorBehavior.FreeAir * pin * 10 / va; // 0.5 m3 of outside air a second for 10 s into the gas space
@@ -86,13 +86,6 @@ public static partial class SelfTest
         double inTank = t2.Water; SetCell(bi, f, x0 + 2, y0 + 10, z0 + 0, 0); int n = 0; while (GasRooms.All.Count > 0 && n < 100) { Ticks(1); n++; }
         int spilled = 0; for (int y = 8; y <= 12; y++) for (int z = -1; z <= 5; z++) for (int x = -1; x <= 5; x++) spilled += Wl(Wcell(bi, f, x0 + x, y0 + y, z0 + z));
         Check(GasRooms.All.Count == 0 && spilled >= (int)inTank - 8, $"breaking a wall bursts the room: {spilled} of {inTank:0} units spill out, the air leaks out in {n / 10.0:0.0} s");
-
-        // ----- an old save's water tank (a cuboid, its water and an air cushion in bar x m^3) becomes a room with that pool and that air
-        Clear(); Shell(); Tanks.Reset();
-        var old = System.Text.Json.Nodes.JsonNode.Parse($"[{{\"b\":{bi},\"f\":{f},\"min\":[{x0 + 1},{y0 + 9},{z0 + 1}],\"max\":[{x0 + 3},{y0 + 11},{z0 + 3}],\"water\":100,\"air\":29,\"vent\":false,\"liquid\":\"base:water\"}}]");
-        Tanks.Load(old); Ticks(25); var lt = GasRooms.Of(At(2, 8, 2));
-        Check(lt != null && lt.CellCount == 27 && GasRooms.Of(At(4, 9, 2)) == lt && lt.Water == 100 && Math.Abs(lt.Bar - 29 / 14.5) < .01 && !lt.Vent && GasRooms.All.Count == 1,
-              $"an old save's water tank (100 units, 29 bar m3 of air) loads as a room: {lt?.Water:0} units, {lt?.Bar:0.00} bar (expected {29 / 14.5:0.00}), {GasRooms.All.Count} room(s), {lt?.CellCount} cells");
 
         // ----- the liquid's weight on the walls: a 1 x 12 x 1 shaft of stone full of water to 9 blocks; its bottom wall holds 1.5 bar less rho g h
         Clear();

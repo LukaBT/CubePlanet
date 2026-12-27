@@ -16,7 +16,7 @@ public static partial class DemoWorld
         Travel.Headless = true; EnergyRules.Mult = EnergyRules.Normal; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); P.on = false;
 
         // ================= the Moon
-        var moonDef = Universe.Find("moon", out _); World.InitWorldData(0, 0, World.TerrainLatest, moonDef); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset();
+        var moonDef = Universe.Find("moon", out _); World.InitWorldData(0, 0, moonDef); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset();
         V3 c0 = new(C.x, C.y, C.z); Orrery.Step(c0); var spot = LandingSite.Find(OrbitPlan.Lat(c0), OrbitPlan.Lon(c0)); if (!spot.Ok) { Console.WriteLine("MOONBASE no flat place on the Moon: " + spot.Why); return 1; }
         V3 g = spot.Top + M.Nrm(spot.Top) * .5; bi = BlockAccess.P2b(g.X, g.Y, g.Z); f = PF; x0 = PX; y0 = PY; z0 = PZ; LoadSite(-82, 82, -14, 36, -52, 52);
         Level(-78, 78, -48, 48, "regolith");
@@ -35,7 +35,7 @@ public static partial class DemoWorld
         P.on = true; P.fly = false; P.ride = null; P.p = At(-20, 0, 0).Center - M.Nrm(At(-20, 0, 0).Center) * .5; C.f = M.Nrm(At(-30, 1, 0).Center - P.p); C.u = M.Nrm(P.p); Directory.CreateDirectory(moonFolder); WorldSave.SaveTo(moonFolder, WorldSave.CurrentName);
 
         // ================= Earth
-        Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); P.on = false; World.InitWorldData(300000, 1337, World.TerrainLatest); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Vessels.NextId = 1;
+        Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); P.on = false; World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Vessels.NextId = 1;
         V3 up0 = M.Nrm(new V3(C.x, C.y, C.z)), side = M.Nrm(M.Cross(up0, Math.Abs(up0.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0))); bool site = false; for (int t = 0; t < 300 && !site; t++) site = LaunchSite(M.Rot(up0, side, t * .002));
         if (!site) { Console.WriteLine("MOONBASE no dry flat place for the pad on Earth"); return 1; }
         LoadSite(-30, 80, -10, 140, -30, 40); for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) { for (int y = -4; y <= -1; y++) Cell(x, y, z, Id("concrete_grey")); for (int y = 1; y <= 140; y++) Cell(x, y, z, 0); Cell(x, 0, z, Id("launch_pad")); }
@@ -43,14 +43,14 @@ public static partial class DemoWorld
         StarshipTanker = true; var rocket = BuildStarship(TankerBoosterProp, StarshipShipProp, out string rep); StarshipTanker = false; if (rocket == null) { Console.WriteLine("MOONBASE " + rep); return 1; } // (it adds itself to the world)
         for (int i = 0; i < 600; i++) BlockActions.Tick(.1);
         var (px, py, pz) = StarshipPod; P.on = true; P.fly = P.space = false; P.ride = null; P.p = rocket.ToWorld(px + .5, py + .1, pz + 1.5); C.f = rocket.Ez; C.u = rocket.Ey; Camera.CamUpdate(0); Pilot.Sit(rocket, px, py, pz);
-        WorldSave.Current = start; WorldSave.SaveTo(start, WorldSave.CurrentName); Console.WriteLine($"MOONBASE Earth: the Starship on its pad ({rocket.Count} blocks, {Mass.Text(rocket.Mass)}); its power station: {BEH[earthReactor.BlockId].Describe(earthReactor)}; saved '{name} (start on Earth)'");
+        WorldSave.Current = start; Morning(); WorldSave.SaveTo(start, WorldSave.CurrentName); Console.WriteLine($"MOONBASE Earth: the Starship on its pad ({rocket.Count} blocks, {Mass.Text(rocket.Mass)}); its power station: {BEH[earthReactor.BlockId].Describe(earthReactor)}; saved '{name} (start on Earth)'");
 
         // ================= the same, flown there
         Copy(start, home); foreach (var j in new[] { home, Path.Combine(home, "worlds", "Moon") }) { var info = WorldSave.ReadInfo(j); info["name"] = name; File.WriteAllText(Path.Combine(j, "world.json"), info.ToJsonString()); }
         WorldSave.Home = WorldSave.Current = home; WorldSave.CurrentName = name; MoonPilot.Loud = AirlessPilot.Loud = false;
         Vessel Ship() => Vessels.All.Where(o => VesselPhysics.Get(o).Pod != null).OrderByDescending(o => o.ToWorld(o.CoM).Len).FirstOrDefault();
         bool Busy() => MoonPilot.V != null && !MoonPilot.Holding || OrbitAutopilot.V != null || AirlessPilot.V != null || LandingAutopilot.V != null || LaunchAutopilot.V != null;
-        var clock = System.Diagnostics.Stopwatch.StartNew(); double Fly(double frame, int most, Func<bool> done = null) { int n = 0; for (; n < most && Busy() && !(done?.Invoke() ?? false); n++) { var s = Ship(); if (s == null) break; bool low = AirlessPilot.V != null || LandingAutopilot.V != null || LaunchAutopilot.V != null; Sky.Pass(0, Sky.Out(s.ToWorld(s.CoM).Len)); VesselPhysics.Tick(low ? .5 : frame); Travel.Check(); if (n % 2000 == 0) Console.WriteLine($"MOONBASE   {clock.Elapsed.TotalSeconds:0} s: {World.Planet.Name}, {s.ToWorld(s.CoM).Len - World.R:0} m up, {s.Vel.Len:0} m/s; launch {LaunchAutopilot.State} | orbit {OrbitAutopilot.State} | moon {MoonPilot.State} | landing {AirlessPilot.State} {LandingAutopilot.State}"); } return n; }
+        var clock = System.Diagnostics.Stopwatch.StartNew(); double Fly(double frame, int most, Func<bool> done = null) { int n = 0; for (; n < most && Busy() && !(done?.Invoke() ?? false); n++) { var s = Ship(); if (s == null) break; bool low = AirlessPilot.V != null || LandingAutopilot.V != null || LaunchAutopilot.V != null; VesselPhysics.Tick(low ? .5 : frame); Travel.Check(); if (n % 2000 == 0) Console.WriteLine($"MOONBASE   {clock.Elapsed.TotalSeconds:0} s: {World.Planet.Name}, {s.ToWorld(s.CoM).Len - World.R:0} m up, {s.Vel.Len:0} m/s; launch {LaunchAutopilot.State} | orbit {OrbitAutopilot.State} | moon {MoonPilot.State} | landing {AirlessPilot.State} {LandingAutopilot.State}"); } return n; }
         double dv0 = LaunchAutopilot.DvLeft(rocket, true); if (!LaunchAutopilot.StartToOrbit(rocket, new OrbitPlan.Goal { Peri = 100000, Apo = 100000 }, out string why)) { Console.WriteLine("MOONBASE launch: " + why); return 1; }
         Fly(1, 40000, () => LaunchAutopilot.V == null && OrbitAutopilot.V == null || LaunchAutopilot.Phase >= LaunchAutopilot.Rendezvous); LaunchAutopilot.Abort(); var ship = Ship(); if (ship == null || OrbitAutopilot.OnGround(ship)) { Console.WriteLine($"MOONBASE launch failed: {LaunchAutopilot.State} {OrbitAutopilot.State}"); return 1; }
         var el = OrbitPlan.Of(ship.ToWorld(ship.CoM), ship.Vel); Console.WriteLine($"MOONBASE in orbit round Earth: {el.PeriAlt / 1000:0} x {el.ApoAlt / 1000:0} km, {LaunchAutopilot.DvLeft(ship, true):0} m/s left");

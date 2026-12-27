@@ -40,11 +40,7 @@ public static class Aquifers
         return (level, top);
     }
 
-    /// <summary>What a cave cell (density says air) becomes: lava at the bottom, stone in a barrier, water below the level, else air.</summary>
-    public static int CaveFill(double rel, int stone, (double level, double barrierTop) aq) =>
-        rel < -(CAVB - 20) ? Lava : rel < aq.barrierTop ? stone : rel < aq.level ? Water : 0;
-
-    /// <summary>The same where the caves go down under mountains too (terrain version 3): lava at the bottom from a height on, level through a chunk column.</summary>
+    /// <summary>What a cave cell (density says air) becomes: lava at the bottom from a height on (level through a chunk column), stone in a barrier, water (or what stands in caves here) below the level, else air.</summary>
     public static int CaveFill(double rel, int stone, (double level, double barrierTop) aq, double lava) => rel < lava ? CaveLava ? Lava : stone : CaveId == 0 ? 0 : rel < aq.barrierTop ? stone : rel < aq.level ? CaveId : 0;
     public static double LavaTop(Col c) => Math.Floor(c.lo / 8) * 8 - (CAVB - 20);
 

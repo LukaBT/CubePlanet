@@ -11,10 +11,10 @@ public static partial class DemoWorld
     {
         string home = WorldSave.FolderFor(name); if (Directory.Exists(home)) { Console.WriteLine($"SPACEPORT a world folder '{home}' already exists: not touching it"); return 1; }
         var sw = System.Diagnostics.Stopwatch.StartNew(); void Say(string s) => Console.WriteLine($"SPACEPORT {sw.Elapsed.TotalSeconds,4:0} s  {s}"); void Fresh() { Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); P.on = false; }
-        void Init(string body) { Fresh(); World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(body, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Fresh(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; LandingAutopilot.Pads.Clear(); }
+        void Init(string body) { Fresh(); World.InitWorldData(0, 0, Universe.Find(body, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Fresh(); EnergyRules.Mult = EnergyRules.Normal; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; LandingAutopilot.Pads.Clear(); }
         void Run(double s) { WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = Math.Max(300, Kinetics.Clock); for (int i = 0; i < (int)(s * 10); i++) { BlockActions.Tick(.1); WaterSim.WaterStep(); } }
         void Stand(int x, int z, int tx, int ty, int tz) { V3 c = At(x, 0, z).Center, u = M.Nrm(c); P.on = true; P.fly = P.space = false; P.ride = null; P.p = c - u * .4; C.u = u; C.f = M.Nrm(At(tx, ty, tz).Center - c); Camera.CamUpdate(0); }
-        Turning.On = Program.Turns ?? true; Travel.Headless = true;
+        Travel.Headless = true;
 
         // ================= the Moon
         Init("moon"); var m = BuildMoonWorks(); if (m == null) return 1; FinishHabitatPower(); Posts(-70, 70, -50, 78, 16); Run(Math.Min(secs, 300)); V3 mu = M.Nrm(At(0, 0, 0).Center); LandingAutopilot.SetPad(m.PadTop);
@@ -31,7 +31,7 @@ public static partial class DemoWorld
         z0 += RocketsZ; if (RocketField(true) is not { } crewed) return 1; z0 -= RocketsZ; LayFuelLines(); Run(20);
         foreach (var (x, z, text) in new[] { (0, -47, "MINES AND METAL WORKS\nEACH ORE ITS LINE"), (-14, -8, "PARTS HALL\nWHAT IT MAKES STANDS\nON THE CHESTS"), (-30, 56, "FUEL PLANT\nHYDROGEN OXYGEN\nMETHANE"), (-4, 92, "POWER\n14 REACTORS\nKEEP OFF: RADIATION") }) Board(x, z, text);
         foreach (var v in Vessels.All) Say($"  {v.Name}: {v.Mass / 1000:0} t"); Eyes("earth", ("all", 0, 60, -150, 0, 0, 20), ("works", 80, 30, -50, 20, 0, 0), ("mine", 12, 8, -48, 1, -1, -34), ("hall", -8, 7, 14, -40, 0, 0), ("fuel", -50, 24, 40, 0, 2, 66), ("power", -30, 26, 90, 40, 0, 120), ("rockets", 0, 34, -160, -10, 14, -86), ("line", 58, 3, -2, 58, 0, -22), ("chests", -40, 3, -6, -40, 0, 0));
-        Stand(4, -56, 4, 8, -86); Sky.SetSun(Math.PI / 2 - spot.Lon - .7); WorldSave.Current = home; WorldSave.SaveTo(home, name); Say($"saved '{name}'"); return 0;
+        Stand(4, -56, 4, 8, -86); Morning(); WorldSave.Current = home; WorldSave.SaveTo(home, name); Say($"saved '{name}'"); return 0;
     }
     /// <summary>
     /// From the fuel plant's three tanks to every pad (VESSELS.md section 80): a buried pipe each, 3, 5 and 7 m down so that they never touch, west round the works and along the field; before each pad they come up into a
@@ -54,7 +54,7 @@ public static partial class DemoWorld
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == from); string to = WorldSave.FolderFor(name); if (w == null) { Console.WriteLine($"FUELPIPES no saved world '{from}'"); return 1; } if (Directory.Exists(to)) { Console.WriteLine($"FUELPIPES a world folder '{to}' already exists: not touching it"); return 1; }
         foreach (string d in Directory.GetDirectories(w.Folder, "*", SearchOption.AllDirectories).Prepend(w.Folder)) Directory.CreateDirectory(to + d[w.Folder.Length..]); foreach (string q in Directory.GetFiles(w.Folder, "*", SearchOption.AllDirectories)) File.Copy(q, to + q[w.Folder.Length..]);
-        var j = WorldSave.ReadInfo(to); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(to);
+        var j = WorldSave.ReadInfo(to); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(to);
         // where its site is: by its first large electrolyzer, the fuel plant's corner
         int le = Id("large_electrolyzer"); var first = BlockStates.entities.Values.Where(e => e.BlockId == le && e.Pos.V == 0).OrderBy(e => e.Pos.X).FirstOrDefault(); if (first == null) { Console.WriteLine("FUELPIPES no fuel plant in that world"); return 1; } (bi, f, x0, y0, z0) = (first.Pos.B, first.Pos.F, first.Pos.X - FuelX, first.Pos.Y, first.Pos.Z - FuelZ);
         LayFuelLines(); for (int i = 0; i < 300; i++) { GasRooms.Work(1000); BlockActions.Tick(.1); } int arm = Id("fuelling_arm"); foreach (var e in BlockStates.entities.Values.Where(e => e.BlockId == arm).OrderBy(e => e.Pos.X)) Console.WriteLine($"FUELPIPES {e.Pos.X - x0}: {BEH[arm].Describe(e)}"); foreach (var v in Vessels.All) Console.WriteLine($"FUELPIPES {v.Name}: {v.Mass / 1000:0} t");
@@ -70,7 +70,7 @@ public static partial class DemoWorld
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name); if (w == null) { Console.WriteLine($"CHECKPORT no saved world '{name}'"); return 1; }
         foreach (string dir in new[] { w.Folder, Path.Combine(w.Folder, "worlds", "Moon") })
         {
-            var j = WorldSave.ReadInfo(dir); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(dir); 
+            var j = WorldSave.ReadInfo(dir); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(dir); 
             // (the land round every machine: cables and pipes have nothing but their blocks)
             var near = new HashSet<(int b, int f, int x, int y, int z)>(); foreach (var e in BlockStates.entities.Values) if (e.Pos.V == 0 && !e.Pos.Core) for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 0; dy++) for (int dz = -1; dz <= 1; dz++) near.Add((e.Pos.B, e.Pos.F, (e.Pos.X >> 5) + dx, (e.Pos.Y >> 5) + dy, (e.Pos.Z >> 5) + dz));
             foreach (var (b, fc, cx, cy, cz) in near) { long k = ck(b, fc, cx, cy, cz); if (!chunks.TryGetValue(k, out var ch)) { ch = new Chunk { key = k, band = b, face = fc, cx = cx, cy = cy, cz = cz }; AddChunk(ch); } } foreach (var ch in chunks.Values.ToArray()) ChunkGenerator.Ensure(ch); World.Started = true;
@@ -85,7 +85,7 @@ public static partial class DemoWorld
     public static int RunBill(string name)
     {
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name); if (w == null) { Console.WriteLine($"BILL no saved world '{name}'"); return 1; } var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); WorldSave.LoadInto(w.Folder);
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); WorldSave.LoadInto(w.Folder);
         foreach (var v in Vessels.All) Console.WriteLine($"BILL {v.Name}|{v.Mass:0}|" + string.Join(",", v.Made().GroupBy(c => c.id).OrderByDescending(g => g.Count()).Select(g => $"{DEFS[g.Key].IdName}:{g.Count()}"))); return 0;
     }
 }

@@ -11,7 +11,7 @@ public static partial class DemoWorld
     {
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (!FindSite()) { Console.WriteLine("DEMOWORLD no dry building site near spawn"); return 1; }
         Band Bd = bands[bi];
         for (int cy = (y0 - 6) >> 5; cy <= (y0 + 34) >> 5; cy++) for (int cz = (z0 - 18) >> 5; cz <= (z0 + 22) >> 5; cz++) for (int cx = (x0 - 10) >> 5; cx <= (x0 + 130) >> 5; cx++)

@@ -69,12 +69,12 @@ public static partial class SelfTest
             V3 dir0 = new(0, 1, 0), side = new(1, 0, 0);
             for (int t = 0; t < 6000 && bi < 0; t++)
             {
-                V3 d = M.Rot(dir0, M.Rot(side, dir0, t * .7), t * .0007 + .05), g = d * (R + HMAX + 20);
+                V3 d = M.Rot(dir0, M.Rot(side, dir0, t * .7), t * .0007 + .05), g = d * (R + HMAX + 20); TerrainGen.Terrain(d.X, d.Y, d.Z, 8); if (TerrainGen.gH > -3 || TerrainGen.gI > 0) continue; /* (open sea) */
                 int b = P2b(g.X, g.Y, g.Z); if (b < 0) continue; int ff = PF, xx = PX, zz = PZ; var B = bands[b];
                 if (xx < 400 || zz < 400 || xx > B.fc * 32 - 800 || zz > B.fc * 32 - 400) continue;
                 double H(int x, int z) => Columns.ColsOf(B, ff, x >> 5, z >> 5).h[(x & 31) + 32 * (z & 31)];
                 bool sea = true;
-                for (int x = -150; x <= 500 && sea; x += 10) for (int z = -150; z <= 150 && sea; z += 10) sea = H(xx + x, zz + z) < -20;
+                for (int x = -150; x <= 500 && sea; x += 10) for (int z = -150; z <= 150 && sea; z += 10) sea = H(xx + x, zz + z) < -20 && Columns.ColsOf(B, ff, (xx + x) >> 5, (zz + z) >> 5).ice[((xx + x) & 31) + 32 * ((zz + z) & 31)] == 0; // (and not frozen: it begins to look at the pole)
                 if (!sea) continue;
                 // (open water, not sea ice: the train test's sea was frozen over, and a ship sat on it)
                 V3 cc = new BlockPos(false, b, ff, xx, (int)Math.Round(R - B.inner), zz).Center;
@@ -183,7 +183,7 @@ public static partial class SelfTest
         finally
         {
             LandingAutopilot.Abort(); Pilot.V = null; Vessels.Clear(); GasRooms.Reset();
-            World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
+            TestWorld(); // (the self-test's world back)
         }
     }
 }

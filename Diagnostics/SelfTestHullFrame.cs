@@ -170,7 +170,7 @@ public static partial class SelfTest
             Vessels.Add(v);
             double t = 0; while (t < 10 && !v.Asleep) { VesselPhysics.Tick(.05); t += .05; }
             double slept = t; v.Asleep = false; v.SleepT = 0; // woken
-            VesselPhysics.Tick(.05); V3 felt1 = VesselPhysics.FeltAt(v, v.ToWorld(.5, 1.2, .5));
+            V3 felt1 = new(); for (int i = 0; i < 5; i++) { VesselPhysics.Tick(.05); felt1 += VesselPhysics.FeltAt(v, v.ToWorld(.5, 1.2, .5)) / 5; } // (over a quarter of a second: each of its corners takes its share of the weight again)
             double t2 = 0; V3 felt2 = felt1; while (t2 < 10 && !v.Asleep) { VesselPhysics.Tick(.05); t2 += .05; if (!v.Asleep) felt2 = VesselPhysics.FeltAt(v, v.ToWorld(.5, 1.2, .5)); }
             double gl = VesselPhysics.GravityAt(v.ToWorld(.5, 1.2, .5)).Len;
             Check(slept < 10 && Math.Abs(felt1.Len / gl - 1) < .05 && M.Dot(felt1, -v.Ey) > .99 * felt1.Len && Math.Abs(felt2.Len / gl - 1) < .05 && v.Asleep,

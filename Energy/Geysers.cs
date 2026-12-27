@@ -1,7 +1,7 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Geysers (terrain version 6): where they are the ground says (<see cref="PlanetTerrain.Vents"/>), what blows out of them what the body is (<see cref="PlanetDef.Vents"/>).
+/// Geysers: where they are the ground says (<see cref="PlanetTerrain.Vents"/>), what blows out of them what the body is (<see cref="PlanetDef.Vents"/>).
 /// <list type="bullet">
 /// <item><b>Water</b> from a sea under the ice a planet's tides keep liquid (Europa, Enceladus): it boils into the emptiness and freezes on the way up.</item>
 /// <item><b>Nitrogen</b>, warmed under clear ice by a weak sun: by day only (Triton, Pluto).</item>
@@ -19,7 +19,7 @@ public static class Geysers
     /// <summary>How fast it comes out (m/s), how long it is seen (s), its push (N).</summary>
     static (double speed, double life, double push) Of(GeyserKind k) => k switch { GeyserKind.Water => (60, 13, 4500), GeyserKind.Nitrogen => (34, 12, 4000), GeyserKind.Sulphur => (95, 11, 16000), _ => (11, 16, 90) };
     /// <summary>(The list is the last made world's: one of an older version has none, whatever was before it.)</summary>
-    public static bool Any => World.TerrainV >= 6 && !World.Void && PlanetTerrain.Vents.Length > 0;
+    public static bool Any => !World.Void && PlanetTerrain.Vents.Length > 0;
     /// <summary>Seconds they have gone on for (a test sets it).</summary>
     public static double Clock { get => clock; set => clock = value; }
     public static void Tick(double dt) { if (dt > 0 && Any) clock += dt; }

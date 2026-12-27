@@ -87,20 +87,16 @@ public static class EnergyNet
     /// <summary>A cable: capacity in E/s at LV, loss at full current per block, the highest voltage its insulation takes, cooling E/s per block.</summary>
     public readonly record struct CableInfo(double Cap, double Loss, double MaxV, double Upkeep);
     static readonly Dictionary<int, CableInfo> cableOf = new();
-    /// <summary>Definition key "cable": {"capacity", "loss", "max_voltage": "LV" / "MV" / "HV", "upkeep"}.</summary>
+    /// <summary>Definition key "cable": {"kw" (or "capacity" in E/s), "loss", "max_voltage": "LV" / "MV" / "HV", "upkeep_kw"}. Copper of 12 kg a metre carries 2.7 kA at 400 V, 1.9 MW, and loses 0.017 % a
+    /// metre at that; aluminium of 4 kg 1.2 MW; keeping a superconductor cold takes 20 W a metre.</summary>
     public static CableInfo CableSpec(int id)
-    {
-        // in real units: copper of 12 kg a metre carries 2.7 kA at 400 V, 1.9 MW, and loses 0.017 % a metre at that; aluminium of 4 kg 1.2 MW; keeping a superconductor cold takes 20 W a metre
-        var c = CableRaw(id); if (!EnergyRules.Real) return c; string n = DEFS[id]?.IdName; double cap = n == "copper_cable" ? EnergyRules.Kw(1900) : n == "aluminium_cable" ? EnergyRules.Kw(1200) : c.Cap; return c with { Cap = cap, Loss = c.Loss / 18, Upkeep = c.Upkeep > 0 ? EnergyRules.Kw(.02) : 0 };
-    }
-    static CableInfo CableRaw(int id)
     {
         lock (cableOf)
         {
             if (cableOf.TryGetValue(id, out var c)) return c;
             c = DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.cable") is { ValueKind: System.Text.Json.JsonValueKind.Object } j
-                ? new CableInfo(DefinitionFile.Num(j, "capacity", 64), DefinitionFile.Num(j, "loss", .003), Voltage.Of(DefinitionFile.Str(j, "max_voltage", "LV")), DefinitionFile.Num(j, "upkeep", 0))
-                : new CableInfo(64, .003, 1, 0);
+                ? new CableInfo(DefinitionFile.Num(j, "kw") is > 0 and var kw ? EnergyRules.Kw(kw) : DefinitionFile.Num(j, "capacity", 64), DefinitionFile.Num(j, "loss"), Voltage.Of(DefinitionFile.Str(j, "max_voltage", "LV")), EnergyRules.Kw(DefinitionFile.Num(j, "upkeep_kw")))
+                : new CableInfo(64, .00017, 1, 0);
             return cableOf[id] = c;
         }
     }

@@ -6,7 +6,7 @@ public static partial class SelfTest
     static void PlaceTest()
     {
         double wasMult = EnergyRules.Mult; bool wasOn = P.on, loud = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") != null; string only = Environment.GetEnvironmentVariable("PLACE_ONLY") ?? ""; bool Do(string n) => only == "" || only.Contains(n); int Id(string n) => GameAssets.BlockReg.Id(n);
-        void On(string world) { Vessels.Clear(); GasRooms.Reset(); LeaveLand(); World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(world, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); }
+        void On(string world) { Vessels.Clear(); GasRooms.Reset(); LeaveLand(); World.InitWorldData(0, 0, Universe.Find(world, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); }
         void Stand(Vessel v, V3 at, V3 ahead, double over = .05) { V3 u = M.Nrm(at); v.Ey = u; v.Ez = -M.Nrm(ahead - u * M.Dot(ahead, u)); v.Ex = M.Cross(v.Ey, v.Ez); v.Pos = at + u * over - v.DirToWorld(new V3((v.MinX + v.MaxX + 1) * .5, v.MinY, (v.MinZ + v.MaxZ + 1) * .5)); Vessels.Add(v); v.RefreshContents(); v.Asleep = false; foreach (var c in v.Cells()) if (BEH[c.id] is BatteryBehavior) v.Entity(c.x, c.y, c.z).SetNum("energy", BatteryBehavior.Capacity); EnergyNet.Changed(); }
         void Run(double secs, Func<bool> each = null) { for (double t = 0; t < secs - 1e-9; t += .1) { TimeWarp.Passed(.1, .1); BlockActions.Tick(.1); VesselPhysics.Tick(.1); if (each != null && each()) return; } }
         (PlacePilot.Plan p, bool went, double t, double off, double hit, int lost) To(Vessel v, V3 place, double most, Vessel ship = null)

@@ -147,7 +147,7 @@ public abstract class GasStore
 
 /// <summary>
 /// A tank block (its block entity: the contents in numbers "fg0".."fl4", "ft"; "filter"). It also keeps "gas" (its label) and "mol" up to
-/// date; a save from before the contents (or a test) that sets only "gas" and "mol" gets that much of that gas.
+/// date; a test that sets only "gas" and "mol" gets that much of that gas.
 /// </summary>
 public sealed class TankStore : GasStore
 {
@@ -162,7 +162,7 @@ public sealed class TankStore : GasStore
         get
         {
             if (E.Num("gas") == E.Num("c_gas") && E.Num("mol") == E.Num("c_mol")) return Contents.LoadFrom(E);
-            // only "gas" and "mol" (an old save, or set directly): that much of that gas
+            // only "gas" and "mol" (set directly): that much of that gas
             var c = new Contents(); int g = (int)E.Num("gas"); double n = E.Num("mol");
             if (g > 0 && n > 0 && CubePlanet.Gas.CompOf(g) is { } comp) { c.Add(comp, n); c.Equilibrate(Volume); }
             return c;

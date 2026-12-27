@@ -51,12 +51,6 @@ public sealed record PlanetDef
     /// <summary>A moon: round which planet, and how; null: a planet. Its star, distance and sunlight are its planet's.</summary>
     public Orbit Round { get; init; }
     public bool IsMoon => Round != null;
-    /// <summary>The rules it was made by, kept with its world: 1 at first, 2 since the universe has moons (small bodies as dense as big ones, see
-    /// <see cref="RadiusE"/>), 3 since ground follows what a body is made of (terrain version 4): bright ice throws sunlight back, cold worlds are as warm at their poles as their
-    /// equators, methane lies in lakes; 4 since its ores follow too (terrain version 5, OreRules); 5 since there are carbon and iron planets, dwarf planets, asteroids and comets, and geysers
-    /// (terrain version 6); 6 since there is uranium ore (terrain version 7).</summary>
-    public const int RulesNow = 8;
-    public int Rules { get; init; } = RulesNow;
 
     // ---------- what follows
     /// <summary>A dwarf planet, an asteroid or a comet: goes round its star among others like it.</summary>
@@ -77,11 +71,11 @@ public sealed record PlanetDef
         }
     }
     /// <summary>Is its skin of ice ever new, its sea under it breaking through in cracks? One of ice alone bends more easily than one with a rock's weight in it: Enceladus (.013) does.</summary>
-    public bool Cracked => Kneaded <= .3 && (Kneaded > .02 || Rules >= 5 && Kind == PlanetKind.Ice && Kneaded > .008);
-    public GeyserKind Vents => Rules < 5 || NoGround || Bar >= 1e-4 ? GeyserKind.None : Kneaded > .3 ? GeyserKind.Sulphur : Comet ? GeyserKind.Comet : Cracked && Temp < 180 ? GeyserKind.Water : Kind == PlanetKind.Ice && Shape == MoonShape.Round && Cold is > 20 and < 45 && Mass > .0015 ? GeyserKind.Nitrogen : GeyserKind.None;
+    public bool Cracked => Kneaded <= .3 && (Kneaded > .02 || Kind == PlanetKind.Ice && Kneaded > .008);
+    public GeyserKind Vents => NoGround || Bar >= 1e-4 ? GeyserKind.None : Kneaded > .3 ? GeyserKind.Sulphur : Comet ? GeyserKind.Comet : Cracked && Temp < 180 ? GeyserKind.Water : Kind == PlanetKind.Ice && Shape == MoonShape.Round && Cold is > 20 and < 45 && Mass > .0015 ? GeyserKind.Nitrogen : GeyserKind.None;
     /// <summary>Radius (Earths): rock and iron by how much of each (Zeng 2016), water and ice are lighter. Below a tenth of
     /// Earth's mass nothing presses it together any more: as dense whatever the size (the Moon 1,803 km: really 1,737).</summary>
-    public double RadiusE => Kind == PlanetKind.Star ? Star.Radius * 695700 / EarthKm : Kind == PlanetKind.Gas ? Mass < 120 ? 1.1 * Math.Pow(Mass, .48) : 11.2 * Math.Pow(Mass / 318, -.02) : Loose(Kind, Iron) * (Rules >= 2 && Mass < .1 ? Math.Pow(.1, .27) * Math.Cbrt(Mass / .1) : Math.Pow(Mass, .27));
+    public double RadiusE => Kind == PlanetKind.Star ? Star.Radius * 695700 / EarthKm : Kind == PlanetKind.Gas ? Mass < 120 ? 1.1 * Math.Pow(Mass, .48) : 11.2 * Math.Pow(Mass / 318, -.02) : Loose(Kind, Iron) * (Mass < .1 ? Math.Pow(.1, .27) * Math.Cbrt(Mass / .1) : Math.Pow(Mass, .27));
     static double Loose(PlanetKind k, double iron) => (1.0693 - .21 * iron) * (k == PlanetKind.Water ? 1.2 : k == PlanetKind.Ice ? 1.32 : 1);
     /// <summary>The mass (Earths) of a small body (under a tenth of Earth's) of this radius (km, life-size).</summary>
     public static double MassOf(double km, PlanetKind k, double iron) => .1 * Math.Pow(km / EarthKm / Loose(k, iron) / Math.Pow(.1, .27), 3);
@@ -104,16 +98,16 @@ public sealed record PlanetDef
     static double Bare(double sun, double albedo) => Math.Max(2.7, Math.Pow(sun * (1 - albedo) / (4 * 5.670374e-8), .25)); // (never under what the whole sky gives)
     /// <summary>Heat that comes up out of its ground (W/m^2): what its planet's tides knead into a moon (Io's 2.24 is measured), and, of rock as old as Earth's (.087), by how much of it lies under
     /// each square metre. The first warms its surface where the sun is weak (since rules 7: a moon of a dim star at -236 C had a sea kept liquid by it).</summary>
-    public double Tides => Rules >= 7 ? 2.24 * Kneaded : 0;
+    public double Tides => 2.24 * Kneaded;
     public double Within => Tides + .087 * Mass / (RadiusE * RadiusE) * (Kind == PlanetKind.Ice ? .5 : 1);
     /// <summary>A sea shut in under the ice of a body without one on top: how thick the ice over it is on average, how deep the water under that (m in the game, heights scaled as all are; 0, 0:
     /// none). The ice is as thick as lets the heat from within through (567 W/m ln(T under / T over), as on a frozen sea); below it, down to the rock, all the water it is made of. Where the
-    /// ice would reach the rock there is no sea. (Rules 8; before, Europa was ice all through.)</summary>
+    /// ice would reach the rock there is no sea.</summary>
     public (double ice, double water) Buried
     {
         get
         {
-            if (Rules < 8 || NoGround || Comet || Shape != MoonShape.Round || Sea > 0 || Lakes > 0) return (0, 0); var c = Composition.Of(this); if (c.Kind != Composition.CrustKind.Ice) return (0, 0);
+            if (NoGround || Comet || Shape != MoonShape.Round || Sea > 0 || Lakes > 0) return (0, 0); var c = Composition.Of(this); if (c.Kind != Composition.CrustKind.Ice) return (0, 0);
             double share = c.All.Where(q => q.what == "Water").Sum(q => q.pct) / 100, layer = Math.Min(.6 * GameRadius, RadiusE * EarthKm * 1000 * (1 - Math.Cbrt(Math.Max(0, 1 - share * Density / 1000))) * High), ice = 567 * Math.Log(273.15 / Math.Min(Temp, 270)) / Within * High;
             return ice > layer * .95 ? (0, 0) : (ice, layer - ice);
         }
@@ -134,15 +128,13 @@ public sealed record PlanetDef
             if (Runaway || Bar > 20) return PlanetLook.Hothouse; if (!Wet) return Kind == PlanetKind.Ice ? PlanetLook.Frozen : PlanetLook.Desert; return Warm(.306, Air, 1) < 273 - 8 ? PlanetLook.Frozen : PlanetLook.Temperate;
         }
     }
-    /// <summary>The version of the ground a new world on it gets: 3 (Generation/PlanetTerrain) before the ground followed what a body is made of, 4 then, 5 since its ores do (OreRules), 6 since there are geysers and small bodies that are no moons.</summary>
-    public int Terrain => Rules >= 8 ? 9 : Rules == 7 ? 8 : Rules == 6 ? 7 : Rules == 5 ? 6 : Rules == 4 ? 5 : Rules == 3 ? 4 : 3;
     double Cold => Distance / Math.Sqrt(Math.Max(Star.Light, 1e-9));
     /// <summary>A skin of ice: how much sunlight it throws back (0: no such skin). Ever new ice is bright (Europa), fresh frost brighter (Triton), old ice dark with dust (Callisto).</summary>
-    double Bright => Rules < 3 || !(Kind == PlanetKind.Ice || IsMoon && Kneaded is > .02 and <= .3 && Bare(Sunlight, .12) < 180) || Comet ? 0 : Kneaded > .02 || Cracked ? .6 : Cold > 20 ? .7 : .35;
+    double Bright => !(Kind == PlanetKind.Ice || IsMoon && Kneaded is > .02 and <= .3 && Bare(Sunlight, .12) < 180) || Comet ? 0 : Kneaded > .02 || Cracked ? .6 : Cold > 20 ? .7 : .35;
     /// <summary>How much of it lies under liquid methane (0: none): where the air is thick and cold enough for it, as on Titan.</summary>
-    public double Lakes { get { if (Rules < 3 || NoGround || Bar is < .12 or > 8 || Sea > 0 || !IsMoon && Kind != PlanetKind.Ice) return 0; double t = Temp; if (t < 88 || t > Frost.BoilsAt("liquid_methane", Bar) - 2) return 0; uint h = (uint)Seed * 2654435761u; h ^= h >> 15; return .06 + .3 * Math.Pow(1 - (h % 1000) / 1000.0, 2); } }
+    public double Lakes { get { if (NoGround || Bar is < .12 or > 8 || Sea > 0 || !IsMoon && Kind != PlanetKind.Ice) return 0; double t = Temp; if (t < 88 || t > Frost.BoilsAt("liquid_methane", Bar) - 2) return 0; uint h = (uint)Seed * 2654435761u; h ^= h >> 15; return .06 + .3 * Math.Pow(1 - (h % 1000) / 1000.0, 2); } }
     /// <summary>The mean temperature at its sea's level (K): sunlight less what it throws back, and what its air holds in (Earth 288, Venus 737, Mars 210).</summary>
-    public double Temp => Kind == PlanetKind.Star ? Star.Heat : Look switch { PlanetLook.Temperate => Warm(.306, Bar, 1), PlanetLook.Frozen => Rules >= 3 && !Wet && Bare(Sunlight, .12) < 150 ? Warm(.45, Bar, .35) : Warm(.45, Bar, .8), PlanetLook.Desert => Warm(.25, Bar, 1.6), PlanetLook.Hothouse => Warm(.76, Bar, 1.555), PlanetLook.Gas => Bare(Sunlight, .34), _ => Lit(Math.Max(.12, Bright)) };
+    public double Temp => Kind == PlanetKind.Star ? Star.Heat : Look switch { PlanetLook.Temperate => Warm(.306, Bar, 1), PlanetLook.Frozen => !Wet && Bare(Sunlight, .12) < 150 ? Warm(.45, Bar, .35) : Warm(.45, Bar, .8), PlanetLook.Desert => Warm(.25, Bar, 1.6), PlanetLook.Hothouse => Warm(.76, Bar, 1.555), PlanetLook.Gas => Bare(Sunlight, .34), _ => Lit(Math.Max(.12, Bright)) };
     /// <summary>How much of it is sea (frozen over or not): its water over its area.</summary>
     public double Sea => Look is PlanetLook.Temperate or PlanetLook.Frozen && Wet ? Math.Min(.985, 1 - Math.Exp(-1.2379 * Water / (RadiusE * RadiusE))) : 0;
     /// <summary>Plants and animals, and the oxygen they make: a mild planet with seas that had two billion years.</summary>
@@ -165,7 +157,7 @@ public sealed record PlanetDef
     /// <summary>How cratered (0..1): nothing wears craters down without air, and plates and seas leave none.</summary>
     public double Craters => Plates || Look == PlanetLook.Lava || Kneaded > .02 || Cracked ? 0 : Comet ? .35 : Bar <= 0 ? 1 : Math.Clamp(.5 - Math.Log10(Math.Max(Bar, 1e-4) / .006) * .2, 0, .8);
     /// <summary>How much warmer the equator is than the poles (K): thick air evens it out, a quick spin keeps it apart, a big tilt warms the poles.</summary>
-    public double Spread { get { double s = Spread1; return Rules < 3 ? s : Math.Min(s, Temp * .5) * (Bar > .05 ? Math.Clamp(Math.Pow(Temp / 288, 2.5), .02, 1) : 1); } } // (cold air carries what little warmth there is everywhere: Titan's poles are 3 K colder)
+    public double Spread { get { return Math.Min(Spread1, Temp * .5) * (Bar > .05 ? Math.Clamp(Math.Pow(Temp / 288, 2.5), .02, 1) : 1); } } // (cold air carries what little warmth there is everywhere: Titan's poles are 3 K colder)
     double Spread1 => 46 * Math.Clamp(Math.Pow(Math.Max(Bar, .003), -.28), .12, 1.9) * Math.Clamp(Math.Pow(23.934 / Day, .15), .5, 1.3) * Math.Max(.25, 1 - Math.Pow(Math.Min(Tilt, 180 - Tilt) / 54, 2) * .6) / .887;
 
     // ---------- in the game's units
@@ -193,7 +185,7 @@ public sealed record PlanetDef
     /// <summary>Its year, life-size (hours). One so near its star that it turns once a year keeps one side to it: its sun never moves.</summary>
     public double YearHours => 365.256 * 24 * Math.Sqrt(Math.Pow(Distance, 3) / Star.Mass);
     public bool Locked => !IsMoon && Math.Abs(Day / YearHours - 1) < .02;
-    public bool IsEarth => this with { At = null, Rules = RulesNow } == new PlanetDef { Seed = Seed, Scale = Scale };
+    public bool IsEarth => this with { At = null } == new PlanetDef { Seed = Seed, Scale = Scale };
     /// <summary>Earth in a universe so many times smaller that its radius is this (blocks): 300,000 is the game's own.</summary>
     public static PlanetDef Earth(double radius, int seed) => new() { Seed = seed, Scale = EarthKm * 1000 / radius };
 
@@ -209,12 +201,12 @@ public sealed record PlanetDef
     JsonObject Saved() => new()
     {
         ["name"] = Name, ["star_mass"] = Star.Mass, ["star_age"] = Star.Age, ["star_kind"] = Star.Kind == StarKind.Main ? null : Star.Kind.ToString(), ["star_born"] = Star.Born > 0 ? Star.Born : null, ["star_fed"] = Star.Fed > 0 ? Star.Fed : null, ["distance"] = Distance, ["oval"] = Oval, ["kind"] = Kind.ToString(), ["mass"] = Mass, ["iron"] = Iron, ["water"] = Water, ["air"] = Air,
-        ["day"] = Day, ["spin"] = Spin > 0 ? Spin : null, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale, ["rules"] = Rules, ["at"] = At?.Text, ["round"] = Round?.Save(),
+        ["day"] = Day, ["spin"] = Spin > 0 ? Spin : null, ["tilt"] = Tilt, ["seed"] = Seed, ["scale"] = Scale, ["at"] = At?.Text, ["round"] = Round?.Save(),
     };
     public static PlanetDef Load(JsonNode j)
     {
         if (j is not JsonObject) return null; double D(string k) => (double)j[k];
         return new() { Name = (string)j["name"], Star = new(D("star_mass"), D("star_age"), j["star_kind"] is { } sk ? Enum.Parse<StarKind>((string)sk) : StarKind.Main, (double?)j["star_born"] ?? 0, (double?)j["star_fed"] ?? 0), Distance = D("distance"), Oval = D("oval"), Kind = Enum.Parse<PlanetKind>((string)j["kind"]), Mass = D("mass"), Iron = D("iron"), Carbon = j["carbon"] is { } c ? (double)c : 0, Minor = (bool?)j["minor"] ?? false, Water = D("water"), Air = D("air"),
-                       Day = D("day"), Spin = (double?)j["spin"] ?? 0, Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale"), Rules = j["rules"] is { } r ? (int)r : 1, At = Place.Parse((string)j["at"]), Round = Orbit.Load(j["round"]) };
+                       Day = D("day"), Spin = (double?)j["spin"] ?? 0, Tilt = D("tilt"), Seed = (int)j["seed"], Scale = D("scale"), At = Place.Parse((string)j["at"]), Round = Orbit.Load(j["round"]) };
     }
 }

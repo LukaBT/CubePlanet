@@ -7,7 +7,7 @@ public static partial class SelfTest
     {
         bool wasOn = P.on; bool loud = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") != null; try
         {
-            int Id(string n) => GameAssets.BlockReg.Id(n); P.on = false; void Go(string w) { LeaveLand(); World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(w, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); GasRooms.Reset(); Vessels.Clear(); }
+            int Id(string n) => GameAssets.BlockReg.Id(n); P.on = false; void Go(string w) { LeaveLand(); World.InitWorldData(0, 0, Universe.Find(w, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); GasRooms.Reset(); Vessels.Clear(); }
             void Run(Vessel v, double secs, Action each = null) { for (double t = 0; t < secs - 1e-9; t += .1) { BlockActions.Tick(.1); GasRooms.Work(5); VesselPhysics.Tick(.1); each?.Invoke(); } }
             double Alt(Vessel v) => v.ToWorld(v.CoM).Len - R; double Tilt(Vessel v) => Math.Acos(Math.Clamp(M.Dot(v.Ey, M.Nrm(v.ToWorld(v.CoM))), -1, 1)) * 180 / Math.PI;
             Vessel Up(Vessel v, double h, out string said) { V3 up = M.Nrm(new V3(.3, .5, .8)), ez = M.Nrm(M.Cross(new V3(0, 1, 0), up)); DemoWorld.Afloat(v, up * (R + h), M.Cross(up, ez), up, ez, out said); v.Asleep = false; return v; }

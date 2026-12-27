@@ -207,7 +207,7 @@ public sealed class AirlockBehavior : BlockBehavior
         void Add(BlockPos start, BlockPos machine) { foreach (var (t, _) in GasNet.Reach(start, machine, gas)) if (keys.Add(t.Key)) res.Add(t); }
         void Compressor(BlockPos c, BlockPos from)
         {
-            if (!BlockStates.entities.TryGetValue(c.Key, out var ce) || BEH[ce.BlockId] is not CompressorBehavior || !CompressorBehavior.SpecOf(ce.BlockId).Directional) return;
+            if (!BlockStates.entities.TryGetValue(c.Key, out var ce) || BEH[ce.BlockId] is not CompressorBehavior) return;
             var (dx, dy, dz) = WaterMachines.Dir(ce);
             if (c.TryOffset(-dx, -dy, -dz, out var back) && back.Key == from.Key && c.TryOffset(dx, dy, dz, out var front)) Add(front, c);
         }

@@ -10,11 +10,11 @@ public static partial class SelfTest
         bool wasOn = P.on; string home = WorldSave.Home; double animals = Settings.SET.animals; WorldSave.Home = null; const string Kneaded = "1:2482440092083:8:1";
         try
         {
-            PlanetDef D(string n) => Universe.Find(n, out _); void Go(PlanetDef d) { World.InitWorldData(0, 0, World.TerrainLatest, d); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); Entities.Clear(); P.on = false; Orrery.Step(new V3()); }
+            PlanetDef D(string n) => Universe.Find(n, out _); void Go(PlanetDef d) { World.InitWorldData(0, 0, d); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); Entities.Clear(); P.on = false; Orrery.Step(new V3()); }
             // ---- heat from within
-            var moon = D(Kneaded); var before = moon with { Rules = 6 }; double t = moon.Temp - 273.15, t0 = before.Temp - 273.15, io = D("io").Temp, io0 = (D("io") with { Rules = 6 }).Temp, eu = D("europa").Temp - (D("europa") with { Rules = 6 }).Temp;
-            Check(t is > -190 and < -165 && t0 < -230 && moon.Tides is > 1.5 and < 2.6 && D("earth").Temp == (D("earth") with { Rules = 6 }).Temp && D("earth").Tides == 0, $"kneaded by its giant ({moon.Tides:0.0} W/m^2 come up, Io's 2.2) the moon is at {t:0} C, by its star's light alone {t0:0}");
-            Check(io - io0 is > 2 and < 9 && eu is >= 0 and < 1.5, $"Io is {io - io0:0.0} K warmer for it, Europa {eu:0.0}");
+            var moon = D(Kneaded); PlanetDef Round(PlanetDef d) => d with { Round = d.Round with { Oval = 0 } }; /* (on a round orbit nothing kneads it) */ double t = moon.Temp - 273.15, t0 = Round(moon).Temp - 273.15, io = D("io").Temp, io0 = Round(D("io")).Temp, eu = D("europa").Tides;
+            Check(t is > -190 and < -165 && t0 < -230 && moon.Tides is > 1.5 and < 2.6 && D("earth").Tides == 0, $"kneaded by its giant ({moon.Tides:0.0} W/m^2 come up, Io's 2.2) the moon is at {t:0} C, by its star's light alone {t0:0}");
+            Check(io - io0 is > 2 and < 9 && eu is > .1 and < .7, $"Io is {io - io0:0.0} K warmer for it; Europa gets {eu:0.00} W/m^2");
             Check(Math.Abs(Frost.GoesAt(Blocks.NitrogenIce, 1.1e-5) - 37) < 1 && Math.Abs(Frost.GoesAt(Blocks.NitrogenIce, .1249) - 63.2) < .5, $"nitrogen ice goes at {Frost.GoesAt(Blocks.NitrogenIce, 1.1e-5):0.0} K in Pluto's air, {Frost.GoesAt(Blocks.NitrogenIce, .1249):0.0} where it would melt");
             // ---- the ice: as thick as lets that heat through
             (int ice, int packed, double depth, int wrong) Sea(PlanetDef d, bool made)
@@ -24,14 +24,13 @@ public static partial class SelfTest
                 if (made) foreach (int cy in new[] { top >> 5, (top - ice - packed) >> 5 }) { var c = new Chunk { key = ck(b, f, bx >> 5, cy, bz >> 5), band = b, face = f, cx = bx >> 5, cy = cy, cz = bz >> 5 }; ChunkGenerator.Ensure(c); int x0 = bx & 31, z0 = bz & 31; for (int y = 0; y < 32; y++) { int at = cy * 32 + y; if (at <= top && (c.d == null ? 0 : c.d[x0 + 32 * (z0 + 32 * y)]) != Strata.Gen(B, f, bx, at, bz)) wrong++; } }
                 return (ice, packed, -deepest, wrong);
             }
-            var s = Sea(moon, true); double should = 567 * Math.Log(273.15 / moon.Temp) / moon.Within * moon.High; var s0 = Sea(before, false);
+            var s = Sea(moon, true); double should = 567 * Math.Log(273.15 / moon.Temp) / moon.Within * moon.High;
             Check(s.ice == 1 && Math.Abs(s.packed + 1 - should) < should * .15 && s.packed < s.depth - 50 && s.wrong == 0, $"its sea, {s.depth:0} m deep, is ice {s.ice + s.packed} m thick ({should:0} by the heat it lets through), water under it; the chunks are made so ({s.wrong} blocks not)");
-            Check(s0.ice == 1 && s0.packed == 0, "a world made before keeps its ice, a block thick");
-            var still = moon with { Round = moon.Round with { Oval = 0 } }; var q = Sea(still, false); Check(still.Tides == 0 && q.packed + 2 > q.depth, $"on a round orbit nothing would knead it: {still.Temp - 273.15:0} C, its sea frozen to the bottom ({q.ice + q.packed} of {q.depth:0} m)");
+            var still = Round(moon); var q = Sea(still, false); Check(still.Tides == 0 && q.packed + 2 > q.depth, $"on a round orbit nothing would knead it: {still.Temp - 273.15:0} C, its sea frozen to the bottom ({q.ice + q.packed} of {q.depth:0} m)");
             Go(D("earth")); int most = 0; for (int i = 0; i < 3000; i++) { double y = 1 - 2 * (i + .5) / 3000, r = Math.Sqrt(1 - y * y), a = i * 2.39996; TerrainGen.Terrain(Math.Cos(a) * r, y, Math.Sin(a) * r, 0); if (TerrainGen.gH < 0) most = Math.Max(most, TerrainGen.gI); } Check(most == 1, "Earth's polar seas stay under a block of ice");
             // ---- seas shut in under the ice of bodies without air
             var europa = D("europa"); var (over, water) = europa.Buried; string none = string.Join(", ", new[] { "earth", "mars", "moon", "io", "mercury", "venus", "phobos", "titan", "ceres" }.Where(n => D(n).Buried.water > 0));
-            Check(over is > 500 and < 1200 && water is > 10000 and < 40000 && none == "" && (europa with { Rules = 7 }).Buried.water == 0 && Composition.Of(europa).All.Any(q => q.what == "Water" && q.pct is > 3 and < 15), $"Europa: {water:0} m of water under {over:0} m of ice on average (life-size {water / europa.High / 1000:0} and {over / europa.High / 1000:0.0} km); none on Earth, Mars, the Moon, Io{(none == "" ? "" : ": but " + none)}");
+            Check(over is > 500 and < 1200 && water is > 10000 and < 40000 && none == "" && Composition.Of(europa).All.Any(q => q.what == "Water" && q.pct is > 3 and < 15), $"Europa: {water:0} m of water under {over:0} m of ice on average (life-size {water / europa.High / 1000:0} and {over / europa.High / 1000:0.0} km); none on Earth, Mars, the Moon, Io{(none == "" ? "" : ": but " + none)}");
             string icy = string.Join("; ", new[] { "ganymede", "callisto", "enceladus", "dione", "triton", "pluto" }.Select(n => { var (i, w) = D(n).Buried; return $"{n} {(w > 0 ? $"{i:0} m of ice, {w:0} of water" : "frozen through")}"; })); Check(D("ganymede").Buried.ice > over * 4, icy);
             Go(europa); var made = new List<Chunk>();
             {
@@ -62,6 +61,6 @@ public static partial class SelfTest
             Check(gone == 1 && bear.Removed && !pet.Removed && came == 0 && Atmosphere.Outside(World.R).O2Bar < Breathing.NoO2, $"in {Atmosphere.Outside(World.R).Bar:0.0} bar of nitrogen a wild polar bear goes and none come; one put there by hand stays");
             Go(D("earth")); var bear2 = Entities.Spawn("polar_bear", g * (World.R + 1)); bear2.SetNum("natural", 1); Check(NaturalSpawn.Choke() == 0, "on Earth it stays");
         }
-        finally { Settings.SET.animals = animals; WorldSave.Home = home; Entities.Clear(); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; P.on = wasOn; }
+        finally { Settings.SET.animals = animals; WorldSave.Home = home; Entities.Clear(); Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); P.on = wasOn; }
     }
 }

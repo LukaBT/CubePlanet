@@ -10,7 +10,7 @@ public static partial class DemoWorld
     {
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (!FindSite()) { Console.WriteLine("DEMOWORLD no dry building site near spawn"); return 1; }
         int stone = Id("stone_bricks"), wall = Id("tank_wall"), window = Id("tank_window");
         for (int y = -8; y <= 30; y++) for (int z = -16; z <= 16; z++) for (int x = -12; x <= 20; x++) Cell(x, y, z, y <= -1 ? stone : 0);
@@ -34,7 +34,7 @@ public static partial class DemoWorld
         for (int y = -1; y >= -4; y--) Put(-4, y, 3, "liquid_pipe"); // intake pipe down into the water
         for (int y = 1; y <= 4; y++) Put(-4, y, 3, "liquid_pipe");
         for (int x = -3; x <= 0; x++) Put(x, 4, 3, "liquid_pipe");
-        Put(4, 7, 4, "compressor"); E(4, 7, 4).SetNum("mode", 0); // 10 bar
+        Put(4, 7, 4, "gas_compressor", "down"); // 10 bar
         int coal = GameAssets.ItemReg.Id("coal");
         for (int x = -8; x <= -5; x++) { Put(x, 0, -2, "coal_generator", "north"); E(x, 0, -2).Inv("fuel")[0] = new ItemStack(coal, 64); }
         for (int x = -8; x <= 8; x++) Put(x, 0, -1, "gold_cable");

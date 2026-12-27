@@ -41,12 +41,12 @@ public static partial class SelfTest
         bool dbg = Environment.GetEnvironmentVariable("WHEEL_DEBUG") != null;
         try
         {
-            // ---- a site: open sea (no island) along 1.5 km of the face's x and 180 m across it
-            int bi = -1, f = 0, x0 = 0, y0 = 0, z0 = 0; const int Len = 1500, Half = 12, Apron = 220, ApronHalf = 80; // (the strip, and a square at its start for the car to turn on)
+            // ---- a site: open sea (no island) along 1.5 km of the face's x and 260 m across it
+            int bi = -1, f = 0, x0 = 0, y0 = 0, z0 = 0; const int Len = 1500, Half = 12, Apron = 220, ApronHalf = 130; // (the strip, and a square at its start for the car to turn on)
             V3 dir0 = new(0, 1, 0), side = new(1, 0, 0);
             for (int t = 0; t < 3000 && bi < 0; t++)
             {
-                V3 d = M.Rot(dir0, M.Rot(side, dir0, t * .7), t * .0005), g = d * (R + HMAX + 20);
+                V3 d = M.Rot(dir0, M.Rot(side, dir0, t * .7), t * .0005), g = d * (R + HMAX + 20); TerrainGen.Terrain(d.X, d.Y, d.Z, 8); if (TerrainGen.gH > -3 || TerrainGen.gI > 0) continue; /* (open sea) */
                 int b = P2b(g.X, g.Y, g.Z); if (b < 0) continue; int ff = PF, xx = PX, zz = PZ; var B = bands[b];
                 if (xx < 100 || zz < 200 || xx > B.fc * 32 - Len - 100 || zz > B.fc * 32 - 200) continue;
                 double H(int x, int z) => Columns.ColsOf(B, ff, x >> 5, z >> 5).h[(x & 31) + 32 * (z & 31)];
@@ -55,7 +55,7 @@ public static partial class SelfTest
                 if (sea) { bi = b; f = ff; x0 = xx; z0 = zz; y0 = (int)Math.Round(R - B.inner); }
             }
             if (bi < 0) { Check(false, "wheels: an open sea 1.5 km long for the test strip"); return; }
-            // the strip: asphalt in the layer a block over the sea (its top 2 m up), 25 m wide, 160 m wide for its first 250, written straight into its chunks
+            // the strip: asphalt in the layer a block over the sea (its top 2 m up), 25 m wide, 260 m wide for its first 250, written straight into its chunks
             int asphalt = Id("asphalt");
             for (int x = -30; x <= Len; x++)
                 for (int z = x <= Apron ? -ApronHalf : -Half; z <= (x <= Apron ? ApronHalf : Half); z++)
@@ -128,7 +128,7 @@ public static partial class SelfTest
 
             // ---- astern: the throttle past zero turns its motors backwards
             car.Throttle = -1; Run(4); double back = Ahead(car); car.Throttle = 0;
-            Check(back < -3, $"the throttle past zero (astern): it backs at {-back:0.0} m/s after 4 s");
+            Check(back < -3, $"the throttle past zero (astern): it backs at {-back:0.0} m/s after 4 s{(back < -3 ? "" : $" ({M.Dot(car.ToWorld(car.CoM) - Top(0), along):0} m on and {M.Dot(car.ToWorld(car.CoM) - Top(0), M.Cross(along, up0)):0} across)")}");
             Check(car.Count == cells && Vessels.All.Count == 1, $"nothing on the car broken ({car.Count} of {cells} blocks)");
 
             // ---- on another vessel: a stone deck parked (asleep: it doesn't give) 4 m over the strip; the car set down on it stands on its wheels
@@ -169,7 +169,7 @@ public static partial class SelfTest
         {
             Pilot.V = null; Vessels.Clear(); GasRooms.Reset();
             VesselPhysics.NoContacts = false; VesselPhysics.DensityOverride = VesselPhysics.BarOverride = null; VesselPhysics.GravityOverride = null;
-            World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
+            TestWorld(); // (the self-test's world back)
         }
     }
 }

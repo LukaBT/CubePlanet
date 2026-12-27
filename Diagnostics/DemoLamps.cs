@@ -10,7 +10,7 @@ public static partial class DemoWorld
     {
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (!FindSite()) { Console.WriteLine("DEMOWORLD no dry building site near spawn"); return 1; }
         int stone = Id("stone_bricks"), grass = Id("grass"), lava = Id("lava");
         for (int y = -3; y <= 30; y++) for (int z = -20; z <= 20; z++) for (int x = -10; x <= 50; x++) Cell(x, y, z, y < -1 ? stone : y == -1 ? (z >= -1 && z <= 1 ? stone : grass) : 0);
@@ -30,10 +30,10 @@ public static partial class DemoWorld
         V3 up = M.Nrm(At(10, 0, 0).Center); double best = 9, sa = 0;
         for (int i = 0; i < 1440; i++)
         {
-            double a = i * Math.PI / 720; Sky.SUNA = a; Sky.SunVec();
+            double a = i * Math.PI / 720; Sky.SetSun(a);
             double d = Math.Abs(M.Dot(Sky.SUN, up) - Math.Sin(-35 * Math.PI / 180)); if (d < best) { best = d; sa = a; }
         }
-        Sky.SUNA = sa; Sky.SunVec();
+        Sky.SetSun(sa);
         string report = $"LAMPDEMO sun {Math.Asin(M.Dot(Sky.SUN, up)) * 180 / Math.PI:0} deg up";
         return Finish(folder, name, report, 14, -9, 16, 0, 5, false);
     }

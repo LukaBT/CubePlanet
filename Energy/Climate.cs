@@ -37,13 +37,13 @@ public static class Climate
     public static Now At(V3 p, bool shade = false)
     {
         double r = Math.Max(p.Len, 1), h = r - World.R; V3 u = p / r; var pl = Atmosphere.Planet; var d = World.Planet; double ground = 0; bool sea = false, rock = World.Rock;
-        if (rock) ground = World.Moon.Far(p) - World.R; else if (!World.Void) { TerrainGen.Land(u.X, u.Y, u.Z, 0); /* (without its lakes: a metre of water more or less is nothing here, and a ship in flight asked for a new map of them each second, 20 ms and more of the game's own thread) */ ground = TerrainGen.gH; sea = ground < 0 && (d.Sea > 0 || SeaId != Water); }
+        if (rock) ground = World.Moon.Far(p) - World.R; else if (!World.Void) { PlanetTerrain.Land(u.X, u.Y, u.Z, 0); /* (without its lakes: a metre of water more or less is nothing here, and a ship in flight asked for a new map of them each second, 20 ms and more of the game's own thread) */ ground = TerrainGen.gH; sea = ground < 0 && (d.Sea > 0 || SeaId != Water); }
         if (Atmosphere.Outside(r).IsVacuum || World.Void) return Bare(p, u, r, h - ground, shade, pl);
 
         // ---------- the year, and how high up
-        bool own = Atmosphere.Own != null; double bar = Math.Max(pl.Bar, 1e-4), shift = own ? 0 : pl.T - Atmosphere.Presets[0].T, low = Zero + shift + TerrainGen.YearMean(u, 0), high = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, h)), year = Math.Max(high, low * Math.Min(.75, Atmosphere.Cooler(r)));
+        bool own = Atmosphere.Own != null; double bar = Math.Max(pl.Bar, 1e-4), shift = own ? 0 : pl.T - Atmosphere.Presets[0].T, low = Zero + shift + PlanetTerrain.YearMean(u, 0), high = Zero + shift + PlanetTerrain.YearMean(u, Math.Max(0, h)), year = Math.Max(high, low * Math.Min(.75, Atmosphere.Cooler(r)));
         // ---------- season and hour
-        double light = d.Sunlight / PlanetDef.EarthSun, moist = sea ? 1 : World.TerrainV >= 3 && d.Sea > 0 ? PlanetTerrain.Moist(u, ground) : d.Sea > 0 ? .5 : 0, sl = u.Y, tilt = Math.Sin(Orrery.Tilt), sun = d.IsMoon ? Sky.SUN.Y : tilt * Math.Sin(Orrery.Angle - .5);
+        double light = d.Sunlight / PlanetDef.EarthSun, moist = sea ? 1 : d.Sea > 0 ? PlanetTerrain.Moist(u, ground) : 0, sl = u.Y, tilt = Math.Sin(Orrery.Tilt), sun = d.IsMoon ? Sky.SUN.Y : tilt * Math.Sin(Orrery.Angle - .5);
         double year1 = Math.Clamp(Math.Pow(d.YearHours / 8766, .3), .3, 2), k = 150 * (1 - .68 * moist) * light * Math.Clamp(Math.Pow(bar, -.2), .4, 3) * year1, near = d.Distance * AU / Math.Max(Orrery.SunKm, 1);
         double season = Math.Clamp(k * (Daily(sl, sun) - Yearly(sl, tilt)), -.3 * year, .3 * year) + year * .125 * (near * near - 1) * (1 - .5 * moist);
         double swing = Math.Min(.22 * year, (sea ? 1.2 : 3 + 8 * (1 - moist)) * light * Math.Clamp(Math.Pow(bar, -.5), .02, 14) * Math.Clamp(Math.Sqrt(d.Day / 24), .4, 2.5)), uneven = Uneven(swing * Math.Sqrt(Math.Max(0, 1 - sl * sl)), year); year -= uneven;
@@ -56,7 +56,7 @@ public static class Climate
             double top = Math.Max(Zero - 1.8, year + season * .4 + day * .1), deep = Math.Max(0, sea ? -h : 0); if (SeaId != Water) return new(year, BlockAccess.GetAt(p.X, p.Y, p.Z) == Water ? "WATER" : "METHANE", year, 0, 0, deep); return new(d.Temp > 260 ? Zero + 4 + (top - Zero - 4) * Math.Exp(-deep / 45) : top, "WATER", year, season, day, deep);
         }
         double under = Math.Max(0, ground - h - 1); if (under <= 0) { double t = year + season + day, least = Least(r, pl); return new(Math.Max(t, least), "AIR", year, season, day, 0); }
-        year = Zero + shift + TerrainGen.YearMean(u, Math.Max(0, ground)) - uneven; return new(Math.Max(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3), Least(r, pl)) + Inside(under), "AIR", year, season, day, under);
+        year = Zero + shift + PlanetTerrain.YearMean(u, Math.Max(0, ground)) - uneven; return new(Math.Max(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3), Least(r, pl)) + Inside(under), "AIR", year, season, day, under);
     }
     /// <summary>The temperature (K) at which this air begins to freeze out: the heat that sets free keeps the ground from getting any colder (never over the planet's own mean, which its air was
     /// made for).</summary>

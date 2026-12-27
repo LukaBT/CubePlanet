@@ -8,32 +8,23 @@ public static class Sky
 {
     /// <summary>The way to the sun; how far round it is (radians: the time of day, see Orrery.SunAt); the days since the world began (the time of year).</summary>
     public static V3 SUN = new(1, 0, 0); public static double SUNA, Day;
-    /// <summary>The universe's clock when Day was 0 (life-size hours); how far the sun would have gone round while the sky stood still over the air (the rings' days go on).</summary>
+    /// <summary>The universe's clock when Day was 0 (life-size hours); how far round the rings' own day is, which goes by the settings'.</summary>
     public static double Epoch, Lost;
     /// <summary>A world that turns and keeps one side to its sun: which side (radians its ground lies ahead of its clock). 0 for all others.</summary>
     public static double Ahead;
     public static void SetTilt(double v) => Orrery.Tilt = v * PI / 180;
-    /// <summary>How far out into space a place is (0: on the ground and in its air, 1: over it): there the sky stands still and the clock is the ships'.</summary>
-    public static double Out(double r) { if (World.Void) return 1; double top = LaunchAutopilot.AirTop; return M.Sm(top * .5, top, r - World.R); }
-    /// <summary>Time goes on: by so much of a day down here, by the ships' seconds (time warp included; Coast) out there. (A planet that keeps one side to its
-    /// sun: the sun stands still, the stars and the year go on.)</summary>
-    public static void Pass(double days, double space = 0) { Space = space; if (Turning.On) { Lost += days * 2 * Math.PI; return; } /* (one that turns goes by the ships' clock: Coast. Only the rings' own day goes on by the settings') */ double d = days * (1 - space); Day += d; if (!World.Planet.Locked) SUNA += d * 2 * Math.PI; Lost += days * space * 2 * Math.PI; }
-    /// <summary>How far out the player is (Out), for the ships' steps: each takes the clock on with it.</summary>
-    public static double Space;
-    public static void Coast(double seconds) { if (Turning.On) { if (seconds > 0) Orrery.Coast(seconds); return; } if (Space > 0) Orrery.Coast(seconds * Space); }
+    /// <summary>The rings' own day goes on by so much of one (the world's goes by the ships' clock: Coast).</summary>
+    public static void Pass(double days) => Lost += days * 2 * Math.PI;
+    /// <summary>The ships' clock goes on, and the world turns on with it.</summary>
+    public static void Coast(double seconds) { if (seconds > 0) Orrery.Coast(seconds); }
     /// <summary>Is the sun seen from world point p, the planet not in the way (its shadow is the cylinder behind it)?</summary>
     public static bool Sunlit(V3 p) { if (Orrery.AtStar || World.Rock) return true; /* (a loose moon's own blocks throw its shadow) */ double b = M.Dot(p, SUN); return b > 0 || (p - SUN * b).Len > World.R; }
     public static void SunVec() => Orrery.Season();
-    /// <summary>The sun turned to an angle (on a moon: by the clock going on, or back, to when it stands there).</summary>
+    /// <summary>The clock to when the sun stands at an angle (where the world keeps one side to its sun, that side turned to it instead).</summary>
     /// <param name="on">Only by the clock going on (one slept), never back.</param>
     public static void SetSun(double a, bool on = false)
     {
-        if (Orrery.AtStar) return; if (Turning.On) { TurnTo(a, on); return; } if (!World.Planet.IsMoon) { SUNA = a; SunVec(); return; } SunVec(); for (int i = 0; i < 12; i++) { double off = Math.IEEERemainder(a - SUNA, 2 * Math.PI); Day += off / (2 * Math.PI); SunVec(); if (Math.Abs(off) < 1e-9) break; }
-    }
-    /// <summary>A world that turns: the clock to when the sun stands there (where it keeps one side to its sun, that side turned to it instead).</summary>
-    static void TurnTo(double a, bool on)
-    {
-        SunVec(); double day = Turning.SunDay(World.Planet) / World.Planet.GameDay * World.Planet.TurnHours / World.Planet.Day; if (double.IsInfinity(day)) { Ahead += a - SUNA; SunVec(); return; } double back = Math.Cos((World.Planet.Round?.Planet ?? World.Planet).Tilt * PI / 180) > 0 && World.Planet.TurnHours > (World.Planet.Round?.Planet ?? World.Planet).YearHours ? -1 : 1;
+        if (Orrery.AtStar) return; SunVec(); double day = Turning.SunDay(World.Planet) / World.Planet.GameDay * World.Planet.TurnHours / World.Planet.Day; if (double.IsInfinity(day)) { Ahead += a - SUNA; SunVec(); return; } double back = Math.Cos((World.Planet.Round?.Planet ?? World.Planet).Tilt * PI / 180) > 0 && World.Planet.TurnHours > (World.Planet.Round?.Planet ?? World.Planet).YearHours ? -1 : 1;
         for (int i = 0; i < 40; i++) { double off = Math.IEEERemainder(a - SUNA, 2 * Math.PI) * back; if (on && i == 0 && off < 0) off += 2 * Math.PI; Day += off / (2 * Math.PI) * day; SunVec(); if (Math.Abs(off) < 1e-9) break; }
     }
     /// <summary>Which day of the planet's year it is (from 1), and how many there are to go to; 0, 0 where a year has too few days to count in them (the clock
@@ -59,8 +50,7 @@ public static class Sky
 
     public static void MakeAtmosphereResources()
     {
-        double CH = HMAX * 1.05 + 12, CT = Math.Max(90, HMAX * .9); // cloud layer thick enough for towering cumulus
-        if (TerrainV >= 3) { CH = Math.Max(60, 2000 * Planet.High); CT = Math.Max(90, 1300 * Planet.High); } // (two kilometres up, life-size: high mountains stand out of them)
+        double CH = Math.Max(60, 2000 * Planet.High), CT = Math.Max(90, 1300 * Planet.High); // (two kilometres up, life-size: high mountains stand out of them)
         RC0 = R + CH; RC1 = RC0 + CT;
     }
 

@@ -59,16 +59,16 @@ public static partial class UI
         Slider("Field of view", ref SET.fov, 50, 110, 1); Slider("Mouse sensitivity", ref SET.sens, .2, 3, .1); Slider("Fly speed", ref SET.fly, 5, 300, 5);
         Slider("Clouds", ref SET.clouds, 0, 3, 1, v => new[] { "off", "low", "high", "ultra" }[(int)v]); Slider("Fog", ref SET.fog, 0, 2, .1);
         double hour = Sky.LocalHour(); if (Slider("Time of day", ref hour, 0, 23.99, .25, v => $"{(int)v:00}:{(int)((v % 1) * 60):00}")) Sky.SetHour(hour);
-        if (Turning.On) Head($"A DAY ON {World.Planet.Name.ToUpperInvariant()}: {Turning.DayText(World.Planet)}"); // (its own turning: time warp makes it pass faster)
+        Head($"A DAY ON {World.Planet.Name.ToUpperInvariant()}: {Turning.DayText(World.Planet)}"); // (its own turning: time warp makes it pass faster)
         if (!Orrery.AtStar)
         {   // the time of year: the planet's (on a moon, its planet's), in days of the world one is on
             string whose = Orrery.Planet.Name.ToUpperInvariant(); var (yd, of) = Sky.YearDay(); double cr = Math.Sqrt(Camera.C.x * Camera.C.x + Camera.C.y * Camera.C.y + Camera.C.z * Camera.C.z); string season = Climate.SeasonName(new V3(Camera.C.x, Camera.C.y, Camera.C.z) / Math.Max(1, cr)), label = "Time of year" + (season != null ? ": " + season : "");
             if (MoonPilot.V != null || TripPilot.V != null) Head("TIME OF YEAR: NOT WHILE A SHIP IS ON ITS WAY"); // (the moon or planet it flies to would be somewhere else)
             else if (of > 0) { double d = yd; if (Slider(label, ref d, 1, of, 1, v => $"day {v:0}/{Orrery.YearDays:0}")) Sky.SetYearDay((int)d); }
             else { double part = Orrery.YearPart; if (Slider(label, ref part, 0, .99, .01, v => $"{v * 100:0} %")) Sky.SetYear(part); }
-            Head((Turning.On ? $"A YEAR ON {whose}: {Turning.YearText(Orrery.Planet)}" : of > 0 ? $"A YEAR ON {whose}: {of} DAYS" : $"A YEAR ON {whose}"));
+            Head(($"A YEAR ON {whose}: {Turning.YearText(Orrery.Planet)}"));
         }
-        Slider(Turning.On ? "Animal, station day (s)" : "Day length (s)", ref SET.day, 60, 1800, 30); Slider("Tick speed (farming)", ref SET.tick, 1, 50, 1, v => $"x{v:0}"); if (!Turning.On) Check("Freeze time", ref SET.pause); Check("Realistic gravity (9.81 m/s2, floatier jumps)", ref SET.realgrav); Check("Animals spawn naturally", ref SET.animals); Slider("Axial tilt (Earth=23.5)", ref SET.tilt, 0, 90, .5);
+        Slider("Animal, station day (s)", ref SET.day, 60, 1800, 30); Slider("Tick speed (farming)", ref SET.tick, 1, 50, 1, v => $"x{v:0}"); Check("Realistic gravity (9.81 m/s2, floatier jumps)", ref SET.realgrav); Check("Animals spawn naturally", ref SET.animals); Slider("Axial tilt (Earth=23.5)", ref SET.tilt, 0, 90, .5);
         Head("WIND");
         { double nat = Kinetics.IsNatural ? 1 : 0, spd = Kinetics.WindSpeed, from = Kinetics.FromBearing;
           if (Check("Natural wind (changes by itself)", ref nat)) { if (nat > .5) Kinetics.Natural(); else Kinetics.SetWind(Math.Round(spd), Math.Round(from / 5) * 5 % 360); }

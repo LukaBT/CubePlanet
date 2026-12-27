@@ -382,15 +382,15 @@ when the drawn flow of a cell changes. Liquid turbines and pumps idle while thei
 
 ## Energy in real units, and a world's multiplier (2026-12-20, Energy/EnergyRules.cs)
 
-Everything shows watts and watt-hours. (Inside, energy is still counted in E, 12,262 J: a unit of water falling 10 blocks.) Worlds made since then also use as much as in reality; **worlds made before keep the numbers the
-other sections give**, so nothing in them stops.
+Everything shows watts and watt-hours. (Inside, energy is still counted in E, 12,262 J: a unit of water falling 10 blocks.) Everything uses as much as in reality, whatever the
+older sections below say.
 
 * **The multiplier** is chosen with a new world (REAL x1, NORMAL x25, EASY x100; `"energy"` in world.json, `--energy N` for benches). It only touches what goes one way: sun and wind give that many times more; crushing,
   melting, smelting, pulling metals and oxygen out of rock, and digging take that many times less. What can go both ways stays real (pumps and turbines, electrolyzer and fuel cell, liquefier and Sabatier reactor, batteries,
   motors, vehicles, engines): multiplied, an electrolyzer and a fuel cell would run each other for ever.
 * **Recipes** (block definitions, "industry"): `"kwh"` is what a batch really takes, `"kw"` what the machine can draw. A batch takes its energy / the multiplier / the power, but never less than `"time"`, the quickest the
-  machine can handle it. At x25 nearly all take as long as before; longer are aluminium (2.3 minutes for 6 ingots), titanium (5.6 for 4), 4 regolith bricks (2 minutes) and glass from anorthosite (1.8).
-* **Power setting**: the button on a machine's screen gives it x1, x2 or x4 its power, and it is done in as much less time; the energy of a batch is the same. It works in old worlds too.
+  machine can handle it. Slow ones at x25 are aluminium (2.3 minutes for 6 ingots), titanium (5.6 for 4), 4 regolith bricks (2 minutes) and glass from anorthosite (1.8).
+* **Power setting**: the button on a machine's screen gives it x1, x2 or x4 its power, and it is done in as much less time; the energy of a batch is the same.
 * At x25: solar panels 5.5, 22 and 50 kW (220 W a square metre in reality), wind turbines 126, 248 and 611 kW at 10 m/s (42 % of the wind's power), a drill rig 4.4 s for a block of rock (7.5 kWh in reality). Always: a battery
   400 kWh and 1 MW, a lamp 100 W, a grow light 800 W, copper cable 1.9 MW at LV with 0.017 % lost a block, the smelter and the refiner 4 MW. Hand tools keep their light cost.
 * `EnergyTest`.
@@ -555,8 +555,7 @@ Not yet: water boiling in thin air or heat, breathing for the player.
 * **Drill Rig** (245 kW) and **Heavy Drill Rig** (4.9 MW), `Energy/DrillRig.cs`: a rig turns a **Drill Bit** (3, 5 or 9 m wide) at the end of a string of **Drill Pipes**, one block for every metre from the
   rig down to the bit; all of it stands in the shaft. The bit cuts a round layer block by block (7.5 kWh a cubic metre of rock, divided by the world's multiplier), then the rig adds a pipe and goes a metre deeper. What it
   cuts comes up inside the string, into the rig and the chests touching it. Its screen: bit, pipes, how deep, stop, raise the string (all pipes and the bit come back). No pipes left, a pipe broken out of the string,
-  something it can't cut: it stops and says so; a new pipe put in the rig mends a broken string. On a landed ship it needs a hole in the floor under it; taking off with the string in the ground tears it off. A
-  miner from an old world has a 9 m bit and 48 pipes and goes on.
+  something it can't cut: it stops and says so; a new pipe put in the rig mends a broken string. On a landed ship it needs a hole in the floor under it; taking off with the string in the ground tears it off.
 * **Large Electrolyzer** (24.5 MW), **Large Liquefier** (24.5 MW), **Large Air Separation Unit** (12.3 MW): twenty and ten times the ordinary ones, by the same rules (key `"scale": {"by"}`).
 * **Methane from coal**: the Volatile Oven makes 132 kg of liquid methane of 300 kg of coal and 375 kg of water. The assembler makes everything the rockets are built of now (hull skin, hull frames, methane engines, tank
   ports, parachutes, landing legs, ...), and a button on its screen stops it at 1, 4, 16 or 64 of a kind.
@@ -1322,13 +1321,13 @@ count of how many are how heavy, 0.013 to 150 Suns) and its age (0 to 10 billion
 * **FIND STARS** on the map (`UI/StarFinder.cs`): kinds to switch on (black holes among them), a slider for the width with two ends (7 km to 2,500 Suns, by the logarithm), the nearest, biggest or smallest
   first; the list can be clicked, on the map those found shine and the others fade. Looked for on all cores but two (`Universe.Search`: the nearest up to 600 light years off, or 1,500 till there is one;
   the biggest and smallest within 500).
-* BEGIN ON `old:0:2` makes a world in a universe as they were before. `--stars 1|2`; `--starcount U N` counts the kinds; `--starsnear U:S` (was `--stars`). `--hunt U N`: of the first N stars those with the most worlds to live on, giants with the most living moons, the closest orbits. Tests: StarKindsTest, TeleportTest.
+* `--starcount U N` counts the kinds; `--starsnear U:S`. `--hunt U N`: of the first N stars those with the most worlds to live on, giants with the most living moons, the closest orbits. Tests: StarKindsTest, TeleportTest.
 * Not yet: double stars, nebulae and clusters, planets without a star, black holes that bend what is near them, X-rays from a disc.
 
-## Planets from their values (terrain version 3, 2026-12-19)
+## Planets from their values (2026-12-19)
 
-New worlds are made by a generator that knows nothing of Earth: it is given what a planet is, works out what follows, and makes the ground of it
-(`Worlds/PlanetDef.cs`, `Generation/PlanetTerrain.cs`, `Plates.cs`, `Rivers.cs`). Worlds made before keep their version and their ground.
+Worlds are made by a generator that knows nothing of Earth: it is given what a planet is, works out what follows, and makes the ground of it
+(`Worlds/PlanetDef.cs`, `Generation/PlanetTerrain.cs`, `Plates.cs`, `Rivers.cs`). Worlds made by older rules don't open any more (2026-12-27, `WorldSave.Opens`): their ground would be another round what was built.
 
 **What decides a planet** (saved in world.json, "planet"):
 
@@ -1350,7 +1349,7 @@ how high mountains and volcanoes get; craters.
 
 **This Earth** is 1 : 21.2367. For gravity, warmth and sunlight to stay as they are, lengths are 1/s, masses 1/s^3 (all is as dense as it really is), the
 gravitational constant s (21.2367 x 6.674e-11 = 1.417e-9: GM is then 1/s^2), times 1/sqrt(s), a star's power 1/s^2: radius 300 km, 6.24e20 kg, its sun 2.08e26 kg, 32,759 km in radius, 7,044,326 km away and giving 8.5e23 W, a year of 79.26 days and a real day
-of 5.19 hours, which is how long it turns in the game too (worlds made before 2026-12-22 keep the day of the settings). The world of seed 1337 is planet **2027294810:sun:3** (`--findseed N` looks for others).
+of 5.19 hours, which is how long it turns in the game too. The world of seed 1337 is planet **2027294810:sun:3** (`--findseed N` looks for others).
 
 **Mountains** are 1/sqrt(s), not 1/s: crust pushed together has a cross-section of the way its plates moved (which goes with the radius) times its
 thickness (which doesn't), so height goes with sqrt(radius / gravity): 1,920 m for Everest's 8,849, 800 m of mean sea depth for 3,688. Unscaled the
@@ -1409,8 +1408,7 @@ moon has a planet's values and `Orbit` (its planet, how far, how oval, how tilte
 A ship can fly from a planet to its moons and back (VESSELS.md section 63). In the seat: Tab, TRAVEL: a click on the moon works out the way and what it costs, FLY THERE flies it.
 From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156 to stay, a day or two of flight: time warp now goes to 10,000x (keys , and .).
 
-* **One clock.** Planets turn in their own day; sun, moons and planets move with the ships' own time, warp included, as fast as gravity says (`Orrery.Coast`). In worlds made before
-  2026-12-22 a day on the ground takes as long as the settings say, and over the air the sky stands still while the moons go on (`Sky.Out`). Rings keep their own days.
+* **One clock.** Planets turn in their own day; sun, moons and planets move with the ships' own time, warp included, as fast as gravity says (`Orrery.Coast`). Rings keep their own days.
 * **One world at a time** is there in blocks (`Vessels/Travel.cs`). Within the reach of a moon's gravity (3,116 km from the Moon) the ship goes over to its world: same place, speed and
   attitude, a fifth of a second to a second. Vessels within 20 km that fly along come too.
 * **What stays.** Each body has its own folder in the save: the world it began on in the save's root, the others in `worlds/NAME`. What you built, animals and machines stand still while
@@ -1463,12 +1461,12 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
   plains, Io's sulphur, raw stone, dark stone with carbon and water, ice. Mars's has 12 % iron (Earth's 6), because less of it sank to its core.
 * **Ices** by the cold: water under 150 K without air, sulphur dioxide 125, carbon dioxide 80 (under Mars's air 148), ammonia 75, methane 45, nitrogen 42. So Mars has dry ice at its poles,
   Jupiter's moons only water ice, Saturn's dry ice too, and nitrogen ice begins at Neptune. A planet under 150 K has nitrogen for air, not carbon dioxide.
-* **The ground follows it** in new worlds (terrain version 4; worlds of before, and bodies their save has been to, keep theirs block for block):
+* **The ground follows it**:
   * the Moon has grey regolith over anorthosite, dark regolith over basalt in its plains, ice in the pits at its poles, where the sun never shines;
   * Mars has iron regolith over basalt and caps of dry ice with water ice round them; Io sulphur and sulphur dioxide frost; small bodies chondrite, or carbon stone if they come from far out;
   * ice moons are ice all through; from Neptune on nitrogen ice fills the low ground, with methane ice and brown tholin over it.
   * Caves hold water only where there is water, lava only where the body is still hot, oil only where something lived.
-* **Ores follow too** (`Generation/OreRules.cs`, terrain version 5; worlds made before keep theirs). An element is not enough, something has to have gathered it: coal takes life, bauxite rain in
+* **Ores follow too** (`Generation/OreRules.cs`). An element is not enough, something has to have gathered it: coal takes life, bauxite rain in
   the warm, copper, gold, tin, lead, zinc, redstone and lapis hot water in cracks, iron ore water or air that rust, nickel and ilmenite molten rock, diamonds depth and a volcano.
   * Mars: 1.6 x Earth's iron ore, a third of its copper, no coal. The Moon: ilmenite, hardly any copper. Io: sulphur. Ice moons: only what fell on them, carbon stone and some metal.
   * **Meteoric iron** (7.8 t a block) lies near the surface where no air rusts it, and all through loose moons and others that never melted. The refiner melts a block into 58 nickel steel ingots,
@@ -1487,11 +1485,11 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
 * **Days far apart from nights make a place colder** (`Climate.Uneven`): hot ground sends out far more heat than cold ground saves, so thin air costs warmth: 14 C on Mars, half a degree in a desert on
   Earth. Mars round 4.6 S goes from 9 C on its warmest afternoons to -82 C in its coldest nights; the Curiosity rover there measures about 2 and -88.
 * **Air freezes out** (`Climate.Least`): it gets no colder than where the air itself begins to lie down as ice: Mars's winter poles stay at some -126 C.
-* **Heat from within** (`PlanetDef.Tides`, new worlds: `PlanetDef.Rules` 7): a moon its planet's tides knead is warmed by them, measured by Io's 2.24 W/m2. It shows where the sun is weak: a moon of a dim
+* **Heat from within** (`PlanetDef.Tides`): a moon its planet's tides knead is warmed by them, measured by Io's 2.24 W/m2. It shows where the sun is weak: a moon of a dim
   star at -178 C, by the light alone -236. Io gains 6 C, Europa 1.
-* **Sea ice as thick as the cold makes it** (terrain version 8, `PlanetTerrain.iceDeep`): on a sea frozen all over the ice grows until what comes up from within just gets through it (567 W/m x ln(273 K / the
-  temperature on top) / heat flow, heights scaled as everywhere): 59 blocks over 660 m of water on that moon; without tides such a sea is frozen to the bottom. Where any sea is open, as on Earth, a block, as before.
-* **Seas shut in under the ice** (terrain version 9, `PlanetDef.Rules` 8, `PlanetDef.Buried`): a body with a crust of ice and no sea on top has one under it, if the ice (as thick as lets the heat from within
+* **Sea ice as thick as the cold makes it** (`PlanetTerrain.iceDeep`): on a sea frozen all over the ice grows until what comes up from within just gets through it (567 W/m x ln(273 K / the
+  temperature on top) / heat flow, heights scaled as everywhere): 59 blocks over 660 m of water on that moon; without tides such a sea is frozen to the bottom. Where any sea is open, as on Earth, it is a block thick.
+* **Seas shut in under the ice** (`PlanetDef.Buried`): a body with a crust of ice and no sea on top has one under it, if the ice (as thick as lets the heat from within
   through) does not reach down to its rock. Europa: about 585 m of ice, 900 where it is thick, thinner under its cracks, 150 m or so of it below the ground's level under a geyser: there one drills. Then 28 km of
   water and a floor of gravel on basalt. Ganymede, Callisto and Enceladus have theirs kilometres down; Dione, Triton and Pluto are frozen through. The ice warms from -176 C on top to 0 at its foot; the ice's
   weight adds to the water's pressure on a submarine. Without air, water that comes into a tunnel freezes there. The map says how deep (ITS SURFACE, SEA). Not yet: water that rises in a shaft, anything alive.
@@ -1535,8 +1533,6 @@ No coal, no air, often no water to be seen: these machines make what is needed o
 * For recipes (block definitions, "industry"): `"liquid_out": ["water", 7]`, and `"steady": true` for gas taken and given all the while. `RegolithTest`.
 
 ## Dwarf planets, belts, comets, carbon and iron planets, rings, geysers (2026-12-20)
-
-New since `PlanetDef.Rules` 5 and terrain version 6; worlds made before keep their ground, and every universe's home planet is the one it was.
 
 * **Small bodies** (`PlanetDef.Little`) stand after a star's planets in its list, so planets keep their numbers. Round the Sun: Ceres, Vesta, Pallas, Hygiea, Psyche, Pluto (with Charon), Haumea, Makemake,
   Eris and the comets Halley, Hale-Bopp and Tempel 2. Other stars have a belt of stones by the snow line if no planet is in the way, a belt of ice beyond the last planet, and one or two comets. All can
@@ -1592,7 +1588,7 @@ its own temperature (`GasRooms.HeatStep`, `Energy/WallHeat.cs`); a room closing 
 
 **Water where it can't stay liquid** (`WaterSim.Cold`, `Frost.WaterAt`): water put down under -20 C freezes, the colder the quicker (some ten seconds on Titan), and where the air is under 0.006 bar
 (Mars, the Moon) at any temperature: it freezes too, whole, none of it lost. A block of ice takes a block of water; what ran apart near it is drawn in, a last thin film goes as frost. In a milder frost ice grows too
-slowly to see. The ground's own seas and rivers stay as they were made, worlds of before (no world of their own) are left alone. On a methane world the water shader draws the methane, water is drawn as
+slowly to see. The ground's own seas and rivers stay as they were made. On a methane world the water shader draws the methane, water is drawn as
 water: before, water put into Titan's lake was drawn as methane and joined its surface (it was still water, sinking to the bottom). Under it the screen turns the colour of what one is in.
 
 **Radiation** (`Energy/Radiation.cs`), beside pressure and temperature under the compass, everywhere: green, yellow from 100 uSv/h, red where 5 Sv would come in less than a day; on the map
@@ -1620,7 +1616,7 @@ water: before, water put into Titan's lake was drawn as methane and joined its s
 * **Small reactor**: one block, 1 MW for ten years, runs at 630 C; cools itself in air (by its density: a fiftieth on Mars) or water, otherwise by liquid pipes (60 panels in a vacuum). Too small to melt.
 * **Radioisotope generator**: 8 kg of plutonium-238, 300 W day and night for decades (half after 88 years), 4.5 kW of heat into a ship's room. Plutonium-238 from isotope targets put among the
   fuel: spare neutrons, 4 kg in a target, at best a kilogram for 22 GWh of heat (sped up by the world's multiplier: no energy can be won that way round).
-* **Fuel**: uranium ore (since terrain version 7, `PlanetDef.Rules` 6; Earth as much as tin, Mars a sixth, the Moon a twentieth, icy moons none; worlds of before keep their ground) -> jaw crusher ->
+* **Fuel**: uranium ore (Earth as much as tin, Mars a sixth, the Moon a twentieth, icy moons none) -> jaw crusher ->
   ore concentrator (acid leaching: yellowcake) -> enrichment centrifuges (to 4.5 % U-235, 77 MWh real a batch) -> assembler: a block of fuel takes 100 blocks of ore. Used fuel comes back as spent fuel.
 * Everything may go on ships and stations. `--demonuclear NAME [--demosecs S]`: one block of fuel, four turbines, four towers, a tank, batteries as the load, a small reactor, a generator.
   `ColdWaterTest`, `NuclearTest`.
@@ -1630,7 +1626,7 @@ water: before, water put into Titan's lake was drawn as methane and joined its s
 `Worlds/Orrery.cs` works out where the sun, planets and moons stand from their orbits and the days since the world began (`Sky.Day`, saved as "sky_day"); `sky.frag`
 draws them. One game day is one of the planet's own days, so a month and a year have as many as they should (Earth: 29.8 and 366).
 
-* **The sun** rises in the east (until now it rose in the west; old worlds open at the hour they were saved at) and stands higher in summer than in winter by
+* **The sun** rises in the east and stands higher in summer than in winter by
   the planet's tilt. Its size, colour and strength follow from the star and the distance. An eye gets used to weak light, so the picture is darkened only by
   strength^0.3; solar panels get the real share (3.7 % at Jupiter, at most three times Earth's). Planets that keep one side to their star have a sun that never moves.
 * **Moons and planets** show phases, come up later every day and cover each other. Near ones are drawn from a map of their own ground, made by the same generator
@@ -1644,29 +1640,19 @@ draws them. One game day is one of the planet's own days, so a month and a year 
 * CP_PLAY: `see=NAME,degrees up,m high,sun's height`, `day=N`, `sun=DEGREES`.
 * Not yet: rings, the planets' own surface clouds moving, animals and crops minding the seasons.
 
-## World generation (v2)
-* **Terrain:** erosion noise decides flat vs rugged regions, domain-warped ridged noise gives sharper peaks, valleys are cut
-  into highlands and worn-down uplands get terraced plateaus. Tuning lives in `World.Terrain()`.
+## World generation
+* **Terrain:** Planets from their values, above (`Generation/PlanetTerrain.cs`).
 * **Caves (Caves & Cliffs style):** cheese caverns, spaghetti tunnels with varying thickness, a wide tunnel network in
   some regions, and ravines that open to the surface in lowlands. Caves reach about 100 blocks below sea level
   (`CAVB` in `World.cs`); `World.CaveS()` holds all the thresholds.
-* **Terrain versions** (`World.TerrainV`, "terrain" in world.json; none written: 1): only edited chunks are saved, the rest is made again, so a
-  world keeps the generator it was made with. New worlds have version 3 (above). `--newterrain NAME` makes a copy of a world with the newest one (its
-  edited chunks come along as they are); the world itself stays as it was.
-* **Version 2** (2026-12-18), after looking over the 300 km planet: what used to set in all at once at some line (canyons, swamps, badlands,
-  icebergs, sand bars, mountains at a coast, oases dug down to the sea's level high up) fades in; borders between biomes and coasts wander
-  (they ran dead smooth for kilometres); rivers go on through higher ground in wider valleys; peaks are no longer cut off flat.
 * **Lakes** (Generation/LakeTiles.cs): the ground is looked at in tiles of 1,024 x 1,024 blocks, every 8 blocks, the first time something in one
   is asked for (about 40 ms; those round and ahead of the camera in the background); each hollow at least 1.6 blocks deep fills up to its
   lowest rim, a tile's edge counting as open. The shore is where the real ground comes through; where the samples missed a dip the rim is
   raised to the water. No caves within 40 blocks below lake water, no trees or buildings in it; the distant terrain shows them too. Lake
   water is plain still water with no special rules, exactly like a pool a player builds.
-* **Version 1's lakes** (Generation/Hydrology.cs, Lakes.cs): one map of the whole planet, at most 512 x 512 cells a cube face. On a planet of
-  300 km a cell was 920 blocks: square lakes with straight dams round them, standing up to 20 blocks over the rivers through them.
-* **Looking it over** (no window): `--terrainaudit [--radius N] [--seed N] [--sites N] [--terrain V] [--auditpng DIR]` (water standing against
+* **Looking it over** (no window): `--terrainaudit [--radius N] [--seed N] [--sites N] [--auditpng DIR]` (water standing against
   air, steps of 5 blocks and more, dead straight ones, with pictures), `--terrainblocks` (water beside or over air in the made blocks),
-  `--terrainmap DIR [--mapstep N]` (maps). 300 places on the 300 km planet, version 1 against 2: water against air 9,044 and 0, steps 67,196 and
-  1,303 (most in canyon walls), straight ones 80 and 0; about 21 million blocks of water over five worlds, none beside air.
+  `--terrainmap DIR [--mapstep N]` (maps).
 * **Aquifers and lava:** like Minecraft's aquifers, the planet is split into ~40-block regions (Voronoi on the sphere, Generation/Aquifers.cs); each is dry (25 %) or has one water level (-54..-2), so flooded caves are level and at rest when generated. Where a cave crosses into a region with another level, a 3-block stone barrier keeps the water apart. The deepest caves hold lava lakes (static blocks, self-lit, solid).
 * **Deepslate:** stone changes to deepslate 56-72 blocks below the surface (and the whole core is deepslate).
 * **Ores:** coal, copper, iron, gold, redstone, lapis, diamond and (mountains only) emerald, each in its own depth range with

@@ -31,13 +31,17 @@ public static partial class DemoWorld
     {
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (!FindSite()) { Console.WriteLine("DEMOWORLD no dry building site near spawn"); return 1; }
         Build();
         return Finish(folder, name, Simulate(secs), 17, -9, 17, 9, 5, true);
     }
 
     /// <summary>A dry, gently sloped spot near spawn (no water in the building area or around it); sets bi, f, x0, y0, z0 and loads it.</summary>
+    /// <summary>The clock to noon in the middle of summer, where the camera is: crops wait in the cold.</summary>
+    internal static void Summer() { V3 at = M.Nrm(new V3(C.x, C.y, C.z)); double high = -9, day = 0; for (int d = 0; d < 366; d += 10) { Sky.Day = d; Sky.SetHour(12); double s = M.Dot(at, Sky.SUN); if (s > high) { high = s; day = Sky.Day; } } Sky.Day = day; Orrery.Season(); }
+    /// <summary>The clock to a morning where the player is: what a world begins with is seen by day.</summary>
+    internal static void Morning() { V3 at = Pilot.V is { } v ? v.ToWorld(v.CoM) : P.on ? P.p : new V3(C.x, C.y, C.z); (C.x, C.y, C.z) = (at.X, at.Y, at.Z); if (Sky.LocalHour() is < 8 or > 15) Sky.SetHour(9.5); }
     static bool FindSite()
     {
         V3 c = new(C.x, C.y, C.z), up = M.Nrm(c); V3 g = c;
@@ -61,7 +65,7 @@ public static partial class DemoWorld
         var eye = At(ex, 0, ez); V3 feet = eye.Center - M.Nrm(eye.Center) * .5;
         P.on = true; P.fly = false; P.p = feet; var target = At(tx, ty, tz).Center; V3 upv = M.Nrm(feet);
         C.x = feet.X + upv.X * 1.6; C.y = feet.Y + upv.Y * 1.6; C.z = feet.Z + upv.Z * 1.6;
-        C.f = M.Nrm(target - new V3(C.x, C.y, C.z)); C.u = upv; if (Sky.LocalHour() is < 8 or > 15) Sky.SetHour(9); // (it begins in the morning, not in the dark)
+        C.f = M.Nrm(target - new V3(C.x, C.y, C.z)); C.u = upv; Morning();
         WorldSave.SaveTo(folder, name);
         Console.WriteLine(report);
         Console.WriteLine($"DEMOWORLD saved '{name}' in {folder}");
@@ -88,10 +92,10 @@ public static partial class DemoWorld
     {
         string folder = WorldSave.FolderFor(name);
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOWORLD a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(1200, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (!FindSite()) { Console.WriteLine("DEMOWORLD no dry building site near spawn"); return 1; }
         int stone = Id("stone_bricks"), glass = Id("glass");
-        for (int y = -1; y <= 12; y++) for (int z = -12; z <= 16; z++) for (int x = -4; x <= 44; x++) Cell(x, y, z, y == -1 ? stone : 0);
+        Summer(); for (int y = -1; y <= 12; y++) for (int z = -12; z <= 16; z++) for (int x = -4; x <= 44; x++) Cell(x, y, z, y == -1 ? stone : 0);
         string[] RowCrop = { "wheat", "wheat", "carrots", "carrots", null, "potatoes", "potatoes", "beetroots", "beetroots" };
         void Field(int xa, bool water)
         {

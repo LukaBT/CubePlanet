@@ -27,6 +27,6 @@ public static partial class SelfTest
             // ---- the weather asked for at no place at all: no crash
             bool calm = true; try { Climate.At(new V3()); Climate.At(new V3(double.NaN, 0, 1)); } catch { calm = false; } Check(calm, "the weather of no place at all is asked for without harm");
         }
-        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { P.on = wasOn; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

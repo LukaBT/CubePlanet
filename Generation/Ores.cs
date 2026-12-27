@@ -22,9 +22,9 @@ public static class Ores
         (IlmeniteOre, IlmeniteOre, 20, 300, 0.9, 6, false),
         (Bauxite, Bauxite, 1, 14, 1.5, 10, false),        // aluminium ore: weathered rock just under the soil, in big patches
     };
-    /// <summary>The veins of this world since terrain version 5 (<see cref="OreRules"/>; null: those of Earth everywhere).</summary>
+    /// <summary>The veins of this world (<see cref="OreRules"/>).</summary>
     internal static OreRules.Vein[] Here;
-    static void ApplyOwn(Chunk ch, ushort[] d, Col c, double r0, int f)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static void ApplyOres(Chunk ch, ushort[] d, Col c, double r0, int f)
     {
         uint st = unchecked((uint)(HH(ch.band * 6 + f, ch.cx, ch.cy * 3 + 1, ch.cz * 5 + 2) * 4294967296.0)) | 1u; int upper = Strata.Upper, lower = Strata.Lower;
         double Rn() { st ^= st << 13; st ^= st >> 17; st ^= st << 5; return st / 4294967296.0; }
@@ -38,30 +38,6 @@ public static class Ores
                 {
                     int j = cx + CS * (cz + CS * cy), b = d[j]; if (b == Deepslate && b == lower) d[j] = (ushort)o.Deep; else if (b == upper || b == lower || o.Dust && (b == Regolith || b == DarkRegolith || b == IronRegolith)) d[j] = (ushort)o.Id;
                     cx += (int)(Rn() * 3) - 1; cy += (int)(Rn() * 3) - 1; cz += (int)(Rn() * 3) - 1; if (cx < 0 || cx >= CS || cy < 0 || cy >= CS || cz < 0 || cz >= CS) break;
-                }
-            }
-        }
-    }
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static void ApplyOres(Chunk ch, ushort[] d, Col c, double r0, int f)
-    {
-        if (Here != null) { ApplyOwn(ch, d, c, r0, f); return; }
-        uint st = unchecked((uint)(HH(ch.band * 6 + f, ch.cx, ch.cy * 3 + 1, ch.cz * 5 + 2) * 4294967296.0)) | 1u;
-        int host = Strata.Upper == Stone || Strata.Upper == PackedIce ? -1 : Strata.Upper; /* (other rock: the ores of stone; none in ice) */ double Rn() { st ^= st << 13; st ^= st >> 17; st ^= st << 5; return st / 4294967296.0; }
-        foreach (var o in ORES)
-        {
-            int n = (int)o.tries; if (Rn() < o.tries - n) n++;
-            for (int t = 0; t < n; t++)
-            {
-                int x = (int)(Rn() * CS), y = (int)(Rn() * CS), z = (int)(Rn() * CS), i = x + CS * z; double dp = R + c.h[i] - (r0 + y + .5);
-                if (dp < o.dpMin || dp > o.dpMax) continue;
-                if (o.mtn && c.b[i] != 11 && c.b[i] != 13 && c.b[i] != 20) continue; // biomes: mountains, snowy peaks, glacier peaks
-                int cx = x, cy = y, cz = z;
-                for (int k = 0; k < o.size; k++)
-                {
-                    int j = cx + CS * (cz + CS * cy), b = d[j];
-                    if (b == Stone) d[j] = (ushort)o.id; else if (b == Deepslate) d[j] = (ushort)o.deep; else if (b == host) d[j] = (ushort)o.id;
-                    cx += (int)(Rn() * 3) - 1; cy += (int)(Rn() * 3) - 1; cz += (int)(Rn() * 3) - 1;
-                    if (cx < 0 || cx >= CS || cy < 0 || cy >= CS || cz < 0 || cz >= CS) break;
                 }
             }
         }
@@ -81,7 +57,7 @@ public static class Ores
     /// <summary>Oil and its oil-shale cap where a reservoir lies in this chunk (only replaces stone, deepslate and ores). True if any was placed.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static bool ApplyOil(Chunk ch, ushort[] d, Col c, double r0, int f)
     {
-        int x0 = ch.cx * CS, z0 = ch.cz * CS; bool any = false; if (TerrainV >= 4 && !Planet.Life) return false; // (oil was alive once)
+        int x0 = ch.cx * CS, z0 = ch.cz * CS; bool any = false; if (!Planet.Life) return false; // (oil was alive once)
         for (int gz = (int)Math.Floor((z0 - 12.0) / OilGrid); gz <= (int)Math.Floor((z0 + CS + 12.0) / OilGrid); gz++)
             for (int gx = (int)Math.Floor((x0 - 12.0) / OilGrid); gx <= (int)Math.Floor((x0 + CS + 12.0) / OilGrid); gx++)
             {

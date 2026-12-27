@@ -119,7 +119,7 @@ public static class Kinetics
 public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
 {
     public const double RefWind = 10, CutIn = 2.5, MaxFactor = 1.5;
-    public sealed class Spec { public double Diameter = 5, Power = 10; public int Half => (int)Math.Round((Diameter - 1) / 2); }
+    public sealed class Spec { public double Diameter = 5; public int Half => (int)Math.Round((Diameter - 1) / 2); }
     static readonly Dictionary<int, Spec> specs = new();
     public static Spec SpecOf(int id)
     {
@@ -128,7 +128,7 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
             if (specs.TryGetValue(id, out var s)) return s;
             s = new Spec();
             if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.wind_turbine") is { ValueKind: JsonValueKind.Object } j)
-            { s.Diameter = DefinitionFile.Num(j, "diameter", 5); s.Power = DefinitionFile.Num(j, "power", 10); }
+            s.Diameter = DefinitionFile.Num(j, "diameter", 5);
             return specs[id] = s;
         }
     }
@@ -172,8 +172,8 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
         if (blocked || veq < CutIn) { e.SetNum("power", 0); return 0; }
         double p = Rated(sp) * Math.Min(MaxFactor, Math.Pow(veq / RefWind, 3)); e.SetNum("power", p); return p;
     }
-    /// <summary>At 10 m/s straight in (E/s): in real units 42 % of the wind's power through its circle, times the world's multiplier.</summary>
-    static double Rated(Spec sp) => EnergyRules.Real ? EnergyRules.Nature(.42 * .5 * Atmosphere.StdDensity * 1000 * Math.PI * sp.Diameter * sp.Diameter / 4 / 1000) : sp.Power;
+    /// <summary>At 10 m/s straight in (E/s): 42 % of the wind's power through its circle, times the world's multiplier.</summary>
+    static double Rated(Spec sp) => EnergyRules.Nature(.42 * .5 * Atmosphere.StdDensity * 1000 * Math.PI * sp.Diameter * sp.Diameter / 4 / 1000);
     public double FreeSpeed(BlockEntity e) => e.Num("power") > 0 ? .8 * e.Num("wind") / (SpecOf(e.BlockId).Diameter / 2) : 0;
     public override string Describe(BlockEntity e)
     {

@@ -1,7 +1,7 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Rivers of terrain version 3: worked out for the whole planet when the world opens, as water would run. The ground is looked at on a grid (at most 512 x
+/// Rivers: worked out for the whole planet when the world opens, as water would run. The ground is looked at on a grid (at most 512 x
 /// 512 cells a cube face: 920 blocks apart on this Earth); from the sea upward every cell finds the way its water leaves (a priority flood: over the
 /// lowest rim of every hollow), the rain on it is added up on the way down, and where enough comes together there is a river. Its bed only ever goes
 /// down: where it has to pass a rim it has cut a gorge through it. So every river begins in higher ground, takes in others, widens and ends in the sea.

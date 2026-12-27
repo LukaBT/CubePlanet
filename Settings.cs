@@ -5,7 +5,7 @@ public class Settings
 {
     public static Settings SET = new(); // the active settings
 
-    public double rd = 6, lod = 1, lodOn = 1, fov = 60, sens = 1, fly = 20, shadows = 3, clouds = 2, fog = 1, shInt = .5, day = 600, pause = 0, vsync = 1;
+    public double rd = 6, lod = 1, lodOn = 1, fov = 60, sens = 1, fly = 20, shadows = 3, clouds = 2, fog = 1, shInt = .5, day = 600, vsync = 1;
     public double wvA = 1, wvSpd = 1, wvLen = 1, wvK = 1.8, wvDir = 0, wvRip = 1, wvFoam = 1, wvOp = 1, tilt = 23.5;
     // graphics features (each can be switched off for slower PCs); msaa applies on the next start
     public double ao = 1, aniso = 1, bloom = 1, godrays = 1, fxaa = 1, ssr = 1, msaa = 4;

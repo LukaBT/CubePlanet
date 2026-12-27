@@ -12,11 +12,11 @@ public static partial class SelfTest
         bool wasOn = P.on; int warp = TimeWarp.Level; bool auto = TimeWarp.Auto;
         try
         {
-            World.InitWorldData(300000, 1337, 3); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); Vessels.Clear(); TimeWarp.Reset();
+            World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); Vessels.Clear(); TimeWarp.Reset();
             V3 n0 = OrbitPlan.NormalOf(.2, .4), at0 = M.Nrm(M.Cross(M.Nrm(M.Cross(n0, OrbitPlan.Dir(.1, 1))), n0)) * (World.R + 100000), way = M.Nrm(M.Cross(n0, at0)); var (station, ship) = DemoWorld.OrbitShips(at0, way, PlanetBody.Mu, 400, M.Nrm(at0) * 60, 18); Vessels.Remove(station);
             P.on = true; P.space = P.fly = false; P.ride = null; var (sx, sy, sz) = VesselPhysics.Get(ship).Pod.Value; Pilot.Sit(ship, sx, sy, sz); for (int i = 0; i < 20; i++) VesselPhysics.Tick(.1);
             double mu = PlanetBody.Mu; OrbitPlan.Elements Is() { var (r, v) = BurnPlan.Now(ship); return OrbitPlan.Of(r, v); } OrbitPlan.Elements Will(int i) { var l = BurnPlan.Legs(ship)[i]; return OrbitPlan.Of(l.R, l.After); } double Per() => Is().Period; string Say(OrbitPlan.Elements e) => $"{e.PeriAlt / 1000:0.0} x {e.ApoAlt / 1000:0.0} km, tilt {e.Inc * 57.2958:0.00}"; double AngleTo(V3 a, V3 b) => Math.Acos(Math.Clamp(M.Dot(M.Nrm(a), M.Nrm(b)), -1, 1)) * 57.2958;
-            double Off(OrbitPlan.Elements a, OrbitPlan.Elements b) => Math.Max(Math.Abs(a.Peri - b.Peri), Math.Abs(a.Apo - b.Apo)); void Fly(double most) { double t = 0; while (OrbitAutopilot.V != null && t < most) { double dt = Math.Clamp(OrbitAutopilot.MaxDt, .1, 10); Sky.Pass(0, Sky.Out(ship.ToWorld(ship.CoM).Len)); VesselPhysics.Tick(dt); t += dt; } }
+            double Off(OrbitPlan.Elements a, OrbitPlan.Elements b) => Math.Max(Math.Abs(a.Peri - b.Peri), Math.Abs(a.Apo - b.Apo)); void Fly(double most) { double t = 0; while (OrbitAutopilot.V != null && t < most) { double dt = Math.Clamp(OrbitAutopilot.MaxDt, .1, 10); VesselPhysics.Tick(dt); t += dt; } }
             // ---- nothing planned: it says so
             bool none = OrbitAutopilot.StartOwn(ship, out string no); Check(!none && no.Contains("no burn") && Pointing.Press(ship, Pointing.Burn).Contains("map") && ship.HoldTo == 0, $"no burn planned: \"{no}\"");
             // ---- up and round: two burns, the second where the first ends highest
@@ -55,6 +55,6 @@ public static partial class SelfTest
             BurnPlan.Add(ship, 900).Along = 5;
             var g = new OrbitPlan.Goal { Peri = 200000, Apo = 200000 }; OrbitAutopilot.Start(ship, g, out _); VesselPhysics.Tick(.1); Check(OrbitAutopilot.V == ship && !OrbitAutopilot.Flies(ship) && ship.Burns == null && ship.HoldTo == 0, "another autopilot takes over: the planned burns are dropped"); OrbitAutopilot.Abort();
         }
-        finally { TimeWarp.Reset(); TimeWarp.Level = warp; TimeWarp.Auto = auto; OrbitAutopilot.Abort(); if (Pilot.Seated) Pilot.Leave(); Vessels.Clear(); WorldSave.ResetWorldState(); P.on = wasOn; P.ride = null; P.space = false; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { TimeWarp.Reset(); TimeWarp.Level = warp; TimeWarp.Auto = auto; OrbitAutopilot.Abort(); if (Pilot.Seated) Pilot.Leave(); Vessels.Clear(); WorldSave.ResetWorldState(); P.on = wasOn; P.ride = null; P.space = false; World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

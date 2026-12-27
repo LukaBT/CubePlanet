@@ -62,7 +62,7 @@ public static partial class SelfTest
             // a fuel cell on the vessel: its water goes into the water tank at its side, not into the planet's water cycle
             var fc = E(3, -5, 1); E(4, -5, 1).SetNum("gas", Gas.Hydrogen); E(4, -5, 1).SetNum("mol", 100); E(3, -4, 1).SetNum("gas", Gas.Oxygen); E(3, -4, 1).SetNum("mol", 100);
             E(3, -6, 1).SetNum("mode", 1); var wt = GasRooms.Form(v.At(2, -5, 1));
-            fc.SetNum("water_out", .99999); double res0 = WaterSim.Reservoir; Ticks(40);
+            fc.SetNum("water_out", .9999999); /* (a lamp of 100 W asks for little) */ double res0 = WaterSim.Reservoir; Ticks(40);
             Check(wt != null && wt.Water == 1 && fc.Num("water_kept") == 1 && WaterSim.Reservoir == res0,
                   $"a fuel cell on a vessel puts the water it makes into the water tank at its side ({wt?.Water:0} unit, {fc.Num("power"):0.00} E/s)");
         }

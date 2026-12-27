@@ -33,7 +33,7 @@ public static partial class SelfTest
         bool wasOn = P.on; double mult = Reentry.Mult; string dir = Path.Combine(Path.GetTempPath(), $"cubeplanet_heat_{Environment.ProcessId}");
         try
         {
-            void Go(string world) { World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find(world, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; if (Turning.On) Orrery.Season(false); }
+            void Go(string world) { World.InitWorldData(0, 0, Universe.Find(world, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Orrery.Season(false); }
             string Say(Dive d) => $"in at {d.In:0} m/s, air {d.Air - 273:0} C, {d.Id} {d.Hot - 273:0} C ({d.Near * 100:0}%), {d.Burnt} of {d.Had} blocks burnt, shield {d.Left * 100:0.0}%, leaned {d.Lean:0} degrees"; const double Moon = 30;
             Go("Earth"); var air = Atmosphere.Outside(World.R); double sg = 1.7415e-4 * Math.Sqrt(1e-3 / 2) * 8e9, got = Reentry.Transfer(air, 1e-3, 2000, 2) * (Reentry.Stopped(air, 2000) - air.T);
             Check(Math.Abs(got / sg - 1) < .05, $"the heat follows Sutton and Graves' law: {got / 1000:0.0} kW/m^2 at 2 km/s in air of 1 g/m^3 (its usual form for air {sg / 1000:0.0}; the constants for its gases are known to a few per cent)");
@@ -46,7 +46,7 @@ public static partial class SelfTest
             var ti = DiveFrom("heat_tiles", 1, held: true); Check(ti.Burnt == 0 && ti.Near > .5, "tiles stand the way down from an orbit, held tiles first: " + Say(ti));
             var pod = DiveFrom("pod", Moon); Check(pod.Burnt == 0 && pod.Near > .4 && pod.Lean < 15, "the Command Pod on its own shield: " + Say(pod));
             Reentry.Mult = 1; var real = DiveFrom("liquid_oxygen_tank", Moon); Check(real.Burnt == 0 && real.Near > .2, "with the heat as it really is at the game's size even aluminium stands it: " + Say(real));
-            Reentry.Mult = 0; var off = DiveFrom("liquid_oxygen_tank", Moon); Check(off.Burnt == 0 && off.Near == 0, "a world from before has no heat");
+            Reentry.Mult = 0; var off = DiveFrom("liquid_oxygen_tank", Moon); Check(off.Burnt == 0 && off.Near == 0, "with the heat switched off nothing burns");
             // ---- kept with the world: the setting and how worn a shield is
             Reentry.Mult = life; var v = BuildCapsule("Worn", M.Nrm(new V3(.3, .5, .8)) * (World.R + 150000), new V3(0, 1, 0), new V3(), 0, true); PutPart(v, 0, -1, 0, GameAssets.BlockReg.Id("heat_shield")); BlockStates.EntityOrNew(v.At(0, -1, 0), GameAssets.BlockReg.Id("heat_shield")).SetNum("worn", .25);
             Directory.CreateDirectory(dir); WorldSave.SaveTo(dir, "heat"); WorldSave.ResetWorldState(); Reentry.Mult = 0; WorldSave.LoadInto(dir, restorePlayer: false); var l = Vessels.All.FirstOrDefault(q => q.Name == "Worn"); Check(l != null && Math.Abs(Reentry.Mult - life) < 1e-9 && Reentry.Shields(l) is (1, > .74 and < .76), $"saved and loaded: x{Reentry.Mult:0.0}, the shield has {(l == null ? 0 : Reentry.Shields(l).left * 100):0}% left");
@@ -56,6 +56,6 @@ public static partial class SelfTest
                 var p = DiveFrom("pod", 1); Check(p.Burnt == 0, $"{w}: the Command Pod comes through whole: {Say(p)}");
             }
         }
-        finally { Reentry.Mult = mult; P.on = wasOn; Vessels.Clear(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (IOException) { } }
+        finally { Reentry.Mult = mult; P.on = wasOn; Vessels.Clear(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (IOException) { } }
     }
 }

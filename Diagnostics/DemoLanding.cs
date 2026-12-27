@@ -26,7 +26,7 @@ public static partial class DemoWorld
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
         if (w == null) { Console.WriteLine($"LAUNCHSAVED no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true; P.on = true;
         if (!Pilot.Seated) { Console.WriteLine("LAUNCHSAVED no pilot seated"); return 1; }
         var v = Pilot.V; void Report(string when)
@@ -71,7 +71,7 @@ if (Environment.GetEnvironmentVariable("LAUNCH_KEYS") is { } lks) // keys presse
         var w = WorldSave.List().FirstOrDefault(i => i.Name == name);
         if (w == null) { Console.WriteLine($"LANDSAVED no saved world '{name}'"); return 1; }
         var j = WorldSave.ReadInfo(w.Folder);
-        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         WorldSave.LoadInto(w.Folder); World.Started = true;
         Console.WriteLine($"LANDSAVED seated {Pilot.Seated} in {Pilot.V?.Name}; home pad {LandingAutopilot.HasPad}; {(Pilot.V == null ? 0 : (Pilot.V.ToWorld(Pilot.V.CoM).Len - R) / 1000):0.0} km up");
         if (!Pilot.Seated) return 1;
@@ -123,11 +123,11 @@ if (Environment.GetEnvironmentVariable("LAUNCH_KEYS") is { } lks) // keys presse
         C.f = ship.Ex; C.u = ship.Ey; Camera.CamUpdate(0); Pilot.Sit(ship, px, py, pz);
         Console.WriteLine($"LANDTEST the ship: {ship.Count} blocks, {Mass.Text(ship.Mass)}, {LaunchAutopilot.DvLeft(ship):0} m/s; drag area tail first {VesselPhysics.Get(ship).CdA[3]:0} m2, nose first {VesselPhysics.Get(ship).CdA[2]:0} m2; " +
                           $"{(ship.ToWorld(ship.CoM).Len - R) / 1000:0.0} km up, {behind * 180 / Math.PI:0} deg before the pad; thrust {LaunchAutopilot.MaxThrust(ship) / 1e3:0} kN here");
-        if (folder != null) { WorldSave.SaveTo(folder, save); Console.WriteLine($"DEMOLANDING saved '{save}' in {folder}"); if (secs <= 0) return 0; }
+        if (folder != null) { Morning(); WorldSave.SaveTo(folder, save); Console.WriteLine($"DEMOLANDING saved '{save}' in {folder}"); if (secs <= 0) return 0; }
         LandingAutopilot.DeorbitDv = EnvNum("CP_LAND_DV", LandingAutopilot.DeorbitDv); LandingAutopilot.Overshoot = EnvNum("CP_LAND_OVER", LandingAutopilot.Overshoot);
         if (!LandingAutopilot.Start(ship, out string why)) { Console.WriteLine("LANDTEST P: " + why); return 1; } Console.WriteLine("LANDTEST P: " + why);
         int logged = 0; double tt = 0, log = 0; if (secs <= 0) secs = 8000;
-        if (Turning.On) secs += 2e5; int orb = 0; while (tt < secs && (LandingAutopilot.V != null || OrbitAutopilot.V != null))
+        secs += 2e5; int orb = 0; while (tt < secs && (LandingAutopilot.V != null || OrbitAutopilot.V != null))
         {
             double dt = Math.Min(60, Math.Min(OrbitAutopilot.MaxDt, LandingAutopilot.MaxDt)); VesselPhysics.Tick(dt); tt += dt; for (; orb < OrbitAutopilot.Log.Count; orb++) Console.WriteLine($"LANDTEST orbit {OrbitAutopilot.Log[orb]}"); if (OrbitAutopilot.V != null) { logged = 0; continue; }
             for (; logged < LandingAutopilot.Log.Count; logged++) Console.WriteLine($"LANDTEST {LandingAutopilot.Log[logged]}");

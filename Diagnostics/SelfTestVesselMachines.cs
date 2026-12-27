@@ -26,13 +26,13 @@ public static partial class SelfTest
             Check(pos && panel != null && bat != null && panel.Pos.Equals(pp) && Math.Abs(v.Mass - m0) < 1e-9,
                   $"vessel cells are block positions (ids, neighbours, keys, centres) and its machines' block entities are found by them ({(panel == null ? "no panel entity" : panel.Pos.ToString())})");
 
-            Ticks(40); double inSun = panel.Num("power"), e1 = bat.Num("energy"), want = 3 * Atmosphere.SunThrough(pp);
+            Ticks(40); double inSun = panel.Num("power"), e1 = bat.Num("energy"), want = EnergyRules.Nature(.22) * Atmosphere.SunThrough(pp);
             v.Pos = -sun * (R * 1.5); Ticks(40); double inShadow = panel.Num("power");
             v.Pos = sun * (R * 3); Put(0, 2, 0, "stone"); Ticks(40); double shaded = panel.Num("power");
             v.Set(0, 2, 0, 0); v.Ex = -ex; v.Ey = -ey; Ticks(40); double away = panel.Num("power");
             v.Ex = ex; v.Ey = ey; Ticks(40); double back = panel.Num("power");
-            Check(Math.Abs(inSun - want) < .05 && e1 > 0 && inShadow < .01 && shaded < .01 && away < .01 && Math.Abs(back - want) < .05,
-                  $"a small solar panel on a vessel in orbit: {inSun:0.00} E/s in full sun (3 x {want / 3:0.00} without air; the battery holds {e1:0} E), {inShadow:0.00} in the planet's shadow, " +
+            Check(Math.Abs(inSun - want) < .01 && e1 > 0 && inShadow < .01 && shaded < .01 && away < .01 && Math.Abs(back - want) < .01,
+                  $"a small solar panel on a vessel in orbit: {inSun:0.00} E/s in full sun ({want:0.00} without air; the battery holds {e1:0} E), {inShadow:0.00} in the planet's shadow, " +
                   $"{shaded:0.00} behind a block of its own, {away:0.00} turned away, {back:0.00} turned back");
 
             // placed by hand under the steel plate: a 2 x 2 panel gets one block entity (its main part), as on the planet, and its mode

@@ -66,8 +66,8 @@ public static partial class Travel
     {
         string what = Orrery.AtStar ? World.Planet.Star.Kind == StarKind.Hole ? "lost in the black hole" : "burnt up in the star" : $"crushed deep in {World.Planet.Name}"; if (Pilot.Seated) Pilot.Leave(); foreach (var v in Vessels.All.Where(v => v.Count > 0 && v.ToWorld(v.CoM).Len < World.R + 2000).ToList()) Vessels.Remove(v); P.ride = null;
         if (WorldSave.Home == null) { P.p = M.Nrm(P.p) * (World.R * 1.5); P.space = true; P.vel = new V3(); return; }
-        double hours = Orrery.Hours; WorldSave.Save(); World.Leave(); string folder = WorldSave.Current = WorldSave.Home; var j = WorldSave.ReadInfo(folder); Open((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); V3 eye = new(C.x, C.y, C.z); WorldSave.LoadInto(folder, restorePlayer: false); if (Pilot.Seated) Pilot.Leave(); P.ride = null;
-        Sky.Epoch = hours; Sky.Day = 0; if (!World.Planet.IsMoon) Sky.SUNA = Orrery.SunFor((double?)j["sky_turn"] ?? 0, World.Planet, hours); Orrery.Season(false); P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; P.on = true; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; PlayerPhysics.ToPlayer(); TimeWarp.Reset(); WorldSave.Save(); UI.Note($"Your ship was {what}. You are back where you began", 10);
+        double hours = Orrery.Hours; WorldSave.Save(); World.Leave(); string folder = WorldSave.Current = WorldSave.Home; var j = WorldSave.ReadInfo(folder); Open((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); V3 eye = new(C.x, C.y, C.z); WorldSave.LoadInto(folder, restorePlayer: false); if (Pilot.Seated) Pilot.Leave(); P.ride = null;
+        Sky.Epoch = hours; Sky.Day = 0; Orrery.Season(false); P.space = P.fly = false; P.vel = P.vh = new V3(); P.vu = 0; P.on = true; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; PlayerPhysics.ToPlayer(); TimeWarp.Reset(); WorldSave.Save(); UI.Note($"Your ship was {what}. You are back where you began", 10);
     }
 
     static JsonArray Arr(V3 v) => new(v.X, v.Y, v.Z);
@@ -95,7 +95,7 @@ public static partial class Travel
         V3 Dir(V3 w) => b.In(a.Out(w)); V3 Place(V3 w) => b.In(a.Out(w) + a.At - b.At); V3 Speed(V3 p, V3 w) => Turning.Against(Place(p), b.In(a.Out(w + M.Cross(turned, p)) + a.Vel - b.Vel)); // (speeds are against each world's ground: among the stars in between)
         try
         {
-            Into(folder, known, j, to); if (Turning.On) { Sky.Epoch = hours; Sky.Day = 0; Sky.Ahead = (double?)j?["sky_ahead"] ?? 0; Orrery.Season(false); }
+            Into(folder, known, j, to); Sky.Epoch = hours; Sky.Day = 0; Sky.Ahead = (double?)j?["sky_ahead"] ?? 0; Orrery.Season(false);
             foreach (var n in ships["vessels"].AsArray())
             {
                 V3 pos = Vec(n["pos"]), com = middles[(int)n["id"]]; n["vel"] = Arr(Speed(com, Vec(n["vel"]))); n["pos"] = Arr(Place(pos)); n["ang_vel"] = Arr(Dir(Vec(n["ang_vel"]) + turned) - Turning.W); foreach (string k in new[] { "ex", "ey", "ez" }) n[k] = Arr(Dir(Vec(n[k]))); n["home"] = null; n["burns"] = null; // (planned against the other body)
@@ -107,7 +107,7 @@ public static partial class Travel
         { Undo(left, to, e); return false; }
 
         // ---------- the same moment there
-        Sky.Epoch = hours; Sky.Day = 0; if (!up && !World.Planet.IsMoon) Sky.SUNA = Orrery.SunFor(lies, World.Planet, hours); Orrery.Season(false); if (!known) GameClock.Days = days;
+        Sky.Epoch = hours; Sky.Day = 0; Orrery.Season(false); if (!known) GameClock.Days = days;
         InOrbit(seconds, ids);
         C.f = M.Nrm(Dir(cf)); C.u = M.Nrm(Dir(cu)); V3 at = Place(t.p) + Dir(cam); C.x = at.X; C.y = at.Y; C.z = at.Z; Pilot.Chase = chase;
         if (ride && Vessels.ById(rideId) is { } rv) { P.p = rv.ToWorld(lp); Riding.Board(rv, rv.Vel); P.lp = lp; P.lv = lv; P.p = rv.ToWorld(lp); Riding.UpAxis = upA; Riding.UpSign = upS; } else if (space) { P.space = true; P.ride = null; P.p = Place(pp); P.vel = Speed(pp, pv); P.rail = null; }
@@ -123,23 +123,23 @@ public static partial class Travel
     /// <summary>The world of a body opened, not filled yet: as it was saved, or new.</summary>
     static void Into(string folder, bool known, JsonNode j, PlanetDef to)
     {
-        World.Leave(); WorldSave.Current = folder; if (known) Open((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j)); else Open(0, 0, World.TerrainLatest, to);
+        World.Leave(); WorldSave.Current = folder; if (known) Open((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j)); else Open(0, 0, to);
         if (!known) { Vessels.NextId = 1_000_000 * (1 + (Directory.Exists(Path.Combine(WorldSave.Home, "worlds")) ? Directory.GetDirectories(Path.Combine(WorldSave.Home, "worlds")).Length : 0)); WorldSave.SaveTo(folder, WorldSave.CurrentName); } // (numbers of their own: a vessel keeps its number wherever it goes)
         else if (!WorldSave.SameIds(j)) { WorldSave.LoadInto(folder, restorePlayer: false); WorldSave.SaveTo(folder, WorldSave.CurrentName); WorldSave.ResetWorldState(); } // (saved by another version of the game: its blocks' numbers brought up to date first)
     }
     /// <summary>It went wrong: back to the world left, as it was saved whole.</summary>
     static void Undo(string left, PlanetDef to, Exception e)
     {
-        Console.WriteLine("TRAVEL failed: " + e); World.Leave(); WorldSave.Current = left; var k = WorldSave.ReadInfo(left); Open((double)k["radius"], (int)k["seed"], WorldSave.TerrainOf(k), WorldSave.PlanetOf(k)); WorldSave.LoadInto(left); UI.Note("Could not go over to " + to.Name + ": " + e.Message, 10);
+        Console.WriteLine("TRAVEL failed: " + e); World.Leave(); WorldSave.Current = left; var k = WorldSave.ReadInfo(left); Open((double)k["radius"], (int)k["seed"], WorldSave.PlanetOf(k)); WorldSave.LoadInto(left); UI.Note("Could not go over to " + to.Name + ": " + e.Message, 10);
     }
     /// <summary>Ships left in an orbit of this world were on their way meanwhile.</summary>
     static void InOrbit(double seconds, HashSet<int> ids)
     {
         if (seconds <= 0) return; var (then, was) = Orrery.At(-seconds); var now = Orrery.Here(); V3 On(V3 p) => now.In(then.Out(p)); // (the ground has turned on under them meanwhile)
         foreach (var v in Vessels.All) if (!ids.Contains(v.Id) && !v.Asleep && VesselPhysics.OnRails(v.ToWorld(v.CoM), v.BoundsRadius * 2)) { 
-                V3 c = v.ToWorld(v.CoM); var (r, w) = Kepler.Propagate(c, v.Vel + M.Cross(was, c), PlanetBody.Mu, seconds); if (!Turning.On) { v.Pos += r - c; v.Vel = w; continue; }
+                V3 c = v.ToWorld(v.CoM); var (r, w) = Kepler.Propagate(c, v.Vel + M.Cross(was, c), PlanetBody.Mu, seconds);
                 v.Ex = On(v.Ex); v.Ey = On(v.Ey); v.Ez = On(v.Ez); v.AngVel = On(v.AngVel + was) - Turning.W; r = On(r); v.Pos = r - v.DirToWorld(v.CoM); v.Vel = Turning.Against(r, On(w));
             } // (those left in an orbit went on in it)
     }
-    static void Open(double radius, int seed, int terrain, PlanetDef planet) { if (Headless) { World.InitWorldData(radius, seed, terrain, planet); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; } else World.InitWorld(radius, seed, terrain, planet); }
+    static void Open(double radius, int seed, PlanetDef planet) { if (Headless) { World.InitWorldData(radius, seed, planet); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; } else World.InitWorld(radius, seed, planet); }
 }

@@ -12,22 +12,19 @@ namespace CubePlanet;
 /// <item>The target (the screen: type the exact pressure, absolute bar) is where the outlet stops. With the outlet in the open (nothing
 /// there) it vents what it takes in instead and the target is how far it pumps its intake down: a vacuum pump.</item>
 /// </list>
-/// Air compressor (no facing): takes in what is around it (the planet's air, or the gas of the sealed room it stands in) and pushes it into a
-/// water tank valve it touches (the air cushion) or into gas stores on any side. Gas compressor (faces a way): takes in from its back (gas
-/// pipes, a tank, a room's valve, or what is around it if the back is open) and pushes out of its front.
+/// It faces a way: takes in from its back (gas pipes, a tank, a room's valve, or what is around it if the back is open) and pushes out of its front.
 /// </summary>
 public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
 {
     public const double FreeAir = .5, Efficiency = .7, MinIntake = .001, BaseJPerMol = 200;
-    static readonly double[] legacy = { 10, 20, 0, 2, 5 }; // the old right-click modes
-    public sealed class Spec { public double Intake = FreeAir, MaxPower = 25, MaxBar = 30, Efficiency = CompressorBehavior.Efficiency; public bool Directional; }
+    public sealed class Spec { public double Intake = FreeAir, MaxPower = 25, MaxBar = 30, Efficiency = CompressorBehavior.Efficiency; }
     static readonly Dictionary<int, Spec> specs = new();
     public static Spec SpecOf(int id)
     {
         lock (specs)
         {
             if (specs.TryGetValue(id, out var s)) return s;
-            s = new Spec { Directional = DEFS[id]?.State.Find("facing") != null };
+            s = new Spec();
             if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.compressor") is { ValueKind: System.Text.Json.JsonValueKind.Object } j)
             { s.Intake = DefinitionFile.Num(j, "intake", FreeAir); s.MaxPower = DefinitionFile.Num(j, "max_power", 25); s.MaxBar = DefinitionFile.Num(j, "max_bar", 30); s.Efficiency = DefinitionFile.Num(j, "efficiency", Efficiency); }
             return specs[id] = s;
@@ -35,8 +32,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     }
     public override void OnPlace(BlockPos p, int id)
     {
-        var e0 = BlockStates.EntityOrNew(p, id);
-        if (!SpecOf(id).Directional) { if (e0 != null) Upgrade(e0); return; }
+        BlockStates.EntityOrNew(p, id);
         // placed against a valve, tank or gas pipe: its intake (back) goes there, whichever way the player was looking (looking
         // down at the floor in front of a valve would otherwise turn it to face up, its intake into the ground)
         var f = DEFS[id].State.Find("facing"); string now = f.Values[f.Index((uint)p.State)];
@@ -49,38 +45,14 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
             p.Set(id, (int)f.With((uint)p.State, Array.IndexOf(f.Values, dir))); BlockActions.NotifyNeighbors(p); return;
         }
     }
-    /// <summary>The old air compressor (no facing) is gone: one in a saved world turns into a gas compressor as soon as it touches what it
-    /// fed (a water tank valve, a valve, a tank or a gas pipe) with open air (or gas) on the opposite side: its outlet (front)
-    /// toward that, its intake (back) away from it, its settings kept. Until then (or where its back would face a wall) it works the old way.</summary>
-    public override void OnTick(BlockEntity e, double dt) { if (!SpecOf(e.BlockId).Directional) Upgrade(e); }
-    static void Upgrade(BlockEntity e)
-    {
-        var p = e.Pos; if (!p.Loaded || p.Id != e.BlockId || !GameAssets.BlockReg.Has("gas_compressor")) return;
-        int gid = GameAssets.BlockReg.Id("gas_compressor"); var f = DEFS[gid].State.Find("facing");
-        bool Fed(BlockPos q) => q.Loaded && (GasRooms.IsValve(q.Id) || GasNet.IsStore(q) || GasNet.IsPipe(q.Id) || BEH[q.Id] is GasTankBehavior);
-        bool OpenBack(string dir) => Side(p, dir, -1) is { } b && (Open(b) || Fed(b));
-        // prefer a side it feeds whose opposite side is open (its intake needs air there)
-        string best = null;
-        foreach (var dir in new[] { "up", "north", "south", "east", "west", "down" })
-            if (Side(p, dir, 1) is { } q && Fed(q) && (best == null || (OpenBack(dir) && !OpenBack(best)))) best = dir;
-        if (best == null || !OpenBack(best)) return; // its intake would face a wall: it stays an old air compressor (taking in air on any side)
-        var keep = new Dictionary<string, double>(e.Numbers); Target(e); keep["target"] = e.Num("target"); keep["on"] = e.Num("on");
-        BlockStates.entities.Remove(p.Key); p.Set(gid, (int)f.With(0, Array.IndexOf(f.Values, best)));
-        var ne = BlockStates.EntityOrNew(p, gid); if (ne != null) foreach (var (k, v) in keep) if (k is "target" or "on" or "gas_filter") ne.SetNum(k, v);
-        BlockActions.NotifyNeighbors(p);
-    }
     static readonly Dictionary<string, (int x, int y, int z)> dirs = new() { ["north"] = (0, 0, -1), ["south"] = (0, 0, 1), ["east"] = (1, 0, 0), ["west"] = (-1, 0, 0), ["up"] = (0, 1, 0), ["down"] = (0, -1, 0) };
     static BlockPos? Side(BlockPos p, string facing, int sign) { var (dx, dy, dz) = dirs[facing]; return p.TryOffset(sign * dx, sign * dy, sign * dz, out var n) ? n : null; }
     static readonly Dictionary<string, string> opposite = new() { ["north"] = "south", ["south"] = "north", ["east"] = "west", ["west"] = "east", ["up"] = "down", ["down"] = "up" };
 
-    /// <summary>The target pressure (absolute bar); old saves and demos that set "mode" get the old preset.</summary>
+    /// <summary>The target pressure (absolute bar).</summary>
     public static double Target(BlockEntity e)
     {
-        if (!e.Numbers.ContainsKey("target"))
-        {
-            double t = e.Numbers.ContainsKey("mode") ? legacy[(int)e.Num("mode") % legacy.Length] : 10;
-            e.SetNum("target", t > 0 ? t : 10); e.SetNum("on", t > 0 ? 1 : 0);
-        }
+        if (!e.Numbers.ContainsKey("target")) { e.SetNum("target", 10); e.SetNum("on", 1); }
         return e.Num("target");
     }
     public static bool On(BlockEntity e) { Target(e); return e.Num("on") > .5; }
@@ -101,7 +73,6 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     }
     static End Intake(BlockEntity e, Spec s)
     {
-        if (!s.Directional) return Around(e.Pos);
         var b = Side(e, -1); if (b == null || !b.Value.Loaded) return new End { Why = "NOTHING AT ITS BACK" };
         if (GasNet.IsStore(b.Value) || GasNet.Conducts(b.Value.Id) || BEH[b.Value.Id] is AirlockBehavior) { var en = new End { Kind = 2, Cell = b.Value }; en.Starts.Add(b.Value); return en; } // a panel: also while its chamber is joined to the room
         if (Open(b.Value)) return Around(b.Value);
@@ -109,11 +80,6 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     }
     static End Outlet(BlockEntity e, Spec s)
     {
-        if (!s.Directional)
-        {
-            var en = new End { Kind = 2 }; foreach (var side in GasNet.Sides(e)) if (GasNet.IsStore(side) || GasNet.IsPipe(side.Id)) en.Starts.Add(side);
-            return en.Starts.Count > 0 ? en : new End { Why = "NOT ON A VALVE, TANK OR GAS PIPE" };
-        }
         var f = Side(e, 1); if (f == null || !f.Value.Loaded) return new End { Why = "NOTHING AT ITS FRONT" };
         if (GasNet.IsStore(f.Value) || GasNet.Conducts(f.Value.Id)) { var en = new End { Kind = 2, Cell = f.Value }; en.Starts.Add(f.Value); return en; }
         if (Open(f.Value)) return Around(f.Value);
@@ -229,14 +195,14 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
         return key switch
         {
             "on" => On(e) ? "ON (CLICK: OFF)" : "OFF (CLICK: ON)",
-            "kind" => s.Directional ? "GAS COMPRESSOR: IN AT THE BACK, OUT AT THE FRONT" : "AIR COMPRESSOR: TAKES IN WHAT IS AROUND IT",
+            "kind" => "GAS COMPRESSOR: IN AT THE BACK, OUT AT THE FRONT",
             "gas" => gas > 0 ? Gas.Name(gas).ToUpperInvariant() : "-",
             "gas_filter" => (int)e.Num("gas_filter") is int f && f > 0 ? "ONLY " + Gas.Name(f).ToUpperInvariant() : "ANY (THE ONE THERE IS MOST OF)",
             "ambient" => Atmosphere.At(e.Pos).Text,
             "mode" => e.Num("vent") > .5 ? "OUTLET OPEN: PUMPS ITS INTAKE DOWN TO THE TARGET (VACUUM PUMP)" : "PUMPS UNTIL THE OUTLET REACHES THE TARGET",
             "status" => Status(e),
             "max_bar" => $"{s.MaxBar:0}", "power_text" => $"{Units.P(e.Num("power"))} / {Units.P(s.MaxPower)}",
-            "ends" => !s.Directional ? "" : $"IN: {EndName(Intake(e, s))}   OUT: {EndName(Outlet(e, s))}",
+            "ends" => $"IN: {EndName(Intake(e, s))}   OUT: {EndName(Outlet(e, s))}",
             _ => null,
         };
     }
@@ -244,7 +210,7 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         var s = SpecOf(e.BlockId);
         if (key == "target") { Target(e); e.SetNum("target", Math.Clamp(v, MinIntake, s.MaxBar)); }
-        else if (key == "flip" && s.Directional && e.Pos.Loaded && e.Pos.Id == e.BlockId)
+        else if (key == "flip" && e.Pos.Loaded && e.Pos.Id == e.BlockId)
         {   // turn it around: intake and outlet swap (a vacuum pump becomes a filler and back)
             var f = DEFS[e.BlockId].State.Find("facing"); string now = f.Values[f.Index((uint)e.Pos.State)];
             e.Pos.Set(e.BlockId, (int)f.With((uint)e.Pos.State, Array.IndexOf(f.Values, opposite[now]))); BlockActions.NotifyNeighbors(e.Pos);
@@ -257,8 +223,8 @@ public sealed class CompressorBehavior : BlockBehavior, IEnergyMachine
     {
         1 => "OFF",
         2 => e.Num("vent") > .5 ? "DONE: THE INTAKE IS DOWN TO THE TARGET" : "DONE: THE OUTLET IS AT THE TARGET",
-        3 => SpecOf(e.BlockId).Directional ? "NO INTAKE: PUT A GAS PIPE, TANK OR VALVE AT ITS BACK (OR LEAVE IT OPEN)" : "NO INTAKE",
-        4 => SpecOf(e.BlockId).Directional ? "NO OUTLET: GAS PIPE, GAS TANK, TANK VALVE OR OPEN AIR AT ITS FRONT" : "NO OUTLET: PUT IT ON A TANK VALVE, GAS TANK OR GAS PIPE",
+        3 => "NO INTAKE: PUT A GAS PIPE, TANK OR VALVE AT ITS BACK (OR LEAVE IT OPEN)",
+        4 => "NO OUTLET: GAS PIPE, GAS TANK, TANK VALVE OR OPEN AIR AT ITS FRONT",
         5 => e.Num("p_in") < MinIntake ? "NOTHING TO TAKE IN (VACUUM OR EMPTY)" : "NOTHING TO MOVE",
         6 => "THE ROOM IS VENTED: SEAL IT (RIGHT CLICK ITS VALVE) TO BUILD PRESSURE",
         7 => $"THE OUTLET TAKES NO {Gas.Name((int)e.Num("gas")).ToUpperInvariant()} (FULL, OR SET TO ANOTHER GAS)",

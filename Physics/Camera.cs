@@ -85,7 +85,7 @@ public static class Camera
     }
     /// <summary>How high the free camera is over what is under it (alt: over the sea's level). By its height over the sea alone, the near plane stood 24 m
     /// off on a mountain of 1,600 m and cut the hillside in front of it open.</summary>
-    static double Over(double alt, double r) { if (TerrainV < 3 || World.Void || alt <= 0 || alt > HMAX * 4 + 2000) return alt; TerrainGen.Land(C.x / r, C.y / r, C.z / r, 40); return Math.Max(0, alt - Math.Max(0, gH)); }
+    static double Over(double alt, double r) { if (World.Void || alt <= 0 || alt > HMAX * 4 + 2000) return alt; PlanetTerrain.Land(C.x / r, C.y / r, C.z / r, 40); return Math.Max(0, alt - Math.Max(0, gH)); }
     public static bool Vis(double wx, double wy, double wz, double rad)
     {
         V3 rel = new(wx - C.x, wy - C.y, wz - C.z); double dp = M.Dot(rel, C.f);

@@ -14,7 +14,7 @@ public static partial class SelfTest
             }
             foreach (string n in new[] { "battery", "liquid_methane_tank", "crew_capsule" }) { int id = GameAssets.BlockReg.Id(n); Check(DEFS[id].State.Entity.Count > 0 && (DEFS[id].Vessel?.Tank is not { } t || Math.Abs(DEFS[id].State.Find("fill").DefNumber - t.Capacity) < .5), $"{DEFS[id].Name}: keeps what is in it{(DEFS[id].Vessel?.Tank != null ? ", and comes full" : "")}"); }
         }
-        finally { P.on = on; P.fly = fly; P.ride = null; Entities.DropsOn = drops; Array.Copy(bar, PlayerInventory.Hotbar, bar.Length); PlayerInventory.Selected = sel; EnergyRules.Mult = mult; Pilot.V = null; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { P.on = on; P.fly = fly; P.ride = null; Entities.DropsOn = drops; Array.Copy(bar, PlayerInventory.Hotbar, bar.Length); PlayerInventory.Selected = sel; EnergyRules.Mult = mult; Pilot.V = null; Vessels.Clear(); GasRooms.Reset(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
     /// <summary>Is every block of it joined to the rest face to face (what a player's click and assembly need, and what holds it together)? The blocks that are not.</summary>
     internal static List<(int x, int y, int z, int id)> Loose(Vessel v)

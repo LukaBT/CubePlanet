@@ -1,4 +1,4 @@
-# Do worlds still come out the same? Builds, compares the fingerprints of worlds made by the older land generators and of the land's mesh with the ones kept here, then runs the self-test.
+# Do worlds still come out the same? Builds, compares the fingerprints of some worlds and of the land's mesh with the ones kept here, then runs the self-test.
 #   powershell -ExecutionPolicy Bypass -File checks\check.ps1            # compare
 #   powershell -ExecutionPolicy Bypass -File checks\check.ps1 -Update    # write new references (only when a change is intended)
 param([switch]$Update)
@@ -11,9 +11,8 @@ try {
     $exe = Join-Path $root 'bin\Release\net8.0\win-x64\CubePlanet.exe'
 
     # worlds: small default planet and a big one (different band count / scaling)
-    # (terrain version 1 too: worlds made with it must stay as they are)
-    $worlds = @(@('1200', '1337', '1'), @('20000', '42', '1'), @('1200', '1337', '2'), @('20000', '42', '2'))
-    $lines = foreach ($w in $worlds) { & $exe --fingerprint --radius $w[0] --seed $w[1] --terrain $w[2] | Select-String 'FINGERPRINT' | ForEach-Object { $_.Line } }
+    $worlds = @(@('1200', '1337'), @('20000', '42'), @('300000', '1337'))
+    $lines = foreach ($w in $worlds) { & $exe --fingerprint --radius $w[0] --seed $w[1] | Select-String 'FINGERPRINT' | ForEach-Object { $_.Line } }
     $lines | ForEach-Object { Write-Host $_ }
     $refFile = Join-Path $PSScriptRoot 'fingerprint.txt'
     $now = $lines | ForEach-Object { ($_ -replace '\s*\([\d.]+ s\)$', '') }

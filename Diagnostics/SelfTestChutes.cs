@@ -23,7 +23,7 @@ public static partial class SelfTest
         {
             foreach (string world in new[] { "earth", "mars", "titan", "moon" })
             {
-                World.InitWorldData(0, 0, 3, Universe.Find(world, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
+                World.InitWorldData(0, 0, Universe.Find(world, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false;
                 string W = World.Planet.Name; var spot = LandingSite.Find(.3, 1.1 + Nudge * .01); V3 top = spot.Top, up = M.Nrm(top), side = M.Nrm(M.Cross(up, new V3(0, 0, 1)));
                 double g = VesselPhysics.SurfaceG(top), rho = VesselPhysics.DensityAt(top); int St(Vessel q, int i) => Parachutes.State(q, VesselPhysics.Get(q).Chutes[i]);
                 bool All(Vessel q, int s) => VesselPhysics.Get(q).Chutes.All(c => Parachutes.State(q, c) == s);
@@ -69,7 +69,7 @@ public static partial class SelfTest
                 double vd = Math.Sqrt(2 * b.Mass * g / (rho * Parachutes.Areas(b).all)); Check(St(b, 0) == Parachutes.Open && b.Vel.Len < vd * 1.25 && worst < 4.3, $"the braking one (it bears {sd:0}) holds and slows it to {b.Vel.Len:0} m/s in 15 s (it ends at {vd:0}), pulling at most {worst:0.0} g"); Vessels.Remove(b);
             }
         }
-        finally { P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (IOException) { } }
+        finally { P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (IOException) { } }
     }
 
     /// <summary>Parachutes on the axis of a ship, on top of its highest straight block there: a big one, a braking one over it.</summary>
@@ -91,7 +91,7 @@ public static partial class SelfTest
         bool wasOn = P.on; double over = LandingAutopilot.Overshoot; if (double.TryParse(Environment.GetEnvironmentVariable("CP_LAND_OVER"), out double ov)) LandingAutopilot.Overshoot = ov; // (aimed short on purpose: can it still fly there?)
         try
         {
-            World.InitWorldData(0, 0, 3, Universe.Find(Environment.GetEnvironmentVariable("CP_CHBODY") ?? "earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; double h0 = LaunchAutopilot.ParkAlt + 8000;
+            World.InitWorldData(0, 0, Universe.Find(Environment.GetEnvironmentVariable("CP_CHBODY") ?? "earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; double h0 = LaunchAutopilot.ParkAlt + 8000;
             var ship = TripShip(h0, 130000); string where = none ? "none" : AddParachutes(ship); VesselPhysics.WeighTanks(ship); LandingSite.Spot spot = null; for (int i = 0; i < 100; i++) { spot = LandingSite.Find(.03 + Nudge * .02, 2.2 + Nudge * .1 + i * .05); if (spot.Ok) break; } double have = LaunchAutopilot.DvLeft(ship, true);
             var say = LandingSite.Look(ship, spot, have); if (!say.Ok) { Check(false, "it can land there: " + say.Why); return; }
             bool off = OrbitAutopilot.Start(ship, say.Goal, out string why, spot.Top); double t = 0, burnV = 0, burnDv = 0; int cells = ship.Count;
@@ -106,6 +106,6 @@ public static partial class SelfTest
             if (!none) Check(burnV is > 0 and < 100 && burnDv - left < 300 && VesselPhysics.Get(ship).Chutes.All(c => Parachutes.State(ship, c) == Parachutes.Used), $"its landing burn began at {burnV:0} m/s and took {burnDv - left:0} m/s (without parachutes, measured: from 300 m/s, 526); its parachutes held and collapsed at the end");
             else Console.WriteLine($"  without parachutes: the burn began at {burnV:0} m/s and took {burnDv - left:0} m/s");
         }
-        finally { LandingAutopilot.Overshoot = over; LandingAutopilot.Abort(); OrbitAutopilot.Abort(); Pilot.Leave(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { LandingAutopilot.Overshoot = over; LandingAutopilot.Abort(); OrbitAutopilot.Abort(); Pilot.Leave(); P.on = wasOn; WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

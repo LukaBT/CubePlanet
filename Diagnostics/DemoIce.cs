@@ -9,7 +9,7 @@ public static partial class DemoWorld
     public static int RunIce(string name)
     {
         string folder = WorldSave.FolderFor(name); if (Directory.Exists(folder)) { Console.WriteLine($"DEMOICE a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("europa", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; EnergyRules.Mult = EnergyRules.Normal; WorldSave.Current = folder; WorldSave.CurrentName = name;
+        World.InitWorldData(0, 0, Universe.Find("europa", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; EnergyRules.Mult = EnergyRules.Normal; WorldSave.Current = folder; WorldSave.CurrentName = name;
         // level ice near a geyser, and as thin as it gets
         V3 u = default; double ice = 1e9; for (int i = 0; i < 3000; i++)
         {

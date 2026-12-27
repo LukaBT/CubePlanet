@@ -3,7 +3,7 @@ using System.Globalization;
 namespace CubePlanet;
 
 /// <summary>
-/// How much energy things really take. Worlds made since 2026-12-20 count in real joules and watts; those before keep the numbers they were built with (<see cref="Mult"/> 0), so nothing in them stops.
+/// How much energy things really take, in real joules and watts.
 /// <para><b>The multiplier</b> (1: all as in reality, 25: normal, 100: easy; chosen with the world, "energy" in world.json) helps where energy only goes one way: sun and wind give that many times more,
 /// work that cannot be turned back into energy (crushing, melting, smelting, pulling metals and oxygen out of rock, digging) takes that many times less. Everything that can go both ways stays real: water lifted and let down, hydrogen made and burnt,
 /// batteries, motors and generators, vehicles. Multiplied, a fuel cell beside an electrolyzer would run for ever.</para>
@@ -12,14 +12,13 @@ namespace CubePlanet;
 public static class EnergyRules
 {
     public const double Normal = 25;
-    /// <summary>This world's multiplier; 0: a world of before, with its own numbers.</summary>
-    public static double Mult;
-    public static bool Real => Mult > 0;
+    /// <summary>This world's multiplier.</summary>
+    public static double Mult = Normal;
     /// <summary>E/s of so many kW; E of so many kWh.</summary>
     public static double Kw(double kw) => kw * 1000 / WaterMachines.JoulesPerE;
     public static double Kwh(double kwh) => kwh * 3.6e6 / WaterMachines.JoulesPerE;
     /// <summary>E that work of so many real kWh takes in this world.</summary>
-    public static double Work(double kwh) => Kwh(kwh) / Math.Max(Mult, 1e-9);
+    public static double Work(double kwh) => Kwh(kwh) / Mult;
     /// <summary>E/s of sun or wind that really are so many kW.</summary>
     public static double Nature(double kw) => Kw(kw) * Mult;
     /// <summary>Digging a block out (kWh): loose ground hardly any, ice some, rock a machine's 7.5 a cubic metre.</summary>

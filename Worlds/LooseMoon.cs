@@ -19,7 +19,7 @@ public sealed class LooseMoon
     /// <summary>From the generator, set up for this moon (World.InitWorldData), whose heights count from World.R.</summary>
     public LooseMoon(PlanetDef d)
     {
-        if (World.TerrainV >= 5) { (mine, places) = OreRules.Loose(d); mineAll = Math.Max(1, mine.Sum(o => o.often)); }
+        (mine, places) = OreRules.Loose(d); mineAll = Math.Max(1, mine.Sum(o => o.often));
         Def = d; seed = d.Seed; icy = d.Kind == PlanetKind.Ice; n = Math.Clamp((int)(d.GameRadius * 2.2), 48, 480); int m = n + 1; far = new float[6 * m * m]; top = new ushort[far.Length]; under = new ushort[far.Length]; deep = new byte[far.Length]; double lw = d.GameRadius * 1.5 / n, r0 = World.R;
         Parallel.For(0, 6 * m, q =>
         {
@@ -41,7 +41,7 @@ public sealed class LooseMoon
     static uint Hash(int x, int y, int z, int s) { uint h = (uint)(x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ s * 668265263); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; return h ^ h >> 16; }
     /// <summary>Ores by how often: metals most, as in the iron and stony meteorites.</summary>
     static readonly (int id, int often)[] ores = { (Blocks.IronOre, 30), (Blocks.NickelOre, 22), (Blocks.CopperOre, 10), (Blocks.GoldOre, 8), (Blocks.TinOre, 7), (Blocks.ZincOre, 6), (Blocks.LeadOre, 5), (Blocks.RedstoneOre, 5), (Blocks.LapisOre, 3), (Blocks.DiamondOre, 4) }; static readonly int oftenAll = ores.Sum(o => o.often);
-    /// <summary>This one's own (terrain version 5: by what it is made of).</summary>
+    /// <summary>This one's own, by what it is made of.</summary>
     readonly (int id, int often)[] mine = ores; readonly int mineAll = oftenAll, places = 46;
     /// <summary>Veins: one round a place in most boxes of Box m, of 1 to 2.6 m in radius.</summary>
     const int Box = 7;
@@ -57,7 +57,7 @@ public sealed class LooseMoon
                     veins.Add(new Vein { X = (bx + (h / 100 % 1000) / 1000.0) * Box, Y = (by + (g / 100 % 1000) / 1000.0) * Box, Z = (bz + (w / 7 % 1000) / 1000.0) * Box, R2 = r * r, Id = (ushort)id });
                 }
         // (well inside, no need to ask how far out it goes)
-        double mid = new V3(x0 + 8, y0 + 8, z0 + 8).Len; bool inner = mid + 14 < Least - 32; ushort rock = (ushort)(World.TerrainV >= 4 ? Strata.Upper : icy ? Blocks.PackedIce : Blocks.Stone);
+        double mid = new V3(x0 + 8, y0 + 8, z0 + 8).Len; bool inner = mid + 14 < Least - 32; ushort rock = (ushort)Strata.Upper;
         for (int i = 0; i < 4096; i++)
         {
             double x = x0 + (i & 15) + .5, y = y0 + (i >> 8) + .5, z = z0 + (i >> 4 & 15) + .5; int id = rock; double down = 99;

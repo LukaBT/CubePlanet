@@ -9,7 +9,7 @@ public static class GenProfile
 {
     public static void Run(double radius, int seed)
     {
-        PlayerPhysics.P.on = false; World.InitWorldData(radius, seed, Program.Terrain, Program.PlanetArg); ChunkGenerator.mainTid = -1;
+        PlayerPhysics.P.on = false; World.InitWorldData(radius, seed, Program.PlanetArg); ChunkGenerator.mainTid = -1;
         double cx = Camera.C.x, cy = Camera.C.y, cz = Camera.C.z; int rd = 12;
         var list = new List<Chunk>(); var seen = new HashSet<long>(); int half = 16; double range = rd * World.CS; int n = (int)Math.Ceiling(range / half);
         for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) for (int k = -n; k <= n; k++)

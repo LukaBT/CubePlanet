@@ -10,10 +10,15 @@ public static partial class SelfTest
     static readonly bool verbose = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") == "1"; // print passing checks too
     static void Check(bool ok, string what) { checks++; if (!ok) { fails++; Console.WriteLine("FAIL " + what); } else if (verbose) Console.WriteLine("ok   " + what); }
 
+    static readonly double TestR = Environment.GetEnvironmentVariable("CP_TESTR") is { } tr ? double.Parse(tr) : 300000;
+    /// <summary>The world the tests stand in unless they make one of their own: the game's own Earth, seed 1337.</summary>
+    static void TestWorld() { World.InitWorldData(TestR, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+    /// <summary>The first moon of such a shape among those of universe 414 (the first few: skip).</summary>
+    static PlanetDef SomeMoon(MoonShape shape, int skip = 0) => Enumerable.Range(0, 500).SelectMany(s => Universe.Planets(414, s)).SelectMany(p => Universe.Moons(p)).Where(m => m.Shape == shape).Skip(skip).First();
     /// <summary>--selftestone NAME: only the self-test method NAME (after the same world set-up), e.g. HullDockTest.</summary>
     public static int RunOne(string name)
     {
-        Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Turning.On = Program.Turns ?? false; Universe.Rules = Program.Stars = 1; World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; TestWorld();
         if (!name.StartsWith("Basics")) Basics(); // (the player and the camera where the others expect them)
         foreach (var one in name.Split(',')) // (several, in order: NAME1,NAME2 finds what one test leaves behind for the next)
         {
@@ -25,12 +30,10 @@ public static partial class SelfTest
 
     /// <summary>All of them in order (the last ones on planets of their own). Each can be run by itself or with others, in this order, by --selftestone
     /// NAME1,NAME2,...: parts of the list at the same time, each in a process of its own, check all that one run of it does.</summary>
-    // (the small world is terrain version 1's: the places these tests stand on were looked out there; version 2 has TerrainTest, and the planets of the
-    // game's own size)
     static readonly string[] Order = { "Basics", "EditDirtying", "ShaftSkyLight", "FastCollision", "Icons", "CaveWater", "Hydro", "LakeTest", "Farm", "Kinetic", "Grid", "Electric", "CableFlowTest", "Mechanical", "TankTest", "GasTest", "PumpTest", "Utilities", "Industry", "VesselParts", "VesselGrid", "VesselFlight", "VesselEditingTest", "VesselDockingTest", "DockTurnTest", "SpaceWalkTest", "RailsTest", "VesselMachinesTest", "RidingTest", "SpinTest", "RingTest", "SeamTest", "RingFrameTest", "BearingTest", "TankRoomTest", "HullTest", "HullFrameTest", "HullNoseTest", "LandedFeltTest", "LandedWalkTest", "VesselContactTest", "BreakOffTest", "VesselLightTest", "HullDockTest", "SeatLeaveTest", "HullTrimTest", "StarshipStageTest", "VesselRoomsTest", "VesselGasTest", "VesselWaterTest", "VesselLakeTest", "ThermostatTest", "VesselElevatorTest", "FuelPumpTest", "CouplingTest", "LandingTest", "OrbitPlanTest", "MeetPlanTest", "SignTest", "AnimalsAboardTest", "ItemsAboardTest", "VesselWaterLevelsTest", "MachinesAboardTest", "EnginesTest", "FloatTest", "BoatTest", "StationTest", "VesselLifeTest", "HatchTest", "DockingHatchTest", "AirlockTest", "VesselFarmTest", "VesselAboardTest", "OrientVesselTest", "LiquidTest", "Phase4", "EntityTest", "BowAnimalTest", "FaunaTest", "SaveReload", "PlaneTest", "WheelTest", "RotorTest", "TrainTest", "SubTest", "CarrierTest", "WallTest", "BlastTest", "ImpactTest", "TerrainTest", "PlanetTest", "MoonTest", "OrreryTest", "TurningTest", "MoonTripTest", "PointingTest", "BurnPlanTest", "HangarTest", "MapPanelTest", "FuelArmTest", "GoneRoomsTest", "OrbitRescueTest", "BoosterHomeTest", "BoosterHandTest", "SmoothTest", "ThickAirTest", "BrokenTankTest", "PlateTest", "BalloonTest", "IceShaftTest", "WarpFuelTest", "MassTest", "MachineWorldsTest", "ItemGroupsTest", "WhyNotTest", "KindsTest", "PlaceTest", "ByHandTest", "CabinLightTest", "MenuTest", "DemoWorldsTest", "MoonLandingTest", "AirLandingTest", "MarsLandingTest", "EarthNumbersTest", "SphereTest", "PlanetTripTest", "TripTest", "LooseMoonTest", "ParachuteTest", "HeatTest", "BoosterTest", "ParachuteLandingTest", "CabinTest", "RocketsTest", "TeleportTest", "ClimateTest", "FrozenSeaTest", "StarKindsTest", "CompositionTest", "GroundTest", "OreTest", "RegolithTest", "NewWorldsTest", "LiquefierTest", "SabatierTest", "EnergyTest", "ColdWaterTest", "NuclearTest", "RoomHeatTest" };
     public static int Run()
     {
-        Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; Turning.On = Program.Turns ?? false; Universe.Rules = Program.Stars = 1; World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
+        Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Reentry.LifeSize; TestWorld();
         foreach (string one in Order) Do(one);
         Console.WriteLine(fails == 0 ? $"SELFTEST OK ({checks} checks)" : $"SELFTEST FAILED: {fails} of {checks} checks");
         return fails == 0 ? 0 : 1;
@@ -98,7 +101,7 @@ public static partial class SelfTest
         var (ff, fcov, fq) = MeshHash.FarCovers(r); Check(r?.far != null && ff > 0 && ff == fcov && fq < ff, $"far away its {ff} lit faces are drawn as {fq}, equal ones merged: every one covered, once ({fcov})");
     }
 
-    // lakes: generated in terrain hollows (Hydrology), plain still water: taking some out only moves water around (no refill, no reservoir)
+    // lakes: generated in terrain hollows (LakeTiles), plain still water: taking some out only moves water around (no refill, no reservoir)
     static void LakeTest()
     {
         int bi = 0, f = 0, looked = 0; Band B = bands[0]; (int cols, double near, int lx, int lz) ls = default;
@@ -126,6 +129,7 @@ public static partial class SelfTest
     // farming: farmland takes water from nearby water, crops drink it to grow (it goes to the reservoir), dry crops wilt, harvest gives items
     static void Farm()
     {
+        DemoWorld.Summer();
         int Id(string n) => GameAssets.BlockReg.Id(n);
         var (_, _, g) = SpotInFront(20); int bi = BlockAccess.P2b(g.X, g.Y, g.Z); int f = PF, x0 = PX, y0 = PY + 30, z0 = PZ;
         var made = new List<Chunk>();
@@ -185,11 +189,13 @@ public static partial class SelfTest
         { double keep = Settings.SET.tick; Settings.SET.tick = 20;
           var fl = At(25, 0, 6); SetCell(bi, f, x0 + 25, y0, z0 + 6, dirt); Farming.Till(fl); Farming.SetMoisture(fl, 8);
           BlockActions.Place(At(25, 1, 6), wheat, new V3(1, 0, 0), out _);
+          void Shell(int id) { for (int y = 0; y <= 3; y++) for (int z = 2; z <= 8; z++) for (int x = 23; x <= 27; x++) if ((y == 3 || z is 2 or 8 || x is 23 or 27) && (id == 0 || At(x, y, z).Id == 0)) SetCell(bi, f, x0 + x, y0 + y, z0 + z, id); }
+          Shell(Stone); // (in a dark room)
           for (int i = 0; i < 100; i++) BlockActions.Tick(.1); string dark = BEH[wheat].Describe(BlockStates.Entity(At(25, 1, 6)));
-          Check(CropBehavior.AgeOf(wheat, At(25, 1, 6).State) == 0 && dark.Contains("DARK"), $"under the ground, with no lamp, wheat waits: {dark}");
+          Check(CropBehavior.AgeOf(wheat, At(25, 1, 6).State) == 0 && dark.Contains("DARK"), $"in a dark room, with no lamp, wheat waits: {dark}");
           BlockActions.Place(At(25, 1, 4), Id("sea_lantern"), new V3(1, 0, 0), out _);
           for (int i = 0; i < 280; i++) BlockActions.Tick(.1); // 28 s (it looks round every 2)
-          int age = CropBehavior.AgeOf(wheat, At(25, 1, 6).State); Settings.SET.tick = keep;
+          int age = CropBehavior.AgeOf(wheat, At(25, 1, 6).State); Settings.SET.tick = keep; Shell(0);
           Check(age >= 5, $"tick speed x20: wheat grows {age} stages in 28 s (normally ~1){(age < 5 ? ": " + BEH[wheat].Describe(BlockStates.Entity(At(25, 1, 6))) : "")}"); }
         for (int y = -2; y <= 4; y++) for (int z = -3; z <= 8; z++) for (int x = -3; x <= 26; x++) { var p = At(x, y, z); BlockStates.entities.Remove(p.Key); SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0); }
         for (int i = 0; i < PlayerInventory.Main.Length; i++) PlayerInventory.Main[i] = null;
@@ -259,11 +265,11 @@ public static partial class SelfTest
         Check(lifted > 0 && used > 0 && Units() + 0 == totalB, $"pump lifts {lifted} units into the tank using {used:0.0} E (water kept: {Units()} vs {totalB})");
         Check(lifted * te.Num("head") * WaterMachines.K * .8 < used, "pumping up costs more than the turbine gets back (no free energy)");
         Console.WriteLine($"HYDRO turbine: {moved} units x head {head:0.0} -> battery {be.Num("energy"):0.0} E; flow under the outlet {fo.fall:0.0} u/s falling; pump: {lifted} units up for {used:0.0} E; round trip {lifted * head * WaterMachines.K * .8 * .95 / Math.Max(1e-9, used) * 100:0} %");
-        // auto: a lamp (on) touching the battery needs energy, the battery is empty, so the turbine opens by itself
-        pe.SetNum("mode", 2); te.SetNum("mode", 0); be.SetNum("energy", 0); Put(4, 2, 1, Id("electric_lamp"));
-        var og = BlockStates.entities[At(4, 2, 1).Key]; og.SetNum("mode", 1); int tankC = Tank();
+        // auto: an electric furnace touching the battery needs energy, the battery is empty, so the turbine opens by itself
+        pe.SetNum("mode", 2); te.SetNum("mode", 0); be.SetNum("energy", 0); Put(4, 2, 1, Id("electric_furnace"));
+        var og = BlockStates.entities[At(4, 2, 1).Key]; og.Inv("input")[0] = new ItemStack(GameAssets.ItemReg.Id("iron_ore"), 2); int tankC = Tank();
         for (int i = 0; i < 20; i++) BlockActions.Tick(.1);
-        Check(og.Num("on") > 0 && Tank() < tankC, $"turbine on auto runs when a machine needs energy (the lamp is {(og.Num("on") > 0 ? "lit" : "dark")}, {tankC - Tank()} units used)");
+        Check(Tank() < tankC, $"turbine on auto runs when a machine needs energy (a furnace, {tankC - Tank()} units used)");
         // spring: water comes from the reservoir, which loses exactly what the world gains
         Put(0, 2, 4, Id("spring"), "east"); double res0 = WaterSim.Reservoir; int w0 = Units();
         for (int i = 0; i < 20; i++) BlockActions.Tick(.1);

@@ -50,9 +50,9 @@ public static partial class Travel
         if (lead == null && Pilot.Seated) Pilot.Leave();
         try { WorldSave.Save(); } catch (Exception e) { UI.Note("Staying here, the world could not be saved: " + e.Message, 8); return false; }
         JsonObject ships = null; Dictionary<string, (int count, byte[] data)> things = null; JsonArray rooms = null, wires = null; if (lead != null) ships = WorldSave.TakeParty(party, out things, out rooms, out wires);
-        JsonNode j = known ? WorldSave.ReadInfo(folder) : null; double lies = Orrery.LiesAt(to, hours, j), seconds = known && !here ? (hours - ((double?)j["sky_hours"] ?? hours)) / Orrery.HoursPerSecond : 0; V3 eye = new(), f = new(), up = new(), place = new(), speed = new();
+        JsonNode j = known ? WorldSave.ReadInfo(folder) : null; double seconds = known && !here ? (hours - ((double?)j["sky_hours"] ?? hours)) / Orrery.HoursPerSecond : 0; V3 eye = new(), f = new(), up = new(), place = new(), speed = new();
         // (the same moment there; on foot, where one never was, it is nine in the morning: how its world lies is still open)
-        void Moment() { Sky.Epoch = hours; Sky.Day = 0; Sky.Ahead = (double?)j?["sky_ahead"] ?? 0; if (!World.Planet.IsMoon && World.Planet.Kind != PlanetKind.Star) { if (known || lead != null) Sky.SUNA = Orrery.SunFor(lies, World.Planet, hours); else Sky.SetHour(9, true); } Orrery.Season(false); Orrery.Step(new V3(C.x, C.y, C.z)); }
+        void Moment() { Sky.Epoch = hours; Sky.Day = 0; Sky.Ahead = (double?)j?["sky_ahead"] ?? 0; if (!known && lead == null && !World.Planet.IsMoon && World.Planet.Kind != PlanetKind.Star) Sky.SetHour(9, true); Orrery.Season(false); Orrery.Step(new V3(C.x, C.y, C.z)); }
         try
         {
             Into(folder, known, j, to); (eye, f, up) = (new V3(C.x, C.y, C.z), C.f, C.u); Moment(); (place, speed) = Beside(room); speed = Turning.Against(place, speed);

@@ -13,14 +13,14 @@ public static partial class DemoWorld
     /// the sea's surface, z0; loads it).</summary>
     internal static bool SeaSite(V3 dir)
     {
+        // (a quick look first: deep enough here, land in sight somewhere round)
+        double At(double a, double b) { V3 e = M.Nrm(M.Cross(dir, Math.Abs(dir.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0))), q = M.Nrm(dir * R + e * a + M.Cross(dir, e) * b); TerrainGen.Terrain(q.X, q.Y, q.Z, 8); return TerrainGen.gH; }
+        if (At(0, 0) > -20 || TerrainGen.gI > 0) return false; bool near = false; for (int k = 0; k < 120 && !near; k++) near = At(Math.Cos(k * .2618) * (150 + k / 24 * 150), Math.Sin(k * .2618) * (150 + k / 24 * 150)) > 2; if (!near) return false;
         V3 g = dir * (R + HMAX + 20);
         bi = BlockAccess.P2b(g.X, g.Y, g.Z); f = PF; x0 = PX; z0 = PZ; var B = bands[bi];
         if (x0 < 340 || z0 < 340 || x0 > B.fc * 32 - 340 || z0 > B.fc * 32 - 340) return false;
         double H(int x, int z) { var col = ColsOf(B, f, x >> 5, z >> 5); return col.h[(x & 31) + 32 * (z & 31)]; }
         for (int x = -70; x <= 70; x += 6) for (int z = -50; z <= 50; z += 6) if (H(x0 + x, z0 + z) > -20) return false;
-        bool land = false;
-        for (int x = -300; x <= 300 && !land; x += 12) for (int z = -300; z <= 300 && !land; z += 12) land = H(x0 + x, z0 + z) > 2;
-        if (!land) return false;
         y0 = (int)Math.Round(R - B.inner);
         LoadSite(-200, 200, -40, 140, -200, 200);
         return Blk(bi, f, x0, y0 - 1, z0) == Water;
@@ -32,7 +32,7 @@ public static partial class DemoWorld
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOFLOAT a world folder '{folder}' already exists: not touching it"); return 1; }
         World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         V3 up0 = M.Nrm(new V3(C.x, C.y, C.z)), side = M.Nrm(M.Cross(up0, Math.Abs(up0.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0)));
-        bool site = false; for (int t = 0; t < 4000 && !site; t++) site = SeaSite(M.Rot(up0, M.Rot(side, up0, t * .7), t * .0005));
+        bool site = false; for (int t = 0; t < 4000 && !site; t++) site = SeaSite(M.Rot(up0, M.Rot(side, up0, t * .7), t * .001));
         if (!site) { Console.WriteLine("DEMOFLOAT no open sea near land"); return 1; }
         Vessels.Clear(); GasRooms.Reset(); P.on = false;
         int planks = Id("oak_planks"), glass = Id("glass"), fabric = Id("envelope_fabric"), valve = Id("valve");

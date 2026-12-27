@@ -17,11 +17,11 @@ public static partial class Blocks
     public static int AzaleaLeaves, PalmLeaves, SnowySpruceLeaves, TubeCoralBlock, BrainCoralBlock, BubbleCoralBlock, FireCoralBlock, HornCoralBlock, PinkPetals;
     public static int PinkTulip, Bluebell, Lavender, Bamboo, SweetBerryBush, Seagrass, Kelp, SeaPickle, TubeCoralFan, BrainCoralFan, BubbleCoralFan, FireCoralFan;
     public static int HornCoralFan, Oil, OilShale, TinOre, LeadOre, ZincOre, NickelOre, IlmeniteOre, Bauxite;
-    /// <summary>The ground of worlds without life, by what they are made of (terrain version 4), and the ices that don't last in the warm (<see cref="Frost"/>).</summary>
+    /// <summary>The ground of worlds without life, by what they are made of, and the ices that don't last in the warm (<see cref="Frost"/>).</summary>
     public static int Regolith, DarkRegolith, IronRegolith, Anorthosite, Chondrite, CarbonStone, Sulphur, SulphurFrost, DryIce, NitrogenIce, MethaneIce, Tholin, LiquidMethane, MeteoricIron;
-    /// <summary>Carbon and iron planets, and the mouth of a geyser (terrain version 6).</summary>
+    /// <summary>Carbon and iron planets, and the mouth of a geyser.</summary>
     public static int Graphite, SiliconCarbide, Tar, NickelIron, GeyserVent;
-    /// <summary>Uranium (terrain version 7) and what a reactor is built of.</summary>
+    /// <summary>Uranium and what a reactor is built of.</summary>
     public static int UraniumOre, SpentFuel, MeltedCore, ControlRod, SteamGenerator;
 
     // box-model examples (phase 3)

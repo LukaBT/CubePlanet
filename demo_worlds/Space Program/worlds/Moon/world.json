@@ -1,10 +1,9 @@
 {
   "name": "Space Program",
-  "opened": "2026-12-26T21:55:01",
-  "version": 1,
+  "opened": "2026-12-27T01:42:02",
+  "version": 2,
   "seed": 1956336856,
   "radius": 84834,
-  "terrain": 9,
   "planet": {
     "name": "Moon",
     "star_mass": 1,
@@ -24,7 +23,6 @@
     "tilt": 5.1,
     "seed": 1956336856,
     "scale": 21.236666666666668,
-    "rules": 8,
     "at": null,
     "round": {
       "planet": {
@@ -46,7 +44,6 @@
         "tilt": 23.44,
         "seed": 782416701,
         "scale": 21.236666666666668,
-        "rules": 8,
         "at": "1:sun:3",
         "round": null
       },
@@ -57,10 +54,8 @@
   },
   "energy": 25,
   "heat": 21.236666666666668,
-  "turns": true,
-  "stars": 2,
   "sky_ahead": 0,
-  "saved": "2026-12-26T21:56:40",
+  "saved": "2026-12-27T01:44:29",
   "camera": {
     "pos": [
       -68668.63053091064,
@@ -95,13 +90,11 @@
     "selected": 1,
     "ride": null
   },
-  "sun_angle": 0.36151997579084905,
   "sky_day": 0,
   "sky_epoch": 1271.7116007354148,
   "sky_lost": 0,
   "sky_hours": 1271.7116007354148,
-  "sky_turn": 0.36163504113305517,
-  "water_reservoir": 1000000228,
+  "water_reservoir": 1000000214,
   "wires": [],
   "grid_cache": [
     [
@@ -77100,7 +77093,7 @@
       "reg_bar": 1.01325,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 294.1513603676941,
+      "temp": 294.1512009617609,
       "joined": [],
       "hole_cells": []
     },
@@ -77237,7 +77230,7 @@
       "waits": false,
       "leaking": false,
       "holes": 0,
-      "water": 233,
+      "water": 253,
       "liquid": "base:water",
       "vent": false,
       "reg": false,
@@ -77608,7 +77601,6 @@
     "base:sawmill": 165,
     "base:tank_wall": 167,
     "base:tank_window": 168,
-    "base:compressor": 170,
     "base:high_pressure_pump": 171,
     "base:liquid_pipe_valve": 173,
     "base:miner": 174,

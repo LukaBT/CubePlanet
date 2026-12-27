@@ -487,9 +487,9 @@ public sealed class PumpBehavior : BlockBehavior, IEnergyMachine, IKinetic, IRot
 public sealed class BatteryBehavior : BlockBehavior, IEnergyMachine
 {
     public const double Efficiency = .95;
-    /// <summary>E it holds, E/s in or out: a cubic metre of lithium cells, 2 t, 400 kWh and 1 MW (a world of before: 2000 E, 6.8 kWh, and 613 kW).</summary>
-    public static double Capacity => EnergyRules.Real ? EnergyRules.Kwh(400) : 2000;
-    public static double Rate => EnergyRules.Real ? EnergyRules.Kw(1000) : 50;
+    /// <summary>E it holds, E/s in or out: a cubic metre of lithium cells, 2 t, 400 kWh and 1 MW.</summary>
+    public static double Capacity => EnergyRules.Kwh(400);
+    public static double Rate => EnergyRules.Kw(1000);
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {

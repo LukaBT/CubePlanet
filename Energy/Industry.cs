@@ -140,11 +140,11 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     public static readonly double[] Boosts = { 1, 2, 4 };
     static double Boost(BlockEntity e) => Boosts[Math.Clamp((int)e.Num("boost"), 0, Boosts.Length - 1)];
     /// <summary>The most it can take (E/s).</summary>
-    static double Most(BlockEntity e, Spec s) => s.Power <= 0 ? 0 : (EnergyRules.Real && s.Kw > 0 ? EnergyRules.Kw(s.Kw) : s.Power) * Boost(e);
+    static double Most(BlockEntity e, Spec s) => s.Power <= 0 ? 0 : (s.Kw > 0 ? EnergyRules.Kw(s.Kw) : s.Power) * Boost(e);
     /// <summary>Seconds a batch takes at full power: its energy over the machine's power, but never quicker than the machine can handle it.</summary>
-    static double Time(BlockEntity e, Spec s, ProcRecipe r) => s.Power <= 0 || r.Time <= 0 ? r.Time : EnergyRules.Real && r.Kwh > 0 ? Math.Max(r.Time / Boost(e), EnergyRules.Work(r.Kwh) / Most(e, s)) : r.Time / Boost(e);
+    static double Time(BlockEntity e, Spec s, ProcRecipe r) => s.Power <= 0 || r.Time <= 0 ? r.Time : r.Kwh > 0 ? Math.Max(r.Time / Boost(e), EnergyRules.Work(r.Kwh) / Most(e, s)) : r.Time / Boost(e);
     /// <summary>E/s it takes meanwhile.</summary>
-    static double Draw(BlockEntity e, Spec s, ProcRecipe r) => s.Power <= 0 ? 0 : EnergyRules.Real && r is { Kwh: > 0, Time: > 0 } ? EnergyRules.Work(r.Kwh) / Time(e, s, r) : Most(e, s);
+    static double Draw(BlockEntity e, Spec s, ProcRecipe r) => s.Power <= 0 ? 0 : r is { Kwh: > 0, Time: > 0 } ? EnergyRules.Work(r.Kwh) / Time(e, s, r) : Most(e, s);
     /// <summary>For tests and lists: seconds and E/s of a recipe on a machine as it is set.</summary>
     public static (double time, double draw) Pace(BlockEntity e, ProcRecipe r) { var s = SpecOf(e.BlockId); return (Time(e, s, r), Draw(e, s, r)); }
     /// <summary>A machine that makes the one recipe chosen on its screen ("choose": true, the assembler) instead of the first one it can.</summary>

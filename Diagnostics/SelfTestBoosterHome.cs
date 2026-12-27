@@ -8,7 +8,7 @@ public static partial class SelfTest
         bool wasOn = P.on, padWas = LandingAutopilot.HasPad; V3 homeWas = LandingAutopilot.Home; double mult = Reentry.Mult; bool talk = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") != null;
         try
         {
-            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; if (Turning.On) Orrery.Season(false); Reentry.Mult = Reentry.LifeSize; LandingAutopilot.Pads.Clear();
+            World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Orrery.Season(false); Reentry.Mult = Reentry.LifeSize; LandingAutopilot.Pads.Clear();
             LandingSite.Spot spot = null; for (int i = 0; i < 400; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (spot.Ok && spot.Rough < 1 && spot.Alt > 3) break; }
             Vessel Rocket(int n, bool home) { Vessels.Clear(); BoosterReturn.Load(null); V3 ey = M.Nrm(spot.Top), ex = M.Nrm(M.Cross(ey, new V3(0, 0, 1))); var v = DemoWorld.BuildBoosterRocket("Rocket", n, spot.Top + ey * .02 - (ex + M.Cross(ex, ey)) * .5, ex, ey, M.Cross(ex, ey), home); Vessels.Add(v); v.RefreshContents(); VesselPhysics.WeighTanks(v); v.Asleep = false; for (int i = 0; i < 100; i++) VesselPhysics.Tick(.05); return v; }
             foreach (int n in new[] { 2, 4 })
@@ -25,6 +25,6 @@ public static partial class SelfTest
                 Check(el.PeriAlt > 90000 && el.ApoAlt < 115000, $"the rocket in orbit at {el.PeriAlt / 1000:0} x {el.ApoAlt / 1000:0} km, {FlightData.Make(v, null, false).Dv:0} of {have:0} m/s left");
             }
         }
-        finally { Reentry.Mult = mult; P.on = wasOn; BoosterReturn.Load(null); if (LaunchAutopilot.V != null) LaunchAutopilot.Abort(); if (OrbitAutopilot.V != null) OrbitAutopilot.Abort(); LandingAutopilot.HasPad = padWas; LandingAutopilot.Home = homeWas; Vessels.Clear(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { Reentry.Mult = mult; P.on = wasOn; BoosterReturn.Load(null); if (LaunchAutopilot.V != null) LaunchAutopilot.Abort(); if (OrbitAutopilot.V != null) OrbitAutopilot.Abort(); LandingAutopilot.HasPad = padWas; LandingAutopilot.Home = homeWas; Vessels.Clear(); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

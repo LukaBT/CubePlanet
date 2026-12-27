@@ -41,10 +41,9 @@ public static partial class SelfTest
         At(0, 5, 0).Set(0); mn.Inv("pipes")[0] = null; Ticks(30); bool parted = mn.Num("status") == 6 && mn.Num("gap") == 3; mn.Inv("pipes")[0] = new ItemStack(Item("drill_pipe"), 1); Ticks(20); bool mended = At(0, 5, 0).Id == pipeId && mn.Num("gap") == 0;
         BEH[mn.BlockId].UiSet(mn, "do_raise", 1); Ticks(60); int bare = Enumerable.Range(2, 6).Count(y => At(0, y, 0).Id == 0);
         Check(parted && mended && mn.Num("deep") == 0 && bare == 6 && mn.Inv("bit")[0]?.Item == Item("drill_bit_5") && CountIn(mn.Inv("pipes"), Item("drill_pipe")) == 5, $"a pipe taken out of the string stops it, a new one mends it; raised: the shaft is empty, the bit and {CountIn(mn.Inv("pipes"), Item("drill_pipe"))} pipes are back in the rig");
-        // something it can't cut; a miner from an old world
+        // something it can't cut
         Ground(); SetCell(bi, f, x0, y0 + 6, z0, 0); Put(0, 6, 0, "chest", "north"); Put(0, 8, 0, "miner"); Put(1, 8, 0, "chest", "north"); Coal(-1, 8, 0, 2); mn = E(0, 8, 0); mn.Inv("bit")[0] = new ItemStack(Item("drill_bit_3"), 1); mn.Inv("pipes")[0] = new ItemStack(Item("drill_pipe"), 5); Ticks(100); bool stuck = mn.Num("status") == 2 && mn.Num("deep") == 1;
-        Ground(); Put(0, 8, 0, "miner"); Put(1, 8, 0, "chest", "north"); Coal(-1, 8, 0, 2); mn = E(0, 8, 0); foreach (string inv in new[] { "bit", "pipes", "output" }) mn.Inventories.Remove(inv); mn.SetNum("init", 1); Ticks(450);
-        Check(stuck && mn.Num("deep") >= 1 && DrillRigBehavior.Radius((int)mn.Num("bit_id")) == 4 && CountIn(mn.Inv("pipes"), Item("drill_pipe")) + mn.Num("deep") == 49 && mn.Num("mined") > 50, $"a chest in the ground stops it; a miner from an old world has a 9 m bit and 48 pipes and goes on ({mn.Num("mined"):0} blocks, {mn.Num("deep"):0} m down)");
+        Check(stuck, "a chest in the ground stops it");
         mn.SetNum("mode", 0);
         // ----- hydrogen: coal -> electrolyzer (water below it) -> tank -> fuel cell -> oxygen generator
         Clear(); SetCell(bi, f, x0, y0 + 5, z0, Stone); SetCell(bi, f, x0, y0 + 6, z0, Water, 8); for (int k = 0; k < 4; k++) { var (ax, az) = k switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) }; SetCell(bi, f, x0 + ax, y0 + 6, z0 + az, Stone); }

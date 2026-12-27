@@ -3,16 +3,16 @@ namespace CubePlanet;
 /// <summary>
 /// Headless "world fingerprint" (no window, no GPU): generates the block data of every chunk the loader would create around the
 /// bench spawn point for a fixed radius / seed / render distance, plus the Cartesian core chunks, and prints one hash over all of it.
-/// Refactors must keep this hash identical; worlds saved with an older land generator must stay as they are (checks/check.ps1).
-/// Usage: CubePlanet --fingerprint [--radius N] [--seed N] [--fprd CHUNKS] [--terrain VERSION] [--fpplanet NAME [--fprules N]: that planet or moon, made by those rules]
+/// Refactors must keep this hash identical: a saved world only has its edited chunks in it (checks/check.ps1).
+/// Usage: CubePlanet --fingerprint [--radius N] [--seed N] [--fprd CHUNKS] [--fpplanet NAME: that planet or moon]
 /// </summary>
 public static class Fingerprint
 {
-    public static void Run(double radius, int seed, int rd, int terrain = World.TerrainLatest, PlanetDef planet = null)
+    public static void Run(double radius, int seed, int rd, PlanetDef planet = null)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         PlayerPhysics.P.on = false; // same camera as --bench (free camera 30 blocks above the spawn point)
-        World.InitWorldData(radius, seed, terrain, planet);
+        World.InitWorldData(radius, seed, planet);
         ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         double cx = Camera.C.x, cy = Camera.C.y, cz = Camera.C.z;
 
@@ -49,6 +49,6 @@ public static class Fingerprint
             for (int s = 0; s < 64; s += 8) Add((byte)(ch.key >> s));
             foreach (ushort v in ch.d) { Add((byte)v); if (v > 255) Add((byte)(v >> 8)); if (v != 0) blocks++; } // low byte (+ high byte when used): same hash as the old 1-byte data
         }
-        Console.WriteLine($"FINGERPRINT {(planet == null ? "" : planet.Name + " rules " + planet.Rules + " ")}radius {World.R} seed {seed}{(terrain > 1 ? $" terrain {terrain}" : "")} rd {rd}: {list.Count} chunks, {blocks} non-air blocks, hash {h:X16} ({sw.Elapsed.TotalSeconds:0.0} s)");
+        Console.WriteLine($"FINGERPRINT {(planet == null ? "" : planet.Name + " ")}radius {World.R} seed {seed} rd {rd}: {list.Count} chunks, {blocks} non-air blocks, hash {h:X16} ({sw.Elapsed.TotalSeconds:0.0} s)");
     }
 }

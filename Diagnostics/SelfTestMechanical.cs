@@ -55,11 +55,11 @@ public static partial class SelfTest
         Check(Units(5, 5) < pool0 && Units(7, 12) > 0 && mp.Num("power") > 0, $"a liquid pump driven by a motor lifts water ({pool0 - Units(5, 5)} units out of the pool, {Units(7, 12)} above; {mp.Num("power"):0.0} E/s of rotation)");
         Clear(); WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); WaterFlow.Clear();
 
-        // ----- multimeter on a network: a copper cable bottleneck (4 coal generators = 80 E/s into copper's 64), then a clean one
-        for (int x = 0; x <= 3; x++) Coal(x, 8, 0);
-        Put(4, 8, 0, "copper_cable"); Put(5, 8, 0, "copper_cable"); Put(6, 8, 0, "battery"); Put(7, 8, 0, "battery");
+        // ----- multimeter on a network: a copper cable bottleneck (10 coal generators = 2.45 MW into copper's 1.9), then a clean one
+        for (int k = 0; k < 10; k++) Coal(3 - k % 4, 8 - k / 4, 0);
+        Put(4, 8, 0, "copper_cable"); Put(5, 8, 0, "copper_cable"); for (int x = 6; x <= 8; x++) Put(x, 8, 0, "battery");
         Ticks(10); string rep = Multimeter.Report(At(5, 8, 0));
-        Check(rep.Contains("CABLE BLOCKS AT THEIR LIMIT") && rep.Contains("COPPER") && rep.Contains("6 MACHINES"), $"multimeter finds the copper bottleneck ({rep.Replace("\n", " | ")})");
+        Check(rep.Contains("CABLE BLOCKS AT THEIR LIMIT") && rep.Contains("COPPER") && rep.Contains("13 MACHINES"), $"multimeter finds the copper bottleneck ({rep.Replace("\n", " | ")})");
         Put(4, 8, 0, "gold_cable"); Put(5, 8, 0, "gold_cable"); Ticks(10); string rep2 = Multimeter.Report(At(6, 8, 0));
         Check(rep2.Contains("NOTHING LIMITING") && Multimeter.Report(At(10, 12, 9)).Contains("NOT PART"), $"with gold cable nothing limits it ({rep2.Replace("\n", " | ")})");
         Console.WriteLine($"MECHANICAL millstone {dust} crushed ore, sawmill {planks} planks + {chips} chips; pump lifted {pool0 - Units(5, 5)}; multimeter:{rep.Replace("\n", " |")}");

@@ -7,7 +7,7 @@ public static partial class SelfTest
     /// <summary>The ready-made worlds (DemoWorlds.cs): each one of the list is there and opens in this version with all its vessels; picked in the start screen a copy of it is made and opened, twice makes two, and the one it came from stays as it was.</summary>
     static void DemoWorldsTest()
     {
-        string root0 = WorldSave.Root, dir = Path.Combine(Path.GetTempPath(), "cubeplanet_demotest_" + Environment.ProcessId); var page = UI.MenuPage; var onStart = UI.OnStart; bool start = UI.startScreen, turns = Turning.On; int rules = Universe.Rules; double energy = EnergyRules.Mult, heat = Reentry.Mult;
+        string root0 = WorldSave.Root, dir = Path.Combine(Path.GetTempPath(), "cubeplanet_demotest_" + Environment.ProcessId); var page = UI.MenuPage; var onStart = UI.OnStart; bool start = UI.startScreen; double energy = EnergyRules.Mult, heat = Reentry.Mult;
         try
         {
             WorldSave.Root = Path.Combine(dir, "worlds"); var l = DemoWorlds.All; int listed = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(DemoWorlds.Root, "list.json"))).AsArray().Count;
@@ -23,7 +23,7 @@ public static partial class SelfTest
             var bad = new List<string>(); int ships = 0, chunks = 0;
             foreach (var d in l)
             {
-                var c = DemoWorlds.Copy(d); string folder = WorldSave.Enter(c.Folder); var j = WorldSave.ReadInfo(folder); Turning.On = WorldSave.TurnsOf(j); Universe.Rules = WorldSave.StarsOf(j); Sky.Ahead = 0; World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.TerrainOf(j), WorldSave.PlanetOf(j));
+                var c = DemoWorlds.Copy(d); string folder = WorldSave.Enter(c.Folder); var j = WorldSave.ReadInfo(folder); Sky.Ahead = 0; World.InitWorldData((double)j["radius"], (int)j["seed"], WorldSave.PlanetOf(j));
                 ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.LoadInto(folder); var lost = ((System.Text.Json.Nodes.JsonObject)j["block_ids"]).Select(b => b.Key).Where(b => !GameAssets.BlockReg.Has(b)).ToList();
                 string v = Path.Combine(folder, "vessels", "vessels.json"); int n = File.Exists(v) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(v))["vessels"].AsArray().Count : 0; ships += Vessels.All.Count; chunks += WorldSave.SavedCount;
                 if (Vessels.All.Count != n || Vessels.All.Any(q => q.Count == 0) || n + WorldSave.SavedCount == 0 || lost.Count > 0 || !P.on) bad.Add($"{d.Name}: {Vessels.All.Count} of {n} vessels, {WorldSave.SavedCount} chunks{(lost.Count > 0 ? ", without " + string.Join(", ", lost.Take(4)) : "")}"); if (Pilot.Seated) Pilot.Leave(); P.ride = null; WorldSave.ResetWorldState();
@@ -32,7 +32,7 @@ public static partial class SelfTest
         }
         finally
         {
-            WorldSave.Root = root0; WorldSave.Home = WorldSave.Current = null; UI.OnStart = onStart; UI.startScreen = start; UI.MenuPage = page; P.on = false; P.ride = null; Vessels.Clear(); WorldSave.ResetWorldState(); GasRooms.Reset(); Turning.On = turns; Universe.Rules = rules; EnergyRules.Mult = energy; Reentry.Mult = heat; World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; UI.RefreshWorlds(); try { Directory.Delete(dir, true); } catch { }
+            WorldSave.Root = root0; WorldSave.Home = WorldSave.Current = null; UI.OnStart = onStart; UI.startScreen = start; UI.MenuPage = page; P.on = false; P.ride = null; Vessels.Clear(); WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = energy; Reentry.Mult = heat; TestWorld(); UI.RefreshWorlds(); try { Directory.Delete(dir, true); } catch { }
         }
     }
 }

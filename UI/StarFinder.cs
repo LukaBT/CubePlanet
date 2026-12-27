@@ -14,16 +14,16 @@ public static partial class UI
     };
     const double SfLeast = -5, SfMost = 3.4; const int SfList = 14, SfKeep = 300;
     static bool sfOpen; static readonly bool[] sfOn = new bool[9]; static double sfLo = SfLeast, sfHi = SfMost; static int sfSort, sfGrab; static double sfAsk = -1;
-    static Task sfTask; static CancellationTokenSource sfStop; static List<Universe.Found> sfFound = new(); static HashSet<long> sfSet = new(); static double sfOut; static bool sfDone = true, sfShow; static (int uni, int rules, long from) sfFor;
+    static Task sfTask; static CancellationTokenSource sfStop; static List<Universe.Found> sfFound = new(); static HashSet<long> sfSet = new(); static double sfOut; static bool sfDone = true, sfShow; static (int uni, long from) sfFor;
 
     static bool SfFits(Star s) { double r = Math.Log10(Math.Max(s.Radius, 1e-9)); if (sfLo > SfLeast && r < sfLo || sfHi < SfMost && r > sfHi) return false; bool any = false; for (int i = 0; i < sfOn.Length; i++) if (sfOn[i]) { any = true; if (SfKinds[i].of(s)) return true; } return !any; }
     static bool SfAny => sfLo <= SfLeast && sfHi >= SfMost && !sfOn.Contains(true);
     /// <summary>The panel opened (with one kind switched on, if that is asked for).</summary>
-    static void SfOpen(string kind = null) { sfOpen = true; fcScroll = 0; mTyping = false; if (Universe.Rules < 2) { kind = null; for (int i = 3; i < sfOn.Length; i++) sfOn[i] = false; } /* (a world of before has none of those) */ if (kind != null) { for (int i = 0; i < sfOn.Length; i++) sfOn[i] = SfKinds[i].name == kind; (sfLo, sfHi) = (SfLeast, SfMost); SfLook(0); } else if (sfFor != (mUni, Universe.Rules, mHome)) SfLook(0); }
+    static void SfOpen(string kind = null) { sfOpen = true; fcScroll = 0; mTyping = false; if (kind != null) { for (int i = 0; i < sfOn.Length; i++) sfOn[i] = SfKinds[i].name == kind; (sfLo, sfHi) = (SfLeast, SfMost); SfLook(0); } else if (sfFor != (mUni, mHome)) SfLook(0); }
     static void SfLook(double wait = .25) => sfAsk = Environment.TickCount64 / 1000.0 + wait;
     static void SfStart()
     {
-        sfStop?.Cancel(); var c = sfStop = new(); sfAsk = -1; sfFor = (mUni, Universe.Rules, mHome); sfFound = new(); sfSet = new(); sfOut = 0; sfDone = false; sfShow = true; int u = mUni, sort = sfSort; V3 at = Universe.Where(mUni, mHome); var on = (bool[])sfOn.Clone(); double lo = sfLo, hi = sfHi;
+        sfStop?.Cancel(); var c = sfStop = new(); sfAsk = -1; sfFor = (mUni, mHome); sfFound = new(); sfSet = new(); sfOut = 0; sfDone = false; sfShow = true; int u = mUni, sort = sfSort; V3 at = Universe.Where(mUni, mHome); var on = (bool[])sfOn.Clone(); double lo = sfLo, hi = sfHi;
         bool Fits(Star s) { double r = Math.Log10(Math.Max(s.Radius, 1e-9)); if (lo > SfLeast && r < lo || hi < SfMost && r > hi) return false; bool any = false; for (int i = 0; i < on.Length; i++) if (on[i]) { any = true; if (SfKinds[i].of(s)) return true; } return !any; }
         sfTask = Task.Run(() => { Universe.Search(u, at, Fits, sort, SfKeep, (l, ly) => { if (c.IsCancellationRequested) return; sfFound = l; sfSet = l.Select(q => q.Star).ToHashSet(); sfOut = ly; }, c.Token); if (!c.IsCancellationRequested) sfDone = true; });
     }
@@ -38,9 +38,8 @@ public static partial class UI
     static List<FcBox> SfBoxes()
     {
         double now = Environment.TickCount64 / 1000.0; if (sfAsk >= 0 && now >= sfAsk && sfGrab == 0) SfStart();
-        var l = new List<FcBox>(); var a = new FcBox("FIND STARS"); l.Add(a); bool old = Universe.Rules < 2;
-        if (old) { FcWrap(a, "THIS WORLD IS FROM BEFORE THE NEW STARS: ALL OF ITS STARS BURN, 0.18 TO 2.2 SUNS WIDE. IT HAS NO BLACK HOLES, GIANTS OR DWARFS OF THE OTHER KINDS. A NEW WORLD HAS THEM.", cWarn); a.Gap(); }
-        a.Note("KINDS (NONE ON: ALL OF THEM)"); SfSwitches(a, SfKinds.Take(old ? 3 : 9).Select(k => k.name).ToArray(), i => sfOn[i], i => { sfOn[i] = !sfOn[i]; SfLook(0); });
+        var l = new List<FcBox>(); var a = new FcBox("FIND STARS"); l.Add(a);
+        a.Note("KINDS (NONE ON: ALL OF THEM)"); SfSwitches(a, SfKinds.Select(k => k.name).ToArray(), i => sfOn[i], i => { sfOn[i] = !sfOn[i]; SfLook(0); });
         a.Gap().Row("WIDTH", $"{SfEnd(sfLo, true)} TO {SfEnd(sfHi, false)}").Draw(1.9, (x, y, w) =>
         {   // a slider with two ends, by the logarithm: a black hole is a hundred million times narrower than a supergiant
             double X(double e) => x + 5 * fs + (e - SfLeast) / (SfMost - SfLeast) * (w - 10 * fs); double h = 5 * fs, my0 = y + 5 * fs; Rect(x, my0 - fs, w, 2 * fs, 1, 1, 1, .15f); Rect(X(sfLo), my0 - fs, X(sfHi) - X(sfLo), 2 * fs, cGood.R, cGood.G, cGood.B, .8f);
@@ -51,7 +50,7 @@ public static partial class UI
         });
         a.Row("7 KM", "2,500 SUNS"); a.Buttons(("ANY SIZE", false, () => { (sfLo, sfHi) = (SfLeast, SfMost); SfLook(0); }), ("SMALLER THAN THE SUN", false, () => { (sfLo, sfHi) = (SfLeast, 0); SfLook(0); }), ("BIGGER", false, () => { (sfLo, sfHi) = (0, SfMost); SfLook(0); }));
         a.Gap(); SfSwitches(a, new[] { "NEAREST", "BIGGEST", "SMALLEST" }, i => sfSort == i, i => { sfSort = i; SfLook(0); });
-        if (!old) a.Buttons(("THE BLACK HOLE IN THE MIDDLE", false, () => SfGo(Universe.Middle)));
+        a.Buttons(("THE BLACK HOLE IN THE MIDDLE", false, () => SfGo(Universe.Middle)));
         var found = sfFound; var b = new FcBox(found.Count == 0 ? "FOUND" : $"FOUND ({(found.Count >= SfKeep ? $"THE FIRST {SfKeep}" : N0(found.Count))})"); l.Add(b);
         if (!sfDone) b.Note($"LOOKING: {N0(sfOut)} LIGHT YEARS OUT SO FAR ...", cWarn); else if (found.Count == 0) FcWrap(b, sfOn.Contains(true) && (sfLo > SfLeast || sfHi < SfMost) ? "NOTHING IS BOTH OF THESE KINDS AND OF THIS WIDTH. TRY ANY SIZE." : "NOTHING NEAR HERE", cBad); else b.Note(sfSort == 0 ? "FROM WHERE YOU ARE, THE NEAREST FIRST" : $"OF ALL WITHIN {N0(sfOut)} LIGHT YEARS OF YOU");
         foreach (var f in found.Take(SfList))

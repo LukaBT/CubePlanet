@@ -774,7 +774,7 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
 public sealed class StatusLampBehavior : BlockBehavior, IEnergyMachine
 {
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
-    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) => p.Demand = (EnergyRules.Real ? EnergyRules.Kw(.005) : .1) * dt;
+    public void Plan(BlockEntity e, double dt, ref EnergyPlan p) => p.Demand = EnergyRules.Kw(.005) * dt;
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         int level = 0;

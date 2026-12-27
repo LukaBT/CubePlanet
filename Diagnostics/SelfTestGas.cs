@@ -4,7 +4,7 @@ public static partial class SelfTest
 {
     // the atmosphere (pressure by height, presets, sealed rooms), big gas tanks (forming with a block inside, purge, save, burst), the gas
     // compressor (vacuum pump, filling a room with hydrogen, a 200 bar bottle machines cannot fill), its screen (typed target, buttons)
-    // FLUIDS.md step 1: substances, phases, labels; carbon dioxide turning liquid in a high-pressure tank; old saves
+    // FLUIDS.md step 1: substances, phases, labels; carbon dioxide turning liquid in a high-pressure tank
     static void FluidsInWorld(Action clear, Action<int, int, int, string, string> put, Func<int, int, int, BlockEntity> e, Func<int, int, int, BlockPos> at)
     {
         double co2 = Substance.VapourBar(Substance.CO2, 293.15), o2 = Substance.VapourBar(Substance.O2, 90.19), n2 = Substance.VapourBar(Substance.N2, 77.36);
@@ -26,17 +26,11 @@ public static partial class SelfTest
         double kg0 = hp.Kg, got = hp.Take(5000), dkg = kg0 - hp.Kg;
         Check(Math.Abs(got - 5000) < 1e-6 && Math.Abs(dkg - 5000 * Substance.M[Substance.CO2]) < 1e-6 && Math.Abs(hp.Bar - psat) < .01,
               $"taking 5000 mol of its gas: {dkg:0.0} kg out, the liquid boils to keep it at {hp.Bar:0.0} bar");
-        // a tank from an old save holds only "gas" and "mol": that much of that gas, kept as contents once it changes
+        // a tank set by hand holds only "gas" and "mol": that much of that gas, kept as contents once it changes
         put(1, 9, 0, "tank", null); var old = e(1, 9, 0); old.Numbers.Clear(); old.SetNum("gas", Gas.Oxygen); old.SetNum("mol", 500);
         var ts = new TankStore(old); bool read = ts.Gas == Gas.Oxygen && Math.Abs(ts.Mol - 500) < 1e-9; ts.Put(Gas.Oxygen, 100);
         Check(read && Math.Abs(ts.Mol - 600) < 1e-9 && old.Num("fg1") == 600 && old.Num("mol") == 600 && (int)old.Num("gas") == Gas.Oxygen,
-              "an old save's tank (gas oxygen, 500 mol) reads as 500 mol of oxygen and keeps its contents after that");
-        // renamed blocks: old saves' names map onto the new ones
-        var ren = (Dictionary<string, string>)typeof(WorldSave).GetField("Renamed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
-        string[] olds = { "base:liquid_tank_wall", "base:liquid_tank_window", "base:gas_tank", "base:high_pressure_gas_tank", "base:hydrogen_tank" };
-        bool mapped = olds.All(o => ren.TryGetValue(o, out var n) && GameAssets.BlockReg.Id(n.Split(':')[1]) > 0) && GameAssets.BlockReg.Id("tank_wall") > 0 && GameAssets.BlockReg.Id("high_pressure_tank") > 0;
-        Check(mapped && DEFS[GameAssets.BlockReg.Id("tank")].Name == "Tank (30 bar)" && DEFS[GameAssets.BlockReg.Id("tank_wall")].Name == "Tank Wall",
-              "renamed: Tank Wall, Tank Window, Tank (30 bar), High-Pressure Tank (200 bar); old saves' names map onto them");
+              "a tank set by hand (gas oxygen, 500 mol) reads as 500 mol of oxygen and keeps its contents after that");
         clear();
     }
 
@@ -158,11 +152,6 @@ public static partial class SelfTest
         Ticks(5); bool idle = (int)gc.Num("status") == 1 && gc.Num("plan_n") == 0;
         Check(clamped == 250 && preset == 5 && off && idle && filt == 1 && pressures.Contains("bar") && !pressures.Contains("{"),
               $"compressor screen: 999 typed -> {clamped} bar (its maximum), preset button -> {preset} bar, ON/OFF button stops it, gas button -> only {Gas.Name(filt)}; '{pressures}'");
-        // an old air compressor (saved worlds) turns into a gas compressor: outlet toward the tank it fed, intake into the open, its settings kept
-        Put(6, 9, 0, "tank"); Put(6, 8, 0, "compressor"); E(6, 8, 0).SetNum("target", 7); Ticks(1);
-        var oldC = At(6, 8, 0); var upF = DEFS[oldC.Id].State.Find("facing"); var ac = BlockStates.entities.GetValueOrDefault(oldC.Key);
-        Check(oldC.Id == Id("gas_compressor") && upF.Values[upF.Index((uint)oldC.State)] == "up" && ac != null && ac.BlockId == oldC.Id,
-              $"an old air compressor under a gas tank becomes a gas compressor facing {upF?.Values[upF.Index((uint)oldC.State)]} (into the tank)");
 
         // ----- save / load, then a broken wall lets the gas out
         var js = GasRooms.Save(); GasRooms.Load(System.Text.Json.Nodes.JsonNode.Parse(js.ToJsonString())); var r2 = GasRooms.Of(At(1, 8, 0));

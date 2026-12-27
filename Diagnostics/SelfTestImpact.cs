@@ -68,7 +68,7 @@ public static partial class SelfTest
                 Clean(); int bi = -1, f = 0, x0 = 0, y0 = 0, z0 = 0; V3 dir0 = new(0, 1, 0), sd = new(1, 0, 0);
                 for (int t = 0; t < 8000 && bi < 0; t++)
                 {
-                    V3 dd = M.Rot(dir0, M.Rot(sd, dir0, t * .7), t * .0005 + .9), g = dd * (R + HMAX + 20); int bb = P2b(g.X, g.Y, g.Z); if (bb < 0) continue; int ff = PF, xx = PX, zz = PZ; var B = bands[bb]; if (xx < 400 || zz < 400 || xx > B.fc * 32 - 400 || zz > B.fc * 32 - 400) continue;
+                    V3 dd = M.Rot(dir0, M.Rot(sd, dir0, t * .7), t * .0005 + .9), g = dd * (R + HMAX + 20); TerrainGen.Terrain(dd.X, dd.Y, dd.Z, 8); if (TerrainGen.gH > -3 || TerrainGen.gI > 0) continue; /* (open sea) */ int bb = P2b(g.X, g.Y, g.Z); if (bb < 0) continue; int ff = PF, xx = PX, zz = PZ; var B = bands[bb]; if (xx < 400 || zz < 400 || xx > B.fc * 32 - 400 || zz > B.fc * 32 - 400) continue;
                     bool sea = true; for (int x = -40; x <= 40 && sea; x += 10) for (int z = -40; z <= 40 && sea; z += 10) sea = Columns.ColsOf(B, ff, (xx + x) >> 5, (zz + z) >> 5).h[((xx + x) & 31) + 32 * ((zz + z) & 31)] < -10; if (sea) { bi = bb; f = ff; x0 = xx; z0 = zz; y0 = (int)Math.Round(R - B.inner) + 30; }
                 }
                 for (int cx = (x0 - 40) >> 5; cx <= (x0 + 40) >> 5; cx++) for (int cz = (z0 - 40) >> 5; cz <= (z0 + 40) >> 5; cz++) for (int cy = (y0 - 45) >> 5; cy <= (y0 + 60) >> 5; cy++) { long k = ck(bi, f, cx, cy, cz); if (!chunks.TryGetValue(k, out var c)) { c = new Chunk { key = k, band = bi, face = f, cx = cx, cy = cy, cz = cz }; AddChunk(c); } ChunkGenerator.Ensure(c); c.built = true; }
@@ -78,6 +78,6 @@ public static partial class SelfTest
                 Check(FastImpacts.Count > c0 && Blocks("Alpha") < 8 && dug > 60 && deep is >= 3 and < 19, $"a {54} t block of steel on the ground at 1,500 m/s ({E / Explosions.Tnt:0} kg of TNT's worth): {Blocks("Alpha")} of its 27 blocks left, a crater of {dug} blocks, {deep} deep");
             }
         }
-        finally { Vessels.Clear(); GasRooms.Reset(); Explosions.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { Vessels.Clear(); GasRooms.Reset(); Explosions.Clear(); TestWorld(); }
     }
 }

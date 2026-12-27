@@ -7,7 +7,7 @@ public static partial class SelfTest
     {
         bool wasOn = P.on; try
         {
-            P.on = false; LeaveLand(); World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); V3 up = M.Nrm(new V3(.3, .5, .8)), ez = M.Nrm(M.Cross(new V3(0, 1, 0), up)); int bat = GameAssets.BlockReg.Id("battery");
+            P.on = false; LeaveLand(); World.InitWorldData(0, 0, Universe.Find("earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; Orrery.Step(new V3()); V3 up = M.Nrm(new V3(.3, .5, .8)), ez = M.Nrm(M.Cross(new V3(0, 1, 0), up)); int bat = GameAssets.BlockReg.Id("battery");
             double Fuel(Vessel v) => VesselPhysics.Get(v).Tanks.Sum(t => v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0); double Charge(Vessel v) => v.Cells().Where(c => c.id == bat).Sum(c => v.Entity(c.x, c.y, c.z).Num("energy"));
             foreach (var (name, build, alt, fast, thr) in new (string, Func<Vessel>, double, double, double)[] { ("Helicopter", () => BuildHeli("Helicopter"), 2000, 0, .5), ("Jet", () => BuildJetOnWheels("Jet"), 4000, 90, .7), ("Motorboat's propellers", () => DemoWorld.BuildMotorboat("Boat"), 3000, 0, 1), ("Hot Air Balloon", () => DemoWorld.BuildHotAirBalloon("Balloon"), 1500, 0, 0) })
             {

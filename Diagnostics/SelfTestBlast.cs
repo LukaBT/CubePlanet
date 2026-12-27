@@ -12,7 +12,7 @@ public static partial class SelfTest
             int bi = -1, f = 0, x0 = 0, y0 = 0, z0 = 0; V3 dir0 = new(0, 1, 0), side = new(1, 0, 0);
             for (int t = 0; t < 8000 && bi < 0; t++)
             {
-                V3 d = M.Rot(dir0, M.Rot(side, dir0, t * .7), t * .0005 + .9), g = d * (R + HMAX + 20); int b = P2b(g.X, g.Y, g.Z); if (b < 0) continue; int ff = PF, xx = PX, zz = PZ; var B = bands[b];
+                V3 d = M.Rot(dir0, M.Rot(side, dir0, t * .7), t * .0005 + .9), g = d * (R + HMAX + 20); TerrainGen.Terrain(d.X, d.Y, d.Z, 8); if (TerrainGen.gH > -3 || TerrainGen.gI > 0) continue; /* (open sea) */ int b = P2b(g.X, g.Y, g.Z); if (b < 0) continue; int ff = PF, xx = PX, zz = PZ; var B = bands[b];
                 if (xx < 400 || zz < 400 || xx > B.fc * 32 - 400 || zz > B.fc * 32 - 400) continue; double H(int x, int z) => Columns.ColsOf(B, ff, x >> 5, z >> 5).h[(x & 31) + 32 * (z & 31)];
                 bool sea = true; for (int x = -60; x <= 60 && sea; x += 10) for (int z = -60; z <= 60 && sea; z += 10) sea = H(xx + x, zz + z) < -10;
                 if (sea) { bi = b; f = ff; x0 = xx; z0 = zz; y0 = (int)Math.Round(R - B.inner) + 30; } // (the slab 30 m over the sea: nothing but air under it)
@@ -46,9 +46,9 @@ public static partial class SelfTest
 
             // ---- what houses are built of: 100 kg of TNT 6 m from walls two blocks high of planks, bricks and stone bricks
             {
-                var stand = new int[3]; var ids = new[] { Id("oak_planks"), Id("brick_red"), Id("stone_bricks") };
-                for (int k = 0; k < 3; k++) { Clean(); Fill(-16, 16, -2, 0, -16, 16, concrete); Fill(-16, 16, 1, 20, -16, 16, 0); Fill(6, 6, 1, 2, -2, 2, ids[k]); Explosions.Detonate(At(0, 1, 0).Center + up * .5, 100); Explosions.Finish(); for (int y = 1; y <= 2; y++) for (int z = -2; z <= 2; z++) if (At(6, y, z).Id == ids[k]) stand[k]++; }
-                Check(stand[0] <= 2 && stand[1] <= 5 && stand[2] == 10, $"100 kg of TNT 6 m from a wall of 10 blocks: of planks {stand[0]} stand, of red brick {stand[1]}, of stone bricks {stand[2]}");
+                double far = 0; var stand = new int[3]; var ids = new[] { Id("oak_planks"), Id("brick_red"), Id("stone_bricks") };
+                for (int k = 0; k < 3; k++) { Clean(); Fill(-16, 16, -2, 0, -16, 16, concrete); Fill(-16, 16, 1, 20, -16, 16, 0); Fill(6, 6, 1, 2, -2, 2, ids[k]); far = (At(6, 1, 0).Center - At(1, 1, 0).Center).Len; Explosions.Detonate(At(1, 1, 0).Center + up * .5, 100); Explosions.Finish(); for (int y = 1; y <= 2; y++) for (int z = -2; z <= 2; z++) if (At(6, y, z).Id == ids[k]) stand[k]++; }
+                Check(stand[0] <= 2 && stand[1] <= 5 && stand[2] == 10, $"100 kg of TNT {far:0.00} m from a wall of 10 blocks: of planks {stand[0]} stand, of red brick {stand[1]}, of stone bricks {stand[2]}");
             }
 
             // ---- how far glass breaks: about 12 m from a kilogram, ten times that from a tonne
@@ -107,7 +107,7 @@ public static partial class SelfTest
         finally
         {
             Explosions.Clear(); VesselPhysics.DensityOverride = null; Pilot.V = null; Vessels.Clear(); GasRooms.Reset();
-            World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; // (the self-test's world back)
+            TestWorld(); // (the self-test's world back)
         }
     }
 }

@@ -19,8 +19,8 @@ public sealed class DrillRigBehavior : BlockBehavior, IEnergyMachine
     /// <summary>How fast the string goes down or up where nothing has to be cut (m/s).</summary>
     public const double Feed = 4;
     public static double Cost(int id) => 2 + 6 * (DEFS[id]?.Hardness ?? 1);
-    /// <summary>E for a block it cuts: in real units by what it is (EnergyRules.DigKwh); hand tools keep the light cost.</summary>
-    public static double DigCost(int id) => EnergyRules.Real ? EnergyRules.Work(EnergyRules.DigKwh(id)) : Cost(id);
+    /// <summary>E for a block it cuts, by what it is (EnergyRules.DigKwh); hand tools keep the light cost.</summary>
+    public static double DigCost(int id) => EnergyRules.Work(EnergyRules.DigKwh(id));
     static int pipe = -1; public static int Pipe => pipe >= 0 ? pipe : pipe = GameAssets.BlockReg.Id("drill_pipe");
     static int PipeItem => GameAssets.ItemReg.ItemForBlock(Pipe);
     static readonly Dictionary<int, int> radii = new();
@@ -130,7 +130,7 @@ public sealed class DrillRigBehavior : BlockBehavior, IEnergyMachine
 
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
-        e.SetNum("speed", 0); if (!e.Pos.Loaded) return; Old(e); Hand(e); e.SetNum("wait", Math.Min(1.5, e.Num("wait") + dt * Feed));
+        e.SetNum("speed", 0); if (!e.Pos.Loaded) return; Hand(e); e.SetNum("wait", Math.Min(1.5, e.Num("wait") + dt * Feed));
         if (Moved(e)) { e.SetNum("deep", 0); e.SetNum("bit_id", 0); e.SetNum("status", 8); e.SetNum("mode", Stopped); e.SetNum("torn", 1); return; }
         int mode = (int)e.Num("mode"); if (mode == Stopped) { e.SetNum("status", e.Num("torn") > 0 ? 8 : 9); return; }
         if (!Whole(e)) { e.SetNum("status", 6); return; }
@@ -194,13 +194,6 @@ public sealed class DrillRigBehavior : BlockBehavior, IEnergyMachine
         int panel = GameAssets.BlockReg.Id("light_panel"); foreach (var (x, z) in Layer(r)) if ((Math.Abs(x) >= side || Math.Abs(z) >= side) && !(x == 0 && z == -back) && At(x, -1, z).Id == 0) At(x, -1, z).Set(panel);
         for (int y = 0; y < High; y++) At(0, y, -back).Set(Rail); var m = At(0, High, -back); m.Set(motor); BlockActions.NotifyNeighbors(m); var me = BlockStates.EntityOrNew(m, motor); me.SetNum("car", car); me.SetNum("cdx", 0); me.SetNum("cdz", 1); me.SetNum("fy", -High); me.SetNum("target", -High); Elevator.Add(me); me.SetNum("energy", ElevatorBehavior.Holds(me));
         var b = At(0, High, -back - 1); if (b.Id == 0) { b.Set(bat); BlockStates.EntityOrNew(b, bat)?.SetNum("energy", BatteryBehavior.Capacity); } var s0 = At(side, 0, 0); if (s0.Id == 0) s0.Set(stop); EnergyNet.Changed(); UI.Note($"The shaft has a lift now: {Elevator.Rails(me)} m. Step in: jump goes up, sneak goes down", 8);
-    }
-    /// <summary>An automatic miner from a world saved before (it dug by itself, 9 x 9 and 48 m deep, with nothing in the shaft): it gets the bit and the pipes for that, and goes on through its old shaft.</summary>
-    static void Old(BlockEntity e)
-    {
-        if (e.Num("init") <= 0) return; e.SetNum("init", 0); e.SetNum("mode", e.Num("off") > 0 ? Stopped : Drill); e.SetNum("limit", 48);
-        var reg = GameAssets.ItemReg; foreach (var (inv, n) in new[] { ("bit", 1), ("pipes", 3), ("output", 6) }) if (e.Inv(inv) == null) e.Inventories[inv] = new ItemStack[n];
-        e.Inv("bit")[0] = new ItemStack(reg.Id("drill_bit_9"), 1); e.Inv("pipes")[0] = new ItemStack(reg.Id("drill_pipe"), 48);
     }
 
     public override string UiText(BlockEntity e, string key) => key switch

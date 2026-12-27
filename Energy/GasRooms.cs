@@ -89,7 +89,6 @@ public sealed class GasRoom : GasStore
     internal List<(BlockPos p, int face, double h)> DrawFaces; internal object DrawKey; // the pool's faces to draw (MovingParts)
     internal object PoolWork; // the pool's faces being found again, a slice a frame (MovingParts)
     internal int[] LayerY; internal double[] LayerA; // room per layer of cells, from the bottom up (for the pool's surface)
-    internal (int b, int f, int x0, int y0, int z0, int x1, int y1, int z1)? Legacy; // an old save's cuboid tank until it is loaded
     public override long Key => Valve.Key;
     public override Contents C => c;
     public override void Write(Contents n) => c = n;
@@ -817,7 +816,7 @@ public static class GasRooms
     /// <summary>Starts forming a room behind a valve, a piece every step (the valve asks every second while it has none).</summary>
     public static void Request(BlockPos valve)
     {
-        if (valve.InCore || !valve.Loaded || Busy(valve.Key) || legacy > 0) return;
+        if (valve.InCore || !valve.Loaded || Busy(valve.Key)) return;
         if (Of(valve) is { } of && (of.Key == valve.Key || carried.ContainsKey(valve.Key))) { if (carried.Remove(valve.Key, out var was) && of.Key != valve.Key) Mix(of, was.room); return; } // two rooms joined (docked)
         foreach (var r in All.Values) if (r.Cells == null && r.Valve.Loaded) return; // a loaded room not filled yet: it may be this valve's
         if (failed.TryGetValue(valve.Key, out var fd) && !EditedIn(fd.seen, fd.box)) return;
@@ -1134,7 +1133,7 @@ public static class GasRooms
     /// <summary>Walls that blew out (tests).</summary>
     public static int BlowOuts;
 
-    static double clock; static int legacy; // old saves' tanks not found yet
+    static double clock;
     /// <summary>Every step open rooms leak (and look again at once after an edit: a hole plugged); once a second the others fill again
     /// after an edit near them and blow out a wall past its rating. Then the flood fills under way go on a piece.</summary>
     /// <summary>Bench: the room tick's parts (Stopwatch ticks): 0 edits, 1 leaks, 2 heat, 3 the once-a-second look, 4 fills under way.</summary>
@@ -1146,12 +1145,6 @@ public static class GasRooms
         long p0 = System.Diagnostics.Stopwatch.GetTimestamp(); DropGone();
         LocalUpdates(); TickProf[0] += System.Diagnostics.Stopwatch.GetTimestamp() - p0;
         if (All.Count == 0 && jobs.Count == 0) return;
-        if (legacy > 0) // old saves' tanks: found as rooms as soon as they are loaded (before their valves look for rooms of their own)
-        {
-            legacy = 0;
-            foreach (var r in All.Values.ToArray())
-                if (r.Legacy is { } lg) { if (r.Valve.Loaded && new BlockPos(false, lg.b, lg.f, lg.x1, lg.y1, lg.z1).Loaded) FromLegacy(r); else legacy++; }
-        }
         foreach (var r in All.Values.ToArray())
             if (r.Leaking && r.Valve.Loaded && All.ContainsKey(r.Key)) { Leak(r, dt); if (All.ContainsKey(r.Key) && !Busy(r.Key) && Touched(r)) StartRefill(r); }
         if (parted.Count > 0) AgeParted(dt);
@@ -1166,7 +1159,6 @@ public static class GasRooms
             {
                 if (r.Valve.V != 0 && r.Valve.Vessel == null) { Remove(r); continue; } // its vessel is gone (broken up)
                 if (!All.ContainsKey(r.Key) || !r.Valve.Loaded) continue;
-                if (r.Legacy != null) continue;
                 if (!Busy(r.Key) && (r.Cells == null || Touched(r))) StartRefill(r);
                 if (!All.ContainsKey(r.Key) || r.Cells == null || r.Leaking) continue;
                 if (r.Vent) r.Breathe(); // the outside's air, at the outside's pressure now
@@ -1266,21 +1258,14 @@ public static class GasRooms
     }
     public static void Load(JsonNode n)
     {
-        All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0; localSeq = Seq;
+        All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); localSeq = Seq;
         if (n is JsonArray a)
             foreach (var x in a)
             {
                 static BlockPos P(JsonNode j) => j.AsArray().Count > 5 ? BlockPos.InVessel((int)j[5], (int)j[2], (int)j[3], (int)j[4]) : new(false, (int)j[0], (int)j[1], (int)j[2], (int)j[3], (int)j[4]);
-                GasRoom r;
-                if (x["valve"] != null) r = new GasRoom { Valve = P(x["valve"]), Start = P(x["start"]), Leaking = (bool?)x["leaking"] ?? false, Holes = (int?)x["holes"] ?? 0 };
-                else
-                {   // saved as a cuboid big gas tank: its valve is in a face, the flood starts inside
-                    int b = (int)x["b"], f = (int)x["f"], x0 = (int)x["min"][0], y0 = (int)x["min"][1], z0 = (int)x["min"][2], x1 = (int)x["max"][0], y1 = (int)x["max"][1], z1 = (int)x["max"][2];
-                    r = new GasRoom { Valve = new(false, b, f, x0, y0, z0), Start = new(false, b, f, x0, y0, z0), Legacy = (b, f, x0, y0, z0, x1, y1, z1) };
-                }
+                var r = new GasRoom { Valve = P(x["valve"]), Start = P(x["start"]), Leaking = (bool?)x["leaking"] ?? false, Holes = (int?)x["holes"] ?? 0 };
                 r.Free = (double?)x["free"] ?? 1;
-                if (x["contents"] != null) r.Write(Contents.FromJson(x["contents"]));
-                else r.Set((int?)x["gas"] ?? 0, (double?)x["mol"] ?? 0); // saved before the contents: that much of that gas
+                r.Write(Contents.FromJson(x["contents"]));
                 r.SetFilter((int?)x["filter"] ?? 0);
                 r.Water = (double?)x["water"] ?? 0; r.Vent = (bool?)x["vent"] ?? false;
                 r.Regulate = (bool?)x["reg"] ?? false; r.RegBar = (double?)x["reg_bar"] ?? Regulator.Bar; r.RegO2 = (double?)x["reg_o2"] ?? Regulator.O2; r.Vapour = (double?)x["vapour"] ?? 0; r.Temp = (double?)x["temp"] ?? 293.15; r.TempKnown = x["temp"] != null;
@@ -1289,34 +1274,13 @@ public static class GasRooms
                 if ((bool?)x["waits"] == true) { r.Leaking = false; string wl = (string)x["liquid"] ?? ""; if (wl.Length > 0 && GameAssets.BlockReg.Has(wl)) r.Liquid = GameAssets.BlockReg.Id(wl); carried[r.Key] = (r.Valve, r, null); continue; } // (for its valve's next room)
                 if (r.Leaking) { r.LoadHoles = new(); if (x["hole_cells"] is JsonArray ha) foreach (var h in ha) r.LoadHoles.Add(P(h)); }
                 string ln = (string)x["liquid"] ?? ""; if (ln.Length > 0 && GameAssets.BlockReg.Has(ln)) r.Liquid = GameAssets.BlockReg.Id(ln);
-                All[r.Key] = r; if (r.Legacy != null) legacy++;
+                All[r.Key] = r;
             }
         Reindex();
     }
-    /// <summary>An old save's water tank (a cuboid of tank blocks holding a liquid and an air cushion of air bar x m^3): a room with that
-    /// pool and that much air, found again once it is loaded.</summary>
-    public static void AddLegacyTank(int b, int f, int x0, int y0, int z0, int x1, int y1, int z1, double water, int liquid, double air, bool vent)
-    {
-        var r = new GasRoom { Valve = new(false, b, f, x0, y0, z0), Start = new(false, b, f, x0, y0, z0), Legacy = (b, f, x0, y0, z0, x1, y1, z1),
-            Free = (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1), Water = water, Liquid = liquid, Vent = vent };
-        if (air > 0) r.Set(CubePlanet.Gas.Air, air * 1e5 / (CubePlanet.Gas.R * 293.15));
-        All[r.Key] = r; legacy++; Reindex();
-    }
-    /// <summary>An old save's cuboid tank, until its chunks are loaded: then its valve is found in its faces.</summary>
-    internal static void FromLegacy(GasRoom r)
-    {
-        var (b, f, x0, y0, z0, x1, y1, z1) = r.Legacy.Value;
-        BlockPos v = default; bool found = false;
-        foreach (var p in Tanks.Shell(b, f, x0, y0, z0, x1, y1, z1)) if (IsValve(p.Id)) { v = p; found = true; break; }
-        BlockPos s = default; bool sf = false;
-        for (int y = y0; y <= y1 && !sf; y++) for (int z = z0; z <= z1 && !sf; z++) for (int x = x0; x <= x1 && !sf; x++) { var p = new BlockPos(false, b, f, x, y, z); if (Passable(p)) { s = p; sf = true; } }
-        All.Remove(r.Key); r.Legacy = null;
-        if (!found || !sf) { Reindex(); return; }
-        r.Valve = v; r.Start = s; All[r.Key] = r; Reindex();
-    }
     /// <summary>The rooms of a vessel that is taken out of the world for good, with what was in them.</summary>
     public static void Drop(Vessel v) { foreach (var r in All.Values.Where(r => r.Valve.V == v.Id).ToList()) { All.Remove(r.Key); jobs.RemoveAll(j => j.Room == r); } jobs.RemoveAll(j => j.Valve.V == v.Id); foreach (long k in failed.Keys.ToList()) if (v.Ents.Values.Any(e => e.Pos.Key == k)) failed.Remove(k); Reindex(); }
-    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); legacy = 0; localSeq = Seq; Reindex(); }
+    public static void Reset() { All.Clear(); failed.Clear(); jobs.Clear(); carried.Clear(); joined.Clear(); parted.Clear(); localSeq = Seq; Reindex(); }
 }
 
 /// <summary>Valve: in a room's wall it is where gas and liquid pipes, machines, pumps, turbines and compressors connect to the room (a liquid

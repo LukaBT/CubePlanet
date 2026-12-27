@@ -63,7 +63,7 @@ public static class FastImpacts
         if (h == null || h.Value.gen != gen || h.Value.rad < rad || (h.Value.at - u).Len * c.Len > Between / 2)
         {
             double far = rad + Between, top = -1e9; V3 e = M.Nrm(M.Cross(Math.Abs(u.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0), u)), s = M.Cross(u, e); int n = (int)Math.Ceiling(far / Between);
-            for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { V3 d = M.Nrm(c + (e * i + s * j) * Between); TerrainGen.Land(d.X, d.Y, d.Z, 0); top = Math.Max(top, TerrainGen.gH); }
+            for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) { V3 d = M.Nrm(c + (e * i + s * j) * Between); PlanetTerrain.Land(d.X, d.Y, d.Z, 0); top = Math.Max(top, TerrainGen.gH); }
             v.LandBelow = h = (u, rad, Math.Max(top, 0), gen);
         }
         if (c.Len - rad <= R + h.Value.top + Higher) return true;

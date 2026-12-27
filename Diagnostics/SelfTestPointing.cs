@@ -11,7 +11,7 @@ public static partial class SelfTest
         bool wasOn = P.on; double cam = Settings.SET.camship; bool chase = Pilot.Chase; int warp = TimeWarp.Level;
         try
         {
-            World.InitWorldData(300000, 1337, 3); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); Vessels.Clear();
+            World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); Vessels.Clear();
             V3 n0 = OrbitPlan.NormalOf(.2, .4), at0 = M.Nrm(M.Cross(M.Nrm(M.Cross(n0, OrbitPlan.Dir(.1, 1))), n0)) * (World.R + 100000), way = M.Nrm(M.Cross(n0, at0)); var (station, ship) = DemoWorld.OrbitShips(at0, way, PlanetBody.Mu, 400, M.Nrm(at0) * 60, 18); Vessels.Remove(station); Vessels.Add(station);
             P.on = true; P.space = P.fly = false; P.ride = null; var (sx, sy, sz) = VesselPhysics.Get(ship).Pod.Value; Pilot.Sit(ship, sx, sy, sz); for (int i = 0; i < 50; i++) VesselPhysics.Tick(.1);
             double Off(int mode) { V3 d = Pointing.Dir(ship, mode).Value, f = mode == Pointing.Port ? Pointing.Mine(ship).NW : ship.DirToWorld(Pilot.PodFrame().y); return Math.Acos(Math.Clamp(M.Dot(d, f), -1, 1)) * 180 / Math.PI; }
@@ -36,6 +36,6 @@ public static partial class SelfTest
             // ---- the camera outside: the planet down, however the ship lies; or with the ship
             Pilot.Chase = true; Settings.SET.camship = 0; up = M.Nrm(ship.ToWorld(ship.CoM)); Pilot.Follow(); double level = M.Dot(P.gv, up); V3 nose = ship.DirToWorld(Pilot.PodFrame().y); Settings.SET.camship = 1; Pilot.Follow(); double with = M.Dot(P.gv, nose); Check(level > .9999 && with > .9999 && M.Dot(nose, up) < .9, $"the camera outside keeps the planet down (its up {Math.Acos(Math.Min(1, level)) * 57.3:0.0} degrees from the sky, the nose {Math.Acos(M.Dot(nose, up)) * 57.3:0} off it), or turns with the ship");
         }
-        finally { TimeWarp.Level = warp; Settings.SET.camship = cam; Pilot.Chase = chase; Pilot.Steering = false; Pointing.Clear(); if (Pilot.Seated) Pilot.Leave(); Vessels.Clear(); WorldSave.ResetWorldState(); P.on = wasOn; P.ride = null; P.space = false; World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { TimeWarp.Level = warp; Settings.SET.camship = cam; Pilot.Chase = chase; Pilot.Steering = false; Pointing.Clear(); if (Pilot.Seated) Pilot.Leave(); Vessels.Clear(); WorldSave.ResetWorldState(); P.on = wasOn; P.ride = null; P.space = false; World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

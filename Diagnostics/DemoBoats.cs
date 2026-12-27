@@ -31,7 +31,7 @@ public static partial class DemoWorld
         if (Directory.Exists(folder)) { Console.WriteLine($"DEMOBOATS a world folder '{folder}' already exists: not touching it"); return 1; }
         World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         V3 up0 = M.Nrm(new V3(C.x, C.y, C.z)), side = M.Nrm(M.Cross(up0, Math.Abs(up0.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0)));
-        bool site = false; for (int t = 0; t < 4000 && !site; t++) site = SeaSite(M.Rot(up0, M.Rot(side, up0, t * .7), t * .0005));
+        bool site = false; for (int t = 0; t < 4000 && !site; t++) site = SeaSite(M.Rot(up0, M.Rot(side, up0, t * .7), t * .001));
         if (!site) { Console.WriteLine("DEMOBOATS no open sea near land"); return 1; }
         Vessels.Clear(); GasRooms.Reset(); P.on = false;
         int battery = Id("battery");

@@ -12,7 +12,8 @@ namespace CubePlanet;
 /// </summary>
 public static class WorldSave
 {
-    public const int Version = 1;
+    /// <summary>One more when worlds are made another way (<see cref="Opens"/>).</summary>
+    public const int Version = 2;
     public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "worlds");
     /// <summary>Folder of the world being played (null: nothing is saved, e.g. bench runs).</summary>
     public static string Current; public static string CurrentName;
@@ -32,7 +33,7 @@ public static class WorldSave
     /// <summary>Is this chunk stored in the save (call inside EditLock)?</summary>
     public static bool IsSaved(long key) => saved.ContainsKey(key);
 
-    public sealed class Info { public string Name, Folder; public double Radius; public int Seed; public DateTime LastPlayed; public Place At; /* (where in its universe; null: nowhere in one) */ /** <summary>The body its player is on (null: a small planet of before there were others).</summary> */ public string Body; }
+    public sealed class Info { public string Name, Folder; public double Radius; public int Seed; public DateTime LastPlayed; public Place At; /* (where in its universe; null: nowhere in one) */ /** <summary>The body its player is on (null: not said).</summary> */ public string Body; }
 
     // ---------- world list ----------
     public static List<Info> List()
@@ -226,28 +227,16 @@ public static class WorldSave
     }
     static bool IsCoreKey(long k) => k >= long.MinValue + 1 && k < long.MinValue + 1 + (1L << 24);
 
-    /// <summary>--newterrain NAME: a copy of a saved world that takes the newest terrain where nothing was built or dug (the chunks that were edited come
-    /// along as they are, so their edges may not meet the ground round them); the world itself is left alone.</summary>
-    public static int CopyWithNewTerrain(string name)
-    {
-        var w = List().FirstOrDefault(i => i.Name == name); if (w == null) { Console.WriteLine($"NEWTERRAIN no world '{name}' in {Root}"); return 1; }
-        var j = ReadInfo(w.Folder); if (TerrainOf(j) >= World.TerrainLatest) { Console.WriteLine($"NEWTERRAIN '{name}' has the newest terrain already"); return 1; }
-        string copy = name + " (new terrain)", to = FolderFor(copy); if (Directory.Exists(to)) { Console.WriteLine($"NEWTERRAIN '{to}' is there already: not touching it"); return 1; }
-        foreach (string d in Directory.GetDirectories(w.Folder, "*", SearchOption.AllDirectories)) Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(w.Folder, d))); Directory.CreateDirectory(to);
-        foreach (string f in Directory.GetFiles(w.Folder, "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(to, Path.GetRelativePath(w.Folder, f)));
-        j["name"] = copy; j["terrain"] = World.TerrainLatest; j["planet"] = null; File.WriteAllText(Path.Combine(to, "world.json"), j.ToJsonString()); Console.WriteLine($"NEWTERRAIN made '{copy}' in {to}; '{name}' is as it was"); return 0;
-    }
-    /// <summary>The terrain version a saved world was made with (none written: 1, before there were any).</summary>
-    /// <summary>The energy multiplier a world was made with (EnergyRules; 0: one of before). All worlds of a save have that of the one it began on.</summary>
-    /// <summary>Do the bodies of a save turn (<see cref="Turning"/>)? Every world of it does as the one it began on.</summary>
-    public static bool TurnsOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (bool?)j?["turns"] ?? false; }
-    /// <summary>How fast going through air heats ships in this world (Reentry.Mult; none written: a world from before, no heat).</summary>
-    public static int StarsOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (int?)j?["stars"] ?? 1; } // (the rules its universe's stars are made by: Universe.Rules)
-    public static double HeatOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (double?)j?["heat"] ?? 0; }
-    public static double EnergyOf(JsonNode j) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (double?)j?["energy"] ?? 0; }
-    public static int TerrainOf(JsonNode j) => j["terrain"] is { } t ? (int)t : 1;
-    /// <summary>The planet a saved world is on (terrain version 3; none written: Earth at its radius).</summary>
-    public static PlanetDef PlanetOf(JsonNode j) => TerrainOf(j) >= 3 ? PlanetDef.Load(j["planet"]) : null;
+    /// <summary>A number of its settings: the one a save's first world was made with holds for all its worlds.</summary>
+    static double Setting(JsonNode j, string key, double none) { try { if (Home != null && Home != Current && File.Exists(Path.Combine(Home, "world.json"))) j = ReadInfo(Home); } catch { } return (double?)j?[key] ?? none; }
+    /// <summary>How fast going through air heats ships in this world (Reentry.Mult; none written: no heat).</summary>
+    public static double HeatOf(JsonNode j) => Setting(j, "heat", 0);
+    /// <summary>How much easier than in reality energy is in it (EnergyRules.Mult).</summary>
+    public static double EnergyOf(JsonNode j) => Setting(j, "energy", EnergyRules.Normal);
+    /// <summary>Is it made by the rules planets and stars are made by now? One of before would open with other ground round what was built, so it doesn't.</summary>
+    public static bool Opens(JsonNode j) => (int?)j["version"] >= Version || (int?)j["terrain"] == 9 && (int?)j["stars"] == 2;
+    /// <summary>The planet a saved world is on.</summary>
+    public static PlanetDef PlanetOf(JsonNode j) => PlanetDef.Load(j["planet"]);
     static JsonObject WorldJson(string name)
     {
         JsonArray V(V3 v) => new(v.X, v.Y, v.Z);
@@ -256,13 +245,13 @@ public static class WorldSave
         var items = new JsonObject(); foreach (var i in GameAssets.ItemReg.All) items[i.FullName] = i.Id;
         return new JsonObject
         {
-            ["name"] = name, ["opened"] = Opened.ToString("s"), ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["terrain"] = TerrainV, ["planet"] = TerrainV >= 3 ? World.Planet.Save() : null, ["energy"] = EnergyRules.Real ? EnergyRules.Mult : null, ["heat"] = Reentry.Mult > 0 ? Reentry.Mult : null, ["turns"] = Turning.On ? true : null, ["stars"] = Universe.Rules > 1 ? Universe.Rules : null, ["sky_ahead"] = Turning.On ? Sky.Ahead : null, ["saved"] = DateTime.Now.ToString("s"),
+            ["name"] = name, ["opened"] = Opened.ToString("s"), ["version"] = Version, ["seed"] = SEEDV, ["radius"] = R, ["planet"] = World.Planet.Save(), ["energy"] = EnergyRules.Mult, ["heat"] = Reentry.Mult > 0 ? Reentry.Mult : null, ["sky_ahead"] = Sky.Ahead, ["saved"] = DateTime.Now.ToString("s"),
             ["camera"] = new JsonObject { ["pos"] = new JsonArray(C.x, C.y, C.z), ["forward"] = V(C.f), ["up"] = V(C.u) },
             ["player"] = new JsonObject { ["on"] = P.on, ["fly"] = P.fly, ["pos"] = V(P.p), ["space"] = P.space || P.ride != null, ["vel"] = V(Riding.WorldVel()), ["selected"] = PlayerInventory.Selected,
                                           // aboard a vessel: which, where in its grid and which way up, so loading puts the player back there (free flight's push out of
                                           // blocks, with the planet's up, could shove them out of a cramped room: through a ring station's bearing)
                                           ["ride"] = P.ride is { } rv && Vessels.All.Contains(rv) ? new JsonObject { ["vessel"] = rv.Id, ["lp"] = V(P.lp), ["up_axis"] = Riding.UpAxis, ["up_sign"] = Riding.UpSign } : null },
-            ["sun_angle"] = SUNA, ["sky_day"] = Sky.Day, ["sky_epoch"] = Sky.Epoch, ["sky_lost"] = Sky.Lost, ["sky_hours"] = Orrery.Hours, ["sky_turn"] = Orrery.Turned,
+            ["sky_day"] = Sky.Day, ["sky_epoch"] = Sky.Epoch, ["sky_lost"] = Sky.Lost, ["sky_hours"] = Orrery.Hours,
             ["water_reservoir"] = WaterSim.Reservoir, // water cycle: units in the sea / air (springs draw from it)
             ["wires"] = Wires.Save(), // power lines between pylons / connectors
             ["grid_cache"] = null, // grid blocks of unloaded land (put in by Write)
@@ -310,23 +299,11 @@ public static class WorldSave
     }
     static int MapBlock(int id) => blockMap == null ? id : id >= 0 && id < blockMap.Length ? blockMap[id] : 0;
     static int MapItem(int id) => itemMap == null ? id : id >= 0 && id < itemMap.Length ? itemMap[id] : 0;
-    /// <summary>Blocks / items renamed since older saves (old full name -> new): their cells and stacks keep working.</summary>
-    static readonly Dictionary<string, string> Renamed = new()
-    {
-        ["base:water_pipe"] = "base:liquid_pipe", ["base:water_turbine"] = "base:liquid_turbine", ["base:water_pump"] = "base:liquid_pump",
-        ["base:large_pipe"] = "base:large_liquid_pipe", ["base:pipe_valve"] = "base:liquid_pipe_valve", ["base:liquid_tank_wall"] = "base:tank_wall",
-        ["base:liquid_tank_window"] = "base:tank_window", ["base:tank_valve"] = "base:valve", ["base:liquid_tank_valve"] = "base:valve", ["base:hydrogen_tank"] = "base:tank", ["base:gas_tank"] = "base:tank", ["base:high_pressure_gas_tank"] = "base:high_pressure_tank", ["base:gas_tank_valve"] = "base:valve",
-        ["base:elevator_3x3"] = "base:elevator_car_3x3", ["base:elevator_5x5"] = "base:elevator_car_5x5",
-        ["base:blast_furnace"] = "base:smelter", ["base:copper_smelter"] = "base:smelter", ["base:oxygen_furnace"] = "base:refiner",
-        ["base:electrolytic_refinery"] = "base:refiner", ["base:coke"] = "base:coal",
-        ["base:compressor"] = "base:gas_compressor", // the item (the old block stays and turns itself into a gas compressor)
-        ["base:iron_dust"] = "base:crushed_iron_ore", ["base:gold_dust"] = "base:crushed_gold_ore", ["base:copper_dust"] = "base:crushed_copper_ore",
-    };
     static int[] BuildMap(JsonObject saved, Func<string, int> current)
     {
         if (saved == null) return null;
         int max = saved.Select(kv => (int)kv.Value).DefaultIfEmpty(0).Max(); var m = new int[max + 1];
-        foreach (var (name, v) in saved) { int id = current(name); if (id == 0 && Renamed.TryGetValue(name, out var nn)) id = current(nn); m[(int)v] = id; }
+        foreach (var (name, v) in saved) m[(int)v] = current(name);
         return m;
     }
 
@@ -336,7 +313,7 @@ public static class WorldSave
     public static void LoadInto(string folder, bool restorePlayer = true)
     {
         WaitPending();
-        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j); Reentry.Mult = HeatOf(j); Turning.On = TurnsOf(j); Universe.Rules = StarsOf(j); Sky.Ahead = (double?)j["sky_ahead"] ?? 0; if (Turning.On && restorePlayer) { Sky.Epoch = (double?)j["sky_epoch"] ?? Sky.Epoch; Sky.Day = (double?)j["sky_day"] ?? Sky.Day; } if (Turning.On) Orrery.Season(false); else Turning.Set(new V3(), false); // (the clock first: how the world turns)
+        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j); Reentry.Mult = HeatOf(j); Sky.Ahead = (double?)j["sky_ahead"] ?? 0; if (restorePlayer) { Sky.Epoch = (double?)j["sky_epoch"] ?? Sky.Epoch; Sky.Day = (double?)j["sky_day"] ?? Sky.Day; } Orrery.Season(false); // (the clock first: how the world turns)
         blockMap = BuildMap(j["block_ids"] as JsonObject, n => GameAssets.BlockReg.Has(n) ? GameAssets.BlockReg.Id(n) : 0);
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
         try
@@ -377,7 +354,7 @@ public static class WorldSave
         WaterSim.Reservoir = j["water_reservoir"] is JsonNode wr ? (double)wr : WaterSim.DefaultReservoir; Kinetics.Clock = j["wind_clock"] is JsonNode wc ? (double)wc : 0;
         if (j["wind_set"] is JsonObject ws) Kinetics.SetWind((double)ws["speed"], (double)ws["from"]); else Kinetics.Natural();
         GameClock.Load(j["animal_clock"]);
-        Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); GasRooms.Load(j["gas_rooms"]); Tanks.Load(j["tanks"]); Atmosphere.Load(j["atmosphere"]);
+        Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); GasRooms.Load(j["gas_rooms"]); Atmosphere.Load(j["atmosphere"]);
         if (!restorePlayer) return;
         // player, camera, time, inventory
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
@@ -390,8 +367,7 @@ public static class WorldSave
             V3 lp = Vec(rj["lp"]); P.p = rv.ToWorld(lp); Riding.Board(rv, P.vel); P.lp = lp; P.p = rv.ToWorld(lp);
             Riding.UpAxis = (int?)rj["up_axis"] ?? 1; Riding.UpSign = (int?)rj["up_sign"] ?? 1; SyncCam();
         }
-        SUNA = (double)j["sun_angle"]; Sky.Lost = (double?)j["sky_lost"] ?? 0; if ((double?)j["sky_epoch"] is { } se) Sky.Epoch = se; if (j["sky_day"] is { } sd) Sky.Day = (double)sd;
-        else { double t = (Atmosphere.Own != null ? World.Planet.Tilt : Settings.SET.tilt) * Math.PI / 180; V3 g = new(C.x, C.y, C.z); SetHour(12 + (SUNA - Math.Atan2(g.Y * Math.Sin(t) - g.Z * Math.Cos(t), g.X)) / (2 * Math.PI) * 24); } // (saved when the sun still went from west to east: the same hour of the day)
+        Sky.Lost = (double?)j["sky_lost"] ?? 0;
         Orrery.Season(false);
         void Stacks(JsonNode a, ItemStack[] into)
         {

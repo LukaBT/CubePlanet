@@ -1,14 +1,14 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Which ores a world has and how much of each (1: as much as Earth), from what it is made of (<see cref="Composition"/>) and what happened to it (terrain version 5; before, every world had Earth's).
+/// Which ores a world has and how much of each (1: as much as Earth), from what it is made of (<see cref="Composition"/>) and what happened to it.
 /// An element being there is not enough for an ore: something has to have gathered it.
 /// <list type="bullet">
 /// <item><b>Life</b>: coal (and oil).</item>
 /// <item><b>Hot water in cracks</b>: copper, gold, tin, lead, zinc, redstone, lapis. Most where plates and seas are, some on Mars, which was wet once; Io's volcanoes do it with sulphur.</item>
 /// <item><b>Rain in the warm</b>: bauxite, what is left when all else is washed out of the soil.</item>
 /// <item><b>Water and air that rust</b>: iron ore, the more iron did not sink to the core the more. Without them iron stays in the rock, or in ilmenite.</item>
-/// <item><b>The last of molten granite, and water with oxygen in it</b>: uranium (since terrain version 7). What never melted twice has hardly any, ice none.</item>
+/// <item><b>The last of molten granite, and water with oxygen in it</b>: uranium. What never melted twice has hardly any, ice none.</item>
 /// <item><b>Molten rock, cooling</b>: nickel with sulphur at the bottom, ilmenite by the titanium in it (the Moon's dark plains).</item>
 /// <item><b>Pressure far down, and a volcano to bring it up</b>: diamonds; in a planet of carbon, everywhere. What can't be there without oxygen (iron ore) is not.</item>
 /// <item><b>Nothing at all</b>: meteoric iron, lying where it fell because no air rusts it, and all through small bodies that never melted.</item>
@@ -20,7 +20,7 @@ public static class OreRules
     /// <summary>How much of each ore a body has, against Earth (0: none).</summary>
     public static List<(int id, double much)> Of(PlanetDef p)
     {
-        var l = new List<(int, double)>(); if (p.NoGround) return l; if (p.Terrain < 5) { foreach (var o in Ores.ORES) l.Add((o.id, 1)); return l; }
+        var l = new List<(int, double)>(); if (p.NoGround) return l;
         var c = Composition.Of(p); var kind = c.Kind; var earth = Composition.Earth; double E(string what) => c.Of(what) / Math.Max(1e-6, earth.Of(what)); bool wet = p.Sea > 0 || p.Life, air = p.Bar >= 1e-4, small = kind is Composition.CrustKind.Raw or Composition.CrustKind.Dark, ice = kind == Composition.CrustKind.Ice && !wet;
         bool carbon = kind == Composition.CrustKind.Carbon, metal = kind == Composition.CrustKind.Metal; if (metal || kind == Composition.CrustKind.Comet)
         {   // a bare core has what sank to it with the iron: nickel, gold; a comet only what dust it swept up
@@ -33,7 +33,7 @@ public static class OreRules
         double granite = kind == Composition.CrustKind.Granite ? 1 : .35; Add(TinOre, small ? .05 : hot * granite); Add(LeadOre, small ? 0 : hot); Add(ZincOre, small ? 0 : hot); Add(NickelOre, small ? 2 : melted * (kind switch { Composition.CrustKind.Highlands => .3, Composition.CrustKind.Iron => .6, Composition.CrustKind.Sulphur => 1.5, Composition.CrustKind.Basalt => 1.3, _ => 1 }));
         Add(IlmeniteOre, ice ? 0 : E("Titanium")); Add(Bauxite, p.Sea > 0 && p.Look == PlanetLook.Temperate && p.Temp > 278 ? 1 : 0);
         Add(Blocks.Sulphur, ice || small ? 0 : kind == Composition.CrustKind.Sulphur ? 3 : p.Volcanic || p.Plates ? 1 : E("Sulphur") > 10 ? 1 : 0);
-        if (p.Terrain >= 7) Add(UraniumOre, ice || kind == Composition.CrustKind.Sulphur ? 0 : small ? .03 : carbon ? .3 : hot * granite + (wet ? 0 : .04));
+        Add(UraniumOre, ice || kind == Composition.CrustKind.Sulphur ? 0 : small ? .03 : carbon ? .3 : hot * granite + (wet ? 0 : .04));
         Add(MeteoricIron, kind == Composition.CrustKind.Raw ? 3 : kind == Composition.CrustKind.Dark ? 1.2 : wet || p.Bar > .1 && !ice ? 0 : !air ? 1 : ice ? .5 : .3); Add(CarbonStone, ice ? 1 : 0); // (on ice what fell on it is all the rock there is)
         return l;
     }

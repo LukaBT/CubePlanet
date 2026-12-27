@@ -9,7 +9,7 @@ public static partial class SelfTest
     {
         bool wasOn = P.on, fly = P.fly; double mult = EnergyRules.Mult; var made = new List<Chunk>(); try
         {
-            World.InitWorldData(0, 0, World.TerrainLatest, Universe.Find("europa", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; EnergyRules.Mult = 25;
+            World.InitWorldData(0, 0, Universe.Find("europa", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; EnergyRules.Mult = 25;
             // a level place near a geyser, where the ice is thinnest; only the land at the top loaded
             V3 u = default; double ice = 1e9; for (int i = 0; i < 400; i++) { V3 q = M.Nrm(PlanetTerrain.Vents[i % PlanetTerrain.Vents.Length] + new V3(Math.Sin(i), Math.Cos(i * 1.7), Math.Sin(i * 2.3)) * .00025); if (PlanetTerrain.IceOver(q, out double f0, out double t0, out _) is > 50 and var d && d < ice && LandingSite.Ground(q).h is var gh && Math.Abs(LandingSite.Ground(M.Nrm(q + new V3(.00004, 0, .00003))).h - gh) < 1) { ice = d; u = q; } }
             PlanetTerrain.IceOver(u, out double from, out double foot, out double bed); V3 at = u * (R + from + 2); BlockPos.TryAt(at.X, at.Y, at.Z, out var c0); while (c0.TryOffset(0, -1, 0, out var dn) && dn.Id == 0) c0 = dn;
@@ -29,6 +29,6 @@ public static partial class SelfTest
             P.p = u * (R + foot - 1); (C.x, C.y, C.z) = (P.p.X, P.p.Y, P.p.Z); C.f = M.Nrm(M.Cross(u, new V3(.3, .9, .1))); C.u = u; string said = Hangar.Spawn(Hangar.Find("Submarine")); var sub = Hangar.Last; Check(sub != null, "a submarine from the vessels tab: " + said); if (sub == null) return; P.on = false; int n0 = sub.Count; double s0 = sub.ToWorld(sub.CoM).Len; for (int i = 0; i < 600; i++) { BlockActions.Tick(.1); VesselPhysics.Tick(.1); } double s1 = sub.ToWorld(sub.CoM).Len;
             Check(sub.Count == n0 && Math.Abs(s1 - s0) < 15 && s1 < R + foot - 5, $"it floats whole {R + foot - s1:0} m under the ice's foot a minute on ({s1 - s0:+0.0;-0.0} m), {(R + foot - bed - R):0} m of sea there");
         }
-        finally { P.on = wasOn; P.fly = fly; EnergyRules.Mult = mult; Vessels.Clear(); GasRooms.Reset(); foreach (var c in made) FreeChunk(c); foreach (var k in Elevator.Cars.Values.ToList()) Elevator.Forget(k.E.Pos); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); World.InitWorldData(1200, 1337, 1); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; }
+        finally { P.on = wasOn; P.fly = fly; EnergyRules.Mult = mult; Vessels.Clear(); GasRooms.Reset(); foreach (var c in made) FreeChunk(c); foreach (var k in Elevator.Cars.Values.ToList()) Elevator.Forget(k.E.Pos); WorldSave.ResetWorldState(); World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

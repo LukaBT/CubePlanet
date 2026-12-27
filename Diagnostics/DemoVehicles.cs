@@ -131,7 +131,7 @@ public static partial class DemoWorld
 
         // ---- saved beside the old one first, then put in its place
         string fresh = folder + " (being built)"; if (Directory.Exists(fresh)) Directory.Delete(fresh, true); // (a build cut short left it)
-        WorldSave.SaveTo(fresh, name); File.WriteAllText(Path.Combine(fresh, VehiclesMark), "Made by CubePlanet --demovehicles. While this file is here, --demovehicles --rebuild may make this world anew (the old one goes to world_backups).\n");
+        Morning(); WorldSave.SaveTo(fresh, name); File.WriteAllText(Path.Combine(fresh, VehiclesMark), "Made by CubePlanet --demovehicles. While this file is here, --demovehicles --rebuild may make this world anew (the old one goes to world_backups).\n");
         if (there)
         {
             string backups = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(WorldSave.Root).TrimEnd('\\', '/')), "world_backups"); Directory.CreateDirectory(backups);
