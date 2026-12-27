@@ -370,7 +370,10 @@ public static class PlanetTerrain
             if (T < -12 && lat > .95 + .02 * k && K > 150 || T < -12 && K < dryIce + 14) { gB = 34; gT = k > .2 ? PackedIce : Snow; gF = PackedIce; gFD = 8; return; }
             if (cliff > .85) { gB = 33; gT = gF = T < 20 ? Basalt : Terracotta; return; }
             if (K < 150) { gB = 46; gT = k > .12 ? PackedIce : DarkRegolith; gF = gT; return; }
-            if (k > .02 || big > .16) { double d1 = 1 - Math.Abs(Fb(x, y, z, 70, 2, 36, lw) * 1.7); H += d1 * d1 * 8 * M.Sm(.02, .2, Math.Max(k, big - .14)) * M.Sm(.5, .1, g.uplift); } gB = 33; (gT, gF) = T >= 20 && crust == Composition.CrustKind.Granite ? (Sand, Sandstone) : k < -.2 ? spot > .1 ? (DarkRegolith, Basalt) : (Gravel, Basalt) : (IronRegolith, IronRegolith); return;
+            if (k > .02 || big > .16) { double d1 = 1 - Math.Abs(Fb(x, y, z, 70, 2, 36, lw) * 1.7); H += d1 * d1 * 8 * M.Sm(.02, .2, Math.Max(k, big - .14)) * M.Sm(.5, .1, g.uplift); } gB = 33;
+            // the wind has carried the dust into some regions and swept others down to dark basalt sand (what one sees of Mars from afar); within the dust, bare spots here and there
+            double swept = -big + .45 * Fb(x, y, z, R * .055, 4, 43, lw) + .12 * k; bool bare = swept + .22 * spot + .18 * Fb(x, y, z, 900, 3, 44, lw) > .13 || swept > -.02 && k < -.26; // (its edges in streaks and drifts, dust lying on in it)
+            (gT, gF) = T >= 20 && crust == Composition.CrustKind.Granite ? (Sand, Sandstone) : bare ? (spot > .4 ? Basalt : DarkRegolith, Basalt) : (IronRegolith, IronRegolith); if (bare) gB = 32; return;
         }
         // no air: dust from a thousand million years of small impacts over the rock they broke; in the pits at the poles, where the sun never shines, ice
         if (lat > .965 && K < 400 && (g.crater > 0 || k < -.12) && cliff < .8) { gB = 34; gT = spot > 0 ? PackedIce : Regolith; gF = PackedIce; gFD = 5; return; }

@@ -266,7 +266,7 @@ public static class Orrery
         double open = 1 - Eclipse * .985; V3 blue = new(.06, .18, .6), pale = new(.5, .68, .93), dusk = new(1.1, .4, .12), amb = new(.5, .62, .9), limb = new(.22, .48, 1);
         if (Atmosphere.Own is { } air && air.Bar >= Atmosphere.Vacuum && !World.Planet.Life)
         {   // what the air is full of: dust, acid haze, tar; else it is blue as any clear air
-            if (World.Planet.Look == PlanetLook.Desert) { blue = new(.36, .24, .13); pale = new(.82, .62, .40); dusk = new(.35, .5, .85); amb = new(.62, .5, .36); limb = new(.85, .5, .25); }
+            if (World.Planet.Look == PlanetLook.Desert) { blue = new(.46, .30, .16); pale = new(.86, .62, .38); dusk = new(.35, .5, .85); amb = new(.62, .5, .36); limb = new(.85, .5, .25); }
             else if (World.Planet.Look == PlanetLook.Hothouse) { blue = new(.62, .46, .17); pale = new(.95, .78, .45); dusk = new(1.1, .5, .15); amb = new(.8, .66, .4); limb = new(1, .8, .45); }
             else if (World.Planet.Look == PlanetLook.Lava) { blue = new(.3, .13, .07); pale = new(.7, .35, .18); amb = new(.6, .35, .25); limb = new(1, .4, .2); }
             else if (World.Planet.IsMoon && air.T < 150) { blue = new(.42, .24, .07); pale = new(.8, .52, .2); dusk = new(.9, .4, .12); amb = new(.65, .45, .22); limb = new(.9, .55, .25); }
@@ -276,7 +276,7 @@ public static class Orrery
         var core = planet.Star; double rs = core.Radius * 695700, away = SunKm / rs; bool lens = core.Kind == StarKind.Hole && away < 20000; V(360, new V3(), 0); V(364, new V3(0, 1, 0), 0); V(368, new V3(0, 0, core.Kind switch { StarKind.Giant or StarKind.Super => .5, StarKind.White or StarKind.Neutron => 0, _ => 5 }), 0); // (z: how small the cells are that boil on it)
         if (lens) { V(360, Sky.SUN, away); V(364, star ? DiscAxis : FromStars(DiscAxis), DiscFrom); V(368, new V3(DiscTo, core.Fed > 0 ? 1 : 0, 0), 0); }
         else if (core.Pulse > 0 && SunAngle > 2e-6) { double turns = Environment.TickCount64 / 1000.0 / Math.Max(core.Pulse, 1.5) * 2 * Math.PI, lean = .5; V3 ax = new(Math.Sin(lean) * Math.Cos(turns), Math.Cos(lean), Math.Sin(lean) * Math.Sin(turns)); V(360, ax, -Math.Clamp(3e7 / SunKm, .02, 2.5)); } // (slower than it is: no eye should be flashed at)
-        V(0, SunColour * (SunBright * open), lens ? 1e-7 : 2 * Math.Sin(SunShown / 2)); V(4, blue, Math.Min(Bodies.Count, Most)); V(16, amb, 0); V(20, SunColour, open); V(24, limb, 0);
+        V(0, SunColour * (SunBright * open), lens ? 1e-7 : 2 * Math.Sin(SunShown / 2)); V(4, blue, Math.Min(Bodies.Count, Most)); double much = Atmosphere.Airless ? 0 : Math.Min(1, Math.Pow(Atmosphere.Planet.Bar, .35)); V(16, amb, much); V(20, SunColour, open); V(24, limb, much); // (much: how much the air reddens a low sun and glows round the planet: Mars a sixth of Earth)
         double lamp = Lamp == null ? 0 : Math.Min(2.5, Math.Pow(Lamp.Shine, .35)); V(28, Lamp?.Dir ?? new V3(0, 1, 0), Lamp == null || Lamp.Shine < 1e-3 ? 0 : Lamp.Shown); V(32, new V3(.12, .16, .3) * (Lamp == null || Lamp.Shine < 1e-3 ? 0 : lamp), 0);
         V(36, AX, 0); V(40, AY, 0); V(44, AZ, 0); // (the stars stand still in Q)
         // the sixteen that are most to see: discs, then the brightest points, the farther first as they are

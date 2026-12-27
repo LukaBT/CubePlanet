@@ -43,7 +43,7 @@ public static class Clouds
             double warm = Math.Clamp((T - 250) / 45, 0, 1), foot = Math.Clamp(125 * (5 + 17 * (1 - sea)) * heavy, 500, 4000) * k, mid = Math.Max(still * .36, foot + 1500 * k), thick = Math.Min((700 + 1700 * warm) * Math.Min(heavy, 1.6) * k, mid - foot - 400 * k), more = (sea - .71) * .5 + (bar > 5 ? .4 : 0);
             return Is(new(foot, foot + thick, more + (warm - .84) * .25, thick * 1.6, 1), new(mid, mid + 450 * k, -.04 + more, 2600 * k, .7), new(Math.Max(still * .75, mid + 1200 * k), 0, -.2 + more, 24000 * k, .4), new(1, 1, 1), T < 255 ? "ice" : "water");
         }
-        double high = bar > .05 ? still * .7 : Math.Min(Where(bar * .15), top * .4); return Is(new(0, 0, 0, 1, 0), bar > .05 ? new(still * .4, still * .4 + 400 * k, -.12, 2800 * k, .5) : new(0, 0, 0, 1, 0), new(high, 0, bar > .05 ? .05 : -.02, 28000 * k, bar > .05 ? .4 : .22), new(1, .95, .89), "ice");
+        double high = bar > .05 ? still * .7 : Math.Min(Where(bar * .15), top * .4); return Is(new(0, 0, 0, 1, 0), bar > .05 ? new(still * .4, still * .4 + 400 * k, -.12, 2800 * k, .5) : new(0, 0, 0, 1, 0), new(high, 0, bar > .05 ? .05 : -.02, 28000 * k, bar > .05 ? .4 : .13), d.Look == PlanetLook.Desert ? new(1, .86, .70) : new(1, .95, .89), "ice");
     }
 
     /// <summary>For the shaders (header.glsl, uCl).</summary>

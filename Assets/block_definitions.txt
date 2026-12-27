@@ -45110,9 +45110,9 @@
             "layer": "opaque"
           },
           "lod_color": [
-            176,
-            96,
-            56
+            152,
+            93,
+            64
           ],
           "default_state": "normal",
           "hardness": 1,

@@ -1285,6 +1285,8 @@ and a fall from an orbit through Titan's deep air ends some 300 m short of the p
 * **Heavy air hides what is far** (`thick` in common.glsl): by all the air between the eye and the place, not by that at the eye. From 38 km over Venus its ground is not seen; before, it was as sharp as on the Moon.
   A closed deck has its own drawing (`deck` in clouds.frag), near and far lit by one rule; the glow round the planet and thin clouds start from the deck's top. Clouds are kept multiplied by how much they
   hide, so their edges have no dark outline.
+* **Dry worlds with air (Mars)**: the wind has carried the iron dust into some regions and swept others down to dark basalt sand (PlanetTerrain, `swept`); heights are as they were. How much a low sun reddens, the glow
+  round the planet and its aurora follow how much air there is (`much` in Orrery.Uniforms: Mars a sixth of Earth); before, Mars shone at its edge like Earth and its evenings were blood red.
 * **Down in a deep sea** the floor is drawn (`LodTerrain.Eye`): pieces of the far ground were looked for only near the sea's level, so a floor 4 km down was left out and the far side of the planet showed.
 
 ## Leaves no longer cost what they hide, cheaper clouds (2026-12-21)

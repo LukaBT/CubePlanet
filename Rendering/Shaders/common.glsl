@@ -7,7 +7,7 @@ uniform sampler3D uN;
 float gAO=1.; // ambient occlusion of the current fragment (1 = open), set by the terrain shader
 float gBl=0.; // block light (lamps) of the current fragment 0..1, set by the terrain shader
 // (uAT 0: a world without air, its sunlight white down to the horizon and gone at once behind it)
-vec3 sunTint(float se){return uAT<=0.?vec3(1.,.97,.91):mix(vec3(1.,.36,.1),vec3(1.,.95,.84),smoothstep(0.,.5,se));}
+vec3 sunTint(float se){vec3 w=vec3(1.,.97,.91);return uAT<=0.?w:mix(w,mix(vec3(1.,.36,.1),vec3(1.,.95,.84),smoothstep(0.,.5,se)),uSk[4].w);}
 vec3 sunCol(float se){return sunTint(se)*uSk[0].rgb*(uAT<=0.?smoothstep(-.008,.008,se):smoothstep(-.07,.12,se));}
 vec3 tmap(vec3 c){c*=.9;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 // analytic sky radiance seen along d by a viewer whose local up is 'up' (sun direction s)
@@ -80,7 +80,7 @@ float gSE=-9.;
 vec3 lightIt(vec3 alb,vec3 n,vec3 up,vec3 wp,float sky,float sh,float dist){
  float se=gSE>-8.?gSE:dot(uS,up),dayF=smoothstep(-.16,.3,se)*uSk[5].w /* (the sun covered: as by night) */,tw=1.-smoothstep(0.,.42,abs(se+.03));
  vec3 dir=sunCol(se)*2.7*max(dot(n,uS),0.)*sh*cloudSh(wp,dist)*(1.-.8*uOvc);
- vec3 ambS=mix(vec3(.05,.07,.15),uSk[4].rgb*uSk[0].rgb,dayF)+(uAT<=0.?vec3(0.):vec3(.3,.13,.06)*tw*.3*uSk[0].rgb);
+ vec3 ambS=mix(vec3(.05,.07,.15),uSk[4].rgb*uSk[0].rgb,dayF)+(uAT<=0.?vec3(0.):vec3(.3,.13,.06)*tw*.3*uSk[4].w*uSk[0].rgb);
  vec3 ambG=mix(vec3(.03,.035,.06),vec3(.3,.27,.22)*uSk[0].rgb,dayF);
  vec3 amb=mix(ambG,ambS,dot(n,up)*.5+.5)*mix(.08,1.,sky)*gAO;dir*=.55+.45*gAO;
  vec3 moon=uSk[8].rgb*max(dot(n,uSk[7].xyz),0.)*smoothstep(-.03,.12,dot(up,uSk[7].xyz))*(1.-dayF)*sky;

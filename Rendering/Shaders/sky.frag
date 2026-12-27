@@ -59,7 +59,7 @@ void main(){vec3 d=viewRay(),bhA=vec3(0.);float bhT=1.;if(uBh[0].w>0.)bhT=hole(d
  vec3 dq=uSk[9].xyz*d.x+uSk[10].xyz*d.y+uSk[11].xyz*d.z; // (the stars stand still: the world turns under them)
  vec3 sp=dq*170.,ip=floor(sp),fp=fract(sp)-.5;float hv=h13(ip);
  float star=step(.985,hv)*(1.-smoothstep(.08,.3,length(fp)))*(.55+.45*sin(uTime*2.5+hv*80.));
- float sv=mix(1.,1.-smoothstep(-.14,.12,se),dens)*mix(1.,smoothstep(-.03,.2,mu),dens);
+ float sv=mix(1.,1.-smoothstep(-.14,.12,se),smoothstep(0.,.3,uAir))*mix(1.,smoothstep(-.03,.2,mu),dens);
  vec3 far=star*(1.-uOvc)*vec3(.8,.9,1.)*2.2*sv*(.4+.6*fract(hv*91.));
  if(uSk[3].w>.5)far+=comets(d)*(1.-uOvc)*sv*(uCm[0].w<0.?1.:mix(1.,smoothstep(.0,.25,mu),dens));
  float nf=1.-smoothstep(-.12,.1,se);
@@ -74,7 +74,7 @@ void main(){vec3 d=viewRay(),bhA=vec3(0.);float bhT=1.;if(uBh[0].w>0.)bhT=hole(d
     pulse=.65+.35*sin(tt*.35+lon*4.),
     vp=smoothstep(0.,.12,f)*exp(-f*4.5);
    vec3 col2=mix(vec3(.15,1.,.45),vec3(.9,.12,.3),smoothstep(.45,1.,f));col2=mix(vec3(.5,.25,.9),col2,smoothstep(0.,.1,f));
-   ac+=col2*cur*ray*pulse*vp*.2;}
+   ac+=col2*cur*ray*pulse*vp*.2*uSk[6].w;}
   col+=ac*nf*(1.-uOvc)*1.3;}
  float sr=uSk[0].w,s=length(d-uS),open=uSk[5].w,cov,night=1.-smoothstep(-.1,.2,se);
  vec3 face=mix(vec3(1.,.96,.9),sunTint(se),dens)*uSk[5].rgb*30.;float close=smoothstep(.035,.10,sr)*(1.-dens);

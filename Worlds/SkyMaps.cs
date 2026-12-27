@@ -13,7 +13,7 @@ public static class SkyMaps
 {
     static readonly string Dir = Environment.GetEnvironmentVariable("CUBEPLANET_SKYMAPS") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "skymaps");
     /// <summary>One more when planets are made or drawn another way: then their pictures are drawn again.</summary>
-    const int Drawn = 10;
+    const int Drawn = 11;
     const int Keep = 600;
     static readonly ConcurrentDictionary<string, byte[]> seen = new(); static readonly ConcurrentDictionary<string, bool> asked = new(); static readonly object gate = new(); static readonly List<PlanetDef> queue = new(); static Thread drawer;
 
