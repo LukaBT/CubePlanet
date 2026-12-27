@@ -26,16 +26,16 @@ public static class FrameUniforms
         }
         UB[236] = nv; UB[237] = World.SeaId == Water ? 0 : 1; // (what the sea is of)
     }
-    /// <summary>Half the side of the map of the clouds' shadows (m): what is farther off works its own out. 8 m a texel.</summary>
-    const double CloudMapHalf = 4096; static V3 cm1, cm2, cmAt; static int cmAge = int.MaxValue / 2; internal static bool CloudMapDue;
+    /// <summary>Half the side of the map of the clouds' shadows (m): what is farther off works its own out. 20 m a texel.</summary>
+    const double CloudMapHalf = 10240; static V3 cm1, cm2, cmAt; static int cmAge = int.MaxValue / 2; internal static bool CloudMapDue;
     /// <summary>The map's axes, round where the sun's ray to the camera comes through the clouds (kilometres off while the sun is low); made anew when it moved, and every few frames as the clouds drift (Renderer.Render draws it then).</summary>
     static void CloudMap()
     {
-        bool fast = SET.fullfx < .5; V3 c = new(C.x, C.y, C.z); double r = c.Len; bool on = fast && SET.clouds > 0 && Atmosphere.Cloudy && r > R * .9 && r < RC0; CloudMapDue = false;
+        bool fast = SET.fullfx < .5; V3 c = new(C.x, C.y, C.z); double r = c.Len; bool on = fast && SET.clouds > 0 && Atmosphere.Cloudy && Clouds.Now.Heaps.Dense > 0 && r > R * .9 && r < RC0; CloudMapDue = false;
         if (on)
         {
             double rm = RC0 + (RC1 - RC0) * .3, b = M.Dot(c, SUN); V3 u = M.Nrm(c + SUN * (-b + Math.Sqrt(b * b - r * r + rm * rm)));
-            if (++cmAge > 12 || (u * RC0 - cmAt).Len > 600) { cmAge = 0; cmAt = u * RC0; cm1 = M.Nrm(Math.Abs(u.Y) < .9 ? M.Cross(new V3(0, 1, 0), u) : M.Cross(new V3(1, 0, 0), u)); cm2 = M.Cross(u, cm1); CloudMapDue = true; }
+            if (++cmAge > 12 || (u * RC0 - cmAt).Len > 1500) { cmAge = 0; cmAt = u * RC0; cm1 = M.Nrm(Math.Abs(u.Y) < .9 ? M.Cross(new V3(0, 1, 0), u) : M.Cross(new V3(1, 0, 0), u)); cm2 = M.Cross(u, cm1); CloudMapDue = true; }
         }
         else cmAge = int.MaxValue / 2;
         V3U(2288, cm1.X, cm1.Y, cm1.Z); UB[2291] = on ? (float)(1 / CloudMapHalf) : 0; V3U(2292, cm2.X, cm2.Y, cm2.Z); UB[2295] = fast ? 1 : 0;
@@ -60,7 +60,7 @@ public static class FrameUniforms
         UB[64] = (float)SET.wvA; UB[65] = (float)SET.wvLen; UB[66] = (float)SET.wvK; UB[67] = (float)(SET.wvDir * PI / 180);
         UB[68] = (float)wvT; UB[69] = (float)ball; UB[70] = (float)SEA; UB[71] = (float)SET.wvRip;
         UB[72] = (float)SET.wvFoam; UB[73] = (float)SET.wvOp; UB[74] = (float)OVERCAST; UB[75] = 0;   // uStorm
-        UB[76] = 0; UB[77] = 0; UB[78] = 0; UB[79] = (float)CLOUD_COV;                               // uFlash, uSnow, uWet, uCov
+        UB[76] = 0; UB[77] = 0; UB[78] = 0; UB[79] = (float)(Clouds.Now?.Heaps.Cover ?? 0);                               // uFlash, uSnow, uWet, uCov
         UB[80] = shOn ? 1 : 0; UB[81] = SET.clouds > 0 && Atmosphere.Cloudy ? 1 : 0; UB[82] = (float)WIND; UB[83] = (float)lodDelta;
         UB[84] = (float)Math.Max(0, (RD - 1) * CS); UB[85] = (float)(ball - .2); UB[86] = SET.clouds > 1 ? 14 : 8; UB[87] = (float)(SET.fog / (R * .35 + 250) * hz);
         // previous frame camera (screen-space reflections read last frame's image)
@@ -84,8 +84,8 @@ public static class FrameUniforms
         UB[140] = (float)sx; UB[141] = (float)sy; UB[142] = (float)rk; UB[143] = SET.bloom > .5 ? .14f : 0;
         UB[144] = SET.fxaa > .5 ? 1 : 0; UB[145] = shN; UB[146] = (float)Math.Clamp(SET.rscale, .25, 1); UB[147] = (float)Air; // uAir
         V3U(148, windW[0], windW[1], windW[2]); UB[151] = SET.clouds < 1.5 ? 24 : SET.clouds < 2.5 ? 40 : 64;
-        V3U(152, windD[0], windD[1], windD[2]); UB[155] = SET.clouds > 0 && Atmosphere.Cloudy ? 1 : 0;
-        CloudMap(); DryMasks(); Orrery.Uniforms(UB, 2296);
+        V3U(152, windD[0], windD[1], windD[2]); bool deep = UI.underwater && C.x * C.x + C.y * C.y + C.z * C.z < (R - 40) * (R - 40); UB[155] = SET.clouds > 0 && Atmosphere.Cloudy && !deep ? 1 : 0; /* (no clouds seen from deep in the sea) */
+        CloudMap(); DryMasks(); Orrery.Uniforms(UB, 2296); Clouds.Uniforms(UB, 2668);
         Gpu.WriteUbo(UB);
         Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z);
     }

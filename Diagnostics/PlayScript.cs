@@ -154,6 +154,11 @@ public static class PlayScript
                         double top = Math.Max(Math.Max(TerrainGen.gH, 0), double.IsNaN(Lakes.gLS) ? 0 : Lakes.gLS); var P = PlayerPhysics.P; P.ride = null; P.p = u * (R + top + n[2]); P.vh = new V3(); P.vu = 0; P.fly = true; P.space = false;
                         V3 east = M.Nrm(M.Cross(new V3(0, 1, 0), u)), north = M.Cross(u, east), f = north * Math.Cos(hd) + east * Math.Sin(hd); V3 eye = P.p + u * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.u = u; C.f = M.Nrm(f * Math.Cos(pt) + u * Math.Sin(pt)); Say(el, $"at {arg}"); break;
                     }
+                case "deep":
+                    {   // deep=m,heading,pitch: so far over the floor of the deepest sea there is
+                        var n = Nums(arg); double h = 0; V3 u = new(0, 0, 1); for (int i = 0; i < 30000; i++) { double y = 1 - 2 * (i + .5) / 30000, q = Math.Sqrt(1 - y * y); V3 w = new(q * Math.Cos(2.39996 * i), y, q * Math.Sin(2.39996 * i)); TerrainGen.Terrain(w.X, w.Y, w.Z, 60); if (TerrainGen.gH < h) { h = TerrainGen.gH; u = w; } }
+                        var P = PlayerPhysics.P; P.p = u * (R + h + n[0]); P.vh = new V3(); P.vu = 0; P.fly = true; V3 east = M.Nrm(M.Cross(new V3(0, 1, 0), u)), north = M.Cross(u, east), f = north * Math.Cos(n[1] * Math.PI / 180) + east * Math.Sin(n[1] * Math.PI / 180); (C.x, C.y, C.z) = (P.p.X, P.p.Y, P.p.Z); C.u = u; C.f = M.Nrm(f * Math.Cos(n[2] * Math.PI / 180) + u * Math.Sin(n[2] * Math.PI / 180)); Say(el, $"{h + n[0]:0} m, the floor {n[0]:0} m under"); break;
+                    }
                 case "eye":
                     {   // eye=x,y,z,tx,ty,tz: flying with the eyes at that place in the world, looking at the other (demo worlds print theirs)
                         var n = Nums(arg); V3 eye = new(n[0], n[1], n[2]), u = M.Nrm(eye), aim = new(n[3], n[4], n[5]); var P = PlayerPhysics.P; if (Pilot.Seated) Pilot.Leave(); P.ride = null; P.p = eye - u * PlayerPhysics.EYE; P.vh = new V3(); P.vu = 0; P.fly = true; P.space = false;
@@ -182,7 +187,7 @@ public static class PlayScript
         string fl = Pilot.V is { } pv ? $" | {pv.Name}: {pv.Vel.Len:0.0} m/s, {pv.ToWorld(pv.CoM).Len - World.R:0} m up, throttle {pv.Throttle:0.00}{(pv.HookDown ? ", hook down" : "")}{(Carriers.HookText(pv) is { Length: > 0 } ht ? ", " + ht : "")}" : "";
         string land = LandingAutopilot.V != null || LandingAutopilot.Phase is LandingAutopilot.Landed or LandingAutopilot.Failed ? " | landing: " + (LandingAutopilot.V != null ? LandingAutopilot.State : LandingAutopilot.Log.LastOrDefault()?.Trim()) : "";
         string others = string.Join(", ", Vessels.All.Where(o => o.Count > 0 && o != Pilot.V).Take(8).Select(o => $"{o.Name} {o.Vel.Len:0.0} m/s{(o.Asleep ? " asleep" : "")}"));
-        Console.WriteLine($"PLAY {el,5:0.0}s {(what != null ? "[" + what + "] " : "")}{where}, speed {(P.ride != null || P.space ? Riding.WorldVel() : P.vh + PlayerPhysics.UpVec(P.p) * P.vu).Len:0.0} m/s{fl}{land} | {others}{(UI.toast is { Length: > 0 } t ? " | note: " + t : "")}{(MoonPilot.V != null || MoonPilot.Phase == MoonPilot.Failed ? " | moon: " + MoonPilot.State : "")}{(OrbitAutopilot.V != null ? " | orbit: " + OrbitAutopilot.State : "")}{(TimeWarp.Level > 0 || TimeWarp.Driving ? $" | {TimeWarp.Text} (steps up to {TimeWarp.Longest:0.#} s: moon {MoonPilot.MaxDt:0.#}, travel {Travel.MaxDt:0.#})" : "")}");
+        Console.WriteLine($"PLAY {el,5:0.0}s {(what != null ? "[" + what + "] " : "")}{where}, speed {(P.ride != null || P.space ? Riding.WorldVel() : P.vh + PlayerPhysics.UpVec(P.p) * P.vu).Len:0.0} m/s{fl}{land} | {others}{(UI.toast is { Length: > 0 } t ? " | note: " + t : "")}{(MoonPilot.V != null || MoonPilot.Phase == MoonPilot.Failed ? " | moon: " + MoonPilot.State : "")}{(OrbitAutopilot.V != null ? " | orbit: " + OrbitAutopilot.State : "")}{(TimeWarp.Level > 0 || TimeWarp.Level > 0 ? $" | {TimeWarp.Text} (steps up to {TimeWarp.Longest:0.#} s: moon {MoonPilot.MaxDt:0.#}, travel {Travel.MaxDt:0.#})" : "")}");
     }
     /// <summary>Does the script hold k? (The seat's keys: Pilot.Controls.)</summary>
     public static bool Down(Keys k) => held.Contains(k);

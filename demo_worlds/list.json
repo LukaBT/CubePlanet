@@ -16,7 +16,7 @@
   { "name": "Starship Landing", "about": "from orbit to its pad", "made": "--demolanding",
     "text": "You sit in a Starship in orbit. Press {land}: it turns, brakes, falls through the air and lands on its pad on its engines. {faster} makes time go faster while you wait." },
   { "name": "Moon Flight", "about": "from Earth to a base", "made": "--demomoonbase", "with": "Moon Base", "from": "Moon Base (start on Earth)",
-    "text": "You sit in a Starship on Earth, and a base is waiting on the Moon. Press {map}, pick the Moon, and the autopilot takes you to the base's landing pad. Time goes faster by itself on the long way." },
+    "text": "You sit in a Starship on Earth, and a base is waiting on the Moon. Press {map}, pick the Moon, and the autopilot takes you to the base's landing pad. {faster} makes time go faster on the long way, and it slows down by itself for each burn." },
   { "name": "Moon Base", "about": "a home without air", "made": "--demomoonbase",
     "text": "You have just landed on the Moon. A few steps away is a base with a farm under lamps, beds, heaters and its own nuclear power station. Go in through an airlock: right click its panel." },
   { "name": "Under the Ice", "about": "drill down to a sea", "made": "--demoice",

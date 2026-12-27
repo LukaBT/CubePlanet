@@ -2109,6 +2109,7 @@ To come: orbits (drawn, and flown to ones typed in) and landing anywhere; dockin
   keep normal time (Game.OnRenderFrame passes the warped step to VesselPhysics, Riding and SpaceTick only). The warp backs off when the vessels'
   own steps take over 4 ms a frame (TimeWarp.BudgetMs; it was 12 ms for the whole simulation). Measured on the Starship Fleet world, seated on
   the pad: 1000x took the frame rate from 341 to 74 FPS (machines 7.3 ms, animals and items 3.6, rooms 1.3 a frame); now 340 at any warp.
+- **Only the player speeds time up** (2026-12-27, the user's choice): an autopilot takes it back to 1x when its work begins or its flight is over (`TimeWarp.AutoStep`, `Come`, WarpTest), and never raises it.
 - **The machine step every 0.1 s** ran all its block entity ticks in one frame: on a world with the big ring station's 28,000 crops and
   machines that frame took 9 to 11 ms against 3 (a stutter ten times a second). In the game (BlockActions.Spread) each step's ticks are now spread
   over the frames until the next step, in the same order (the rooms, rotation and energy networks still step at once, then the ticks).
@@ -2163,6 +2164,8 @@ flying, for two reasons fixed here (Rendering/Effects/Shadows.cs, Energy/GasRoom
   beyond 160 blocks halves it) and the vessels' own physics.
 
 ## 45. The planet from orbit: cheaper, more detailed, and its clouds (2026-12-13)
+
+(The clouds are others since 2026-12-27: README, "Clouds in layers".)
 
 Measured looking down from 90 km (the user's settings, 1920 x 1080; CP_ORBITCAM="km,lat,lon" puts the bench camera there): 170 FPS, the planet's
 far terrain 2.75 ms and its sea 2.1 ms of the GPU, though only ~150,000 triangles. Without clouds it was 0.5 ms each: the cost was their shadows.
@@ -3250,7 +3253,7 @@ the parts for, and of those that get there the quickest.
 
 - **The map (M), GO TO A PLACE**, in any seat: click the ground or pick a pad; the answer says how it goes, how long it takes, what share of what it runs on it takes and where it ends, or why it can't. The way is drawn on the map.
   **P**: down right here, for whatever is no rocket; again: off.
-- Time goes faster by itself on the way, as fast as the ground can be made, and at 1x for taking off and landing. It is saved with the world.
+- Speed time up as you like on the way, up to what the ground can be made for; it goes back to 1x by itself for landing. It is saved with the world.
 - **It watches as it goes**: what is left against what it uses; on rotors it lands before it runs out. A boat or a car that is stuck backs off and looks for another way.
 - **Ground and ways** (`Surface`, `Route`, `Strip`) are read from the terrain wherever they are, and block by block where something is built, on a thread of their own.
 

@@ -453,9 +453,9 @@ public static class VesselPhysics
         if (Vessels.All.Count == 0 || dt <= 0) { Sky.Coast(Math.Max(0, dt)); return; }
         if (dt > LongestTick) { LongTick(dt); return; }
         double most = Math.Min(LongestTick, Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt), Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, Math.Min(CapsuleReturn.MaxDt, Math.Min(BurnPlan.MaxDt, Math.Min(PlacePilot.MaxDt, Pointing.MaxDt)))))))); // the autopilots steer in short steps (time warp would give them one long one a frame)
-        if (dt > most * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / most), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
+        if (dt > most * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / most), 400); for (int i = 0; i < k; i++) { TickOnce(dt / k); if (TimeWarp.Come) break; } return; }
         VesselContacts.Find(dt); // vessels near each other step together, a step at a time (each would take all its steps before the next moved)
-        if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) TickOnce(dt / k); return; }
+        if (VesselContacts.Any && dt > Step * 1.0001) { int k = Math.Min((int)Math.Ceiling(dt / Step), 400); for (int i = 0; i < k; i++) { TickOnce(dt / k); if (TimeWarp.Come) break; } return; }
         TickOnce(dt);
     }
     /// <summary>A frame of high time warp: tick after tick, each as long as what happens next allows (an autopilot's burn, the edge of a sphere of influence), and
@@ -466,7 +466,7 @@ public static class VesselPhysics
         {
             double most = Math.Min(Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt)), Math.Min(Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, Math.Min(CapsuleReturn.MaxDt, Math.Min(BurnPlan.MaxDt, Math.Min(PlacePilot.MaxDt, Pointing.MaxDt))))), Travel.MaxDt));
             if (most > LongestTick) { VesselContacts.Find(Math.Min(dt, most)); if (VesselContacts.Any || Vessels.All.Any(v => v.Count > 0 && !v.Asleep && !(CanCoast(v) && Clear(v)))) most = LongestTick; } // (one that may meet another, turns, or comes down into the air or onto the ground: stepped)
-            double t = dt / Math.Ceiling(dt / Math.Min(dt, most)); BurnPlan.Near = false; TickOnce(t); dt -= t; if (Travel.Due || BurnPlan.Near) return;
+            double t = dt / Math.Ceiling(dt / Math.Min(dt, most)); BurnPlan.Near = false; TickOnce(t); dt -= t; if (Travel.Due || BurnPlan.Near || TimeWarp.Come) return;
         }
     }
     /// <summary>Its tanks' liquid in its mass (TankPortBehavior.Lumps: unchanged, nothing is done). It was weighed only as its engines

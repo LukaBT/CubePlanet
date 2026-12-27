@@ -49,8 +49,8 @@ public static class Atmosphere
     public static Preset Own;
     /// <summary>Is there any air to see (a planet made from its values without air has none: a black sky, no glow round it).</summary>
     public static bool Airless => Own != null && Own.Bar < Vacuum;
-    /// <summary>Has it clouds: there is water to make them of, or air as thick as Venus's.</summary>
-    public static bool Cloudy => Own == null || World.Planet.Sea > 0 || Own.Bar > 5;
+    /// <summary>Has it clouds (<see cref="Clouds"/>)?</summary>
+    public static bool Cloudy => Clouds.Now != null;
     public static Preset Of(PlanetDef p) => p.Bar < 1e-4 ? new("own", "None (vacuum)", 0, p.Temp, 0, 0)
         : p.Life ? new("own", $"{p.Name}'s air ({p.Bar:0.00} bar)", p.Bar, p.Temp, CubePlanet.Gas.Air, 1) : p.Temp < 150 ? new("own", $"{p.Name}'s air ({p.Bar:0.###} bar of nitrogen)", p.Bar, p.Temp, CubePlanet.Gas.Nitrogen, 1) // (so cold that carbon dioxide is snow: as on Titan)
         : new("own", $"{p.Name}'s air ({p.Bar:0.###} bar of carbon dioxide)", p.Bar, p.Temp, CubePlanet.Gas.CarbonDioxide, p.Bar > 20 ? .1 : 1, new[] { 0, .0005, .03, .01, .9595 });

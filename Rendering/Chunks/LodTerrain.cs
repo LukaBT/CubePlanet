@@ -114,15 +114,27 @@ public static class LodTerrain
     internal static int Finest => LODNEAR ? MAXL : Math.Min(MAXL, 8);
     public static int lodDrawn;
     internal static readonly List<(LodMesh m, float x, float y, float z)> lodQ = new();
+    // Where the ground can be under this camera. From over the sea's level it is looked for round that level, up to the highest mountain. Down in a sea it lies far below it: looked for only at
+    // the surface, a floor 4 km down right under the camera counted as out of view, was not drawn, and the far side of the planet showed through the hole.
+    /// <summary>The ground's level nearest to the camera, the middle and half of all it reaches through, and the level no line of sight goes under (m from the middle).</summary>
+    static double near, middle, half, under;
+    /// <summary>Set up for a camera r from the middle; how far round the planet it sees at that lowest level (radians).</summary>
+    static double Eye(double r)
+    {
+        double low = R + Math.Min(PlanetTerrain.Low, 0); if (r >= R) { near = middle = under = R; half = HMAX; return Math.Acos(R / r); }
+        near = Math.Max(r, low); middle = (low + R + HMAX) / 2; half = (R + HMAX - low) / 2; under = low; return r > low ? Math.Acos(low / r) : PI;
+    }
+    /// <summary>How much farther ground so high (m over the sea) is seen.</summary>
+    static double Past(double top) => Math.Acos(Math.Min(1, under / (R + top)));
     // walk the quadtree and collect the visible patches; missing ones are requested from the workers and covered by their parent
     // meanwhile. Returns false when this node could not be covered at all (so the caller falls back to its own patch).
     internal static bool LodWalk(int f, int lv, int i, int j, double hor, V3 cd)
     {
-        double a = PI / 2 / (1 << lv); V3 c = GpA(f, -PI / 4 + (i + .5) * a, -PI / 4 + (j + .5) * a, R);
-        double cr = R * a * 1.1 + 3, ang = Math.Acos(M.Clamp((c.X * cd.X + c.Y * cd.Y + c.Z * cd.Z) / R, -1, 1));
-        if (ang - cr / R > hor + HA || !Vis(c.X, c.Y, c.Z, cr + HMAX)) return true;
+        double a = PI / 2 / (1 << lv); V3 u = GpA(f, -PI / 4 + (i + .5) * a, -PI / 4 + (j + .5) * a, 1), c = u * near, mid = u * middle;
+        double cr = R * a * 1.1 + 3, ang = Math.Acos(M.Clamp(M.Dot(u, cd), -1, 1));
+        if (ang - cr / R > hor + Past(HMAX) + .02 || !Vis(mid.X, mid.Y, mid.Z, cr + half)) return true;
         double centre = Math.Sqrt((c.X - C.x) * (c.X - C.x) + (c.Y - C.y) * (c.Y - C.y) + (c.Z - C.z) * (c.Z - C.z)), dist = Math.Max(centre - cr, 1), edge = R * a * 1.2;
-        if (centre + cr < (RD - 1) * CS) return true; // (all of it within the near land the shader leaves to the chunks: it would only be thrown away)
+        if (under == R && centre + cr < (RD - 1) * CS) return true; // (all of it within the near land the shader leaves to the chunks: it would only be thrown away)
         if (lv < Finest && (lv < MINL || edge / dist * LODK > .6))
         {
             // this patch stays at hand (and is made if it isn't) while its children are drawn: when one of them is missing (a new one, turned
@@ -140,15 +152,16 @@ public static class LodTerrain
         }
         var m = TryLod(f, lv, i, j);
         if (m == null) { RequestLod(f, lv, i, j); return false; }
+        if (under < R && (m.c - new V3(C.x, C.y, C.z)).Len + m.r < (RD - 1) * CS) return true; // (the same down in a sea, where the floor right under the camera can be far off)
         // (it is there: by what is really in it, not by the highest mountain there could be)
-        if (!Vis(m.c.X, m.c.Y, m.c.Z, m.r) || ang - cr / R > hor + Math.Acos(R / (R + m.top)) + .002) return true;
+        if (!Vis(m.c.X, m.c.Y, m.c.Z, m.r) || ang - cr / R > hor + Past(m.top) + .002) return true;
         lodQ.Add((m, (float)(m.o.X - C.x), (float)(m.o.Y - C.y), (float)(m.o.Z - C.z))); lodDrawn++;
         return true;
     }
     internal static void CollectLod()
     {
         lodDrawn = 0; lodQ.Clear(); if (!LODON || World.Void || PlanetTerrain.Inside(new V3(C.x, C.y, C.z))) return; // (down in a sea under the ice the far side of the world showed through its middle)
-        double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), hor = r > R ? Math.Acos(R / r) : PI; V3 cd = new(C.x / r, C.y / r, C.z / r);
+        double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), hor = Eye(r); V3 cd = new(C.x / r, C.y / r, C.z / r);
         for (int f = 0; f < 6; f++) for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) LodWalk(f, 2, i, j, hor, cd);
         // keep the coarse level-2 patches (48 of them) around so there is always something to fall back to
         for (int f = 0; f < 6; f++) for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) if (TryLod(f, 2, i, j) == null) RequestLod(f, 2, i, j);

@@ -42,7 +42,7 @@ public static class Sky
     public static void SetHour(double h, bool on = false) { SetSun(NoonAng() + (h - 12) / 24 * 2 * PI, on); }
 
     // ambient (non-interactive) atmosphere constants: a fixed clear day with a few clouds and a light breeze (weather system is not part of this port)
-    internal const double CLOUD_COV = .28, OVERCAST = .1, WIND = .15, SEA = .12, WIND_DIR_DEG = 60;
+    internal const double OVERCAST = .1, WIND = .15, SEA = .12, WIND_DIR_DEG = 60;
     internal static double[] cloudDrift = new double[3], windW = new double[3], windD = new double[3]; internal static V3 windDir = new(1, 0, 0);
     internal static double wvT, wvLast;
 
@@ -50,8 +50,7 @@ public static class Sky
 
     public static void MakeAtmosphereResources()
     {
-        double CH = Math.Max(60, 2000 * Planet.High), CT = Math.Max(90, 1300 * Planet.High); // (two kilometres up, life-size: high mountains stand out of them)
-        RC0 = R + CH; RC1 = RC0 + CT;
+        var h = Clouds.Now?.Heaps ?? default; RC0 = R + (h.To > 0 ? h.From : 2000); RC1 = R + (h.To > 0 ? h.To : 3000);
     }
 
     /// <summary>Ambient drift of clouds and the wind direction vector in the camera's local frame (fixed light breeze).</summary>
@@ -61,8 +60,9 @@ public static class Sky
         V3 n = new(-g.X * d, 1 - g.Y * d, -g.Z * d); double nl = n.Len; n = nl < .02 ? new V3(1, 0, 0) : n / nl;
         V3 e = M.Cross(n, g); double a = WIND_DIR_DEG * PI / 180, ca = Math.Cos(a), sa = Math.Sin(a);
         windDir = n * ca + e * sa; double ws = (1.5 + WIND * 18) * 1.4 * dt; // wind speed in blocks per second
-        // drift per noise scale in texture space (each wraps at 1, the texture period): shapes, weather, detail (detail drifts faster = evolving edges)
-        void Drift(double[] a, double scale) { for (int k = 0; k < 3; k++) a[k] = (((a[k] - windDir[k] * ws / scale) % 1) + 1) % 1; }
-        Drift(cloudDrift, 850); Drift(windW, 11000); Drift(windD, 150 / 1.8);
+        // drift per noise scale in texture space: shapes and detail (these wrap at 1, the texture's period; detail drifts faster = evolving edges), and the weather, which does not wrap: parts of itself are
+        // added in the shader, and each time it began again at 0 the clouds jumped by kilometres
+        double size = Clouds.Now?.Heaps.Size ?? 3000; void Drift(double[] a, double scale) { for (int k = 0; k < 3; k++) a[k] = (((a[k] - windDir[k] * ws / scale) % 1) + 1) % 1; }
+        Drift(cloudDrift, size); Drift(windD, size * .18 / 1.8); for (int k = 0; k < 3; k++) windW[k] -= windDir[k] * ws / 24000;
     }
 }

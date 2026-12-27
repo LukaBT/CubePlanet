@@ -9,7 +9,7 @@ public static partial class SelfTest
     /// <summary>Burns the player plans (BurnPlan): the orbit promised is the orbit flown, by the autopilot and by hand; one missed, one left off, one in time warp, one saved; what a way passes.</summary>
     static void BurnPlanTest()
     {
-        bool wasOn = P.on; int warp = TimeWarp.Level; bool auto = TimeWarp.Auto;
+        bool wasOn = P.on; int warp = TimeWarp.Level;
         try
         {
             World.InitWorldData(300000, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); Vessels.Clear(); TimeWarp.Reset();
@@ -55,6 +55,6 @@ public static partial class SelfTest
             BurnPlan.Add(ship, 900).Along = 5;
             var g = new OrbitPlan.Goal { Peri = 200000, Apo = 200000 }; OrbitAutopilot.Start(ship, g, out _); VesselPhysics.Tick(.1); Check(OrbitAutopilot.V == ship && !OrbitAutopilot.Flies(ship) && ship.Burns == null && ship.HoldTo == 0, "another autopilot takes over: the planned burns are dropped"); OrbitAutopilot.Abort();
         }
-        finally { TimeWarp.Reset(); TimeWarp.Level = warp; TimeWarp.Auto = auto; OrbitAutopilot.Abort(); if (Pilot.Seated) Pilot.Leave(); Vessels.Clear(); WorldSave.ResetWorldState(); P.on = wasOn; P.ride = null; P.space = false; World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
+        finally { TimeWarp.Reset(); TimeWarp.Level = warp; OrbitAutopilot.Abort(); if (Pilot.Seated) Pilot.Leave(); Vessels.Clear(); WorldSave.ResetWorldState(); P.on = wasOn; P.ride = null; P.space = false; World.chunks.Clear(); World.chunkMap.Clear(); TestWorld(); }
     }
 }

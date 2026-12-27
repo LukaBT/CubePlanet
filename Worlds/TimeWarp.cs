@@ -30,32 +30,39 @@ public static class TimeWarp
         if (Level == 0) { Actual = 1; return; }
         Actual = simMs > BudgetMs ? Math.Max(1, Actual * .85) : Math.Min(Want, Actual * 1.15 + .05);
     }
-    public static void Faster() { Mine(); if (Level < Levels.Length - 1) Level++; Note(); }
-    public static void Slower() { Mine(); if (Level > 0) Level--; Actual = Math.Min(Actual, Want); Note(); }
-    public static void Stop() { Mine(); Level = 0; Actual = 1; Note(); }
-    public static void Reset() { Level = 0; Actual = 1; Rate = 1; sinceW = sinceV = 0; }
+    public static void Faster() { BurnPlan.Warp = false; if (Level < Levels.Length - 1) Level++; Note(); }
+    public static void Slower() { BurnPlan.Warp = false; if (Level > 0) Level--; Actual = Math.Min(Actual, Want); Note(); }
+    public static void Stop() { BurnPlan.Warp = false; Level = 0; Actual = 1; Note(); }
+    public static void Reset() { Level = 0; Actual = 1; Rate = 1; flying = busy = false; sinceW = sinceV = 0; }
     static void Note() => UI.Note(Level == 0 ? "TIME WARP OFF" : $"TIME WARP {Want:0}X", 1.5);
-    /// <summary>"WARP 100X", "WARP 1000X (RUNNING 240X)"; null at 1x. "AUTO WARP" while an autopilot sets it.</summary>
-    public static string Text => Level == 0 ? null : (Driving ? "AUTO " : "") + (Actual < Want * .95 ? $"WARP {Want:0}X (RUNNING {Actual:0}X)" : $"WARP {Want:0}X");
+    /// <summary>"WARP 100X", "WARP 1000X (RUNNING 240X)"; null at 1x.</summary>
+    public static string Text => Level == 0 ? null : Actual < Want * .95 ? $"WARP {Want:0}X (RUNNING {Actual:0}X)" : $"WARP {Want:0}X";
 
-    // ---------- auto warp: an autopilot flying the ship one sits in speeds time up while it only waits or coasts
-    /// <summary>On (the default): while the player sits in a ship an autopilot flies, time goes as fast as its next step allows (a burn days away: up to 100,000x),
-    /// slower as that comes near, 1x for the burn and when the flight is over. A key (. , /) takes it back for the rest of that flight. (Without it a flight to the
-    /// Moon waited 30 hours for its burn at 1x, and on arriving the warp went back to 1x: it looked as if nothing happened.)</summary>
-    public static bool Auto = true;
-    /// <summary>The warp is the autopilot's now; the player took it back for this flight.</summary>
-    public static bool Driving { get; private set; }
-    static bool mine;
-    static void Mine() { if (Driving) { Driving = false; mine = true; } }
-    /// <summary>The longest step the autopilots flying it take now (s).</summary>
-    public static double Longest => Math.Min(Math.Min(Math.Min(MoonPilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(AirlessPilot.MaxDt, Math.Min(CapsuleReturn.MaxDt, LaunchAutopilot.MaxDt))), Math.Min(Math.Min(LandingAutopilot.MaxDt, Travel.MaxDt), Math.Min(PlacePilot.MaxDt, TripPilot.MaxDt)));
+    // ---------- an autopilot flies the ship one sits in
+    // Time is the player's: no autopilot ever speeds it up (the user's choice, 2026-12-27; from 2026-12-13 on they did, up to 100,000x while they waited). They only take it back: slower step by step as
+    // what they wait for comes near, and to 1x when it is there. Then the player may speed it up again.
+    static bool flying, busy;
+    /// <summary>The longest step the autopilots flying it take now (s); .1: they have their hands on it (a burn, a turn, a landing).</summary>
+    public static double Longest => Math.Min(Math.Min(Math.Min(MoonPilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(AirlessPilot.MaxDt, Math.Min(CapsuleReturn.MaxDt, LaunchAutopilot.MaxDt))), Math.Min(Math.Min(LandingAutopilot.MaxDt, Math.Min(Travel.MaxDt, DockAutopilot.MaxDt)), Math.Min(PlacePilot.MaxDt, TripPilot.MaxDt)));
+    static bool Flies(Vessel v) => MoonPilot.V == v && !MoonPilot.Holding || TripPilot.V == v || OrbitAutopilot.V == v || AirlessPilot.V == v || CapsuleReturn.V == v || LaunchAutopilot.V == v || LandingAutopilot.V == v || PlacePilot.V == v || DockAutopilot.V == v;
+    /// <summary>The fastest level that still stops in time for the next step of whoever flies (VesselPhysics cuts a frame into their short steps, up to 400: 100 of them at most).</summary>
+    static int Most(double frame) { double most = Math.Min(Longest, BurnPlan.MaxDt); for (int i = Levels.Length - 1; i > 0; i--) if (Levels[i] * frame <= most * 100 && Levels[i] <= PlacePilot.MostWarp) return i; return 0; }
+    static bool AtWork(Vessel v) => PlacePilot.V == v ? PlacePilot.MostWarp <= 1 : Longest <= .1;
+    /// <summary>Asked after each tick of a warped frame: has what the autopilot waited for come? The frame's fast ticks end there (a burn was half over before time was back to 1x).</summary>
+    internal static bool Come => Level > 0 && flying && !busy && Pilot.Seated && Pilot.V is { } v && Flies(v) && AtWork(v);
+    static void Back(string why) { bool was = Level > 0; Level = 0; Actual = 1; if (was) UI.Note("Time is back to 1x: " + why, 5); }
     /// <summary>Each frame (dt real seconds), before the vessels' step.</summary>
     public static void AutoStep(double dt)
     {
-        var v = Pilot.Seated ? Pilot.V : null; bool flown = v != null && (MoonPilot.V == v || OrbitAutopilot.V == v || AirlessPilot.V == v || CapsuleReturn.V == v || LaunchAutopilot.V == v || LandingAutopilot.V == v || PlacePilot.V == v || BurnPlan.Warp && v.Burns != null); if (mine) BurnPlan.Warp = false;
-        if (!flown) { if (Driving) { Level = 0; Actual = 1; Driving = false; } mine = false; return; }
-        if (!Auto && !BurnPlan.Warp || mine) return;
-        double frame = Math.Clamp(dt, 1 / 240.0, .1), most = Math.Min(Longest, BurnPlan.MaxDt); int want = 0; for (int i = Levels.Length - 2; i > 0; i--) if (Levels[i] * frame <= most * 100 && Levels[i] <= PlacePilot.MostWarp) { want = i; break; } // (VesselPhysics cuts a frame into the autopilots' short steps, up to 400: 100 of them at most; never the last, 1,000,000x. Too slow, and Actual backs off)
-        if (want != Level) { Level = want; Actual = Math.Min(Actual, Want); } Driving = want > 0;
+        var v = Pilot.Seated ? Pilot.V : null; bool flown = v != null && Flies(v); double frame = Math.Clamp(dt, 1 / 240.0, .1);
+        if (flown)
+        {
+            bool now = AtWork(v); int most = Most(frame);
+            if (now && !(flying && busy)) Back("the autopilot is at work"); else if (Level > most) { if (most == 0) Back("the autopilot is at work"); else { Level = most; Actual = Math.Min(Actual, Want); } }
+            busy = now; flying = true; return;
+        }
+        if (flying) { flying = busy = false; Back("the flight is over"); }
+        // (WARP TO IT, pressed on the page of one's own burns: as fast as still stops before the burn, BurnPlan ends it)
+        if (BurnPlan.Warp && v?.Burns != null) { int most = Math.Min(Most(frame), Levels.Length - 2); if (most != Level) { Level = most; Actual = Math.Min(Actual, Want); } }
     }
 }

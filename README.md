@@ -1274,6 +1274,16 @@ Earth (`--landtest`) now ends 2.2 m from the pad's middle (4.8 before).
 Not yet: under weak gravity the landing burn moves the ship little sideways (from 300 m up some 60 to 90 m on Titan, against kilometres on Earth),
 and a fall from an orbit through Titan's deep air ends some 300 m short of the place; both need the descent to steer while it falls.
 
+## Clouds in layers, from each world's own air (2026-12-27)
+
+`Rendering/Effects/Clouds.cs` works them out from the planet's pressure, warmth, gravity, seas and turning, `CloudsTest`:
+* **Three kinds, one over the other**: heaps from where rising air condenses (on Earth some 1.3 km, not all at one height nor equally tall), fields of small flakes (some 5 km), veils of ice (some 10 km).
+* **Venus**: one closed yellow deck with bands, its top where the air is as heavy as Earth's, under it dim; the Cloud Base floats just over it. **Titan**: orange haze, a few methane clouds.
+  **Mars**: thin veils only. **No air**: none. More sea: more clouds and lower ones. Each planet's seed gives its own pattern.
+* **None vanish with height**: what is near is marched, what is far is looked up once (or five times along the layer), and the two pass into each other by how far off the cloud is. Before, far ones were cut
+  at 20 km unless one was 8 to 12 km over the layer, so they went and came back on the way up.
+* **Down in a deep sea** the floor is drawn (`LodTerrain.Eye`): pieces of the far ground were looked for only near the sea's level, so a floor 4 km down was left out and the far side of the planet showed.
+
 ## Leaves no longer cost what they hide, cheaper clouds (2026-12-21)
 
 On Earth's ground the graphics card's time sets the frame rate, and most of it is the ground's pixels. The shader for the ground throws away
@@ -1566,9 +1576,8 @@ No coal, no air, often no water to be seen: these machines make what is needed o
   holds 0.3 bar: one blew out), and at each end an airlock: a chamber between two pressure hatches, its panel over the inner hatch, a compressor and a bottle for the chamber's air.
 * **On Earth** a Starship (tanks full, no cargo) on its pad, the power station of `--demonuclear` beside it.
 * "NAME (start on Earth)": the player in the Starship's seat on the pad. "NAME": the same flown by the autopilots (up into an orbit, to the Moon, down on the pad), the player in its seat there.
-* **Auto warp** (`TimeWarp.AutoStep`): while the player sits in a ship an autopilot flies, time goes as fast as the autopilot's next short step allows (VesselPhysics cuts a frame into up to 100
-  of them): days of waiting for a burn pass in seconds, it slows for each burn, and goes back to 1x when the flight is over; a warp key takes it back for that flight. Before, a flight to the Moon
-  waited 30 hours at 1x for its burn and dropped to 1x on arriving: it looked as if nothing happened. The flight computer lists a Moon flight's burns (leave, brake) and when each comes.
+* **Time is the player's** (`TimeWarp.AutoStep`, since 2026-12-27): no autopilot speeds time up. The player does (key .), and when a burn, a landing or a docking comes it goes back to 1x by itself, over
+  whatever the player had set, says so, and stays there until they speed it up again. The flight computer lists a Moon flight's burns (leave, brake) and when each comes.
 * Reactors run below 1.5 % of their power without their pumps (`ReactorBehavior.Natural`); started before they are full of water they wait.
 
 ## Rooms on planets and moons keep their own heat (2026-12-20)
