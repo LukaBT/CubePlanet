@@ -11,9 +11,10 @@ public static partial class SelfTest
             var e = On("Earth"); double cools = Atmosphere.Top; Check(e != null && e.Heaps.Dense > 0 && e.Flakes.Dense > 0 && e.Veils.Dense > 0, "Earth has all three kinds"); if (e == null) return;
             Check(e.Heaps.From is > 500 and < 2500 && e.Heaps.To < e.Flakes.From && e.Flakes.To < e.Veils.From && e.Veils.From is > 7000 and < 14000 && e.Veils.From < cools, $"one over the other: heaps {e.Heaps.From:0} to {e.Heaps.To:0} m, flakes {e.Flakes.From:0} to {e.Flakes.To:0} m, veils {e.Veils.From:0} m");
             var v = On("Venus"); double air = v == null ? 0 : Atmosphere.Outside(World.R + v.Heaps.To).Bar; Check(v is { Closed: true } && air is > 1 and < 1.4 && v.Colour.Z < v.Colour.X * .7, $"Venus: a closed yellow deck, its top {v?.Heaps.To:0} m up in {air:0.00} bar");
+            float[] u = new float[24]; Clouds.Uniforms(u, 0); Check(u[22] > 1.5 && u[23] > 3000, $"its air hides the ground from over it: {Math.Exp(-u[22]) * 100:0}% of the light gets through all of it");
             var t = On("Titan"); Check(t is { Closed: false } && t.Of.Contains("methane") && t.Colour.Z < .5, "Titan: orange haze and clouds of methane");
             var m = On("Mars"); Check(m != null && m.Heaps.Dense == 0 && m.Flakes.Dense == 0 && m.Veils.Dense > 0, $"Mars: only thin veils, {m?.Veils.From:0} m up");
-            Check(On("Moon") == null, "the Moon: none, there is no air");
+            Check(On("Moon") == null, "the Moon: none, there is no air"); Clouds.Uniforms(u, 0); Check(u.All(x => x == 0), "nor any haze");
             Check(new[] { e, v, t, m }.Select(x => x.Seed.X).Distinct().Count() == 4, "no two of them have the same pattern");
             // ---- on a world of one's own: hotter and drier, the heaps begin higher
             Clouds.Sky3 Own(double water) { World.InitWorldData(0, 0, new PlanetDef { Name = "Own", Water = water }); return Clouds.Now; }

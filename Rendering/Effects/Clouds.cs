@@ -35,9 +35,9 @@ public static class Clouds
         Sky3 Is(Layer a, Layer b, Layer c, V3 colour, string of, bool closed = false) => new(a, b, c, colour, seed, belts, closed, of);
         if (bar > 5 && sea <= 0)
         {
-            double up = Where(1.15), thick = Math.Min(3500, up * .3), mid = Where(.45); return Is(new(up - thick, up, 2, 7000 * k, 1), new(mid, mid + 700 * k, .1, 5200 * k, .6), new(Where(.1), 0, .8, 26000 * k, .3), T > 500 ? new(1, .84, .52) : new(1, .95, .86), T > 330 ? "sulphuric acid" : "carbon dioxide ice", true);
+            double up = Where(1.15), thick = Math.Min(3500, up * .3), mid = Where(.45); return Is(new(up - thick, up, 2, 7000 * k, 1), new(mid, mid + 700 * k, .1, 5200 * k, .6), new(Where(.1), 0, .8, 26000 * k, .3), T > 500 ? new(1, .79, .37) : new(1, .95, .86), T > 330 ? "sulphuric acid" : "carbon dioxide ice", true);
         }
-        if (T < 150 && bar > .05) { double foot = still * .3; return Is(new(foot, foot + 2200 * k, -.12, 4200 * k, 1), new(0, 0, 0, 1, 0), new(still * .95, 0, 1.1, 30000 * k, .8), new(1, .68, .34), "methane, under a haze of tar"); }
+        if (T < 150 && bar > .05) { double foot = still * .3; return Is(new(foot, foot + 2200 * k, -.12, 4200 * k, 1), new(0, 0, 0, 1, 0), new(still * .95, 0, 1.25, 30000 * k, .97), new(1, .68, .34), "methane, under a haze of tar"); }
         if (sea > 0)
         {
             double warm = Math.Clamp((T - 250) / 45, 0, 1), foot = Math.Clamp(125 * (5 + 17 * (1 - sea)) * heavy, 500, 4000) * k, mid = Math.Max(still * .36, foot + 1500 * k), thick = Math.Min((700 + 1700 * warm) * Math.Min(heavy, 1.6) * k, mid - foot - 400 * k), more = (sea - .71) * .5 + (bar > 5 ? .4 : 0);
@@ -50,7 +50,10 @@ public static class Clouds
     internal static void Uniforms(float[] u, int at)
     {
         void V(int i, double a, double b, double c, double d) { u[at + i * 4] = (float)a; u[at + i * 4 + 1] = (float)b; u[at + i * 4 + 2] = (float)c; u[at + i * 4 + 3] = (float)d; }
-        if (Now is not { } s) { Array.Clear(u, at, 24); return; } double R = World.R; var (h, f, v) = (s.Heaps, s.Flakes, s.Veils);
-        V(0, h.Cover, h.Size, h.Dense, 51 / Math.Max(1, h.To - h.From)); V(1, R + f.From, R + f.To, f.Cover, f.Size); V(2, R + v.From, v.Cover, v.Size, v.Dense); V(3, s.Colour.X, s.Colour.Y, s.Colour.Z, f.Dense); V(4, s.Seed.X, s.Seed.Y, s.Seed.Z, s.Belts); V(5, 300000 / R, s.Closed ? 1 : 0, 0, 0);
+        Array.Clear(u, at, 24); double R = World.R, bar = World.Void || World.Rock ? 0 : Atmosphere.Planet.Bar;
+        // (heavy air hides what lies behind it, by how much of it there is between: all of it, from space to the ground, and how high it is e times thinner)
+        double tar = Now is { Veils.Cover: > 1 } hz ? 1.3 * hz.Veils.Dense : 0; if (bar > 1.05 || tar > 0) { u[at + 22] = (float)(.032 * Math.Max(0, bar - 1) + tar); u[at + 23] = (float)Math.Max(200, Where(bar / Math.E)); }
+        if (Now is not { } s) return; var (h, f, v) = (s.Heaps, s.Flakes, s.Veils);
+        V(0, h.Cover, h.Size, h.Dense, 51 / Math.Max(1, h.To - h.From)); V(1, R + f.From, R + f.To, f.Cover, f.Size); V(2, R + v.From, v.Cover, v.Size, v.Dense); V(3, s.Colour.X, s.Colour.Y, s.Colour.Z, f.Dense); V(4, s.Seed.X, s.Seed.Y, s.Seed.Z, s.Belts); V(5, 300000 / R, s.Closed ? 1 : 0, u[at + 22], u[at + 23]);
     }
 }

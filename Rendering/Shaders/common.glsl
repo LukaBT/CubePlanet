@@ -21,8 +21,13 @@ vec3 skyCol(vec3 d,vec3 up,vec3 s){
  c+=dl*(pow(sd,18.)*vec3(1.,.8,.55)*.3+pow(sd,300.)*vec3(1.,.9,.75)*1.5)*uSk[0].rgb;
  c*=mix(1.,.7,clamp(-mu*3.,0.,1.));
  c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*.75,uOvc*.85);c+=uFlash*vec3(.5,.55,.8)*(.3+.7*k);
+ if(uCl[5].y>.5)c*=mix(vec3(.60,.46,.26),vec3(1.),smoothstep(uRc0,uRc1,length(uC))); /* (under a closed deck: what light comes through it) */
  return c;}
 vec3 skyFog(vec3 d,vec3 up){vec3 h=d-up*dot(d,up);float l=length(h);h=l>1e-4?h/l:d;return skyCol(normalize(mix(d,h,.75)),up,uS);}
+// how much heavy air there is between the eye and wp (its optical depth, over the haze every air has): by the air on the way, not by that at the eye, so from high up the ground under many bars stays hidden
+float thick(vec3 wp,float dist){if(uCl[5].z<=0.||uCl[5].y>.5&&length(uC)>uRc1)return 0.; /* (over a closed deck: what is under it is not seen) */ float H=uCl[5].w,x=max(length(uC)-uR,0.)/H,y=max(length(wp)-uR,0.)/H,a=exp(-x),b=exp(-y),h=y-x;return uCl[5].z/H*dist*(abs(h)<.01?.5*(a+b):(a-b)/h);}
+// whose sky colours the haze before a place: its own, or under a closed deck, where the light is the same all round, that over the eye
+vec3 hazeUp(vec3 up){return uCl[5].y>.5&&length(uC)<uRc1?normalize(uC):up;}
 // ---- clouds (Clouds.cs says how high, how many, of what; uCloudN: R = Perlin-Worley shapes, GBA = Worley detail) ----
 // Three kinds over each other: heaps (cDens), fields of flakes (mDens), veils of ice (vDens). weather = where they may form: two large, non-matching scales so the pattern never visibly repeats; shapes =
 // Perlin-Worley limited by a height profile (flat bases, rounded tops, taller where coverage is dense), eroded by Worley detail (wispy at the bottom, billowy at the top).
@@ -62,8 +67,10 @@ float vDens(vec3 p,float d){float z=uCl[2].z,la=asin(clamp(p.y/length(p),-1.,1.)
  vec2 w=(textureLod(uCloudN,p/(z*1.7)+S.zxy,cMip(d,z*1.7)).rg-.5)*.5;vec3 q=vec3(la*uR/z+w.x,lo*n+w.y+uWindW.x*.8,S.x);
  float f=textureLod(uCloudN,q,cMip(d,z)).r*.6+textureLod(uCloudN,vec3(q.x*2.7,q.y*2.,.31),cMip(d,z*.4)).g*.25+textureLod(uCloudN,vec3(q.x*6.1,q.y*3.,.77),cMip(d,z*.17)).g*.15;
  return mix(m*smoothstep(.36,.74,f+m*.1)*smoothstep(.10,.30,cos(la)),1.,clamp((uCl[2].y-.55)*1.6,0.,1.));}
+// a closed deck's top: billows, some tens of km down to one across (0 a valley, 1 a crest), and how high it stands in the layer
+float dBill(vec3 p,float d){vec3 S=uCl[4].xyz;return clamp((textureLod(uCloudN,p*(1./26000.)+S+uWindW*.92,cMip(d,26000.)).r*.45+textureLod(uCloudN,p*(1./7300.)+S.zxy+uWindW*3.3,cMip(d,7300.)).g*.33+textureLod(uCloudN,p*(1./2100.)+S.yzx+uWindW*11.4,cMip(d,2100.)).g*.22-.28)*2.3,0.,1.);}
 // the heaps' shadow on the ground: density where the sun's ray crosses the lower part of the layer
-float cloudSh(vec3 wp,float dist){if(uCloudOn<.5||uCl[0].z<=0.)return 1.;float rm=cMid(),b=dot(wp,uS),c=dot(wp,wp)-rm*rm,h=b*b-c;if(h<0.)return 1.;
+float cloudSh(vec3 wp,float dist){if(uCloudOn<.5||uCl[0].z<=0.)return 1.;if(uCl[5].y>.5)return mix(.22,1.,smoothstep(uRc0,uRc1,length(wp))); /* (under a closed deck: even) */ float rm=cMid(),b=dot(wp,uS),c=dot(wp,wp)-rm*rm,h=b*b-c;if(h<0.)return 1.;
  float t=-b+sqrt(h);if(t<0.)return 1.;vec3 q=wp+uS*t;
  if(uCM0.w>0.){vec2 m=vec2(dot(q,uCM0.xyz),dot(q,uCM1.xyz))*uCM0.w;if(max(abs(m.x),abs(m.y))<.99)return textureLod(uCloudS,m*.5+.5,0.).r;}
  return 1.-.8*smoothstep(0.,.35,cDensL(q,dist));}

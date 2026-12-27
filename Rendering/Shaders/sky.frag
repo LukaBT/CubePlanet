@@ -55,7 +55,7 @@ float hole(inout vec3 d,out vec3 add){add=vec3(0.);float D=uBh[0].w;vec3 to=uBh[
  v=normalize(v);if(D>F){vec3 s=-normalize(p-v*dot(p,v));v=normalize(v+s*(2./max(b,1.)*(1.-sqrt(max(1.-b*b/(F*F),0.)))));}d=v;return thru;}
 void main(){vec3 d=viewRay(),bhA=vec3(0.);float bhT=1.;if(uBh[0].w>0.)bhT=hole(d,bhA);float r=length(uC);vec3 up=uC/r;float alt=max(r-uR,0.);
  float dens=sqrt(clamp(uAir,0.,1.)),se=dot(uS,up),mu=dot(d,up);
- vec3 col=skyCol(d,up,uS)*dens;
+ bool shut=uCl[5].y>.5&&r<uRc1;vec3 col=shut?skyFog(d,up):skyCol(d,up,uS)*dens; /* (shut: under a closed deck, however thin the air is up there) */
  vec3 dq=uSk[9].xyz*d.x+uSk[10].xyz*d.y+uSk[11].xyz*d.z; // (the stars stand still: the world turns under them)
  vec3 sp=dq*170.,ip=floor(sp),fp=fract(sp)-.5;float hv=h13(ip);
  float star=step(.985,hv)*(1.-smoothstep(.08,.3,length(fp)))*(.55+.45*sin(uTime*2.5+hv*80.));

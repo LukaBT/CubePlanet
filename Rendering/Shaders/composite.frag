@@ -13,7 +13,7 @@ void main(){vec2 uv=uvOf(),px=uO.xy;
  vec3 c=uFxaa>.5?fxaa(uv,px):sc(uv);
  // lower render resolution: the bilinear upscale softens the image, so sharpen a little (stronger the lower the scale)
  if(uRS<.99){vec3 nb=sc(uv+vec2(px.x,0.))+sc(uv-vec2(px.x,0.))+sc(uv+vec2(0.,px.y))+sc(uv-vec2(0.,px.y));c=clamp(c+(c-nb*.25)*(1.-uRS)*1.1,0.,1.);}
- vec4 cl=cloudAt(uv);c=mix(c,cl.rgb,cl.a);
+ vec4 cl=cloudAt(uv);c=c*(1.-cl.a)+cl.rgb;
  if(uBloomK>0.)c+=texture(uSrc2,uv).rgb*uBloomK;
  if(uRayK>0.&&!(uCM1.w>.5&&uBloomK>0.))c+=godRays(uSrc,uv)*uRayK; // (else they came with the bloom)
  o=vec4(c,1.);}
