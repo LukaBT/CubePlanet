@@ -39,6 +39,10 @@ public static class Kinetics
     public static void SetWind(double speed, double fromDeg) { double b = fromDeg * Math.PI / 180; FixedSpeed = Math.Max(0, speed); FixedHeading = Math.Atan2(Math.Cos(b), -Math.Sin(b)); }
     public static void Natural() { FixedSpeed = null; FixedHeading = null; }
     public static bool IsNatural => FixedSpeed == null;
+    /// <summary>The weather's wind on a machine (m/s, the world's frame); null: there is no weather here, or the wind is set by hand.</summary>
+    public static V3? Here(BlockEntity e) { if (!IsNatural || !Weather.Any || e.Pos.InCore) return null; V3 p = e.Pos.Center; V3 w = WeatherWork.Blow(p); return e.Pos.V != 0 && e.Pos.Vessel is { } v ? w - v.Vel : w; }
+    /// <summary>Compass name of where a wind comes from at p.</summary>
+    public static string From(V3 w, V3 p) { V3 u = M.Nrm(p), east = M.Nrm(M.Cross(new V3(0, 1, 0), u)), north = M.Cross(u, east); double a = Math.Atan2(-M.Dot(w, east), -M.Dot(w, north)) * 180 / Math.PI; return new[] { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }[(int)Math.Round((a + 360) % 360 / 45) % 8]; }
     /// <summary>Compass name of where the wind comes from (N, NE, ... in the block grid: north = -z, east = +x).</summary>
     public static string WindFrom
     {
@@ -150,7 +154,8 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
     /// <summary>Share of the wind along the turbine's axis: +1 straight into the blades (from the front), -1 straight from behind, 0 from the side.</summary>
     public static double Into(BlockEntity e)
     {
-        var (fx, _, fz) = Kinetics.Dir(e); var (wx, wz) = Kinetics.WindDir;
+        var (fx, fy, fz) = Kinetics.Dir(e); if (Kinetics.Here(e) is { } b) { var (ax, ay, az) = e.Pos.Axes(); double s = b.Len; if (s < 1e-6) return 0; double q = -M.Dot(b / s, ax * fx + ay * fy + az * fz); return Math.Abs(q) < 1e-9 ? 0 : q; }
+        var (wx, wz) = Kinetics.WindDir;
         double c = -(fx * wx + fz * wz); return Math.Abs(c) < 1e-9 ? 0 : c; // the wind blows against the facing = into the front
     }
     /// <summary>Which way the wind turns this turbine around its line's world axis (<see cref="MovingParts.WorldAxis"/>): +1, -1, or 0.
@@ -166,7 +171,7 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
         var sp = SpecOf(e.BlockId);
         bool blocked = Blocked(e); e.SetNum("blocked", blocked ? 1 : 0);
         var air = Atmosphere.At(e.Pos); double rho = air.Indoor ? 0 : air.Density / Atmosphere.EarthDensity; e.SetNum("rho", rho);
-        double v = e.Pos.InCore ? 0 : Kinetics.WindSpeed * (Kinetics.IsNatural ? Atmosphere.Planet.Wind : 1) * Shear(e) * Math.Abs(Into(e)); e.SetNum("wind", v);
+        double v = e.Pos.InCore ? 0 : Kinetics.Here(e) is { } b ? b.Len * Math.Abs(Into(e)) : Kinetics.WindSpeed * (Kinetics.IsNatural ? Atmosphere.Planet.Wind : 1) * Shear(e) * Math.Abs(Into(e)); e.SetNum("wind", v);
         // the wind's power is 1/2 rho v^3: thin air turns the blades like a slower wind would (the same power at v x cbrt(rho / rho_earth))
         double veq = v * Math.Cbrt(rho);
         if (blocked || veq < CutIn) { e.SetNum("power", 0); return 0; }
@@ -177,7 +182,7 @@ public sealed class WindTurbineBehavior : BlockBehavior, IKinetic
     public double FreeSpeed(BlockEntity e) => e.Num("power") > 0 ? .8 * e.Num("wind") / (SpecOf(e.BlockId).Diameter / 2) : 0;
     public override string Describe(BlockEntity e)
     {
-        var sp = SpecOf(e.BlockId); string wind = $"WIND {Kinetics.WindSpeed:0.0} M/S FROM {Kinetics.WindFrom}";
+        var sp = SpecOf(e.BlockId); string wind = Kinetics.Here(e) is { } b ? $"WIND {b.Len:0.0} M/S FROM {Kinetics.From(b, e.Pos.Center)}" : $"WIND {Kinetics.WindSpeed:0.0} M/S FROM {Kinetics.WindFrom}";
         if (e.Num("blocked") > 0) return $"BLOCKED: THE BLADES NEED A FREE {sp.Diameter:0} X {sp.Diameter:0} AREA IN FRONT";
         double into = Into(e);
         if (e.Num("rho") < .999 || e.Num("rho") > 1.001) wind += $" (AIR {e.Num("rho") * 100:0}% AS DENSE AS EARTH'S)";

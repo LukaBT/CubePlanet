@@ -52,16 +52,16 @@ public static class FrameUniforms
         V3U(32, SUN.X, SUN.Y, SUN.Z); UB[35] = (float)ball;
         V3U(36, eye.X, eye.Y, eye.Z); UB[39] = Atmosphere.Airless ? 0 : (float)Atmosphere.Top; // height of the air (glow and aurora shell); 0: none
         V3U(40, cloudDrift[0], cloudDrift[1], cloudDrift[2]); UB[43] = (float)(tn % 1000);
-        V3U(44, windDir.X, windDir.Y, windDir.Z); UB[47] = (float)fogK;
+        V3U(44, windDir.X, windDir.Y, windDir.Z); UB[47] = (float)(fogK + WeatherLook.Haze);
         V3U(48, C.f.X, C.f.Y, C.f.Z); UB[51] = (float)Math.Tan(C.fov / 2);
         V3U(52, C.rt.X, C.rt.Y, C.rt.Z); UB[55] = (float)C.asp;
         V3U(56, C.up.X, C.up.Y, C.up.Z); UB[59] = 1f / SMS;
         UB[60] = VW; UB[61] = VH; UB[62] = (float)RC0; UB[63] = (float)RC1;
         UB[64] = (float)SET.wvA; UB[65] = (float)SET.wvLen; UB[66] = (float)SET.wvK; UB[67] = (float)(SET.wvDir * PI / 180);
-        UB[68] = (float)wvT; UB[69] = (float)ball; UB[70] = (float)SEA; UB[71] = (float)SET.wvRip;
-        UB[72] = (float)SET.wvFoam; UB[73] = (float)SET.wvOp; UB[74] = (float)OVERCAST; UB[75] = 0;   // uStorm
-        UB[76] = 0; UB[77] = 0; UB[78] = 0; UB[79] = (float)(Clouds.Now?.Heaps.Cover ?? 0);                               // uFlash, uSnow, uWet, uCov
-        UB[80] = shOn ? 1 : 0; UB[81] = SET.clouds > 0 && Atmosphere.Cloudy ? 1 : 0; UB[82] = (float)WIND; UB[83] = (float)lodDelta;
+        UB[68] = (float)wvT; UB[69] = (float)ball; UB[70] = (float)Sky.Sea; UB[71] = (float)SET.wvRip;
+        UB[72] = (float)SET.wvFoam; UB[73] = (float)SET.wvOp; UB[74] = (float)Sky.Overcast; UB[75] = (float)WeatherLook.Rain;   // uStorm
+        UB[76] = (float)WeatherLook.Flash; UB[77] = 0; UB[78] = 0; UB[79] = (float)(Clouds.Now?.Heaps.Cover ?? 0);                               // uFlash, uSnow, uWet, uCov
+        UB[80] = shOn ? 1 : 0; UB[81] = SET.clouds > 0 && Atmosphere.Cloudy ? 1 : 0; UB[82] = (float)Sky.Leaves; UB[83] = (float)lodDelta;
         UB[84] = (float)Math.Max(0, (RD - 1) * CS); UB[85] = (float)(ball - .2); UB[86] = SET.clouds > 1 ? 14 : 8; UB[87] = (float)(SET.fog / (R * .35 + 250) * hz);
         // previous frame camera (screen-space reflections read last frame's image)
         if (!havePrev) { Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z); havePrev = true; }
@@ -85,7 +85,7 @@ public static class FrameUniforms
         UB[144] = SET.fxaa > .5 ? 1 : 0; UB[145] = shN; UB[146] = (float)Math.Clamp(SET.rscale, .25, 1); UB[147] = (float)Air; // uAir
         V3U(148, windW[0], windW[1], windW[2]); UB[151] = SET.clouds < 1.5 ? 24 : SET.clouds < 2.5 ? 40 : 64;
         V3U(152, windD[0], windD[1], windD[2]); bool deep = UI.underwater && C.x * C.x + C.y * C.y + C.z * C.z < (R - 40) * (R - 40); UB[155] = SET.clouds > 0 && Atmosphere.Cloudy && !deep ? 1 : 0; /* (no clouds seen from deep in the sea) */
-        CloudMap(); DryMasks(); Orrery.Uniforms(UB, 2296); Clouds.Uniforms(UB, 2668);
+        CloudMap(); DryMasks(); Orrery.Uniforms(UB, 2296); Clouds.Uniforms(UB, 2668); WeatherLook.Uniforms(UB, 2692);
         Gpu.WriteUbo(UB);
         Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z);
     }

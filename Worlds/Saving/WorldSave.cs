@@ -257,6 +257,7 @@ public static class WorldSave
             ["grid_cache"] = null, // grid blocks of unloaded land (put in by Write)
             ["gas_rooms"] = GasRooms.Save(), // sealed rooms: valve, gas, pool
             ["atmosphere"] = Atmosphere.Save(), // the planet's air (earth / mars / venus / none)
+            ["weather"] = Weather.Level, // none, calm, normal, wild (it follows from the hour and the place: nothing else to keep)
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
             ["inventory"] = new JsonObject { ["hotbar"] = Stacks(PlayerInventory.Hotbar), ["main"] = Stacks(PlayerInventory.Main) },
@@ -313,7 +314,7 @@ public static class WorldSave
     public static void LoadInto(string folder, bool restorePlayer = true)
     {
         WaitPending();
-        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j); Reentry.Mult = HeatOf(j); Sky.Ahead = (double?)j["sky_ahead"] ?? 0; if (restorePlayer) { Sky.Epoch = (double?)j["sky_epoch"] ?? Sky.Epoch; Sky.Day = (double?)j["sky_day"] ?? Sky.Day; } Orrery.Season(false); // (the clock first: how the world turns)
+        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j); Reentry.Mult = HeatOf(j); Weather.Level = Math.Clamp((int?)j["weather"] ?? 2, 0, 3); Sky.Ahead = (double?)j["sky_ahead"] ?? 0; if (restorePlayer) { Sky.Epoch = (double?)j["sky_epoch"] ?? Sky.Epoch; Sky.Day = (double?)j["sky_day"] ?? Sky.Day; } Orrery.Season(false); // (the clock first: how the world turns)
         blockMap = BuildMap(j["block_ids"] as JsonObject, n => GameAssets.BlockReg.Has(n) ? GameAssets.BlockReg.Id(n) : 0);
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
         try

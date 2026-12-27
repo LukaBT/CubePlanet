@@ -147,6 +147,12 @@ public static class Orrery
     /// <summary>How far the sun's longitude is round the equator at a season.</summary>
     static double Ascent(double season) => Math.Atan2(Math.Sin(season) * Math.Cos(Tilt), Math.Cos(season));
     static double SeasonAt(double hours, out double km) { V3 h = Helio(planet, hours, planetStart, 0); double s = Math.Sin(Tilt), c = Math.Cos(Tilt); km = h.Len; return Math.Atan2(-(h.Y * s - h.Z * c), -h.X); }
+    /// <summary>Where the sun stands at an hour: how far round it is (as Sky.SUNA), its height over the equator (sine), the same half a month later, as the warmth follows it, and how far off it is (life-size km).</summary>
+    internal static (double sun, double decl, double late, double km) SunThen(double hours)
+    {
+        if (star) return (0, 0, 0, SunKm); double s = SeasonAt(hours, out double km), t = Math.Sin(Tilt); if (me == null) return (TurnAt(own, hours) + Sky.Ahead - Ascent(s), Math.Sin(s) * t, Math.Sin(s - .5) * t, km);
+        var (x, y, z) = MoonAxes(MoonQ(me, hours)); V3 q = Path(Math.Cos(s), Math.Sin(s), 0); return (Math.Atan2(M.Dot(q, z), M.Dot(q, x)), M.Dot(q, y), M.Dot(q, y), km);
+    }
     /// <summary>The time of year and how the world lies in Q, from the clock and the hour; on a moon the hour too. Sets Sky.SUN.</summary>
     public static void Season() => Season(true);
     /// <summary>carry: what flies keeps its speed among the stars if the world turns a little faster or slower now (not when a world has just been read in).</summary>

@@ -146,7 +146,7 @@ public static class Rotors
         {
             var c = inf.Rotors[i]; var e = ents[i] = v.Entity(c.X, c.Y, c.Z); c.Hand = c.D.Hand * (e?.Num("cw") > .5 ? -1 : 1);
             dirW[i] = v.DirToWorld(c.Dir); e1[i] = v.DirToWorld(c.E1); e2[i] = v.DirToWorld(c.E2); V3 atW = v.ToWorld(c.At); r[i] = atW - comW;
-            V3 u = v.Vel + M.Cross(w, r[i]); vn[i] = M.Dot(u, dirW[i]); vt[i] = (u - dirW[i] * vn[i]).Len; rho[i] = Propulsion.Rho(v, c.At, rhoAir);
+            V3 u = v.Vel - VesselPhysics.AirVel + M.Cross(w, r[i]); vn[i] = M.Dot(u, dirW[i]); vt[i] = (u - dirW[i] * vn[i]).Len; rho[i] = Propulsion.Rho(v, c.At, rhoAir);
             double Pmax = c.D.Power * WaterMachines.JoulesPerE, share = Math.Clamp(e?.Num("supply") ?? 0, 0, 1), cap = Cap(c.D, rho[i], vt[i]);
             full[i] = ThrustFor(Pmax, Math.Max(0, vn[i]), vt[i], rho[i], c.D.Area, cap);
             hi[i] = ThrustFor(Pmax * share, Math.Max(0, vn[i]), vt[i], rho[i], c.D.Area, cap);

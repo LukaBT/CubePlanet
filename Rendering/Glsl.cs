@@ -40,7 +40,7 @@ public static class Glsl
     public static readonly string BLOOM_UP = Load("bloom_up.frag");
     public static readonly string COMPOSITE = Load("composite.frag"); // tone map, god rays, SSR, FXAA, upscale
     public static readonly string PHL_VS = Load("highlight.vert"); // block highlight
-    public static readonly string PHL_FS = Load("highlight.frag");
+    public static readonly string PHL_FS = Load("highlight.frag"), DROP_VS = Load("drop.vert"), DROP_FS = Load("drop.frag"); // (rain, snow, lightning)
     public static readonly string UI_VS = Load("ui.vert"); // 2D UI layer
     public static readonly string UI_FS = Load("ui.frag");
 

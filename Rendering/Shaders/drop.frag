@@ -1,0 +1,2 @@
+// what falls, and lightning: over the clouds, which would be painted over it; behind what is nearer (uSrc5: how far off the scene is there)
+in vec3 vP;in vec4 vC;uniform vec4 uK;out vec4 o;void main(){vec2 uv=vC.xy/vC.w*.5+.5;if(length(vP)>textureLod(uSrc5,uv,0.).r)discard;o=uK;}

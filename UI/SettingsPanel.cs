@@ -69,9 +69,10 @@ public static partial class UI
             Head(($"A YEAR ON {whose}: {Turning.YearText(Orrery.Planet)}"));
         }
         Slider("Animal, station day (s)", ref SET.day, 60, 1800, 30); Slider("Tick speed (farming)", ref SET.tick, 1, 50, 1, v => $"x{v:0}"); Check("Realistic gravity (9.81 m/s2, floatier jumps)", ref SET.realgrav); Check("Animals spawn naturally", ref SET.animals); Slider("Axial tilt (Earth=23.5)", ref SET.tilt, 0, 90, .5);
-        Head("WIND");
+        Head("WEATHER (SAVED WITH THE WORLD)"); if (Btn("Weather", Weather.Levels[Weather.Level])) Weather.Level = (Weather.Level + 1) % 4;
+        Head("WIND FOR TURBINES");
         { double nat = Kinetics.IsNatural ? 1 : 0, spd = Kinetics.WindSpeed, from = Kinetics.FromBearing;
-          if (Check("Natural wind (changes by itself)", ref nat)) { if (nat > .5) Kinetics.Natural(); else Kinetics.SetWind(Math.Round(spd), Math.Round(from / 5) * 5 % 360); }
+          if (Check("The weather's wind", ref nat)) { if (nat > .5) Kinetics.Natural(); else Kinetics.SetWind(Math.Round(spd), Math.Round(from / 5) * 5 % 360); }
           // moving a slider sets the wind (natural off)
           if (Slider("Wind speed", ref spd, 0, 20, .5, v => $"{v:0.0} m/s")) Kinetics.SetWind(spd, from);
           if (Slider("Wind from", ref from, 0, 355, 5, v => $"{v:0} deg ({Kinetics.WindFrom})")) Kinetics.SetWind(spd, from); }

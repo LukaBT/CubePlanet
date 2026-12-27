@@ -39,7 +39,7 @@ public static unsafe partial class Gpu
         cb = cbs[fi]; vk.ResetCommandBuffer(cb, 0);
         var bi = new CommandBufferBeginInfo { SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit };
         vk.BeginCommandBuffer(cb, &bi); frameOn = true; ResetBinds();
-        TimerFrameStart();
+        TimerFrameStart(); UploadWeather();
         return true;
     }
     static void ResetBinds() { boundPipe = null; boundVB = default; boundVBOff = ulong.MaxValue; boundIB = default; boundIBOff = ulong.MaxValue; }

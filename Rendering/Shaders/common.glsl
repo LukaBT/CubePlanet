@@ -37,16 +37,20 @@ float cMip(float d,float per){return max(0.,log2(d*1.3e-3*128./per));}
 // what the large weather adds to the cover: systems hundreds of km across (420, 160 and 53 km: a few round the planet, not a grid) and the climate's belts, as on Earth: cloudy at the equator, a clear one
 // round 27 degrees (the deserts'), stormy round 55, more of them the faster a planet turns. gCL: set once for a ray that stays within a few km of one place
 float gCL=-10.;
-float cLarge(vec3 p,float d){float la=abs(asin(clamp(p.y/length(p),-1.,1.)))*uCl[4].w;p*=uCl[5].x;d*=uCl[5].x;vec3 S=uCl[4].xyz;
+// the weather at a place (Weather.Map): cover, rain, fog or dust, what lies on the ground
+vec4 wxAt(vec3 p){vec3 u=normalize(p);return textureLod(uSkyM,vec3(atan(u.x,u.z)/6.2831853+.5,.5-asin(clamp(u.y,-1.,1.))/3.1415927,uWx[0].x),0.);}
+float gWet=0.; // (how hard it rains where cLarge was asked last: there the heaps are thick, tall and dark)
+float cLarge(vec3 p,float d){if(uWx[0].x>=0.){vec4 w=wxAt(p);gWet=w.g;return (w.r*2.-1.)*1.2+(textureLod(uCloudN,p*uCl[5].x*(1./53000.)+uCl[4].yzx+uWindW*.45,cMip(d*uCl[5].x,53000.)).g-.5)*.4;}
+ float la=abs(asin(clamp(p.y/length(p),-1.,1.)))*uCl[4].w;p*=uCl[5].x;d*=uCl[5].x;vec3 S=uCl[4].xyz;
  float L=textureLod(uCloudN,p*(1./420000.)+S+uWindW*.057,0.).r*.5+textureLod(uCloudN,p*(1./160000.)+S.zxy+uWindW*.15,cMip(d,160000.)).r*.3+textureLod(uCloudN,p*(1./53000.)+S.yzx+uWindW*.45,cMip(d,53000.)).g*.2;
  float band=.3*exp(-la*la/.0225)-.45*exp(-(la-.47)*(la-.47)/.0225)+.25*exp(-(la-.95)*(la-.95)/.04);return (L-.5)*2.6+band-.12;}
 // how much cloud there may be at a place, and (gOff) how far over the lowest of them those there begin, as a share of the layer: not all at one height
 float gOff=0.;
 float cW(vec3 p,float d){vec3 S=uCl[4].xyz;vec4 A=textureLod(uCloudN,p*(1./24000.)+S+uWindW,cMip(d,24000.));float b=textureLod(uCloudN,p*(1./9700.)+S.zxy+uWindW*2.47,cMip(d,9700.)).g;
- gOff=.42*smoothstep(.3,.7,A.g)*(1.-.75*uCl[5].y);return clamp((A.r*.7+b*.5-.62)*2.4+uCov*1.1+(gCL>-9.?gCL:cLarge(p,d)),0.,1.);}
+ gOff=.42*smoothstep(.3,.7,A.g)*(1.-.75*uCl[5].y)*(1.-.8*gWet);return clamp((A.r*.7+b*.5-.62)*2.4+uCov*1.1+(gCL>-9.?gCL:cLarge(p,d)),0.,1.);}
 float cDens(vec3 p,float h,bool lite){
  float wc=cW(p,0.);if(wc<.01)return 0.;
- float t=(h-gOff)/(.58*(.35+.65*wc));if(t<=0.||t>=1.)return 0.;
+ float t=(h-gOff)/(mix(.58,.97,gWet)*(.35+.65*wc));if(t<=0.||t>=1.)return 0.;
  float prof=smoothstep(0.,.1,t)*(1.-smoothstep(.5,1.,t)),z=uCl[0].y,sh=cRemap(textureLod(uCloudN,p/z+uCl[4].yzx+uWind,0.).r*prof,1.-wc,1.,0.,1.);
  if(sh<=0.||lite)return smoothstep(0.,.3,sh);
  vec3 dt=textureLod(uCloudN,p/(z*.18)+uWindD,0.).gba;float det=dt.x*.625+dt.y*.25+dt.z*.125;
@@ -54,7 +58,7 @@ float cDens(vec3 p,float h,bool lite){
 // the same looked at once, through their fullest height: far off, from orbit, and for their shadows
 float cDensL(vec3 p,float d){float wc=cW(p,d);if(wc<.01)return 0.;return smoothstep(0.,.3,cRemap(textureLod(uCloudN,p/uCl[0].y+uCl[4].yzx+uWind,cMip(d,uCl[0].y)).r,1.-wc,1.,0.,1.));}
 // the same at a height in the layer (h), for what is looked at along it
-float cDensH(vec3 p,float h,float d){float wc=cW(p,d);if(wc<.01)return 0.;float t=(h-gOff)/(.58*(.35+.65*wc));if(t<=0.||t>=1.)return 0.;
+float cDensH(vec3 p,float h,float d){float wc=cW(p,d);if(wc<.01)return 0.;float t=(h-gOff)/(mix(.58,.97,gWet)*(.35+.65*wc));if(t<=0.||t>=1.)return 0.;
  return smoothstep(0.,.3,cRemap(textureLod(uCloudN,p/uCl[0].y+uCl[4].yzx+uWind,cMip(d,uCl[0].y)).r*smoothstep(0.,.1,t)*(1.-smoothstep(.5,1.,t)),1.-wc,1.,0.,1.));}
 float cMid(){return uRc0+(uRc1-uRc0)*.35;}
 // fields of flakes, each some hundreds of m wide
@@ -143,7 +147,8 @@ vec3 reflCol(vec3 wp,vec3 Rd,vec3 up,float dist){
    return mix(sky,itm(h.rgb),e.x*e.y*h.a*(1.-smoothstep(260.,420.,dist))*(1.-smoothstep(.85,1.,float(i)/28.)));}
   t+=dt;dt*=1.2;}
  return sky;}
-vec3 wxAlb(vec3 a,vec3 n,vec3 up,float sky){float t=smoothstep(.55,.9,dot(n,up))*smoothstep(.5,.9,sky);a=mix(a,vec3(.8,.85,.9),uSnow*t);return a*(1.-.35*uWet*(1.-uSnow*t));}
+// (snow and wet from the hours before, where the sky is open)
+vec3 wxAlb(vec3 a,vec3 n,vec3 up,float sky){if(uWx[0].y<.5)return a;float s=wxAt(up).a*2.-1.;if(abs(s)<.01)return a;float t=smoothstep(.55,.9,dot(n,up))*smoothstep(.5,.9,sky);return s>0.?mix(a,vec3(.8,.85,.9),s*t):a*(1.+.38*s*smoothstep(.5,.9,sky));}
 // the water's ripples are found at gNP (the world point; a vessel's water: its point in the vessel's frame) and it is lit with up gLU (the
 // planet's, as everything else; a vessel's water keeps its own up for its surface)
 vec3 gNP,gLU;

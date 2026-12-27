@@ -256,9 +256,9 @@ public sealed class SolarPanelBehavior : BlockBehavior, IEnergyMachine
         e.SetNum("angle", a); e.SetNum("angle2", b); e.SetNum("speed", 0);
         // each panel its own interval, 1 to 3 s (2 on average): panels built together looked for their shade in the same step (a station's 50: 3
         // to 7 ms every 2 s)
-        double t = e.Num("shade_t") - dt; if (t <= 0) { t = ShadeEvery * (.5 + (uint)(e.Pos.Key * 2654435761L >> 7) % 1000 / 1000.0); e.SetNum("sunlit", el > 0 ? Sunlit(e) : 1); } e.SetNum("shade_t", t);
+        double t = e.Num("shade_t") - dt; if (t <= 0) { t = ShadeEvery * (.5 + (uint)(e.Pos.Key * 2654435761L >> 7) % 1000 / 1000.0); e.SetNum("sunlit", el > 0 ? Sunlit(e) : 1); e.SetNum("clouds", 1 - WeatherWork.Light(e.Pos.Center)); } e.SetNum("shade_t", t);
         double lit = e.Num("shade_t") > 0 && e.Numbers.ContainsKey("sunlit") ? e.Num("sunlit") : 1;
-        double light = OnPanel(e.Pos, a, b) * (lit + (1 - lit) * (e.Pos.V != 0 ? 0 : Diffuse)) * Atmosphere.SunThrough(e.Pos), pw = Rated(id) * light * Orrery.Power - (track && light > 0 ? TrackCost * mode * Rated(id) : 0);
+        double light = OnPanel(e.Pos, a, b) * (lit + (1 - lit) * (e.Pos.V != 0 ? 0 : Diffuse)) * Atmosphere.SunThrough(e.Pos) * (1 - e.Num("clouds")), pw = Rated(id) * light * Orrery.Power - (track && light > 0 ? TrackCost * mode * Rated(id) : 0);
         e.SetNum("light", light); p.Fixed = Math.Max(0, pw) * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got) => WaterMachines.Show(e, "power", made / dt);

@@ -29,7 +29,7 @@ public static class Climate
     {
         double cl = Math.Sqrt(Math.Max(0, 1 - sinLat * sinLat)), cs = Math.Sqrt(Math.Max(0, 1 - sinSun * sinSun)), a = sinLat * sinSun, b = cl * cs, h = a >= b ? Math.PI : a <= -b ? 0 : Math.Acos(-a / Math.Max(b, 1e-12)); return (h * a + b * Math.Sin(h)) / Math.PI;
     }
-    static double Yearly(double sinLat, double sinTilt) { double s = 0; const int n = 24; for (int i = 0; i < n; i++) s += Daily(sinLat, sinTilt * Math.Sin((i + .5) * 2 * Math.PI / n)); return s / n; }
+    internal static double Yearly(double sinLat, double sinTilt) { double s = 0; const int n = 24; for (int i = 0; i < n; i++) s += Daily(sinLat, sinTilt * Math.Sin((i + .5) * 2 * Math.PI / n)); return s / n; }
     /// <summary>The sun's hour angle at a place (radians, 0 at noon, + after it).</summary>
     static double Hour(V3 u) => Math.Atan2(Sky.SUN.Z, Sky.SUN.X) - Math.Atan2(u.Z, u.X);
 

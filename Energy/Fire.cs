@@ -58,7 +58,7 @@ public static class Plants
     /// <summary>Sunlight there against Earth's (its star, how far it is, what the air lets through).</summary>
     public static double Sun(BlockPos p) => Orrery.Strength * Math.Min(1, Atmosphere.SunThrough(p));
     static bool Clear(int id) => id == 0 || Blocks.OPQ[id] == 0;
-    static bool Open(BlockPos p) { for (int i = 1; i <= 64; i++) if (!p.TryOffset(0, i, 0, out var q) || !q.Loaded) return true; else if (!Clear(q.Id)) return false; return true; }
+    internal static bool Open(BlockPos p) { for (int i = 1; i <= 64; i++) if (!p.TryOffset(0, i, 0, out var q) || !q.Loaded) return true; else if (!Clear(q.Id)) return false; return true; }
     /// <summary>Aboard: does light come in from outside, straight along the ship's grid any way but down?</summary>
     static bool Window(BlockPos p)
     {

@@ -94,6 +94,7 @@ public sealed class FarmlandBehavior : BlockBehavior
         {
             var w = Farming.WaterNear(p);
             if (w.ok) { int took = TakeWater(w, 1); if (took > 0) Farming.SetMoisture(p, m += took); }
+            else if (WeatherWork.RainOn(p) is > .05 and var rain && BlockOrient.Above(p, out var over)) { double got = e.Num("rained") + rain; if (got >= 1) { got = 0; WaterSim.Reservoir--; Farming.SetMoisture(p, ++m); } e.SetNum("rained", got); } // (rain: a unit each time in a downpour, after a few in a drizzle)
         }
         bool crop = BlockOrient.Above(p, out var up) && BEH[up.Id] is CropBehavior;
         if (m == 0)

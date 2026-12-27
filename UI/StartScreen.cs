@@ -34,7 +34,7 @@ public static partial class UI
     static readonly Random pick = new();
     /// <summary>How much easier than in reality energy is in a new world (EnergyRules).</summary>
     public static readonly (string name, double mult)[] EnergyPicks = { ("REAL x1", 1), ("NORMAL x25", 25), ("EASY x100", 100) }; public static int energyPick = 1;
-    public static (string name, double mult)[] HeatPicks => new[] { ("OFF", 0.0), ("REAL", 1), ("LIFE-SIZE", Reentry.LifeSize) }; public static int heatPick = 2;
+    public static (string name, double mult)[] HeatPicks => new[] { ("OFF", 0.0), ("REAL", 1), ("LIFE-SIZE", Reentry.LifeSize) }; public static int heatPick = 2, weatherPick = 2;
     static void RandomPlanet(bool life) { for (int i = 0; i < 4000; i++) { int u = 1 + pick.Next(999999), s = 1 + pick.Next(99); var l = Universe.Planets(u, s); if (l.Count == 0) continue; int n = pick.Next(l.Count); if (l[n].NoGround || life && !l[n].Life) continue; universeStr = u.ToString(); planetStr = $"{s}:{n + 1}"; return; } }
 
     static bool Button(string label, double x, double y, double w, double h, float r, float g, float b)

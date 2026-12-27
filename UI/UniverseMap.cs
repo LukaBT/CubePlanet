@@ -199,7 +199,7 @@ public static partial class UI
                 vx[j * n + i] = ((float)sx, (float)sy, (float)(r * lit), (float)(g * lit), (float)(bl * lit));
             }
         }
-        if (ground) { var cam = new V3(M.Dot(toC, ax), M.Dot(toC, ay), M.Dot(toC, az)); var col = GroundColours(dirs, cam, rad, st / rad * Math.Max(.02, off - 1 < 1 ? off - 1 : 1)); for (int i = 0; i < vx.Length; i++) { uint q = col[i]; float k = (float)Math.Sqrt(vx[i].r) / 255; vx[i] = (vx[i].x, vx[i].y, (q & 255) * k, (q >> 8 & 255) * k, (q >> 16 & 255) * k); } }
+        if (ground) { var cam = new V3(M.Dot(toC, ax), M.Dot(toC, ay), M.Dot(toC, az)); var col = WeatherLook.Tint(dirs, GroundColours(dirs, cam, rad, st / rad * Math.Max(.02, off - 1 < 1 ? off - 1 : 1))); for (int i = 0; i < vx.Length; i++) { uint q = col[i]; float k = (float)Math.Sqrt(vx[i].r) / 255; vx[i] = (vx[i].x, vx[i].y, (q & 255) * k, (q >> 8 & 255) * k, (q >> 16 & 255) * k); } }
         void P(int i) { var q = vx[i]; V(q.x, q.y, 0, 0, q.r, q.g, q.b, 1, 0, 0); } for (int j = 0; j < rows; j++) for (int i = 0; i < cols; i++) { int a = j * n + i; P(a); P(a + 1); P(a + n + 1); P(a); P(a + n + 1); P(a + n); }
     }
 

@@ -706,6 +706,14 @@ public static class VesselPhysics
     /// velocity; then (after the first yield) it moves. Vessels joined (StepGroup) take their first halves, then their joints' impulses, then
     /// their second halves: the joints last before they move, so they hold exactly what the contacts leave (a carriage's weight goes through
     /// its pivots onto its bogies' wheels).</summary>
+    /// <summary>What the air pushes a vessel with as it goes now (N), the wind counted: each side it meets, as a step does it.</summary>
+    internal static V3 AirPush(Vessel v)
+    {
+        V3 com = v.ToWorld(v.CoM), a = v.Vel - WeatherWork.Mean(com), F = new(); double rho = DensityAt(com), s = a.Len; if (rho <= 0 || s < 1e-3) return F; var inf = Get(v); V3 h = a / s;
+        for (int k = 0; k < 6; k++) { double c = M.Dot(v.DirToWorld(Dirs[k]), h); if (c > 0) F += h * (-.5 * rho * s * s * inf.CdA[k] * c); } return F;
+    }
+    /// <summary>How the air moves where the vessel is that takes its step now (the wind, m/s): drag, wings, propellers, rotors and parachutes go by their speed through it, not over the ground.</summary>
+    internal static V3 AirVel;
     internal static IEnumerable<int> StepParts(Vessel v, double h)
     {
         Sect(null); var inf = Get(v); double m = v.Mass; if (m <= 0 || v.Count == 0) yield break; Sect("info");
@@ -716,6 +724,7 @@ public static class VesselPhysics
         double rho, bar;
         if (DensityOverride.HasValue && BarOverride.HasValue) { rho = DensityOverride.Value; bar = BarOverride.Value; }
         else { var air = Atmosphere.Outside(r); rho = DensityOverride ?? air.Density; bar = BarOverride ?? air.Bar; }
+        AirVel = rho > 0 ? WeatherWork.Blow(comW) : default;
         // F: every force but gravity (gravity is the orbit's, or added when integrating below)
         if (Reentry.Step(v, inf, comW, rho, h)) yield break; // (blocks burnt off it: the step again from the next with what is left)
         V3 w = v.AngVel; double dragSum = 0;
@@ -746,7 +755,7 @@ public static class VesselPhysics
                 V3 nW = v.DirToWorld(Dirs[k]);
                 if (rho > 0 && share < 1)
                 {
-                    V3 cpW = v.ToWorld(inf.Cp[k]), vcp = v.Vel + M.Cross(w, cpW - comW);
+                    V3 cpW = v.ToWorld(inf.Cp[k]), vcp = v.Vel - AirVel + M.Cross(w, cpW - comW);
                     double s2 = vcp.Len2, s = Math.Sqrt(s2); V3 vh = s > 1e-6 ? vcp / s : new V3(); double c = M.Dot(nW, vh);
                     if (s2 >= 1e-12 && c > 0)
                     {

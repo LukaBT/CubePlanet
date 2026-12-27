@@ -57,7 +57,7 @@ public static class World
             new("DRAWING THE SKY OVER " + name, 1.2, false, () => { var sw = System.Diagnostics.Stopwatch.StartNew(); Orrery.Make(planet ?? PlanetDef.Earth(radius, seed)); maps = Orrery.Bake(out layers); if (Program.Bench > 0) Console.WriteLine($"SKY {Orrery.Bodies.Count} bodies, {Orrery.Bodies.Count(b => b.Map >= 0)} maps drawn in {sw.ElapsedMilliseconds} ms"); drawn = Orrery.Bodies.Where(b => b.Map >= 0).Select(b => (b.Def, b.Map, b.Colour)).ToList(); }), // (before the world's own ground: the generator makes one at a time)
             new("DRAWING THE SKY OVER " + name, .1, true, () => Gpu.SetSky(maps, layers)),
             new("SHAPING THE LAND AND THE RIVERS", 1.5, false, () => { InitWorldData(radius, seed, planet); foreach (var (d, map, c) in drawn) if (Orrery.Bodies.Find(b => b.Def.Name == d.Name) is { } b) { b.Map = map; b.Colour = c; } }),
-            new("FILLING THE AIR", .2, true, () => { MakeAtmosphereResources(); SetHour(9); Started = true; P.ready = true; }),
+            new("FILLING THE AIR", .2, true, () => { MakeAtmosphereResources(); SetHour(9); WeatherLook.Now(); Started = true; P.ready = true; }),
             new("LOOKING FOR A PLACE TO STAND", .4, false, () => { if (P.on) ToPlayer(); if (P.on && Void) { P.space = true; P.vel = new V3(); P.rail = null; } }), // (nothing to stand on: floating)
         };
     }

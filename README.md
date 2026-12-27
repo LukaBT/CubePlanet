@@ -1020,9 +1020,7 @@ Water goes soil -> plant -> air; nothing is created or lost (Blocks/Behaviors/Fa
   B the same crops with no water (half grown, wilting), C wheat around a pond with no supply (the pond sinks as they drink).
 
 ## Deliberately left out (as requested)
-* Weather (rain, snow, wind sway control, fog/storm presets, lightning, thunder, weather sounds, snow cover / wet look).
-  The shaders still contain those uniforms; they are fixed to a clear sky with a few clouds, a light breeze that drifts
-  the clouds and gently sways leaves, and calm-ish seas.
+* Weather sounds (thunder is silent).
 * Touch controls (this is a desktop build). Mouse capture uses native cursor grabbing, so the "drag to look" fallback is gone.
 
 ## Renderer (Vulkan)
@@ -1273,6 +1271,22 @@ Earth (`--landtest`) now ends 2.2 m from the pad's middle (4.8 before).
 
 Not yet: under weak gravity the landing burn moves the ship little sideways (from 300 m up some 60 to 90 m on Titan, against kilometres on Earth),
 and a fall from an orbit through Titan's deep air ends some 300 m short of the place; both need the descent to steer while it falls.
+
+## Weather (2026-12-27)
+
+`Worlds/Weather.cs`: what it is at a place and an hour follows from the planet, the place and the hour alone. Nothing is drawn by lot while one plays and nothing is saved; any hour to come can be asked for (`Weather.At(p, hours)`), so the
+forecast is what will be. `--weathermap file.png` draws a planet's weather at nine hours and measures it; `WeatherTest`, `WindyPlacesTest`, `WindyBoostersTest`.
+* **Latitude**: rain at the equator and round 52 degrees (some 15 % of the time), little at 26 (3 %); easterly winds near the equator, westerly ones in the middle latitudes, which carry the weather along.
+* **The time of year**: the belts follow the sun (at 13 degrees north it rains 16 % of the summer, 1 % of the winter), the wind is stronger in winter (9 against 7 m/s at 51 degrees).
+* **The hour**: over the tropics' land it thunders on 14 % of the afternoons and 1 % of the nights; fog on damp, calm mornings.
+* **Other worlds**: dust storms on Mars, now and then round all of it; methane rain on Titan; showers under Venus's deck that dry up on the way down, and wind up there; none without air.
+* **Seen**: the clouds are drawn from the same map of the whole planet (`Weather.Map`, a layer of the sky's maps; brought up to date in the background): what one sees is what falls. Rain curtains, fog and dust from afar
+  (`low` in clouds.frag); drops, flakes, sand, splashes and lightning near by, not under a roof (`WeatherLook`); snow and wet ground, waves, leaves.
+* **What it does** (`WeatherWork`): water for farmland under the open sky and into open tanks and pools near the player (from the water cycle's reservoir); clouds and dust take light from solar panels; turbines go by the wind where
+  they stand; whatever flies, floats in the air or hangs on parachutes goes through moving air (`VesselPhysics.AirVel`). It never breaks buildings.
+* **The autopilots**: they plan with the wind at each height. Falling rockets point into the air as it comes, and wait a moment over the ground till they no longer drift; boosters keep more propellant; planes land into the wind, their
+  nose straightened just before the wheels touch; airships and helicopters say when it blows too hard and when it will be calmer.
+* **The setting** (none, calm, normal, wild) is chosen for a new world and saved with it; worlds from before have normal weather. The map (M) shows the weather, and what comes where one is. Time warp takes the weather along, as the sun.
 
 ## Clouds in layers, from each world's own air (2026-12-27)
 

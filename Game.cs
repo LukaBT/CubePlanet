@@ -211,7 +211,7 @@ public class Game : GameWindow
             var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && !UI.OnEarth || planet is { NoGround: true }) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad)); shown = planet ?? PlanetDef.Earth(rad, seed);
-            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, planet));
+            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Weather.Level = Program.WeatherArg >= 0 ? Program.WeatherArg : UI.weatherPick; Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, planet));
             string name = UI.nameStr.Trim(), folder = null;
             if (Program.Bench <= 0)
             {
@@ -769,7 +769,7 @@ public class Game : GameWindow
         Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Renderer.LODNEAR = SET.lodnear > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
 
         if (Loading.On) dt = 0; TimeWarp.AutoStep(real); double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); TimeWarp.Passed(dt, dtW); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
-        ChunkLoader.frameNo++; Sky.Pass(dt / SET.day); Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); Sky.AtmosphereStep(dt);
+        ChunkLoader.frameNo++; Sky.Pass(dt / SET.day); Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); WeatherLook.Step(dt, dtW); Sky.AtmosphereStep(dt);
         Camera.C.asp = (double)w / h;
         bool menu = Loading.On || UI.settingsOpen || UI.invOpen || UI.mapOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);
@@ -805,7 +805,7 @@ public class Game : GameWindow
         }
         Hangar.Step(); if (Travel.Check()) { dt = 0; dtW = 0; } // (into a moon's world, or back into its planet's)
         UpT(1); Pilot.Follow(dt); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); ChunkLoader.LoadStep(); UpT(3);
-        Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife || Live) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
+        Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); WeatherWork.Tick(dt); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife || Live) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
         long saveT = System.Diagnostics.Stopwatch.GetTimestamp(); if (Program.Bench <= 0 || Live) WorldSave.Tick(dt); if (Live && (System.Diagnostics.Stopwatch.GetTimestamp() - saveT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency is > 5 and var sms) Console.WriteLine($"LIVE saving took {sms:0} ms of the frame ({string.Join(" + ", WorldSave.SnapMs.Select(q => q.ToString("0")))})");
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
         if (ChunkLoader.frameNo % 6 == 0 && BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z) is var eye) { V3 at = new(Camera.C.x, Camera.C.y, Camera.C.z); int pool = GasRooms.PoolAt(at); UI.underwater = (UI.underMethane = eye == Blocks.LiquidMethane || pool == Blocks.LiquidMethane) | (Blocks.Wet(eye) && !Buoyancy.DryAt(at) || pool > 0); }

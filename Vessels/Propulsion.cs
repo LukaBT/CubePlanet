@@ -170,7 +170,7 @@ public static class Propulsion
             double P = p.D.Power * WaterMachines.JoulesPerE * Math.Abs(thr) * powered * (thr >= 0 ? Eta : EtaBack), tn = 0;
             if (P > 0)
             {
-                V3 u = v.Vel + M.Cross(w, atW - comW); double rho = Rho(v, p.At, rhoAir);
+                V3 u = v.Vel + M.Cross(w, atW - comW); double rho = Rho(v, p.At, rhoAir); if (rho == rhoAir) u -= VesselPhysics.AirVel;
                 double V = Math.Max(0, M.Dot(u, dirW) * Math.Sign(thr)); tn = Thrust(P, V, rho, p.D.Area);
                 p.Wash = 1.5 * (Math.Sqrt(V * V / 4 + tn / (2 * rho * p.D.Area)) - V / 2); p.WashDir = p.Dir * -Math.Sign(thr); // (close behind it: 1.5 x the induced speed, 2 x far back)
             }
@@ -186,7 +186,7 @@ public static class Propulsion
         if (!pilot && v.Sas && controls > 0) want = Mul(Iw, SasSpin(v, comW, h) - w) * (1 / (SasP * controls));
         foreach (var fn in inf.Fins)
         {
-            V3 atW = v.ToWorld(fn.At), r = atW - comW, u = v.Vel + M.Cross(w, r), nW = v.DirToWorld(fn.N), hW = v.DirToWorld(fn.Hinge);
+            V3 atW = v.ToWorld(fn.At), r = atW - comW, u = v.Vel + M.Cross(w, r) - (Rho(v, fn.At, rhoAir) == rhoAir ? VesselPhysics.AirVel : new V3()), nW = v.DirToWorld(fn.N), hW = v.DirToWorld(fn.Hinge);
             // in a propeller's wash (behind it, within its disk and half a block): the flow there is that much faster (a boat steers
             // with its rudder in the wash at any speed, a plane's tail in its propeller's)
             foreach (var p in inf.Props)

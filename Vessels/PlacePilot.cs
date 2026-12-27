@@ -92,10 +92,10 @@ public static class PlacePilot
                     var spot = p.Ship != null ? null : Landing(p.Asked); if (spot is { Ok: false }) { No($"It can't be set down there: {spot.Why.ToLowerInvariant()}"); return; } V3 end = spot?.Top ?? p.Asked; double far = Surface.To(here, end).far, moved = spot?.Moved ?? 0; string ends = p.Ship != null ? $"on {p.Ship.Name}" : moved >= 1 ? $"on the nearest flat place, {moved:0} m from there" : "right there"; var (e, more) = Energy(v);
                     if (way == How.Hover)
                     {
-                        double fast = Rotors.GoFast * .9, t = far / fast + 60, all = inf.Rotors.Sum(c => c.D.Area * Math.Max(0, M.Dot(v.DirToWorld(c.Dir), M.Nrm(here)))), pw = 0; foreach (var c in inf.Rotors) { double share = c.D.Area * Math.Max(0, M.Dot(v.DirToWorld(c.Dir), M.Nrm(here))) / Math.Max(all, 1e-9); pw += share > 0 ? Rotors.PowerFor(W * share, 0, fast * .7, air.Density, c.D.Area) : c.D.Power * WaterMachines.JoulesPerE * .3; }
+                        if (Blown(here, end, Rotors.GoFast * .8, Rotors.GoFast * .9) is { } much) { No(much); return; } double fast = Rotors.GoFast * .9, t = far / fast + 60, all = inf.Rotors.Sum(c => c.D.Area * Math.Max(0, M.Dot(v.DirToWorld(c.Dir), M.Nrm(here)))), pw = 0; foreach (var c in inf.Rotors) { double share = c.D.Area * Math.Max(0, M.Dot(v.DirToWorld(c.Dir), M.Nrm(here))) / Math.Max(all, 1e-9); pw += share > 0 ? Rotors.PowerFor(W * share, 0, fast * .7, air.Density, c.D.Area) : c.D.Power * WaterMachines.JoulesPerE * .3; }
                         Yes(end, t, ends, more ? 0 : pw / WaterMachines.JoulesPerE * t, e);
                     }
-                    else { var (fast, pw) = Cruise(v, false); double t = far / fast + 200; Yes(end, t, ends, more ? 0 : pw * t, inf.Props.Count > 0 ? e : 0); }
+                    else { var (fast, pw) = Cruise(v, false); if (Blown(here, end, fast * .8, fast) is { } much) { No(much); return; } double t = far / Math.Max(fast * .2, fast + Math.Min(0, M.Dot(WeatherWork.Mean(here), Surface.To(here, end).way))) + 200; Yes(end, t, ends, more ? 0 : pw * t, inf.Props.Count > 0 ? e : 0); }
                     return;
                 }
             case How.Wings:
@@ -187,6 +187,12 @@ public static class PlacePilot
         if (want is { } w) { if (!Vessels.All.Contains(w.V)) want = null; else { Work(w, 2); if (!w.Working) { want = null; UI.Note(Start(w, out string why) ? why : "It can't: " + why, 8); } } }
         if (V != null) Turning.Ground(() => { clock += dt; if (!Vessels.All.Contains(V)) { V = null; State = ""; return; } StepNow(dt); });
     }
+    /// <summary>Does it blow harder than it can fly against, here or there? Says so, and when it will be calmer; null: no.</summary>
+    static string Blown(V3 from, V3 to, double bears, double flies)
+    {
+        if (!Weather.Any) return null; double At(V3 p, double? hours) { var n = hours is { } h ? Weather.At(p, h) : WeatherWork.Near(p); return n.Wind.Len * 1.35 * (1 + n.Gust) / 2; } double now = Math.Max(At(from, null), At(to, null)); if (now < bears) return null;
+        string when = ""; for (double h = .25; h < 60; h += .25) if (Math.Max(At(from, Orrery.Hours + h), At(to, Orrery.Hours + h)) < bears * .8) { when = $". It will be calmer in {FlightData.Time(h / Orrery.HoursPerSecond).ToLowerInvariant()}"; break; } return $"The wind is too strong for it: {now:0} m/s, and it flies {flies:0}{when}";
+    }
     static void StepNow(double dt)
     {
         var v = V; var inf = VesselPhysics.Get(v); if (Now.Way == How.Rocket) { Rocket(v); return; } v.Asleep = false; v.SleepT = 0; if (v.Sas == false) v.Sas = true;
@@ -257,12 +263,14 @@ public static class PlacePilot
         if (Math.Abs(err) < .6 || far > 600) wrongSince = clock; if (clock - wrongSince > 45) { outTill = clock + 400; wrongSince = clock; Note($"round from farther off: {far:0} m"); } if (far > 380) outTill = 0; return clock < outTill;
     }
     /// <summary>Holds its nose so far up and its wings so far banked (rad; + to the right), by what the SAS holds.</summary>
-    static void Hold(Vessel v, double p, double bank) { v.Pitch = v.Yaw = v.Roll = 0; V3 right = M.Cross(nose, top); V3 u = UpOf(v), go = Surface.Level(v.Vel, u); v.FinTurn = go.Len > 10 ? Math.Clamp(Side(Surface.Level(v.DirToWorld(nose), u), go, u) * .8, -.2, .2) : 0; v.FinHold = nose * Math.Sin(p) - right * (Math.Sin(bank) * Math.Cos(p)) + top * (Math.Cos(bank) * Math.Cos(p)); }
+    /// <summary>Its nose along the ground it goes over, as for its wheels; else into the air as it comes, the wind aside.</summary>
+    static bool straight;
+    static void Hold(Vessel v, double p, double bank) { v.Pitch = v.Yaw = v.Roll = 0; V3 right = M.Cross(nose, top); V3 u = UpOf(v), go = Surface.Level(v.Vel - (straight ? new V3() : WeatherWork.Mean(v.ToWorld(v.CoM))), u); v.FinTurn = go.Len > 10 ? Math.Clamp(Side(Surface.Level(v.DirToWorld(nose), u), go, u) * .8, -.2, .2) : 0; v.FinHold = nose * Math.Sin(p) - right * (Math.Sin(bank) * Math.Cos(p)) + top * (Math.Cos(bank) * Math.Cos(p)); }
     static void Wings(Vessel v, VesselPhysics.Info inf, V3 com, V3 up, V3 flat, double alt, double vz, double foot, double dt)
     {
         if (clock <= dt * 1.5) { nose = M.Nrm(Push(v, false)); V3 u = Propulsion.Nose(v) != null && inf.Pod is var (x, y, z) ? Propulsion.Axes(v, x, y, z, v.Get(x, y, z), v.StateAt(x, y, z)).up : Local(v, up); top = M.Nrm(u - nose * M.Dot(u, nose)); }
-        double vs = StallSpeed(v), s = v.Vel.Len, g = VesselPhysics.GravityAt(com).Len; if (double.IsInfinity(vs)) { Stopped("its wings or its engines no longer carry it"); return; } V3 track = flat.Len > 3 ? M.Nrm(flat) : M.Nrm(Surface.Level(v.DirToWorld(nose), up));
-        bool wheel = inf.Wheels.Any(w => w.Touch); double aoa = 0; foreach (var f in inf.Fins) if (f.D.Deflect == 0 && Math.Abs(M.Dot(f.N, top)) > .7) aoa = Math.Max(aoa, f.Aoa);
+        V3 blows = WeatherWork.Mean(com); double vs = StallSpeed(v), s = (v.Vel - blows).Len, gs = v.Vel.Len, g = VesselPhysics.GravityAt(com).Len; /* (s: through the air, which carries it; gs: over the ground) */ if (double.IsInfinity(vs)) { Stopped("its wings or its engines no longer carry it"); return; } V3 track = flat.Len > 3 ? M.Nrm(flat) : M.Nrm(Surface.Level(v.DirToWorld(nose), up));
+        bool wheel = inf.Wheels.Any(w => w.Touch); straight = wheel; double aoa = 0; foreach (var f in inf.Fins) if (f.D.Deflect == 0 && Math.Abs(M.Dot(f.N, top)) > .7) aoa = Math.Max(aoa, f.Aoa);
         void Fly(double speed, double climb, double bank, double most = .3)
         {   // the climb by the nose, the speed by the engines; never slower than it can carry itself
             if (s < vs * 1.12) climb = Math.Min(climb, -1); double e = Math.Clamp((climb - vz) / Math.Max(s, 20), -.2, .2); pitch = Math.Clamp(pitch + e * .5 * dt, -.15, .28); double p = Math.Clamp(pitch + e * 1.2, -.25, most); if (aoa > Propulsion.Stall * .75) { p -= .08; pitch -= .05 * dt; } Hold(v, p, bank); Speed(v, s < vs * 1.12 ? 999 : speed, s, dt, 1.2);
@@ -279,7 +287,7 @@ public static class PlacePilot
                 {
                     V3 aim = Now.End; double high = WingClear, fast = vs * 1.7; if (strip)
                     {   // to where the way down to the strip begins: straight out from its end, that end which is nearer and lower
-                        double Cost(V3 a, V3 b) { V3 back = -Surface.To(a, b).way; return Surface.To(com, Surface.Go(M.Nrm(a), back, 5000)).far + 40 * Math.Max(0, Surface.Highest(M.Nrm(a), back, 5000, 250) - (a.Len - R) - 60); } if (Cost(st.B, st.A) < Cost(st.A, st.B) - 1500) (st.A, st.B) = (st.B, st.A); aim = Surface.Go(M.Nrm(st.A), -Surface.To(st.A, st.B).way, 5000) * st.A.Len;
+                        double Cost(V3 a, V3 b) { V3 back = -Surface.To(a, b).way; return Surface.To(com, Surface.Go(M.Nrm(a), back, 5000)).far + 40 * Math.Max(0, Surface.Highest(M.Nrm(a), back, 5000, 250) - (a.Len - R) - 60) - 400 * M.Dot(back, WeatherWork.Mean(a)); } /* (into the wind, if it can) */ if (Cost(st.B, st.A) < Cost(st.A, st.B) - 1500) (st.A, st.B) = (st.B, st.A); aim = Surface.Go(M.Nrm(st.A), -Surface.To(st.A, st.B).way, 5000) * st.A.Len;
                     }
                     var (to, far) = Surface.To(com, aim); double gate = strip ? st.A.Len - R + 5000 * tan : 0, h = Math.Max(High(to, far) + high, gate); if (strip && far < 4000) h = Math.Max(gate, High(to, far) + 60); Fly(fast * (strip && far < 3000 ? .85 : 1), Climb(h + foot), Bank(to)); State = $"Flying there, {Km(Surface.To(com, Now.End).far)} to go{low}"; if (far < (strip ? 700 : 900)) Enter(strip ? Final : Circle); return;
                 }
@@ -290,11 +298,11 @@ public static class PlacePilot
             case Final:
                 {
                     V3 line = Surface.To(st.A, st.B).way; var (toA, fa) = Surface.To(com, st.A); V3 here = Surface.Level(line, up); here = M.Nrm(here); double along = -M.Dot(toA, here) * fa, across = M.Dot(M.Cross(here, toA), up) * -fa, over = com.Len - foot - st.A.Len; // (along: past its near end; across: to the left of its line)
-                    double k = Math.Clamp(-across / 350, -.9, .9); V3 want = M.Rot(here, up, k); double wh = along < 60 ? (60 - along) * tan : 0; double app = vs * 1.3; State = $"Landing, {Math.Max(0, over):0} m up{low}";
-                    if (along > -900 && (Math.Abs(across) > 12 + over * .3 || over > wh + 60) && over > 15 || along > st.Length * .45 && !wheel) { if (++tries > 5) { Now.Strip = null; Enter(Circle); return; } Note($"round again: {across:0.0} m aside, {over:0} m up, {along:0} m along"); Enter(Go); return; }
-                    if (wheel && over < 2) { Enter(Stop); return; } double sink = over < 9 ? -(.45 + Math.Max(0, over) * .2) : Math.Clamp((wh - over) * .35 - s * tan, -7, 2); double b = Bank(want); if (over < 12) b = Math.Clamp(b, -.08, .08); Fly(over < 4 ? vs * 1.05 : app * (along < -2500 ? 1.15 : 1), sink, b); if (over < 2.5) v.Throttle = 0; return;
+                    double wide = blows.Len; if (over < 5) straight = true; double k = Math.Clamp(-across / (350 - Math.Min(130, wide * 16)), -.9, .9); /* (closer to its line in a wind) */ V3 want = M.Rot(here, up, k); double wh = along < 60 ? (60 - along) * tan : 0; double app = vs * 1.3; State = $"Landing, {Math.Max(0, over):0} m up{low}";
+                    if (along > -900 && (Math.Abs(across) > 12 + over * .3 + wide || over > wh + 60) && over > 15 || along > st.Length * .45 && !wheel) { if (++tries > 5) { Now.Strip = null; Enter(Circle); return; } Note($"round again: {across:0.0} m aside, {over:0} m up, {along:0} m along"); Enter(Go); return; }
+                    if (wheel && over < 2) { Enter(Stop); return; } double sink = over < 9 ? -(.45 + Math.Max(0, over) * .2) : Math.Clamp((wh - over) * .35 - gs * tan, -7, 2); double b = Bank(want); if (over < 12) b = Math.Clamp(b, -.08, .08); Fly(over < 4 ? vs * 1.05 : app * (along < -2500 ? 1.15 : 1), sink, b); if (over < 2.5) v.Throttle = 0; return;
                 }
-            case Stop: State = "Rolling out"; v.Throttle = 0; pitch = Math.Max(0, pitch - .1 * dt); if (s > vs * .5) Hold(v, pitch, 0); else { v.Pitch = v.Yaw = v.Roll = 0; } v.Brake = clock - since > .8 ? 1 : 0; if (s < .3) Done("landed"); else if (clock - since > 120) Stopped("it does not come to a stop"); return;
+            case Stop: State = "Rolling out"; v.Throttle = 0; pitch = Math.Max(0, pitch - .1 * dt); if (s > vs * .5) Hold(v, pitch, 0); else { v.Pitch = v.Yaw = v.Roll = 0; } v.Brake = clock - since > .8 ? 1 : 0; if (gs < .3) Done("landed"); else if (clock - since > 120) Stopped("it does not come to a stop"); return;
         }
     }
 

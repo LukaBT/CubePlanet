@@ -7,7 +7,7 @@ namespace CubePlanet;
 public static class Renderer
 {
     public static int VW = 1280, VH = 720;
-    internal static Pipe pOpaque, pSolid, pCutDepth, pCut, pWater, pGlass, pShadow, pLod, pSea, pSky, pGlow, pHlTri, pHlLine;
+    internal static Pipe pOpaque, pSolid, pCutDepth, pCut, pWater, pGlass, pShadow, pLod, pSea, pSky, pGlow, pHlTri, pHlLine, pDrop;
     internal static GAlloc hlIdx, lodIdx; internal static uint lodN;
     internal const int SMS = Gpu.SMS; internal const double SHE = 112;
     public static double RC0, RC1, HA, lodDelta;
@@ -48,6 +48,7 @@ public static class Renderer
         Gpu.pBloomDown = Gpu.MakePipe("bloom_down", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_DOWN, post);
         Gpu.pBloomUp = Gpu.MakePipe("bloom_up", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_UP, new PipeCfg { layout = VL.None, pass = RP.PostAdd, depthTest = false, depthWrite = false, blend = BlendMode.Add });
         Gpu.pComposite = Gpu.MakePipe("composite", Glsl.FSV, Glsl.POST_COMMON + Glsl.COMPOSITE, new PipeCfg { layout = VL.None, pass = RP.Final, depthTest = false, depthWrite = false });
+        pDrop = Gpu.MakePipe("drop", Glsl.DROP_VS, Glsl.DROP_FS, new PipeCfg { layout = VL.Pos3, pass = RP.Final, depthTest = false, depthWrite = false, blend = BlendMode.Alpha });
         pHlLine = Gpu.MakePipe("highlight_lines", Glsl.PHL_VS, Glsl.PHL_FS, new PipeCfg { layout = VL.Pos3, topo = PrimitiveTopology.LineList, cmp = CompareOp.GreaterOrEqual, depthWrite = false, blend = BlendMode.Alpha });
         // block texture array from Assets/ (layer = block texture ID) with a CPU-built mip chain (16 -> 1), sampled nearest / mip-linear
         int NL = GameAssets.BlockLayerCount, TW = GameAssets.BlockTexW;
@@ -106,6 +107,7 @@ public static class Renderer
     /// faces worked out only where they are seen; 1 the see-through faces whole first, then the solid ones; 0 everything by the discarding shader in one pass, as before. On Earth's ground the
     /// terrain pass is bound by its pixels, and the discarding shader worked out every hidden one.</summary>
     public static readonly int CutMode = int.TryParse(Environment.GetEnvironmentVariable("CP_CUTMODE"), out int cmo) ? cmo : 2;
+    static double drawnAt;
     public static void Render()
     {
         double t0 = NowMs, tn = t0 / 1000, r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z), alt = Math.Max(r - R, 0);
@@ -113,7 +115,7 @@ public static class Renderer
         double fogK = (SET.fog / (R * .5 + 250)) * hz;
         if (lastAO >= 0 && (SET.ao > .5) != (lastAO > .5)) RemeshAll();
         lastAO = SET.ao; Gpu.SetAniso(SET.aniso > .5);
-        wvT = (wvT + Math.Min(.1, Math.Max(0, tn - wvLast)) * SET.wvSpd * (1 + .5 * SEA)) % 5000; wvLast = tn;
+        wvT = (wvT + Math.Min(.1, Math.Max(0, tn - wvLast)) * SET.wvSpd * (1 + .5 * Sky.Sea)) % 5000; wvLast = tn;
         long q0 = System.Diagnostics.Stopwatch.GetTimestamp(); ShadowPrep(); Prof(0, ref q0);
         // build the chunks that are still missing nearest-first (the dictionary order is arbitrary once chunks have been freed and re-added);
         // edited chunks (rebuilds) go before everything else, and when a lot is queued we spend a bit more of the frame on it
@@ -182,7 +184,7 @@ public static class Renderer
         Gpu.Mark(4);
         DrawHighlight();
         // post-processing: bloom chain, then the composite (FXAA, bloom, god rays) into the swapchain; the UI is drawn on top of it
-        Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0 && Atmosphere.Cloudy, SET.fullfx < .5 ? frameNo & 3 : -1);
+        Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0 && Atmosphere.Cloudy, SET.fullfx < .5 ? frameNo & 3 : -1); WeatherLook.Draw(Math.Max(0, tn - drawnAt)); drawnAt = tn;
         if (frameNo % 120 == 0)
         {
             // patches not used for 30 s go, and the oldest past 6,000 (about 100 MB); 240 frames (under a second at 300 FPS) dropped those

@@ -9,6 +9,7 @@ public static partial class UI
     static string MNum(double v, string f = "0.00") => v.ToString(f, IC);
     static string MBoth(double gameKm, double scale) => $"{gameKm.ToString(gameKm < 10 ? "0.00" : "N0", IC)} KM ({(gameKm * scale).ToString("N0", IC)})";
     static void AboutGo(MapBody b) { mPick = b; mPickStar = long.MinValue; mAbout = true; fcScroll = 0; GoBody(b, true); }
+    static List<(double s, Weather.Now n)> wxCome; static long wxAt; static V3 wxOf;
     static List<FcBox> MapAbout(MapBody b)
     {
         var d = b.Def; var l = new List<FcBox>(); double K = Math.Sqrt(d.Scale), esc = Math.Sqrt(2 * d.Gravity * d.GameRadius); string thin = d.Gravity < .1 ? "0.0000" : "0.00"; bool gas = d.Kind == PlanetKind.Gas, here = HereBody() == b;
@@ -17,6 +18,11 @@ public static partial class UI
         if (!here && MsShip != null && (FcNear(d.Name) != null || FcBack(d.Name) || TripPilot.Find(d.Name) != null)) a.Go("FLY THERE", () => MsAsk(d.Name));
         if (startScreen && !d.NoGround && (d.IsMoon || d.GameRadius >= PlanetDef.GridFrom)) a.Go("START HERE", () => { universeStr = mUni.ToString(); planetStr = d.At.Star == Universe.Sun ? d.Name.ToLowerInvariant() : $"{d.At.Star}:{d.At.Planet}{(d.At.Moon > 0 ? ":" + d.At.Moon : "")}"; ToggleMap(); });
         if ((d.NoGround || d.IsMoon || d.GameRadius >= PlanetDef.GridFrom) && d.Name != (mStar == mHome ? World.Planet.Name : null)) MapTeleport(a, d);
+        if (here && Weather.Any && new V3(Camera.C.x, Camera.C.y, Camera.C.z) is var at)
+        {
+            var we = new FcBox("THE WEATHER WHERE YOU ARE"); l.Add(we); var now = WeatherWork.Near(at); we.Row("NOW", Weather.Name(now), cWhite).Row("", Weather.WindText(now, at)); if (wxCome == null || Environment.TickCount64 - wxAt > 5000 || (wxOf - at).Len > 3000) { wxAt = Environment.TickCount64; wxOf = at; wxCome = Weather.Coming(at); }
+            foreach (var (sec, n) in wxCome) we.Row($"IN {FlightData.Time(sec)}", $"{Weather.Name(n)}, {n.Wind.Len * (1 + n.Gust) / 2:0} M/S"); if (wxCome.Count == 0) we.Note("NO CHANGE FOR A LONG TIME", cDim); we.Go(WeatherLook.OnMap ? "HIDE IT ON THE MAP" : "SHOW IT ON THE MAP", () => WeatherLook.OnMap = !WeatherLook.OnMap);
+        }
         var s = new FcBox("AT A GLANCE (LIFE-SIZE IN BRACKETS)"); l.Add(s); s.Row("RADIUS", MBoth(d.GameRadius / 1000, d.Scale)).Row("GRAVITY", $"{MNum(d.Gravity, thin)} M/S2 ({MNum(d.Gravity / PlanetBody.G0, thin)} G)");
         if (!gas) { s.Row("WARMTH, ON AVERAGE", $"{MNum(d.Temp - 273.15, "0")} C").Row("AIR", d.AirText.ToUpperInvariant(), d.Bar >= 1e-4 ? null : cBad); if (d.Life) s.Row("LIFE", "PLANTS AND ANIMALS", cGood); }
         s.Row("DAY, NOON TO NOON", Turning.DayText(d)).Row(d.IsMoon ? "FROM ITS PLANET" : "FROM ITS STAR", d.IsMoon ? MBoth(d.Round.GameKm, d.Scale) : $"{MNum(d.Distance, d.Distance < 10 ? "0.00" : "0.0")} AU");

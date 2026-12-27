@@ -202,7 +202,7 @@ public static unsafe class Dx
                         uint mw = Math.Max(1, w >> l), mh = Math.Max(1, h >> l); byte* basep = (byte*)pins[l].AddrOfPinnedObject();
                         sub[layer * nm + l] = new SubresourceData(basep + layer * mw * mh * bpp, (uint)(mw * bpp), (uint)(mw * mh * bpp));
                     }
-                var td = new Texture2DDesc { Width = w, Height = h, MipLevels = (uint)nm, ArraySize = layers, Format = fmt, SampleDesc = new SampleDesc(1, 0), Usage = Usage.Immutable, BindFlags = (uint)BindFlag.ShaderResource };
+                var td = new Texture2DDesc { Width = w, Height = h, MipLevels = (uint)nm, ArraySize = layers, Format = fmt, SampleDesc = new SampleDesc(1, 0), Usage = w == Orrery.MapW && h == Orrery.MapH ? Usage.Default : Usage.Immutable /* (the sky's maps: the weather in them changes) */, BindFlags = (uint)BindFlag.ShaderResource };
                 ID3D11Texture2D* tex; fixed (SubresourceData* ps = sub) Chk(dev->CreateTexture2D(&td, ps, &tex), "texture 2D"); res = (ID3D11Resource*)tex;
                 if (vt == Vk.ImageViewType.Type2DArray) { sv.ViewDimension = D3DSrvDimension.D3DSrvDimensionTexture2Darray; sv.Texture2DArray = new Tex2DArraySrv(0, (uint)nm, 0, layers); }
                 else { sv.ViewDimension = D3DSrvDimension.D3DSrvDimensionTexture2D; sv.Texture2D = new Tex2DSrv(0, (uint)nm); }
@@ -395,7 +395,7 @@ public static unsafe class Dx
         if (vs != vsync) vsync = vs;
         if (needRecreate || Renderer.VW != W || Renderer.VH != H) { if (Renderer.VW <= 0 || Renderer.VH <= 0) return false; Recreate(); }
         bound = null; dynOff = DynSize; // the first dynamic draw of the frame starts the ring over (discard)
-        BindConstants();
+        BindConstants(); if (Gpu.texSky != null && Gpu.TakeWeather() is { } px) fixed (byte* p = px) { var td = new Texture2DDesc(); ((ID3D11Texture2D*)Gpu.texSky.dxtex)->GetDesc(&td); ctx->UpdateSubresource((ID3D11Resource*)Gpu.texSky.dxtex, (uint)Gpu.WeatherLayer * td.MipLevels, null, p, Orrery.MapW * 4, 0); }
         return true;
     }
     static void BindConstants()

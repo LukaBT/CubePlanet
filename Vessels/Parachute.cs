@@ -77,7 +77,7 @@ public static class Parachutes
         foreach (var c in inf.Chutes)
         {
             var e = Ent(v, c); if (e == null || (int)e.Num("state") != Open) continue;
-            V3 lever = v.ToWorld(c.At) - comW, va = v.Vel + M.Cross(v.AngVel, lever); double s = va.Len; if (s < 1e-6) continue;
+            V3 lever = v.ToWorld(c.At) - comW, va = v.Vel - VesselPhysics.AirVel + M.Cross(v.AngVel, lever); double s = va.Len; if (s < 1e-6) continue;
             V3 dir = va / -s; var lk = LookOf(e); lk.Dir = lk.Dir.Len2 < .5 ? dir : M.Nrm(lk.Dir + (dir - lk.Dir) * Math.Min(1, h * s / c.D.Diameter)); // (the canopy comes round behind as the air takes it)
             if (rho <= 0) continue; var d = c.D; double a = e.Num("open");
             // ---- filling, as far as the pull stays under what is asked for (what the full ones don't take of it, shared by those still filling)
