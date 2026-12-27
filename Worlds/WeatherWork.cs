@@ -20,6 +20,14 @@ public static class WeatherWork
     public static V3 Blow(V3 p) { if (!Weather.Any) return default; double h = p.Len - World.R; if (h > Atmosphere.Top) return default; var s = At(p); return Weather.WindAt(p, s.Now, h - s.Ground); }
     /// <summary>The same on average: what a flight to come is worked out with.</summary>
     public static V3 Mean(V3 p) { if (!Weather.Any) return default; double h = p.Len - World.R; if (h > Atmosphere.Top) return default; var s = At(p); return Weather.WindAt(p, s.Now, h - s.Ground, false); }
+    /// <summary>The same so many seconds from now: a way down takes minutes, and the wind there is another by then. (It is known: the weather follows from the hour.)</summary>
+    public static V3 Mean(V3 p, double ahead)
+    {
+        if (ahead < 10 || !Weather.Any) return Mean(p); double h = p.Len - World.R; if (h > Atmosphere.Top) return default; var s = At(p); const double Each = 15; if (later.Count > 6000 || !ReferenceEquals(laterOf, World.Planet)) { later.Clear(); laterOf = World.Planet; }
+        long at = (long)Math.Floor((Orrery.Hours / Orrery.HoursPerSecond + ahead) / Each); V3 u = M.Nrm(p); var k = ((int)Math.Floor(u.X * World.R / 1500), (int)Math.Floor(u.Y * World.R / 1500), (int)Math.Floor(u.Z * World.R / 1500), at, Weather.Level, Weather.Test);
+        if (!later.TryGetValue(k, out var n)) later[k] = n = Weather.At(p, (at + .5) * Each * Orrery.HoursPerSecond); return Weather.WindAt(p, n, h - s.Ground, false);
+    }
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int, int, long, int, double), Weather.Now> later = new(); static PlanetDef laterOf;
     /// <summary>The share of the sun's light that comes through the weather there.</summary>
     public static double Light(V3 p) { if (!Weather.Any) return 1; double r = p.Len; if (r > RC1) return 1; var n = Near(p); return r > RC0 ? 1 - .8 * n.Dust : n.Light; }
     /// <summary>How hard it rains on a block of the ground (0: snow, or something is over it).</summary>

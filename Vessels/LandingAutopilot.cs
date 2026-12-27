@@ -28,7 +28,7 @@ public static class LandingAutopilot
     {
         public Vessel V, Ship; public int Phase, corrections; public double Clock, PhaseClock; public string State = ""; public readonly List<string> Log = new(); public V3 PadTop, PadUp; internal bool picked;
         // (lastK, dragK, dragW: the drag it really meets over what the tail-first drag area gives, learnt as it falls through the air; the predictions use it)
-        internal V3 shipPad, padVel, burnDir, dvLeft, lastVel, fallVel; internal double padLead, burnBias, missAt, nextSolve, bottomY, still, lastK, dragK = 1, dragW, kPrior = 1, kLo, wLo, kHi, wHi, kHeld = 1, dbgAt, burnIn = -1, siteAt, leadAt, levelAt, openAt, holdN, holdVac, holdFlow;
+        internal V3 shipPad, padVel, burnDir, dvLeft, lastVel, fallVel; internal double padLead, burnBias, missAt, nextSolve, bottomY, still, lastK, dragK = 1, dragW, kPrior = 1, kLo, wLo, kHi, wHi, kHeld = 1, dbgAt, burnIn = -1, siteAt, leadAt, levelAt, openAt, holdN, holdVac, holdFlow, burnHad, burnPlan, burnBest;
         internal (double a, double b) plan; internal Separation away; internal List<(VesselPart.ParachuteDef d, double g, bool open)> chutes = new(); internal bool holding, footDown;
         /// <summary>A booster flying home (null: a ship).</summary>
         public BoosterReturn.Trip Trip;
@@ -43,6 +43,7 @@ public static class LandingAutopilot
     static ref double burnBias => ref cur.burnBias; static ref double missAt => ref cur.missAt; static ref double nextSolve => ref cur.nextSolve; static ref double bottomY => ref cur.bottomY; static ref double still => ref cur.still; static ref int corrections => ref cur.corrections; static ref (double a, double b) plan => ref cur.plan; static ref Separation away => ref cur.away;
     static ref double lastK => ref cur.lastK; static ref double dragK => ref cur.dragK; static ref double dragW => ref cur.dragW; static ref double kPrior => ref cur.kPrior; static ref double kLo => ref cur.kLo; static ref double wLo => ref cur.wLo; static ref double kHi => ref cur.kHi; static ref double wHi => ref cur.wHi; static ref double kHeld => ref cur.kHeld;
     static ref double dbgAt => ref cur.dbgAt; static ref double burnIn => ref cur.burnIn; static ref double siteAt => ref cur.siteAt; static ref double leadAt => ref cur.leadAt; static ref double levelAt => ref cur.levelAt; static ref double openAt => ref cur.openAt; static ref double holdN => ref cur.holdN; static ref double holdVac => ref cur.holdVac; static ref double holdFlow => ref cur.holdFlow;
+    static ref double burnHad => ref cur.burnHad; static ref double burnPlan => ref cur.burnPlan; static ref double burnBest => ref cur.burnBest;
     static ref bool holding => ref cur.holding; static ref bool footDown => ref cur.footDown; static ref List<(VesselPart.ParachuteDef d, double g, bool open)> chutes => ref cur.chutes;
     /// <summary>The retrograde burn it plans to drop out of orbit with (m/s); the share of the thrust the landing burn plans on (the rest
     /// steers); the speed it touches down at (m/s).</summary>
@@ -249,10 +250,11 @@ public static class LandingAutopilot
 
     // ---------- the touchdown predicted ----------
     /// <summary>The wind there on average, in the frame the landing is worked out in.</summary>
-    static V3 WindOf(V3 r) => !Weather.Any ? default : Turning.FromGround(WeatherWork.Mean(Turning.ToGround(r)));
-    static V3 Acc(V3 r, V3 v, double m, double cda)
+    static V3 WindOf(V3 r, double ahead = 0) => !Weather.Any ? default : Turning.FromGround(WeatherWork.Mean(Turning.ToGround(r), ahead));
+    /// <param name="wind">The wind there (none given: as it is now).</param>
+    static V3 Acc(V3 r, V3 v, double m, double cda, V3? wind = null)
     {
-        V3 fall = VesselPhysics.FallAt(r, v); v -= Turning.GroundVel(r) + WindOf(r); // (against the air, which goes round with the ground, and the wind in it)
+        V3 fall = VesselPhysics.FallAt(r, v); v -= Turning.GroundVel(r) + (wind ?? WindOf(r)); // (against the air, which goes round with the ground, and the wind in it)
         double rho = Rho(r.Len), q = .5 * rho * v.Len2, s = v.Len; if (chutes.Count > 0 && s > 1e-3 && r.Len - R < ChutesUnder) fall -= v * (Parachutes.PullOf(chutes, m, rho, s) / (m * s));
         return fall - v * (.5 * rho * s * cda * K(q) / m) - (q > QHold && s > 1 ? v * (HoldN(r.Len) / (m * s)) : new V3());
     }
@@ -285,10 +287,10 @@ public static class LandingAutopilot
         {
             double rl = r.Len, h = rl - rPad; if (h <= 0) return (r, t, true, v);
             double dt = rl > top + 5000 ? Math.Clamp((rl - top) / Math.Max(1, -M.Dot(v, r) / rl) * .2, 1, 10) : Math.Clamp(h / Math.Max(1, v.Len) * .05, .02, 1);
-            V3 a1 = Acc(r, v, m, cda), rm = r + v * (dt / 2), vm = v + a1 * (dt / 2), a2 = Acc(rm, vm, m, cda);
+            V3 blows = rl < top ? WindOf(r, t) : default, a1 = Acc(r, v, m, cda, blows), rm = r + v * (dt / 2), vm = v + a1 * (dt / 2), a2 = Acc(rm, vm, m, cda, blows);
             V3 rn = r + vm * dt, vn = v + a2 * dt;
             if (rn.Len < rPad) { double f = (rl - rPad) / Math.Max(1e-9, rl - rn.Len); return (r + (rn - r) * f, t + dt * f, true, v + (vn - v) * f); }
-            if (rl < top && .5 * Rho(r.Len) * (v - Turning.GroundVel(r) - WindOf(r)).Len2 > QHold) { HeldFor += dt; if (holdFlow > 0 && m > least) m -= holdFlow * dt; } // (the hold's propellant: the Starship's ship burns 25 t of it on the way down, a tenth of itself, and the air slows it that much more)
+            if (rl < top && .5 * Rho(r.Len) * (v - Turning.GroundVel(r) - blows).Len2 > QHold) { HeldFor += dt; if (holdFlow > 0 && m > least) m -= holdFlow * dt; } // (the hold's propellant: the Starship's ship burns 25 t of it on the way down, a tenth of itself, and the air slows it that much more)
             r = rn; v = vn; t += dt;
         }
         return (r, t, false, v);
@@ -398,7 +400,11 @@ public static class LandingAutopilot
                     // held it, and it burnt on the wrong way till its tanks were empty
                     V3 back = -M.Nrm(vel - WindOf(com)); double al = M.Dot(dvLeft, back); V3 side = dvLeft - back * al; double most = Math.Max(0, al) * AirLean; if (side.Len > most) side = side * (most / side.Len); burnDir = back; dvNow = back * al + side;
                 }
-                if (M.Dot(dvLeft, burnDir) < .2 || !LaunchAutopilot.Burn(v, dvNow, .2) || Clock - PhaseClock > (corrections > 0 ? 60 : 600) || corrections > 0 && burnHad - LaunchAutopilot.DvLeft(v) > burnPlan * 1.6 + 25) /* (nor much more than it planned: what gusts take is no work left to do) */ // (done once the way it planned is used up: drag in the air can take it past)
+                bool past = false; if (corrections > 0 && h < LaunchAutopilot.AirTop && Clock >= nextSolve)
+                {   // where it comes down as it is now: once that gets worse again it is enough (what it planned at the beginning does not know how the air took it meanwhile: it burnt on, 660 m past its place)
+                    nextSolve = Clock + .5; var (now, _, lands) = Impact(com, vel, m, cda); var (al, cr) = Miss(now, M.Nrm(M.Cross(com, vel)), burnBias); double off = lands ? Math.Sqrt(al * al + cr * cr) : double.MaxValue; past = off > burnBest + 40 && burnHad - LaunchAutopilot.DvLeft(v) > burnPlan * .2; burnBest = Math.Min(burnBest, off);
+                }
+                if (past || M.Dot(dvLeft, burnDir) < .2 || !LaunchAutopilot.Burn(v, dvNow, .2) || Clock - PhaseClock > (corrections > 0 ? 60 : 600) || corrections > 0 && burnHad - LaunchAutopilot.DvLeft(v) > burnPlan * 1.6 + 25) /* (nor much more than it planned: what gusts take is no work left to do) */ // (done once the way it planned is used up: drag in the air can take it past)
                 {
                     Quiet(v); var (at, t, _) = Impact(com, vel, m, cda); var (al, cr) = Miss(at, M.Nrm(M.Cross(com, vel)));
                     Note($"burnt: the touchdown in {t:0} s, {al:0} m short and {cr:0} m across; {LaunchAutopilot.DvLeft(v):0} m/s left"); Go(Coast);
@@ -425,7 +431,7 @@ public static class LandingAutopilot
                         if (Math.Sqrt(al0 * al0 + cr0 * cr0) > 300 && Math.Sqrt(s.a * s.a + s.b * s.b) > .3)
                         {
                             V3 n = M.Nrm(M.Cross(com, vel)); dvLeft = -M.Nrm(vel) * s.a + n * s.b; lastVel = vel; burnBias = bias; burnDir = M.Nrm(dvLeft);
-                            Note($"correction {corrections} at {h / 1000:0.0} km: {s.a:0.0} m/s back, {s.b:0.0} m/s across (touchdown {s.miss:0} m off after)"); burnHad = LaunchAutopilot.DvLeft(v); burnPlan = Math.Sqrt(s.a * s.a + s.b * s.b);
+                            Note($"correction {corrections} at {h / 1000:0.0} km: {s.a:0.0} m/s back, {s.b:0.0} m/s across (touchdown {s.miss:0} m off after)"); burnHad = LaunchAutopilot.DvLeft(v); burnPlan = Math.Sqrt(s.a * s.a + s.b * s.b); burnBest = double.MaxValue;
                             plan = (s.a, s.b); Go(DeorbitBurn); return;
                         }
                         Note($"correction {corrections} at {h / 1000:0.0} km: none needed");
@@ -456,6 +462,7 @@ public static class LandingAutopilot
                         double tilt = Math.Acos(Math.Clamp(M.Dot(v.Ey, PadUp), -1, 1)) * 180 / Math.PI;
                         if (tilt > 30) { Fail($"came down and tipped over ({tilt:0} degrees), {off.Len:0} m from the pad"); return; }
                         if (off.Len > 100 || vr.Len > 6) { Fail(off.Len > 100 ? $"came down {off.Len / 1000:0.0} km from the pad" : $"hit the ground at {vr.Len:0} m/s"); return; }
+                        if (!footDown && LandingLegBehavior.Level(v, null, true) is > 0 and var reach1) Note($"{reach1} landing legs reach down to the ground"); // (the first foot down may be the end of it: the others hung over lower ground, it stood leaning on what it had, and a breeze pushed it over)
                         Go(Landed); V = null; Ship = null; State = names[Landed]; return;
                     }
                     // a foot on the ground, slowly: engines off at once, its legs take it (it kept them on till all of it was down: one that stood on a bump, right on its place, pushed itself over)
@@ -544,7 +551,7 @@ public static class LandingAutopilot
         return hh + (r.Len - r0.Len);
     }
     /// <summary>Tail first; in the thick air on its sea-level engines at HoldThrottle (see QHold).</summary>
-    static double burnHad, burnPlan, traceAt; static readonly bool Traced = Environment.GetEnvironmentVariable("CP_LANDTRACE") == "1";
+    static double traceAt; static readonly bool Traced = Environment.GetEnvironmentVariable("CP_LANDTRACE") == "1";
     static void Hold(Vessel v, V3 vel, V3 com)
     { vel -= WindOf(com); /* (tail first into the air as it comes, wind and all: along its way over the ground the wind had its long side to push at) */
         LaunchAutopilot.Aim(v, -vel); double q = .5 * Rho(com.Len) * vel.Len2;

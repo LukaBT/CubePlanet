@@ -1288,6 +1288,19 @@ forecast is what will be. `--weathermap file.png` draws a planet's weather at ni
   nose straightened just before the wheels touch; airships and helicopters say when it blows too hard and when it will be calmer.
 * **The setting** (none, calm, normal, wild) is chosen for a new world and saved with it; worlds from before have normal weather. The map (M) shows the weather, and what comes where one is. Time warp takes the weather along, as the sun.
 
+* **It moves** (`Weather.Turns`): the weather goes round the planet's axis with its belts of wind (30 m/s to the east in the middle latitudes, 18 m/s to the west near the equator on Earth; round Venus with its high winds),
+  and the clouds' shapes with it, on the same clock, so they pass over instead of coming and going where they stand (`Sky.Gone`; `cAt` in common.glsl). By themselves they change far more slowly than they go.
+* **What asks for the weather asks for no lakes**: `Climate.At(..., water: false)`. The lightning looked at nine places every 2.7 s, and each had all the water of its land worked out: the game stood still for an eighth of a second.
+
+* **The wind to come** (`WeatherWork.Mean(p, ahead)`): a way down takes minutes, so landings are worked out with the wind as it will be there by then; airships look at it all the way before they say yes. A burn in the air stops
+  once the touchdown gets no nearer. Landing legs feel for the ground under all of each foot, not its middle only. Tests make all the wind so many times stronger (`Weather.Test`), so that calm places stay calm.
+
+## Haze that has no edge (2026-12-27)
+
+Heavy air (over one bar) and the tar in Titan's air are one haze that thins out with height (`thick`, `thickSky`, `colm` in common.glsl; `Clouds.Sky3.Haze`, `Clouds.Uniforms`), added up along each line of sight round the planet's
+curve. The ground, the clouds, the sky and the planet's edge from space all go by it, with clouds or without; there is no height at which it begins or ends. The sky is as bright as Earth's under a bar of air or more
+(`Atmosphere.SkyAir`). Before, Titan's haze was a shell 12 km up, and over Venus's clouds all haze was left out: a bare ball with a ring round it when the clouds were set to off.
+
 ## Clouds in layers, from each world's own air (2026-12-27)
 
 `Rendering/Effects/Clouds.cs` works them out from the planet's pressure, warmth, gravity, seas and turning, `CloudsTest`:

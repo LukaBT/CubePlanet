@@ -12,7 +12,10 @@ public static partial class SelfTest
 
     static readonly double TestR = Environment.GetEnvironmentVariable("CP_TESTR") is { } tr ? double.Parse(tr) : 300000;
     /// <summary>The world the tests stand in unless they make one of their own: the game's own Earth, seed 1337.</summary>
-    static void TestWorld() { Weather.Level = Weather.Tried; World.InitWorldData(TestR, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; if (Weather.Any && double.TryParse(Environment.GetEnvironmentVariable("CP_WXDAY"), out double wd)) Sky.Day += wd; if (Weather.Any) { var w = Weather.At(new V3(0, 0, World.R)); Console.WriteLine($"  WIND {w.Wind.Len:0.0} m/s here, up to {w.Gust:0.00} times that, {WeatherWork.Mean(new V3(0, 0, World.R + 9000)).Len:0.0} at 9 km; rain {w.Rain:0.00}"); } }
+    /// <summary>CP_WXDAY=n: the weather of n days later.</summary>
+    static void OtherDay() { if (Weather.Any) Sky.Day += double.TryParse(Environment.GetEnvironmentVariable("CP_WXDAY"), out double wd) ? wd : windyDay; }
+    static double windyDay;
+    static void TestWorld() { Weather.Level = Weather.Tried; World.InitWorldData(TestR, 1337); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; OtherDay(); if (Weather.Any) { var w = Weather.At(new V3(0, 0, World.R)); Console.WriteLine($"  WIND {w.Wind.Len:0.0} m/s here, up to {w.Gust:0.00} times that, {WeatherWork.Mean(new V3(0, 0, World.R + 9000)).Len:0.0} at 9 km; rain {w.Rain:0.00}"); } }
     /// <summary>The first moon of such a shape among those of universe 414 (the first few: skip).</summary>
     static PlanetDef SomeMoon(MoonShape shape, int skip = 0) => Enumerable.Range(0, 500).SelectMany(s => Universe.Planets(414, s)).SelectMany(p => Universe.Moons(p)).Where(m => m.Shape == shape).Skip(skip).First();
     /// <summary>--selftestone NAME: only the self-test method NAME (after the same world set-up), e.g. HullDockTest.</summary>

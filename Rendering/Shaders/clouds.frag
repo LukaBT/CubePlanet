@@ -3,17 +3,17 @@ vec2 rs(vec3 ro,vec3 rd,float rad){float b=dot(ro,rd),c=dot(ro,ro)-rad*rad,h=b*b
 float hg(float c,float g){float g2=g*g;return(1.-g2)/pow(1.+g2-2.*g*c,1.5)*.0795775;}
 vec3 ambOf(float se){return mix(vec3(.03,.04,.08),uSk[4].rgb*uSk[0].rgb,smoothstep(-.16,.3,se));}
 // their colour; a closed deck has darker and lighter bands, drawn out along the way the planet turns
-vec3 hue(vec3 p){vec3 c=uCl[3].rgb;if(uCl[5].y<.5)return c;float la=asin(clamp(p.y/length(p),-1.,1.)),lo=atan(p.x,p.z)/6.2831853;vec3 S=uCl[4].zxy;float w=textureLod(uCloudN,p*(1./260000.)+S,0.).r-.5;
+vec3 hue(vec3 p){vec3 c=uCl[3].rgb;if(uCl[5].y<.5)return c;p=cAt(p);float la=asin(clamp(p.y/length(p),-1.,1.)),lo=atan(p.x,p.z)/6.2831853;vec3 S=uCl[4].zxy;float w=textureLod(uCloudN,p*(1./260000.)+S,0.).r-.5;
  float f=textureLod(uCloudN,vec3(la*2.6+w*.22,lo*3.+w*.3,S.x),0.).r*.6+textureLod(uCloudN,vec3(la*9.+w*.5,lo*4.+w*.5,S.y),1.).r*.4;return c*mix(vec3(.32,.23,.12),vec3(.62,.60,.56),smoothstep(.34,.66,f));}
 // into the haze with distance, by how much air there is where one looks from
-vec4 hazed(vec3 c,float al,float t,vec3 d,vec3 up){float far=(1.-exp(-t/80000.))*clamp(uAir*1.2,0.,1.),hz=1.-(1.-far)*exp(-thick(uC+d*t,t));return vec4(tmap(mix(c,skyFog(d,hazeUp(normalize(mix(normalize(uC+d*t),up,clamp(uAir*1.2,0.,1.))))),hz)),al*(uCl[5].y>.5||uCl[2].y>1.?1.:1.-.6*far*far));}
+vec4 hazed(vec3 c,float al,float t,vec3 d,vec3 up){float far=(1.-exp(-t/80000.))*clamp(uAir*1.2,0.,1.),hz=1.-(1.-far)*exp(-thick(uC+d*t,t));return vec4(tmap(mix(c,skyFog(d,hazeUp(normalize(mix(hazePt(d,t),up,clamp(uAir*1.2,0.,1.))))),hz)),al*(uCl[5].y>.5?1.:1.-.6*far*far));}
 // thin clouds towards the edge of what one sees of their layer: from far over it (h, m) they would stand round the planet as a glassy rind
 // (gB: behind them is the planet, or a closed deck; past its edge, seen from over them, they would be a second edge)
-bool gB=true;float rim(float cs,float h){if(uCl[2].y>1.)return smoothstep(0.,.06,cs); /* (a haze all round, as Titan's, is its edge) */ float k=smoothstep(0.,25000.,h);return smoothstep(0.,h>0.?mix(.1,.6,k):.05,cs)*(gB?1.:1.-smoothstep(0.,6000.,h));}
+bool gB=true;float rim(float cs,float h){float k=smoothstep(0.,25000.,h);return smoothstep(0.,h>0.?mix(.1,.6,k):.05,cs)*(gB?1.:1.-smoothstep(0.,6000.,h));}
 // A closed deck: its colour at a place in it. top: how high it stands there, h: how high the place is (shares of the layer), rel: its billows' light and shade
 vec3 deckCol(vec3 p,float top,float h,float rel,float ph){float se=dot(uS,normalize(p)),lit=exp(-max(top-h-.1,0.)*5.);vec3 s=sunCol(se)*(.10+.90*pow(clamp(se,0.,1.),.8))*1.3*(.75+.25*min(ph,2.));return(s*mix(.17,rel,lit)+ambOf(se)*mix(.42,.5,lit))*hue(p);}
 // the light and shade of heaps' puffs, once a ray: from over them their tops were one white sheet
-float puff(vec3 p,float t){float z=uCl[0].y;vec3 q=p/z+uCl[4].yzx+uWind,u=normalize(p),s=uS-u*dot(uS,u);float m=max(cMip(t,z),1.);
+float puff(vec3 p,float t){float z=uCl[0].y;vec3 q=cAt(p)/z+uCl[4].yzx,u=normalize(p),s=cAt(uS-u*dot(uS,u));float m=max(cMip(t,z),1.);
  float a=textureLod(uCloudN,q,m).r*.5+textureLod(uCloudN,q*2.3,m+.6).g*.5,b=textureLod(uCloudN,q+s*.07,m).r*.5+textureLod(uCloudN,(q+s*.07)*2.3,m+.6).g*.5;return clamp(mix(.62,1.12,clamp((a-.3)*2.2,0.,1.))+(a-b)*1.6,.5,1.25);}
 float deckRel(vec3 p,float H,float t){vec3 u=normalize(p),s=uS-u*dot(uS,u);float l=length(s);return mix(.66,1.06,H)*(l<.01?1.:clamp(1.+1.7*l*(H-dBill(p+s/l*mix(700.,2500.,smoothstep(5000.,80000.,t)),t)),.45,1.5));}
 // near, marched through; farther off its top (or, from under it, its foot) is looked at once. Both by the same light, so that nothing shows where they meet
@@ -23,7 +23,7 @@ vec4 deck(vec3 ro,vec3 d,float r,float sd,bool gnd,vec2 px,out float tf){tf=1e9;
  vec2 m=rs(ro,d,r<r0?r0:rm);float t=r<r0?m.y:r>rm?m.x:-1.,w=t>0.&&(t<sd||sd>=60000.)?smoothstep(.4*D,D,t):0.; // (w: how much the one look is)
  if(t0<D&&w<1.){float len=min(min(t1,D*1.4),sd)-t0,N=uWt>.5&&uCloudQ>30.?floor(uCloudQ*.5):uCloudQ,jt=fract(sin(dot(px,vec2(12.9898,78.233)))*43758.5453+(uWt>.5?(uWt-1.)*.618034:0.)),T=1.,rel=-1.,H=0.;vec3 S=vec3(0.);
   if(len>0.)for(int i=0;i<64;i++){if(float(i)>=N||T<.01)break;float x0=(float(i)+jt)/N,x1=min(1.,(float(i)+1.+jt)/N),ta=t0+len*pow(x0,1.7),dt=len*(pow(x1,1.7)-pow(x0,1.7));if(dt<=0.)break;
-   vec3 p=ro+d*(ta+.5*dt);float h=(length(p)-r0)/th;H=dBill(p,ta);float top=.45+.5*H-.10*textureLod(uCloudN,p*(1./700.)+uWindD,cMip(ta,700.)).g*(1.-smoothstep(2000.,6000.,ta)),dn=smoothstep(0.,.14,top-h)*smoothstep(0.,.05,h);
+   vec3 p=ro+d*(ta+.5*dt);float h=(length(p)-r0)/th;H=dBill(p,ta);float top=.45+.5*H-.10*textureLod(uCloudN,cAt(p)*(1./700.)+uWindD,cMip(ta,700.)).g*(1.-smoothstep(2000.,6000.,ta)),dn=smoothstep(0.,.14,top-h)*smoothstep(0.,.05,h);
    if(dn>.003){if(rel<0.){rel=deckRel(p,H,ta);tf=ta;}float tr=exp(-dn*.009*dt);S+=T*(1.-tr)*deckCol(p,top,h,rel,ph);T*=tr;}}
   if(T<.997)mc=hazed(S/(1.-T),1.-T,tf,d,up);}
  if(w>0.){vec3 p=ro+d*t;float H=dBill(p,t),top=.45+.5*H;fl=hazed(deckCol(p,top,r<r0?0.:top,r<r0?1.:deckRel(p,H,t),ph),1.,t,d,up);tf=min(tf,t);}
@@ -67,7 +67,7 @@ vec4 vol(int L,vec3 ro,vec3 d,float r,float sd,bool gnd,vec2 px,out float tf){
  if(fl.a>.002)tf=min(tf,tl);float k=(1.-mc.a)*fl.a,al=mc.a+k;return vec4(al>1e-4?(mc.rgb*mc.a+fl.rgb*k)/al:vec3(0.),al);}
 // the veils: thin, so looked at once wherever they are
 vec4 veil(vec3 ro,vec3 d,float r,float sd,bool gnd,out float t){t=1e9;float rv=uCl[2].x;if(uCl[2].w<=0.||r<rv&&gnd)return vec4(0.);vec2 m=rs(ro,d,rv);float x=r<rv?m.y:m.x;if(x<=0.||x>=sd&&sd<60000.)return vec4(0.);
- t=x;gCL=-10.;vec3 p=ro+d*x,pu=normalize(p);float se=dot(uS,pu),cs=abs(dot(d,pu)),al=1.-pow(1.-vDens(p,x)*uCl[2].w,clamp(.6/max(cs,.02),1.,2.2));al*=smoothstep(0.,500.,abs(r-rv))*rim(cs,r-rv);
+ t=x;gCL=-10.;vec3 p=ro+d*x,pu=normalize(p);float se=dot(uS,pu),cs=abs(dot(d,pu)),al=1.-pow(1.-vDens(p,x)*uCl[2].w,clamp(.6/max(cs,.02),1.,2.2));al*=smoothstep(0.,2500.,abs(r-rv))*rim(cs,r-rv); /* (thin: near it there is less and less of it to see, so one goes through it without a step) */
  float cosT=dot(d,uS),ph=mix(hg(cosT,.7),hg(cosT,-.2),.4)*12.566;return hazed((sunCol(se)*1.9*(.22*ph+.4)+ambOf(se)*.8)*uCl[3].rgb,al,x,d,ro/r);}
 // what hangs under the clouds: curtains of rain and snow, fog in low ground, dust; seen from afar and from over them. On the ground's own pixels without the haze round the camera, which they have already (uFog)
 vec4 low(vec3 ro,vec3 d,float r,float sd,vec2 px,out float tf){tf=1e9;if(uWx[0].x<0.||uWx[3].y<.5)return vec4(0.);bool du=uWx[1].w>.5;float top=du?uWx[1].x:max(uWx[1].z,uWx[1].y);vec2 a=rs(ro,d,top);if(a.y<0.)return vec4(0.);
@@ -76,7 +76,7 @@ vec4 low(vec3 ro,vec3 d,float r,float sd,vec2 px,out float tf){tf=1e9;if(uWx[0].
  for(int i=0;i<N;i++){float x0=float(i)/float(N),x1=float(i+1)/float(N),e=t1-t0>30000.?1.8:1.3,ta=t0+(t1-t0)*pow((float(i)+jt)/float(N),e),dt=(t1-t0)*(pow(x1,e)-pow(x0,e));vec3 p=ro+d*ta;float h=length(p);vec4 w=wxAt(p);
   float s=0.;if(du)s=w.b*w.b*(1./2600.)*smoothstep(uWx[1].x,mix(uR,uWx[1].x,.35),h);else{s=w.g*w.g*(uWx[3].x>0.?1.1e-4:1.5e-4)*smoothstep(uWx[1].z,uWx[1].z-300.,h)*(uWx[3].x>0.?smoothstep(uWx[3].x,mix(uWx[3].x,uWx[1].z,.6),h):1.)*mix(.55,1.,textureLod(uCloudN,vec3(p.x+p.z,p.y,p.x-p.z)*(1./6000.),1.).g);dk+=s*dt;s+=w.b*w.b*(1./260.)*smoothstep(uWx[1].y,uWx[1].y-90.,h)*(ta<25000.?1.:0.);}
   s=max(s-own*(ta<4000.?1.:exp(-(ta-4000.)/6000.)),0.);if(s*dt>.004&&near>1e8)near=ta;T*=exp(-s*dt);sm+=s*dt;}
- float al=1.-T;if(al<.004)return vec4(0.);tf=max(near*.6,1.);vec3 pu=normalize(ro+d*min(t1,20000.));float se=dot(uS,pu);vec3 c=skyFog(d,hazeUp(pu));if(du)c=mix(c,(sunCol(se)*.42+ambOf(se)*.5)*uWx[2].rgb,.6)*mix(1.,.72,al);else c=mix(c,ambOf(se)*.42+sunCol(se)*.05,clamp(dk/max(sm,1e-4),0.,1.)*.75)*mix(vec3(1.),uCl[3].rgb,uCl[5].y);
+ float al=1.-T;if(al<.004)return vec4(0.);tf=max(near*.6,1.);al*=exp(-thick(ro+d*tf,tf));vec3 pu=normalize(ro+d*min(t1,20000.));float se=dot(uS,pu);vec3 c=skyFog(d,hazeUp(pu));if(du)c=mix(c,(sunCol(se)*.42+ambOf(se)*.5)*uWx[2].rgb,.6)*mix(1.,.72,al);else c=mix(c,ambOf(se)*.42+sunCol(se)*.05,clamp(dk/max(sm,1e-4),0.,1.)*.75)*mix(vec3(1.),uCl[3].rgb,uCl[5].y);
  return vec4(tmap(c),al);}
 void main(){
  // (uWt: a quarter of the pixels, the one of each 2 x 2 whose turn it is, uO.z: cloud_resolve.frag puts them together)

@@ -62,7 +62,7 @@ public static class CapsuleReturn
         while (t < 6000)
         {
             double l = r.Len, alt = l - World.R; low = Math.Min(low, alt); if (alt <= 0) return r; if (alt > low + 2000) return null; double rho = VesselPhysics.DensityAt(r); h = alt > hFirst + 3000 ? .25 : .1;
-            V3 blows = Weather.Any ? Turning.FromGround(WeatherWork.Mean(Turning.ToGround(r))) : default, air = v - Turning.GroundVel(r) - blows; double area = cda + (alt < hMain ? all : alt < hFirst ? first : 0), s = air.Len, k = .5 * rho * area * s / m; V3 g = r * (-PlanetBody.Mu / (l * l * l)); v += g * h; V3 wind = Turning.GroundVel(r) + blows; V3 was = v - g * h; v = wind + (v - wind) * (1 / (1 + k * h)); r += (v + was) * (h / 2); t += h;
+            V3 blows = Weather.Any ? Turning.FromGround(WeatherWork.Mean(Turning.ToGround(r), t)) : default, air = v - Turning.GroundVel(r) - blows; double area = cda + (alt < hMain ? all : alt < hFirst ? first : 0), s = air.Len, k = .5 * rho * area * s / m; V3 g = r * (-PlanetBody.Mu / (l * l * l)); v += g * h; V3 wind = Turning.GroundVel(r) + blows; V3 was = v - g * h; v = wind + (v - wind) * (1 / (1 + k * h)); r += (v + was) * (h / 2); t += h;
         }
         return null;
     }

@@ -45,7 +45,8 @@ public static class Sky
     /// <summary>How grey the sky is, how high the waves are, how far leaves sway (0..1).</summary>
     internal static double Overcast => .1 + .5 * M.Sm(.1, .9, WeatherLook.Cover) + .3 * WeatherLook.Rain; internal static double Sea { get; private set; } = .12; internal static double Leaves { get; private set; } = .15;
     const double WIND_DIR_DEG = 60;
-    internal static double[] cloudDrift = new double[3], windW = new double[3], windD = new double[3]; internal static V3 windDir = new(1, 0, 0);
+    /// <summary>How far round the planet's axis the clouds have gone (rad); how far their large shapes and their edges have changed by themselves (shares of the noise's period).</summary>
+    internal static double Gone, Grown, Frayed; static double turns, turnsAt, turnsIn; internal static V3 windDir = new(1, 0, 0);
     internal static double wvT, wvLast;
 
     /// <summary>Called once the planet radius is known.</summary>
@@ -61,11 +62,11 @@ public static class Sky
         double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); if (r == 0) r = 1; V3 g = new(C.x / r, C.y / r, C.z / r); double d = g.Y;
         V3 n = new(-g.X * d, 1 - g.Y * d, -g.Z * d); double nl = n.Len; n = nl < .02 ? new V3(1, 0, 0) : n / nl;
         V3 e = M.Cross(n, g); double a = WIND_DIR_DEG * PI / 180, ca = Math.Cos(a), sa = Math.Sin(a);
-        windDir = n * ca + e * sa; double ws = 5.9 * dt; // wind speed in blocks per second
-        if (Weather.Any) { var w = WeatherLook.Here; double s = w.Wind.Len; double k = 1 - Math.Exp(-dt / 4); Sea += (Math.Min(.55, .02 + .62 * Math.Pow(s / 25, 1.5)) - Sea) * k; Leaves += (Math.Min(1, .03 + s / 32) - Leaves) * k; if (s > .1) { windDir = w.Wind / s; ws = Math.Min(30, 1.5 * s) * dt; } } else { Sea = .12; Leaves = .15; } // (the clouds go somewhat faster than the wind on the ground)
-        // drift per noise scale in texture space: shapes and detail (these wrap at 1, the texture's period; detail drifts faster = evolving edges), and the weather, which does not wrap: parts of itself are
-        // added in the shader, and each time it began again at 0 the clouds jumped by kilometres
-        double size = Clouds.Now?.Heaps.Size ?? 3000; void Drift(double[] a, double scale) { for (int k = 0; k < 3; k++) a[k] = (((a[k] - windDir[k] * ws / scale) % 1) + 1) % 1; }
-        Drift(cloudDrift, size); Drift(windD, size * .18 / 1.8); for (int k = 0; k < 3; k++) windW[k] -= windDir[k] * ws / 24000;
+        windDir = n * ca + e * sa;
+        if (Weather.Any) { var w = WeatherLook.Here; double blows = w.Wind.Len; double k = 1 - Math.Exp(-dt / 4); Sea += (Math.Min(.55, .02 + .62 * Math.Pow(blows / 25, 1.5)) - Sea) * k; Leaves += (Math.Min(1, .03 + blows / 32) - Leaves) * k; if (blows > .1) windDir = w.Wind / blows; } else { Sea = .12; Leaves = .15; }
+        // the clouds go round the planet's axis with the weather they are drawn by (Weather.Turns, by the latitude one is at), on the sky's clock. (They went by the wind on the ground, the weather by its belts:
+        // the two went apart, and clouds came and went where they stood instead of passing over)
+        double s = Orrery.Hours / Orrery.HoursPerSecond, ds = Math.Abs(s - turnsAt) < 3600 ? s - turnsAt : 0; turnsAt = s; if ((turnsIn -= dt) <= 0) { turnsIn = .5; turns = World.Void || World.Rock ? 0 : Weather.Turns(Math.Asin(Math.Clamp(g.Y, -1, 1))); }
+        Gone += turns * ds; Grown = (Grown + ds * 2e-5) % 1000; Frayed = (Frayed + ds * .0012) % 1;
     }
 }

@@ -64,12 +64,12 @@ public static partial class SelfTest
         bool uprightCrop = BlockActions.Place(c0, wheat, -ax, out string why2, false, 0); // upright: no farmland under it
         bool sideCrop = BlockActions.Place(c0, wheat, -ax, out string why3, false, 4);
         bool states = BlockOrient.Of(f0.State) == 4 && BlockOrient.Of(c0.State) == 4;
-        if (!c0.Loaded) { var lc = new Chunk { key = ck(c0.B, c0.F, c0.X >> 5, c0.Y >> 5, c0.Z >> 5), band = c0.B, face = c0.F, cx = c0.X >> 5, cy = c0.Y >> 5, cz = c0.Z >> 5 }; AddChunk(lc); ChunkGenerator.Ensure(lc); } // (crops grow in loaded chunks only)
-        if (c0.TryOffset(1, 0, 0, out var lamp)) lamp.Set(GameAssets.BlockReg.Id("sea_lantern")); Farming.SetMoisture(f0, 8); var ce = BlockStates.EntityOrNew(c0, wheat); int age0 = CropBehavior.AgeOf(wheat, c0.State);
+        void Load(BlockPos q) { if (q.Loaded) return; var lc = new Chunk { key = ck(q.B, q.F, q.X >> 5, q.Y >> 5, q.Z >> 5), band = q.B, face = q.F, cx = q.X >> 5, cy = q.Y >> 5, cz = q.Z >> 5 }; AddChunk(lc); ChunkGenerator.Ensure(lc); } Load(c0); // (crops grow in loaded chunks only)
+        if (c0.TryOffset(1, 0, 0, out var lamp)) { Load(lamp); lamp.Set(GameAssets.BlockReg.Id("sea_lantern")); } /* (its light too: whether that land was there went by which tests came before) */ Farming.SetMoisture(f0, 8); var ce = BlockStates.EntityOrNew(c0, wheat); int age0 = CropBehavior.AgeOf(wheat, c0.State);
         if (ce != null) { ce.SetNum("timer", 0); BEH[wheat].OnTick(ce, .01); }
         int grew = CropBehavior.AgeOf(wheat, c0.State) - age0, m = Farming.MoistureAt(f0);
         Check(farmOk && !uprightCrop && sideCrop && states && grew == 1 && m == 7 && BlockOrient.Of(c0.State) == 4,
-              $"on the planet, farmland onto a wall's side faces out of it; wheat upright beside it has no farmland under it ({why2}); wheat onto the farmland grows sideways, a stage from the farmland's water (moisture {m})");
+              $"on the planet, farmland onto a wall's side faces out of it; wheat upright beside it has no farmland under it ({why2}); wheat onto the farmland grows sideways, a stage from the farmland's water (moisture {m}{(Plants.Why(c0) is { } no ? ", IT LACKS: " + no : "")})");
         // a bed onto the wall: two cells, both turned; it collides as a bed lying along the wall's face; breaking one part breaks both
         bool bedOk = BlockActions.Place(b0, bed, -az, out string why4, false, 4);
         var parts = new List<(BlockPos pos, int part)>(); BlockActions.Parts(b0, bed, b0.State, parts);

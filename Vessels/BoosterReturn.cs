@@ -108,7 +108,7 @@ public static class BoosterReturn
         var probe = new LandingAutopilot.Flight { PadTop = top, PadUp = M.Nrm(top) }; double m = f.Dry + f.Kg * .5; for (int i = 0; i < 10; i++) { v += VesselPhysics.FallAt(r, v); r += v; } // (it turns round first, coasting)
         var b = LandingAutopilot.With(probe, () => Back(r, v, m, f.CdA, top, Past)); if (b.miss > 500) return double.NaN; double g = VesselPhysics.SurfaceG(top), a = f.Push / f.Dry * LandingAutopilot.BurnShare; if (a < g * 1.5) return double.NaN;
         // (from the end: the landing burn, its weight held up as long as that takes (it is lit LitBy m up at the latest); its hold through the thick air; the burn back, up where the engines give more)
-        double low = (b.hit + g * Math.Max(b.hit / (a - g), 2 * LandingAutopilot.LitBy / b.hit) + Extra + 9 * WeatherWork.Mean(top + M.Nrm(top) * 1500).Len) * Spare, /* (and against the wind) */ held = LandingAutopilot.HoldThrottle * f.LandFlow * b.held, landing = (f.Dry + held) * (Math.Exp(low / f.VeLow) - 1) + held; return (f.Dry + landing) * (Math.Exp(b.dv.Len * Spare / f.Ve) - 1) + landing;
+        double low = (b.hit + g * Math.Max(b.hit / (a - g), 2 * LandingAutopilot.LitBy / b.hit) + Extra + 14 * WeatherWork.Mean(top + M.Nrm(top) * 1500).Len) * Spare, /* (and against the wind) */ held = LandingAutopilot.HoldThrottle * f.LandFlow * b.held, landing = (f.Dry + held) * (Math.Exp(low / f.VeLow) - 1) + held; return (f.Dry + landing) * (Math.Exp(b.dv.Len * Spare / f.Ve) - 1) + landing;
     }
 
     /// <summary>The propellant this booster is let go with to fly home (kg; 0: it burns all it has): as last worked out, or on the pad from a guess at where it will be let go, by what its rocket's burn with them gives and

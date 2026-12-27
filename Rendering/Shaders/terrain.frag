@@ -11,5 +11,5 @@ void main(){if(uWt>.5&&uWt<1.5&&!(uWt>1.15&&uWt<1.35)&&uDryN.x>.5&&dryAt(vP))dis
   // a vessel (VesselLight): inside a sealed room its own light (its ring's sky's faces glow with its day); outside the real sun, hidden by the planet
   if(ves&&vS>.99)col=abs(vS-1.475)<.004?alb*(.04+1.9*uVA.z)+alb*vBl*vBl:lightRing(alb,n,vUpV,clamp((vS-1.)/.45,0.,1.),uVA.z);
   else{if(ves)gSE=eclSE(wp);col=lightIt(alb,n,up,wp,vS,min(shadowAt(vP,n),smoothstep(.55,.95,vS))*(ves?smoothstep(-.3,.5,gSE):1.),dist);}}
- col=mix(col,skyFog(V,hazeUp(up)),(1.-exp(-dist*uFog-thick(wp,dist)))*mix(.1,1.,(uWt>.5&&uWt<1.5)?1.:min(vS,1.)));o=vec4(tmap(col),al);oD=dist;
+ col=mix(col,skyFog(V,hazeUp(uCl[5].z>0.?hazePt(V,dist):up)),(1.-exp(-dist*uFog-thick(wp,dist)))*mix(.1,1.,(uWt>.5&&uWt<1.5)?1.:min(vS,1.)));o=vec4(tmap(col),al);oD=dist;
  if(uWt<.5&&(vF&8u)!=0u)o.rgb+=c.rgb*c.rgb*1.3*exp(-dist*uFog)*(ves&&abs(vS-1.475)<.004?uVA.z:1.);} // (a ring's sun strips with its day) // emissive blocks (lava, magma, sea lanterns) glow, picked up by bloom

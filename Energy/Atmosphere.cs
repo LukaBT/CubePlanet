@@ -115,7 +115,7 @@ public static class Atmosphere
     public static double SkyAir(double r)
     {
         var pl = Planet; int gas = pl.Gas > 0 ? pl.Gas : CubePlanet.Gas.Air; if (Own != null && pl.Bar < Vacuum) return 0; // (a planet that is what it is: a black sky without air, a dim one in thin air)
-        return Ratio(r, R, Top, CubePlanet.Gas.MolarMass[gas], pl.T) * (Own != null ? Math.Min(1, Math.Pow(pl.Bar, .16)) : 1);
+        double k = Ratio(r, R, Top, CubePlanet.Gas.MolarMass[gas], pl.T); return Own == null ? k : pl.Bar > Atm ? Math.Min(1, k * pl.Bar / Atm) : k * Math.Min(1, Math.Pow(pl.Bar, .16)); // (one bar of air over one makes a sky as bright as Earth's, however much more there is under it: over Venus's clouds it was as dark as in space)
     }
     /// <summary>Above the top the air is 0; just under it, this share of the surface pressure. The fade starts at FadeFrom of the top.</summary>
     public const double CutRatio = 1e-5, FadeFrom = .4;

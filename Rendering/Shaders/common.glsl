@@ -14,20 +14,30 @@ vec3 tmap(vec3 c){c*=.9;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp
 vec3 skyCol(vec3 d,vec3 up,vec3 s){
  float mu=dot(d,up),se=dot(s,up),sd=max(dot(d,s),0.);
  float day=smoothstep(-.14,.3,se),tw=1.-smoothstep(0.,.42,abs(se+.03)),k=pow(1.-clamp(mu,0.,1.),2.6);
- vec3 zen=mix(vec3(.004,.007,.02),uSk[1].rgb*uSk[0].rgb,day),hor=mix(vec3(.012,.018,.04),uSk[2].rgb*uSk[0].rgb,day);
+ float nz=min(uCl[5].z,1.);vec3 zen=mix(mix(vec3(.004,.007,.02),uSk[2].rgb*.008,nz),uSk[1].rgb*uSk[0].rgb,day),hor=mix(mix(vec3(.012,.018,.04),uSk[2].rgb*.02,nz) /* (thick haze has its own colour by night too) */,uSk[2].rgb*uSk[0].rgb,day);
  vec3 c=mix(zen,hor,k);
- c+=tw*k*(uSk[3].rgb*(.2+.8*pow(sd,3.))+vec3(.16,.1,.26)*(1.-sd)*.5)*uSk[0].rgb;
+ c+=tw*k*(uSk[3].rgb*(.2+.8*pow(sd,3.))+vec3(.16,.1,.26)*max(0.,1.-uCl[5].z)*(1.-sd)*.5)*uSk[0].rgb; /* (no violet in thick haze) */
  float dl=smoothstep(-.1,.2,se);
  c+=dl*(pow(sd,18.)*vec3(1.,.8,.55)*.3+pow(sd,300.)*vec3(1.,.9,.75)*1.5)*uSk[0].rgb;
  c*=mix(1.,.7,clamp(-mu*3.,0.,1.));
  c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*.75,uOvc*.85);c+=uFlash*vec3(.5,.55,.8)*(.3+.7*k);
- if(uCl[5].y>.5)c*=mix(vec3(.60,.46,.26),vec3(1.),smoothstep(uRc0,uRc1,length(uC))); /* (under a closed deck: what light comes through it) */
+ if(uCl[5].y>.5)c*=mix(vec3(.60,.46,.26),vec3(.84,.75,.52),smoothstep(mix(uR,uRc1,.4),uRc1,length(uC)));else if(uCl[5].z>0.)c*=1.+.7*min(uCl[5].z,1.)*(1.-uAir); /* (under a closed deck: what light comes through it, more the higher one is) */
  return c;}
 vec3 skyFog(vec3 d,vec3 up){vec3 h=d-up*dot(d,up);float l=length(h);h=l>1e-4?h/l:d;return skyCol(normalize(mix(d,h,.75)),up,uS);}
-// how much heavy air there is between the eye and wp (its optical depth, over the haze every air has): by the air on the way, not by that at the eye, so from high up the ground under many bars stays hidden
-float thick(vec3 wp,float dist){if(uCl[5].z<=0.||uCl[5].y>.5&&length(uC)>uRc1)return 0.; /* (over a closed deck: what is under it is not seen) */ float H=uCl[5].w,x=max(length(uC)-uR,0.)/H,y=max(length(wp)-uR,0.)/H,a=exp(-x),b=exp(-y),h=y-x;return uCl[5].z/H*dist*(abs(h)<.01?.5*(a+b):(a-b)/h);}
-// whose sky colours the haze before a place: its own, or under a closed deck, where the light is the same all round, that over the eye
-vec3 hazeUp(vec3 up){return uCl[5].y>.5&&length(uC)<uRc1?normalize(uC):up;}
+// Heavy air and haze (uCl[5].z: how much of it there is over the ground, its optical depth; w: how high up it is e times thinner): it thins out with height and ends nowhere, so nor does one see it end.
+// colm: how much of it lies on a line from r outwards to space, mu: how steeply up (in what lies straight over the ground); round the planet's curve (Chapman's function, as Schueler comes near it)
+float colm(float r,float mu){float H=uCl[5].w,X=uR/H,h=max(r-uR,0.)/H,c=sqrt(1.5708*(X+h));if(mu>=0.)return c/((c-1.)*mu+1.)*exp(-h);
+ float x=sqrt(max(1.-mu*mu,0.))*(X+h);return 2.*sqrt(1.5708*x)*exp(min(X-x,20.))-c/((1.-c)*mu+1.)*exp(-h);}
+// how much of it there is between the eye and wp (its optical depth, over the haze every air has)
+float thick(vec3 wp,float dist){if(uCl[5].z<=0.)return 0.;float H=uCl[5].w,a=length(uC),b=length(wp);
+ if(dist<3000.){float x=max(a-uR,0.)/H,y=max(b-uR,0.)/H,h=y-x,p=exp(-x),q=exp(-y);return uCl[5].z/H*dist*(abs(h)<.01?.5*(p+q):(p-q)/h);}
+ vec3 d=(wp-uC)/dist;float m0=dot(uC,d)/a,m1=dot(wp,d)/b;return uCl[5].z*max(m1<0.?colm(b,-m1)-colm(a,-m0):colm(a,m0)-colm(b,m1),0.);}
+// all of it along d, out to space
+float thickSky(vec3 d){if(uCl[5].z<=0.)return 0.;float a=length(uC);return uCl[5].z*max(colm(a,dot(uC,d)/a),0.);}
+// over which place the haze is lit that one sees along d before what is t far: in thick haze not at its far end but somewhat before it, where most of what one sees of it lies
+vec3 hazePt(vec3 d,float t){return normalize(uC+d*max(t-(uCl[5].z>0.?1.7*sqrt(uR*uCl[5].w)*min(uCl[5].z,1.):0.),0.));}
+// whose sky colours the haze before a place: its own, or deep under a closed deck, where the light is the same all round, that over the eye
+vec3 hazeUp(vec3 up){return uCl[5].y>.5?normalize(mix(normalize(uC),up,smoothstep(uRc0,uRc1,length(uC)))):up;}
 // ---- clouds (Clouds.cs says how high, how many, of what; uCloudN: R = Perlin-Worley shapes, GBA = Worley detail) ----
 // Three kinds over each other: heaps (cDens), fields of flakes (mDens), veils of ice (vDens). weather = where they may form: two large, non-matching scales so the pattern never visibly repeats; shapes =
 // Perlin-Worley limited by a height profile (flat bases, rounded tops, taller where coverage is dense), eroded by Worley detail (wispy at the bottom, billowy at the top).
@@ -37,42 +47,45 @@ float cMip(float d,float per){return max(0.,log2(d*1.3e-3*128./per));}
 // what the large weather adds to the cover: systems hundreds of km across (420, 160 and 53 km: a few round the planet, not a grid) and the climate's belts, as on Earth: cloudy at the equator, a clear one
 // round 27 degrees (the deserts'), stormy round 55, more of them the faster a planet turns. gCL: set once for a ray that stays within a few km of one place
 float gCL=-10.;
+// the clouds go round the planet's axis with its winds (uWind: by how much, cos and sin; z: how much of it since the weather's map was made): where what is at p now was in the noise. uWindW, uWindD: how they
+// change by themselves, much more slowly than they go
+vec3 cAt(vec3 p){return vec3(p.x*uWind.x-p.z*uWind.y,p.y,p.x*uWind.y+p.z*uWind.x);}
 // the weather at a place (Weather.Map): cover, rain, fog or dust, what lies on the ground
-vec4 wxAt(vec3 p){vec3 u=normalize(p);return textureLod(uSkyM,vec3(atan(u.x,u.z)/6.2831853+.5,.5-asin(clamp(u.y,-1.,1.))/3.1415927,uWx[0].x),0.);}
+vec4 wxAt(vec3 p){vec3 u=normalize(p);return textureLod(uSkyM,vec3(atan(u.x,u.z)/6.2831853+.5-uWind.z,.5-asin(clamp(u.y,-1.,1.))/3.1415927,uWx[0].x),0.);}
 float gWet=0.; // (how hard it rains where cLarge was asked last: there the heaps are thick, tall and dark)
-float cLarge(vec3 p,float d){if(uWx[0].x>=0.){vec4 w=wxAt(p);gWet=w.g;return (w.r*2.-1.)*1.2+(textureLod(uCloudN,p*uCl[5].x*(1./53000.)+uCl[4].yzx+uWindW*.45,cMip(d*uCl[5].x,53000.)).g-.5)*.4;}
- float la=abs(asin(clamp(p.y/length(p),-1.,1.)))*uCl[4].w;p*=uCl[5].x;d*=uCl[5].x;vec3 S=uCl[4].xyz;
+float cLarge(vec3 p,float d){if(uWx[0].x>=0.){vec4 w=wxAt(p);gWet=w.g;p=cAt(p);return (w.r*2.-1.)*1.2+(textureLod(uCloudN,p*uCl[5].x*(1./53000.)+uCl[4].yzx+uWindW*.45,cMip(d*uCl[5].x,53000.)).g-.5)*.4;}
+ float la=abs(asin(clamp(p.y/length(p),-1.,1.)))*uCl[4].w;p=cAt(p)*uCl[5].x;d*=uCl[5].x;vec3 S=uCl[4].xyz;
  float L=textureLod(uCloudN,p*(1./420000.)+S+uWindW*.057,0.).r*.5+textureLod(uCloudN,p*(1./160000.)+S.zxy+uWindW*.15,cMip(d,160000.)).r*.3+textureLod(uCloudN,p*(1./53000.)+S.yzx+uWindW*.45,cMip(d,53000.)).g*.2;
  float band=.3*exp(-la*la/.0225)-.45*exp(-(la-.47)*(la-.47)/.0225)+.25*exp(-(la-.95)*(la-.95)/.04);return (L-.5)*2.6+band-.12;}
 // how much cloud there may be at a place, and (gOff) how far over the lowest of them those there begin, as a share of the layer: not all at one height
 float gOff=0.;
-float cW(vec3 p,float d){vec3 S=uCl[4].xyz;vec4 A=textureLod(uCloudN,p*(1./24000.)+S+uWindW,cMip(d,24000.));float b=textureLod(uCloudN,p*(1./9700.)+S.zxy+uWindW*2.47,cMip(d,9700.)).g;
+float cW(vec3 p,float d){vec3 S=uCl[4].xyz,q=cAt(p);vec4 A=textureLod(uCloudN,q*(1./24000.)+S+uWindW,cMip(d,24000.));float b=textureLod(uCloudN,q*(1./9700.)+S.zxy+uWindW*2.47,cMip(d,9700.)).g;
  gOff=.42*smoothstep(.3,.7,A.g)*(1.-.75*uCl[5].y)*(1.-.8*gWet);return clamp((A.r*.7+b*.5-.62)*2.4+uCov*1.1+(gCL>-9.?gCL:cLarge(p,d)),0.,1.);}
 float cDens(vec3 p,float h,bool lite){
  float wc=cW(p,0.);if(wc<.01)return 0.;
  float t=(h-gOff)/(mix(.58,.97,gWet)*(.35+.65*wc));if(t<=0.||t>=1.)return 0.;
- float prof=smoothstep(0.,.1,t)*(1.-smoothstep(.5,1.,t)),z=uCl[0].y,sh=cRemap(textureLod(uCloudN,p/z+uCl[4].yzx+uWind,0.).r*prof,1.-wc,1.,0.,1.);
+ float prof=smoothstep(0.,.1,t)*(1.-smoothstep(.5,1.,t)),z=uCl[0].y;p=cAt(p);float sh=cRemap(textureLod(uCloudN,p/z+uCl[4].yzx,0.).r*prof,1.-wc,1.,0.,1.);
  if(sh<=0.||lite)return smoothstep(0.,.3,sh);
  vec3 dt=textureLod(uCloudN,p/(z*.18)+uWindD,0.).gba;float det=dt.x*.625+dt.y*.25+dt.z*.125;
  return smoothstep(0.,.3,cRemap(sh,mix(1.-det,det,clamp(t*3.,0.,1.))*.5,1.,0.,1.));} // steep ramp = crisp edges
 // the same looked at once, through their fullest height: far off, from orbit, and for their shadows
-float cDensL(vec3 p,float d){float wc=cW(p,d);if(wc<.01)return 0.;return smoothstep(0.,.3,cRemap(textureLod(uCloudN,p/uCl[0].y+uCl[4].yzx+uWind,cMip(d,uCl[0].y)).r,1.-wc,1.,0.,1.));}
+float cDensL(vec3 p,float d){float wc=cW(p,d);if(wc<.01)return 0.;return smoothstep(0.,.3,cRemap(textureLod(uCloudN,cAt(p)/uCl[0].y+uCl[4].yzx,cMip(d,uCl[0].y)).r,1.-wc,1.,0.,1.));}
 // the same at a height in the layer (h), for what is looked at along it
 float cDensH(vec3 p,float h,float d){float wc=cW(p,d);if(wc<.01)return 0.;float t=(h-gOff)/(mix(.58,.97,gWet)*(.35+.65*wc));if(t<=0.||t>=1.)return 0.;
- return smoothstep(0.,.3,cRemap(textureLod(uCloudN,p/uCl[0].y+uCl[4].yzx+uWind,cMip(d,uCl[0].y)).r*smoothstep(0.,.1,t)*(1.-smoothstep(.5,1.,t)),1.-wc,1.,0.,1.));}
+ return smoothstep(0.,.3,cRemap(textureLod(uCloudN,cAt(p)/uCl[0].y+uCl[4].yzx,cMip(d,uCl[0].y)).r*smoothstep(0.,.1,t)*(1.-smoothstep(.5,1.,t)),1.-wc,1.,0.,1.));}
 float cMid(){return uRc0+(uRc1-uRc0)*.35;}
 // fields of flakes, each some hundreds of m wide
-float mDens(vec3 p,float h,float d){vec3 S=uCl[4].zyx;float a=textureLod(uCloudN,p*(1./52000.)+S+uWindW*.6,cMip(d,52000.)).r,b=textureLod(uCloudN,p*(1./19000.)+S.yzx+uWindW*1.6,cMip(d,19000.)).g;
+float mDens(vec3 p,float h,float d){vec3 S=uCl[4].zyx,w=cAt(p);float a=textureLod(uCloudN,w*(1./52000.)+S+uWindW*.6,cMip(d,52000.)).r,b=textureLod(uCloudN,w*(1./19000.)+S.yzx+uWindW*1.6,cMip(d,19000.)).g;
  float m=clamp((a*.75+b*.45-.62)*2.6+uCl[1].z*1.1+.5*(gCL>-9.?gCL:cLarge(p,d)),0.,1.);if(m<.01)return 0.;
- vec4 n=textureLod(uCloudN,p/uCl[1].w+S.xzy+uWindW*(31000./uCl[1].w),cMip(d,uCl[1].w));float k=2.*h-1.;return smoothstep(0.,.45,cRemap((n.g*.75+n.a*.25)*sqrt(max(1.-k*k,0.)),1.-m*.75,1.,0.,1.));}
+ vec4 n=textureLod(uCloudN,w/uCl[1].w+S.xzy+uWindW*4.,cMip(d,uCl[1].w));float k=2.*h-1.;return smoothstep(0.,.45,cRemap((n.g*.75+n.a*.25)*sqrt(max(1.-k*k,0.)),1.-m*.75,1.,0.,1.));}
 // veils of ice drawn out along the way the planet turns: the noise in latitude and longitude, whole tiles of it round the planet (no seam)
-float vDens(vec3 p,float d){float z=uCl[2].z,la=asin(clamp(p.y/length(p),-1.,1.)),lo=atan(p.x,p.z)/6.2831853,n=max(1.,floor(6.2831853*uR/(z*6.)+.5));vec3 S=uCl[4].yxz;
- float m=clamp((textureLod(uCloudN,p*(1./97000.)+S+uWindW*.3,cMip(d,97000.)).r-.5)*3.+.25+uCl[2].y*1.5+.35*(gCL>-9.?gCL:cLarge(p,d)),0.,1.);
- vec2 w=(textureLod(uCloudN,p/(z*1.7)+S.zxy,cMip(d,z*1.7)).rg-.5)*.5;vec3 q=vec3(la*uR/z+w.x,lo*n+w.y+uWindW.x*.8,S.x);
+float vDens(vec3 p,float d){float gl=gCL>-9.?gCL:cLarge(p,d);p=cAt(p);float z=uCl[2].z,la=asin(clamp(p.y/length(p),-1.,1.)),lo=atan(p.x,p.z)/6.2831853,n=max(1.,floor(6.2831853*uR/(z*6.)+.5));vec3 S=uCl[4].yxz;
+ float m=clamp((textureLod(uCloudN,p*(1./97000.)+S+uWindW*.3,cMip(d,97000.)).r-.5)*3.+.25+uCl[2].y*1.5+.35*gl,0.,1.);
+ vec2 w=(textureLod(uCloudN,p/(z*1.7)+S.zxy,cMip(d,z*1.7)).rg-.5)*.5;vec3 q=vec3(la*uR/z+w.x,lo*n+w.y,S.x+uWindW.y);
  float f=textureLod(uCloudN,q,cMip(d,z)).r*.6+textureLod(uCloudN,vec3(q.x*2.7,q.y*2.,.31),cMip(d,z*.4)).g*.25+textureLod(uCloudN,vec3(q.x*6.1,q.y*3.,.77),cMip(d,z*.17)).g*.15;
  return mix(m*smoothstep(.36,.74,f+m*.1)*smoothstep(.10,.30,cos(la)),1.,clamp((uCl[2].y-.55)*1.6,0.,1.));}
 // a closed deck's top: billows, some tens of km down to one across (0 a valley, 1 a crest), and how high it stands in the layer
-float dBill(vec3 p,float d){vec3 S=uCl[4].xyz;return clamp((textureLod(uCloudN,p*(1./26000.)+S+uWindW*.92,cMip(d,26000.)).r*.45+textureLod(uCloudN,p*(1./7300.)+S.zxy+uWindW*3.3,cMip(d,7300.)).g*.33+textureLod(uCloudN,p*(1./2100.)+S.yzx+uWindW*11.4,cMip(d,2100.)).g*.22-.28)*2.3,0.,1.);}
+float dBill(vec3 p,float d){vec3 S=uCl[4].xyz;p=cAt(p);return clamp((textureLod(uCloudN,p*(1./26000.)+S+uWindW*.92,cMip(d,26000.)).r*.45+textureLod(uCloudN,p*(1./7300.)+S.zxy+uWindW*3.3,cMip(d,7300.)).g*.33+textureLod(uCloudN,p*(1./2100.)+S.yzx+uWindW*11.4,cMip(d,2100.)).g*.22-.28)*2.3,0.,1.);}
 // the heaps' shadow on the ground: density where the sun's ray crosses the lower part of the layer
 float cloudSh(vec3 wp,float dist){if(uCloudOn<.5||uCl[0].z<=0.)return 1.;if(uCl[5].y>.5)return mix(.22,1.,smoothstep(uRc0,uRc1,length(wp))); /* (under a closed deck: even) */ float rm=cMid(),b=dot(wp,uS),c=dot(wp,wp)-rm*rm,h=b*b-c;if(h<0.)return 1.;
  float t=-b+sqrt(h);if(t<0.)return 1.;vec3 q=wp+uS*t;

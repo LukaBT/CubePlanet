@@ -8,8 +8,9 @@ public static partial class SelfTest
         bool wasOn = P.on, padWas = LandingAutopilot.HasPad; V3 homeWas = LandingAutopilot.Home; double mult = Reentry.Mult; bool talk = Environment.GetEnvironmentVariable("SELFTEST_VERBOSE") != null;
         try
         {
-            World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Orrery.Season(false); Reentry.Mult = Reentry.LifeSize; LandingAutopilot.Pads.Clear();
+            World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); Vessels.Clear(); P.on = false; Orrery.Season(false); OtherDay(); Reentry.Mult = Reentry.LifeSize; LandingAutopilot.Pads.Clear();
             LandingSite.Spot spot = null; for (int i = 0; i < 400; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (spot.Ok && spot.Rough < 1 && spot.Alt > 3) break; }
+            if (talk && Weather.Any) Console.WriteLine($"  WIND at its place, each 80 s: " + string.Join(", ", Enumerable.Range(0, 7).Select(i => { var w = Weather.At(spot.Top, Orrery.Hours + i * 80 * Orrery.HoursPerSecond); return $"{w.Wind.Len:0.0} from {Kinetics.From(w.Wind, spot.Top)}"; })));
             Vessel Rocket(int n, bool home) { Vessels.Clear(); BoosterReturn.Load(null); V3 ey = M.Nrm(spot.Top), ex = M.Nrm(M.Cross(ey, new V3(0, 0, 1))); var v = DemoWorld.BuildBoosterRocket("Rocket", n, spot.Top + ey * .02 - (ex + M.Cross(ex, ey)) * .5, ex, ey, M.Cross(ex, ey), home); Vessels.Add(v); v.RefreshContents(); VesselPhysics.WeighTanks(v); v.Asleep = false; for (int i = 0; i < 100; i++) VesselPhysics.Tick(.05); return v; }
             foreach (int n in new[] { 2, 4 })
             {

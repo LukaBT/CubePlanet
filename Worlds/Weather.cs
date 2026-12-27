@@ -53,7 +53,7 @@ public static class Weather
 
     // ---------- what of a place does not change: how moist it is, how high, how warm over the year, sea or land
     const int SW = 256, SH = 128; readonly record struct Site(float M, float H, float Y, float Sea);
-    static Site[] sites; static (PlanetDef p, double r, int air) made; static readonly object gate = new(); static bool wet, methane, dusty, shut; static double belts, light, brisk;
+    static Site[] sites; static (PlanetDef p, double r, int air) made; static readonly object gate = new(); static bool wet, methane, dusty, shut; static double belts, light, brisk, goW, goE;
     static bool Ready()
     {
         if (World.Void || World.Rock || Atmosphere.Planet.Bar < .002 || World.Planet.Kind == PlanetKind.Star) return false;
@@ -63,6 +63,7 @@ public static class Weather
             if (sites != null && ReferenceEquals(made.p, key.Planet) && made.r == key.R && made.air == key.Index) return true;
             var d = World.Planet; var s = new Site[SW * SH]; double bar = Atmosphere.Planet.Bar; seed = d.Seed; methane = SeaId != Blocks.Water; wet = !methane && d.Sea > 0 && bar > .05; shut = Clouds.Now?.Closed ?? false; dusty = !wet && !methane && !shut && d.Look == PlanetLook.Desert;
             belts = Math.Clamp(Math.Pow(23.934 / d.TurnHours, .35), .5, 1.3); light = d.Sunlight / PlanetDef.EarthSun; brisk = Atmosphere.Planet.Wind * (Atmosphere.Own == null ? 1 : Math.Clamp(Math.Pow(light, .3) / Math.Pow(bar, .2), .15, 1.5));
+            goW = Drift * brisk + (shut ? 15 / World.R : 0); goE = shut ? goW * .9 : -.6 * goW; // (how fast what blows west and east carries the weather along, rad/s; over a planet that hardly turns the high air goes round it one way)
             Parallel.For(0, SH, y => { double la = Math.PI / 2 - (y + .5) * Math.PI / SH; for (int x = 0; x < SW; x++) { double lo = (x + .5) * 2 * Math.PI / SW - Math.PI; V3 u = new(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo)); PlanetTerrain.Land(u.X, u.Y, u.Z, World.R * Math.PI / SH); double h = TerrainGen.gH; s[y * SW + x] = new((float)(wet ? PlanetTerrain.Moist(u, h) : methane ? .3 + .55 * Math.Abs(u.Y * u.Y * u.Y) : .1), (float)h, (float)PlanetTerrain.YearMean(u, Math.Max(0, h)), h < 0 && (wet || methane) ? 1 : 0); } });
             sites = s; made = key; return true;
         }
@@ -82,21 +83,23 @@ public static class Weather
         lat = Math.Clamp(lat, -1.5706, 1.5706); double sl = Math.Sin(lat), tilt = Math.Sin(Orrery.Tilt), move = .5 * Math.Asin(Math.Clamp(h.Late, -1, 1)), a = Math.Abs(lat - move) * belts, west = M.Sm(.42, .62, a) * (1 - M.Sm(1.1, 1.3, a)), winter = tilt < .05 ? 0 : Math.Clamp(-Math.Sign(lat) * h.Late / tilt, -1, 1) * M.Sm(.2, .6, Math.Abs(lat));
         double warm = 150 * light * (Climate.Daily(sl, h.Late) - Climate.Yearly(sl, tilt)); return new(lat, sl, Math.Cos(lat), a, west, .55 + .3 * west + .3 * winter * west, warm, .3 * (Math.Cos(6 * (lat - move)) - Math.Cos(6 * lat)));
     }
-    const double Drift = 5e-5, Big = 1 / .42, Cell = 1 / .065; // (as shares of the planet's radius: 15 m/s, 126 km and 20 km on a world of 300 km)
+    const double Drift = 1e-4, Big = 1 / .42, Cell = 1 / .065; // (as shares of the planet's radius: 30 m/s, 126 km and 20 km on a world of 300 km)
     /// <summary>The large lows (over 0) and highs (under 0) there: two fields, one carried west and one east, as the belts lie.</summary>
     static double Lows(in Row r, double lon, double s)
     {
-        double W = r.West, C = r.Cos, e = 1 - W, sum = 0, go = s * Drift * brisk, y = r.Sin * 1.25;
+        double W = r.West, C = r.Cos, e = 1 - W, sum = 0, y = r.Sin * 1.25;
         double F(double a, int k, double up) { double x = C * Math.Sin(a), z = C * Math.Cos(a), v = s * up; return N(x * Big, y * Big + v, z * Big, k) + .5 * N(x * Big * 2.1, y * Big * 2.1 - v * 1.7, z * Big * 2.1, k + 1) + .22 * N(x * Big * 4.7, y * Big * 4.7 + v * 2.6, z * Big * 4.7, k + 2); }
-        if (W > .01) sum += W * F(lon - go, 10, 2.6e-5); if (e > .01) sum += e * F(lon + go * .6, 20, 2.1e-5); return sum / Math.Sqrt(W * W + e * e) * 1.95;
+        if (W > .01) sum += W * F(lon - s * goW, 10, 2.6e-5); if (e > .01) sum += e * F(lon - s * goE, 20, 2.1e-5); return sum / Math.Sqrt(W * W + e * e) * 1.95;
     }
     /// <summary>The single storms: -1..1.</summary>
     static double Cells(in Row r, double lon, double s)
     {
         // (two fields as well, each turned as a whole: were every latitude turned at its own speed, they would be drawn out into threads in time)
-        double W = r.West, C = r.Cos, S = r.Sin, e = 1 - W, v = s * 3e-4, sum = 0; double F(double a, int k) { double x = C * Math.Sin(a), z = C * Math.Cos(a); return N(x * Cell, S * Cell + v, z * Cell, k) + .45 * N(x * Cell * 2.3, S * Cell * 2.3 - v * 1.6, z * Cell * 2.3, k + 1); }
-        if (W > .01) sum += W * F(lon - s * Drift * brisk, 30); if (e > .01) sum += e * F(lon + s * Drift * brisk * .6, 34); return sum / Math.Sqrt(W * W + e * e) * 1.85;
+        double W = r.West, C = r.Cos, S = r.Sin, e = 1 - W, v = s * 1.2e-4, sum = 0; double F(double a, int k) { double x = C * Math.Sin(a), z = C * Math.Cos(a); return N(x * Cell, S * Cell + v, z * Cell, k) + .45 * N(x * Cell * 2.3, S * Cell * 2.3 - v * 1.6, z * Cell * 2.3, k + 1); }
+        if (W > .01) sum += W * F(lon - s * goW, 30); if (e > .01) sum += e * F(lon - s * goE, 34); return sum / Math.Sqrt(W * W + e * e) * 1.85;
     }
+    /// <summary>How fast the weather, and the clouds with it, goes round the planet's axis at a latitude now (rad/s, + to the east).</summary>
+    public static double Turns(double lat) { if (!Ready()) return 0; double W = Of(lat, When(Orrery.Hours)).West, e = 1 - W; return (W * W * goW + e * e * goE) / (W * W + e * e); }
     readonly record struct Core(double Cover, double Rain, double Storm, double Fog, double Dust, double T, double Low);
     static double SolarHour(double lon, double sun) { double h = 12 + (sun - Math.Atan2(Math.Cos(lon), Math.Sin(lon))) / (2 * Math.PI) * 24; return h - 24 * Math.Floor(h / 24); }
     static Core Work(in Row r, double lon, in Hour h, in Site p, bool all = true)
@@ -108,7 +111,7 @@ public static class Weather
         {
             double heat = methane ? .5 : M.Sm(4, 27, T), swell = heat * (.3 + .7 * moist) * (land * (.35 + .75 * Math.Max(0, day)) + p.Sea * (.55 - .12 * day)), cell = Cells(r, lon, h.S), wetness = (moist - .5) * .95 + low + f;
             double rain = M.Sm(.7, 1.32, wetness + swell * cell * 1.3) * M.Sm(.12, .4, moist + .25 * Math.Max(0, low)); if (methane) rain *= M.Sm(.55, .9, moist + low * .5);
-            double storm = M.Sm(.2, .55, swell * Math.Max(0, cell + .25 * low) + f * .5) * rain, cover = Math.Clamp((moist - .5) * .8 + low * .55 + swell * cell * .55 + rain * .75 - .04, -1, 1);
+            double storm = M.Sm(.2, .55, swell * Math.Max(0, cell + .25 * low) + f * .5) * rain, cover = Math.Clamp((moist - .5) * .8 + low * .55 + (.45 * swell + .55 * heat * (.3 + .7 * moist) * (land * .7 + p.Sea * .55)) * cell * .55 + rain * .75 - .04, -1, 1);
             double fog = !all ? 0 : M.Sm(.32, .65, moist) * M.Sm(.35, -.1, low) * Math.Pow(Math.Max(0, Math.Cos((hour - 5.5) / 12 * Math.PI)), 2) * M.Sm(-.25, .25, N(r.Cos * Math.Sin(lon) * 12, r.Sin * 12 + h.S * 2e-4, r.Cos * Math.Cos(lon) * 12, 40)) * M.Sm(-12, 0, T) * (1 - rain) * (1 - .6 * p.Sea);
             double sand = !all || p.Sea > .4 ? 0 : M.Sm(.4, .2, moist) * M.Sm(14, 26, T) * M.Sm(.35, .8, low + .3 * cell + f) * .8; return new(cover, rain, storm, fog, sand, T, low);
         }
@@ -127,10 +130,12 @@ public static class Weather
         double la2 = Math.Min(Math.PI / 2, r.Lat + e); var up = Of(la2, h); double k = c.Low / Math.Max(.2, r.Lows), dx = (Lows(r, lon + e / Math.Max(.1, r.Cos), h.S) - k) / e, dy = (Lows(up, lon, h.S) - k) / e, turn = Math.Tanh(r.Lat * 5) * 1.15 * r.Lows;
         V3 E = new(Math.Cos(lon), 0, -Math.Sin(lon)), n = M.Cross(u, E); // (east, north)
         double s = h.S, lull = .75 + .25 * sea + .2 * (1 - sea) * Math.Cos((SolarHour(lon, h.Sun) - 14) / 12 * Math.PI), tw = N(s / 95, lon * 9, r.Lat * 9, 60) * 1.8, tv = N(s / 120, lon * 9, r.Lat * 9, 61) * 1.8; // (a low: the pressure is least where it is greatest)
-        V3 w = (E * (east + dy * turn + tw) + n * (-dx * turn + tv)) * lull; double much = 1 + 1.1 * c.Storm + .9 * c.Dust; w = w * (much * brisk * Force); double top = 38 * brisk * Math.Max(1, Force); w = w / Math.Sqrt(1 + w.Len2 / (top * top)); /* (it does not grow without end) */ if (Test > 0 && w.Len > 1e-6) w = w * (Test / w.Len); gust = 1.12 + .5 * c.Storm + .3 * c.Dust + .15 * Math.Max(0, k); return w;
+        V3 w = (E * (east + dy * turn + tw) + n * (-dx * turn + tv)) * lull; double much = 1 + 1.1 * c.Storm + .9 * c.Dust; w = w * (much * brisk * Force); double top = 38 * brisk * Math.Max(1, Force); w = w / Math.Sqrt(1 + w.Len2 / (top * top)); /* (it does not grow without end) */ if (Test > 0) w = w * (Test / (Usual * brisk)); gust = 1.12 + .5 * c.Storm + .3 * c.Dust + .15 * Math.Max(0, k); return w;
     }
 
-    /// <summary>Tests: how strong the wind is on the ground (m/s; 0: as it is), the rest by the rules.</summary>
+    /// <summary>Tests: how strong the wind is on the ground on average (m/s; 0: as it is): all of it is so many times stronger, calm places stay calm. (Each place was told the same speed: in the middle of a low, where there is
+    /// none, it blew at full strength from one side and a few metres on from the other.) Usual: what it is on Earth.</summary>
+    const double Usual = 6.5;
     internal static double Test = double.TryParse(Environment.GetEnvironmentVariable("CP_WIND"), System.Globalization.CultureInfo.InvariantCulture, out double tw) ? tw : 0;
     /// <summary>Has this world any weather?</summary>
     public static bool Any => Level > 0 && Ready();
@@ -138,7 +143,7 @@ public static class Weather
     public static Now At(V3 p, double? hours = null)
     {
         if (!Ready() || p.Len < 1) return default; V3 u = M.Nrm(p); double lat = Math.Asin(Math.Clamp(u.Y, -1, 1)), lon = Math.Atan2(u.X, u.Z); var h = When(hours ?? Orrery.Hours); var r = Of(lat, h); var s = At(lat, lon); var c = Work(r, lon, h, s);
-        V3 w = Blows(u, r, lon, h, c, s.Sea, out double gust); double T = hours == null && wet ? Climate.At(u * (World.R + Math.Max(0, s.H) + 2)).T - 273.15 : c.T; return new(c.Cover, c.Rain, c.Storm, c.Fog, c.Dust, w, gust, T, c.Rain < .02 ? Fall.None : methane ? Fall.Methane : shut ? Fall.Acid : T < .8 ? Fall.Snow : Fall.Rain);
+        V3 w = Blows(u, r, lon, h, c, s.Sea, out double gust); double T = hours == null && wet ? Climate.At(u * (World.R + Math.Max(0, s.H) + 2), water: false).T - 273.15 : c.T; return new(c.Cover, c.Rain, c.Storm, c.Fog, c.Dust, w, gust, T, c.Rain < .02 ? Fall.None : methane ? Fall.Methane : shut ? Fall.Acid : T < .8 ? Fall.Snow : Fall.Rain);
     }
     /// <summary>The wind at p at its height over the ground: stronger higher up, to nearly three times where the air stops cooling; in the deep air over a planet that hardly turns the high air goes round it by
     /// itself, as over Venus.</summary>

@@ -34,7 +34,7 @@ public static class Climate
     static double Hour(V3 u) => Math.Atan2(Sky.SUN.Z, Sky.SUN.X) - Math.Atan2(u.Z, u.X);
 
     /// <summary>Outside at p (the world's frame, m), whatever room may be there.</summary>
-    public static Now At(V3 p, bool shade = false)
+    public static Now At(V3 p, bool shade = false, bool water = true)
     {
         double r = Math.Max(p.Len, 1), h = r - World.R; V3 u = p / r; var pl = Atmosphere.Planet; var d = World.Planet; double ground = 0; bool sea = false, rock = World.Rock;
         if (rock) ground = World.Moon.Far(p) - World.R; else if (!World.Void) { PlanetTerrain.Land(u.X, u.Y, u.Z, 0); /* (without its lakes: a metre of water more or less is nothing here, and a ship in flight asked for a new map of them each second, 20 ms and more of the game's own thread) */ ground = TerrainGen.gH; sea = ground < 0 && (d.Sea > 0 || SeaId != Water); }
@@ -51,7 +51,7 @@ public static class Climate
         double day = span * (cz * (1 - .5 * Orrery.Eclipse) - Daily(sl, Sky.SUN.Y)) / .68;
         if (Under(u, h, ground, year) is { } shut) return shut;
         // ---------- under water, under ground
-        if (h < 0 && sea && h > ground || (h < Math.Max(0, ground) + 30 || Known(p)) && Underwater(p)) // (well over the land only water somebody brought there: not a reason to work out all the land under a ship)
+        if (h < 0 && sea && h > ground || water && (h < Math.Max(0, ground) + 30 || Known(p)) && Underwater(p)) // (well over the land only water somebody brought there: not a reason to work out all the land under a ship)
         {
             double top = Math.Max(Zero - 1.8, year + season * .4 + day * .1), deep = Math.Max(0, sea ? -h : 0); if (SeaId != Water) return new(year, BlockAccess.GetAt(p.X, p.Y, p.Z) == Water ? "WATER" : "METHANE", year, 0, 0, deep); return new(d.Temp > 260 ? Zero + 4 + (top - Zero - 4) * Math.Exp(-deep / 45) : top, "WATER", year, season, day, deep);
         }

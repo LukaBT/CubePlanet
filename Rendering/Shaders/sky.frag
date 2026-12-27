@@ -55,7 +55,7 @@ float hole(inout vec3 d,out vec3 add){add=vec3(0.);float D=uBh[0].w;vec3 to=uBh[
  v=normalize(v);if(D>F){vec3 s=-normalize(p-v*dot(p,v));v=normalize(v+s*(2./max(b,1.)*(1.-sqrt(max(1.-b*b/(F*F),0.)))));}d=v;return thru;}
 void main(){vec3 d=viewRay(),bhA=vec3(0.);float bhT=1.;if(uBh[0].w>0.)bhT=hole(d,bhA);float r=length(uC);vec3 up=uC/r;float alt=max(r-uR,0.);
  float dens=sqrt(clamp(uAir,0.,1.)),se=dot(uS,up),mu=dot(d,up);
- bool shut=uCl[5].y>.5&&r<uRc1;vec3 col=shut?skyFog(d,up):skyCol(d,up,uS)*dens; /* (shut: under a closed deck, however thin the air is up there) */
+ float hz=exp(-thickSky(d));vec3 col=skyCol(d,up,uS)*dens; /* (hz: what comes through the haze) */
  vec3 dq=uSk[9].xyz*d.x+uSk[10].xyz*d.y+uSk[11].xyz*d.z; // (the stars stand still: the world turns under them)
  vec3 sp=dq*170.,ip=floor(sp),fp=fract(sp)-.5;float hv=h13(ip);
  float star=step(.985,hv)*(1.-smoothstep(.08,.3,length(fp)))*(.55+.45*sin(uTime*2.5+hv*80.));
@@ -88,6 +88,6 @@ void main(){vec3 d=viewRay(),bhA=vec3(0.);float bhT=1.;if(uBh[0].w>0.)bhT=hole(d
   float side=smoothstep(-.35,1.,dot(normalize(d-b+vec3(1e-6)),normalize(uS-b*dot(uS,b)+vec3(1e-6))));
   col+=exp(-300.*off*off)*mix(1.,mix(side,1.,full*full)*smoothstep(a*.97,a*1.03,l)*.5,big)*uSk[8].rgb*.8*night*dens;}
  if(uBh[0].w<0.)col+=vec3(.45,.65,1.)*1.5*(tailAt(d,uS,uBh[0].xyz*-uBh[0].w,.004,.05)+tailAt(d,uS,uBh[0].xyz*uBh[0].w,.004,.05)); // (a pulsar's two beams)
- col=col*bhT+bhA;
+ col=col*bhT+bhA;if(hz<1.)col=mix(skyFog(d,hazeUp(hazePt(d,max(-dot(uC,d),0.)))),col,hz); /* (the haze is lit as where the view comes nearest to the ground) */
  o=vec4(tmap(col)+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,0.);oD=60000.;
- o.rgb+=vec3(1.,.86,.62)*uSk[5].rgb*smoothstep(sr*1.7,sr,s)*(s<sr?mix(2.2,0.,close):mix(2.2,.9,close))*(1.-.97*uOvc)*smoothstep(-.1,.05,se)*open*(1.-cov)*mix(.12,1.,dens);}
+ o.rgb+=vec3(1.,.86,.62)*uSk[5].rgb*smoothstep(sr*1.7,sr,s)*(s<sr?mix(2.2,0.,close):mix(2.2,.9,close))*(1.-.97*uOvc)*smoothstep(-.1,.05,se)*open*(1.-cov)*mix(.12,1.,dens)*hz;}

@@ -107,7 +107,8 @@ public sealed class LandingLegBehavior : BlockBehavior
         for (int i = 0; i < legs.Count; i++)
         {   // (along the vessel's own down: how far its leg's root is from the ground under it, upright)
             var (x, y, z) = Knee(v, legs[i].x, legs[i].y, legs[i].z); V3 root = com + shift + Upright(v.ToWorld(new V3(x + .5, y + .5, z + .5) + dl * .5) - com); double here = M.Dot(root, up), ground = double.NaN;
-            for (double t = 0; t < Length + Reach + Look; t += .1) { V3 q = root - up * t; if (Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { ground = here - t; break; } }
+            V3 e1 = M.Nrm(M.Cross(up, Math.Abs(M.Dot(v.Ez, up)) < .7 ? v.Ez : v.Ex)) * Half, e2 = M.Cross(up, e1);
+            for (double t = 0; t < Length + Reach + Look && double.IsNaN(ground); t += .1) for (int c = 0; c < 5; c++) { V3 q = root - up * t + (c == 0 ? new V3() : e1 * ((c & 1) * 2 - 1) + e2 * ((c & 2) - 1)); if (Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { ground = here - t; break; } } // (under all of its foot, the highest: a corner of one on a ledge a block higher than its middle, and the others hung in the air)
             if (double.IsNaN(ground)) return 0; // (no ground under it near enough: as they are)
             need[i] = -M.Dot(new V3(x, y, z), dl) - ground; // (its root's height upright, over the ground under it: any common shift is the vessel's)
         }
@@ -121,6 +122,8 @@ public sealed class LandingLegBehavior : BlockBehavior
         if (changed > 0) v.RecomputeBounds(); // (a leg drawn in: its lowest point is no longer the vessel's)
         return changed;
     }
+    /// <summary>Half a foot, and a little (m).</summary>
+    const double Half = .55;
     /// <summary>How far under a leg's longest reach the ground is looked for (m).</summary>
     public const double Look = 80;
     public override string Describe(BlockEntity e) => "LANDING LEG (RIGHT CLICK: OUT / IN)";

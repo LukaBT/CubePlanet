@@ -8,7 +8,9 @@ public static class WeatherLook
 {
     /// <summary>Round the camera now (over the ground there), eased; how thick the air is with it (1/m).</summary>
     public static Weather.Now Here; public static double Rain, Haze, Fog, Dust, Storm, Cover, Flash; public static V3 WindHere;
-    static double mapAt = double.NaN, look = 0, since = 9; static Task<(byte[] px, double at)> making; static (PlanetDef p, int level) of; static bool on;
+    static double mapAt = double.NaN, look = 0, since = 9; static Task<(byte[] px, double at, double gone)> making; static double mapGone;
+    /// <summary>How far the clouds have gone since the hour the map is of (rad): it is looked up so far back, and moves on between two of them.</summary>
+    internal static double SinceMap => on ? Sky.Gone - mapGone : 0; static (PlanetDef p, int level) of; static bool on;
     static double ground;
     /// <summary>The map as it is now.</summary>
     static byte[] Px; public static bool OnMap = true; static byte[] reachOf; static V3 reachAt; static bool reach;
@@ -30,13 +32,13 @@ public static class WeatherLook
     }
 
     /// <summary>The whole map at once (a world has just been opened).</summary>
-    public static void Now() { Gpu.SetWeather(Px = Weather.Map(Orrery.Hours)); mapAt = Orrery.Hours; of = (World.Planet, Weather.Level); on = true; making = null; look = 0; Rain = Haze = Fog = Dust = Storm = Flash = 0; bolts.Clear(); shelter = null; }
+    public static void Now() { Gpu.SetWeather(Px = Weather.Map(Orrery.Hours)); mapAt = Orrery.Hours; mapGone = Sky.Gone; of = (World.Planet, Weather.Level); on = true; making = null; look = 0; Rain = Haze = Fog = Dust = Storm = Flash = 0; bolts.Clear(); shelter = null; }
     /// <param name="dt">Real seconds.</param><param name="dtW">Those of the ships' clock.</param>
     public static void Step(double dt, double dtW)
     {
         since += dt; if (!ReferenceEquals(of.p, World.Planet) || of.level != Weather.Level) { if (making == null) Now(); return; }
-        if (making is { IsCompleted: true } t) { making = null; if (t.Status == TaskStatus.RanToCompletion) { Gpu.SetWeather(Px = t.Result.px); mapAt = t.Result.at; } }
-        if (making == null && since > .25 && Math.Abs(Orrery.Hours - mapAt) > .012 && !Orrery.AtStar && !World.Rock) { since = 0; double at = Orrery.Hours; making = Task.Run(() => (Weather.Map(at), at)); }
+        if (making is { IsCompleted: true } t) { making = null; if (t.Status == TaskStatus.RanToCompletion) { Gpu.SetWeather(Px = t.Result.px); mapAt = t.Result.at; mapGone = t.Result.gone; } }
+        if (making == null && since > .25 && Math.Abs(Orrery.Hours - mapAt) > .006 && !Orrery.AtStar && !World.Rock) { since = 0; double at = Orrery.Hours, gone = Sky.Gone; making = Task.Run(() => (Weather.Map(at), at, gone)); }
         V3 cam = new(C.x, C.y, C.z); double r = cam.Len; look -= dt; if (look <= 0)
         {
             look = .3; if (!World.Void && !World.Rock && r > 1) { V3 u = cam / r; if (r - World.R < HMAX + 400) { PlanetTerrain.Land(u.X, u.Y, u.Z, 60); ground = Math.Max(0, TerrainGen.gH); } else ground = 0; }
@@ -129,7 +131,7 @@ public static class WeatherLook
             {
                 double c = Math.Max(.05, Math.Cos((j + .5) * size)), wide = size / c; int i0 = (int)Math.Floor(lon / wide); for (int i = i0 - 1; i <= i0 + 1; i++)
                 {
-                    int h = (int)(s % 1000003) * 31 + i * 7919 + j * 104729; double la = (j + H(h, 1)) * size, lo = (i + H(h, 2)) * wide; if (Math.Abs(la) > 1.55) continue; V3 u = new(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo)); if (H(h, 3) > .75 * Weather.At(u * World.R).Storm) continue;
+                    int h = (int)(s % 1000003) * 31 + i * 7919 + j * 104729; double la = (j + H(h, 1)) * size, lo = (i + H(h, 2)) * wide; if (Math.Abs(la) > 1.55) continue; V3 u = new(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo)); if (H(h, 3) > .75 * Weather.At(u * World.R, Orrery.Hours).Storm) continue; /* (with the hour told, it does not look at the ground there) */
                     PlanetTerrain.Land(u.X, u.Y, u.Z, 0); double g = World.R + Math.Max(0, TerrainGen.gH); bool dry = Here.Falls == Weather.Fall.Acid; bolts.Add(new(u * (dry ? RC0 - 3000 : g), u * (RC0 + 150), t + H(h, 4) * Every, h)); if (!dry) Struck = (u * g, t);
                 }
             }
