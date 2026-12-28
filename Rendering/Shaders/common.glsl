@@ -161,8 +161,8 @@ vec3 reflCol(vec3 wp,vec3 Rd,vec3 up,float dist){
   t+=dt;dt*=1.2;}
  return sky;}
 // (snow and wet from the hours before, where the sky is open)
-// near: ground made of blocks, where the snow lies in layers of its own (SnowCover): only once they are deep is what sticks out between them, under grass and bushes, white too
-vec3 wxAlb(vec3 a,vec3 n,vec3 up,float sky,bool near){if(uWx[0].y<.5)return a;float s=wxAt(up).a*2.-1.;if(near&&(s>0.||uWx[3].z>0.))s=uWx[3].z;if(abs(s)<.01)return a;float t=smoothstep(.55,.9,dot(n,up))*smoothstep(.5,.9,sky);return s>0.?mix(a,vec3(.8,.85,.9),s*t):a*(1.+.38*s*smoothstep(.5,.9,sky));}
+// near: ground made of blocks: there the snow lies in layers of its own (SnowCover), and no block is whitened, only darkened where it is wet
+vec3 wxAlb(vec3 a,vec3 n,vec3 up,float sky,bool near){if(uWx[0].y<.5)return a;float s=wxAt(up).a*2.-1.;if(near)s=min(s,0.);if(abs(s)<.01)return a;float t=smoothstep(.55,.9,dot(n,up))*smoothstep(.5,.9,sky);return s>0.?mix(a,vec3(.8,.85,.9),s*t):a*(1.+.38*s*smoothstep(.5,.9,sky));}
 // the water's ripples are found at gNP (the world point; a vessel's water: its point in the vessel's frame) and it is lit with up gLU (the
 // planet's, as everything else; a vessel's water keeps its own up for its surface)
 vec3 gNP,gLU;

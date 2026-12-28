@@ -42,7 +42,7 @@ public static class WeatherLook
         V3 cam = new(C.x, C.y, C.z); double r = cam.Len; look -= dt; if (look <= 0)
         {
             look = .3; if (!World.Void && !World.Rock && r > 1) { V3 u = cam / r; if (r - World.R < HMAX + 400) { PlanetTerrain.Land(u.X, u.Y, u.Z, 60); ground = Math.Max(0, TerrainGen.gH); } else ground = 0; }
-            snow = r - World.R < 3000 && !World.Void && !World.Rock ? SnowCover.Depth(cam * ((World.R + ground) / r)) : 0; Here = Weather.Any && r - World.R < Atmosphere.Top ? Weather.At(cam) : default; WindHere = Here.Wind.Len > 0 ? Weather.WindAt(cam, Here, r - World.R - ground) : default;
+            Here = Weather.Any && r - World.R < Atmosphere.Top ? Weather.At(cam) : default; WindHere = Here.Wind.Len > 0 ? Weather.WindAt(cam, Here, r - World.R - ground) : default;
         }
         double k = 1 - Math.Exp(-dt / 1.5), foot = RC0 - r, under = foot > 0 ? 1 : Math.Clamp(1 + foot / 600, 0, 1), low = r - World.R - ground; void To(ref double a, double b) => a += (b - a) * k;
         bool falls = Here.Falls is Weather.Fall.Rain or Weather.Fall.Snow or Weather.Fall.Methane; To(ref Rain, falls ? Here.Rain * under : 0); To(ref Fog, Here.Fog * Math.Clamp((160 - low) / 80, 0, 1)); To(ref Dust, Here.Dust * Math.Exp(-Math.Max(0, low) / 2500)); To(ref Storm, Here.Storm * under); To(ref Cover, Here.Cover * under);
@@ -51,17 +51,17 @@ public static class WeatherLook
 
     // ---------- for the shaders (header.glsl, uWx)
     /// <summary>The map's layer (-1: none), whether anything lies on the ground, the haze round the camera, how much of it is dust; how high dust, fog and rain reach (from the middle), a world of dust?; the haze's colour,
-    /// lightning; from where up rain is there at all; how deep the snow lies here (0..1).</summary>
+    /// lightning; from where up rain is there at all.</summary>
     internal static void Uniforms(float[] u, int at)
     {
         void V(int i, double a, double b, double c, double d) { u[at + i * 4] = (float)a; u[at + i * 4 + 1] = (float)b; u[at + i * 4 + 2] = (float)c; u[at + i * 4 + 3] = (float)d; }
         bool any = on && Gpu.WeatherLayer >= 0 && !World.Void && !World.Rock && Clouds.Now != null, wet = World.Planet.Sea > 0 && World.SeaId == Water, shut = Clouds.Now?.Closed ?? false, dusty = any && !wet && !shut && World.SeaId == Water;
         V(0, any ? Gpu.WeatherLayer : -1, any && wet && Weather.Level > 0 ? 1 : 0, Haze, Dust / Math.Max(1e-3, Dust + Fog + Rain)); double k = Math.Min(1, Atmosphere.Top / 40000); V(1, World.R + 4200 * k, World.R + ground + 170, RC0 + (RC1 - RC0) * .25, dusty ? 1 : 0);
-        V(2, 1, .80, .58, Flash); V(3, shut ? World.R + (RC0 - World.R) * .55 : 0, Weather.Level > 0 && InReach() ? 1 : 0, M.Sm(1, 3.5, snow), 0);
+        V(2, 1, .80, .58, Flash); V(3, shut ? World.R + (RC0 - World.R) * .55 : 0, Weather.Level > 0 && InReach() ? 1 : 0, 0, 0);
     }
 
     // ---------- what falls near the camera
-    const int G = 26; static double[] shelter, next; static int row; static double snow; static V3 sOrg, nOrg, sE, sN, sU, nE, nN, nU, seat, last; static float[] buf = new float[18 * 2600]; static double clock;
+    const int G = 26; static double[] shelter, next; static int row; static V3 sOrg, nOrg, sE, sN, sU, nE, nN, nU, seat, last; static float[] buf = new float[18 * 2600]; static double clock;
     static double H(int i, int k) { uint h = (uint)(i * 374761393 + k * 668265263); h = (h ^ h >> 13) * 1274126177u; return (h ^ h >> 16) / 4294967296.0; }
     static void Axes(V3 p, out V3 e, out V3 n, out V3 u) { u = M.Nrm(p); e = M.Nrm(M.Cross(Math.Abs(u.Y) < .95 ? new V3(0, 1, 0) : new V3(1, 0, 0), u)); n = M.Cross(u, e); }
     /// <summary>How high what is over (or under) each metre round the camera stands, a few rows of it a frame: vessels count as well as blocks.</summary>

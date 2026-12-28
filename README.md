@@ -1293,7 +1293,7 @@ forecast is what will be. `--weathermap file.png` draws a planet's weather at ni
 * **Snow lies in layers** (`SnowCover`, `Worlds/Snow.cs`, block `snow_layer`, 1 to 8 eighths of a block): where it snows they come down one at a time, and over 1 C they go one at a time, faster the warmer it is. How deep it lies
   follows from the place and the hour alone (what fell in the 90 hours before, less what melted and settled; `Climate.Place` and `Climate.Then` give how warm it was then, the same as the gauge shows now), so land one comes to
   has its snow, and only chunks that are saved anyway keep how deep it was. What one clears stays clear until more falls. It lies on whole blocks and leaves under the open sky, not on water, plants or lamps nor under
-  ships; what walks sinks in by a layer, legs and wheels press through to the ground. Far land is white by the same rule, coarser (`SnowCover.Far`, the weather map's alpha). Rain or snow goes by the real ground's height now: a mountain
+  ships; what walks sinks in by a layer, legs and wheels press through to the ground. No block is whitened: only layers are white. Land too far away to have blocks is white by the same rule, coarser (`SnowCover.Far`, the weather map's alpha). Rain or snow goes by the real ground's height now: a mountain
   was asked about the inside of itself, 55 C, and got rain on its snow.
 * **Waves feel the bottom** (`wave.glsl`, `shoal`): over so much water they are at most .39 of its depth high and deep, so in a strong wind no trough bares the ground at a flat beach. A chunk's water carries its depth at each corner
   (`Mesher.Deep`), the far sea has it from the ground under it.
