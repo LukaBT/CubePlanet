@@ -28,7 +28,7 @@ public static class WaterSim
     /// <summary>Another world: what waited in the last one is not there.</summary>
     internal static void Forget() { WAct.Clear(); wactQ.Clear(); nextTick.Clear(); allowance = 0; Pouring.Clear(); }
 
-    internal static bool Wfree(int id) => id == 0 || (SPC[id] != 0 && ATT[id] == 0 && !UWP[id]);
+    internal static bool Wfree(int id) => id == 0 || SnowCover.Is(id) || (SPC[id] != 0 && ATT[id] == 0 && !UWP[id]);
     internal static int Wl(WC c) => LIQ[c.id] ? (BlockStates.TryGet(c.k, out ushort s) ? LevelOf(s) : 8) : 0;
     // ---------- water cycle: total water = water in the world + Reservoir, never created or destroyed ----------
     /// <summary>Units "in the sea and the air": springs draw from it, the sea surface takes water arriving on top of it back into it.

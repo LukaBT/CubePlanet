@@ -147,7 +147,7 @@ public static class ChunkMeshes
             ch.relight = ch.ver != r.ver; if (!ch.relight) ch.urgent = false; ch.shownAt = NowMs; Upload(ch, r.r, r.wait, false); // changed while it was meshed (flowing water, another edit): mesh it again
         }
         PublishGen(); NoteCamera();
-        buildQ.Clear(); meshQ.Clear(); bool urgent = false;
+        buildQ.Clear(); meshQ.Clear(); bool urgent = false; double snowed = 0;
         foreach (var ch in chunks.Values)
         {
             if (Volatile.Read(ref ch.mst) != 0) continue;
@@ -173,6 +173,7 @@ public static class ChunkMeshes
                 continue;
             }
             if (!ch.built && !NeighborsReady(ch) && ++ch.readyWait < 90) continue;
+            if (!ch.built) { if (snowed > 4) continue; double t1 = NowMs; SnowCover.Dress(ch); snowed += NowMs - t1; } // (a whole land coming at once: a few of them a frame)
             if (!ch.built) ch.dirty = false; // the background build reads the current data; an edit during it sets dirty again
             meshQ.Add((ch.urgent ? d2 - 1e12 : vis ? d2 : d2 * 4, ch));
         }

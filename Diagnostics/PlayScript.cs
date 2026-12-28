@@ -154,6 +154,20 @@ public static class PlayScript
                         double top = Math.Max(Math.Max(TerrainGen.gH, 0), double.IsNaN(Lakes.gLS) ? 0 : Lakes.gLS); var P = PlayerPhysics.P; P.ride = null; P.p = u * (R + top + n[2]); P.vh = new V3(); P.vu = 0; P.fly = true; P.space = false;
                         V3 east = M.Nrm(M.Cross(new V3(0, 1, 0), u)), north = M.Cross(u, east), f = north * Math.Cos(hd) + east * Math.Sin(hd); V3 eye = P.p + u * PlayerPhysics.EYE; C.x = eye.X; C.y = eye.Y; C.z = eye.Z; C.u = u; C.f = M.Nrm(f * Math.Cos(pt) + u * Math.Sin(pt)); Say(el, $"at {arg}"); break;
                     }
+                case "snow":
+                    {   // snow=: how deep it lies here by the weather, and why
+                        V3 p = new(C.x, C.y, C.z), u = M.Nrm(p); PlanetTerrain.Land(u.X, u.Y, u.Z, 0); V3 g = u * (R + TerrainGen.gH); double la = Math.Asin(u.Y), lo = Math.Atan2(u.X, u.Z); double W(double ago) => Climate.OnGround(u, TerrainGen.gH).At(Climate.When(u, Orrery.Hours - ago)); Say(el, $"snow {SnowCover.Depth(g):0.00} layers at {TerrainGen.gH:0} m, {Weather.At(p).T:0.0} C now, by the snow {W(0):0.0}; hours before: {string.Join(" ", Enumerable.Range(0, 24).Select(i => { return $"{W(i * 3):0}C/{Weather.Fell(la, lo, Orrery.Hours - i * 3):0.0}"; }))}"); break;
+                    }
+                case "flakes":
+                    {   // flakes=m,heading,pitch: by day where it begins to snow on bare open ground, at the hour it does
+                        var n = Nums(arg); double from = Orrery.Hours; int falls = 0, cold = 0, grass = 0; for (int i = 0; i < 900000; i++)
+                        {
+                            double y = .45 + .45 * ((i * 7 % 997 + .5) / 997), q = Math.Sqrt(1 - y * y), at = from + i * .11; V3 w = new(q * Math.Cos(2.39996 * i), y, q * Math.Sin(2.39996 * i)); double la = Math.Asin(y), lo = Math.Atan2(w.X, w.Z); if (Weather.Fell(la, lo, at + 1) < 9 || Weather.Fell(la, lo, at + .5) < 5 || Weather.Fell(la, lo, at) > 2 || Climate.When(w, at).Day < .2) continue; falls++;
+                            PlanetTerrain.Land(w.X, w.Y, w.Z, 0); double h = TerrainGen.gH; if (h is < 5 or > 300 || Climate.OnGround(w, h).At(Climate.When(w, at)) is > -.5 or < -12) continue; cold++; TerrainGen.Terrain(w.X, w.Y, w.Z, 0); if (TerrainGen.gT != Grass && TerrainGen.gT != TaigaGrass || TerrainGen.gB is 2 or 3 or 4) continue; grass++; double was = Sky.Day; Sky.Day += (at - Orrery.Hours) / World.Planet.Day; if (SnowCover.Depth(w * (R + h)) > .3) { Sky.Day = was; continue; }
+                            V3 east = M.Nrm(M.Cross(new V3(0, 1, 0), w)), north = M.Cross(w, east); double hd = n[1] * Math.PI / 180, pt = n[2] * Math.PI / 180; var P = PlayerPhysics.P; P.p = w * (R + h + n[0]); P.vh = new V3(); P.vu = 0; P.fly = true; (C.x, C.y, C.z) = (P.p.X, P.p.Y, P.p.Z); C.u = w; V3 f = north * Math.Cos(hd) + east * Math.Sin(hd); C.f = M.Nrm(f * Math.Cos(pt) + w * Math.Sin(pt)); Say(el, $"it begins to snow at {la * 57.2958:0.000},{lo * 57.2958:0.000}, {at - from:0} h from now ({i} looked at)"); return;
+                        }
+                        Say(el, $"no such place: {falls} snowfalls or rains begin, {cold} in the cold, {grass} over open grass"); break;
+                    }
                 case "bolt": WeatherLook.Test(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;
                 case "wx":
                     {   // wx=kind,m,heading,pitch[,back]: over the ground where that weather (rain, storm, snow, fog, dust, clear) is strongest by day now; back: so many km south of it
@@ -161,6 +175,17 @@ public static class PlayScript
                         for (int i = 0; i < 30000; i++) { double y = 1 - 2 * (i + .5) / 30000, q = Math.Sqrt(1 - y * y); V3 w = new(q * Math.Cos(2.39996 * i), y, q * Math.Sin(2.39996 * i)); if (M.Dot(w, Sky.SUN) < .35) continue; double m = Much(Weather.At(w * R, Orrery.Hours + 1e-9)); if (m <= best) continue; TerrainGen.Terrain(w.X, w.Y, w.Z, 60); if (TerrainGen.gH < 2 && World.Planet.Sea > 0) m *= .8; else if (TerrainGen.BNM[TerrainGen.gB] is var bn && (bn.Contains("Forest") || bn.Contains("Taiga") || bn.Contains("Jungle") || bn.Contains("Swamp") || bn.Contains("Growth"))) m *= .7; if (m > best) { best = m; u = w; } }
                         V3 east = M.Nrm(M.Cross(new V3(0, 1, 0), u)), north = M.Cross(u, east); if (wa.Length > 4) u = M.Nrm(u * R - north * (F(wa[4]) * 1000)); TerrainGen.Terrain(u.X, u.Y, u.Z, 0); double hd = F(wa[2]) * Math.PI / 180, pt = F(wa[3]) * Math.PI / 180;
                         var P = PlayerPhysics.P; P.p = u * (R + Math.Max(0, TerrainGen.gH) + F(wa[1])); P.vh = new V3(); P.vu = 0; P.fly = true; (C.x, C.y, C.z) = (P.p.X, P.p.Y, P.p.Z); C.u = u; V3 f = north * Math.Cos(hd) + east * Math.Sin(hd); C.f = M.Nrm(f * Math.Cos(pt) + u * Math.Sin(pt)); var n = Weather.At(P.p); Say(el, $"{wa[0]} {best:0.00}: here {n.Falls} {n.Rain:0.00}, storm {n.Storm:0.00}, fog {n.Fog:0.00}, dust {n.Dust:0.00}, cover {n.Cover:0.00}, wind {n.Wind.Len:0.0} m/s, {n.T:0} C"); break;
+                    }
+                case "beach":
+                    {   // beach=m,pitch,n: so high over the n-th flat shore there is (sand sloping gently into the sea), looking along it
+                        var n = Nums(arg); int left = (int)n[2]; for (int i = 0; i < 400000; i++)
+                        {
+                            double y = 1 - 2 * (i % 9973 + .5) / 9973, q = Math.Sqrt(1 - y * y); V3 w = new(q * Math.Cos(2.39996 * i), y, q * Math.Sin(2.39996 * i)); if (Math.Abs(y) > .75 || M.Dot(w, Sky.SUN) < .4) continue; TerrainGen.Terrain(w.X, w.Y, w.Z, 0); if (TerrainGen.gH is < .5 or > 2.5 || TerrainGen.gT != Sand) continue;
+                            V3 east = M.Nrm(M.Cross(new V3(0, 1, 0), w)), north = M.Cross(w, east), to = default; for (int k = 0; k < 8 && to.Len < .1; k++) { V3 d = north * Math.Cos(k * .785) + east * Math.Sin(k * .785); bool ok = true; double was = 9; foreach (int s in new[] { 15, 30, 45 }) { V3 g = M.Nrm(w * R + d * s); TerrainGen.Terrain(g.X, g.Y, g.Z, 0); ok &= TerrainGen.gH < was && TerrainGen.gH > -1 - s * .09 && (s < 30 || TerrainGen.gH < 0); was = TerrainGen.gH; } if (ok) to = d; }
+                            if (to.Len < .1 || left-- > 0) continue; w = M.Nrm(w * R + to * 6); var P = PlayerPhysics.P; P.p = w * (R + 1 + n[0]); P.vh = new V3(); P.vu = 0; P.fly = true; (C.x, C.y, C.z) = (P.p.X, P.p.Y, P.p.Z); C.u = w; V3 f = M.Nrm(M.Cross(to, w) + to * .5); C.f = M.Nrm(f * Math.Cos(n[1] * Math.PI / 180) + w * Math.Sin(n[1] * Math.PI / 180));
+                            Say(el, $"beach at {Math.Asin(w.Y) * 180 / Math.PI:0.0000},{Math.Atan2(w.X, w.Z) * 180 / Math.PI:0.0000},{n[0]}, heading {Math.Atan2(M.Dot(f, east), M.Dot(f, north)) * 180 / Math.PI:0},{n[1]} ({i} looked at)"); break;
+                        }
+                        break;
                     }
                 case "deep":
                     {   // deep=m,heading,pitch: so far over the floor of the deepest sea there is

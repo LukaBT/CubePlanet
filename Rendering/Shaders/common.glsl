@@ -161,7 +161,8 @@ vec3 reflCol(vec3 wp,vec3 Rd,vec3 up,float dist){
   t+=dt;dt*=1.2;}
  return sky;}
 // (snow and wet from the hours before, where the sky is open)
-vec3 wxAlb(vec3 a,vec3 n,vec3 up,float sky){if(uWx[0].y<.5)return a;float s=wxAt(up).a*2.-1.;if(abs(s)<.01)return a;float t=smoothstep(.55,.9,dot(n,up))*smoothstep(.5,.9,sky);return s>0.?mix(a,vec3(.8,.85,.9),s*t):a*(1.+.38*s*smoothstep(.5,.9,sky));}
+// near: ground made of blocks, where the snow lies in layers of its own (SnowCover): only once they are deep is what sticks out between them, under grass and bushes, white too
+vec3 wxAlb(vec3 a,vec3 n,vec3 up,float sky,bool near){if(uWx[0].y<.5)return a;float s=wxAt(up).a*2.-1.;if(near&&(s>0.||uWx[3].z>0.))s=uWx[3].z;if(abs(s)<.01)return a;float t=smoothstep(.55,.9,dot(n,up))*smoothstep(.5,.9,sky);return s>0.?mix(a,vec3(.8,.85,.9),s*t):a*(1.+.38*s*smoothstep(.5,.9,sky));}
 // the water's ripples are found at gNP (the world point; a vessel's water: its point in the vessel's frame) and it is lit with up gLU (the
 // planet's, as everything else; a vessel's water keeps its own up for its surface)
 vec3 gNP,gLU;
@@ -184,7 +185,7 @@ vec3 waterShade(vec3 wp,vec3 V,vec3 n,vec3 up,vec3 alb,float dist,float dep,out 
  float foam=0.;
  if(topF>.9&&lod>0.){ // (foam fades out by 220 m)
   foam=smoothstep(.76,.9,texture(uN,gNP*.45+vec3(T*.02,-T*.015,0.)).r)*(1.-smoothstep(.1,.2,dep))*.6;
-  float cr=smoothstep(.55,.9,wvv.x/waveMax())*smoothstep(.4,.7,texture(uN,gNP*.3+vec3(T*.03,0.,T*.02)).r)*.6;
+  float cr=smoothstep(.55,.9,wvv.x/(waveMax()*max(1.-gCalm,.25)))*smoothstep(.4,.7,texture(uN,gNP*.3+vec3(T*.03,0.,T*.02)).r)*.6;
   foam=max(foam,cr)*lod*uWF*(1.+1.2*uSea);
   body=mix(body,lightIt(vec3(.9,.95,1.),nw,gLU,wp,1.,1.,dist),clamp(foam,0.,1.));}
  // flowing water (gFlow): on top faces ripples and foam streaks drift along the flow, faster and whiter the stronger it is;

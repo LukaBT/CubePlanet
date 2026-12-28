@@ -9283,6 +9283,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "snow_layer",
+      "id": 543,
+      "name": "Snow Layer",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "snow_layer"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

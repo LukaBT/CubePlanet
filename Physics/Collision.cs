@@ -20,12 +20,12 @@ public static class Collision
         SolidCalls++;
         if (!Elevator.Cars.IsEmpty && Elevator.SolidAt(x, y, z)) return true; // moving elevator cars
         if (Vessels.All.Count > 0 && !SkipVessels && Vessels.SolidAt(x, y, z)) return true; // vessels (rockets)
-        return TerrainSolidAt(x, y, z);
+        return TerrainSolidAt(x, y, z, true);
     }
-    /// <summary>The planet's blocks only (what vessels land on).</summary>
-    internal static bool TerrainSolidAt(double x, double y, double z)
+    /// <summary>The planet's blocks only (what vessels land on: they press through snow, snow: what walks on it).</summary>
+    internal static bool TerrainSolidAt(double x, double y, double z, bool snow = false)
     {
-        int b = LocalAt(x, y, z, out double lx, out double ly, out double lz);
+        int b = LocalAt(x, y, z, out double lx, out double ly, out double lz); if (snow && SnowCover.Is(b)) return SnowCover.Carries(x, y, z, ly);
         if (VARG[b] ? (BlockPos.TryAt(x, y, z, out var p) && Collides(b, p.State, lx, ly, lz)) : Collides(b, lx, ly, lz)) return true; // doors, stairs: geometry depends on the state
         if (!AnyTall || ly >= .5) return false;
         // a fence below reaches up into this cell (collision up to 1.5 high)

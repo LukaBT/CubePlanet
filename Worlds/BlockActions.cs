@@ -7,8 +7,8 @@ namespace CubePlanet;
 /// </summary>
 public static class BlockActions
 {
-    /// <summary>Cells a placed block may replace: air, water, plants.</summary>
-    public static bool Replaceable(int id) => id == 0 || LIQ[id] || (SPC[id] != 0);
+    /// <summary>Cells a placed block may replace: air, water, plants, snow that lies.</summary>
+    public static bool Replaceable(int id) => id == 0 || LIQ[id] || SPC[id] != 0 || SnowCover.Is(id);
 
     /// <summary>Facing index for a block placed while looking along look (see placement_facing).</summary>
     public static int FacingFor(BlockDefinition d, BlockPos p, V3 look, int orient = 0)
@@ -61,6 +61,7 @@ public static class BlockActions
     {
         why = null; var d = DEFS[id];
         if (d == null) { at.Set(id); return true; }
+        if (SnowCover.Is(id) && at.Id == id) { int n = SnowCover.Layers(at.State); if (n < 8) BlockStates.Set(at, n); return n < 8; } // (a layer more)
         if (!ORIENT[id]) orient = 0;
         int facing = Mounted(d, FacingFor(d, at, look, orient), on); var ff = d.State.Find("facing");
         uint baseWord = (uint)BlockOrient.With(ff != null ? (int)ff.With(0, facing) : 0, orient);

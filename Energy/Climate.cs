@@ -41,14 +41,10 @@ public static class Climate
         if (Atmosphere.Outside(r).IsVacuum || World.Void) return Bare(p, u, r, h - ground, shade, pl);
 
         // ---------- the year, and how high up
-        bool own = Atmosphere.Own != null; double bar = Math.Max(pl.Bar, 1e-4), shift = own ? 0 : pl.T - Atmosphere.Presets[0].T, low = Zero + shift + PlanetTerrain.YearMean(u, 0), high = Zero + shift + PlanetTerrain.YearMean(u, Math.Max(0, h)), year = Math.Max(high, low * Math.Min(.75, Atmosphere.Cooler(r)));
+        bool own = Atmosphere.Own != null; double shift = own ? 0 : pl.T - Atmosphere.Presets[0].T;
         // ---------- season and hour
-        double light = d.Sunlight / PlanetDef.EarthSun, moist = sea ? 1 : d.Sea > 0 ? PlanetTerrain.Moist(u, ground) : 0, sl = u.Y, tilt = Math.Sin(Orrery.Tilt), sun = d.IsMoon ? Sky.SUN.Y : tilt * Math.Sin(Orrery.Angle - .5);
-        double year1 = Math.Clamp(Math.Pow(d.YearHours / 8766, .3), .3, 2), k = 150 * (1 - .68 * moist) * light * Math.Clamp(Math.Pow(bar, -.2), .4, 3) * year1, near = d.Distance * AU / Math.Max(Orrery.SunKm, 1);
-        double season = Math.Clamp(k * (Daily(sl, sun) - Yearly(sl, tilt)), -.3 * year, .3 * year) + year * .125 * (near * near - 1) * (1 - .5 * moist);
-        double swing = Math.Min(.22 * year, (sea ? 1.2 : 3 + 8 * (1 - moist)) * light * Math.Clamp(Math.Pow(bar, -.5), .02, 14) * Math.Clamp(Math.Sqrt(d.Day / 24), .4, 2.5)), uneven = Uneven(swing * Math.Sqrt(Math.Max(0, 1 - sl * sl)), year); year -= uneven;
-        double span = swing * Math.Exp(-Math.Max(0, h - Math.Max(ground, 0)) / 900), cz = Math.Max(0, sl * Sky.SUN.Y + Math.Sqrt(Math.Max(0, (1 - sl * sl) * (1 - Sky.SUN.Y * Sky.SUN.Y))) * Math.Cos(Hour(u) - Math.PI / 6));
-        double day = span * (cz * (1 - .5 * Orrery.Eclipse) - Daily(sl, Sky.SUN.Y)) / .68;
+        double sl = u.Y, tilt = Math.Sin(Orrery.Tilt), sun = d.IsMoon ? Sky.SUN.Y : tilt * Math.Sin(Orrery.Angle - .5), near = d.Distance * AU / Math.Max(Orrery.SunKm, 1); var here = Of(u, h, ground, sea); double year = here.Year, uneven = here.Uneven;
+        double season = here.Season(Daily(sl, sun) - Yearly(sl, tilt), near * near - 1), cz = High(sl, Sky.SUN.Y, Hour(u)), day = here.Span * (cz * (1 - .5 * Orrery.Eclipse) - Daily(sl, Sky.SUN.Y)) / .68;
         if (Under(u, h, ground, year) is { } shut) return shut;
         // ---------- under water, under ground
         if (h < 0 && sea && h > ground || water && (h < Math.Max(0, ground) + 30 || Known(p)) && Underwater(p)) // (well over the land only water somebody brought there: not a reason to work out all the land under a ship)
@@ -58,6 +54,34 @@ public static class Climate
         double under = Math.Max(0, ground - h - 1); if (under <= 0) { double t = year + season + day, least = Least(r, pl); return new(Math.Max(t, least), "AIR", year, season, day, 0); }
         year = Zero + shift + PlanetTerrain.YearMean(u, Math.Max(0, ground)) - uneven; return new(Math.Max(year + season * Math.Exp(-under / 12) + day * Math.Exp(-under / 3), Least(r, pl)) + Inside(under), "AIR", year, season, day, under);
     }
+    /// <summary>What of a place's warmth does not change (K): the year's mean, what a cold night took from it (gone from it already), how much the season does to it, how much being nearer to the star, how much the hour.</summary>
+    internal readonly record struct Place(double Year, double Uneven, double Sun, double Near, double Span)
+    {
+        public double Season(double sun, double near) => Math.Clamp(Sun * sun, -.3 * (Year + Uneven), .3 * (Year + Uneven)) + Near * near;
+        /// <summary>The temperature (C) at an hour like that.</summary>
+        public double At(in Then t) => Year - Zero + Season(t.Sun, t.Near) + Span * t.Day;
+    }
+    /// <summary>What an hour does at a latitude and longitude: the sun of the season against the year's, how much nearer the star is, the hour of the day.</summary>
+    internal readonly record struct Then(double Sun, double Near, double Day);
+    /// <summary>The same at another hour (u: a direction from the middle): with <see cref="Place"/> how warm it was or will be somewhere, for next to nothing.</summary>
+    internal static Then When(V3 u, double hours) => When(u, Orrery.SunThen(hours));
+    internal static Then When(V3 u, (double sun, double decl, double late, double km) then)
+    {
+        var (sun, decl, late, km) = then; double near = World.Planet.Distance * AU / Math.Max(km, 1), sl = u.Y; return new(Daily(sl, late) - Yearly(sl, Math.Sin(Orrery.Tilt)), near * near - 1, (High(sl, decl, sun - Math.Atan2(u.Z, u.X)) - Daily(sl, decl)) / .68);
+    }
+    /// <summary>How straight down the sun shines on level ground, two hours late.</summary>
+    static double High(double sinLat, double sinSun, double hour) => Math.Max(0, sinLat * sinSun + Math.Sqrt(Math.Max(0, (1 - sinLat * sinLat) * (1 - sinSun * sinSun))) * Math.Cos(hour - Math.PI / 6));
+    /// <summary>In the air at a place, h over the sea's level, the ground there that high.</summary>
+    internal static Place Of(V3 u, double h, double ground, bool sea)
+    {
+        // the year, and how high up
+        var pl = Atmosphere.Planet; var d = World.Planet; double shift = Atmosphere.Own != null ? 0 : pl.T - Atmosphere.Presets[0].T, bar = Math.Max(pl.Bar, 1e-4), low = Zero + shift + PlanetTerrain.YearMean(u, 0), high = Zero + shift + PlanetTerrain.YearMean(u, Math.Max(0, h)), year = Math.Max(high, low * Math.Min(.75, Atmosphere.Cooler(World.R + h)));
+        double light = d.Sunlight / PlanetDef.EarthSun, moist = sea ? 1 : d.Sea > 0 ? PlanetTerrain.Moist(u, ground) : 0, sl = u.Y, year1 = Math.Clamp(Math.Pow(d.YearHours / 8766, .3), .3, 2), k = 150 * (1 - .68 * moist) * light * Math.Clamp(Math.Pow(bar, -.2), .4, 3) * year1;
+        double swing = Math.Min(.22 * year, (sea ? 1.2 : 3 + 8 * (1 - moist)) * light * Math.Clamp(Math.Pow(bar, -.5), .02, 14) * Math.Clamp(Math.Sqrt(d.Day / 24), .4, 2.5)), uneven = Uneven(swing * Math.Sqrt(Math.Max(0, 1 - sl * sl)), year);
+        return new(year - uneven, uneven, k, year * .125 * (1 - .5 * moist), swing * Math.Exp(-Math.Max(0, h - Math.Max(ground, 0)) / 900));
+    }
+    /// <summary>On the ground there (what <see cref="At"/> says two metres over it).</summary>
+    internal static Place OnGround(V3 u, double h) { double was = TerrainGen.gH; PlanetTerrain.Land(u.X, u.Y, u.Z, 0); double ground = TerrainGen.gH; TerrainGen.gH = was; return Of(u, h, ground, ground < 0 && (World.Planet.Sea > 0 || SeaId != Water)); }
     /// <summary>The temperature (K) at which this air begins to freeze out: the heat that sets free keeps the ground from getting any colder (never over the planet's own mean, which its air was
     /// made for).</summary>
     static double Least(double r, Atmosphere.Preset pl)

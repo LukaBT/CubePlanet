@@ -143,8 +143,22 @@ public static class Weather
     public static Now At(V3 p, double? hours = null)
     {
         if (!Ready() || p.Len < 1) return default; V3 u = M.Nrm(p); double lat = Math.Asin(Math.Clamp(u.Y, -1, 1)), lon = Math.Atan2(u.X, u.Z); var h = When(hours ?? Orrery.Hours); var r = Of(lat, h); var s = At(lat, lon); var c = Work(r, lon, h, s);
-        V3 w = Blows(u, r, lon, h, c, s.Sea, out double gust); double T = hours == null && wet ? Climate.At(u * (World.R + Math.Max(0, s.H) + 2), water: false).T - 273.15 : c.T; return new(c.Cover, c.Rain, c.Storm, c.Fog, c.Dust, w, gust, T, c.Rain < .02 ? Fall.None : methane ? Fall.Methane : shut ? Fall.Acid : T < .8 ? Fall.Snow : Fall.Rain);
+        V3 w = Blows(u, r, lon, h, c, s.Sea, out double gust); double T = hours == null && wet ? Ground(u) - 273.15 : c.T; return new(c.Cover, c.Rain, c.Storm, c.Fog, c.Dust, w, gust, T, c.Rain < .02 ? Fall.None : methane ? Fall.Methane : shut ? Fall.Acid : T < .8 ? Fall.Snow : Fall.Rain);
     }
+    /// <summary>How warm it is on the ground there now (K). (The real ground: by the coarse land's height a mountain was asked about its inside, 55 C, and had rain on its snow.)</summary>
+    static double Ground(V3 u) { double was = TerrainGen.gH; PlanetTerrain.Land(u.X, u.Y, u.Z, 0); double t = Climate.At(u * (World.R + Math.Max(0, TerrainGen.gH) + 2), water: false).T; TerrainGen.gH = was; return t; }
+    /// <summary>What came down at a place at an hour, as rain or as snow (mm an hour).</summary>
+    internal static double Fell(double lat, double lon, double hours) { if (!Ready()) return 0; var h = When(hours); double rain = Work(Of(lat, h), lon, h, At(lat, lon), false).Rain; return rain < .02 ? 0 : 38 * rain * rain; }
+    /// <summary>The same all over the land; where a mean year is far too warm for snow nothing is said to have fallen.</summary>
+    internal static float[] FellAll(double hours, int W, int H)
+    {
+        var mm = new float[W * H]; if (!Ready()) return mm; var h = When(hours); Parallel.For(0, H, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 4) }, y =>
+        {
+            double lat = Math.PI / 2 - (y + .5) * Math.PI / H; Row r = Of(lat, h); for (int x = 0; x < W; x++) { double lon = (x + .5) * 2 * Math.PI / W - Math.PI; var s = At(lat, lon); if (s.Sea >= .6 || s.Y > 16) continue; double rain = Work(r, lon, h, s, false).Rain; mm[y * W + x] = rain < .02 ? 0 : (float)(38 * rain * rain); }
+        }); return mm;
+    }
+    /// <summary>How high the coarse land there is that the weather is made with (m).</summary>
+    internal static double Height(double lat, double lon) => Ready() ? Math.Max(0, At(lat, lon).H) : 0;
     /// <summary>The wind at p at its height over the ground: stronger higher up, to nearly three times where the air stops cooling; in the deep air over a planet that hardly turns the high air goes round it by
     /// itself, as over Venus.</summary>
     public static V3 WindAt(V3 p, in Now n, double over, bool gusts = true)
@@ -170,16 +184,20 @@ public static class Weather
     }
 
     // ---------- the whole planet at an hour, for the clouds and the ground (Orrery.MapW x MapH, longitude -180 to 180, north at the top)
-    /// <summary>Red: the cover (0..255: -1..1); green: how hard it rains there; blue: dust or fog; alpha: what lies on the ground (128 dry; over it snow, under it wet), from the hours before.</summary>
+    /// <summary>Red: the cover (0..255: -1..1); green: how hard it rains there; blue: dust or fog; alpha: what lies on the ground (128 dry; over it snow, as deep as it lies there: <see cref="SnowCover.Far"/>; under it wet, from the hours before).</summary>
     public static byte[] Map(double hours)
     {
         const int W = Orrery.MapW, H = Orrery.MapH; var px = new byte[W * H * 4]; if (!Ready()) { for (int i = 0; i < W * H; i++) { px[i * 4] = 128; px[i * 4 + 3] = 128; } return px; }
-        var h = When(hours); Hour b1 = When(hours - .9), b2 = When(hours - 2.2);
+        var h = When(hours); Hour b1 = When(hours - .9), b2 = When(hours - 2.2); var snow = wet && Level > 0 ? SnowCover.Far(hours) : null;
+        double Snow(int x, int y)
+        {
+            const int w = SnowCover.FarW, n = SnowCover.FarH; double a = (x + .5) * w / W - .5, b = Math.Clamp((y + .5) * n / H - .5, 0, n - 1.001); int i = (int)Math.Floor(a), j = (int)b; a -= i; b -= j; double P(int q, int r) => snow[r * w + (q + w) % w]; return (P(i, j) * (1 - a) + P(i + 1, j) * a) * (1 - b) + (P(i, j + 1) * (1 - a) + P(i + 1, j + 1) * a) * b;
+        }
         void Line(int y)
         {
             double lat = Math.PI / 2 - (y + .5) * Math.PI / H; Row r = Of(lat, h), r1 = Of(lat, b1), r2 = Of(lat, b2); for (int x = 0; x < W; x++)
             {
-                double lon = (x + .5) * 2 * Math.PI / W - Math.PI; var s = At(lat, lon); var c = Work(r, lon, h, s); int k = (y * W + x) * 4; double lies = 0; if (wet && Level > 0 && s.Sea < .6) { lies = Math.Max(c.Rain, Math.Max(Work(r1, lon, b1, s, false).Rain * .85, Work(r2, lon, b2, s, false).Rain * .55)); lies = M.Sm(.05, .45, lies) * (c.T < .5 ? 1 : -1); }
+                double lon = (x + .5) * 2 * Math.PI / W - Math.PI; var s = At(lat, lon); var c = Work(r, lon, h, s); int k = (y * W + x) * 4; double lies = 0; if (wet && Level > 0 && s.Sea < .6) { lies = Math.Max(c.Rain, Math.Max(Work(r1, lon, b1, s, false).Rain * .85, Work(r2, lon, b2, s, false).Rain * .55)); lies = -M.Sm(.05, .45, lies); double deep = Snow(x, y); if (deep > .01) lies = M.Sm(0, .9, deep); else if (c.T < .5) lies = 0; }
                 px[k] = (byte)Math.Clamp(127.5 + 127.5 * c.Cover, 0, 255); px[k + 1] = (byte)(255 * Math.Clamp(c.Rain, 0, 1)); px[k + 2] = (byte)(255 * Math.Clamp(Math.Max(c.Dust, c.Fog), 0, 1)); px[k + 3] = (byte)Math.Clamp(128 + 127 * lies, 0, 255);
             }
         }

@@ -51896,6 +51896,178 @@
           }
         }
       }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "snow_layer",
+      "id": 538,
+      "name": "Snow Layer",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "snow"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "behavior": "snow_layer",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1,
+              "h": 0.125,
+              "d": 1
+            }
+          ],
+          "geometry": {
+            "collision": [],
+            "selection": "boxes",
+            "state_overrides": [
+              {
+                "when": {
+                  "layers": 2
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.25,
+                    "d": 1
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "layers": 3
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.375,
+                    "d": 1
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "layers": 4
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.5,
+                    "d": 1
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "layers": 5
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.625,
+                    "d": 1
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "layers": 6
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.75,
+                    "d": 1
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "layers": 7
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 0.875,
+                    "d": 1
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "layers": 8
+                },
+                "boxes": [
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1,
+                    "h": 1.0,
+                    "d": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "render": {
+            "layer": "cutout"
+          },
+          "default_state": "normal",
+          "hardness": 0.2,
+          "lod_color": [
+            240,
+            244,
+            248
+          ],
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "snow_layer",
+              "count": 1
+            }
+          ],
+          "mass": 50,
+          "heat": {
+            "limit": 273,
+            "skin": 40
+          },
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 8
+        },
+        "instance_state": {
+          "layers": {
+            "type": "integer",
+            "min": 1,
+            "max": 8,
+            "default": 1
+          }
+        }
+      }
     }
   ]
 }

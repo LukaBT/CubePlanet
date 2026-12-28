@@ -258,6 +258,7 @@ public static class WorldSave
             ["gas_rooms"] = GasRooms.Save(), // sealed rooms: valve, gas, pool
             ["atmosphere"] = Atmosphere.Save(), // the planet's air (earth / mars / venus / none)
             ["weather"] = Weather.Level, // none, calm, normal, wild (it follows from the hour and the place: nothing else to keep)
+            ["snow"] = SnowCover.Save(), // how deep it lay in the chunks written with what lies in them
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
             ["inventory"] = new JsonObject { ["hotbar"] = Stacks(PlayerInventory.Hotbar), ["main"] = Stacks(PlayerInventory.Main) },
@@ -355,7 +356,7 @@ public static class WorldSave
         WaterSim.Reservoir = j["water_reservoir"] is JsonNode wr ? (double)wr : WaterSim.DefaultReservoir; Kinetics.Clock = j["wind_clock"] is JsonNode wc ? (double)wc : 0;
         if (j["wind_set"] is JsonObject ws) Kinetics.SetWind((double)ws["speed"], (double)ws["from"]); else Kinetics.Natural();
         GameClock.Load(j["animal_clock"]);
-        Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); GasRooms.Load(j["gas_rooms"]); Atmosphere.Load(j["atmosphere"]);
+        SnowCover.Load(j["snow"]); Wires.Load(j["wires"]); GridCache.Load(j["grid_cache"]); GasRooms.Load(j["gas_rooms"]); Atmosphere.Load(j["atmosphere"]);
         if (!restorePlayer) return;
         // player, camera, time, inventory
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
@@ -390,7 +391,7 @@ public static class WorldSave
         WaitPending();
         lock (EditLock) { edits.Clear(); ecount.Clear(); BlockStates.states.Clear(); saved.Clear(); }
         BlockStates.entities.Clear(); Entities.Clear(); Vessels.Clear(); CoreGrid.coreEd.Clear(); WaterFlow.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 0; Kinetics.Natural(); Wires.Reset(); GridCache.Reset(); BlockLights.Reset(); Tanks.Reset(); Atmosphere.Index = 0; GrowLights.Lit.Clear();
-        foreach (var ch in chunks.Values) { ch.d = null; ch.st = null; ch.gst = 0; }
+        SnowCover.Reset(); foreach (var ch in chunks.Values) { ch.d = null; ch.st = null; ch.gst = 0; ch.snow = null; }
     }
 
     public static (int bf, int cx, int cy, int cz) DecodeKey(long k)

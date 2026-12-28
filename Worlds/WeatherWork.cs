@@ -34,7 +34,7 @@ public static class WeatherWork
     public static double RainOn(BlockPos p) { if (!Weather.Any || p.V != 0) return 0; var n = Near(p.Center); return n.Falls != Weather.Fall.Rain || p.Center.Len > RC0 || !OpenTo(p) ? 0 : n.Rain; }
     /// <summary>Does rain stop at this block? Everything solid and all that is airtight, glass too; not leaves, plants, fences.</summary>
     public static bool Stops(int id) => id > 0 && (Blocks.OPQ[id] != 0 || Blocks.AIRT[id]);
-    static bool OpenTo(BlockPos p) { for (int i = 1; i <= 64; i++) if (!p.TryOffset(0, i, 0, out var q) || !q.Loaded) return true; else if (Stops(q.Id)) return false; return true; } // (the open sky)
+    internal static bool OpenTo(BlockPos p) { for (int i = 1; i <= 64; i++) if (!p.TryOffset(0, i, 0, out var q) || !q.Loaded) return true; else if (Stops(q.Id)) return false; return true; } // (the open sky)
 
     // ---------- open water and empty tanks round the player
     const int Reach = 48; static double wait; static readonly Random pick = new();

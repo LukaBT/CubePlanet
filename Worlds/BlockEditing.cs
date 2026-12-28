@@ -107,12 +107,12 @@ public static class BlockEditing
             for (int k = 1; k < 6; k++)
             {
                 double X = T.x + g.X * k, Y = T.y + g.Y * k, Z = T.z + g.Z * k; int b = GetAt(X, Y, Z);
-                if (SPC[b] != 0 && ATT[b] == 0) { SetAt(X, Y, Z, 0); if (UWP[b]) PlaceWater(X, Y, Z); } else break;
+                if (SPC[b] != 0 && ATT[b] == 0 || SnowCover.Is(b)) { SetAt(X, Y, Z, 0); if (UWP[b]) PlaceWater(X, Y, Z); } else break;
             }
         }
         else if (plc)
         {
-            bool rp = T.core ? SPC[T.id] != 0 : SPC[Blk(T.bi, T.f, T.bx, T.by, T.bz)] != 0;
+            bool rp = SPC[T.id] != 0 || SnowCover.Is(T.id) && !(SnowCover.Is(PlayerInventory.HeldBlock) && SnowCover.Layers(T.state) == 8);
             double X = rp ? T.x : T.px, Y = rp ? T.y : T.py, Z = rp ? T.z : T.pz;
             int sel = PlayerInventory.HeldBlock; if (sel == 0) return;
             if (Sheets.Is(sel) && Sheets.Find(T, C.f, sneaking, out var sp))

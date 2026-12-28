@@ -82,6 +82,7 @@ public static class Mesher
     internal static bool Sup(int b) => OPQ[b] != 0 || TGR[b] == 1;
     // which block-local axis the texture u / v of each face follows (and whether it runs backwards), derived from CN / CU / CV, so a box face
     // shows the same part of the texture as that region of a full cube face
+    static readonly int[] SnowFaces = { 2, 0, 1, 4, 5 };
     static readonly int[] UAX = new int[6], VAX = new int[6]; static readonly bool[] UFL = new bool[6], VFL = new bool[6];
     static Mesher()
     {
@@ -443,8 +444,21 @@ public static class Mesher
 
         // "boxes" models (slabs, stairs, fences, ...): every box face goes through the same curved corner mapping as the cubes;
         // faces on the block boundary are hidden by opaque neighbours, faces inside the block are always drawn
+        // snow that lies: its top, and its sides where what is beside it is lower (at the chunk's border always: the next one's depth can change without this one being made again)
+        void SnowModel(int id, int x, int y, int z)
+        {
+            double h = SnowCover.Layers(StAt(x, y, z)) / 8.0; float lay = Lay(id, 2);
+            foreach (int fc in SnowFaces)
+            {
+                int nx = x + DX[fc], ny = y + DY[fc], nz = z + DZ[fc]; if (fc == 2 ? h >= 1 && OPQ[Gb(nx, ny, nz)] != 0 : Gb(nx, ny, nz) is var nb && (OPQ[nb] != 0 || nb == id && (uint)nx < CS && (uint)nz < CS && SnowCover.Layers(StAt(nx, ny, nz)) / 8.0 >= h)) continue;
+                var c = CN[fc]; Span<V3> p = stackalloc V3[4]; for (int i = 0; i < 4; i++) p[i] = Pw(x + c[i * 3], y + c[i * 3 + 1] * h, z + c[i * 3 + 2]);
+                double ax = p[2].X - p[0].X, ay = p[2].Y - p[0].Y, az = p[2].Z - p[0].Z, bx = p[3].X - p[1].X, by = p[3].Y - p[1].Y, bz = p[3].Z - p[1].Z, sky = fc == 2 && h < 1 ? LightAt(x, y, z) + 100 * BlAt(x, y, z) : LightAt(nx, ny, nz) + 100 * BlAt(nx, ny, nz);
+                PQ(p, false, lay, sky, M.Nrm(new V3(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx)));
+            }
+        }
         void BoxModel(int id, int x, int y, int z)
         {
+            if (SnowCover.Is(id)) { SnowModel(id, x, y, z); return; }
             var q = new[] { new double[3], new double[3], new double[3], new double[3] }; var uv = new float[8];
             int bst = StAt(x, y, z);
             foreach (var mb in Varies(id, bst) ? Variant(id, bst).Boxes : MBOX[id])
@@ -523,7 +537,7 @@ public static class Mesher
             }
         }
         // water surface openness (used to fade waves in small ponds): ocean-like if most of the surrounding surface is water
-        var oc = new Dictionary<int, int>();
+        var oc = new Dictionary<int, int>(); var deeps = new Dictionary<int, int>();
         int Opn(int vx, int vy, int vz)
         {
             int k = ((vx + 16) * 128 + vz + 16) * 64 + vy;
@@ -540,6 +554,13 @@ public static class Mesher
             foreach (var pr in OPN_PR) { int dx = pr[0], dz = pr[1], r = pr[2]; if (Gb(vx + dx * r - (dx < 0 ? 1 : 0), vy - 1, vz + dz * r - (dz < 0 ? 1 : 0)) == Water) cnt++; }
             vv = (int)M.JsRound(8 * M.Sm(.7, 1, cnt / 12.0));
             oc[k] = vv; return vv;
+        }
+        // how deep the water is under a corner of its surface (m, 15 at most; the shallowest of the four cells round it): the waves there are no higher than it lets them be (wave.glsl, shoal)
+        int Deep(int vx, int vy, int vz)
+        {
+            int k = ((vx + 16) * 128 + vz + 16) * 64 + vy; if (deeps.TryGetValue(k, out int v)) return v; v = 15;
+            for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) { int n = 0; while (n < v && Wet(Gb(vx - 1 + a, vy - 1 - n, vz - 1 + b))) n++; v = n; }
+            deeps[k] = v; return v;
         }
         // flow drawn on a water face (WaterFlow snapshot): top faces get the direction (8 steps, measured in the shader's tangent frame
         // t1 = normalize(cross(up, (.31, .83, .47))), t2 = cross(up, t1)) and strength; side faces get the falling strength
@@ -701,6 +722,7 @@ public static class Mesher
                         int ua = lq ? Gb(x, y + 1, z) : 0;
                         bool toTop = !lq || WaterSurface.ToTop(ua, WaterSurface.Covers(ua) && !Wet(ua) && BlockStates.Count > 0 ? Wlv(x, y, z) : 0);
                         bool wallW = lq && WaterSurface.Wall(fc, nb, toTop, DY[fc] == 0 && Wet(nb) ? Gb(nx, y + 1, nz) : 0);
+                        if (fc == 2 && SnowCover.Is(nb)) continue; // (snow lies on it)
                         if (lq ? WaterSurface.Hidden(fc, id, nb, wallW, toTop) : Cul(nb, false, id)) continue;
                         bool isT = TGR[id] >= 2; // glass / ice
                         var A = wt ? wv : isT ? gv : vs; var I = wt ? wi : isT ? gi2 : gx[fc]; // opaque faces: their direction's group
@@ -773,7 +795,7 @@ public static class Mesher
                         for (int i = 0, o = 0; i < 4; i++, o += 10)
                         {
                             sa[o] = (float)qd[i * 3]; sa[o + 1] = (float)qd[i * 3 + 1]; sa[o + 2] = (float)qd[i * 3 + 2]; sa[o + 3] = CU[i] * 16 + 32 * (3 - aoq[i]) + 128 * flow; sa[o + 4] = CV[i] * 16; sa[o + 5] = lay;
-                            sa[o + 6] = (float)(sky + (wt && ab && c[i * 3 + 1] == 1 ? 2 + 2 * Opn(x + c[i * 3], y + 1, z + c[i * 3 + 2]) : 0));
+                            sa[o + 6] = (float)(sky + (wt && ab && c[i * 3 + 1] == 1 ? 2 + 2 * Opn(x + c[i * 3], y + 1, z + c[i * 3 + 2]) + 100 * Deep(x + c[i * 3], y + 1, z + c[i * 3 + 2]) : 0));
                             sa[o + 7] = (float)fx; sa[o + 8] = (float)fy; sa[o + 9] = (float)fz;
                         }
                         if (A == vs && (!dark || cut))
@@ -830,6 +852,7 @@ public static class Mesher
                                     if (FS(id)) { if (dy == 1) { if (top == 0) top = id; } else if (bot == 0) bot = id; }
                                     else if (dy == 1 && LIQ[id]) topLiq = true;
                                 }
+                        if (inside && (top != 0 || bot != 0) && !SnowCover.Is(top) && !SnowCover.Is(bot)) for (int dz = 0; dz < 2 && !SnowCover.Is(top); dz++) for (int dx = 0; dx < 2; dx++) if (SnowCover.Is(Gb(X * 2 + dx, Y * 2 + 2, Z * 2 + dz))) { top = SnowCover.Layer; break; }
                         cc[(X + 1) + CW * ((Z + 1) + CW * (Y + 1))] = (ushort)(top != 0 ? top : topLiq ? 0 : bot);
                     }
             int Cc(int X, int Y, int Z) => (uint)(X + 1) < CW && (uint)(Y + 1) < CW && (uint)(Z + 1) < CW ? cc[(X + 1) + CW * ((Z + 1) + CW * (Y + 1))] : 0;

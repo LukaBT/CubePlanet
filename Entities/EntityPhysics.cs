@@ -119,7 +119,8 @@ public static class EntityPhysics
         for (int yy = 0; yy < ny; yy++) for (int zz = 0; zz < nz; zz++) for (int xx = 0; xx < nx; xx++)
                 {
                     int id = Blk(bi, f, x0 + xx, y0c + yy, z0 + zz); Collision.SolidCalls++;
-                    if (id != 0 && (VARG[id] || TALL[id])) return false; // shapes that depend on the state, fences: the exact path
+                    if (SnowCover.Is(id)) id = 0xFF00 | SnowCover.Layers(BlockStates.GetCell(bi, f, x0 + xx, y0c + yy, z0 + zz)) - 1; // (so many eighths of it carry)
+                    else if (id != 0 && (VARG[id] || TALL[id])) return false; // shapes that depend on the state, fences: the exact path
                     ids[(yy * nz + zz) * nx + xx] = (ushort)id; if (id != 0 && yy > 0) anySolid = true;
                 }
         if (!anySolid) return true; // only air (and see-through plants) around: nothing to hit
@@ -135,6 +136,7 @@ public static class EntityPhysics
                     int bx = (int)Math.Floor(gx), by = (int)Math.Floor(gy), bz = (int)Math.Floor(gz);
                     int ix = bx - x0, iy = by - y0c, iz = bz - z0; if ((uint)ix >= nx || (uint)iy >= ny || (uint)iz >= nz) return false;
                     int lid = ids[(iy * nz + iz) * nx + ix]; if (lid == 0) continue;
+                    if (lid >= 0xFF00) { if ((gy - by) * 8 < (lid & 7)) { hit = true; return true; } continue; }
                     if (Collides(lid, gx - bx, gy - by, gz - bz)) { hit = true; return true; }
                 }
         }
