@@ -38,6 +38,11 @@ public static class Sky
     /// <summary>The clock to another part (0 to 1) of this year; the hour comes out as it may.</summary>
     public static void SetYear(double part) { if (Orrery.AtStar) return; Day += (part - Orrery.YearPart) * Orrery.Planet.YearHours / World.Planet.Day; SunVec(); }
     internal static double NoonAng() { double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); if (r == 0) r = 1; V3 g = new(C.x / r, C.y / r, C.z / r); return Math.Atan2(g.Z, g.X); }
+    /// <summary>What the clock shows at a place: how far on its day is and how long that day lasts, both in real hours and minutes (Earth's day is 5:13 long; it was cut into 24 "hours" of 13 minutes each). Where the sun never moves: whether it is up.</summary>
+    public static string Clock(V3 at) => double.IsInfinity(Turning.DaySeconds) ? M.Dot(at, SUN) > 0 ? "ALWAYS DAY" : "ALWAYS NIGHT" : Clock(LocalHour() / 24, Turning.DaySeconds);
+    /// <summary>The same for a part of a day of so many seconds.</summary>
+    public static string Clock(double part, double day) { bool big = day >= 3600; string T(double s) { int n = (int)(big ? s / 60 : s); return $"{n / 60}:{n % 60:00}"; } return $"{T(part * day)} OF {T(big ? Math.Round(day / 60) * 60 : day)}{(big ? "" : " MIN")}"; }
+    /// <summary>How far on the day is where the camera is, in 24ths of it (12: noon), whatever its length; what the clock shows: <see cref="Clock(V3)"/>.</summary>
     public static double LocalHour() { double h = 12 + ((SUNA - NoonAng()) / (2 * PI)) * 24; return ((h % 24) + 24) % 24; }
     public static void SetHour(double h, bool on = false) { SetSun(NoonAng() + (h - 12) / 24 * 2 * PI, on); }
 

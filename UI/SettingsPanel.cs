@@ -58,7 +58,7 @@ public static partial class UI
         Check("Outside view turns with the ship", ref SET.camship);
         Slider("Field of view", ref SET.fov, 50, 110, 1); Slider("Mouse sensitivity", ref SET.sens, .2, 3, .1); Slider("Fly speed", ref SET.fly, 5, 300, 5);
         Slider("Clouds", ref SET.clouds, 0, 3, 1, v => new[] { "off", "low", "high", "ultra" }[(int)v]); Slider("Fog", ref SET.fog, 0, 2, .1);
-        double hour = Sky.LocalHour(); if (Slider("Time of day", ref hour, 0, 23.99, .25, v => $"{(int)v:00}:{(int)((v % 1) * 60):00}")) Sky.SetHour(hour);
+        double hour = Sky.LocalHour(), lasts = Turning.DaySeconds; if (!double.IsInfinity(lasts) && Slider("Time of day", ref hour, 0, 23.99, .25, v => Sky.Clock(v / 24, lasts).ToLowerInvariant())) Sky.SetHour(hour); // (in real hours and minutes of its day; the middle of it is noon)
         Head($"A DAY ON {World.Planet.Name.ToUpperInvariant()}: {Turning.DayText(World.Planet)}"); // (its own turning: time warp makes it pass faster)
         if (!Orrery.AtStar)
         {   // the time of year: the planet's (on a moon, its planet's), in days of the world one is on

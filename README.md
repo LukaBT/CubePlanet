@@ -1200,7 +1200,7 @@ Every planet and moon turns about its axis as fast as the real one would at this
 | Venus | 608 hours | 1,169 hours = 1.9 of its days |
 | Moon | 155 hours | goes round Earth in 6 days |
 
-The settings have a slider for the time of day and one for the **time of year** (day 1 is the northern spring's first; the hour stays). "Animal, station day (s)" there is how many seconds a day of the animals' hunger and thirst
+The clock on the screen shows real hours and minutes of the day here and how long it is (`Sky.Clock`: "EARTH 2:36 OF 5:12" is noon); there are no shorter game hours. (The orbits are worked out life-size, on a clock 4.6 times as fast: `Orrery.Hours`, never shown.) The settings have a slider for the time of day and one for the **time of year** (day 1 is the northern spring's first; the hour stays). "Animal, station day (s)" there is how many seconds a day of the animals' hunger and thirst
 and of the lights in ring stations takes: it has nothing to do with the sun.
 
 Time warp makes the day pass faster, on the ground too. The ground turns under an orbit, so a ship that is to land may first wait in its orbit until the place comes round under it; the landing page says how
@@ -1291,7 +1291,7 @@ forecast is what will be. `--weathermap file.png` draws a planet's weather at ni
 * **It moves** (`Weather.Turns`): the weather goes round the planet's axis with its belts of wind (30 m/s to the east in the middle latitudes, 18 m/s to the west near the equator on Earth; round Venus with its high winds),
   and the clouds' shapes with it, on the same clock, so they pass over instead of coming and going where they stand (`Sky.Gone`; `cAt` in common.glsl). By themselves they change far more slowly than they go.
 * **Snow lies in layers** (`SnowCover`, `Worlds/Snow.cs`, block `snow_layer`, 1 to 8 eighths of a block): where it snows they come down one at a time, and over 1 C they go one at a time, faster the warmer it is. How deep it lies
-  follows from the place and the hour alone (what fell in the 90 hours before, less what melted and settled; `Climate.Place` and `Climate.Then` give how warm it was then, the same as the gauge shows now), so land one comes to
+  follows from the place and the hour alone (what fell in the 20 hours of play before, less what melted and settled; `Climate.Place` and `Climate.Then` give how warm it was then, the same as the gauge shows now), so land one comes to
   has its snow, and only chunks that are saved anyway keep how deep it was. What one clears stays clear until more falls. It lies on whole blocks and leaves under the open sky, not on water, plants or lamps nor under
   ships; what walks sinks in by a layer, legs and wheels press through to the ground. No block is whitened: only layers are white. Land too far away to have blocks is white by the same rule, coarser (`SnowCover.Far`, the weather map's alpha). Rain or snow goes by the real ground's height now: a mountain
   was asked about the inside of itself, 55 C, and got rain on its snow.

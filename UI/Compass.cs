@@ -90,7 +90,7 @@ public static partial class UI
         var C = Camera.C; double r = Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z); V3 u = new(C.x / r, C.y / r, C.z / r); double ts = Ts;
         if (!World.Void && !Orrery.AtStar)
         {
-            double la = Math.Asin(Math.Clamp(u.Y, -1, 1)) * 180 / Math.PI, lo = Math.Atan2(u.X, u.Z) * 180 / Math.PI, h = LocalHour(); string at = $"{Math.Abs(la).ToString("0.00", IC)}\u00B0{(la < 0 ? "S" : "N")}  {Math.Abs(lo).ToString("0.00", IC)}\u00B0{(lo < 0 ? "W" : "E")}", when = $"{(int)h:00}:{(int)(h % 1 * 60):00}"; bool high = r - World.R > LaunchAutopilot.AirTop;
+            double la = Math.Asin(Math.Clamp(u.Y, -1, 1)) * 180 / Math.PI, lo = Math.Atan2(u.X, u.Z) * 180 / Math.PI; string at = $"{Math.Abs(la).ToString("0.00", IC)}\u00B0{(la < 0 ? "S" : "N")}  {Math.Abs(lo).ToString("0.00", IC)}\u00B0{(lo < 0 ? "W" : "E")}", when = Clock(u); bool high = r - World.R > LaunchAutopilot.AirTop;
             string rest = $"{World.Planet.Name.ToUpperInvariant()}  {when}{(Climate.SeasonName(u) is { } sn ? "  " + sn : "")}{(high ? "" : "  " + BiomeName(new V3(C.x, C.y, C.z)).ToUpperInvariant())}"; double w = Math.Max(TextW(at, S), TextW(rest, ts)) + 10 * S; Rect(W / 2.0 - w / 2, y - 2 * S, w, 9.5 * S + 9.5 * ts + 2 * S, .02f, .035f, .055f, .4f);
             Say(at, W / 2.0, y, cWhite, S, 0); y += 9.5 * S; Say(rest, W / 2.0, y, cDim, ts, 0); y += 10.5 * ts;
         }

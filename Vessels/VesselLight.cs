@@ -403,5 +403,5 @@ public static class RingDay
         return Math.Min(S(5.5, 6.5, h), 1 - S(18.5, 19.5, h));
     }
     public static double Now => Daylight(Hour);
-    public static string Text() { double h = Hour; int hh = (int)h, mm = (int)((h - hh) * 60); double dl = Now; return $"{hh:00}:{mm:00} {(dl > .99 ? "DAY" : dl < .01 ? "NIGHT" : h < 12 ? "DAWN" : "DUSK")}"; }
+    public static string Text() { double h = Hour, dl = Now; return $"{Sky.Clock(h / 24, SET.day)}, {(dl > .99 ? "DAY" : dl < .01 ? "NIGHT" : h < 12 ? "DAWN" : "DUSK")}"; }
 }

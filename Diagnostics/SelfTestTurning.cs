@@ -47,6 +47,7 @@ public static partial class SelfTest
             {
                 World.InitWorldData(0, 0, Universe.Find(name, out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); Sky.SunVec(); V3 g = M.Nrm(new V3(.4, .5, .6)); (Camera.C.x, Camera.C.y, Camera.C.z) = (g.X * World.R, g.Y * World.R, g.Z * World.R); Sky.SetHour(10);
                 var (_, of) = Sky.YearDay(); double worst = 0, most = 0, high = -2, low = 2; int off = 0; string seasons = "";
+                if (name == "Earth" || name == "earth") { Sky.SetHour(12); string noon = Sky.Clock(g); Sky.Coast(600); string later = Sky.Clock(g); Check(noon == "2:36 OF 5:12" && later is "2:46 OF 5:12" or "2:45 OF 5:12", $"the clock goes by real hours: at noon {noon}, ten minutes later {later}"); Sky.SetHour(10); }
                 if (of == 0) { foreach (double p in new[] { .1, .8, .35, .05 }) { Sky.SetYear(p); worst = Math.Max(worst, Math.Abs(Orrery.YearPart - p)); } Check(worst < 1e-6, $"{World.Planet.Name}: {Orrery.YearDays:0.0} days a year, its time of year set by its part ({worst:0.0e0} off)"); continue; }
                 foreach (double p in new[] { .125, .375, .625, .875, .5, 0, 1, .25 })
                 {
