@@ -158,6 +158,10 @@ public static class PlayScript
                     {   // snow=: how deep it lies here by the weather, and why
                         V3 p = new(C.x, C.y, C.z), u = M.Nrm(p); PlanetTerrain.Land(u.X, u.Y, u.Z, 0); V3 g = u * (R + TerrainGen.gH); double la = Math.Asin(u.Y), lo = Math.Atan2(u.X, u.Z); double W(double ago) => Climate.OnGround(u, TerrainGen.gH).At(Climate.When(u, Orrery.Hours - ago)); Say(el, $"snow {SnowCover.Depth(g):0.00} layers at {TerrainGen.gH:0} m, {Weather.At(p).T:0.0} C now, by the snow {W(0):0.0}; hours before: {string.Join(" ", Enumerable.Range(0, 24).Select(i => { return $"{W(i * 3):0}C/{Weather.Fell(la, lo, Orrery.Hours - i * 3):0.0}"; }))}"); break;
                     }
+                case "put":
+                    {   // put=block,block,...: those in a row before the camera, their fronts to it
+                        var names = arg.Split(','); V3 at0 = new(C.x, C.y, C.z); for (int i = 0; i < names.Length; i++) { V3 q = at0 + C.f * 4.5 + C.rt * ((i - (names.Length - 1) / 2.0) * 1.7); if (!BlockPos.TryAt(q.X, q.Y, q.Z, out var cell)) continue; int id = GameAssets.BlockReg.Id(names[i]); var d = DEFS[id]; int f = BlockActions.FacingFor(d, cell, C.f * (d.FacingAway ? -1 : 1)); var ff = d.State.Find("facing"); cell.Set(id, ff == null ? 0 : (int)ff.With(0, f)); PlayerInventory.Hotbar[i] = new ItemStack(GameAssets.ItemReg.Id(names[i]), 1); } Say(el, "put " + arg); break;
+                    }
                 case "flakes":
                     {   // flakes=m,heading,pitch: by day where it begins to snow on bare open ground, at the hour it does
                         var n = Nums(arg); double from = Orrery.Hours; int falls = 0, cold = 0, grass = 0; for (int i = 0; i < 900000; i++)

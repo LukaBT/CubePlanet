@@ -958,6 +958,15 @@
       "name": "rcs_thruster"
     },
     {
+      "name": "methane_vacuum_bell"
+    },
+    {
+      "name": "methane_thruster"
+    },
+    {
+      "name": "methane_thruster_nozzle"
+    },
+    {
       "name": "pressure_hatch"
     },
     {
