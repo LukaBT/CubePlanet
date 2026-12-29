@@ -1,6 +1,6 @@
 {
   "name": "Space Program",
-  "opened": "2026-12-27T01:42:02",
+  "opened": "2026-12-29T03:08:37",
   "version": 2,
   "seed": 1956336856,
   "radius": 84834,
@@ -55,7 +55,7 @@
   "energy": 25,
   "heat": 21.236666666666668,
   "sky_ahead": 0,
-  "saved": "2026-12-27T01:44:29",
+  "saved": "2026-12-29T03:10:07",
   "camera": {
     "pos": [
       -68668.63053091064,
@@ -94,7 +94,7 @@
   "sky_epoch": 1271.7116007354148,
   "sky_lost": 0,
   "sky_hours": 1271.7116007354148,
-  "water_reservoir": 1000000214,
+  "water_reservoir": 1000000242,
   "wires": [],
   "grid_cache": [
     [
@@ -77093,7 +77093,7 @@
       "reg_bar": 1.01325,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 294.1512009617609,
+      "temp": 294.1513585230183,
       "joined": [],
       "hole_cells": []
     },
@@ -77230,7 +77230,7 @@
       "waits": false,
       "leaking": false,
       "holes": 0,
-      "water": 253,
+      "water": 229,
       "liquid": "base:water",
       "vent": false,
       "reg": false,
@@ -77389,6 +77389,8 @@
     }
   ],
   "atmosphere": "own",
+  "weather": 0,
+  "snow": null,
   "wind_clock": 600.0000000000682,
   "wind_set": null,
   "inventory": {
@@ -77868,7 +77870,9 @@
     "base:light_panel": 534,
     "base:wicker": 535,
     "base:pipe": 536,
-    "base:liquid_argon_tank": 537
+    "base:liquid_argon_tank": 537,
+    "base:snow_layer": 538,
+    "base:methane_thruster": 539
   },
   "item_ids": {
     "base:grass": 1,
@@ -78390,7 +78394,9 @@
     "base:envelope_blue": 539,
     "base:envelope_silver": 540,
     "base:light_panel": 541,
-    "base:wicker": 542
+    "base:wicker": 542,
+    "base:snow_layer": 543,
+    "base:methane_thruster": 544
   },
   "entity_ids": {
     "base:player": 1,

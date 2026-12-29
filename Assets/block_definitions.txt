@@ -26515,6 +26515,26 @@
                 "time": 0
               },
               {
+                "name": "METHANE THRUSTER (CH4/O2)",
+                "in": [
+                  [
+                    "nickel_steel_plate",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "methane_thruster",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
                 "name": "SOLAR PANEL OF SILICON",
                 "in": [
                   [
@@ -52067,6 +52087,126 @@
             "default": 1
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "methane_thruster",
+      "id": 539,
+      "name": "Methane Thruster (CH4/O2)",
+      "stateless": false,
+      "group_tags": [
+        "fuel"
+      ],
+      "textures": {
+        "all": "methane_engine_bell"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "boxes": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": 0.75,
+              "w": 1,
+              "h": 1,
+              "d": 0.25,
+              "textures": {
+                "all": "engine_mount"
+              }
+            },
+            {
+              "x": 0.3125,
+              "y": 0.3125,
+              "z": 0.5,
+              "w": 0.375,
+              "h": 0.375,
+              "d": 0.25
+            },
+            {
+              "x": 0.1875,
+              "y": 0.1875,
+              "z": 0.25,
+              "w": 0.625,
+              "h": 0.625,
+              "d": 0.25
+            },
+            {
+              "x": 0.0625,
+              "y": 0.0625,
+              "z": 0,
+              "w": 0.875,
+              "h": 0.875,
+              "d": 0.25
+            }
+          ],
+          "rotation": "all",
+          "mount": "out",
+          "placement_facing": "away",
+          "render": {
+            "layer": "cutout"
+          },
+          "random_offset": false,
+          "lod_color": [
+            150,
+            154,
+            160
+          ],
+          "default_state": "normal",
+          "hardness": 1.0,
+          "geometry": {
+            "collision": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1,
+                "h": 1,
+                "d": 1
+              }
+            ]
+          },
+          "sounds": {
+            "break": "stone_break"
+          },
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "methane_thruster",
+              "count": 1
+            }
+          ],
+          "mass": 120,
+          "heat": {
+            "limit": 1250
+          },
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 15,
+          "engine": {
+            "fuel": "liquid_methane",
+            "oxidizer": "liquid_oxygen",
+            "mix": 3.6,
+            "thrust_vac": 30000,
+            "isp_sea": 240,
+            "isp_vac": 320,
+            "gimbal": 0,
+            "rcs": true
+          }
+        },
+        "instance_state": {}
       }
     }
   ]

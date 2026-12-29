@@ -1,6 +1,6 @@
 {
   "name": "Moon Base",
-  "opened": "2026-12-27T01:41:41",
+  "opened": "2026-12-29T03:08:41",
   "version": 2,
   "seed": 1956336856,
   "radius": 84834,
@@ -55,22 +55,22 @@
   "energy": 25,
   "heat": null,
   "sky_ahead": 0,
-  "saved": "2026-12-27T01:42:00",
+  "saved": "2026-12-29T03:08:51",
   "camera": {
     "pos": [
-      -171108.24923726916,
-      208151.99581974786,
-      17918859.064316418
+      -171367.26204643166,
+      208186.73584624112,
+      17919336.963163286
     ],
     "forward": [
-      -0.6952400357924995,
-      -0.12191919307368683,
-      0.7083621976019792
+      -0.693643172641344,
+      -0.12177748891336256,
+      0.7099502744854788
     ],
     "up": [
-      -0.5701740339614306,
-      0.6936123077139716,
-      -0.44023123194958363
+      -0.5710377097655098,
+      0.6937287810227855,
+      -0.4389263177418298
     ]
   },
   "player": {
@@ -90,10 +90,10 @@
     "selected": 1,
     "ride": null
   },
-  "sky_day": 0.03614480015906245,
-  "sky_epoch": 6401.890621832588,
+  "sky_day": 0.03611249383344728,
+  "sky_epoch": 6401.899699959996,
   "sky_lost": 0,
-  "sky_hours": 6425.704460052824,
+  "sky_hours": 6425.692253303616,
   "water_reservoir": 1000000140,
   "wires": [],
   "grid_cache": [
@@ -7063,18 +7063,18 @@
         "t": 293
       },
       "filter": 0,
-      "free": 816.5,
+      "free": 808.5,
       "waits": false,
       "leaking": false,
       "holes": 0,
-      "water": 3501.763015892312,
+      "water": 3463.7951019953025,
       "liquid": "base:liquid_oxygen",
       "vent": false,
       "reg": false,
       "reg_bar": 1.01325,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 293.14166894984567,
+      "temp": 293.14166832962206,
       "joined": [],
       "hole_cells": []
     },
@@ -7113,23 +7113,25 @@
         "t": 293
       },
       "filter": 0,
-      "free": 574,
+      "free": 566,
       "waits": false,
       "leaking": false,
       "holes": 0,
-      "water": 2319.362097817342,
+      "water": 2274.8858201778635,
       "liquid": "base:liquid_methane",
       "vent": false,
       "reg": false,
       "reg_bar": 1.01325,
       "reg_o2": 0.21,
       "vapour": 0,
-      "temp": 293.1415336746416,
+      "temp": 293.1415328682806,
       "joined": [],
       "hole_cells": []
     }
   ],
   "atmosphere": "own",
+  "weather": 0,
+  "snow": null,
   "wind_clock": 540.0000000000546,
   "wind_set": null,
   "inventory": {
@@ -7609,7 +7611,9 @@
     "base:light_panel": 534,
     "base:wicker": 535,
     "base:pipe": 536,
-    "base:liquid_argon_tank": 537
+    "base:liquid_argon_tank": 537,
+    "base:snow_layer": 538,
+    "base:methane_thruster": 539
   },
   "item_ids": {
     "base:grass": 1,
@@ -8131,7 +8135,9 @@
     "base:envelope_blue": 539,
     "base:envelope_silver": 540,
     "base:light_panel": 541,
-    "base:wicker": 542
+    "base:wicker": 542,
+    "base:snow_layer": 543,
+    "base:methane_thruster": 544
   },
   "entity_ids": {
     "base:player": 1,

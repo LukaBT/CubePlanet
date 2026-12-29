@@ -52,10 +52,16 @@ public static class LandingAutopilot
     /// <summary>The landing burn is lit this high at the latest (m).</summary>
     internal const double LitBy = 300;
     const double Straight = 12, Still0 = .5, Pull0 = .05, Lag0 = .8, Touch = .35;
+    /// <summary>The push (m/s^2) that brings it to rest over the middle, so far beside it and drifting so.</summary>
+    internal static V3 Over(V3 off, V3 drift) => off * -.12 - drift * .75;
+    /// <summary>How hard its thrusters push it sideways at least, whichever way (m/s^2), a fifth kept back; 0: too weak to land by.</summary>
+    internal static double SidePush(Vessel v) { double f = Math.Min(Math.Min(Thrusters.Force(v, new V3(1, 0, 0)), Thrusters.Force(v, new V3(-1, 0, 0))), Math.Min(Thrusters.Force(v, new V3(0, 0, 1)), Thrusters.Force(v, new V3(0, 0, -1)))) / v.Mass; return f > .15 ? f * .8 : 0; }
     /// <summary>How far beside the middle it will stand, coming down so from this height: its legs are made for the ground there, not in the middle
     /// (made for the middle, on ground with steps, a foot 2 m beside it stood on the next step and the ship 8 degrees over).</summary>
-    static V3 Settles(V3 off, V3 drift, double height, double fall, double tall, double g)
-    {   // (off: of its centre of mass. Its feet, tall under it, run ahead of that as it leans back against its drift, and the pull to the middle goes by them)
+    static V3 Settles(V3 off, V3 drift, double height, double fall, double tall, double g, double side = 0)
+    {   // (side: how hard strong thrusters push it over its place, upright, m/s^2)
+        if (side > 0) { const double t0 = .05; for (int i = 0; i < 1200 && height > Touch; i++) { V3 a = Over(off, drift); if (a.Len > side) a = a * (side / a.Len); drift += a * t0; off += drift * t0; fall += (TouchSpeed + height * .15 - fall) / Lag0 * t0; height -= Math.Max(.2, fall) * t0; } return off; }
+        // (off: of its centre of mass. Its feet, tall under it, run ahead of that as it leans back against its drift, and the pull to the middle goes by them)
         const double dt = .05; for (int i = 0; i < 1200 && height > Touch; i++) { V3 feet = off + drift * (tall * Still0 / g); drift += (drift * -Still0 - feet * (feet.Len < 30 ? Pull0 : 0)) * dt; off += drift * dt; fall += (TouchSpeed + height * .15 - fall) / Lag0 * dt; height -= Math.Max(.2, fall) * dt; } return off;
     }
     /// <summary>Where it lands: the middle of the top there (world) and its up; the home pad, where P takes it.</summary>
@@ -493,10 +499,15 @@ public static class LandingAutopilot
                     // down 5 m/s sideways and fell over)
                     if (hh < 30 && vh.Len > .5) { V3 way = vh / vh.Len; double more = M.Dot(goal - PadTop - off, way) - vh.Len * tgo / 2; if (more > 0) goal -= way * more; }
                     if (hh < 60 && hh > LandingLegBehavior.Length + LandingLegBehavior.Reach + 1 && Clock >= levelAt) { // (never once a foot could touch: a leg changed under it as it stood rocked it over)
-                     levelAt = Clock + (hh < 15 ? .3 : 1); int lv = LandingLegBehavior.Level(v, hh < Straight ? PadTop + Settles(com - PadTop - PadUp * M.Dot(com - PadTop, PadUp), vh, hh, -vz, (com - b).Len, g) : goal); if (lv > 0) { bottomY = v.SMinY; Note($"{lv} landing legs reach farther down to the ground under them, {hh:0} m up"); } } // (close by: the ground under each leg)
+                     levelAt = Clock + (hh < 15 ? .3 : 1); int lv = LandingLegBehavior.Level(v, hh < Straight ? PadTop + Settles(com - PadTop - PadUp * M.Dot(com - PadTop, PadUp), vh, hh, -vz, (com - b).Len, g, SidePush(v)) : goal); if (lv > 0) { bottomY = v.SMinY; Note($"{lv} landing legs reach farther down to the ground under them, {hh:0} m up"); } } // (close by: the ground under each leg)
                     V3 zem = goal - (b + vr * tgo + gv * (tgo * tgo / 2)), zev = PadUp * -TouchSpeed - (vr + gv * tgo); // (in the pad's frame: it goes on as it goes)
                     V3 aCmd = zem * (6 / (tgo * tgo)) - zev * (2 / tgo);
                     if (hh < Math.Max(Straight, LandingLegBehavior.Length + LandingLegBehavior.Reach + 4) && vh.Len < 3) { V3 vhh = vh; double legs = LandingLegBehavior.Length + LandingLegBehavior.Reach + 1, calm = hh < legs + 3 && hh > .8 && LaunchAutopilot.DvLeft(v) > 80 ? Math.Clamp(1.6 - vh.Len * 1.6 - (hh > legs ? Math.Max(0, off.Len - 1.5) * .3 : 0), .05, 1) : 1; /* (still drifting, as in wind: it waits a moment over the ground, with the propellant for it, before its legs are set for the last time) */ aCmd = PadUp * ((-(TouchSpeed + Math.Max(0, hh) * .15) * calm - vz) / Lag0 + g) - vhh * Still0 - off * (off.Len < 30 ? Pull0 : 0) - blown; } // (the last metres: straight down, slowly)
+                    v.Trans = new V3(); if (Phase == LandingBurn && hh < 150 && !foot && SidePush(v) is > 0 and var can)
+                    {   // strong thrusters push it sideways themselves, so it need not lean for that: over the pad and still sooner, upright. (Leaning on its engines alone a Starship came 20 m beside it and hung there half a minute, creeping back)
+                        V3 ah0 = aCmd - PadUp * M.Dot(aCmd, PadUp), mid = com - PadTop; mid -= PadUp * M.Dot(mid, PadUp); bool near = hh < 60; V3 ask = near ? Over(mid, vh) - blown : ah0, /* (its middle over the pad's, not its foot: that swings under it as it comes upright) */ way = M.Nrm(ask); V3 own = new(M.Dot(way, v.Ex), M.Dot(way, v.Ey), M.Dot(way, v.Ez));
+                        if (ask.Len > .03) { double s = Math.Min(ask.Len, can); v.Trans = own * (s / Math.Max(can, Thrusters.Force(v, own) / m)); if (near) aCmd += way * (ask.Len - s) - ah0; else if (ah0.Len > 1e-6) { V3 d = M.Nrm(ah0); aCmd -= d * Math.Clamp(s * M.Dot(way, d), 0, ah0.Len); } }
+                    }
                     if (foot && !straight) aCmd = PadUp * (g * 1.1); // (a foot down and leaning: up on its engines, upright, and down again)
                     if (Phase == Descent)
                     {

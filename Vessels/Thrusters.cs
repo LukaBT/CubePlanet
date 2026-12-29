@@ -33,6 +33,24 @@ public static class Thrusters
         bool held = right != 0 || up != 0 || away != 0; Pair(v, held); v.Trans = Way(0) * right + Way(2) * up + Way(4) * away; v.Sas = true; v.RcsTurn = new V3(); if (v.HoldTo == 0) v.Pitch = v.Yaw = v.Roll = 0;
     }
 
+    /// <summary>The torque (N m) its thrusters give about an axis (its own frame), those that would mostly shove it left out, as they do not fire for a turn.</summary>
+    public static double Torque(Vessel v, V3 about)
+    {
+        double s = 0; if (about.Len < 1e-12) return 0; about = M.Nrm(about); foreach (var e in VesselPhysics.Get(v).Engines) if (e.D.Rcs && !e.Out && !EngineGroups.ThrusterOff(v, e.Key)) { V3 t = M.Cross(e.At - v.CoM, e.Dir); double l = t.Len, c = l > 1e-9 ? M.Dot(t / l, about) : 0; if (c > .5 && l > .5) s += e.D.ThrustVac * l * c * c; } return s;
+    }
+    /// <summary>Thrusters far stronger than what else turns a ship (its wheels and engines, turn: N m) do as much of a turn as is wanted and no more: what is left of a torque (world, N m) the others can't give, as a share of theirs
+    /// (RcsTurn). Weak ones only help along, full on. Fired full on for each little turn, those of a Starship burnt a tenth of its propellant on the way down and pushed it 2 km off its pad.</summary>
+    internal static V3 Rest(Vessel v, V3 torque, double turn, double have)
+    {
+        double l = torque.Len, rest = l - turn; if (rest <= 0 || have <= 0) return new V3(); double k = Math.Min(1, rest / have); return k < .04 ? new V3() : new V3(M.Dot(torque, v.Ex), M.Dot(torque, v.Ey), M.Dot(torque, v.Ez)) * (k / l);
+    }
+    public const double Strong = 2;
+    /// <summary>Let go of the keys with the SAS on: strong thrusters stop the turning they gave, down to what its wheels hold.</summary>
+    internal static void Steady(Vessel v)
+    {
+        double w = v.AngVel.Len; if (!v.Sas || v.HoldSpin || w < .008) return; var inf = VesselPhysics.Get(v); V3 torque = VesselPhysics.Mul(VesselPhysics.WorldInertia(v), v.AngVel * -1); double have = Torque(v, new V3(M.Dot(torque, v.Ex), M.Dot(torque, v.Ey), M.Dot(torque, v.Ez))); if (have > Strong * inf.WheelTorque) v.RcsTurn = Rest(v, torque, 0, have);
+    }
+
     /// <summary>How hard its thrusters push it that way (N; its own frame), those switched off or dry left out.</summary>
     public static double Force(Vessel v, V3 way) { double f = 0; foreach (var e in VesselPhysics.Get(v).Engines) if (e.D.Rcs && !e.Out && !v.RcsOff.Contains(e.Key)) f += e.D.ThrustVac * Math.Max(0, M.Dot(e.Dir, way)); return f; }
     /// <summary>What they burn: how full the tanks they reach are, the emptier of the two; for how many seconds of pushing one way it lasts.</summary>

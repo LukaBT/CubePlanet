@@ -339,15 +339,18 @@ public static class LaunchAutopilot
         var inf = VesselPhysics.Get(v); var Iw = VesselPhysics.WorldInertia(v);
         double tq = inf.WheelTorque + GimbalTorque(v, inf); if (tq <= 0) return ang;
         if (ang < .01 && v.AngVel.Len < .003) { v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3(); return ang; } // there: SAS holds it (and it may coast on rails)
-        double alpha = tq / Math.Max(M.Dot(ax, VesselPhysics.Mul(Iw, ax)), 1);
+        double alpha = tq / Math.Max(M.Dot(ax, VesselPhysics.Mul(Iw, ax)), 1), strong = Thrifty || v.Trans.Len2 > 0 ? 0 : Thrusters.Torque(v, new V3(M.Dot(ax, v.Ex), M.Dot(ax, v.Ey), M.Dot(ax, v.Ez))); if (strong <= Thrusters.Strong * inf.WheelTorque) strong = 0; // (against its wheels: with its engines swinging as well they are needed the less, and only for what those can't)
         if (AimDbg && staged > 0 && (aimN++ % 20) == 0) Console.WriteLine($"AIM {Clock:0.0} ang {ang * 57.3:0.0} w {v.AngVel.Len * 57.3:0.00} deg/s along {M.Dot(v.AngVel, ax) * 57.3:0.00} nose-roll {M.Dot(v.AngVel, f) * 57.3:0.00} alpha {alpha * 57.3:0.0000} tq {tq:0} wheel {inf.WheelTorque:0} thr {v.Throttle:0.00} com {v.CoM.X:0.00},{v.CoM.Z:0.00} rcs {v.RcsTurn.Len:0.00}");
         V3 want = ax * Math.Min(Math.Sqrt(2 * alpha * ang) * .5, fastest);
+        bool engines = strong > 0 && tq > strong * .5; // (its engines swing hard enough: they turn it, the thrusters stay out of it)
+        if (strong > 0 && !engines && ang > .03) want = ax * Math.Max(want.Len, Math.Min(Math.Sqrt(strong / tq * alpha * (ang - .03)) * .5, fastest)); // (on strong thrusters faster, from nothing at the last two degrees on: those are the wheels')
         V3 need = VesselPhysics.Mul(Iw, (want - v.AngVel) * (1 / .3)) * (1 / tq);
         v.Pitch = Math.Clamp(M.Dot(need, v.Ex), -1, 1); v.Roll = Math.Clamp(M.Dot(need, v.Ey), -1, 1); v.Yaw = Math.Clamp(M.Dot(need, v.Ez), -1, 1);
         // a big rocket's reaction wheels turn it slowly: its RCS thrusters help (those whose push is mostly the turn wanted fire), only for a
         // real turn (not the last few hundredths), so they don't fire for ever holding it; and only where the wheels alone would take more than some seconds to turn it, or a second to stop it.
         // (A light ship's wheels do either at once. Its thrusters fired along all the same, a little every tenth of a second: each puff moved its orbit, that the way it had to point, and that made
         // them fire again. A Moon lander waiting ten hours to meet its ship burnt 1,000 of its 1,080 m/s so, and came to it with dry tanks.)
+        if (strong > 0) { v.RcsTurn = !engines && (ang > .03 || v.AngVel.Len > .01) ? Thrusters.Rest(v, VesselPhysics.Mul(Iw, want - v.AngVel), tq, strong) : new V3(); return ang; }
         double wheels = inf.WheelTorque / Math.Max(M.Dot(ax, VesselPhysics.Mul(Iw, ax)), 1);
         v.RcsTurn = !Thrifty && (ang > Math.Max(.03, 4 * wheels) || v.AngVel.Len > Math.Max(.01, wheels)) && v.Trans.Len2 == 0 ? new V3(v.Pitch, v.Roll, v.Yaw) : new V3(); // (not while they translate it: the two would fight)
         return ang;

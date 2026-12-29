@@ -10,8 +10,8 @@ namespace CubePlanet;
 /// (VesselPhysics.HullCut) and the booster's fuel line ends at it. Above it the ship's 3 Methane Engines and 3 Methane Vacuum Engines
 /// (Raptor Vacuum-like) hang under the ship's bottom, on pipes from its oxygen tank's port, with its reaction wheels.</item>
 /// <item>The ship: its oxygen and methane tanks (24 m), then the payload bay: a crew space from the bulkhead over the tanks up to the
-/// docking hatch on its nose's flat top (decks, a ladder), the command pod and 24 cargo chests on its two lowest decks; 16 RCS pods
-/// outside the skin.</item>
+/// docking hatch on its nose's flat top (decks, a ladder), the command pod and 24 cargo chests on its two lowest decks; 8 groups of
+/// methane thrusters outside the skin, on its main tanks.</item>
 /// </list>
 /// The tanks are filled to the chosen loads (not to the brim) and the chests take steel ingots up to the liftoff mass: the cargo is
 /// what is left of 5,000 t after the rocket and its propellant.
@@ -94,24 +94,21 @@ public static partial class DemoWorld
         foreach (var (x, z) in new[] { (0, 2), (0, -2), (2, 1), (2, -1), (-2, 1), (-2, -1), (1, 2), (-1, 2), (1, -2), (-1, -2), (2, 2), (-2, 2), (2, -2), (-2, -2),
                                        (3, 0), (-3, 0), (0, 3), (0, -3), (3, 1), (3, -1), (-3, 1), (-3, -1), (1, 3), (-1, 3), (1, -3), (-1, -3) })
             Pv(x, shipEng, z, "reaction_wheel");
-        // RCS pods outside the skin, on the ship: 4 round the top of its straight part, 4 round its methane tank, 4 round its oxygen tank, 4 near its bottom;
-        // each a hydrogen and an oxygen tank and 6 thrusters
-        foreach (var (y, end) in new[] { (SsY0 + SsLength - 4, "up"), (SsY0 + SsShipTop - 4, "up"), (SsY0 + SsShipTop - 12, "down"), (SsY0 + SsShipBottom + 2, "down") }) // (y 100, 92, 84, 74: each takes y - 1 .. y + 2)
-            foreach (var (dx, dz, outF, side1, side2) in new[] { (1, 0, "east", "south", "north"), (-1, 0, "west", "south", "north"), (0, 1, "south", "east", "west"), (0, -1, "north", "east", "west") })
-            {
-                int px = dx * 5, pz = dz * 5; int sx = dz != 0 ? 1 : 0, sz = dx != 0 ? 1 : 0;
-                Pv(px, y, pz, "liquid_hydrogen_tank"); Pv(px, y + 1, pz, "liquid_oxygen_tank");
-                Pv(px + dx, y, pz + dz, "rcs_thruster", outF); Pv(px + dx, y + 1, pz + dz, "rcs_thruster", outF);
-                if (end == "up") { Pv(px, y + 2, pz, "rcs_thruster", "up"); Pv(px, y - 1, pz, "rcs_thruster", "down"); }
-                else { Pv(px, y - 1, pz, "rcs_thruster", "down"); Pv(px, y + 2, pz, "rcs_thruster", "up"); }
-                Pv(px + sx, y, pz + sz, "rcs_thruster", side1); Pv(px - sx, y, pz - sz, "rcs_thruster", side2);
-            }
+        // methane thrusters outside the skin: four sides round its methane tank and four round its oxygen tank, so that both rings lie about as far from its middle; five a side on the end of a fuel line from the pipe up the axis (put in with the couplings, below)
         // the couplings (VESSELS.md section 28): a Pipe Feedthrough in the top bulkhead beside the axis, on a pipe up the axis from the methane
         // tank's port (the line runs on down through it to the oxygen tank's); on it in the bay a Propellant Pump (front up: unloading) with a
         // bank of batteries, a fuel line from its front up to the docking hatch; four 200 bar oxygen bottles on a manifold, a Gas Compressor (front up)
         // with batteries, a gas line up to the hatch. Docked, both lines go on through the two hatches.
         string couplings = StarshipCouplings(v, shipSplit, bay, Pv);
         if (couplings.StartsWith("NO ")) { report = "the couplings: " + couplings; return null; }
+        foreach (int y in new[] { SsY0 + SsShipTop - 4, SsY0 + SsShipBottom + 2 }) foreach (var (dx, dz, outF, side1, side2) in new[] { (1, 0, "east", "south", "north"), (-1, 0, "west", "south", "north"), (0, 1, "south", "east", "west"), (0, -1, "north", "east", "west") })
+            {
+                if (v.Get(0, y, 0) is var ax0 && !VesselPhysics.IsFuelLine(ax0)) { report = $"no fuel line up the axis at {y} ({DEFS[ax0]?.Name})"; return null; }
+                for (int i = 1; i <= 5; i++) { if (v.Get(dx * i, y, dz * i) is var was && was != 0 && !VesselPhysics.IsFuelLine(was)) { report = $"no room for a thruster's fuel line at {dx * i} {y} {dz * i} ({DEFS[was]?.Name})"; return null; } Pv(dx * i, y, dz * i, "liquid_pipe"); }
+                // (the skin is a band of its own: the line goes through it by a feedthrough in place of the one plate between its two ends)
+                var (sx, sy, sz) = v.Next(dx * 4, y, dz * 4, Vessel.FaceOf(new V3(dx, 0, dz))); if (!v.InRing(sx)) { report = $"no skin at {dx * 4} {y} {dz * 4}"; return null; } Pv(sx, sy, sz, "pipe_feedthrough");
+                Pv(dx * 6, y, dz * 6, "methane_thruster", outF); Pv(dx * 5, y + 1, dz * 5, "methane_thruster", "up"); Pv(dx * 5, y - 1, dz * 5, "methane_thruster", "down"); Pv(dx * 5 + Math.Abs(dz), y, dz * 5 + Math.Abs(dx), "methane_thruster", side1); Pv(dx * 5 - Math.Abs(dz), y, dz * 5 - Math.Abs(dx), "methane_thruster", side2);
+            }
         // four Landing Legs on the ship's bottom edge 5 m out, folded, facing down (they come out 3 m below its engines for the landing burn;
         // folded they stay above the hot-staging cut), each held by a block trimmed to the skin beside it
         foreach (var (x, z) in new[] { (5, 0), (-5, 0), (0, 5), (0, -5) })

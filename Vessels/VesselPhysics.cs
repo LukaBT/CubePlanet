@@ -659,13 +659,26 @@ public static class VesselPhysics
         bool rcs = v.Trans.Len2 > 1e-12 || v.RcsTurn.Len2 > 1e-12 || v.SpinTurn.Len2 > 1e-12;
         V3 turnW = v.DirToWorld(v.RcsTurn); double turnL = turnW.Len;
         V3 spinW = v.DirToWorld(v.SpinTurn); double spinL = spinW.Len; double o2 = -1;
+        // moving by thrusters that are not even about its middle would turn it, more than its wheels can hold: those that turn it are throttled till they don't
+        Dictionary<long, double> even = null; if (v.Trans.Len2 > 1e-12 && turnL < 1e-6 && spinL < 1e-6)
+        {
+            V3 all = new(); foreach (var e in inf.Engines) if (e.D.Rcs) all += M.Cross(e.At - comL, e.Dir) * (e.D.ThrustVac * Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1));
+            for (int pass = 0; pass < 3 && all.Len > .3 * inf.WheelTorque && all.Len > 1; pass++)
+            {
+                V3 way = M.Nrm(all), left = new(); double with = 0; double Turns(EngineCell e) => M.Dot(M.Cross(e.At - comL, e.Dir), way) * e.D.ThrustVac * Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) * (even?.GetValueOrDefault(e.Key, 1) ?? 1);
+                foreach (var e in inf.Engines) if (e.D.Rcs) with += Math.Max(0, Turns(e)); if (with < 1e-6) break; double keep = Math.Max(0, 1 - all.Len / with); var next = new Dictionary<long, double>();
+                foreach (var e in inf.Engines) if (e.D.Rcs) { double k = even?.GetValueOrDefault(e.Key, 1) ?? 1; if (Turns(e) > 0) k *= keep; next[e.Key] = k; left += M.Cross(e.At - comL, e.Dir) * (e.D.ThrustVac * Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) * k); } even = next; all = left;
+            }
+            // (all of them on one side of its middle, as on a ship still on its booster: nothing would be left)
+            if (even != null) { double was = 0, now = 0; foreach (var e in inf.Engines) if (e.D.Rcs) { double f = e.D.ThrustVac * Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1); was += f; now += f * even.GetValueOrDefault(e.Key, 1); } if (now < .3 * was) even = null; }
+        }
         if ((v.Engines.Count > 0 && v.Throttle > 0) || rcs)
             foreach (var e in inf.Engines)
             {
                 // RCS: in proportion to how much the commanded translation points its way, plus how well its push turns the vessel the
                 // commanded way (only thrusters whose push is mostly a turn that way: not those that would mostly shove it); engines: lit
                 // ones at the throttle
-                double thr = e.D.Rcs ? Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) : v.Engines.Contains(e.Key) ? Math.Clamp(v.Throttle, 0, 1) * EngineGroups.LimitNow(v, e.Key) : 0;
+                double thr = e.D.Rcs ? Math.Clamp(M.Dot(e.Dir, v.Trans), 0, 1) * (even?.GetValueOrDefault(e.Key, 1) ?? 1) : v.Engines.Contains(e.Key) ? Math.Clamp(v.Throttle, 0, 1) * EngineGroups.LimitNow(v, e.Key) : 0;
                 if (e.D.Rcs && EngineGroups.ThrusterOff(v, e.Key)) { e.Fire = 0; continue; } // (switched off with its group)
                 if (e.D.Rcs && turnL > 1e-6)
                 {

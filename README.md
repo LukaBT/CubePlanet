@@ -764,7 +764,8 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * **RCS thrusters** (RCS Thruster block, 40 kg, 450 N; hydrogen and oxygen from tanks they touch, or that a fuel pipe reaches): they push away from their nozzle and help
   turning. **R** in the seat (or the THRUSTERS button beside the ball) moves the ship with them (`Vessels/Thrusters.cs`): six arrows at the ship show where each key pushes it as you see it,
   A / D left and right, Shift / Ctrl up and down, W / S away and back; the SAS keeps it from turning; over them how fast it gains speed and how long the propellant lasts. R again: steering.
-  Without it, along the ship's own axes: **H / N** along the nose, **J / L** along local x, **I / K** along local z (only those pointing the right way fire). Staging
+  The **Methane Thruster** (120 kg, 30 kN) does the same on methane and oxygen, off a big rocket's main tanks: the Starship has 40 in 8 groups, each on a fuel line. Thrusters that are not even
+  about a ship's middle are throttled so that they don't turn it, where its reaction wheels could not hold it. Without R, along the ship's own axes: **H / N** along the nose, **J / L** along local x, **I / K** along local z (only those pointing the right way fire). Staging
   and the throttle leave them alone.
 * **Docking**: two Docking Ports of different vessels join when their faces are within 0.3 m (0.2 m sideways), the two grids line up
   within 5 degrees (faces opposite, roll a multiple of 90 degrees) and they move alike (0.3 m/s, 2 degrees/s) for half a second. The

@@ -127,15 +127,15 @@ if (Environment.GetEnvironmentVariable("LAUNCH_KEYS") is { } lks) // keys presse
         LandingAutopilot.DeorbitDv = EnvNum("CP_LAND_DV", LandingAutopilot.DeorbitDv); LandingAutopilot.Overshoot = EnvNum("CP_LAND_OVER", LandingAutopilot.Overshoot);
         if (!LandingAutopilot.Start(ship, out string why)) { Console.WriteLine("LANDTEST P: " + why); return 1; } Console.WriteLine("LANDTEST P: " + why);
         int logged = 0; double tt = 0, log = 0; if (secs <= 0) secs = 8000;
-        secs += 2e5; int orb = 0; while (tt < secs && (LandingAutopilot.V != null || OrbitAutopilot.V != null))
+        secs += 2e5; int orb = 0; double burntRcs = 0, burntMain = 0; while (tt < secs && (LandingAutopilot.V != null || OrbitAutopilot.V != null))
         {
-            double dt = Math.Min(60, Math.Min(OrbitAutopilot.MaxDt, LandingAutopilot.MaxDt)); VesselPhysics.Tick(dt); tt += dt; for (; orb < OrbitAutopilot.Log.Count; orb++) Console.WriteLine($"LANDTEST orbit {OrbitAutopilot.Log[orb]}"); if (OrbitAutopilot.V != null) { logged = 0; continue; }
+            double dt = Math.Min(60, Math.Min(OrbitAutopilot.MaxDt, LandingAutopilot.MaxDt)); VesselPhysics.Tick(dt); tt += dt; foreach (var e in VesselPhysics.Get(ship).Engines) if (e.D.Rcs) burntRcs += e.D.MassFlow * e.Fire * dt; else burntMain += e.D.MassFlow * e.Fire * dt; for (; orb < OrbitAutopilot.Log.Count; orb++) Console.WriteLine($"LANDTEST orbit {OrbitAutopilot.Log[orb]}"); if (OrbitAutopilot.V != null) { logged = 0; continue; }
             for (; logged < LandingAutopilot.Log.Count; logged++) Console.WriteLine($"LANDTEST {LandingAutopilot.Log[logged]}");
             if (tt >= log && LandingAutopilot.V != null)
             {
-                log += LandingAutopilot.Phase >= LandingAutopilot.Descent ? 2 : 60; var v = ship; V3 c = v.ToWorld(v.CoM);
+                log = tt + (LandingAutopilot.Phase >= LandingAutopilot.Descent ? 2 : LandingAutopilot.Phase >= LandingAutopilot.DeorbitBurn ? 8 : 60); var v = ship; V3 c = v.ToWorld(v.CoM);
                 double tilt = Math.Acos(Math.Clamp(M.Dot(v.Ey, -M.Nrm(v.Vel)), -1, 1)) * 180 / Math.PI;
-                Console.WriteLine($"LANDTEST {tt,7:0.0} s  {LandingAutopilot.State}  thr {v.Throttle:0.00} off-retro {tilt:0} deg spin {v.AngVel.Len:0.000} drag {VesselPhysics.Last.Drag / 1e3:0} kN");
+                Console.WriteLine($"LANDTEST {tt,7:0.0} s  {LandingAutopilot.State}  thr {v.Throttle:0.00} mass {ship.Mass / 1000:0.00} t, burnt {burntMain / 1000:0.0} by its engines and {burntRcs / 1000:0.00} by its thrusters, off-retro {tilt:0} deg spin {v.AngVel.Len:0.000} drag {VesselPhysics.Last.Drag / 1e3:0} kN");
             }
         }
         for (; logged < LandingAutopilot.Log.Count; logged++) Console.WriteLine($"LANDTEST {LandingAutopilot.Log[logged]}");

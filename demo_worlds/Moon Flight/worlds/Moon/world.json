@@ -1,6 +1,6 @@
 {
   "name": "Moon Base (start on Earth)",
-  "opened": "2026-12-27T01:41:41",
+  "opened": "2026-12-29T03:08:41",
   "version": 2,
   "seed": 1956336856,
   "radius": 84834,
@@ -55,7 +55,7 @@
   "energy": 25,
   "heat": null,
   "sky_ahead": 0,
-  "saved": "2026-12-27T01:41:45",
+  "saved": "2026-12-29T03:08:44",
   "camera": {
     "pos": [
       -68668.63053091064,
@@ -6953,6 +6953,8 @@
     }
   ],
   "atmosphere": "own",
+  "weather": 0,
+  "snow": null,
   "wind_clock": 480.0000000000409,
   "wind_set": null,
   "inventory": {
@@ -7432,7 +7434,9 @@
     "base:light_panel": 534,
     "base:wicker": 535,
     "base:pipe": 536,
-    "base:liquid_argon_tank": 537
+    "base:liquid_argon_tank": 537,
+    "base:snow_layer": 538,
+    "base:methane_thruster": 539
   },
   "item_ids": {
     "base:grass": 1,
@@ -7954,7 +7958,9 @@
     "base:envelope_blue": 539,
     "base:envelope_silver": 540,
     "base:light_panel": 541,
-    "base:wicker": 542
+    "base:wicker": 542,
+    "base:snow_layer": 543,
+    "base:methane_thruster": 544
   },
   "entity_ids": {
     "base:player": 1,

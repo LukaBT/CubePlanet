@@ -1555,7 +1555,7 @@ counted in it, as much cargo as it can take to orbit and dock, and the autopilot
   Heavy's. The hot-staging ring: two layers, a Decoupler on the axis in the booster's top bulkhead. Ship: 3 Methane Engines and 3 new
   **Methane Vacuum Engines** (Raptor Vacuum-like: 2,530 kN, Isp 380 s, 2 t, no gimbal; each three placed so its push is on the axis)
   hanging in that ring with 26 reaction wheels, its tanks (1.18 kt, like Starship's), the payload bay (decks at 95, 99, 103, 107, 111; the
-  pod and 24 chests on the lowest two), 16 RCS pods outside the skin. Dry: booster about 170 t, ship about 200 t. A taller tower by the pad.
+  pod and 24 chests on the lowest two), 8 groups of 5 Methane Thrusters outside the skin, on its main tanks (since 2026-12-29). Dry: booster about 170 t, ship about 200 t. A taller tower by the pad.
 - **A decoupler on a hull's axis cuts the whole hull** (VesselPhysics.HullCut): with its north face along the hull's axis it cuts every
   hold across the plane of that face (skin panels, plates, pipes), for the stages (segments) and for the split; any other decoupler cuts
   only at its own face as before. The booster's fuel line ends at it, so each stage burns only its own tanks.
@@ -3309,3 +3309,10 @@ a stage's tanks feed what they fed. `BlockKinds`: which kind a new one is, and h
   ends once stopping needs the height that is left.
 * **Thrusters** (`Vessels/Thrusters.cs`, `UI/FlightThrusters.cs`): R. Right, up and away on the screen are each given the ship's axis nearest to them, kept while a key is held.
 * `HandFlightTest` flies a Starship with a pilot's keys through all of it.
+* **Methane Thruster** (block `methane_thruster`, 30 kN, 320 s): methane and oxygen from a rocket's main tanks. The Starship has 40: four sides round its methane tank and four round its oxygen tank, five a side at the end of a
+  fuel line from the pipe up its axis; through the skin the line goes by a Pipe Feedthrough in place of a plate (the skin is a band of its own: `Vessel.Next`). 0.6 m/s^2 sideways empty; its old pods had 1 % of that.
+* **Strong thrusters are rationed** (`Thrusters.Rest`): where they turn a ship more than twice as hard as its wheels, a turn takes only what is missing, none for the last two degrees, none while its engines swing hard enough.
+  Full on for every little turn they burnt 12 t waiting for a deorbit burn. Weak ones help along full on, as before. Let go of the keys, they stop the turn they gave (`Thrusters.Steady`).
+* **Moving with them does not turn the ship**: thrusters uneven about its middle are throttled (`VesselPhysics.Burn`), where its wheels could not hold it.
+* **Landing**: over the last 150 m strong thrusters push it sideways over its place while it stays upright. Six descents from orbit (`--landtest`, CP_LAND_BEHIND 60 to 300): within 2 m; before, 2 to 5 m and one fallen over.
+* A stage let go with nobody aboard: the part with the controls stays the ship, whichever is bigger.

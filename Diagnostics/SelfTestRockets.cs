@@ -22,7 +22,7 @@ public static partial class SelfTest
             Check(bay != null && DemoWorld.Mission.Has(bay, "rocket_engine"), $"the lander stays in its tube on the second stage ({(bay == null ? "none" : bay.Name)})");
             // ---- its legs: out to the side, then down; in again they leave nothing behind
             DemoWorld.LetLanderGo(bay); var lander = DemoWorld.Mission.With("lander_cabin"); int before = lander.Count, folded = lander.Cells().Max(c => Math.Abs(c.x)), n = LandingLegBehavior.SetAll(lander, true), wide = lander.Cells().Max(c => Math.Abs(c.x)), low = lander.MinY, n2 = LandingLegBehavior.SetAll(lander, false);
-            Check(lander != bay && !DemoWorld.Mission.Has(lander, "rocket_engine") && n == 4 && n2 == 4 && wide > folded && lander.Count == before, $"released, the lander is a vessel of its own; its {n} legs come out {wide - folded} m beyond its sides (half-width {folded} to {wide}) and go in again without a trace");
+            Check(!lander.Name.EndsWith(" part") && Vessels.All.Count(o => o != lander && DemoWorld.Mission.Has(o, "rocket_engine")) == 1 && !DemoWorld.Mission.Has(lander, "rocket_engine") && n == 4 && n2 == 4 && wide > folded && lander.Count == before, $"released, the lander is a vessel of its own ({lander.Name}); its {n} legs come out {wide - folded} m beyond its sides (half-width {folded} to {wide}) and go in again without a trace");
             Pilot.Leave();
             // ---- flown
             foreach (bool moon in new[] { false, true })

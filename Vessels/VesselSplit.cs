@@ -223,7 +223,9 @@ public static class VesselSplit
             if (Bearings.Of(v) is { } br && br.Spine == v) { keep = AtJoint(v, br, parts); if (bearingPart != null) for (int i = 0; i < parts.Count; i++) if (bearingPart(parts[i])) { keep = i; break; } } // (undocking: the side that had the bearing)
             else if (seatPart >= 0) keep = seatPart;
             else if (stays is { } sk && part.TryGetValue(sk, out int kp)) keep = kp;
+            else if (fired is { Count: > 0 } && VesselPhysics.Get(v).Pod is { } cp && part.TryGetValue(Vessel.CellKey(cp.x, cp.y, cp.z), out int ccp)) keep = ccp; // (a stage let go with nobody aboard: the part with the controls is still the ship. The biggest was: a Starship a little lighter than its booster was left dark, and the empty booster was the ship)
             else for (int i = 1; i < parts.Count; i++) if (parts[i].Count > parts[keep].Count) keep = i;
+            if (v.Name.EndsWith(" part") && parts[keep].Select(c => DEFS[c.id]).FirstOrDefault(d => d.Cabin != null) is { } own) v.Name = own.Name; // (a cabin that comes off what was a part itself: its own name again)
             for (int i = 0; i < parts.Count; i++)
             {
                 if (i == keep) continue;

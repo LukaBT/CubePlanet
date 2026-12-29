@@ -74,7 +74,7 @@ public static class Pilot
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
         // (at a helm: A / D turn about its up, Q / E roll about its front)
         var (px, py, pz) = PodFrame(); V3 u = Helm ? px * K(Keys.S, Keys.W) + py * K(Keys.A, Keys.D) + pz * K(Keys.Q, Keys.E) : px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
-        Steering = u.Len2 > 0; if (V.HoldTo != 0 && !Steering) u = new V3(V.Pitch, V.Roll, V.Yaw); /* (held to a direction: Pointing turns it) */ V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; if (V.HoldTo == 0 || Steering) V.RcsTurn = u; // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
+        Steering = u.Len2 > 0; if (V.HoldTo != 0 && !Steering) u = new V3(V.Pitch, V.Roll, V.Yaw); /* (held to a direction: Pointing turns it) */ V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; if (V.HoldTo == 0 || Steering) V.RcsTurn = u; if (V.HoldTo == 0 && !Steering) Thrusters.Steady(V); // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
         if (VesselDocking.Assist != V) V.Trans = px * K(Keys.L, Keys.J) + py * K(Keys.H, Keys.N) + pz * K(Keys.K, Keys.I);
         // the throttle: 0..1, or -1..1 with propellers or driven wheels (astern); crossing zero it stops there until the key is let go and pressed again
         V.Brake = Down(Keys.B) ? 1 : 0; // (the wheels' brakes, held)

@@ -9301,6 +9301,24 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "methane_thruster",
+      "id": 544,
+      "name": "Methane Thruster (CH4/O2)",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "methane_thruster"
+          }
+        },
+        "instance_state": {}
+      }
     }
   ]
 }
