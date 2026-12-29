@@ -67,7 +67,7 @@ public static class PlayScript
                 case "fc": if (arg == "off") UI.CloseFlightComputer(); else { if (!UI.fcOpen) UI.ToggleFlightComputer(); UI.FcGo(int.Parse(arg)); } break;
                 case "map": if (arg == "off") { if (UI.mapOpen) UI.ToggleMap(); } else if (arg.Length == 0) { if (!UI.mapOpen) UI.ToggleMap(); } else UI.MapShow(arg); break;
                 case "press": UI.FcPress = arg; break;
-                case "fps": Say(el, $"FPS {Hud.fps:0}"); break;
+                case "fps": Say(el, $"FPS {Hud.fps:0}, map tiles painted {GroundTiles.Painted}, waiting {GroundTiles.Waiting}"); break;
                 case "wheel": UI.scroll = -Nums(arg)[0]; break;
                 case "inv": if (arg == "off") UI.CloseScreen(); else UI.OpenInventory(); break;
                 case "type": foreach (char c in arg) UI.FcChar(c); UI.FcCommit(true); break;

@@ -20,14 +20,23 @@ public static class WeatherLook
         if (Px is not { } px) return false; V3 cam = new(C.x, C.y, C.z); if (px == reachOf && (cam - reachAt).Len < 4000) return reach; reachOf = px; reachAt = cam; reach = false; double r = Math.Max(cam.Len, 1), h = Math.Max(0, r - World.R), wide = Math.Min(1.7, 100000 / World.R + Math.Acos(World.R / (World.R + h)) + .05), lat = Math.Asin(Math.Clamp(cam.Y / r, -1, 1)); V3 u = cam / r; const int W = Orrery.MapW, H = Orrery.MapH;
         double c = Math.Cos(wide); for (int y = Math.Max(0, (int)((.5 - (lat + wide) / Math.PI) * H)); y < Math.Min(H, (int)((.5 - (lat - wide) / Math.PI) * H) + 1); y++) { double la = Math.PI / 2 - (y + .5) * Math.PI / H, cl = Math.Cos(la), sl = Math.Sin(la); for (int x = 0; x < W; x++) { int k = (y * W + x) * 4; if (px[k + 1] < 18 && px[k + 2] < 18) continue; double lo = (x + .5) * 2 * Math.PI / W - Math.PI; if (cl * Math.Sin(lo) * u.X + sl * u.Y + cl * Math.Cos(lo) * u.Z > c) return reach = true; } } return false;
     }
-    /// <summary>The planet's colours (for the map on M) with the weather over them: clouds, rain, snow falling, dust.</summary>
-    public static uint[] Tint(V3[] dirs, uint[] col)
+    /// <summary>For the map on M: which weather it would be a picture of now (null: none to show).</summary>
+    public static object MapOf => OnMap && Weather.Any ? Px : null;
+    /// <summary>The weather <paramref name="of"/> as two pictures to lay over the ground, a half of the globe each, like the ground's own tiles of the first level (<see cref="GroundPaint"/>): clouds, rain, snow falling, dust, and how much of the ground each hides.</summary>
+    public static byte[][] MapPictures(object of, bool sea)
     {
-        if (!OnMap || Px is not { } px || !Weather.Any) return col; const int W = Orrery.MapW, H = Orrery.MapH; var o = new uint[col.Length]; for (int i = 0; i < col.Length; i++)
+        const int W = Orrery.MapW, H = Orrery.MapH, N = GroundPaint.Px; var px = (byte[])of; var o = new[] { new byte[N * N * 4], new byte[N * N * 4] };
+        Parallel.For(0, N, new ParallelOptions { MaxDegreeOfParallelism = 2 }, j =>
         {
-            V3 d = dirs[i]; double x = (Math.Atan2(d.X, d.Z) / (2 * Math.PI) + .5) * W - .5, y = Math.Clamp((.5 - Math.Asin(Math.Clamp(d.Y, -1, 1)) / Math.PI) * H - .5, 0, H - 1.001); int a = (int)Math.Floor(x), b = (int)y; double fx = x - a, fy = y - b; double P(int c) { int A = (a % W + W) % W, B = (A + 1) % W; return (px[(b * W + A) * 4 + c] * (1 - fx) + px[(b * W + B) * 4 + c] * fx) * (1 - fy) + (px[((b + 1) * W + A) * 4 + c] * (1 - fx) + px[((b + 1) * W + B) * 4 + c] * fx) * fy; }
-            double cl = M.Sm(.02, .8, P(0) / 127.5 - 1) * .5, rn = M.Sm(.04, .5, P(1) / 255) * .75, du = P(2) / 255 * .7; uint q = col[i], r = 0; for (int c = 0; c < 3; c++) { double v = q >> 8 * c & 255; v += ((c == 0 ? 214 : c == 1 ? 160 : 104) * (World.Planet.Sea > 0 ? 0 : 1) + (World.Planet.Sea > 0 ? 200 : 0) - v) * du; v += (238 - v) * cl; v += ((c == 0 ? 40 : c == 1 ? 92 : 190) - v) * rn; r |= (uint)Math.Clamp((int)v, 0, 255) << 8 * c; } o[i] = r | q & 0xFF000000;
-        }
+            double y = Math.Clamp((j - .5) / GroundPaint.Own * H - .5, 0, H - 1.001); int b = (int)y; double fy = y - b;
+            for (int t = 0; t < 2; t++) for (int i = 0; i < N; i++)
+                {
+                    double x = (t + (i - .5) / GroundPaint.Own) * W / 2 - .5; int a = (int)Math.Floor(x); double fx = x - a; int A = (a % W + W) % W, B = (A + 1) % W; double P(int c) => (px[(b * W + A) * 4 + c] * (1 - fx) + px[(b * W + B) * 4 + c] * fx) * (1 - fy) + (px[((b + 1) * W + A) * 4 + c] * (1 - fx) + px[((b + 1) * W + B) * 4 + c] * fx) * fy;
+                    double cl = M.Sm(.02, .8, P(0) / 127.5 - 1) * .5, rn = M.Sm(.04, .5, P(1) / 255) * .75, du = P(2) / 255 * .7, left = (1 - du) * (1 - cl) * (1 - rn), hides = 1 - left; int q = (j * N + i) * 4;
+                    for (int c = 0; c < 3; c++) { double v = (sea ? 200 : c == 0 ? 214 : c == 1 ? 160 : 104) * du; v += (238 - v) * cl; v += ((c == 0 ? 40 : c == 1 ? 92 : 190) - v) * rn; o[t][q + c] = (byte)(hides < .004 ? 238 : Math.Clamp(v / hides, 0, 255)); }
+                    o[t][q + 3] = (byte)Math.Clamp(hides * 255 + .5, 0, 255);
+                }
+        });
         return o;
     }
 

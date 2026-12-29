@@ -11,16 +11,17 @@ namespace CubePlanet;
 /// </summary>
 public static class SkyMaps
 {
-    static readonly string Dir = Environment.GetEnvironmentVariable("CUBEPLANET_SKYMAPS") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "skymaps");
+    internal static readonly string Dir = Environment.GetEnvironmentVariable("CUBEPLANET_SKYMAPS") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "skymaps");
     /// <summary>One more when planets are made or drawn another way: then their pictures are drawn again.</summary>
     const int Drawn = 11;
     const int Keep = 600;
     static readonly ConcurrentDictionary<string, byte[]> seen = new(); static readonly ConcurrentDictionary<string, bool> asked = new(); static readonly object gate = new(); static readonly List<PlanetDef> queue = new(); static Thread drawer;
 
     /// <summary>The same for the same planet, wherever it is called what (its values, the version of how it is made and drawn).</summary>
-    static string Key(PlanetDef d)
+    static string Key(PlanetDef d) => Key(d, $"{Drawn}|{Orrery.MapW}|");
+    internal static string Key(PlanetDef d, string how)
     {
-        var j = (d with { Name = "", At = null, Round = d.Round == null ? null : d.Round with { Planet = d.Round.Planet with { Name = "", At = null } } }).Save(); var h = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{Drawn}|{Orrery.MapW}|" + j.ToJsonString())); return Convert.ToHexString(h, 0, 12);
+        var j = (d with { Name = "", At = null, Round = d.Round == null ? null : d.Round with { Planet = d.Round.Planet with { Name = "", At = null } } }).Save(); var h = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(how + j.ToJsonString())); return Convert.ToHexString(h, 0, 12);
     }
     static string FileOf(string key) => Path.Combine(Dir, key + ".map");
     /// <summary>Its picture if it has been drawn before (RGBA, Orrery.MapW x MapH), else null.</summary>

@@ -52,15 +52,21 @@ public static partial class UI
     }
     static void ShipGo(Vessel v, bool seat) { ToggleMap(); Visit.Want(v, seat); }
 
-    /// <summary>The ships drawn where they are: those that stand on the ground as squares, on the side one sees; names where there is room.</summary>
-    static void ShipMarks(Func<double, double, double, bool> free)
+    /// <summary>The ships drawn where they are: those that stand on the ground as squares, on the side one sees.</summary>
+    static void ShipMarks()
     {
         if (startScreen || mStar != mHome || mHere == null || mFlatOn && fBody != mHere) return; var drawn = new HashSet<Vessel>(mShips.Select(q => q.v)); bool close = mFlatOn ? fPpr > FlatFit * 3 : mHere.Px > 260 * S; var pick = ShipPicked;
         foreach (var v in Vessels.All)
         {
             if (drawn.Contains(v) || Pilot.V == v || !ShipShown(v)) continue; V3 p = Orrery.ToStar(v.ToWorld(v.CoM)); if (!close && v != pick || MapBehind(p) || !MapAt(p, out double x, out double y, out _) || !GIn(x, y)) continue; mShips.Add((v, x, y)); bool fly = !OrbitAutopilot.OnGround(v); var c = fly ? cGood : cWhite; double z = 2 * S; Rect(x - z - S, y - z - S, 2 * z + 2 * S, 2 * z + 2 * S, 0, 0, 0, .7f); Rect(x - z, y - z, 2 * z, 2 * z, c.R, c.G, c.B, 1);
-            string t = v.Name.ToUpperInvariant(); if (v != pick && (mFlatOn ? fPpr > FlatFit * 20 : mDist < mHere.RadiusKm * 1.25) && free(x + 5 * fs, y, TextW(t, fs) + 4 * fs)) GText(t, x, y, c, .85);
         }
-        if (pick != null) foreach (var (v, x, y) in mShips) if (v == pick) { MapRing(x, y, 6 * fs, 1.6 * S, cWarn, 1); GText(v.Name.ToUpperInvariant(), x + 3 * fs, y - 9 * fs, cWarn); break; }
+    }
+    /// <summary>Their names, each once: the one picked, the one under the pointer, then those in flight and (from close by) on the ground, as far as there is room. What the mission's page names itself (the target to dock with) is left to it.</summary>
+    static void ShipNames(Func<double, double, double, bool> free, Vessel over, bool dock)
+    {
+        var pick = ShipPicked; bool Named(Vessel v) => MsShown && v == dPick || DockAutopilot.V != null && v == DockAutopilot.Target;
+        void Name(Vessel v, double x, double y, Col c, bool always) { string t = (v == over && dock ? "CLICK: DOCK WITH " : "") + v.Name.ToUpperInvariant(); if (Named(v)) return; if (free(x + 5 * fs, y, TextW(t, fs) + 4 * fs) || always) GText(t, x, y, c, always ? 1 : .85); }
+        int Turn(Vessel v) => v == pick ? 0 : v == over ? 1 : OrbitAutopilot.OnGround(v) ? 3 : 2; bool close = mFlatOn ? fPpr > FlatFit * 20 : mHere != null && mDist < mHere.RadiusKm * 1.25;
+        foreach (var (v, x, y) in mShips.OrderBy(q => Turn(q.v))) { int k = Turn(v); if (k < 2) MapRing(x, y, 6 * fs, k == 0 ? 1.6 * S : S, k == 0 ? cWarn : cWhite, 1); if (k < 3 || close) Name(v, x, y, k == 0 ? cWarn : k == 1 || k == 3 ? cWhite : cGood, k < 2); }
     }
 }

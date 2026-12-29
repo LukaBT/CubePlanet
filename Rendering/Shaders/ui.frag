@@ -1,2 +1,2 @@
 in vec2 vUv;in vec4 vC;flat in vec2 vM;out vec4 o;
-void main(){vec4 c=vC;if(vM.x>3.5){c.rgb*=textureLod(uTiles,vec3(vUv,vM.y),0.).rgb;}else if(vM.x>2.5){c*=texture(uItems,vec3(vUv,vM.y));}else if(vM.x>1.5){vec4 t=texture(uT,vec3(vUv,vM.y));c*=t;}else if(vM.x>.5){c.a*=texture(uFont,vUv).r;}o=c;}
+void main(){vec4 c=vC;if(vM.x>4.5){c*=textureLod(uTiles,vec3(vUv,vM.y),0.);}else if(vM.x>3.5){c.rgb*=textureLod(uTiles,vec3(vUv,vM.y),0.).rgb;}else if(vM.x>2.5){c*=texture(uItems,vec3(vUv,vM.y));}else if(vM.x>1.5){vec4 t=texture(uT,vec3(vUv,vM.y));c*=t;}else if(vM.x>.5){c.a*=texture(uFont,vUv).r;}o=c;}

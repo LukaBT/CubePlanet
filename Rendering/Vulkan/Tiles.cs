@@ -7,16 +7,16 @@ namespace CubePlanet;
 /// <summary>The pictures of the map's ground on the graphics card (UI/MapTiles.cs): one array of them, each in a layer of its own, put in as they are painted. It is made when the map first wants it.</summary>
 public static unsafe partial class Gpu
 {
-    /// <summary>How many there is room for (256 KB each), and how many go in a frame.</summary>
-    public const int TileLayers = 384, TilesAFrame = 6;
+    /// <summary>How many there is room for (256 KB each), and how many go in a frame. After them two more: the weather over the western and the eastern half (UI.MapWeather).</summary>
+    public const int TileLayers = 512, WeatherTile = TileLayers, TilesAFrame = 6; const int AllTiles = TileLayers + 2;
     public static GTex texTiles; static readonly Queue<(int layer, byte[] px, int from, Action<byte[]> done)> tilesIn = new(); static readonly Buffer[] tileBuf = new Buffer[FIF]; static readonly DeviceMemory[] tileMem = new DeviceMemory[FIF];
     /// <summary>How many more can be given now.</summary>
     public static int TileRoom => TilesAFrame - tilesIn.Count;
     public static void MakeTiles()
     {
-        if (texTiles != null) return; const int P = GroundPaint.Px; if (Dx.On) { texTiles = Dx.MakeTiles(P, TileLayers); return; }
-        var t = MkImage(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, P, P, 1, TileLayers, 1, ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit, ImageAspectFlags.ColorBit); t.smp = MkSampler(Filter.Linear, Filter.Linear, SamplerMipmapMode.Nearest, SamplerAddressMode.ClampToEdge, 0);
-        OneShot(c => { Transition(c, t.img, ImageAspectFlags.ColorBit, ImageLayout.Undefined, ImageLayout.TransferDstOptimal, 1, TileLayers); Transition(c, t.img, ImageAspectFlags.ColorBit, ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal, 1, TileLayers); });
+        if (texTiles != null) return; const int P = GroundPaint.Px; if (Dx.On) { texTiles = Dx.MakeTiles(P, AllTiles); return; }
+        var t = MkImage(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, P, P, 1, AllTiles, 1, ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit, ImageAspectFlags.ColorBit); t.smp = MkSampler(Filter.Linear, Filter.Linear, SamplerMipmapMode.Nearest, SamplerAddressMode.ClampToEdge, 0);
+        OneShot(c => { Transition(c, t.img, ImageAspectFlags.ColorBit, ImageLayout.Undefined, ImageLayout.TransferDstOptimal, 1, AllTiles); Transition(c, t.img, ImageAspectFlags.ColorBit, ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal, 1, AllTiles); });
         for (int i = 0; i < FIF; i++) tileBuf[i] = MkBuf(TilesAFrame * (ulong)(P * P * 4), BufferUsageFlags.TransferSrcBit, MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit, out tileMem[i]);
         texTiles = t; tilesNew = true;
     }
