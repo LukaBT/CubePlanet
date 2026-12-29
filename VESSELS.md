@@ -3299,3 +3299,13 @@ Gas turbines work on the ground too and fill batteries, aboard as well. `WhyNotT
 
 Fuel lines, gas lines and steam lines are one item, the Pipe, and tanks of hydrogen, oxygen, methane and argon are one, the Propellant Tank; in the world they are still blocks of their own (`liquid_pipe`, `liquid_oxygen_tank` ...), so a line of fuel beside a line of gas stays apart, and
 a stage's tanks feed what they fed. `BlockKinds`: which kind a new one is, and how it is turned. The 1 m Docking Port is gone: sections before this that name one mean the 1 x 1 Docking Hatch, which docks with the same ring and lets one through.
+
+## 94. By hand: no thrust says why, thrusters with arrows (2026-12-29)
+
+* **No thrust, and why** (`WhyNot.InFlight`): throttle open and nothing burning, in flight, is said within half a second on the display and as a note: engines not lit, out of which propellant, a tank broken open, no
+  oxygen or power. Under 20 s of propellant at the throttle one has, the display counts it.
+* **An autopilot at the controls** answers Z, X, Shift, Ctrl and Space with which one it is and the key that switches it off (`Pilot.Held`). Switched off, the vacuum engines it had put out are lit again.
+* **The landing autopilot begun half way down** (P while falling) leaves out the corrections made higher up. It began with the first of them and burnt on at an eighth of its thrust into the ground. A correction in the air also
+  ends once stopping needs the height that is left.
+* **Thrusters** (`Vessels/Thrusters.cs`, `UI/FlightThrusters.cs`): R. Right, up and away on the screen are each given the ship's axis nearest to them, kept while a key is held.
+* `HandFlightTest` flies a Starship with a pilot's keys through all of it.

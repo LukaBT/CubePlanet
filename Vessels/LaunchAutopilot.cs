@@ -284,7 +284,7 @@ public static class LaunchAutopilot
         if (j["climb"] is JsonArray cj && cj.Count >= 4) { TurnTo = (double)cj[0]; TurnTilt = (double)cj[1]; MaxQ = (double)cj[2]; AscentDrift = (double)cj[3]; Direct = cj.Count > 4 && (double)cj[4] > .5; Guided = cj.Count > 5 && (double)cj[5] > .5; staged = cj.Count > 6 ? (int)(double)cj[6] : 0; } else { TurnTo = 40000; TurnTilt = 40; MaxQ = 30000; AscentDrift = .637; Direct = false; Guided = false; staged = 0; topBurn = false; wayUp = 0; }
         if (Phase is Done or Failed) V = null;
     }
-    public static void Abort() { offVac.Clear(); if (V != null) Quiet(V); if (VesselDocking.Assist == V) VesselDocking.StopAssist(); V = null; State = ""; }
+    public static void Abort() { if (V != null) { foreach (var e in VesselPhysics.Get(V).Engines) if (offVac.Contains(e.Key)) { V.Engines.Add(e.Key); e.Out = false; } Quiet(V); } offVac.Clear(); /* (its vacuum engines, kept off in the air: whoever takes over has all of them) */ if (VesselDocking.Assist == V) VesselDocking.StopAssist(); V = null; State = ""; }
     static void Go(int p) { Phase = p; PhaseClock = Clock; Note(names[p]); }
     static void Note(string s) { Log.Add($"{Clock,7:0.0} s  {s}"); if (Program.PlayLaunch != null) Console.WriteLine("AUTOPILOT " + Log[^1]); }
     static void Quiet(Vessel v) { v.Throttle = 0; v.Trans = new V3(); v.Pitch = v.Yaw = v.Roll = 0; v.RcsTurn = new V3(); }

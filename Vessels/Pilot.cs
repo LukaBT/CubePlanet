@@ -69,7 +69,8 @@ public static class Pilot
         if (menu && !PlayScript.Active) { V.Pitch = V.Yaw = V.Roll = 0; V.RcsTurn = new V3(); return; }
         bool Down(Keys k) => PlayScript.Active ? PlayScript.Down(k) : Keybinds.Down(kb.IsKeyDown, k, true); double K(Keys a, Keys b) => (Down(a) ? 1 : 0) - (Down(b) ? 1 : 0); // (benches: the keys CP_PLAY holds)
         if (VesselDocking.Assist == V) { V.RcsTurn = new V3(); return; } // the docking autopilot has the controls
-        if (EngineGroups.Auto(V)) return; // so have the others (off: G; Tab, Orbit; P; Tab, Docking)
+        if (EngineGroups.Auto(V)) { if (Down(Keys.LeftShift) || Down(Keys.LeftControl)) Refuse(); return; } // so have the others (off: G; Tab, Orbit; P; Tab, Docking)
+        if (Thrusters.On) { Steering = false; Thrusters.Push(V, K(Keys.D, Keys.A), K(Keys.LeftShift, Keys.LeftControl), K(Keys.W, Keys.S)); V.Brake = Down(Keys.B) ? 1 : 0; return; } // (R: the steering keys move it)
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
         // (at a helm: A / D turn about its up, Q / E roll about its front)
         var (px, py, pz) = PodFrame(); V3 u = Helm ? px * K(Keys.S, Keys.W) + py * K(Keys.A, Keys.D) + pz * K(Keys.Q, Keys.E) : px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
@@ -93,6 +94,11 @@ public static class Pilot
         }
     }
 
+    /// <summary>Which autopilot has a ship's controls, and how to get them back.</summary>
+    public static string Held(Vessel v) => (LaunchAutopilot.V == v ? $"The launch autopilot has the controls ({Keybinds.Name("launch")}: off)" : LandingAutopilot.V == v || PlacePilot.V == v ? $"The {(PlacePilot.V == v ? "" : "landing ")}autopilot has the controls ({Keybinds.Name("land")}: off)" : VesselDocking.Assist == v ? $"The docking autopilot has the controls ({Keybinds.Name("dock")}: off)"
+        : $"The {(MoonPilot.V == v || TripPilot.V == v ? "mission" : DockAutopilot.V == v ? "docking" : OrbitAutopilot.V == v ? "orbit" : "landing")} autopilot has the controls (off: {Keybinds.Name("map")}, the map)");
+    static void Refuse() => UI.Note(Held(V), 3);
+
     /// <summary>A key pressed while seated; true when it was a flight key.</summary>
     public static bool Key(Keys k)
     {
@@ -102,12 +108,13 @@ public static class Pilot
         switch (k)
         {
             case Keys.Space:
-                if (LaunchAutopilot.V == V || LandingAutopilot.V == V || OrbitAutopilot.V == V || DockAutopilot.V == V || MoonPilot.V == V || AirlessPilot.V == V || CapsuleReturn.V == V) UI.Note($"The {(DockAutopilot.V == V ? "docking autopilot has the controls (off: Tab, Docking)" : LaunchAutopilot.V == V ? "launch autopilot stages by itself (G: off)" : OrbitAutopilot.V == V ? "orbit autopilot stages by itself (off: Tab, Orbit)" : "landing autopilot has the controls (P: off)")}", 3);
+                if (EngineGroups.Auto(V)) Refuse();
                 else UI.Note(VesselSplit.Stage(V), 3);
                 return true;
+            case Keys.Z when EngineGroups.Auto(V): case Keys.X when EngineGroups.Auto(V): Refuse(); return true; // (an autopilot sets the throttle again the next moment: nothing happened, and nobody knew why)
             case Keys.Z: if (V.Sas && !V.HoldSpin && Rotors.Lifts(V)) { Rotors.Engage(V, 20); UI.Note("Up 20 m, then it holds that height", 3); return true; } V.Throttle = 1; return true;
             case Keys.R:
-                if (VesselPhysics.Get(V).Hooks.Count == 0) return false;
+                if (VesselPhysics.Get(V).Hooks.Count == 0) { UI.Note(Thrusters.Toggle(V), 6); return true; }
                 V.HookDown = !V.HookDown; UI.Note(V.HookDown ? $"Tail hook down: it catches an arresting wire it passes over ({Keybinds.Name("hook")}: up)" : "Tail hook up", 3); return true;
             case Keys.O: if (VesselPhysics.Get(V).Chutes.Count == 0) return false; UI.Note(Parachutes.Press(V), 4); return true;
             case Keys.X: V.Throttle = 0; V.RotorHold = false; return true;

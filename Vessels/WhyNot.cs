@@ -10,8 +10,24 @@ public static class WhyNot
     public static string HudLine() => who != null && Pilot.V == who && said.Length > 0 ? "\n" + said : null;
     public static void Step(double dt)
     {
-        var v = Pilot.Seated ? Pilot.V : null; bool asks = v != null && !EngineGroups.Auto(v) && (Math.Abs(v.Throttle) > .05 || v.RotorClimb > 0) && Speed(v) < .4; if (!asks || who != v) { who = asks ? v : null; since = 0; said = ""; if (!asks) return; }
+        if (InFlight(dt)) return; var v = Pilot.Seated ? Pilot.V : null; bool asks = v != null && !EngineGroups.Auto(v) && (Math.Abs(v.Throttle) > .05 || v.RotorClimb > 0) && Speed(v) < .4; if (!asks || who != v) { who = asks ? v : null; since = 0; said = ""; if (!asks) return; }
         since += dt; if (since > 2) { said = Of(v) ?? ""; since = 1; }
+    }
+    static double dry; static bool told; static double look;
+    /// <summary>In flight, at once: throttle and no engine burning (the reason, on the display and as a note), or hardly anything left to burn. With empty tanks nothing but a small number said so.</summary>
+    static bool InFlight(double dt)
+    {
+        var v = Pilot.Seated ? Pilot.V : null; if (v == null || v.Asleep || Speed(v) < 3 || EngineGroups.Auto(v)) { dry = 0; told = false; return false; } var main = VesselPhysics.Get(v).Main; if (main.Count == 0 || v.Throttle <= .02) { dry = 0; told = false; return false; }
+        if (main.Any(e => e.Fire > 0))
+        {
+            dry = 0; told = false; look -= dt; if (look <= 0) { look = .5; who = v; said = ""; double flow = main.Where(e => e.Fire > 0).Sum(e => e.D.FuelFlow * e.Fire), kg = main.Where(e => e.Fire > 0).Select(e => VesselPhysics.Available(v, VesselPhysics.Get(v), e, e.D.Fuel)).DefaultIfEmpty(0).Max(); if (flow > 0 && kg / flow < 20) said = $"PROPELLANT FOR {kg / flow:0} S AT THIS THROTTLE"; } return true;
+        }
+        dry += dt; if (dry < .4) return true; who = v; said = NoThrust(v, main); if (!told) { told = true; UI.Note(said[0] + said[1..].ToLowerInvariant(), 6); } return true;
+    }
+    static string NoThrust(Vessel v, List<VesselPhysics.EngineCell> main)
+    {
+        var lit = main.Where(e => v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0) return $"ITS ENGINES ARE OFF: {Keybinds.Name("stage")} STARTS THEM"; double bar = Atmosphere.Outside(v.ToWorld(v.CoM).Len).Bar; var e0 = lit[0]; if (lit.All(e => e.D.AirBreathing)) return "NOT ENOUGH OXYGEN IN THE AIR HERE FOR ITS JETS"; if (lit.All(e => e.D.Power > 0)) return "NO POWER FOR ITS ENGINES";
+        string lacks = VesselPhysics.Available(v, VesselPhysics.Get(v), e0, e0.D.Fuel) <= 1e-6 ? e0.D.Fuel : e0.D.Oxidizer; bool ran = GasRooms.All.Values.Any(r => r.Valve.V == v.Id && r.Propellant && r.Leaking); return ran ? $"NO {Name(lacks)} LEFT: A TANK IS BROKEN OPEN AND IT RAN OUT" : $"OUT OF {Name(lacks)}: THE TANKS OF THIS STAGE ARE EMPTY{(VesselPhysics.Get(v).Decouplers.Count > 0 ? $" ({Keybinds.Name("stage")}: NEXT STAGE)" : "")}";
     }
     static double Speed(Vessel v) => v.Hydro is { InLiquid: true } || !v.Asleep ? Turning.OverGround(v).Len : 0;
     static string Name(string prop) => prop.Replace('_', ' ').ToUpperInvariant();

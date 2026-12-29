@@ -145,7 +145,7 @@ public static partial class UI
         // which thruster keys push against the slide
         ly += step; if (slide > .3 && ly + 7 * Ts < y + h && q.v is { } v && !EngineGroups.Auto(v) && VesselPhysics.Get(v).Engines.Any(e => e.D.Rcs))
         {
-            var (px, py, pz) = Pilot.PodFrame(); V3 stop = flat / -slide; var keys = new List<(string k, double d)>(); foreach (var (d, plus, minus) in new[] { (px, "L", "J"), (py, "H", "N"), (pz, "K", "I") }) { double s = M.Dot(v.DirToWorld(d), stop); if (Math.Abs(s) > .35) keys.Add((s > 0 ? plus : minus, -Math.Abs(s))); }
+            var (px, py, pz) = Pilot.PodFrame(); V3 stop = flat / -slide; var keys = new List<(string k, double d)>(); string Kn(string id) => Keybinds.Name(id); foreach (var (d, plus, minus) in Thrusters.On ? new[] { (Thrusters.Way(0), Kn(pushKey[0]), Kn(pushKey[1])), (Thrusters.Way(2), Kn(pushKey[2]), Kn(pushKey[3])), (Thrusters.Way(4), Kn(pushKey[4]), Kn(pushKey[5])) } : new[] { (px, Kn("goright"), Kn("goleft")), (py, Kn("goup"), Kn("godown")), (pz, Kn("goback"), Kn("goahead")) }) { double s = M.Dot(v.DirToWorld(d), stop); if (Math.Abs(s) > .35) keys.Add((s > 0 ? plus : minus, -Math.Abs(s))); }
             if (keys.Count > 0) Say("AGAINST IT: " + string.Join(" ", keys.OrderBy(k => k.d).Select(k => k.k)), ix, ly, cDim);
         }
     }
