@@ -58,19 +58,17 @@ public static class Geysers
         F += f; V3 arm = axis - com; if (arm.Len > wide) arm = arm * (wide / arm.Len); T += M.Cross(arm, f) * .5;
     }
 
-    /// <summary>A puff of it as it is drawn: a cube.</summary>
-    public readonly record struct Puff(V3 P, double Size, double Turn, int Id);
-    /// <summary>What is seen of them from the camera, the nearest ones in more puffs.</summary>
-    public static IEnumerable<Puff> Seen(V3 cam)
+    /// <summary>What is seen of them from the camera, the nearest ones in more puffs (each a particle: "geyser_..." of particle_definitions.txt).</summary>
+    internal static void Draw(V3 cam)
     {
-        if (!Any) yield break; var k = World.Planet.Vents; var (speed, life, _) = Of(k); double far = Math.Max(30000, (cam.Len - World.R) * 2); int block = k switch { GeyserKind.Sulphur => SulphurFrost, GeyserKind.Nitrogen => NitrogenIce, _ => Snow };
+        if (!Any) return; var k = World.Planet.Vents; var (speed, life, _) = Of(k); double far = Math.Max(30000, (cam.Len - World.R) * 2); string what = k switch { GeyserKind.Sulphur => "geyser_sulphur", GeyserKind.Nitrogen => "geyser_nitrogen", _ => "geyser_ice" }, dark = k switch { GeyserKind.Nitrogen => "geyser_soot", GeyserKind.Comet => "geyser_dust", _ => what }; double part = k == GeyserKind.Nitrogen ? .55 : .2;
         foreach (var (i, dist) in PlanetTerrain.Vents.Select((u, i) => (i, dist: (u * World.R - cam).Len)).Where(q => q.dist < far).OrderBy(q => q.dist).Take(20))
         {
-            if (Blow(i, clock) <= 0 && Blow(i, clock - life) <= 0 && Blow(i, clock - life / 2) <= 0 || dist < 400 && Shut(i)) continue; V3 u = PlanetTerrain.Vents[i], at = At(i), e = M.Nrm(M.Cross(Math.Abs(u.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0), u)), n = M.Cross(u, e); int many = (int)Math.Clamp(480 * Math.Min(1, 450 / Math.Max(1, dist)), 60, 480);
+            if (Blow(i, clock) <= 0 && Blow(i, clock - life) <= 0 && Blow(i, clock - life / 2) <= 0 || dist < 400 && Shut(i)) continue; { V3 half = PlanetTerrain.Vents[i] * (World.R + speed * life * .5); if (!Camera.Vis(half.X, half.Y, half.Z, speed * life * .6)) continue; } /* (out of sight) */ V3 u = PlanetTerrain.Vents[i], at = At(i), e = M.Nrm(M.Cross(Math.Abs(u.Y) < .9 ? new V3(0, 1, 0) : new V3(1, 0, 0), u)), n = M.Cross(u, e); int many = (int)Math.Clamp(480 * Math.Min(1, 450 / Math.Max(1, dist)), 60, 480);
             double step = 1.0 / many, on = clock / life / step; long first = (long)Math.Floor(on); for (int j = 0; j < many; j++)
             {   // (one leaves the mouth every step: the youngest first)
                 double q = (on - first + j) * step; long nth = first - j; double b = Blow(i, clock - q * life); if (b <= 0) continue; int turn = (int)(nth % 1000003); double z = speed * life * Math.Pow(q, 1.35) * (1 - .25 * q), r = (Mouth * .5 + Wider * 1.1 * z) * Math.Sqrt(Share(turn, 5)), a = Share(turn, 6) * 2 * Math.PI;
-                double size = (.35 + .034 * z) * (.6 + .8 * Share(turn, 7)) * Math.Min(1, (1 - q) * 2.5) * Math.Sqrt(b) * (1 + .8 * Math.Min(1, dist / 3000)); if (size > .05) yield return new(at + u * z + (e * Math.Cos(a) + n * Math.Sin(a)) * r, size, a + q * 4, k == GeyserKind.Nitrogen && Share(turn, 8) < .55 ? Tholin : k == GeyserKind.Comet && Share(turn, 8) < .2 ? DryIce : block);
+                double size = (.35 + .034 * z) * (.6 + .8 * Share(turn, 7)) * Math.Min(1, (1 - q) * 2.5) * Math.Sqrt(b) * (1 + .8 * Math.Min(1, dist / 3000)); if (size > .05) ParticleDraw.Put(Share(turn, 8) < part ? dark : what, at + u * z + (e * Math.Cos(a) + n * Math.Sin(a)) * r, size * 1.5, q, (float)Share(turn, 9));
             }
         }
     }

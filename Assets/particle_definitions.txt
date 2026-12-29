@@ -1,0 +1,121 @@
+// Everything the game shows as fire, smoke, sparks, spray and blasts. Save this file while the game runs and the change is there a second later (a mistake is told on the screen; the last good version stays).
+//
+// PARTICLES: what one of them looks like and how it moves. Ranges are [least, most]; "over its life" is a number or [[age, value], ...] with ages from 0 (new) to 1 (gone).
+//   look      puff (a ball of smoke, steam or fire) | flame (a tongue of fire) | spark (a streak along its way) | glow (light) | shell (a blast's front) | drop (of a liquid) | plume (an engine's jet) | cube (a bit of a block)
+//   life      seconds [1]                         size      metres, half its width [0.2]        grow      its size over its life, times "size" [1]
+//   opacity   over its life, 0 to 1 [1]           heat      over its life: 0 cold, 0.4 red, 0.8 yellow, 1.2 white [0]
+//   color     "#rrggbb", over its life if one likes, or "block": the colour of the block it comes from   ["#ffffff"]
+//   lit       does the sun light it [puff, drop, cube: yes]                                     soft      how gently it touches things, share of its size [0.4]
+//   drag      how fast the air stops it (1/s) [0]  wind     how much of the wind it takes on, 0 to 1 [0]             stir      how much eddies push it about (m/s2) [0]
+//   rise      how it rises in air under Earth's gravity (m/s2) [0]   fall   share of gravity it falls with [0]       bounces   does it bounce off the ground [no]
+//   spin      turns a second [0]                  churn     how fast its folds change [0.25]     stretch   seconds of its way it is long [0]     tall   a flame's height for its width [1]
+//
+// EFFECTS: what one summons by its name, from the EFFECTS page of the creative window (those with an "about") or in the code: Particles.Summon("explosion", at, size: 6)
+//   size      its usual size in metres [1]: everything below is written for a size of 1 and grows with it         slower    a bigger one takes longer: size to the power of this [0.35]
+//   lasts     seconds, or "forever": until it is stopped (needed for parts with a "rate")                         seen      from how far, for a size of 1 (m) [300]
+//   parts     what it is made of: "particle", "count" (at once) or "rate" (a second), "speed" (m/s), "way": out | up | along (the way it is given) | flat (over the ground), "spread": how far off that way [0], "lift": more speed upward,
+//             "within": how far from its middle they begin, "after": seconds later, "over": begin anywhere in so many seconds, "size": times the particle's, "in": only in air | space | water | ground (the ground just under it)
+{
+  "particles": [
+    { "id_name": "flame_tongue", "look": "flame", "life": [0.35, 0.8], "size": [0.16, 0.34], "tall": 2.1, "grow": [[0, 0.5], [0.25, 1], [1, 0.55]], "opacity": [[0, 0], [0.15, 0.85], [0.6, 0.7], [1, 0]], "heat": [[0, 1], [1, 0.62]], "rise": 2.5, "drag": 2.5, "wind": 0.3, "churn": 1.2 },
+    { "id_name": "methane_tongue", "look": "flame", "life": [0.4, 0.9], "size": [0.4, 0.8], "tall": 2.4, "grow": [[0, 0.5], [0.25, 1], [1, 0.6]], "opacity": [[0, 0], [0.15, 0.7], [0.6, 0.6], [1, 0]], "heat": [[0, 1.05], [1, 0.7]], "rise": 4, "drag": 2, "wind": 0.35, "churn": 1.3 },
+    { "id_name": "fire_smoke", "look": "puff", "life": [3.5, 7], "size": [0.5, 0.85], "grow": [[0, 0.35], [0.3, 1], [1, 2.3]], "opacity": [[0, 0], [0.18, 0.4], [0.5, 0.25], [1, 0]], "color": [[0, "#2c2826"], [0.4, "#4a4644"], [1, "#77736f"]], "rise": 2.6, "drag": 1.1, "wind": 0.9, "stir": 0.9, "spin": [0.01, 0.05], "churn": 0.35 },
+    { "id_name": "ember", "look": "spark", "life": [0.9, 2.4], "size": [0.012, 0.022], "stretch": 0.02, "heat": [[0, 0.95], [0.6, 0.6], [1, 0.2]], "opacity": [[0, 1], [0.7, 0.9], [1, 0]], "rise": 3, "drag": 1.3, "wind": 0.9, "stir": 6 },
+    { "id_name": "steam", "look": "puff", "life": [0.9, 1.9], "size": [0.3, 0.55], "grow": [[0, 0.35], [1, 1.5]], "opacity": [[0, 0], [0.1, 0.4], [1, 0]], "color": "#e8ecee", "rise": 2, "drag": 1.6, "wind": 0.8, "stir": 0.8, "spin": [0.02, 0.06] },
+    { "id_name": "cold_mist", "look": "puff", "life": [1.8, 4], "size": [0.6, 1.1], "grow": [[0, 0.35], [0.4, 1], [1, 1.6]], "opacity": [[0, 0], [0.12, 0.32], [0.5, 0.2], [1, 0]], "color": "#eef4f8", "rise": -0.35, "drag": 1.5, "wind": 0.7, "stir": 0.5, "spin": [0.01, 0.04] },
+    { "id_name": "cold_gas", "look": "puff", "life": [0.7, 1.6], "size": [0.6, 1.1], "grow": [[0, 0.3], [1, 3.2]], "opacity": [[0, 0.3], [0.3, 0.14], [1, 0]], "color": "#eef4f8" },
+    { "id_name": "poured", "look": "drop", "color": "block", "opacity": 0.95, "churn": 0.6 },
+    { "id_name": "drop", "look": "drop", "life": 1, "color": "#a8cbe8", "opacity": [[0, 0.8], [0.8, 0.7], [1, 0]] },
+
+    { "id_name": "flash", "look": "glow", "life": [0.14, 0.18], "size": 2.6, "grow": [[0, 0.7], [0.3, 1], [1, 0.8]], "opacity": [[0, 1], [0.3, 0.9], [1, 0]], "color": "#fff0cc", "soft": 0.1 },
+    { "id_name": "blast_light", "look": "glow", "life": [0.8, 0.9], "size": 2.8, "opacity": [[0, 0.4], [0.3, 0.3], [1, 0]], "color": "#ff9a48", "soft": 0.1 },
+    { "id_name": "blast_front", "look": "shell", "life": [0.42, 0.46], "size": 4.6, "grow": [[0, 0.12], [0.35, 0.6], [1, 1]], "opacity": [[0, 0.5], [0.4, 0.2], [1, 0]], "color": "#f2f4f6", "soft": 0.02 },
+    { "id_name": "fireball", "look": "puff", "life": [1.5, 2.9], "size": [0.34, 0.58], "grow": [[0, 0.35], [0.12, 0.85], [0.5, 1.2], [1, 1.75]], "opacity": [[0, 0.95], [0.3, 0.85], [0.6, 0.4], [1, 0]], "heat": [[0, 1.2], [0.1, 0.92], [0.24, 0.66], [0.42, 0.34], [0.58, 0]], "color": [[0, "#191614"], [0.5, "#2b2725"], [1, "#5a5450"]], "drag": 3.4, "rise": 2.2, "wind": 0.35, "stir": 0.8, "spin": [0.02, 0.1], "churn": 0.5 },
+    { "id_name": "fuel_fire", "look": "puff", "life": [2, 3.8], "size": [0.36, 0.62], "grow": [[0, 0.3], [0.15, 0.8], [0.5, 1.25], [1, 1.8]], "opacity": [[0, 0.95], [0.4, 0.88], [0.7, 0.45], [1, 0]], "heat": [[0, 1.15], [0.15, 0.88], [0.42, 0.62], [0.62, 0.32], [0.78, 0]], "color": [[0, "#120f0d"], [0.6, "#221e1c"], [1, "#4a4542"]], "drag": 3, "rise": 3.4, "wind": 0.3, "stir": 1.1, "spin": [0.02, 0.1], "churn": 0.6 },
+    { "id_name": "blast_smoke", "look": "puff", "life": [4, 8.5], "size": [0.42, 0.75], "grow": [[0, 0.35], [0.25, 1], [1, 2]], "opacity": [[0, 0], [0.06, 0.5], [0.45, 0.28], [1, 0]], "color": [[0, "#262220"], [0.4, "#45403c"], [1, "#7d7872"]], "drag": 1.7, "rise": 1.3, "wind": 0.7, "stir": 0.5, "spin": [0.01, 0.05] },
+    { "id_name": "ground_dust", "look": "puff", "life": [2, 4.5], "size": [0.3, 0.6], "grow": [[0, 0.45], [0.15, 1], [1, 2.2]], "opacity": [[0, 0], [0.05, 0.5], [0.4, 0.26], [1, 0]], "color": "block", "drag": 2.2, "rise": 0.25, "wind": 0.8, "stir": 0.4, "spin": [0.01, 0.05] },
+    { "id_name": "blast_spark", "look": "spark", "life": [0.5, 1.5], "size": [0.02, 0.045], "stretch": 0.03, "heat": [[0, 1.2], [0.5, 0.8], [1, 0.3]], "opacity": [[0, 1], [0.7, 0.8], [1, 0]], "fall": 0.8, "drag": 0.9, "bounces": true },
+    { "id_name": "space_fire", "look": "puff", "life": [0.5, 1.3], "size": [0.4, 0.7], "grow": [[0, 0.3], [1, 3.4]], "opacity": [[0, 0.9], [0.25, 0.4], [1, 0]], "heat": [[0, 1.25], [0.3, 0.85], [0.8, 0.2], [1, 0]], "color": "#5a5450", "spin": [0.02, 0.08] },
+    { "id_name": "spray", "look": "drop", "life": [1.2, 2.6], "size": [0.03, 0.08], "stretch": 0.03, "color": "#cfe2ee", "opacity": [[0, 0.8], [0.8, 0.6], [1, 0]], "fall": 1, "drag": 0.35 },
+    { "id_name": "foam", "look": "puff", "life": [1.2, 2.6], "size": [0.3, 0.55], "grow": [[0, 0.4], [0.4, 1], [1, 1.5]], "opacity": [[0, 0.7], [0.4, 0.5], [1, 0]], "color": "#eaf2f6", "fall": 0.55, "drag": 1, "wind": 0.4, "spin": [0.02, 0.08] },
+    { "id_name": "debris", "look": "cube", "life": [3, 7], "size": [0.12, 0.42], "grow": [[0, 1], [0.8, 1], [1, 0]], "fall": 1, "drag": 0.15, "bounces": true, "spin": [0.6, 1.9] },
+    { "id_name": "hot_spark", "look": "spark", "life": [0.3, 0.8], "size": [0.02, 0.04], "stretch": 0.025, "heat": [[0, 1.25], [1, 0.45]], "opacity": [[0, 1], [0.7, 0.9], [1, 0]], "fall": 1, "drag": 0.8, "bounces": true },
+
+    { "id_name": "jet", "look": "plume", "life": 1, "size": 0.9, "color": "#ff9a58", "opacity": 0.75, "heat": 0.7, "churn": 4, "soft": 0.1 },
+    { "id_name": "jet_turbine", "look": "plume", "life": 1, "size": 0.4, "color": "#8fa6d8", "opacity": 0.18, "churn": 4, "soft": 0.1 },
+    { "id_name": "jet_ion", "look": "plume", "life": 1, "size": 0.4, "color": "#6fa8ff", "opacity": 0.55, "churn": 2, "soft": 0.1 },
+    { "id_name": "jet_thruster", "look": "plume", "life": 1, "size": 0.2, "color": "#dce8ff", "opacity": 0.5, "churn": 3, "soft": 0.1 },
+    { "id_name": "jet_glow", "look": "glow", "life": 1, "size": 1, "color": "#ffb884", "opacity": 0.35, "soft": 0.2 },
+    { "id_name": "launch_smoke", "look": "puff", "life": [2.5, 5.5], "size": [0.6, 1.1], "grow": [[0, 0.55], [0.12, 1], [1, 2.4]], "opacity": [[0, 0], [0.03, 0.55], [0.4, 0.32], [1, 0]], "color": "#d9d4cc", "drag": 1.6, "rise": 0.6, "wind": 0.7, "stir": 0.5, "spin": [0.01, 0.05] },
+
+    { "id_name": "geyser_ice", "look": "puff", "life": 1, "size": 1, "color": "#f2f7fb", "opacity": [[0, 0.42], [0.5, 0.24], [1, 0]] },
+    { "id_name": "geyser_dust", "look": "puff", "life": 1, "size": 1, "color": "#8a8378", "opacity": [[0, 0.42], [0.5, 0.24], [1, 0]] },
+    { "id_name": "geyser_nitrogen", "look": "puff", "life": 1, "size": 1, "color": "#d8d2cc", "opacity": [[0, 0.42], [0.5, 0.24], [1, 0]] },
+    { "id_name": "geyser_soot", "look": "puff", "life": 1, "size": 1, "color": "#5c463a", "opacity": [[0, 0.42], [0.5, 0.24], [1, 0]] },
+    { "id_name": "geyser_sulphur", "look": "puff", "life": 1, "size": 1, "color": "#e6d488", "opacity": [[0, 0.42], [0.5, 0.24], [1, 0]] },
+
+    { "id_name": "coal_smoke", "look": "puff", "life": [5, 9], "size": [0.45, 0.75], "grow": [[0, 0.4], [0.3, 1.1], [1, 3]], "opacity": [[0, 0], [0.06, 0.45], [0.5, 0.24], [1, 0]], "color": [[0, "#1e1c1b"], [1, "#6a6764"]], "rise": 2.4, "drag": 0.9, "wind": 0.9, "stir": 0.7, "spin": [0.01, 0.04] },
+    { "id_name": "gold_spark", "look": "spark", "life": [0.6, 1.5], "size": [0.016, 0.03], "stretch": 0.035, "color": [[0, "#ffffff"], [1, "#ffb050"]], "heat": [[0, 1.2], [1, 0.6]], "opacity": [[0, 1], [0.8, 0.8], [1, 0]], "fall": 0.9, "drag": 0.8, "bounces": true },
+    { "id_name": "rocket_trail", "look": "spark", "life": [0.3, 0.7], "size": [0.03, 0.05], "heat": [[0, 1], [1, 0.4]], "opacity": [[0, 1], [1, 0]], "fall": 0.3, "drag": 1.5 },
+    { "id_name": "star_red", "look": "spark", "life": [1, 1.9], "size": [0.05, 0.07], "stretch": 0.05, "color": "#ff5a4a", "heat": 1.1, "opacity": [[0, 1], [0.6, 0.9], [1, 0]], "fall": 0.25, "drag": 1.6 },
+    { "id_name": "star_blue", "look": "spark", "life": [1, 1.9], "size": [0.05, 0.07], "stretch": 0.05, "color": "#5a9cff", "heat": 1.3, "opacity": [[0, 1], [0.6, 0.9], [1, 0]], "fall": 0.25, "drag": 1.6 }
+  ],
+
+  "effects": [
+    { "id_name": "burning", "parts": [
+      { "particle": "flame_tongue", "count": [0.5, 1.5], "within": 0.38, "way": "up", "speed": [0.2, 0.7], "over": 0.5 },
+      { "particle": "fire_smoke", "count": 0.7, "within": 0.3, "way": "up", "speed": [0.6, 1.4], "over": 0.5 },
+      { "particle": "ember", "count": 0.3, "within": 0.35, "way": "up", "speed": [0.6, 2], "spread": 0.5, "over": 0.5 } ] },
+    { "id_name": "burning_methane", "parts": [
+      { "particle": "methane_tongue", "count": [0.8, 1.8], "within": 0.45, "way": "up", "speed": [0.4, 1.2], "over": 0.5 },
+      { "particle": "ember", "count": 0.1, "within": 0.35, "way": "up", "speed": [1, 2], "over": 0.5 } ] },
+    { "id_name": "put_out", "seen": 120, "parts": [ { "particle": "steam", "count": 3, "within": 0.3, "way": "up", "speed": [0.3, 0.9], "over": 0.2 } ] },
+    { "id_name": "cold_mist", "seen": 170, "parts": [
+      { "particle": "cold_mist", "count": 1, "within": 0.5, "speed": [0.2, 0.9], "in": "air" },
+      { "particle": "cold_mist", "count": 1, "within": 0.5, "speed": [0.2, 0.9], "in": "water" },
+      { "particle": "cold_gas", "count": 1, "within": 0.3, "speed": [2, 7], "in": "space" } ] },
+
+    { "id_name": "explosion", "name": "Explosion", "about": "A blast: flash, front, fire that turns to smoke. In space and under water it looks as it does there.", "size": 4, "seen": 1500, "parts": [
+      { "particle": "flash", "count": 1 },
+      { "particle": "blast_light", "count": 1, "in": "air" },
+      { "particle": "blast_front", "count": 1, "in": "air" },
+      { "particle": "fireball", "count": 64, "within": 0.22, "speed": [0.6, 3.6], "lift": 0.5, "in": "air" },
+      { "particle": "blast_smoke", "count": 30, "within": 0.5, "speed": [0.3, 1.5], "lift": 0.45, "after": 0.12, "over": 0.35, "in": "air" },
+      { "particle": "blast_spark", "count": 46, "within": 0.15, "speed": [2.5, 7], "lift": 0.8, "in": "air" },
+      { "particle": "ground_dust", "count": 34, "within": 0.35, "way": "flat", "speed": [2, 5.5], "lift": 0.25, "in": "ground" },
+      { "particle": "space_fire", "count": 44, "within": 0.15, "speed": [0.5, 4.5], "in": "space" },
+      { "particle": "blast_spark", "count": 60, "within": 0.15, "speed": [3, 10], "in": "space" },
+      { "particle": "foam", "count": 40, "within": 0.4, "way": "up", "speed": [1.5, 5], "spread": 0.45, "in": "water" },
+      { "particle": "spray", "count": 90, "within": 0.4, "way": "up", "speed": [2, 7], "spread": 0.6, "in": "water" } ] },
+    { "id_name": "fireball", "name": "Burning fuel", "about": "Tanks that burst: a big, slow, sooty fireball that climbs.", "size": 6, "seen": 1500, "parts": [
+      { "particle": "flash", "count": 1 },
+      { "particle": "blast_light", "count": 1, "size": 1.3, "in": "air" },
+      { "particle": "blast_front", "count": 1, "size": 0.8, "in": "air" },
+      { "particle": "fuel_fire", "count": 90, "within": 0.3, "speed": [0.3, 3.2], "lift": 0.8, "over": 0.12, "in": "air" },
+      { "particle": "fuel_fire", "count": 26, "within": 0.3, "way": "up", "speed": [1, 3.6], "spread": 0.3, "after": 0.15, "over": 0.3, "in": "air" },
+      { "particle": "blast_smoke", "count": 40, "within": 0.5, "speed": [0.3, 1.4], "lift": 1, "after": 0.35, "over": 0.6, "in": "air" },
+      { "particle": "blast_spark", "count": 60, "within": 0.2, "speed": [2, 6], "lift": 1.2, "in": "air" },
+      { "particle": "ground_dust", "count": 30, "within": 0.4, "way": "flat", "speed": [1.5, 4.5], "lift": 0.2, "in": "ground" },
+      { "particle": "space_fire", "count": 80, "within": 0.2, "speed": [0.3, 4], "in": "space" },
+      { "particle": "blast_spark", "count": 60, "within": 0.15, "speed": [2, 8], "in": "space" },
+      { "particle": "foam", "count": 50, "within": 0.4, "way": "up", "speed": [1.5, 5], "spread": 0.45, "in": "water" },
+      { "particle": "spray", "count": 90, "within": 0.4, "way": "up", "speed": [2, 7], "spread": 0.6, "in": "water" } ] },
+    { "id_name": "hit_sparks", "name": "Sparks", "about": "A hard knock of metal on something.", "seen": 400, "parts": [ { "particle": "hot_spark", "count": 20, "way": "along", "speed": [6, 26], "spread": 1.4 } ] },
+    { "id_name": "launch_dust", "seen": 900, "parts": [
+      { "particle": "launch_smoke", "count": 5, "within": 0.6, "way": "flat", "speed": [2, 7], "lift": 0.5, "over": 0.25, "in": "air" },
+      { "particle": "ground_dust", "count": 2.5, "within": 0.6, "way": "flat", "speed": [3, 9], "lift": 0.4, "over": 0.25 } ] },
+
+    { "id_name": "bonfire", "name": "Bonfire", "about": "Flames, embers and smoke. It burns until you stop it, and burns nothing.", "lasts": "forever", "slower": 0.2, "parts": [
+      { "particle": "flame_tongue", "rate": 26, "within": 0.42, "way": "up", "speed": [0.4, 1.4], "size": 1.5 },
+      { "particle": "ember", "rate": 9, "within": 0.35, "way": "up", "speed": [1, 3], "spread": 0.4 },
+      { "particle": "fire_smoke", "rate": 5, "within": 0.25, "way": "up", "speed": [1.4, 2.4], "lift": 0.6 } ] },
+    { "id_name": "smoke_column", "name": "Smoke column", "about": "Thick black smoke that leans with the wind, until you stop it.", "size": 2, "seen": 1500, "lasts": "forever", "parts": [ { "particle": "coal_smoke", "rate": 14, "within": 0.3, "way": "up", "speed": [0.8, 1.6], "spread": 0.2 } ] },
+    { "id_name": "steam_vent", "name": "Steam vent", "about": "A jet of steam out of the ground, until you stop it.", "lasts": "forever", "parts": [ { "particle": "steam", "rate": 30, "within": 0.08, "way": "up", "speed": [4, 7], "spread": 0.12 } ] },
+    { "id_name": "spark_fountain", "name": "Spark fountain", "about": "Golden sparks for eight seconds.", "lasts": 8, "slower": 0, "parts": [ { "particle": "gold_spark", "rate": 170, "within": 0.04, "way": "up", "speed": [5, 9], "spread": 0.22 } ] },
+    { "id_name": "fireworks", "name": "Fireworks", "about": "Two stars of light that burst over you.", "size": 6, "seen": 1500, "parts": [
+      { "particle": "flash", "count": 1, "size": 0.3 },
+      { "particle": "star_red", "count": 130, "speed": [3.4, 3.9] },
+      { "particle": "star_blue", "count": 80, "speed": [1.8, 2.2] },
+      { "particle": "rocket_trail", "count": 60, "speed": [0.5, 3], "after": 0.1 } ] }
+  ]
+}

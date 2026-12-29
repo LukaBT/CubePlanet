@@ -13,7 +13,7 @@ public static class DxProbe
             ("cloud_resolve", Glsl.FSV, Glsl.RAY + Glsl.CLOUD_RESOLVE), ("cloud_shadow", Glsl.FSV, CB + Glsl.CLOUD_SHADOW),
             ("glow", Glsl.FSV, CB + Glsl.RAY + Glsl.PG_FS), ("highlight", Glsl.PHL_VS, Glsl.PHL_FS), ("bloom_pre", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_PRE),
             ("bloom_down", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_DOWN), ("bloom_up", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_UP), ("composite", Glsl.FSV, Glsl.POST_COMMON + Glsl.COMPOSITE),
-            ("ui", Glsl.UI_VS, Glsl.UI_FS),
+            ("ui", Glsl.UI_VS, Glsl.UI_FS), ("drop", Glsl.DROP_VS, Glsl.DROP_FS), ("particle", CB + Glsl.PARTICLE_VS, CB + Glsl.PARTICLE_FS),
         };
     }
     public static int Run()

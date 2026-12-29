@@ -434,7 +434,7 @@ public static partial class UI
         Rect(sx, sy, sw, sh, 1, 1, 1, searchFocus ? .22f : overSearch ? .14f : .08f);
         string shown = search.Length > 0 || searchFocus ? search + (searchFocus ? "_" : "") : "SEARCH...";
         Text(shown, sx + 3 * k, sy + 2 * k, k * .7, search.Length > 0 || searchFocus ? 1f : .55f, search.Length > 0 || searchFocus ? 1f : .55f, search.Length > 0 || searchFocus ? 1f : .6f);
-        string q = search.Trim().ToLowerInvariant().Replace(' ', '_'); if (vesselTab) { if (q != lastSearch) { vesselScroll = 0; lastSearch = q; } DrawVesselPage(x0, y0, pw, ph, k, q); return; }
+        string q = search.Trim().ToLowerInvariant().Replace(' ', '_'); if (effectTab) { if (q != lastSearch) { effectScroll = 0; lastSearch = q; } DrawEffectPage(x0, y0, pw, ph, k, q); return; } if (vesselTab) { if (q != lastSearch) { vesselScroll = 0; lastSearch = q; } DrawVesselPage(x0, y0, pw, ph, k, q); return; }
         var stock = ItemGroups.Offered(palGroup); var items = q.Length == 0 ? stock : stock.Where(i => i.IdName.Contains(q) || i.Name.ToLowerInvariant().Replace(' ', '_').Contains(q)).ToList();
         if (q != lastSearch) { paletteScroll = 0; lastSearch = q; }
         PaletteGroups(x0 + 4 * k, y0 + 24.5 * k, pw - 8 * k, k); int cols = 11; double cs = (pw - 8 * k) / cols; int rows = (items.Count + cols - 1) / cols;

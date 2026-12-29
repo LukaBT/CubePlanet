@@ -488,6 +488,10 @@ public static class Mesher
             // plants with state (crop stages): the texture of their current state, not the base one
             int pst = StAt(x, y, z), po = ORIENT[id] ? BlockOrient.Of(pst) : 0;
             float lay = HASVAR[id] ? LayTex(id, Variant(id, pst & ~BlockOrient.Mask).Faces[2]) : Lay(id);
+            if (MODEL[id] == ModelFlames)
+            {   // fire: its sheets on the sides it clings to
+                Flames.Sheets(Flames.Sides(k => k switch { 0 => Gb(x, y - 1, z), 1 => Gb(x + 1, y, z), 2 => Gb(x - 1, y, z), 3 => Gb(x, y, z + 1), 4 => Gb(x, y, z - 1), _ => Gb(x, y + 1, z) }), (a, b, c, e) => Two(stackalloc V3[] { Pw(x + a.X, y + a.Y, z + a.Z), Pw(x + e.X, y + e.Y, z + e.Z), Pw(x + c.X, y + c.Y, z + c.Z), Pw(x + b.X, y + b.Y, z + b.Z) }, lay, sky, up)); return;
+            }
             if (ATT[id] == 1) // vine
             {
                 bool any = false;
@@ -983,6 +987,7 @@ public static class Mesher
                     {
                         int X = x - 16, Y = y - 16, Z = z - 16; double lo = .1, hi = .9;
                         void Pl(double[][] qq) { Quad(qq, Lay(id), 0, 1, 0, false); Quad(new[] { qq[3], qq[2], qq[1], qq[0] }, Lay(id), 0, 1, 0, true); }
+                        if (MODEL[id] == ModelFlames) { double[] D(V3 q) => new[] { X + q.X, Y + q.Y, Z + q.Z }; Flames.Sheets(Flames.Sides(k => k switch { 0 => Nb(x, y - 1, z), 1 => Nb(x + 1, y, z), 2 => Nb(x - 1, y, z), 3 => Nb(x, y, z + 1), 4 => Nb(x, y, z - 1), _ => Nb(x, y + 1, z) }), (a, b, c, e) => Pl(new[] { D(a), D(e), D(c), D(b) })); continue; }
                         Pl(new[] { new[] { X + lo, (double)Y, Z + lo }, new[] { X + hi, (double)Y, Z + hi }, new[] { X + hi, Y + 1.0, Z + hi }, new[] { X + lo, Y + 1.0, Z + lo } });
                         Pl(new[] { new[] { X + lo, (double)Y, Z + hi }, new[] { X + hi, (double)Y, Z + lo }, new[] { X + hi, Y + 1.0, Z + lo }, new[] { X + lo, Y + 1.0, Z + hi } });
                         continue;

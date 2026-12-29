@@ -163,7 +163,7 @@ stops the game with a message naming the file and the problem, and so does an un
   `slot_grid` (`rows`, `columns`, `slot_size`, `storage.key_pattern` with `{index}`), `progress_bar` (`current_from: block.<number>`, `max` or
   `max_from`, `orientation`, `color`, `label`), `ui_panel` (embeds another UI, e.g. `player_inventory`). Built in: player_inventory, chest,
   furnace, compressor and the machines'.
-* **More files** (next to the editor's 7, edited by hand for now): `recipe_definitions.txt` (smelting recipes), `sound_definitions.txt` (blocks
+* **More files** (next to the editor's 7, edited by hand for now): `recipe_definitions.txt` (smelting recipes), `particle_definitions.txt` (fire, smoke, blasts and every other effect; read again when it is saved while the game runs, VESSELS.md section 98), `sound_definitions.txt` (blocks
   name sounds in `properties.definition.sounds {break, place, step, use}`; nothing plays yet), `entity_definitions.txt` (entity types, see Entities).
 * New content: oak door, red bed, chest, furnace, oxygen generator; items coal, iron / gold / copper ingot, oxygen canister.
 * Shaders no longer know block IDs: the mesher writes material flags (sway, emissive, no shadow, ice) into each vertex.

@@ -34,9 +34,10 @@ public static unsafe partial class Gpu
             case VL.LodShadow: stride = 48; attrs = new[] { (0u, Format.R32G32B32Sfloat, 0u) }; break;
             case VL.Pos3: stride = 12; attrs = new[] { (0u, Format.R32G32B32Sfloat, 0u) }; break;
             case VL.UI: stride = 40; attrs = new[] { (0u, Format.R32G32Sfloat, 0u), (1u, Format.R32G32Sfloat, 8u), (2u, Format.R32G32B32A32Sfloat, 16u), (3u, Format.R32G32Sfloat, 32u) }; break;
+            case VL.Particle: stride = 80; attrs = new[] { (0u, Format.R32G32B32A32Sfloat, 0u), (1u, Format.R32G32B32A32Sfloat, 16u), (2u, Format.R32G32B32A32Sfloat, 32u), (3u, Format.R32G32B32A32Sfloat, 48u), (4u, Format.R32G32B32A32Sfloat, 64u) }; break; // (one for each particle, not for each corner)
             default: stride = 0; attrs = Array.Empty<(uint, Format, uint)>(); break;
         }
-        var bind = new VertexInputBindingDescription(0, stride, VertexInputRate.Vertex);
+        var bind = new VertexInputBindingDescription(0, stride, c.layout == VL.Particle ? VertexInputRate.Instance : VertexInputRate.Vertex);
         var ad = stackalloc VertexInputAttributeDescription[Math.Max(1, attrs.Length)];
         for (int i = 0; i < attrs.Length; i++) ad[i] = new VertexInputAttributeDescription(attrs[i].loc, 0, attrs[i].f, attrs[i].off);
         var vin = new PipelineVertexInputStateCreateInfo { SType = StructureType.PipelineVertexInputStateCreateInfo, VertexBindingDescriptionCount = attrs.Length > 0 ? 1u : 0u, PVertexBindingDescriptions = &bind, VertexAttributeDescriptionCount = (uint)attrs.Length, PVertexAttributeDescriptions = ad };
@@ -57,6 +58,7 @@ public static unsafe partial class Gpu
         // alpha channel of the scene target = how much of the sky is covered (the god-ray pass only marches through open sky)
         if (c.blend == BlendMode.Alpha) { cba[0].SrcColorBlendFactor = BlendFactor.SrcAlpha; cba[0].DstColorBlendFactor = BlendFactor.OneMinusSrcAlpha; cba[0].SrcAlphaBlendFactor = BlendFactor.One; cba[0].DstAlphaBlendFactor = BlendFactor.OneMinusSrcAlpha; cba[0].ColorBlendOp = cba[0].AlphaBlendOp = BlendOp.Add; }
         if (c.blend == BlendMode.Add) { cba[0].SrcColorBlendFactor = BlendFactor.One; cba[0].DstColorBlendFactor = BlendFactor.One; cba[0].SrcAlphaBlendFactor = BlendFactor.Zero; cba[0].DstAlphaBlendFactor = BlendFactor.One; cba[0].ColorBlendOp = cba[0].AlphaBlendOp = BlendOp.Add; }
+        if (c.blend == BlendMode.Over) { cba[0].SrcColorBlendFactor = BlendFactor.One; cba[0].DstColorBlendFactor = BlendFactor.OneMinusSrcAlpha; cba[0].SrcAlphaBlendFactor = BlendFactor.One; cba[0].DstAlphaBlendFactor = BlendFactor.OneMinusSrcAlpha; cba[0].ColorBlendOp = cba[0].AlphaBlendOp = BlendOp.Add; }
         cba[1] = new PipelineColorBlendAttachmentState { ColorWriteMask = c.writeDist ? ColorComponentFlags.RBit : 0, BlendEnable = false };
         if (c.pass == RP.Cloud) cba[1].ColorWriteMask = ColorComponentFlags.RBit;
         var cbs2 = new PipelineColorBlendStateCreateInfo { SType = StructureType.PipelineColorBlendStateCreateInfo, AttachmentCount = shadowPass ? 0u : (scene || c.pass == RP.Cloud) ? 2u : 1u, PAttachments = cba };

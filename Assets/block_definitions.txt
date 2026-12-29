@@ -52301,17 +52301,17 @@
       "stateless": false,
       "group_tags": [],
       "textures": {
-        "all": "fire"
+        "all": "fire_0"
       },
       "properties": {
         "definition": {
-          "model": "cross",
+          "model": "flames",
           "behavior": "fire",
           "light_level": 13,
           "random_offset": false,
           "render": {
             "layer": "cutout",
-            "sway": "plant",
+            "sway": "none",
             "emissive": 1,
             "casts_shadow": false
           },

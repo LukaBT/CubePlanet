@@ -17,4 +17,6 @@ void main(){vec3 aP=qTurn(vec3(aPi.xyz)*.00390625),aN=qTurn(aNn.xyz);float aL=fl
  vUpV=vec3(0.);vLoc=vec3(0.);if(vw){vec3 loc=vec3(aPi.xyz)*.00390625+uVO.xyz;vec2 ax=uVA.xy-loc.xy;vUpV=qTurn(uVO.w>.5&&dot(ax,ax)>1e-6?vec3(normalize(ax),0.):vec3(0.,1.,0.));vLoc=loc;}
  // a vessel's faces (flag 128, VesselLight): their up inside it the same way (a section's push); things drawn aboard without one: none
  else if((aMf.w&128u)!=0u&&dot(uK,uK)>.5){vec3 loc=vec3(aPi.xyz)*.00390625+uVO.xyz;vec2 ax=uVA.xy-loc.xy;vUpV=qTurn(uVO.w>.5&&dot(ax,ax)>1e-6?vec3(normalize(ax),0.):vec3(0.,1.,0.));}
- vP=p;gl_Position=uVP*vec4(p,1.);vUv=aUv;vL=aL;vS=aS-2.*sf-2.*oq;vO=oq*.125*wh;vN=aN;}
+ vP=p;gl_Position=uVP*vec4(p,1.);vUv=aUv;vL=aL;
+ if(abs(aL-FIRE_FIRST)<.5&&uWt<.5)vL=aL+mod(floor(uTime*11.+dot(vec3(aPi.xyz)*.00390625,vec3(3.7,1.9,5.3)))+8.,8.); /* (the flames: eight pictures, each fire at another of them) */
+ vS=aS-2.*sf-2.*oq;vO=oq*.125*wh;vN=aN;}

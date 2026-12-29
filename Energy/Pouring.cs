@@ -8,12 +8,12 @@ namespace CubePlanet;
 /// </summary>
 public static class Pouring
 {
-    sealed class Lump : Explosions.Bit { public int Units; }
+    sealed class Lump { public V3 P, V; public double T, Life, Size, Seed; public int Id, Units; }
     /// <summary>A lot of liquid let go in one place (a tank come apart): it runs out over some seconds.</summary>
     sealed class Heap { public int Liquid; public double Units, Owed; public V3 At; }
     static readonly List<Lump> falling = new(); static readonly List<Heap> heaps = new(); static readonly Dictionary<long, double> owed = new(); static readonly Random rnd = new(11);
-    /// <summary>Lumps in the air to draw.</summary>
-    public static IReadOnlyList<Explosions.Bit> Falling => falling;
+    /// <summary>What is in the air, drawn as drops drawn out along their fall.</summary>
+    internal static void Draw() { foreach (var f in falling) { double v = f.V.Len; ParticleDraw.Put("poured", f.P, f.Size * .6, 0, (float)f.Seed, v > .5 ? f.V / v * (f.Size * .6 * Math.Min(2.2, 1 + v * .06)) : new V3(), f.Id); } }
     /// <summary>Most lumps in the air at once (past it they are bigger), how long one flies at most (s), the units a heap lets go a second, the most mist near the player a second.</summary>
     const int Most = 700; const double Longest = 25, HeapRate = 80, MistRate = 45, MistFar = 160;
     /// <summary>Units that landed, and those that boiled or were lost in the air, since the world was opened (tests).</summary>
@@ -28,7 +28,7 @@ public static class Pouring
     static void Throw(int liquid, int units, V3 at, V3 vel)
     {
         if (falling.Count >= Most) { var o = falling[rnd.Next(falling.Count)]; if (o.Id == liquid) { o.Units += units; o.Size = SizeOf(o.Units); return; } }
-        falling.Add(new Lump { Id = liquid, Units = units, P = at, V = vel, Life = Longest, Size = SizeOf(units), Spin = .5 + 2 * rnd.NextDouble(), Kind = 4 });
+        falling.Add(new Lump { Id = liquid, Units = units, P = at, V = vel, Life = Longest, Size = SizeOf(units), Seed = rnd.NextDouble() });
     }
     static double SizeOf(int units) => Math.Min(2.5, .9 * Math.Cbrt(units * GasRoom.Unit));
     /// <summary>So many units (any part of one) out of the hole at cell h, from a point, so fast.</summary>
@@ -49,8 +49,8 @@ public static class Pouring
     /// <summary>A breath of cold mist where a liquid boils, near the player: so many a second, over dt.</summary>
     public static void Mist(V3 at, V3 vel, double much)
     {
-        if (mist < 1 || much < 1 && rnd.NextDouble() > much || Explosions.Fx.Count > 900 || (at - new V3(C.x, C.y, C.z)).Len > MistFar) return; mist--; double thin = 1 - Math.Clamp(VesselPhysics.DensityAt(at) / Atmosphere.StdDensity, 0, 1); V3 up = M.Nrm(at);
-        Explosions.Fx.Add(new Explosions.Bit { P = at + Any() * .5, V = vel * (thin > .9 ? 1 : .3) + Any() * (.7 + 6 * thin) + up * .5, Life = (2 + 2.5 * rnd.NextDouble()) * (1 - .6 * thin), Size = .5 + .7 * rnd.NextDouble(), Spin = rnd.NextDouble(), Kind = 5 });
+        if (mist < 1 || much < 1 && rnd.NextDouble() > much || (at - new V3(C.x, C.y, C.z)).Len > MistFar) return; mist--; double thin = 1 - Math.Clamp(VesselPhysics.DensityAt(at) / Atmosphere.StdDensity, 0, 1);
+        Particles.Summon("cold_mist", at, 1, vel: vel * (thin > .9 ? 1 : .3));
     }
 
     public static void Tick(double dt)

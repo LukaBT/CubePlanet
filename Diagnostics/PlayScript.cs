@@ -169,6 +169,18 @@ public static class PlayScript
                         else { V3 w = at0 + ff * 12; Pouring.Dump(LiquidMethane, 900, w); }
                         Say(el, $"fire {arg}: {Flames.Count}"); break;
                     }
+                case "effect":
+                    {   // effect=name,ahead,size,higher: summoned that far before the camera
+                        var q = arg.Split(','); double N(int i, double d) => q.Length > i ? double.Parse(q[i], System.Globalization.CultureInfo.InvariantCulture) : d; V3 eye = new(C.x, C.y, C.z), up = M.Nrm(eye); Say(el, $"effect {arg}: {(Particles.Summon(q[0], eye + C.f * N(1, 10) + up * N(3, 0), N(2, 0)) != null ? $"{Particles.Count} particles" : "none")}"); break;
+                    }
+                case "shed":
+                    {   // shed=ahead: a wall, a post and a roof of wood there on stone, lit on a side of the wall, on the post and under the roof
+                        V3 at = new V3(C.x, C.y, C.z) + C.f * Nums(arg)[0]; if (!BlockPos.TryAt(at.X, at.Y, at.Z, out var o)) break; int pl = GameAssets.BlockReg.Id("oak_planks"), lg = GameAssets.BlockReg.Id("oak_log"); void B(int x, int y, int z, int id) { if (o.TryOffset(x, y, z, out var q)) q.Set(id); }
+                        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) { B(x, -1, z, Stone); for (int y = 0; y < 7; y++) B(x, y, z, 0); } for (int x = -3; x <= 3; x++) { for (int y = 0; y < 4; y++) B(x, y, 0, pl); for (int z = -3; z <= 3; z++) B(x, 4, z, pl); } for (int y = 0; y < 4; y++) { B(-3, y, 3, lg); B(3, y, 3, lg); B(-3, y, -3, lg); B(3, y, -3, lg); }
+                        int lit = 0; foreach (var (x, y, z) in new[] { (0, 1, 1), (-1, 2, 1), (1, 3, 2), (2, 1, 3), (0, 1, -1), (1, 2, -1), (-1, 3, -2), (-2, 1, -3), (3, 2, 1), (4, 1, 3), (4, 2, -3), (1, 0, 4) }) if (o.TryOffset(x, y, z, out var q) && Flames.Light(q, true) == null) lit++; Say(el, $"shed: {lit} fires"); break;
+                    }
+                case "boom": { V3 eye = new(C.x, C.y, C.z); var q = Nums(arg); Explosions.Set(q[1], 0, eye + C.f * q[0], what: "", fire: q.Length > 2 ? q[2] : 0); Say(el, "boom " + arg); break; } // boom=ahead,kg of TNT,kg of fuel
+                case "particles": Say(el, $"particles: {Particles.Count}, drawn {ParticleDraw.Drawn}, step {Particles.StepMs:0.00} ms, ready {ParticleDraw.Ms:0.00} ms, {Flames.Count} flames"); break;
                 case "count": Say(el, $"count: {Flames.Count} flames, {chunks.Values.Where(q => q.d != null).Sum(q => q.d.Count(i => i == LiquidMethane))} methane"); break;
                 case "spark": { V3 w = new V3(C.x, C.y, C.z); for (int k = 0; k < 4000; k++) { V3 d = new((k % 20 - 10) * 1.3, (k / 20 % 10 - 7) * 1.0, (k / 200 - 10) * 1.3); if (BlockPos.TryAt(w.X + d.X, w.Y + d.Y, w.Z + d.Z, out var fp) && fp.Id == 0 && fp.TryOffset(0, -1, 0, out var fb) && fb.Id == LiquidMethane) { Flames.Light(fp); break; } } Say(el, $"spark: {Flames.Count}"); break; }
                 case "put":
@@ -219,7 +231,7 @@ public static class PlayScript
                 case "spawn": Say(el, Hangar.Find(arg) is { } hd0 ? Hangar.Spawn(hd0) : "no " + arg); break; // (spawn=Starship: from the vessels tab)
                 case "break": { var kv = arg.Split(','); if (Vessels.All.FirstOrDefault(o => o.Name == kv[0]) is { } bv2) { var n = kv.Skip(1).Select(int.Parse).ToArray(); int was2 = bv2.Get(n[0], n[1], n[2]); VesselEditing.Break(bv2, n[0], n[1], n[2]); Say(el, $"broke {DEFS[was2]?.IdName ?? "nothing"} of {kv[0]}"); } break; } // (break=Vessel,x,y,z: as a player does)
                 case "view": { var kv = arg.Split(','); if (Vessels.All.FirstOrDefault(o => o.Name == kv[0]) is { } wv) { var n = Nums(string.Join(',', kv.Skip(1))); V3 e2 = wv.ToWorld(new V3(n[0], n[1], n[2])); PlayerPhysics.P.on = false; (C.x, C.y, C.z) = (e2.X, e2.Y, e2.Z); C.u = M.Nrm(e2); C.f = M.Nrm(wv.ToWorld(new V3(n[3], n[4], n[5])) - e2); } Say(el, "view " + arg); break; } // (view=Vessel,from x,y,z,to x,y,z: the free camera there)
-                case "tanks": foreach (var r in GasRooms.All.Values.Where(r => r.Propellant)) Say(el, $"tank y {r.BottomY} to {r.BottomY + (r.LayerY?.Length ?? 0)}: {r.Free:0} m3, {DEFS[r.Holds]?.IdName} {r.Water:0} units to {r.SurfaceY:0.0}, {r.Bar:0.00} bar, {r.Outside:0.00} outside{(r.Leaking ? $", open: {string.Join(" ", r.HoleCells?.Select(h => $"{h.X},{h.Y},{h.Z}") ?? Array.Empty<string>())}" : "")}; {Pouring.Falling.Count} lumps falling, {Pouring.Landed:0} units landed, {Pouring.Lost:0} boiled in the air, {Explosions.Fx.Count} bits"); break;
+                case "tanks": foreach (var r in GasRooms.All.Values.Where(r => r.Propellant)) Say(el, $"tank y {r.BottomY} to {r.BottomY + (r.LayerY?.Length ?? 0)}: {r.Free:0} m3, {DEFS[r.Holds]?.IdName} {r.Water:0} units to {r.SurfaceY:0.0}, {r.Bar:0.00} bar, {r.Outside:0.00} outside{(r.Leaking ? $", open: {string.Join(" ", r.HoleCells?.Select(h => $"{h.X},{h.Y},{h.Z}") ?? Array.Empty<string>())}" : "")}; {Pouring.InAir} lumps falling, {Pouring.Landed:0} units landed, {Pouring.Lost:0} boiled in the air, {Particles.Count} bits"); break;
                 case "slot": PlayerInventory.Selected = int.Parse(arg); break;
                 case "use": BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;
                 case "log": Say(el, $"{arg} note: {UI.NoteText}"); break;

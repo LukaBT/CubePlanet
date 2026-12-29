@@ -26,7 +26,7 @@ public static partial class Blocks
     public static readonly int[] TEX = new int[N];
     /// <summary>Texture of each face: TEXF[id * 6 + face], faces in the mesher order +x, -x, +y (top), -y, +z, -z.</summary>
     public static readonly int[] TEXF = new int[N * 6];
-    public const byte ModelCube = 0, ModelCross = 1, ModelLiquid = 2, ModelAttached = 3, ModelBoxes = 4;
+    public const byte ModelCube = 0, ModelCross = 1, ModelLiquid = 2, ModelAttached = 3, ModelBoxes = 4, ModelFlames = 5;
     public static readonly byte[] MODEL = new byte[N];
     /// <summary>Boxes of "boxes" models (with their face textures).</summary>
     public static readonly BlockDefinition.ModelBox[][] MBOX = new BlockDefinition.ModelBox[N][];
@@ -149,7 +149,7 @@ public static partial class Blocks
         {
             int i = b.Id; BN[i] = b.IdName;
             OPQ[i] = (byte)(b.RenderLayer == "opaque" ? 1 : 0);
-            SPC[i] = (byte)(b.Model == "cross" || b.Model == "attached" ? 1 : 0);
+            SPC[i] = (byte)(b.Model is "cross" or "attached" or "flames" ? 1 : 0);
             if (b.ConnectGroup.Length > 0)
             {
                 if (!groups.TryGetValue(b.ConnectGroup, out byte g)) groups[b.ConnectGroup] = g = (byte)Math.Min(255, groups.Count + 1);
@@ -159,7 +159,7 @@ public static partial class Blocks
             JIT[i] = b.RandomOffset; ATT[i] = (byte)(b.Attach == "vine" ? 1 : b.Attach == "pod" ? 2 : 0); EMI[i] = b.Emissive > 0; LIGHTL[i] = (byte)b.LightLevel; RINGSKY[i] = b.RingSky;
             TEX[i] = b.Texture("side");
             for (int fc = 0; fc < 6; fc++) TEXF[i * 6 + fc] = b.Faces[fc];
-            MODEL[i] = b.Model switch { "cross" => ModelCross, "liquid" => ModelLiquid, "attached" => ModelAttached, "boxes" => ModelBoxes, _ => ModelCube };
+            MODEL[i] = b.Model switch { "cross" => ModelCross, "liquid" => ModelLiquid, "attached" => ModelAttached, "boxes" => ModelBoxes, "flames" => ModelFlames, _ => ModelCube };
             MBOX[i] = b.Model == "boxes" ? b.Boxes : null;
             COLL[i] = b.Collision; SEL[i] = b.Selection; DEFS[i] = b;
             AIRT[i] = b.Airtight; SEALF[i] = (byte)(b.Airtight ? FaceMask(b.Collision) : 0);

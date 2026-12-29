@@ -958,9 +958,6 @@
       "name": "rcs_thruster"
     },
     {
-      "name": "fire"
-    },
-    {
       "name": "methane_vacuum_bell"
     },
     {
@@ -1408,15 +1405,6 @@
       "name": "dynamite"
     },
     {
-      "name": "smoke_dark"
-    },
-    {
-      "name": "smoke_light"
-    },
-    {
-      "name": "mist"
-    },
-    {
       "name": "tnt_25_side"
     },
     {
@@ -1727,6 +1715,30 @@
     },
     {
       "name": "wicker"
+    },
+    {
+      "name": "fire_0"
+    },
+    {
+      "name": "fire_1"
+    },
+    {
+      "name": "fire_2"
+    },
+    {
+      "name": "fire_3"
+    },
+    {
+      "name": "fire_4"
+    },
+    {
+      "name": "fire_5"
+    },
+    {
+      "name": "fire_6"
+    },
+    {
+      "name": "fire_7"
     }
   ]
 }

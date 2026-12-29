@@ -178,6 +178,12 @@ public static class VesselMesh
             var va = Varies(id, state) ? Variant(id, state) : null;
             var faces = va?.Faces ?? d.Faces;
             curSh = VesselLight.Shade(v, x, y, z); // (crossed quads, a sign's letters: their own cell; Box sets each face's)
+            if (d.Model == "flames")
+            {   // fire aboard: its sheets on the sides it clings to
+                V3 P(V3 q) => v.Point(x + q.X, y + q.Y, z + q.Z); V3 nu = v.CellDir(x, y, z, new V3(0, 1, 0)); float fl = LayTex(id, d.Faces[0]);
+                Flames.Sheets(Flames.Sides(k => k switch { 0 => v.Get(x, y - 1, z), 1 => v.Get(x + 1, y, z), 2 => v.Get(x - 1, y, z), 3 => v.Get(x, y, z + 1), 4 => v.Get(x, y, z - 1), _ => v.Get(x, y + 1, z) }), (a, b, c, e) => { V3 n = M.Nrm(M.Cross(P(c) - P(a), P(e) - P(b))); if (n.Len2 < .5) n = nu; Add(o, P(a), P(b), P(c), P(e), n, fl, 0, 0, 16, 16); Add(o, P(a), P(b), P(c), P(e), -n, fl, 0, 0, 16, 16); });
+                return;
+            }
             if (d.Model == "cross")
             {   // crossed quads, turned with the block any way up (a crop on farmland on a wall); v = 0 at their bottom like the boxes' sides
                 int po = ORIENT[id] ? BlockOrient.Of(state) : 0;

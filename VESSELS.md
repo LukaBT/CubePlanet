@@ -3352,3 +3352,19 @@ a stage's tanks feed what they fed. `BlockKinds`: which kind a new one is, and h
 * What lights it: lightning (it takes the highest thing within 12 m; in the heart of a storm once in four minutes in each 400 m), a rocket's flame, a blast, flowing lava, the lighter. Beside a charge it lights the fuse.
 * Spilt methane burns off its surface; a flame that methane runs over rides up on it. Aboard a vessel loose methane does not feed a fire yet.
 * The settings (WEATHER) have Fire: SPREADS or STAYS WHERE IT IS LIT, saved with the world; then nothing but methane is eaten and lightning lights nothing. `FlamesTest`.
+
+## 98. Particles (2026-12-29)
+
+`Particles/`, `Assets/particle_definitions.txt`, `Rendering/Shaders/particle.vert/.frag`, `UI/EffectsTab.cs`. Fire, smoke, blasts, sparks, spray, mist, geysers, sprinklers, engines' jets: one system. (Before: turning cubes with a block's
+texture, each kind stepped and drawn in code of its own.)
+
+* The file has two lists. **particles**: what one of them looks like (puff, flame, spark, glow, shell, drop, plume, cube) and how it moves (drag, rise, fall, wind, stir). **effects**: which of them, how many, which way, only in air, space,
+  water or over ground. Every key is explained at its top. Saved while the game runs it is read again within a second (under `dotnet run` the project's own file too); a mistake is told on the screen and the last good version stays.
+* In the code: `Particles.Summon("explosion", at, size: 6)`. One that lasts gives an `Emitter` back: move it (`At`, `Way`), `Stop()` it. With `ship:` it stays aboard. `Particles.One` makes a single one. In the game: E, EFFECTS (those with an
+  "about"), in four sizes; what lasts goes on till STOP ALL, and is not saved with the world.
+* An effect is written for a size of 1 m and grows with the size it is summoned at; sparks and bits grow far less. What is round it (gravity, air, wind, open sky) is looked up once for all of its particles.
+* Drawn in the last pass, over the clouds, in one instanced draw, far ones first: soft where they touch things, behind what is nearer. Light and haze are worked out per particle. Smoke and fire are the same puff: "heat" makes it glow.
+  Cubes (bits of blocks) go with the moving parts. What follows from the clock (geysers, sprinklers, jets) is put in each frame with `ParticleDraw.Put`.
+* At most 6,000; past half of that effects are made of fewer. Measured (1920 x 1080, RX 5700 XT): 80 burning blocks as before (157 FPS both), a fuel blast 40 m off 160 to 143 FPS, inside it 105.
+* **Fire on all sides**: the block model "flames" (`Flames.Sides`, `Flames.Sheets`): sheets on every side of the cell where something burns, under a ceiling too, and standing on the floor where it is firm; eight pictures one after the other
+  (`fire_0` to `fire_7`, terrain.vert). The same aboard vessels. `ParticlesTest`.

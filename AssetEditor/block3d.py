@@ -11,7 +11,7 @@ import math
 from PIL import Image, ImageChops, ImageDraw
 
 FACE_NAMES = ["east", "west", "top", "bottom", "south", "north"]  # the game's face order: +x, -x, +y, -y, +z, -z
-MODELS = ["cube", "cross", "liquid", "attached", "boxes"]
+MODELS = ["cube", "cross", "liquid", "attached", "boxes", "flames"]
 RENDER_LAYERS = ["opaque", "cutout", "translucent", "liquid"]
 SWAYS = ["none", "leaves", "plant", "underwater"]
 ROTATIONS = ["none", "horizontal", "all"]
@@ -339,7 +339,7 @@ def block_picture(d, texture, size=32, state=None, angle=0.0):
     state = dict(default_values(d) if state is None else state)
     pd = defn(d); model = pd.get("model", "cube")
     if turn_front and pd.get("rotation", "none") != "none": state["facing"] = "south"  # icons show the front (north side) to the viewer
-    if model in ("cross", "attached"):
+    if model in ("cross", "attached", "flames"):
         im = texture(texture_of(flatten(d.get("textures")), "all"))
         return (im or Image.new("RGBA", (16, 16), (255, 0, 255, 255))).convert("RGBA").resize((size, size), Image.NEAREST)
     v = variant(d, state)

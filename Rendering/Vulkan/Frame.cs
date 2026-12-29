@@ -200,6 +200,14 @@ public static unsafe partial class Gpu
         var (r, o) = RingAlloc((ulong)data.Length * 4); data.CopyTo(new Span<float>(r.ptr + o, data.Length));
         BindVB(r.buf, o); vk.CmdDraw(cb, vcount, 1, 0, 0);
     }
+    /// <summary>n times the same few corners, each time with its own data (particles).</summary>
+    public static void DrawInstanced(ReadOnlySpan<float> data, uint corners, uint n)
+    {
+        if (Dx.On) { Dx.DrawInstanced(data, corners, n); return; }
+        if (n == 0) return;
+        var (r, o) = RingAlloc((ulong)data.Length * 4); data.CopyTo(new Span<float>(r.ptr + o, data.Length));
+        BindVB(r.buf, o); vk.CmdDraw(cb, corners, n, 0, 0);
+    }
     /// <summary>Per-frame packed vertices (bytes) drawn with a shared 16-bit index buffer.</summary>
     public static void DrawDynamicIndexedBytes(byte[] data, int bytes, GAlloc ix, uint count)
     {

@@ -8,7 +8,7 @@ namespace CubePlanet;
 /// </summary>
 public static partial class UI
 {
-    static bool vesselTab; static double vesselScroll;
+    static bool vesselTab, effectTab; static double vesselScroll;
     static string HomeText(Hangar.Demo d) => d.Fast > 0 || d.Home == Hangar.Home.Air ? "IN THE AIR" : d.Home switch { Hangar.Home.Water => "ON WATER", Hangar.Home.Space => "IN SPACE", Hangar.Home.Rocket => "LAND OR SPACE", _ => "ON LAND" };
     /// <summary>A button of the creative window (a bench's press too).</summary>
     static bool PalButton(string t, double x, double y, double w, double h, double k, bool on, Col c, bool can = true)
@@ -24,8 +24,8 @@ public static partial class UI
     }
     static void PaletteTabs(double x0, double y0, double pw, double k)
     {
-        double w = 44 * k, h = 9.5 * k; if (PalButton("BLOCKS", x0 + 4 * k, y0 + 2 * k, w, h, k, !vesselTab, cBlue)) vesselTab = false; if (PalButton("VESSELS", x0 + 4 * k + w + 2 * k, y0 + 2 * k, w, h, k, vesselTab, cBlue)) vesselTab = true;
-        string t = vesselTab ? "CLICK: BUILD IT HERE" : "CLICK: TAKE A STACK"; Text(t, x0 + pw - TextW(t, k * .5) - 6 * k, y0 + 5 * k, k * .5, .6f, .7f, .8f);
+        double w = 44 * k, h = 9.5 * k; if (PalButton("BLOCKS", x0 + 4 * k, y0 + 2 * k, w, h, k, !vesselTab && !effectTab, cBlue)) vesselTab = effectTab = false; if (PalButton("VESSELS", x0 + 4 * k + w + 2 * k, y0 + 2 * k, w, h, k, vesselTab, cBlue)) (vesselTab, effectTab) = (true, false); if (PalButton("EFFECTS", x0 + 4 * k + 2 * (w + 2 * k), y0 + 2 * k, w, h, k, effectTab, cBlue)) (vesselTab, effectTab) = (false, true);
+        string t = effectTab ? "CLICK: SUMMON IT" : vesselTab ? "CLICK: BUILD IT HERE" : "CLICK: TAKE A STACK"; Text(t, x0 + pw - TextW(t, k * .5) - 6 * k, y0 + 5 * k, k * .5, .6f, .7f, .8f);
     }
     /// <summary>A vessel's picture, w wide: its tiles of the item textures, what lies between two heights of the screen.</summary>
     static void VesselPicture(Hangar.Demo d, double x, double y, double w, float bright, double from, double to)

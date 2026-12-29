@@ -49,6 +49,7 @@ public static class Renderer
         Gpu.pBloomUp = Gpu.MakePipe("bloom_up", Glsl.FSV, Glsl.POST_COMMON + Glsl.BLOOM_UP, new PipeCfg { layout = VL.None, pass = RP.PostAdd, depthTest = false, depthWrite = false, blend = BlendMode.Add });
         Gpu.pComposite = Gpu.MakePipe("composite", Glsl.FSV, Glsl.POST_COMMON + Glsl.COMPOSITE, new PipeCfg { layout = VL.None, pass = RP.Final, depthTest = false, depthWrite = false });
         pDrop = Gpu.MakePipe("drop", Glsl.DROP_VS, Glsl.DROP_FS, new PipeCfg { layout = VL.Pos3, pass = RP.Final, depthTest = false, depthWrite = false, blend = BlendMode.Alpha });
+        ParticleDraw.Pipe = Gpu.MakePipe("particle", CB + Glsl.PARTICLE_VS, CB + Glsl.PARTICLE_FS, new PipeCfg { layout = VL.Particle, pass = RP.Final, depthTest = false, depthWrite = false, blend = BlendMode.Over });
         pHlLine = Gpu.MakePipe("highlight_lines", Glsl.PHL_VS, Glsl.PHL_FS, new PipeCfg { layout = VL.Pos3, topo = PrimitiveTopology.LineList, cmp = CompareOp.GreaterOrEqual, depthWrite = false, blend = BlendMode.Alpha });
         // block texture array from Assets/ (layer = block texture ID) with a CPU-built mip chain (16 -> 1), sampled nearest / mip-linear
         int NL = GameAssets.BlockLayerCount, TW = GameAssets.BlockTexW;
@@ -184,7 +185,7 @@ public static class Renderer
         Gpu.Mark(4);
         DrawHighlight();
         // post-processing: bloom chain, then the composite (FXAA, bloom, god rays) into the swapchain; the UI is drawn on top of it
-        Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0 && Atmosphere.Cloudy, SET.fullfx < .5 ? frameNo & 3 : -1); WeatherLook.Draw(Math.Max(0, tn - drawnAt)); drawnAt = tn;
+        Gpu.PostProcess(SET.bloom > .5, SET.clouds > 0 && Atmosphere.Cloudy, SET.fullfx < .5 ? frameNo & 3 : -1); ParticleDraw.Draw(); WeatherLook.Draw(Math.Max(0, tn - drawnAt)); drawnAt = tn;
         if (frameNo % 120 == 0)
         {
             // patches not used for 30 s go, and the oldest past 6,000 (about 100 MB); 240 frames (under a second at 300 FPS) dropped those

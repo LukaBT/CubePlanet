@@ -20,7 +20,7 @@ public static class MovingParts
     }
     static void DrawInner()
     {
-        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0 && Explosions.Fx.Count == 0 && Pouring.Falling.Count == 0 && !Geysers.Any)) return;
+        if ((BlockStates.entities.Count == 0 && Wires.Links.Count == 0 && GasRooms.All.Count == 0 && Entities.All.Count <= 1 && Vessels.All.Count == 0 && Particles.Count == 0)) return;
         vs.Clear(); int quads = 0;
         V3 org = new(Math.Floor(C.x), Math.Floor(C.y), Math.Floor(C.z)); double since = Kinetics.SinceTick;
         float day = (float)RingDay.Now; Gpu.PushR(0, 0, 0, 0, 0, 0, day, 0); // a ring's daylight for what is drawn aboard (uVA.z; the vessels' sections push theirs)
@@ -29,12 +29,11 @@ public static class MovingParts
         quads = AddWires(org, quads);
         quads = AddTanks(org, quads);
         quads = AddPlatforms(org, quads);
-        quads = AddSprays(org, quads);
         quads = AddSigns(org, quads);
         quads = AddBelts(org, quads);
         AddDrills(org, since);
         long tv0 = System.Diagnostics.Stopwatch.GetTimestamp(); AddVessels(org); VesTicks += System.Diagnostics.Stopwatch.GetTimestamp() - tv0;
-        AddBlasts(org); AddGeysers(org); AddParachutes(org);
+        AddCubes(org); AddParachutes(org);
         long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
         Flush(org);
     }
@@ -527,22 +526,6 @@ public static class MovingParts
             V3 vorg = new(Math.Floor(c.X), Math.Floor(c.Y), Math.Floor(c.Z)), b = v.Pos - vorg;
             V3 W(V3 l) => b + v.Ex * l.X + v.Ey * l.Y + v.Ez * l.Z;
             if (v.Hot != null) ReentryLook.Quads(v, Environment.TickCount64 * .001, (p0, p1, p2, p3, n, tex) => { if (QN + 2 > MaxQuads) Flush(vorg); Quad(W(p0), W(p1), W(p2), W(p3), v.DirToWorld(n), LayTex(Lava, GameAssets.BlockTex(tex))); }); // (hot from the air)
-            // flames of the burning engines: a glowing box out of the nozzle, longer with the throttle (flickering)
-            if ((v.Engines.Count > 0 && v.Throttle > 0) || v.Trans.Len2 > 0)
-            {
-                var inf = VesselPhysics.Get(v); float fl = LayTex(Lava, TEXF[Lava * 6]); double flick = .85 + .15 * Math.Sin(Environment.TickCount64 * .05 + v.Id);
-                foreach (var e in inf.Engines)
-                {
-                    if (e.Fire <= 0) continue;
-                    if (QN + 12 > MaxQuads) Flush(vorg);
-                    V3 n = -e.Dir, c0 = e.At + n * .5, a = Math.Abs(n.X) > .5 ? new V3(0, 1, 0) : new V3(1, 0, 0), bb = M.Cross(n, a);
-                    double len = (e.D.Rcs ? .3 + .5 * e.Fire : .6 + 2.4 * e.Fire) * flick, wid = e.D.Rcs ? .1 : .28;
-                    var cs = new V3[8];
-                    for (int i = 0; i < 8; i++) { double t = (i & 4) != 0 ? len : 0, s = (i & 4) != 0 ? wid * .4 : wid; cs[i] = W(c0 + n * t + a * ((i & 1) != 0 ? s : -s) + bb * ((i & 2) != 0 ? s : -s)); }
-                    int[][] F = { new[] { 0, 1, 5, 4 }, new[] { 2, 3, 7, 6 }, new[] { 0, 2, 6, 4 }, new[] { 1, 3, 7, 5 }, new[] { 4, 5, 7, 6 } };
-                    foreach (var f in F) Quad(cs[f[0]], cs[f[1]], cs[f[2]], cs[f[3]], v.DirToWorld(n), fl);
-                }
-            }
             Flush(vorg);
         }
     }
@@ -868,64 +851,33 @@ public static class MovingParts
         return quads;
     }
 
-    /// <summary>Explosions (Explosions.Fx): fire, smoke, spray and flying bits of blocks, each a turning cube.</summary>
-    static void AddBlasts(V3 org)
+    /// <summary>Particles that are small blocks (<see cref="ParticleLook.Cube"/>: what a blast tears off), each a turning cube with its block's texture. The soft ones: <see cref="ParticleDraw"/>.</summary>
+    static void AddCubes(V3 org)
     {
-        if (Explosions.Fx.Count == 0 && Pouring.Falling.Count == 0) return; Flush(org); var all = Explosions.Fx.Concat(Pouring.Falling);
-        float fire = LayTex(Lava, TEXF[Lava * 6]), smoke = LayTex(OakLeaves, GameAssets.BlockTex("smoke_dark")), ash = LayTex(OakLeaves, GameAssets.BlockTex("smoke_light")), mist = LayTex(OakLeaves, GameAssets.BlockTex("mist")), water = LayTex(Water, TEXF[Water * 6 + 2]);
-        int[][] F = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } }; var cs = new V3[8]; V3 cam = new(C.x, C.y, C.z);
+        cubes.Clear(); V3 cam = new(C.x, C.y, C.z); bool far = false; foreach (ref readonly var b in Particles.All) if (b.Kind.Look == ParticleLook.Cube && b.T >= 0) { var s = b.Air.Ship; V3 at = s != null ? s.ToWorld(b.P) : b.P; double d = (at - cam).Len2; if (d > 4e6) continue; far |= d > 110 * 110; cubes.Add((b, at)); }
+        if (cubes.Count == 0) return; Flush(org); int[][] F = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } }; var cs = new V3[8];
         // a corner lies at most 128 m from where its draw begins: bits farther off are drawn from places of their own, those of one place together
-        static long Place(V3 p) => ((long)Math.Floor(p.X / 100) & 0xFFFFF) << 40 | ((long)Math.Floor(p.Y / 100) & 0xFFFFF) << 20 | (long)Math.Floor(p.Z / 100) & 0xFFFFF; bool far = all.Any(b => (b.P - cam).Len2 > 110 * 110);
-        foreach (var b in far ? all.OrderBy(b => Place(b.P)) : all)
+        static long Place(V3 p) => ((long)Math.Floor(p.X / 100) & 0xFFFFF) << 40 | ((long)Math.Floor(p.Y / 100) & 0xFFFFF) << 20 | (long)Math.Floor(p.Z / 100) & 0xFFFFF; if (far) cubes.Sort((a, b) => Place(a.at).CompareTo(Place(b.at)));
+        foreach (var (b, at) in cubes)
         {
-            if (b.T < 0 || (b.P - cam).Len2 > 4e6) continue; V3 away = b.P - org; if (QN + 12 > MaxQuads || Math.Max(Math.Abs(away.X), Math.Max(Math.Abs(away.Y), Math.Abs(away.Z))) + b.Size > 122) { Flush(org); if (far) org = new(Math.Floor(b.P.X), Math.Floor(b.P.Y), Math.Floor(b.P.Z)); }
-            double q = b.T / b.Life, s = b.Size * (b.Kind == 0 ? Math.Min(1, b.T * 14 + .3) * (1 - q * q * .7) : b.Kind == 1 ? Math.Min(1, .35 + q * 2) * (1 - Math.Max(0, q - .45) / .55) : b.Kind == 3 ? 1 - q : b.Kind == 4 ? 1 : b.Kind == 5 ? Math.Min(1, .3 + q * 2.5) * (1 - Math.Max(0, q - .4) / .6) : Math.Min(1, (1 - q) * 5)) * .5; if (s < .01) continue;
-            float lay = b.Kind == 0 ? (q < .72 ? fire : smoke) : b.Kind == 1 ? (q < .35 + b.Spin * .1 ? smoke : ash) : b.Kind == 3 ? water : b.Kind == 5 ? mist : LayTex(b.Id, TEXF[b.Id * 6 + (b.Kind == 4 ? 2 : 0)]);
-            double a = b.Spin * b.T + b.Size * 9, c = Math.Cos(a), n = Math.Sin(a); V3 x = new(c, n * .6, n * .8), y = M.Nrm(M.Cross(new V3(-n * .3, .9, c * .4), x)), z = M.Cross(x, y), p = b.P - org;
+            V3 away = at - org; if (QN + 6 > MaxQuads || Math.Max(Math.Abs(away.X), Math.Max(Math.Abs(away.Y), Math.Abs(away.Z))) + b.Size > 122) { Flush(org); if (far) org = new(Math.Floor(at.X), Math.Floor(at.Y), Math.Floor(at.Z)); }
+            double s = b.Size * b.Kind.Grow.At(b.T / b.Life) * .5; if (s < .01) continue; int id = b.Block > 0 && DEFS[b.Block] != null ? b.Block : Blocks.Stone; float lay = LayTex(id, TEXF[id * 6]);
+            double a = b.Turn, c = Math.Cos(a), n = Math.Sin(a); V3 x = new(c, n * .6, n * .8), y = M.Nrm(M.Cross(new V3(-n * .3, .9, c * .4), x)), z = M.Cross(x, y), p = at - org;
             for (int i = 0; i < 8; i++) cs[i] = p + x * ((i & 1) != 0 ? s : -s) + y * ((i & 2) != 0 ? s : -s) + z * ((i & 4) != 0 ? s : -s);
-            foreach (var f in F) { V3 u = cs[f[0]], v = cs[f[1]], w = cs[f[2]], d = cs[f[3]]; Quad(u, v, w, d, M.Nrm(M.Cross(w - u, d - v)), lay); }
+            foreach (var f in F) { V3 u = cs[f[0]], v = cs[f[1]], w = cs[f[2]], d = cs[f[3]]; Quad1(u, v, w, d, M.Nrm(M.Cross(w - u, d - v)), lay); }
         }
         Flush(org);
     }
+    static readonly List<(Particle b, V3 at)> cubes = new();
+    internal static IReadOnlyList<BlockEntity> Sprinklers => sprinklers;
+    /// <summary>A place in a block's own cell, in the world.</summary>
+    internal static V3 PointOf(BlockPos p, double lx, double ly, double lz) => World(p, lx, ly, lz, new V3());
 
     /// <summary>A quad seen from its own side only (a closed cube's: its insides are never seen).</summary>
     static void Quad1(V3 a, V3 bb, V3 c, V3 dd, V3 n, float lay)
     {
         for (int k = 0; k < 4; k++) { V3 q = k == 0 ? a : k == 1 ? bb : k == 2 ? c : dd; vs.Add((float)q.X); vs.Add((float)q.Y); vs.Add((float)q.Z); vs.Add(cu[k] * 16); vs.Add(cv[k] * 16); vs.Add(lay + lightFlagF); vs.Add(lightSkyF); vs.Add((float)n.X); vs.Add((float)n.Y); vs.Add((float)n.Z); }
     }
-    /// <summary>What geysers blow out: cubes of frost, bigger the higher they are.</summary>
-    static void AddGeysers(V3 org)
-    {
-        if (!Geysers.Any) return; Flush(org); int[][] F = { new[] { 1, 3, 7, 5 }, new[] { 4, 6, 2, 0 }, new[] { 2, 6, 7, 3 }, new[] { 4, 0, 1, 5 }, new[] { 5, 7, 6, 4 }, new[] { 0, 2, 3, 1 } }; var cs = new V3[8];
-        foreach (var b in Geysers.Seen(new V3(C.x, C.y, C.z))) // (each from the bottom up)
-        {
-            V3 far = b.P - org; if (Math.Max(Math.Abs(far.X), Math.Max(Math.Abs(far.Y), Math.Abs(far.Z))) + b.Size > 120 || QN + 6 > MaxQuads) { Flush(org); org = new(Math.Floor(b.P.X), Math.Floor(b.P.Y), Math.Floor(b.P.Z)); } /* (a corner lies at most 128 m from where its draw begins: each part of a plume has its own) */
-            double s = b.Size * .5, c = Math.Cos(b.Turn), n = Math.Sin(b.Turn); float lay = LayTex(b.Id, TEXF[b.Id * 6 + 2]); V3 x = new(c, n * .6, n * .8), y = M.Nrm(M.Cross(new V3(-n * .3, .9, c * .4), x)), z = M.Cross(x, y), p = b.P - org;
-            for (int i = 0; i < 8; i++) cs[i] = p + x * ((i & 1) != 0 ? s : -s) + y * ((i & 2) != 0 ? s : -s) + z * ((i & 4) != 0 ? s : -s);
-            foreach (var f in F) { V3 u = cs[f[0]], v = cs[f[1]], w = cs[f[2]], d = cs[f[3]]; Quad1(u, v, w, d, M.Nrm(M.Cross(w - u, d - v)), lay); }
-        }
-        Flush(org);
-    }
-
-    /// <summary>Sprinklers that just sprayed (<see cref="SprinklerBehavior"/>): water drops flying out in turning arcs to the edge of its reach.</summary>
-    static int AddSprays(V3 org, int quads)
-    {
-        V3 cam = new(C.x, C.y, C.z); double t = Environment.TickCount64 / 1000.0; float lay = LayTex(Water, TEXF[Water * 6 + 2]);
-        foreach (var e in sprinklers)
-        {
-            if (e.Num("spray") <= 0 || BEH[e.BlockId] is not SprinklerBehavior || e.Pos.InCore || !e.Pos.Loaded || (e.Pos.Center - cam).Len > Range) continue;
-            const int N = 40;
-            for (int i = 0; i < N; i++)
-            {
-                if (quads + 12 > MaxQuads) return quads;
-                double ph = (t * .8 + i * .618) % 1, ang = i * (2 * PI / N) * 3 + t * 1.3, d = ph * SprinklerBehavior.Reach;
-                double x = .5 + Math.Cos(ang) * d, z = .5 + Math.Sin(ang) * d, y = .65 + 2.6 * ph - 3.2 * ph * ph, s = .035;
-                LocalBox(e.Pos, x - s, y - s, z - s, x + s, y + s, z + s, lay, org); quads += 12;
-            }
-        }
-        return quads;
-    }
-
     /// <summary>The liquid in rooms (<see cref="GasRoom"/>): its surface, and its sides where a wall lets you see in (tank windows, glass).</summary>
     /// <summary>A corner lies at most 128 m from where its draw begins (<see cref="PackV"/>): farther off it would be drawn nearer, in the sky as often as not.</summary>
     static bool TooFar(V3 d, double size = 2) => Math.Max(Math.Abs(d.X), Math.Max(Math.Abs(d.Y), Math.Abs(d.Z))) > 127 - size;

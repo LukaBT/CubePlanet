@@ -31,7 +31,7 @@ public static class Explosions
     /// <summary>Wrecks are flying (an explosion these last seconds): the game lets vessels' time run slower rather than stand still catching up.</summary>
     public static bool Busy => clock - lastAt < 12; static double lastAt = -1e9;
     public static int Pending => due.Count + todo.Count;
-    public static void Clear() { due.Clear(); todo.Clear(); Fx.Clear(); Shake.Clear(); spills.Clear(); Flash = 0; }
+    public static void Clear() { due.Clear(); todo.Clear(); Particles.Clear(); Shake.Clear(); spills.Clear(); Flash = 0; }
 
     /// <summary>An explosion of kg of TNT after so many seconds, at a world point or (v) a place on a vessel, going along with it. fire: kg of fuel
     /// burning with it as a fireball.</summary>
@@ -46,14 +46,14 @@ public static class Explosions
             int i = due.FindIndex(d => d.In <= 0); if (i < 0) break; var d = due[i]; due.RemoveAt(i);
             V3 at = d.V != null && Vessels.All.Contains(d.V) ? d.V.ToWorld(d.L) : d.At; Detonate(at, d.Kg, d.What, d.Fire);
         }
-        Remove(int.MaxValue, 6); TickFx(dt);
+        Remove(int.MaxValue, 6); Shaken(dt); Particles.Tick(dt);
     }
     /// <summary>A block of the ground an impact broke: out over the next frames, like a blast's.</summary>
     public static void Dig(BlockPos p) { if (p.Id is > 0 and int id) todo.Enqueue((p, id)); }
     /// <summary>A hard hit with no blast to speak of: sparks, flying along d.</summary>
     public static void Sparks(V3 at, double J, V3 d)
     {
-        int n = (int)Math.Clamp(Math.Cbrt(J) / 8, 4, 60); for (int i = 0; i < n; i++) Fx.Add(new Bit { P = at, V = (d * .5 + Any()) * (10 + 25 * rnd.NextDouble()), Life = .3 + .5 * rnd.NextDouble(), Size = .12 + .12 * rnd.NextDouble(), Spin = 5, Kind = 0 }); lastAt = clock;
+        Particles.Summon("hit_sparks", at, 1, d, amount: Math.Clamp(Math.Cbrt(J) / 8, 4, 60) / 20); lastAt = clock;
     }
     /// <summary>Everything broken taken out now (tests).</summary>
     public static void Finish() { while (todo.Count > 0) Remove(int.MaxValue); }
@@ -261,47 +261,30 @@ public static class Explosions
     }
 
     // ---------- what it looks like ----------
-    public class Bit { public V3 P, V; public double T, Life, Size, Spin; public int Kind, Id; } // (kind 0 fire, 1 smoke, 2 a block's bits, 3 spray, 4 liquid pouring, 5 cold mist)
-    public static readonly List<Bit> Fx = new(); static readonly List<(double at, double size)> Shake = new(); static double clock; static readonly Random rnd = new(7);
+    static readonly List<(double at, double size)> Shake = new(); static double clock; static readonly Random rnd = new(7);
     /// <summary>How bright the flash is on the screen (0..1), and how far the view shakes now (m).</summary>
     public static double Flash, Shaking;
     static V3 Any() { double y = rnd.NextDouble() * 2 - 1, a = rnd.NextDouble() * 2 * Math.PI, q = Math.Sqrt(1 - y * y); return new V3(q * Math.Cos(a), y, q * Math.Sin(a)); }
     static void Show(V3 c, double kg, double fire, double air, bool wet)
     {
-        V3 up = VesselPhysics.GravityAt(c); up = up.Len > 0 ? -M.Nrm(up) : new V3(0, 1, 0);
-        double ball = Math.Max(Math.Min(45, 1.4 * Math.Cbrt(Math.Max(kg, .2))), fire > 0 ? Math.Min(45, 1.6 * Math.Cbrt(fire)) : 0), life = Math.Min(5, .5 + .1 * ball + (fire > 0 ? .25 * Math.Pow(fire, 1 / 6.0) : 0)); int n = (int)Math.Clamp(24 + ball * 9, 24, 330); double big = Math.Min(ball, 14 + (ball - 14) * .35);
-        if (Fx.Count > 1300) Fx.RemoveRange(0, Fx.Count - 1300);
-        for (int i = 0; i < n; i++)
-        {
-            V3 d = Any(); double f = Math.Cbrt(rnd.NextDouble()), q = rnd.NextDouble();
-            if (wet) { Fx.Add(new Bit { P = c + d * (ball * .3), V = (up * (6 + 10 * q) + d * 5) * Math.Min(3, Math.Sqrt(ball) * .6), Life = 1.5 + q * 1.5, Size = .25 + .08 * ball * q, Kind = 3 }); continue; }
-            Fx.Add(new Bit { P = c + d * (ball * .15), V = d * (ball * f * (2.2 + 1.6 * q)), Life = life * (.6 + .6 * q), Size = big * (.16 + .16 * q), Spin = q * 6, Kind = 0 });
-            if (air > .05) for (int k = 0; k < 2; k++) { V3 d2 = Any(); double q2 = rnd.NextDouble(); Fx.Add(new Bit { P = c + d2 * (ball * .45), V = d2 * (ball * .5 * f) + up * (1.5 + ball * (.2 + .35 * q2)), Life = life * 2 + 2 + 4 * q2, Size = big * (.09 + .14 * q2), Spin = q2 * 2, Kind = 1, T = -life * (.25 + .4 * q2) }); } // (smoke: rising, thinning out)
-        }
+        double ball = Math.Max(Math.Min(45, 1.4 * Math.Cbrt(Math.Max(kg, .2))), fire > 0 ? Math.Min(45, 1.6 * Math.Cbrt(fire)) : 0); // (m)
+        Particles.Summon(fire > 0 ? "fireball" : "explosion", c, ball, wet: wet); // (what it looks like in air, in space and under water: particle_definitions.txt)
         V3 eye = new(C.x, C.y, C.z); double r = Math.Max(1, (eye - c).Len); Flash = Math.Max(Flash, Math.Clamp(6 * Math.Cbrt(kg) / r - .05, 0, .85));
         double shake = air * 1.1 * Math.Cbrt(kg) / r; if (shake > .01) Shake.Add((clock + r / 340, Math.Min(.35, shake))); // (it arrives with the sound)
     }
     static void Debris(V3 c, IEnumerable<Cell> broken, double kg)
     {
-        var l = broken.ToList(); int n = Math.Min(70, 12 + l.Count); V3 up = VesselPhysics.GravityAt(c); up = up.Len > 0 ? -M.Nrm(up) : new V3();
+        var l = broken.ToList(); int n = Math.Min(70, 12 + l.Count); V3 up = VesselPhysics.GravityAt(c); up = up.Len > 0 ? -M.Nrm(up) : new V3(); var air = Particles.Around(c);
         for (int i = 0; i < n && l.Count > 0; i++)
         {
             var t = l[rnd.Next(l.Count)]; V3 o = t.At - c; double s = Math.Min(70, (6 + 14 * rnd.NextDouble()) * Math.Pow(Math.Max(1, kg), .12));
-            Fx.Add(new Bit { P = t.At, V = M.Nrm(M.Nrm(o) + up * .7 + Any() * .5) * s + (t.V != null ? t.V.Vel : new V3()), Life = 3 + 4 * rnd.NextDouble(), Size = .12 + .3 * rnd.NextDouble(), Spin = 4 + 8 * rnd.NextDouble(), Kind = 2, Id = t.Id });
+            Particles.One("debris", t.At, M.Nrm(M.Nrm(o) + up * .7 + Any() * .5) * s + (t.V != null ? t.V.Vel : new V3()), air, 1, t.Id);
         }
     }
-    static void TickFx(double dt)
+    static void Shaken(double dt)
     {
         clock += dt; Flash = Math.Max(0, Flash - dt * (1.2 + Flash)); Shaking = 0;
         for (int i = Shake.Count - 1; i >= 0; i--) { double a = clock - Shake[i].at; if (a > 1.2) Shake.RemoveAt(i); else if (a > 0) Shaking = Math.Max(Shaking, Shake[i].size * (1 - a / 1.2)); }
-        if (Fx.Count == 0) return; double h = Math.Min(dt, .1);
-        for (int i = Fx.Count - 1; i >= 0; i--)
-        {
-            var b = Fx[i]; b.T += h; if (b.T > b.Life) { Fx[i] = Fx[^1]; Fx.RemoveAt(Fx.Count - 1); continue; } if (b.T < 0) continue;
-            double drag = VesselPhysics.DensityAt(b.P) / Atmosphere.StdDensity; b.V *= Math.Exp(-h * drag * (b.Kind == 0 ? 3.2 : b.Kind == 1 ? 1.2 : b.Kind == 5 ? 1.5 : .15));
-            if (b.Kind is 2 or 3) { b.V += VesselPhysics.FallAt(b.P, b.V) * h; V3 q = b.P + b.V * h; if (b.V.Len2 > .01 && Collision.TerrainSolidAt(q.X, q.Y, q.Z)) { V3 u = M.Nrm(b.P); double vu = M.Dot(b.V, u); b.V = (b.V - u * vu) * .5 + u * Math.Abs(vu) * .25; b.Spin *= .5; if (b.V.Len < 1) { b.V = new V3(); b.Spin = 0; } } }
-            b.P += b.V * h;
-        }
     }
 }
 

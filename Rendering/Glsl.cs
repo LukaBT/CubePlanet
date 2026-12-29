@@ -14,7 +14,8 @@ public static class Glsl
     public static readonly string COMMON_BODY = Load("common.glsl"); // sky, fog, lighting, shadows, clouds, water and glass shading shared by the scene shaders
     public static readonly string RAY = Load("view_ray.glsl"); // view ray for fullscreen passes
     public static readonly string FSV = Load("fullscreen.vert"); // fullscreen triangle vertex shader
-    public static readonly string PV_VS = Load("terrain.vert"); // voxel terrain (opaque / water / glass)
+    /// <summary>Voxel terrain (opaque / water / glass). The flames' pictures follow each other in the texture array: the shader shows one after the other.</summary>
+    public static string PV_VS => pvVs.Replace("FIRE_FIRST", GameAssets.BlockTex("fire_0").ToString(System.Globalization.CultureInfo.InvariantCulture) + "."); static readonly string pvVs = Load("terrain.vert");
     public static readonly string PV_FS = Load("terrain.frag");
     /// <summary>The voxel shader for solid faces: without the two discards (see-through pixels, dry cells under water), so the GPU keeps its early depth test and
     /// does not work out pixels that something nearer hides (a third of the terrain pass's pixels on Earth's ground).</summary>
@@ -41,6 +42,7 @@ public static class Glsl
     public static readonly string COMPOSITE = Load("composite.frag"); // tone map, god rays, SSR, FXAA, upscale
     public static readonly string PHL_VS = Load("highlight.vert"); // block highlight
     public static readonly string PHL_FS = Load("highlight.frag"), DROP_VS = Load("drop.vert"), DROP_FS = Load("drop.frag"); // (rain, snow, lightning)
+    public static readonly string PARTICLE_VS = Load("particle.vert"), PARTICLE_FS = Load("particle.frag"); // (Particles/ParticleDraw.cs)
     public static readonly string UI_VS = Load("ui.vert"); // 2D UI layer
     public static readonly string UI_FS = Load("ui.frag");
 

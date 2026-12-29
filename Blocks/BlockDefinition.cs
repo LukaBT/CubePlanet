@@ -6,7 +6,7 @@ namespace CubePlanet;
 /// <summary>
 /// One block from block_definitions.txt. Editor keys: type, namespace, id_name, id, name, stateless, group_tags, textures, ui_id, properties.definition,
 /// properties.instance_state (see <see cref="StateSchema"/>). Game keys read from properties.definition (all optional, defaults in brackets):
-///   model [cube]          cube | cross (crossed sprites) | liquid | attached (see attach) | boxes (see boxes)
+///   model [cube]          cube | cross (crossed sprites) | liquid | attached (see attach) | boxes (see boxes) | flames (sheets on the sides of what burns round it: Flames.Sheets)
 ///   boxes                 boxes model: [{"x","y","z","w","h","d", "textures": {...optional, same slots as the block}}] in block units (0..1)
 ///   geometry.collision    physical hitbox, list of boxes (missing: full block for cubes, nothing for other models; [] = walk through)
 ///   geometry.selection    what the cursor targets / breaks (missing: full block, nothing for liquids; [] = untargetable)
@@ -196,7 +196,7 @@ public sealed class BlockDefinition
         b.Crush = Num(e, D + "crush", b.CrashSpeed / 2); if (b.Crush <= 0) throw new InvalidDataException($"{who}: crush must be > 0 bar");
         b.Vessel = VesselPart.Parse(e, who, b.Tags); b.Heat = Reentry.Def.Parse(e, who, b.Mass);
         if (Get(e, D + "lod_color") is { ValueKind: JsonValueKind.Array } lc && lc.GetArrayLength() >= 3) b.LodColor = lc.EnumerateArray().Take(3).Select(v => v.GetInt32()).ToArray();
-        string[] models = { "cube", "cross", "liquid", "attached", "boxes" }, layers = { "opaque", "cutout", "translucent", "liquid" }, sways = { "none", "leaves", "plant", "underwater" };
+        string[] models = { "cube", "cross", "liquid", "attached", "boxes", "flames" }, layers = { "opaque", "cutout", "translucent", "liquid" }, sways = { "none", "leaves", "plant", "underwater" };
         if (Array.IndexOf(models, b.Model) < 0) throw new InvalidDataException($"{who}: unknown model '{b.Model}' (use {string.Join(", ", models)})");
         if (Array.IndexOf(layers, b.RenderLayer) < 0) throw new InvalidDataException($"{who}: unknown render.layer '{b.RenderLayer}' (use {string.Join(", ", layers)})");
         if (Array.IndexOf(sways, b.Sway) < 0) throw new InvalidDataException($"{who}: unknown render.sway '{b.Sway}' (use {string.Join(", ", sways)})");

@@ -47,7 +47,7 @@ public static class Flames
         if (Id < 0 || !p.Loaded || p.Id == Id) return "It burns already"; int was = p.Id; if (!Free(was)) return "No room for a fire there"; if (!Atmosphere.CanBurn(p)) return "Too little oxygen for a fire here"; if (Willing(p) <= 0 && !byHand) return "Nothing there burns"; if (!byHand && alive.Count >= Most) return "Enough burns already";
         if (p.V == 0 && WeatherWork.RainOn(p) > .3) return "The rain puts it out"; double own = Plant(was) ? DEFS[was].BurnSeconds : 0; bool gas = Willing(p) >= 1; p.Set(Id); var e = BlockStates.EntityOrNew(p, Id); if (e == null) return "No room for a fire there"; e.SetNum("own", own); e.SetNum("gas", gas ? 1 : 0); e.SetNum("t", rnd.NextDouble() * Every); alive[p.Key] = (p, clock); Lit++; return null;
     }
-    public static void Out(BlockPos p, bool steam = false) { alive.Remove(p.Key); if (p.Id != Id) return; BlockStates.entities.Remove(p.Key); p.Set(0); if (steam) Smoke(p.Center, new V3(), 2, true); }
+    public static void Out(BlockPos p, bool steam = false) { alive.Remove(p.Key); if (p.Id != Id) return; BlockStates.entities.Remove(p.Key); p.Set(0); if (steam) Particles.Summon("put_out", p.Center, 1, ship: p.Vessel); }
 
     // ---------- how dry it is: what fell there in the last hours (mm), looked at anew now and then
     static readonly Dictionary<long, (double at, double wet)> dry = new();
@@ -71,7 +71,7 @@ public static class Flames
             if (!p.TryOffset(x, y, z, out var q) || !q.Loaded) continue; int n = q.Id; if (n == Water) { Out(p, true); return; } if (ChargeBehavior.Is(n) && BlockStates.Entity(Electric.MainPart(q)) is { } ch && ch.Num("fuse") <= 0) ch.SetNum("fuse", 2);
             if (n == LiquidMethane && (y > 0 || q.V != 0)) continue; double w = Catches(n); if (w > best) { best = w; food = q; what = n; }
         }
-        Show(c, wind, what == LiquidMethane);
+        Show(p, c, what == LiquidMethane);
         if (own > 0) e.SetNum("own", own -= h);
         else if (what == 0 && e.Num("gas") > 0) { Carry(p); Out(p); return; }
         else if (what == 0) { double idle = e.Num("idle") + h; e.SetNum("idle", idle); if (idle > 2.5) { Out(p); return; } }
@@ -138,25 +138,45 @@ public static class Flames
         V3 cam = new(C.x, C.y, C.z); foreach (var v in Vessels.All)
         {
             if (v.Asleep || v.Throttle <= 0 || v.Count == 0 || (v.ToWorld(v.CoM) - cam).Len > 400) continue; var l = VesselPhysics.Get(v).Engines.Where(e => e.Fire > .1 && !e.D.AirBreathing && !(e.D.Power > 0) && e.D.ThrustVac > 2000).ToList();
+            double push = l.Sum(e => e.D.ThrustVac * e.Fire);
             for (int i = 0; i < 4 && l.Count > 0; i++)
             {
-                var e = l[rnd.Next(l.Count)]; V3 from = v.ToWorld(e.At), way = v.DirToWorld(e.Dir) * -1; double reach = Math.Clamp(.25 * Math.Cbrt(e.D.ThrustVac * e.Fire), 2, 40); V3 off = new((rnd.NextDouble() - .5) * .25, (rnd.NextDouble() - .5) * .25, (rnd.NextDouble() - .5) * .25); way = M.Nrm(way + off);
-                BlockPos last = default; bool any = false; for (double s = 1; s < reach; s += .7) { V3 q = from + way * s; if (!BlockPos.TryAt(q.X, q.Y, q.Z, out var p) || !p.Loaded) { any = false; continue; } if (!Free(p.Id)) { if (p.Id != Id && any) Light(last); break; } if (Willing(p) > 0) Light(p); last = p; any = true; }
+                var e = l[rnd.Next(l.Count)]; V3 from = v.ToWorld(e.At), way = v.DirToWorld(e.Dir) * -1; double reach = Math.Clamp(.25 * Math.Cbrt(e.D.ThrustVac * e.Fire), 2, 40), blows = Math.Clamp(.35 * Math.Cbrt(push), 3, 120); // (it lights what it reaches, and blows dust off the ground from higher up) V3 off = new((rnd.NextDouble() - .5) * .25, (rnd.NextDouble() - .5) * .25, (rnd.NextDouble() - .5) * .25); way = M.Nrm(way + off);
+                BlockPos last = default; bool any = false; for (double s = 1; s < blows; s += .7) { V3 q = from + way * s; if (!BlockPos.TryAt(q.X, q.Y, q.Z, out var p) || !p.Loaded) { any = false; continue; } if (!Free(p.Id)) { if (p.Id != Id && any) { if (s < reach) Light(last); Particles.Summon("launch_dust", last.Center, Math.Clamp(.045 * Math.Cbrt(push), .5, 18), block: p.Id, amount: 1.2 - s / blows); } break; } if (s < reach && Willing(p) > 0) Light(p); last = p; any = true; }
             }
         }
     }
 
-    // ---------- what it looks like, besides the block: tongues of fire, smoke that goes with the wind
-    static void Show(V3 c, V3 wind, bool gas)
+    // ---------- what it looks like
+    /// <summary>Which sides of its cell a fire clings to, one bit each in the order of <see cref="Beside"/> (below, +x, -x, +z, -z, above): what burns there, and the floor where it is firm. With neither, whatever wall it was lit at. id: what is on that side.</summary>
+    public static int Sides(Func<int, int> id)
     {
-        if (Explosions.Fx.Count > 800) return; double far = (c - new V3(C.x, C.y, C.z)).Len; if (far > 260) return; double share = Math.Clamp(60.0 / Math.Max(1, alive.Count), .08, 1); V3 up = M.Nrm(c);
-        if (rnd.NextDouble() < (gas ? .9 : .5) * share) Explosions.Fx.Add(new Explosions.Bit { P = c + Any() * .4, V = up * (1.2 + rnd.NextDouble()) + wind * .3, Life = .5 + .5 * rnd.NextDouble(), Size = (gas ? .5 : .22) + .2 * rnd.NextDouble(), Spin = 3 * rnd.NextDouble(), Kind = 0 });
-        if (!gas && rnd.NextDouble() < .55 * share) Smoke(c, wind, 1, false);
+        int m = 0, firm = 0; for (int k = 0; k < 6; k++) { int b = id(k); if (b <= 0 || b == Id) continue; if (Burns(b) && (!LIQ[b] || k == 0) && Blocks.SPC[b] == 0) m |= 1 << k; if (OPQ[b] != 0 && !LIQ[b] || LEAFS[b]) firm |= 1 << k; }
+        m |= firm & 1; return m != 0 ? m : firm != 0 ? firm : 1;
     }
-    static V3 Any() => new(rnd.NextDouble() * 2 - 1, rnd.NextDouble() * 2 - 1, rnd.NextDouble() * 2 - 1);
-    static void Smoke(V3 c, V3 wind, int n, bool steam)
+    static int Sides(BlockPos p) => Sides(k => p.TryOffset(Beside[k].x, Beside[k].y, Beside[k].z, out var q) && q.Loaded ? q.Id : 0);
+    /// <summary>The flames' sheets in a cell (0..1 each way) for the sides they cling to: on the floor two crossed and four leaning in from its edges, on a wall one standing off it a little, leaning out at the top, under a ceiling two hanging. add: four corners, the
+    /// bottom two first and last (as the crossed quads of a plant); each is seen from both sides.</summary>
+    public static void Sheets(int sides, Action<V3, V3, V3, V3> add)
     {
-        if (Explosions.Fx.Count > 850 || (c - new V3(C.x, C.y, C.z)).Len > 260) return; V3 up = M.Nrm(c); for (int i = 0; i < n; i++) Explosions.Fx.Add(new Explosions.Bit { P = c + Any() * .3 + up * .5, V = up * (steam ? 1.2 : 2.2 + rnd.NextDouble()) + wind * .7 + Any() * .3, Life = steam ? 1.5 : 4 + 4 * rnd.NextDouble(), Size = (steam ? .25 : .45) + .4 * rnd.NextDouble(), Spin = rnd.NextDouble() * 2, Kind = steam ? 5 : 1 });
+        const double e = .02, H = 1.25; if ((sides & 1) != 0)
+        {
+            add(new(.1, 0, .1), new(.1, H, .1), new(.9, H, .9), new(.9, 0, .9)); add(new(.9, 0, .1), new(.9, H, .1), new(.1, H, .9), new(.1, 0, .9));
+            add(new(e, 0, 0), new(.24, H, 0), new(.24, H, 1), new(e, 0, 1)); add(new(1 - e, 0, 1), new(.76, H, 1), new(.76, H, 0), new(1 - e, 0, 0)); add(new(1, 0, e), new(1, H, .24), new(0, H, .24), new(0, 0, e)); add(new(0, 0, 1 - e), new(0, H, .76), new(1, H, .76), new(1, 0, 1 - e));
+        }
+        if ((sides & 2) != 0) { add(new(1 - e, 0, 1), new(.8, H, 1), new(.8, H, 0), new(1 - e, 0, 0)); add(new(1 - e, .1, 0), new(1 - e, 1.1, 0), new(1 - e, 1.1, 1), new(1 - e, .1, 1)); }
+        if ((sides & 4) != 0) { add(new(e, 0, 0), new(.2, H, 0), new(.2, H, 1), new(e, 0, 1)); add(new(e, .1, 1), new(e, 1.1, 1), new(e, 1.1, 0), new(e, .1, 0)); }
+        if ((sides & 8) != 0) { add(new(0, 0, 1 - e), new(0, H, .8), new(1, H, .8), new(1, 0, 1 - e)); add(new(1, .1, 1 - e), new(1, 1.1, 1 - e), new(0, 1.1, 1 - e), new(0, .1, 1 - e)); }
+        if ((sides & 16) != 0) { add(new(1, 0, e), new(1, H, .2), new(0, H, .2), new(0, 0, e)); add(new(0, .1, e), new(0, 1.1, e), new(1, 1.1, e), new(1, .1, e)); }
+        if ((sides & 32) != 0) { add(new(0, 1 - e, 0), new(0, .62, 1), new(1, .62, 1), new(1, 1 - e, 0)); add(new(1, 1 - e, 1), new(1, .62, 0), new(0, .62, 0), new(0, 1 - e, 1)); }
+    }
+
+    /// <summary>With each of its steps (half a second): tongues of fire off the sides it clings to, smoke that goes with the wind, now and then an ember.</summary>
+    static void Show(BlockPos p, V3 c, bool gas)
+    {
+        double far = (c - new V3(C.x, C.y, C.z)).Len; if (far > 260) return; double share = Math.Clamp(150.0 / Math.Max(1, alive.Count), .15, 1) * Math.Clamp(1.4 - far / 180, .25, 1); int m = Sides(p), n = 0; for (int k = 0; k < 6; k++) n += m >> k & 1; int at = rnd.Next(n), side = 0; for (int k = 0; k < 6; k++) if ((m >> k & 1) != 0 && at-- == 0) side = k;
+        var (x, y, z) = Beside[side]; V3 to = new V3(x, y, z) * .33; if (p.V != 0) { var (ax, ay, az) = p.Axes(); to = ax * to.X + ay * to.Y + az * to.Z; } else if (p.TryOffset(x, y, z, out var q)) to = M.Nrm(q.Center - c) * .33;
+        Particles.Summon(gas ? "burning_methane" : "burning", c + to, 1, ship: p.Vessel, amount: share, lamp: .7f);
     }
 }
 

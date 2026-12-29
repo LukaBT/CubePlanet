@@ -81,6 +81,8 @@ public static class GameAssets
             if (b.UiId.Length > 0) UiReg.Get(b.UiId); // throws if the UI does not exist
         }
 
+        ParticleDefs.Load();
+
         BlockTexW = BlockTex_.W; BlockTexH = BlockTex_.H; BlockLayers = BlockTex_.Layers; BlockLayerCount = BlockTex_.Count;
         foreach (var b in BlockReg.All)
             foreach (var (slot, t) in b.Textures)

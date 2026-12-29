@@ -344,6 +344,7 @@ public static unsafe class Dx
             case VL.LodShadow: stride = 48; attrs = new[] { (0u, Vk.Format.R32G32B32Sfloat, 0u) }; break;
             case VL.Pos3: stride = 12; attrs = new[] { (0u, Vk.Format.R32G32B32Sfloat, 0u) }; break;
             case VL.UI: stride = 40; attrs = new[] { (0u, Vk.Format.R32G32Sfloat, 0u), (1u, Vk.Format.R32G32Sfloat, 8u), (2u, Vk.Format.R32G32B32A32Sfloat, 16u), (3u, Vk.Format.R32G32Sfloat, 32u) }; break;
+            case VL.Particle: stride = 80; attrs = new[] { (0u, Vk.Format.R32G32B32A32Sfloat, 0u), (1u, Vk.Format.R32G32B32A32Sfloat, 16u), (2u, Vk.Format.R32G32B32A32Sfloat, 32u), (3u, Vk.Format.R32G32B32A32Sfloat, 48u), (4u, Vk.Format.R32G32B32A32Sfloat, 64u) }; break; // (one for each particle, not for each corner)
             default: stride = 0; attrs = Array.Empty<(uint, Vk.Format, uint)>(); break;
         }
         p.stride = stride;
@@ -351,7 +352,7 @@ public static unsafe class Dx
             fixed (byte* sem = TexcoordName) fixed (byte* v = vb)
             {
                 var el = stackalloc InputElementDesc[attrs.Length];
-                for (int i = 0; i < attrs.Length; i++) el[i] = new InputElementDesc { SemanticName = sem, SemanticIndex = attrs[i].loc, Format = Fmt(attrs[i].f), InputSlot = 0, AlignedByteOffset = attrs[i].off, InputSlotClass = InputClassification.PerVertexData };
+                for (int i = 0; i < attrs.Length; i++) el[i] = new InputElementDesc { SemanticName = sem, SemanticIndex = attrs[i].loc, Format = Fmt(attrs[i].f), InputSlot = 0, AlignedByteOffset = attrs[i].off, InputSlotClass = c.layout == VL.Particle ? InputClassification.PerInstanceData : InputClassification.PerVertexData, InstanceDataStepRate = c.layout == VL.Particle ? 1u : 0u };
                 ID3D11InputLayout* il; int hr = dev->CreateInputLayout(el, (uint)attrs.Length, v, (nuint)vb.Length, &il);
                 if (hr < 0) // a shader that does not read every attribute: keep only those it declares
                 {
@@ -378,6 +379,7 @@ public static unsafe class Dx
         var r0 = new RenderTargetBlendDesc { RenderTargetWriteMask = (byte)(c.colorWrite ? ColorWriteEnable.All : 0), BlendEnable = c.blend != BlendMode.None, SrcBlend = Blend.One, DestBlend = Blend.Zero, BlendOp = BlendOp.Add, SrcBlendAlpha = Blend.One, DestBlendAlpha = Blend.Zero, BlendOpAlpha = BlendOp.Add };
         if (c.blend == BlendMode.Alpha) { r0.SrcBlend = Blend.SrcAlpha; r0.DestBlend = Blend.InvSrcAlpha; r0.SrcBlendAlpha = Blend.One; r0.DestBlendAlpha = Blend.InvSrcAlpha; }
         if (c.blend == BlendMode.Add) { r0.SrcBlend = Blend.One; r0.DestBlend = Blend.One; r0.SrcBlendAlpha = Blend.Zero; r0.DestBlendAlpha = Blend.One; }
+        if (c.blend == BlendMode.Over) { r0.SrcBlend = Blend.One; r0.DestBlend = Blend.InvSrcAlpha; r0.SrcBlendAlpha = Blend.One; r0.DestBlendAlpha = Blend.InvSrcAlpha; }
         var r1 = new RenderTargetBlendDesc { RenderTargetWriteMask = (byte)(c.writeDist || c.pass == RP.Cloud ? ColorWriteEnable.Red : 0), SrcBlend = Blend.One, DestBlend = Blend.Zero, BlendOp = BlendOp.Add, SrcBlendAlpha = Blend.One, DestBlendAlpha = Blend.Zero, BlendOpAlpha = BlendOp.Add };
         bd.RenderTarget[0] = r0; bd.RenderTarget[1] = r1;
         ID3D11BlendState* bs; Chk(dev->CreateBlendState(&bd, &bs), "blend " + name); p.bs = bs;
@@ -575,6 +577,11 @@ public static unsafe class Dx
     {
         if (vcount == 0) return; uint o; fixed (float* p = data) o = Ring(p, (uint)data.Length * 4);
         SetVB(dynVB, o); PreDraw(); ctx->Draw(vcount, 0);
+    }
+    public static void DrawInstanced(ReadOnlySpan<float> data, uint corners, uint n)
+    {
+        if (n == 0) return; uint o; fixed (float* p = data) o = Ring(p, (uint)data.Length * 4);
+        SetVB(dynVB, o); PreDraw(); ctx->DrawInstanced(corners, n, 0, 0);
     }
     public static void DrawDynamicIndexedBytes(byte[] data, int bytes, GAlloc ix, uint count)
     {
