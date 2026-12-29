@@ -9,7 +9,7 @@ How the systems fit together, what every working block has to answer (no air, no
 
 ## Run
 Started, a small window says what is being loaded (`UI/Splash.cs`: Windows' own drawing, there after 0.3 s); the game's window comes up with its start screen on it. That has one question a page (`UI/Menu.cs`), behind it the
-planet it is about (its picture from `SkyMaps`, turning): CONTINUE (the last world), SINGLEPLAYER, MULTIPLAYER (nothing yet), OPTIONS, QUIT. SINGLEPLAYER lists all worlds by when they were played, each with where one was last
+planet it is about (its own ground as on the map, `GroundTiles`, turning): CONTINUE (the last world), SINGLEPLAYER, MULTIPLAYER (nothing yet), OPTIONS, QUIT. SINGLEPLAYER lists all worlds by when they were played, each with where one was last
 (its planet, and the ship one was in or the place) and when it was last opened; the wheel, the arrows or typing a part of its name find one; another name; DELETE asks, moves it to `%APPDATA%/CubePlanet/deleted_worlds` and can be
 undone; + NEW WORLD (its name; Earth, the Moon, Mars, a planet with life or any planet of another star, or one picked on the map, and what it is like there; electricity; the heat of coming down; the universe's number and the place
 typed: under NUMBERS). Esc goes back a page and never closes the game; Enter does what the page is for; F11 full screen.
@@ -1484,8 +1484,8 @@ From an orbit 100 km over Earth the Moon takes 593 m/s to get on the way and 156
 * **Teleport**: pick any planet, moon or star on the map. TELEPORT ME sets you on its ground where a new world would begin (a giant, a star, a loose moon: floating beside it);
   TELEPORT WITH MY SHIP, in a seat, takes the ship, what is joined to it and what is parked in it into a round orbit there, or beside a moon too small to orbit. It is also the only way to
   other stars yet. What you leave is saved and waits; WHERE YOU BEGAN on the map finds the way back from another star.
-* **Pictures** of planets are drawn from their own ground. The generator makes one planet at a time, so the map has another, windowless run of the game draw them (`--skymap`,
-  `Worlds/SkyMaps.cs`), kept in %APPDATA%/CubePlanet/skymaps; going over to another world uses the same ones.
+* **Pictures** of planets are drawn from their own ground. The generator makes one planet at a time, so the map and the menus have another, windowless run of the game paint them (`--groundtiles`,
+  `Worlds/GroundTiles.cs`). Those one sees in the sky, with clouds, are drawn while a world is made (`Worlds/SkyMaps.cs`). Both are kept in %APPDATA%/CubePlanet/skymaps.
 * **Spheres of influence** (`PlanetDef.GameReachKm`): distance x (mass / mass of what it goes round)^(2/5). Earth 43,540 km, the Moon 3,116, Mars 27,182, Jupiter 2.27 million. A ship
   orbits the one body whose sphere it is in; the HUD, flight computer and map say which. Where a sphere would end inside a body or just over it (Phobos), three radii are taken.
 * **Other planets**: TRAVEL page (VESSELS.md section 64). A Starship needs some 1,600 m/s to Mars and 1,160 back; Mars and home takes 300 days with the waits: time

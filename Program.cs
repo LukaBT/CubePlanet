@@ -155,7 +155,6 @@ public static class Program
         if (Array.IndexOf(args, "--benchwater") >= 0) { WaterBench.Run(); return; } // headless cave water + water simulation cost
         NativeLibs.Preload("shaderc_shared.dll", "spirv-cross.dll"); // single-file .exe: native libraries live in the unpack folder
         if (Array.IndexOf(args, "--groundtiles") >= 0) { Environment.ExitCode = GroundPaint.Serve(); return; } { int gp = Array.IndexOf(args, "--groundtile"); if (gp >= 0) { Environment.ExitCode = GroundPaint.Try(args[(gp + 1)..]); return; } } // headless: the painter of the map's ground
-        { int ip = Array.IndexOf(args, "--skymap"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = SkyMaps.Run(args[ip + 1]); return; } } // headless: draws a planet as seen from far off, for the universe map
         if (Array.IndexOf(args, "--dxshaders") >= 0) { Environment.ExitCode = DxProbe.Run(); return; } // headless: every shader through the Direct3D 11 path
         { int ip = Array.IndexOf(args, "--planet"); if (ip >= 0 && ip + 1 < args.Length) { PlanetArg = Universe.Find(args[ip + 1], out string why); if (PlanetArg == null) { Console.WriteLine("--planet: " + why); Environment.ExitCode = 1; return; } UI.planetStr = args[ip + 1]; } }
         { int ip = Array.IndexOf(args, "--planets"); if (ip >= 0 && ip + 1 < args.Length) { Environment.ExitCode = PlanetMap.List(args[ip + 1]); return; } }

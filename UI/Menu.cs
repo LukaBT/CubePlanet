@@ -57,24 +57,25 @@ public static partial class UI
         foreach (var (x, y, s, a, t) in mnStars) { double tw = .8 + .2 * Math.Sin(now / 900.0 + t * 5), z = Math.Max(1, Math.Round(s * mk)); Rect(Math.Round(x * W), Math.Round(y * H), z, z, .85f, .9f, 1, (float)(a * tw)); }
         if (mnFor != d) { mnFor = d; mnFade = 0; } mnFade = Math.Min(1, mnFade + dt * 2.2); if (d == null) return; mnShown = d; MGlobe(d, X(cx), Y(cy), rad * mk * (.94 + .06 * mnFade), mnSpin, mnFade);
     }
-    /// <summary>A planet's or a star's ball: its picture (SkyMaps: drawn by another run of the game when it is a new one: its plain colour till then) on it, turned by spin (rad), the sun from the upper left.</summary>
+    /// <summary>A planet's or a star's ball: its ground on it as on the map (BallGround; when it is a new one its plain colour for a moment), turned by spin (rad), the sun from the upper left.</summary>
     static void MGlobe(PlanetDef d, double cx, double cy, double rad, double spin, double fade)
     {
-        var px = d.Kind == PlanetKind.Star ? null : SkyMaps.Want(d); V3 plain = d.Kind == PlanetKind.Star ? new V3(1, .86, .5) : Orrery.Plain(d), light = M.Nrm(new V3(-.62, .5, .62)); double tilt = Math.Min(.6, Math.Abs(d.Tilt) * Math.PI / 180); V3 ay = new(Math.Sin(tilt), Math.Cos(tilt), 0), ax0 = new(Math.Cos(tilt), -Math.Sin(tilt), 0), az0 = new(0, 0, 1), ax = ax0 * Math.Cos(spin) - az0 * Math.Sin(spin), az = ax0 * Math.Sin(spin) + az0 * Math.Cos(spin);
+        bool sun = d.Kind == PlanetKind.Star, ground = false; V3 plain = d.Kind == PlanetKind.Star ? new V3(1, .86, .5) : Orrery.Plain(d), light = M.Nrm(new V3(-.62, .5, .62)); double tilt = Math.Min(.6, Math.Abs(d.Tilt) * Math.PI / 180); V3 ay = new(Math.Sin(tilt), Math.Cos(tilt), 0), ax0 = new(Math.Cos(tilt), -Math.Sin(tilt), 0), az0 = new(0, 0, 1), ax = ax0 * Math.Cos(spin) - az0 * Math.Sin(spin), az = ax0 * Math.Sin(spin) + az0 * Math.Cos(spin);
         if (d.Bar > .02 && d.Kind != PlanetKind.Star) for (int i = 4; i >= 1; i--) MapDisc(cx, cy, rad * (1 + i * .014), .42f, .66f, 1, (float)(.085 * fade));
-        const int N = 84; int n = N + 1; var vx = new (float x, float y, float r, float g, float b)[n * n];
+        // (what the light leaves of it, and the blue of the air at its edge)
+        double Lit(V3 q) => sun ? .7 + .3 * q.Z : (.05 + .95 * M.Sm(-.12, .75, M.Dot(q, light))) * (.7 + .3 * q.Z); double Rim(V3 q) => !sun && d.Bar > .02 ? Math.Pow(1 - q.Z, 3) * .35 * M.Sm(-.2, .6, M.Dot(q, light)) : 0;
+        if (!sun && GroundTiles.On) { const double Off = 1e6; GroundTiles.Begin(); GroundTiles.Of(d, true); ground = BallGround(d, ax, ay, az, new V3(0, 0, 1), Off, rad * Off, rad, q => (cx + q.X * rad, cy - q.Y * rad), q => Lit(q) * fade, (_, _, _) => true, false); GroundTiles.End(); }
+        const int N = 84; int n = N + 1; if (ground && d.Bar <= .02) return; var vx = new (float x, float y, float r, float g, float b, float a)[n * n]; // (over its ground only the air)
         for (int j = 0; j <= N; j++)
         {
-            double v = 1 - 2.0 * j / N, half = Math.Sqrt(Math.Max(0, 1 - v * v));
+            double v = Math.Cos(Math.PI * j / N), half = Math.Sqrt(Math.Max(0, 1 - v * v));
             for (int i = 0; i <= N; i++)
             {
-                double u = (2.0 * i / N - 1) * half, w = Math.Sqrt(Math.Max(0, 1 - u * u - v * v)); V3 q = new(u, v, w); double r = plain.X, g = plain.Y, b = plain.Z;
-                if (px != null) { double la = Math.Asin(Math.Clamp(M.Dot(q, ay), -1, 1)), lo = Math.Atan2(M.Dot(q, ax), M.Dot(q, az)); int tx = Math.Clamp((int)((lo / Math.PI + 1) / 2 * Orrery.MapW), 0, Orrery.MapW - 1), ty = Math.Clamp((int)((.5 - la / Math.PI) * Orrery.MapH), 0, Orrery.MapH - 1), o = (ty * Orrery.MapW + tx) * 4; r = px[o] / 255.0; g = px[o + 1] / 255.0; b = px[o + 2] / 255.0; }
-                double lit = d.Kind == PlanetKind.Star ? .7 + .3 * w : (.05 + .95 * M.Sm(-.12, .75, M.Dot(q, light))) * (.7 + .3 * w), rim = d.Bar > .02 ? Math.Pow(1 - w, 3) * .35 * M.Sm(-.2, .6, M.Dot(q, light)) : 0;
-                vx[j * n + i] = ((float)(cx + u * rad), (float)(cy - v * rad), (float)(r * lit + .3 * rim), (float)(g * lit + .55 * rim), (float)(b * lit + rim));
+                double u = (2.0 * i / N - 1) * half, w = Math.Sqrt(Math.Max(0, 1 - u * u - v * v)); V3 q = new(u, v, w); double lit = Lit(q), rim = Rim(q);
+                vx[j * n + i] = ground ? ((float)(cx + u * rad), (float)(cy - v * rad), .3f, .55f, 1, (float)(rim * fade)) : ((float)(cx + u * rad), (float)(cy - v * rad), (float)(plain.X * lit + .3 * rim), (float)(plain.Y * lit + .55 * rim), (float)(plain.Z * lit + rim), (float)fade);
             }
         }
-        void P(int i) { var q = vx[i]; V(q.x, q.y, 0, 0, q.r, q.g, q.b, (float)fade, 0, 0); } for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { int a = j * n + i; P(a); P(a + 1); P(a + n + 1); P(a); P(a + n + 1); P(a + n); }
+        void P(int i) { var q = vx[i]; V(q.x, q.y, 0, 0, q.r, q.g, q.b, q.a, 0, 0); } for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { int a = j * n + i; P(a); P(a + 1); P(a + n + 1); P(a); P(a + n + 1); P(a + n); }
     }
 
     // ---------- the pages ----------

@@ -3387,7 +3387,7 @@ texture, each kind stepped and drawn in code of its own.)
   `CubePlanet --groundtile Earth level x y file.png [across down]`.
   Near a pole a tile is 2, 4, 8... steps of longitude wide (`GroundPaint.Wide`), or thousands would go round it; the light comes from one side of the pole there.
 * **One look at every size**: every body on the map has this ground, not only the biggest; small balls (`MapBall`) have the first two tiles made small. Those two are kept on disk for each body (`skymaps/*.ground`; `GroundPaint.Drawn` one higher
-  when tiles are painted another way). The one looked at is painted first, then the others. Reading them has a thread of its own (`GroundTiles.Aside`): in the thread pool it waited 18 s behind the ground being made round the player.
+  when tiles are painted another way). The planet in the menus and on the loading screen is drawn by the same code (`BallGround`); while a world is being made nothing finer is asked for. The one looked at is painted first, then the others. Reading them has a thread of its own (`GroundTiles.Aside`): in the thread pool it waited 18 s behind the ground being made round the player.
 * **The weather on it** is a picture (two tiles, `WeatherLook.MapPictures`, made anew when the weather changes) the graphics card lays over the ground: worked out for each corner of each tile it took 42 ms a frame, 16 to 28 FPS on a world with
   weather. Now 240 to 520 there. Measure the map on Earth, not on an airless moon.
 * **The scale** (`FlatScale`): a round number of metres as a bar in the lower left; where the whole body is seen the map is stretched towards the poles, so it says for which latitude it holds.

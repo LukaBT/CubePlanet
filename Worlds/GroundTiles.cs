@@ -5,7 +5,7 @@ using System.IO.Compression;
 namespace CubePlanet;
 
 /// <summary>
-/// The pictures of the ground for the map (UI/MapGround.cs), asked for as the map looks at them: painted by another run of the game (<see cref="GroundPaint"/>), what is in the middle and coarse first, kept on the graphics card till others need the room. One planet at a time is painted,
+/// The pictures of the ground for the map (UI/MapGround.cs) and the menus' planet (UI/Menu.cs), asked for as they are looked at: painted by another run of the game (<see cref="GroundPaint"/>), what is in the middle and coarse first, kept on the graphics card till others need the room. One planet at a time is painted,
 /// the one looked at before any other in view. Each body's first two, all of it from far off, are kept on disk: whatever body comes into view has its ground at once.
 /// </summary>
 public static class GroundTiles
@@ -23,7 +23,7 @@ public static class GroundTiles
     public static bool On => Gpu.texFont != null;
     const int Room = 20 + GroundPaint.Px * GroundPaint.Px * 7, Kept = 600; public const int FarW = GroundPaint.Own, FarH = GroundPaint.Own / 2;
 
-    /// <summary>A frame of the map begins.</summary>
+    /// <summary>A frame of the map, or of a menu with a planet, begins.</summary>
     public static void Begin() { frame++; lastUse = Renderer.NowMs; wants.Clear(); body = main = -1; Gpu.MakeTiles(); }
     /// <summary>What is asked for from here on is this body's; first: it is the one looked at.</summary>
     public static void Of(PlanetDef d, bool first) { body = Number(d); if (first) main = body; }
@@ -75,7 +75,7 @@ public static class GroundTiles
         shown = 0; if (!layerOf.TryGetValue(new(body, level, x, y), out int l)) return -1; used[l] = frame; shown = (float)Math.Clamp((Renderer.NowMs - born[l]) / 180, 0, 1); return l;
     }
     /// <summary>This one would be seen now; the smaller first the sooner.</summary>
-    public static void Want(int level, int x, int y, double first) { var k = new Key(body, level, x, y); if (all[body].Read && !asked.Contains(k) && !layerOf.ContainsKey(k)) wants.Add((first, k)); }
+    public static void Want(int level, int x, int y, double first) { if (Loading.On && level > 0) return; /* (a world is being made: that first) */ var k = new Key(body, level, x, y); if (all[body].Read && !asked.Contains(k) && !layerOf.ContainsKey(k)) wants.Add((first, k)); }
     /// <summary>The frame's end: what has been painted goes to the graphics card, what is wanted most to the painter.</summary>
     public static void End()
     {

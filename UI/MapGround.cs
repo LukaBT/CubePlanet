@@ -53,20 +53,26 @@ public static partial class UI
     /// <summary>The ground of a body on its globe: each tile taken apart till its pixels are no bigger than the screen's.</summary>
     static bool GlobeGround(MapBody b, double hours)
     {
-        var (ax, ay, az) = Orrery.AxesOf(b.Def, b.Sky, hours); V3 eye = mMid + mToCam * mDist - b.At, toC = M.Nrm(eye), light = M.Nrm(b.At * -1), cam = new(M.Dot(toC, ax), M.Dot(toC, ay), M.Dot(toC, az)); double off = eye.Len / b.RadiusKm; if (off <= 1.0001) return false;
-        double edge = 1 / off, seen = Math.Acos(edge), sinE = Math.Sqrt(1 - edge * edge); int finest = GroundPaint.Finest(b.Def), least = b.Px > 100 * S ? 2 : 1, missing = 0; bool here = b == mHere;
+        var (ax, ay, az) = Orrery.AxesOf(b.Def, b.Sky, hours); V3 eye = mMid + mToCam * mDist - b.At, toC = M.Nrm(eye), light = M.Nrm(b.At * -1); double off = eye.Len / b.RadiusKm; if (off <= 1.0001) return false;
+        return BallGround(b.Def, ax, ay, az, toC, off, mScale, b.Px, q => { MapAt(b.At + q * b.RadiusKm, out double x, out double y, out _); return (x, y); }, q => MapLight(M.Dot(q, light)), (x, y, r) => !(x + r < 0 || x - r > gW || y + r < gY || y - r > H), b == mHere);
+    }
+    /// <summary>A body's ground on its ball, for the map and the menus. Its axes and the way to the eye (toC) are in the axes of whoever draws it, the eye off radii from its middle; pix: the screen's pixels for a radius seen from a radius away, px: its size on the screen. put: where a
+    /// place of the ball is on the screen; bright: how much light it has; seenAt: is a spot of the screen (and so much round it) looked at. False: nothing of it is painted yet.</summary>
+    static bool BallGround(PlanetDef def, V3 ax, V3 ay, V3 az, V3 toC, double off, double pix, double px, Func<V3, (double x, double y)> put, Func<V3, double> bright, Func<double, double, double, bool> seenAt, bool weather)
+    {
+        V3 cam = new(M.Dot(toC, ax), M.Dot(toC, ay), M.Dot(toC, az)); double edge = 1 / off, seen = Math.Acos(edge), sinE = Math.Sqrt(1 - edge * edge); int finest = GroundPaint.Finest(def), least = px > 100 * S ? 2 : 1, missing = 0;
         V3 Out(V3 g) => ax * g.X + ay * g.Y + az * g.Z;
         void Node(int level, int tx, int ty)
         {
             double step = Math.PI / (1L << level); int wd = GroundPaint.Wide(level, ty); double stepX = step * (1 << wd), la1 = Math.PI / 2 - ty * step, lo0 = -Math.PI + tx * stepX, la = la1 - step / 2, wide = Math.Cos(Math.Max(0, Math.Abs(la) - step / 2)) * (1 << wd); V3 mid = OrbitPlan.Dir(la, lo0 + stepX / 2); double reach = Math.Min(Math.PI, step * .5 * Math.Sqrt(1 + wide * wide) * 1.02), ang = Math.Acos(Math.Clamp(M.Dot(mid, cam), -1, 1)); if (ang - reach > seen) return;
-            double near = Math.Max(0, ang - reach), dist = Math.Sqrt(Math.Max(1e-12, off * off + 1 - 2 * off * Math.Cos(near))), ppr = mScale / dist;
-            if (level > 2 && ang < seen) { if (MapAt(b.At + Out(mid) * b.RadiusKm, out double sx, out double sy, out _)) { double r = reach * ppr * 1.1; if (sx + r < 0 || sx - r > gW || sy + r < gY || sy - r > H) return; } }
+            double near = Math.Max(0, ang - reach), dist = Math.Sqrt(Math.Max(1e-12, off * off + 1 - 2 * off * Math.Cos(near))), ppr = pix / dist;
+            if (level > 2 && ang < seen) { var (sx, sy) = put(Out(mid)); if (!seenAt(sx, sy, reach * ppr * 1.1)) return; }
             if (level < finest && (level < least || step / GroundPaint.Own * ppr > TileFine)) { for (int j = 0; j < 2; j++) { int go = 1 << wd + 1 - GroundPaint.Wide(level + 1, ty * 2 + j); for (int i = 0; i < go; i++) Node(level + 1, tx * go + i, ty * 2 + j); } return; } // (near a pole one under another)
             int n = level <= 2 ? 12 : level == 3 ? 8 : 6; if (!GroundTile(level, tx, ty, wd > 0 ? 12 : n, n, ang / Math.Max(seen, 1e-6), (u, v) =>
             {
                 V3 g = OrbitPlan.Dir(la1 - v * step, lo0 + u * stepX), q = Out(g); double c = M.Dot(q, toC); bool hid = c < edge; if (hid) { V3 side = q - toC * c; q = side.Len > 1e-9 ? toC * edge + side * (sinE / side.Len) : q; } // (past the edge: drawn up to it)
-                MapAt(b.At + q * b.RadiusKm, out double x, out double y, out _); return (x, y, MapLight(M.Dot(q, light)), hid);
-            }, here)) missing++;
+                var (x, y) = put(q); return (x, y, bright(q), hid);
+            }, weather)) missing++;
         }
         int at0 = vs.Count; Node(0, 0, 0); Node(0, 1, 0); if (missing == 0) return true; vs.RemoveRange(at0, vs.Count - at0); return false; // (its first two are not there yet: for a moment, the first time it is ever seen)
     }

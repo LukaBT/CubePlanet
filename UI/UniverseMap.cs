@@ -7,7 +7,7 @@ namespace CubePlanet;
 /// click picks a star, planet or moon and shows all there is to know about it, a second click goes close to it.
 /// <para><b>Places</b> are life-size km in the star's axes (<see cref="Orrery.PlanetKm"/>), from the star in the middle of the view, at the universe's clock: the same ones the ships fly
 /// by. <b>Stars</b>: there are 10^15 of them, so of those round the view as many as fill it are shown: close by all, farther out one cube of space in eight, in 64 and so on, always
-/// real ones. <b>Pictures</b> of planets are drawn from their own ground, one at a time, by another run of the game (<see cref="SkyMaps"/>); till then they are one colour.</para>
+/// real ones. <b>Pictures</b> of planets are drawn from their own ground, one at a time, by another run of the game (<see cref="GroundTiles"/>); till then they are one colour.</para>
 /// </summary>
 public static partial class UI
 {
