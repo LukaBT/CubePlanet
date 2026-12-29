@@ -33,6 +33,9 @@ public static class PlayerInventory
                 if (l[i] == null || l[i].IsEmpty) { int n = Math.Min(s.Count, s.MaxStack); l[i] = new ItemStack(s.Item, n, s.State); s.Count -= n; }
         return s.Count == 0;
     }
+    public static bool Empty => Hotbar.Concat(Main).All(s => s == null || s.IsEmpty);
+    /// <summary>Throws everything away.</summary>
+    public static void Clear() { Array.Clear(Hotbar); Array.Clear(Main); }
     /// <summary>Puts an item for a block into the selected slot (middle click), or selects the hotbar slot that already holds it.</summary>
     public static void PickBlock(int blockId)
     {

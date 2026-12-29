@@ -638,6 +638,10 @@ public static partial class SelfTest
         UI.TestClick("slots", 4, true, shiftKey: true);
         Check(ce.Inv("slots")[4] == null && PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Any(s => s != null && s.Item == Item("stone") && s.Count == 39), "shift click moves the stack to the player");
         UI.CloseScreen();
+        // ---- everything thrown away, once one has said so twice; and how heavy one is
+        PlayerInventory.Init(); PlayerInventory.Main[3] = new ItemStack(Item("stone"), 2); double body = Pilot.Body, all = Pilot.Mass(), sum = PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Where(s => s != null).Sum(s => Mass.OfItem(s.Item) * s.Count);
+        UI.OpenInventory(); UI.FcPress = "CLEAR INVENTORY"; UI.ScreenFrame(); bool asks = UI.FcPress == null && !PlayerInventory.Empty; UI.FcPress = "SURE? CLICK AGAIN"; UI.ScreenFrame(); bool gone = UI.FcPress == null && PlayerInventory.Empty; UI.ScreenFrame(); UI.CloseScreen(); UI.ScreenFrame(); UI.FcPress = null;
+        Check(asks && gone && Math.Abs(all - body - sum) < .01 && sum > 5400 && Math.Abs(Pilot.Mass() - body) < 1e-9, $"CLEAR INVENTORY asks once, then all of it is gone: {Mass.Text(all)} with it, {Mass.Text(body)} without"); PlayerInventory.Init();
 
         // ---- furnace: smelts 2 iron ore with one coal, lit while burning
         var f0 = Spot(23, 0); BlockActions.Place(f0, Furnace, -az, out _);

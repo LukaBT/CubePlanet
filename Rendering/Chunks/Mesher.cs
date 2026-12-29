@@ -733,7 +733,7 @@ public static class Mesher
                         int ua = lq ? Gb(x, y + 1, z) : 0;
                         bool toTop = !lq || WaterSurface.ToTop(ua, WaterSurface.Covers(ua) && !Wet(ua) && BlockStates.Count > 0 ? Wlv(x, y, z) : 0);
                         bool wallW = lq && WaterSurface.Wall(fc, nb, toTop, DY[fc] == 0 && Wet(nb) ? Gb(nx, y + 1, nz) : 0);
-                        if (fc == 2 && SnowCover.Is(nb)) continue; // (snow lies on it)
+                        if (fc == 2 && ny < CS && SnowCover.Is(nb)) continue; // (snow lies on it; not at the chunk's upper border: the snow over that is another chunk's, and may be gone before this one is drawn again)
                         if (lq ? WaterSurface.Hidden(fc, id, nb, wallW, toTop) : Cul(nb, false, id)) continue;
                         bool isT = TGR[id] >= 2; // glass / ice
                         var A = wt ? wv : isT ? gv : vs; var I = wt ? wi : isT ? gi2 : gx[fc]; // opaque faces: their direction's group
@@ -885,7 +885,7 @@ public static class Mesher
                             for (int a = 0; a < 2; a++) for (int b2 = 0; b2 < 2; b2++)
                                 {
                                     int qx = fx0 + (DX[fc] != 0 ? 0 : a), qy = fy0 + (DY[fc] != 0 ? 0 : (DX[fc] != 0 ? a : b2)), qz = fz0 + (DZ[fc] != 0 ? 0 : b2);
-                                    if (!FS(Gb(qx, qy, qz))) anyOpen = true;
+                                    { int beside = Gb(qx, qy, qz); if (!FS(beside) || SnowCover.Is(beside)) anyOpen = true; } // (snow in the chunk beside it: gone without this one being drawn again)
                                     sky = Math.Max(sky, LightAt(qx, qy, qz)); bl = Math.Max(bl, BlAt(qx, qy, qz));
                                 }
                             if (border ? !anyOpen : Cc(NX, NY, NZ) != 0) continue;

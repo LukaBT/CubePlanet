@@ -286,9 +286,6 @@
       "name": "detonator"
     },
     {
-      "name": "lighter"
-    },
-    {
       "name": "silicon"
     },
     {
@@ -308,6 +305,9 @@
     },
     {
       "name": "plutonium_238"
+    },
+    {
+      "name": "lighter"
     }
   ]
 }

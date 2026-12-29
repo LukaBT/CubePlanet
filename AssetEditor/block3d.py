@@ -7,6 +7,8 @@ Block-local axes: x = east, y = up, z = south (north = -z). Boxes are {"x","y","
 """
 import copy
 import math
+import os
+import re
 
 from PIL import Image, ImageChops, ImageDraw
 
@@ -15,11 +17,19 @@ MODELS = ["cube", "cross", "liquid", "attached", "boxes", "flames"]
 RENDER_LAYERS = ["opaque", "cutout", "translucent", "liquid"]
 SWAYS = ["none", "leaves", "plant", "underwater"]
 ROTATIONS = ["none", "horizontal", "all"]
-BEHAVIORS = ["", "door", "bed", "container", "smelting", "stairs", "connecting", "turbine", "pump", "battery", "spring",
-             "drain", "farmland", "wind_turbine", "shaft", "generator", "coal_generator", "transformer", "lamp", "electric_furnace", "motor",
-             "solar_panel", "gearbox", "processor", "industry", "air_separator", "mechanical_pump", "tank_valve", "compressor",
-             "gas_room_valve", "pipe_valve", "miner", "electrolyzer", "hydrogen_tank", "gas_tank", "fuel_cell", "charger", "sprinkler",
-             "elevator", "elevator_stop", "elevator_car", "extractor", "conveyor", "status_lamp", "crop", "command_pod"]
+
+
+def from_game(path, within, each):
+    """The names a list in the game's source holds (path under the project's folder; within: the part of the file, each: one name). They are read
+    from there and not written down here again: copies fell behind the game each time it got something new. Empty without the game's source."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", *path.split("/")), encoding="utf-8-sig") as f: text = f.read()
+    except OSError: return []
+    part = re.search(within, text, re.S) if within else None
+    return re.findall(each, part.group(1) if part else "" if within else text)
+
+
+BEHAVIORS = [""] + from_game("Blocks/Behaviors/BlockBehavior.cs", None, r'\["([a-z_0-9]+)"\] = \(\) =>')
 FIELD_TYPES = ["boolean", "string", "integer", "number", "inventory"]
 SOUND_SLOTS = ["break", "place", "step", "use"]
 

@@ -52,13 +52,11 @@ public static class Pilot
     }
 
     /// <summary>The player's kg: the body (the player entity's mass) and everything carried (hotbar, main inventory, the stack on the mouse).</summary>
-    public static double Mass()
-    {
-        double m = GameAssets.EntityReg.All.FirstOrDefault(d => d.IdName == "player")?.Mass ?? 70;
-        foreach (var s in PlayerInventory.Hotbar) m += CubePlanet.Mass.Of(s);
-        foreach (var s in PlayerInventory.Main) m += CubePlanet.Mass.Of(s);
-        return m + CubePlanet.Mass.Of(UI.cursor);
-    }
+    public static double Mass() => Body + Carried;
+    /// <summary>The player's own kg, without what they carry.</summary>
+    public static double Body => GameAssets.EntityReg.All.FirstOrDefault(d => d.IdName == "player")?.Mass ?? 70;
+    /// <summary>The kg of everything carried.</summary>
+    public static double Carried => PlayerInventory.Hotbar.Sum(CubePlanet.Mass.Of) + PlayerInventory.Main.Sum(CubePlanet.Mass.Of) + CubePlanet.Mass.Of(UI.cursor);
     /// <summary>Each frame: the seat carries what the player carries now.</summary>
     public static void UpdateMass() { if (Seated && Math.Abs(V.RiderMass - Mass()) > 1e-9) V.SetRider(Mass(), PX, PY, PZ); }
 

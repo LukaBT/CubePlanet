@@ -79,7 +79,7 @@ check(sum(1 for s in pv if s[0] == "rect" and s[3] == 18) == 27 + 27 + 10, f"che
 # ---- the Block 3D tab offers every behaviour the game knows
 import re  # noqa: E402
 game_beh = re.findall(r'\["([a-z_0-9]+)"\] = \(\) =>', open(os.path.join(ae.ROOT, "..", "Blocks", "Behaviors", "BlockBehavior.cs"), encoding="utf-8").read())
-check(game_beh and set(game_beh) == set(b3.BEHAVIORS) - {""}, f"editor behaviour list matches the game's ({len(game_beh)}; missing {sorted(set(game_beh) - set(b3.BEHAVIORS))}, extra {sorted(set(b3.BEHAVIORS) - set(game_beh) - {''})})")
+check(game_beh and len(game_beh) > 60 and set(game_beh) == set(b3.BEHAVIORS) - {""}, f"editor behaviour list matches the game's ({len(game_beh)}; missing {sorted(set(game_beh) - set(b3.BEHAVIORS))}, extra {sorted(set(b3.BEHAVIORS) - set(game_beh) - {''})})")
 
 # ---- a preset on a copy
 import copy  # noqa: E402
@@ -112,7 +112,7 @@ bb = et.item_entity_problems(bow, p) + et.item_entity_problems(sp, p)
 check(len(bb) == 3, f"a bow shooting a deer, unknown ammo and a spawner of an unknown entity are found ({'; '.join(bb)})")
 check({"rabbit", "boar", "goat", "duck"} <= set(ents) and ents["rabbit"]["properties"]["definition"].get("hop") and ents["arrow"]["properties"]["definition"].get("pickup_item"), "animals and the arrow's pickup item are in the entity file")
 game_biomes = re.findall(r'"([A-Z][A-Za-z ]+)"', re.search(r"BNM = \{(.*?)\};", open(os.path.join(ae.ROOT, "..", "Generation", "Terrain.cs"), encoding="utf-8").read(), re.S).group(1))
-check(game_biomes == et.BIOMES, f"editor biome list matches the game's ({len(game_biomes)} biomes)")
+check(len(game_biomes) > 40 and game_biomes == et.BIOMES, f"editor biome list matches the game's ({len(game_biomes)} biomes)")
 animals = [e for e in p.extra["entity"] if e["properties"]["definition"].get("behavior") == "animal"]
 check(len(animals) >= 30 and all(e["properties"]["definition"].get("spawn") for e in animals), f"{len(animals)} animals, all with spawn rules")
 bn = copy.deepcopy(ents["wolf"]); d2 = bn["properties"]["definition"]

@@ -2728,7 +2728,7 @@
         },
         {
           "type": "label",
-          "id_name": "best",
+          "id_name": "best_text",
           "text": "{block.best}",
           "position": {
             "x": 8,

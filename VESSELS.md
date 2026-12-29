@@ -3368,3 +3368,13 @@ texture, each kind stepped and drawn in code of its own.)
 * At most 6,000; past half of that effects are made of fewer. Measured (1920 x 1080, RX 5700 XT): 80 burning blocks as before (157 FPS both), a fuel blast 40 m off 160 to 143 FPS, inside it 105.
 * **Fire on all sides**: the block model "flames" (`Flames.Sides`, `Flames.Sheets`): sheets on every side of the cell where something burns, under a ceiling too, and standing on the floor where it is firm; eight pictures one after the other
   (`fire_0` to `fire_7`, terrain.vert). The same aboard vessels. `ParticlesTest`.
+
+## 99. Holes where snow melted, an inventory emptied, what one weighs (2026-12-29)
+
+* **Holes in the ground along one height**: the top of a block under snow is left out of its chunk's mesh. On a chunk's upper border that snow belongs to the chunk over it, and when it melted only that one was drawn again: the tops
+  stayed away. Now a top on the border is always drawn, a chunk is drawn again when snow comes or goes on the lowest row of the one over it, and the coarse far mesh takes snow beside it for open. `SnowTest` plays a thaw, draws the
+  chunks in the game's order and compares each with a fresh one.
+* **A rule for the mesher**: what a chunk leaves out because of a block in the chunk beside it has to be drawn again when that block goes. If that is not sure, draw it.
+* **CLEAR INVENTORY** under the inventory (E): asks once more, then everything carried is gone.
+* **YOU + ITEMS** beside the hotbar: the kg that a ship carries with one in its seat, and that one pushes off with (`Pilot.Mass`); in the inventory the body and the items apart.
+* The asset editor reads the game's behaviours, biomes and propellants from its source (`block3d.from_game`); its own copies had fallen behind. `AssetEditor/test_editor.py` and `test_gui.py` belong to the checks before a commit that adds one.

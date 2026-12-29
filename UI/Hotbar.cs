@@ -25,6 +25,10 @@ public static partial class UI
             }
             if (screen == null && clicked && In(x, y0, isz + 2 * bd, isz + 2 * bd)) { Pick(i + 1); clicked = false; }
         }
+        if (screen?.Palette != true)
+        {   // how heavy one is with all of it (in the inventory window: under that)
+            string kg = CubePlanet.Mass.Text(Pilot.Mass()); double tx = x0 + tot + 6 * s, ty = y0 + (isz + 2 * bd) / 2.0; Rect(tx - 2 * s, y0, Math.Max(TextW("YOU + ITEMS", s * .75), TextW(kg, s)) + 6 * s, isz + 2 * bd, 0, 0, 0, .45f); Text("YOU + ITEMS", tx + s, ty - 9 * s, s * .75, .75f, .78f, .84f); Text(kg, tx + s, ty + 1 * s, s, 1, 1, 1);
+        }
         var held = PlayerInventory.Held;
         if (screen == null && held != null && !held.IsEmpty) Text(StackName(held), W / 2.0, y0 - 12 * s, s, 1, 1, 1, .85f, true);
     }

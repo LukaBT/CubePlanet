@@ -145,7 +145,7 @@ public static class SnowCover
         if (ch.solid) return 0; var d = ch.d; int id = Layer, changed = 0; Band B = bands[ch.band]; Chunk Over(int n) => (ch.cy + n) * CS < B.rows && chunks.TryGetValue(ck(ch.band, ch.face, ch.cx, ch.cy + n, ch.cz), out var o) && o.d != null && !o.emp ? o : null; Chunk over = Over(1), over2 = Over(2); List<Vessel> ships = null;
         var land = ColsOf(B, ch.face, ch.cx, ch.cz).h; double r0 = B.inner + ch.cy * CS - R;
         if (!none && Vessels.All.Count > 0) foreach (var v in Vessels.All) if (v.Count > 0 && (v.BoundsCentre - new V3(ch.mx, ch.my, ch.mz)).Len < v.BoundsRadius + ch.cr + 30) (ships ??= new()).Add(v);
-        bool sky = ch.emp; // (nothing in it: only on the row under it can there be ground)
+        bool under = false, sky = ch.emp; // (nothing in it: only on the row under it can there be ground)
         for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++)
             {
                 int y = sky ? -1 : CS - 1, i = x + CS * z; while (y >= 0 && (d[i + CS * CS * y] is var a && (a == 0 || !WeatherWork.Stops(a) && !LEAFS[a] && a != id && !LIQ[a]))) y--; // (through plants and fences: what stands there keeps the snow off)
@@ -155,9 +155,12 @@ public static class SnowCover
                 double now = Mean(s.Now); int more = none || now < .01 ? -has : (int)Math.Floor(now + lie) - (int)Math.Floor(Mean(s.Deep) + lie); if (more == 0 || more < 0 && has == 0) continue;
                 if (on == -1) { on = Blk(ch.band, ch.face, ch.cx * CS + x, ch.cy * CS - 1, ch.cz * CS + z); }
                 int want = !Holds(on) ? 0 : Math.Clamp(has + more, 0, Most); if (want > has && (r0 + at < land[i] - 24 || Covered(over, i) || Covered(over2, i) || ships != null && Under(ships, new BlockPos(false, ch.band, ch.face, ch.cx * CS + x, ch.cy * CS + at, ch.cz * CS + z)))) continue; if (want == has) continue;
-                d[i + CS * CS * at] = (ushort)(want == 0 ? 0 : id); BlockStates.Store(ch, i + CS * CS * at, want == 0 ? 0 : want - 1); changed++;
+                d[i + CS * CS * at] = (ushort)(want == 0 ? 0 : id); BlockStates.Store(ch, i + CS * CS * at, want == 0 ? 0 : want - 1); changed++; under |= at == 0 && (want == 0 || has == 0);
             }
-        if (changed > 0) { ch.emp = ch.empty = ch.solid = false; ch.ver++; if (ch.built) ch.relight = true; } return changed;
+        if (changed > 0) { ch.emp = ch.empty = ch.solid = false; ch.ver++; if (ch.built) ch.relight = true; }
+        // (snow come or gone on its lowest row lies on the chunk under it: from far off that one is drawn white, or bare)
+        if (under && Norm(ch.band, ch.face, ch.cx * CS + CS / 2, ch.cy * CS - 1, ch.cz * CS + CS / 2) && chunks.TryGetValue(ck(NB, NF, NX >> 5, NY >> 5, NZ >> 5), out var low)) { low.ver++; if (low.built) low.relight = true; }
+        return changed;
     }
     /// <summary>Is something over this column in the chunk over it?</summary>
     static bool Covered(Chunk over, int i) { if (over == null) return false; var d = over.d; for (int y = 0; y < CS; y++) { int id = d[i + CS * CS * y]; if (id != 0 && (WeatherWork.Stops(id) || LEAFS[id])) return true; } return false; }

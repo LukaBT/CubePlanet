@@ -408,10 +408,8 @@ def recipes_tab(master, app):
 
 ENTITY_BEHAVIORS = ["", "player", "item", "projectile", "animal"]  # the game's EntityDefinition.Behaviors
 STATE_TYPES = ("boolean", "string", "integer", "number", "inventory")
-# the game's biomes (Generation/Terrain.cs TerrainGen.BNM): an animal's spawn.biomes must use these names
-BIOMES = ["Ocean", "Plains", "Forest", "Birch Forest", "Taiga", "Snowy Plains", "Jungle", "Savanna", "Desert", "Badlands", "Swamp", "Mountains", "Beach", "Snowy Peaks",
-          "Lush Forest", "Cherry Grove", "Oasis", "Red Canyon", "Snowy Taiga", "Old Growth Taiga", "Glacier Peaks", "Coral Reef", "Kelp Forest", "Frozen Ocean", "Deep Ocean",
-          "Tropical Beach", "Tropical Island", "Stony Shore", "Bamboo Jungle", "Flower Meadow", "Volcano", "Warm Ocean"]
+# the game's biomes: an animal's spawn.biomes must use these names
+BIOMES = b3.from_game("Generation/Terrain.cs", r"BNM = \{(.*?)\};", r'"([A-Z][A-Za-z ]+)"')
 SPAWN_ON = ("ground", "water", "underwater")
 
 
@@ -484,7 +482,7 @@ def entity_problems(d, project, others=()):
     return out
 
 
-PROPELLANTS = ("liquid_hydrogen", "liquid_oxygen")
+PROPELLANTS = b3.from_game("Vessels/VesselPart.cs", r"class Propellants(.*?)\};", r'\["([a-z_]+)"\]')
 
 
 def block_physical_problems(block):
@@ -501,11 +499,12 @@ def block_physical_problems(block):
     if en is not None:
         if not isinstance(en, dict): out.append("engine must be an object")
         else:
-            tv, isea, ivac = en.get("thrust_vac"), en.get("isp_sea", 0), en.get("isp_vac")
+            tv, isea, ivac, mix = en.get("thrust_vac"), en.get("isp_sea", 0), en.get("isp_vac"), en.get("mix", 6)
+            if en.get("air_breathing"): tv, isea, ivac, mix = en.get("thrust"), en.get("isp"), en.get("isp"), 0  # a jet: at sea level, on its fuel alone
             if not (num(tv) and tv > 0 and num(ivac) and ivac > 0 and num(isea) and 0 <= isea <= ivac):
-                out.append("engine: needs thrust_vac (N) > 0 and 0 <= isp_sea <= isp_vac (s)")
+                out.append("engine: needs thrust_vac (N) > 0 and 0 <= isp_sea <= isp_vac (s); one that breathes air thrust and isp")
             if not 0 <= en.get("gimbal", 0) <= 30: out.append("engine: gimbal is 0..30 degrees")
-            if en.get("fuel", "liquid_hydrogen") not in PROPELLANTS or (en.get("mix", 6) > 0 and en.get("oxidizer", "liquid_oxygen") not in PROPELLANTS):
+            if en.get("fuel", "liquid_hydrogen") not in PROPELLANTS or (mix > 0 and en.get("oxidizer", "liquid_oxygen") not in PROPELLANTS):
                 out.append(f"engine: propellants are {', '.join(PROPELLANTS)}")
     tk = df.get("fuel_tank")
     if tk is not None and (not isinstance(tk, dict) or tk.get("propellant") not in PROPELLANTS or not num(tk.get("volume")) or not 0 < tk["volume"] <= 1):

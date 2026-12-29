@@ -311,7 +311,7 @@ public static partial class UI
         }
         if (clicked && numEdit != null) NumCommit(); // a click anywhere else sets what was typed
         Text(s.Title.ToUpperInvariant() + (numEdit != null ? "   (TYPE A NUMBER, ENTER: SET, ESC: CANCEL)" : "   (E / ESC: CLOSE)"), wx, wy - 10 * k, k * .7, .9f, .85f, .5f);
-        if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); }
+        if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); DrawCarried(wx, wy + s.H * k + 5 * k, s.W * k, k); }
         if (hover != null && (clicked || rclicked)) { SlotClick(s, hover, clicked); clicked = rclicked = false; }
         // tooltip and the stack on the mouse
         var hs = hover != null && hover.Index >= 0 ? hover.Store[hover.Index] : null;
@@ -422,6 +422,15 @@ public static partial class UI
         foreach (var t in targets) if (t.Store[t.Index] == null || t.Store[t.Index].IsEmpty) { t.Store[t.Index] = src; src = null; return; }
     }
 
+    static double clearAsked = -1e9;
+    /// <summary>Under the inventory: everything thrown away (asked once more: it does not come back), and how heavy one is.</summary>
+    static void DrawCarried(double x, double y, double w, double k)
+    {
+        Rect(x, y, 74 * k, 11 * k, .12f, .12f, .14f, .97f); bool none = PlayerInventory.Empty && (cursor == null || cursor.IsEmpty), sure = !none && NowMs - clearAsked is >= 0 and < 4000;
+        if (PalButton(sure ? "SURE? CLICK AGAIN" : "CLEAR INVENTORY", x, y, 74 * k, 11 * k, k, sure, cBad, !none)) { if (sure) { PlayerInventory.Clear(); cursor = null; clearAsked = -1e9; } else clearAsked = NowMs; }
+        string t = $"YOU {CubePlanet.Mass.Text(Pilot.Body)}, ITEMS {(none ? "0 KG" : CubePlanet.Mass.Text(Pilot.Carried))}"; double tw = TextW(t, k * .6); Rect(x + w - tw - 6 * k, y, tw + 6 * k, 11 * k, .12f, .12f, .14f, .97f); Text(t, x + w - tw - 3 * k, y + 3.4 * k, k * .6, .85f, .88f, .92f);
+    }
+
     /// <summary>Creative palette: every item; click = a full stack on the mouse (right click: one), click with a stack on the mouse = delete it.</summary>
     static void DrawPalette(double x0, double y0, double pw, double ph, double k)
     {
@@ -458,6 +467,8 @@ public static partial class UI
         }
     }
 
+    /// <summary>Self-test hook: a frame of the open window.</summary>
+    internal static void ScreenFrame(int w = 1280, int h = 720) { Begin(w, h); mx = my = -1; clicked = rclicked = false; DrawHotbar(); DrawScreen(); vs.Clear(); }
     /// <summary>Self-test hook: clicks the n-th slot of the open window that shows inventory 'store' ("hotbar", "main" or a block inventory name).</summary>
     public static bool TestClick(string store, int index, bool left, bool shiftKey = false)
     {
