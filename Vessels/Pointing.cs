@@ -42,9 +42,12 @@ public static class Pointing
         V3 n = M.Cross(at, seen); if (seen.Len < .5 || n.Len < at.Len * seen.Len * 1e-3) return null; n = M.Nrm(n); if (mode is Normal or Anti) return n * (mode == Normal ? 1 : -1);
         V3 o = M.Nrm(M.Cross(seen, n)); return mode is Out or In ? o * (mode == Out ? 1 : -1) : null;
     }
+    /// <summary>Against its way, low over the ground, a ship slower than this (m/s) stands up more and more: as good as stopped, its way turns over, and it turned over with it.</summary>
+    const double Upright = 12;
+    static bool LowOver(V3 c) => !World.Void && !World.Planet.NoGround && c.Len - World.R - Math.Max(0, LandingSite.Far(M.Nrm(c), 30).h) < 300;
     public static V3? Dir(Vessel v, int mode)
     {
-        if (mode == Burn) return BurnPlan.Dir(v); V3 c = v.ToWorld(v.CoM); if (mode is Along or Back) return Of(mode, c, Way(v), Way(v)); if (mode < At) return Of(mode, c, new V3(), v.Asleep ? new V3() : Turning.Shown(c, v.Vel));
+        if (mode == Burn) return BurnPlan.Dir(v); V3 c = v.ToWorld(v.CoM); if (mode is Along or Back) { V3 way = Way(v); if (mode == Back && way.Len < Upright && LowOver(c) && !ByTarget(v)) { double w = Math.Clamp((way.Len - Upright / 3) / (Upright * 2 / 3), 0, 1); return M.Nrm((Of(Back, c, way, way) ?? new V3()) * w + M.Nrm(c) * (1 - w)); } return Of(mode, c, way, way); } if (mode < At) return Of(mode, c, new V3(), v.Asleep ? new V3() : Turning.Shown(c, v.Vel));
         if (Now(v) == null) return null; if (mode == Port) return TargetPort() is { } p && Mine(v) != null ? p.NW * -1 : null; V3 to = Spot - c; return to.Len < 1 ? null : M.Nrm(to) * (mode == At ? 1 : -1);
     }
     /// <summary>What points there: the pilot's nose; lining up, the port.</summary>

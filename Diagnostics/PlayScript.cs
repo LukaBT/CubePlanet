@@ -158,6 +158,11 @@ public static class PlayScript
                     {   // snow=: how deep it lies here by the weather, and why
                         V3 p = new(C.x, C.y, C.z), u = M.Nrm(p); PlanetTerrain.Land(u.X, u.Y, u.Z, 0); V3 g = u * (R + TerrainGen.gH); double la = Math.Asin(u.Y), lo = Math.Atan2(u.X, u.Z); double W(double ago) => Climate.OnGround(u, TerrainGen.gH).At(Climate.When(u, Orrery.Hours - ago)); Say(el, $"snow {SnowCover.Depth(g):0.00} layers at {TerrainGen.gH:0} m, {Weather.At(p).T:0.0} C now, by the snow {W(0):0.0}; hours before: {string.Join(" ", Enumerable.Range(0, 24).Select(i => { return $"{W(i * 3):0}C/{Weather.Fell(la, lo, Orrery.Hours - i * 3):0.0}"; }))}"); break;
                     }
+                case "drop":
+                    {   // drop=high,sinks,side,share: the ship one sits in falls from there, its tail against its way, its tanks filled to that share
+                        var q = arg.Split(',').Select(s => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); if (!Pilot.Seated) break; var dv = Pilot.V; foreach (var gr in GasRooms.All.Values) if (gr.Valve.V == dv.Id && gr.Holds > 0) gr.Water = gr.Free / GasRoom.Unit * q[3];
+                        V3 c0 = dv.ToWorld(dv.CoM), du = M.Nrm(c0), de = M.Nrm(M.Cross(new V3(0, 1, 0), du)); dv.Pos += du * (UI.GroundUnder(c0) + q[0] - c0.Len); dv.Vel = du * -q[1] + de * q[2]; dv.Ey = M.Nrm(dv.Vel) * -1; dv.Ex = M.Nrm(M.Cross(dv.Ey, M.Cross(du, de))); dv.Ez = M.Cross(dv.Ex, dv.Ey); dv.AngVel = new(); dv.Asleep = false; dv.Throttle = 0; Say(el, "drop " + arg); break;
+                    }
                 case "put":
                     {   // put=block,block,...: those in a row before the camera, their fronts to it
                         var names = arg.Split(','); V3 at0 = new(C.x, C.y, C.z); for (int i = 0; i < names.Length; i++) { V3 q = at0 + C.f * 4.5 + C.rt * ((i - (names.Length - 1) / 2.0) * 1.7); if (!BlockPos.TryAt(q.X, q.Y, q.Z, out var cell)) continue; int id = GameAssets.BlockReg.Id(names[i]); var d = DEFS[id]; int f = BlockActions.FacingFor(d, cell, C.f * (d.FacingAway ? -1 : 1)); var ff = d.State.Find("facing"); cell.Set(id, ff == null ? 0 : (int)ff.With(0, f)); PlayerInventory.Hotbar[i] = new ItemStack(GameAssets.ItemReg.Id(names[i]), 1); } Say(el, "put " + arg); break;

@@ -3316,3 +3316,16 @@ a stage's tanks feed what they fed. `BlockKinds`: which kind a new one is, and h
 * **Moving with them does not turn the ship**: thrusters uneven about its middle are throttled (`VesselPhysics.Burn`), where its wheels could not hold it.
 * **Landing**: over the last 150 m strong thrusters push it sideways over its place while it stays upright. Six descents from orbit (`--landtest`, CP_LAND_BEHIND 60 to 300): within 2 m; before, 2 to 5 m and one fallen over.
 * A stage let go with nobody aboard: the part with the controls stays the ship, whichever is bigger.
+
+## 95. Landing by hand: where it comes down, when to brake (2026-12-29)
+
+`LandingGuide` (Vessels), `LandingGuideHud.cs` (UI). Four times a second, for a falling ship somebody flies (0.3 to 0.7 ms):
+
+* **Where**: its fall is followed as it is turned now, through the air and the wind to come, with the parachutes that are open. A ring lies on the ground there; out of sight, a line says how far off and which way. "STEEP GROUND"
+  and "WATER" are said under 5 km. What flies on its wings gets none.
+* **When to brake**: the last moment at which 90 % of its engines' push, straight against its way, still stops it 3 m over the ground. "BRAKE IN 8 S", "BRAKE NOW"; then the throttle that stops it there, in words and as a mark on
+  the throttle's arc; "DOWN: ENGINES OFF" at the end.
+* **What can't be done** is said at once: engines too weak for its weight there, too little propellant, too late.
+* Time warp goes back to 1x 12 s before the brake.
+* RETRO low over the ground: under 12 m/s the ship stands up more and more (`Pointing.Upright`); its way turns over as it stops, and it turned over with it.
+* `LandingGuideTest`, `LandingGuideFarTest`: a Starship let fall comes down where and when it was said; flown by nothing but these words it lands at 0.7 to 4 m/s on Earth, the Moon and Mars.

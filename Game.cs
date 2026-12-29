@@ -785,7 +785,7 @@ public class Game : GameWindow
         if (PlayScript.Active) PlayScript.Input(ref fw, ref sd, ref jump, ref sneak, ref ctrl); // (benches: CP_PLAY's held keys)
         {
             if (yaw != 0 || pit != 0) Camera.Turn(yaw * 1.8 * dt, pit * 1.8 * dt);
-            if (Pilot.Seated) { Pilot.Controls(kb, dt, menu); PlayScript.Stick(); } WhyNot.Step(dt);
+            if (Pilot.Seated) { Pilot.Controls(kb, dt, menu); PlayScript.Stick(); } WhyNot.Step(dt); LandingGuide.Step(dt);
             if (Pilot.Seated && HelmHold is { } hh) { Pilot.V.Throttle = hh.thr; var (hx, hy, hz) = Pilot.PodFrame(); V3 hu = Pilot.Helm ? hy * hh.turn : hz * hh.turn; Pilot.V.Pitch = hu.X; Pilot.V.Roll = hu.Y; Pilot.V.Yaw = hu.Z; } // (benches: CP_HELM)
             else if (LaunchAutopilot.Watching) { } // watching the launch: the player waits where they stand
             else if (Loading.On) { }

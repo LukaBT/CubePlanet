@@ -34,6 +34,8 @@ public static class LandingSite
         return (hi - lo, wet, hi);
     }
     /// <summary>Is the ground right under a point level enough for a ship to stand on: no more than a step of one block within its legs' reach?</summary>
+    /// <summary>What speaks against setting down there (null: nothing).</summary>
+    public static string Against(V3 p) { var (rough, wet, _) = Flat(M.Nrm(p)); return wet ? "WATER" : rough > 4 ? "STEEP GROUND" : null; }
     public static bool LevelUnder(V3 p) { var (rough, wet, _) = Flat(M.Nrm(p)); return rough <= 1 && !wet; }
     /// <summary>A tree or a building of the world's within a ship's width of d.</summary>
     internal static bool Grown(V3 d, double h)
