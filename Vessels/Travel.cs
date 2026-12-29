@@ -74,7 +74,7 @@ public static partial class Travel
     static V3 Vec(JsonNode a) => a is JsonArray v ? new V3((double)v[0], (double)v[1], (double)v[2]) : new V3();
     static string Safe(string name) => new(name.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_').ToArray());
     /// <summary>The folder of a body's world in the save.</summary>
-    static string FolderOf(string body) => body == WorldSave.HomeBody ? WorldSave.Home : Path.Combine(WorldSave.Home, "worlds", Safe(body));
+    internal static string FolderOf(string body) => body == WorldSave.HomeBody ? WorldSave.Home : Path.Combine(WorldSave.Home, "worlds", Safe(body));
 
     /// <summary>Over to the world of a moon (round a star: of a planet), or (null) to that of what this one goes round. False: it could not (a note says why), everything is as it was.</summary>
     public static bool Go(SkyBody moon)

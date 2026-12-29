@@ -350,7 +350,7 @@ public static class Orrery
         SkyMaps.Put(d, px); return px;
     }
     /// <summary>A giant's clouds: belts along its turning, torn by storms; brown and cream, pale gold when cold, blue when small and cold, dark when hot.</summary>
-    static (double, double, double) Giant(PlanetDef d, double la, double x, double y, double z)
+    internal static (double, double, double) Giant(PlanetDef d, double la, double x, double y, double z)
     {
         bool blue = d.Mass < 40 && d.Temp < 120, hot = d.Temp > 500; double stir = Fb(x, y * 3, z, 260, 5, 7, 2), lat = Math.Sin(la) * 1000 + stir * (blue ? 14 : 46), belt = Fb(lat * 1.0, 300, 700, 170, 4, 9, 2) * 1.5 + stir * .16, t = Math.Clamp(belt + .5, 0, 1), pole = M.Sm(.75, 1, Math.Abs(Math.Sin(la)));
         (double, double, double) a, b; if (blue) { a = (92, 142, 214); b = (150, 196, 236); } else if (hot) { a = (70, 40, 34); b = (190, 104, 60); } else if (d.Temp < 100) { a = (186, 158, 112); b = (236, 216, 172); } else { a = (150, 98, 62); b = (238, 222, 194); }

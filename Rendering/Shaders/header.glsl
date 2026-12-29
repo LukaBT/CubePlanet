@@ -33,3 +33,4 @@ layout(set=0,binding=8) uniform sampler2DArray uItems;
 layout(set=0,binding=9) uniform sampler2DArray uE;
 layout(set=0,binding=15) uniform sampler2D uCloudS;
 layout(set=0,binding=16) uniform sampler2DArray uSkyM; // maps of the planets and moons in the sky
+layout(set=0,binding=17) uniform sampler2DArray uTiles; // the ground on the map (UI only)

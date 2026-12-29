@@ -36,7 +36,7 @@ public static partial class UI
     {
         if (vs.Count == 0) return;
         // drawn into the main render pass that Renderer.Render (or the start screen) opened
-        Gpu.UboSet(60, W); Gpu.UboSet(61, H); Gpu.Bind(pipe);
+        Gpu.UboSet(60, W); Gpu.UboSet(61, H); Gpu.Bind(pipe); if (Dx.On) Dx.BindTiles();
         Gpu.DrawDynamic(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), (uint)(vs.Count / 10));
     }
 

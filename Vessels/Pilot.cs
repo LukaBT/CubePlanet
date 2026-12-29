@@ -41,13 +41,18 @@ public static class Pilot
         {
             V3 at = v.ToWorld(feet); Riding.BoardAt(v, Vessels.PointVel(v, at), feet, way); return;
         }
+        StandBy(v, c, up);
+    }
+    /// <summary>The player beside a place of a vessel, or on top of it where there is no room, moving as it moves there.</summary>
+    internal static void StandBy(Vessel v, V3 c, V3 up)
+    {
         var tries = new List<V3>();
         foreach (var d in new[] { v.Ex, -v.Ex, v.Ez, -v.Ez }) for (double k = 1.3; k <= 4; k += .9) tries.Add(c + d * k - up * .5);
         tries.Add(v.BoundsCentre + up * (v.BoundsRadius + 1));
         foreach (var t in tries) if (!Collision.Pcol(t, PlayerPhysics.HW)) { P.p = t; break; }
         // the player keeps the velocity of the seat's spot on the vessel (its spin included) and from now on falls on their own
         V3 vel = Vessels.PointVel(v, P.p + up * .9);
-        if (!v.Asleep && Riding.Near(v, P.p, Riding.Reach)) { var podUp = PodUp(v); Riding.Board(v, vel); Riding.TryUp(podUp); return; } // floating: the pod's floor
+        if (!v.Asleep && Riding.Near(v, P.p, Riding.Reach)) { var podUp = VesselPhysics.Get(v).Pod == null ? v.DirToLocal(up) : PodUp(v); Riding.Board(v, vel); Riding.TryUp(podUp); return; } // floating: the pod's floor
         PlayerPhysics.StartSpace(vel); PlayerPhysics.SyncCam();
     }
 
@@ -60,6 +65,8 @@ public static class Pilot
     /// <summary>Each frame: the seat carries what the player carries now.</summary>
     public static void UpdateMass() { if (Seated && Math.Abs(V.RiderMass - Mass()) > 1e-9) V.SetRider(Mass(), PX, PY, PZ); }
 
+    /// <summary>Does it stand on wheels that steer?</summary>
+    static bool Drives(Vessel v) { foreach (var w in VesselPhysics.Get(v).Wheels) if (w.Touch && w.D.Steer > 0) return true; return false; }
     /// <summary>Held keys each frame: steering and throttle (menu: nothing held).</summary>
     public static void Controls(KeyboardState kb, double dt, bool menu)
     {
@@ -72,6 +79,7 @@ public static class Pilot
         // the keys act in the pod's own frame (a pod docked sideways into a station: W still pitches its nose down)
         // (at a helm: A / D turn about its up, Q / E roll about its front)
         var (px, py, pz) = PodFrame(); V3 u = Helm ? px * K(Keys.S, Keys.W) + py * K(Keys.A, Keys.D) + pz * K(Keys.Q, Keys.E) : px * K(Keys.S, Keys.W) + py * K(Keys.E, Keys.Q) + pz * K(Keys.A, Keys.D);
+        if (!Helm && K(Keys.A, Keys.D) != 0 && Drives(V)) u += V.DirToLocal(M.Nrm(V.ToWorld(V.CoM))) * K(Keys.A, Keys.D) - pz * K(Keys.A, Keys.D); // (a car round a pod whose nose points up: A and D steer it, they don't roll it over)
         Steering = u.Len2 > 0; if (V.HoldTo != 0 && !Steering) u = new V3(V.Pitch, V.Roll, V.Yaw); /* (held to a direction: Pointing turns it) */ V.Pitch = u.X; V.Roll = u.Y; V.Yaw = u.Z; if (V.HoldTo == 0 || Steering) V.RcsTurn = u; if (V.HoldTo == 0 && !Steering) Thrusters.Steady(V); // the RCS thrusters help turn (and spin up a ring with thrusters at its rim)
         if (VesselDocking.Assist != V) V.Trans = px * K(Keys.L, Keys.J) + py * K(Keys.H, Keys.N) + pz * K(Keys.K, Keys.I);
         // the throttle: 0..1, or -1..1 with propellers or driven wheels (astern); crossing zero it stops there until the key is let go and pressed again

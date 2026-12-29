@@ -123,6 +123,7 @@ public static class Renderer
         ChunkWork(t0); Prof(1, ref q0);
         LodUploads(t0); MovingParts.PrepareVessels(); Prof(2, ref q0); // vessel sections uploaded with the rest, outside the render passes
         CollectLod(); Prof(3, ref q0);
+        if (UI.mapOpen) { FillUniforms(fogK, tn, hz); drawnAt = tn; Gpu.BeginFinal(0, 0, 0); return; } // (the map covers all of it: the whole world was drawn behind it)
         ShadowCollect();
         FillUniforms(fogK, tn, hz);
         ShadowDraw(); Prof(4, ref q0);

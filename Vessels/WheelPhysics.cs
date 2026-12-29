@@ -31,7 +31,7 @@ public static class WheelPhysics
 {
     /// <summary>A spring's damping (of critical), its motor's efficiency, how fast it steers (rad/s),
     /// and the speed (m/s) under which a vessel with the throttle at zero holds its brakes on.</summary>
-    public const double Zeta = .5, MotorEta = .9, SteerRate = 1.5, HoldBelow = .3;
+    public const double Zeta = .5, MotorEta = .9, SteerRate = 4, HoldBelow = .3;
 
     public sealed class WheelCell
     {
@@ -227,6 +227,19 @@ public static class WheelPhysics
             }
             if (on >= 2 && hs / on > .05) tip = g * Math.Min(sp, sm) / (hs / on);
         }
+        // ---- the steering: all its wheels round one point beside the axles that don't steer (those of one that has none: beside its centre of mass), so that none of them slides. As near as the
+        // lock of its wheels lets it, but no nearer than its tyres hold at its speed, nor than tips it. (Each wheel by its own speed, the outer front one was turned half as far as the inner, and pushed the car straight on)
+        V3 fwd = new(), fixedAt = new(), pivot = new(); int nFixed = 0; bool steers = false;
+        if (Math.Abs(turn) > 1e-3)
+        {
+            foreach (var w in ws) { fwd += v.DirToWorld(w.Front); if (w.D.Steer <= 0) { fixedAt += v.ToWorld(w.At) - comW; nFixed++; } } if (nFixed > 0) fixedAt *= 1.0 / nFixed; fwd -= up * M.Dot(fwd, up);
+            if (fwd.Len > 1e-6)
+            {
+                fwd = fwd / fwd.Len; if (Math.Abs(M.Dot(vh, fwd)) > .5 ? M.Dot(vh, fwd) < 0 : thr < 0) fwd = -fwd; V3 left = M.Cross(up, fwd) * Math.Sign(turn); double near0 = 0, grip = double.MaxValue; // (fwd: the way it rolls)
+                foreach (var w in ws) { if (w.Touch) grip = Math.Min(grip, w.D.Grip); if (w.D.Steer <= 0) continue; V3 d = v.ToWorld(w.At) - comW - fixedAt; near0 = Math.Max(near0, Math.Abs(M.Dot(d, fwd)) / Math.Tan(w.D.Steer * Math.PI / 180) + Math.Abs(M.Dot(d, left))); steers = true; }
+                double hold = Math.Min(.9 * (grip < 1e9 ? grip : 1) * g, .8 * tip); pivot = fixedAt + left * (Math.Max(near0, vh.Len2 / Math.Max(hold, .1)) / Math.Min(1, Math.Abs(turn)));
+            }
+        }
         var cs = new List<C>();
         Carriers.Catapult(v, ws, comW, Ii, h, near); // (a wheel over a catapult: its push, on the vessel and back on what it is built on)
         foreach (var w in ws)
@@ -240,20 +253,10 @@ public static class WheelPhysics
             if (w.D.Steer > 0)
             {
                 double dmax = w.D.Steer * Math.PI / 180, target = 0;
-                if (Math.Abs(turn) > 1e-3)
+                if (steers)
                 {
-                    V3 u = v.Vel + M.Cross(v.AngVel, r); u -= up * M.Dot(u, up); double sp = u.Len;
-                    V3 fh = f0 - up * M.Dot(f0, up); fh = fh.Len > 1e-6 ? fh / fh.Len : f0;
-                    V3 go = sp > .5 ? u / sp : fh * (thr < 0 ? -1 : 1);
-                    double Score(double d) { V3 l = M.Rot(a0, sax, d); return M.Dot(M.Cross(r, l * -M.Dot(go, l)), up) * Math.Sign(turn); }
-                    double sP = Score(dmax), sM = Score(-dmax);
-                    if (Math.Abs(sP - sM) > 1e-9)
-                    {
-                        // (no sharper than its grip holds at this speed, nor than tips it: a turn of radius about twice its distance from the centre of
-                        // mass, ahead or behind, over the steering angle)
-                        double reach = 2 * Math.Abs(M.Dot(r, go)), aMax = Math.Min(w.D.Grip * g, .8 * tip), lim = sp > .5 && reach > .1 ? Math.Atan(aMax * reach / (sp * sp)) : dmax;
-                        target = (sP > sM ? 1 : -1) * Math.Min(dmax, Math.Max(lim, .02)) * Math.Min(1, Math.Abs(turn));
-                    }
+                    V3 arm = r - pivot, to = M.Cross(up, arm) * Math.Sign(turn), fh = f0 - up * M.Dot(f0, up); if (M.Dot(to, fh) < 0) to = -to; // (across the way to the point it turns round)
+                    target = Math.Clamp(Math.Atan2(M.Dot(M.Cross(fh, to), up), M.Dot(fh, to)) * (M.Dot(sax, up) < 0 ? -1 : 1), -dmax, dmax);
                 }
                 delta += Math.Clamp(target - delta, -SteerRate * h, SteerRate * h);
                 e?.SetNum("angle", delta);

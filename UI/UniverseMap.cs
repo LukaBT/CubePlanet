@@ -19,7 +19,7 @@ public static partial class UI
     const double LightYear = 9.4607e12, AUkm = 149.598e6, MapTan = .4142; // (45 degrees high)
     sealed class MapBody
     {
-        public PlanetDef Def; public SkyBody Sky; public MapBody Planet; public V3 At, Plain; public double X, Y, Depth, Px; public bool Seen; public List<MapBody> Moons = new(); public string Label;
+        public PlanetDef Def; public SkyBody Sky; public MapBody Planet; public V3 At, Plain; public double X, Y, Depth, Px; public bool Seen; public List<MapBody> Moons = new(); public string Label; public V3[] Way; public double WayAt; /* (its way round, from its star or planet, and when that was worked out) */
         public double RadiusKm => Def.RadiusE * PlanetDef.EarthKm;
     }
     readonly record struct MapStar(long N, V3 Ly, float R, float G, float B, float Size);
@@ -85,16 +85,22 @@ public static partial class UI
     // ---------- where things are on the screen
     static bool MapAt(V3 p, out double x, out double y, out double depth)
     {
+        if (mFlatOn) { depth = 1; V3 q = p - fBody.At; var (ax, ay, az) = Orrery.AxesOf(fBody.Def, fBody.Sky, startScreen ? 0 : Orrery.Hours); (x, y) = FlatAt(new V3(M.Dot(q, ax), M.Dot(q, ay), M.Dot(q, az))); return true; }
         V3 v = p - mMid; depth = mDist - M.Dot(v, mToCam); if (depth <= mDist * 1e-4) { x = y = 0; return false; } double k = mScale / depth; x = mCx + M.Dot(v, mRight) * k; y = H / 2.0 - M.Dot(v, mUp) * k; return true;
     }
     /// <summary>The other ships drawn, where: to be clicked.</summary>
     static readonly List<(Vessel v, double x, double y)> mShips = new();
-    static void MapPath(IReadOnlyList<V3> ps, double w, Col c, double a)
+    static void MapPath(IEnumerable<V3> ps, double w, Col c, double a)
     {
         double px = 0, py = 0; bool had = false; foreach (V3 p in ps) { bool ok = MapAt(p, out double x, out double y, out _) && Math.Abs(x) < 1e7 && Math.Abs(y) < 1e7; if (ok && had) GLine(px, py, x, y, w, c, a); had = ok; px = x; py = y; }
     }
     /// <summary>The whole way round of a body, its points closer together near where it is now.</summary>
-    static V3[] MapOrbit(MapBody b, double hours)
+    static IEnumerable<V3> MapOrbit(MapBody b, double hours)
+    {
+        double round = b.Planet == null ? b.Def.YearHours : Orbit.Month(b.Def.Round.Km, b.Def.Round.Planet.Mass) / 3600; if (b.Way == null || Math.Abs(hours - b.WayAt) > round * 1e-4) { b.Way = MapOrbitNow(b, hours); b.WayAt = hours; } // (worked out anew each frame they took 3 ms, all of them hardly another than the last)
+        return b.Planet == null ? b.Way : b.Way.Select(p => p + b.Planet.At);
+    }
+    static V3[] MapOrbitNow(MapBody b, double hours)
     {
         if (b.Planet == null && b.Def.Oval > .5)
         {   // a comet's: by how far round it is as seen from its orbit's middle, or it would turn its corner by the star in two steps
@@ -102,7 +108,7 @@ public static partial class UI
             for (int i = -K; i <= K; i++) { double s = i / (double)K, E = a0 + Math.PI * s * (.25 + .75 * s * s); c[i + K] = Orrery.PlanetKm(b.Def, b.Sky.Start, hours + (E - e * Math.Sin(E) - (a0 - e * Math.Sin(a0))) / (2 * Math.PI) * year); } return c;
         }
         const int N = 90; var l = new V3[2 * N + 1]; double half = (b.Planet == null ? b.Def.YearHours : Orbit.Month(b.Def.Round.Km, b.Def.Round.Planet.Mass) / 3600) / 2;
-        for (int i = -N; i <= N; i++) { double s = i / (double)N, h = hours + half * s * s * s; l[i + N] = b.Planet == null ? Orrery.PlanetKm(b.Def, b.Sky.Start, h) : b.Planet.At + Orrery.MoonKm(b.Sky, h); } return l;
+        for (int i = -N; i <= N; i++) { double s = i / (double)N, h = hours + half * s * s * s; l[i + N] = b.Planet == null ? Orrery.PlanetKm(b.Def, b.Sky.Start, h) : Orrery.MoonKm(b.Sky, h); } return l;
     }
     static void MapDisc(double cx, double cy, double rad, float r, float g, float b, float a)
     {
@@ -181,17 +187,16 @@ public static partial class UI
     static void MapBall(MapBody b, double hours)
     {
         double rad = b.Px, cx = b.X, cy = b.Y, x0 = Math.Max(0, cx - rad), x1 = Math.Min(W, cx + rad), y0 = Math.Max(0, cy - rad), y1 = Math.Min(H, cy + rad); if (x1 <= x0 || y1 <= y0) return; var px = SkyMaps.Want(b.Def); var (ax, ay, az) = Orrery.AxesOf(b.Def, b.Sky, hours);
-        V3 light = M.Nrm(b.At * -1), eye = mMid + mToCam * mDist - b.At, toC = M.Nrm(eye); double off = eye.Len / b.RadiusKm; bool ground = b == mHere && mapDone > 0 && MsShown; V3 right = M.Nrm(mRight - toC * M.Dot(mRight, toC)), up = M.Cross(toC, right); double st = Math.Max(3 * S, rad / 45);
-        int rows = Math.Clamp((int)((y1 - y0) / st), 6, 130), cols = Math.Clamp((int)((x1 - x0) / st), 6, 150), n = cols + 1; var vx = new (float x, float y, float r, float g, float b)[(rows + 1) * n]; var dirs = ground ? new V3[vx.Length] : null;
+        V3 light = M.Nrm(b.At * -1), eye = mMid + mToCam * mDist - b.At, toC = M.Nrm(eye); double off = eye.Len / b.RadiusKm; V3 right = M.Nrm(mRight - toC * M.Dot(mRight, toC)), up = M.Cross(toC, right); double st = Math.Max(3 * S, rad / 45);
+        int rows = Math.Clamp((int)((y1 - y0) / st), 6, 130), cols = Math.Clamp((int)((x1 - x0) / st), 6, 150), n = cols + 1; var vx = new (float x, float y, float r, float g, float b)[(rows + 1) * n];
         if (b.Def.Bar > .05) for (int i = 3; i >= 1; i--) MapDisc(cx, cy, rad * (1 + i * .012) + i * S * .5, .45f, .65f, 1f, .10f);
         for (int j = 0; j <= rows; j++)
         {
             double sy = y0 + (y1 - y0) * j / rows, v = Math.Clamp((cy - sy) / rad, -1, 1), half = Math.Sqrt(Math.Max(0, 1 - v * v)) * rad, l = Math.Max(x0, cx - half), e = Math.Max(l, Math.Min(x1, cx + half));
             for (int i = 0; i < n; i++)
             {
-                double sx = l + (e - l) * i / cols; V3 ray = M.Nrm(right * ((sx - cx) / mScale) + up * ((cy - sy) / mScale) - toC); double pd = -off * M.Dot(ray, toC), dd = Math.Max(0, pd * pd - off * off + 1); V3 q = M.Nrm(toC * off + ray * (pd - Math.Sqrt(dd))); double c = Math.Max(0, -M.Dot(q, ray)); double lit = ground ? .55 + .45 * M.Sm(-.2, .5, M.Dot(q, light)) : (.08 + .92 * M.Sm(-.08, .55, M.Dot(q, light))) * (.75 + .25 * c), r = b.Plain.X, g = b.Plain.Y, bl = b.Plain.Z;
-                if (ground) { dirs[j * n + i] = new V3(M.Dot(q, ax), M.Dot(q, ay), M.Dot(q, az)); r = g = bl = lit; }
-                else if (px != null)
+                double sx = l + (e - l) * i / cols; V3 ray = M.Nrm(right * ((sx - cx) / mScale) + up * ((cy - sy) / mScale) - toC); double pd = -off * M.Dot(ray, toC), dd = Math.Max(0, pd * pd - off * off + 1); V3 q = M.Nrm(toC * off + ray * (pd - Math.Sqrt(dd))); double c = Math.Max(0, -M.Dot(q, ray)); double lit = MapLight(M.Dot(q, light)) * (.75 + .25 * c), r = b.Plain.X, g = b.Plain.Y, bl = b.Plain.Z;
+                if (px != null)
                 {
                     double la = Math.Asin(Math.Clamp(M.Dot(q, ay), -1, 1)), lo = Math.Atan2(M.Dot(q, ax), M.Dot(q, az)); int tx = Math.Clamp((int)((lo / Math.PI + 1) / 2 * Orrery.MapW), 0, Orrery.MapW - 1), ty = Math.Clamp((int)((.5 - la / Math.PI) * Orrery.MapH), 0, Orrery.MapH - 1), o = (ty * Orrery.MapW + tx) * 4;
                     r = px[o] / 255.0; g = px[o + 1] / 255.0; bl = px[o + 2] / 255.0;
@@ -199,14 +204,13 @@ public static partial class UI
                 vx[j * n + i] = ((float)sx, (float)sy, (float)(r * lit), (float)(g * lit), (float)(bl * lit));
             }
         }
-        if (ground) { var cam = new V3(M.Dot(toC, ax), M.Dot(toC, ay), M.Dot(toC, az)); var col = WeatherLook.Tint(dirs, GroundColours(dirs, cam, rad, st / rad * Math.Max(.02, off - 1 < 1 ? off - 1 : 1))); for (int i = 0; i < vx.Length; i++) { uint q = col[i]; float k = (float)Math.Sqrt(vx[i].r) / 255; vx[i] = (vx[i].x, vx[i].y, (q & 255) * k, (q >> 8 & 255) * k, (q >> 16 & 255) * k); } }
         void P(int i) { var q = vx[i]; V(q.x, q.y, 0, 0, q.r, q.g, q.b, 1, 0, 0); } for (int j = 0; j < rows; j++) for (int i = 0; i < cols; i++) { int a = j * n + i; P(a); P(a + 1); P(a + n + 1); P(a); P(a + n + 1); P(a + n); }
     }
 
     /// <summary>The ships' ways in the sphere one is in: the player's, the others' with their names.</summary>
     static void MapWays()
     {
-        if (startScreen || mStar != mHome || PlanetBody.Mu <= 0) return; double wide = mScale / mDist, unit = World.Planet.Scale / 1000, mu = PlanetBody.Mu, reach = Travel.Reach(World.Planet) * 1.01;
+        if (startScreen || mStar != mHome || PlanetBody.Mu <= 0 || mFlatOn && fBody != mHere) return; if (mFlatOn) { if (ShipPicked is { } fp) FlatTrack(fp, cWarn, .9); if (Pilot.Seated && Pilot.V != ShipPicked) FlatTrack(Pilot.V, cGood, .9); else if (PlayerPhysics.P.ride is { } fr && fr != ShipPicked) FlatTrack(fr, cGood, .9); return; } double wide = mScale / mDist, unit = World.Planet.Scale / 1000, mu = PlanetBody.Mu, reach = Travel.Reach(World.Planet) * 1.01;
         List<V3> Way(V3 r, V3 v)
         {
             var l = new List<V3>(); var s = Kepler.Shape(r, v, mu); if (s.e < 1 && s.apo < reach) { for (int i = -90; i <= 90; i++) { double q = i / 90.0; l.Add(Orrery.ToStar(Kepler.Propagate(r, v, mu, s.period / 2 * q * q * q).r)); } return l; }
@@ -219,7 +223,7 @@ public static partial class UI
         }
         foreach (var v in Vessels.All)
         {
-            if (v.Count < 20 || v.Asleep) continue; V3 c = v.ToWorld(v.CoM); if (c.Len - World.R < World.HMAX + 64 || c.Len * unit * wide < 3 * S) continue; bool mine = Pilot.V == v || P.ride == v; if (Low(v) && (!Spaceship(v) || PlacePilot.Flies(v))) continue; if (v == BurnShip || v == Pointing.Target && BurnShip != null) { if (mine) continue; } else MapPathOver(Way(c, Turning.Seen(v)), mine ? 1.5 * S : S, cGood, mine ? .9 : .4);
+            if (!ShipShown(v) || v.Asleep) continue; V3 c = v.ToWorld(v.CoM); if (c.Len - World.R < World.HMAX + 64 || c.Len * unit * wide < 3 * S) continue; bool mine = Pilot.V == v || P.ride == v; if (Low(v) && (!Spaceship(v) || PlacePilot.Flies(v))) continue; if (v == BurnShip || v == Pointing.Target && BurnShip != null) { if (mine) continue; } else MapPathOver(Way(c, Turning.Seen(v)), mine || v == ShipPicked ? 1.5 * S : S, v == ShipPicked ? cWarn : cGood, mine || v == ShipPicked ? .9 : .4);
             if (!mine && MapAt(Orrery.ToStar(c), out double x, out double y, out _)) { if (MapBehind(Orrery.ToStar(c))) continue; mShips.Add((v, x, y)); MapDisc(x, y, 2 * S, cGood.R, cGood.G, cGood.B, 1); if (!(MsShown && v == dPick || DockAutopilot.V != null && v == DockAutopilot.Target)) GText(v.Name.ToUpperInvariant(), x, y, cGood, .8); }
         }
     }
@@ -231,17 +235,21 @@ public static partial class UI
         Rect(0, 0, W, H, .008f, .012f, .03f, 1); foreach (var b in mSystem) { b.At = Orrery.PlanetKm(b.Def, b.Sky.Start, hours); foreach (var m in b.Moons) m.At = b.At + Orrery.MoonKm(m.Sky, hours); }
 
         // ---- the mouse
-        mHere = HereBody(); bool over = mx < W - side && my > top && my < H - 15 * fs, pickNow = false; if (BurnMouse(over, dt)) clicked = false; double core = mBody?.RadiusKm ?? mStarIs.Radius * 695700; if (over && scroll != 0) { double k = Math.Pow(1.28, -scroll); mWantDist = mWantDist < core * 4 && mWantDist > core ? core + (mWantDist - core) * k : mWantDist * k; scroll = 0; } mWantDist = Math.Clamp(mWantDist, core * (mBody != null && mBody == mHere ? 1.004 : 1.3), 7e5 * LightYear); // (close by it is the height over the ground that halves)
+        mHere = HereBody(); var laid = mFlat ? FlatOf() : null; mFlatOn = laid != null; if (mFlat && laid == null) mFlat = false; mCx = (W - side) / 2; bool over = mx < W - side && my > top && my < H - 15 * fs, pickNow = false; if (mFlatOn) pickNow = FlatInput(laid, dt, over); else if (BurnMouse(over, dt)) clicked = false; double core = mBody?.RadiusKm ?? mStarIs.Radius * 695700; if (over && scroll != 0) { double k = Math.Pow(1.28, -scroll); mWantDist = mWantDist < core * 4 && mWantDist > core ? core + (mWantDist - core) * k : mWantDist * k; scroll = 0; } mWantDist = Math.Clamp(mWantDist, core * (mBody != null ? 1.003 : 1.3), 7e5 * LightYear); // (close by it is the height over the ground that halves)
         { double least = Math.Min(mDist, mWantDist), near = least < core * 2 && least > core * 1.001 ? core * .999 : 0; mDist = near + (mDist - near) * Math.Pow((mWantDist - near) / Math.Max(1e-9, mDist - near), 1 - Math.Exp(-dt * 9)); } mOff *= Math.Exp(-dt * 7); mMid = (mBody?.At ?? new V3()) + mOff; bool low = mBody != null && mBody == mHere && mDist < mBody.RadiusKm * (MsShown && mPage == MsLand ? 6 : 2); if (low && mStick is { } st && !mDown && mWantYaw == null && mWantPitch == null) { var (gx, gy, gz) = Orrery.AxesOf(mBody.Def, mBody.Sky, hours); V3 q = gx * st.X + gy * st.Y + gz * st.Z; mYaw = Math.Atan2(q.X, q.Z); mPitch = Math.Asin(Math.Clamp(q.Y, -1, 1)); } if (clicked && over) { clicked = false; mDown = true; mMoved = false; mPx = mx; mPy = my; mTyping = false; }
         if (mDown) { double dx = mx - mPx, dy = my - mPy; if (mMoved || Math.Abs(dx) + Math.Abs(dy) > 4 * S) { mMoved = true; double turn = .006 / S * (mBody == null ? 1 : Math.Clamp((mDist - mBody.RadiusKm) / mBody.RadiusKm / 1.6, .001, 1)); mYaw -= dx * turn; mWantYaw = mWantPitch = null; mPitch = Math.Clamp(mPitch + dy * turn, -1.55, 1.55); mPx = mx; mPy = my; } if (!down) { mDown = false; pickNow = !mMoved; } }
         if (mWantYaw is { } wy) { double off = Math.IEEERemainder(wy - mYaw, 2 * Math.PI); mYaw += off * (1 - Math.Exp(-dt * 5)); if (Math.Abs(off) < .002) mWantYaw = null; } if (mWantPitch is { } wp) { mPitch += (wp - mPitch) * (1 - Math.Exp(-dt * 5)); if (Math.Abs(wp - mPitch) < .002) mWantPitch = null; } mCx = (W - side) / 2;
         mToCam = new V3(Math.Cos(mPitch) * Math.Sin(mYaw), Math.Sin(mPitch), Math.Cos(mPitch) * Math.Cos(mYaw)); mRight = new V3(Math.Cos(mYaw), 0, -Math.Sin(mYaw)); mUp = M.Cross(mToCam, mRight); mScale = H / 2.0 / MapTan;
         if (low) { V3 q = mToCam; var (gx, gy, gz) = Orrery.AxesOf(mBody.Def, mBody.Sky, hours); mStick = new V3(M.Dot(q, gx), M.Dot(q, gy), M.Dot(q, gz)); } else mStick = null;
         bool ms = MsShown; if (!startScreen && mWorld != World.Planet.Name) { mWorld = World.Planet.Name; mPick = HereBody(); MsForget(); lSpot = null; lSay = null; wSet = false; if (ms) MsGo(MsMenu); } // (come into another world while it is open)
-        if (!startScreen && mStar == mHome && mHere != null && ms) MapStart(); object hit = null; double best = 11 * S, hitX = 0, hitY = 0; void Hit(object what, double d, double x, double y) { if (over && d < best) { best = d; hit = what; hitX = x; hitY = y; } }
+        object hit = null; double best = 11 * S, hitX = 0, hitY = 0; void Hit(object what, double d, double x, double y) { if (over && d < best) { best = d; hit = what; hitX = x; hitY = y; } }
 
         // ---- stars
-        MapStars(); double far = mDist / LightYear, edge = mStarsFor.r; V3 o = Universe.Where(mUni, mStar); int shown = 0;
+        double far = mFlatOn ? 0 : mDist / LightYear; int shown = 0; var tags = new List<(double x, double y, double w)>(); bool Free(double x, double y, double w) { foreach (var q in tags) if (Math.Abs(q.y - y) < 9 * fs && x < q.x + q.w && q.x < x + w) return false; tags.Add((x, y, w)); return true; }
+        if (mFlatOn) { mGround = fBody; if (GroundTiles.On) { GroundTiles.Begin(fBody.Def); DrawFlat(fBody, hours); GroundTiles.End(); } }
+        else
+        {
+        MapStars(); double edge = mStarsFor.r; V3 o = Universe.Where(mUni, mStar);
         foreach (var s in mStars)
         {
             if (s.N == mStar || !MapAt((s.Ly - o) * LightYear, out double x, out double y, out double depth) || x < 0 || x > W || y < 0 || y > H) continue;
@@ -277,49 +285,50 @@ public static partial class UI
         var hereB = HereBody(); Sphere(mPick, cWarn, .7); if (hereB != mPick) Sphere(hereB, cGood, .5);
 
         // ---- the bodies, the farther first
-        var tags = new List<(double x, double y, double w)>(); bool Free(double x, double y, double w) { foreach (var q in tags) if (Math.Abs(q.y - y) < 9 * fs && x < q.x + q.w && q.x < x + w) return false; tags.Add((x, y, w)); return true; }
+        mGround = GroundTiles.On ? bodies.Where(b => b.Seen && b.Px > 60 * S && b.X > -b.Px && b.X < W - side + b.Px && b.Y > -b.Px && b.Y < H + b.Px).MaxBy(b => b.Px) : null; // (one body's ground at a time: the biggest there)
         foreach (var b in bodies.Where(b => b.Seen).OrderByDescending(b => b.Depth))
         {
-            if (b.X < -b.Px - 50 || b.X > W + b.Px + 50 || b.Y < -b.Px - 50 || b.Y > H + b.Px + 50) continue; if (b.Def.Comet) MapTail(b); MapGiantRing(b, false); double dot = (b.Planet != null || b.Def.Little ? 1.7 : b.Def.Kind == PlanetKind.Gas ? 3.4 : 2.5) * S, sz = Math.Max(b.Px, dot); if (b.Px < dot) MapDisc(b.X, b.Y, dot, (float)b.Plain.X, (float)b.Plain.Y, (float)b.Plain.Z, 1); else MapBall(b, hours); MapGiantRing(b, true);
+            if (b.X < -b.Px - 50 || b.X > W + b.Px + 50 || b.Y < -b.Px - 50 || b.Y > H + b.Px + 50) continue; if (b.Def.Comet) MapTail(b); MapGiantRing(b, false); double dot = (b.Planet != null || b.Def.Little ? 1.7 : b.Def.Kind == PlanetKind.Gas ? 3.4 : 2.5) * S, sz = Math.Max(b.Px, dot); if (b.Px < dot) MapDisc(b.X, b.Y, dot, (float)b.Plain.X, (float)b.Plain.Y, (float)b.Plain.Z, 1); else if (b == mGround) MapGlobe(b, hours); else MapBall(b, hours); MapGiantRing(b, true);
             Hit(b, Math.Max(0, Math.Sqrt((b.X - mx) * (b.X - mx) + (b.Y - my) * (b.Y - my)) - sz) - 4 * S, b.X, b.Y); if (b == mPick && b.Px < H) MapRing(b.X, b.Y, sz + 4 * fs, 1.4 * S, cWarn, .9);
             if (b.Px < H * .4 && Free(b.X + sz, b.Y, TextW(b.Label, fs) + 8 * fs)) GText(b.Label + (Universe.Habitable(b.Def) ? " *" : ""), b.X + sz, b.Y, b == mPick ? cWarn : b.Planet == null && !b.Def.Little ? cWhite : cDim);
         }
-        mShips.Clear(); MapWays(); if (ms && MsShip is { } msv && far < .004) Turning.Stars(() => MsDraw(msv)); foreach (var (ship, x, y) in mShips) Hit(ship, Math.Sqrt((x - mx) * (x - mx) + (y - my) * (y - my)), x, y); if (far < .004) DrawBurns(); else { bGrips.Clear(); bHover = null; }
-        if (!startScreen && mStar == mHome && far < .004 && MapAt(Orrery.ToStar(Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : P.on ? P.p : new V3(C.x, C.y, C.z)), out double ux, out double uy, out _))
-        {
-            MapRing(ux, uy, 4 * fs, 1.5 * S, cGood, 1); Rect(ux - S, uy - S, 2 * S, 2 * S, 1, 1, 1, 1); if (Free(ux - 30 * fs, uy + 10 * fs, 60 * fs)) Text(Pilot.Seated ? "YOUR SHIP" : "YOU", ux, uy + 6 * fs, fs, cGood.R, cGood.G, cGood.B, 1, true);
         }
-        if (bHover != null || bDrag >= 0) hit = null; if (hit is long hn) { MapRing(hitX, hitY, 6 * fs, S, cWhite, .8); GText(StarName(hn), hitX + 4 * fs, hitY - 9 * fs, cWhite); } else if (hit is Vessel ov) { MapRing(hitX, hitY, 6 * fs, S, cWhite, .9); GText($"CLICK: DOCK WITH {ov.Name.ToUpperInvariant()}", hitX + 4 * fs, hitY - 9 * fs, cWhite); } else if (hit is MapBody hv && hv != mPick) MapRing(hitX, hitY, Math.Max(hv.Px, 3 * S) + 4 * fs, S, cWhite, .8);
+        mShips.Clear(); MapWays(); ShipMarks(Free); if (ms && MsShip is { } msv && far < .004) Turning.Stars(() => MsDraw(msv)); foreach (var (ship, x, y) in mShips) Hit(ship, Math.Sqrt((x - mx) * (x - mx) + (y - my) * (y - my)), x, y); if (far < .004 && !mFlatOn) DrawBurns(); else { bGrips.Clear(); bHover = null; }
+        if (!startScreen && mStar == mHome && far < .004 && (!mFlatOn || fBody == mHere) && MapAt(Orrery.ToStar(Pilot.Seated ? Pilot.V.ToWorld(Pilot.V.CoM) : P.on ? P.p : new V3(C.x, C.y, C.z)), out double ux, out double uy, out _))
+        {
+            MapRing(ux, uy, 4 * fs, 1.5 * S, cGood, 1); Rect(ux - S, uy - S, 2 * S, 2 * S, 1, 1, 1, 1); if (Free(ux - 30 * fs, uy + 10 * fs, 60 * fs)) { string who = Pilot.Seated ? "YOUR SHIP" : "YOU"; double ww = TextW(who, fs); Rect(ux - ww / 2 - fs, uy + 5 * fs, ww + 2 * fs, 9 * fs, 0, 0, 0, .5f); Text(who, ux, uy + 6 * fs, fs, cGood.R, cGood.G, cGood.B, 1, true); }
+        }
+        if (bHover != null || bDrag >= 0) hit = null; if (hit is long hn) { MapRing(hitX, hitY, 6 * fs, S, cWhite, .8); GText(StarName(hn), hitX + 4 * fs, hitY - 9 * fs, cWhite); } else if (hit is Vessel ov) { MapRing(hitX, hitY, 6 * fs, S, cWhite, .9); GText(ms && mPage == MsDock ? $"CLICK: DOCK WITH {ov.Name.ToUpperInvariant()}" : ov.Name.ToUpperInvariant(), hitX + 4 * fs, hitY - 9 * fs, cWhite); } else if (hit is MapBody hv && hv != mPick) MapRing(hitX, hitY, Math.Max(hv.Px, 3 * S) + 4 * fs, S, cWhite, .8);
 
         // ---- a click
         if (pickNow && bHover is { } bh && BurnShip is { } bv) BurnAt(bv, bh.t);
-        else if (pickNow && ms && mPage == MsLand && MsShip is { } lv && !EngineGroups.Auto(lv) && hit is not Vessel && GroundAt(mx, my) is { } gp) { FcPickPlace(gp); fcScroll = 0; }
-        else if (pickNow && hit is Vessel dv) { MsGo(MsDock); MsChoose(dv); }
+        else if (pickNow && ms && mPage == MsLand && MsShip is { } lv && !EngineGroups.Auto(lv) && hit is not Vessel && (!mFlatOn || fBody == mHere) && GroundAt(mx, my) is { } gp) { FcPickPlace(gp); fcScroll = 0; }
+        else if (pickNow && hit is Vessel dv) { if (ms && mPage == MsDock) MsChoose(dv); else ShipPick(dv, false); }
         else if (pickNow && hit != null)
         {
-            bool twice = Environment.TickCount64 - mLastClick < 450 && Equals(mLastHit, hit); mLastClick = Environment.TickCount64; mLastHit = hit; fcScroll = 0; sfOpen = false; fcTyping = null;
+            mShip = null; bool twice = Environment.TickCount64 - mLastClick < 450 && Equals(mLastHit, hit); mLastClick = Environment.TickCount64; mLastHit = hit; fcScroll = 0; sfOpen = false; fcTyping = null;
             if (hit is MapBody b) { mPick = b; mPickStar = long.MinValue; if (ms && !twice) { if (b != mHere && !EngineGroups.Auto(Pilot.V)) MsAsk(b.Def.Name); } else GoBody(b, twice); } else { long n = (long)hit; if (n != mHome) mAbout = true; mPick = null; mPickStar = n; if (n != mStar) GoStar(n); else GoBody(null, false); if (twice) mWantDist = SystemKm() * 3.2; }
         }
 
         MapBars(top, side, far, shown); if (!mapOpen) return;
         // ---- the panel: its two pages' names, the page
-        double pan = W - side, tab = 0; Rect(pan, top, side, H - top, .03f, .05f, .08f, .92f); if (MsShip != null && !sfOpen)
+        double pan = W - side, tab = 0; Rect(pan, top, side, H - top, .03f, .05f, .08f, 1); if (MsShip != null && !sfOpen)
         {
-            string about = "ABOUT " + (mPick?.Label ?? StarName(mStar)); double tx = pan + 5 * fs; void T(string t, bool on, Action act) { double w = Math.Min(side * .55, TextW(t, fs) + 14 * fs); if (FcButton(tx, top + 5 * fs, w, t, on ? cBlue : cDim, on)) act(); tx += w + 3 * fs; }
+            string about = "ABOUT " + (ShipPicked?.Name.ToUpperInvariant() ?? mPick?.Label ?? StarName(mStar)); double tx = pan + 5 * fs; void T(string t, bool on, Action act) { double w = Math.Min(side * .55, TextW(t, fs) + 14 * fs); if (FcButton(tx, top + 5 * fs, w, t, on ? cBlue : cDim, on)) act(); tx += w + 3 * fs; }
             T("MISSION", !mAbout, () => { mAbout = false; fcScroll = 0; fcTyping = null; if (mStar != mHome) GoStar(mHome); MsView(); }); T(about, mAbout, () => { mAbout = true; fcScroll = 0; fcTyping = null; }); tab = 17 * fs;
         }
-        fcTop = top + 6 * fs + tab; fcBottom = H - 6 * fs; FcBoxes(sfOpen ? SearchBoxes() : !mAbout && MsShip is { } mv ? MsBoxes(mv) : mPick != null ? MapAbout(mPick) : MapAboutStar(), pan + 5 * fs, fcTop, side - 13 * fs);
+        fcTop = top + 6 * fs + tab; fcBottom = H - 6 * fs; FcBoxes(PanelBoxes(), pan + 5 * fs, fcTop, side - 13 * fs);
     }
     /// <summary>Over the map the way from the whole universe down to what is looked at, each step a button; under it how fast time runs and what the mouse does.</summary>
     static void MapBars(double top, double side, double far, int shown)
     {
-        Rect(0, 0, W, top, .03f, .05f, .08f, .95f); double bx = 6 * fs, by = 5 * fs, end = W - 6 * fs; void Right(string t, Col c, bool on, Action act) { double w = TextW(t, fs) + 10 * fs; end -= w; if (FcButton(end, by, w, t, c, on)) act(); end -= 4 * fs; }
-        Right("CLOSE (M)", cDim, false, () => ToggleMap()); if (!mapOpen) return; Right("SEARCH", cWarn, sfOpen, () => { if (sfOpen) SearchEnd(); else { SfOpen(); mTyping = true; mType = ""; } }); if (!startScreen) Right(Pilot.Seated ? "MY SHIP" : "MY PLACE", cGood, false, () => { sfOpen = false; if (mStar != mHome) GoStar(mHome); var h = HereBody(); mPick = h; mPickStar = h == null ? mHome : long.MinValue; mAbout = MsShip == null; if (MsShip != null) MsView(); else { GoBody(h, h != null); if (h == null) mWantDist = SystemKm() * 3.2; } });
+        Rect(0, 0, W, top, .03f, .05f, .08f, 1); double bx = 6 * fs, by = 5 * fs, end = W - 6 * fs; void Right(string t, Col c, bool on, Action act) { double w = TextW(t, fs) + 10 * fs; end -= w; if (FcButton(end, by, w, t, c, on)) act(); end -= 4 * fs; }
+        Right("CLOSE (M)", cDim, false, () => ToggleMap()); if (!mapOpen) return; if (FlatOf() != null) Right(mFlat ? "GLOBE" : "FLAT MAP", cBlue, mFlat, FlatToggle); Right("SEARCH", cWarn, sfOpen, () => { if (sfOpen) SearchEnd(); else { SfOpen(); mTyping = true; mType = ""; } }); if (!startScreen) Right(Pilot.Seated ? "MY SHIP" : "MY PLACE", cGood, false, () => { sfOpen = false; mShip = null; if (mStar != mHome) GoStar(mHome); var h = HereBody(); mPick = h; mPickStar = h == null ? mHome : long.MinValue; mAbout = MsShip == null; if (MsShip != null) MsView(); else { GoBody(h, h != null); if (h == null) mWantDist = SystemKm() * 3.2; } });
         var at = mBody; int now = far > 2000 ? 0 : far > .004 ? 1 : at == null ? 2 : at.Planet == null ? 3 : 4; void Crumb(int no, string t, Action act) { double w = TextW(t, fs) + 8 * fs; if (no > 0) { Text(">", bx + 1 * fs, by + 3 * fs, fs, cDim.R, cDim.G, cDim.B); bx += 9 * fs; } if (bx + w > end) return; if (FcButton(bx, by, w, t, no == now ? cBlue : cWhite, no == now)) act(); bx += w + 2 * fs; }
         Crumb(0, $"UNIVERSE {mUni}", () => { GoBody(null, false); mWantDist = 5.6e5 * LightYear; }); Crumb(1, "NEAR STARS", () => { GoBody(null, false); mWantDist = 45 * LightYear; }); Crumb(2, StarName(mStar), () => { mPick = null; mPickStar = mStar; GoSystem(); }); var pl = at?.Planet ?? at ?? (mPick?.Planet ?? mPick); var mo = at?.Planet != null ? at : null;
-        if (pl != null) Crumb(3, pl.Label, () => { mPick = pl; mPickStar = long.MinValue; GoBody(pl, true); }); if (mo != null) Crumb(4, mo.Label, () => { mPick = mo; mPickStar = long.MinValue; GoBody(mo, true); });
-        double y = H - 14 * fs, wide = W - side; Rect(0, y, wide, 14 * fs, .03f, .05f, .08f, .85f); string line = far > .004 ? mStarsFor.k > 1 ? $"1 STAR IN {((double)mStarsFor.k * mStarsFor.k * mStarsFor.k).ToString(mStarsFor.k < 1000 ? "N0" : "0.0E0", IC)} IS SHOWN" : $"{N0(shown)} STARS" : $"{MapLen(mDist * MapTan * 2)} ACROSS"; if (MsShown && mPage == MsLand && mx < wide && GroundAt(mx, my) is { } gp) { var (h, bio) = LandingSite.Far(gp, Math.Max(20, (mDist - (mHere?.RadiusKm ?? 0)) * 2)); line = $"{FcLatLon(gp)}: {(bio >= 0 && bio < TerrainGen.BNM.Length ? TerrainGen.BNM[bio].ToUpperInvariant() : "")}, {N0(h)} M"; } Text(line, 6 * fs, y + 3.5 * fs, fs, cDim.R, cDim.G, cDim.B);
-        const string help = "DRAG: TURN   WHEEL: ZOOM   CLICK: PICK   TWICE: GO THERE"; double hw = TextW(help, fs); if (hw + TextW(line, fs) + 130 * fs < wide) Text(help, wide - hw - 6 * fs, y + 3.5 * fs, fs, cDim.R, cDim.G, cDim.B);
+        if (pl != null) Crumb(3, pl.Label, () => { mShip = null; mPick = pl; mPickStar = long.MinValue; GoBody(pl, true); }); if (mo != null) Crumb(4, mo.Label, () => { mShip = null; mPick = mo; mPickStar = long.MinValue; GoBody(mo, true); });
+        double y = H - 14 * fs, wide = W - side; Rect(0, y, wide, 14 * fs, .03f, .05f, .08f, .85f); string line = far > .004 ? mStarsFor.k > 1 ? $"1 STAR IN {((double)mStarsFor.k * mStarsFor.k * mStarsFor.k).ToString(mStarsFor.k < 1000 ? "N0" : "0.0E0", IC)} IS SHOWN" : $"{N0(shown)} STARS" : mFlatOn ? $"{FlatAcross()} ACROSS" : $"{MapLen(mDist * MapTan * 2)} ACROSS"; if (mGround != null && mx < wide && my > top && my < y && (mFlatOn ? FlatPlace(mx, my) : GroundAt(mGround, mx, my)) is { } gp && GroundTiles.At(gp) is { } what) line = $"{FcLatLon(gp)}: {(what.land != null ? $"{what.land.ToUpperInvariant()}, {N0(what.high)} M" : "CLOUDS")}"; Text(line, 6 * fs, y + 3.5 * fs, fs, cDim.R, cDim.G, cDim.B);
+        const string help = "DRAG: TURN   WHEEL: ZOOM   CLICK: PICK   TWICE: GO THERE", helpFlat = "DRAG: MOVE   WHEEL: ZOOM   CLICK: PICK A SHIP"; string hp = mFlatOn ? helpFlat : help; double hw = TextW(hp, fs); if (hw + TextW(line, fs) + 130 * fs < wide) Text(hp, wide - hw - 6 * fs, y + 3.5 * fs, fs, cDim.R, cDim.G, cDim.B);
         if (startScreen) return; string tt = TimeWarp.Text ?? "TIME 1X"; double tw = Math.Max(TextW(tt, fs), 70 * fs) + 66 * fs, tx = (wide - tw) / 2, ty = y - 17 * fs; Rect(tx, ty, tw, 15 * fs, .03f, .05f, .08f, .85f); if (FcButton(tx + fs, ty + fs, 13 * fs, "<", cWhite)) TimeWarp.Slower(); if (FcButton(tx + tw - 42 * fs, ty + fs, 13 * fs, ">", cWhite)) TimeWarp.Faster(); if (FcButton(tx + tw - 27 * fs, ty + fs, 26 * fs, "1X", TimeWarp.Level > 0 ? cWarn : cDim)) TimeWarp.Stop(); Text(tt, tx + 14 * fs + (tw - 56 * fs) / 2, ty + 4 * fs, fs, TimeWarp.Level > 0 ? cWarn.R : cWhite.R, TimeWarp.Level > 0 ? cWarn.G : cWhite.G, TimeWarp.Level > 0 ? cWarn.B : cWhite.B, 1, true);
     }
     static string MapLen(double km) => km >= LightYear * .05 ? $"{(km / LightYear).ToString(km > LightYear * 100 ? "N0" : "0.0", IC)} LIGHT YEARS" : km >= AUkm * .1 ? $"{(km / AUkm).ToString(km > AUkm * 100 ? "N0" : "0.00", IC)} AU" : $"{km.ToString("N0", IC)} KM";
@@ -340,7 +349,7 @@ public static partial class UI
     /// <summary>Benches: "universe", "near", "system", a star's number, or a body's name (and from how many of its radii off).</summary>
     public static void MapShow(string what)
     {
-        if (!mapOpen) ToggleMap(); mAbout = true; var kv = what.Split(','); string n = kv[0]; if (n == "universe") { GoBody(null, false); mWantDist = 5.6e5 * LightYear; } else if (n == "found") { if (sfFound.Count > 0) SfGo(sfFound[0].Star); } else if (n == "find") { sfSort = kv.Length > 2 ? int.Parse(kv[2]) : 0; SfOpen(kv[1].Replace('_', ' ').ToUpperInvariant()); if (kv.Length > 4) { sfOn.AsSpan().Clear(); sfLo = Math.Log10(double.Parse(kv[3], IC)); sfHi = Math.Log10(double.Parse(kv[4], IC)); } return; } else if (n == "middle") { mPick = null; mPickStar = Universe.Middle; GoStar(Universe.Middle); mWantDist = mStarIs.Radius * 695700 * 12; } else if (n == "near") { GoBody(null, false); mWantDist = 45 * LightYear; } else if (n == "system") { mPick = null; mPickStar = mStar; GoSystem(); } else if (long.TryParse(n, out long s)) { GoStar(s); mPick = null; mPickStar = mStar; GoSystem(); }
+        if (!mapOpen) ToggleMap(); mAbout = true; var kv = what.Split(','); string n = kv[0]; if (n == "flat") { gW = W - Math.Min(W * .36, 47 * GW * fs); gH2 = H - 24 * fs; gY = 24 * fs; if (!mFlat) FlatToggle(); if (kv.Length > 2) { FlatGo(OrbitPlan.Dir(double.Parse(kv[1], IC) * Math.PI / 180, double.Parse(kv[2], IC) * Math.PI / 180)); fPpr = fWant = kv.Length > 3 ? Math.Clamp(gW / (double.Parse(kv[3], IC) * 1000 / fBody.Def.GameRadius), FlatFit, FlatMost(fBody)) : FlatFit; } return; } if (n == "globe") { if (mFlat) FlatToggle(); return; } if (n == "ship") { if (Vessels.All.FirstOrDefault(q => q.Name == kv[1]) is { } sv) ShipPick(sv, true); return; } if (n == "universe") { GoBody(null, false); mWantDist = 5.6e5 * LightYear; } else if (n == "found") { if (sfFound.Count > 0) SfGo(sfFound[0].Star); } else if (n == "find") { sfSort = kv.Length > 2 ? int.Parse(kv[2]) : 0; SfOpen(kv[1].Replace('_', ' ').ToUpperInvariant()); if (kv.Length > 4) { sfOn.AsSpan().Clear(); sfLo = Math.Log10(double.Parse(kv[3], IC)); sfHi = Math.Log10(double.Parse(kv[4], IC)); } return; } else if (n == "middle") { mPick = null; mPickStar = Universe.Middle; GoStar(Universe.Middle); mWantDist = mStarIs.Radius * 695700 * 12; } else if (n == "near") { GoBody(null, false); mWantDist = 45 * LightYear; } else if (n == "system") { mPick = null; mPickStar = mStar; GoSystem(); } else if (long.TryParse(n, out long s)) { GoStar(s); mPick = null; mPickStar = mStar; GoSystem(); }
         else if (mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.Name.Equals(n, StringComparison.OrdinalIgnoreCase)) is { } b) { mPick = b; mPickStar = long.MinValue; GoBody(b, true); if (kv.Length > 1) mWantDist = b.RadiusKm * double.Parse(kv[1], IC); }
         mDist = mWantDist; mOff = new V3(); fcScroll = 0; if (mWantYaw is { } y) mYaw = y; mWantYaw = null;
     }

@@ -46,7 +46,7 @@ public static partial class UI
     }
     static MapBody MsBody(string name) => mSystem.SelectMany(b => b.Moons.Prepend(b)).FirstOrDefault(b => b.Def.Name == name);
     /// <summary>The map turned so that a place of the ground (the world's axes) is in its middle.</summary>
-    static void MsFace(V3 up) { V3 d = M.Nrm(Orrery.ToStar(up * R) - Orrery.ToStar(new V3())); mWantYaw = Math.Atan2(d.X, d.Z); mWantPitch = Math.Asin(Math.Clamp(d.Y, -.99, .99)); mStick = null; }
+    static void MsFace(V3 up) { if (mFlatOn && fBody == mHere) FlatGo(M.Nrm(Turning.ToGround(up))); V3 d = M.Nrm(Orrery.ToStar(up * R) - Orrery.ToStar(new V3())); mWantYaw = Math.Atan2(d.X, d.Z); mWantPitch = Math.Asin(Math.Clamp(d.Y, -.99, .99)); mStick = null; }
 
     // ---------- the panel
     static List<FcBox> MsBoxes(Vessel v)
@@ -272,7 +272,7 @@ public static partial class UI
     /// <summary>What the page is about, drawn over the map: the orbits between its burns, the way over, the place to land. In the stars' view.</summary>
     static void MsDraw(Vessel v)
     {
-        V3 r = v.ToWorld(v.CoM), vel = v.Asleep ? new V3() : v.Vel; bool ground = OrbitAutopilot.OnGround(v), flies = EngineGroups.Auto(v); void Way(IEnumerable<V3> l, double w, Col c, double a, bool dash = false) => MapPathOver(l.Select(Orrery.ToStar), w * S, c, a, dash); void Mark(V3 p, string t, Col c, bool ring = true) { V3 q = Orrery.ToStar(p); if (!MapAt(q, out double x, out double y, out _) || MapBehind(q)) return; if (ring) MapRing(x, y, 4 * fs, 1.6 * S, c, 1); else MapDisc(x, y, 3 * fs, c.R, c.G, c.B, 1); if (t != null) BurnText(t, x + 3 * fs, y - 9 * fs, c); }
+        V3 r = v.ToWorld(v.CoM), vel = v.Asleep ? new V3() : v.Vel; bool ground = OrbitAutopilot.OnGround(v), flies = EngineGroups.Auto(v); void Way(IEnumerable<V3> l, double w, Col c, double a, bool dash = false) { if (!mFlatOn || l.All(q => q.Len < R * 1.02)) MapPathOver(l.Select(Orrery.ToStar), w * S, c, a, dash); } /* (flat, an orbit is no line over the ground: FlatTrack) */ void Mark(V3 p, string t, Col c, bool ring = true) { V3 q = Orrery.ToStar(p); if (!MapAt(q, out double x, out double y, out _) || MapBehind(q)) return; if (ring) MapRing(x, y, 4 * fs, 1.6 * S, c, 1); else MapDisc(x, y, 3 * fs, c.R, c.G, c.B, 1); if (t != null) BurnText(t, x + 3 * fs, y - 9 * fs, c); }
         List<V3> Orbit(V3 p, V3 u) => WayAhead.Points(p, u, 0).Select(q => q.P).ToList(); if (OrbitAutopilot.Flies(v)) return; var plan = OrbitAutopilot.V == v ? OrbitAutopilot.Plan : flies ? null : mPage == MsOrbit ? oPlan : mPage == MsLand ? lSay?.Orbit?.Plan : mPage == MsDock ? FcDockWay(v)?.Orbit : null;
         if (!flies && mPage == MsOrbit && ground && oSay is { Plan: { } }) { var (cr, cv) = LaunchAutopilot.AfterClimb(Turning.Later(r, LaunchAutopilot.PlaneWait(r, FcGoal())), FcGoal()); Way(Orbit(cr, cv), 1.6, cBurn, .9); }
         if (plan != null) { for (int i = 0; i < plan.Burns.Count; i++) { var b = plan.Burns[i]; bool end = i == plan.Burns.Count - 1; Way(Orbit(b.R, b.VAfter), end ? 1.7 : 1, cBurn, end ? .95 : .4); } for (int i = 0; i < plan.Burns.Count; i++) Mark(plan.Burns[i].R, $"BURN {i + 1}", cBurn, false); }
@@ -292,8 +292,10 @@ public static partial class UI
     /// <summary>The way a body falls from (r, v) till the ground, without the air (it comes down a little earlier).</summary>
     static List<V3> Fall(V3 r, V3 v, double ground) { var l = new List<V3> { r }; double mu = VesselPhysics.RailMu > 0 ? VesselPhysics.RailMu : PlanetBody.Mu; for (double t = 0; t < 4000; t += 8) { (r, v) = Kepler.Propagate(r, v, mu, 8); l.Add(r); if (r.Len < ground) break; } return l; }
 
+    /// <summary>What the panel shows now.</summary>
+    static List<FcBox> PanelBoxes() => sfOpen ? SearchBoxes() : !mAbout && MsShip is { } v ? MsBoxes(v) : ShipPicked is { } s ? ShipAbout(s) : mPick != null ? MapAbout(mPick) : MapAboutStar();
     /// <summary>Tests: the page shown, its boxes' titles, what the map stands on and how wide it looks.</summary>
-    internal static (int page, bool about, string titles, string body, double km) MsNow() { var v = MsShip; var l = sfOpen ? SearchBoxes() : !mAbout && v != null ? MsBoxes(v) : mPick != null ? MapAbout(mPick) : MapAboutStar(); return (mPage, mAbout, string.Join(" / ", l.Select(b => b.Title)), mBody?.Def.Name, mWantDist); }
+    internal static (int page, bool about, string titles, string body, double km) MsNow() { var l = PanelBoxes(); return (mPage, mAbout, string.Join(" / ", l.Select(b => b.Title)), mBody?.Def.Name, mWantDist); }
     /// <summary>What the first page offers somebody in this vessel's seat, and its boxes' titles.</summary>
     internal static (string titles, List<string> goes) MsOffers(Vessel v) { fd = FlightData.Make(v, (Pilot.PX, Pilot.PY, Pilot.PZ), true); int page = mPage; mPage = MsMenu; var l = Turning.Stars(() => MsPages(v, Environment.TickCount64)); mPage = page; return (string.Join(" / ", l.Select(b => b.Title)), l.SelectMany(b => b.Bigs).ToList()); }
     internal static (bool ok, string why) MsAnswer => mPage switch { MsWorld => (mSay is { Ok: true } || tSay is { Ok: true }, mSay?.Why ?? tSay?.Why), MsDock => (dSay is { Ok: true }, dSay?.Why), MsLand => (lSay is { Ok: true }, lSay?.Why), MsOrbit => (oSay is { Ok: true }, oSay?.Why), _ => (false, null) };

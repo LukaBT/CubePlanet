@@ -29,6 +29,7 @@ public static unsafe partial class Gpu
         if (Dx.On) return Dx.BeginFrame(vsync);
         if (vsync != curVsync) { curVsync = vsync; needRecreate = true; }
         if (needRecreate || ext.Width == 0) { Recreate(); if (ext.Width == 0) return false; }
+        if (tilesNew) { tilesNew = false; vk.DeviceWaitIdle(dev); WriteDescriptors(); } // (the map's pictures have just been made room for)
         var f = fences[fi]; vk.WaitForFences(dev, 1, &f, true, ulong.MaxValue);
         foreach (var a in pendFree[fi]) HeapFreeNow(a); pendFree[fi].Clear();
         foreach (var r in rings[fi]) r.off = 0; ringCur[fi] = 0;
@@ -39,7 +40,7 @@ public static unsafe partial class Gpu
         cb = cbs[fi]; vk.ResetCommandBuffer(cb, 0);
         var bi = new CommandBufferBeginInfo { SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit };
         vk.BeginCommandBuffer(cb, &bi); frameOn = true; ResetBinds();
-        TimerFrameStart(); UploadWeather();
+        TimerFrameStart(); UploadWeather(); UploadTiles();
         return true;
     }
     static void ResetBinds() { boundPipe = null; boundVB = default; boundVBOff = ulong.MaxValue; boundIB = default; boundIBOff = ulong.MaxValue; }

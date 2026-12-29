@@ -216,6 +216,15 @@ public static unsafe class Dx
         }
         finally { foreach (var p in pins) p.Free(); }
     }
+    /// <summary>Room for the pictures of the map's ground (Gpu.MakeTiles), one put in, and all of them bound for the UI in place of the entities' skins (Direct3D has no more slots than are used).</summary>
+    public static GTex MakeTiles(int size, int layers)
+    {
+        var td = new Texture2DDesc { Width = (uint)size, Height = (uint)size, MipLevels = 1, ArraySize = (uint)layers, Format = DxFmt.FormatR8G8B8A8Unorm, SampleDesc = new SampleDesc(1, 0), Usage = Usage.Default, BindFlags = (uint)BindFlag.ShaderResource };
+        ID3D11Texture2D* tex; Chk(dev->CreateTexture2D(&td, null, &tex), "map tiles"); ID3D11ShaderResourceView* srv; var sv = new ShaderResourceViewDesc { Format = td.Format, ViewDimension = D3DSrvDimension.D3DSrvDimensionTexture2Darray, Texture2DArray = new Tex2DArraySrv(0, 1, 0, (uint)layers) };
+        Chk(dev->CreateShaderResourceView((ID3D11Resource*)tex, &sv, &srv), "map tiles srv"); return new GTex { dxtex = (nint)tex, dxsrv = (nint)srv, dxsmp = (nint)MkSampler(Filter.MinMagLinearMipPoint, TextureAddressMode.Clamp, 0, false) };
+    }
+    public static void PutTile(GTex t, int layer, byte[] px, int from) { fixed (byte* p = &px[from]) ctx->UpdateSubresource((ID3D11Resource*)t.dxtex, (uint)layer, null, p, GroundPaint.Px * 4, 0); }
+    public static void BindTiles() { if (Gpu.texTiles == null) return; var s = (ID3D11ShaderResourceView*)Gpu.texTiles.dxsrv; var m = (ID3D11SamplerState*)Gpu.texTiles.dxsmp; ctx->PSSetShaderResources(9, 1, &s); ctx->PSSetSamplers(9, 1, &m); }
     public static void FreeTexture(GTex t) { if (t == null) return; if (t.dxsrv != 0) ((ID3D11ShaderResourceView*)t.dxsrv)->Release(); if (t.dxtex != 0) ((ID3D11Resource*)t.dxtex)->Release(); if (t.dxsmp != 0) ((ID3D11SamplerState*)t.dxsmp)->Release(); t.dxsrv = t.dxtex = t.dxsmp = 0; }
     public static GAlloc Upload<T1, T2>(T1[] a, int aCount, T2[] b, int bCount) where T1 : unmanaged where T2 : unmanaged
     {
@@ -231,7 +240,7 @@ public static unsafe class Dx
     // ======================================================================= shaders and pipelines
     static readonly Regex Push = new(@"layout\(push_constant\)\s*uniform", RegexOptions.Compiled), Set1 = new(@"set\s*=\s*1\s*,\s*binding\s*=\s*(\d)", RegexOptions.Compiled);
     /// <summary>The Vulkan shader header with Direct3D's register layout: push constants become uniform block 9 (b9), set 1 bindings 10..14.</summary>
-    static string Header => Set1.Replace(Push.Replace(Glsl.HEADER, "layout(std140,set=0,binding=9) uniform"), m => "set=0,binding=1" + m.Groups[1].Value).Replace("set=0,binding=16", "set=0,binding=0"); // (t0: the uniform block is b0)
+    static string Header => Set1.Replace(Push.Replace(Glsl.HEADER, "layout(std140,set=0,binding=9) uniform"), m => "set=0,binding=1" + m.Groups[1].Value).Replace("set=0,binding=16", "set=0,binding=0").Replace("set=0,binding=17", "set=0,binding=9"); // (t0: the uniform block is b0)
     static string Hlsl(byte[] spirv, bool frag, string name)
     {
         cross ??= Cross.GetApi();

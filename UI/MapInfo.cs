@@ -8,7 +8,7 @@ public static partial class UI
 {
     static string MNum(double v, string f = "0.00") => v.ToString(f, IC);
     static string MBoth(double gameKm, double scale) => $"{gameKm.ToString(gameKm < 10 ? "0.00" : "N0", IC)} KM ({(gameKm * scale).ToString("N0", IC)})";
-    static void AboutGo(MapBody b) { mPick = b; mPickStar = long.MinValue; mAbout = true; fcScroll = 0; GoBody(b, true); }
+    static void AboutGo(MapBody b) { mShip = null; mPick = b; mPickStar = long.MinValue; mAbout = true; fcScroll = 0; GoBody(b, true); }
     static List<(double s, Weather.Now n)> wxCome; static long wxAt; static V3 wxOf;
     static List<FcBox> MapAbout(MapBody b)
     {
@@ -23,7 +23,7 @@ public static partial class UI
             var we = new FcBox("THE WEATHER WHERE YOU ARE"); l.Add(we); var now = WeatherWork.Near(at); we.Row("NOW", Weather.Name(now), cWhite).Row("", Weather.WindText(now, at)); if (wxCome == null || Environment.TickCount64 - wxAt > 5000 || (wxOf - at).Len > 3000) { wxAt = Environment.TickCount64; wxOf = at; wxCome = Weather.Coming(at); }
             foreach (var (sec, n) in wxCome) we.Row($"IN {FlightData.Time(sec)}", $"{Weather.Name(n)}, {n.Wind.Len * (1 + n.Gust) / 2:0} M/S"); if (wxCome.Count == 0) we.Note("NO CHANGE FOR A LONG TIME", cDim); we.Go(WeatherLook.OnMap ? "HIDE IT ON THE MAP" : "SHOW IT ON THE MAP", () => WeatherLook.OnMap = !WeatherLook.OnMap);
         }
-        var s = new FcBox("AT A GLANCE (LIFE-SIZE IN BRACKETS)"); l.Add(s); s.Row("RADIUS", MBoth(d.GameRadius / 1000, d.Scale)).Row("GRAVITY", $"{MNum(d.Gravity, thin)} M/S2 ({MNum(d.Gravity / PlanetBody.G0, thin)} G)");
+        ShipList(l, b); var s = new FcBox("AT A GLANCE (LIFE-SIZE IN BRACKETS)"); l.Add(s); s.Row("RADIUS", MBoth(d.GameRadius / 1000, d.Scale)).Row("GRAVITY", $"{MNum(d.Gravity, thin)} M/S2 ({MNum(d.Gravity / PlanetBody.G0, thin)} G)");
         if (!gas) { s.Row("WARMTH, ON AVERAGE", $"{MNum(d.Temp - 273.15, "0")} C").Row("AIR", d.AirText.ToUpperInvariant(), d.Bar >= 1e-4 ? null : cBad); if (d.Life) s.Row("LIFE", "PLANTS AND ANIMALS", cGood); }
         s.Row("DAY, NOON TO NOON", Turning.DayText(d)).Row(d.IsMoon ? "FROM ITS PLANET" : "FROM ITS STAR", d.IsMoon ? MBoth(d.Round.GameKm, d.Scale) : $"{MNum(d.Distance, d.Distance < 10 ? "0.00" : "0.0")} AU");
         if (b.Moons.Count > 0) { var m = new FcBox(b.Moons.Count == 1 ? "ITS MOON" : $"ITS {b.Moons.Count} MOONS"); l.Add(m); foreach (var q in b.Moons) m.Pick(q.Label + (Universe.Habitable(q.Def) ? " *" : ""), $"R {PlanetDef.Length(q.Def.GameRadius).ToUpperInvariant()}, {N0(q.Def.Round.GameKm)} KM OFF", () => AboutGo(q), c: Universe.Habitable(q.Def) ? cGood : null); }

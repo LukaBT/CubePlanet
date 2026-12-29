@@ -3378,3 +3378,18 @@ texture, each kind stepped and drawn in code of its own.)
 * **CLEAR INVENTORY** under the inventory (E): asks once more, then everything carried is gone.
 * **YOU + ITEMS** beside the hotbar: the kg that a ship carries with one in its seat, and that one pushes off with (`Pilot.Mass`); in the inventory the body and the items apart.
 * The asset editor reads the game's behaviours, biomes and propellants from its source (`block3d.from_game`); its own copies had fallen behind. `AssetEditor/test_editor.py` and `test_gui.py` belong to the checks before a commit that adds one.
+
+## 100. The map's ground, the flat map, ships on it, steering (2026-12-29)
+
+* **The ground on the map** is drawn from tiles of latitude and longitude, 256 x 256 pixels, each level twice as fine, down to about a block a pixel. `Worlds/GroundPaint.cs` paints them from the terrain itself (colours by kind of land
+  and top block, light from the north west, the sea by its depth) in another run of the game (`--groundtiles`), since the generator makes one planet at a time: so any planet or moon can be looked at, not only the one one is on.
+  `Worlds/GroundTiles.cs` asks for them (the middle and the coarse ones first), keeps 384 on the graphics card (`Rendering/Vulkan/Tiles.cs`, `Dx.MakeTiles`) and knows height and land under the pointer. To look at some:
+  `CubePlanet --groundtile Earth level x y file.png [across down]`.
+* **The globe** (`GlobeGround`) takes a tile apart till its pixels are no bigger than the screen's. **FLAT MAP** (`DrawFlat`) lays the same tiles out; the button goes over and back at the same place. Places in the stars' km go through
+  `MapAt`, which knows both, so what is drawn with it works on both; an orbit is no line on the flat map, `FlatTrack` is the way over the ground, the planet turning under it.
+* **The frame rate**: the whole 3D world was drawn behind the map (`Renderer.Render` stops before it now), and the ways round of all planets were worked out each frame (3 ms; `MapOrbit` keeps them). 1920 x 1080, RX 5700 XT: 126 to 158 FPS before,
+  400 on the globe and 490 to 600 on the flat map after. While nobody caps it the map is drawn 250 times a second at most.
+* **Ships** (`UI/MapShips.cs`): all of the world one is in are marked and can be clicked, there or in the list of their body; the panel tells place, orbit, weight, propellant. TELEPORT TO IT / INTO ITS SEAT (`Vessels/Visit.cs`): aboard beside its seat,
+  moving with it from the first moment. Ships left on other bodies stand in the list there: over to that world, then to the ship.
+* **Wheels**: all that steer turn round one point beside the axles that don't (each by its own speed, the outer front wheel was turned half as far as the inner and pushed the car straight on). Lock 55 degrees (35), grip 1.6 (1.0), over in a
+  quarter of a second. The car: 58 degrees a second at 11 m/s (32), 48 at 4 m/s. A and D steer a car built round a Command Pod too. `WheelTest`, `MapGroundTest`.

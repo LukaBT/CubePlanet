@@ -42212,8 +42212,8 @@
             "radius": 0.45,
             "travel": 0.25,
             "load": 1000,
-            "grip": 1.0,
-            "steer": 35,
+            "grip": 1.6,
+            "steer": 55,
             "brake": 2000
           }
         },
@@ -42352,7 +42352,7 @@
             "radius": 0.45,
             "travel": 0.25,
             "load": 1000,
-            "grip": 1.0,
+            "grip": 1.6,
             "brake": 2000,
             "torque": 900,
             "power": 5

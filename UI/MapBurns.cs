@@ -46,7 +46,7 @@ public static partial class UI
     /// <summary>Is a place behind the body one is at?</summary>
     static bool MapBehind(V3 p)
     {
-        if (mHere is not { } b) return false; V3 eye = mMid + mToCam * mDist, d = p - eye, m = b.At - eye; double l = d.Len, along = M.Dot(m, d) / Math.Max(1e-9, l); return along > 0 && along < l && (m - d * (along / l)).Len < b.RadiusKm;
+        if (mFlatOn || mHere is not { } b) return false; V3 eye = mMid + mToCam * mDist, d = p - eye, m = b.At - eye; double l = d.Len, along = M.Dot(m, d) / Math.Max(1e-9, l); return along > 0 && along < l && (m - d * (along / l)).Len < b.RadiusKm;
     }
     static void MapPathOver(IEnumerable<V3> ps, double w, Col c, double a, bool dash = false) { double px = 0, py = 0; bool had = false; int no = 0; foreach (V3 p in ps) { bool ok = MapAt(p, out double x, out double y, out _) && Math.Abs(x) < 1e7 && Math.Abs(y) < 1e7 && !MapBehind(p); if (ok && had && !(dash && no++ / 2 % 2 == 1)) GLine(px, py, x, y, w, c, a); had = ok; px = x; py = y; } }
 

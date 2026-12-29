@@ -803,7 +803,7 @@ public class Game : GameWindow
         {
             if (PlayerPhysics.P.ride != null) Riding.Tick(dtW, fw, sd, jump, sneak, ctrl); else PlayerPhysics.SpaceTick(dtW, fw, sd, jump, sneak);
         }
-        Hangar.Step(); if (Travel.Check()) { dt = 0; dtW = 0; } // (into a moon's world, or back into its planet's)
+        Hangar.Step(); if (Travel.Check()) { dt = 0; dtW = 0; } Visit.Step(); GroundTiles.Idle(); // (into a moon's world, or back into its planet's)
         UpT(1); Pilot.Follow(dt); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); ChunkLoader.LoadStep(); UpT(3);
         Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); WeatherWork.Tick(dt); SnowCover.Tick(dt); Flames.Tick(dt); ParticleDefs.Watch(real); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife || Live) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
         long saveT = System.Diagnostics.Stopwatch.GetTimestamp(); if (Program.Bench <= 0 || Live) WorldSave.Tick(dt); if (Live && (System.Diagnostics.Stopwatch.GetTimestamp() - saveT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency is > 5 and var sms) Console.WriteLine($"LIVE saving took {sms:0} ms of the frame ({string.Join(" + ", WorldSave.SnapMs.Select(q => q.ToString("0")))})");
@@ -830,6 +830,7 @@ public class Game : GameWindow
         if (UI.clicked && !UI.startScreen && UI.settingsOpen && !UI.PanelHit) { UI.settingsOpen = false; blockClick = true; }
         UI.clicked = false; UI.rclicked = false;
         UpdateCursor(); Renderer.Prof(7, ref profT);
-        Gpu.EndFrame(); if (Settings.SET.fpscap > 0 && Program.Bench <= 0) Cap(now, 1000 / Settings.SET.fpscap); Renderer.Prof(8, ref profT); frameEndT = profT; Array.Copy(Renderer.Phase, prevPhase, prevPhase.Length);
+        Gpu.EndFrame(); if (Settings.SET.fpscap > 0 && Program.Bench <= 0) Cap(now, 1000 / Settings.SET.fpscap); else if (UI.mapOpen && Program.Bench <= 0) Cap(now, 4); // (the map alone would be drawn a thousand times a second)
+         Renderer.Prof(8, ref profT); frameEndT = profT; Array.Copy(Renderer.Phase, prevPhase, prevPhase.Length);
     }
 }

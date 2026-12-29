@@ -108,14 +108,16 @@ public static partial class SelfTest
             Run(4, () =>
             {
                 V3 u = U(car), dv = (car.Vel - vPrev) * 10, vh = car.Vel - u * M.Dot(car.Vel, u); vPrev = car.Vel; // (its acceleration across the way it goes)
-                double lat = vh.Len > 1 ? Math.Abs(M.Dot(dv, M.Cross(u, vh / vh.Len))) : 0, slip = vh.Len > 1 ? Math.Abs(Math.Asin(Math.Clamp(M.Dot(vh / vh.Len, car.Ex), -1, 1))) * 180 / Math.PI : 0;
+                double lat = vh.Len > 1 ? Math.Abs(M.Dot(dv, M.Cross(u, vh / vh.Len))) : 0, slip = 0; { V3 at = car.ToWorld(new V3(.5, .5, 4.5)) - car.ToWorld(car.CoM), va = car.Vel + M.Cross(car.AngVel, at); va -= u * M.Dot(va, u); if (va.Len > 1) slip = Math.Abs(Math.Asin(Math.Clamp(M.Dot(va / va.Len, car.Ex), -1, 1))) * 180 / Math.PI; } // (at its back axle: in front of it the car goes round the corner, not along itself)
                 latMax = Math.Max(latMax, lat); slipMax = Math.Max(slipMax, slip); yawSign += M.Dot(car.AngVel, u);
-                if (dbg && ++st % 2 == 0) Console.WriteLine($"  turn {st / 10.0:0.0} s: {vh.Len:0.0} m/s, yaw {M.Dot(car.AngVel, u) * 180 / Math.PI:0} deg/s, across {lat / 9.81:0.00} g, slip {slip:0.0}, steer {car.Entity(-2, 0, 0).Num("angle") * 180 / Math.PI:0.0} heading {Heading(car, h0):0}");
+                if (dbg && ++st % 2 == 0) Console.WriteLine($"  turn {st / 10.0:0.0} s: {vh.Len:0.0} m/s, yaw {M.Dot(car.AngVel, u) * 180 / Math.PI:0} deg/s, across {lat / 9.81:0.00} g, slip {slip:0.0}, steer {car.Entity(-2, 0, 0).Num("angle") * 180 / Math.PI:0.0} heading {Heading(car, h0):0} loads {string.Join(" ", Inf(car).Wheels.Select(w => $"({w.At.X:0},{w.At.Z:0}) {w.Load:0}{(w.Skid ? "s" : "")}{(w.Touch ? "" : "x")}"))} com {car.CoM.Z:0.0} m {car.Mass:0} g {PlanetBody.Gravity(car.ToWorld(car.CoM).Len):0.0}");
             });
-            double aFL = car.Entity(-2, 0, 0).Num("angle"), aFR = car.Entity(2, 0, 0).Num("angle"), aB = car.Entity(-2, 0, 4).Num("angle"), turned = Heading(car, h0), upright = M.Dot(car.Ey, U(car));
-            car.Roll = 0;
-            Check(turned > 20 && yawSign > 0 && aFL * aFR > 0 && Math.Abs(aFL) > .01 && aB == 0 && latMax < 1.05 * PlanetBody.Gravity(car.ToWorld(car.CoM).Len) && slipMax < 10 && upright > .97,
+            double aFL = car.Entity(-2, 0, 0).Num("angle"), aFR = car.Entity(2, 0, 0).Num("angle"), aB = car.Entity(-2, 0, 4).Num("angle"), turned = yawSign * .1 * 180 / Math.PI, upright = M.Dot(car.Ey, U(car));
+            car.Roll = 0; Check(turned > 200, $"it answers the wheel: {turned / 4:0} degrees a second at {Ahead(car):0} m/s");
+            Check(turned > 20 && yawSign > 0 && aFL * aFR > 0 && Math.Abs(aFL) > .01 && aB == 0 && latMax < 1.05 * dw.Grip * PlanetBody.Gravity(car.ToWorld(car.CoM).Len) && slipMax < 10 && upright > .97,
                   $"A held for 4 s: its front wheels turn {aFL * 180 / Math.PI:+0.0;-0.0} degrees (the back ones {aB:0}), it turns left {turned:0} degrees at up to {latMax / 9.81:0.00} g across its way, sliding at most {slipMax:0.0} degrees, staying upright ({Math.Acos(Math.Min(1, upright)) * 180 / Math.PI:0.0} degrees of lean)");
+
+            { car.Throttle = 0; car.Brake = .6; while (Ahead(car) > 5) Run(.1); car.Brake = 0; car.Throttle = .25; car.Roll = -1; yawSign = 0; Run(3, () => yawSign += M.Dot(car.AngVel, U(car))); double slow = -yawSign / 30 * 180 / Math.PI; Check(slow > 30, $"and slowly ({Ahead(car):0.0} m/s): {slow:0} degrees a second the other way"); car.Roll = 0; car.Throttle = 1; Run(4); }
 
             // ---- brakes: straight again, throttle off, B: it stops as fast as its brakes (or its grip) can, and sleeps
             Run(3); car.Throttle = 0; car.Brake = 1; double vb = Ahead(car); V3 pb = car.ToWorld(car.CoM); V3 hb = Fwd(car); double tb = 0;
@@ -123,8 +125,8 @@ public static partial class SelfTest
             double db = M.Dot(car.ToWorld(car.CoM) - pb, hb), decel = vb * vb / (2 * Math.Max(db, 1e-3)), gNow = PlanetBody.Gravity(car.ToWorld(car.CoM).Len);
             double fb = 4 * Inf(car).Wheels[0].D.Brake / Inf(car).Wheels[0].D.Radius / car.Mass;
             car.Brake = 0; double ts = 0; while (!car.Asleep && ts < 10) { Run(.1); ts += .1; }
-            Check(vb > 5 && decel > .8 * Math.Min(fb, gNow) && decel < 1.1 * Math.Min(fb + .2, gNow) && car.Asleep,
-                  $"braking from {vb:0.0} m/s it stops in {db:0.0} m ({decel / gNow:0.00} g; its brakes give {fb / gNow:0.00} g, its tyres at most 1); stopped with the throttle at zero it holds and sleeps ({ts:0.0} s)");
+            Check(vb > 5 && decel > .8 * Math.Min(fb, dw.Grip * gNow) && decel < 1.1 * Math.Min(fb + .2, dw.Grip * gNow) && car.Asleep,
+                  $"braking from {vb:0.0} m/s it stops in {db:0.0} m ({decel / gNow:0.00} g; its brakes give {fb / gNow:0.00} g, its tyres at most {dw.Grip:0.0}); stopped with the throttle at zero it holds and sleeps ({ts:0.0} s)");
 
             // ---- astern: the throttle past zero turns its motors backwards
             car.Throttle = -1; Run(4); double back = Ahead(car); car.Throttle = 0;
