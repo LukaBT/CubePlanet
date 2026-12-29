@@ -8,7 +8,7 @@ namespace CubePlanet;
 public static class BlockActions
 {
     /// <summary>Cells a placed block may replace: air, water, plants, snow that lies.</summary>
-    public static bool Replaceable(int id) => id == 0 || LIQ[id] || SPC[id] != 0 || SnowCover.Is(id);
+    public static bool Replaceable(int id) => id == 0 || LIQ[id] || SPC[id] != 0 || SnowCover.Is(id) || id == Flames.Id;
 
     /// <summary>Facing index for a block placed while looking along look (see placement_facing).</summary>
     public static int FacingFor(BlockDefinition d, BlockPos p, V3 look, int orient = 0)
@@ -90,8 +90,8 @@ public static class BlockActions
         return true;
     }
 
-    /// <summary>Breaks the block at p (every part of a multiblock).</summary>
-    public static void Break(BlockPos p)
+    /// <summary>Breaks the block at p (every part of a multiblock). burnt: nothing of it is left to pick up.</summary>
+    public static void Break(BlockPos p, bool burnt = false)
     {
         int id = p.Id; if (id == 0) return;
         int state = p.State; var parts = new List<(BlockPos pos, int part)>();
@@ -99,6 +99,7 @@ public static class BlockActions
         var harvest = BEH[id]?.Harvest(p, id, state);
         var drops = harvest != null ? harvest.Where(s => s != null && !s.IsEmpty).ToList() : ItemsUtil.PlainDrops(id);
         foreach (var (q, _) in parts) if (BlockStates.entities.TryGetValue(q.Key, out var be)) drops.AddRange(be.AllItems().Select(s => s.Clone())); // chest / machine contents
+        if (burnt) drops.Clear(); // (gone in the fire, with what was in it)
         BEH[id]?.OnBreak(p, id, state); foreach (var (q, _) in parts) Pouring.TankBroken(q);
         foreach (var (q, _) in parts) if (q.Id == id) { BlockStates.entities.Remove(q.Key); q.Set(0); }
         foreach (var (q, _) in parts) NotifyNeighbors(q);

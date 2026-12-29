@@ -9319,6 +9319,22 @@
         },
         "instance_state": {}
       }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lighter",
+      "id": 545,
+      "name": "Lighter",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "behavior": "lighter",
+          "mass": 0.05
+        },
+        "instance_state": {}
+      }
     }
   ]
 }

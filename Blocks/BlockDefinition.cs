@@ -24,6 +24,7 @@ namespace CubePlanet;
 ///   waterlogged [false]   sits inside water (underwater plants: water faces next to it are hidden, breaking it leaves water)
 ///   lod_color [r,g,b]     colour of this block as a surface block on distant LOD terrain
 ///   mass                  kg of the whole block (every block has one, see Mass: density x the volume it really fills)
+///   burns                 {"seconds", "catches"}: how long a fire takes to eat it, how easily it catches (0 to 1; 1: from any spark) (Flames)
 ///   airtight              does its material hold air (every block says; false: leaves, sand, chests, machines with vents or intakes);
 ///                         which faces seal comes from its collision boxes in that state (Blocks.SealedFaces: a plate seals one face)
 ///   drag_cd [1.05]        drag coefficient of its faces that meet the air on a vessel (flat 1.05, nose cone 0.3)
@@ -83,6 +84,8 @@ public sealed class BlockDefinition
     /// <summary>connect_solid (default true): "connecting" blocks also join full solid cubes (fences do, cables and pipes don't).</summary>
     public bool ConnectSolid = true;
     public double Emissive, Hardness = 1;
+    /// <summary>How long it burns (s; 0: it doesn't) and how easily it catches (0 to 1).</summary>
+    public double BurnSeconds, BurnCatches;
     /// <summary>"light_level" (0..15): the block light it gives off aboard a vessel (VesselLight), one less a block; "ring_sky": a ring's sky
     /// (its sky panels, sun strips): the faces of a ring's hall open up to it are lit by the ring's day, and it glows with it.</summary>
     public int LightLevel; public bool RingSky;
@@ -186,7 +189,7 @@ public sealed class BlockDefinition
         b.RenderLayer = Str(e, D + "render.layer", b.Model == "cube" ? "opaque" : b.Model == "liquid" ? "liquid" : "cutout");
         b.ConnectGroup = Str(e, D + "render.connect_group"); b.Sway = Str(e, D + "render.sway", "none");
         b.LightLevel = Math.Clamp((int)Num(e, D + "light_level"), 0, 15); b.RingSky = Bool(e, D + "ring_sky", false);
-        b.Emissive = Num(e, D + "render.emissive"); b.CastsShadow = Bool(e, D + "render.casts_shadow", true); b.Hardness = Num(e, D + "hardness", 1); b.Mass = Num(e, D + "mass");
+        b.Emissive = Num(e, D + "render.emissive"); b.CastsShadow = Bool(e, D + "render.casts_shadow", true); b.Hardness = Num(e, D + "hardness", 1); b.BurnSeconds = Num(e, D + "burns.seconds"); b.BurnCatches = Num(e, D + "burns.catches"); b.Mass = Num(e, D + "mass");
         b.AirtightSet = Get(e, D + "airtight") is { ValueKind: JsonValueKind.True or JsonValueKind.False }; b.Airtight = Bool(e, D + "airtight");
         b.DragSet = Get(e, D + "drag_cd") is { ValueKind: JsonValueKind.Number }; b.DragCd = Num(e, D + "drag_cd", 1.05); b.Displaces = Num(e, D + "displaces", -1);
         b.CrashSet = Get(e, D + "crash_speed") is { ValueKind: JsonValueKind.Number }; b.CrashSpeed = Num(e, D + "crash_speed", 10); b.Blast = Num(e, D + "blast", 0);

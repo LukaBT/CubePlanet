@@ -70,6 +70,7 @@ public static partial class UI
         }
         Slider("Animal, station day (s)", ref SET.day, 60, 1800, 30); Slider("Tick speed (farming)", ref SET.tick, 1, 50, 1, v => $"x{v:0}"); Check("Realistic gravity (9.81 m/s2, floatier jumps)", ref SET.realgrav); Check("Animals spawn naturally", ref SET.animals); Slider("Axial tilt (Earth=23.5)", ref SET.tilt, 0, 90, .5);
         Head("WEATHER (SAVED WITH THE WORLD)"); if (Btn("Weather", Weather.Levels[Weather.Level])) Weather.Level = (Weather.Level + 1) % 4;
+        if (Btn("Fire", Flames.Spreads ? "SPREADS, EATS WOOD" : "STAYS WHERE IT IS LIT")) Flames.Spreads = !Flames.Spreads;
         Head("WIND FOR TURBINES");
         { double nat = Kinetics.IsNatural ? 1 : 0, spd = Kinetics.WindSpeed, from = Kinetics.FromBearing;
           if (Check("The weather's wind", ref nat)) { if (nat > .5) Kinetics.Natural(); else Kinetics.SetWind(Math.Round(spd), Math.Round(from / 5) * 5 % 360); }

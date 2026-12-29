@@ -761,6 +761,7 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * Self-test: Tsiolkovsky (dv and burn time in empty space), terminal velocity of a falling block, a 45 degree ballistic shot, a spinning
   vessel split by a decoupler (momentum and angular momentum kept, separation speed from the impulse), the staging order, fins turning a
   beam into a wind, a vessel landing and going to sleep, a glass block breaking on the ground.
+* **Fire** (`Worlds/Flames.cs`): wood, leaves, grass, hay and spilt methane burn where there is oxygen; lightning, rocket flames, blasts, lava and the Lighter light them, wind drives it, rain and water put it out. Settings, Fire: it spreads, or stays where it is lit (saved with the world).
 * **Landing by hand**: a ring on the ground shows where a falling ship comes down; over the ball it says when to brake, how much throttle to hold and when to put the engines out, or why it can't be stopped (`Vessels/LandingGuide.cs`).
 * **RCS thrusters** (RCS Thruster block, 40 kg, 450 N; hydrogen and oxygen from tanks they touch, or that a fuel pipe reaches): they push away from their nozzle and help
   turning. **R** in the seat (or the THRUSTERS button beside the ball) moves the ship with them (`Vessels/Thrusters.cs`): six arrows at the ship show where each key pushes it as you see it,

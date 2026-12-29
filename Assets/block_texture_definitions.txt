@@ -958,6 +958,9 @@
       "name": "rcs_thruster"
     },
     {
+      "name": "fire"
+    },
+    {
       "name": "methane_vacuum_bell"
     },
     {

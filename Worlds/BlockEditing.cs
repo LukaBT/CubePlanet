@@ -46,6 +46,10 @@ public static class BlockEditing
             if (!useClick) return; var vt = Vessels.Raycast(new V3(C.x, C.y, C.z), C.f, P.on ? 6 : 10);
             if (vt != null && ChargeBehavior.Is(vt.Id)) VesselEditing.Use(vt.V, vt.X, vt.Y, vt.Z); else if (T != null && ChargeBehavior.Is(T.id)) BlockActions.Use(BlockPos.Of(T)); else Detonator.Fire(new V3(C.x, C.y, C.z)); return;
         }
+        if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "lighter")
+        {
+            if (!useClick) return; V3 eye = new(C.x, C.y, C.z); var lit = Vessels.All.Count > 0 ? Vessels.Raycast(eye, C.f, P.on ? 6 : 10) : null; if (lit != null && T != null && lit.Dist > (new V3(T.x, T.y, T.z) - eye).Len) lit = null; Flames.ByHand(T, lit); return;
+        }
         // a vessel block nearer than the planet block: use it, break it, or place against it (into the vessel's grid, or the planet's with G)
         if (Vessels.All.Count > 0 && Vessels.Raycast(new V3(C.x, C.y, C.z), C.f, P.on ? 6 : 10) is { } vh && (T == null || vh.Dist < (new V3(T.x, T.y, T.z) - new V3(C.x, C.y, C.z)).Len))
         {

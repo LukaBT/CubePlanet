@@ -3341,3 +3341,14 @@ a stage's tanks feed what they fed. `BlockKinds`: which kind a new one is, and h
   galaxies are the same from every star of a universe.
 * The Sun's sky is the real one: the band's pole and middle, and twelve things from star books. Small ones are shown up to twice as wide as they are (`Shown`).
 * Day, cloud, haze and a bright moon hide it like the stars. `GalaxyTest`.
+
+## 97. Open fire (2026-12-29)
+
+`Worlds/Flames.cs`, block `fire` (540), item `lighter` (545), "burns" in block_definitions.txt: how many seconds a block feeds a fire and how easily it catches (leaves 10 s, planks 40, logs 80; liquid methane from any spark).
+
+* A flame stands in a free cell beside something that burns, eats it and goes on into its place. It needs oxygen (`Atmosphere.CanBurn`): none on the Moon; a closed room is burnt empty of it and the fire goes out.
+* It spreads up more than down, with the wind, embers ahead of it in a strong one, by how dry it is: what rained in the last hours counts (`Dry`). In dry woods a lightning strike eats some 100 blocks in the first 80 s, in wet ones a
+  handful. Rain and water put it out; under a roof it burns on. At most 450 flames at once.
+* What lights it: lightning (it takes the highest thing within 12 m; in the heart of a storm once in four minutes in each 400 m), a rocket's flame, a blast, flowing lava, the lighter. Beside a charge it lights the fuse.
+* Spilt methane burns off its surface; a flame that methane runs over rides up on it. Aboard a vessel loose methane does not feed a fire yet.
+* The settings (WEATHER) have Fire: SPREADS or STAYS WHERE IT IS LIT, saved with the world; then nothing but methane is eaten and lightning lights nothing. `FlamesTest`.

@@ -209,7 +209,7 @@ public static class Explosions
                 if (dv.Len > 3) UI.Note($"The blast threw you ({Overpressure(kg, r, air):0} kPa{(Overpressure(kg, r, air) > 200 ? ": it would have killed you" : "")})", 4);
             }
         }
-        Show(c, kg, fire, air, wet);
+        Show(c, kg, fire, air, wet); if (!wet) Flames.Blast(c, kg, fire);
         rep.Ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         return rep;
     }

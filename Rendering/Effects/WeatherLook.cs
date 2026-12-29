@@ -118,7 +118,7 @@ public static class WeatherLook
     }
 
     // ---------- lightning: in each patch of some 12 km, every few seconds, struck or not by the hour, the place and how strong the storm is there
-    readonly record struct Bolt(V3 Foot, V3 Top, double At, int Seed); static readonly List<Bolt> bolts = new(); static long slot = -1; const double Every = 2.7;
+    readonly record struct Bolt(V3 Foot, V3 Top, double At, int Seed); static readonly List<Bolt> bolts = new(); static long slot = -1; const double Every = 2.7; /* the share of these in which a patch of 400 m is hit in the heart of a storm: once in four minutes */ const double NearShare = .012;
     /// <summary>What it struck last (the ground there), and when (the ships' clock, s).</summary>
     public static (V3 at, double when) Struck;
     static void Strikes(V3 cam, double r)
@@ -126,13 +126,16 @@ public static class WeatherLook
         double t = Orrery.Hours / Orrery.HoursPerSecond; long s = (long)Math.Floor(t / Every); Flash = 0; if (!Weather.Any || Storm < .02 && Here.Storm < .02 && r - World.R > 20000) { slot = s; return; }
         if (s != slot && TimeWarp.Level == 0)
         {
-            slot = s; bolts.RemoveAll(b => t - b.At > 2 || t < b.At - Every * 2); double lat = Math.Asin(Math.Clamp(cam.Y / r, -1, 1)), lon = Math.Atan2(cam.X, cam.Z), size = .04; int j0 = (int)Math.Floor(lat / size);
-            for (int j = j0 - 1; j <= j0 + 1; j++)
+            slot = s; bolts.RemoveAll(b => t - b.At > 2 || t < b.At - Every * 2); double lat = Math.Asin(Math.Clamp(cam.Y / r, -1, 1)), lon = Math.Atan2(cam.X, cam.Z); In(.04, .75, 0); In(400 / World.R, NearShare, 9173); // (far off, to be seen; and in patches of 400 m, where it can hit what one knows)
+            void In(double size, double often, int salt)
             {
-                double c = Math.Max(.05, Math.Cos((j + .5) * size)), wide = size / c; int i0 = (int)Math.Floor(lon / wide); for (int i = i0 - 1; i <= i0 + 1; i++)
+                int j0 = (int)Math.Floor(lat / size); for (int j = j0 - 1; j <= j0 + 1; j++)
                 {
-                    int h = (int)(s % 1000003) * 31 + i * 7919 + j * 104729; double la = (j + H(h, 1)) * size, lo = (i + H(h, 2)) * wide; if (Math.Abs(la) > 1.55) continue; V3 u = new(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo)); if (H(h, 3) > .75 * Weather.At(u * World.R, Orrery.Hours).Storm) continue; /* (with the hour told, it does not look at the ground there) */
-                    PlanetTerrain.Land(u.X, u.Y, u.Z, 0); double g = World.R + Math.Max(0, TerrainGen.gH); bool dry = Here.Falls == Weather.Fall.Acid; bolts.Add(new(u * (dry ? RC0 - 3000 : g), u * (RC0 + 150), t + H(h, 4) * Every, h)); if (!dry) Struck = (u * g, t);
+                    double c = Math.Max(.05, Math.Cos((j + .5) * size)), wide = size / c; int i0 = (int)Math.Floor(lon / wide); for (int i = i0 - 1; i <= i0 + 1; i++)
+                    {
+                        int h = (int)(s % 1000003) * 31 + i * 7919 + j * 104729 + salt; double la = (j + H(h, 1)) * size, lo = (i + H(h, 2)) * wide; if (Math.Abs(la) > 1.55 || H(h, 3) > often) continue; V3 u = new(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo)); if (H(h, 3) > often * Weather.At(u * World.R, Orrery.Hours).Storm) continue; /* (with the hour told, it does not look at the ground there) */
+                        PlanetTerrain.Land(u.X, u.Y, u.Z, 0); double g = World.R + Math.Max(0, TerrainGen.gH); bool dry = Here.Falls == Weather.Fall.Acid; V3 foot = dry ? u * (RC0 - 3000) : Flames.Struck(u, g); bolts.Add(new(foot, u * (RC0 + 150), t + H(h, 4) * Every, h)); if (!dry) Struck = (foot, t);
+                    }
                 }
             }
         }

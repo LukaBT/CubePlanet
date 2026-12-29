@@ -330,6 +330,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 80, "catches": 0.22},
           "mass": 750,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -398,6 +399,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -1699,6 +1701,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -1762,6 +1765,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -1825,6 +1829,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -1888,6 +1893,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -1951,6 +1957,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 80, "catches": 0.22},
           "mass": 670,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -2019,6 +2026,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 80, "catches": 0.22},
           "mass": 450,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -2087,6 +2095,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 80, "catches": 0.22},
           "mass": 650,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -2155,6 +2164,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 80, "catches": 0.22},
           "mass": 830,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -2219,6 +2229,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 750,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -2279,6 +2290,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 450,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -2339,6 +2351,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 830,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -2399,6 +2412,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 650,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -2880,6 +2894,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 25, "catches": 0.8},
           "mass": 160,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -2993,6 +3008,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.5,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3047,6 +3063,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 5, "catches": 0.95},
           "mass": 0.3,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3101,6 +3118,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.5,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3155,6 +3173,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.05,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3209,6 +3228,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.05,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3263,6 +3283,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.05,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3317,6 +3338,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.05,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3371,6 +3393,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 5, "catches": 0.95},
           "mass": 0.5,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3426,6 +3449,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 1,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -3641,6 +3665,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 6,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -5745,6 +5770,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 80, "catches": 0.22},
           "mass": 630,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -5809,6 +5835,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 630,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -5873,6 +5900,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 80, "catches": 0.22},
           "mass": 550,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -5937,6 +5965,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 550,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -6001,6 +6030,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6064,6 +6094,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6127,6 +6158,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6190,6 +6222,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 25,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6253,6 +6286,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 10, "catches": 0.75},
           "mass": 60,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6602,6 +6636,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.05,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6656,6 +6691,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.05,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6710,6 +6746,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.05,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6764,6 +6801,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 0.1,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6819,6 +6857,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 8,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -6873,6 +6912,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 2,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -7425,6 +7465,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 375,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -8411,6 +8452,7 @@
           ],
           "placement_facing": "away",
           "behavior": "stairs",
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 562.5,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -11121,6 +11163,7 @@
           "connects_to": [
             "fence"
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 60,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -11286,6 +11329,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 281,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -11465,6 +11509,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 80,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -11560,6 +11605,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 30, "catches": 0.4},
           "mass": 60,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -11758,6 +11804,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.55},
           "mass": 375,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -13050,6 +13097,7 @@
             90,
             50
           ],
+          "burns": {"seconds": 5, "catches": 0.95},
           "mass": 2,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -13182,6 +13230,7 @@
             90,
             50
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 2,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -13314,6 +13363,7 @@
             90,
             50
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 2,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -13419,6 +13469,7 @@
             90,
             50
           ],
+          "burns": {"seconds": 4, "catches": 0.45},
           "mass": 2,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -32267,6 +32318,7 @@
           ],
           "default_state": "normal",
           "hardness": 0.5,
+          "burns": {"seconds": 30, "catches": 0.4},
           "mass": 8,
           "airtight": false,
           "drag_cd": 1.05,
@@ -32392,6 +32444,7 @@
             "density": 422.6,
             "boil": 0.3
           },
+          "burns": {"seconds": 3, "catches": 1},
           "mass": 422.6,
           "heat": {"limit": 500, "skin": 40},
           "airtight": false,
@@ -33929,6 +33982,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 10,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -34007,6 +34061,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 10,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -34085,6 +34140,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 10,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -34163,6 +34219,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 10,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
@@ -38726,6 +38783,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 40, "catches": 0.5},
           "mass": 350,
           "airtight": true,
           "drag_cd": 1.05,
@@ -40038,6 +40096,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 30, "catches": 0.4},
           "mass": 15,
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
@@ -40122,6 +40181,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 30, "catches": 0.4},
           "mass": 15,
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
@@ -41209,6 +41269,7 @@
           ],
           "default_state": "normal",
           "hardness": 0.3,
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 0.5,
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
@@ -51372,6 +51433,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 0.25,
           "airtight": true,
           "drag_cd": 0.2,
@@ -51420,6 +51482,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 0.25,
           "airtight": true,
           "drag_cd": 0.2,
@@ -51468,6 +51531,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 0.25,
           "airtight": true,
           "drag_cd": 0.2,
@@ -51516,6 +51580,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 0.25,
           "airtight": true,
           "drag_cd": 0.2,
@@ -51564,6 +51629,7 @@
               "count": 1
             }
           ],
+          "burns": {"seconds": 14, "catches": 0.6},
           "mass": 0.25,
           "airtight": true,
           "drag_cd": 0.2,
@@ -52224,6 +52290,78 @@
           }
         },
         "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "fire",
+      "id": 540,
+      "name": "Fire",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "all": "fire"
+      },
+      "properties": {
+        "definition": {
+          "model": "cross",
+          "behavior": "fire",
+          "light_level": 13,
+          "random_offset": false,
+          "render": {
+            "layer": "cutout",
+            "sway": "plant",
+            "emissive": 1,
+            "casts_shadow": false
+          },
+          "lod_color": [
+            250,
+            140,
+            40
+          ],
+          "default_state": "normal",
+          "hardness": 0,
+          "geometry": {
+            "collision": [],
+            "selection": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            ],
+            "state_overrides": []
+          },
+          "drops": [],
+          "mass": 0.01,
+          "airtight": false,
+          "drag_cd": 0.01,
+          "crash_speed": 1000
+        },
+        "instance_state": {
+          "own": {
+            "type": "number",
+            "default": 0
+          },
+          "burnt": {
+            "type": "number",
+            "default": 0
+          },
+          "idle": {
+            "type": "number",
+            "default": 0
+          },
+          "gas": {
+            "type": "number",
+            "default": 0
+          },
+          "t": {
+            "type": "number",
+            "default": 0
+          }
+        }
       }
     }
   ]

@@ -866,7 +866,7 @@ public static class VesselPhysics
         // (and a joint's push likewise: a carriage on its bogies' pivots feels its weight)
         V3 jp = Joints.Any ? Joints.TakePush(v) : new V3(); bool pushed = contacts > 0 || jp.Len2 > 0;
         V3 push = contacts > 0 ? (v.Vel - velPre) * (1 / h) : jp; // (with contacts the joints' push is in the change already)
-        if (pushed && v.ContactAcc.Len2 == 0) v.ContactAcc = push; // (woken resting: its weight at once, not a moment of free fall)
+        if (pushed && v.ContactAcc.Len2 == 0) { V3 weight = FallAt(comW, v.Vel) * -1; v.ContactAcc = v.Vel.Len2 < .01 && (push - weight).Len < weight.Len * .6 ? weight : push; } // (woken resting: its weight at once, not a moment of free fall, nor what one corner took of it in the first step)
         else v.ContactAcc += (push - v.ContactAcc) * Math.Min(1, h / ContactSmooth);
         v.Accel += v.ContactAcc;
         bool burning = thrustSum > 0;

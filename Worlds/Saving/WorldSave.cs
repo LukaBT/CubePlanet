@@ -257,7 +257,7 @@ public static class WorldSave
             ["grid_cache"] = null, // grid blocks of unloaded land (put in by Write)
             ["gas_rooms"] = GasRooms.Save(), // sealed rooms: valve, gas, pool
             ["atmosphere"] = Atmosphere.Save(), // the planet's air (earth / mars / venus / none)
-            ["weather"] = Weather.Level, // none, calm, normal, wild (it follows from the hour and the place: nothing else to keep)
+            ["fire"] = Flames.Spreads, ["weather"] = Weather.Level, // none, calm, normal, wild (it follows from the hour and the place: nothing else to keep)
             ["snow"] = SnowCover.Save(), // how deep it lay in the chunks written with what lies in them
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
@@ -315,7 +315,7 @@ public static class WorldSave
     public static void LoadInto(string folder, bool restorePlayer = true)
     {
         WaitPending();
-        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j); Reentry.Mult = HeatOf(j); Weather.Level = Math.Clamp((int?)j["weather"] ?? 2, 0, 3); Sky.Ahead = (double?)j["sky_ahead"] ?? 0; if (restorePlayer) { Sky.Epoch = (double?)j["sky_epoch"] ?? Sky.Epoch; Sky.Day = (double?)j["sky_day"] ?? Sky.Day; } Orrery.Season(false); // (the clock first: how the world turns)
+        var j = ReadInfo(folder); EnergyRules.Mult = EnergyOf(j); Reentry.Mult = HeatOf(j); Weather.Level = Math.Clamp((int?)j["weather"] ?? 2, 0, 3); Flames.Spreads = (bool?)j["fire"] ?? true; Sky.Ahead = (double?)j["sky_ahead"] ?? 0; if (restorePlayer) { Sky.Epoch = (double?)j["sky_epoch"] ?? Sky.Epoch; Sky.Day = (double?)j["sky_day"] ?? Sky.Day; } Orrery.Season(false); // (the clock first: how the world turns)
         blockMap = BuildMap(j["block_ids"] as JsonObject, n => GameAssets.BlockReg.Has(n) ? GameAssets.BlockReg.Id(n) : 0);
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
         try
@@ -391,7 +391,7 @@ public static class WorldSave
         WaitPending();
         lock (EditLock) { edits.Clear(); ecount.Clear(); BlockStates.states.Clear(); saved.Clear(); }
         BlockStates.entities.Clear(); Entities.Clear(); Vessels.Clear(); CoreGrid.coreEd.Clear(); WaterFlow.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 0; Kinetics.Natural(); Wires.Reset(); GridCache.Reset(); BlockLights.Reset(); Tanks.Reset(); Atmosphere.Index = 0; GrowLights.Lit.Clear();
-        SnowCover.Reset(); foreach (var ch in chunks.Values) { ch.d = null; ch.st = null; ch.gst = 0; ch.snow = null; }
+        SnowCover.Reset(); Flames.Clear(); foreach (var ch in chunks.Values) { ch.d = null; ch.st = null; ch.gst = 0; ch.snow = null; }
     }
 
     public static (int bf, int cx, int cy, int cz) DecodeKey(long k)

@@ -12,7 +12,7 @@ What the game is made of, written down in one place, so that a new block is thou
 | 4 | **Fluids** | Gases and liquids are amounts of real substances at a pressure and temperature. They freeze, boil, leak. | `Energy/Gases.cs`, `Energy/GasRooms.cs`, FLUIDS.md |
 | 5 | **Rooms** | A closed space holds its own air. A cabin, a tank and a balloon are the same thing with something else in it. | `Energy/GasRooms.cs` |
 | 6 | **Heat** | Rooms, ground, air, star and space trade heat. | `Energy/GasRooms.cs`, `Energy/Climate.cs` |
-| 7 | **Fire** | Needs oxygen: from the air, from the room (which runs out of it), or from a tank. | `Energy/Fire.cs` |
+| 7 | **Fire** | Needs oxygen: from the air, from the room (which runs out of it), or from a tank. Open flames spread over what burns, with the wind, not in the rain. | `Energy/Fire.cs`, `Worlds/Flames.cs` |
 | 8 | **Life** | Crops need air, 0 to 46 C, light, and wet soil. What grows wild stands frost down to -30 C. | `Energy/Fire.cs` (`Plants`) |
 | 9 | **Vessels** | Anything built that moves. A car, a ship and a rocket are one thing; what it can do comes from the blocks on it. | VESSELS.md |
 | 10 | **Knowing why** | What does not work says what it lacks and what helps. | `Describe`, `Vessels/WhyNot.cs` |

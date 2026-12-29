@@ -90,6 +90,6 @@ public static class BlockOrient
     /// <summary>Behaviours that stay upright: they join or work by the planet's up (cables, stairs, belts, elevators, water and rotation
     /// machines, solar trackers). Blocks that already face all six ways (rotation "all": engines, ports, compressors, sprinklers) and vessel
     /// parts keep their own facing instead; liquids and vines too.</summary>
-    public static readonly HashSet<string> Upright = new() { "connecting", "stairs", "conveyor", "elevator", "elevator_stop", "elevator_car", "turbine", "wind_turbine",
+    public static readonly HashSet<string> Upright = new() { "fire", "connecting", "stairs", "conveyor", "elevator", "elevator_stop", "elevator_car", "turbine", "wind_turbine",
         "shaft", "gearbox", "generator", "motor", "pump", "drain", "spring", "solar_panel" };
 }

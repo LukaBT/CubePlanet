@@ -163,6 +163,14 @@ public static class PlayScript
                         var q = arg.Split(',').Select(s => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); if (!Pilot.Seated) break; var dv = Pilot.V; foreach (var gr in GasRooms.All.Values) if (gr.Valve.V == dv.Id && gr.Holds > 0) gr.Water = gr.Free / GasRoom.Unit * q[3];
                         V3 c0 = dv.ToWorld(dv.CoM), du = M.Nrm(c0), de = M.Nrm(M.Cross(new V3(0, 1, 0), du)); dv.Pos += du * (UI.GroundUnder(c0) + q[0] - c0.Len); dv.Vel = du * -q[1] + de * q[2]; dv.Ey = M.Nrm(dv.Vel) * -1; dv.Ex = M.Nrm(M.Cross(dv.Ey, M.Cross(du, de))); dv.Ez = M.Cross(dv.Ex, dv.Ey); dv.AngVel = new(); dv.Asleep = false; dv.Throttle = 0; Say(el, "drop " + arg); break;
                     }
+                case "fire":
+                    {   // fire=m: lightning strikes that far ahead (0: a pool of methane there, and a spark)
+                        double far = double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); V3 at0 = new(C.x, C.y, C.z), fu = M.Nrm(at0), ff = M.Nrm(C.f - fu * M.Dot(C.f, fu)); if (far > 0) { V3 w = M.Nrm(at0 + ff * far); PlanetTerrain.Land(w.X, w.Y, w.Z, 0); Flames.Struck(w, World.R + Math.Max(0, TerrainGen.gH)); }
+                        else { V3 w = at0 + ff * 12; Pouring.Dump(LiquidMethane, 900, w); }
+                        Say(el, $"fire {arg}: {Flames.Count}"); break;
+                    }
+                case "count": Say(el, $"count: {Flames.Count} flames, {chunks.Values.Where(q => q.d != null).Sum(q => q.d.Count(i => i == LiquidMethane))} methane"); break;
+                case "spark": { V3 w = new V3(C.x, C.y, C.z); for (int k = 0; k < 4000; k++) { V3 d = new((k % 20 - 10) * 1.3, (k / 20 % 10 - 7) * 1.0, (k / 200 - 10) * 1.3); if (BlockPos.TryAt(w.X + d.X, w.Y + d.Y, w.Z + d.Z, out var fp) && fp.Id == 0 && fp.TryOffset(0, -1, 0, out var fb) && fb.Id == LiquidMethane) { Flames.Light(fp); break; } } Say(el, $"spark: {Flames.Count}"); break; }
                 case "put":
                     {   // put=block,block,...: those in a row before the camera, their fronts to it
                         var names = arg.Split(','); V3 at0 = new(C.x, C.y, C.z); for (int i = 0; i < names.Length; i++) { V3 q = at0 + C.f * 4.5 + C.rt * ((i - (names.Length - 1) / 2.0) * 1.7); if (!BlockPos.TryAt(q.X, q.Y, q.Z, out var cell)) continue; int id = GameAssets.BlockReg.Id(names[i]); var d = DEFS[id]; int f = BlockActions.FacingFor(d, cell, C.f * (d.FacingAway ? -1 : 1)); var ff = d.State.Find("facing"); cell.Set(id, ff == null ? 0 : (int)ff.With(0, f)); PlayerInventory.Hotbar[i] = new ItemStack(GameAssets.ItemReg.Id(names[i]), 1); } Say(el, "put " + arg); break;

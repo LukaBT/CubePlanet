@@ -33,7 +33,7 @@ public abstract class BlockBehavior
 
     static readonly Dictionary<string, Func<BlockBehavior>> Known = new()
     {
-        ["door"] = () => new DoorBehavior(), ["snow_layer"] = () => new SnowLayerBehavior(),
+        ["door"] = () => new DoorBehavior(), ["snow_layer"] = () => new SnowLayerBehavior(), ["fire"] = () => new FireBehavior(),
         ["ring_frame"] = () => new RingFrameBehavior(),
         ["hull_frame"] = () => new HullFrameBehavior(),
         ["ring_bearing"] = () => new RingBearingBehavior(),
