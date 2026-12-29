@@ -9,6 +9,22 @@ public sealed class FlightData
 {
     /// <summary>One kind of propellant: kg there is and what its tanks hold. Thrusters: in tanks no main engine reaches (RCS).</summary>
     public sealed class Prop { public string Id, Name; public double Kg, Cap; public bool Thrusters; public double Full => Cap > 0 ? Kg / Cap : 0; }
+    /// <summary>What these engines burn: of each kind so many kg are in the tanks their fuel lines reach, blocks and sealed spaces of a hull alike, and so many fit in (an empty one too).</summary>
+    public static List<(string prop, double kg, double cap)> InTanks(Vessel v, IEnumerable<VesselPhysics.EngineCell> engines)
+    {
+        var inf = VesselPhysics.Get(v); var l = new List<(string prop, double kg, double cap)>(); var es = engines.ToList(); foreach (string prop in es.Select(e => e.D.Fuel).Concat(es.Where(e => e.D.Mix > 0).Select(e => e.D.Oxidizer)).Where(p => p != null).Distinct())
+        {
+            var reach = es.Where(e => e.D.Fuel == prop || e.D.Mix > 0 && e.D.Oxidizer == prop).SelectMany(e => e.Fuel).ToHashSet(); double kg = 0, cap = 0; foreach (var t in inf.Tanks) if (t.Prop == prop && reach.Contains(t.Fuel)) { kg += v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0; cap += DEFS[v.Get(t.X, t.Y, t.Z)]?.Vessel?.Tank?.Capacity ?? 0; }
+            var seen = new HashSet<GasRoom>(); foreach (var (x, y, z, g) in inf.FuelPorts) if (reach.Contains(g) && TankPortBehavior.Tank(v.At(x, y, z)) is { } r && (r.Holds == TankPortBehavior.LiquidOf(prop) || r.Holds == 0 && v.Entity(x, y, z) is { } e && TankPortBehavior.Prop(e) == prop) && seen.Add(r)) { kg += TankPortBehavior.Kg(r); cap += r.Free * Propellants.Density(prop); }
+            if (cap > 0) l.Add((prop, kg, cap));
+        }
+        return l;
+    }
+    /// <summary>The engines of the stage that burns (the lowest of those lit; none lit: the stage lit next).</summary>
+    public static List<VesselPhysics.EngineCell> Burning(Vessel v)
+    {
+        var first = SideBoosters.First(v); var lit = first.Where(e => v.Engines.Contains(e.Key)).ToList(); if (lit.Count > 0) return lit; lit = VesselPhysics.Get(v).Main.Where(e => v.Engines.Contains(e.Key)).ToList(); return lit.Count > 0 ? lit : first;
+    }
     public sealed class EngineType { public string Name; public int Count, Lit, Out; public bool Rcs; public double Thrust, ThrustVac, Isp; }
     /// <summary>A stage: what is between two decouplers. Below: the stages let go before it lights.</summary>
     public sealed class Stage

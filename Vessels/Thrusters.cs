@@ -41,8 +41,7 @@ public static class Thrusters
         var inf = VesselPhysics.Get(v); var es = inf.Engines.Where(e => e.D.Rcs).ToList(); if (es.Count == 0) return (0, 0); double full = 1, secs = double.PositiveInfinity;
         foreach (var kind in es.GroupBy(e => (e.D.Fuel, e.D.Mix > 0 ? e.D.Oxidizer : null))) foreach (var (prop, ox) in new[] { (kind.Key.Fuel, false), (kind.Key.Item2, true) })
             {
-                if (prop == null) continue; var reach = kind.SelectMany(e => e.Fuel).ToHashSet(); double kg = 0, cap = 0; foreach (var t in inf.Tanks) if (t.Prop == prop && reach.Contains(t.Fuel)) { kg += v.Entity(t.X, t.Y, t.Z)?.Num("fill") ?? 0; cap += DEFS[v.Get(t.X, t.Y, t.Z)]?.Vessel?.Tank?.Capacity ?? 0; }
-                foreach (var (x, y, z, g) in inf.FuelPorts) if (reach.Contains(g) && TankPortBehavior.Tank(v.At(x, y, z)) is { } r && r.Holds == TankPortBehavior.LiquidOf(prop)) { kg += TankPortBehavior.Kg(r); cap += r.Free * Propellants.Density(prop); }
+                if (prop == null) continue; var (_, kg, cap) = FlightData.InTanks(v, kind).FirstOrDefault(q => q.prop == prop);
                 full = Math.Min(full, cap > 0 ? kg / cap : 0); double flow = kind.Sum(e => ox ? e.D.OxidizerFlow : e.D.FuelFlow) / 6; if (flow > 0) secs = Math.Min(secs, kg / flow);
             }
         return (full, secs);
