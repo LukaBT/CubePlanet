@@ -82,6 +82,13 @@ public static class Mesher
     internal static bool Sup(int b) => OPQ[b] != 0 || TGR[b] == 1;
     // which block-local axis the texture u / v of each face follows (and whether it runs backwards), derived from CN / CU / CV, so a box face
     // shows the same part of the texture as that region of a full cube face
+    /// <summary>Which way the faces across each of a block's three axes look: at right angles to the other two axes. Near a corner of the cube the planet is made of the axes themselves stand up to 120 degrees
+    /// apart, and by them faces turned towards the camera were taken for turned away: holes in the ground.</summary>
+    /// <param name="c0">the chunk's middle; ex, ey, ez: two blocks along each axis there</param>
+    internal static (V3 cen, V3[] ax, double[] half, double ang) Facing(V3 c0, V3 ex, V3 ey, V3 ez)
+    {
+        V3 N(V3 a, V3 b, V3 along) { V3 n = M.Nrm(M.Cross(a, b)); return M.Dot(n, along) < 0 ? -n : n; } V3 x = N(ey, ez, ex), y = N(ez, ex, ey), z = N(ex, ey, ez); return (c0, new[] { x, y, z }, new[] { M.Dot(ex, x) * 8 + .1, M.Dot(ey, y) * 8 + .1, M.Dot(ez, z) * 8 + .1 }, 32 * Math.Max(ex.Len, ez.Len) * .5 / Math.Max(1, c0.Len) * 1.5 + .002);
+    }
     static readonly int[] SnowFaces = { 2, 0, 1, 4, 5 };
     static readonly int[] UAX = new int[6], VAX = new int[6]; static readonly bool[] UFL = new bool[6], VFL = new bool[6];
     static Mesher()
@@ -823,10 +830,9 @@ public static class Mesher
         int nw = wi.Count, goff = wv.Count / 10;
         if (ix.Count == 0 && nw == 0 && gi2.Count == 0) return null;
         var res = new BuildResult { org = org };
-        { // the chunk's block axes in the world at its centre (for the renderer's facing test), its half size along them, its angular size
+        { // which way the faces of its blocks look at its centre (for the renderer's facing test), its half size that way, its angular size
             V3 c0 = Pt(16, 16, 16), ex = Pt(17, 16, 16) - Pt(15, 16, 16), ey = Pt(16, 17, 16) - Pt(16, 15, 16), ez = Pt(16, 16, 17) - Pt(16, 16, 15);
-            res.groups = groups; res.far = farR; res.cen = c0; res.ax = new[] { M.Nrm(ex), M.Nrm(ey), M.Nrm(ez) }; res.half = new[] { ex.Len * 8 + .1, ey.Len * 8 + .1, ez.Len * 8 + .1 };
-            res.ang = 32 * Math.Max(ex.Len, ez.Len) * .5 / Math.Max(1, c0.Len) * 1.5 + .002;
+            res.groups = groups; res.far = farR; (res.cen, res.ax, res.half, res.ang) = Facing(c0, ex, ey, ez);
         }
         if (ix.Count > 0) { long tq = System.Diagnostics.Stopwatch.GetTimestamp(); res.o = Pack(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vs), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ix)); tP += System.Diagnostics.Stopwatch.GetTimestamp() - tq; Interlocked.Add(ref Prof[4], System.Diagnostics.Stopwatch.GetTimestamp() - tq); }
         if (res.o != null) { res.o.near = nearIx; res.o.nearV = nearV; }

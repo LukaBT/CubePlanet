@@ -24,18 +24,23 @@ public static class ChunkMeshes
         var g = m.groups; bool all = from == 0 && to == Mesher.Groups;
         if (g == null) { if (to < Mesher.Groups) return 0; DrawM(m, (uint)m.n); return m.n; } // (a mesh without groups: all of it with the discarding shader)
         if (!FaceCull) { if (all) { DrawM(m, (uint)m.n); return m.n; } int a0 = g[from], b0 = g[to]; if (b0 > a0) DrawM(m, (uint)(b0 - a0), (uint)a0); return b0 - a0; }
-        V3 d = new(cx - m.cen.X, cy - m.cen.Y, cz - m.cen.Z); double slack = (d.Len + 28) * m.ang + .5;
+        V3 cam = new(cx, cy, cz);
         int runA = -1, runB = -1, drawn = 0;
         for (int k = from; k < to; k++)
         {
             int a = far ? m.far[k * 2] : g[k], b = far ? m.far[k * 2 + 1] : g[k + 1]; if (b == a) continue;
             bool vis = k < 12 && k >= 6 ? dark : k == 13 ? plants : true;
-            if (vis && k < 12) { int fc = Mesher.GroupOrder[k % 6]; V3 n = m.ax[fc >> 1]; double s = M.Dot(d, n); if ((fc & 1) != 0) s = -s; vis = s > -(m.half[fc >> 1] + slack); }
+            if (vis && k < 12) vis = CanFace(m.cen, m.ax, m.half, m.ang, cam, Mesher.GroupOrder[k % 6]);
             if (vis) { if (runB == a) runB = b; else { if (runA >= 0) { DrawM(m, (uint)(runB - runA), (uint)runA); drawn += runB - runA; } runA = a; runB = b; } }
             else if (runA >= 0) { DrawM(m, (uint)(runB - runA), (uint)runA); drawn += runB - runA; runA = runB = -1; }
         }
         if (runA >= 0) { DrawM(m, (uint)(runB - runA), (uint)runA); drawn += runB - runA; }
         return drawn;
+    }
+    /// <summary>Can any face of a chunk that looks this way (0 to 5) be seen from there?</summary>
+    internal static bool CanFace(V3 cen, V3[] ax, double[] half, double ang, V3 cam, int fc)
+    {
+        V3 d = cam - cen; double s = M.Dot(d, ax[fc >> 1]); if ((fc & 1) != 0) s = -s; return s > -(half[fc >> 1] + (d.Len + 28) * ang + .5);
     }
     /// <summary>Skip face groups facing away from the camera (--set facecull=0 / Program flag turns it off to compare).</summary>
     public static bool FaceCull = true;
