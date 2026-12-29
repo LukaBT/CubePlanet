@@ -3329,3 +3329,15 @@ a stage's tanks feed what they fed. `BlockKinds`: which kind a new one is, and h
 * Time warp goes back to 1x 12 s before the brake.
 * RETRO low over the ground: under 12 m/s the ship stands up more and more (`Pointing.Upright`); its way turns over as it stops, and it turned over with it.
 * `LandingGuideTest`, `LandingGuideFarTest`: a Starship let fall comes down where and when it was said; flown by nothing but these words it lands at 0.7 to 4 m/s on Earth, the Moon and Mars.
+
+## 96. The galaxy behind the stars, nebulae (2026-12-29)
+
+`Worlds/Galaxy.cs`, `sky.frag` (`galaxy`, `thing`, `points`), uniforms `uGx`.
+
+* Every universe is one spiral galaxy (arms, pitch, dust and middle by its number). A star's sky is worked out from where the star stands in it (`Universe.Where`): starlight added up along each way, less what the dust takes. From
+  inside a band with dark lanes; from far outside the whole spiral. One map a world, 512 x 256, the layer after the planets' maps in `uSkyM`; the shader adds what is finer.
+* The faint stars stand thicker where the map says there are more; stars have the colours stars have, and twinkle through air alone.
+* Nebulae (glowing red gas, blue dust, shells of dead stars, rings), clusters: in places of their own in the disc (cubes of 600 light years), so neighbours see the same ones from two sides. The twelve most to see are drawn. Other
+  galaxies are the same from every star of a universe.
+* The Sun's sky is the real one: the band's pole and middle, and twelve things from star books. Small ones are shown up to twice as wide as they are (`Shown`).
+* Day, cloud, haze and a bright moon hide it like the stars. `GalaxyTest`.

@@ -53,14 +53,33 @@ float hole(inout vec3 d,out vec3 add){add=vec3(0.);float D=uBh[0].w;vec3 to=uBh[
   float s2=dot(p2,n);if(uBh[2].y>.5&&s2*side<0.){vec4 g=discAt(mix(p,p2,side/(side-s2)),v,n);add+=thru*g.rgb;thru*=1.-g.a;if(thru<.02)return 0.;}
   p=p2;v=v2;side=s2;}
  v=normalize(v);if(D>F){vec3 s=-normalize(p-v*dot(p,v));v=normalize(v+s*(2./max(b,1.)*(1.-sqrt(max(1.-b*b/(F*F),0.)))));}d=v;return thru;}
+// ---- the galaxy behind the stars (Galaxy.cs): its glow from the map, finer than the map can show by noise; nebulae, clusters, other galaxies. d: the way in the stars' axes
+float nz(vec3 p){return textureLod(uN,p,0.).r;}
+vec3 starTint(float h){return h<.12?vec3(1.,.62,.42):h<.35?vec3(1.,.86,.68):h<.75?vec3(.93,.95,1.):vec3(.68,.80,1.);}
+// points of light: g how many cells there are across, much the share of them with a star, size of a point (cells)
+vec3 points(vec3 d,float g,float much,float size,float seed){vec3 sp=d*g,ip=floor(sp),fp=fract(sp)-.5;float h=h13(ip+seed);if(h>much)return vec3(0.);vec3 at=(vec3(h13(ip+seed+7.),h13(ip+seed+13.),h13(ip+seed+29.))-.5)*.5;vec3 q=fp-at;q-=d*dot(q,d);float b=fract(h*7919.3);return starTint(fract(h*3571.7))*(.12+.88*b*b*b*b)*(1.-smoothstep(size*.35,size,length(q)));}
+vec3 galaxy(vec3 d,out float many){many=0.;if(uGx[0].x<0.)return vec3(0.);vec4 m=textureLod(uSkyM,vec3(atan(d.x,d.z)/6.2831853+.5,.5-asin(clamp(d.y,-1.,1.))/3.1415927,uGx[0].x),0.);
+ vec3 c=m.rgb*m.rgb;c=max(c-.006,0.);many=m.a*m.a;float k=smoothstep(.01,.16,many);if(k<=0.)return c;float n=nz(d*1.9)*.5+nz(d*4.7+.3)*.3+nz(d*11.+.7)*.2;return c*mix(1.,.45+1.15*smoothstep(.18,.72,n),k);}
+vec3 thing(vec3 d,int i){vec4 a=uGx[1+i*3];float w=a.w,l=dot(d,a.xyz); 
+ vec4 b=uGx[2+i*3],c=uGx[3+i*3];int kind=int(b.w);float flat_=fract(b.w)/.9,sd=c.w;vec3 v=cross(a.xyz,c.xyz),q3=d-a.xyz*l;vec2 q=vec2(dot(q3,c.xyz),dot(q3,v)/max(flat_,.12))/sin(min(w,1.5));float r=length(q),rim=smoothstep(1.6,.9,length(q3)/sin(min(w,1.5)));vec3 np=vec3(q*.21,sd);
+ float n1=nz(np),n2=nz(np*2.7+.31),n3=nz(np*7.1+.77),f=n1*.5+n2*.32+n3*.18;
+ if(kind==0){float e=r+(n1-.5)*.9+(n2-.5)*.4,dn=smoothstep(1.05,.15,e)*smoothstep(.16,.62,f),dk=smoothstep(.52,.70,nz(np*1.7+.53)*.6+n3*.4)*smoothstep(1.,.3,r); // (glowing gas: red at the rim, green-blue where its stars are, dark lanes across it)
+  return (b.rgb*mix(1.,.55,smoothstep(.7,.0,e))+vec3(.12,.42,.40)*smoothstep(.55,.05,e)*(b.r+b.g)*.7)*dn*(1.-.85*dk)*.42+points(d,260./max(w*8.,.25),.05,.22,sd)*smoothstep(.8,.1,r)*.9;}
+ if(kind==1){float dn=smoothstep(1.,.05,r+(n1-.5)*.7)*smoothstep(.2,.7,f);return b.rgb*dn*.3+points(d,240./max(w*8.,.25),.05,.25,sd)*smoothstep(.7,.0,r);}
+ if(kind==2){float s=r+(n1-.5)*.35,rg=exp(-pow((s-.78)/.13,2.)),fl=pow(1.-abs(n2*2.-1.),5.)+.7*pow(1.-abs(n3*2.-1.),6.);vec3 t=mix(vec3(1.,.30,.28)*(b.g+b.b)*.5,b.rgb,smoothstep(.35,.65,n1));return t*(rg*(.08+fl*.75)+.05*smoothstep(.9,.3,r)*f);} // (what a star's end left: a shell of threads)
+ if(kind==3){float much=exp(-r*r*3.2);vec3 t=b.rgb/max(max(b.r,b.g),b.b),p=points(d,430./max(w*14.,.6),.55*much,.34,sd)+points(d,900./max(w*14.,.6),.8*much*much,.4,sd+3.)*.5;return mix(p,p.ggg*t,.6)*1.7*min(max(b.r,b.b),1.5)+b.rgb*.10*exp(-r*r*7.);}
+ if(kind==4){float an=atan(q.y,q.x),sp=.5+.5*cos(2.*(an-log(max(r,.03))*3.1)+sd),reg=smoothstep(.75,.5,flat_),ds=exp(-r*3.3)*mix(.55+1.1*smoothstep(.3,.75,f),.65+.7*sp*(.6+.8*n2),reg);return b.rgb*(ds*.34+.9*reg*exp(-r*r*90.)+.05*exp(-r*2.))*rim;}
+ float s=r+(n1-.5)*.12,rg=exp(-pow((s-.62)/.16,2.));return (mix(b.rgb,vec3(1.,.35,.3)*b.g,smoothstep(.55,.85,s))*rg*.8+b.rgb*.18*smoothstep(.7,.2,s))+vec3(1.)*smoothstep(.06,.02,r)*.8;}
 void main(){vec3 d=viewRay(),bhA=vec3(0.);float bhT=1.;if(uBh[0].w>0.)bhT=hole(d,bhA);float r=length(uC);vec3 up=uC/r;float alt=max(r-uR,0.);
  float dens=sqrt(clamp(uAir,0.,1.)),se=dot(uS,up),mu=dot(d,up);
  float hz=exp(-thickSky(d));vec3 col=skyCol(d,up,uS)*dens; /* (hz: what comes through the haze) */
  vec3 dq=uSk[9].xyz*d.x+uSk[10].xyz*d.y+uSk[11].xyz*d.z; // (the stars stand still: the world turns under them)
  vec3 sp=dq*170.,ip=floor(sp),fp=fract(sp)-.5;float hv=h13(ip);
- float star=step(.985,hv)*(1.-smoothstep(.08,.3,length(fp)))*(.55+.45*sin(uTime*2.5+hv*80.));
+ float star=step(.985,hv)*(1.-smoothstep(.08,.3,length(fp)))*mix(1.,.55+.45*sin(uTime*2.5+hv*80.),dens); // (they twinkle through air alone)
  float sv=mix(1.,1.-smoothstep(-.14,.12,se),smoothstep(0.,.3,uAir))*mix(1.,smoothstep(-.03,.2,mu),dens);
- vec3 far=star*(1.-uOvc)*vec3(.8,.9,1.)*2.2*sv*(.4+.6*fract(hv*91.));
+ vec3 far=star*(1.-uOvc)*starTint(fract(hv*457.))*2.2*sv*(.4+.6*fract(hv*91.));
+ if(sv>.004&&uOvc<.98){float many;vec3 g=galaxy(dq,many);g+=points(dq,330.,.012+.10*many,.30,5.)*1.1+points(dq,620.,.01+.45*many,.36,11.)*.5; // (the faint stars stand thicker in the band)
+  int gn=int(uGx[0].y+.5);for(int i=0;i<12;i++){if(i>=gn)break;float w=uGx[1+i*3].w;if(dot(dq,uGx[1+i*3].xyz)>1.-1.45*w*w)g+=thing(dq,i)*mix(1.7,1.1,dens);}far+=g*(1.-uOvc)*sv*mix(.42,mix(1.,.45,min(uSk[8].b*3.,1.)),dens);} // (the moon's light washes it out; without air it is as clear at a lower exposure)
  if(uSk[3].w>.5)far+=comets(d)*(1.-uOvc)*sv*(uCm[0].w<0.?1.:mix(1.,smoothstep(.0,.25,mu),dens));
  float nf=1.-smoothstep(-.12,.1,se);
  if(nf>.01&&uOvc<.97&&uAT>0.){vec3 ac=vec3(0.);float ro2=dot(uC,uC),bb=dot(uC,d),jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),tt=uTime;

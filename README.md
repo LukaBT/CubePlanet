@@ -761,6 +761,7 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 * Self-test: Tsiolkovsky (dv and burn time in empty space), terminal velocity of a falling block, a 45 degree ballistic shot, a spinning
   vessel split by a decoupler (momentum and angular momentum kept, separation speed from the impulse), the staging order, fins turning a
   beam into a wind, a vessel landing and going to sleep, a glass block breaking on the ground.
+* **Landing by hand**: a ring on the ground shows where a falling ship comes down; over the ball it says when to brake, how much throttle to hold and when to put the engines out, or why it can't be stopped (`Vessels/LandingGuide.cs`).
 * **RCS thrusters** (RCS Thruster block, 40 kg, 450 N; hydrogen and oxygen from tanks they touch, or that a fuel pipe reaches): they push away from their nozzle and help
   turning. **R** in the seat (or the THRUSTERS button beside the ball) moves the ship with them (`Vessels/Thrusters.cs`): six arrows at the ship show where each key pushes it as you see it,
   A / D left and right, Shift / Ctrl up and down, W / S away and back; the SAS keeps it from turning; over them how fast it gains speed and how long the propellant lasts. R again: steering.
@@ -1374,7 +1375,7 @@ count of how many are how heavy, 0.013 to 150 Suns) and its age (0 to 10 billion
   first; the list can be clicked, on the map those found shine and the others fade. Looked for on all cores but two (`Universe.Search`: the nearest up to 600 light years off, or 1,500 till there is one;
   the biggest and smallest within 500).
 * `--starcount U N` counts the kinds; `--starsnear U:S`. `--hunt U N`: of the first N stars those with the most worlds to live on, giants with the most living moons, the closest orbits. Tests: StarKindsTest, TeleportTest.
-* Not yet: double stars, nebulae and clusters, planets without a star, black holes that bend what is near them, X-rays from a disc.
+* Not yet: double stars, planets without a star, black holes that bend what is near them, X-rays from a disc.
 
 ## Planets from their values (2026-12-19)
 

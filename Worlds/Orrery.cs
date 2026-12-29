@@ -307,12 +307,19 @@ public static class Orrery
     public static byte[][] Bake(out int layers)
     {
         var l = Bodies.Where(b => Shown(Math.Asin(Math.Min(1, b.Def.RadiusE * PlanetDef.EarthKm / (star ? b.Def.GameReachKm * own.Scale : b.Host ? own.Round?.Km ?? planet.RadiusE * PlanetDef.EarthKm : b.IsMoon ? own.IsMoon ? Math.Abs(b.Def.Round.Km - own.Round.Km) : b.Def.Round.Km : b.Def.Distance == planet.Distance ? AU : Math.Abs(b.Def.Distance - planet.Distance) * AU)))) > .3 * Deg).OrderByDescending(b => b.Host).ThenByDescending(b => b.Angle).Take(star ? MapsAtStar : Maps).ToList();
-        layers = Math.Max(1, l.Count); int n = 0; for (int s = MapW; s >= 4; s >>= 1) n++; var mips = new byte[n][]; for (int k = 0; k < n; k++) mips[k] = new byte[layers * (MapW >> k) * (MapH >> k) * 4];
+        layers = l.Count + 1; int n = 0; // (the last: the galaxy they all stand before)
+ for (int s = MapW; s >= 4; s >>= 1) n++; var mips = new byte[n][]; for (int k = 0; k < n; k++) mips[k] = new byte[layers * (MapW >> k) * (MapH >> k) * 4];
+        var place = planet.At ?? Universe.RealPlace(planet.Name); int uni = place?.Universe ?? 1; long sun = place?.Star ?? Universe.Sun; Galaxy.Set(l.Count, uni, sun);
+        void Layer(int i, byte[] px)
+        {
+            Array.Copy(px, 0, mips[0], i * px.Length, px.Length);
+            for (int k = 1; k < n; k++) { int W = MapW >> k, H = MapH >> k, sw = W * 2; var nx = new byte[W * H * 4]; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) for (int c = 0; c < 4; c++) { int s0 = (2 * y * sw + 2 * x) * 4 + c; nx[(y * W + x) * 4 + c] = (byte)((px[s0] + px[s0 + 4] + px[s0 + sw * 4] + px[s0 + sw * 4 + 4] + 2) >> 2); } Array.Copy(nx, 0, mips[k], i * nx.Length, nx.Length); px = nx; }
+        }
+        Layer(l.Count, Galaxy.Map(uni, sun, MapW, MapH));
         for (int i = 0; i < l.Count; i++)
         {
             var px = SkyMaps.Get(l[i].Def) ?? Paint(l[i].Def); l[i].Map = i; double r = 0, g = 0, b = 0, w = 0; for (int y = 0; y < MapH; y++) { double a = Math.Sin((y + .5) / MapH * Math.PI); for (int x = 0; x < MapW; x++) { int q = (y * MapW + x) * 4; r += a * px[q]; g += a * px[q + 1]; b += a * px[q + 2]; w += a * 255; } } l[i].Colour = new(r / w, g / w, b / w);
-            Array.Copy(px, 0, mips[0], i * px.Length, px.Length);
-            for (int k = 1; k < n; k++) { int W = MapW >> k, H = MapH >> k, sw = W * 2; var nx = new byte[W * H * 4]; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) for (int c = 0; c < 4; c++) { int s0 = (2 * y * sw + 2 * x) * 4 + c; nx[(y * W + x) * 4 + c] = (byte)((px[s0] + px[s0 + 4] + px[s0 + sw * 4] + px[s0 + sw * 4 + 4] + 2) >> 2); } Array.Copy(nx, 0, mips[k], i * nx.Length, nx.Length); px = nx; }
+            Layer(i, px);
         }
         return mips;
     }

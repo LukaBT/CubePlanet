@@ -85,7 +85,7 @@ public static class FrameUniforms
         UB[144] = SET.fxaa > .5 ? 1 : 0; UB[145] = shN; UB[146] = (float)Math.Clamp(SET.rscale, .25, 1); UB[147] = (float)Air; // uAir
         V3U(148, 0, Grown, 0); UB[151] = SET.clouds < 1.5 ? 24 : SET.clouds < 2.5 ? 40 : 64;
         V3U(152, 0, Frayed, 0); bool deep = UI.underwater && C.x * C.x + C.y * C.y + C.z * C.z < (R - 40) * (R - 40); UB[155] = SET.clouds > 0 && Atmosphere.Cloudy && !deep ? 1 : 0; /* (no clouds seen from deep in the sea) */
-        CloudMap(); DryMasks(); Orrery.Uniforms(UB, 2296); Clouds.Uniforms(UB, 2668); WeatherLook.Uniforms(UB, 2692);
+        CloudMap(); DryMasks(); Orrery.Uniforms(UB, 2296); Clouds.Uniforms(UB, 2668); WeatherLook.Uniforms(UB, 2692); Galaxy.Uniforms(UB, 2708);
         Gpu.WriteUbo(UB);
         Array.Copy(C.vp, prevVP, 16); prevC = new V3(C.x, C.y, C.z);
     }
