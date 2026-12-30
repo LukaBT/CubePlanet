@@ -53,7 +53,12 @@ public static class OrbitAutopilot
 
     // ---------- can it? ----------
     public sealed class Verdict { public bool Ok; public string Why = ""; public OrbitPlan.Plan Plan; public double Dv, Have, Time, LongestBurn; public bool FromPad; public double Left => Have - Dv; }
-    /// <summary>Is it standing on the ground (or barely off it)?</summary>
+    /// <summary>Is it down on water (or another liquid), not on land?</summary>
+    public static bool Afloat(Vessel v)
+    {
+        if (!OnGround(v)) return false; V3 c = v.ToWorld(v.CoM); if (v.Hydro is { InLiquid: true } h && h.WetN > 0) return true; if (v.Hydro != null && !v.Asleep || c.Len - R > HMAX) return false; V3 u = M.Nrm(c); var g = LandingSite.Ground(u); double level = !double.IsNaN(Lakes.gLS) && Lakes.gLS > g.h ? Lakes.gLS : 0; return g.water && level - g.h > 1 && Math.Abs(c.Len - R - level) < v.BoundsRadius + 2 && !(PlanetTerrain.IceOver(u, out _, out _, out _) > 0); // (one that sleeps far off has no water worked out for it)
+    }
+    /// <summary>Is it standing on the ground (or barely off it), or afloat?</summary>
     public static bool OnGround(Vessel v) => v.Asleep || v.ToWorld(v.CoM).Len - R < 5000 && Turning.OverGround(v).Len < Math.Min(50, .4 * Math.Sqrt(PlanetBody.Mu / R)); // (round a small moon an orbit itself goes slower than 50 m/s: Enceladus 37, Psyche 29)
     /// <summary>Whether v can reach an orbit, with the reason when not. have: the speed its tanks give (m/s); extra: more it needs after (a landing).</summary>
     public static Verdict Look(Vessel v, OrbitPlan.Goal g, double have, double extra = 0) => Turning.Stars(() => LookNow(v, g, have, extra));

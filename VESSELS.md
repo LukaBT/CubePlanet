@@ -2843,8 +2843,8 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   How fast it comes down is sqrt(2 m g / (rho Cd A)) from its mass and the planet's gravity and air: a capsule of 8.6 t under three big ones 6.4 m/s on Earth, 35 on Mars, 1.1 on Titan; nothing on the Moon.
 * **Opening** takes a fall of 8 widths, and goes only as far as its pull stays under the hardest pull set (4 g for the whole ship, shared by those still filling) and nine tenths of what tears it.
 * **Torn**: the air pressing harder than it bears, a pull over its strength, or air so hot from the speed that its cloth melts (the heat the stopped air gives it against what it radiates). A new block then.
-* **Without air** it trails limp and fills once there is some. Standing on something or afloat it collapses; with the ship at rest it can be packed again.
-* **Flying**: O opens the packed ones that bear the most speed (the drogues), O again the next kind. Too fast, it says so and opens only when pressed again. The HUD says how far they are open, their pull and the speed
+* **Only where it works** can it be opened (section 101). Standing on something or afloat it collapses; with the ship at rest it can be packed again.
+* **Flying**: O opens the packed ones that bear the most speed (the drogues), O again the next kind. Where it would not work it says why and stays packed (section 101). The HUD says how far they are open, their pull and the speed
   the ship lands at. The flight computer's ENGINES page has a PARACHUTES box; right click a block for its panel: open by itself at a height over the ground (once slow enough), hardest pull, open, pack, cut loose.
 * **The landing autopilot** opens them itself, where they save more than 60 m/s of the fall (not on Titan: a Starship falls at 47 there without). When it opens them is what steers: a ship under parachutes hardly flies
   on, so it aims 2.5 km long and opens them when doing so puts the touchdown on the place. Measured, the Starship's ship from 80 km with one of each on its nose: the big one opens at 200 m/s, the landing burn begins at
@@ -3399,3 +3399,15 @@ texture, each kind stepped and drawn in code of its own.)
   moving with it from the first moment. Ships left on other bodies stand in the list there: over to that world, then to the ship.
 * **Wheels**: all that steer turn round one point beside the axles that don't (each by its own speed, the outer front wheel was turned half as far as the inner and pushed the car straight on). Lock 55 degrees (35), grip 1.6 (1.0), over in a
   quarter of a second. The car: 58 degrees a second at 11 m/s (32), 48 at 4 m/s. A and D steer a car built round a Command Pod too. `WheelTest`, `MapGroundTest`.
+
+## 101. Boosters that feed the main rocket, parachutes only where they work, the sky's planets (2026-12-30)
+
+* **Feeding** (`SideBoosters.Feed`): Side Decouplers have a pump line, 400 kg a second each (`"decoupler": {"feed"}`). With "LET THEM FEED IT" (TAB, SHIP; `Vessel.BoostersFeed`, saved) the boosters keep the tanks of the stage between them full while
+  both burn, each as much as its share of what it can spare; what a booster needs to fly home it keeps. Dry the sooner, they leave a full stage. `SideBoosters.Burn` counts with it, so the delta-v shown and the autopilots do too. The two booster
+  rocket: 6,148 -> 6,338 m/s, in a 100 km orbit 2,444 m/s left instead of 2,204. Needs both propellants of that stage's engines in the boosters. `BoosterTest`, `BoosterHomeTest`.
+* **Parachutes** (`Parachutes.Why`) can't be opened where they would only be lost: standing still, under water, without air, with a block of the ship over them, too fast (from a little under where they tear), in air too hot, in too little flow to
+  fill them, or climbing under power, into the flames. Said when asked, on the flight display and on the ENGINES page. Pressing twice does not help any more. The autopilots open them by their own, stricter speeds.
+* **The Command Pod's side hatch** hangs along the slanted wall (`Cabin.Draw`): on an upright hinge the open leaf stood off the wall above and cut into it below.
+* **The planets in the sky** are painted from the map's ground (`Orrery.Paint`, four tiles by two, their clouds over it), 1024 x 512 (`Orrery.SkyW`); the weather and the galaxy are still worked out at half that and drawn up (`Orrery.Twice`).
+* **A boat** whose last leg began with a sharp turn sailed straight on for minutes (a timer for "wrong way too long" ran from before): it arrives now, in 18 m/s of wind too. **Afloat** (`OrbitAutopilot.Afloat`) is told from on the ground. The
+  elevator lifts 70 kg, what the player weighs. What does not move because of the tonnes of blocks in its driver's pockets says so (`WhyNot.Pockets`).

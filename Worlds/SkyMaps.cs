@@ -12,25 +12,25 @@ public static class SkyMaps
 {
     internal static readonly string Dir = Environment.GetEnvironmentVariable("CUBEPLANET_SKYMAPS") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "skymaps");
     /// <summary>One more when planets are made or drawn another way: then their pictures are drawn again.</summary>
-    const int Drawn = 11;
-    const int Keep = 600;
+    const int Drawn = 12;
+    const int Keep = 150;
     static readonly ConcurrentDictionary<string, byte[]> seen = new(); 
 
     /// <summary>The same for the same planet, wherever it is called what (its values, the version of how it is made and drawn).</summary>
-    static string Key(PlanetDef d) => Key(d, $"{Drawn}|{Orrery.MapW}|");
+    static string Key(PlanetDef d) => Key(d, $"{Drawn}|{Orrery.SkyW}|");
     internal static string Key(PlanetDef d, string how)
     {
         var j = (d with { Name = "", At = null, Round = d.Round == null ? null : d.Round with { Planet = d.Round.Planet with { Name = "", At = null } } }).Save(); var h = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(how + j.ToJsonString())); return Convert.ToHexString(h, 0, 12);
     }
     static string FileOf(string key) => Path.Combine(Dir, key + ".map");
-    /// <summary>Its picture if it has been drawn before (RGBA, Orrery.MapW x MapH), else null.</summary>
+    /// <summary>Its picture if it has been drawn before (RGBA, Orrery.SkyW x SkyH), else null.</summary>
     public static byte[] Get(PlanetDef d)
     {
         string k = Key(d); if (seen.TryGetValue(k, out var px)) return px;
         try
         {
-            string f = FileOf(k); if (!File.Exists(f)) return null; using var z = new DeflateStream(File.OpenRead(f), CompressionMode.Decompress); using var ms = new MemoryStream(); z.CopyTo(ms); var b = ms.ToArray(); if (b.Length != Orrery.MapW * Orrery.MapH * 3) return null;
-            px = new byte[Orrery.MapW * Orrery.MapH * 4]; for (int i = 0, o = 0; i < b.Length; i += 3, o += 4) { px[o] = b[i]; px[o + 1] = b[i + 1]; px[o + 2] = b[i + 2]; px[o + 3] = 255; } if (seen.Count > 60) seen.Clear(); return seen[k] = px;
+            string f = FileOf(k); if (!File.Exists(f)) return null; using var z = new DeflateStream(File.OpenRead(f), CompressionMode.Decompress); using var ms = new MemoryStream(); z.CopyTo(ms); var b = ms.ToArray(); if (b.Length != Orrery.SkyW * Orrery.SkyH * 3) return null;
+            px = new byte[Orrery.SkyW * Orrery.SkyH * 4]; for (int i = 0, o = 0; i < b.Length; i += 3, o += 4) { px[o] = b[i]; px[o + 1] = b[i + 1]; px[o + 2] = b[i + 2]; px[o + 3] = 255; } if (seen.Count > 60) seen.Clear(); return seen[k] = px;
         }
         catch { return null; }
     }

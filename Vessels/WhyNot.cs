@@ -40,15 +40,18 @@ public static class WhyNot
         {
             var lit = main.Where(e => v.Engines.Contains(e.Key)).ToList(); if (lit.Count == 0) return $"ITS ENGINES ARE OFF: {Keybinds.Name("stage")} STARTS THEM";
             if (lit.All(e => e.D.AirBreathing && air.O2Bar < .01)) return "NO OXYGEN IN THE AIR HERE FOR ITS JETS"; var dry = lit.FirstOrDefault(e => e.Out); if (dry != null && lit.All(e => e.Out)) { string lacks = VesselPhysics.Available(v, inf, dry, dry.D.Fuel) <= 1e-6 ? dry.D.Fuel : dry.D.Oxidizer; return $"OUT OF {Name(lacks)}" + Fill(); }
-            if (lit.All(e => e.D.Thrust(air.Bar) <= 0)) return $"ITS ENGINES DON'T PUSH UNDER {air.Bar:0} BAR"; double push = lit.Sum(e => Math.Max(0, M.Dot(v.DirToWorld(e.Dir), up)) * (e.D.AirBreathing ? e.D.ThrustVac : e.D.Thrust(air.Bar))); if (push > .5 * lit.Sum(e => e.D.ThrustVac) * .5 && push < w) return $"TOO HEAVY: ITS ENGINES PUSH {push / 1000:0} KN, IT WEIGHS {w / 1000:0} KN";
+            if (lit.All(e => e.D.Thrust(air.Bar) <= 0)) return $"ITS ENGINES DON'T PUSH UNDER {air.Bar:0} BAR"; double push = lit.Sum(e => Math.Max(0, M.Dot(v.DirToWorld(e.Dir), up)) * (e.D.AirBreathing ? e.D.ThrustVac : e.D.Thrust(air.Bar))); if (push > .5 * lit.Sum(e => e.D.ThrustVac) * .5 && push < w) return $"TOO HEAVY: ITS ENGINES PUSH {push / 1000:0} KN, IT WEIGHS {w / 1000:0} KN{Pockets(v)}";
         }
-        if (inf.Rotors.Count > 0 && inf.Props.Count + main.Count == 0) { if (air.Density < .01) return "NO AIR FOR ITS ROTORS"; if (Weak(inf.Rotors.Select(c => v.Entity(c.X, c.Y, c.Z)))) return Power(v, inf) + Fill(); if (!Rotors.Lifts(v)) return $"TOO HEAVY FOR ITS ROTORS: {Mass.Text(v.Mass).ToUpperInvariant()}{(v.RiderMass > 300 ? $", {Mass.Text(v.RiderMass).ToUpperInvariant()} OF IT IN YOUR POCKETS" : "")}"; }
+        if (inf.Rotors.Count > 0 && inf.Props.Count + main.Count == 0) { if (air.Density < .01) return "NO AIR FOR ITS ROTORS"; if (Weak(inf.Rotors.Select(c => v.Entity(c.X, c.Y, c.Z)))) return Power(v, inf) + Fill(); if (!Rotors.Lifts(v)) return $"TOO HEAVY FOR ITS ROTORS: {Mass.Text(v.Mass).ToUpperInvariant()}{Pockets(v)}"; }
         if (inf.Props.Count > 0) { if (Weak(inf.Props.Select(c => v.Entity(c.X, c.Y, c.Z)))) return Power(v, inf) + Fill(); if (inf.Props.All(p => Propulsion.Rho(v, p.At, air.Density) < .01)) return "NOTHING ROUND ITS PROPELLERS TO PUSH ON"; }
         var driven = inf.Wheels.Where(q => q.D.Power > 0).ToList(); if (driven.Count > 0 && inf.Props.Count + main.Count == 0) { if (!driven.Any(q => q.Touch)) return "ITS DRIVEN WHEELS DON'T TOUCH THE GROUND"; if (Weak(driven.Select(c => v.Entity(c.X, c.Y, c.Z)))) return Power(v, inf) + Fill(); }
         if (main.Count + inf.Props.Count + inf.Rotors.Count + driven.Count == 0) return "NOTHING ON IT PUSHES IT: IT NEEDS ENGINES, PROPELLERS, ROTORS OR DRIVEN WHEELS";
+        if (Pockets(v) is { } much) return "TOO HEAVY" + much;
         if (Step(v, inf, up)) return "A STEP IN THE GROUND STOPS ITS WHEELS: IT NEEDS LEVEL GROUND, A ROAD OR A RUNWAY";
         if (inf.Wheels.Count > 0 && inf.Wheels.Count(q => q.Touch) < Math.Min(3, inf.Wheels.Count) || inf.Wheels.Count is 1 or 2) return "IT DOES NOT STAND ON ITS WHEELS: SOME ARE BROKEN OFF, OR ITS BODY RESTS ON THE GROUND"; return v.Hydro is { InLiquid: true } ? null : "SOMETHING HOLDS IT: THE GROUND OR A BLOCK IS IN ITS WAY";
     }
+    /// <summary>What of its weight is in its pilot's pockets, when that is a good part of it (blocks weigh tonnes), and how to be rid of it; else null.</summary>
+    static string Pockets(Vessel v) => v.RiderMass > 300 && v.RiderMass > .3 * v.Mass ? $": {Mass.Text(v.RiderMass).ToUpperInvariant()} OF ITS {Mass.Text(v.Mass).ToUpperInvariant()} ARE IN YOUR POCKETS ({Keybinds.Name("blocks")}: CLEAR INVENTORY)" : null;
     /// <summary>Is there a block right before or behind one of its wheels, as high as the wheel's middle?</summary>
     static bool Step(Vessel v, VesselPhysics.Info inf, V3 up)
     {

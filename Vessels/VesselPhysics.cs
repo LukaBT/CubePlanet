@@ -24,7 +24,7 @@ public static class VesselPhysics
     /// <summary>An engine or RCS thruster. Fuel: the fuel groups it touches (Info.FuelOf: tanks and the liquid pipes between them).</summary>
     public sealed class EngineCell { public int X, Y, Z; public long Key; public VesselPart.EngineDef D; public V3 Dir, At; public int Seg; public bool Out; public double Fire; public int[] Fuel = Array.Empty<int>(); }
     public sealed class TankCell { public int X, Y, Z; public string Prop; public int Seg, Fuel = -1; }
-    public sealed class DecouplerCell { public int X, Y, Z; public V3 North; public double Impulse; public bool Even; } // (Even: pistons that share the push so that what goes doesn't tumble)
+    public sealed class DecouplerCell { public int X, Y, Z; public V3 North; public double Impulse, Feed; public bool Even; } // (Feed: the propellant its pump line carries across, kg/s; Even: pistons that share the push so that what goes doesn't tumble)
     /// <summary>What a vessel is made of, worked out again whenever its cells change (Vessel.Ver). The parts (engines, tanks, ports...) at
     /// once; the drag silhouettes and the outer corners when first asked for (only in air, only near the ground: a big station placing a
     /// block need not work them out); segments only with decouplers (without, it is all one).</summary>
@@ -279,7 +279,7 @@ public static class VesselPhysics
             // its place and push in the vessel's frame (a ring cell's bent onto the ring)
             if (p.Engine != null) inf.Engines.Add(new EngineCell { X = x, Y = y, Z = z, Key = Vessel.CellKey(x, y, z), D = p.Engine, Dir = -v.CellDir(x, y, z, NorthDir(d, st)), At = v.Point(x + .5, y + .5, z + .5) });
             if (p.Tank != null) inf.Tanks.Add(new TankCell { X = x, Y = y, Z = z, Prop = p.Tank.Propellant });
-            if (p.Decoupler) inf.Decouplers.Add(new DecouplerCell { X = x, Y = y, Z = z, North = NorthDir(d, st), Impulse = p.DecouplerImpulse, Even = p.DecouplerEven });
+            if (p.Decoupler) inf.Decouplers.Add(new DecouplerCell { X = x, Y = y, Z = z, North = NorthDir(d, st), Impulse = p.DecouplerImpulse, Feed = p.DecouplerFeed, Even = p.DecouplerEven });
             if (p.Command && inf.Pod == null) { inf.Pod = (x, y, z); if (d.Cabin != null) { var q = Cabin.Seat(v.At(x, y, z)); inf.Pod = (q.X, q.Y, q.Z); } } // (a cabin: its pilot's seat)
             if (p.DockingPort && !v.InRing(x) && (d.Parts.Length == 0 || d.PartOf((uint)st) == 0)) // none on a ring's curved band (VesselEditing.Place)
             {
@@ -708,6 +708,7 @@ public static class VesselPhysics
                 gimbalTorque += f * Math.Sin(e.D.Gimbal * Math.PI / 180) * (e.At - comL).Len;
             }
         else foreach (var e in inf.Engines) e.Fire = 0;
+        if (v.BoostersFeed && thrustSum > 0) SideBoosters.Feed(v, inf, h);
         return (F, T, thrustSum, gimbalTorque);
     }
 

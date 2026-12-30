@@ -214,7 +214,7 @@ public static class BoosterReturn
     static void Hand(double dt)
     {
         leftAt += dt; if (leftAt < .5) return; leftAt = 0; left = null; if (!Pilot.Seated || EngineGroups.Auto(Pilot.V) || Pilot.V.Asleep) return; var v = Pilot.V; if (SideBoosters.Of(v) is not { } set) return;
-        foreach (var b in set.Boosters) if (b.Engines.Any(e => v.Engines.Contains(e.Key) && !e.Out) && Wanted(v, set, b) && From(v) != null) { if (Turning.OverGround(v).Len < 20) return; bool now = Due(v, set, b); double s = now ? 0 : (b.Facts.Kg - b.Keep) / b.Facts.Flow; if (b.Keep > 0) left = Math.Min(left ?? 1e9, s); }
+        foreach (var b in set.Boosters) if (b.Engines.Any(e => v.Engines.Contains(e.Key) && !e.Out) && Wanted(v, set, b) && From(v) != null) { if (Turning.OverGround(v).Len < 20) return; bool now = Due(v, set, b); double s = now ? 0 : (b.Facts.Kg - b.Keep) / (b.Facts.Flow + b.Gives); if (b.Keep > 0) left = Math.Min(left ?? 1e9, s); }
     }
 
     // ---------- the world's file ----------

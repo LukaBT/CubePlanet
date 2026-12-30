@@ -95,13 +95,13 @@ public static unsafe partial class Gpu
     public static void SetSky(byte[][] mips, int layers)
     {
         // (one layer more, the last: the planet's weather, SetWeather)
-        mips = mips.Select((m, k) => { int one = (Orrery.MapW >> k) * (Orrery.MapH >> k) * 4; var a = new byte[one * (layers + 1)]; Array.Copy(m, a, one * layers); for (int i = one * layers; i < a.Length; i += 4) { a[i] = 128; a[i + 3] = 128; } return a; }).ToArray(); WeatherLayer = layers; layers++;
-        var old = texSky; var t = MakeTexture(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, 4, Orrery.MapW, Orrery.MapH, 1, (uint)layers, mips, Filter.Linear, Filter.Linear, SamplerMipmapMode.Linear, SamplerAddressMode.Repeat);
+        mips = mips.Select((m, k) => { int one = (Orrery.SkyW >> k) * (Orrery.SkyH >> k) * 4; var a = new byte[one * (layers + 1)]; Array.Copy(m, a, one * layers); for (int i = one * layers; i < a.Length; i += 4) { a[i] = 128; a[i + 3] = 128; } return a; }).ToArray(); WeatherLayer = layers; layers++;
+        var old = texSky; var t = MakeTexture(ImageType.Type2D, ImageViewType.Type2DArray, Format.R8G8B8A8Unorm, 4, Orrery.SkyW, Orrery.SkyH, 1, (uint)layers, mips, Filter.Linear, Filter.Linear, SamplerMipmapMode.Linear, SamplerAddressMode.Repeat);
         if (Dx.On) { texSky = t; Dx.FreeTexture(old); return; } if (old != null) vk.DeviceWaitIdle(dev); texSky = t; if (old != null) { WriteDescriptors(); DestroyTex(ref old); }
     }
     /// <summary>Which layer of the sky's maps is the weather's (-1: none yet).</summary>
     public static int WeatherLayer = -1; static byte[] weather; static readonly Buffer[] wxBuf = new Buffer[FIF]; static readonly DeviceMemory[] wxMem = new DeviceMemory[FIF];
-    /// <summary>The planet's weather (Weather.Map), in place of what it was: copied in at the beginning of the next frame.</summary>
+    /// <summary>The planet's weather (Weather.Map, made as big as the other pictures there: Orrery.Twice), in place of what it was: copied in at the beginning of the next frame.</summary>
     public static void SetWeather(byte[] px) => weather = px;
     internal static byte[] TakeWeather() { var w = texSky == null ? null : weather; if (w != null) weather = null; return w; }
     static void UploadWeather()
@@ -110,7 +110,7 @@ public static unsafe partial class Gpu
         void* p; vk.MapMemory(dev, wxMem[fi], 0, n, 0, &p); Marshal.Copy(px, 0, (nint)p, px.Length); vk.UnmapMemory(dev, wxMem[fi]); var part = new ImageSubresourceRange(ImageAspectFlags.ColorBit, 0, 1, (uint)WeatherLayer, 1);
         void Bar(ImageLayout a, ImageLayout b, AccessFlags from, AccessFlags to, PipelineStageFlags s, PipelineStageFlags d) { var m = new ImageMemoryBarrier { SType = StructureType.ImageMemoryBarrier, OldLayout = a, NewLayout = b, SrcAccessMask = from, DstAccessMask = to, SrcQueueFamilyIndex = Vk.QueueFamilyIgnored, DstQueueFamilyIndex = Vk.QueueFamilyIgnored, Image = texSky.img, SubresourceRange = part }; vk.CmdPipelineBarrier(cb, s, d, 0, 0, null, 0, null, 1, &m); }
         Bar(ImageLayout.ShaderReadOnlyOptimal, ImageLayout.TransferDstOptimal, AccessFlags.ShaderReadBit, AccessFlags.TransferWriteBit, PipelineStageFlags.FragmentShaderBit, PipelineStageFlags.TransferBit);
-        var r = new BufferImageCopy { ImageSubresource = new ImageSubresourceLayers(ImageAspectFlags.ColorBit, 0, (uint)WeatherLayer, 1), ImageExtent = new Extent3D(Orrery.MapW, Orrery.MapH, 1) }; vk.CmdCopyBufferToImage(cb, wxBuf[fi], texSky.img, ImageLayout.TransferDstOptimal, 1, &r);
+        var r = new BufferImageCopy { ImageSubresource = new ImageSubresourceLayers(ImageAspectFlags.ColorBit, 0, (uint)WeatherLayer, 1), ImageExtent = new Extent3D(Orrery.SkyW, Orrery.SkyH, 1) }; vk.CmdCopyBufferToImage(cb, wxBuf[fi], texSky.img, ImageLayout.TransferDstOptimal, 1, &r);
         Bar(ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal, AccessFlags.TransferWriteBit, AccessFlags.ShaderReadBit, PipelineStageFlags.TransferBit, PipelineStageFlags.FragmentShaderBit);
     }
     public static bool AnisoSupported => !Dx.On && anisoSupported;

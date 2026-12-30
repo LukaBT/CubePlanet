@@ -200,7 +200,10 @@ public static partial class UI
                 b.Row("BURNS FOR (FULL THROTTLE)", FlightData.Time(st.BurnTime)).Row("DELTA-V", N0(st.Dv) + " M/S"); if (st.PropKg - st.Burnable > st.PropKg * .02 && st.PropKg > 1) b.Row("SPARE (TOO MUCH OF ONE KIND)", FcT(st.PropKg - st.Burnable), cWarn);
             }
             if (st.Side && SideBoosters.Of(v) is { } sides && sides.Boosters.Count > 0)
-            {   // do they come back? (what stands in the way of it, if they can't)
+            {   // do they feed the stage between them, and what that gives
+                bool line = sides.Boosters.Any(q => SideBoosters.Line(v, sides, q) > 0); if (!line) b.Row("FEED THE MAIN ROCKET", "THEY CAN'T", cDim).Note(sides.Core.Count == 0 ? "IT HAS NO ENGINES BETWEEN THEM" : sides.Boosters.All(q => q.Holds.Sum(d => d.Feed) <= 0) ? "THEY NEED SIDE DECOUPLERS: THOSE HAVE A PUMP LINE" : "THEY CARRY OTHER PROPELLANTS", cDim);
+                else { bool on = v.BoostersFeed; v.BoostersFeed = !on; var o = SideBoosters.Burn(v, sides, v.Mass); v.BoostersFeed = on; var n = SideBoosters.Burn(v, sides, v.Mass); double more = Math.Abs(o.With + o.After - n.With - n.After); b.Row("FEED THE MAIN ROCKET", on ? "YES" : "NO", on ? cGood : cDim).Row(on ? "THAT GIVES" : "IT WOULD GIVE", $"{N0(more)} M/S MORE"); b.Buttons((on ? "STOP FEEDING IT" : "LET THEM FEED IT", false, () => v.BoostersFeed = !v.BoostersFeed)); }
+                // do they come back? (what stands in the way of it, if they can't)
                 var bf = BoosterReturn.Of(v, sides, sides.Boosters[0]); if (!bf.Can) b.Row("WHEN LET GO", "THEY FALL", cDim).Note(bf.Why.Replace("it needs", "to fly home each needs").ToUpperInvariant(), cDim);
                 else { double keep = v.BoostersFall ? 0 : sides.Boosters.Sum(q => BoosterReturn.Keeps(v, sides, q)); b.Row("WHEN LET GO", v.BoostersFall ? "THEY FALL" : "THEY FLY HOME AND LAND", v.BoostersFall ? cDim : cGood); if (keep > 0) b.Row("KEPT FOR THAT", FcT(keep)); b.Buttons((v.BoostersFall ? "LET THEM FLY HOME" : "LET THEM FALL INSTEAD", true, () => v.BoostersFall = !v.BoostersFall)); }
             }

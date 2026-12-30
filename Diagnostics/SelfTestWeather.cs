@@ -48,7 +48,7 @@ public static partial class SelfTest
     }
 
     /// <summary>The autopilots in a wind of some 8 m/s, gusts and all, stronger higher up: side boosters home, a helicopter, a jet and the rest to their places.</summary>
-    static void WindyPlacesTest() => InWind(6, PlaceTest);
+    static void WindyPlacesTest() => InWind(double.TryParse(Environment.GetEnvironmentVariable("TEST_WIND"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double w) ? w : 6, PlaceTest, double.TryParse(Environment.GetEnvironmentVariable("TEST_DAY"), out double day) ? day : 0); // (TEST_WIND=m/s, TEST_DAY: harder, another day, by hand)
     static void WindyBoostersTest() => InWind(8, BoosterHomeTest, 111); // (a day it blows hard there: 8 m/s by itself, 10 so)
     static void InWind(double speed, Action test, double day = 0) { var (was, blew) = (Weather.Tried, Weather.Test); try { windyDay = day; Weather.Tried = 2; Weather.Test = speed; TestWorld(); test(); } finally { windyDay = 0; Weather.Tried = was; Weather.Test = blew; TestWorld(); } }
 }

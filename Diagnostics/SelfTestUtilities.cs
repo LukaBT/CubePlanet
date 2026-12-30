@@ -108,7 +108,7 @@ public static partial class SelfTest
         Check(wa == wb && ma == 56 && m1 - m0 == wb - w1 && m1 == 64 && E(0, 8, 0).Num("status") == 0,
               $"a pipe-fed sprinkler waits while the soil is wet ({wa - wb} used) and sprays when farmland dries ({m1 - m0} moisture from {wb - w1} units of water)");
         // ----- elevator: 10 guide rails under a motor, a 3x3 car hung on their east side, a stop -> floors 0, 5, 8 (from the bottom);
-        // the car carries the player; energy 80 kg x g x h / 80 %
+        // the car carries the player; energy 70 kg x g x h / 80 %
         Clear(); Elevator.Cars.Clear(); for (int y = 4; y <= 13; y++) Put(0, y, 0, "guide_rail"); Put(0, 14, 0, "elevator"); var motor = E(0, 14, 0); motor.SetNum("energy", 50);
         bool noRails = !BEH[Id("elevator_car_3x3")].CanPlaceAt(At(6, 6, 6), Id("elevator_car_3x3"), out _);
         Put(1, 6, 0, "elevator_car_3x3"); Put(0, 10, -1, "elevator_stop"); SetCell(bi, f, x0 + 4, y0 + 10, z0, Stone); Put(4, 11, 0, "elevator_stop");
@@ -129,7 +129,7 @@ public static partial class SelfTest
         P.p = keepP; P.on = keepOn; P.fly = keepFly; P.core = keepCore; Elevator.Update(.05, false, false);
         bool carBack = BEH[Id("elevator")].Harvest(At(0, 14, 0), Id("elevator"), 0).Any(s => s.Def?.IdName == "elevator_car_3x3");
         Check(noRails && gone && string.Join(",", floors) == "0,5,7,8" && solid && ate && upDist < .02 && Math.Abs(used - cost - friction) < 1e-6 && downDist < .02 && called == 5 && carBack && back < 0,
-              $"elevator: rails + motor + 3x3 car, floors {string.Join(",", floors)}, the car floor is solid, carries the player 3 up for {used:0.00} E (80 kg x {ge:0.00} x 3 / 0.8 + {friction:0.00} friction; off by {upDist:0.000}), back down (off by {downDist:0.000}), a stop calls it ({called}), breaking the motor gives the car back");
+              $"elevator: rails + motor + 3x3 car, floors {string.Join(",", floors)}, the car floor is solid, carries the player 3 up for {used:0.00} E ({Elevator.Load:0} kg x {ge:0.00} x 3 / 0.8 + {friction:0.00} friction; off by {upDist:0.000}), back down (off by {downDist:0.000}), a stop calls it ({called}), breaking the motor gives the car back");
         Elevator.Cars.Clear();
         // ----- elevator end to end, as in the game: blocks placed by BlockActions.Place, power from a coal generator through a cable, the player
         // standing in the car with real physics pressing jump / sneak, a stop clicked through BlockActions.Use

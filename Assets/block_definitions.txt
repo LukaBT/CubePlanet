@@ -50416,7 +50416,8 @@
           "crash_speed": 15,
           "decoupler": {
             "impulse": 10000,
-            "even": 1
+            "even": 1,
+            "feed": 400
           }
         },
         "instance_state": {}

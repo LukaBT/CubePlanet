@@ -31,8 +31,7 @@ public static partial class SelfTest
                 double Hung(Vessel q) => VesselPhysics.Get(q).Chutes.Sum(c => c.Pull) / (q.Mass * VesselPart.G0);
                 if (world == "moon")
                 {
-                    var mv = BuildCapsule("Capsule", top + up * 1500, up, up * -20, 3, false); string said = Parachutes.Press(mv); double t = 0; while (Over(mv) > 300 && t < 200) { VesselPhysics.Tick(.02); t += .02; }
-                    double want = Math.Sqrt(400 + 2 * g * (1500 - Over(mv))); Check(All(mv, Parachutes.Open) && Math.Abs(mv.Vel.Len / want - 1) < .02, $"{W}: without air open parachutes do nothing: {mv.Vel.Len:0.0} m/s after {1500 - Over(mv):0} m (falling free {want:0.0}); \"{said}\"");
+                    var mv = BuildCapsule("Capsule", top + up * 1500, up, up * -20, 3, false); string said = Parachutes.Press(mv); VesselPhysics.Tick(.02); Check(All(mv, Parachutes.Packed) && Parachutes.Ready(mv) == (false, Parachutes.Bar.Airless), $"{W}: without air they can't be opened: \"{said}\"");
                     break;
                 }
                 // ---- from 3 km up, tipped over and turning, faster than it would land: they open by themselves at their height
@@ -57,14 +56,19 @@ public static partial class SelfTest
                 foreach (var o in Vessels.All.ToList()) Vessels.Remove(o);
                 var s = BuildCapsule("Capsule", top + up * 2000, up, up * -60, 2, true); string p1 = Parachutes.Press(s); Check(St(s, 0) + St(s, 1) + St(s, 2) == Parachutes.Open && Parachutes.Areas(s).open < 200, $"the first press opens the braking parachute only: \"{p1}\"");
                 for (int i = 0; i < 100; i++) VesselPhysics.Tick(.02); string air = Parachutes.Pack(s); Check(Parachutes.Areas(s).open > 0, $"not packed in the air: \"{air}\"");
-                double f0 = VesselPhysics.Get(s).Chutes.Sum(c => Parachutes.Ent(s, c).Num("open")), auto = 777; Parachutes.Ent(s, VesselPhysics.Get(s).Chutes[0]).SetNum("auto_h", auto);
+                double f0 = VesselPhysics.Get(s).Chutes.Sum(c => Parachutes.Ent(s, c).Num("open")), auto = 777; Parachutes.Ent(s, VesselPhysics.Get(s).Chutes[0]).SetNum("auto_h", auto); s.BoostersFeed = true;
                 Directory.CreateDirectory(dir); WorldSave.SaveTo(dir, "chutes"); WorldSave.ResetWorldState(); WorldSave.LoadInto(dir, restorePlayer: false); var l = Vessels.All.FirstOrDefault(q => q.Name == "Capsule");
-                Check(l != null && Math.Abs(VesselPhysics.Get(l).Chutes.Sum(c => Parachutes.Ent(l, c).Num("open")) - f0) < 1e-6 && Parachutes.Areas(l).open is > 0 and < 200 && VesselPhysics.Get(l).Chutes.Any(c => Parachutes.Ent(l, c).Num("auto_h") == auto), $"saved and loaded with its drogue {f0 * 100:0}% open and its settings");
+                Check(l != null && Math.Abs(VesselPhysics.Get(l).Chutes.Sum(c => Parachutes.Ent(l, c).Num("open")) - f0) < 1e-6 && Parachutes.Areas(l).open is > 0 and < 200 && VesselPhysics.Get(l).Chutes.Any(c => Parachutes.Ent(l, c).Num("auto_h") == auto), $"saved and loaded with its drogue {f0 * 100:0}% open and its settings"); Check(l?.BoostersFeed == true, "and with the word that its boosters feed the main rocket");
                 foreach (var o in Vessels.All.ToList()) Vessels.Remove(o); P.on = false;
                 // ---- too fast for the big one, not for the braking one
                 double safe = Parachutes.SafeSpeed(DEFS[GameAssets.BlockReg.Id("parachute")].Vessel.Parachute, rho), sd = Parachutes.SafeSpeed(DEFS[GameAssets.BlockReg.Id("drogue_parachute")].Vessel.Parachute, rho), quick = (safe + sd) / 2;
-                var a = BuildCapsule("Main", top + up * 1200, up, up * -quick, 1, false); string w1 = Parachutes.Press(a); bool held = St(a, 0) == Parachutes.Packed; string w2 = Parachutes.Press(a); for (int i = 0; i < 200 && St(a, 0) == Parachutes.Open; i++) VesselPhysics.Tick(.02);
-                Check(held && St(a, 0) == Parachutes.Gone, $"at {quick:0} m/s the big one (it bears {safe:0}) warns first (\"{w1}\"), then tears off"); Vessels.Remove(a);
+                var a = BuildCapsule("Main", top + up * 1200, up, up * -quick, 1, false); string w1 = Parachutes.Press(a), w2 = Parachutes.Press(a); Check(St(a, 0) == Parachutes.Packed && Parachutes.Why(a, VesselPhysics.Get(a).Chutes[0]) == Parachutes.Bar.Fast, $"at {quick:0} m/s the big one (it bears {safe:0}) can't be opened, asked twice either: \"{w2}\"");
+                a.Vel = up * -Parachutes.OpenUnder(VesselPhysics.Get(a).Chutes[0].D, rho) * .97; string w3 = Parachutes.Press(a); for (int i = 0; i < 200; i++) VesselPhysics.Tick(.02); Check(St(a, 0) == Parachutes.Open, $"just under the speed it says it opens and holds: \"{w3}\", {a.Vel.Len:0} m/s after 4 s");
+                a.Vel = up * -quick * 1.5; for (int i = 0; i < 100 && St(a, 0) == Parachutes.Open; i++) VesselPhysics.Tick(.02); Check(St(a, 0) == Parachutes.Gone, "an open one dragged through the air that fast tears off"); Vessels.Remove(a);
+                // ---- where it would not work either: hardly moving, under a block of the ship, standing on the ground
+                a = BuildCapsule("Slow", top + up * 1200, up, new V3(), 1, false); a.Vel = WeatherWork.Blow(a.ToWorld(a.CoM)); w1 = Parachutes.Press(a); Check(St(a, 0) == Parachutes.Packed && Parachutes.Why(a, VesselPhysics.Get(a).Chutes[0]) == Parachutes.Bar.Slow, $"in air that does not stir past it: \"{w1}\"");
+                a.Vel = up * -40; PutPart(a, 0, 4, 0, GameAssets.BlockReg.Id("hull_skin")); w1 = Parachutes.Press(a); bool under = Parachutes.Why(a, VesselPhysics.Get(a).Chutes[0]) == Parachutes.Bar.Covered; Check(St(a, 0) == Parachutes.Packed && under, $"a block on top of it: \"{w1}\""); Vessels.Remove(a);
+                a = BuildCapsule("Down", top + up * 2, up, new V3(), 1, false); for (int i = 0; i < 400; i++) VesselPhysics.Tick(.02); w1 = Parachutes.Press(a); Check(St(a, 0) == Parachutes.Packed && Parachutes.Ready(a).why == Parachutes.Bar.Still, $"on the ground: \"{w1}\""); Vessels.Remove(a);
                 var b = BuildCapsule("Drogue", top + up * 3500, up, up * -quick, 0, true); Parachutes.Press(b); double worst = 0; for (int i = 0; i < 750; i++) { VesselPhysics.Tick(.02); worst = Math.Max(worst, Hung(b)); }
                 double vd = Math.Sqrt(2 * b.Mass * g / (rho * Parachutes.Areas(b).all)); Check(St(b, 0) == Parachutes.Open && b.Vel.Len < vd * 1.25 && worst < 4.3, $"the braking one (it bears {sd:0}) holds and slows it to {b.Vel.Len:0} m/s in 15 s (it ends at {vd:0}), pulling at most {worst:0.0} g"); Vessels.Remove(b);
             }

@@ -8,7 +8,7 @@ namespace CubePlanet;
 /// <item>It opens over a distance fallen (its fill, in canopy widths), and only as far as its pull stays under the hardest pull asked for (g for
 /// the whole ship, shared by the open parachutes) and under what it can bear: a line round its skirt lets it out as the ship slows.</item>
 /// <item>Air pressing harder on its cloth than it bears, or a pull over its strength, tears it off; so does air so hot from the speed that its cloth melts. A torn one is no use: a new block.</item>
-/// <item>Without air to fill it, it trails limp and opens once there is some.</item>
+/// <item>It can be opened only where it would work (<see cref="Why"/>): in flight, in air that fills it, under the speed it bears, with nothing over it, not into the flames of the engines.</item>
 /// <item>Down on the ground or afloat it collapses; at rest it can be packed again.</item>
 /// </list>
 /// Its state is kept in the block's own numbers ("state", "open", "auto", "auto_h", "max_g"), so it is saved, loaded and goes along with a stage.
@@ -103,7 +103,7 @@ public static class Parachutes
         foreach (var c in inf.Chutes)
         {
             if (Ent(v, c) is not { } e || (int)e.Num("state") != Packed || e.Num("auto") < .5 || alt > e.Num("auto_h")) continue;
-            if (.5 * rho * s * s > Early * c.D.Bears || PullAt(c.D, 1, rho, s) < .01 * w) continue; // (too fast yet; or no air to speak of)
+            if (.5 * rho * s * s > Early * c.D.Bears || PullAt(c.D, 1, rho, s) < .01 * w || Covered(v, c)) continue; // (too fast yet; or no air to speak of)
             Release(e); n++; name = DEFS[e.BlockId].Name;
         }
         if (n > 0 && Pilot.V == v) UI.Note($"{(n == 1 ? name : $"{n} parachutes")} opening, {alt:0} m over the ground", 3);
@@ -150,25 +150,46 @@ public static class Parachutes
     }
 
     // ---------- what the pilot does ----------
-    static Vessel warned; static long warnedAt;
-    /// <summary>Opens the packed ones of the kind that bears the most speed (the braking ones first, the landing ones at the next press); what it did.
-    /// Too fast for them it says so first: pressed again within 4 s they open all the same.</summary>
+    /// <summary>What keeps a packed one from being opened.</summary>
+    public enum Bar { None, Still, Water, Airless, Covered, Fast, Hot, Slow, Flame }
+    /// <summary>Can it be opened now, and if not, why: only in air that would fill it and not tear or melt it, with nothing over it, in flight. (It can't be opened otherwise at all: it would only be lost.)</summary>
+    public static Bar Why(Vessel v, Cell c)
+    {
+        V3 com = v.ToWorld(v.CoM); double rho = VesselPhysics.DensityAt(com); bool wet = v.Hydro is { InLiquid: true }; if (v.Asleep || (v.Standing || wet) && v.Vel.Len < 1.5) return Bar.Still; if (wet && v.ToWorld(c.At).Len < v.Hydro.LevelR) return Bar.Water;
+        if (rho <= 0) return Bar.Airless; if (Covered(v, c)) return Bar.Covered; double s = (v.Vel - WeatherWork.Blow(com)).Len; if (s > OpenUnder(c.D, rho)) return Bar.Fast; if (Melts(c.D, Atmosphere.Outside(com.Len), rho, s)) return Bar.Hot;
+        return PullAt(c.D, 1, rho, s) < .01 * v.Mass * VesselPhysics.GravityAt(com).Len ? Bar.Slow : InFlame(v) ? Bar.Flame : Bar.None;
+    }
+    /// <summary>Would the air carry it back into the flames of the ship's own engines (climbing under power; not braking on the way down)?</summary>
+    static bool InFlame(Vessel v) { V3 com = v.ToWorld(v.CoM), back = M.Nrm(WeatherWork.Blow(com) - v.Vel); return VesselPhysics.Get(v).Main.Any(e => e.Fire > 0 && M.Dot(v.DirToWorld(e.Dir), back) < -.5); }
+    /// <summary>The fastest it can be opened at in air this thick: a little under where it tears.</summary>
+    public static double OpenUnder(VesselPart.ParachuteDef d, double rho) => SafeSpeed(d, rho) * Math.Sqrt(Trust);
+    /// <summary>Is there a block of the ship where it would come out (a stage on top of it, say)?</summary>
+    internal static bool Covered(Vessel v, Cell c) { V3 n = VesselPhysics.NorthDir(DEFS[v.Get(c.X, c.Y, c.Z)], v.StateAt(c.X, c.Y, c.Z)); return v.Get(c.X + (int)Math.Round(n.X), c.Y + (int)Math.Round(n.Y), c.Z + (int)Math.Round(n.Z)) != 0; }
+    /// <summary>In a few words, for the displays.</summary>
+    public static string Short(Bar b) => b switch { Bar.Still => "STANDS STILL", Bar.Water => "UNDER WATER", Bar.Airless => "NO AIR", Bar.Covered => "SOMETHING IS ON IT", Bar.Fast => "TOO FAST", Bar.Hot => "AIR TOO HOT", Bar.Slow => "TOO LITTLE AIR FLOW", Bar.Flame => "ENGINES BURN INTO IT", _ => "" };
+    static string Say(Vessel v, Cell c, Bar b)
+    {
+        V3 com = v.ToWorld(v.CoM); double rho = VesselPhysics.DensityAt(com), s = (v.Vel - WeatherWork.Blow(com)).Len; string n = DEFS[v.Get(c.X, c.Y, c.Z)].Name;
+        return b switch
+        {
+            Bar.Still => $"{n}: the ship stands still, it opens only in flight", Bar.Water => $"{n}: it is under water", Bar.Airless => $"{n}: there is no air here to fill it", Bar.Covered => $"{n}: a block of the ship is in its way (a stage on top of it has to go first)",
+            Bar.Fast => $"{n}: too fast, at {s:0} m/s it would be torn off. It opens under {OpenUnder(c.D, rho):0} m/s here", Bar.Hot => $"{n}: too fast, the air is so hot at {s:0} m/s that it would burn", Bar.Slow => rho < .02 * VesselPhysics.SurfaceDensity ? $"{n}: the air is still too thin to fill it" : $"{n}: too slow, at {s:0} m/s the air would not fill it", Bar.Flame => $"{n}: it would trail into the engines' flames. Shut them first", _ => "",
+        };
+    }
+    /// <summary>For the displays: can any be opened now, and what keeps the strongest packed one from it (None with none: nothing is packed).</summary>
+    public static (bool any, Bar why) Ready(Vessel v) { Bar w = Bar.None; double most = -1; bool any = false; foreach (var c in VesselPhysics.Get(v).Chutes) if (State(v, c) == Packed) { var b = Why(v, c); if (b == Bar.None) any = true; if (c.D.Bears > most) { most = c.D.Bears; w = b; } } return (any, any ? Bar.None : w); }
+    /// <summary>Opens the packed ones of the kind that bears the most speed (the braking ones first, the landing ones at the next press), of those that can be opened now; what it did, or why it can't.</summary>
     public static string Press(Vessel v)
     {
-        var l = VesselPhysics.Get(v).Chutes.Where(c => State(v, c) == Packed).ToList();
+        var l = VesselPhysics.Get(v).Chutes.Where(c => State(v, c) == Packed).OrderByDescending(c => c.D.Bears).ToList();
         if (l.Count == 0) return Areas(v).open > 0 ? "All the parachutes are open" : "No packed parachute left (land and pack them again)";
-        double most = l.Max(c => c.D.Bears); l = l.Where(c => c.D.Bears > most * .999).ToList();
-        return OpenThese(v, l, true);
+        var can = l.Where(c => Why(v, c) == Bar.None).ToList(); return OpenThese(v, can.Count == 0 ? l : can.Where(c => c.D.Bears > can[0].D.Bears * .999).ToList());
     }
-    /// <summary>Opens these; what it did. careful: too fast for them, only when asked twice.</summary>
-    public static string OpenThese(Vessel v, List<Cell> l, bool careful)
+    /// <summary>Opens those of these that can be opened now; what it did, or why it can't.</summary>
+    public static string OpenThese(Vessel v, List<Cell> l)
     {
-        l = l.Where(c => State(v, c) == Packed).ToList(); if (l.Count == 0) return "Not packed";
-        if (v.Asleep) return "The ship stands still: a parachute opens only in the air";
-        V3 com = v.ToWorld(v.CoM); double rho = VesselPhysics.DensityAt(com), s = v.Vel.Len, safe = l.Min(c => SafeSpeed(c.D, rho));
-        if (careful && s > safe && !(warned == v && Environment.TickCount64 - warnedAt < 4000)) { warned = v; warnedAt = Environment.TickCount64; return $"Too fast: at {s:0} m/s it would tear off (here it bears {safe:0} m/s). Again: open it all the same"; }
-        foreach (var c in l) Release(Ent(v, c)); warned = null; string n = DEFS[Ent(v, l[0]).BlockId].Name;
-        return (l.Count == 1 ? $"{n} opening" : $"{l.Count} x {n} opening") + (rho <= 0 ? " (no air here: it fills once there is some)" : "");
+        l = l.Where(c => State(v, c) == Packed).ToList(); if (l.Count == 0) return "Not packed"; var can = l.Where(c => Why(v, c) == Bar.None).ToList(); if (can.Count == 0) return Say(v, l[0], Why(v, l[0]));
+        foreach (var c in can) Release(Ent(v, c)); string n = DEFS[Ent(v, can[0]).BlockId].Name; return can.Count == 1 ? $"{n} opening" : $"{can.Count} x {n} opening";
     }
     /// <summary>Can it be packed: the ship at rest on the ground, a deck or the water.</summary>
     static bool AtRest(Vessel v) => v.Asleep || v.Vel.Len < .5 && VesselPhysics.Get(v).Chutes.All(c => c.Pull < v.Mass * .01) && !VesselPhysics.OnRails(v.ToWorld(v.CoM), v.BoundsRadius * 2);
@@ -202,7 +223,7 @@ public static class Parachutes
         if (inf.Chutes.Count == 0) return ""; int packed = 0, open = 0, gone = 0, used = 0, auto = 0; double fill = 0, pull = 0;
         foreach (var c in inf.Chutes) { var e = Ent(v, c); switch (State(v, c)) { case Packed: packed++; if (e.Num("auto") > .5) auto++; break; case Open: open++; fill += e.Num("open"); pull += c.Pull; break; case Used: used++; break; default: gone++; break; } }
         var (oa, all) = Areas(v); V3 com = v.ToWorld(v.CoM); double land = LandingSpeed(v.Mass, open > 0 && packed == 0 ? oa : all, com);
-        return $"\nPARACHUTES {inf.Chutes.Count}:" + (open > 0 ? $" {open} OPEN ({fill / open * 100:0}%), PULL {pull / (v.Mass * VesselPart.G0):0.0} G" : "") + (packed > 0 ? $"  {packed} PACKED (O: OPEN{(auto > 0 ? $"; {auto} BY HEIGHT" : "")})" : "") + (used > 0 ? $"  {used} TO PACK AGAIN" : "") + (gone > 0 ? $"  {gone} GONE" : "")
+        return $"\nPARACHUTES {inf.Chutes.Count}:" + (open > 0 ? $" {open} OPEN ({fill / open * 100:0}%), PULL {pull / (v.Mass * VesselPart.G0):0.0} G" : "") + (packed > 0 ? $"  {packed} PACKED ({(Ready(v) is var (any, why) && any ? "O: OPEN" : "NOT NOW: " + Short(why))}{(auto > 0 ? $"; {auto} BY HEIGHT" : "")})" : "") + (used > 0 ? $"  {used} TO PACK AGAIN" : "") + (gone > 0 ? $"  {gone} GONE" : "")
              + (all > 0 ? double.IsInfinity(land) ? "  NO AIR ON THE GROUND HERE" : $"  LANDING AT {land:0.0} M/S{(open > 0 && packed > 0 ? " (ALL OPEN)" : "")}" : "");
     }
 }
@@ -222,7 +243,7 @@ public sealed class ParachuteBehavior : BlockBehavior
         switch (key)
         {
             case "now": return $"{StateText(e)}   {d.Diameter:0} M ACROSS, BEARS {d.Strength / 1000:0} KN";
-            case "bears": return rho > 0 ? $"NEAR THE GROUND HERE: OPEN IT UNDER {Parachutes.SafeSpeed(d, rho):0} M/S" : "NO AIR ON THIS WORLD: IT DOES NOTHING HERE";
+            case "bears": return rho > 0 ? $"NEAR THE GROUND HERE: IT OPENS UNDER {Parachutes.OpenUnder(d, rho):0} M/S" : "NO AIR ON THIS WORLD: IT DOES NOTHING HERE";
             case "lands":
                 if (v == null) return "IT WORKS ON A VESSEL";
                 double a = Parachutes.Areas(v).all; return a <= 0 || rho <= 0 ? "" : $"THE SHIP ({CubePlanet.Mass.Text(v.Mass)}) LANDS AT {Parachutes.LandingSpeed(v.Mass, a, v.ToWorld(v.CoM)):0.0} M/S ON ALL OF THEM";
@@ -234,7 +255,7 @@ public sealed class ParachuteBehavior : BlockBehavior
     {
         if (key is not ("do_open" or "do_pack" or "do_cut")) { base.UiSet(e, key, val); return; }
         var (v, l) = Of(e); if (v == null) { UI.Note("Parachutes work on vessels", 2); return; }
-        UI.Note(key == "do_open" ? Parachutes.OpenThese(v, l, true) : key == "do_pack" ? Parachutes.Pack(v, l) : Parachutes.Cut(v, l), 4);
+        UI.Note(key == "do_open" ? Parachutes.OpenThese(v, l) : key == "do_pack" ? Parachutes.Pack(v, l) : Parachutes.Cut(v, l), 4);
     }
     public override string Describe(BlockEntity e) => $"PARACHUTE: {StateText(e)}{(e.Num("auto") > .5 && (int)e.Num("state") == Parachutes.Packed ? $"  OPENS {e.Num("auto_h"):0} M OVER THE GROUND" : "")}  (RIGHT CLICK: ITS PANEL; O WHILE FLYING: OPEN)";
 }

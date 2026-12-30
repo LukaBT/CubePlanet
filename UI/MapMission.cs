@@ -68,7 +68,7 @@ public static partial class UI
     }
     static string MsHow(Vessel v, V3 r, bool ground)
     {
-        string p = World.Planet.Name.ToUpperInvariant(); if (ground) return $"ON THE GROUND OF {p}"; var e = OrbitPlan.Of(r, v.Vel); return e.Ecc >= 1 ? $"LEAVING {p}" : e.PeriAlt < LaunchAutopilot.AirTop ? r.Len - R < LaunchAutopilot.AirTop ? $"FLYING OVER {p}" : $"ON ITS WAY DOWN TO {p}" : $"IN ORBIT ROUND {p}";
+        string p = World.Planet.Name.ToUpperInvariant(); if (ground) return OrbitAutopilot.Afloat(v) ? $"ON THE WATER OF {p}" : $"ON THE GROUND OF {p}"; var e = OrbitPlan.Of(r, v.Vel); return e.Ecc >= 1 ? $"LEAVING {p}" : e.PeriAlt < LaunchAutopilot.AirTop ? r.Len - R < LaunchAutopilot.AirTop ? $"FLYING OVER {p}" : $"ON ITS WAY DOWN TO {p}" : $"IN ORBIT ROUND {p}";
     }
     static void MsHead(Vessel v, V3 r, bool ground, List<FcBox> res)
     {

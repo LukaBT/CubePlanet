@@ -581,7 +581,7 @@ Not yet: water boiling in thin air or heat, breathing for the player.
   on a landing beside the shaft (next to the rails or anywhere along the car's sides): the car stops level with the block the stop stands on
   (a stop mounted on a wall at chest height: one block below it). In the car (walking or flying): jump = next floor up, sneak = next floor down; right
   click a stop to call the car, the motor to send it to the bottom. It will not move into blocks in the shaft. Energy: the counterweight
-  balances the car, so the motor lifts you: 80 kg x gravity x height / 80 % (10 blocks: 0.76 E), going down gives half back, plus 0.01 E per
+  balances the car, so the motor lifts you: 70 kg x gravity x height / 80 %, going down gives half back, plus 0.01 E per
   block per car cell; it keeps 50 E from the grid (61.3 kW). Breaking the motor gives the car back.
 * **Conveyor Belt** + **Extractor**: items really ride on belts (4 per belt, 1.5 blocks a second, the belt surface moves). Belts shape
   themselves from their neighbours: a belt fed from its side becomes a curve; a belt with a belt one up in front climbs to it; a belt below and
@@ -660,7 +660,7 @@ AssetEditor block form next to `mass`. Part keys, all in real units:
 | Methane Engine | 1,600 kg | like Raptor: 2,000 kN in vacuum / 1,869 kN at sea level, Isp 350 / 327 s, methane and oxygen at O/F 3.6, gimbal 15 degrees |
 | Methane Vacuum Engine | 2,000 kg | like Raptor Vacuum: 2,530 kN in vacuum, Isp 380 s (220 at sea level: an upper stage's), O/F 3.6, no gimbal |
 | Decoupler | 50 kg | splits the rocket, 2,500 N s push; stays with its south side |
-| Side Decoupler | 80 kg | holds a booster at a rocket's side: strong pistons, 10,000 N s, that push it straight out (put one near its foot and one near its top) |
+| Side Decoupler | 80 kg | holds a booster at a rocket's side: strong pistons, 10,000 N s, that push it straight out (put one near its foot and one near its top), and a pump line, 400 kg/s: boosters can feed the main rocket (TAB, SHIP) |
 | Nose Cone | 60 kg | drag_cd 0.3 |
 | Fin | 80 kg | a thin plate standing out from the side you place it on |
 | Launch Pad | 1,900 kg | the floor a rocket is built on |

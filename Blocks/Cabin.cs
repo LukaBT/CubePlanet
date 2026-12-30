@@ -174,7 +174,8 @@ public sealed class Cabin
         var rows = new List<double>(); foreach (double y in ys) { if (rows.Count > 0) { double a = rows[^1]; int n = (int)Math.Ceiling(y - a - 1e-9); for (int i = 1; i < n; i++) rows.Add(a + (y - a) * i / n); } if (rows.Count == 0 || y - rows[^1] > 1e-6) rows.Add(y); }
         double WinOf(int k, double y) { double a = (Ang(k, y) + Ang(k + 1, y)) / 2 * 180 / Math.PI; foreach (var w in Windows) { double d = Math.Abs(((a - w.At) % 360 + 540) % 360 - 180); if (d < w.Width / 2 && y > w.From && y < w.To) return w.From + 1; } return 0; }
         int Kind(int k, int j) { if (j < 0 || j + 1 >= rows.Count) return 0; double y = (rows[j] + rows[j + 1]) / 2; k = (k + Round) % Round; if (y < Floor || y > Roof) return 0; if (hasDoor && k < dc && y > Door0 && y < Door1) return 1; return WinOf(k, y) > 0 ? 2 : 0; }
-        double hinge = .5 - R((Door0 + Door1) / 2); V3 Swing(V3 p) { if (!door) return p; const double A = 115 * Math.PI / 180; double x = p.X - (.5 + DoorW / 2), z = p.Z - hinge, c = Math.Cos(A), s = Math.Sin(A); return new V3(.5 + DoorW / 2 + x * c - z * s, p.Y, hinge + x * s + z * c); }
+        // (the side hatch hangs on its right edge, along the wall there: on an upright hinge the leaf of a cabin with slanting walls stood off it above and cut into it below)
+        double my = (Door0 + Door1) / 2; V3 hinge = hasDoor ? P(dc, my, false) : default, along = hasDoor ? M.Nrm(P(dc, my + .02, false) - P(dc, my - .02, false)) : default; V3 Swing(V3 p) => door ? hinge + M.Rot(p - hinge, along, -115 * Math.PI / 180) : p;
         for (int k = 0; k < Round; k++) for (int j = 0; j + 1 < rows.Count; j++)
             {
                 double y0 = rows[j], y1 = rows[j + 1], ym = (y0 + y1) / 2; int kind = Kind(k, j); V3 mid = (P(k, ym, false) + P(k + 1, ym, false)) * .5, outw = new(mid.X - .5, 0, mid.Z - .5); bool hollow = ym > Floor && ym < Roof;
@@ -184,6 +185,7 @@ public sealed class Cabin
                     v0 = (float)((y0 - Door0) / (Door1 - Door0) * 16); v1 = (float)((y1 - Door0) / (Door1 - Door0) * 16); V3 T(int kk, double y, bool inn) => Swing(P(kk, y, inn)); V3 on = Swing(mid) - Swing(mid - M.Nrm(outw));
                     Put(T(k, y0, false), T(k, y1, false), T(k + 1, y1, false), T(k + 1, y0, false), on, "door", door, u0, v0, u1, v1); Put(T(k, y0, true), T(k, y1, true), T(k + 1, y1, true), T(k + 1, y0, true), -on, "door", !door, u0, v0, u1, v1);
                     if (k == 0) Put(T(0, y0, false), T(0, y1, false), T(0, y1, true), T(0, y0, true), T(0, ym, false) - T(1, ym, false), "frame", false, 0, 0, 3, 16);
+                    float w = (float)(Wall * 16); if (Kind(k, j - 1) != 1) Put(T(k, y0, false), T(k, y0, true), T(k + 1, y0, true), T(k + 1, y0, false), T(k, y0, false) - T(k, y1, false), "frame", false, 0, 0, 8, w); if (Kind(k, j + 1) != 1) Put(T(k, y1, false), T(k, y1, true), T(k + 1, y1, true), T(k + 1, y1, false), T(k, y1, false) - T(k, y0, false), "frame", false, 0, 0, 8, w);
                     if (k == dc - 1) Put(T(dc, y0, false), T(dc, y1, false), T(dc, y1, true), T(dc, y0, true), T(dc, ym, false) - T(1, ym, false), "frame", false, 0, 0, 3, 16);
                 }
                 else

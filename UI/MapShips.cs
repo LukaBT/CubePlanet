@@ -27,7 +27,7 @@ public static partial class UI
         if (HereBody() == b)
         {
             var ships = ShipsHere(); if (ships.Count == 0) return; var a = new FcBox(ships.Count == 1 ? "A SHIP HERE" : $"{ships.Count} SHIPS HERE"); l.Add(a); V3 me = FlatMe();
-            foreach (var v in ships.Take(shAll ? 60 : First)) { var o = v; a.Pick(o.Name.ToUpperInvariant(), Pilot.V == o ? "YOU ARE IN IT" : OrbitAutopilot.OnGround(o) ? $"ON THE GROUND, {FcFar((o.ToWorld(o.CoM) - me).Len)}" : $"{HudKm(o.ToWorld(o.CoM).Len - R)} UP", () => ShipPick(o, true), c: OrbitAutopilot.OnGround(o) ? null : cGood); }
+            foreach (var v in ships.Take(shAll ? 60 : First)) { var o = v; a.Pick(o.Name.ToUpperInvariant(), Pilot.V == o ? "YOU ARE IN IT" : OrbitAutopilot.OnGround(o) ? $"{(OrbitAutopilot.Afloat(o) ? "ON THE WATER" : "ON THE GROUND")}, {FcFar((o.ToWorld(o.CoM) - me).Len)}" : $"{HudKm(o.ToWorld(o.CoM).Len - R)} UP", () => ShipPick(o, true), c: OrbitAutopilot.OnGround(o) ? null : cGood); }
             if (ships.Count > First) a.Pick(shAll ? "FEWER" : $"ALL {ships.Count}", "", () => shAll = !shAll); return;
         }
         var left = Visit.LeftAt(b.Def); if (left.Count == 0) return; var w = new FcBox(left.Count == 1 ? "A SHIP YOU LEFT THERE" : $"{left.Count} SHIPS YOU LEFT THERE"); l.Add(w); w.Note("CLICK: TELEPORT TO IT"); foreach (var (id, name, blocks) in left.Take(shAll ? 60 : First)) w.Pick(name.ToUpperInvariant(), $"{N0(blocks)} BLOCKS", () => { ToggleMap(); Visit.Want(b.Def, id, false); }); if (left.Count > First) w.Pick(shAll ? "FEWER" : $"ALL {left.Count}", "", () => shAll = !shAll);
@@ -39,7 +39,7 @@ public static partial class UI
         var a = new FcBox(v.Name.ToUpperInvariant()) { Back = () => { mShip = null; fcScroll = 0; } }; l.Add(a); a.Note(Turning.Stars(() => MsHow(v, v.ToWorld(v.CoM), ground)), cWhite); if (mine) a.Note("YOU SIT IN IT", cGood); else if (PlayerPhysics.P.ride == v) a.Note("YOU ARE ABOARD", cGood);
         if (!mine) { if (Visit.HasSeat(v)) a.Buttons(("TELEPORT TO IT", false, () => ShipGo(v, false)), ("INTO ITS SEAT", false, () => ShipGo(v, true))); else a.Buttons(("TELEPORT TO IT", false, () => ShipGo(v, false))); }
         if (!mine && MsShip is { } my && VesselDocking.Ports(v).Any()) a.Go("DOCK MY SHIP WITH IT", () => { MsGo(MsDock); MsChoose(v); MsView(); });
-        var w = new FcBox("NOW"); l.Add(w); V3 g = M.Nrm(c); w.Row("PLACE", FcLatLon(g)); double over = high - Math.Max(0, LandingSite.Far(g, 30).h); if (ground) w.Row("STANDS AT", $"{N0(high)} M"); else w.Row("HEIGHT", HudKm(high)).Row("OVER THE GROUND", HudKm(Math.Max(0, over)));
+        var w = new FcBox("NOW"); l.Add(w); V3 g = M.Nrm(c); w.Row("PLACE", FcLatLon(g)); double over = high - Math.Max(0, LandingSite.Far(g, 30).h); if (ground) w.Row(OrbitAutopilot.Afloat(v) ? "FLOATS AT" : "STANDS AT", $"{N0(high)} M"); else w.Row("HEIGHT", HudKm(high)).Row("OVER THE GROUND", HudKm(Math.Max(0, over)));
         if (!ground)
         {
             V3 seen = Turning.Seen(v); double up = M.Dot(v.Vel, g); w.Row("SPEED", $"{N0(Turning.Shown(c, v.Vel).Len)} M/S").Row(up >= 0 ? "CLIMBS" : "SINKS", $"{Math.Abs(up).ToString(Math.Abs(up) < 10 ? "0.0" : "N0", IC)} M/S");

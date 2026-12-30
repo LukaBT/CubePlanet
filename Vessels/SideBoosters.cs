@@ -13,6 +13,8 @@ public static class SideBoosters
         /// <summary>Its number among the parts (<see cref="Set.Part"/>).</summary>
         public int No;
         /// <summary>What its way home is worked out from; the propellant that takes (kg; 0: not known yet); looked at again once it has no more than this (kg).</summary>
+        /// <summary>What it may give away yet (kg; looked at anew every quarter of a second), and what it gives now (kg/s).</summary>
+        internal double Spare, SpareAt, Gives;
         internal BoosterReturn.Facts Facts; internal double Keep, Guess = -1, LookAt = double.MaxValue;
         /// <summary>Lit and burnt out: nothing left to wait for.</summary>
         public bool Spent(Vessel v) { bool any = false; foreach (var e in Engines) if (v.Engines.Contains(e.Key)) { if (!e.Out) return false; any = true; } return any; }
@@ -90,10 +92,10 @@ public static class SideBoosters
     /// <summary>Lets these go, their engines shut. Returns what happened; rest: the vessel that flies on.</summary>
     internal static string Drop(Vessel v, List<Booster> which, out Vessel rest)
     {
-        var set = Of(v); long pod = set.Pod; int n = which.Count; bool fall = v.BoostersFall; var from = v.LiftedFrom; var parts = VesselSplit.Fire(v, which.SelectMany(b => b.Holds).ToList(), pod);
+        var set = Of(v); long pod = set.Pod; int n = which.Count; bool fall = v.BoostersFall, feed = v.BoostersFeed; var from = v.LiftedFrom; var parts = VesselSplit.Fire(v, which.SelectMany(b => b.Holds).ToList(), pod);
         var (x, y, z) = Vessel.Unkey(pod); var stay = parts.FirstOrDefault(p => p.Get(x, y, z) != 0) ?? parts[0]; rest = stay;
         int no = 0; var gone = parts.Where(p => p != stay).ToList(); foreach (var p in gone) { p.Throttle = 0; p.Name = stay.Name + " booster" + (gone.Count > 1 ? $" {++no}" : ""); }
-        stay.BoostersFall = fall; stay.LiftedFrom = from; int home = BoosterReturn.Send(gone, stay);
+        stay.BoostersFall = fall; stay.BoostersFeed = feed; stay.LiftedFrom = from; int home = BoosterReturn.Send(gone, stay);
         return $"{n} side booster{(n == 1 ? "" : "s")} let go{(home == 0 ? "" : BoosterReturn.Landing == home ? $", {(home == n ? "" : home + " ")}landing down range" : home == n ? ", flying home" : $", {home} flying home")}";
     }
     /// <summary>For the autopilots: lets the burnt out boosters go (with them those within a second of it, so that a pair goes as a pair); null: none is.</summary>
@@ -102,6 +104,40 @@ public static class SideBoosters
         rest = v; if (Of(v) is not { } set) return null; var due = set.Boosters.Where(b => b.Spent(v) || BoosterReturn.Due(v, set, b)).ToList(); if (due.Count == 0) return null;
         if (due.Any(b => !b.Spent(v))) return Drop(v, set.Boosters.Where(b => due.Contains(b) || BoosterReturn.Wanted(v, set, b) && b.Keep > 0 && b.Engines.Any(e => v.Engines.Contains(e.Key)) && b.Facts.Kg - b.Keep < b.Facts.Flow * 3).ToList(), out rest); // (with what they need to fly home)
         return Drop(v, set.Boosters.Where(b => b.Spent(v) || b.Engines.Any(e => v.Engines.Contains(e.Key)) && Seconds(v, b.Engines) < 1).ToList(), out rest);
+    }
+
+    // ---------- feeding the stage they hang on ----------
+    /// <summary>How much this booster's lines carry over to the stage between them (kg/s; 0: no line, or its tanks don't hold both of what that stage's engines burn).</summary>
+    public static double Line(Vessel v, Set set, Booster b)
+    {
+        double rate = b.Holds.Sum(d => d.Feed); if (rate <= 0 || set.Core.Count == 0) return 0; var tanks = Reach(v, b.Engines, null).ToList(); foreach (var e in set.Core) if (!tanks.Any(t => t.prop == e.D.Fuel) || e.D.Mix > 0 && !tanks.Any(t => t.prop == e.D.Oxidizer)) return 0; return rate;
+    }
+    /// <summary>The tanks (and tank rooms behind their ports) these engines draw from: what each holds, has and could have (kg), and how more goes in or out. but: not those of the boosters.</summary>
+    static IEnumerable<(string prop, double kg, double cap, Action<double> add)> Reach(Vessel v, List<VesselPhysics.EngineCell> es, Set but)
+    {
+        var inf = VesselPhysics.Get(v); var groups = es.SelectMany(e => e.Fuel).ToHashSet(); foreach (var t in inf.Tanks) if (groups.Contains(t.Fuel) && but?.Of(Vessel.CellKey(t.X, t.Y, t.Z)) == null && v.Entity(t.X, t.Y, t.Z) is { } e && DEFS[v.Get(t.X, t.Y, t.Z)].Vessel?.Tank is { } d) yield return (t.Prop, e.Num("fill"), d.Capacity, kg => { e.SetNum("fill", Math.Max(0, e.Num("fill") + kg)); v.AdjustMass(t.X, t.Y, t.Z, kg); });
+        if (inf.FuelPorts.Count == 0) yield break; var seen = new HashSet<GasRoom>(); foreach (var (x, y, z, g) in inf.FuelPorts)
+            if (groups.Contains(g) && but?.Of(Vessel.CellKey(x, y, z)) == null && TankPortBehavior.Tank(v.At(x, y, z)) is { Holds: > 0, Leaking: false } r && seen.Add(r)) { double per = GasRoom.Unit * LiquidDensity[r.Holds]; string prop = TankPortBehavior.Prop(BlockStates.EntityOrNew(v.At(x, y, z), v.Get(x, y, z))); yield return (prop, r.Water * per, r.Free * Propellants.Density(prop), kg => r.Water = Math.Max(0, r.Water + kg / per)); } // (its mass: TankPortBehavior.Lumps, next step)
+    }
+    /// <summary>Each step while something burns: what the stage in the middle has burnt comes over from the boosters, as fast as their lines carry it, from each as much as its share of what they can spare. So that stage is still full when they go. What they need to fly home they keep.</summary>
+    internal static void Feed(Vessel v, VesselPhysics.Info inf, double h)
+    {
+        if (Of(v) is not { } set || !set.Core.Any(e => e.Fire > 0)) return; double all = 0, rate = 0; foreach (var b in set.Boosters)
+        {
+            if ((b.SpareAt -= h) <= 0) { b.SpareAt = .25; b.Spare = Line(v, set, b) > 0 && b.Engines.Any(e => !e.Out) ? Math.Max(0, Burnable(v, b.Engines) - BoosterReturn.Keeps(v, set, b)) : 0; } b.Gives = 0; all += b.Spare; if (b.Spare > 0) rate += b.Holds.Sum(d => d.Feed);
+        }
+        if (all <= 0) return; var core = Reach(v, set.Core, set).Where(t => set.Core.Any(e => t.prop == e.D.Fuel || e.D.Mix > 0 && t.prop == e.D.Oxidizer)).ToList(); double want = core.Sum(t => Math.Max(0, t.cap - t.kg)); if (want < 1e-6) return;
+        // (as the engines burn them, or a stage short of one of the two would be filled with that alone and the boosters be left with the other)
+        double part = Math.Min(1, Math.Min(all, rate * h) / want); foreach (var kind in core.GroupBy(t => t.prop))
+        {
+            double need = kind.Sum(t => Math.Max(0, t.cap - t.kg)) * part, came = 0; if (need <= 0) continue;
+            foreach (var b in set.Boosters)
+            {
+                if (b.Spare <= 0) continue; var from = Reach(v, b.Engines, null).Where(t => t.prop == kind.Key && t.kg > 0).ToList(); double has = from.Sum(t => t.kg), give = Math.Min(has, need * b.Spare / all); if (give <= 0) continue; foreach (var t in from) t.add(-give * t.kg / has); came += give; b.Gives += give / h;
+            }
+            double room = kind.Sum(t => Math.Max(0, t.cap - t.kg)); if (came > 0) foreach (var t in kind) if (t.cap > t.kg) t.add(came * (t.cap - t.kg) / room);
+        }
+        foreach (var b in set.Boosters) b.Spare = Math.Max(0, b.Spare - (b.Gives + b.Engines.Sum(e => e.D.MassFlow * e.Fire)) * h);
     }
 
     // ---------- what they burn ----------
@@ -131,16 +167,17 @@ public static class SideBoosters
     public static Climb Burn(Vessel v, Set set, double mass)
     {
         bool none = !set.First.Any(e => v.Engines.Contains(e.Key)); List<VesselPhysics.EngineCell> On(IEnumerable<VesselPhysics.EngineCell> es) => none ? es.ToList() : es.Where(e => v.Engines.Contains(e.Key)).ToList();
-        var left = new List<(double kg, double flow, double push, double dry)>();
-        foreach (var b in set.Boosters) { var es = On(b.Engines); double kg = es.Count > 0 ? Math.Max(0, Burnable(v, es) - BoosterReturn.Keeps(v, set, b)) : 0; left.Add((kg, es.Sum(e => e.D.MassFlow), es.Sum(e => e.D.ThrustVac), Kg(v, set, b.No) - kg)); }
+        var left = new List<(double kg, double flow, double push, double dry, double line)>();
+        foreach (var b in set.Boosters) { var es = On(b.Engines); double kg = es.Count > 0 ? Math.Max(0, Burnable(v, es) - BoosterReturn.Keeps(v, set, b)) : 0; left.Add((kg, es.Sum(e => e.D.MassFlow), es.Sum(e => e.D.ThrustVac), Kg(v, set, b.No) - kg, v.BoostersFeed && kg > 0 ? Line(v, set, b) : 0)); }
         var core = On(set.Core); bool later = core.Count == 0; if (later) core = set.Core; double ck = core.Count > 0 ? Burnable(v, core) : 0, cf = core.Sum(e => e.D.MassFlow), cp = core.Sum(e => e.D.ThrustVac); var res = new Climb(); double m = mass;
         while (true)
         {
             for (int i = left.Count - 1; i >= 0; i--) if (left[i].kg <= 1e-6 || left[i].flow <= 0) { m -= left[i].dry; left.RemoveAt(i); }
             bool with = left.Count > 0, mid = ck > 1e-6 && cf > 0 && !(later && with); if (!with && !mid || m <= 0) return res;
-            double fl = left.Sum(b => b.flow) + (mid ? cf : 0), push = left.Sum(b => b.push) + (mid ? cp : 0), t = Math.Min(with ? left.Min(b => b.kg / b.flow) : 1e18, mid ? ck / cf : 1e18), dv = push / fl * Math.Log(m / Math.Max(m - fl * t, 1e-3 * m));
+            double fl = left.Sum(b => b.flow) + (mid ? cf : 0), push = left.Sum(b => b.push) + (mid ? cp : 0), can = left.Sum(b => b.line > 0 ? b.kg : 0), fed = mid && can > 0 ? Math.Min(cf, left.Sum(b => b.line)) : 0; /* (what comes over from the boosters: they are dry the sooner, the stage between them the later) */ double Out(int i) => left[i].flow + (left[i].line > 0 && can > 0 ? fed * left[i].kg / can : 0);
+            double t = mid && cf - fed > 1e-9 ? ck / (cf - fed) : 1e18; for (int i = 0; i < left.Count; i++) t = Math.Min(t, left[i].kg / Out(i)); double dv = push / fl * Math.Log(m / Math.Max(m - fl * t, 1e-3 * m));
             if (with) { res.With += dv; res.WithTime += t; } else { res.After += dv; res.AfterTime += t; }
-            m -= fl * t; if (mid) ck -= cf * t; for (int i = 0; i < left.Count; i++) left[i] = (Math.Max(0, left[i].kg - left[i].flow * t), left[i].flow, left[i].push, left[i].dry);
+            m -= fl * t; if (mid) ck -= (cf - fed) * t; var o = Enumerable.Range(0, left.Count).Select(Out).ToArray(); for (int i = 0; i < left.Count; i++) left[i] = left[i] with { kg = Math.Max(0, left[i].kg - o[i] * t) };
         }
     }
 }

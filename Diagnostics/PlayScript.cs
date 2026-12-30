@@ -68,11 +68,18 @@ public static class PlayScript
                 case "map": if (arg == "off") { if (UI.mapOpen) UI.ToggleMap(); } else if (arg.Length == 0) { if (!UI.mapOpen) UI.ToggleMap(); } else UI.MapShow(arg); break;
                 case "press": UI.FcPress = arg; break;
                 case "fps": Say(el, $"FPS {Hud.fps:0}, map tiles painted {GroundTiles.Painted}, waiting {GroundTiles.Waiting}"); break;
+                case "nose": if (Pilot.V is { } nv) { V3 nu = M.Nrm(nv.ToWorld(nv.CoM)), ne = M.Nrm(M.Cross(new V3(0, 1, 0), nu)), nf = -nv.Ez; Say(el, $"heading {(Math.Atan2(M.Dot(nf, ne), M.Dot(nf, M.Cross(nu, ne))) * 180 / Math.PI + 360) % 360:0}, {nv.Vel.Len:0.0} m/s, leaning {Math.Acos(Math.Clamp(M.Dot(nv.Ey, nu), -1, 1)) * 57.3:0}"); } break; // (which way the vessel one sits in points)
                 case "wheel": UI.scroll = -Nums(arg)[0]; break;
                 case "inv": if (arg == "off") UI.CloseScreen(); else UI.OpenInventory(); break;
                 case "type": foreach (char c in arg) UI.FcChar(c); UI.FcCommit(true); break;
                 case "plan": { var pm = Travel.Moons.FirstOrDefault(q => q.Def.Name == arg); var pv = Pilot.V; if (pv == null || pm == null) break; var pw = MoonPilot.Look(pv, pm, MoonPilot.Usual(pm.Def), 1e5).Way; if (pw == null) { Say(el, "no way to " + arg); break; } var pb = BurnPlan.Add(pv, pw.T); BurnPlan.Set(pb, BurnPlan.Legs(pv)[^1], Turning.OfStars(pw.V1)); BurnPlan.Changed(pv, pb); Say(el, $"a burn to {arg} planned: {pb.Dv:0.0} m/s in {pb.In:0} s"); break; }
                 case "push": { var n = Nums(arg); if (Pilot.V is { } pv2) { V3 c2 = pv2.ToWorld(pv2.CoM), s2 = Turning.Seen(pv2), u2 = M.Nrm(c2); pv2.Vel = Turning.Against(c2, s2 * n[0] + u2 * n[1]); pv2.Rail = null; pv2.Asleep = false; } break; } // (push=times its speed,m/s up)
+                case "cabin":
+                    {   // cabin=n,door,top,x,y,z: the n-th cabin near (nearest first), its hatches open (1) or shut (0), looked at from there (its own axes: the side hatch toward -z, m from the middle of its floor)
+                        var n = Nums(arg); V3 me = new(C.x, C.y, C.z); var l = new List<BlockPos>(); foreach (var v in Vessels.All) foreach (var q in v.Cells()) if (Cabin.Of(q.id) != null && v.Entity(q.x, q.y, q.z) != null) l.Add(v.At(q.x, q.y, q.z));
+                        if (l.Count <= n[0]) { Say(el, $"only {l.Count} cabins"); break; } var p = l.OrderBy(q => (q.Center - me).Len).ElementAt((int)n[0]); var ce = BlockStates.EntityOrNew(p, p.Id); CabinBehavior.Set(ce, Cabin.DoorField, n[1] > 0); CabinBehavior.Set(ce, Cabin.TopField, n[2] > 0);
+                        var (ax, ay, az) = p.Axes(); var turn = Cabin.Turner(DEFS[p.Id], p.State); V3 W(V3 q) { q = turn(q) - new V3(.5, .5, .5); return p.Center + ax * q.X + ay * q.Y + az * q.Z; } V3 eye = W(new V3(.5 + n[3], n[4], .5 + n[5])), mid = W(new V3(.5, 1.7, .5)); PlayerPhysics.P.on = false; (C.x, C.y, C.z) = (eye.X, eye.Y, eye.Z); C.u = M.Nrm(W(new V3(.5, 1, .5)) - W(new V3(.5, 0, .5))); C.f = M.Nrm(mid - eye); Camera.CamUpdate(0); Say(el, $"{DEFS[p.Id].Name}, side hatch {n[1]}, top {n[2]}"); break;
+                    }
                 case "target": Pointing.Aim(Vessels.All.FirstOrDefault(o => o.Name == arg), null); break;
                 case "mouse": { var n = Nums(arg); mouse = (n[0], n[1], n.Length > 2 && n[2] > 0); break; }
                 case "grip": { var n = Nums(arg); if (UI.MapGrip((int)n[0], n[1]) is { } g) mouse = (g.x, g.y, n.Length > 2 && n[2] > 0); Say(el, $"grip {arg}: {mouse}"); break; }

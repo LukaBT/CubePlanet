@@ -36,7 +36,7 @@ public sealed class SkyBody
 /// </summary>
 public static class Orrery
 {
-    public const int Most = 16, Maps = 8, MapsAtStar = 20, MapW = 512, MapH = 256; const double AU = 149.598e6, Deg = Math.PI / 180;
+    public const int Most = 16, Maps = 8, MapsAtStar = 20, MapW = 512, MapH = 256, SkyW = MapW * 2, SkyH = MapH * 2; /* (Map: a planet's weather; Sky: the pictures of the bodies in the sky) */ const double AU = 149.598e6, Deg = Math.PI / 180;
     public static readonly List<SkyBody> Bodies = new();
     static PlanetDef own = new(), planet = new(); static SkyBody me; static bool star; static V3 eye;
     /// <summary>Is this the space round a star, between its planets (Travel)?</summary>
@@ -308,43 +308,48 @@ public static class Orrery
     {
         var l = Bodies.Where(b => Shown(Math.Asin(Math.Min(1, b.Def.RadiusE * PlanetDef.EarthKm / (star ? b.Def.GameReachKm * own.Scale : b.Host ? own.Round?.Km ?? planet.RadiusE * PlanetDef.EarthKm : b.IsMoon ? own.IsMoon ? Math.Abs(b.Def.Round.Km - own.Round.Km) : b.Def.Round.Km : b.Def.Distance == planet.Distance ? AU : Math.Abs(b.Def.Distance - planet.Distance) * AU)))) > .3 * Deg).OrderByDescending(b => b.Host).ThenByDescending(b => b.Angle).Take(star ? MapsAtStar : Maps).ToList();
         layers = l.Count + 1; int n = 0; // (the last: the galaxy they all stand before)
- for (int s = MapW; s >= 4; s >>= 1) n++; var mips = new byte[n][]; for (int k = 0; k < n; k++) mips[k] = new byte[layers * (MapW >> k) * (MapH >> k) * 4];
+ for (int s = SkyW; s >= 4; s >>= 1) n++; var mips = new byte[n][]; for (int k = 0; k < n; k++) mips[k] = new byte[layers * (SkyW >> k) * (SkyH >> k) * 4];
         var place = planet.At ?? Universe.RealPlace(planet.Name); int uni = place?.Universe ?? 1; long sun = place?.Star ?? Universe.Sun; Galaxy.Set(l.Count, uni, sun);
         void Layer(int i, byte[] px)
         {
             Array.Copy(px, 0, mips[0], i * px.Length, px.Length);
-            for (int k = 1; k < n; k++) { int W = MapW >> k, H = MapH >> k, sw = W * 2; var nx = new byte[W * H * 4]; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) for (int c = 0; c < 4; c++) { int s0 = (2 * y * sw + 2 * x) * 4 + c; nx[(y * W + x) * 4 + c] = (byte)((px[s0] + px[s0 + 4] + px[s0 + sw * 4] + px[s0 + sw * 4 + 4] + 2) >> 2); } Array.Copy(nx, 0, mips[k], i * nx.Length, nx.Length); px = nx; }
+            for (int k = 1; k < n; k++) { int W = SkyW >> k, H = SkyH >> k, sw = W * 2; var nx = new byte[W * H * 4]; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) for (int c = 0; c < 4; c++) { int s0 = (2 * y * sw + 2 * x) * 4 + c; nx[(y * W + x) * 4 + c] = (byte)((px[s0] + px[s0 + 4] + px[s0 + sw * 4] + px[s0 + sw * 4 + 4] + 2) >> 2); } Array.Copy(nx, 0, mips[k], i * nx.Length, nx.Length); px = nx; }
         }
-        Layer(l.Count, Galaxy.Map(uni, sun, MapW, MapH));
+        Layer(l.Count, Twice(Galaxy.Map(uni, sun, MapW, MapH)));
         for (int i = 0; i < l.Count; i++)
         {
-            var px = SkyMaps.Get(l[i].Def) ?? Paint(l[i].Def); l[i].Map = i; double r = 0, g = 0, b = 0, w = 0; for (int y = 0; y < MapH; y++) { double a = Math.Sin((y + .5) / MapH * Math.PI); for (int x = 0; x < MapW; x++) { int q = (y * MapW + x) * 4; r += a * px[q]; g += a * px[q + 1]; b += a * px[q + 2]; w += a * 255; } } l[i].Colour = new(r / w, g / w, b / w);
+            var px = SkyMaps.Get(l[i].Def) ?? Paint(l[i].Def); l[i].Map = i; double r = 0, g = 0, b = 0, w = 0; for (int y = 0; y < SkyH; y += 2) { double a = Math.Sin((y + .5) / SkyH * Math.PI); for (int x = 0; x < SkyW; x += 2) { int q = (y * SkyW + x) * 4; r += a * px[q]; g += a * px[q + 1]; b += a * px[q + 2]; w += a * 255; } } l[i].Colour = new(r / w, g / w, b / w);
             Layer(i, px);
         }
         return mips;
     }
+    /// <summary>A map of MapW x MapH as one of SkyW x SkyH, smooth between.</summary>
+    internal static byte[] Twice(byte[] m)
+    {
+        var o = new byte[SkyW * SkyH * 4]; for (int y = 0; y < SkyH; y++) { int y0 = (y - 1) >> 1, y1 = Math.Min(MapH - 1, y0 + 1), wy = (y & 1) == 0 ? 3 : 1; y0 = Math.Max(0, y0); for (int x = 0; x < SkyW; x++) { int x0 = (x - 1) >> 1, x1 = (x0 + 1) & MapW - 1, wx = (x & 1) == 0 ? 3 : 1; x0 &= MapW - 1; int k = (y * SkyW + x) * 4, a = (y0 * MapW + x0) * 4, b = (y0 * MapW + x1) * 4, c = (y1 * MapW + x0) * 4, d = (y1 * MapW + x1) * 4; for (int i = 0; i < 4; i++) o[k + i] = (byte)(((m[a + i] * (4 - wx) + m[b + i] * wx) * (4 - wy) + (m[c + i] * (4 - wx) + m[d + i] * wx) * wy + 8) >> 4); } }
+        return o;
+    }
     /// <summary>A map of a body: longitude -180 to 180 across, north at the top.</summary>
     internal static byte[] Paint(PlanetDef d)
     {
-        var px = new byte[MapW * MapH * 4]; bool gas = d.Kind == PlanetKind.Gas; var H = new float[MapW * MapH]; var T = new ushort[MapW * MapH]; var ice = new bool[MapW * MapH];
-        if (gas) SeedNoise(d.Seed); else { World.InitWorldData(0, 0, d, true); double lw = World.R * Math.PI / MapH; Parallel.For(0, MapH, y => { double la = Math.PI / 2 - (y + .5) * Math.PI / MapH; for (int x = 0; x < MapW; x++) { double lo = (x + .5) * 2 * Math.PI / MapW - Math.PI; TerrainGen.Terrain(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo), lw); int k = y * MapW + x; H[k] = (float)TerrainGen.gH; T[k] = (ushort)TerrainGen.gT; ice[k] = TerrainGen.gB == 23; } }); }
-        bool haze = !gas && d.Lakes > 0, wet = !gas && d.Sea > 0, thick = !gas && d.Bar > 5, tar = !gas && d.IsMoon && d.Temp < 150 && d.Bar > .05; double v = d.High, steep = Math.Max(20, d.Mountains * v * .25);
-        Parallel.For(0, MapH, y =>
+        var px = new byte[SkyW * SkyH * 4]; bool gas = d.Kind == PlanetKind.Gas; if (gas) SeedNoise(d.Seed); else World.InitWorldData(0, 0, d, true);
+        // the ground as on the map (GroundPaint: four tiles by two), drawn a hair wider to fit; over it its clouds
+        const int L = 1, Cols = 4, Own = GroundPaint.Own, Px = GroundPaint.Px; var tiles = new byte[Cols * 2][]; Parallel.For(0, tiles.Length, i => { var t = new byte[Px * Px * 4]; GroundPaint.Tile(d, L, i % Cols, i / Cols, t, new short[Px * Px], new byte[Px * Px]); tiles[i] = t; });
+        bool wet = !gas && d.Sea > 0, thick = !gas && d.Bar > 5, tar = !gas && d.IsMoon && d.Temp < 150 && d.Bar > .05;
+        Parallel.For(0, SkyH, y =>
         {
-            double la = Math.PI / 2 - (y + .5) * Math.PI / MapH;
-            for (int x = 0; x < MapW; x++)
+            double la = Math.PI / 2 - (y + .5) * Math.PI / SkyH, ty = (y + .5) * Own * 2 / SkyH; int row = Math.Min(1, (int)(ty / Own)); double v = ty - row * Own + .5; int v0 = (int)v; double fv = v - v0;
+            for (int x = 0; x < SkyW; x++)
             {
-                double lo = (x + .5) * 2 * Math.PI / MapW - Math.PI, ux = Math.Cos(la) * Math.Sin(lo) * 1000, uy = Math.Sin(la) * 1000, uz = Math.Cos(la) * Math.Cos(lo) * 1000, r, g, b; int k = y * MapW + x;
-                if (gas) (r, g, b) = Giant(d, la, ux, uy, uz);
-                else
+                double lo = (x + .5) * 2 * Math.PI / SkyW - Math.PI, ux = Math.Cos(la) * Math.Sin(lo) * 1000, uy = Math.Sin(la) * 1000, uz = Math.Cos(la) * Math.Cos(lo) * 1000; int k = (y * SkyW + x) * 4;
+                double tx = (x + .5) * Own * Cols / SkyW; int col = Math.Min(Cols - 1, (int)(tx / Own)); double u = tx - col * Own + .5; int u0 = (int)u; double fu = u - u0; var t = tiles[row * Cols + col]; int q = (v0 * Px + u0) * 4; double C(int c) => (t[q + c] * (1 - fu) + t[q + 4 + c] * fu) * (1 - fv) + (t[q + Px * 4 + c] * (1 - fu) + t[q + Px * 4 + 4 + c] * fu) * fv; double r = C(0), g = C(1), b = C(2);
+                if (!gas)
                 {
-                    var c = TileColor(T[k]); double up = (H[k] - H[y * MapW + (x + MapW - 1) % MapW]) * .7 + (H[k] - H[Math.Max(0, y - 1) * MapW + x]) * .7, sh = Math.Clamp(1 + up / steep * .5, .65, 1.35); (r, g, b) = (c[0] * sh, c[1] * sh, c[2] * sh);
-                    if (haze && H[k] < 0) (r, g, b) = (34, 22, 14); else if (wet && H[k] < 0) (r, g, b) = ice[k] ? (214, 228, 238) : H[k] > -180 * v ? (52, 120, 170) : (22, 58, 120);
                     double cloud = wet || thick ? Math.Clamp((Fb(ux, uy * 1.8, uz, 620, 5, 3, 4) + Fb(ux, uy * 2.5, uz, 190, 4, 5, 4) * .5) * 2.6 + .12, 0, .92) : 0; if (thick) cloud = .86 + cloud * .14;
                     var (cr, cg, cb) = tar ? (214.0, 150.0, 62.0) : thick ? (238.0, 218.0, 170.0) : (248.0, 250.0, 252.0); if (tar) cloud = .9 + .1 * Math.Clamp(Fb(ux, uy * 4, uz, 700, 3, 3, 4) + .5, 0, 1); if (thick) { double band = Fb(ux * .4, uy * 3, uz * .4, 500, 4, 6, 4) * 34; cr += band; cg += band; cb += band; }
                     r += (cr - r) * cloud; g += (cg - g) * cloud; b += (cb - b) * cloud;
                 }
-                px[k * 4] = (byte)Math.Clamp(r, 0, 255); px[k * 4 + 1] = (byte)Math.Clamp(g, 0, 255); px[k * 4 + 2] = (byte)Math.Clamp(b, 0, 255); px[k * 4 + 3] = 255;
+                px[k] = (byte)Math.Clamp(r, 0, 255); px[k + 1] = (byte)Math.Clamp(g, 0, 255); px[k + 2] = (byte)Math.Clamp(b, 0, 255); px[k + 3] = 255;
             }
         });
         SkyMaps.Put(d, px); return px;

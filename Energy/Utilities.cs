@@ -377,7 +377,7 @@ public sealed class SprinklerBehavior : BlockBehavior, IEnergyMachine
 /// The car's floor is solid and carries you. Floors: the bottom of the rails, the top (2 blocks under the motor) and every <b>Elevator Stop</b>
 /// placed beside the rail column one block above a landing's floor (where a call button goes). On the car: jump = next floor up, sneak =
 /// next floor down; right click a stop to call the car there, the motor to send it down. The car stops if something is in the shaft.
-/// Energy is real: the counterweight balances the car, so the motor lifts your 80 kg (x gravity x height / 80 %; going down gives half
+/// Energy is real: the counterweight balances the car, so the motor lifts your 70 kg (x gravity x height / 80 %; going down gives half
 /// back) plus friction. It keeps up to 50 E from the grid (5 E/s); without energy the car waits. Breaking the motor gives the car back.
 /// </summary>
 public sealed class ElevatorBehavior : BlockBehavior, IEnergyMachine
@@ -452,7 +452,7 @@ public sealed class ElevatorStopBehavior : BlockBehavior
 
 public static class Elevator
 {
-    public const double PlayerKg = 80, MotorEff = .8, Regen = .5, Speed = 3, Thick = .125, FrictionPerBlock = .01; public const int MaxRails = 1200;
+    public const double MotorEff = .8, Regen = .5, Speed = 3, Thick = .125, FrictionPerBlock = .01; public const int MaxRails = 1200;
     /// <summary>How fast a car goes (m/s): 3 in a house, faster the longer its shaft, as in a mine (360 m: 7, 900 m: 12).</summary>
     public static double Fast(BlockEntity m) => Speed * Math.Max(1, Math.Sqrt(Rails(m) / 60.0));
     public sealed class Car { internal int RailsN; internal long RailsVer = -1, RailsAt; public BlockEntity E; public V3 At; public V3 FloorAt; public double FloorFy = double.NaN; }
@@ -633,7 +633,9 @@ public static class Elevator
         return false;
     }
     /// <summary>Energy (E) to lift the player h blocks at gravity g (negative h: what going down gives back).</summary>
-    public static double Cost(double h, double g) => h >= 0 ? PlayerKg * g * h / MotorEff / WaterMachines.JoulesPerE : PlayerKg * g * h * Regen / WaterMachines.JoulesPerE;
+    /// <summary>What it lifts: the player (kg); not what they carry, which can be tonnes of blocks.</summary>
+    public static double Load => Pilot.Body;
+    public static double Cost(double h, double g) => h >= 0 ? Load * g * h / MotorEff / WaterMachines.JoulesPerE : Load * g * h * Regen / WaterMachines.JoulesPerE;
     static bool lastJump, lastSneak;
     /// <summary>Moves the cars (and the player standing in one) and reads jump / sneak in a car. Called every frame before the player's
     /// physics; bit 1: the jump was used to ride (the player does not jump), bit 2: the sneak too (a flying rider does not sink).</summary>
