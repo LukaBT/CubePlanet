@@ -1,7 +1,8 @@
-"""Makes the game's own sound files, Assets/sounds/<group>/<name>.wav (short ones in several takes: <name>_1.wav ...). Needs numpy.
+"""Makes the sound files that are not recordings, Assets/sounds/<group>/<name>.wav (short ones in several takes: <name>_1.wav ...). Needs numpy.
+Steps, breaking, placing and knocks of every material, fire and furnace are recordings (Assets/sounds/CREDITS.txt): this never touches them.
 
   python make_sounds.py                  the files that are missing
-  python make_sounds.py fire stone_step  these again
+  python make_sounds.py rocket wind      these again
   python make_sounds.py --all            all of them again (this overwrites recordings of your own that have the same names)
 
 The game only plays the files; what each is, how loud and which files belong to it says Assets/sound_definitions.txt (SOUNDS.md). Here is how each is made: things that are struck ring in
@@ -136,78 +137,11 @@ def rubble(piece, count, secs, first=.02, size=.35, slower=1.7):
     return o
 
 
-def boot(heavy=1.):
-    """The weight that comes down: more felt than heard."""
-    n = num(.09); t = times(n); f = R.uniform(62, 80); return np.sin(2 * np.pi * f * (t + .012 * (1 - np.exp(-t / .012)))) * np.exp(-t / .016) * np.minimum(1, t / .003) * heavy + band(R.normal(size=n), 60, 260) * np.exp(-t / .012) * .5
-
-
-def press(heel=.05, roll=.09, toe=.07, push=.6):
-    """How hard a foot bears on the ground in the course of a step: the heel, then the ball of the foot pushing off."""
-    n = num(heel + roll + toe + .06); t = times(n); h = np.exp(-((t - heel * .5) / (heel * .42)) ** 2); b = np.exp(-((t - heel - roll) / (toe * .55)) ** 2); return (h + push * b + .06 * (t < heel + roll + toe)) * R.uniform(.9, 1.1)
-
-
 # ------------------------------------------------------------------ what things are made of
 def stone(k=.5, hard=2600): return body(700 * 2.2 ** (.5 - k), 7500, .014 + .016 * k, 34, hard, .35, .5)
 def plank(k=.5, hard=1700): return body(190 * 2 ** (.5 - k), 3600, .06 + .04 * k, 26, hard, .5, .7)
 def sheet(k=.5, ring=.35, hard=3500): return body(190 * 2.2 ** (.5 - k), 7000, ring, 46, hard, .45, .55)
-def shard(k=.5): return body(2300 * 2 ** (.5 - k) * R.uniform(.8, 1.3), 13000, .07 + .16 * k * R.uniform(.5, 1), 7, 14000, .3, .5)
 def lump(k=.5): return body(95 * 2 ** (.5 - k), 900, .035, 14, 700, .8, .4)
-
-
-def two(make, soft=-7, gap=None):
-    """Heel and toe of a hard sole on hard ground."""
-    return [(0, make(.7)), (soft + R.uniform(-2, 1), make(.3), gap or R.uniform(.085, .115))]
-
-
-def step(m):
-    w = press(roll=R.uniform(.075, .105), push=R.uniform(.45, .75)); n = len(w)
-    if m == "stone": return mix(*two(lambda k: stone(k, 1900)), (-3, boot()), (-13, cracks(1800, 7000, 26, w)), (-17, band(R.normal(size=n), 900, 5000) * w))
-    if m == "wood": return mix(*two(lambda k: plank(k, 1900), -7), (-9, boot()), (-19, cracks(900, 4000, 25, w)))
-    if m == "metal": return mix(*two(lambda k: sheet(k, .16, 2400), -7), (-8, boot()), (-18, cracks(1500, 6000, 25, w)))
-    if m == "soil": return mix((0, boot()), (-3, cracks(350, 2400, 120, w, spread=.9)), (-8, band(R.normal(size=n), 250, 1700) * w), (-15, band(R.normal(size=n), 2500, 7000) * w * slow(n, .02, 0, 2)))
-    if m == "sand": return mix((-5, boot()), (0, cracks(800, 4200, 900, w, spread=.7, q=.9)), (-3, band(R.normal(size=n), 400, 2600) * w))
-    if m == "snow": k = w * (.15 + slow(n, .012, 0, 1.5)); return mix((-7, boot()), (0, cracks(500, 3000, 420, k, spread=1., q=1.6)), (-7, band(R.normal(size=n), 400, 2200) * k))
-    if m == "ice": return mix(*two(lambda k: body(1100, 9000, .02, 28, 3800, .3, .5), -8), (-6, boot()), (-10, cracks(2500, 9000, 22, w)))
-    if m == "glass": return mix(*two(lambda k: body(800, 9000, .035, 18, 3200, .4, .5), -9), (-6, boot()))
-    if m == "leaves": k = w * slow(n, .015, .05, 2); return mix((-11, boot()), (0, cracks(1500, 8000, 260, k, spread=1., q=.9)), (-5, band(R.normal(size=n), 1800, 8000) * k))
-    return mix((0, boot()), (-4, lump(.6)), (-13, band(R.normal(size=n), 300, 1800) * w))  # cloth
-
-
-def breaks(m):
-    d = lambda secs, fade=.35: np.exp(-times(num(secs)) / (secs * fade))
-    if m == "stone": return mix((0, stone(1, 5000)), (-2, cracks(900, 7000, 45, d(.05), spread=1.), 0), (-4, lump(.8)), (-2, rubble(lambda k: stone(k, 3500), 22, .32)), (-14, band(R.normal(size=num(.4)), 500, 4000) * d(.4)))
-    if m == "wood": return mix((0, plank(.6, 4500)), (0, cracks(700, 6000, 26, d(.07, .5), spread=1.1, q=2)), (-3, plank(.2, 3500), R.uniform(.03, .05)), (-7, rubble(lambda k: body(420, 4200, .03, 12, 3500, .5, .6), 9, .24)))
-    if m == "metal": return mix((0, sheet(.8, .5, 5000)), (-4, sheet(.3, .3, 6000), R.uniform(.05, .08)), (-4, lump(1)), (-8, cracks(1800, 8000, 20, d(.05))), (-10, rubble(lambda k: sheet(k * .3, .12, 6000), 5, .25, .06)))
-    if m == "soil": k = d(.24, .3); return mix((0, lump(1)), (0, cracks(300, 2600, 230, k, spread=1.)), (-6, band(R.normal(size=len(k)), 200, 1500) * k), (-5, rubble(lambda q: lump(q), 10, .22)))
-    if m == "sand": k = np.minimum(1, times(num(.36)) / .012) * d(.36, .33); return mix((-6, lump(1)), (0, cracks(700, 4500, 1600, k, spread=.7, q=.9)), (-3, band(R.normal(size=len(k)), 400, 3200) * k))
-    if m == "snow": k = d(.24, .32) * (.2 + slow(num(.24), .014, 0, 1.5)); return mix((-3, lump(1)), (0, cracks(450, 3200, 500, k, spread=1., q=1.5)), (-6, band(R.normal(size=len(k)), 350, 2400) * k))
-    if m == "ice": return mix((0, body(900, 10000, .035, 36, 7000, .25, .5)), (-2, cracks(1800, 11000, 60, d(.09), spread=1.1)), (-3, rubble(lambda k: body(1700 * 1.8 ** (.5 - k), 11000, .03 + .03 * k, 9, 9000, .3, .5), 18, .34)))
-    if m == "glass": return mix((-1, body(1300, 12000, .05, 30, 12000, .2, .4)), (-2, cracks(2500, 13000, 80, d(.08), spread=1.)), (0, rubble(shard, 38, .55, .008, .25)))
-    if m == "leaves": k = d(.24, .35) * slow(num(.24), .014, .1, 2); return mix((0, cracks(1300, 8500, 420, k, spread=1.1, q=1.)), (-4, band(R.normal(size=len(k)), 1500, 8000) * k), (-7, rubble(lambda q: body(900, 5000, .012, 8, 5000, .3, .5), 4, .1)))
-    k = np.minimum(1, times(num(.2)) / .02) * d(.2, .3); return mix((0, lump(.7)), (-3, band(R.normal(size=len(k)), 400, 4500) * k * slow(len(k), .006, .2, 1)))  # cloth
-
-
-def place(m):
-    if m == "stone": return mix((0, stone(1, 2600)), (-1, lump(.9)), (-9, stone(.3, 3000), .035), (-13, cracks(1500, 7000, 16, press())))
-    if m == "wood": return mix((0, plank(.8, 1900)), (-7, plank(.3, 2200), .04))
-    if m == "metal": return mix((0, sheet(.8, .3, 2600)), (-2, lump(1)), (-9, sheet(.4, .18, 3000), .045))
-    return mix((0, body(1100, 9000, .05, 20, 3500, .4, .5)), (-6, lump(.4)))  # glass
-
-
-def hit(m):
-    long = lambda secs, f=.3: np.exp(-times(num(secs)) / (secs * f)); thud = tone(82, 40, fade=.35)
-    if m == "stone": return mix((0, thud), (-1, stone(1, 5000)), (-1, cracks(400, 5000, 160, long(.4), spread=1.1)), (-2, rubble(lambda k: stone(k, 3500), 45, .8)), (-7, noise(80, 900, fade=.5)))
-    if m == "wood": return mix((0, thud), (0, plank(1, 4000)), (0, cracks(500, 5500, 70, long(.25), spread=1.2, q=2)), (-4, rubble(lambda k: plank(k * .6, 3000), 16, .5)))
-    if m == "metal": return mix((0, sheet(1, 1.4, 3500)), (-3, body(75, 1500, 1., 20, 1200, .5, .5)), (-1, thud), (-8, noise(80, 1200, fade=.25)), (-9, sheet(.3, .5, 5000), .07))
-    if m == "soil": return mix((0, thud), (-2, cracks(200, 1900, 420, long(.5), spread=1.)), (-4, noise(60, 700, fade=.35)), (-5, rubble(lump, 22, .6)))
-    return mix((0, thud), (-2, cracks(700, 5500, 2600, long(.9), spread=.7, q=.9)), (-3, noise(60, 700, fade=.3)))  # sand
-
-
-def crackle(roar, a_second, big):
-    """A fire: the flames flutter low, gas hisses out of it now and then, wood cracks, one crack often setting off others."""
-    n = num(ROUND); bursts = slow(n, .35, .02, 5) + .06; low = band(R.normal(size=n), 45, 340, 1) * slow(n, .11, .25, 1.3) * slow(n, .9, .45); puff = band(np.tanh(3 * even(band(R.normal(size=n), 18, 60))), 25, 220) * slow(n, .25, .1, 2)
-    hiss = band(R.normal(size=n), 900, 6000, 1) * slow(n, .22, .03, 4)
-    sparks = cracks(800, 5000, a_second, bursts, spread=1., q=1.3); pops = cracks(260, 1200, big, bursts, spread=.8, q=2.); return mix((roar, low), (roar - 4, puff), (roar - 11, hiss), (0, np.tanh(sparks / np.abs(sparks).max() * 4)), (-3, np.tanh(pops / np.abs(pops).max() * 3)))
 
 
 def rattle(low, high, a_second, grain=None): return cracks(low, high, a_second, q=1.6, spread=.9)
@@ -216,10 +150,6 @@ def rattle(low, high, a_second, grain=None): return cracks(low, high, a_second, 
 # ------------------------------------------------------------------ every sound: name -> (seconds it goes round in or 0, how it is made)
 N, T, B = noise, tone, bell
 SOUNDS = {}
-MATERIALS = "stone wood metal soil sand snow ice glass leaves cloth".split()
-for _m in MATERIALS: SOUNDS[_m + "_step"] = (0, lambda m=_m: step(m)); SOUNDS[_m + "_break"] = (0, lambda m=_m: breaks(m))
-for _m in "stone wood metal glass".split(): SOUNDS[_m + "_place"] = (0, lambda m=_m: place(m))
-for _m in "stone wood metal soil sand".split(): SOUNDS[_m + "_hit"] = (0, lambda m=_m: hit(m))
 
 
 def fall(secs, f=.35): return np.exp(-times(num(secs)) / (secs * f))
@@ -267,7 +197,6 @@ SOUNDS.update({
     "sand_blowing": (7, lambda: mix((0, N(2500, 9500, swell=.5, period=1.7)), (-9, N(900, 2600, swell=.6, period=2.4)))),
     "sea": (20, lambda: mix((0, N(120, 900, swell=.8, period=6.5)), (-7, N(700, 5000, swell=.95, period=6.5)), (-3, N(60, 250, swell=.6, period=9)))),
     "underwater": (8, lambda: mix((0, N(35, 190, swell=.45, period=3.1)), (-9, drops(220, 900, 4, .09)))),
-    "fire": (11, lambda: crackle(-2, 24, 4)),
     "hiss": (4, lambda: mix((0, N(1800, 11000)), (-9, N(500, 2000)))),
     "geyser": (5, lambda: mix((0, N(150, 1500, swell=.3, period=.9)), (-5, N(1500, 8000, swell=.35, period=.6)), (-3, N(35, 160)))),
     "fuse": (3, lambda: mix((0, N(2500, 10000, swell=.5, period=.08)), (-2, cracks(2000, 9000, 120, spread=1.)))),
@@ -279,7 +208,6 @@ SOUNDS.update({
     "pump": (4, lambda: mix((0, T(47, harmonics=10, beat=3, depth=.3)), (-4, N(150, 1100, beat=3, depth=.65)), (-13, N(1000, 3000, beat=3, depth=.7)))),
     "compressor": (4, lambda: mix((0, N(60, 500, beat=7, depth=.85)), (-3, T(58, harmonics=12)), (-10, N(800, 4000, beat=7, depth=.8)))),
     "fan": (4, lambda: mix((0, N(180, 1400)), (-9, T(148, harmonics=4)), (-11, N(1400, 5000)))),
-    "furnace": (8, lambda: crackle(3, 9, 3)),
     "grinder": (5, lambda: mix((0, cracks(180, 3000, 130, spread=1., q=2)), (-2, N(70, 500, beat=5, depth=.6)), (-6, T(48, harmonics=9)))),
     "drill": (4, lambda: mix((0, N(90, 900, beat=17, depth=.7)), (-4, cracks(400, 4500, 120, spread=.9)), (-5, T(71, harmonics=12)))),
     "saw": (3, lambda: mix((0, T(212, harmonics=18)), (-4, N(1500, 7500, swell=.3, period=.7)), (-9, N(150, 700)))),
@@ -300,7 +228,7 @@ def make(name, take):
     s = even(s) * .126; top = np.abs(s).max(); return s * min(1, .95 / top)
 
 
-def takes(name): return 1 if SOUNDS[name][0] else 2 if name in ("thunder", "explosion") else 6 if name.endswith("_step") else 4
+def takes(name): return 1 if SOUNDS[name][0] else 2 if name in ("thunder", "explosion") else 4
 
 
 def write(job):

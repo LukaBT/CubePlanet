@@ -42,7 +42,7 @@ is wrong (unknown model, texture, sound, UI, too many state bits, two parts with
   plant, no hitbox); sound slots; the **instance-state field editor** with
   a live packed-bit counter (red above 16); the **multiblock part editor**; a **3D preview** with a picker per state field (facing, open,
   half...); **Animate moving parts** (turns `moving_parts` in the preview); **Refresh item icon preview** (block items are not painted into the item atlas: the game draws their icon itself, see `icon`).
-* **Sounds** (the list, its files in `Assets/sounds/`, a Play button; the files are made by `make_sounds.py`, see SOUNDS.md), **Recipes** (smelting), **Entities** (form, model / needs / spawn JSON, a front and side preview drawn from the skin, the game's rules).
+* **Sounds** (the list, its files in `Assets/sounds/`, a Play button; recordings, and what `make_sounds.py` makes, see SOUNDS.md), **Recipes** (smelting), **Entities** (form, model / needs / spawn JSON, a front and side preview drawn from the skin, the game's rules).
 * **Project Settings** - default namespace, texture sizes, atlas grid.
 
 ## Block keys

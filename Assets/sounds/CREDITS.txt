@@ -1,0 +1,11 @@
+Recorded sounds. All of them are CC0 (public domain: http://creativecommons.org/publicdomain/zero/1.0/); naming their makers is not asked for, but fair.
+
+Impact Sounds 1.0, Kenney, https://kenney.nl/assets/impact-sounds
+75 CC0 breaking / falling / hit sfx, rubberduck, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+Different steps on wood, stone, leaves, gravel and mud, TinyWorlds, https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+Fire Crackling, AntumDeluge, https://opengameart.org/content/fire-crackling
+
+Made from them (cut, mixed, some played slower or faster, less boom):
+  blocks/*_step, *_break, *_place and *_hit of every material, world/fire, machines/furnace
+
+All other sounds are made by AssetEditor/make_sounds.py.

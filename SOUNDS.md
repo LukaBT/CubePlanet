@@ -1,7 +1,7 @@
 # Sounds
 
-Every sound is a file in `Assets/sounds/`, and `Assets/sound_definitions.txt` lists them: what each is, how loud, which files belong to it (`SoundRegistry`, as `BlockRegistry` for blocks). The files that are there were made by
-`AssetEditor/make_sounds.py`, not recorded; put your own in their place as you like. The rest of this page is how one hears them.
+Every sound is a file in `Assets/sounds/`, and `Assets/sound_definitions.txt` lists them: what each is, how loud, which files belong to it (`SoundRegistry`, as `BlockRegistry` for blocks). Steps, breaking, placing and
+knocks of every material and fire are recordings, free for any use (`Assets/sounds/CREDITS.txt`); the others are made by `AssetEditor/make_sounds.py`. Put your own in their place as you like. The rest of this page is how one hears them.
 Options, SOUND: how loud each kind is, and every sound to click on and listen to.
 
 ## How it is heard (`Sounds/Hearing.cs`)
@@ -54,8 +54,8 @@ In time warp only one's own ship is heard.
 **Your own sounds**: save a `.wav` over one of the files, or add one and name it in the list. Save it (or the list) while the game runs and it is heard a second later; under `dotnet run` the project's own `Assets` count. A mistake is told on the
 screen and the last good list stays; a file that is missing is silent, with a warning at the start. The asset editor's Sounds tab edits the list and plays the files.
 
-**The tool**: `python AssetEditor/make_sounds.py` (needs numpy) makes the files that are missing, `... fire stone_step` these again, `--all` all of them (also over your own of the same name). Each sound is a line or a function in it: `body` is something
-struck (many short notes at once), `cracks` many tiny cracks (gravel, snow, sparks), `rubble` pieces falling, `noise` wind and steam, `tone` motors, `drops` water.
+**The tool**: `python AssetEditor/make_sounds.py` (needs numpy) makes the files that are missing (of those that are not recordings), `... rocket wind` these again, `--all` all of them (also over your own of the same name). Each sound is a line or a function in it: `body` is something
+struck (many short notes at once), `cracks` many tiny cracks (rain, grinding, sparks), `rubble` pieces falling, `noise` wind and steam, `tone` motors, `drops` water.
 
 ## Blocks
 
