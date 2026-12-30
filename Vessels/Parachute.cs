@@ -110,8 +110,8 @@ public static class Parachutes
         return n;
     }
 
-    static void Release(BlockEntity e) { e.SetNum("state", Open); e.SetNum("open", 0); looks.Remove(e); LookOf(e).At = Environment.TickCount64; }
-    static void Tear(Vessel v, BlockEntity e, string why) { e.SetNum("state", Gone); e.SetNum("open", 0); looks.Remove(e); if (Pilot.V == v) UI.Note($"{DEFS[e.BlockId].Name} {why}", 5); else Console.WriteLine($"PARACHUTE of {v.Name}: {why}"); }
+    static void Release(BlockEntity e) { Sounds.Play("chute_open", e.Pos.Center, 112, e.Pos.Vessel); e.SetNum("state", Open); e.SetNum("open", 0); looks.Remove(e); LookOf(e).At = Environment.TickCount64; }
+    static void Tear(Vessel v, BlockEntity e, string why) { Sounds.Play("chute_tear", e.Pos.Center, 108, v); e.SetNum("state", Gone); e.SetNum("open", 0); looks.Remove(e); if (Pilot.V == v) UI.Note($"{DEFS[e.BlockId].Name} {why}", 5); else Console.WriteLine($"PARACHUTE of {v.Name}: {why}"); }
 
     /// <summary>After the step's contacts: standing on something or afloat, an open one collapses.</summary>
     internal static void After(Vessel v, VesselPhysics.Info inf, bool held, double h)

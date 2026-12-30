@@ -41,7 +41,7 @@ public static partial class UI
     {
         bool hov = In(x, y, w, h);
         Rect(x, y, w, h, r, g, b, hov ? 1 : .7f); Text(label, x + w / 2, y + (h - GH * S) / 2, S, 1, 1, 1, 1, true);
-        if (hov && clicked) { clicked = false; return true; }
+        if (hov && clicked) { clicked = false; Sounds.Ui("click"); return true; }
         return false;
     }
 }

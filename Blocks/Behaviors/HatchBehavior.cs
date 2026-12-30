@@ -109,7 +109,7 @@ public sealed class HatchBehavior : BlockBehavior
         UI.Note($"The pressure holds it shut: {pn:0.00} bar on this side, {pf:0.00} on the other. Click again to equalise.", 4);
         return true;
     }
-    static void Open(BlockPos main, int id, BlockEntity e) { SetOpen(main, id, true); e.SetNum("target", Math.PI); e.SetNum("eq", 0); e.SetNum("asked", 0); }
+    static void Open(BlockPos main, int id, BlockEntity e) { Sounds.Of(id, "use", main); SetOpen(main, id, true); e.SetNum("target", Math.PI); e.SetNum("eq", 0); e.SetNum("asked", 0); }
     /// <summary>Opens it whatever the pressures (an airlock's panel, once it has made them equal).</summary>
     public static void OpenNow(BlockPos main) { if (!IsOpen(main) && BlockStates.EntityOrNew(main, main.Id) is { } e) Open(main, main.Id, e); }
     /// <summary>Starts closing it (it is open until the leaf is shut).</summary>
@@ -141,7 +141,7 @@ public sealed class HatchBehavior : BlockBehavior
         if (e.Num("eq") > 0)
         {
             if (Equaliser(main) is not { } rr) { e.SetNum("eq", 0); return; }
-            Flow(rr.a, rr.b, dt);
+            Sounds.Hold(main.Key, "hiss", main.Center, main.Vessel, 88 + 10 * Math.Log10(Math.Max(1e-3, Math.Abs(rr.a.Bar - rr.b.Bar)))); Flow(rr.a, rr.b, dt);
             if (Math.Abs(rr.a.Bar - rr.b.Bar) < MaxDiff * .5) Open(main, main.Id, e);
         }
         double ang = e.Num("angle"), target = e.Num("target"), rate = Math.PI / SwingTime;
@@ -152,7 +152,7 @@ public sealed class HatchBehavior : BlockBehavior
             e.SetNum("angle", na); e.SetNum("speed", Math.Abs(na - target) < 1e-9 ? 0 : Math.Sign(target - ang) * rate);
             ang = na;
         }
-        if (target == 0 && ang == 0 && IsOpen(main)) SetOpen(main, main.Id, false); // shut: it seals again
+        if (target == 0 && ang == 0 && IsOpen(main)) { Sounds.Of(main.Id, "shut", main); SetOpen(main, main.Id, false); } // shut: it seals again
     }
 
     public override string Describe(BlockEntity e)

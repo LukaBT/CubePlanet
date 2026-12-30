@@ -62,12 +62,12 @@ public sealed class LandingLegBehavior : BlockBehavior
             if (n == 0) return "No room for the landing leg to come out";
             for (int i = 1; i <= kind.Wide; i++) v.Set(x + side.x * i, y + side.y * i, z + side.z * i, strut, Facing(strut, side));
             for (int i = 1; i <= n; i++) v.Set(kx + dx * i, ky + dy * i, kz + dz * i, i == n ? foot : strut, st);
-            return $"Landing leg out ({n} m)";
+            Sounds.Play("leg", v.ToWorld(v.Point(x + .5, y + .5, z + .5)), 92, v, 82); return $"Landing leg out ({n} m)";
         }
         int k = 0;
         for (int i = 1; i <= kind.Length + kind.Reach; i++) { if (!Part(v, kx + dx * i, ky + dy * i, kz + dz * i)) break; v.Set(kx + dx * i, ky + dy * i, kz + dz * i, 0); k++; }
         for (int i = 1; i <= kind.Wide; i++) if (Part(v, x + side.x * i, y + side.y * i, z + side.z * i)) { v.Set(x + side.x * i, y + side.y * i, z + side.z * i, 0); k++; }
-        return k > 0 ? "Landing leg in" : "The landing leg is in";
+        if (k > 0) Sounds.Play("leg", v.ToWorld(v.Point(x + .5, y + .5, z + .5)), 92, v, 82, .9); return k > 0 ? "Landing leg in" : "The landing leg is in";
     }
     /// <summary>All of a vessel's landing legs out (or in); how many moved. Out, they reach down to the ground if it is under them (<see cref="Level"/>).</summary>
     public static int SetAll(Vessel v, bool deploy)

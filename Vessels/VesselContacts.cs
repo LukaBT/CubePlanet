@@ -75,6 +75,7 @@ public static class VesselContacts
     /// <summary>A vessel's cell hit something at so many m/s: a charge there or beside it goes off if that is enough for it.</summary>
     public static void Struck(Vessel v, (int x, int y, int z) c, double speed)
     {
+        if (v != null && Sounds.On) Sounds.Knock(v.Get(c.x, c.y, c.z), v.ToWorld(v.Point(c.x + .5, c.y + .5, c.z + .5)), .5 * Math.Min(v.Mass, 20000) * speed * speed * .02, v); // (a fiftieth of what the nearest 20 t bring)
         for (int k = -1; k < 6; k++)
         {
             int x = c.x, y = c.y, z = c.z; if (k >= 0) (x, y, z) = v.Next(x, y, z, k, out _);

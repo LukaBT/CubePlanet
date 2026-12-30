@@ -85,7 +85,7 @@ public static class BlockActions
         if (!can) return false;
         foreach (var (q, w) in cells) q.Set(id, (int)w);
         if (BlockKinds.Is(id)) { BlockKinds.Clicked = on is { } o && at.TryOffset(o.x, o.y, o.z, out var clicked) ? clicked : null; if (BEH[id] == null) BlockKinds.Placed(at, id); }
-        BEH[id]?.OnPlace(at, id); BlockKinds.Clicked = null;
+        BEH[id]?.OnPlace(at, id); BlockKinds.Clicked = null; Sounds.Of(id, "place", at);
         foreach (var (q, _) in cells) NotifyNeighbors(q);
         return true;
     }
@@ -96,7 +96,7 @@ public static class BlockActions
         int id = p.Id; if (id == 0) return;
         int state = p.State; var parts = new List<(BlockPos pos, int part)>();
         Parts(p, id, state, parts);
-        var harvest = BEH[id]?.Harvest(p, id, state);
+        Sounds.Of(id, burnt ? "burnt" : "break", p); var harvest = BEH[id]?.Harvest(p, id, state);
         var drops = harvest != null ? harvest.Where(s => s != null && !s.IsEmpty).ToList() : ItemsUtil.PlainDrops(id);
         foreach (var (q, _) in parts) if (BlockStates.entities.TryGetValue(q.Key, out var be)) drops.AddRange(be.AllItems().Select(s => s.Clone())); // chest / machine contents
         if (burnt) drops.Clear(); // (gone in the fire, with what was in it)
@@ -119,9 +119,9 @@ public static class BlockActions
     public static bool Use(BlockPos p)
     {
         int id = p.Id, state = p.State; if (BlockKinds.CanTurn(id)) { BlockKinds.Next(p); return true; }
-        if (BEH[id] != null && BEH[id].OnUse(p, id, state)) return true;
+        if (BEH[id] != null && BEH[id].OnUse(p, id, state)) { if (BEH[id] is not HatchBehavior) Sounds.Used(p, id, state); return true; }
         var d = DEFS[id];
-        if (d != null && d.UiId.Length > 0) { UI.OpenBlockUi(d.UiId, p, id); return true; }
+        if (d != null && d.UiId.Length > 0) { Sounds.Of(id, "use", p); UI.OpenBlockUi(d.UiId, p, id); return true; }
         return false;
     }
 

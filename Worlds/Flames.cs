@@ -22,6 +22,7 @@ public static class Flames
     static int id = -2; public static int Id => id != -2 ? id : id = GameAssets.BlockReg.Has("fire") ? GameAssets.BlockReg.Id("fire") : -1;
     static readonly Dictionary<long, (BlockPos p, double at)> alive = new(); static double clock, budget = NewRate, plume; static readonly Random rnd = new(29);
     public static int Count => alive.Count;
+    internal static IEnumerable<BlockPos> Burning => alive.Values.Select(static a => a.p);
     /// <summary>Lit, and blocks burnt, since the world was opened (tests).</summary>
     public static int Lit, Eaten;
     public static void Clear() { alive.Clear(); dry.Clear(); clock = 0; budget = NewRate; Lit = Eaten = 0; }
@@ -47,7 +48,7 @@ public static class Flames
         if (Id < 0 || !p.Loaded || p.Id == Id) return "It burns already"; int was = p.Id; if (!Free(was)) return "No room for a fire there"; if (!Atmosphere.CanBurn(p)) return "Too little oxygen for a fire here"; if (Willing(p) <= 0 && !byHand) return "Nothing there burns"; if (!byHand && alive.Count >= Most) return "Enough burns already";
         if (p.V == 0 && WeatherWork.RainOn(p) > .3) return "The rain puts it out"; double own = Plant(was) ? DEFS[was].BurnSeconds : 0; bool gas = Willing(p) >= 1; p.Set(Id); var e = BlockStates.EntityOrNew(p, Id); if (e == null) return "No room for a fire there"; e.SetNum("own", own); e.SetNum("gas", gas ? 1 : 0); e.SetNum("t", rnd.NextDouble() * Every); alive[p.Key] = (p, clock); Lit++; return null;
     }
-    public static void Out(BlockPos p, bool steam = false) { alive.Remove(p.Key); if (p.Id != Id) return; BlockStates.entities.Remove(p.Key); p.Set(0); if (steam) Particles.Summon("put_out", p.Center, 1, ship: p.Vessel); }
+    public static void Out(BlockPos p, bool steam = false) { alive.Remove(p.Key); if (p.Id != Id) return; BlockStates.entities.Remove(p.Key); p.Set(0); if (steam) Sounds.Play("put_out", p.Center, ship: p.Vessel); if (steam) Particles.Summon("put_out", p.Center, 1, ship: p.Vessel); }
 
     // ---------- how dry it is: what fell there in the last hours (mm), looked at anew now and then
     static readonly Dictionary<long, (double at, double wet)> dry = new();

@@ -27,6 +27,7 @@ public class Settings
     public double fpscap = 0; // frames a second at most (0: as many as there are)
     public double inverty = 0; // 1: the mouse forward looks down
     public double save = 1; // minutes between two savings
+    public double volAll = .8, volShips = 1, volWorld = 1, volMachines = 1, volBlocks = 1, volScreen = .7, volAway = 0; // how loud (0 to 1); volAway 1: heard with another window in front too
     public double realgrav = 0; // 1: the player falls with real gravity (9.81 m/s^2, 1 block = 1 m) instead of the game's ~3 g
 
     public static readonly string[] PresetNames = { "LOW", "MEDIUM", "HIGH", "ULTRA" };

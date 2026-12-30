@@ -218,7 +218,7 @@ public static class VesselDocking
             else if (BareSpine(pa.V) && pb.V.Ring != null && Bearings.Of(pb.V) == null) (pa, pb) = (pb, pa);
             else { why = Bearings.Of(pa.V) != null && Bearings.Of(pb.V) != null ? "Can't dock: both are parts of a ring station's bearing" : "Can't dock: two curved bands (rings or hull skins) can't share one grid yet"; return null; }
         }
-        Vessel a = pa.V, b = pb.V; var r = GridTurn(a, b, out _); var movedPair = Bearings.Of(b); V3 aSpin = movedPair != null ? b.AngVel : a.AngVel;
+        Vessel a = pa.V, b = pb.V; V3 met = pa.Face; double meet = Math.Min(a.Mass, b.Mass); var r = GridTurn(a, b, out _); var movedPair = Bearings.Of(b); V3 aSpin = movedPair != null ? b.AngVel : a.AngVel;
         var pair = Bearings.Of(a) ?? movedPair; Vessel other = movedPair != null ? a : b; // (the ship joining the pair)
         V3 pairP = pair != null ? pair.Vcom * (pair.Ring.Mass + pair.Spine.Mass) + other.Vel * other.Mass : new V3(); // a ring station's momentum and the ship's
         if (Det(r) != 1) { why = "Can't dock: the two grids mirror each other"; return null; }
@@ -254,6 +254,7 @@ public static class VesselDocking
         a.Asleep = false; a.Home = false; a.SleepT = 0;
         a.Trans = new V3(); a.RcsTurn = new V3(); // (docked: the RCS the approach left on goes off: it pushed the whole station on)
         if (Assist == b || Assist == a) Assist = null;
+        Sounds.Play("dock", met, 92 + 4 * Math.Log10(Math.Max(1, meet / 1000)), a, 88 + 4 * Math.Log10(Math.Max(1, meet / 1000)));
         if (movedPair != null) GasRooms.BearingChanged(); // (the station's rooms run through the joint into cells that are now the ship's)
         return a;
     }
@@ -367,7 +368,7 @@ public static class VesselDocking
         Func<List<(int x, int y, int z, int id, int st)>, bool> bearingPart = bs0 == null ? null : pc => { int ins = 0; foreach (var c in pc) if (bs0.Cells.Contains(Vessel.CellKey(c.x, c.y, c.z))) ins++; return bs0.HadBearing ? ins * 2 > pc.Count : ins * 2 < pc.Count; };
         var parts = VesselSplit.Split(v, cuts, hullCuts: false, bearingPart: bearingPart);
         if (parts.Count == 1) UndockRefused = "Can't undock: blocks built across the docking hold the two together (only docking ports let go): take them off first";
-        else foreach (var s in usedSeams) v.Seams.Remove(s); // (parted along it; the pieces that came off start with none)
+        else { Sounds.Play("undock", parts[0].ToWorld(parts[0].Point(cuts[0].X + .5, cuts[0].Y + .5, cuts[0].Z + .5)), 96, Hearing.Ship != null && parts.Contains(Hearing.Ship) ? Hearing.Ship : parts[0], 90); foreach (var s in usedSeams) v.Seams.Remove(s); } // (parted along it; the pieces that came off start with none)
         foreach (var pc in parts) { pc.Trans = pc.RcsTurn = new V3(); pc.Pitch = pc.Yaw = pc.Roll = 0; } // (nobody's hand on either: a trace of steering left kept the station from coasting)
         for (int i = 1; i < parts.Count; i++) parts[i].Name = "Vessel " + parts[i].Id;
         // each piece its own name back: the one mostly of the seam's side cells its side's, the other the other's

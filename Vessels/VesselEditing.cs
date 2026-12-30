@@ -57,7 +57,7 @@ public static class VesselEditing
     /// <summary>Breaks a vessel block: its items (and a chest's contents) drop there, the rest splits into what still holds together.</summary>
     public static void Break(Vessel v, int x, int y, int z)
     {
-        int id = v.Get(x, y, z); if (id == 0) return;
+        int id = v.Get(x, y, z); if (id == 0) return; Sounds.Of(id, "break", v.At(x, y, z));
         var cells = Parts(v, x, y, z); var drops = ItemsUtil.PlainDrops(id);
         if (IsNose(id) && cells.Count > 1) foreach (var s in drops) s.Count *= cells.Count; // (the nose: a panel for each of its cells)
         foreach (var (cx, cy, cz) in cells) if (v.Entity(cx, cy, cz) is { } e) drops.AddRange(e.AllItems().Select(s => s.Clone()));
@@ -135,7 +135,7 @@ public static class VesselEditing
         // in the way: aboard this vessel the player's box stands in its grid (Riding), else the planet's up
         if (P.on && !Pilot.Seated && (P.ride == v ? Riding.Col(v, P.lp) : Collision.Pcol(P.p, PlayerPhysics.HW))) { for (int i = 0; i < cells.Count; i++) v.Set(cells[i].x, cells[i].y, cells[i].z, under[i].id, under[i].st); v.RecomputeBounds(); why = "You are in the way"; return false; }
         if (BlockKinds.Is(id)) { BlockKinds.Clicked = on is { } o ? v.At(x + o.x, y + o.y, z + o.z) : null; if (BEH[id] == null) BlockKinds.Placed(v.At(x, y, z), id); }
-        BEH[id]?.OnPlace(v.At(x, y, z), id); BlockKinds.Clicked = null;
+        BEH[id]?.OnPlace(v.At(x, y, z), id); BlockKinds.Clicked = null; Sounds.Of(id, "place", v.At(x, y, z));
         Neighbours(v, cells.Select(c => (c.x, c.y, c.z)).ToList());
         if (GridCache.IsGridId(id)) EnergyNet.Changed();
         v.Asleep = false; v.SleepT = 0;
@@ -228,15 +228,15 @@ public static class VesselEditing
         if (d.Behavior == "door" && d.State.Find("open") is { } f)
         {
             int open = f.Index((uint)v.StateAt(x, y, z)) == 0 ? 1 : 0;
-            foreach (var (cx, cy, cz) in Parts(v, x, y, z)) v.Set(cx, cy, cz, id, (int)f.With((uint)v.StateAt(cx, cy, cz), open), v.Entity(cx, cy, cz));
+            foreach (var (cx, cy, cz) in Parts(v, x, y, z)) v.Set(cx, cy, cz, id, (int)f.With((uint)v.StateAt(cx, cy, cz), open), v.Entity(cx, cy, cz)); Sounds.Of(id, open != 0 ? "use" : "shut", v.At(x, y, z));
             return;
         }
-        if (d.UiId.Length == 0 || d.Cabin != null) { BEH[id]?.OnUse(v.At(x, y, z), id, v.StateAt(x, y, z)); return; } // a machine's own use (a solar panel's mode)
+        if (d.UiId.Length == 0 || d.Cabin != null) { int was = v.StateAt(x, y, z); BEH[id]?.OnUse(v.At(x, y, z), id, was); if (BEH[id] is not HatchBehavior) Sounds.Used(v.At(x, y, z), id, was); return; } // a machine's own use (a solar panel's mode)
         if (d.UiId.Length > 0)
         {
             var e = v.Entity(x, y, z);
             if (e == null) { e = new BlockEntity(default, id, d.State); v.Set(x, y, z, id, v.StateAt(x, y, z), e); }
-            UI.OpenEntityUi(d.UiId, e, id, () => Vessels.All.Contains(v) && v.Entity(x, y, z) == e);
+            Sounds.Of(id, "use", v.At(x, y, z)); UI.OpenEntityUi(d.UiId, e, id, () => Vessels.All.Contains(v) && v.Entity(x, y, z) == e);
         }
     }
 

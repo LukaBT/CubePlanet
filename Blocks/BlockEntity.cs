@@ -11,6 +11,8 @@ public sealed class BlockEntity
     public BlockPos Pos { get => pos; internal set { var old = pos; pos = value; if (!old.Equals(value)) GasRooms.ValveMoved(this, old); } }
     BlockPos pos;
     public readonly int BlockId;
+    /// <summary>The energy that went through it in its network's last step (E/s), and in which step (what it sounds like: Sounds).</summary>
+    internal float Flow; internal int FlowAt = -9;
     public readonly Dictionary<string, ItemStack[]> Inventories = new();
     public readonly Dictionary<string, double> Numbers = new();
 

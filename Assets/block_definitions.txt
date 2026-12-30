@@ -55,6 +55,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "soil"},
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -143,7 +144,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -201,7 +203,8 @@
           "mass": 2300,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -261,6 +264,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "soil"},
           "growth": {
             "sprouts": [
               {
@@ -336,6 +340,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 1200,
           "growth": {
             "leaves": "base:oak_leaves",
@@ -404,7 +409,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -464,7 +470,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "ice"}
         },
         "instance_state": {}
       }
@@ -524,6 +531,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "sand"},
           "growth": {
             "sprouts": [
               {
@@ -593,7 +601,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "snow"}
         },
         "instance_state": {}
       }
@@ -852,6 +861,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "sand"},
           "growth": {
             "sprouts": [
               {
@@ -921,7 +931,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -980,7 +991,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "sand"}
         },
         "instance_state": {}
       }
@@ -1039,7 +1051,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -1098,7 +1111,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -1157,7 +1171,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -1216,7 +1231,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -1275,7 +1291,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -1334,7 +1351,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -1394,6 +1412,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "soil"},
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1471,6 +1490,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "soil"},
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1544,6 +1564,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "soil"},
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1625,6 +1646,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "soil"},
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -1706,7 +1728,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -1770,7 +1793,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -1834,7 +1858,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -1898,7 +1923,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -1963,6 +1989,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 1200,
           "growth": {
             "leaves": "base:birch_leaves",
@@ -2032,6 +2059,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 1200,
           "growth": {
             "leaves": "base:spruce_leaves",
@@ -2101,6 +2129,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 1200,
           "growth": {
             "leaves": "base:jungle_leaves",
@@ -2170,6 +2199,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 1200,
           "growth": {
             "leaves": "base:acacia_leaves",
@@ -2235,6 +2265,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 400
         },
         "instance_state": {}
@@ -2296,6 +2327,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 400
         },
         "instance_state": {}
@@ -2357,6 +2389,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 400
         },
         "instance_state": {}
@@ -2418,6 +2451,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 400
         },
         "instance_state": {}
@@ -2478,6 +2512,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "stone"},
           "blast": 4000
         },
         "instance_state": {}
@@ -2538,6 +2573,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "stone"},
           "blast": 4000
         },
         "instance_state": {}
@@ -2598,6 +2634,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "stone"},
           "blast": 4000
         },
         "instance_state": {}
@@ -2659,7 +2696,8 @@
           "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "glass"}
         },
         "instance_state": {}
       }
@@ -2721,7 +2759,8 @@
           "airtight": true,
           "pressure_rating": 3,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "sounds": {"material": "glass"}
         },
         "instance_state": {}
       }
@@ -2780,7 +2819,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -2839,7 +2879,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -2899,7 +2940,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -2958,7 +3000,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -3013,7 +3056,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3068,7 +3112,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3123,7 +3168,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3178,7 +3224,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3233,7 +3280,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3288,7 +3336,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3343,7 +3392,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3398,7 +3448,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3454,7 +3505,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3508,7 +3560,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3561,7 +3614,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3614,7 +3668,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3670,7 +3725,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3729,7 +3785,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3788,7 +3845,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -3847,7 +3905,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -3906,7 +3965,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -3965,7 +4025,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4024,7 +4085,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4083,7 +4145,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4142,7 +4205,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4201,7 +4265,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4260,7 +4325,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4319,7 +4385,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4378,7 +4445,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4437,7 +4505,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4496,7 +4565,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4555,7 +4625,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4614,7 +4685,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4673,7 +4745,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4732,7 +4805,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4791,7 +4865,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -4902,6 +4977,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "soil"},
           "growth": {
             "spreads_into": [
               "base:dirt"
@@ -4990,7 +5066,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "soil"}
         },
         "instance_state": {}
       }
@@ -5049,7 +5126,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "soil"}
         },
         "instance_state": {}
       }
@@ -5108,7 +5186,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "ice"}
         },
         "instance_state": {}
       }
@@ -5167,7 +5246,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "ice"}
         },
         "instance_state": {}
       }
@@ -5227,6 +5307,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "soil"},
           "growth": {
             "sprouts": [
               {
@@ -5296,7 +5377,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "sand"}
         },
         "instance_state": {}
       }
@@ -5355,7 +5437,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -5414,7 +5497,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "sand"}
         },
         "instance_state": {}
       }
@@ -5474,7 +5558,8 @@
           "mass": 2700,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -5533,7 +5618,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -5592,7 +5678,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -5652,7 +5739,8 @@
           "mass": 2200,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "glass"}
         },
         "instance_state": {}
       }
@@ -5711,7 +5799,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -5776,6 +5865,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 1200,
           "growth": {
             "leaves": "base:cherry_leaves",
@@ -5841,6 +5931,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 400
         },
         "instance_state": {}
@@ -5906,6 +5997,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 1200,
           "growth": {
             "leaves": "base:palm_leaves",
@@ -5971,6 +6063,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 400
         },
         "instance_state": {}
@@ -6035,7 +6128,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6099,7 +6193,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6163,7 +6258,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6227,7 +6323,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6291,7 +6388,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6350,7 +6448,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -6409,7 +6508,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -6468,7 +6568,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -6527,7 +6628,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -6586,7 +6688,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -6641,7 +6744,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6696,7 +6800,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6751,7 +6856,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6806,7 +6912,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6862,7 +6969,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "wood"}
         },
         "instance_state": {}
       }
@@ -6917,7 +7025,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -6973,7 +7082,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -7029,7 +7139,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -7084,7 +7195,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -7139,7 +7251,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -7194,7 +7307,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -7249,7 +7363,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -7304,7 +7419,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -7359,7 +7475,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {}
       }
@@ -7471,6 +7588,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 200
         },
         "instance_state": {
@@ -7590,7 +7708,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {
           "half": {
@@ -7710,6 +7829,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "stone"},
           "blast": 2000
         },
         "instance_state": {
@@ -8458,6 +8578,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 300
         },
         "instance_state": {
@@ -9216,6 +9337,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "stone"},
           "blast": 3000
         },
         "instance_state": {
@@ -11168,7 +11290,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "sounds": {"material": "wood"}
         },
         "instance_state": {
           "north": {
@@ -11251,10 +11374,6 @@
               }
             ]
           },
-          "sounds": {
-            "use": "door_open",
-            "break": "wood_break"
-          },
           "geometry": {
             "collision": [
               {
@@ -11335,6 +11454,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood", "use": "door_open", "shut": "door_close"},
           "blast": 60
         },
         "instance_state": {
@@ -11514,7 +11634,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "sounds": {"material": "cloth"}
         },
         "instance_state": {
           "part": {
@@ -11571,10 +11692,6 @@
           ],
           "rotation": "horizontal",
           "behavior": "container",
-          "sounds": {
-            "use": "chest_open",
-            "break": "wood_break"
-          },
           "geometry": {
             "collision": [
               {
@@ -11610,7 +11727,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "sounds": {"material": "wood", "use": "chest_open"}
         },
         "instance_state": {
           "slots": {
@@ -11653,10 +11771,6 @@
           "hardness": 1.0,
           "rotation": "horizontal",
           "behavior": "smelting",
-          "sounds": {
-            "use": "furnace_crackle",
-            "break": "stone_break"
-          },
           "geometry": {
             "collision": [
               {
@@ -11700,7 +11814,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone", "use": "switch", "run": "furnace"}
         },
         "instance_state": {
           "lit": {
@@ -11810,6 +11925,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "wood"},
           "blast": 200
         },
         "instance_state": {}
@@ -11885,7 +12001,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -11961,6 +12078,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "stone"},
           "blast": 2000
         },
         "instance_state": {}
@@ -12105,9 +12223,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12124,7 +12239,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {
           "north": {
@@ -12293,9 +12409,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12310,6 +12423,7 @@
           "airtight": false,
           "drag_cd": 0.15,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "kind_of": "pipe"
         },
         "instance_state": {
@@ -12478,9 +12592,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12492,6 +12603,7 @@
           "airtight": false,
           "drag_cd": 0.15,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "kind_of": "pipe",
           "pipe": {
             "diameter": 0.45
@@ -12558,9 +12670,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12571,7 +12680,8 @@
           "mass": 1500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "generator"}
         },
         "instance_state": {
           "mode": {
@@ -12630,9 +12740,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12649,7 +12756,8 @@
           "mass": 600,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "pump"}
         },
         "instance_state": {
           "mode": {
@@ -12704,9 +12812,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12718,7 +12823,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "energy": {
@@ -12761,9 +12867,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12774,7 +12877,8 @@
           "mass": 500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "rate": {
@@ -12817,9 +12921,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12830,7 +12931,8 @@
           "mass": 500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "flow": {
@@ -12941,9 +13043,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -12964,7 +13063,8 @@
           "mass": 1400,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "soil"}
         },
         "instance_state": {
           "moisture": {
@@ -13087,9 +13187,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "default_state": "normal",
           "hardness": 0.6,
           "lod_color": [
@@ -13102,7 +13199,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {
           "age": {
@@ -13220,9 +13318,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "default_state": "normal",
           "hardness": 0.6,
           "lod_color": [
@@ -13235,7 +13330,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {
           "age": {
@@ -13353,9 +13449,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "default_state": "normal",
           "hardness": 0.6,
           "lod_color": [
@@ -13368,7 +13461,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {
           "age": {
@@ -13459,9 +13553,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "default_state": "normal",
           "hardness": 0.6,
           "lod_color": [
@@ -13474,7 +13565,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 5
+          "crash_speed": 5,
+          "sounds": {"material": "leaves"}
         },
         "instance_state": {
           "age": {
@@ -13593,9 +13685,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -13610,7 +13699,8 @@
           "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "fan"}
         },
         "instance_state": {
           "angle": {
@@ -13702,9 +13792,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -13715,7 +13802,8 @@
           "mass": 90,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "angle": {
@@ -13796,9 +13884,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -13809,7 +13894,8 @@
           "mass": 2500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "generator"}
         },
         "instance_state": {
           "angle": {
@@ -13878,9 +13964,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -13891,7 +13974,8 @@
           "mass": 3000,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "combustion"}
         },
         "instance_state": {
           "lit": {
@@ -14016,9 +14100,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -14033,7 +14114,8 @@
           "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "fan"}
         },
         "instance_state": {
           "angle": {
@@ -14154,9 +14236,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -14171,7 +14250,8 @@
           "heat": {"limit": 750},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "fan"}
         },
         "instance_state": {
           "angle": {
@@ -14332,9 +14412,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -14351,7 +14428,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {
           "north": {
@@ -14520,9 +14598,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -14539,7 +14614,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {
           "north": {
@@ -14709,9 +14785,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -14729,7 +14802,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {
           "north": {
@@ -14797,9 +14871,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -14810,7 +14881,8 @@
           "mass": 3000,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "hum"}
         },
         "instance_state": {
           "flow": {
@@ -14862,9 +14934,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -14875,7 +14944,8 @@
           "mass": 6000,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "hum"}
         },
         "instance_state": {
           "flow": {
@@ -14995,9 +15065,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -15009,7 +15076,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -16001,9 +16069,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -16014,7 +16079,8 @@
           "mass": 2000,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {
           "section": {
@@ -16073,9 +16139,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -16087,7 +16150,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "glass"}
         },
         "instance_state": {
           "lit": {
@@ -16155,9 +16219,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -16169,7 +16230,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch", "run": "hum"}
         },
         "instance_state": {
           "lit": {
@@ -16255,9 +16317,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -16268,7 +16327,8 @@
           "mass": 2000,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "generator"}
         },
         "instance_state": {
           "angle": {
@@ -16404,9 +16464,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -16418,7 +16475,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "mode": {
@@ -16701,9 +16759,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -16715,7 +16770,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "mode": {
@@ -17208,9 +17264,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -17222,7 +17275,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "mode": {
@@ -17292,9 +17346,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -17305,7 +17356,8 @@
           "mass": 1500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "angle": {
@@ -17746,9 +17798,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -17760,7 +17809,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone", "use": "switch", "run": "grinder"}
         },
         "instance_state": {
           "angle": {
@@ -17999,9 +18049,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18013,7 +18060,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "saw"}
         },
         "instance_state": {
           "angle": {
@@ -18073,9 +18121,6 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18086,7 +18131,8 @@
           "mass": 400,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -18117,9 +18163,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18131,7 +18174,8 @@
           "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "glass"}
         },
         "instance_state": {}
       }
@@ -18169,9 +18213,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18188,7 +18229,8 @@
           "mass": 1500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "pump"}
         },
         "instance_state": {
           "mode": {
@@ -18243,9 +18285,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18256,7 +18295,8 @@
           "mass": 80,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "closed": {
@@ -18306,9 +18346,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18320,6 +18357,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "drill"},
           "behavior": "miner",
           "miner": {
             "power": 20
@@ -18431,9 +18469,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18444,7 +18479,8 @@
           "mass": 2000,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "bubbles"}
         },
         "instance_state": {
           "water": {
@@ -18493,9 +18529,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18507,6 +18540,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"},
           "gas_tank": {
             "volume": 1,
             "max_bar": 30
@@ -18556,9 +18590,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18569,7 +18600,8 @@
           "mass": 1200,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "power": {
@@ -18610,9 +18642,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18624,7 +18653,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "hum"}
         },
         "instance_state": {
           "slot": {
@@ -18693,9 +18723,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18707,7 +18734,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "glass"}
         },
         "instance_state": {
           "lit": {
@@ -18795,9 +18823,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18808,7 +18833,8 @@
           "mass": 15,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "spray"}
         },
         "instance_state": {
           "timer": {
@@ -18859,9 +18885,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18872,7 +18895,8 @@
           "mass": 2500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "energy": {
@@ -18906,9 +18930,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -18945,7 +18966,8 @@
           "mass": 60,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -18975,9 +18997,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -19034,7 +19053,8 @@
           "mass": 400,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {}
       }
@@ -19064,9 +19084,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -19123,7 +19140,8 @@
           "mass": 1500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {}
       }
@@ -19153,9 +19171,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -19212,7 +19227,8 @@
           "mass": 3500,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {}
       }
@@ -19246,9 +19262,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -19259,7 +19272,8 @@
           "mass": 40,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -19293,9 +19307,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -19306,7 +19317,8 @@
           "mass": 250,
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "acc": {
@@ -19701,9 +19713,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -19716,7 +19725,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "workshop"}
         },
         "instance_state": {
           "shape": {
@@ -19791,9 +19801,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -19805,7 +19812,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "level": {
@@ -19864,9 +19872,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -19943,9 +19949,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -20022,9 +20026,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -20101,9 +20103,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -20176,9 +20176,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "grinder"},
           "drops": [
             {
               "namespace": "base",
@@ -20625,9 +20623,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "grinder"},
           "drops": [
             {
               "namespace": "base",
@@ -20952,9 +20948,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "furnace"},
           "drops": [
             {
               "namespace": "base",
@@ -21805,9 +21799,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "furnace"},
           "drops": [
             {
               "namespace": "base",
@@ -22129,9 +22121,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "grinder"},
           "drops": [
             {
               "namespace": "base",
@@ -22451,9 +22441,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "compressor"},
           "drops": [
             {
               "namespace": "base",
@@ -22532,7 +22520,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -22591,7 +22580,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -22650,7 +22640,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -22709,7 +22700,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -22768,7 +22760,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -22827,7 +22820,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -22876,9 +22870,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -22957,9 +22949,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23037,9 +23027,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23116,9 +23104,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23195,9 +23181,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23274,9 +23258,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23354,9 +23336,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23434,9 +23414,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23513,9 +23491,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23592,9 +23568,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal"},
           "geometry": {
             "collision": [
               {
@@ -23767,9 +23741,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -23786,7 +23757,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {
           "north": {
@@ -23855,9 +23827,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "bubbles"},
           "drops": [
             {
               "namespace": "base",
@@ -23957,9 +23927,6 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -23971,6 +23938,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "compressor"},
           "compressor": {
             "intake": 0.5,
             "max_power": 80,
@@ -24020,9 +23988,6 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -24034,7 +23999,8 @@
           "airtight": true,
           "pressure_rating": 100,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "form_t": {
@@ -24071,9 +24037,6 @@
           },
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -24085,6 +24048,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"},
           "gas_tank": {
             "volume": 1,
             "max_bar": 200
@@ -24143,9 +24107,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "workshop"},
           "drops": [
             {
               "namespace": "base",
@@ -27254,9 +27216,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27268,6 +27227,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 14,
+          "sounds": {"material": "metal", "use": "switch"},
           "command": {
             "crew": 1,
             "sas": true
@@ -27304,9 +27264,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27321,6 +27278,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "fuel_tank": {
             "propellant": "liquid_hydrogen",
             "volume": 0.95
@@ -27363,9 +27321,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27380,6 +27335,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "fuel_tank": {
             "propellant": "liquid_oxygen",
             "volume": 0.95
@@ -27475,9 +27431,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27490,6 +27443,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "engine": {
             "fuel": "liquid_hydrogen",
             "oxidizer": "liquid_oxygen",
@@ -27584,9 +27538,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27599,6 +27550,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "engine": {
             "fuel": "liquid_hydrogen",
             "oxidizer": "liquid_oxygen",
@@ -27641,9 +27593,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27656,6 +27605,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "decoupler": {
             "impulse": 2500
           }
@@ -27792,9 +27742,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27806,7 +27753,8 @@
           "heat": {"limit": 1500},
           "airtight": true,
           "drag_cd": 0.3,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -27870,9 +27818,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27885,6 +27830,7 @@
           "airtight": false,
           "drag_cd": 0.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "fin": {
             "area": 1,
             "aspect": 1,
@@ -27922,9 +27868,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -27935,7 +27878,8 @@
           "mass": 2400,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -28025,9 +27969,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -28039,7 +27980,8 @@
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -28070,9 +28012,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -28084,6 +28023,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "reaction_wheel": {
             "torque": 5000,
             "power": 300
@@ -28170,9 +28110,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -28185,6 +28122,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "engine": {
             "fuel": "liquid_hydrogen",
             "oxidizer": "liquid_oxygen",
@@ -28643,10 +28581,6 @@
               "hide_at_rest": true
             }
           ],
-          "sounds": {
-            "use": "door_open",
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -28659,6 +28593,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "hatch_open", "shut": "hatch_close"},
           "hatch": {
             "size": 2
           }
@@ -29411,10 +29346,6 @@
               "hide_at_rest": true
             }
           ],
-          "sounds": {
-            "use": "door_open",
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -29427,6 +29358,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "hatch_open", "shut": "hatch_close"},
           "hatch": {
             "size": 3
           }
@@ -30365,10 +30297,6 @@
               "hide_at_rest": true
             }
           ],
-          "sounds": {
-            "use": "door_open",
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -30382,6 +30310,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "hatch_open", "shut": "hatch_close"},
           "hatch": {
             "size": 2
           },
@@ -31856,10 +31785,6 @@
               "hide_at_rest": true
             }
           ],
-          "sounds": {
-            "use": "door_open",
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -31873,6 +31798,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "hatch_open", "shut": "hatch_close"},
           "hatch": {
             "size": 3
           },
@@ -31956,9 +31882,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -31972,6 +31895,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"},
           "airlock": {
             "pump_to": 0.1,
             "fill_rate": 10,
@@ -32043,9 +31967,6 @@
           ],
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -32057,6 +31978,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"},
           "rotation": "all"
         },
         "instance_state": {
@@ -32147,9 +32069,6 @@
           ],
           "default_state": "normal",
           "hardness": 3.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -32161,6 +32080,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"},
           "rotation": "all",
           "cable": {
             "capacity": 1024,
@@ -32215,9 +32135,6 @@
           ],
           "default_state": "normal",
           "hardness": 3.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -32229,6 +32146,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "rotation": "all",
           "cable": {
             "capacity": 1024,
@@ -32323,9 +32241,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "wood"},
           "geometry": {
             "collision": [],
             "selection": [
@@ -32382,9 +32298,6 @@
           ],
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -32396,7 +32309,8 @@
           "airtight": true,
           "pressure_rating": 100,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "prop": {
@@ -32489,9 +32403,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -32506,6 +32417,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "fuel_tank": {
             "propellant": "liquid_methane",
             "volume": 0.95
@@ -32601,9 +32513,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -32616,6 +32525,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "engine": {
             "fuel": "liquid_methane",
             "oxidizer": "liquid_oxygen",
@@ -32686,6 +32596,7 @@
           "airtight": true,
           "drag_cd": 0.8,
           "crash_speed": 25,
+          "sounds": {"material": "metal"},
           "crush": 4
         },
         "instance_state": {}
@@ -32748,7 +32659,8 @@
           "heat": {"limit": 1300, "skin": 30},
           "airtight": true,
           "drag_cd": 0.8,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "glass"}
         },
         "instance_state": {}
       }
@@ -32782,9 +32694,6 @@
           ],
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -32795,7 +32704,8 @@
           "mass": 2000,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "input": {
@@ -32897,7 +32807,8 @@
           "heat": {"limit": 1150},
           "airtight": true,
           "drag_cd": 0.8,
-          "crash_speed": 25
+          "crash_speed": 25,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -32930,9 +32841,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -32944,6 +32852,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal", "use": "switch", "run": "fan"},
           "behavior": "heater",
           "heater": {
             "power": 2
@@ -32991,9 +32900,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33005,6 +32911,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "pump"},
           "rotation": "all",
           "behavior": "propellant_pump"
         },
@@ -33064,9 +32971,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33078,7 +32982,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33107,9 +33012,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33121,7 +33023,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33150,9 +33053,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33164,7 +33064,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33193,9 +33094,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33207,7 +33105,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33236,9 +33135,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33250,7 +33146,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33279,9 +33176,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33293,7 +33187,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33322,9 +33217,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33336,7 +33228,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33365,9 +33258,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33379,7 +33269,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33408,9 +33299,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33423,6 +33311,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "stone"},
           "blast": 600
         },
         "instance_state": {}
@@ -33452,9 +33341,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33467,6 +33353,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "stone"},
           "blast": 600
         },
         "instance_state": {}
@@ -33496,9 +33383,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33511,6 +33395,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "stone"},
           "blast": 600
         },
         "instance_state": {}
@@ -33540,9 +33425,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33555,6 +33437,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "stone"},
           "blast": 600
         },
         "instance_state": {}
@@ -33584,9 +33467,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33599,6 +33479,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "stone"},
           "blast": 600
         },
         "instance_state": {}
@@ -33628,9 +33509,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33642,7 +33520,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "wood"}
         },
         "instance_state": {}
       }
@@ -33671,9 +33550,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33685,7 +33561,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33714,9 +33591,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33728,7 +33602,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33757,9 +33632,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33771,7 +33643,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33800,9 +33673,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33814,7 +33684,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33843,9 +33714,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33857,7 +33725,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33886,9 +33755,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33900,7 +33766,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33929,9 +33796,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33943,7 +33807,8 @@
           "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -33972,9 +33837,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -33988,6 +33850,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0,
@@ -34051,9 +33914,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -34067,6 +33927,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0,
@@ -34130,9 +33991,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -34146,6 +34004,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0,
@@ -34209,9 +34068,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -34225,6 +34081,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0,
@@ -34288,9 +34145,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -34303,6 +34157,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "stone"},
           "boxes": [
             {
               "x": 0,
@@ -34410,9 +34265,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -34425,6 +34277,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "stone"},
           "boxes": [
             {
               "x": 0,
@@ -34532,9 +34385,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -34547,6 +34397,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "stone"},
           "boxes": [
             {
               "x": 0,
@@ -35292,9 +35143,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -35307,6 +35155,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "stone"},
           "blast": 600,
           "boxes": [
             {
@@ -36053,9 +35902,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -36068,6 +35914,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "stone"},
           "blast": 600,
           "boxes": [
             {
@@ -36816,9 +36663,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -36831,6 +36675,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "soil"},
           "boxes": [
             {
               "x": 0,
@@ -36939,9 +36784,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -36953,7 +36795,8 @@
           "heat": {"limit": 750},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -36984,9 +36827,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -36997,7 +36837,8 @@
           "mass": 500,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "glass"}
         },
         "instance_state": {}
       }
@@ -37028,9 +36869,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -37042,6 +36880,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "glass"},
           "boxes": [
             {
               "x": 0.125,
@@ -37105,9 +36944,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -37119,6 +36955,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.4375,
@@ -37184,9 +37021,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -37198,6 +37032,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.4375,
@@ -37318,9 +37153,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -37332,6 +37164,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "wood"},
           "boxes": [
             {
               "x": 0,
@@ -37474,9 +37307,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -37488,6 +37318,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "wood"},
           "boxes": [
             {
               "x": 0.15,
@@ -37649,9 +37480,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -37663,6 +37491,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0,
@@ -37813,9 +37642,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -37827,6 +37653,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0,
@@ -37977,9 +37804,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -37991,6 +37815,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0,
@@ -38141,9 +37966,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38155,6 +37977,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0,
@@ -38305,9 +38128,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38319,6 +38139,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "wood"},
           "boxes": [
             {
               "x": 0,
@@ -38415,9 +38236,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38429,6 +38247,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "stone"},
           "boxes": [
             {
               "x": 0,
@@ -38528,9 +38347,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38542,6 +38358,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0,
@@ -38641,9 +38458,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38655,6 +38469,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.05,
@@ -38727,9 +38542,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38741,6 +38553,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "wood"},
           "rotation": "horizontal"
         },
         "instance_state": {}
@@ -38773,9 +38586,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38788,6 +38598,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "wood"},
           "rotation": "horizontal"
         },
         "instance_state": {}
@@ -38817,9 +38628,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38831,6 +38639,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "wood"},
           "boxes": [
             {
               "x": 0,
@@ -38954,9 +38763,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -38968,6 +38774,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.05,
@@ -39065,9 +38872,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39079,6 +38883,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "stone"},
           "boxes": [
             {
               "x": 0.25,
@@ -39183,9 +38988,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39197,6 +38999,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "stone"},
           "boxes": [
             {
               "x": 0,
@@ -39339,9 +39142,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39353,6 +39153,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "stone"},
           "boxes": [
             {
               "x": 0.42,
@@ -39449,9 +39250,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39463,6 +39261,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "leaves"},
           "boxes": [
             {
               "x": 0.3,
@@ -39548,9 +39347,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39562,6 +39358,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "wood"},
           "boxes": [
             {
               "x": 0,
@@ -39685,9 +39482,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39699,6 +39493,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.25,
@@ -39796,9 +39591,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39810,6 +39602,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "wood"},
           "rotation": "horizontal"
         },
         "instance_state": {}
@@ -39842,9 +39635,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39856,6 +39646,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "wood"},
           "rotation": "horizontal"
         },
         "instance_state": {}
@@ -39885,9 +39676,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39899,6 +39687,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.05,
@@ -39968,9 +39757,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -39982,6 +39768,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0,
@@ -40086,9 +39873,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40102,6 +39886,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "wood"},
           "boxes": [
             {
               "x": 0.03,
@@ -40171,9 +39956,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40187,6 +39969,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "wood"},
           "boxes": [
             {
               "x": 0.03,
@@ -40275,9 +40058,6 @@
           ],
           "default_state": "normal",
           "hardness": 1,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [],
           "mass": 1395,
           "heat": {"limit": 500, "skin": 40},
@@ -40330,9 +40110,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40345,6 +40122,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "boxes": [
             {
               "x": 0,
@@ -40455,9 +40233,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40469,6 +40244,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "boxes": [
             {
               "x": 0,
@@ -40578,9 +40354,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40591,7 +40364,8 @@
           "mass": 4000,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 30
+          "crash_speed": 30,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -40622,9 +40396,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40636,7 +40407,8 @@
           "heat": {"limit": 570, "skin": 8},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "soil"}
         },
         "instance_state": {}
       }
@@ -40666,9 +40438,6 @@
           ],
           "default_state": "normal",
           "hardness": 1,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40682,6 +40451,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 6,
+          "sounds": {"material": "glass"},
           "geometry": {
             "collision": [
               {
@@ -40786,9 +40556,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40801,6 +40568,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "engine": {
             "fuel": "liquid_methane",
             "oxidizer": "liquid_oxygen",
@@ -40846,9 +40614,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40861,6 +40626,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "thermostat": {
             "power": 0.001,
             "tau": 600
@@ -40910,9 +40676,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40924,6 +40687,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch", "run": "pump"},
           "radiator": {
             "emissivity": 0.9,
             "loop_drop": 5,
@@ -40969,9 +40733,6 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -40983,7 +40744,8 @@
           "airtight": true,
           "pressure_rating": 100,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -41014,9 +40776,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -41029,6 +40788,7 @@
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 25,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.2,
@@ -41092,15 +40852,13 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [],
           "mass": 1,
           "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 30,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.35,
@@ -41163,15 +40921,13 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [],
           "mass": 1,
           "heat": {"limit": 1500},
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 30,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0,
@@ -41275,9 +41031,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "cloth"},
           "geometry": {
             "collision": [
               {
@@ -41334,9 +41088,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -41349,6 +41100,7 @@
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
@@ -41487,9 +41239,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -41501,6 +41250,7 @@
           "airtight": false,
           "drag_cd": 0.05,
           "crash_speed": 12,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
@@ -41603,9 +41353,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -41617,6 +41364,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal", "use": "switch"},
           "boxes": [
             {
               "x": 0.15,
@@ -41866,9 +41614,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -41881,6 +41626,7 @@
           "airtight": false,
           "drag_cd": 0.2,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "engine": {
             "fuel": "liquid_methane",
             "mix": 0,
@@ -41952,9 +41698,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -41967,6 +41710,7 @@
           "airtight": false,
           "drag_cd": 0.05,
           "crash_speed": 12,
+          "sounds": {"material": "metal"},
           "fin": {
             "area": 1,
             "aspect": 1,
@@ -41999,9 +41743,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -42014,6 +41755,7 @@
           "airtight": false,
           "drag_cd": 0.05,
           "crash_speed": 12,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "horizontal",
@@ -42117,9 +41859,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -42132,6 +41871,7 @@
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "horizontal",
@@ -42257,9 +41997,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -42272,6 +42009,7 @@
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "horizontal",
@@ -42397,9 +42135,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -42412,6 +42147,7 @@
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
@@ -42564,9 +42300,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -42579,6 +42312,7 @@
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
@@ -42791,9 +42525,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -42805,6 +42536,7 @@
           "airtight": false,
           "drag_cd": 0.2,
           "crash_speed": 10,
+          "sounds": {"material": "metal", "use": "switch", "run": "steam"},
           "behavior": "gas_turbine",
           "turbine": {
             "power": 60,
@@ -42931,9 +42663,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -42945,6 +42674,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "random_offset": false
         },
         "instance_state": {}
@@ -42973,9 +42703,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -42987,6 +42714,7 @@
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "horizontal",
@@ -43123,9 +42851,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43138,6 +42863,7 @@
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "horizontal",
@@ -43276,9 +43002,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43290,6 +43013,7 @@
           "airtight": false,
           "drag_cd": 0.5,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
@@ -43366,9 +43090,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43380,6 +43101,7 @@
           "airtight": false,
           "drag_cd": 0.8,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
@@ -43457,9 +43179,6 @@
           },
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43471,6 +43190,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "pump"},
           "crush": 60,
           "random_offset": false,
           "behavior": "ballast_tank",
@@ -43524,9 +43244,6 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43540,6 +43257,7 @@
           "pressure_rating": 60,
           "drag_cd": 1.05,
           "crash_speed": 25,
+          "sounds": {"material": "metal"},
           "crush": 60
         },
         "instance_state": {}
@@ -43568,9 +43286,6 @@
           ],
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43582,6 +43297,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 25,
+          "sounds": {"material": "stone", "use": "switch"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "horizontal",
@@ -43685,9 +43401,6 @@
           ],
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43700,6 +43413,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 25,
+          "sounds": {"material": "metal"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "horizontal",
@@ -43787,9 +43501,6 @@
           ],
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43801,6 +43512,7 @@
           "airtight": false,
           "drag_cd": 0.3,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "random_offset": false,
           "model": "boxes",
           "rotation": "all",
@@ -43875,9 +43587,6 @@
           ],
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "wood_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43890,6 +43599,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "wood"},
           "random_offset": false,
           "model": "boxes",
           "boxes": [
@@ -43983,9 +43693,6 @@
           ],
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "wood_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -43998,6 +43705,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "wood"},
           "random_offset": false,
           "model": "boxes",
           "boxes": [
@@ -44091,9 +43799,6 @@
           ],
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "wood_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -44106,6 +43811,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "wood"},
           "random_offset": false,
           "model": "boxes",
           "boxes": [
@@ -44188,9 +43894,6 @@
           ],
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "wood_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -44203,6 +43906,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "wood"},
           "random_offset": false,
           "model": "boxes",
           "boxes": [
@@ -44285,9 +43989,6 @@
           ],
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "wood_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -44300,6 +44001,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "wood"},
           "random_offset": false,
           "model": "boxes",
           "boxes": [
@@ -44382,9 +44084,6 @@
           ],
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "wood_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -44397,6 +44096,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "wood"},
           "random_offset": false,
           "model": "boxes",
           "boxes": [
@@ -44479,9 +44179,6 @@
           ],
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "wood_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -44494,6 +44191,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "wood"},
           "random_offset": false,
           "model": "boxes",
           "boxes": [
@@ -44674,9 +44372,6 @@
           ],
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "wood_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -44689,6 +44384,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "wood"},
           "random_offset": false,
           "model": "boxes",
           "boxes": [
@@ -45109,7 +44805,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "sand"}
         },
         "instance_state": {}
       }
@@ -45168,7 +44865,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "sand"}
         },
         "instance_state": {}
       }
@@ -45227,7 +44925,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "sand"}
         },
         "instance_state": {}
       }
@@ -45286,7 +44985,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -45345,7 +45045,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -45404,7 +45105,8 @@
           "heat": {"limit": 1900, "skin": 60},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -45463,7 +45165,8 @@
           "heat": {"limit": 480, "skin": 12},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 10
+          "crash_speed": 10,
+          "sounds": {"material": "sand"}
         },
         "instance_state": {}
       }
@@ -45522,7 +45225,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "sand"}
         },
         "instance_state": {}
       }
@@ -45581,7 +45285,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "ice"}
         },
         "instance_state": {}
       }
@@ -45640,7 +45345,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "ice"}
         },
         "instance_state": {}
       }
@@ -45699,7 +45405,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "ice"}
         },
         "instance_state": {}
       }
@@ -45758,7 +45465,8 @@
           "heat": {"limit": 273, "skin": 40},
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "soil"}
         },
         "instance_state": {}
       }
@@ -45816,7 +45524,8 @@
           "mass": 7800,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 40
+          "crash_speed": 40,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -45876,6 +45585,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "stone"},
           "blast": 4000
         },
         "instance_state": {}
@@ -45936,6 +45646,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "stone"},
           "blast": 4000
         },
         "instance_state": {}
@@ -45996,6 +45707,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 18,
+          "sounds": {"material": "stone"},
           "blast": 4000
         },
         "instance_state": {}
@@ -46042,9 +45754,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "furnace"},
           "drops": [
             {
               "namespace": "base",
@@ -46333,9 +46043,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "furnace"},
           "drops": [
             {
               "namespace": "base",
@@ -46567,9 +46275,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "furnace"},
           "drops": [
             {
               "namespace": "base",
@@ -46893,7 +46599,8 @@
           "heat": {"limit": 1900, "skin": 60},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 12
+          "crash_speed": 12,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -46952,7 +46659,8 @@
           "heat": {"limit": 1900, "skin": 60},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 30
+          "crash_speed": 30,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -47010,7 +46718,8 @@
           "mass": 1200,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 6
+          "crash_speed": 6,
+          "sounds": {"material": "soil"}
         },
         "instance_state": {}
       }
@@ -47068,7 +46777,8 @@
           "mass": 7800,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 40
+          "crash_speed": 40,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -47128,7 +46838,8 @@
           "mass": 1400,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 10
+          "crash_speed": 10,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -47169,9 +46880,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "compressor"},
           "drops": [
             {
               "namespace": "base",
@@ -47261,9 +46970,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "bubbles"},
           "drops": [
             {
               "namespace": "base",
@@ -47367,7 +47074,8 @@
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 15
+          "crash_speed": 15,
+          "sounds": {"material": "stone"}
         },
         "instance_state": {}
       }
@@ -47401,9 +47109,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -47414,7 +47119,8 @@
           "mass": 4240,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "burnt": {
@@ -47451,9 +47157,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -47464,7 +47167,8 @@
           "mass": 4240,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "spent": {
@@ -47499,14 +47203,12 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [],
           "mass": 4300,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "stone", "use": "switch"}
         },
         "instance_state": {
           "spent": {
@@ -47545,9 +47247,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -47558,7 +47257,8 @@
           "mass": 1390,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -47589,9 +47289,6 @@
           },
           "default_state": "normal",
           "hardness": 3,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -47602,7 +47299,8 @@
           "mass": 4060,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -47643,9 +47341,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch"},
           "drops": [
             {
               "namespace": "base",
@@ -47768,9 +47464,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -47781,7 +47474,8 @@
           "mass": 4580,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "pump"}
         },
         "instance_state": {
           "run": {
@@ -47823,9 +47517,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -47836,7 +47527,8 @@
           "mass": 4660,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal"}
         },
         "instance_state": {}
       }
@@ -47979,9 +47671,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -47993,6 +47682,7 @@
           "airtight": false,
           "drag_cd": 0.15,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "kind_of": "pipe",
           "pipe": {
             "diameter": 0.45
@@ -48057,9 +47747,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -48070,7 +47757,8 @@
           "mass": 6500,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "steam"}
         },
         "instance_state": {
           "power": {
@@ -48124,9 +47812,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -48137,7 +47822,8 @@
           "mass": 1780,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "pump"}
         },
         "instance_state": {
           "powered": {
@@ -48205,9 +47891,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -48218,7 +47901,8 @@
           "mass": 2060,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "fan"}
         },
         "instance_state": {
           "powered": {
@@ -48412,9 +48096,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -48429,6 +48110,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"},
           "radiator": {
             "emissivity": 0.9,
             "loop_drop": 5,
@@ -48494,9 +48176,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "hum"},
           "drops": [
             {
               "namespace": "base",
@@ -48575,9 +48255,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -48588,7 +48265,8 @@
           "mass": 390,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "age": {
@@ -48631,9 +48309,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -48644,7 +48319,8 @@
           "mass": 580,
           "airtight": true,
           "drag_cd": 1.05,
-          "crash_speed": 20
+          "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch"}
         },
         "instance_state": {
           "pu": {
@@ -48693,9 +48369,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "generator"},
           "drops": [
             {
               "namespace": "base",
@@ -48822,6 +48496,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "cloth"},
           "blast": 4000
         },
         "instance_state": {}
@@ -48859,9 +48534,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -48874,6 +48546,7 @@
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 15,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0.2,
@@ -49017,9 +48690,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -49032,6 +48702,7 @@
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 15,
+          "sounds": {"material": "cloth"},
           "boxes": [
             {
               "x": 0.05,
@@ -49178,9 +48849,6 @@
           ],
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -49194,6 +48862,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 16,
+          "sounds": {"material": "metal", "use": "switch"},
           "rotation": "horizontal",
           "placement_facing": "toward_player",
           "behavior": "cabin",
@@ -49767,10 +49436,6 @@
               "hide_at_rest": true
             }
           ],
-          "sounds": {
-            "use": "door_open",
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -49786,6 +49451,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal", "use": "hatch_open", "shut": "hatch_close"},
           "hatch": {
             "size": 2
           },
@@ -49856,9 +49522,6 @@
           ],
           "default_state": "normal",
           "hardness": 2.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -49872,6 +49535,7 @@
           "pressure_rating": 100,
           "drag_cd": 1.05,
           "crash_speed": 12,
+          "sounds": {"material": "metal", "use": "switch"},
           "rotation": "horizontal",
           "placement_facing": "toward_player",
           "behavior": "cabin",
@@ -50109,9 +49773,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50129,6 +49790,7 @@
           "airtight": false,
           "drag_cd": 0.6,
           "crash_speed": 12,
+          "sounds": {"material": "metal"},
           "boxes": [
             {
               "x": 0.3,
@@ -50190,9 +49852,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50204,6 +49863,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "stone", "use": "switch"},
           "behavior": "heat_shield",
           "heat": {
             "limit": 3000,
@@ -50264,9 +49924,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50278,6 +49935,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 8,
+          "sounds": {"material": "stone"},
           "heat": {
             "limit": 1700,
             "skin": 14
@@ -50361,6 +50019,7 @@
           "airtight": true,
           "drag_cd": 0.8,
           "crash_speed": 25,
+          "sounds": {"material": "metal"},
           "crush": 4,
           "heat": {
             "limit": 1700,
@@ -50399,9 +50058,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50414,6 +50070,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "decoupler": {
             "impulse": 10000,
             "even": 1,
@@ -50447,9 +50104,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50461,6 +50115,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "random_offset": false,
           "boxes": [
             {
@@ -50515,9 +50170,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50529,6 +50181,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "random_offset": false,
           "boxes": [
             {
@@ -50594,9 +50247,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50608,6 +50258,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "random_offset": false,
           "boxes": [
             {
@@ -50673,9 +50324,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50687,6 +50335,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "random_offset": false,
           "boxes": [
             {
@@ -50760,9 +50409,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50774,6 +50420,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "drill"},
           "behavior": "miner",
           "miner": {
             "power": 400
@@ -50885,9 +50532,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -50899,6 +50543,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "bubbles"},
           "scale": {
             "by": 20
           }
@@ -50959,9 +50604,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "compressor"},
           "drops": [
             {
               "namespace": "base",
@@ -51052,9 +50695,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
-          "sounds": {
-            "break": "stone_break"
-          },
+          "sounds": {"material": "metal", "use": "switch", "run": "compressor"},
           "drops": [
             {
               "namespace": "base",
@@ -51112,9 +50753,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51126,6 +50764,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 20,
+          "sounds": {"material": "metal", "use": "switch", "run": "pump"},
           "behavior": "fuelling_arm"
         },
         "instance_state": {
@@ -51200,6 +50839,7 @@
           "airtight": true,
           "drag_cd": 0.8,
           "crash_speed": 25,
+          "sounds": {"material": "metal"},
           "pressure_rating": 100,
           "crush": 100,
           "heat": {
@@ -51265,6 +50905,7 @@
           "airtight": true,
           "drag_cd": 0.8,
           "crash_speed": 25,
+          "sounds": {"material": "metal"},
           "pressure_rating": 100,
           "crush": 100,
           "heat": {
@@ -51306,9 +50947,6 @@
           },
           "default_state": "normal",
           "hardness": 0.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51320,6 +50958,7 @@
           "airtight": true,
           "drag_cd": 0.8,
           "crash_speed": 12,
+          "sounds": {"material": "metal", "use": "switch"},
           "pressure_rating": 20,
           "heat": {
             "limit": 1100
@@ -51424,9 +51063,6 @@
           },
           "default_state": "normal",
           "hardness": 0.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51439,6 +51075,7 @@
           "airtight": true,
           "drag_cd": 0.2,
           "crash_speed": 6,
+          "sounds": {"material": "cloth"},
           "pressure_rating": 0.3,
           "displaces": 0.001,
           "heat": {
@@ -51473,9 +51110,6 @@
           },
           "default_state": "normal",
           "hardness": 0.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51488,6 +51122,7 @@
           "airtight": true,
           "drag_cd": 0.2,
           "crash_speed": 6,
+          "sounds": {"material": "cloth"},
           "pressure_rating": 0.3,
           "displaces": 0.001,
           "heat": {
@@ -51522,9 +51157,6 @@
           },
           "default_state": "normal",
           "hardness": 0.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51537,6 +51169,7 @@
           "airtight": true,
           "drag_cd": 0.2,
           "crash_speed": 6,
+          "sounds": {"material": "cloth"},
           "pressure_rating": 0.3,
           "displaces": 0.001,
           "heat": {
@@ -51571,9 +51204,6 @@
           },
           "default_state": "normal",
           "hardness": 0.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51586,6 +51216,7 @@
           "airtight": true,
           "drag_cd": 0.2,
           "crash_speed": 6,
+          "sounds": {"material": "cloth"},
           "pressure_rating": 0.3,
           "displaces": 0.001,
           "heat": {
@@ -51620,9 +51251,6 @@
           },
           "default_state": "normal",
           "hardness": 0.5,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51635,6 +51263,7 @@
           "airtight": true,
           "drag_cd": 0.2,
           "crash_speed": 6,
+          "sounds": {"material": "cloth"},
           "pressure_rating": 0.3,
           "displaces": 0.001,
           "heat": {
@@ -51669,9 +51298,6 @@
           },
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51683,6 +51309,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 14,
+          "sounds": {"material": "glass"},
           "displaces": 0.1,
           "heat": {
             "limit": 900
@@ -51715,9 +51342,6 @@
           },
           "default_state": "normal",
           "hardness": 0.6,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51729,6 +51353,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "wood"},
           "displaces": 0.05
         },
         "instance_state": {}
@@ -51878,9 +51503,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51895,6 +51517,7 @@
           "airtight": false,
           "drag_cd": 0.15,
           "crash_speed": 20,
+          "sounds": {"material": "metal"},
           "kind_of": "pipe"
         },
         "instance_state": {
@@ -51953,9 +51576,6 @@
           ],
           "default_state": "normal",
           "hardness": 1.0,
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -51970,6 +51590,7 @@
           "airtight": true,
           "drag_cd": 1.05,
           "crash_speed": 10,
+          "sounds": {"material": "metal"},
           "fuel_tank": {
             "propellant": "liquid_argon",
             "volume": 0.95
@@ -52144,7 +51765,8 @@
           },
           "airtight": false,
           "drag_cd": 1.05,
-          "crash_speed": 8
+          "crash_speed": 8,
+          "sounds": {"material": "snow"}
         },
         "instance_state": {
           "layers": {
@@ -52262,9 +51884,6 @@
               }
             ]
           },
-          "sounds": {
-            "break": "stone_break"
-          },
           "drops": [
             {
               "namespace": "base",
@@ -52279,6 +51898,7 @@
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 15,
+          "sounds": {"material": "metal"},
           "engine": {
             "fuel": "liquid_methane",
             "oxidizer": "liquid_oxygen",

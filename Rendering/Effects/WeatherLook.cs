@@ -143,7 +143,7 @@ public static class WeatherLook
                     double c = Math.Max(.05, Math.Cos((j + .5) * size)), wide = size / c; int i0 = (int)Math.Floor(lon / wide); for (int i = i0 - 1; i <= i0 + 1; i++)
                     {
                         int h = (int)(s % 1000003) * 31 + i * 7919 + j * 104729 + salt; double la = (j + H(h, 1)) * size, lo = (i + H(h, 2)) * wide; if (Math.Abs(la) > 1.55 || H(h, 3) > often) continue; V3 u = new(Math.Cos(la) * Math.Sin(lo), Math.Sin(la), Math.Cos(la) * Math.Cos(lo)); if (H(h, 3) > often * Weather.At(u * World.R, Orrery.Hours).Storm) continue; /* (with the hour told, it does not look at the ground there) */
-                        PlanetTerrain.Land(u.X, u.Y, u.Z, 0); double g = World.R + Math.Max(0, TerrainGen.gH); bool dry = Here.Falls == Weather.Fall.Acid; V3 foot = dry ? u * (RC0 - 3000) : Flames.Struck(u, g); bolts.Add(new(foot, u * (RC0 + 150), t + H(h, 4) * Every, h)); if (!dry) Struck = (foot, t);
+                        PlanetTerrain.Land(u.X, u.Y, u.Z, 0); double g = World.R + Math.Max(0, TerrainGen.gH); bool dry = Here.Falls == Weather.Fall.Acid; V3 foot = dry ? u * (RC0 - 3000) : Flames.Struck(u, g); bolts.Add(new(foot, u * (RC0 + 150), t + H(h, 4) * Every, h)); Sounds.Thunder(foot, u * (RC0 + 150), H(h, 4) * Every); if (!dry) Struck = (foot, t);
                     }
                 }
             }
@@ -151,7 +151,7 @@ public static class WeatherLook
         foreach (var b in bolts) { double age = t - b.At; if (age < 0 || age > .7) continue; double far = (b.Foot - cam).Len, f = Math.Exp(-age * 7) * (.55 + .45 * Math.Sin(age * 70)); Flash = Math.Max(Flash, f * Math.Exp(-far / 9000)); }
     }
     /// <summary>One so far ahead of the camera, now (pictures).</summary>
-    internal static void Test(double m) { V3 cam = new(C.x, C.y, C.z), u = M.Nrm(cam), f = M.Nrm(C.f - u * M.Dot(C.f, u)), p = M.Nrm(cam + f * m); for (int i = 0; i < 14; i++) bolts.Add(new(p * (World.R + ground), p * (RC0 + 150), Orrery.Hours / Orrery.HoursPerSecond + i * .25, (int)(m * 7) + i)); }
+    internal static void Test(double m) { V3 cam = new(C.x, C.y, C.z), u = M.Nrm(cam), f = M.Nrm(C.f - u * M.Dot(C.f, u)), p = M.Nrm(cam + f * m); for (int i = 0; i < 14; i++) bolts.Add(new(p * (World.R + ground), p * (RC0 + 150), Orrery.Hours / Orrery.HoursPerSecond + i * .25, (int)(m * 7) + i)); Sounds.Thunder(p * (World.R + ground), p * (RC0 + 150), 0); }
     static void Bolts(V3 cam)
     {
         double t = Orrery.Hours / Orrery.HoursPerSecond; int f = 0; foreach (var b in bolts)

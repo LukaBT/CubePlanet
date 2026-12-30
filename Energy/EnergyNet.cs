@@ -77,7 +77,7 @@ public static class EnergyNet
     public static readonly Dictionary<long, Net> NetOf = new();
     /// <summary>... and by every block in them (cables, transformers, anchors too): the multimeter.</summary>
     public static readonly Dictionary<long, Net> NodeNet = new();
-    public static int LastNetworks;
+    public static int LastNetworks; /** <summary>Quarters of a second, for when a machine last had its energy.</summary> */ internal static int Clock => (int)(Environment.TickCount64 >> 8);
     /// <summary>Energy through each cable block in the last step: flow and capacity (E/s), its voltage level, its loss and cooling (E/s), and
     /// whether the level is above its rating (then it carries nothing), for the HUD.</summary>
     public readonly record struct Load(double Flow, double Cap, double Level, double Loss, double Upkeep = 0, bool Over = false);
@@ -452,7 +452,7 @@ public static class EnergyNet
     static void SettleOne(Step s, int i, double dt)
     {
         var m = s.net.Machines[i]; if (!There(m)) return; if (Environment.TickCount64 < WatchUntil) LastFlow[m.Pos.Key] = (s.mo[i] / dt, s.go[i] / dt);
-        long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; MachineOf(m).Settle(m, dt, s.mo[i], s.go[i]); double asked = s.plans[i].Demand; if (asked > 1e-9 && s.go[i] < asked * .95) m.SetNum("short", s.go[i] / asked); else if (m.Numbers.ContainsKey("short")) m.Numbers.Remove("short");
+        long tp = TypeProf != null ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; { float f = (float)(Math.Max(s.mo[i], s.go[i]) / dt); m.Flow = f >= m.Flow ? f : m.Flow + (f - m.Flow) * (float)(1 - Math.Exp(-dt / 1.2)); } /* (it runs down, it does not stop dead) */ m.FlowAt = Clock; MachineOf(m).Settle(m, dt, s.mo[i], s.go[i]); double asked = s.plans[i].Demand; if (asked > 1e-9 && s.go[i] < asked * .95) m.SetNum("short", s.go[i] / asked); else if (m.Numbers.ContainsKey("short")) m.Numbers.Remove("short");
         // what a machine uses ends up as heat in the room it stands in, on a vessel or on the ground (a battery stores it instead; a radiator's pump's goes out with its heat)
         if (s.go[i] > 0 && GasRooms.Any && BEH[m.BlockId] is not (BatteryBehavior or RadiatorBehavior or CoolingBlock)) GasRooms.AddHeat(m.Pos, s.go[i] * WaterMachines.JoulesPerE, BEH[m.BlockId] is HeaterBehavior);
         if (TypeProf != null) Note("settle " + DEFS[m.BlockId].IdName, tp);

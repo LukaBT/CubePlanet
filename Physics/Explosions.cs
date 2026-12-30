@@ -53,7 +53,7 @@ public static class Explosions
     /// <summary>A hard hit with no blast to speak of: sparks, flying along d.</summary>
     public static void Sparks(V3 at, double J, V3 d)
     {
-        Particles.Summon("hit_sparks", at, 1, d, amount: Math.Clamp(Math.Cbrt(J) / 8, 4, 60) / 20); lastAt = clock;
+        Sounds.Knock(GameAssets.BlockReg.Id("steel_plate"), at, J, Hearing.Ship is { } hs && Riding.Near(hs, at, 2) ? hs : null); Particles.Summon("hit_sparks", at, 1, d, amount: Math.Clamp(Math.Cbrt(J) / 8, 4, 60) / 20); lastAt = clock;
     }
     /// <summary>Everything broken taken out now (tests).</summary>
     public static void Finish() { while (todo.Count > 0) Remove(int.MaxValue); }
@@ -269,6 +269,8 @@ public static class Explosions
     {
         double ball = Math.Max(Math.Min(45, 1.4 * Math.Cbrt(Math.Max(kg, .2))), fire > 0 ? Math.Min(45, 1.6 * Math.Cbrt(fire)) : 0); // (m)
         Particles.Summon(fire > 0 ? "fireball" : "explosion", c, ball, wet: wet); // (what it looks like in air, in space and under water: particle_definitions.txt)
+        // (what it is heard as: the blast's pressure a metre away as if it were far off already; a bigger one is deeper. Under the feet of who is aboard the ship shakes with it)
+        double loud = 192 + 6.67 * Math.Log10(Math.Max(.02, kg + fire * .3)); var own = Hearing.Ship is { } hs && (hs.ToWorld(hs.CoM) - c).Len < hs.BoundsRadius * 1.3 + 3 ? hs : null; Sounds.Play("explosion", c, loud, own, loud - 62, Math.Clamp(1.25 * Math.Pow(Math.Max(.05, kg + fire * .1), -.1), .4, 1.5));
         V3 eye = new(C.x, C.y, C.z); double r = Math.Max(1, (eye - c).Len); Flash = Math.Max(Flash, Math.Clamp(6 * Math.Cbrt(kg) / r - .05, 0, .85));
         double shake = air * 1.1 * Math.Cbrt(kg) / r; if (shake > .01) Shake.Add((clock + r / 340, Math.Min(.35, shake))); // (it arrives with the sound)
     }
@@ -309,7 +311,7 @@ public sealed class ChargeBehavior : BlockBehavior
     public static double SafeFrom(double kg) { double r = 1; while (Explosions.Overpressure(kg, r, 1) > 20) r += .5; return r; }
     public override void OnTick(BlockEntity e, double dt)
     {
-        double f = e.Num("fuse"); if (f <= 0) return; f -= dt; e.SetNum("fuse", Math.Max(f, 1e-6)); if (f <= 0) { e.SetNum("fuse", 0); Fire(e); }
+        double f = e.Num("fuse"); if (f <= 0) return; Sounds.Hold(e.Pos.Key, "fuse", e.Pos.Center, e.Pos.Vessel, 72); f -= dt; e.SetNum("fuse", Math.Max(f, 1e-6)); if (f <= 0) { e.SetNum("fuse", 0); Fire(e); }
     }
     /// <summary>The charge one of whose blocks is p (of the ground) out, all of it (a stack is several blocks); where its middle was.</summary>
     public static V3 TakeOut(BlockPos p, int id)

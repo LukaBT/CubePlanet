@@ -66,7 +66,7 @@ public class Game : GameWindow
         Title = $"Cube Planet ({(Dx.On ? "DirectX 11" : "Vulkan")}, {Gpu.DeviceName})";
         if (vkFallback) UI.Note("This PC has no Vulkan: running on DirectX 11", 6);
         UI.OnFullscreen = () => { WindowState = WindowState == WindowState.Fullscreen ? WindowState.Normal : WindowState.Fullscreen; Settings.SET.full = WindowState == WindowState.Fullscreen ? 1 : 0; };
-        PlayerInventory.Init(); UI.Pick(2);
+        PlayerInventory.Init(); UI.Pick(2); if (Program.Played || Program.Bench > 0 && Environment.GetEnvironmentVariable("CP_SOUND") is { Length: > 0 }) Sounds.Begin(Program.Played && menuDo == null || Environment.GetEnvironmentVariable("CP_SOUND") == "speakers"); // (benches make none unless asked: CP_SOUND=1, for a tape)
         Renderer.VW = FramebufferSize.X; Renderer.VH = FramebufferSize.Y;
         ChunkGenerator.mainTid = Environment.CurrentManagedThreadId;
         if (Environment.GetEnvironmentVariable("CP_TYPEPROF") == "1") EnergyNet.TypeProf = new(); UI.OnStart = StartGame; UI.OnLeave = LeaveWorld; UI.OnQuit = Close; BlockActions.Spread = true; GasRooms.BackgroundFills = true; // (the window: each machine step's ticks spread over the frames; vessels' rooms filled on background threads)
@@ -163,7 +163,7 @@ public class Game : GameWindow
     {
         if (WorldSave.Current != null) try { WorldSave.Save(); } catch (Exception ex) { Console.Error.WriteLine("Saving the world failed: " + ex.Message); }
         if (Program.Overrides.Count == 0 && Program.Bench <= 0) try { Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)); File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings.SET, new JsonSerializerOptions { IncludeFields = true })); } catch { }
-        Gpu.Shutdown();
+        Sounds.End(); Gpu.Shutdown();
         base.OnUnload();
     }
     protected override void OnFramebufferResize(FramebufferResizeEventArgs e)
@@ -759,7 +759,7 @@ public class Game : GameWindow
         if (!World.Started && Program.BenchLeave && benchT0 >= 0) BenchLeaveStep(now); // the start screen between leaving and the next world
         if (!World.Started || Loading.Busy)
         {   // the start screen, or a world being opened or left: only the screen; no faster than one sees (it ran at a thousand frames a second)
-            Gpu.BeginFinal(5 / 255f, 7 / 255f, 15 / 255f); UI.Begin(w, h); UI.Draw(dt); UI.End(); UI.clicked = false; Gpu.EndFrame(); if (!shownOnce) ShowWindow(); Loading.Tick(); double took = Renderer.NowMs - now; if (took < 15 && Program.StartShot == null) Thread.Sleep((int)(15 - took)); return;
+            Sounds.Away(!IsFocused); Sounds.Frame(dt, false); Gpu.BeginFinal(5 / 255f, 7 / 255f, 15 / 255f); UI.Begin(w, h); UI.Draw(dt); UI.End(); UI.clicked = false; Gpu.EndFrame(); if (!shownOnce) ShowWindow(); Loading.Tick(); double took = Renderer.NowMs - now; if (took < 15 && Program.StartShot == null) Thread.Sleep((int)(15 - took)); return;
         }
         double real = dt; if (Loading.On) { Loading.Tick(); UI.clicked = false; } // (the land being built behind the loading screen: the world stands still)
 
@@ -807,6 +807,7 @@ public class Game : GameWindow
         UpT(1); Pilot.Follow(dt); LaunchAutopilot.FollowCam(); Camera.CamUpdate(dt); if (ringCam != null) HoldRingCam(); if (lookV != null) HoldLookCam(); UpT(2); ChunkLoader.LoadStep(); UpT(3);
         Breathing.Tick(dt); if (!Pilot.Seated) HeatNear.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z), PlayerPhysics.P.ride); Frost.Tick(dt); UpT(4); WaterSim.WaterTick(dt); WeatherWork.Tick(dt); SnowCover.Tick(dt); Flames.Tick(dt); ParticleDefs.Watch(real); UpT(5); BlockActions.Tick(dt); UpT(6); GasRooms.Work(2); UpT(7); Entities.Tick(dt); UpT(8); if (Program.Bench <= 0 || Program.BenchLife || Live) { BlockGrowth.Tick(dt); NaturalSpawn.Tick(dt); }
         long saveT = System.Diagnostics.Stopwatch.GetTimestamp(); if (Program.Bench <= 0 || Live) WorldSave.Tick(dt); if (Live && (System.Diagnostics.Stopwatch.GetTimestamp() - saveT) * 1000.0 / System.Diagnostics.Stopwatch.Frequency is > 5 and var sms) Console.WriteLine($"LIVE saving took {sms:0} ms of the frame ({string.Join(" + ", WorldSave.SnapMs.Select(q => q.ToString("0")))})");
+        Sounds.Away(Program.Bench <= 0 && !IsFocused); Sounds.Frame(real, !Loading.On); UpT(8);
         UI.shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
         if (ChunkLoader.frameNo % 6 == 0 && BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z) is var eye) { V3 at = new(Camera.C.x, Camera.C.y, Camera.C.z); int pool = GasRooms.PoolAt(at); UI.underwater = (UI.underMethane = eye == Blocks.LiquidMethane || pool == Blocks.LiquidMethane) | (Blocks.Wet(eye) && !Buoyancy.DryAt(at) || pool > 0); }
         // block editing

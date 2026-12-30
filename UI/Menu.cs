@@ -32,12 +32,12 @@ public static partial class UI
         bool hov = mnConfirm == null && MIn(x, y, w, h) || mnConfirm != null && mnAsking && MIn(x, y, w, h); if (FcPress != null && FcPress == t && (mnConfirm == null || mnAsking)) { FcPress = null; hov = clicked = true; }
         if (main || on) MRect(x, y, w, h, .13f, .36f + (hov ? .1f : 0), .58f + (hov ? .12f : 0), .95f); else MRect(x, y, w, h, .1f, .15f, .24f, hov ? .98f : .78f); var c = col ?? mnBlue; MRect(x, y, 4, h, c.R, c.G, c.B, hov || main || on ? 1 : .55f);
         double tall = GH * mF / mk, th = tall + (sub != null ? GH * mSmall / mk + 9 : 0), ty = y + (h - th) / 2; MText(t, x + 16, ty, hov || main || on ? cWhite : new Col(.88f, .92f, .97f), 0, -1, w - 24); if (sub != null) MText(sub, x + 16, ty + tall + 9, main || on ? new Col(.85f, .93f, 1) : mnGrey, -1, -1, w - 24);
-        if (!hov || !clicked) return false; clicked = false; return true;
+        if (!hov || !clicked) return false; clicked = false; Sounds.Ui("click"); return true;
     }
     static bool MSmall(string t, double x, double y, double w, double h, Col c, bool on = false)
     {
         bool hov = (mnConfirm == null || mnAsking) && MIn(x, y, w, h); if (FcPress != null && FcPress == t && (mnConfirm == null || mnAsking)) { FcPress = null; hov = clicked = true; }
-        if (on) MRect(x, y, w, h, .13f, .36f, .58f, .95f); else MRect(x, y, w, h, .12f + c.R * .1f, .16f + c.G * .08f, .22f + c.B * .1f, hov ? 1 : .8f); MText(t, x + w / 2, y + (h - GH * mF / mk) / 2 + 1, on || hov ? cWhite : c, 0, 0, w - 6); if (!hov || !clicked) return false; clicked = false; return true;
+        if (on) MRect(x, y, w, h, .13f, .36f, .58f, .95f); else MRect(x, y, w, h, .12f + c.R * .1f, .16f + c.G * .08f, .22f + c.B * .1f, hov ? 1 : .8f); MText(t, x + w / 2, y + (h - GH * mF / mk) / 2 + 1, on || hov ? cWhite : c, 0, 0, w - 6); if (!hov || !clicked) return false; clicked = false; Sounds.Ui("click"); return true;
     }
     /// <summary>A line one types in.</summary>
     static void MField(string label, string val, string empty, bool on, double x, double y, double w, Action pick)

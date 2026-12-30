@@ -179,7 +179,7 @@ public static partial class UI
     }
     static void DoAction(Screen s, string action)
     {
-        if (s.Entity == null || string.IsNullOrEmpty(action)) return;
+        if (s.Entity == null || string.IsNullOrEmpty(action)) return; Sounds.Ui("click");
         var b = BEH[s.BlockId]; void Set(string k, double v) { if (b != null) b.UiSet(s.Entity, k, v); else s.Entity.SetNum(k, v); }
         var a = action.Split(':');
         var ci = System.Globalization.CultureInfo.InvariantCulture;

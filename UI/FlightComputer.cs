@@ -82,7 +82,7 @@ public static partial class UI
     static bool FcButton(double x, double y, double w, string t, Col c, bool on = false)
     {
         double h = 13 * fs; if (FcPress == t) { mx = x + w / 2; my = y + h / 2; clicked = true; FcPress = null; } bool hot = In(x, y, w, h); Rect(x, y, w, h, c.R, c.G, c.B, on ? .3f : hot ? .25f : .12f); Text(t, x + w / 2, y + 3 * fs, fs, c.R, c.G, c.B, 1, true);
-        if (!hot || !clicked) return false; clicked = false; return true;
+        if (!hot || !clicked) return false; clicked = false; Sounds.Ui("click"); return true;
     }
 
     static void DrawFlightComputer()

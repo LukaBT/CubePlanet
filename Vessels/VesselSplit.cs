@@ -328,7 +328,7 @@ public static class VesselSplit
     /// last stage had that stage's grid, its own engines the wrong way round in it. The vessels, the one it was first.</summary>
     public static List<Vessel> Fire(Vessel v, List<VesselPhysics.DecouplerCell> cells, long? stays = null)
     {
-        bool auto = new[] { LaunchAutopilot.V, OrbitAutopilot.V, MoonPilot.V, DockAutopilot.V, AirlessPilot.V, CapsuleReturn.V, LandingAutopilot.V }.Contains(v); var parts = Split(v, cells, stays: stays);
+        bool auto = new[] { LaunchAutopilot.V, OrbitAutopilot.V, MoonPilot.V, DockAutopilot.V, AirlessPilot.V, CapsuleReturn.V, LandingAutopilot.V }.Contains(v); if (cells.Count > 0) { V3 mid = new(); foreach (var c in cells) mid += v.Point(c.X + .5, c.Y + .5, c.Z + .5); Sounds.Play("decouple", v.ToWorld(mid / cells.Count), 138, v, 108); } var parts = Split(v, cells, stays: stays);
         if (parts.Count > 1 && !auto) for (int i = 0; i < parts.Count; i++) parts[i] = VesselDocking.Upright(parts[i]); return parts;
     }
     /// <summary>Lights the bottom stage's engines and never lets a stage go (liftoff). With them lit already and the throttle shut (P or Space,

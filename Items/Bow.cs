@@ -52,7 +52,7 @@ public static class Bow
         V3 eye = new(C.x, C.y, C.z), g = EntityPhysics.Up(eye), dir = M.Nrm(C.f);
         V3 own = Entities.Player != null && PlayerPhysics.P.on ? Entities.Player.Vel : new V3();
         var e = Entities.Spawn(pd, eye + dir * .4 - g * (pd.Height * .5), dir * (Prop(d, "max_speed", 50) * power) + own);
-        e.Look = dir; e.SetNum("owner", Entities.Player?.Uid ?? -1);
+        Sounds.Play("bow", eye); e.Look = dir; e.SetNum("owner", Entities.Player?.Uid ?? -1);
         return e;
     }
 }

@@ -13,7 +13,7 @@ public static partial class UI
     /// <summary>A button of the creative window (a bench's press too).</summary>
     static bool PalButton(string t, double x, double y, double w, double h, double k, bool on, Col c, bool can = true)
     {
-        if (FcPress == t) { FcPress = null; if (can) return true; } bool hot = can && In(x, y, w, h); Rect(x, y, w, h, c.R, c.G, c.B, on ? .38f : hot ? .28f : .12f); Text(t, x + w / 2, y + h / 2 - 3.5 * k * .6, k * .6, on ? 1 : c.R, on ? 1 : c.G, on ? 1 : c.B, can ? 1 : .4f, true); if (!hot || !clicked) return false; clicked = false; return true;
+        if (FcPress == t) { FcPress = null; if (can) return true; } bool hot = can && In(x, y, w, h); Rect(x, y, w, h, c.R, c.G, c.B, on ? .38f : hot ? .28f : .12f); Text(t, x + w / 2, y + h / 2 - 3.5 * k * .6, k * .6, on ? 1 : c.R, on ? 1 : c.G, on ? 1 : c.B, can ? 1 : .4f, true); if (!hot || !clicked) return false; clicked = false; Sounds.Ui("click"); return true;
     }
     /// <summary>The two pages' buttons, over the search box.</summary>
     static int palGroup;

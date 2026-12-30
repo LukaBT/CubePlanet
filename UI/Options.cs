@@ -9,9 +9,9 @@ namespace CubePlanet;
 /// </summary>
 public static partial class UI
 {
-    public enum OptTab { Video, Mouse, Keys, Game }
+    public enum OptTab { Video, Sound, Mouse, Keys, Game }
     public static OptTab OptAt; static bool optOpen; static Keybinds.Where optKeys; static Keybinds.Act optAsk; static string optDrag; static long optSure;
-    static readonly string[] optNames = { "VIDEO", "MOUSE AND CAMERA", "KEYS", "GAME" };
+    static readonly string[] optNames = { "VIDEO", "SOUND", "MOUSE AND CAMERA", "KEYS", "GAME" };
     /// <summary>The options in front of the game.</summary>
     public static void OpenOptions() { optOpen = true; settingsOpen = true; optAsk = null; }
     public static bool OptionsOpen => optOpen;
@@ -20,8 +20,8 @@ public static partial class UI
     static void DrawOptions()
     {
         if (startScreen) DrawSpace(null, 0, 0, 1); if (optAsk == null && MSmall("< BACK", 64, 40, 104, 34, mnBlue)) { if (startScreen) MenuBack(); else optOpen = false; return; } MText("OPTIONS", 190, 46, cWhite, 1);
-        for (int i = 0; i < 4; i++) if (MSmall(optNames[i], 64 + i * 290, 92, 280, 40, mnGrey, (int)OptAt == i)) { OptAt = (OptTab)i; optAsk = null; } if (!down) optDrag = null;
-        switch (OptAt) { case OptTab.Video: OptVideo(); break; case OptTab.Mouse: OptMouse(); break; case OptTab.Keys: OptKeys(); break; default: OptGame(); break; }
+        for (int i = 0; i < 5; i++) if (MSmall(optNames[i], 64 + i * 232, 92, 224, 40, mnGrey, (int)OptAt == i)) { OptAt = (OptTab)i; optAsk = null; } if (!down) optDrag = null;
+        switch (OptAt) { case OptTab.Video: OptVideo(); break; case OptTab.Sound: OptSound(); break; case OptTab.Mouse: OptMouse(); break; case OptTab.Keys: OptKeys(); break; default: OptGame(); break; }
     }
 
     // ---------- the rows: a name, what it is set to
@@ -30,7 +30,7 @@ public static partial class UI
     static bool OToggle(string name, ref double v, double x, double y, double w = OptW)
     {
         bool on = v > .5, hov = MIn(x - 8, y, w + 8, 32); if (hov) MRect(x - 8, y, w + 8, 32, 1, 1, 1, .05f); OName(name, x, y, hov); double bx = x + w - 84; if (on) MRect(bx, y + 3, 84, 26, .13f, .42f, .3f, 1); else MRect(bx, y + 3, 84, 26, .14f, .18f, .26f, 1); MRect(on ? bx + 60 : bx + 4, y + 7, 20, 18, on ? .6f : .5f, on ? 1 : .55f, on ? .7f : .62f, 1); MText(on ? "ON" : "OFF", on ? bx + 12 : bx + 34, y + 9, on ? cWhite : mnGrey);
-        if (FcPress != null && FcPress == name) { FcPress = null; hov = clicked = true; } if (!hov || !clicked) return false; clicked = false; v = on ? 0 : 1; return true;
+        if (FcPress != null && FcPress == name) { FcPress = null; hov = clicked = true; } if (!hov || !clicked) return false; clicked = false; Sounds.Ui("click"); v = on ? 0 : 1; return true;
     }
     static bool OSlide(string name, ref double v, double from, double to, double step, Func<double, string> say, double x, double y, double w = OptW)
     {
@@ -55,6 +55,18 @@ public static partial class UI
         double[] ms = { 0, 2, 4, 8 }; p = OPick("SMOOTH EDGES *", new[] { "OFF", "2X", "4X", "8X" }, Array.IndexOf(ms, s.msaa), OptR, y += r); if (p >= 0) s.msaa = ms[p]; OToggle("SOFTER EDGES", ref s.fxaa, OptR, y += r); OToggle("GLOW", ref s.bloom, OptR, y += r); OToggle("SUN RAYS", ref s.godrays, OptR, y += r); OToggle("REFLECTIONS ON WATER", ref s.ssr, OptR, y += r);
         OToggle("DARKER CORNERS", ref s.ao, OptR, y += r); OToggle("CLEAR TEXTURES FAR", ref s.aniso, OptR, y += r); OToggle("BEST EFFECTS (SLOW)", ref s.fullfx, OptR, y += r); p = OPick("GRAPHICS *", new[] { "VULKAN", "DIRECTX 11" }, s.renderer > .5 ? 1 : 0, OptR, y += r); if (p >= 0) s.renderer = p;
         MText("* FROM THE NEXT START OF THE GAME ON", OptR, 664, mnGold);
+    }
+    static double tryScroll;
+    /// <summary>How loud each kind of sound is, and all of them to listen to.</summary>
+    static void OptSound()
+    {
+        var s = Settings.SET; double y = 152; const double r = 44; static string Loud(double v) => v < .005 ? "OFF" : $"{v * 100:0} %";
+        OSlide("ALL SOUND", ref s.volAll, 0, 1, .05, Loud, OptL, y); OSlide("SHIPS AND CARS", ref s.volShips, 0, 1, .05, Loud, OptL, y += r + 10); OSlide("WEATHER, SEA, FIRE", ref s.volWorld, 0, 1, .05, Loud, OptL, y += r); OSlide("MACHINES", ref s.volMachines, 0, 1, .05, Loud, OptL, y += r); OSlide("STEPS AND BLOCKS", ref s.volBlocks, 0, 1, .05, Loud, OptL, y += r); OSlide("CLICKS", ref s.volScreen, 0, 1, .05, Loud, OptL, y += r);
+        OToggle("HEARD IN BACKGROUND", ref s.volAway, OptL, y += r + 10); MText("OFF: QUIET WHILE ANOTHER WINDOW IS IN FRONT", OptL, y + 36, mnGrey, -1); if (!SoundOut.Works) MText("NO LOUDSPEAKER WAS FOUND", OptL, y + 70, mnGold);
+        // every sound, to click on
+        MText("CLICK ONE TO HEAR IT", OptR, 160, mnGrey); var l = SoundDefs.All.OrderBy(d => d.Group).ThenBy(d => d.IdName).ToList(); const int cols = 3, rows = 13; const double rh = 36, cw = OptW / cols; int all = (l.Count + cols - 1) / cols; if (scroll != 0 && MIn(OptR, 180, OptW, rows * rh)) { tryScroll = Math.Clamp(tryScroll - scroll, 0, Math.Max(0, all - rows)); scroll = 0; }
+        for (int i = (int)tryScroll * cols; i < Math.Min(l.Count, ((int)tryScroll + rows) * cols); i++) { var d = l[i]; int k = i - (int)tryScroll * cols; Col c = d.Group switch { SoundGroup.Ships => mnBlue, SoundGroup.World => mnGreen, SoundGroup.Machines => mnGold, _ => mnGrey }; double x = OptR + k % cols * cw, y1 = 186 + k / cols * rh; bool hov = MIn(x, y1, cw - 6, rh - 6); if (hov) { MRect(OptL, 634, OptR + OptW - OptL, 44, .05f, .08f, .13f, .95f); MText(d.About.ToUpperInvariant(), OptL + 10, 649, cWhite, -1, -1, OptR + OptW - OptL - 20); } if (hov && clicked) { clicked = false; Sounds.Try(d); } MRect(x, y1, cw - 6, rh - 6, .12f + c.R * .1f, .16f + c.G * .08f, .22f + c.B * .1f, hov ? 1 : .75f); MText(d.IdName.Replace('_', ' ').ToUpperInvariant(), x + (cw - 6) / 2, y1 + 9, hov ? cWhite : c, -1, 0, cw - 12); }
+        if (all > rows) { double h = rows * rh - 6, part = h * rows / all; MRect(OptR + OptW + 4, 186, 4, h, 1, 1, 1, .08f); MRect(OptR + OptW + 4, 186 + (h - part) * tryScroll / (all - rows), 4, part, mnBlue.R, mnBlue.G, mnBlue.B, .8f); }
     }
     static void OptMouse()
     {

@@ -185,7 +185,7 @@ public sealed class AirlockBehavior : BlockBehavior
                 if (Math.Abs(ch.InnerRoom.Bar - ch.Room.Bar) < HatchBehavior.MaxDiff * .4) { Go(e, 13); return; }
                 double got = ch.Room.Bar < ch.InnerRoom.Bar ? FromTanks(e, ch, dt) : 0;
                 e.SetNum("status", got > 0 ? 4 : 0); e.SetNum("filled", e.Num("filled") + got);
-                if (got <= 0) HatchBehavior.Flow(ch.InnerRoom, ch.Room, dt, SpecOf(e.BlockId).FillTau); // its own repressurisation valve
+                if (got <= 0) Sounds.Hold(e.Pos.Key, "hiss", e.Pos.Center, e.Pos.Vessel, 88 + 10 * Math.Log10(Math.Max(1e-3, Math.Abs(ch.InnerRoom.Bar - ch.Room.Bar)))); if (got <= 0) HatchBehavior.Flow(ch.InnerRoom, ch.Room, dt, SpecOf(e.BlockId).FillTau); // its own repressurisation valve
                 return;
             }
             case 14: // the outside's gas out of the chamber, by the panel's own pump, back outside: what it leaves (8 mbar) is little

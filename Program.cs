@@ -174,6 +174,7 @@ public static class Program
         if (Array.IndexOf(args, "--benchmachines") >= 0) { DemoWorld.BenchMachines(); return; } // headless: machine + water tick time for 64 / 256 / 1024 factory modules
         if (Array.IndexOf(args, "--benchedit") >= 0) { EditBench.Run(); return; } // headless block-edit cost
         { int io = Array.IndexOf(args, "--selftestone"); if (io >= 0 && io + 1 < args.Length) { Environment.ExitCode = SelfTest.RunOne(args[io + 1]); return; } } // one self-test by its method's name
+        { int iw = Array.IndexOf(args, "--sounds"); if (iw >= 0 && iw + 1 < args.Length) { Environment.ExitCode = Sounds.Export(args[iw + 1]); return; } } // headless: every sound into a folder, as .wav files
         if (Array.IndexOf(args, "--selftest") >= 0) { Environment.ExitCode = SelfTest.Run(); return; } // headless rule checks
         if (Array.IndexOf(args, "--fingerprint") >= 0)
         {   // headless world fingerprint (no window): --fingerprint [--radius N] [--seed N] [--fprd CHUNKS]

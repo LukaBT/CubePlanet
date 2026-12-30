@@ -2709,7 +2709,7 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
 - **Blast range** in the Vehicles world: beside the runway, a hut, a wall to stand behind and one of each charge, a chest with more and the
   detonator (what the player carries has its weight: with 64 TNT, 100 t, no helicopter lifts; the helm now says so). CP_PLAY: goto=block,m, slot=n, use, blast, blow, report.
 - **Checks**: BlastTest (8) and WallTest's jet into a wall and into the sea.
-- **Gaps**: no sound, the player has no health, fires don't spread, water shows no shock wave, and a 5 km/s impact is still worked out as a
+- **Gaps**: the player has no health, fires don't spread, water shows no shock wave, and a 5 km/s impact is still worked out as a
   slow crash (changed since: section 62).
 
 ## 62. Fast collisions (2026-12-18)

@@ -32,7 +32,7 @@ public static partial class UI
     /// <summary>One press of a thing drawn here: hovered, clicked (or named by a bench).</summary>
     static bool RowHit(string name, double x, double y, double w, double h, out bool hot)
     {
-        hot = In(x, y, w, h) && my > fcTop - 2 && my < fcBottom + 2; if (FcPress == name) { FcPress = null; mx = x + w / 2; my = y + h / 2; hot = true; clicked = false; return true; } if (!hot || !clicked) return false; clicked = false; return true;
+        hot = In(x, y, w, h) && my > fcTop - 2 && my < fcBottom + 2; if (FcPress == name) { FcPress = null; mx = x + w / 2; my = y + h / 2; hot = true; clicked = false; Sounds.Ui("click"); return true; } if (!hot || !clicked) return false; clicked = false; Sounds.Ui("click"); return true;
     }
     /// <summary>A row that can be clicked: a place, a ship, a pad.</summary>
     static FcBox Pick(this FcBox b, string left, string right, Action act, bool on = false, Col? c = null) => b.Draw(1.35, (x, y, w) =>

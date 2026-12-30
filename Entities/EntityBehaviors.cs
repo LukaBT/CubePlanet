@@ -64,7 +64,7 @@ public sealed class ItemEntityBehavior : EntityBehavior
         var pl = Entities.Player;
         if (wait <= 0 && pl != null && PlayerPhysics.P.on && (pl.Center - e.Center).Len < e.Def.PickupRadius)
         {
-            PlayerInventory.Add(s); // takes what fits; the rest stays on the ground
+            int had = s.Count; PlayerInventory.Add(s); if (s.Count < had) Sounds.Play("pick_up", e.Center); // takes what fits; the rest stays on the ground
             if (s.Count <= 0) { e.Item = null; e.Removed = true; }
         }
     }

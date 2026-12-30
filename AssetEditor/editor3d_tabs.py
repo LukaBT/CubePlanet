@@ -94,8 +94,8 @@ class BlockDesigner(ttk.Frame):
         self.c_preset = ttk.Combobox(gf, values=list(b3.GEOMETRY_PRESETS_3D), state="readonly", width=24); self.c_preset.current(0)
         self.c_preset.pack(side="left", padx=4); ttk.Button(gf, text="Apply preset", command=self.apply_preset).pack(side="left")
 
-        sf = ttk.LabelFrame(mid, text="Sounds (sound id_names from the Sounds tab; nothing plays in the game yet)"); sf.pack(fill="x")
-        for i, slot in enumerate(b3.SOUND_SLOTS): combo(sf, "sounds." + slot, slot, [], 0, i * 2, 12)
+        sf = ttk.LabelFrame(mid, text="Sounds (material: what a step on it and breaking it sound like; the others: sounds of its own, from the Sounds tab)"); sf.pack(fill="x")
+        for i, slot in enumerate(b3.SOUND_SLOTS): combo(sf, "sounds." + slot, slot, [], i // 4, i % 4 * 2, 12)
 
         st = ttk.LabelFrame(mid, text="Instance state fields"); st.pack(fill="both", expand=True, pady=4)
         self.flb = tk.Listbox(st, height=6, exportselection=False, font=("Courier", 9)); self.flb.pack(side="left", fill="both", expand=True)
@@ -137,7 +137,7 @@ class BlockDesigner(ttk.Frame):
         for i in self.ids: self.lb.insert("end", f"{i:5d}  {self.p.defs['block'][i]['id_name']}")
         self.v["ui_id"]["values"] = [""] + [d["id_name"] for _, d in sorted(self.p.defs["ui"].items())]
         sounds = [""] + [s.get("id_name", "") for s in self.p.extra["sound"]]
-        for slot in b3.SOUND_SLOTS: self.v["sounds." + slot]["values"] = sounds
+        for slot in b3.SOUND_SLOTS: self.v["sounds." + slot]["values"] = [""] + b3.sound_materials(self.p.extra["sound"]) if slot == "material" else sounds
         if self.cur in self.ids: self.lb.selection_set(self.ids.index(self.cur)); self.load()
         elif self.ids: self.cur = self.ids[0]; self.lb.selection_set(0); self.load()
 
@@ -369,7 +369,7 @@ class ListTab(ttk.Frame):
         sel = self.lb.curselection()
         if not sel: return
         self.cur = sel[0]; d = self.items[self.cur]
-        for path, var in self.vars.items(): v = _get(d, path, ""); var.set("" if v is None else str(v))
+        for path, var in self.vars.items(): v = _get(d, path, ""); var.set("" if v is None else json.dumps(v) if isinstance(v, (list, dict)) else str(v))
     def new(self):
         name = simpledialog.askstring("New", "id_name:", parent=self)
         if not name: return
@@ -391,8 +391,9 @@ class ListTab(ttk.Frame):
 
 
 def sounds_tab(master, app):
-    def new(p, name): return {"id": max([s.get("id", 0) for s in p.extra["sound"]] + [0]) + 1, "id_name": name, "file": f"sounds/{name}.ogg"}
-    return ListTab(master, app, "sound", [("id", "id", None), ("id_name", "id_name", None), ("file", "file (ogg / wav, relative to Assets)", None)], new,
+    def new(p, name): return {"id": max([s.get("id", 0) for s in p.extra["sound"]] + [0]) + 1, "id_name": name, "about": "", "group": "blocks", "level": 60, "parts": [{"make": "noise", "low": 300, "high": 3000, "fade": 0.2}]}
+    return ListTab(master, app, "sound", [("id", "id", None), ("id_name", "id_name", None), ("about", "about", None), ("group", "group (its volume)", ["ships", "world", "machines", "blocks", "screen"]),
+                    ("level", "level (dB, a metre away)", None), ("vary", "vary (pitch, a share)", None), ("loop", "loop (seconds; none: once)", None), ("file", "file (.wav, relative to Assets; else its parts)", None), ("parts", "parts (JSON, see SOUNDS.md)", None)], new,
                    "Sound (blocks reference id_name in properties.definition.sounds)")
 
 
