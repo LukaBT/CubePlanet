@@ -1,6 +1,7 @@
 # Sounds
 
-The game makes all its sounds itself: there is not one recording in it. `Assets/sound_definitions.txt` says how each is made; the rest of this page is how one hears them.
+Every sound is a file in `Assets/sounds/`, and `Assets/sound_definitions.txt` lists them: what each is, how loud, which files belong to it (`SoundRegistry`, as `BlockRegistry` for blocks). The files that are there were made by
+`AssetEditor/make_sounds.py`, not recorded; put your own in their place as you like. The rest of this page is how one hears them.
 Options, SOUND: how loud each kind is, and every sound to click on and listen to.
 
 ## How it is heard (`Sounds/Hearing.cs`)
@@ -37,34 +38,30 @@ In time warp only one's own ship is heard.
 
 ## The file
 
-Save `Assets/sound_definitions.txt` while the game runs and the change is there a second later (under `dotnet run` the project's own file counts). A mistake is told on the screen; the last good version stays. The asset editor's Sounds tab edits it too.
+```json
+{"id": 1, "id_name": "stone_step", "about": "A step on stone", "group": "blocks", "level": 59, "vary": 0.12, "files": ["sounds/blocks/stone_step_1.wav", "sounds/blocks/stone_step_2.wav"]}
+```
 
 | Key | |
 |---|---|
 | `id`, `id_name`, `about` | its number, its name in the code and in blocks, what it is (shown in the options) |
 | `group` | which volume it goes by: `ships`, `world`, `machines`, `blocks`, `screen` |
-| `level` | dB a metre away, where nothing works it out. A machine's: 66 is as loud as its power says, 70 is 4 dB more |
+| `level` | dB a metre away, where nothing works it out. A machine's: 66 is as loud as its power says, 70 is 4 dB more. How loud the file itself is does not matter: all are made equally strong |
 | `vary` | how much its pitch differs from time to time (0.1: a tenth) |
-| `loop` | seconds it goes round in; without it, it is heard once |
-| `file` | a recording of your own instead: a `.wav` (16 or 24 bit, or 32 bit float), from `Assets/`, such as `sounds/door.wav`. If it is missing the parts are used |
-| `parts` | what it is made of: a list of the following |
+| `loop` | `true`: it goes round and round (an engine, the wind); without it, it is heard once |
+| `files` | one or more `.wav` files (16 or 24 bit, or 32 bit float, any rate; stereo is made one channel), from `Assets/`. Of several another one is played each time |
 
-A part (`make`):
+**Your own sounds**: save a `.wav` over one of the files, or add one and name it in the list. Save it (or the list) while the game runs and it is heard a second later; under `dotnet run` the project's own `Assets` count. A mistake is told on the
+screen and the last good list stays; a file that is missing is silent, with a warning at the start. The asset editor's Sounds tab edits the list and plays the files.
 
-* `noise`: a rush between `low` and `high` (Hz): wind, steam, a thud when it is low.
-* `tone`: a note of `pitch` (Hz), gliding to `pitch_to`; `harmonics`: how many of its overtones (1: a whistle; 10: a motor).
-* `metal`: something struck that rings at `pitch`.
-* `grains`: `count` small knocks (a second, in one that loops) of `grain` seconds each, between `low` and `high`: gravel, crackling, drops.
-
-All of them: `loud` (dB against the other parts), `at` (when it begins), `attack`, `hold`, `fade` (seconds); `beat` (times a second) and `depth` (0 to 1): a rotor, a pump; `swell` (0 to 1) and `period` (s): it comes and goes unevenly, as the wind.
-
-`CubePlanet.exe --sounds FOLDER` writes all of them as `.wav` files.
+**The tool**: `python AssetEditor/make_sounds.py` (needs numpy) makes the files that are missing, `... fire stone_step` these again, `--all` all of them (also over your own of the same name). Each sound is a line or a function in it: `body` is something
+struck (many short notes at once), `cracks` many tiny cracks (gravel, snow, sparks), `rubble` pieces falling, `noise` wind and steam, `tone` motors, `drops` water.
 
 ## Blocks
 
 `properties.definition.sounds` of a block:
 
-* `material`: what it is made of: `stone`, `wood`, `metal`, `soil`, `sand`, `snow`, `ice`, `glass`, `leaves`, `cloth`. A step on it is then `metal_step`, breaking it `metal_break`; putting it down and hitting it are `metal_place` and `metal_hit` where there are such, else made from `metal_break`. A new material needs a `NAME_step` and a `NAME_break` in the file.
+* `material`: what it is made of: `stone`, `wood`, `metal`, `soil`, `sand`, `snow`, `ice`, `glass`, `leaves`, `cloth`. A step on it is then `metal_step`, breaking it `metal_break`; putting it down and hitting it are `metal_place` and `metal_hit` where there are such, else made from `metal_break`. A new material needs a `NAME_step` and a `NAME_break` in the list.
 * `break`, `place`, `step`, `hit`: a sound of its own for one of these.
 * `use`, `shut`: when it is used, opened; closed.
 * `run`: while power goes through it (one that loops).

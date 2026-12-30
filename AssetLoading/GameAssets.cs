@@ -10,6 +10,7 @@ public static class GameAssets
     public static ItemRegistry ItemReg;
     public static UiRegistry UiReg;
     public static RecipeRegistry RecipeReg;
+    public static SoundRegistry SoundReg;
     public static EntityRegistry EntityReg;
     /// <summary>Block texture array: RGBA, layer-major, row 0 = bottom of the face.</summary>
     public static byte[] BlockLayers; public static int BlockLayerCount, BlockTexW, BlockTexH;
@@ -72,11 +73,11 @@ public static class GameAssets
         ItemReg = new ItemRegistry(idefs, BlockReg, AssetPaths.ItemDefinitions);
         UiReg = new UiRegistry(DefinitionFile.Load(AssetPaths.Get(AssetPaths.UiDefinitions), "uis"), AssetPaths.UiDefinitions);
         RecipeReg = new RecipeRegistry(DefinitionFile.Load(AssetPaths.Get(AssetPaths.RecipeDefinitions), "recipes"), ItemReg, AssetPaths.RecipeDefinitions);
-        SoundDefs.Load();
+        SoundReg = SoundRegistry.Load();
         EntityReg = new EntityRegistry(DefinitionFile.Load(AssetPaths.Get(AssetPaths.EntityDefinitions), "entities").Select(e => EntityDefinition.Parse(e, AssetPaths.EntityDefinitions)), AssetPaths.EntityDefinitions);
         foreach (var b in BlockReg.All)
         {
-            foreach (var (k, snd) in b.Sounds) if (k == "material" ? !SoundDefs.IsMaterial(snd) : !SoundDefs.Has(snd)) throw new InvalidDataException($"{AssetPaths.BlockDefinitions}: block {b.FullName}: sound '{k}' = '{snd}' is not in {AssetPaths.SoundDefinitions}");
+            foreach (var (k, snd) in b.Sounds) if (k == "material" ? !SoundReg.IsMaterial(snd) : !SoundReg.Has(snd)) throw new InvalidDataException($"{AssetPaths.BlockDefinitions}: block {b.FullName}: sound '{k}' = '{snd}' is not in {AssetPaths.SoundDefinitions}");
             if (b.UiId.Length > 0) UiReg.Get(b.UiId); // throws if the UI does not exist
         }
 

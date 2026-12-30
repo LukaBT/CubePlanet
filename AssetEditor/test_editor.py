@@ -24,6 +24,8 @@ blocks = {d["id_name"]: d for d in p.defs["block"].values()}
 items = {d["id_name"]: d for d in p.defs["item"].values()}
 check(len(blocks) >= 128 and len(items) >= 133 and len(p.tex["entity"]) >= 30, f"game assets load: {len(blocks)} blocks, {len(items)} items, {len(p.defs['ui'])} UIs, "
       f"{len(p.extra['recipe'])} recipes, {len(p.extra['sound'])} sounds ({len(warnings)} notes)")
+snd = [f for s in p.extra["sound"] for f in s["files"]]
+check(len(snd) > 200 and all(os.path.exists(os.path.join(ae.GAME_ASSETS, *f.split("/"))) for f in snd) and not any("sound_definitions" in w for w in warnings), f"all {len(snd)} sound files are in Assets")
 tex = lambda tid: p.tex["block"][tid]["img"] if tid in p.tex["block"] else None
 
 # ---- the 3D rules match the game

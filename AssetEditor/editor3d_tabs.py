@@ -5,8 +5,12 @@ list editors for sounds and recipes, and the entity editor (form, model preview,
 """
 import copy
 import json
+import os
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
+
+try: import winsound  # (Windows: the Sounds tab plays its files)
+except ImportError: winsound = None
 
 from PIL import Image, ImageDraw, ImageTk
 
@@ -340,7 +344,7 @@ class BlockDesigner(ttk.Frame):
 
 class ListTab(ttk.Frame):
     """A list of definition dicts (project.extra[kind]) edited with a small form. fields: (path, label, choices or None)."""
-    def __init__(self, master, app, kind, fields, new_def, title):
+    def __init__(self, master, app, kind, fields, new_def, title, extra=None):
         super().__init__(master)
         self.app, self.kind, self.fields, self.new_def, self.cur = app, kind, fields, new_def, None
         left = ttk.Frame(self); left.pack(side="left", fill="y", padx=4, pady=4)
@@ -356,6 +360,7 @@ class ListTab(ttk.Frame):
             if choices is not None: cb = ttk.Combobox(form, textvariable=var, width=40); cb.grid(row=r, column=1, sticky="w"); self.combos[path] = (cb, choices)
             else: ttk.Entry(form, textvariable=var, width=42).grid(row=r, column=1, sticky="w")
         ttk.Button(form, text="Apply", command=self.apply).grid(row=len(fields), column=1, sticky="w", pady=6)
+        if extra: ttk.Button(form, text=extra[0], command=lambda: self.cur is not None and extra[1](self.items[self.cur])).grid(row=len(fields) + 1, column=1, sticky="w")
         self.refresh()
 
     @property
@@ -369,7 +374,7 @@ class ListTab(ttk.Frame):
         sel = self.lb.curselection()
         if not sel: return
         self.cur = sel[0]; d = self.items[self.cur]
-        for path, var in self.vars.items(): v = _get(d, path, ""); var.set("" if v is None else json.dumps(v) if isinstance(v, (list, dict)) else str(v))
+        for path, var in self.vars.items(): v = _get(d, path, ""); var.set("" if v is None else json.dumps(v) if isinstance(v, (list, dict, bool)) else str(v))
     def new(self):
         name = simpledialog.askstring("New", "id_name:", parent=self)
         if not name: return
@@ -383,7 +388,7 @@ class ListTab(ttk.Frame):
         d = self.items[self.cur]
         for path, var in self.vars.items():
             raw = var.get().strip()
-            try: val = json.loads(raw) if raw and (raw[0].isdigit() or raw[0] in "-[{") else raw
+            try: val = json.loads(raw) if raw and (raw[0].isdigit() or raw[0] in "-[{" or raw in ("true", "false")) else raw
             except ValueError: val = raw
             _set(d, path, val if raw != "" else None)
         self.app.dirty = True; self.refresh(); self.lb.selection_set(self.cur)
@@ -391,10 +396,15 @@ class ListTab(ttk.Frame):
 
 
 def sounds_tab(master, app):
-    def new(p, name): return {"id": max([s.get("id", 0) for s in p.extra["sound"]] + [0]) + 1, "id_name": name, "about": "", "group": "blocks", "level": 60, "parts": [{"make": "noise", "low": 300, "high": 3000, "fade": 0.2}]}
+    def new(p, name): return {"id": max([s.get("id", 0) for s in p.extra["sound"]] + [0]) + 1, "id_name": name, "about": "", "group": "blocks", "level": 60, "files": [f"sounds/blocks/{name}.wav"]}
+    def play(d):  # (the first time its first file, then the next)
+        names = d.get("files") or []; played[0] += 1; path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Assets", *names[played[0] % len(names)].split("/")) if names else ""
+        if not os.path.exists(path): messagebox.showinfo("Sound", f"There is no file {path or 'given'}"); return
+        if winsound: winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
+    played = [-1]
     return ListTab(master, app, "sound", [("id", "id", None), ("id_name", "id_name", None), ("about", "about", None), ("group", "group (its volume)", ["ships", "world", "machines", "blocks", "screen"]),
-                    ("level", "level (dB, a metre away)", None), ("vary", "vary (pitch, a share)", None), ("loop", "loop (seconds; none: once)", None), ("file", "file (.wav, relative to Assets; else its parts)", None), ("parts", "parts (JSON, see SOUNDS.md)", None)], new,
-                   "Sound (blocks reference id_name in properties.definition.sounds)")
+                    ("level", "level (dB, a metre away)", None), ("vary", "vary (pitch, a share)", None), ("loop", "loop (true: goes round and round)", ["", "true"]), ("files", "files (a list of .wav, from Assets/)", None)], new,
+                   "Sound (blocks reference id_name in properties.definition.sounds)", extra=("Play (again: its next file)", play))
 
 
 def recipes_tab(master, app):

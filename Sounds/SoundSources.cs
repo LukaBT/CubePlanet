@@ -67,7 +67,7 @@ public static partial class Sounds
         int old = 0; while (old < k - 1 && old < 64) old++; if (old > 32) { for (int i = 0; i < old; i++) if (!ReferenceEquals(L[i].air, L[i + 1].air)) { p.Spare.Enqueue(L[i].air); p.Spare.Enqueue(L[i].speed); } L.RemoveRange(0, old); } if (L.Count > 5000) L.RemoveRange(0, 1000); if (!any && v0 < 1 && k == L.Count - 1) tracks.Remove(v.Id);
     }
     /// <summary>A shock of so many pascals at the ears, from there, now.</summary>
-    static void Bang(V3 at, double pascal, double r) { double db = 20 * Math.Log10(Math.Max(1e-5, pascal) / 2e-5); if (db < 30 || SoundDefs.Find("sonic_boom") is not { } d || d.Take(rnd.Next(64)) is not { } s) return; double g = Hearing.Gain(db - (Hearing.Indoors ? 22 : 0)) * Heard(SoundGroup.Ships); var (a, b) = Ears(g, M.Nrm(at - Hearing.At), .4); Mixer.Start(s, false, a, b, 1, Hearing.Indoors ? 300 : 6000); Log.Add(("sonic_boom", db, 6000, clock)); }
+    static void Bang(V3 at, double pascal, double r) { double db = 20 * Math.Log10(Math.Max(1e-5, pascal) / 2e-5); if (db < 30 || GameAssets.SoundReg.Find("sonic_boom") is not { } d || d.Take(rnd.Next(64)) is not { } s) return; double g = Hearing.Gain(db - (Hearing.Indoors ? 22 : 0)) * Heard(SoundGroup.Ships); var (a, b) = Ears(g, M.Nrm(at - Hearing.At), .4); Mixer.Start(s, false, a, b, 1, Hearing.Indoors ? 300 : 6000); Log.Add(("sonic_boom", db, 6000, clock)); }
 
     // ---------- the weather
     static void Weather_()
@@ -151,7 +151,7 @@ public static partial class Sounds
                 }
             }
             // (a kilowatt is some 66 dB a metre away, a megawatt 90)
-            foreach (var (key, n, l, v, w) in loud) { if (v != null && !Vessels.All.Contains(v)) continue; double db = 66 + 8 * Math.Log10(Math.Max(1, w) / 1000) + (SoundDefs.Find(n)?.Level ?? 66) - 66; Hum(key ^ 0x1111_0000_0000_0003, n, v != null ? v.ToWorld(l) : l, v, Math.Min(118, db), v != null ? db - 16 : 0); }
+            foreach (var (key, n, l, v, w) in loud) { if (v != null && !Vessels.All.Contains(v)) continue; double db = 66 + 8 * Math.Log10(Math.Max(1, w) / 1000) + (GameAssets.SoundReg.Find(n)?.Level ?? 66) - 66; Hum(key ^ 0x1111_0000_0000_0003, n, v != null ? v.ToWorld(l) : l, v, Math.Min(118, db), v != null ? db - 16 : 0); }
         }
     }
 

@@ -56,11 +56,11 @@ public static class Hearing
 
     /// <summary>The block at a world point, only where the land is there already (0 elsewhere): asking the world itself makes land that is not, up to a second of work.</summary>
     internal static int Block(double x, double y, double z) => BlockPos.TryAt(x, y, z, out var p) && p.Loaded ? p.Id : 0;
-    static bool[] gap;
+    static bool[] gap; // (what can stand open: doors and hatches. A parachute's "open" is a number, how far it is)
     /// <summary>What stands on the straight line between two points (kg a square metre): the first 24 m from the ears and the last 10 before the source. An open door is nothing.</summary>
     static double Matter(V3 a, V3 b, Vessel of)
     {
-        if (gap == null || gap.Length != DEFS.Length) { gap = new bool[DEFS.Length]; for (int i = 1; i < DEFS.Length; i++) gap[i] = DEFS[i]?.State.Find("open") != null; }
+        if (gap == null || gap.Length != DEFS.Length) { gap = new bool[DEFS.Length]; for (int i = 1; i < DEFS.Length; i++) gap[i] = DEFS[i]?.State.Find("open") is { Type: "boolean", Packed: true }; }
         V3 d = b - a; double len = d.Len; if (len < 1) return 0; d = d / len; const double S = .5; double sum = 0; List<Vessel> near = null; foreach (var v in Vessels.All) { V3 m = v.ToWorld(v.CoM) - a; double t = Math.Clamp(M.Dot(m, d), 0, len); if ((m - d * t).Len < v.BoundsRadius * 1.6 + 2) (near ??= new()).Add(v); }
         for (double s = .6; s < len - .8; s += S)
         {

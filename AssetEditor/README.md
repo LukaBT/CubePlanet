@@ -42,7 +42,7 @@ is wrong (unknown model, texture, sound, UI, too many state bits, two parts with
   plant, no hitbox); sound slots; the **instance-state field editor** with
   a live packed-bit counter (red above 16); the **multiblock part editor**; a **3D preview** with a picker per state field (facing, open,
   half...); **Animate moving parts** (turns `moving_parts` in the preview); **Refresh item icon preview** (block items are not painted into the item atlas: the game draws their icon itself, see `icon`).
-* **Sounds**, **Recipes** (smelting), **Entities** (form, model / needs / spawn JSON, a front and side preview drawn from the skin, the game's rules).
+* **Sounds** (the list, its files in `Assets/sounds/`, a Play button; the files are made by `make_sounds.py`, see SOUNDS.md), **Recipes** (smelting), **Entities** (form, model / needs / spawn JSON, a front and side preview drawn from the skin, the game's rules).
 * **Project Settings** - default namespace, texture sizes, atlas grid.
 
 ## Block keys
@@ -78,7 +78,7 @@ Top level: `type` "block", `namespace`, `id_name`, `id`, `name`, `stateless`, `g
 | `random_offset` | `true` (cross sprites jitter per block) |
 | `waterlogged` | `false` (underwater plants) |
 | `lod_color` | `[r, g, b]` colour on distant terrain |
-| `sounds` | `{"break", "place", "step", "use"}` -> sound `id_name`s |
+| `sounds` | `{"material", "break", "place", "step", "hit", "use", "shut", "run"}` -> sound `id_name`s (SOUNDS.md) |
 | `hardness`, `drops`, `default_state` | written by the editor; the game does not use them yet (creative rules) |
 
 `properties.instance_state` - one entry per field:
@@ -112,7 +112,7 @@ Player storage keys: `hotbar[i]` (0..9), `main[i]` (0..26). Block storage keys: 
 ```json
 {"recipes": [{"type": "smelting", "id_name": "iron_ingot_from_iron_ore", "input": {"namespace": "base", "id_name": "iron_ore"},
               "output": {"namespace": "base", "id_name": "iron_ingot", "count": 1}, "time": 8}]}
-{"sounds": [{"id": 1, "id_name": "door_open", "file": "sounds/door_open.ogg"}]}
+{"sounds": [{"id": 1, "id_name": "door_open", "about": "A door opening", "group": "blocks", "level": 64, "files": ["sounds/blocks/door_open_1.wav", "sounds/blocks/door_open_2.wav"]}]}
 {"entities": [{"type": "entity", "namespace": "base", "id_name": "deer", "id": 4, "name": "Deer",
   "properties": {"definition": {"behavior": "animal", "hitbox": {"width": 0.7, "height": 1.4}, "mass": 70, "max_health": 10, "walk_speed": 1.6,
                                 "floats": true, "drops": [], "model": {"texture": "deer", "boxes": [{"from": [-4, 11, -8], "to": [4, 19, 8], "uv": [0, 0]},

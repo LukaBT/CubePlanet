@@ -82,7 +82,7 @@ Blocks/                BlockDefinition, BlockBox, BlockRegistry, BlockTables (pe
                        StateSchema (instance_state fields), BlockVariant (look / geometry per state word), BlockEntity, Behaviors/ (door, bed, container,
                        smelting, ...)
 Items/                 ItemDefinition, ItemRegistry, ItemStack, PlayerInventory, RecipeRegistry
-Sounds/                every sound: made from sound_definitions.txt, heard by air, walls, hulls and distance (SOUNDS.md)
+Sounds/                every sound of sound_definitions.txt and Assets/sounds (SoundRegistry.cs), heard by air, walls, hulls and distance (SOUNDS.md)
 Entities/              EntityDefinition, EntityRegistry, Entity, Entities (spawn, tick, item merging, drops), EntityPhysics, EntityBehaviors
                        (player, item, projectile, animal), EntitySave (entity files)
 Worlds/                World (radius, bands, chunks, edits, world creation), BlockAccess (position <-> block, Blk / SetCell), Cube (face axes, seams),
@@ -163,7 +163,7 @@ stops the game with a message naming the file and the problem, and so does an un
   `slot_grid` (`rows`, `columns`, `slot_size`, `storage.key_pattern` with `{index}`), `progress_bar` (`current_from: block.<number>`, `max` or
   `max_from`, `orientation`, `color`, `label`), `ui_panel` (embeds another UI, e.g. `player_inventory`). Built in: player_inventory, chest,
   furnace, compressor and the machines'.
-* **More files** (next to the editor's 7, edited by hand for now): `recipe_definitions.txt` (smelting recipes), `particle_definitions.txt` (fire, smoke, blasts and every other effect; read again when it is saved while the game runs, VESSELS.md section 98), `sound_definitions.txt` (how every sound is made; blocks
+* **More files** (next to the editor's 7, edited by hand for now): `recipe_definitions.txt` (smelting recipes), `particle_definitions.txt` (fire, smoke, blasts and every other effect; read again when it is saved while the game runs, VESSELS.md section 98), `sound_definitions.txt` (every sound and its files in `Assets/sounds/`; blocks
   say in `properties.definition.sounds` what they are made of and sound like; read again when it is saved, SOUNDS.md), `entity_definitions.txt` (entity types, see Entities).
 * New content: oak door, red bed, chest, furnace, oxygen generator; items coal, iron / gold / copper ingot, oxygen canister.
 * Shaders no longer know block IDs: the mesher writes material flags (sway, emissive, no shadow, ice) into each vertex.

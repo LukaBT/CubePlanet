@@ -771,6 +771,8 @@ def load_project(directory):
                     p.extra[kind] = [d for d in extract_defs(loads_tolerant(raw), key) if isinstance(d, dict)]
                 except ValueError as e:
                     raise ValueError(f"{fn}: {e}")
+    gone = [f for s in p.extra["sound"] for f in s.get("files") or [] if not os.path.exists(os.path.join(directory, *str(f).split("/")))]
+    if gone: warnings.append(f"sound_definitions.txt: {len(gone)} files are missing, such as {gone[0]}")
     if folders:
         # block definitions: texture names -> the editor's ids; item pictures: by the item's id_name
         for i, d in list(p.defs["block"].items()):
