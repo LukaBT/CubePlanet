@@ -6,6 +6,8 @@ namespace CubePlanet;
 /// <summary>Per-frame uniforms: one std140 block shared by every pipeline (layout in header.glsl).</summary>
 public static class FrameUniforms
 {
+    /// <summary>The look of the sea: how long its waves are (1: as they are made) and how sharp their crests.</summary>
+    const double WaveLen = 1, WaveCrest = 1.8;
     // ---------- per-frame uniforms: one std140 block shared by every pipeline (layout in Gpu.HEADER) ----------
     internal static void V3U(int i, double x, double y, double z) { UB[i] = (float)x; UB[i + 1] = (float)y; UB[i + 2] = (float)z; }
     /// <summary>Vessels afloat near the camera (up to 4): each one's frame (camera-relative point to its cells), the box of its mask and
@@ -57,9 +59,9 @@ public static class FrameUniforms
         V3U(52, C.rt.X, C.rt.Y, C.rt.Z); UB[55] = (float)C.asp;
         V3U(56, C.up.X, C.up.Y, C.up.Z); UB[59] = 1f / SMS;
         UB[60] = VW; UB[61] = VH; UB[62] = (float)RC0; UB[63] = (float)RC1;
-        UB[64] = (float)SET.wvA; UB[65] = (float)SET.wvLen; UB[66] = (float)SET.wvK; UB[67] = (float)(SET.wvDir * PI / 180);
-        UB[68] = (float)wvT; UB[69] = (float)ball; UB[70] = (float)Sky.Sea; UB[71] = (float)SET.wvRip;
-        UB[72] = (float)SET.wvFoam; UB[73] = (float)SET.wvOp; UB[74] = (float)Sky.Overcast; UB[75] = (float)WeatherLook.Rain;   // uStorm
+        UB[64] = (float)SET.wvA; UB[65] = (float)WaveLen; UB[66] = (float)WaveCrest; UB[67] = 0;
+        UB[68] = (float)wvT; UB[69] = (float)ball; UB[70] = (float)Sky.Sea; UB[71] = 1;
+        UB[72] = 1; UB[73] = 1; UB[74] = (float)Sky.Overcast; UB[75] = (float)WeatherLook.Rain;   // uStorm
         UB[76] = (float)WeatherLook.Flash; UB[77] = 0; UB[78] = 0; UB[79] = (float)(Clouds.Now?.Heaps.Cover ?? 0);                               // uFlash, uSnow, uWet, uCov
         UB[80] = shOn ? 1 : 0; UB[81] = SET.clouds > 0 && Atmosphere.Cloudy ? 1 : 0; UB[82] = (float)Sky.Leaves; UB[83] = (float)lodDelta;
         UB[84] = (float)Math.Max(0, (RD - 1) * CS); UB[85] = (float)(ball - .2); UB[86] = SET.clouds > 1 ? 14 : 8; UB[87] = (float)(SET.fog / (R * .35 + 250) * hz);

@@ -17,14 +17,14 @@ typed: under NUMBERS). Esc goes back a page and never closes the game; Enter doe
 A new world is an EMPTY one or a copy of a READY-MADE one (`Worlds/Saving/DemoWorlds.cs`): twelve worlds of `demo_worlds/`, next to the exe, what they are in its `list.json`. The copy is made beside the worlds and moved in whole,
 under the next free name; the one it came from is never played. `--makedemos demo_worlds [NAME ...]` (no window, some 5 minutes) makes them anew with their own demo commands. `DemoWorldsTest` opens every one.
 
-OPTIONS (`UI/Options.cs`; in a world Esc, OPTIONS AND KEYS): video (quality, full screen, frames a second, how far one sees, shadows, clouds ...), mouse and camera, keys, the game (how often it saves, animals, falling, farms). Every
+OPTIONS (`UI/Options.cs`; in a world Esc, OPTIONS): video (quality, full screen, frames a second, how far one sees, shadows, clouds ...), mouse and camera, keys, the game (how often it saves, animals, falling, farms). Every
 key can be changed (`Physics/Keybinds.cs`): on foot, in a ship, always; one that is taken is swapped, so none ever does two things at once. The code goes on by the usual keys: what is pressed is translated where the window hands it
 on (`Keybinds.Map`, `Keybinds.Down`). Not changeable: the mouse, Esc, the numbers. All in `settings.json`.
 
 Opening, making and leaving a world goes in steps on a thread of its own behind a loading screen (`UI/Loading.cs`), then the land round the player is built, the world standing still, till it is there (15 s at most). A world that
-cannot be read is left as it is, and the start screen says so. Esc > Leave world saves it and goes back there (`--benchleave` with `--bench` tests leaving and loading worlds). `CP_MENU="SINGLEPLAYER;type=moon;wait=1;pic=FILE;quit"`
+cannot be read is left as it is, and the start screen says so. Esc (`UI/PauseMenu.cs`: back to the game, options, save, leave; beside it game mode, hour, season and fire of this world) > LEAVE THIS WORLD saves it and goes back there (`--benchleave` with `--bench` tests leaving and loading worlds). `CP_MENU="SINGLEPLAYER;type=moon;wait=1;pic=FILE;quit"`
 presses its buttons for a test; MenuTest.
-A new world defaults to radius 300,000: Earth gravity, the air up to 66 km, 1.55 km/s orbits (benches and tools without `--radius` still use 1200). Worlds are saved every minute, from the settings panel (SAVE NOW) and when the
+A new world defaults to radius 300,000: Earth gravity, the air up to 66 km, 1.55 km/s orbits (benches and tools without `--radius` still use 1200). Worlds are saved every minute, from the menu (Esc, SAVE NOW) and when the
 game closes.
 ```
 dotnet run -c Release                       # the start screen
@@ -34,7 +34,7 @@ Requires the .NET 8 SDK and a GPU with Vulkan 1.1 or DirectX 11. Packages (OpenT
 SPIRV-Cross) are restored from NuGet.
 
 **Renderers**: Vulkan by default; on a PC without Vulkan (Intel HD 4000 / 4400 / 5500 graphics: 3rd-5th gen Core CPUs, older GPUs) the
-game starts on **DirectX 11** by itself. Esc > GRAPHICS > Renderer switches it (applies on restart); `--dx11` / `--vulkan` force one.
+game starts on **DirectX 11** by itself. Esc > OPTIONS > VIDEO > GRAPHICS switches it (applies on restart); `--dx11` / `--vulkan` force one.
 Both draw the same picture: the shaders are written once in GLSL; for DirectX they are compiled to SPIR-V, turned into HLSL by
 SPIRV-Cross and compiled by Windows' d3dcompiler_47 (cached in `%APPDATA%/CubePlanet/vkcache`, the first start takes a few seconds
 longer). `--dxshaders` (no window) checks every shader through that path; the self-test does too. On integrated graphics the first start
@@ -55,7 +55,7 @@ embedded and unpacked to a temp folder on first launch, no .pdb) plus the `Asset
 WASD walk, Space jump (double-tap = fly), Ctrl / double-tap W sprint, Shift sneak / fly down,
 mouse wheel or 1-9,0 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
 Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level; the wheel sets its
-speed), M the map of the universe, E inventory + item palette, Esc or Tab settings (Esc closes an open window first),
+speed), M the map of the universe, E inventory + item palette, Esc or Tab the menu (Esc closes an open window first),
 F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
 O watches the launch autopilot's rocket (the camera behind it, the mouse turns the view; O again back to where you were).
 Flying freely in space (not aboard a vessel) the view turns freely, as in the planet's core: nothing levels it. Floating aboard a
@@ -96,7 +96,7 @@ Rendering/Chunks/      Mesher, ChunkMeshes (upload + mesh jobs), LodTerrain, mes
 Rendering/Effects/     Sky (sun, time, atmosphere), Shadows, CloudNoise, NoiseVolume
 Rendering/Vulkan/      Gpu as partial files: Gpu (device), Swapchain, RenderPasses, Descriptors, Memory, Images, Frame, ShaderCompiler, Pipelines
 Rendering/Shaders/     .glsl / .vert / .frag sources, embedded into the exe as "shaders/<file>"
-UI/                    UI as partial files (Font, Draw2D, Hotbar, Screens (windows from ui_definitions), SettingsPanel, Compass, Gauges (dials, air panel), FlightHud (navball), FlightComputer*, UniverseMap, MapInfo, StartScreen) + Hud, UiRegistry
+UI/                    UI as partial files (Font, Draw2D, Hotbar, Screens (windows from ui_definitions), PauseMenu, Options, Compass, Gauges (dials, air panel), FlightHud (navball), FlightComputer*, UniverseMap, MapInfo, StartScreen) + Hud, UiRegistry
 Util/                  V3, M (math)
 Energy/                EnergyNet (cable networks, balancing), WaterMachines (turbine, pump, battery, spring, pipe water paths),
                        Kinetics (rotation networks: wind turbine, shaft, generator; coal generator)
@@ -257,7 +257,7 @@ types as blocks; numbers and inventories are saved with each entity).
   * `--watchanimals NAME [--days N]` (no window) lets a saved world's animals live N game days and reports how often they found water
     and food, drank, ate, and died of thirst or hunger, and what food and water is really around them. In Steel Demo 2 (70 animals) the
     first version lost 63 in 3 days (weak senses, no exploring, a zebra stuck at a 1-block slope); now all 70 live.
-* **Natural spawning** (Entities/NaturalSpawn.cs, Esc > settings "Animals spawn naturally"): every 1.5 s one spot 24-72 blocks from you
+* **Natural spawning** (Entities/NaturalSpawn.cs, options, GAME: ANIMALS): every 1.5 s one spot 24-72 blocks from you
   (loaded land) is tried: its biome from the terrain generator and its surface (ground, water surface, under water) pick an animal by
   `spawn.weight` among those listing that biome, in a group of `spawn.group`. Nothing spawns with 24 animals within 96 blocks or when that
   kind already has `max_near` within 64. Animals are saved, so a place keeps its animals; the caps keep it from filling up.
@@ -312,9 +312,8 @@ Terrain/biome/cave noise (same seed gives the same planet), column & cave caches
 band system, Cartesian core, features (trees, plants, 7 structure types), ground cover, mesher with skylight
 propagation and band-seam handling, procedural 16x16 texture atlas (now exported to Assets/), all original GLSL (sky, clouds, aurora,
 water waves/foam, glass & ice, LOD terrain + sea, shadow map, atmosphere), LOD quadtree, camera, orbit mode,
-player & free-cam physics, editing, HUD, compass / UP-DOWN markers, hotbar, palette, settings panel
-(render distance, LOD, FOV, sensitivity, fly speed, shadows, clouds, fog, time of day, time of year, day length, axial tilt,
-and all wave settings).
+player & free-cam physics, editing, HUD, compass / UP-DOWN markers, hotbar, palette, menu
+(Esc: the options, the hour, the season).
 
 ## Player collision
 The player walks up ledges up to 0.6 blocks high without jumping (stairs, slabs), like Minecraft's step height: when walking is blocked on
@@ -438,8 +437,8 @@ The grid is AC with three voltage levels (Energy/Grid.cs): **LV** (x1, all machi
   that the town and the village still get their power.
 
 ## Hydraulics with real physics (Energy/WaterMachines.cs)
-* **Player gravity** is a game value, 30 m/s^2 (~3 g, like other block games: a snappy 1.35-block jump, 0.6 s in the air). Settings
-  (Esc): "Realistic gravity" switches it to 9.81 m/s^2 with a 4.95 m/s jump that still clears a block (1.25 blocks, ~1 s in the
+* **Player gravity** is a game value, 30 m/s^2 (~3 g, like other block games: a snappy 1.35-block jump, 0.6 s in the air). The
+  options (GAME: REAL FALLING) switch it to 9.81 m/s^2 with a 4.95 m/s jump that still clears a block (1.25 blocks, ~1 s in the
   air). Both scale with the planet's gravity factor. Machines always use real gravity.
 * Gravity where a machine is: g = 9.81 m/s^2 x the planet's gravity factor (full on the surface, falling linearly toward the centre
   inside the planet, with the square of the distance out in space). 1 block = 1 m, 1 unit = 125 kg of water, 1 E = 12,262 J (a unit falling 10 blocks on the surface).
@@ -545,7 +544,7 @@ that, where the real air has not got thin enough by itself, it is brought smooth
 radius 30,000: 6.6 km top. Over a radius of about 550 km nothing is changed: the real air, cut at its top. The sky is drawn from the
 same air: its brightness, the haze, the sunset colour and the glow seen from space follow the pressure ratio (pressure is the weight of
 the air above you), so it is black above the top. The air
-pressure where you are (or the sealed room's gas) is shown at the top right. **Settings -> PLANET AIR** sets it per world: Earth-like air (1 bar), Mars-like
+pressure where you are (or the sealed room's gas) is shown at the top right. Every planet has its own (`PlanetDef`); tests put another over the Earth's (`Atmosphere.Index`): Earth-like air (1 bar), Mars-like
 (0.006 bar of carbon dioxide, -63 C), Venus-like (92 bar of carbon dioxide, 464 C) or none (vacuum). What follows the air:
 * **Fire** (furnace, coal generator, smelter, oxygen generator) needs 0.1 bar of oxygen around it: none on Mars, Venus, in a vacuum or in
   a room full of hydrogen.
@@ -992,8 +991,7 @@ Rotation is its own network (Energy/Kinetics.cs), turned into energy by a genera
 * **Wind** is one for the whole world: a speed (0..16 m/s, about 8 on average, gusting) and a direction it comes from, in compass terms of
   the block grid (north = -z), turning slowly (a full turn in about 2.3 hours). It is saved with the world (`wind_clock` in world.json).
   Looking at a turbine shows it: "WIND 9.5 M/S FROM NW, 71% INTO THE FRONT" (or FROM BEHIND).
-  **Settings (Esc) -> WIND**: "Natural wind" on = it changes by itself; moving "Wind speed" (0..20 m/s) or "Wind from" (compass
-  degrees, 0 = north, 90 = east) sets it to stay there (natural off). The set wind is saved with the world (`wind_set` in world.json).
+  Tests and benches can set it to stay (`Kinetics.SetWind`; kept with the world as `wind_set`).
 * **Wind Turbines** (small 5, medium 7, large 11 blocks across): a hub block; its blades turn in front of it and need a free
   diameter x diameter area there (air or plants), else it stops (HUD: BLOCKED). What it makes depends on:
   * the wind along its axis: v = wind speed x |cos(angle between the wind and the way the blades face)|; wind from the side gives
@@ -1031,7 +1029,7 @@ Water goes soil -> plant -> air; nothing is created or lost (Blocks/Behaviors/Fa
   one gives its seed back. Wheat needs 7 units (about one water block) per plant per harvest, so a farm needs a real supply: a lake or
   river nearby, a spring feeding an irrigation channel, or a pump. An overflowing channel washes crops away.
 * Farm blocks tick only in loaded chunks (like machines).
-* **Tick speed** (settings, Esc: "Tick speed (farming)", x1 .. x50): how much faster farm blocks tick: soil soaking up water, crops growing
+* **Tick speed** (options, GAME: FARMS GROW, x1 .. x50): how much faster farm blocks tick: soil soaking up water, crops growing
   and wilting. The water per stage stays the same, only time runs faster. Farm changes re-mesh in the background (no main-thread stalls).
 * `--demofarm NAME [--demosecs S]` (no window) builds a saved world with three farms: A irrigated (a spring feeding a glass-covered channel),
   B the same crops with no water (half grown, wilting), C wheat around a pond with no supply (the pond sinks as they drink).
@@ -1085,12 +1083,12 @@ GPU-bound on terrain geometry (tens of millions of vertices; resolution made no 
 * The facing and dark groups are only an index order inside each mesh: `--meshhash` prints TRIHASH (the set of triangles in any order), unchanged by them.
 * Biggest setting costs that remain: 8x MSAA (~0.8 ms; 4x ~0.3 ms), render distance, shadows and clouds (~0.3 ms each).
 
-## Graphics settings (Esc / Tab -> GRAPHICS)
+## Graphics settings (options, VIDEO)
 **Render resolution** (30-100 %, changes live): the 3D world is drawn at a fraction of the window size and upscaled with light sharpening,
 the HUD and menus stay at full resolution. This is the biggest single win on weak / integrated graphics, where the cost scales with pixels.
 **First start on integrated graphics** (school / office PCs, laptops) automatically picks the LOW preset at 75 % resolution and render
 distance 6, and says so on screen; everything can be changed afterwards.
-Preset button: LOW / MEDIUM / HIGH / ULTRA (or mix your own; the button shows CUSTOM). Every feature can be switched off for slower PCs:
+QUALITY: LOW / MID / HIGH / ULTRA (or mix your own; then none is lit). Every feature can be switched off for slower PCs:
 * **Shadows** off / near / medium / far: 1-3 shadow cascades. Near = 112 blocks around you, medium covers the whole chunk range,
   far (1800 blocks) lets distant mountains cast shadows on the LOD terrain. Cascades are cached and only redrawn when needed.
 * **Ambient occlusion**: darkens block corners and crevices (computed in the mesher; toggling re-meshes the world in the background).
@@ -1167,7 +1165,7 @@ copying by short collections), the game thread above normal priority and all bac
 
 ## Cheaper clouds, rays and reflections (2026-12-19)
 Near the sea the graphics card's time set the frame rate (9 ms a frame at 1920 x 1080, everything on). Looking the same, cheaper (both Vulkan and
-Direct3D 11; "Full quality clouds, rays, reflections" in the settings, `fullfx`, brings the old way back):
+Direct3D 11; BEST EFFECTS in the options, `fullfx`, brings the old way back):
 * **Clouds**: a quarter of their half resolution pixels marched each frame, the other three looked up in the frame before's picture where that bit of
   cloud was then, within what is round them now (cloud_resolve.frag).
 * **Cloud shadows**: a map of 8 km round where the sun's ray comes through the clouds, drawn every dozen frames (cloud_shadow.frag); before, every pixel

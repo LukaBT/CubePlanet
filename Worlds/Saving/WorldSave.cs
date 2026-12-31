@@ -260,7 +260,7 @@ public static class WorldSave
             ["fire"] = Flames.Spreads, ["weather"] = Weather.Level, // none, calm, normal, wild (it follows from the hour and the place: nothing else to keep)
             ["snow"] = SnowCover.Save(), // how deep it lay in the chunks written with what lies in them
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
-            ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
+            ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // a wind that was set (null = natural)
             ["survival"] = GameMode.Survival, // the game mode (false: creative)
             ["inventory"] = new JsonObject { ["hotbar"] = Stacks(PlayerInventory.Hotbar), ["main"] = Stacks(PlayerInventory.Main) },
             ["block_ids"] = blocks, ["item_ids"] = items, ["entity_ids"] = EntitySave.IdTable(), ["entity_next_uid"] = Entities.NextUid,

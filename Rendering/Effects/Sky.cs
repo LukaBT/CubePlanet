@@ -12,7 +12,6 @@ public static class Sky
     public static double Epoch, Lost;
     /// <summary>A world that turns and keeps one side to its sun: which side (radians its ground lies ahead of its clock). 0 for all others.</summary>
     public static double Ahead;
-    public static void SetTilt(double v) => Orrery.Tilt = v * PI / 180;
     /// <summary>The rings' own day goes on by so much of one (the world's goes by the ships' clock: Coast).</summary>
     public static void Pass(double days) => Lost += days * 2 * Math.PI;
     /// <summary>The ships' clock goes on, and the world turns on with it.</summary>

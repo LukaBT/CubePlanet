@@ -297,7 +297,7 @@ public class Game : GameWindow
         if (e.IsRepeat) return;
         if (Pilot.Seated && key is Keys.LeftAlt or Keys.RightAlt && Pilot.Seated) { UI.Pointer = !UI.Pointer; return; } // the mouse pointer, for the buttons beside the ball
         if (Pilot.Seated && key == Keys.M) { UI.ToggleMap(); return; }
-        if (Pilot.Seated && key == Keys.Tab && !UI.settingsOpen && !UI.invOpen) { UI.ToggleFlightComputer(); return; } // the flight computer (Esc: settings)
+        if (Pilot.Seated && key == Keys.Tab && !UI.settingsOpen && !UI.invOpen) { UI.ToggleFlightComputer(); return; } // the flight computer (Esc: the menu)
         if (Pilot.Seated && Pilot.Key(key)) return; // flying a vessel: Space stages, Z / X throttle, T SAS, C camera, F leave
         double t = Renderer.NowMs;
         switch (key)
@@ -331,7 +331,7 @@ public class Game : GameWindow
         if (Program.Bench > 0) return;
         if (UI.startScreen && !UI.mapOpen) { UI.scroll += e.OffsetY; return; }
         double deltaY = -e.OffsetY * 100;
-        if (UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen) UI.scroll += e.OffsetY; // settings panel / item palette scroll; the hotbar stays put
+        if (UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen) UI.scroll += e.OffsetY; // the menu / item palette scroll; the hotbar stays put
         else if (PlayerPhysics.P.on) UI.Pick((PlayerInventory.Selected + (deltaY > 0 ? 1 : 9)) % 10 + 1);
         else Camera.spd = Math.Max(.05, Math.Min(500, Camera.spd * Math.Pow(1.2, -Math.Sign(deltaY))));
     }
@@ -766,7 +766,7 @@ public class Game : GameWindow
         var SET = Settings.SET; var kb = KeyboardState;
         // apply settings
         int rd = (int)SET.rd; if (rd != World.RD) { World.RD = rd; ChunkLoader.lastScan = new V3(1e9, 0, 0); }
-        Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Renderer.LODNEAR = SET.lodnear > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly; Sky.SetTilt(Atmosphere.Own != null ? (World.Planet.Round?.Planet ?? World.Planet).Tilt : SET.tilt);
+        Renderer.LODK = SET.lod; Renderer.LODON = SET.lodOn > .5; Renderer.LODNEAR = SET.lodnear > .5; Camera.C.fov = SET.fov * Math.PI / 180; Camera.SENS = SET.sens; Camera.FLYS = SET.fly;
 
         if (Loading.On) dt = 0; TimeWarp.AutoStep(real); double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); TimeWarp.Passed(dt, dtW); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
         ChunkLoader.frameNo++; Sky.Pass(dt / SET.day); Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); WeatherLook.Step(dt, dtW); Sky.AtmosphereStep(dt);
@@ -826,9 +826,8 @@ public class Game : GameWindow
 
         // UI
         if (++hudFrame % 10 == 0) hudCache = Hud.HudText(); UI.hud = ringCam != null ? "" : hudCache; UI.Captive = Captured; // (CP_RINGCAM screenshots: no text over them)
-        UI.Begin(w, h); UI.Draw(real); UI.End();
-        // click on the world while a menu is open: close it and capture the mouse again
-        if (UI.clicked && !UI.startScreen && UI.settingsOpen && !UI.PanelHit) { UI.settingsOpen = false; blockClick = true; }
+        bool menuUp = UI.settingsOpen; UI.Begin(w, h); UI.Draw(real); UI.End();
+        if (menuUp && !UI.settingsOpen) blockClick = true; // (the click that closed the menu breaks no block)
         UI.clicked = false; UI.rclicked = false;
         UpdateCursor(); Renderer.Prof(7, ref profT);
         Gpu.EndFrame(); if (Settings.SET.fpscap > 0 && Program.Bench <= 0) Cap(now, 1000 / Settings.SET.fpscap); else if (UI.mapOpen && Program.Bench <= 0) Cap(now, 4); // (the map alone would be drawn a thousand times a second)

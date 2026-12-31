@@ -4,7 +4,7 @@ using Keys = OpenTK.Windowing.GraphicsLibraryFramework.Keys;
 namespace CubePlanet;
 
 /// <summary>
-/// The options (README): video, mouse and camera, keys, the game. A page of the start screen, and the same one in front of the game (Esc, OPTIONS AND KEYS). In plain words, each with what it does; what counts from the next start on
+/// The options (README): video, mouse and camera, keys, the game. A page of the start screen, and the same one in front of the game (Esc, OPTIONS: PauseMenu.cs). In plain words, each with what it does; what counts from the next start on
 /// says so. Everything is kept in settings.json.
 /// </summary>
 public static partial class UI
@@ -16,7 +16,6 @@ public static partial class UI
     public static void OpenOptions() { optOpen = true; settingsOpen = true; optAsk = null; }
     public static bool OptionsOpen => optOpen;
 
-    static void DrawEsc() { if (!optOpen) { DrawSettings(); return; } MenuScale(); mnAsking = false; Rect(0, 0, W, H, .02f, .03f, .06f, .93f); DrawOptions(); DrawSay(); }
     static void DrawOptions()
     {
         if (startScreen) DrawSpace(null, 0, 0, 1); if (optAsk == null && MSmall("< BACK", 64, 40, 104, 34, mnBlue)) { if (startScreen) MenuBack(); else optOpen = false; return; } MText("OPTIONS", 190, 46, cWhite, 1);
@@ -46,14 +45,15 @@ public static partial class UI
 
     static void OptVideo()
     {
-        var s = Settings.SET; double y = 152; const double r = 38; int p = OPick("QUALITY", Settings.PresetNames.Select(q => q == "MEDIUM" ? "MID" : q).ToArray(), s.Preset(), OptL, y); if (p >= 0) s.ApplyPreset(p);
+        var s = Settings.SET; double y = 148; const double r = 35; int p = OPick("QUALITY", Settings.PresetNames.Select(q => q == "MEDIUM" ? "MID" : q).ToArray(), s.Preset(), OptL, y); if (p >= 0) s.ApplyPreset(p);
         double full = s.full; if (OToggle("FULL SCREEN", ref full, OptL, y += r)) OnFullscreen?.Invoke(); OToggle("VSYNC", ref s.vsync, OptL, y += r);
         double[] caps = { 0, 60, 120, 144, 240 }; int c = OPick("FRAMES A SECOND", new[] { "ALL", "60", "120", "144", "240" }, Array.IndexOf(caps, s.fpscap), OptL, y += r); if (c >= 0) s.fpscap = caps[c];
         OSlide("SHARPNESS", ref s.rscale, .3, 1, .05, v => $"{v * 100:0} %", OptL, y += r); OSlide("BLOCKS SEEN TO", ref s.rd, 2, 12, 1, v => $"{v * 32:0} M", OptL, y += r); OToggle("LAND BEYOND THAT", ref s.lodOn, OptL, y += r); OSlide("ITS DETAIL", ref s.lod, .3, 3, .1, v => $"{v.ToString("0.0", IC)} X", OptL, y += r);
         OToggle("FINER NEAR THE GROUND", ref s.lodnear, OptL, y += r); OSlide("PLANTS SEEN TO", ref s.plantdist, 0, 384, 16, v => v < 1 ? "ALL" : $"{v:0} M", OptL, y += r); OSlide("FOG", ref s.fog, 0, 2, .1, v => v < .05 ? "NONE" : $"{v * 100:0} %", OptL, y += r); OSlide("WAVES", ref s.wvA, 0, 2.5, .05, v => v < .03 ? "NONE" : $"{v * 100:0} %", OptL, y += r);
-        y = 152; p = OPick("SHADOWS", new[] { "OFF", "NEAR", "MORE", "FAR" }, (int)s.shadows, OptR, y); if (p >= 0) s.shadows = p; p = OPick("CLOUDS", new[] { "OFF", "LOW", "HIGH", "BEST" }, (int)s.clouds, OptR, y += r); if (p >= 0) s.clouds = p;
+        OSlide("SIMPLER LAND PAST", ref s.lodmesh, 0, 384, 16, v => v < 1 ? "OFF" : $"{v:0} M", OptL, y += r); OToggle("SKIP DARK CAVES", ref s.darkcull, OptL, y += r);
+        y = 148; p = OPick("SHADOWS", new[] { "OFF", "NEAR", "MORE", "FAR" }, (int)s.shadows, OptR, y); if (p >= 0) s.shadows = p; OSlide("SHADOWS REDRAWN", ref s.shInt, 0, 2, .05, v => v < .03 ? "ALWAYS" : $"{v.ToString("0.00", IC)} S", OptR, y += r); p = OPick("CLOUDS", new[] { "OFF", "LOW", "HIGH", "BEST" }, (int)s.clouds, OptR, y += r); if (p >= 0) s.clouds = p;
         double[] ms = { 0, 2, 4, 8 }; p = OPick("SMOOTH EDGES *", new[] { "OFF", "2X", "4X", "8X" }, Array.IndexOf(ms, s.msaa), OptR, y += r); if (p >= 0) s.msaa = ms[p]; OToggle("SOFTER EDGES", ref s.fxaa, OptR, y += r); OToggle("GLOW", ref s.bloom, OptR, y += r); OToggle("SUN RAYS", ref s.godrays, OptR, y += r); OToggle("REFLECTIONS ON WATER", ref s.ssr, OptR, y += r);
-        OToggle("DARKER CORNERS", ref s.ao, OptR, y += r); OToggle("CLEAR TEXTURES FAR", ref s.aniso, OptR, y += r); OToggle("BEST EFFECTS (SLOW)", ref s.fullfx, OptR, y += r); p = OPick("GRAPHICS *", new[] { "VULKAN", "DIRECTX 11" }, s.renderer > .5 ? 1 : 0, OptR, y += r); if (p >= 0) s.renderer = p;
+        OToggle("DARKER CORNERS", ref s.ao, OptR, y += r); OToggle("CLEAR TEXTURES FAR", ref s.aniso, OptR, y += r); OToggle("BEST EFFECTS (SLOW)", ref s.fullfx, OptR, y += r); OToggle("SKIP HIDDEN SIDES", ref s.facecull, OptR, y += r); OToggle("JOIN FAR BLOCKS", ref s.mergefar, OptR, y += r); p = OPick("GRAPHICS *", new[] { "VULKAN", "DIRECTX 11" }, s.renderer > .5 ? 1 : 0, OptR, y += r); if (p >= 0) s.renderer = p;
         MText("* FROM THE NEXT START OF THE GAME ON", OptR, 664, mnGold);
     }
     static double tryScroll;
@@ -90,9 +90,9 @@ public static partial class UI
     }
     static void OptGame()
     {
-        var s = Settings.SET; double y = 164; const double r = 78, w = 760; void Tell(string t) => MText(t, OptL, y + 36, mnGrey, -1); double[] mins = { 1, 2, 5, 10 };
+        var s = Settings.SET; double y = 164; const double r = 68, w = 760; void Tell(string t) => MText(t, OptL, y + 36, mnGrey, -1); double[] mins = { 1, 2, 5, 10 };
         int p = OPick("SAVE BY ITSELF", new[] { "1 MIN", "2 MIN", "5 MIN", "10 MIN" }, Array.IndexOf(mins, s.save), OptL, y, w); if (p >= 0) s.save = mins[p]; Tell("HOW OFTEN. IT ALSO SAVES WHEN YOU LEAVE A WORLD OR CLOSE THE GAME"); y += r; OToggle("ANIMALS", ref s.animals, OptL, y, w); Tell("NEW ONES COME BY THEMSELVES WHERE THERE IS LIFE"); y += r;
-        OToggle("REAL FALLING", ref s.realgrav, OptL, y, w); Tell("OFF: YOU FALL AND JUMP FASTER, AS IN OTHER GAMES. SHIPS ARE ALWAYS REAL"); y += r; OSlide("FARMS GROW", ref s.tick, 1, 50, 1, v => v < 1.5 ? "AS USUAL" : $"{v:0} TIMES", OptL, y, w); Tell("HOW FAST PLANTS, SOIL AND TREES GO ON"); y += r + 6;
+        OToggle("REAL FALLING", ref s.realgrav, OptL, y, w); Tell("OFF: YOU FALL AND JUMP FASTER, AS IN OTHER GAMES. SHIPS ARE ALWAYS REAL"); y += r; OSlide("FARMS GROW", ref s.tick, 1, 50, 1, v => v < 1.5 ? "AS USUAL" : $"{v:0} TIMES", OptL, y, w); Tell("HOW FAST PLANTS, SOIL AND TREES GO ON"); y += r; { double m = s.day / 60; if (OSlide("AN ANIMAL'S DAY", ref m, 1, 30, .5, v => $"{v.ToString("0.#", IC)} MIN", OptL, y, w)) s.day = m * 60; } Tell("HOW SOON THEY ARE HUNGRY AND THIRSTY; ALSO THE DAY OF LAMPS IN RING STATIONS"); y += r + 6;
         if (MSmall("OPEN THE FOLDER WITH YOUR WORLDS", OptL, y, 440, 40, mnBlue)) try { Directory.CreateDirectory(WorldSave.Root); Process.Start(new ProcessStartInfo(WorldSave.Root) { UseShellExecute = true }); } catch (Exception e) { MenuSay("It could not be opened: " + e.Message); }
         bool sure = Environment.TickCount64 < optSure; if (MSmall(sure ? "SURE? CLICK AGAIN" : "ALL OPTIONS AS AT THE START", OptL, y + 52, 440, 40, mnRed)) { if (!sure) optSure = Environment.TickCount64 + 5000; else { optSure = 0; double full = s.full; Settings.SET = new Settings { ver = s.ver, full = full }; MenuSay("All options and keys are as they were at the start", 5); } }
     }

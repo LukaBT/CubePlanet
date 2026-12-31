@@ -35,7 +35,7 @@ public static class Kinetics
     public static double HeadingFrom(string side) => side switch { "north" => Math.PI / 2, "south" => -Math.PI / 2, "east" => Math.PI, _ => 0 };
     /// <summary>Bearing (degrees, 0 = north, 90 = east) the wind comes from.</summary>
     public static double FromBearing { get { var (x, z) = WindDir; return (Math.Atan2(-x, z) * 180 / Math.PI + 360) % 360; } }
-    /// <summary>Set the wind (settings panel, saved with the world): speed m/s, the bearing it comes from in degrees. Natural() lets it change by itself again.</summary>
+    /// <summary>Set the wind (tests and benches; saved with the world): speed m/s, the bearing it comes from in degrees. Natural() lets it change by itself again.</summary>
     public static void SetWind(double speed, double fromDeg) { double b = fromDeg * Math.PI / 180; FixedSpeed = Math.Max(0, speed); FixedHeading = Math.Atan2(Math.Cos(b), -Math.Sin(b)); }
     public static void Natural() { FixedSpeed = null; FixedHeading = null; }
     public static bool IsNatural => FixedSpeed == null;

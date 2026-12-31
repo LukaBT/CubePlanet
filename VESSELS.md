@@ -1944,7 +1944,7 @@ up, and the ship burnt 470 t to make up for it.
 
 ## 35. The flight computer, step 1: overview, stages, rooms, power (2026-12-12)
 
-**Tab** in a pod's seat opens it (Tab, Esc or its button close it; Esc from the seat still opens the settings). The game runs on behind it
+**Tab** in a pod's seat opens it (Tab, Esc or its button close it; Esc from the seat still opens the menu). The game runs on behind it
 and the flight keys still fly. Numbers: Vessels/FlightData.cs (no drawing, tested); pages: UI/FlightComputer.cs, boxes of rows in as many
 columns as fit, the wheel scrolls, 4 times a second.
 
@@ -2808,8 +2808,8 @@ is a carrier; the blocks work wherever they are, on a ship, a station or the gro
   exactly by Kepler's law, the ground turned under it after. A speed in the world is against the ground; `Turning.Seen` is the speed among the stars. Orbits are planned in the stars' view
   (`Turning.Stars`: the axes stand still, speeds are among the stars), landings in the ground's (`Turning.Ground`); a vessel nothing touched comes out of a view with the very same numbers.
 * **Speed shown**: against the ground in the air, among the stars over it.
-* **The sun** goes with the vessels' clock, time warp included, on the ground too: warp makes the day pass. Animals' hunger and thirst and the light in ring stations keep the day of the settings ("Animal, station day").
-* **The time of year** can be set in the settings: `Sky.SetYearDay` moves the clock by whole days of the world one is on, so the hour stays; the moons and planets go to where they are then. Not while an autopilot flies a ship to another
+* **The sun** goes with the vessels' clock, time warp included, on the ground too: warp makes the day pass. Animals' hunger and thirst and the light in ring stations keep the day of the options (GAME: AN ANIMAL'S DAY).
+* **The time of year** can be set in the menu (Esc): `Sky.SetYearDay` moves the clock by whole days of the world one is on, so the hour stays; the moons and planets go to where they are then. Not while an autopilot flies a ship to another
   body. Where a year has under four days (Venus) by its part, in percent, and the hour comes out as it may.
 * **Launches** wait till the ground has turned the pad under the orbit wanted and are aimed that much ahead; launching east takes the ground's speed along (100 m/s at Earth's equator).
 * **Landings.** Each time round, the ground has gone on by 30 degrees. Turning an orbit 36 degrees after it costs 940 m/s, but the ground turns every place the orbit's tilt reaches under it twice a day for
@@ -3351,7 +3351,7 @@ a stage's tanks feed what they fed. `BlockKinds`: which kind a new one is, and h
   handful. Rain and water put it out; under a roof it burns on. At most 450 flames at once.
 * What lights it: lightning (it takes the highest thing within 12 m; in the heart of a storm once in four minutes in each 400 m), a rocket's flame, a blast, flowing lava, the lighter. Beside a charge it lights the fuse.
 * Spilt methane burns off its surface; a flame that methane runs over rides up on it. Aboard a vessel loose methane does not feed a fire yet.
-* The settings (WEATHER) have Fire: SPREADS or STAYS WHERE IT IS LIT, saved with the world; then nothing but methane is eaten and lightning lights nothing. `FlamesTest`.
+* The menu (Esc) has FIRE SPREADS, on or off, saved with the world; then nothing but methane is eaten and lightning lights nothing. `FlamesTest`.
 
 ## 98. Particles (2026-12-29)
 

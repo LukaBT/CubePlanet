@@ -116,7 +116,7 @@ public static class Renderer
         double fogK = (SET.fog / (R * .5 + 250)) * hz;
         if (lastAO >= 0 && (SET.ao > .5) != (lastAO > .5)) RemeshAll();
         lastAO = SET.ao; Gpu.SetAniso(SET.aniso > .5);
-        wvT = (wvT + Math.Min(.1, Math.Max(0, tn - wvLast)) * SET.wvSpd * (1 + .5 * Sky.Sea)) % 5000; wvLast = tn;
+        wvT = (wvT + Math.Min(.1, Math.Max(0, tn - wvLast)) * (1 + .5 * Sky.Sea)) % 5000; wvLast = tn;
         long q0 = System.Diagnostics.Stopwatch.GetTimestamp(); ShadowPrep(); Prof(0, ref q0);
         // build the chunks that are still missing nearest-first (the dictionary order is arbitrary once chunks have been freed and re-added);
         // edited chunks (rebuilds) go before everything else, and when a lot is queued we spend a bit more of the frame on it
